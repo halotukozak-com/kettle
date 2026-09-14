@@ -10,11 +10,11 @@ data class MetadataDiagnostic(
 )
 
 /**
- * The front-end's "skip with warning, never abort" channel (project-wide discipline, ARCHITECTURE.md).
+ * The front-end's "skip with warning, never abort" channel.
  *
- * Every located refusal in `kettle-metadata-frontend` — an unresolved classifier (EXTRACT-03), a malformed
- * per-class metadata read ([MetadataReader]), a too-new metadata version (EXTRACT-04, Phase 22) — is
- * recorded here instead of thrown. Declaration order is preserved.
+ * Every located refusal in `kettle-metadata-frontend` — an unresolved classifier, a malformed per-class
+ * metadata read ([MetadataReader]), a too-new metadata version — is recorded here instead of thrown.
+ * Declaration order is preserved.
  */
 class MetadataDiagnostics {
     private val items = mutableListOf<MetadataDiagnostic>()

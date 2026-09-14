@@ -2,7 +2,7 @@ package dev.kettle.testkit
 
 /**
  * Hand-written Scala 3 consumer sources for the tier-3 round trip: they are compiled against emitted
- * output (placeholder TASTY today, real Kettle output from Phase 2 on) by a real Scala 3 compiler.
+ * output (placeholder or real Kettle-generated TASTY) by a real Scala 3 compiler.
  */
 object ConsumerFixtures {
     const val CONSUMER_FILE_NAME: String = "Consumer.scala"

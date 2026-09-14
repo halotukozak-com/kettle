@@ -17,53 +17,41 @@ import java.util.zip.ZipOutputStream
 import kotlin.io.path.outputStream
 
 /**
- * DJAR-01's production orchestration for an already-published, plain Kotlin jar: extract a [KModule] via
- * the metadata front-end, map it through the UNCHANGED `KotlinToScala3Mapper`, emit `.tasty` (+ carrier
- * class files, + `.kettle-backing` sidecars) through the UNCHANGED `Scala3TastyEmitter`, then attribute and
- * runtime-back every affected `.class` through the UNCHANGED `RuntimeBackingPass`/`TastyAttributionPass`
- * (the latter runs the former internally) -- exactly the composition Phase 19 (`19-02`) and Phase 20
- * (`20-06`) already measured correct against a hand-built and then a real front-end-extracted `KModule`,
- * promoted here from a throwaway test-only helper (this module's own predecessor, kept as historical
- * Phase 19/20 evidence and otherwise untouched) to real production code.
+ * Production orchestration for an already-published, plain Kotlin jar: extract a [KModule] via the
+ * metadata front-end, map it through `KotlinToScala3Mapper`, emit `.tasty` (+ carrier class files, +
+ * `.kettle-backing` sidecars) through `Scala3TastyEmitter`, then attribute and runtime-back every affected
+ * `.class` through `RuntimeBackingPass`/`TastyAttributionPass` (the latter runs the former internally).
+ * This class contributes no new byte-level logic of its own -- only the orchestration and jar-in/jar-out
+ * shape a real consumer needs.
  *
- * COPY-FIRST is mandatory and non-negotiable: [assemble] explodes the input jar into a fresh, Kettle-owned
- * work directory under `workRoot` BEFORE any pass runs, and every subsequent pass operates on that copy
- * alone -- never on the resolved artifact's own directory. A resolved dependency-manager artifact (e.g. a
- * Coursier-cached jar) is a SHARED, immutable cache entry; patching it in place would corrupt every other
- * consumer of that same artifact. The re-jar step is deterministic (sorted entry names, `ZipEntry.time = 0L`)
- * so byte-identical input always produces a byte-identical derived jar (DJAR-03).
- *
- * `RuntimeBackingPass`, `TastyAttributionPass`, `KotlinToScala3Mapper` and `Scala3TastyEmitter` are consumed
- * completely UNCHANGED here (`19-SPIKE-VERDICT.md` §6) -- this class contributes zero new byte-level logic,
- * only the orchestration and the jar-in/jar-out shape a real consumer needs.
+ * COPY-FIRST is mandatory: [assemble] explodes the input jar into a fresh, Kettle-owned work directory
+ * under `workRoot` before any pass runs, and every subsequent pass operates on that copy alone -- never on
+ * the resolved artifact's own directory. A resolved dependency-manager artifact (e.g. a Coursier-cached jar)
+ * is a shared, immutable cache entry; patching it in place would corrupt every other consumer of that
+ * artifact. The re-jar step is deterministic (sorted entry names, `ZipEntry.time = 0L`) so byte-identical
+ * input always produces a byte-identical derived jar.
  */
 object DerivedJarAssembler {
     /** The derived jar plus everything a caller needs to judge it. `skipped` non-empty means a unit did not
      *  make it into a fully-formed derived jar, on either of two channels: a runtime-backing forwarder could
-     *  not be verified against the real class (DJAR-02's bar is that this stays empty), or -- ROBUST-01 --
-     *  the emitter itself threw while pickling that unit and the unit was isolated rather than aborting the
-     *  whole assembly. Both are "here is what did not make it in, and why", both carry the same
-     *  `"kettle: "` message prefix `ConsumerMain` prints as `"Kettle: skipped $it"`, and emission failures
-     *  are listed FIRST (in `mapped.units` order) followed by runtime-backing skips.
-     *  `frontEndDiagnostics` surfaces every located refusal the metadata front-end recorded
-     *  while extracting [plainJar]; `mapperUnsupported` surfaces every construct
-     *  [KotlinToScala3Mapper] could not represent (e.g. an enum entry's own per-entry method body, "04-02
-     *  Decision A" -- a genuine, already-tracked v1 representability limit, not a bug this module can or
-     *  should fix). Neither channel is silently swallowed, and neither aborts the assembly: the mapper
-     *  itself already degrades gracefully past a non-fatal refusal (it records it and keeps mapping), so
-     *  this assembler must too -- a real, arbitrary published jar WILL legitimately carry constructs this
-     *  project cannot yet represent, and "refuse more, ship less" (this project's own established
-     *  discipline) means surfacing that, never crashing the whole assembly over it. */
+     *  not be verified against the real class, or the emitter itself threw while pickling that unit and the
+     *  unit was isolated rather than aborting the whole assembly. Both carry the same `"kettle: "` message
+     *  prefix `ConsumerMain` prints as `"Kettle: skipped $it"`, and emission failures are listed first (in
+     *  `mapped.units` order) followed by runtime-backing skips.
+     *  `frontEndDiagnostics` surfaces every located refusal the metadata front-end recorded while extracting
+     *  [plainJar]; `mapperUnsupported` surfaces every construct [KotlinToScala3Mapper] could not represent
+     *  (a known, already-tracked representability limit, not a bug this module can fix). Neither channel is
+     *  silently swallowed, and neither aborts the assembly: the mapper itself already degrades gracefully
+     *  past a non-fatal refusal, so this assembler must too -- a real, arbitrary published jar will
+     *  legitimately carry constructs this project cannot yet represent. */
     data class DerivedJar(
         val jar: Path,
         val skipped: List<String>,
         val report: TastyAttributionPass.Report,
         val frontEndDiagnostics: List<MetadataDiagnostic>,
         val mapperUnsupported: List<UnsupportedFeature>,
-        /** DJAR-04 (MRJAR half): what [MultiReleaseJarSupport.patchVersionedCopies] did to every
-         *  `META-INF/versions/N/` versioned class copy. Empty [MultiReleaseJarSupport.Report] for an
-         *  ordinary single-release jar. Surfaced so a versioned-copy patch or skip is never silently
-         *  dropped from what the caller can observe. */
+        /** What [MultiReleaseJarSupport.patchVersionedCopies] did to every `META-INF/versions/N/`
+         *  versioned class copy. Empty [MultiReleaseJarSupport.Report] for an ordinary single-release jar. */
         val multiReleaseVersionedCopies: MultiReleaseJarSupport.Report = MultiReleaseJarSupport.Report(),
     )
 
@@ -90,22 +78,17 @@ object DerivedJarAssembler {
         workRoot: Path,
         outJar: Path,
     ): DerivedJar {
-        // 1. A fresh work dir under workRoot.
         val work = Files.createDirectories(workRoot.resolve("derived-work"))
 
-        // 2. Explode plainJar into work FIRST. COPY-FIRST is mandatory: never point any pass at a
-        // resolved artifact's own directory (it would corrupt the shared dependency-manager cache).
-        //
-        // DJAR-04 (signed-jar half): if -- and ONLY if -- the input jar is genuinely signed (carries at
-        // least one META-INF/<ALIAS>.SF|.RSA|.DSA|.EC entry), route the explode through SignedJarHygiene:
-        // drop every signature file and regenerate META-INF/MANIFEST.MF (per-entry *-Digest + any Sealed:
-        // removed, Multi-Release preserved -- Pitfall 5). For an ordinary UNSIGNED jar `signed` is false
-        // and every entry is copied straight through exactly as before -- a byte-for-byte no-op.
+        // Explode plainJar into work first (COPY-FIRST): never point any pass at the resolved artifact's
+        // own directory, since that would corrupt the shared dependency-manager cache. If the input jar is
+        // genuinely signed, route the explode through SignedJarHygiene to strip signature files and
+        // regenerate the manifest; an unsigned jar copies straight through as a byte-for-byte no-op.
         ZipFile(plainJar.toFile()).use { zip ->
             val entries = zip.entries().asSequence().filterNot { it.isDirectory }.toList()
             val signed = entries.any { SignedJarHygiene.isSignatureFile(it.name) }
             for (entry in entries) {
-                if (signed && SignedJarHygiene.isSignatureFile(entry.name)) continue // never copied into work
+                if (signed && SignedJarHygiene.isSignatureFile(entry.name)) continue
                 val target = work.resolve(entry.name)
                 Files.createDirectories(target.parent)
                 if (signed && entry.name == "META-INF/MANIFEST.MF") {
@@ -119,31 +102,22 @@ object DerivedJarAssembler {
             }
         }
 
-        // 3. Map the extracted KModule to the emitter's Scala3SourceUnit model. Deliberately NOT a hard
-        // check(mapped.unsupported.isEmpty()) here (unlike the Phase 19/20 throwaway helper this promotes
-        // from): the mapper's own refuse() already degrades gracefully past a non-fatal refusal (e.g. an
-        // enum entry's dropped per-entry body, "04-02 Decision A") and keeps mapping everything else, so a
-        // production caller over a real, arbitrary published jar must surface -- not abort on -- whatever
-        // it could not represent.
+        // Deliberately not a hard check(mapped.unsupported.isEmpty()): the mapper's own refuse() already
+        // degrades gracefully past a non-fatal refusal and keeps mapping everything else, so a production
+        // caller over a real, arbitrary published jar must surface -- not abort on -- whatever it could
+        // not represent.
         val mapped = KotlinToScala3Mapper().map(module)
 
-        // 4. Emit each unit's .tasty (+ carrier class files, + .kettle-backing sidecars) into the SAME
-        // work dir the exploded jar lives in.
+        // One try per unit, never around the whole loop: a single unit whose emission throws becomes a
+        // located skip, not an aborted whole-jar derivation, since a real published jar will legitimately
+        // carry constructs this emitter cannot yet pickle.
         //
-        // ROBUST-01: one unopened try PER UNIT, never around the whole loop. A single unit whose emission
-        // throws must become a located skip, not an aborted whole-jar derivation -- a real, arbitrary
-        // published jar WILL legitimately carry a construct this emitter cannot yet pickle (today: LENS-01's
-        // enclosing-class-type-parameter bound), and "refuse more, ship less" means surfacing that on the
-        // SAME channel a runtime-backing skip already uses, never crashing every other unit over it.
-        //
-        // RuntimeException, not a narrower pair, and not Throwable: the emission call graph throws through
-        // THREE measured mechanisms -- require/requireNotNull (IllegalArgumentException, e.g.
-        // Scala3TreePickler.typeRef's requireNotNull(owner)), error(...) (IllegalStateException, e.g.
-        // CompanionClassWriter's unsupported constant-pool tag), and dev.kettle.emitter.stdlib.
-        // StdlibResolutionException, which extends RuntimeException DIRECTLY (not IllegalArgumentException).
-        // Catching only the first two would silently let StdlibResolutionException reopen exactly the
-        // whole-jar-abort this guard exists to close. Error-class problems (OutOfMemoryError,
-        // StackOverflowError) deliberately stay UNCAUGHT.
+        // Catch RuntimeException specifically, not a narrower pair or Throwable: the emission call graph
+        // throws through require/requireNotNull (IllegalArgumentException), error(...)
+        // (IllegalStateException), and StdlibResolutionException, which extends RuntimeException directly
+        // rather than IllegalArgumentException -- catching only the first two would let that one reopen
+        // the whole-jar abort this guard exists to close. Error-class problems (OutOfMemoryError,
+        // StackOverflowError) deliberately stay uncaught.
         val emissionFailures = mutableListOf<String>()
         for (unit in mapped.units) {
             try {
@@ -159,25 +133,22 @@ object DerivedJarAssembler {
             }
         }
 
-        // 5. Pitfall-1 guard: the emitter must have written at least one runtime-backing sidecar, or
+        // Guard: the emitter must have written at least one runtime-backing sidecar, or
         // RuntimeBackingPass would silently no-op.
         check(
             Files.walk(work).use { s -> s.anyMatch { it.toString().endsWith(".kettle-backing") } },
         ) { "emitter wrote no runtime-backing sidecar into $work -- RuntimeBackingPass would silently no-op" }
 
-        // 6. The unchanged attribution pass. Runs RuntimeBackingPass.run(work) first, then attributes
-        // every .tasty's sibling .class with the TASTY/Scala attributes.
+        // Runs RuntimeBackingPass.run(work) first, then attributes every .tasty's sibling .class with the
+        // TASTY/Scala attributes.
         val report = TastyAttributionPass.run(work)
 
-        // 6.5 DJAR-04 (MRJAR half): TastyAttributionPass.run above matches a .tasty to its sibling .class
-        // by directory-relative path only, so a META-INF/versions/N/ versioned copy is structurally
-        // invisible to it. Patch every versioned copy whose base sibling has a .tasty with that SAME
-        // .tasty's UUID, so a multi-release dependency jar is handled correctly rather than silently
-        // shipping an unattributed versioned copy a real JDK >= N would actually load. A byte-for-byte
-        // no-op for an ordinary single-release jar.
+        // TastyAttributionPass matches a .tasty to its sibling .class by directory-relative path only, so
+        // a META-INF/versions/N/ versioned copy is structurally invisible to it. Patch every versioned copy
+        // whose base sibling has a .tasty with that same .tasty's UUID, so a real JDK >= N doesn't load an
+        // unattributed versioned copy. A byte-for-byte no-op for an ordinary single-release jar.
         val mrjarReport = MultiReleaseJarSupport.patchVersionedCopies(work)
 
-        // 7. Re-jar work into outJar deterministically.
         writeJarDeterministically(work, outJar)
 
         return DerivedJar(

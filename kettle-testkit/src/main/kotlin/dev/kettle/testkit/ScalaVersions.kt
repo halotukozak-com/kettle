@@ -3,14 +3,11 @@ package dev.kettle.testkit
 /**
  * Numeric major/minor comparison for Scala 3 version strings.
  *
- * VERSCFG-04: which Scala 3 version the acceptance oracle runs against is a Gradle property
- * (`kettleScalaLatestVersion`/`kettleScalaLtsVersion` in `gradle.properties`, overridden per invocation with
- * `-PscalaTestVersion=<X>`), so every version-conditional test assertion must be decided by the version that
- * was ACTUALLY resolved, never by a hardcoded literal. Bumping a version property must be sufficient to change
- * which assertions run; no test source may need editing.
- *
- * Comparison is numeric, not lexicographic: `"3.10.0" < "3.4.0"` as strings, which would silently skip
- * assertions on a future Scala 3.10 line.
+ * Which Scala 3 version the acceptance oracle runs against is a Gradle property
+ * (`kettleScalaLatestVersion`/`kettleScalaLtsVersion`, overridable via `-PscalaTestVersion=<X>`), so every
+ * version-conditional test assertion must be decided by the version actually resolved, never a hardcoded
+ * literal. Comparison here is numeric, not lexicographic: `"3.10.0" < "3.4.0"` as strings, which would
+ * silently skip assertions on a future Scala 3.10 line.
  */
 object ScalaVersions {
     /**

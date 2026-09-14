@@ -17,10 +17,10 @@ import java.util.zip.ZipFile
 data class ClassLocation(val root: Path, val entryName: String)
 
 /**
- * A classifier resolved off an N-root classpath. `isInterface` (EXTRACT-03's class-vs-interface question) is
- * answered per 19-SPIKE-VERDICT.md §5/20-RESEARCH.md's Pattern 3: `KmClass.kind` is authoritative for a
- * Kotlin-authored classifier (no ASM read needed); ASM `ACC_INTERFACE` is the fallback ONLY for a
- * `@Metadata`-less (Java-authored, or metadata-stripped) classifier.
+ * A classifier resolved off an N-root classpath. `isInterface` (the class-vs-interface question) is
+ * answered by: `KmClass.kind` is authoritative for a Kotlin-authored classifier (no ASM read needed); ASM
+ * `ACC_INTERFACE` is the fallback only for a `@Metadata`-less (Java-authored, or metadata-stripped)
+ * classifier.
  */
 sealed interface ResolvedClassifier {
     val internalName: String
@@ -44,18 +44,15 @@ sealed interface ResolvedClassifier {
 }
 
 /**
- * Indexes every `.class` entry across N classpath roots (jars and/or exploded directories) up front — ONE
- * table-of-contents pass per root, no `.class` bytes read at index time (EXTRACT-03: "indexing every entry
- * in the dependency jar up front"). Resolution itself stays lazy and memoized: [resolve] only reads and
- * parses a classifier's bytes the first time something references it.
+ * Indexes every `.class` entry across N classpath roots (jars and/or exploded directories) up front — one
+ * table-of-contents pass per root, no `.class` bytes read at index time. Resolution itself stays lazy and
+ * memoized: [resolve] only reads and parses a classifier's bytes the first time something references it.
  *
- * `resolve` NEVER throws for an unresolved name — it returns `null`. Per EXTRACT-03's "located
- * skip-with-warning, never a crash", pairing that `null` with a [MetadataDiagnostics.skip] call naming the
- * missing classifier is the CALLER's job, not this index's.
+ * `resolve` never throws for an unresolved name — it returns `null`. Pairing that `null` with a
+ * [MetadataDiagnostics.skip] call naming the missing classifier is the caller's job, not this index's.
  *
- * `kotlin/Any` is kept resolvable like any other classifier here — the extractor (a later plan) is the one
- * that FILTERS the implicit `kotlin/Any` supertype rather than resolving it, mirroring `IrModuleExtractor`'s
- * own measured rule.
+ * `kotlin/Any` is kept resolvable like any other classifier here — the extractor is the one that filters
+ * the implicit `kotlin/Any` supertype rather than resolving it, mirroring `IrModuleExtractor`'s own rule.
  */
 class ClasspathIndex private constructor(
     private val entries: Map<String, ClassLocation>,
@@ -88,17 +85,16 @@ class ClasspathIndex private constructor(
     }
 
     /**
-     * Phase 24 / 24-02 (CVALID-01, forced by real Arrow's own `ArrowCoreInternalException : RuntimeException`
-     * / `Comparison.kt`'s `java.util.Comparator` usage): a genuinely real JDK class -- `java/` or `javax/`
-     * only, deliberately narrow -- is NEVER packaged into any jar this project's own `classpath` roots would
-     * carry (the JDK ships no `rt.jar`; its own classes live in the run-time image's `java.base` module), yet
-     * a plain, arbitrary published Kotlin jar routinely extends/references one directly. Rather than a
-     * per-classifier name guess at `isInterface` (unsafe -- `java.util.Comparator` is an interface,
-     * `java.lang.RuntimeException` is not), this is a genuine, real classfile read off the CURRENTLY RUNNING
-     * JVM's own platform classloader (which always has `java.base` etc. on it, regardless of what jars this
-     * index was built from) through the exact same [MetadataReader.read] pipeline every other entry uses --
-     * so [ResolvedClassifier.JavaOrMetadataless.isInterface]'s ASM `ACC_INTERFACE` read is exactly as
-     * authoritative as it is for any indexed jar entry. Scoped to `java/`/`javax/` ONLY: a name outside those
+     * A genuinely real JDK class -- `java/` or `javax/` only, deliberately narrow -- is never packaged into
+     * any jar this project's own `classpath` roots would carry (the JDK ships no `rt.jar`; its own classes
+     * live in the run-time image's `java.base` module), yet a plain, arbitrary published Kotlin jar
+     * routinely extends/references one directly. Rather than a per-classifier name guess at `isInterface`
+     * (unsafe -- `java.util.Comparator` is an interface, `java.lang.RuntimeException` is not), this reads a
+     * genuine, real classfile off the currently running JVM's own platform classloader (which always has
+     * `java.base` etc. on it, regardless of what jars this index was built from) through the exact same
+     * [MetadataReader.read] pipeline every other entry uses -- so
+     * [ResolvedClassifier.JavaOrMetadataless.isInterface]'s ASM `ACC_INTERFACE` read is exactly as
+     * authoritative as it is for any indexed jar entry. Scoped to `java/`/`javax/` only: a name outside those
      * prefixes (e.g. an incomplete third-party classpath) must still diagnose as genuinely unresolved, never
      * silently paper over a real classpath gap.
      */

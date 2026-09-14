@@ -4,25 +4,21 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * The published-jar sibling of [ScalaOracle] (v1.2 / CSPIKE-01). Given a Kettle-DERIVED jar, it
- * compiles a Scala 3 consumer `-Werror` and EXECUTES it on a real JVM, asserting a concrete value —
- * never `.compile(...).success` alone (the rung-3 bar). It is deliberately DECOUPLED from whatever
- * produced the derived jar: in Phase 19 that is a throwaway test helper, from Phase 21 the real
- * assembler.
+ * The published-jar sibling of [ScalaOracle]. Given a Kettle-derived jar, it compiles a Scala 3 consumer
+ * `-Werror` and executes it on a real JVM, asserting a concrete value -- never `.compile(...).success`
+ * alone. It is deliberately decoupled from whatever produced the derived jar.
  */
 data class DerivedJarResult(
     val derivedJar: Path,
     val skipped: List<String> = emptyList(),
     /**
-     * Phase 24 / 24-02 (CVALID-01, the Arrow gate): extra jars the derived jar's own un-attributed
-     * `.class` files reference at runtime/compile time but that are themselves left UNDERIVED --
-     * resolve-only classpath, never fed through [dev.kettle.consumer.DerivedJarAssembler.assemble] as a
-     * `plainJar`. Real Arrow needs this: `arrow-core-jvm`'s derived jar still imports `arrow.core.raise.*`
-     * / `arrow.core.NonFatal` from its three sibling jars (`arrow-atomic-jvm`, `arrow-annotations-jvm`,
-     * `arrow-exception-utils-jvm`) and executes against `kotlin.jvm.internal.Intrinsics` from
-     * `kotlin-stdlib` -- none of which this project derives (kotlin-stdlib deliberately never is; the
-     * three tiny Arrow siblings simply aren't the `plainJar` under test). Defaults to empty so every
-     * pre-existing caller (none of which sets this field) is completely unaffected.
+     * Extra jars the derived jar's own un-attributed `.class` files reference at runtime/compile time but
+     * that are themselves left un-derived -- resolve-only classpath, never fed through
+     * [dev.kettle.consumer.DerivedJarAssembler.assemble] as a `plainJar`. Real Arrow needs this:
+     * `arrow-core-jvm`'s derived jar still imports `arrow.core.raise.*` / `arrow.core.NonFatal` from its
+     * three sibling jars (`arrow-atomic-jvm`, `arrow-annotations-jvm`, `arrow-exception-utils-jvm`) and
+     * executes against `kotlin.jvm.internal.Intrinsics` from `kotlin-stdlib` -- none of which this project
+     * derives. Defaults to empty so every pre-existing caller is unaffected.
      */
     val extraRuntimeJars: List<Path> = emptyList(),
 )
@@ -58,14 +54,12 @@ object ConsumerJarOracle {
         options: List<String> = listOf("-Werror"),
     ): ScalaCompileResult = ScalaOracle.compile(sources, outDir, classpath, options)
 
-    // The derived jar's untouched, kotlinc-compiled .class files (e.g. a constructor taking a reference-typed
-    // parameter) still call into kotlin-stdlib runtime helpers (kotlin.jvm.internal.Intrinsics) at EXECUTION
-    // time, even though a Scala 3 consumer resolves everything through TASTY at COMPILE time and never
-    // itself references kotlin-stdlib. Phase 19's toy fixture (Point/Box, Int-only members) never exercised
-    // this path; Phase 20's core fixture does (EnglishGreeter's String parameter) -- a genuine, previously
-    // latent runtime-classpath gap this rung-3 bar exists to catch. "Borrow a real class's own jar" (the
-    // same trick 20-02/20-04/20-05/20-06's own tests use): kotlin.Unit's own class file lives inside the
-    // real kotlin-stdlib jar already on this module's own runtime classpath.
+    // The derived jar's untouched, kotlinc-compiled .class files still call into kotlin-stdlib runtime
+    // helpers (kotlin.jvm.internal.Intrinsics) at execution time, even though a Scala 3 consumer resolves
+    // everything through TASTY at compile time and never itself references kotlin-stdlib -- so the runtime
+    // classpath needs a real kotlin-stdlib jar. Borrow a real class's own jar rather than resolve one:
+    // kotlin.Unit's own class file already lives inside the real kotlin-stdlib jar on this module's own
+    // runtime classpath.
     private val kotlinStdlibJar: Path by lazy { Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI()) }
 
     fun run(
@@ -81,7 +75,7 @@ object ConsumerJarOracle {
         )
 
     /**
-     * The rung-3 bar in one call: `skipped` empty, `-Werror` compile succeeds, real JVM execution returns
+     * A single round-trip assertion: `skipped` empty, `-Werror` compile succeeds, real JVM execution returns
      * [expected]. Throws IllegalStateException with the compiler output on any failure.
      */
     fun assertRoundTrips(
@@ -103,10 +97,10 @@ object ConsumerJarOracle {
 
     /**
      * The multi-jar sibling of [assertRoundTrips], for a derived jar whose own un-attributed `.class`
-     * files reference other, UNDERIVED jars at both compile AND execution time -- real Arrow's
-     * `arrow-core-jvm` derived jar plus its three sibling jars is the motivating case (24-RESEARCH.md
-     * "Common Pitfalls" B). Compiles [sources] against `[derived.derivedJar] + derived.extraRuntimeJars`
-     * (via [compileAgainst], never [compile]'s single-jar substitution) and executes against
+     * files reference other, un-derived jars at both compile and execution time -- real Arrow's
+     * `arrow-core-jvm` derived jar plus its three sibling jars is the motivating case. Compiles [sources]
+     * against `[derived.derivedJar] + derived.extraRuntimeJars` (via [compileAgainst], never [compile]'s
+     * single-jar substitution) and executes against
      * `[outDir, derived.derivedJar, kotlinStdlibJar] + derived.extraRuntimeJars` (via [run], which already
      * appends [DerivedJarResult.extraRuntimeJars]).
      */

@@ -21,20 +21,16 @@ import kotlin.metadata.isSecondary
 import kotlin.metadata.isValue
 
 /**
- * Kotlin's own built-in/"magic" types -- the compiler recognizes these structurally and NONE of them carry a
- * physical `.class` file in ANY real jar. MEASURED (2026-09-04, `unzip -l` against the real, pinned
- * `kotlin-stdlib-2.4.0.jar`): zero matches for every name below (the SAME finding `20-02-SUMMARY.md` already
- * made specifically for `kotlin/CharSequence`/`kotlin/String`, generalized here to the full set this plan's
- * differential test actually exercises plus their obvious siblings). [ClasspathIndex.resolve] can NEVER
- * succeed for one of these, on ANY classpath -- treating that as an "unresolved classifier" diagnostic would
- * flood the diagnostics list for essentially every ordinary type reference in any real fixture (caught by
- * this plan's own EXTRACT-05 differential test: "the metadata path reports zero diagnostics on the clean core
- * fixture"). None of these can ever be a `@JvmInline value class`, so `isValueClass = false` (with no
- * `valueClassUnderlying`/`valueClassHasExtraSupertype`) is already the fully correct answer without any
- * cross-class read at all -- this mirrors `MetadataClassExtractor`'s own established precedent of recognizing
- * `kotlin/Any` BY NAME ALONE (20-04-SUMMARY.md) rather than resolving it. `kotlin/Unit` is deliberately
- * ABSENT from this set -- measured to have a real physical `.class` file (a genuine Kotlin `object`), so it
- * resolves normally.
+ * Kotlin's own built-in/"magic" types -- the compiler recognizes these structurally and none of them carry a
+ * physical `.class` file in any real jar (measured against the real `kotlin-stdlib` jar: zero matches for
+ * every name below). [ClasspathIndex.resolve] can never succeed for one of these, on any classpath --
+ * treating that as an "unresolved classifier" diagnostic would flood the diagnostics list for essentially
+ * every ordinary type reference in any real fixture. None of these can ever be a `@JvmInline value class`,
+ * so `isValueClass = false` (with no `valueClassUnderlying`/`valueClassHasExtraSupertype`) is already the
+ * fully correct answer without any cross-class read at all -- this mirrors `MetadataClassExtractor`'s own
+ * established precedent of recognizing `kotlin/Any` by name alone rather than resolving it. `kotlin/Unit`
+ * is deliberately absent from this set -- measured to have a real physical `.class` file (a genuine Kotlin
+ * `object`), so it resolves normally.
  */
 private val KOTLIN_BUILTIN_CLASSIFIERS: Set<ClassName> =
     setOf(
@@ -45,11 +41,11 @@ private val KOTLIN_BUILTIN_CLASSIFIERS: Set<ClassName> =
         "kotlin/MutableIterable", "kotlin/MutableCollection", "kotlin/MutableList", "kotlin/MutableSet",
         "kotlin/MutableMap", "kotlin/ByteArray", "kotlin/IntArray", "kotlin/LongArray", "kotlin/ShortArray",
         "kotlin/FloatArray", "kotlin/DoubleArray", "kotlin/CharArray", "kotlin/BooleanArray",
-        // Phase 24 / 24-02 (CVALID-01, forced by real Arrow's `Comparison.kt`/`Iterable.kt`): the SAME
-        // compiler built-in classifiers above, under their `kotlin/collections/...` FULLY-QUALIFIED metadata
-        // spelling -- MEASURED to appear literally this way (not the short `kotlin/List`-style form already
-        // in this set) at some real Arrow call sites. Both spellings name the identical no-physical-.class
-        // built-in; this is not a second type, just the long form Kotlin's own compiler also emits.
+        // The same compiler built-in classifiers above, under their `kotlin/collections/...`
+        // fully-qualified metadata spelling -- measured to appear literally this way (not the short
+        // `kotlin/List`-style form already in this set) at some real call sites. Both spellings name the
+        // identical no-physical-.class built-in; this is not a second type, just the long form Kotlin's own
+        // compiler also emits.
         "kotlin/collections/Iterable", "kotlin/collections/Collection", "kotlin/collections/List",
         "kotlin/collections/Set", "kotlin/collections/Map", "kotlin/collections/Map.Entry",
         "kotlin/collections/Iterator", "kotlin/collections/MutableIterator", "kotlin/collections/MutableIterable",
@@ -58,13 +54,11 @@ private val KOTLIN_BUILTIN_CLASSIFIERS: Set<ClassName> =
     )
 
 /**
- * Phase 24 / 24-02 (CVALID-01, forced by real Arrow's `Comparison.kt`/`Iterable.kt`/the `raise` package's
- * function-typed parameters): Kotlin's own built-in function-type classifiers `kotlin/Function0` ..
- * `kotlin/Function22` -- the metadata-level `ClassId` `kettle-mapper`'s `Scala3TypeMapping.isKotlinFunctionType`
- * KDoc already documents as having "no `.class` file on any real classpath at all" (it is a SOURCE-level
- * compiler marker; the real JVM-backed class is the differently-named `kotlin.jvm.functions.FunctionN`,
- * resolved later by the mapper, never by this front-end). Same "no diagnostic, no resolve attempt" treatment
- * as [KOTLIN_BUILTIN_CLASSIFIERS] -- a set literal cannot express 23 near-identical names cleanly, hence a
+ * Kotlin's own built-in function-type classifiers `kotlin/Function0` .. `kotlin/Function22` -- the
+ * metadata-level `ClassId`s that have no `.class` file on any real classpath at all (a source-level compiler
+ * marker; the real JVM-backed class is the differently-named `kotlin.jvm.functions.FunctionN`, resolved
+ * later by the mapper, never by this front-end). Same "no diagnostic, no resolve attempt" treatment as
+ * [KOTLIN_BUILTIN_CLASSIFIERS] -- a set literal cannot express 23 near-identical names cleanly, hence a
  * regex sibling instead.
  */
 private val KOTLIN_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/Function[0-9]+$")
@@ -73,12 +67,11 @@ private fun ClassName.isKnownUnbackedBuiltin(): Boolean = this in KOTLIN_BUILTIN
 
 /**
  * Resolution scope for `KmClassifier.TypeParameter(id)`. Metadata identifies a type parameter by a numeric
- * id that is scoped to the DECLARATION that owns it (19-SPIKE-VERDICT.md §4, `KTypeRef.isTypeParameterRef`;
- * 20-RESEARCH.md `KmTypeParameter.id`) — `class A<T> { fun <T> foo() }`'s two `T`s have different ids. This
- * stack is the ONE genuine bookkeeping difference from the IR path, which reads names directly off the IR
- * symbol.
+ * id that is scoped to the declaration that owns it -- `class A<T> { fun <T> foo() }`'s two `T`s have
+ * different ids. This stack is the one genuine bookkeeping difference from the IR path, which reads names
+ * directly off the IR symbol.
  *
- * Immutable: [push] returns a NEW scope with one more (innermost) frame rather than mutating in place, so a
+ * Immutable: [push] returns a new scope with one more (innermost) frame rather than mutating in place, so a
  * caller can hold on to the "before push" scope value and use it after the pushed declaration's frame has
  * gone out of scope — that is what "popping" means here, since there is no in-place pop operation.
  */
@@ -101,9 +94,9 @@ class TypeParameterScope private constructor(private val frames: List<Map<Int, S
 
 /**
  * Maps the leaf level of the metadata tree — types, type parameters, value parameters and visibility — onto
- * `kettle-model`. Each function here is a literal structural mirror of `IrModuleExtractor`'s own
- * `toKTypeRef`/`toKTypeParam`/`toKValueParam`/`toKVisibility`/`toKVariance` (20-03-PLAN.md), with the
- * metadata source substituted per 19-SPIKE-VERDICT.md §4's field table.
+ * `kettle-model`. Each function here structurally mirrors `IrModuleExtractor`'s own
+ * `toKTypeRef`/`toKTypeParam`/`toKValueParam`/`toKVisibility`/`toKVariance`, with the metadata source
+ * substituted per field.
  *
  * Cross-class classifier reads (value-class detection, an unresolved-classifier check) go through [index] —
  * never a second jar walk of this module's own — so every read is lazy and memoized exactly once
@@ -115,11 +108,11 @@ class MetadataTypeMapper(
     private val diagnostics: MetadataDiagnostics,
 ) {
     /**
-     * `type.abbreviatedType` is DELIBERATELY never read here for ordinary mapping: `type.classifier` is
-     * already fully expanded by the Kotlin compiler at every use site (20-RESEARCH.md `KmType.abbreviatedType`
-     * KDoc, MEASURED probe 5) — reading `.classifier` directly and ignoring `.abbreviatedType` reproduces
-     * `IrModuleExtractor`'s own expand-at-use-site behavior exactly. The ONE place `abbreviatedType` would
-     * ever matter (recovering the alias NAME itself, not its expansion) is out of this function's scope.
+     * `type.abbreviatedType` is deliberately never read here for ordinary mapping: `type.classifier` is
+     * already fully expanded by the Kotlin compiler at every use site — reading `.classifier` directly and
+     * ignoring `.abbreviatedType` reproduces `IrModuleExtractor`'s own expand-at-use-site behavior exactly.
+     * The one place `abbreviatedType` would ever matter (recovering the alias name itself, not its
+     * expansion) is out of this function's scope.
      */
     fun toKTypeRef(
         type: KmType,
@@ -130,10 +123,10 @@ class MetadataTypeMapper(
             is KmClassifier.TypeParameter -> typeParameterRef(classifier.id, scope, location)
             is KmClassifier.Class -> classifierRef(classifier.name, type, scope, location)
             is KmClassifier.TypeAlias -> {
-                // `KmClassifier.TypeAlias` can only legitimately appear inside `KmType.abbreviatedType`
-                // (20-RESEARCH.md `KmClassifier` table) — `toKTypeRef` is never called on an
-                // `abbreviatedType`, so reaching this branch means one was seen at the TOP level. Record it
-                // and fall back to the same name-only shape an unresolved classifier gets below.
+                // `KmClassifier.TypeAlias` can only legitimately appear inside `KmType.abbreviatedType` --
+                // `toKTypeRef` is never called on an `abbreviatedType`, so reaching this branch means one
+                // was seen at the top level. Record it and fall back to the same name-only shape an
+                // unresolved classifier gets below.
                 diagnostics.skip(
                     classifier.name,
                     "unexpected top-level TypeAlias classifier (metadata should already have expanded it)",
@@ -169,14 +162,13 @@ class MetadataTypeMapper(
                 // `typeOrNull == null` drop for a star projection.
                 projection.type?.let { toKTypeRef(it, scope, location) }
             }
-        // Kotlin's own built-in/"magic" types (below) can NEVER resolve -- skip both the resolve call and
+        // Kotlin's own built-in/"magic" types (below) can never resolve -- skip both the resolve call and
         // the diagnostic for them (see KOTLIN_BUILTIN_CLASSIFIERS' own KDoc). A genuinely unresolved
         // classifier (missing from an incomplete classpath) is still diagnosed exactly as before.
-        // Phase 24 (24-RESEARCH.md §5): `name` is the raw, DOT-joined metadata ClassName (e.g.
-        // "arrow/core/Either.Left" for a nested sealed subclass) but ClasspathIndex.resolve is ALWAYS keyed
-        // by the $-joined ASM internal name -- toAsmInternalName() (promoted `internal` in
-        // MetadataClassExtractor.kt for this exact call) normalizes the lookup KEY only; `name` itself (and
-        // packageName/simpleName below) stays untouched, so KTypeRef's own dot-nested simpleName is unaffected.
+        // `name` is the raw, dot-joined metadata ClassName (e.g. "arrow/core/Either.Left" for a nested
+        // sealed subclass) but ClasspathIndex.resolve is always keyed by the $-joined ASM internal name --
+        // toAsmInternalName() normalizes the lookup key only; `name` itself (and packageName/simpleName
+        // below) stays untouched, so KTypeRef's own dot-nested simpleName is unaffected.
         val resolved = if (name.isKnownUnbackedBuiltin()) null else index.resolve(name.toAsmInternalName())
         if (resolved == null && !name.isKnownUnbackedBuiltin()) {
             // Never a crash: an unresolved classifier still yields a legal KTypeRef built from the name
@@ -192,18 +184,16 @@ class MetadataTypeMapper(
             isTypeParameterRef = false,
             isNullable = type.isNullable,
             isValueClass = isValueClass,
-            // `KmClass.inlineClassUnderlyingType`/`.inlineClassUnderlyingPropertyName` is a MORE DIRECT
-            // candidate for this read (20-RESEARCH.md Open Question 3) — left for Phase 21 to measure since
-            // Phase 20's fixtures contain no value class to measure it against. This reads the primary
-            // constructor's single parameter instead, mirroring `IrModuleExtractor.toKTypeRef`'s own
-            // `primaryConstructor?.parameters?.singleOrNull{...}` shape exactly.
+            // `KmClass.inlineClassUnderlyingType`/`.inlineClassUnderlyingPropertyName` is a more direct
+            // candidate for this read, but this reads the primary constructor's single parameter instead,
+            // mirroring `IrModuleExtractor.toKTypeRef`'s own `primaryConstructor?.parameters?.singleOrNull{...}`
+            // shape exactly.
             valueClassUnderlying = if (isValueClass) valueClassUnderlyingOf(kmClass, location) else null,
             valueClassHasExtraSupertype = if (isValueClass) kmClass.supertypes.any { !it.isKotlinAny() } else false,
         )
     }
 
-    /** Resolves a value class's single primary-constructor parameter type — general-purpose from day one,
-     * even though no Phase 20 fixture exercises it (see [classifierRef]'s own KDoc). */
+    /** Resolves a value class's single primary-constructor parameter type. */
     private fun valueClassUnderlyingOf(
         kmClass: KmClass,
         location: KSourceLocation,
@@ -234,14 +224,12 @@ class MetadataTypeMapper(
     }
 
     /**
-     * MEASURED (this plan's own differential test, EXTRACT-05): unlike IR -- where `IrTypeParameter.superTypes`
-     * ALWAYS carries an explicit `kotlin.Any` entry for an unbounded type parameter (Fir2Ir materializes it, a
-     * real IR fact `IrModuleExtractor.toKTypeParam` merely reads off `superTypes` verbatim) -- `@Metadata`'s
-     * `KmTypeParameter.upperBounds` is genuinely EMPTY for the same unbounded case (`Crate<out T>`/`Sink<in T>`,
-     * confirmed against the real core fixture). This is the type-parameter-level sibling of
-     * `MetadataClassExtractor`'s own already-documented `kotlin.Any` implicit-superclass rule -- the SAME
-     * synthesis, applied here so `KTypeParam.upperBounds` matches the IR oracle exactly (a `full` Audit-1 row,
-     * not a tolerated divergence).
+     * Unlike IR -- where `IrTypeParameter.superTypes` always carries an explicit `kotlin.Any` entry for an
+     * unbounded type parameter (Fir2Ir materializes it, a real IR fact `IrModuleExtractor.toKTypeParam`
+     * merely reads off `superTypes` verbatim) -- `@Metadata`'s `KmTypeParameter.upperBounds` is genuinely
+     * empty for the same unbounded case. This is the type-parameter-level sibling of
+     * `MetadataClassExtractor`'s own already-documented `kotlin.Any` implicit-superclass rule -- the same
+     * synthesis, applied here so `KTypeParam.upperBounds` matches the IR oracle exactly.
      */
     fun toKTypeParam(
         param: KmTypeParameter,
@@ -253,10 +241,9 @@ class MetadataTypeMapper(
             variance = toKVariance(param.variance),
             upperBounds =
                 param.upperBounds.takeIf { it.isNotEmpty() }?.map { toKTypeRef(it, scope, location) }
-                    // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (NULLABLE),
+                    // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
                     // per the language spec -- confirmed here by direct equality against the IR oracle's own
-                    // synthesized bound (a plain `isNullable = false` placeholder failed EXTRACT-05's
-                    // differential test on the first attempt).
+                    // synthesized bound.
                     ?: listOf(KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true)),
             isReified = param.isReified,
         )
@@ -287,9 +274,9 @@ class MetadataTypeMapper(
             else -> KVisibility.PUBLIC
         }
 
-    /** Declaration-site (or use-site projection) variance, carried VERBATIM in both directions — MEASURED
-     * (19-SPIKE-VERDICT.md §4 `KTypeParam.variance`): `Crate<out T>`'s `T` is `KmVariance.OUT`,
-     * `Sink<in T>`'s `T` is `KmVariance.IN`. `KmVariance`'s three cases map 1:1 onto `KVariance`'s. */
+    /** Declaration-site (or use-site projection) variance, carried verbatim in both directions:
+     * `Crate<out T>`'s `T` is `KmVariance.OUT`, `Sink<in T>`'s `T` is `KmVariance.IN`. `KmVariance`'s three
+     * cases map 1:1 onto `KVariance`'s. */
     fun toKVariance(variance: KmVariance): KVariance =
         when (variance) {
             KmVariance.INVARIANT -> KVariance.INVARIANT

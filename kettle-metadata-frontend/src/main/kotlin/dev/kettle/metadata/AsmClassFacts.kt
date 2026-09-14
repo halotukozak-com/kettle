@@ -4,13 +4,12 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 
 /**
- * The ONE place this module reads a JVM-level fact that `@Metadata` genuinely does not carry
- * (19-SPIKE-VERDICT.md §5 row 3: `SourceFile`, `InnerClasses` nesting/static-ness, `PermittedSubclasses`,
- * `ACC_SYNTHETIC`/`ACC_BRIDGE` screening). Erased descriptors / `@JvmName` / mangled names are NOT here —
- * they are free off the metadata signature objects; see [JvmSignatureFacts]. [permittedSubclassesOf] is
- * captured (EXTRACT-02 names `PermittedSubclasses` explicitly) but not yet CONSUMED by any mapping logic —
- * the primary, version-independent source for sealed subclasses is `KmClass.sealedSubclasses` (Audit 1);
- * this ASM cross-check becomes load-bearing in Phase 21 alongside the sealed-hierarchy construct itself.
+ * The one place this module reads a JVM-level fact that `@Metadata` genuinely does not carry: `SourceFile`,
+ * `InnerClasses` nesting/static-ness, `PermittedSubclasses`, `ACC_SYNTHETIC`/`ACC_BRIDGE` screening. Erased
+ * descriptors / `@JvmName` / mangled names are not here — they are free off the metadata signature objects;
+ * see [JvmSignatureFacts]. [permittedSubclassesOf] is captured but not yet consumed by any mapping logic —
+ * the primary, version-independent source for sealed subclasses is `KmClass.sealedSubclasses`; this ASM
+ * cross-check is a defensive backstop for when that construct is exercised.
  */
 object AsmClassFacts {
     /** [outerInternalName] the enclosing class's own JVM internal name; [innerSimpleName] the nested
@@ -35,12 +34,12 @@ object AsmClassFacts {
     }
 
     /** Every nested/inner class's own internal name found in this class's `InnerClasses` table — the fallback
-     * `KEnumEntry.hasBodyOverride` (Phase 21) reads when `@Metadata` cannot distinguish a bodied enum entry. */
+     * `KEnumEntry.hasBodyOverride` reads when `@Metadata` cannot distinguish a bodied enum entry. */
     fun innerClassNamesOf(node: ClassNode): List<String> = (node.innerClasses ?: emptyList()).map { it.name }
 
     /** The `PermittedSubclasses` attribute (JEP 409, Java 17+), or an empty list when absent — never throws.
-     * NOT consumed by any mapping logic yet; `KmClass.sealedSubclasses` is the primary, version-independent
-     * source (Audit 2) — this is a Phase-21 cross-check wired now, per EXTRACT-02's literal wording. */
+     * Not consumed by any mapping logic yet; `KmClass.sealedSubclasses` is the primary, version-independent
+     * source. */
     fun permittedSubclassesOf(node: ClassNode): List<String> = node.permittedSubclasses ?: emptyList()
 
     /** Whether a member's `access` bitmask carries `ACC_SYNTHETIC` or `ACC_BRIDGE`. */

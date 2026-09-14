@@ -8,30 +8,26 @@ import kotlin.io.path.extension
 import kotlin.io.path.nameWithoutExtension
 
 /**
- * DJAR-04's multi-release-jar half: patch every `META-INF/versions/<N>/<relpath>.class` copy that
- * [TastyAttributionPass]'s own walk cannot see.
+ * Patches every `META-INF/versions/<N>/<relpath>.class` copy that [TastyAttributionPass]'s own walk cannot
+ * see.
  *
  * `TastyAttributionPass.run` / `RuntimeBackingPass.run` match a `.tasty` to its sibling `.class` by
- * DIRECTORY-RELATIVE PATH ONLY (`tasty.resolveSibling(nameWithoutExtension + ".class")`), and the emitter
- * only ever writes a `.tasty` at a class's BASE package path. A `META-INF/versions/9/kettle/mrjar/Coupon.class`
- * has no `META-INF/versions/9/kettle/mrjar/Coupon.tasty` sibling and is therefore structurally invisible to
- * the attribution pass (22-RESEARCH.md Finding 6 / Pattern 4, confirmed by direct code read). On a JDK >= N
- * a real JVM loads the versioned copy instead of the base (JEP 238), so shipping it un-attributed would make
- * the generated `.tasty` invisible to scalac (02-01 ground truth) exactly where it matters.
+ * directory-relative path only, and the emitter only ever writes a `.tasty` at a class's base package path.
+ * A `META-INF/versions/9/kettle/mrjar/Coupon.class` has no `META-INF/versions/9/kettle/mrjar/Coupon.tasty`
+ * sibling and is therefore structurally invisible to the attribution pass. On a JDK >= N a real JVM loads
+ * the versioned copy instead of the base (JEP 238), so shipping it un-attributed would make the generated
+ * `.tasty` invisible to scalac exactly where it matters.
  *
- * This component runs AFTER [TastyAttributionPass.run] (step 6.5 in [DerivedJarAssembler]), reading the SAME
- * base `.tasty` UUIDs the pass just wrote and replicating ONLY the `TASTY` attribute onto each versioned
- * copy via [CompanionClassWriter.addTastyAttributes] -- the exact primitive the attribution pass itself
- * uses. It never re-reads or re-writes the base copy (already patched in step 6), never parses a UUID by
- * hand ([TastyAttributionPass.uuidOf] owns that), and is a byte-for-byte no-op for a jar with no
+ * This component runs after [TastyAttributionPass.run], reading the same base `.tasty` UUIDs the pass just
+ * wrote and replicating only the `TASTY` attribute onto each versioned copy via
+ * [CompanionClassWriter.addTastyAttributes]. It never re-reads or re-writes the base copy, never parses a
+ * UUID by hand ([TastyAttributionPass.uuidOf] owns that), and is a byte-for-byte no-op for a jar with no
  * `META-INF/versions/` entries.
  *
- * Scoped deliberately to the TASTY attribute alone, NOT runtime-backing bytecode replication
- * (22-RESEARCH.md Open Question 2): the toy MRJAR fixture is a plain class with no Kettle-synthesized
- * methods, so a versioned copy needs only the attribute. A future MRJAR whose versioned copy genuinely
- * diverges from the base member set would need the same verify-then-emit runtime-backing discipline applied
- * independently -- out of scope here, and such a copy simply lands in [Report.alreadyAttributed] /
- * [Report.skippedNoBaseTasty] or is TASTY-patched, never silently mangled.
+ * Scoped deliberately to the TASTY attribute alone, not runtime-backing bytecode replication: a versioned
+ * copy whose member set genuinely diverges from the base would need the same verify-then-emit
+ * runtime-backing discipline applied independently -- out of scope here, and such a copy simply lands in
+ * [Report.alreadyAttributed] / [Report.skippedNoBaseTasty] or is TASTY-patched, never silently mangled.
  */
 object MultiReleaseJarSupport {
     private const val TASTY_ATTRIBUTE_NAME = "TASTY"
@@ -65,7 +61,6 @@ object MultiReleaseJarSupport {
                 .filter { Files.isRegularFile(it) && it.extension == "class" }
                 .sorted()
                 .forEach { versionedClass ->
-                    // META-INF/versions/<N>/<relpath>.class -> <relpath>.class
                     val fromVersions = versionsRoot.relativize(versionedClass)
                     if (fromVersions.nameCount < 2) return@forEach // malformed: no <N>/ version segment
                     val relPath = fromVersions.subpath(1, fromVersions.nameCount)
