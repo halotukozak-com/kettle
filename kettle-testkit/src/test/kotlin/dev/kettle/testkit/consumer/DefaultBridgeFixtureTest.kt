@@ -7,9 +7,11 @@ import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.TimeUnit
 
 /**
  * Phase 39 / DEFAULTBRIDGE-01 -- the `defaultBridgeFixture` jar's own honest pre-fix (RED) derivation/
@@ -201,5 +203,104 @@ class DefaultBridgeFixtureTest {
                 "Zone(\"z\").describe(\"p\") once the reduced-arity overload exists",
             )
         }
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `DEFAULTBRIDGE-01 - an extension function's reduced-arity default overload compiles and executes on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val d = deriveRecording(tmp, "39-02-defaultbridge-rung3")
+
+        // MEASURED (real Scala 3 semantics, not a Kettle gap -- ExtensionContextParamProofTest's own KDoc
+        // already documents this exact fact for `kettle.extctx.doubled`): a real top-level Kotlin extension
+        // function maps to a genuine Scala 3 top-level `extension` member, not a member of the receiver's
+        // own type -- dot-syntax (`Zone("z").describe("p")`) needs the extension method itself in scope via
+        // an explicit `import kettle.defaultbridge.describe`, exactly as dotc's own "could be made available
+        // as an extension method" diagnostic suggests when the import is missing.
+        val src =
+            """
+            package kettle.consumer.defaultbridge
+            import kettle.defaultbridge.describe
+            object DefaultBridgeProbe {
+              def reduced(): String = kettle.defaultbridge.Zone("z").describe("p")
+              def plain(): String = kettle.defaultbridge.describePlain("a")
+            }
+            """.trimIndent()
+        val outDir = tmp.resolve("out-rung3")
+        val result = ConsumerJarOracle.compileAgainst(mapOf("DefaultBridgeProbe.scala" to src), outDir, listOf(d.jar))
+
+        val executionOutcomes =
+            if (result.success) {
+                listOf("reduced", "plain").associateWith { method ->
+                    runCatching {
+                        ConsumerJarOracle.run(
+                            DerivedJarResult(d.jar, d.skipped),
+                            outDir,
+                            "kettle.consumer.defaultbridge.DefaultBridgeProbe",
+                            method,
+                        )
+                    }
+                }
+            } else {
+                emptyMap()
+            }
+
+        val tastyEntries = DerivedTastyInspector.tastyEntries(d.jar)
+        val tastyKeys = tastyEntries.keys.sorted()
+        // Every skip mentioning `describe`/`Zone` is targeted -- this is the exact fact DEFAULTBRIDGE-01's
+        // own rung-3 bar turns on (mirrors CompanionFixtureTest's own targeted-skip-assertion fallback,
+        // since deriveRecording is deliberately not gated on d.skipped.isEmpty() -- the fixture jar may
+        // legitimately carry other, unrelated skips).
+        val targetedSkips = d.skipped.filter { it.contains("describe") || it.contains("Zone") }
+
+        // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
+        DefaultBridgeEvidence.record(
+            "39-02-defaultbridge-rung3",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("fixture jar: $defaultBridgeFixtureJar")
+                appendLine("derived jar: ${d.jar}")
+                appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+                appendLine("targeted skips (describe/Zone): $targetedSkips")
+                appendLine("derived .tasty entries: $tastyKeys")
+                appendLine()
+                appendLine("compiled source:")
+                appendLine(src)
+                appendLine()
+                appendLine("compile result.success = ${result.success}")
+                appendLine("compile result.errorCount = ${result.errorCount}")
+                appendLine("FULL COMPILER OUTPUT:")
+                appendLine(result.output)
+                appendLine()
+                appendLine("execution outcomes:")
+                executionOutcomes.forEach { (method, outcome) ->
+                    outcome.fold(
+                        onSuccess = { value -> appendLine("  $method -> SUCCEEDED: $value") },
+                        onFailure = { e -> appendLine("  $method -> THREW ${e::class.qualifiedName}: ${e.message}") },
+                    )
+                }
+            },
+        )
+
+        assertTrue(
+            targetedSkips.isEmpty(),
+            "expected no runtime-backing skip mentioning describe/Zone; full skipped list: ${d.skipped}",
+        )
+        assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")
+        assertEquals("p:z", executionOutcomes.getValue("reduced").getOrThrow(), "Zone(\"z\").describe(\"p\")")
+        assertEquals(
+            "a!",
+            executionOutcomes.getValue("plain").getOrThrow(),
+            "describePlain(\"a\") -- the NEGATIVE CONTROL, proving zero regression to the ordinary " +
+                "non-extension DEFARG mechanism, executed alongside the fix",
+        )
+
+        // Anti-vacuity.
+        assertTrue(src.contains(".describe("), "expected the compiled source to reference .describe(")
+        assertTrue(
+            tastyKeys.any { it.contains("Zones") },
+            "expected a Zones-facade .tasty entry among derived entries; actual: $tastyKeys",
+        )
     }
 }
