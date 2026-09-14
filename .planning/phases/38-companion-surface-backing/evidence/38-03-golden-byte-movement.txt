@@ -1,0 +1,33 @@
+Phase 38 Plan 03 -- Task 2 golden-byte-movement audit
+Command: ./gradlew :kettle-tasty-emitter:test :kettle-mapper:test :kettle-compiler-plugin:test
+(strictly sequential, no --rerun-tasks, matching this project's testing-cadence convention)
+Counts extracted from build/test-results/test/*.xml per module (classes/tests/failures/errors/skipped).
+
+BEFORE (commit c9bc170, 38-02's last commit -- before this plan's RED tests or implementation
+existed on disk; measured via a separate `git worktree add --detach` checkout at that commit, so
+the live-edited kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt
+in the main working tree was never touched):
+  kettle-tasty-emitter:   classes=55 tests=446 failures=0 errors=0 skipped=0
+  kettle-mapper:          classes=21 tests=241 failures=0 errors=0 skipped=0
+  kettle-compiler-plugin: classes=77 tests=452 failures=0 errors=0 skipped=0
+  BUILD SUCCESSFUL in 8m 34s
+
+AFTER (Task 1's CompanionFieldRuntimeBackingTest.kt + RuntimeBackingSpecTest.kt additions, and
+Task 2's CompanionFieldRuntimeBacking.kt / RuntimeBackingSpec.kt FieldForwarder+fieldForwarders
+wiring / ModuleFacadeRuntimeBacking.kt fieldForwarders loop, all landed):
+  kettle-tasty-emitter:   classes=56 tests=457 failures=0 errors=0 skipped=0
+  kettle-mapper:          classes=21 tests=241 failures=0 errors=0 skipped=0
+  kettle-compiler-plugin: classes=77 tests=452 failures=0 errors=0 skipped=0
+  BUILD SUCCESSFUL in 8m 21s
+
+DELTA:
+  kettle-tasty-emitter:   +1 class, +11 tests -- exactly CompanionFieldRuntimeBackingTest.kt (1 new
+                          class, 7 new test methods) plus RuntimeBackingSpecTest.kt's own 4 new
+                          COMPANION-01 test methods added to the existing class (7 + 4 = 11)
+  kettle-mapper:          +0 classes, +0 tests -- this plan touches no kettle-mapper file
+  kettle-compiler-plugin: +0 classes, +0 tests -- this plan touches no kettle-compiler-plugin file
+
+UNEXPECTED: 0
+
+Every observed delta is this plan's own new test methods. No pre-existing test changed outcome; the
+mapper and compiler-plugin suites are byte-for-byte unmoved.
