@@ -33,35 +33,34 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `every builtin maps to its documented Scala 3 target`() {
-        val expected =
-            mapOf(
-                "kotlin.Any" to "java.lang.Object",
-                "kotlin.Unit" to "scala.Unit",
-                "kotlin.Nothing" to "scala.Nothing",
-                "kotlin.Int" to "scala.Int",
-                "kotlin.Long" to "scala.Long",
-                "kotlin.Short" to "scala.Short",
-                "kotlin.Byte" to "scala.Byte",
-                "kotlin.Boolean" to "scala.Boolean",
-                "kotlin.Char" to "scala.Char",
-                "kotlin.Float" to "scala.Float",
-                "kotlin.Double" to "scala.Double",
-                "kotlin.String" to "java.lang.String",
-                "kotlin.CharSequence" to "java.lang.CharSequence",
-                "kotlin.Comparable" to "java.lang.Comparable",
-                "kotlin.collections.Iterable" to "java.lang.Iterable",
-                "kotlin.collections.MutableIterable" to "java.lang.Iterable",
-                "kotlin.collections.Iterator" to "java.util.Iterator",
-                "kotlin.collections.MutableIterator" to "java.util.Iterator",
-                "kotlin.collections.Collection" to "java.util.Collection",
-                "kotlin.collections.MutableCollection" to "java.util.Collection",
-                "kotlin.collections.List" to "java.util.List",
-                "kotlin.collections.MutableList" to "java.util.List",
-                "kotlin.collections.Set" to "java.util.Set",
-                "kotlin.collections.MutableSet" to "java.util.Set",
-                "kotlin.collections.Map" to "java.util.Map",
-                "kotlin.collections.MutableMap" to "java.util.Map",
-            )
+        val expected = mapOf(
+            "kotlin.Any" to "java.lang.Object",
+            "kotlin.Unit" to "scala.Unit",
+            "kotlin.Nothing" to "scala.Nothing",
+            "kotlin.Int" to "scala.Int",
+            "kotlin.Long" to "scala.Long",
+            "kotlin.Short" to "scala.Short",
+            "kotlin.Byte" to "scala.Byte",
+            "kotlin.Boolean" to "scala.Boolean",
+            "kotlin.Char" to "scala.Char",
+            "kotlin.Float" to "scala.Float",
+            "kotlin.Double" to "scala.Double",
+            "kotlin.String" to "java.lang.String",
+            "kotlin.CharSequence" to "java.lang.CharSequence",
+            "kotlin.Comparable" to "java.lang.Comparable",
+            "kotlin.collections.Iterable" to "java.lang.Iterable",
+            "kotlin.collections.MutableIterable" to "java.lang.Iterable",
+            "kotlin.collections.Iterator" to "java.util.Iterator",
+            "kotlin.collections.MutableIterator" to "java.util.Iterator",
+            "kotlin.collections.Collection" to "java.util.Collection",
+            "kotlin.collections.MutableCollection" to "java.util.Collection",
+            "kotlin.collections.List" to "java.util.List",
+            "kotlin.collections.MutableList" to "java.util.List",
+            "kotlin.collections.Set" to "java.util.Set",
+            "kotlin.collections.MutableSet" to "java.util.Set",
+            "kotlin.collections.Map" to "java.util.Map",
+            "kotlin.collections.MutableMap" to "java.util.Map",
+        )
         assertEquals(expected.keys, Scala3TypeMapping.builtinNames, "the builtin table drifted")
         expected.forEach { (kotlinName, scalaName) ->
             val ref = KTypeRef(kotlinName.substringBeforeLast('.'), kotlinName.substringAfterLast('.'))
@@ -92,10 +91,9 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `FIDELITY-03 -- a nullable Kotlin primitive boxes to its real java-lang wrapper class`() {
-        // Fixed 2026-08-29: a nullable Int? boxes to java.lang.Integer at the real compiled JVM level
-        // (javap-verified), unlike a non-nullable Int which stays the primitive scala.Int -- discarding
-        // nullability here (as the old version of this test asserted) pickled a TASTY signature the real
-        // compiled method does not have.
+        // A nullable Int? boxes to java.lang.Integer at the real compiled JVM level, unlike a non-nullable
+        // Int which stays the primitive scala.Int -- discarding nullability here would pickle a TASTY
+        // signature the real compiled method does not have.
         val nullableInt = KTypeRef("kotlin", "Int", isNullable = true).toScala3()
         assertEquals(Scala3TypeRef("java.lang", "Integer"), nullableInt)
         val nonNullableInt = KTypeRef("kotlin", "Int", isNullable = false).toScala3()
@@ -108,11 +106,10 @@ class Scala3TypeMappingTest {
         assertEquals(Scala3TypeRef("java.lang", "Character"), nullableChar)
     }
 
-    // 08-06: an ordinary applied type now maps recursively instead of being refused -- the pickler's
-    // APPLIEDtpt writer (appliedType()) was already there and 08-03 measured the signature-position shape.
-    // A user (non-BUILTINS) type is used here deliberately -- kotlin.collections.List is now itself a
-    // BUILTINS entry (FIDELITY-07's collection-type fix, 2026-08-28), covered by its own dedicated test
-    // below; this one keeps testing the GENERIC identity-preserving applied-type path.
+    // An ordinary applied type maps recursively via the pickler's APPLIEDtpt writer (appliedType()). A
+    // user (non-BUILTINS) type is used here deliberately -- kotlin.collections.List is itself a BUILTINS
+    // entry, covered by its own dedicated test below; this one keeps testing the generic
+    // identity-preserving applied-type path.
     @Test
     fun `applied generic type maps with its argument mapped recursively`() {
         val ref = KTypeRef("com.example", "Box", typeArguments = listOf(KTypeRef("kotlin", "String")))
@@ -124,9 +121,8 @@ class Scala3TypeMappingTest {
         assertTrue(result.isApplied)
     }
 
-    // FIDELITY-07 (fixed 2026-08-28): kotlin.collections.List erases to the REAL java.util.List at the JVM
-    // level (Kotlin's official Java-interop "mapped types" table) -- the same shape of bug kotlin.FunctionN
-    // had. See the BUILTINS table's own KDoc for how building examples/arrow-showcase found this.
+    // kotlin.collections.List erases to the real java.util.List at the JVM level (Kotlin's official
+    // Java-interop "mapped types" table) -- the same shape of bug kotlin.FunctionN had.
     @Test
     fun `kotlin collections List maps to the real java util List`() {
         val ref = KTypeRef("kotlin.collections", "List", typeArguments = listOf(KTypeRef("kotlin", "String")))
@@ -137,26 +133,24 @@ class Scala3TypeMappingTest {
         assertEquals(listOf(Scala3TypeRef("java.lang", "String")), result.typeArguments)
     }
 
-    // 08-06: higher-kinded types (an applied TYPE-PARAMETER reference such as `F<A>`) remain refused --
-    // Scala3TreePickler.requireSupportedReference has no measured TASTY form for them.
+    // Higher-kinded types (an applied TYPE-PARAMETER reference such as `F<A>`) remain refused --
+    // Scala3TreePickler.requireSupportedReference has no representable TASTY form for them.
     @Test
     fun `a higher-kinded reference is still unrepresentable`() {
-        val ref =
-            KTypeRef(
-                packageName = "",
-                simpleName = "F",
-                typeArguments = listOf(KTypeRef("kotlin", "Int")),
-                isTypeParameterRef = true,
-            )
+        val ref = KTypeRef(
+            packageName = "",
+            simpleName = "F",
+            typeArguments = listOf(KTypeRef("kotlin", "Int")),
+            isTypeParameterRef = true,
+        )
         val reason = Scala3TypeMapping.unrepresentableReason(ref)
         assertTrue(reason != null && reason.contains("higher-kinded type"))
         assertThrows(IllegalArgumentException::class.java) { ref.toScala3() }
     }
 
-    // 08-07: a nested-class dotted simple name (`Either.Left`) is now representable -- it maps to an
-    // owner-qualified Scala3TypeRef via ownerQualified, reusing the same THIS/TYPEREF/TERMREFpkg chain
-    // Mirror.Product already proved (see Scala3Tree.kt's Phase 8 KDoc). Only a dot chain containing a
-    // non-identifier segment stays refused (the next test).
+    // A nested-class dotted simple name (`Either.Left`) is representable -- it maps to an owner-qualified
+    // Scala3TypeRef via ownerQualified, reusing the same THIS/TYPEREF/TERMREFpkg chain Mirror.Product
+    // already uses. Only a dot chain containing a non-identifier segment stays refused (the next test).
     @Test
     fun `nested-class dotted simple name maps to an owner-qualified reference`() {
         val ref = KTypeRef("com.example", "Outer.Inner")
@@ -194,28 +188,26 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `toScala3 throws for an unrepresentable reference`() {
-        val ref =
-            KTypeRef(
-                packageName = "",
-                simpleName = "F",
-                typeArguments = listOf(KTypeRef("kotlin", "Int")),
-                isTypeParameterRef = true,
-            )
+        val ref = KTypeRef(
+            packageName = "",
+            simpleName = "F",
+            typeArguments = listOf(KTypeRef("kotlin", "Int")),
+            isTypeParameterRef = true,
+        )
         assertThrows(IllegalArgumentException::class.java) { ref.toScala3() }
         assertFalse(Scala3TypeMapping.unrepresentableReason(ref) == null)
     }
 
-    // FIDELITY-07 (fixed 2026-08-28): a Kotlin function type (`kotlin.FunctionN`, the SOURCE-level marker
-    // IrModuleExtractor reads) is now representable -- it maps to the REAL `kotlin.jvm.functions.FunctionN`
-    // class, javap-verified to be the one Kotlin's own backend actually lowers a call site to.
+    // A Kotlin function type (`kotlin.FunctionN`, the source-level marker IrModuleExtractor reads) maps
+    // to the real `kotlin.jvm.functions.FunctionN` class, the one Kotlin's own backend actually lowers a
+    // call site to.
     @Test
     fun `a Kotlin function type maps to the real kotlin jvm functions package`() {
-        val ref =
-            KTypeRef(
-                "kotlin",
-                "Function1",
-                typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "Int")),
-            )
+        val ref = KTypeRef(
+            "kotlin",
+            "Function1",
+            typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "Int")),
+        )
         assertNull(Scala3TypeMapping.unrepresentableReason(ref))
         val result = ref.toScala3()
         assertEquals("kotlin.jvm.functions", result.packageName)
@@ -234,19 +226,17 @@ class Scala3TypeMappingTest {
     @Test
     fun `a function-type-typed argument inside another type maps recursively too`() {
         // e.g. Kotlin's `List<(Int) -> Int>` -- the function type is a TYPE ARGUMENT, not the head reference.
-        val ref =
-            KTypeRef(
-                "kotlin.collections",
-                "List",
-                typeArguments =
-                    listOf(
-                        KTypeRef(
-                            "kotlin",
-                            "Function1",
-                            typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "Int")),
-                        ),
-                    ),
-            )
+        val ref = KTypeRef(
+            "kotlin.collections",
+            "List",
+            typeArguments = listOf(
+                KTypeRef(
+                    "kotlin",
+                    "Function1",
+                    typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "Int")),
+                ),
+            ),
+        )
         assertNull(Scala3TypeMapping.unrepresentableReason(ref))
         val result = ref.toScala3()
         assertEquals("kotlin.jvm.functions", result.typeArguments.single().packageName)
@@ -262,10 +252,9 @@ class Scala3TypeMappingTest {
         assertEquals(Scala3TypeRef("kotlin", "FunctionLike"), wrongName.toScala3())
     }
 
-    // VALCLASS-01 (Phase 17): a table-stakes @JvmInline value class erases to its underlying primitive/String
-    // at a direct non-nullable parameter/return position -- via tableStakesValueClassUnderlying, NOT toScala3,
-    // so the unrepresentableReason refusal chain is byte-unchanged and every non-table-stakes shape stays
-    // refused.
+    // A table-stakes @JvmInline value class erases to its underlying primitive/String at a direct
+    // non-nullable parameter/return position -- via tableStakesValueClassUnderlying, not toScala3, so the
+    // unrepresentableReason refusal chain is unaffected and every non-table-stakes shape stays refused.
 
     private fun meters(nullable: Boolean = false, underlying: KTypeRef = KTypeRef("kotlin", "Double")) = KTypeRef(
         "kettle.sample",
@@ -297,35 +286,32 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `a value class with a non-primitive underlying does not erase`() {
-        val names =
-            KTypeRef(
-                "kettle.sample",
-                "Names",
-                isValueClass = true,
-                valueClassUnderlying = KTypeRef(
-                    "kotlin.collections",
-                    "List",
-                    typeArguments = listOf(KTypeRef("kotlin", "String")),
-                ),
-            )
+        val names = KTypeRef(
+            "kettle.sample",
+            "Names",
+            isValueClass = true,
+            valueClassUnderlying = KTypeRef(
+                "kotlin.collections",
+                "List",
+                typeArguments = listOf(KTypeRef("kotlin", "String")),
+            ),
+        )
         assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(names))
     }
 
     @Test
     fun `a value class whose underlying is itself a value class does not erase`() {
-        val nested =
-            KTypeRef(
+        val nested = KTypeRef(
+            "kettle.sample",
+            "Outer",
+            isValueClass = true,
+            valueClassUnderlying = KTypeRef(
                 "kettle.sample",
-                "Outer",
+                "Inner",
                 isValueClass = true,
-                valueClassUnderlying =
-                    KTypeRef(
-                        "kettle.sample",
-                        "Inner",
-                        isValueClass = true,
-                        valueClassUnderlying = KTypeRef("kotlin", "Int"),
-                    ),
-            )
+                valueClassUnderlying = KTypeRef("kotlin", "Int"),
+            ),
+        )
         assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(nested))
     }
 
@@ -347,32 +333,29 @@ class Scala3TypeMappingTest {
         assertFalse(Scala3TypeMapping.unrepresentableReason(listOfMeters) == null)
     }
 
-    // VALCLASS-02 (Phase 17, 17-03): `kotlin.UInt`/`ULong`/`UByte`/`UShort` ride VALCLASS-01's mechanism
-    // UNCHANGED (`17-VALUE-CLASS-VERDICT.md` `valclass-02 route: rides-01`) -- their IR carries the same
-    // single-primitive-underlying shape a source value class does (17-01 `UINT_IR_MATCHES_SOURCE_VC`), so
-    // `tableStakesValueClassUnderlying` erases them with NO unsigned-specific code path.
+    // `kotlin.UInt`/`ULong`/`UByte`/`UShort` ride the same table-stakes value-class mechanism unchanged --
+    // their IR carries the same single-primitive-underlying shape a source value class does, so
+    // `tableStakesValueClassUnderlying` erases them with no unsigned-specific code path.
 
     @Test
     fun `the four unsigned primitives erase to their signed Scala underlying via the same table-stakes path`() {
-        val cases =
-            mapOf(
-                "UInt" to ("kotlin.Int" to Scala3TypeRef("scala", "Int")),
-                "ULong" to ("kotlin.Long" to Scala3TypeRef("scala", "Long")),
-                "UByte" to ("kotlin.Byte" to Scala3TypeRef("scala", "Byte")),
-                "UShort" to ("kotlin.Short" to Scala3TypeRef("scala", "Short")),
-            )
+        val cases = mapOf(
+            "UInt" to ("kotlin.Int" to Scala3TypeRef("scala", "Int")),
+            "ULong" to ("kotlin.Long" to Scala3TypeRef("scala", "Long")),
+            "UByte" to ("kotlin.Byte" to Scala3TypeRef("scala", "Byte")),
+            "UShort" to ("kotlin.Short" to Scala3TypeRef("scala", "Short")),
+        )
         for ((name, expectation) in cases) {
             val (underlyingName, expected) = expectation
-            val ref =
-                KTypeRef(
-                    "kotlin",
-                    name,
-                    isValueClass = true,
-                    valueClassUnderlying = KTypeRef("kotlin", underlyingName.substringAfter('.')),
-                    // The real stdlib types implement `Comparable<T>` -- the iface-impl guard must NOT
-                    // refuse them (they are sanctioned VALCLASS-02 deliverables).
-                    valueClassHasExtraSupertype = true,
-                )
+            val ref = KTypeRef(
+                "kotlin",
+                name,
+                isValueClass = true,
+                valueClassUnderlying = KTypeRef("kotlin", underlyingName.substringAfter('.')),
+                // The real stdlib types implement `Comparable<T>` -- the iface-impl guard must not
+                // refuse them for that.
+                valueClassHasExtraSupertype = true,
+            )
             assertEquals(
                 expected,
                 Scala3TypeMapping.tableStakesValueClassUnderlying(ref),
@@ -383,32 +366,29 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `a nullable unsigned-primitive value class does not erase`() {
-        val nullableUInt =
-            KTypeRef(
-                "kotlin",
-                "UInt",
-                isValueClass = true,
-                isNullable = true,
-                valueClassUnderlying = KTypeRef("kotlin", "Int"),
-            )
+        val nullableUInt = KTypeRef(
+            "kotlin",
+            "UInt",
+            isValueClass = true,
+            isNullable = true,
+            valueClassUnderlying = KTypeRef("kotlin", "Int"),
+        )
         assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(nullableUInt))
     }
 
-    // VALCLASS-02 (17-03): the still-refused deep-cut guards, each proven with a fixture-shaped ref reaching
-    // the real predicate (not merely trusting 17-01's measurement).
+    // The still-refused deep-cut guards, each proven with a fixture-shaped ref reaching the real predicate.
 
     @Test
     fun `an interface-implementing value class does not erase - iface-impl guard targeted`() {
-        val ordinal =
-            KTypeRef(
-                "kettle.sample",
-                "Ordinal",
-                isValueClass = true,
-                valueClassUnderlying = KTypeRef("kotlin", "Int"),
-                valueClassHasExtraSupertype = true,
-            )
+        val ordinal = KTypeRef(
+            "kettle.sample",
+            "Ordinal",
+            isValueClass = true,
+            valueClassUnderlying = KTypeRef("kotlin", "Int"),
+            valueClassHasExtraSupertype = true,
+        )
         assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(ordinal))
-        // No regression to 17-02's shipped case: a value class with NO extra supertype still erases.
+        // A value class with no extra supertype still erases.
         val plainOrdinal = ordinal.copy(valueClassHasExtraSupertype = false)
         assertEquals(Scala3TypeRef("scala", "Int"), Scala3TypeMapping.tableStakesValueClassUnderlying(plainOrdinal))
     }
@@ -444,12 +424,11 @@ class Scala3TypeMappingTest {
         )
     }
 
-    // BYTEARRAY-01 (Phase 32): Kotlin's 8 JVM-primitive-array types are compiler "magic" types with no
-    // `.class` file anywhere -- without a mapping entry they pickled a `TYPEREF <X>Array -> TERMREFpkg kotlin`
-    // reference real dotc cannot resolve, which poisoned EVERY overload of a same-named method group (real
-    // dotc overload-completion semantics -- 32-RESEARCH.md § Bug 1). They now map to `scala.Array[<element>]`
-    // via the already-proven Scala3TypeRef.array factory. Driven from a single table so a future ninth entry
-    // cannot be added without a test (32-RESEARCH.md Pitfall 3 -- all eight, not one).
+    // Kotlin's 8 JVM-primitive-array types are compiler "magic" types with no `.class` file anywhere --
+    // without a mapping entry they pickle a `TYPEREF <X>Array -> TERMREFpkg kotlin` reference real dotc
+    // cannot resolve, which poisons every overload of a same-named method group under dotc's
+    // overload-completion semantics. They map to `scala.Array[<element>]` via the Scala3TypeRef.array
+    // factory, driven from a single table so a future ninth entry cannot be added without a test.
 
     @ParameterizedTest
     @MethodSource("primitiveArrayTable")
@@ -533,13 +512,11 @@ class Scala3TypeMappingTest {
         )
     }
 
-    // 32-RESEARCH.md Open Question 1 -- generic `kotlin.Array<T>` is a genuinely distinct shape from the
-    // eight primitive specializations and is DELIBERATELY not primitive-array-mapped this phase. Reasons:
-    // (1) not named by BYTEARRAY-01/02's text; (2) ROADMAP v1.4 "no speculative gap-hunting" routes a new
-    // gap to v1.5; (3) its element is a full recursive KTypeRef, so nullability/boxing, variance and the
-    // [Ljava/lang/Object;-vs-[Ljava/lang/String; erasure choice all need their own ground-truth measurement
-    // 32-RESEARCH.md did NOT do (its OQ1 confidence is MEDIUM). This test PINS today's behaviour so the
-    // routing is a measured fact, not an assumption -- it is a known gap, not a desired behaviour.
+    // Generic `kotlin.Array<T>` is a genuinely distinct shape from the eight primitive specializations and
+    // is deliberately not primitive-array-mapped: its element is a full recursive KTypeRef, so
+    // nullability/boxing, variance and the [Ljava/lang/Object;-vs-[Ljava/lang/String; erasure choice all
+    // need their own ground-truth verification first. This test pins today's fallback behaviour as a known
+    // gap, not a desired one.
     @Test
     fun `generic kotlin Array is deliberately NOT primitive-array-mapped -- pinned, routed to v1_5`() {
         val ref = KTypeRef("kotlin", "Array", typeArguments = listOf(KTypeRef("kotlin", "String")))
@@ -547,9 +524,8 @@ class Scala3TypeMappingTest {
             "kotlin.Array<T> is out of Phase 32 scope: (1) not named by BYTEARRAY-01/02; " +
                 "(2) ROADMAP v1.4 'no speculative gap-hunting' -> v1.5 candidate; " +
                 "(3) generic element carries an UNMEASURED nullability/variance/erasure design question."
-        // MEASURED current behaviour: kotlin.Array is not in PRIMITIVE_ARRAY_ELEMENTS and not in BUILTINS,
-        // so it falls through toScala3's generic tail to an identity-shaped reference with its argument
-        // mapped recursively. This is the v1.5-routed known gap.
+        // kotlin.Array is not in PRIMITIVE_ARRAY_ELEMENTS and not in BUILTINS, so it falls through
+        // toScala3's generic tail to an identity-shaped reference with its argument mapped recursively.
         assertNull(Scala3TypeMapping.unrepresentableReason(ref), threeReasons)
         val result = ref.toScala3()
         assertEquals("kotlin", result.packageName, threeReasons)

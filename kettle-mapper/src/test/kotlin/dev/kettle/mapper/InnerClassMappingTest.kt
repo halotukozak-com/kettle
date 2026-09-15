@@ -36,17 +36,16 @@ class InnerClassMappingTest {
 
     @Test
     fun `a single-level non-generic-outer inner class flows through the existing companion routing with no refusal`() {
-        val inner =
-            KClassDecl(
-                PKG,
-                "Inner",
-                KDeclKind.CLASS,
-                isInner = true,
-                primaryConstructorParams = listOf(
-                    KValueParam("outer", KTypeRef(PKG, "Outer")),
-                    KValueParam("n", INT_REF),
-                ),
-            )
+        val inner = KClassDecl(
+            PKG,
+            "Inner",
+            KDeclKind.CLASS,
+            isInner = true,
+            primaryConstructorParams = listOf(
+                KValueParam("outer", KTypeRef(PKG, "Outer")),
+                KValueParam("n", INT_REF),
+            ),
+        )
         val outer = KClassDecl(PKG, "Outer", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(inner))
 
         val result = mapModule(fileWith(outer))
@@ -76,19 +75,18 @@ class InnerClassMappingTest {
 
     @Test
     fun `an inner data class is refused because the folded outer would leak as a data component`() {
-        val innerData =
-            KClassDecl(
-                PKG,
-                "InnerData",
-                KDeclKind.CLASS,
-                isInner = true,
-                isData = true,
-                primaryConstructorParams = listOf(
-                    KValueParam("outer", KTypeRef(PKG, "Outer")),
-                    KValueParam("v", INT_REF),
-                ),
-                location = loc,
-            )
+        val innerData = KClassDecl(
+            PKG,
+            "InnerData",
+            KDeclKind.CLASS,
+            isInner = true,
+            isData = true,
+            primaryConstructorParams = listOf(
+                KValueParam("outer", KTypeRef(PKG, "Outer")),
+                KValueParam("v", INT_REF),
+            ),
+            location = loc,
+        )
         val outer = KClassDecl(PKG, "Outer", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(innerData))
 
         val result = mapModule(fileWith(outer))
@@ -102,24 +100,22 @@ class InnerClassMappingTest {
 
     @Test
     fun `a multi-level nested inner class is refused, one level up from the leaf`() {
-        val leaf =
-            KClassDecl(
-                PKG,
-                "Leaf",
-                KDeclKind.CLASS,
-                isInner = true,
-                primaryConstructorParams = listOf(KValueParam("outer", KTypeRef(PKG, "Middle"))),
-            )
-        val middle =
-            KClassDecl(
-                PKG,
-                "Middle",
-                KDeclKind.CLASS,
-                isInner = true,
-                primaryConstructorParams = listOf(KValueParam("outer", KTypeRef(PKG, "Outer"))),
-                nested = listOf(leaf),
-                location = loc,
-            )
+        val leaf = KClassDecl(
+            PKG,
+            "Leaf",
+            KDeclKind.CLASS,
+            isInner = true,
+            primaryConstructorParams = listOf(KValueParam("outer", KTypeRef(PKG, "Middle"))),
+        )
+        val middle = KClassDecl(
+            PKG,
+            "Middle",
+            KDeclKind.CLASS,
+            isInner = true,
+            primaryConstructorParams = listOf(KValueParam("outer", KTypeRef(PKG, "Outer"))),
+            nested = listOf(leaf),
+            location = loc,
+        )
         val outer = KClassDecl(PKG, "Outer", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(middle))
 
         val result = mapModule(fileWith(outer))

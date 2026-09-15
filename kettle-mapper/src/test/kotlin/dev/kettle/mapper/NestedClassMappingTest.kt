@@ -23,14 +23,14 @@ private val ANY_REF = KTypeRef("kotlin", "Any")
 private val STRING_REF = KTypeRef("kotlin", "String")
 
 /**
- * Unit-level proof of 08-07's companion-object-member nested-class model — the placement assertion this
- * whole plan revision turns on: a public nested (non-`inner`) class/interface becomes a member of the
- * OUTER's companion object ([dev.kettle.model.scala3.Scala3ObjectDef.nestedClasses]/`nestedObjects`),
- * never a class-body-nested [dev.kettle.model.scala3.Scala3ClassDef].
+ * Unit-level proof of the companion-object-member nested-class model: a public nested (non-`inner`)
+ * class/interface becomes a member of the outer's companion object
+ * ([dev.kettle.model.scala3.Scala3ObjectDef.nestedClasses]/`nestedObjects`), never a class-body-nested
+ * [dev.kettle.model.scala3.Scala3ClassDef].
  *
- * This proves the MAPPER's own behavior only — [NestedClassShapeAcceptanceTest][dev.kettle.emitter.NestedClassShapeAcceptanceTest]
- * proves the resulting TASTY shape against real scalac, and `NestedSubtypeAcceptanceTest` (Task 6) proves
- * the whole pipeline from real Kotlin source.
+ * This proves the mapper's own behavior only — [NestedClassShapeAcceptanceTest][dev.kettle.emitter.NestedClassShapeAcceptanceTest]
+ * proves the resulting TASTY shape against real scalac, and `NestedSubtypeAcceptanceTest` proves the whole
+ * pipeline from real Kotlin source.
  */
 class NestedClassMappingTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
@@ -51,22 +51,21 @@ class NestedClassMappingTest {
         // class-body-nested member of classDef itself.
         assertTrue(unit.objectDef!!.nestedClasses.any { it.simpleName == "Inner" })
         assertTrue(unit.classDef!!.methods.none { it.name.contains("Inner") })
-        // No separate unit/tasty for Inner -- 08-03 measured exactly one .tasty for the outer plus every
-        // nested class and nested companion.
+        // No separate unit/tasty for Inner -- exactly one .tasty for the outer plus every nested class
+        // and nested companion.
         assertTrue(result.units.none { it.unit.rootName == "Inner" })
         assertEquals(1, result.units.size)
     }
 
     @Test
     fun `a nested data class keeps its case-class synthesis and gets its own companion`() {
-        val left =
-            KClassDecl(
-                PKG,
-                "Left",
-                KDeclKind.CLASS,
-                isData = true,
-                primaryConstructorParams = listOf(KValueParam("value", STRING_REF)),
-            )
+        val left = KClassDecl(
+            PKG,
+            "Left",
+            KDeclKind.CLASS,
+            isData = true,
+            primaryConstructorParams = listOf(KValueParam("value", STRING_REF)),
+        )
         val either = KClassDecl(PKG, "Either", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(left))
 
         val result = mapModule(fileWith(either))
@@ -117,36 +116,32 @@ class NestedClassMappingTest {
 
     @Test
     fun `a sealed class with nested subclasses is now emitted SEALED with owner-qualified Child arguments`() {
-        val left =
-            KClassDecl(
-                PKG,
-                "Left",
-                KDeclKind.CLASS,
-                isData = true,
-                primaryConstructorParams = listOf(KValueParam("value", STRING_REF)),
-            )
-        val right =
-            KClassDecl(
-                PKG,
-                "Right",
-                KDeclKind.CLASS,
-                isData = true,
-                primaryConstructorParams = listOf(KValueParam("value", STRING_REF)),
-            )
-        val either =
-            KClassDecl(
-                PKG,
-                "Either",
-                KDeclKind.CLASS,
-                isSealed = true,
-                isAbstract = true,
-                nested = listOf(left, right),
-                sealedSubclasses =
-                    listOf(
-                        KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false),
-                        KSealedSubclass(KTypeRef(PKG, "Either.Right"), isTopLevel = false),
-                    ),
-            )
+        val left = KClassDecl(
+            PKG,
+            "Left",
+            KDeclKind.CLASS,
+            isData = true,
+            primaryConstructorParams = listOf(KValueParam("value", STRING_REF)),
+        )
+        val right = KClassDecl(
+            PKG,
+            "Right",
+            KDeclKind.CLASS,
+            isData = true,
+            primaryConstructorParams = listOf(KValueParam("value", STRING_REF)),
+        )
+        val either = KClassDecl(
+            PKG,
+            "Either",
+            KDeclKind.CLASS,
+            isSealed = true,
+            isAbstract = true,
+            nested = listOf(left, right),
+            sealedSubclasses = listOf(
+                KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false),
+                KSealedSubclass(KTypeRef(PKG, "Either.Right"), isTopLevel = false),
+            ),
+        )
 
         val result = mapModule(fileWith(either))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -162,25 +157,23 @@ class NestedClassMappingTest {
 
     @Test
     fun `a sealed class with no Kotlin companion still gets one synthesized to host its nested subclasses`() {
-        val left =
-            KClassDecl(
-                PKG,
-                "Left",
-                KDeclKind.CLASS,
-                isData = true,
-                primaryConstructorParams = listOf(KValueParam("value", STRING_REF)),
-            )
-        val outcome =
-            KClassDecl(
-                PKG,
-                "Outcome",
-                KDeclKind.CLASS,
-                isSealed = true,
-                isAbstract = true,
-                // deliberately no companion object among `nested`
-                nested = listOf(left),
-                sealedSubclasses = listOf(KSealedSubclass(KTypeRef(PKG, "Outcome.Left"), isTopLevel = false)),
-            )
+        val left = KClassDecl(
+            PKG,
+            "Left",
+            KDeclKind.CLASS,
+            isData = true,
+            primaryConstructorParams = listOf(KValueParam("value", STRING_REF)),
+        )
+        val outcome = KClassDecl(
+            PKG,
+            "Outcome",
+            KDeclKind.CLASS,
+            isSealed = true,
+            isAbstract = true,
+            // deliberately no companion object among `nested`
+            nested = listOf(left),
+            sealedSubclasses = listOf(KSealedSubclass(KTypeRef(PKG, "Outcome.Left"), isTopLevel = false)),
+        )
 
         val result = mapModule(fileWith(outcome))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
@@ -197,25 +190,23 @@ class NestedClassMappingTest {
         // KTypeRef.typeParameter("A", ...) with typeArguments is refused by Scala3TypeMapping.
         val higherKindedBound =
             KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(ANY_REF), isTypeParameterRef = true)
-        val badLeft =
-            KClassDecl(
-                PKG,
-                "Left",
-                KDeclKind.CLASS,
-                isData = true,
-                primaryConstructorParams = listOf(KValueParam("value", ANY_REF)),
-                typeParameters = listOf(KTypeParam("A", upperBounds = listOf(higherKindedBound))),
-            )
-        val either =
-            KClassDecl(
-                PKG,
-                "Either",
-                KDeclKind.CLASS,
-                isSealed = true,
-                isAbstract = true,
-                nested = listOf(badLeft),
-                sealedSubclasses = listOf(KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false)),
-            )
+        val badLeft = KClassDecl(
+            PKG,
+            "Left",
+            KDeclKind.CLASS,
+            isData = true,
+            primaryConstructorParams = listOf(KValueParam("value", ANY_REF)),
+            typeParameters = listOf(KTypeParam("A", upperBounds = listOf(higherKindedBound))),
+        )
+        val either = KClassDecl(
+            PKG,
+            "Either",
+            KDeclKind.CLASS,
+            isSealed = true,
+            isAbstract = true,
+            nested = listOf(badLeft),
+            sealedSubclasses = listOf(KSealedSubclass(KTypeRef(PKG, "Either.Left"), isTopLevel = false)),
+        )
 
         val result = mapModule(fileWith(either))
         val classDef = result.units.single().unit.classDef!!

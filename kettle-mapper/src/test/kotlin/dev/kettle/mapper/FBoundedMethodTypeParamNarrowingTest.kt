@@ -47,13 +47,12 @@ class FBoundedMethodTypeParamNarrowingTest {
     fun `a SINGLE-bound self-referencing method type parameter is SUPPORTED (FBOUND-01, Phase 37)`() {
         // class Holder { fun <T : Comparable<T>> maxOf(a: T, b: T): T = a }
         val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = listOf(tp("T")))
-        val fn =
-            KFunctionDecl(
-                name = "maxOf",
-                returnType = tp("T"),
-                typeParameters = listOf(KTypeParam("T", upperBounds = listOf(comparableOfT))),
-                valueParameters = listOf(KValueParam("a", tp("T")), KValueParam("b", tp("T"))),
-            )
+        val fn = KFunctionDecl(
+            name = "maxOf",
+            returnType = tp("T"),
+            typeParameters = listOf(KTypeParam("T", upperBounds = listOf(comparableOfT))),
+            valueParameters = listOf(KValueParam("a", tp("T")), KValueParam("b", tp("T"))),
+        )
         val decl = KClassDecl(PKG, "Holder", KDeclKind.CLASS, functions = listOf(fn))
 
         val result = mapModule(fileWith(decl))
@@ -74,13 +73,12 @@ class FBoundedMethodTypeParamNarrowingTest {
         // class Holder { fun <T> pick(a: T): T where T : Comparable<T>, T : java.io.Serializable = a }
         val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = listOf(tp("T")))
         val serializable = KTypeRef("java.io", "Serializable")
-        val fn =
-            KFunctionDecl(
-                name = "pick",
-                returnType = tp("T"),
-                typeParameters = listOf(KTypeParam("T", upperBounds = listOf(comparableOfT, serializable))),
-                valueParameters = listOf(KValueParam("a", tp("T"))),
-            )
+        val fn = KFunctionDecl(
+            name = "pick",
+            returnType = tp("T"),
+            typeParameters = listOf(KTypeParam("T", upperBounds = listOf(comparableOfT, serializable))),
+            valueParameters = listOf(KValueParam("a", tp("T"))),
+        )
         val decl = KClassDecl(PKG, "Holder", KDeclKind.CLASS, functions = listOf(fn))
 
         val result = mapModule(fileWith(decl))
@@ -106,13 +104,12 @@ class FBoundedMethodTypeParamNarrowingTest {
     fun `a method type parameter bounded by an ordinary NON-self-referencing type is NOT refused`() {
         // interface Named; class Holder { fun <T : Named> greet(t: T): String = "" }
         val named = KTypeRef(PKG, "Named")
-        val fn =
-            KFunctionDecl(
-                name = "greet",
-                returnType = KTypeRef("kotlin", "String"),
-                typeParameters = listOf(KTypeParam("T", upperBounds = listOf(named))),
-                valueParameters = listOf(KValueParam("t", tp("T"))),
-            )
+        val fn = KFunctionDecl(
+            name = "greet",
+            returnType = KTypeRef("kotlin", "String"),
+            typeParameters = listOf(KTypeParam("T", upperBounds = listOf(named))),
+            valueParameters = listOf(KValueParam("t", tp("T"))),
+        )
         val decl = KClassDecl(PKG, "Holder", KDeclKind.CLASS, functions = listOf(fn))
 
         val result = mapModule(fileWith(decl))
@@ -129,18 +126,16 @@ class FBoundedMethodTypeParamNarrowingTest {
     @Test
     fun `a SIBLING-bounded method type parameter (Arrow's Atomic update shape) is NOT refused`() {
         // class Holder { fun <V, U : V, R> update(v: V, u: U): R? = null }
-        val fn =
-            KFunctionDecl(
-                name = "update",
-                returnType = tp("R").copy(isNullable = true),
-                typeParameters =
-                    listOf(
-                        KTypeParam("V"),
-                        KTypeParam("U", upperBounds = listOf(tp("V"))),
-                        KTypeParam("R"),
-                    ),
-                valueParameters = listOf(KValueParam("v", tp("V")), KValueParam("u", tp("U"))),
-            )
+        val fn = KFunctionDecl(
+            name = "update",
+            returnType = tp("R").copy(isNullable = true),
+            typeParameters = listOf(
+                KTypeParam("V"),
+                KTypeParam("U", upperBounds = listOf(tp("V"))),
+                KTypeParam("R"),
+            ),
+            valueParameters = listOf(KValueParam("v", tp("V")), KValueParam("u", tp("U"))),
+        )
         val decl = KClassDecl(PKG, "Holder", KDeclKind.CLASS, functions = listOf(fn))
 
         val result = mapModule(fileWith(decl))

@@ -10,10 +10,10 @@ import dev.kettle.model.scala3.Scala3TypeRef
  * Synthesizes the Scala 3 enum shape from a Kotlin enum class's entries — mirrors [CaseClassSynthesis]'s
  * shape, stateless and independently testable.
  *
- * Restates 04-02 Decision A: every Kotlin enum entry becomes a companion `val` (the Scala 3 "simple case"
- * shape), never a nested case class. Kotlin compiles an enum into exactly one JVM class with static
- * fields, so a nested-case-class TASTY declaration would make `case Color.Red =>` compile to an
- * `isInstanceOf` test that is always false at runtime against Kotlin's real bytecode.
+ * Every Kotlin enum entry becomes a companion `val` (Scala 3's "simple case" shape), never a nested case
+ * class: Kotlin compiles an enum into exactly one JVM class with static fields, so a nested-case-class
+ * TASTY declaration would make `case Color.Red =>` compile to an `isInstanceOf` test that is always false
+ * against Kotlin's real bytecode.
  */
 internal object EnumSynthesis {
     /** One `@scala.annotation.internal.Child` per case, in ordinal order, pointing at the companion's val. */
@@ -25,8 +25,8 @@ internal object EnumSynthesis {
     /**
      * The companion's `values` / `valueOf` / `fromOrdinal` / `ordinal` scaffolding.
      *
-     * `ordinal` is `Mirror.Sum`'s own member (04-RESEARCH.md measured it on `Color$`), which is why it
-     * lives on the companion and not only on the instances.
+     * `ordinal` is `Mirror.Sum`'s own member, which is why it lives on the companion and not only on the
+     * instances.
      */
     fun companionMembers(enumType: Scala3TypeRef): List<Scala3DefDef> = listOf(
         Scala3DefDef("values", Scala3TypeRef.array(enumType), hasParamClause = false),

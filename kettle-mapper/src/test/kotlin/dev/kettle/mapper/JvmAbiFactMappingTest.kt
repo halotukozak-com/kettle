@@ -51,13 +51,12 @@ class JvmAbiFactMappingTest {
 
     @Test
     fun `an JvmName-renamed operator invoke carries jvmMethodName on both the primary DefDef and its apply alias`() {
-        val invoke =
-            KFunctionDecl(
-                "invoke",
-                SIGNAL_REF,
-                isOperator = true,
-                jvmMethodName = "create",
-            )
+        val invoke = KFunctionDecl(
+            "invoke",
+            SIGNAL_REF,
+            isOperator = true,
+            jvmMethodName = "create",
+        )
         val holder = KClassDecl(PKG, "Envelope", KDeclKind.CLASS, functions = listOf(invoke))
         val file = KFileDecl(PKG, "Envelope.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))

@@ -102,13 +102,12 @@ class EnumMappingTest {
 
     @Test
     fun `enum with a constructor parameter maps ctorParams and properties, caseAccessors stay empty`() {
-        val unit =
-            mapOne(
-                colorDecl(
-                    primaryConstructorParams = listOf(KValueParam("rgb", INT_REF)),
-                    properties = listOf(KPropertyDecl("rgb", INT_REF)),
-                ),
-            )
+        val unit = mapOne(
+            colorDecl(
+                primaryConstructorParams = listOf(KValueParam("rgb", INT_REF)),
+                properties = listOf(KPropertyDecl("rgb", INT_REF)),
+            ),
+        )
         val classDef = unit.classDef!!
         assertEquals(listOf("rgb"), classDef.ctorParams.map { it.name })
         assertTrue(classDef.values.any { it.name == "rgb" })

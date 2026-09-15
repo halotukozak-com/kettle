@@ -18,10 +18,9 @@ private val STRING_REF = KTypeRef("kotlin", "String")
 private val INT_REF = KTypeRef("kotlin", "Int")
 
 /**
- * COMPANION-02, mapper level only: an `@JvmName`-renamed declaration (http4k's own
- * `@JvmName("create") operator fun invoke`) must be reachable from Scala under BOTH the FIDELITY-02
- * operator-alias name AND its real compiled JVM name -- mirrors [JvmAbiFactMappingTest]'s own
- * hand-built-[KModule] shape, adding the alternate-name member this plan introduces.
+ * Mapper level only: an `@JvmName`-renamed declaration (http4k's own `@JvmName("create") operator fun
+ * invoke`) must be reachable from Scala under both the operator-alias name and its real compiled JVM name
+ * -- mirrors [JvmAbiFactMappingTest]'s own hand-built-[KModule] shape, adding the alternate-name member.
  */
 class JvmNameAlternateMemberTest {
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
@@ -36,14 +35,13 @@ class JvmNameAlternateMemberTest {
 
     @Test
     fun `an JvmName-renamed operator invoke gets THREE members -- invoke, apply and its real name create`() {
-        val invoke =
-            KFunctionDecl(
-                "invoke",
-                ENVELOPE_REF,
-                valueParameters = listOf(KValueParam("label", STRING_REF), KValueParam("size", INT_REF)),
-                isOperator = true,
-                jvmMethodName = "create",
-            )
+        val invoke = KFunctionDecl(
+            "invoke",
+            ENVELOPE_REF,
+            valueParameters = listOf(KValueParam("label", STRING_REF), KValueParam("size", INT_REF)),
+            isOperator = true,
+            jvmMethodName = "create",
+        )
         val methods = mapSingle(invoke)
 
         assertEquals(listOf("invoke", "apply", "create"), methods.map { it.name })
@@ -68,14 +66,13 @@ class JvmNameAlternateMemberTest {
 
     @Test
     fun `NEGATIVE CONTROL A -- no jvmMethodName divergence produces exactly TWO members, no third one`() {
-        val invoke =
-            KFunctionDecl(
-                "invoke",
-                ENVELOPE_REF,
-                valueParameters = listOf(KValueParam("label", STRING_REF), KValueParam("size", INT_REF)),
-                isOperator = true,
-                jvmMethodName = null,
-            )
+        val invoke = KFunctionDecl(
+            "invoke",
+            ENVELOPE_REF,
+            valueParameters = listOf(KValueParam("label", STRING_REF), KValueParam("size", INT_REF)),
+            isOperator = true,
+            jvmMethodName = null,
+        )
         val methods = mapSingle(invoke)
         assertEquals(listOf("invoke", "apply"), methods.map { it.name })
     }
