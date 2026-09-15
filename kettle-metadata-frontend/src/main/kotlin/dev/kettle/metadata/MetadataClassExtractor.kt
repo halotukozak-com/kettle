@@ -115,7 +115,7 @@ class MetadataClassExtractor(
 
                         // kotlin/Any is recognized by NAME alone -- it need not be indexed/resolvable at all for
                         // the implicit-superclass rule below to fire correctly (unlike every OTHER supertype).
-                        "kotlin/Any" -> {
+                        KOTLIN_ANY_CLASS_NAME -> {
                             SupertypeCandidate(supertype, isInterface = false, isAny = true)
                         }
 
@@ -145,7 +145,7 @@ class MetadataClassExtractor(
                 // resolved -- an unresolved-but-textually-present supertype must not resurrect the Any placeholder.
                 val hasNonAnySupertype = kmClass.supertypes.any { supertype ->
                     val name = (supertype.classifier as? KmClassifier.Class)?.name
-                    name != null && name != "kotlin/Any"
+                    name != null && name != KOTLIN_ANY_CLASS_NAME
                 }
                 val superInterfaces = candidates.filter { !it.isAny && it.isInterface }.map { it.type.toKotlin() }
                 val classCandidates = candidates.filter { !it.isAny && !it.isInterface }
@@ -292,8 +292,7 @@ class MetadataClassExtractor(
 
     private fun outerParamName(takenNames: List<String>): String =
         generateSequence(OUTER_BASE_NAME) { it + "_" }.first {
-            it !in
-                takenNames
+            it !in takenNames
         }
 
     /** Builds a [KTypeRef] purely from an ASM/JVM internal name (never a metadata `KmType`), converting the
@@ -304,9 +303,7 @@ class MetadataClassExtractor(
         val slash = ownerInternalName.lastIndexOf('/')
         val packageName = if (slash < 0) "" else ownerInternalName.substring(0, slash).replace('/', '.')
         val simpleName = (
-            if (slash <
-                0
-            ) {
+            if (slash < 0) {
                 ownerInternalName
             } else {
                 ownerInternalName.substring(slash + 1)

@@ -6,10 +6,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 /**
- * Phase 38 (COMPANION-01/COMPANION-02) RED-first proof: [MetadataMemberExtractor.extractProperty]/
- * [MetadataMemberExtractor.extractFunction] read the real compiled JVM-ABI facts off the companion-surface
- * fixture jar (plan 38-01) via the `KmFunction`/`KmProperty` extension facts in `JvmSignatureFacts.kt`, not
- * off Kotlin's source-level name alone.
+ * [MetadataMemberExtractor.extractProperty]/[MetadataMemberExtractor.extractFunction] read the real compiled
+ * JVM-ABI facts off the companion-surface fixture jar via the `KmFunction`/`KmProperty` extension facts in
+ * `JvmSignatureFacts.kt`, not off Kotlin's source-level name alone.
  */
 class JvmAbiFactThreadingTest {
     private val index = ClasspathIndex.of(listOf(companionFixtureJar, kotlinStdlibJar))
