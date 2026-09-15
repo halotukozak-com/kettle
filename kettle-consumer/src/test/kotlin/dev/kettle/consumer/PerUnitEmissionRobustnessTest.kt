@@ -27,67 +27,36 @@ import kotlin.metadata.jvm.Metadata
 private const val METADATA_DESC = "Lkotlin/Metadata;"
 
 /**
- * ROBUST-01's regression proof, driven over the REAL `DerivedJarAssembler.assemble(...)` entry point (never
- * the private `assembleFromModule`) against a real, in-process-compiled fixture jar carrying three good units
- * and one deliberately-broken unit.
+ * Proves that a broken unit is recorded as a located skip instead of aborting the whole jar, driven over
+ * the REAL `DerivedJarAssembler.assemble(...)` entry point (never the private `assembleFromModule`)
+ * against a real, in-process-compiled fixture jar carrying three good units and one deliberately-broken
+ * one.
  *
- * RE-SCOPE NOTE (36-01 Task 2, 2026-09-12 -- read before "fixing" this test):
- * The ORIGINAL plan built the broken unit from a real, still-open engine gap (LENS-01: a method type
- * parameter whose bound references an enclosing class type parameter, `org.http4k.lens.LensInjector`'s real
- * shape). MEASURED (see `.planning/phases/36-per-unit-derivation-robustness/evidence/36-01-red-before-fix.txt`):
- * `kettle-mapper`'s own Phase 31 `ENCLOSING_CLASS_TYPE_PARAM_BOUND` refuse (`KotlinToScala3Mapper.kt`)
- * already intercepts every measured LensInjector-shaped Kotlin source BEFORE it ever reaches the emitter --
- * LENS-01 is no longer reachable at this catch site from any real, kotlinc-compilable source. Further
- * research (this task) found every OTHER currently-open v1.5 engine gap (FBOUND-01, COMPANION-01/02,
- * DEFAULTBRIDGE-01, VARARG-01) is likewise either refused gracefully by the mapper or degrades to a
- * non-crashing, merely-uncallable emitted shape -- NONE of them throw at emission time either. This
- * codebase's mapper-level `refuse()` coverage (`Scala3TypeMapping.unrepresentableConstruct`, the
- * `ENCLOSING_CLASS_TYPE_PARAM_BOUND`/`FBOUNDED_METHOD_TYPE_PARAMETER`/`HIGHER_KINDED_TYPE` checks) is
- * measured to be exhaustive over every type position a real Kotlin source can drive.
- *
- * Per `36-CONTEXT.md`'s own explicitly-sanctioned fallback ("...OR a synthetic fault-injection point if
- * research finds no clean natural trigger"), this fixture instead forges ONE compiled unit's own
- * `@kotlin.Metadata` annotation (see [injectDanglingClassTypeParameterBound], and the PHASE 37 RE-POINT
- * NOTE below for why this is now a CLASS-level rather than method-level forge) to give a type parameter a
- * DANGLING upper bound -- a type-parameter-id reference no real scope declares. `kettle-metadata-frontend`'s
- * real, unmodified
+ * The mapper's `refuse()` coverage is exhaustive over every type position a real Kotlin source can drive,
+ * so there is no natural Kotlin source that still reaches a throw in the emitter -- every known-broken
+ * shape is now either refused gracefully by the mapper or degrades to a non-crashing, merely-uncallable
+ * emitted shape. So the fixture instead forges ONE compiled unit's own `@kotlin.Metadata` annotation (see
+ * [injectDanglingClassTypeParameterBound]) to give a CLASS type parameter a DANGLING upper bound -- a
+ * type-parameter-id reference no real scope declares. `kettle-metadata-frontend`'s real, unmodified
  * `MetadataTypeMapper.typeParameterRef` degrades an unresolvable id gracefully into a `T<id>`-named
  * placeholder (never throws); `kettle-mapper`'s real, unmodified refuses never match that placeholder's
  * synthetic name against any real enclosing-class or method type-parameter name, so it maps cleanly into
  * `mapped.units`. It then reaches the REAL, unmodified `Scala3TreePickler.typeRef`'s `requireNotNull(owner)`
- * guard -- the EXACT throw site, and the EXACT `IllegalArgumentException` shape, LENS-01 itself exercises.
- * This keeps the "real `assemble()` call -> real throw -> real catch" bar: nothing here mocks
- * `Scala3TastyEmitter().writeTo(...)`, touches any `src/main` file in `kettle-tasty-emitter`/`kettle-mapper`,
- * or adds a test-only hook to `DerivedJarAssembler` itself -- the fault lives entirely in test-authored
- * fixture DATA fed through the unmodified production pipeline.
+ * guard and throws there. This keeps the "real `assemble()` call -> real throw -> real catch" bar: nothing
+ * here mocks `Scala3TastyEmitter().writeTo(...)`, touches any `src/main` file in
+ * `kettle-tasty-emitter`/`kettle-mapper`, or adds a test-only hook to `DerivedJarAssembler` itself -- the
+ * fault lives entirely in test-authored fixture DATA fed through the unmodified production pipeline.
  *
- * PHASE 37 RE-POINT NOTE (2026-09-12) -- read before "fixing" this test AGAIN:
- * Phase 37's plan 37-01 threaded the real enclosing `owner` into `Scala3TreePickler.defDef`'s
- * type-parameter-bound pickling (`selfAwareConstructorLevelTypeParam`/`upperBoundTreePicked`/
- * `andTypePicked`), so the ORIGINAL method-level (`inject`'s own type parameter `R`) dangling-bound trigger
- * this test used through 36-01 no longer throws -- `defDef`'s call site now resolves an enclosing-class-bound
- * method type parameter cleanly instead of hitting `requireNotNull(owner)`. This is exactly the staleness
- * this KDoc's own "STALENESS MARKER" (below) predicted, MEASURED (not assumed) in
- * `.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-02-repoint-spike.txt`.
+ * The trigger targets the CLASS type parameter (`LensInjector<IN, OUT>`'s `IN`) rather than a method type
+ * parameter, because `Scala3TreePickler.primaryConstructor` re-pickles a class's own type parameters with
+ * `owner = null` (a class is not its own enclosing class) and so still hits `requireNotNull(owner)` for a
+ * dangling bound there, whereas the method-level (`defDef`) pickling path now resolves an
+ * enclosing-class-bound method type parameter cleanly instead of throwing.
  *
- * The trigger is now forged onto `LensInjector`'s own CLASS type parameter `IN` (see
- * [injectDanglingClassTypeParameterBound]), which reaches the SAME `Scala3TreePickler.typeRef`
- * `requireNotNull(owner)` guard via `primaryConstructor`'s own re-pickling of the class's type parameters --
- * `selfAwareConstructorLevelTypeParam(param, owner = null, ctorTypeParamLabels)` -- a path 37-01
- * DELIBERATELY left at `owner = null` (a class is not its own enclosing class). See `Scala3TreePickler.kt`'s
- * own "Phase 37 (LENS-01), DELIBERATE" comment at that call site (`primaryConstructor`, line ~346).
- * Measurement: `.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-02-repoint-spike.txt` (the
- * BEFORE-run staleness proof, the exact forging code, the verbatim `skipped` message, the full stack trace
- * pinning `Scala3TreePickler.kt`'s current `typeRef` line number, and the confirmed-from-the-stack pickler
- * call path: `primaryConstructor -> selfAwareConstructorLevelTypeParam(owner = null) ->
- * upperBoundTreePicked -> selfAwareTypeRef -> typeRef`).
- *
- * STALENESS MARKER (updated 2026-09-12, not removed -- see PHASE 37 RE-POINT NOTE above for the prior
- * trigger this marker already correctly predicted going stale): if a future engine-hardening phase EITHER
- * (a) teaches `kettle-metadata-frontend`/`kettle-mapper` to detect and refuse a dangling type-parameter-id
- * bound too, OR (b) threads a real owner through `primaryConstructor`'s own call site as well (mirroring
- * what 37-01 did for `defDef`), this fixture's `skipped.isNotEmpty()` assertions will FAIL LOUDLY again.
- * That is the correct, expected signal to pick a NEW synthetic trigger -- never to delete ROBUST-01's own
+ * Staleness note: if a future change teaches `kettle-metadata-frontend`/`kettle-mapper` to detect and
+ * refuse a dangling type-parameter-id bound too, or threads a real owner through
+ * `primaryConstructor`'s own call site as well, this fixture's `skipped.isNotEmpty()` assertions will fail
+ * loudly. That is the correct signal to pick a new synthetic trigger -- never to delete this test's
  * isolation coverage.
  */
 class PerUnitEmissionRobustnessTest {
@@ -106,9 +75,8 @@ class PerUnitEmissionRobustnessTest {
         // An ORDINARY, fully mapper-representable class -- `IN`/`OUT` carry no explicit bounds at all in
         // source. `compileFixtureJar` below forges the COMPILED metadata's own bound for CLASS type
         // parameter `IN` into a dangling type-parameter-id reference after kotlinc has already produced a
-        // clean, valid class -- see this class's own KDoc ("PHASE 37 RE-POINT NOTE") for why the fault is
-        // injected post-compilation, onto the CLASS type parameter, rather than written directly in this
-        // source string or onto the method type parameter `R` (37-01 made that path resolve cleanly).
+        // clean, valid class -- see this class's own KDoc for why the fault is injected post-compilation,
+        // onto the CLASS type parameter, rather than written directly in source.
         class LensInjector<IN, OUT> {
             fun <R> inject(value: R, target: IN): IN = target
         }
@@ -186,7 +154,7 @@ class PerUnitEmissionRobustnessTest {
     fun `a throwing unit is recorded as a located skip instead of aborting the whole jar`(
         @TempDir tmp: Path,
     ) {
-        val result = derive(tmp) // if this THROWS, ROBUST-01 is not implemented -- that is the RED signal
+        val result = derive(tmp) // if this throws, per-unit isolation is broken
         assertTrue(Files.exists(result.jar), "expected assembly to complete and produce a derived jar at ${result.jar}")
         assertEquals(1, result.skipped.size, "expected exactly one located skip, got: ${result.skipped}")
     }
@@ -252,13 +220,8 @@ private fun AnnotationNode.setAnnotationValue(key: String, newValue: Any) {
 }
 
 /**
- * ROBUST-01's synthetic fault-injection trigger, re-pointed onto a CLASS-level type parameter's bound by
- * Phase 37 plan 37-02 (see the class KDoc above, "PHASE 37 RE-POINT NOTE", for the full rationale and the
- * measurement proving this still throws through `Scala3TreePickler.primaryConstructor` after plan 37-01's
- * `defDef`-only owner-threading fix). The ORIGINAL, now-unreferenced method-level sibling
- * (`injectDanglingTypeParameterBound`, which forged a dangling bound onto `LensInjector.inject`'s own
- * method type parameter `R`) was DELETED here -- 37-01 made that path resolve cleanly instead of throwing,
- * so the method-scoped helper had no remaining caller.
+ * The synthetic fault-injection trigger for [PerUnitEmissionRobustnessTest], targeting a CLASS-level type
+ * parameter's bound (see the class KDoc above for the full rationale).
  *
  * Re-reads [classBytes]' own `@kotlin.Metadata` annotation with the SAME ASM recipe `kettle-metadata-
  * frontend`'s own `MetadataReader.kt`/`MetadataFixtures.kt` already use, decodes it with the real
@@ -282,16 +245,15 @@ private fun injectDanglingClassTypeParameterBound(
     val annotation =
         (node.visibleAnnotations ?: emptyList()).firstOrNull { it.desc == METADATA_DESC }
             ?: error("no @Metadata annotation on ${node.name}")
-    val original =
-        Metadata(
-            kind = annotation.annotationValue<Int>("k"),
-            metadataVersion = annotation.annotationValue<List<Int>>("mv")?.toIntArray(),
-            data1 = annotation.annotationValue<List<String>>("d1")?.toTypedArray(),
-            data2 = annotation.annotationValue<List<String>>("d2")?.toTypedArray(),
-            extraString = annotation.annotationValue<String>("xs"),
-            packageName = annotation.annotationValue<String>("pn"),
-            extraInt = annotation.annotationValue<Int>("xi"),
-        )
+    val original = Metadata(
+        kind = annotation.annotationValue<Int>("k"),
+        metadataVersion = annotation.annotationValue<List<Int>>("mv")?.toIntArray(),
+        data1 = annotation.annotationValue<List<String>>("d1")?.toTypedArray(),
+        data2 = annotation.annotationValue<List<String>>("d2")?.toTypedArray(),
+        extraString = annotation.annotationValue<String>("xs"),
+        packageName = annotation.annotationValue<String>("pn"),
+        extraInt = annotation.annotationValue<Int>("xi"),
+    )
     val parsed = KotlinClassMetadata.readStrict(original) as KotlinClassMetadata.Class
     val typeParam = parsed.kmClass.typeParameters.single { it.name == typeParamName }
     typeParam.upperBounds.clear()

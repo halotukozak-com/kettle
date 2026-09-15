@@ -11,21 +11,19 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Structural-only proof that the REAL, production `DerivedJarAssembler` (promoted from Phase 19/20's
- * `kettle-testkit/src/test/.../DerivedJarAssembler.kt` throwaway helper) drives the unchanged
- * mapper/emitter/attribution passes correctly over the Phase 21 `dataEnumSealedFixture` jar, extracting its
- * own `KModule` internally -- never a caller-supplied one. No scalac anywhere in this test -- the
- * behavioural, both-legs rung-3 proof is a later plan's job (21-04+).
+ * Structural-only proof that the REAL, production `DerivedJarAssembler` drives the unchanged
+ * mapper/emitter/attribution passes correctly over the `dataEnumSealedFixture` jar, extracting its own
+ * `KModule` internally -- never a caller-supplied one. No scalac anywhere in this test -- the behavioural,
+ * both-legs rung-3 proof is separate coverage.
  */
 class DerivedJarAssemblerTest {
-    private val dataEnumSealedFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.dataEnumSealedFixture.jar")
-                ?: error("kettle.dataEnumSealedFixture.jar is not set"),
-        )
+    private val dataEnumSealedFixtureJar: Path = Path.of(
+        System.getProperty("kettle.dataEnumSealedFixture.jar")
+            ?: error("kettle.dataEnumSealedFixture.jar is not set"),
+    )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
-    // same "borrow a real class's own jar" trick 20-02/20-04/20-05/20-06's own tests already use.
+    // same "borrow a real class's own jar" trick other tests in this module already use.
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
     private fun inputEntryNames(): List<String> = ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
@@ -42,13 +40,12 @@ class DerivedJarAssemblerTest {
         @TempDir tmp: Path,
     ) {
         // Compiles only if DerivedJarAssembler.assemble has no KModule parameter in its primary signature.
-        val result =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val result = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
         assertTrue(Files.exists(result.jar), "expected a derived jar at ${result.jar}")
     }
 
@@ -56,13 +53,12 @@ class DerivedJarAssemblerTest {
     fun `runtime backing reported no skips on the clean fixture`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val result = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
         assertTrue(result.skipped.isEmpty(), "expected no runtime-backing skips, got: ${result.skipped}")
     }
 
@@ -70,13 +66,12 @@ class DerivedJarAssemblerTest {
     fun `the derived jar is a strict superset of the input jar and carries at least one tasty entry`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val result = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
         val inputNames = inputEntryNames().toSet()
         val outputNames =
             ZipFile(result.jar.toFile()).use { zip ->
@@ -93,13 +88,12 @@ class DerivedJarAssemblerTest {
     fun `no kettle-backing sidecar leaks into the derived jar`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val result = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
         ZipFile(result.jar.toFile()).use { zip ->
             val leaked = zip.entries().asSequence().filter { it.name.endsWith(".kettle-backing") }.toList()
             assertTrue(leaked.isEmpty(), "expected no leaked .kettle-backing sidecars, got: ${leaked.map { it.name }}")
@@ -110,13 +104,12 @@ class DerivedJarAssemblerTest {
     fun `Money class carries a TASTY attribute in the output but not in the input`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val result = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
 
         val inputBytes = requireNotNull(entryBytes(dataEnumSealedFixtureJar, "kettle/dataenum/Money.class"))
         assertFalse(
@@ -139,13 +132,12 @@ class DerivedJarAssemblerTest {
         // whatever the front-end itself reports for THIS exact call must reach the caller unaltered.
         val expected = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, emptyList()).diagnostics
 
-        val result =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = emptyList(),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived-no-classpath.jar"),
-            )
+        val result = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = emptyList(),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived-no-classpath.jar"),
+        )
 
         assertEquals(
             expected,
@@ -158,13 +150,12 @@ class DerivedJarAssemblerTest {
     fun `the clean fixture with the stdlib classpath yields zero front-end diagnostics`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val result = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
         assertTrue(
             result.frontEndDiagnostics.isEmpty(),
             "expected zero front-end diagnostics on the clean fixture (21-02 measured), got: ${result.frontEndDiagnostics}",
