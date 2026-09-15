@@ -16,22 +16,16 @@ import java.nio.file.Path
 import kotlin.io.path.name
 
 /**
- * MEASUREMENT test, against the real pinned kotlinc 2.4.0 — changes NO production code.
+ * Pins JVM facade-naming and forwarding-descriptor conventions against real kotlinc 2.4.0 -- changes no
+ * production code. The compiler's `INVOKESTATIC`/`INVOKEVIRTUAL` forwarding bodies name these classes and
+ * descriptors literally, so a kotlinc upgrade that changes them must fail loudly here rather than surface
+ * later as a runtime `NoClassDefFoundError`.
  *
- * 08-05's `INVOKESTATIC`/`INVOKEVIRTUAL` forwarding bodies name the JVM classes and method/field descriptors
- * this test freezes LITERALLY. If a future kotlinc upgrade changes any of the facade-naming or
- * extension-function-descriptor conventions measured here, this test must fail loudly in CI — a silently
- * wrong facade name would otherwise only surface as a runtime `NoClassDefFoundError`, which no typecheck
- * catches.
+ * Each fact is measured once against a real compiler and frozen as a named `companion object` constant.
  *
- * Mirrors `ExtensionGroundTruthTest`'s (06-03) and `KettleClassFileWriter`'s existing convention: measure
- * once against a real compiler, freeze the result as a named `companion object` constant with a KDoc line
- * naming the fixture it came from and the plan that consumes it. Where a measurement contradicts
- * `08-02-PLAN.md`'s `<measured_expectations>`, THIS MEASUREMENT is the fact of record.
- *
- * The single most load-bearing case here is [MULTIFILE_FACADE_CLASS_NAME]: real `arrow/core/Either.kt`
- * opens with `@file:JvmMultifileClass` + `@file:JvmName("EitherKt")`, the one shape a naive `<FileBase>Kt`
- * derivation gets wrong, and the one Kettle will hit on its very first real Arrow extension function.
+ * The most load-bearing case is [MULTIFILE_FACADE_CLASS_NAME]: real `arrow/core/Either.kt` opens with
+ * `@file:JvmMultifileClass` + `@file:JvmName("EitherKt")`, the one shape a naive `<FileBase>Kt` derivation
+ * gets wrong, and the one Kettle will hit on its very first real Arrow extension function.
  */
 class FacadeJvmGroundTruthTest {
     /** One class's declared members, read back from real, kotlinc-emitted bytecode via ASM. */
@@ -49,12 +43,11 @@ class FacadeJvmGroundTruthTest {
      */
     private fun compiledMembers(tmp: Path, vararg sources: Pair<String, String>,): Map<String, ClassMembers> {
         val out = Files.createDirectories(tmp.resolve("classes"))
-        val result =
-            KettleCompilation.compile(
-                *sources,
-                workingDir = tmp.toFile(),
-                outputDir = out.toFile(),
-            )
+        val result = KettleCompilation.compile(
+            *sources,
+            workingDir = tmp.toFile(),
+            outputDir = out.toFile(),
+        )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
 
         return Files
@@ -119,10 +112,10 @@ class FacadeJvmGroundTruthTest {
         const val JVMNAME_FACADE_CLASS_NAME: String = "kettle/sample/Custom"
 
         /**
-         * `@file:JvmMultifileClass` + `@file:JvmName("EitherKt")` across `EitherA.kt`/`EitherB.kt` — the
-         * facade class that carries the PUBLIC STATIC forwarders. Real `arrow/core/Either.kt` opens with
-         * exactly this shape; 08-05's `INVOKESTATIC` forwarding bodies must target THIS class, not a part
-         * class, for a Kotlin extension function mapped from Arrow's own `Either.kt`.
+         * `@file:JvmMultifileClass` + `@file:JvmName("EitherKt")` across `EitherA.kt`/`EitherB.kt` -- the
+         * facade class carrying the public static forwarders. Real `arrow/core/Either.kt` uses exactly
+         * this shape, so forwarding bodies for Arrow extension functions must target this class, not a
+         * part class.
          */
         const val MULTIFILE_FACADE_CLASS_NAME: String = "kettle/sample/EitherKt"
 
@@ -137,13 +130,10 @@ class FacadeJvmGroundTruthTest {
         const val MULTIFILE_PART_CLASS_NAME_PREFIX: String = "kettle/sample/EitherKt__"
 
         /**
-         * The full observed part-class name list for the two-file multifile fixture, frozen for the record.
-         *
-         * **MEASUREMENT CONTRADICTS 08-02-PLAN.md's `<measured_expectations>`.** The plan expected
-         * `EitherKt__EitherA`/`EitherKt__EitherB` (facade prefix + bare file base name); real kotlinc 2.4.0
-         * appends a trailing `Kt` to each file's base name too, exactly like the plain-facade case — the
-         * measured names are `EitherKt__EitherAKt`/`EitherKt__EitherBKt`. 08-05's forwarding bodies must
-         * target these exact, `Kt`-suffixed part-class names.
+         * The observed part-class names for the two-file multifile fixture. Real kotlinc 2.4.0 appends a
+         * trailing `Kt` to each file's base name here too, exactly like the plain-facade case --
+         * `EitherKt__EitherAKt`/`EitherKt__EitherBKt`, not the bare `EitherKt__EitherA`/`EitherKt__EitherB`
+         * one might expect. Forwarding bodies must target these exact, `Kt`-suffixed names.
          */
         val MULTIFILE_PART_CLASS_NAMES: List<String> =
             listOf("kettle/sample/EitherKt__EitherAKt", "kettle/sample/EitherKt__EitherBKt")
@@ -168,24 +158,18 @@ class FacadeJvmGroundTruthTest {
 
         /**
          * `object Solo`'s own declared methods (including `hi`) are INSTANCE methods on `Solo`, called
-         * through the `INSTANCE` field — never `INVOKESTATIC`. 08-05's `Solo$` forwarder must therefore do
+         * through the `INSTANCE` field -- never `INVOKESTATIC`. The `Solo$` forwarder must therefore do
          * `GETSTATIC Solo.INSTANCE; ...; INVOKEVIRTUAL Solo.hi`, not `INVOKESTATIC Solo.hi`.
          */
         const val OBJECT_METHOD_IS_INSTANCE_NOT_STATIC: Boolean = true
 
         /**
-         * **MEASUREMENT CONTRADICTS 08-02-PLAN.md's `<measured_expectations>`.** The plan expected NO
-         * `Solo$.class` to exist at all. Compiling through [KettleCompilation] (the only compilation path
-         * this test — and 08-05's real pipeline — has) necessarily runs the real `KettlePluginRegistrar`
-         * too, and Kettle's OWN `IrGenerationExtension` already writes a bare, empty `Solo$.class` today
-         * (`KettleClassFileWriter.emptyClass()`, predating this plan), independent of kotlinc. The measured
-         * fact this plan actually needed is narrower and still true: **kotlinc itself** never authors
-         * `Solo$` (`object Solo` compiles to `Solo.class` + `INSTANCE` alone) — every member kotlinc puts on
-         * [OBJECT_MODULE_FACADE_CLASS_NAME] is exactly zero, proving the class present under that key is
-         * Kettle's own bare placeholder, not something kotlinc compiled. This confirms the STATE.md-tracked
-         * "carried-forward Phase 8 risk" (`Ext$package$`/module-facade `MODULE$` runtime gap): 08-05 must
-         * AUGMENT this already-existing, already-named, empty class with real `MODULE$`/forwarder bytecode,
-         * not create a brand-new class file.
+         * kotlinc itself never authors `Solo$` -- `object Solo` compiles to `Solo.class` + `INSTANCE`
+         * alone. The `Solo$.class` seen here comes from Kettle's own `IrGenerationExtension`
+         * (`KettleClassFileWriter.emptyClass()`), which already writes a bare, empty placeholder
+         * independent of kotlinc; every member kotlinc puts on [OBJECT_MODULE_FACADE_CLASS_NAME] is zero,
+         * proving as much. The `Solo$`/module-facade `MODULE$` forwarder bytecode must therefore be added
+         * to this already-existing class, not emitted as a brand-new class file.
          */
         const val OBJECT_MODULE_FACADE_CLASS_NAME: String = "kettle/sample/Solo$"
     }

@@ -66,13 +66,12 @@ class SealedObjectIdentityAcceptanceTest {
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
             listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -85,24 +84,23 @@ class SealedObjectIdentityAcceptanceTest {
     fun `a singleton case returned by a real Kotlin function pattern-matches correctly`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "IdentityConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.sealedidentity
-                import kettle.sample.{Toggle, Off, On}
-                import kettle.sample.makeOff
+        val result = run(
+            tmp,
+            "IdentityConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.sealedidentity
+            import kettle.sample.{Toggle, Off, On}
+            import kettle.sample.makeOff
 
-                object IdentityConsumer:
-                  def describe(t: Toggle): String = t match
-                    case Off      => "off"
-                    case On(lvl) => "on:" + lvl
+            object IdentityConsumer:
+              def describe(t: Toggle): String = t match
+                case Off      => "off"
+                case On(lvl) => "on:" + lvl
 
-                  def run: String = describe(makeOff())
-                """.trimIndent(),
-            )
+              def run: String = describe(makeOff())
+            """.trimIndent(),
+        )
         assertEquals(
             "off",
             result,

@@ -45,13 +45,11 @@ import org.jetbrains.kotlin.ir.util.isNullable
 import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.jetbrains.kotlin.types.Variance
 
-// DEFARG-03, secondary ctor scope: refuse (14-DEFARG-VERDICT.md)
-
 /**
  * Reads a finished Kotlin IR module into the language-neutral [KModule] the mapper consumes.
  *
  * Runs from `IrGenerationExtension.generate`, i.e. after Fir2Ir and BEFORE any JVM lowering. Two
- * consequences this class depends on (03-RESEARCH.md Pattern 3 / Pitfall A):
+ * consequences this class depends on:
  *  - `IrFile.declarations` holds top-level functions and properties DIRECTLY; the `FooKt` facade class
  *    does not exist yet, so there is nothing to detect or unwrap
  *  - no `.class` file has been written, so nothing here may touch compiler output
@@ -59,48 +57,37 @@ import org.jetbrains.kotlin.types.Variance
  * Nothing in the returned model references `org.jetbrains.kotlin.*` — that is the whole point of the
  * seam, and `:kettle-model:checkModelPurity` enforces it from the other side.
  *
- * javap-resolved accessor names used by type navigation here (03-RESEARCH.md Pitfall B: training data
- * predates the 2.2/2.3 parameter-API migration, so these were re-verified against the resolved
- * `kotlin-compiler-2.4.0.jar` during 03-04 planning/execution rather than assumed):
- *  - `org.jetbrains.kotlin.ir.types.IrTypesKt.getClassifierOrNull/getClassOrNull` -> Kotlin properties
- *    `IrType.classifierOrNull` / `IrType.classOrNull`
- *  - `org.jetbrains.kotlin.ir.types.IrTypeUtilsKt.isNullable(IrType)` -> `IrType.isNullable()`
- *  - `org.jetbrains.kotlin.ir.util.AdditionalIrUtilsKt.getClassIdOrFail(IrClass)` /
- *    `getPackageFqName(IrClass)` -> `IrClass.classIdOrFail` (used instead of a manual parent-chain walk)
- *  - `org.jetbrains.kotlin.name.ClassId.getPackageFqName()` / `getRelativeClassName()` -> package and
- *    (dot-joined, nesting-aware) simple name
- *  - `org.jetbrains.kotlin.ir.types.IrTypesKt.getTypeOrNull(IrTypeArgument)` -> `IrTypeArgument.typeOrNull`,
- *    `null` for a star projection (`*`), which Phase 3 has no [KTypeRef] shape for and so drops
- *  - `IrOverridableDeclaration<S>.isFakeOverride` and `IrOverridableMember.getModality()` are members
- *    directly on `IrSimpleFunction`/`IrProperty` (both implement `IrOverridableDeclaration`) — no
- *    top-level `isFakeOverride` extension exists in 2.4.0, so the training-data name was wrong, not just
- *    stale; use the member directly
- *  - `org.jetbrains.kotlin.ir.util.IrUtilsKt.isInterface(IrClass)` exists but is named distinctly here
- *    ([isInterfaceType]) as instructed, so an accidental import of Kotlin's own extension cannot shadow it
+ * Accessor names used by type navigation here, since the parameter API moved from `valueParameters`/
+ * `extensionReceiverParameter` to a single unified `parameters` list:
+ *  - `IrType.classifierOrNull` / `IrType.classOrNull`
+ *  - `IrType.isNullable()`
+ *  - `IrClass.classIdOrFail` (used instead of a manual parent-chain walk), whose `ClassId` gives package
+ *    and (dot-joined, nesting-aware) simple name
+ *  - `IrTypeArgument.typeOrNull`, `null` for a star projection (`*`), which has no [KTypeRef] shape and so
+ *    is dropped
+ *  - `isFakeOverride` and `modality` are members directly on `IrSimpleFunction`/`IrProperty` (both
+ *    implement `IrOverridableDeclaration`), not top-level extensions
+ *  - Kotlin's own `IrUtilsKt.isInterface(IrClass)` exists but is named distinctly here ([isInterfaceType])
+ *    so an accidental import of Kotlin's own extension cannot shadow it
  *
- * Phase 4 additions (04-03): a class's primary-constructor parameters are now always extracted into
- * [KClassDecl.primaryConstructorParams] (needed by Phase 5's sealed subtypes, not just data classes);
- * `IrClass.isData` is read straight into [KClassDecl.isData]; `ClassKind.ENUM_CLASS` no longer throws and
- * its [IrEnumEntry] declarations are read into [KClassDecl.enumEntries]. Kotlin's own synthetic
- * data-class members (`equals`/`hashCode`/`toString` when Fir2Ir-generated, `copy`, `componentN`) and enum
- * statics (`values`/`valueOf`/`entries`) are deliberately excluded — Kettle synthesizes the Scala-shaped
- * equivalents fresh instead of copying Kotlin's, which differ in name, arity convention and protocol
- * surface (04-RESEARCH.md "Kotlin Data Class IR Shape"). The synthesized-vs-user-authored discriminator
- * for equals/hashCode/toString was measured, not assumed, against a real kotlinc — see
+ * A class's primary-constructor parameters are always extracted into [KClassDecl.primaryConstructorParams]
+ * (sealed subtypes need them too, not just data classes); `IrClass.isData` is read straight into
+ * [KClassDecl.isData]; `ClassKind.ENUM_CLASS` reads its [IrEnumEntry] declarations into
+ * [KClassDecl.enumEntries]. Kotlin's own synthetic data-class members (`equals`/`hashCode`/`toString` when
+ * Fir2Ir-generated, `copy`, `componentN`) and enum statics (`values`/`valueOf`/`entries`) are deliberately
+ * excluded — Kettle synthesizes the Scala-shaped equivalents fresh instead of copying Kotlin's, which
+ * differ in name, arity convention and protocol surface. The synthesized-vs-user-authored discriminator
+ * for equals/hashCode/toString was verified against a real kotlinc — see
  * [DataClassIrOriginTest][dev.kettle.plugin.DataClassIrOriginTest].
  *
- * Phase 6 addition (06-04, EXT-01): the `ExtensionReceiver`-kind parameter is now represented via
- * [KFunctionDecl.extensionReceiver] instead of being routed into `skippedParameterKinds` — see
- * [extractFunction] and [receiverName].
- *
- * Phase 10 addition (10-04, CTXREC-01): the `Context`-kind parameter is now ALSO represented, via
- * [KFunctionDecl.contextParameters], elevated from `skippedParameterKinds` exactly the way
- * [KFunctionDecl.extensionReceiver] was elevated in Phase 6. As of Phase 10, `skippedParameterKinds` is
- * therefore populated for NO kind the extractor ever produces — it is retained purely as a general escape
- * hatch, reachable in practice only from a hand-built [KFunctionDecl]. `DispatchReceiver` remains
- * deliberately ignored unconditionally, which is already exactly correct for a member extension function
- * (it carries BOTH a DispatchReceiver for the enclosing class's implicit `this` AND an ExtensionReceiver
- * for the extended type — measured by
+ * The `ExtensionReceiver`-kind parameter is represented via [KFunctionDecl.extensionReceiver] instead of
+ * being routed into `skippedParameterKinds` — see [extractFunction] and [receiverName]. The `Context`-kind
+ * parameter is likewise represented, via [KFunctionDecl.contextParameters]. As a result
+ * `skippedParameterKinds` is populated for no kind the extractor actually produces — it remains a general
+ * escape hatch, reachable in practice only from a hand-built [KFunctionDecl]. `DispatchReceiver` remains
+ * deliberately ignored unconditionally, which is already correct for a member extension function (it
+ * carries BOTH a DispatchReceiver for the enclosing class's implicit `this` AND an ExtensionReceiver for
+ * the extended type — verified by
  * [ExtensionReceiverIrProbeTest][dev.kettle.plugin.ExtensionReceiverIrProbeTest]).
  */
 class IrModuleExtractor {
@@ -109,9 +96,8 @@ class IrModuleExtractor {
         private val DATA_CLASS_OVERRIDABLE = setOf("equals", "hashCode", "toString")
         private val ENUM_SYNTHETIC_NAMES = setOf("values", "valueOf", "entries")
 
-        // Measured against a real kotlinc, not assumed (04-RESEARCH.md Open Question 1) — see
-        // dev.kettle.plugin.DataClassIrOriginTest.SYNTHESIZED_MEMBER_ORIGIN_NAME, which this string must
-        // never drift apart from unnoticed.
+        // Verified against a real kotlinc; must stay in sync with
+        // dev.kettle.plugin.DataClassIrOriginTest.SYNTHESIZED_MEMBER_ORIGIN_NAME.
         private const val SYNTHESIZED_MEMBER_ORIGIN = "GENERATED_DATA_CLASS_MEMBER"
 
         /** Kettle's synthesized extension-receiver name when Kotlin's own IR name is not a legal identifier. */
@@ -188,15 +174,13 @@ class IrModuleExtractor {
     /**
      * The real JVM internal name of the class kotlinc emits for [this] file's top-level declarations —
      * `arrow/core/EitherKt` for `@file:JvmMultifileClass` + `@file:JvmName("EitherKt")`, `kettle/sample/Custom`
-     * for `@file:JvmName("Custom")`, `kettle/sample/TopsKt` for a plain file (08-05, grounded in
-     * 08-02-SUMMARY.md's measured facts).
+     * for `@file:JvmName("Custom")`, `kettle/sample/TopsKt` for a plain file.
      *
-     * Reuses `org.jetbrains.kotlin.backend.jvm.lower.getFileClassInfo(IrFile)` — the SAME utility Kotlin's
-     * own `FileClassLowering` JVM-backend pass uses to build the real `FooKt` facade class later in the
-     * pipeline — rather than re-deriving the naming rule from `@JvmName`/`@JvmMultifileClass` annotations
-     * by hand. [JvmFileClassInfo.getFacadeClassFqName] is used (not `getFileClassFqName`), because 08-02
-     * measured that a `@file:JvmMultifileClass` facade — not either part class — carries the public static
-     * forwarders a runtime-backing forwarder must target.
+     * Reuses `getFileClassInfo(IrFile)` — the same utility Kotlin's own `FileClassLowering` JVM-backend
+     * pass uses to build the real `FooKt` facade class later — rather than re-deriving the naming rule from
+     * `@JvmName`/`@JvmMultifileClass` annotations by hand. [JvmFileClassInfo.getFacadeClassFqName] is used
+     * (not `getFileClassFqName`) because a `@file:JvmMultifileClass` facade — not either part class —
+     * carries the public static forwarders a runtime-backing forwarder must target.
      */
     private fun IrFile.jvmFacadeInternalName(): String =
         getFileClassInfo().facadeClassFqName.asString().replace('.', '/')
@@ -208,72 +192,60 @@ class IrModuleExtractor {
         file: IrFile,
         /**
          * The JVM internal name of the OUTER class [irClass] is nested inside, or null for a top-level
-         * class. FIDELITY-09 (`.planning/REQUIREMENTS.md`): a companion object is reached through this
-         * SAME recursive [nested] walk — without this, its own [classInternalName] wrongly computed as if
-         * it were top-level (e.g. `kettle/sample/Companion` instead of the real, `$`-joined
-         * `kettle/sample/Point$Companion`), so any of the companion's OWN functions/properties recorded the
-         * wrong `jvmOwnerInternalName` — real, reproduced `NoSuchMethodError` building `examples/arrow-showcase`
-         * end to end. Only a `$`-join is needed (never a deeper nested-class-name computation): a class
-         * nested more than one level down from a top-level declaration is already out of scope elsewhere
-         * in this pipeline.
+         * class. A companion object is reached through this SAME recursive [nested] walk — without this,
+         * its own [classInternalName] would compute as if it were top-level (`kettle/sample/Companion`
+         * instead of the real `$`-joined `kettle/sample/Point$Companion`), giving the companion's own
+         * functions/properties the wrong `jvmOwnerInternalName` and a NoSuchMethodError at runtime. Only a
+         * `$`-join is needed: a class nested more than one level down is out of scope elsewhere in this
+         * pipeline.
          */
         ownerInternalName: String? = null,
     ): KClassDecl? {
         // ANNOTATION_CLASS/ENUM_ENTRY/`value class` stay out of scope (toKDeclKind's own exhaustive `when`
-        // still throws for the first two, as a defensive backstop for any future caller that bypasses this
-        // guard), but as of 08-01 a single unsupported declaration SKIPS gracefully rather than aborting
-        // the WHOLE module's extraction — the same "skip with warning, not abort" principle ARCHITECTURE.md
-        // already states as this project's intended scaling design, needed the moment real-world source
-        // (Arrow's `arrow.core.PotentiallyUnsafeNonEmptyOperation` annotation class, and its own
-        // `@JvmInline value class NonEmptySet`, both reached transitively from `Either`/`Ior`'s own
-        // `NonEmptyList`-returning members) is compiled, not just hand-built fixtures. `isValue` classes are
-        // additionally excluded here (rather than only downstream, in the pickler) because Kettle has never
-        // modeled a value class's unboxed representation anywhere in `KClassDecl`/`KotlinToScala3Mapper` —
-        // letting one reach the mapper/emitter produces a confusing internal pickler crash
-        // ("type-parameter reference ... has no enclosing class to qualify it") instead of a diagnosable
-        // skip. A general, diagnosable "unsupported feature registry" is still 08-04's job; this is only
-        // the narrow fix that prevents one out-of-scope class from crashing every OTHER class in the file.
+        // still throws for the first two, as a defensive backstop for any caller that bypasses this guard).
+        // A single unsupported declaration SKIPS gracefully here rather than aborting the whole module's
+        // extraction -- needed once real-world source (e.g. Arrow's annotation classes and value classes,
+        // reached transitively from other declarations) is compiled, not just hand-built fixtures. `isValue`
+        // classes are excluded here rather than downstream in the pickler because Kettle never models a
+        // value class's unboxed representation in `KClassDecl`/`KotlinToScala3Mapper` -- letting one reach
+        // the mapper/emitter produces a confusing internal pickler crash instead of a diagnosable skip.
         if (irClass.kind == ClassKind.ANNOTATION_CLASS || irClass.kind == ClassKind.ENUM_ENTRY ||
             irClass.isValue
         ) {
             return null
         }
-        // superTypes is FLAT with no guaranteed ordering — partition, never index (Pitfall C).
+        // superTypes is FLAT with no guaranteed ordering — partition, never index.
         val (interfaces, classes) = irClass.superTypes.partition { it.isInterfaceType() }
         require(classes.size <= 1) {
             "${irClass.name}: a Kotlin class has at most one superclass, got " +
                 classes.joinToString { it.toString() }
         }
         val kind = irClass.kind.toKDeclKind(irClass)
-        // Measured (03-04 execution): `kotlin.Any` appears as a class-kind entry in `superTypes` ONLY
-        // when a class or interface declares literally zero explicit supertypes (`class Foo` -> [Any],
-        // `interface Bar` -> [Any]); it is omitted the moment ANY explicit supertype is present, even an
-        // interface-only one (`class Baz : Bar` -> [Bar], no Any at all). So for an INTERFACE, the single
-        // class-kind entry — if present — IS that placeholder Any, which KClassDecl's own invariant says
-        // interfaces never carry as a superClass; drop it there rather than surface a phantom
-        // "superclass". For a CLASS/OBJECT with interface-only supertypes, `classes` is legitimately
-        // empty and `superClass` is null — callers must treat null as "implicitly kotlin.Any", the same
-        // way plain `class Foo` (no declared supertypes at all) resolves to an explicit Any here.
+        // `kotlin.Any` appears as a class-kind entry in `superTypes` ONLY when a class or interface
+        // declares literally zero explicit supertypes (`class Foo` -> [Any]); it is omitted the moment ANY
+        // explicit supertype is present, even an interface-only one. So for an INTERFACE, the single
+        // class-kind entry -- if present -- IS that placeholder Any, which KClassDecl's invariant says
+        // interfaces never carry as a superClass; drop it there rather than surface a phantom superclass.
+        // For a CLASS/OBJECT with interface-only supertypes, `classes` is legitimately empty and
+        // `superClass` is null -- callers must treat null as "implicitly kotlin.Any".
         val superClass = if (kind == KDeclKind.INTERFACE) null else classes.singleOrNull()?.toK()
-        // Extracted for every class, not just data classes — Phase 5's sealed subtypes need primary-
-        // constructor parameters too, and a non-data class's parameters are otherwise unreachable.
+        // Extracted for every class, not just data classes — sealed subtypes need primary-constructor
+        // parameters too, and a non-data class's parameters are otherwise unreachable.
         val declaredCtorParams =
             irClass.primaryConstructor
                 ?.parameters
                 .orEmpty()
                 .filter { it.kind == IrParameterKind.Regular }
                 .map { it.toK() }
-        // INNER-01 (Phase 13): an `inner class`'s primary constructor additionally carries a leading
-        // IrParameterKind.DispatchReceiver parameter holding the OUTER INSTANCE — measured
-        // (13-INNER-VERDICT.md) as the first JVM argument, `Outer$Inner.<init>(Lkettle/sample/Outer;I)V`.
-        // Before Phase 13 the `Regular` filter above dropped it silently, producing a wrong-arity
-        // constructor and a real, undiagnosed NoSuchMethodError at a Scala consumer's runtime. It is folded
-        // in here as an ORDINARY LEADING VALUE PARAMETER ("Option B", 13-CONTEXT.md) — structurally the
-        // same move EXT-01 already makes for an extension receiver, and the reason the mapper, the pickler
-        // and every runtime-backing path need no change at all: they already treat every entry in
-        // primaryConstructorParams uniformly. The IR name of this parameter is a compiler-internal
-        // synthetic and not a legal Scala identifier, so a collision-safe name is synthesized from
-        // OUTER_BASE_NAME exactly as receiverName() does from RECEIVER_BASE_NAME.
+        // An `inner class`'s primary constructor additionally carries a leading IrParameterKind.
+        // DispatchReceiver parameter holding the OUTER INSTANCE, as the first JVM argument
+        // (`Outer$Inner.<init>(Lkettle/sample/Outer;I)V`). Without it the `Regular` filter above drops it
+        // silently, producing a wrong-arity constructor and a NoSuchMethodError at runtime. It is folded in
+        // here as an ORDINARY LEADING VALUE PARAMETER -- the same move already made for an extension
+        // receiver, so the mapper, pickler and every runtime-backing path need no change at all: they
+        // already treat every entry in primaryConstructorParams uniformly. The IR name of this parameter
+        // is a compiler-internal synthetic and not a legal Scala identifier, so a collision-safe name is
+        // synthesized from OUTER_BASE_NAME exactly as receiverName() does from RECEIVER_BASE_NAME.
         val outerParam = if (irClass.isInner) {
             irClass.primaryConstructor
                 ?.parameters
@@ -288,14 +260,12 @@ class IrModuleExtractor {
             null
         }
         val ctorParams = listOfNotNull(outerParam) + declaredCtorParams
-        // DEFARG-03 (secondary ctor scope: refuse, 14-DEFARG-VERDICT.md Table C): the minimum extractor
-        // read needed to DIAGNOSE a secondary constructor, even though it is never represented/emitted --
-        // representing/emitting one at all is beyond this phase's confinement rule. `IrConstructor` is a
-        // distinct IR type from `IrSimpleFunction` and stays excluded from every `filterIsInstance<
-        // IrSimpleFunction>()` walk below (this is the ONE narrow, additional `IrConstructor` read in this
-        // whole extractor). `KSecondaryConstructor.location` lets the mapper emit a located
-        // `UnsupportedConstruct.DEFAULT_ARGUMENT` diagnostic for one carrying a defaulted parameter, closing
-        // the previously silent, undiagnosed drop.
+        // Secondary constructors are read only enough to DIAGNOSE one carrying a defaulted parameter --
+        // representing/emitting them is out of scope. `IrConstructor` is a distinct IR type from
+        // `IrSimpleFunction` and stays excluded from every `filterIsInstance<IrSimpleFunction>()` walk
+        // below (this is the one narrow, additional `IrConstructor` read in this whole extractor).
+        // `KSecondaryConstructor.location` lets the mapper emit a located
+        // `UnsupportedConstruct.DEFAULT_ARGUMENT` diagnostic instead of silently dropping it.
         val secondaryConstructors =
             irClass.declarations
                 .filterIsInstance<IrConstructor>()
@@ -308,9 +278,9 @@ class IrModuleExtractor {
                         location = ctor.locationIn(file),
                     )
                 }
-        // The generic-outer-refusal detection mechanism 13-INNER-VERDICT.md measured: GInner's OWN
-        // typeParameters never exposes the captured outer type parameter P (always just ["Q"]), so the
-        // actual signal is whether the OUTER class itself declares its own type parameters.
+        // Generic-outer-refusal detection: an inner class's OWN typeParameters never exposes the captured
+        // outer type parameter (e.g. GInner's typeParameters is always just ["Q"]), so the actual signal is
+        // whether the OUTER class itself declares its own type parameters.
         val isOuterGeneric = irClass.isInner && (irClass.parent as? IrClass)?.typeParameters?.isNotEmpty() == true
         // IrEnumEntry is a distinct IR declaration type, not an IrClass, so it is invisible to every
         // filterIsInstance<IrClass>() walk in this class; read separately, only for an ENUM_CLASS. List
@@ -322,21 +292,18 @@ class IrModuleExtractor {
         } else {
             emptyList()
         }
-        // SEALED-02 is satisfied by READING, not by building an analysis pass. Kotlin's K2 frontend runs
-        // FirSealedClassInheritorsProcessor (FirResolvePhase.SEALED_CLASS_INHERITORS) as a genuine
-        // two-pass collector/transformer over EVERY FirFile in the module, and Fir2Ir copies the result
-        // onto IrClass.sealedSubclasses — all strictly before IrGenerationExtension.generate is invoked.
-        // The list is DIRECT children only, at every nesting level (a grandchild is attached to its own
-        // immediate sealed parent, never to an ancestor), which is exactly the per-level scoping
-        // SEALED-03 needs. Kotlin's own JVM backend trusts this same field to emit the Java 17+
-        // PermittedSubclasses attribute (ClassCodegen.generatePermittedSubclasses).
+        // Sealed subclasses are read, not computed: Kotlin's K2 frontend runs
+        // FirSealedClassInheritorsProcessor as a two-pass collector/transformer over every file in the
+        // module, and Fir2Ir copies the result onto IrClass.sealedSubclasses -- all strictly before
+        // IrGenerationExtension.generate is invoked. The list is DIRECT children only, at every nesting
+        // level (a grandchild attaches to its own immediate sealed parent, never an ancestor). Kotlin's own
+        // JVM backend trusts this same field to emit the Java 17+ PermittedSubclasses attribute.
         val isSealed = irClass.modality == Modality.SEALED
         val sealedChildren = if (isSealed) irClass.sealedSubclasses.map { it.toKSealedSubclass() } else emptyList()
         // The owning class/object's own JVM class -- `<pkg>/<ClassName>` for a top-level declaration (e.g.
-        // `kettle/sample/Solo`), or `<ownerInternalName>$<ClassName>` for one nested one level down (a
-        // companion object, FIDELITY-09) -- kotlinc's own real `$`-joined nested-class naming, matching
-        // JvmDescriptors.internalNameOf's owner-qualified case elsewhere in this pipeline. Still only a
-        // single `$`-join: a class nested more than one level down is out of scope here, same as before.
+        // `kettle/sample/Solo`), or `<ownerInternalName>$<ClassName>` for one nested one level down (e.g. a
+        // companion object) -- matching kotlinc's own `$`-joined nested-class naming. Still only a single
+        // `$`-join: a class nested more than one level down is out of scope here.
         val classInternalName = when {
             ownerInternalName != null -> "$ownerInternalName\$${irClass.name.asString()}"
             pkg.isEmpty() -> irClass.name.asString()
@@ -357,21 +324,16 @@ class IrModuleExtractor {
                     .map { extractFunction(it, file).copy(jvmOwnerInternalName = classInternalName) }
                     .toList(),
             // Kotlin synthesizes `entries` as a PROPERTY (`val entries: EnumEntries<T>`), not a function --
-            // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the
-            // property leaked straight into the mapper, which has no representation for the generic
-            // `kotlin.enums.EnumEntries` type and reported a diagnostic on every real Kotlin enum (04-08
-            // finding). Reuses ENUM_SYNTHETIC_NAMES for consistency even though "values"/"valueOf" never
-            // occur as property names.
+            // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the property
+            // leaks straight into the mapper, which has no representation for the generic
+            // `kotlin.enums.EnumEntries` type and reports a diagnostic on every real Kotlin enum. Reuses
+            // ENUM_SYNTHETIC_NAMES for consistency even though "values"/"valueOf" never occur as property
+            // names.
             //
-            // 21-02 (DataEnumSealedDifferentialTest, the first fixture with an ENUM_CLASS run through THIS
-            // extractor): `!it.isFakeOverride` was missing here even though `isEligibleMember()` already
-            // excludes it for FUNCTIONS (this same KDoc's own function-side precedent, one property below) --
-            // every `enum class` genuinely inherits `name`/`ordinal` from `kotlin.Enum<T>` as real, materialized
-            // FAKE_OVERRIDE `IrProperty` declarations in the enum's own `declarations` list, and this filter's
-            // absence let both leak into `KClassDecl.properties` as if they were user-declared members. A
-            // previously-latent bug in the shipped IR-plugin path itself (not the metadata front-end this
-            // plan otherwise scopes to) -- Phase 20's fixture set never exercised an inherited property at
-            // all, so nothing before this construct could have surfaced it.
+            // `!it.isFakeOverride` matters here too: every `enum class` genuinely inherits `name`/`ordinal`
+            // from `kotlin.Enum<T>` as real, materialized FAKE_OVERRIDE `IrProperty` declarations in the
+            // enum's own `declarations` list, and without this filter both leak into `KClassDecl.properties`
+            // as if they were user-declared members.
             properties =
                 irClass.declarations
                     .asSequence()
@@ -396,7 +358,7 @@ class IrModuleExtractor {
             isInner = irClass.isInner,
             isOuterGeneric = isOuterGeneric,
             // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
-            // `sealed abstract class`, and 05-01's SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS includes ABSTRACT.
+            // `sealed abstract class`, so the ABSTRACT flag is set here too.
             isAbstract = irClass.modality == Modality.ABSTRACT || irClass.modality == Modality.SEALED ||
                 irClass.kind == ClassKind.INTERFACE,
             visibility = irClass.visibility.toKVisibility(),
@@ -405,20 +367,18 @@ class IrModuleExtractor {
     }
 
     private fun extractFunction(function: IrSimpleFunction, file: IrFile): KFunctionDecl {
-        // The unified `parameters` list replaced `valueParameters`/`extensionReceiverParameter` in the
-        // 2.2/2.3 migration (Pitfall B) — never touch those removed accessors. `DispatchReceiver` (the
-        // implicit `this`) is simply ignored; it has no representation in KFunctionDecl, and that is
-        // ALREADY correct for a member extension function declared inside a class body, which carries BOTH
-        // a DispatchReceiver and an ExtensionReceiver (06-RESEARCH.md Pattern 4, measured by
-        // ExtensionReceiverIrProbeTest).
+        // The unified `parameters` list replaced `valueParameters`/`extensionReceiverParameter` — never
+        // touch those removed accessors. `DispatchReceiver` (the implicit `this`) is simply ignored; it
+        // has no representation in KFunctionDecl, which is already correct for a member extension function
+        // declared inside a class body, since it carries BOTH a DispatchReceiver and an ExtensionReceiver
+        // (verified by ExtensionReceiverIrProbeTest).
         val regular = function.parameters.filter { it.kind == IrParameterKind.Regular }
         val receiver = function.parameters.singleOrNull { it.kind == IrParameterKind.ExtensionReceiver }
-        // CTXREC-01 (Phase 10): Kotlin CONTEXT PARAMETERS (`context(name: Type)`, stable and flag-free in
-        // the pinned kotlin-compiler 2.4.0) are now represented, elevated from skippedParameterKinds
-        // exactly the way EXT-01 elevated the ExtensionReceiver in Phase 6. The raw IR name is used
-        // DIRECTLY -- ContextParameterIrProbeTest (10-02) measured it to already be a legal identifier
-        // (e.g. "logger"), so no receiverName()-style synthesis is needed. `.filter` preserves
-        // IrFunction.parameters order, which 10-02 measured to be Kotlin source declaration order.
+        // Kotlin context parameters (`context(name: Type)`) are represented here, elevated from
+        // skippedParameterKinds exactly the way the ExtensionReceiver was elevated above. The raw IR name
+        // is used DIRECTLY -- ContextParameterIrProbeTest verified it is already a legal identifier (e.g.
+        // "logger"), so no receiverName()-style synthesis is needed. `.filter` preserves IrFunction.
+        // parameters order, which is Kotlin source declaration order.
         val contextParams = function.parameters.filter { it.kind == IrParameterKind.Context }
         // No parameter kind is skipped any more. DispatchReceiver is deliberately ignored (see the KDoc
         // above); the field is retained as the general escape hatch for a future unrepresentable kind.
@@ -450,20 +410,18 @@ class IrModuleExtractor {
     /**
      * The name Kettle gives an extension receiver in emitted TASTY.
      *
-     * Kotlin's own IR name for this parameter is a compiler-internal synthetic (measured under the pinned
-     * kotlin-compiler 2.4.0 by `ExtensionReceiverIrProbeTest`: `<this>`) and is NOT guaranteed to be a
-     * legal Scala identifier, so it is used ONLY when it happens to be one. Otherwise a deterministic
-     * [RECEIVER_BASE_NAME] is synthesized, with `_` appended as many times as needed to avoid colliding
-     * with a name in [takenNames] (a collision would violate `KFunctionDecl`'s own invariant and throw
-     * during a real Kotlin build).
+     * Kotlin's own IR name for this parameter is a compiler-internal synthetic (`<this>`, verified by
+     * `ExtensionReceiverIrProbeTest`) and is NOT guaranteed to be a legal Scala identifier, so it is used
+     * ONLY when it happens to be one. Otherwise a deterministic [RECEIVER_BASE_NAME] is synthesized, with
+     * `_` appended as many times as needed to avoid colliding with a name in [takenNames] (a collision
+     * would violate `KFunctionDecl`'s own invariant and throw during a real Kotlin build).
      *
-     * [takenNames] must include both the function's own value-parameter names AND (CTXREC-01, Phase 10)
-     * its context-parameter names — Kotlin's own compiler already rejects a source-level collision between
-     * a context parameter and a value parameter, but nothing stops a SYNTHESIZED receiver name from
-     * colliding with a real context-parameter name unless it is included here too.
+     * [takenNames] must include both the function's own value-parameter names and its context-parameter
+     * names — Kotlin's own compiler already rejects a source-level collision between a context parameter
+     * and a value parameter, but nothing stops a SYNTHESIZED receiver name from colliding with a real
+     * context-parameter name unless it is included here too.
      *
-     * This choice is forward-visible to Phase 7 (BODY-01): translated method bodies must reference the
-     * receiver by exactly this name, so it must stay stable.
+     * Translated method bodies reference the receiver by exactly this name, so it must stay stable.
      */
     private fun receiverName(receiver: IrValueParameter, takenNames: List<String>): String {
         val raw = receiver.name.asString()
@@ -473,27 +431,25 @@ class IrModuleExtractor {
 
     /**
      * The name Kettle gives an `inner class`'s folded-in outer-instance constructor parameter. Follows
-     * [receiverName]'s own rationale exactly: the `DispatchReceiver` parameter's IR name is a
-     * compiler-internal synthetic (`<this>`, measured by `InnerClassIrProbeTest`/13-01), never a legal
-     * Scala identifier, so it is never reused — a deterministic [OUTER_BASE_NAME] is synthesized instead,
-     * with `_` appended as many times as needed to avoid colliding with a name in [takenNames].
+     * [receiverName]'s own rationale: the `DispatchReceiver` parameter's IR name is a compiler-internal
+     * synthetic (`<this>`, verified by `InnerClassIrProbeTest`), never a legal Scala identifier, so it is
+     * never reused — a deterministic [OUTER_BASE_NAME] is synthesized instead, with `_` appended as many
+     * times as needed to avoid colliding with a name in [takenNames].
      */
     private fun outerParamName(takenNames: List<String>): String =
         generateSequence(OUTER_BASE_NAME) { it + "_" }.first { it !in takenNames }
 
     /**
-     * Kotlin extension PROPERTIES are a separate, unmeasured construct explicitly out of EXT-01/EXT-02's
-     * scope (06-RESEARCH.md Pitfall 4): a property's getter may itself carry an `ExtensionReceiver`, which
-     * is NOT read here. This was a pre-existing gap, not a regression introduced by 06-04 — an extension
-     * property fixture must never be mistaken for an EXT-01 acceptance test.
+     * Kotlin extension PROPERTIES are a separate construct not handled here: a property's getter may
+     * itself carry an `ExtensionReceiver`, which is NOT read.
      *
-     * As of 08-01, callers MUST filter with [hasExtensionReceiver] before calling this: real Arrow source
-     * (`arrow.atomic.Atomic<T>`'s top-level `public var <T> Atomic<T>.value: T`) is the first fixture that
-     * ever exercised this gap, and it does not merely mis-map — the property's OWN type parameter `T` has
-     * no enclosing class for `Scala3TreePickler` to qualify it against, crashing TASTY emission for the
-     * WHOLE unit (`IllegalArgumentException: type-parameter reference 'T' has no enclosing class to qualify
-     * it`). Skipping the property is the narrow, targeted fix; properly representing an extension
-     * property's receiver (the underlying gap this comment already documented) remains out of scope here.
+     * Callers MUST filter with [hasExtensionReceiver] before calling this: an unfiltered extension
+     * property does not merely mis-map — its OWN type parameter has no enclosing class for
+     * `Scala3TreePickler` to qualify it against, crashing TASTY emission for the WHOLE unit
+     * (`IllegalArgumentException: type-parameter reference 'T' has no enclosing class to qualify it`, first
+     * seen on real Arrow source: `arrow.atomic.Atomic<T>`'s top-level extension property). Skipping the
+     * property is the narrow, targeted fix; properly representing an extension property's receiver remains
+     * out of scope here.
      */
     private fun extractProperty(property: IrProperty, file: IrFile): KPropertyDecl {
         val type =
@@ -514,8 +470,7 @@ class IrModuleExtractor {
      * One place in Kotlin source for [this] declaration, resolved from [file]'s own line table.
      *
      * `startOffset` is `UNDEFINED_OFFSET` (a negative sentinel) for compiler-synthesized declarations —
-     * guarded here so a synthetic declaration never throws. `getLineNumber` is 0-based, hence the `+ 1`
-     * (08-04).
+     * guarded here so a synthetic declaration never throws. `getLineNumber` is 0-based, hence the `+ 1`.
      */
     private fun IrDeclaration.locationIn(file: IrFile): KSourceLocation = KSourceLocation(
         file.fileEntry.name.substringAfterLast('/'),
@@ -530,23 +485,22 @@ class IrModuleExtractor {
      * A Kotlin PROPERTY may itself declare context parameters (`context(l: Logger) val summary: String`).
      * `extractProperty` reads only the getter's RETURN type, so such a property would be emitted as a
      * plain, zero-parameter member whose real JVM getter takes an extra leading argument -- a
-     * NoSuchMethodError waiting to happen. CTXREC-01's scope is FUNCTIONS (10-CONTEXT.md); a contextual
-     * property is skipped here, narrowly and additively, exactly as an extension property already is.
+     * NoSuchMethodError waiting to happen. Context parameters are only handled for functions; a contextual
+     * property is skipped here, exactly as an extension property already is.
      */
     private fun IrProperty.hasContextParameters(): Boolean =
         getter?.parameters.orEmpty().any { it.kind == IrParameterKind.Context }
 
     /**
-     * Excludes compiler-generated members Phase 3/4 do not model: fake overrides (a member inherited
-     * unchanged from a supertype, materialised into every subclass's IR), property accessors (read from
-     * [IrProperty.getGetter]/[IrProperty.getSetter] by [extractProperty] instead of being double-counted
-     * here), Kotlin's synthesized data-class members ([isSynthesizedDataClassMember]) and enum statics
-     * ([isSynthesizedEnumMember]). Constructors are `IrConstructor`, a distinct IR type from
+     * Excludes compiler-generated members this extractor does not model: fake overrides (a member
+     * inherited unchanged from a supertype, materialised into every subclass's IR), property accessors
+     * (read from [IrProperty.getGetter]/[IrProperty.getSetter] by [extractProperty] instead of being
+     * double-counted here), Kotlin's synthesized data-class members ([isSynthesizedDataClassMember]) and
+     * enum statics ([isSynthesizedEnumMember]). Constructors are `IrConstructor`, a distinct IR type from
      * `IrSimpleFunction`, so they are excluded automatically by the `filterIsInstance<IrSimpleFunction>()`
-     * call sites and never reach this check. DEFARG-03 (Phase 14) added ONE narrow, separate
-     * `filterIsInstance<IrConstructor>()` read in [extractClass] for SECONDARY constructors only (never
-     * routed through this member-eligibility check) — purely to DIAGNOSE a defaulted secondary-constructor
-     * parameter, never to represent/emit the secondary constructor itself; see
+     * call sites and never reach this check. [extractClass] separately reads secondary constructors (via a
+     * narrow `filterIsInstance<IrConstructor>()`, never routed through this check) purely to DIAGNOSE a
+     * defaulted secondary-constructor parameter, never to represent/emit it; see
      * [KSecondaryConstructor][dev.kettle.model.intermediate.KSecondaryConstructor]'s own KDoc.
      */
     private fun IrSimpleFunction.isEligibleMember(): Boolean = !isFakeOverride &&
@@ -557,13 +511,13 @@ class IrModuleExtractor {
     /**
      * Kotlin's Fir2Ir generates equals/hashCode/toString with bodies (origin
      * GENERATED_DATA_CLASS_MEMBER) and copy/componentN as ordinary declarations whose bodies are filled in
-     * later. Kettle discards ALL of them and synthesizes the Scala-shaped members instead (04-RESEARCH.md
-     * "Kotlin Data Class IR Shape"): the two languages' generated members differ in name, arity convention
-     * and protocol surface, so copying Kotlin's would produce a class that is not a case class.
+     * later. Kettle discards ALL of them and synthesizes the Scala-shaped members instead: the two
+     * languages' generated members differ in name, arity convention and protocol surface, so copying
+     * Kotlin's would produce a class that is not a case class.
      *
      * copy/componentN are discarded unconditionally because Kotlin forbids overriding them. equals/
      * hashCode/toString are discarded ONLY when the origin says Kotlin synthesized them — a user override
-     * is real user logic and is preserved (its body is Phase 7's problem, its signature is not).
+     * is real user logic and is preserved (its body is handled elsewhere, its signature is not).
      */
     private fun IrSimpleFunction.isSynthesizedDataClassMember(): Boolean {
         val owner = parent as? IrClass ?: return false
@@ -622,10 +576,10 @@ class IrModuleExtractor {
     private fun IrValueParameter.toK(): KValueParam = KValueParam(
         name = name.asString(),
         type = type.toK(),
-        // FIDELITY-01 (trailing-default-overload half): kotlinc always compiles a default-valued
-        // parameter to a real, separate `<name>$default(..., int mask, Object marker)` synthetic
-        // static method alongside the real one -- this flag just records which parameters carry a
-        // Kotlin default so KotlinToScala3Mapper can find a function's trailing default run.
+        // kotlinc always compiles a default-valued parameter to a real, separate
+        // `<name>$default(..., int mask, Object marker)` synthetic static method alongside the real one --
+        // this flag just records which parameters carry a Kotlin default so KotlinToScala3Mapper can find
+        // a function's trailing default run.
         hasDefault = this.defaultValue != null,
     )
 
@@ -649,13 +603,12 @@ class IrModuleExtractor {
             isTypeParameterRef = false,
             isNullable = isNullable(),
             isValueClass = classSymbol.owner.isValue,
-            // VALCLASS-01 (Phase 17): a source `@JvmInline value class` (and `kotlin.UInt`/`ULong`/`UByte`/
-            // `UShort`, which 17-01 measured to expose an IR-identical shape) carries its single underlying
-            // field as its primary constructor's one regular parameter. Reading it here lets
-            // `Scala3TypeMapping.tableStakesValueClassUnderlying` erase a table-stakes value class to that
-            // underlying at a direct non-nullable param/return position. A primitive underlying is not
-            // itself a value class, so `toKTypeRef()` here terminates; a nested value class recurses once
-            // and is then rejected by the mapper's allowlist.
+            // A source `@JvmInline value class` (and `kotlin.UInt`/`ULong`/`UByte`/`UShort`, which expose
+            // an IR-identical shape) carries its single underlying field as its primary constructor's one
+            // regular parameter. Reading it here lets `Scala3TypeMapping.tableStakesValueClassUnderlying`
+            // erase a table-stakes value class to that underlying at a direct non-nullable param/return
+            // position. A primitive underlying is not itself a value class, so this terminates; a nested
+            // value class recurses once and is then rejected by the mapper's allowlist.
             valueClassUnderlying =
                 if (classSymbol.owner.isValue) {
                     classSymbol.owner.primaryConstructor
@@ -666,8 +619,7 @@ class IrModuleExtractor {
                 } else {
                     null
                 },
-            // VALCLASS-02 (17-03, `iface-impl guard: targeted`): a value class implementing an interface
-            // (`Ordinal : Comparable<Ordinal>`) is kept refused. Measured (17-01 `IFACE_VC_DETECTABLE_FROM_CLASSFILE`):
+            // A value class implementing an interface (`Ordinal : Comparable<Ordinal>`) is kept refused.
             // `classSymbol.owner.superTypes` is an ordinary, always-populated IrClass property already read
             // on the same owner by `extractClass` -- no not-yet-run phase, no lowering dependency.
             valueClassHasExtraSupertype =
@@ -677,10 +629,10 @@ class IrModuleExtractor {
 
     /**
      * True when [this] refers to `kotlin.Any` — used by [toK] to decide whether a `@JvmInline value
-     * class` declares an EXTRA supertype (an interface). Measured (17-01): kotlinc omits the implicit `Any`
-     * from a class's `superTypes` the moment any explicit supertype is present, so an interface-implementing
-     * value class's `superTypes` is `[Comparable<...>]` (no `Any`) while a plain one's is `[Any]`; checking
-     * explicitly is correct either way.
+     * class` declares an EXTRA supertype (an interface). kotlinc omits the implicit `Any` from a class's
+     * `superTypes` the moment any explicit supertype is present, so an interface-implementing value class's
+     * `superTypes` is `[Comparable<...>]` (no `Any`) while a plain one's is `[Any]`; checking explicitly is
+     * correct either way.
      */
     @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun IrType.isKotlinAny(): Boolean {
@@ -696,10 +648,10 @@ class IrModuleExtractor {
     private fun IrType.isInterfaceType(): Boolean = classOrNull?.owner?.kind == ClassKind.INTERFACE
 
     /**
-     * `IrBindableSymbol.getOwner()` is annotated `@UnsafeDuringIrConstructionAPI` (javap-verified against
-     * the pinned kotlin-compiler 2.4.0), so this opt-in is required exactly as it already is for
-     * [isInterfaceType]. Safe here: `IrGenerationExtension.generate` runs after IR construction is
-     * complete, and every symbol in `sealedSubclasses` was bound during Fir2Ir.
+     * `IrBindableSymbol.getOwner()` is annotated `@UnsafeDuringIrConstructionAPI`, so this opt-in is
+     * required exactly as it already is for [isInterfaceType]. Safe here: `IrGenerationExtension.generate`
+     * runs after IR construction is complete, and every symbol in `sealedSubclasses` was bound during
+     * Fir2Ir.
      */
     @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun IrClassSymbol.toKSealedSubclass(): KSealedSubclass {

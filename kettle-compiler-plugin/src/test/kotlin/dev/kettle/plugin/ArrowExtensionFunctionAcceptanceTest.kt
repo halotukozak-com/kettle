@@ -14,27 +14,22 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * **ARROW-02's extension-function clause, proven against REAL vendored arrow-core 2.2.3 source (08-01)
- * rather than a hand-built fixture.** This project's own research states "Arrow's entire public API is
- * delivered via extension functions", and 08-CONTEXT.md names this the reason 08-05's `MODULE$` fix could
- * not be deferred again — so this is the single test that most directly proves the phase's core value. One
- * real Arrow extension-function call exercises, in one shot, everything Phase 8 built: 08-02's measured
- * multifile-facade naming, 08-05's `MODULE$` forwarder (without it every call below throws
- * `NoSuchFieldError: MODULE$`), 08-06's method-level type parameters and applied return types
- * (`fun <A> A.right(): Either<Nothing, A>` is both at once), and — since FIDELITY-07 was fixed 2026-08-28 —
- * higher-order members (`.map`, `.flatMap`, `.mapLeft`, `.fold`, ...) too, once refused via
- * `UnsupportedConstruct.KOTLIN_FUNCTION_TYPE` (discovered by 08-08), now representable. Calling one that is
- * a genuine INSTANCE MEMBER (`.mapLeft`, below) proves real execution directly; a bare top-level EXTENSION
- * sharing its name across multiple receiver files (`.flatMap`/`.map`, e.g. both `Either.kt` and `Ior.kt`)
- * hits the separate, already-documented EXT-02/SIP-54 cross-file ambiguity instead — not a FIDELITY-07 gap.
+ * Exercises real Arrow extension functions end to end, against vendored arrow-core source rather than a
+ * hand-built fixture -- Arrow's entire public API is delivered via extension functions, so this is the
+ * test that most directly proves that machinery works. A single call exercises multifile-facade naming,
+ * the `MODULE$` forwarder (without it every call below throws `NoSuchFieldError: MODULE$`), method-level
+ * type parameters combined with an applied return type, and function-typed (higher-order) members/
+ * extensions such as `.map`/`.flatMap`/`.mapLeft`/`.fold`. Calling a genuine INSTANCE MEMBER (`.mapLeft`,
+ * below) proves real execution directly; a bare top-level EXTENSION sharing its name across multiple
+ * receiver files (`.flatMap`/`.map`, e.g. both `Either.kt` and `Ior.kt`) hits a separate, already-documented
+ * cross-file ambiguity instead.
  *
- * **Facade naming, measured:** the Scala 3 facade for a Kotlin file's top-level declarations is named from
- * the SOURCE FILE, not the JVM `@file:JvmName`/`@file:JvmMultifileClass` annotation
- * (`KFileDecl.facadeBaseName`): `Either.kt` -> `Either$package`, so `.right()`/`.left()`/`.flatten()`/
- * `.merge()`/... all live at `arrow/core/Either$package.tasty`, entirely separate from
- * `arrow/core/Either.tasty` (the sealed class itself, 08-07/08-08's job) and from the JVM-only
- * `EitherKt`/`EitherKt__EitherAKt` classes 08-02 measured (those exist for kotlinc's OWN bytecode and for
- * 08-05's forwarder target; a Scala 3 consumer never references them by name).
+ * Facade naming: the Scala 3 facade for a Kotlin file's top-level declarations is named from the SOURCE
+ * FILE, not the JVM `@file:JvmName`/`@file:JvmMultifileClass` annotation: `Either.kt` -> `Either$package`,
+ * so `.right()`/`.left()`/`.flatten()`/`.merge()`/... all live at `arrow/core/Either$package.tasty`,
+ * entirely separate from `arrow/core/Either.tasty` (the sealed class itself) and from the JVM-only
+ * `EitherKt`/`EitherKt__EitherAKt` classes (those exist for kotlinc's own bytecode and for the MODULE$
+ * forwarder target; a Scala 3 consumer never references them by name).
  */
 class ArrowExtensionFunctionAcceptanceTest {
     companion object {
@@ -45,10 +40,10 @@ class ArrowExtensionFunctionAcceptanceTest {
             source: String,
             werror: Boolean = true,
         ): ScalaCompileResult =
-            // kotlinStdlibJar on the compile classpath too (not just execution, below): since FIDELITY-07,
-            // Kettle's TASTY can genuinely reference the real kotlin.jvm.functions.FunctionN class, which
-            // scalac needs to resolve at compile time -- harmless to add unconditionally for every other
-            // test in this file, which never reference it and are unaffected either way.
+            // kotlinStdlibJar on the compile classpath too (not just execution, below): Kettle's TASTY can
+            // reference the real kotlin.jvm.functions.FunctionN class, which scalac needs to resolve at
+            // compile time -- harmless to add unconditionally for tests in this file that never reference
+            // it.
             ScalaOracle.compile(
                 mapOf(fileName to source),
                 Files.createTempDirectory(tmp, "scala-out"),
@@ -111,12 +106,11 @@ class ArrowExtensionFunctionAcceptanceTest {
                 "NoSuchMethodError-shaped failure would mean the generic descriptor derivation is wrong, see " +
                 "08-06 Task 2):\n" + compiled.output,
         )
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.arrowext.ArrowExtConsumer",
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.arrowext.ArrowExtConsumer",
+            "run",
+        ) as String
         assertEquals("Either.Right(7)", result)
     }
 
@@ -139,12 +133,11 @@ class ArrowExtensionFunctionAcceptanceTest {
             compiled.success,
             "consumer compilation against Kettle TASTY failed for arrow.core.left:\n" + compiled.output,
         )
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.arrowext.ArrowExtLeftConsumer",
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.arrowext.ArrowExtLeftConsumer",
+            "run",
+        ) as String
         assertEquals("Either.Left(boom)", result)
     }
 
@@ -153,15 +146,12 @@ class ArrowExtensionFunctionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = ArrowEmittedClasspath.output
-        // `.right()`/`.left()` are generic over EVERY receiver type (`fun <A> A.right()`), so they cannot
-        // themselves demonstrate a receiver-type rejection. `Either<A, Either<A, B>>.flatten()` (Either.kt)
-        // IS genuinely receiver-constrained (a real Arrow extension whose receiver is itself an applied
-        // generic type — 08-06's widened `unrepresentableReason` makes this representable, unlike the
-        // stale Phase-6-era comment beside `KotlinToScala3Mapper.mapFunction`'s receiver check suggests).
-        // `7.right()` has type `Either[Nothing, Int]`, whose inner value is `Int`, not itself an `Either` —
-        // calling `.flatten()` on it must be rejected by real scalac, proving dot-syntax resolution came
-        // from Kettle's TASTY EXTENSION tagging bound to the DECLARED receiver shape, not from anything
-        // ambient or structurally permissive.
+        // `.right()`/`.left()` are generic over every receiver type (`fun <A> A.right()`), so they can't
+        // demonstrate a receiver-type rejection themselves. `Either<A, Either<A, B>>.flatten()` (Either.kt)
+        // is genuinely receiver-constrained: its receiver is itself an applied generic type. `7.right()`
+        // has type `Either[Nothing, Int]`, whose inner value is `Int`, not itself an `Either` -- calling
+        // `.flatten()` on it must be rejected by real scalac, proving dot-syntax resolution came from
+        // Kettle's TASTY EXTENSION tagging bound to the declared receiver shape, not anything permissive.
         //language=Scala
         val consumer =
             """
@@ -206,22 +196,18 @@ class ArrowExtensionFunctionAcceptanceTest {
             "expected neither Either.flatten() nor Option.flatten() to be refused (neither has a " +
                 "function-typed parameter of its own); warnings were: ${out.kettleWarnings}",
         )
-        // NOT EXERCISED HERE: EXT-02's actual "imported together, both resolve" claim.
-        // `ExtensionAmbiguityAcceptanceTest`'s own measured, permanent finding (against real scalac 3.8.4)
-        // is that Scala 3's SIP-54 multi-source extension-method resolution activates ONLY when each
-        // same-named candidate is reached through an EXPLICIT import of its own NAMED CONTAINER (a Kotlin
-        // `object` wrapping the extension, per that test's `AExt`/`BExt`/`BoxExt`/`MoneyExt` fixture
-        // precedent) — a single import of two bare top-level same-named extensions does NOT engage
-        // multi-candidate resolution at all; it resolves to whichever wins ordinary shadowing, producing a
-        // wrong-receiver-type failure for the loser rather than either success or an "Ambiguous extension
-        // methods" diagnostic. Real Arrow NEVER wraps its extension functions in a Kotlin `object` — both
-        // `flatten()` overloads above are bare top-level declarations, exactly the shape that measured
-        // finding says cannot engage SIP-54. This is a permanent, structural fact about how a real-world
-        // library is shaped, not a Kettle gap: `ExtensionAmbiguityAcceptanceTest` remains the permanent,
-        // per-CI-matrix-leg (`-PscalaTestVersion=3.8.4` only, per its own documented 3.3.8 LTS-floor
-        // skip) synthetic (object-wrapped) coverage that DOES exercise SIP-54 itself end to end; this test
-        // exists to record, with real evidence, why unmodified real Arrow source cannot additionally
-        // exercise it — EXT-02 is not weakened by this, since its own permanent proof already lives there.
+        // Not exercised here: the "imported together, both resolve" claim. Against real scalac 3.8.4,
+        // Scala 3's SIP-54 multi-source extension-method resolution activates only when each same-named
+        // candidate is reached through an explicit import of its own named container (a Kotlin `object`
+        // wrapping the extension) -- see `ExtensionAmbiguityAcceptanceTest`'s object-wrapped fixture. A
+        // single import of two bare top-level same-named extensions does not engage multi-candidate
+        // resolution at all; it resolves to whichever wins ordinary shadowing, producing a wrong-receiver-
+        // type failure for the loser rather than success or an "Ambiguous extension methods" diagnostic.
+        // Real Arrow never wraps its extension functions in a Kotlin `object` -- both `flatten()` overloads
+        // above are bare top-level declarations, so they structurally cannot engage SIP-54. This is a fact
+        // about how the real-world library is shaped, not a gap here: `ExtensionAmbiguityAcceptanceTest`
+        // separately exercises SIP-54 itself end to end with synthetic object-wrapped fixtures; this test
+        // just records why unmodified real Arrow source can't additionally exercise it.
     }
 
     @Test
@@ -229,19 +215,16 @@ class ArrowExtensionFunctionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = ArrowEmittedClasspath.output
-        // FIDELITY-07 (fixed 2026-08-28): Either.kt's real `mapLeft` member (`public inline fun <C>
-        // mapLeft(f: (A) -> C): Either<C, B>`, declared INSIDE the Either class body, not a top-level
-        // extension -- deliberately chosen over `flatMap`/`map` to avoid the SEPARATE, already-documented
-        // EXT-02/SIP-54 cross-file same-name-extension ambiguity this file's own dual-`flatten()` test
-        // describes: real Arrow declares `flatMap`/`map` as bare top-level extensions on MULTIPLE receiver
-        // types across different files, e.g. both Either.kt and Ior.kt, and a plain `import
-        // arrow.core.flatMap` resolves to whichever wins ordinary shadowing on the 3.3.8 LTS floor, not
-        // necessarily Either's -- confirmed hitting exactly that when this test was first written with
-        // `flatMap`.) `mapLeft` used to be refused via UnsupportedConstruct.KOTLIN_FUNCTION_TYPE (08-08's
-        // own finding) -- this test used to assert exactly that refusal, for `flatMap`. Scala3TypeMapping
-        // now maps the Kotlin function type to the REAL kotlin.jvm.functions.Function1 class instead of the
-        // fictional kotlin.Function1 that crashed consumers, and a plain Scala lambda literal SAM-converts
-        // directly to it -- no bridging code anywhere in Kettle. Proven here with real EXECUTION.
+        // Either.kt's real `mapLeft` member (`public inline fun <C> mapLeft(f: (A) -> C): Either<C, B>`) is
+        // declared INSIDE the Either class body, not a top-level extension -- chosen over `flatMap`/`map`
+        // to avoid the cross-file same-name-extension ambiguity described in this file's own dual-
+        // `flatten()` test: real Arrow declares `flatMap`/`map` as bare top-level extensions on multiple
+        // receiver types across different files (Either.kt and Ior.kt), so a plain `import
+        // arrow.core.flatMap` resolves to whichever wins ordinary shadowing, not necessarily Either's.
+        // `mapLeft` used to be refused for having a Kotlin function-typed parameter. Scala3TypeMapping now
+        // maps that function type to the real kotlin.jvm.functions.Function1 class instead of the fictional
+        // kotlin.Function1 that crashed consumers, and a plain Scala lambda literal SAM-converts directly
+        // to it -- no bridging code anywhere in Kettle. Proven here with real execution.
         //language=Scala
         val consumer =
             """
@@ -259,12 +242,11 @@ class ArrowExtensionFunctionAcceptanceTest {
             "consumer compilation against Kettle TASTY failed for Either.mapLeft (a real Kotlin " +
                 "function-typed member) -- FIDELITY-07's fix should make this representable:\n" + compiled.output,
         )
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.arrowext.ArrowMapLeftConsumer",
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.arrowext.ArrowMapLeftConsumer",
+            "run",
+        ) as String
         assertEquals("Either.Left(4)", result, "expected Left(\"boom\").mapLeft(_.length) = Left(4); got: $result")
     }
 }

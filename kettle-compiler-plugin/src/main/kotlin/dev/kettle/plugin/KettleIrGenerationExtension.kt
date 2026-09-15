@@ -10,15 +10,15 @@ import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 /**
  * Kettle's single compiler hook. Fires once per module, after Fir2Ir and BEFORE any JVM lowering — which
  * is why `IrFile.declarations` still holds top-level functions/properties directly and no `FooKt` facade
- * class exists yet (03-RESEARCH.md Pitfall A).
+ * class exists yet.
  *
  * [onModuleExtracted] is purely an observation seam: tests use it to assert on what was extracted without
  * reaching into the compiler. The extracted module is no longer discarded — [KettleTastyPipeline] runs
  * unconditionally, mapping it to Scala 3 shapes and writing `.tasty` output.
  *
- * [onIrModule] is a second, OPTIONAL observation seam (04-03): unlike [onModuleExtracted], which only sees
- * the already-converted [KModule], this hands back the raw `IrModuleFragment` itself — used by
- * `DataClassIrOriginTest` to measure real `IrDeclarationOrigin`/`IrEnumEntry` shapes directly. Defaults to
+ * [onIrModule] is a second, optional observation seam: unlike [onModuleExtracted], which only sees the
+ * already-converted [KModule], this hands back the raw `IrModuleFragment` itself — used by
+ * `DataClassIrOriginTest` to inspect real `IrDeclarationOrigin`/`IrEnumEntry` shapes directly. Defaults to
  * a no-op so no production behaviour changes and no existing call site breaks.
  */
 class KettleIrGenerationExtension(

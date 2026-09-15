@@ -148,19 +148,18 @@ class DataClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = pointFixture(tmp)
-        val bad =
-            consumerResultWithoutWerror(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer.bad
-                object D {
-                  val p = kettle.sample.Point(1, 2)
-                  val a: Int = p.component1()
-                }
-                """.trimIndent(),
-            )
+        val bad = consumerResultWithoutWerror(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer.bad
+            object D {
+              val p = kettle.sample.Point(1, 2)
+              val a: Int = p.component1()
+            }
+            """.trimIndent(),
+        )
         assertFalse(
             bad.success,
             "Kotlin's own component1 must not resolve through the emitted TASTY view:\n" + bad.output,
@@ -173,19 +172,18 @@ class DataClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = pointFixture(tmp)
-        val bad =
-            consumerResultWithoutWerror(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer.bad
-                object D {
-                  val p = kettle.sample.Point(1, 2)
-                  val a = p.neverDeclared()
-                }
-                """.trimIndent(),
-            )
+        val bad = consumerResultWithoutWerror(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer.bad
+            object D {
+              val p = kettle.sample.Point(1, 2)
+              val a = p.neverDeclared()
+            }
+            """.trimIndent(),
+        )
         assertFalse(bad.success, "a member the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
     }
@@ -218,18 +216,17 @@ class DataClassAcceptanceTest {
     fun `a data class with a String field and a Kotlin interface parent works`(
         @TempDir tmp: Path,
     ) {
-        val out =
-            KettleEmittedClasspath.from(
-                tmp,
-                "Named.kt" to
-                    //language=kotlin
-                    """
-                    package kettle.sample
+        val out = KettleEmittedClasspath.from(
+            tmp,
+            "Named.kt" to
+                //language=kotlin
+                """
+                package kettle.sample
 
-                    interface Tagged
-                    data class Named(val n: String) : Tagged
-                    """.trimIndent(),
-            )
+                interface Tagged
+                data class Named(val n: String) : Tagged
+                """.trimIndent(),
+        )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
 
         //language=Scala

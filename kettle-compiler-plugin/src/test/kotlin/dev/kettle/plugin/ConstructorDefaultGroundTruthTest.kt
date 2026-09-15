@@ -81,12 +81,11 @@ class ConstructorDefaultGroundTruthTest {
         vararg sources: Pair<String, String>,
     ): Pair<Path, Map<String, ClassMembers>> {
         val out = Files.createDirectories(tmp.resolve("classes"))
-        val result =
-            KettleCompilation.compile(
-                *sources,
-                workingDir = tmp.toFile(),
-                outputDir = out.toFile(),
-            )
+        val result = KettleCompilation.compile(
+            *sources,
+            workingDir = tmp.toFile(),
+            outputDir = out.toFile(),
+        )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
 
         val members =
@@ -218,30 +217,27 @@ class ConstructorDefaultGroundTruthTest {
          * full-arity constructor plus a synthetic overload carrying a trailing `int` mask and a
          * `kotlin.jvm.internal.DefaultConstructorMarker`.
          */
-        val SIZED_INIT_DESCRIPTORS: List<String> =
-            listOf(
-                "(II)V",
-                "(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
-            )
+        val SIZED_INIT_DESCRIPTORS: List<String> = listOf(
+            "(II)V",
+            "(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
+        )
 
         /**
          * MEASURED — `kettle/sample/Labeled`'s full sorted `<init>` descriptor set: the real primary
          * `(Ljava/lang/String;I)V`, the real secondary `(Ljava/lang/String;IZ)V`, and a marker+mask
          * overload for the SECONDARY constructor (the primary carries no default, so it gets none).
          */
-        val LABELED_INIT_DESCRIPTORS: List<String> =
-            listOf(
-                "(Ljava/lang/String;I)V",
-                "(Ljava/lang/String;IZ)V",
-                "(Ljava/lang/String;IZILkotlin/jvm/internal/DefaultConstructorMarker;)V",
-            )
+        val LABELED_INIT_DESCRIPTORS: List<String> = listOf(
+            "(Ljava/lang/String;I)V",
+            "(Ljava/lang/String;IZ)V",
+            "(Ljava/lang/String;IZILkotlin/jvm/internal/DefaultConstructorMarker;)V",
+        )
 
         /** MEASURED — `kettle/sample/Point`'s (a `data class`) full sorted `<init>` descriptor set. */
-        val POINT_INIT_DESCRIPTORS: List<String> =
-            listOf(
-                "(II)V",
-                "(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
-            )
+        val POINT_INIT_DESCRIPTORS: List<String> = listOf(
+            "(II)V",
+            "(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
+        )
 
         /**
          * MEASURED — kotlinc DOES emit a static `copy$default` for a `data class`. Informational only:
@@ -252,11 +248,10 @@ class ConstructorDefaultGroundTruthTest {
             "copy\$default (Lkettle/sample/Point;IIILjava/lang/Object;)Lkettle/sample/Point;"
 
         /** MEASURED — `kettle/sample/Middle`'s full sorted `<init>` descriptor set (non-trailing default `b`). */
-        val MIDDLE_INIT_DESCRIPTORS: List<String> =
-            listOf(
-                "(III)V",
-                "(IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
-            )
+        val MIDDLE_INIT_DESCRIPTORS: List<String> = listOf(
+            "(III)V",
+            "(IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V",
+        )
 
         /** The mask bit for a defaulted constructor parameter at 0-based value-parameter index `i` is `1 shl i`. */
         fun maskFor(vararg droppedZeroBasedIndices: Int): Int = droppedZeroBasedIndices.sumOf { 1 shl it }
@@ -310,13 +305,12 @@ class ConstructorDefaultGroundTruthTest {
         URLClassLoader(arrayOf(out.toUri().toURL()), javaClass.classLoader).use { loader ->
             val sized = loader.loadClass("kettle.sample.Sized")
             val marker = loader.loadClass(MARKER_FQN)
-            val ctor =
-                sized.getDeclaredConstructor(
-                    Int::class.javaPrimitiveType,
-                    Int::class.javaPrimitiveType,
-                    Int::class.javaPrimitiveType,
-                    marker,
-                )
+            val ctor = sized.getDeclaredConstructor(
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+                marker,
+            )
             ctor.isAccessible = true
             // w = 3, deliberate GARBAGE dummy for h (999), mask 2 (bit 1 set — h's 0-based value-param
             // index), null marker. The object must hold the REAL Kotlin default h = 5, so area() = 3 * 5.
@@ -450,19 +444,18 @@ class ConstructorDefaultGroundTruthTest {
         // kotlinc's own real marker+mask constructor, so the real Kotlin default (not a dummy) comes back.
         val out = KettleEmittedClasspath.from(tmp, "Sized.kt" to PRIMARY_CTOR_FIXTURE.trimIndent())
 
-        val omitted =
-            compileConsumer(
-                tmp,
-                "SizedOmitted",
-                //language=Scala
-                """
-                package kettle.consumer.ctordefaults
+        val omitted = compileConsumer(
+            tmp,
+            "SizedOmitted",
+            //language=Scala
+            """
+            package kettle.consumer.ctordefaults
 
-                object SizedOmitted:
-                  def run: Int = new kettle.sample.Sized(3).area()
-                """.trimIndent(),
-                out.classesDir,
-            )
+            object SizedOmitted:
+              def run: Int = new kettle.sample.Sized(3).area()
+            """.trimIndent(),
+            out.classesDir,
+        )
         assertTrue(
             omitted.success,
             "`new kettle.sample.Sized(3)` (omitting the defaulted `h`) must compile against Kettle-emitted " +
@@ -478,30 +471,28 @@ class ConstructorDefaultGroundTruthTest {
             "expected new Sized(3).area() = 3 * real default 5 = 15",
         )
 
-        val fullArity =
-            compileConsumer(
-                tmp,
-                "SizedFullArity",
-                //language=Scala
-                """
-                package kettle.consumer.ctordefaults
+        val fullArity = compileConsumer(
+            tmp,
+            "SizedFullArity",
+            //language=Scala
+            """
+            package kettle.consumer.ctordefaults
 
-                object SizedFullArity:
-                  def run: Int = new kettle.sample.Sized(3, 4).area()
-                """.trimIndent(),
-                out.classesDir,
-            )
+            object SizedFullArity:
+              def run: Int = new kettle.sample.Sized(3, 4).area()
+            """.trimIndent(),
+            out.classesDir,
+        )
         assertTrue(
             fullArity.success,
             "the full-arity `new kettle.sample.Sized(3, 4)` must compile — the gap is the OMISSION, not the " +
                 "construct:\n" + fullArity.output,
         )
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(tmp.resolve("SizedFullArity"), out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.ctordefaults.SizedFullArity",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(tmp.resolve("SizedFullArity"), out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.ctordefaults.SizedFullArity",
+            "run",
+        )
         assertEquals(12, result, "expected new Sized(3, 4).area() = 3 * 4 = 12; got: $result")
     }
 
@@ -515,21 +506,20 @@ class ConstructorDefaultGroundTruthTest {
         // omitted `y` keeping the receiver's CURRENT value (2), not the Kotlin ctor default. Kettle
         // synthesizes a real reduced-arity `copy(x: Int): Point` whose omitted `y` is read via
         // `ALOAD 0; GETFIELD`.
-        val partial =
-            compileConsumer(
-                tmp,
-                "PointPartialCopy",
-                //language=Scala
-                """
-                package kettle.consumer.ctordefaults
+        val partial = compileConsumer(
+            tmp,
+            "PointPartialCopy",
+            //language=Scala
+            """
+            package kettle.consumer.ctordefaults
 
-                object PointPartialCopy:
-                  def run: Int =
-                    val p = kettle.sample.Point(1, 2).copy(x = 10)
-                    p.x + p.y
-                """.trimIndent(),
-                out.classesDir,
-            )
+            object PointPartialCopy:
+              def run: Int =
+                val p = kettle.sample.Point(1, 2).copy(x = 10)
+                p.x + p.y
+            """.trimIndent(),
+            out.classesDir,
+        )
         assertTrue(
             partial.success,
             "`kettle.sample.Point(1, 2).copy(x = 10)` must compile against Kettle-emitted TASTY as of " +
@@ -545,31 +535,29 @@ class ConstructorDefaultGroundTruthTest {
             "expected Point(1, 2).copy(x = 10) then x + y = 10 + current-y 2 = 12",
         )
 
-        val fullArity =
-            compileConsumer(
-                tmp,
-                "PointFullCopy",
-                //language=Scala
-                """
-                package kettle.consumer.ctordefaults
+        val fullArity = compileConsumer(
+            tmp,
+            "PointFullCopy",
+            //language=Scala
+            """
+            package kettle.consumer.ctordefaults
 
-                object PointFullCopy:
-                  def run: Int =
-                    val p = kettle.sample.Point(1, 2).copy(10, 2)
-                    p.x + p.y
-                """.trimIndent(),
-                out.classesDir,
-            )
+            object PointFullCopy:
+              def run: Int =
+                val p = kettle.sample.Point(1, 2).copy(10, 2)
+                p.x + p.y
+            """.trimIndent(),
+            out.classesDir,
+        )
         assertTrue(
             fullArity.success,
             "the full-arity `Point(1, 2).copy(10, 2)` must compile:\n" + fullArity.output,
         )
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(tmp.resolve("PointFullCopy"), out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.ctordefaults.PointFullCopy",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(tmp.resolve("PointFullCopy"), out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.ctordefaults.PointFullCopy",
+            "run",
+        )
         assertEquals(12, result, "expected Point(1,2).copy(10, 2) then x + y = 10 + 2 = 12; got: $result")
     }
 
@@ -585,15 +573,14 @@ class ConstructorDefaultGroundTruthTest {
 
     private fun compileFourWithModules(tmp: Path): Pair<Path, List<dev.kettle.model.intermediate.KModule>> {
         val outDir = Files.createDirectories(tmp.resolve("classes"))
-        val result =
-            KettleCompilation.compile(
-                "Sized.kt" to PRIMARY_CTOR_FIXTURE,
-                "Labeled.kt" to SECONDARY_CTOR_FIXTURE,
-                "Point.kt" to DATA_CTOR_FIXTURE,
-                "Middle.kt" to NON_TRAILING_CTOR_FIXTURE,
-                workingDir = tmp.toFile(),
-                outputDir = outDir.toFile(),
-            )
+        val result = KettleCompilation.compile(
+            "Sized.kt" to PRIMARY_CTOR_FIXTURE,
+            "Labeled.kt" to SECONDARY_CTOR_FIXTURE,
+            "Point.kt" to DATA_CTOR_FIXTURE,
+            "Middle.kt" to NON_TRAILING_CTOR_FIXTURE,
+            workingDir = tmp.toFile(),
+            outputDir = outDir.toFile(),
+        )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
         return outDir to result.extractedModules
     }

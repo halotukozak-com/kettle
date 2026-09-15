@@ -68,21 +68,20 @@ class UnsignedPrimitiveAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "Consumer.scala" to
-                        """
-                        package $consumerPackage
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package $consumerPackage
 
-                        object Consumer:
-                        $consumerBody
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+                    object Consumer:
+                    $consumerBody
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "the erased unsigned round-trip must compile under -Werror:\n" + compiled.output)
 
         return ScalaOracle.invokeObjectMethod(

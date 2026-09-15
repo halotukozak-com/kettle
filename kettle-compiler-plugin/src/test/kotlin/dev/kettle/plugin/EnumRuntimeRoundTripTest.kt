@@ -71,20 +71,18 @@ class EnumRuntimeRoundTripTest {
     ) {
         val out = colorOutput(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("ColorConsumer.scala" to CONSUMER_SOURCE),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("ColorConsumer.scala" to CONSUMER_SOURCE),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
-        val output =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-                CONSUMER_FQN,
-                "run",
-            ) as String
+        val output = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            CONSUMER_FQN,
+            "run",
+        ) as String
         assertTrue(output.isNotBlank(), "expected a non-blank result string")
 
         // Read back the exact toString() rendering directly, rather than assuming it, per this task's
@@ -100,19 +98,17 @@ class EnumRuntimeRoundTripTest {
             object GreenToString:
               def run: String = Color.valueOf("GREEN").toString
             """.trimIndent()
-        val toStringCompiled =
-            ScalaOracle.compile(
-                mapOf("GreenToString.scala" to toStringSource),
-                toStringConsumerOut,
-                extraClasspath = listOf(out.classesDir),
-            )
+        val toStringCompiled = ScalaOracle.compile(
+            mapOf("GreenToString.scala" to toStringSource),
+            toStringConsumerOut,
+            extraClasspath = listOf(out.classesDir),
+        )
         assertTrue(toStringCompiled.success, "GreenToString compilation failed:\n" + toStringCompiled.output)
-        val expectedGreenToString =
-            ScalaOracle.invokeObjectMethod(
-                listOf(toStringConsumerOut, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.roundtrip.GreenToString",
-                "run",
-            ) as String
+        val expectedGreenToString = ScalaOracle.invokeObjectMethod(
+            listOf(toStringConsumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.roundtrip.GreenToString",
+            "run",
+        ) as String
 
         val fields = parseFields(output)
         assertEquals("3", fields["vs"], "Color.values.length should be 3; output=$output")
@@ -129,13 +125,12 @@ class EnumRuntimeRoundTripTest {
         val out = colorOutput(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-werror"))
 
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("ColorConsumer.scala" to CONSUMER_SOURCE),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("ColorConsumer.scala" to CONSUMER_SOURCE),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
 
         assertTrue(
             compiled.success,

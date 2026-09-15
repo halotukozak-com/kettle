@@ -143,29 +143,27 @@ class ValueClassAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "Consumer.scala" to
-                        """
-                        package kettle.consumer.vc17
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vc17
 
-                        object Consumer:
-                          def run: Double = kettle.sample.raw(kettle.sample.stretch(3.0))
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+                    object Consumer:
+                      def run: Double = kettle.sample.raw(kettle.sample.stretch(3.0))
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "the erased Double round-trip must compile under -Werror:\n" + compiled.output)
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.vc17.Consumer",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vc17.Consumer",
+            "run",
+        )
         assertEquals(6.0, result)
     }
 
@@ -184,29 +182,27 @@ class ValueClassAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "Consumer.scala" to
-                        """
-                        package kettle.consumer.vc17name
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vc17name
 
-                        object Consumer:
-                          def run: String = kettle.sample.label(kettle.sample.greet("bob"))
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+                    object Consumer:
+                      def run: String = kettle.sample.label(kettle.sample.greet("bob"))
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "the erased String round-trip must compile under -Werror:\n" + compiled.output)
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.vc17name.Consumer",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vc17name.Consumer",
+            "run",
+        )
         assertEquals("hi bob", result)
     }
 
@@ -218,40 +214,38 @@ class ValueClassAcceptanceTest {
 
         // A consumer that writes the ERASED type literally compiles fine -- stretch's type is Double => Double.
         val okOut = Files.createDirectories(tmp.resolve("ok"))
-        val okCompiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "Ok.scala" to
-                        """
-                        package kettle.consumer.vc17erased
+        val okCompiled = ScalaOracle.compile(
+            mapOf(
+                "Ok.scala" to
+                    """
+                    package kettle.consumer.vc17erased
 
-                        object Ok:
-                          val f: Double => Double = kettle.sample.stretch
-                          def run: Double = f(2.0)
-                        """.trimIndent(),
-                ),
-                okOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+                    object Ok:
+                      val f: Double => Double = kettle.sample.stretch
+                      def run: Double = f(2.0)
+                    """.trimIndent(),
+            ),
+            okOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(okCompiled.success, "stretch must have Scala type Double => Double:\n" + okCompiled.output)
 
         // A consumer that NAMES kettle.sample.Meters cannot compile -- the symbol never reached TASTY.
         val badOut = Files.createDirectories(tmp.resolve("bad"))
-        val badCompiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "Bad.scala" to
-                        """
-                        package kettle.consumer.vc17named
+        val badCompiled = ScalaOracle.compile(
+            mapOf(
+                "Bad.scala" to
+                    """
+                    package kettle.consumer.vc17named
 
-                        object Bad:
-                          def run: Double = kettle.sample.raw(kettle.sample.stretch(kettle.sample.Meters(3.0)))
-                        """.trimIndent(),
-                ),
-                badOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            )
+                    object Bad:
+                      def run: Double = kettle.sample.raw(kettle.sample.stretch(kettle.sample.Meters(3.0)))
+                    """.trimIndent(),
+            ),
+            badOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+        )
         assertFalse(
             badCompiled.success,
             "kettle.sample.Meters must be unresolvable -- the value-class name never reaches TASTY:\n" +
@@ -278,21 +272,20 @@ class ValueClassAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "Consumer.scala" to
-                        """
-                        package kettle.consumer.vc17refused
-                        import kettle.sample.inList
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vc17refused
+                    import kettle.sample.inList
 
-                        object Consumer:
-                          def run: Int = inList(new java.util.ArrayList())
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            )
+                    object Consumer:
+                      def run: Int = inList(new java.util.ArrayList())
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+        )
         assertFalse(compiled.success, "inList must be genuinely unresolvable from Scala:\n" + compiled.output)
     }
 
@@ -302,32 +295,30 @@ class ValueClassAcceptanceTest {
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to REFUSED_FIXTURE.trimIndent())
         val consumerOut = Files.createDirectories(tmp.resolve("consumer2"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "Consumer2.scala" to
-                        """
-                        package kettle.consumer.vc17refused
-                        import kettle.sample.unrelated
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer2.scala" to
+                    """
+                    package kettle.consumer.vc17refused
+                    import kettle.sample.unrelated
 
-                        object Consumer2:
-                          def run: Int = unrelated(5)
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+                    object Consumer2:
+                      def run: Int = unrelated(5)
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(
             compiled.success,
             "unrelated should compile fine despite its value-class-typed siblings:\n" + compiled.output,
         )
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.vc17refused.Consumer2",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vc17refused.Consumer2",
+            "run",
+        )
         assertEquals(6, result)
     }
 
@@ -357,21 +348,20 @@ class ValueClassAcceptanceTest {
         }
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "Consumer.scala" to
-                        """
-                        package $consumerPackage
-                        import kettle.sample.$refusedFn
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package $consumerPackage
+                    import kettle.sample.$refusedFn
 
-                        object Consumer:
-                          def probe = $refusedFn
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            )
+                    object Consumer:
+                      def probe = $refusedFn
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+        )
         assertFalse(
             compiled.success,
             "$refusedFn must be genuinely unresolvable from Scala -- it never reached TASTY:\n" + compiled.output,

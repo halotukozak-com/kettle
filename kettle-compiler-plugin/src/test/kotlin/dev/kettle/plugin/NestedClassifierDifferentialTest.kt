@@ -34,13 +34,12 @@ import java.nio.file.Path
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NestedClassifierDifferentialTest {
-    private val fixtureSrcDir: Path =
-        Path.of(
-            System.getProperty("kettle.nestedClassifierFixture.srcDir")
-                ?: error(
-                    "kettle.nestedClassifierFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts",
-                ),
-        )
+    private val fixtureSrcDir: Path = Path.of(
+        System.getProperty("kettle.nestedClassifierFixture.srcDir")
+            ?: error(
+                "kettle.nestedClassifierFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts",
+            ),
+    )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
     // same "borrow a real class's own jar" trick 20-02/20-04/21-02/DifferentialEquivalenceTest's tests use.
@@ -105,15 +104,14 @@ class NestedClassifierDifferentialTest {
 
     @Test
     fun `falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence`() {
-        val perturbed =
-            renameFunction(
-                metadata.module,
-                "kettle.nested",
-                "NestedClassifiers.kt",
-                "Wrapper",
-                oldName = "describe",
-                newName = "describe2",
-            )
+        val perturbed = renameFunction(
+            metadata.module,
+            "kettle.nested",
+            "NestedClassifiers.kt",
+            "Wrapper",
+            oldName = "describe",
+            newName = "describe2",
+        )
         val diff = KModuleNormalizer.describe(oracle, perturbed)
         assertEquals(
             1,

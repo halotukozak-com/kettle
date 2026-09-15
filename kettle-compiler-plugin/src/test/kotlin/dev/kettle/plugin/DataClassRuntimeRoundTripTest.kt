@@ -13,15 +13,14 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * The third and final rung of DATA-01's evidence: a real Scala 3 consumer of a Kettle-emitted case class,
- * compiled by REAL `scalac` (not merely typechecked, per `DataClassAcceptanceTest`; not merely reflectively
- * probed against a hand-built stub, per `DataClassRuntimeBackingTest`) EXECUTES on a real JVM and every
- * operation it performs returns the correct value.
+ * A real Scala 3 consumer of a Kettle-emitted case class, compiled by real `scalac` (not merely
+ * typechecked, per [DataClassAcceptanceTest]; not merely reflectively probed against a hand-built stub,
+ * per [DataClassRuntimeBackingTest]) and EXECUTED on a real JVM, checking every operation's result.
  *
- * `RuntimeContract.CONSUMER_SOURCE` (04-09) stays untouched and owned by
- * [RuntimeContractGroundTruthTest] -- it was built for reference-scanning, concatenating every value into
- * one opaque interpolated string. This file compiles a NEW, assertion-friendly consumer whose result is
- * `;`-joined and `key=value`-shaped, so each operation's result can be checked independently.
+ * `RuntimeContract.CONSUMER_SOURCE` stays untouched and owned by [RuntimeContractGroundTruthTest] -- it
+ * was built for reference-scanning, concatenating every value into one opaque interpolated string. This
+ * file compiles a separate, assertion-friendly consumer whose result is `;`-joined and `key=value`-shaped,
+ * so each operation's result can be checked independently.
  */
 class DataClassRuntimeRoundTripTest {
     companion object {
@@ -53,12 +52,11 @@ class DataClassRuntimeRoundTripTest {
         private fun compileAndRun(tmp: Path): Pair<Path, String> {
             val out = KettleEmittedClasspath.from(tmp, RuntimeContract.POINT_SOURCE)
             val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-            val compiled =
-                ScalaOracle.compile(
-                    mapOf("Consumer.scala" to CONSUMER_SOURCE),
-                    consumerOut,
-                    extraClasspath = listOf(out.classesDir),
-                )
+            val compiled = ScalaOracle.compile(
+                mapOf("Consumer.scala" to CONSUMER_SOURCE),
+                consumerOut,
+                extraClasspath = listOf(out.classesDir),
+            )
             assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
             val result =

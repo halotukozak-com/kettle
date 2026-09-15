@@ -52,35 +52,33 @@ class InheritanceAndVarianceAcceptanceTest {
     fun `a multi-level Kotlin interface hierarchy is consumable from Scala 3`(
         @TempDir tmp: Path,
     ) {
-        val out =
-            KettleEmittedClasspath.from(
-                tmp,
-                "Shapes.kt" to
-                    //language=kotlin
-                    """
-                    package kettle.sample
+        val out = KettleEmittedClasspath.from(
+            tmp,
+            "Shapes.kt" to
+                //language=kotlin
+                """
+                package kettle.sample
 
-                    interface Shape
-                    interface Round : Shape
-                    class Circle : Round
-                    """.trimIndent(),
-            )
+                interface Shape
+                interface Round : Shape
+                class Circle : Round
+                """.trimIndent(),
+        )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
 
-        val ok =
-            consumerResult(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer
-                object C {
-                  val c: kettle.sample.Circle = new kettle.sample.Circle
-                  val r: kettle.sample.Round = c
-                  val s: kettle.sample.Shape = c
-                }
-                """.trimIndent(),
-            )
+        val ok = consumerResult(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer
+            object C {
+              val c: kettle.sample.Circle = new kettle.sample.Circle
+              val r: kettle.sample.Round = c
+              val s: kettle.sample.Shape = c
+            }
+            """.trimIndent(),
+        )
         assertTrue(
             ok.success,
             "scalac rejected TASTY generated from Kotlin:\n" + ok.output + "\nemitted files: " + out.files,
@@ -103,31 +101,29 @@ class InheritanceAndVarianceAcceptanceTest {
     fun `the supertype direction is enforced, not merely present`(
         @TempDir tmp: Path,
     ) {
-        val out =
-            KettleEmittedClasspath.from(
-                tmp,
-                "Shapes.kt" to
-                    //language=kotlin
-                    """
-                    package kettle.sample
-
-                    interface Shape
-                    interface Round : Shape
-                    class Circle : Round
-                    """.trimIndent(),
-            )
-        val bad =
-            consumerResultWithoutWerror(
-                out,
-                tmp,
-                //language=Scala
+        val out = KettleEmittedClasspath.from(
+            tmp,
+            "Shapes.kt" to
+                //language=kotlin
                 """
-                package kettle.consumer.bad
-                object D {
-                  def f(s: kettle.sample.Shape): kettle.sample.Circle = s
-                }
+                package kettle.sample
+
+                interface Shape
+                interface Round : Shape
+                class Circle : Round
                 """.trimIndent(),
-            )
+        )
+        val bad = consumerResultWithoutWerror(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer.bad
+            object D {
+              def f(s: kettle.sample.Shape): kettle.sample.Circle = s
+            }
+            """.trimIndent(),
+        )
         assertFalse(bad.success, "a Shape must not be assignable to a Circle:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
     }
@@ -136,34 +132,32 @@ class InheritanceAndVarianceAcceptanceTest {
     fun `a Kotlin class with a superclass and an interface is usable as both`(
         @TempDir tmp: Path,
     ) {
-        val out =
-            KettleEmittedClasspath.from(
-                tmp,
-                "Mixed.kt" to
-                    //language=kotlin
-                    """
-                    package kettle.sample
+        val out = KettleEmittedClasspath.from(
+            tmp,
+            "Mixed.kt" to
+                //language=kotlin
+                """
+                package kettle.sample
 
-                    open class Base
-                    interface Marker
-                    class Sub : Base(), Marker
-                    """.trimIndent(),
-            )
+                open class Base
+                interface Marker
+                class Sub : Base(), Marker
+                """.trimIndent(),
+        )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
 
-        val ok =
-            consumerResult(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer
-                object C {
-                  val b: kettle.sample.Base = new kettle.sample.Sub
-                  val m: kettle.sample.Marker = new kettle.sample.Sub
-                }
-                """.trimIndent(),
-            )
+        val ok = consumerResult(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer
+            object C {
+              val b: kettle.sample.Base = new kettle.sample.Sub
+              val m: kettle.sample.Marker = new kettle.sample.Sub
+            }
+            """.trimIndent(),
+        )
         assertTrue(ok.success, "scalac rejected a class with both a superclass and an interface:\n" + ok.output)
     }
 

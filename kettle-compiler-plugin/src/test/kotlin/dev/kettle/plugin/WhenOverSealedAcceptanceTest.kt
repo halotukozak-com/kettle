@@ -138,13 +138,12 @@ class WhenOverSealedAcceptanceTest {
     ) {
         val out = shapeFixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-dispatch"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("DescriberConsumer.scala" to DISPATCH_CONSUMER_SOURCE),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("DescriberConsumer.scala" to DISPATCH_CONSUMER_SOURCE),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
     }
 
@@ -154,20 +153,18 @@ class WhenOverSealedAcceptanceTest {
     ) {
         val out = shapeFixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-dispatch-exec"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("DescriberConsumer.scala" to DISPATCH_CONSUMER_SOURCE),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("DescriberConsumer.scala" to DISPATCH_CONSUMER_SOURCE),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-                DISPATCH_CONSUMER_FQN,
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            DISPATCH_CONSUMER_FQN,
+            "run",
+        ) as String
         assertEquals(
             "circle:1.5|square:2.0",
             result,
@@ -181,13 +178,12 @@ class WhenOverSealedAcceptanceTest {
     ) {
         val out = shapeFixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-match"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("ScalaMatchConsumer.scala" to MATCH_CONSUMER_SOURCE),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("ScalaMatchConsumer.scala" to MATCH_CONSUMER_SOURCE),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "exhaustive match rejected under -Werror:\n" + compiled.output)
         assertFalse(
             compiled.output.contains("E029"),
@@ -201,13 +197,12 @@ class WhenOverSealedAcceptanceTest {
     ) {
         val out = shapeFixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-partial-match"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("PartialMatchConsumer.scala" to PARTIAL_MATCH_CONSUMER_SOURCE),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("PartialMatchConsumer.scala" to PARTIAL_MATCH_CONSUMER_SOURCE),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
         // -Werror is required on this leg, not optional: 05-06 measured that scalac 3.3.8 reports this as a
         // hard Pattern Match Exhaustivity Error while 3.8.4 reports it as a WARNING, so only under -Werror
         // does the assertion hold identically on both matrix legs.
@@ -224,20 +219,18 @@ class WhenOverSealedAcceptanceTest {
     ) {
         val out = shapeFixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-match-exec"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("ScalaMatchConsumer.scala" to MATCH_CONSUMER_SOURCE),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("ScalaMatchConsumer.scala" to MATCH_CONSUMER_SOURCE),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-                MATCH_CONSUMER_FQN,
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            MATCH_CONSUMER_FQN,
+            "run",
+        ) as String
         assertEquals(
             "circle:1.5|square:2.0",
             result,

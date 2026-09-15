@@ -128,21 +128,20 @@ class OperatorOverloadAcceptanceTest {
     fun `operator fun plus is callable as a plus b`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "PlusOperator",
-                //language=Scala
-                """
-                package kettle.consumer.ops
-                import kettle.sample.Vec
+        val result = run(
+            tmp,
+            "PlusOperator",
+            //language=Scala
+            """
+            package kettle.consumer.ops
+            import kettle.sample.Vec
 
-                object PlusOperator:
-                  def run: String =
-                    val v = new Vec(1, 2) + new Vec(10, 20)
-                    v.show()
-                """.trimIndent(),
-            )
+            object PlusOperator:
+              def run: String =
+                val v = new Vec(1, 2) + new Vec(10, 20)
+                v.show()
+            """.trimIndent(),
+        )
         assertEquals("11,22", result, "expected Vec(1,2) + Vec(10,20) = Vec(11,22); got: $result")
     }
 
@@ -150,19 +149,18 @@ class OperatorOverloadAcceptanceTest {
     fun `operator fun minus is callable as a minus b`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "MinusOperator",
-                //language=Scala
-                """
-                package kettle.consumer.ops
-                import kettle.sample.Vec
+        val result = run(
+            tmp,
+            "MinusOperator",
+            //language=Scala
+            """
+            package kettle.consumer.ops
+            import kettle.sample.Vec
 
-                object MinusOperator:
-                  def run: String = (new Vec(10, 20) - new Vec(1, 2)).show()
-                """.trimIndent(),
-            )
+            object MinusOperator:
+              def run: String = (new Vec(10, 20) - new Vec(1, 2)).show()
+            """.trimIndent(),
+        )
         assertEquals("9,18", result, "expected Vec(10,20) - Vec(1,2) = Vec(9,18); got: $result")
     }
 
@@ -170,19 +168,18 @@ class OperatorOverloadAcceptanceTest {
     fun `operator fun times is callable as a times k`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "TimesOperator",
-                //language=Scala
-                """
-                package kettle.consumer.ops
-                import kettle.sample.Vec
+        val result = run(
+            tmp,
+            "TimesOperator",
+            //language=Scala
+            """
+            package kettle.consumer.ops
+            import kettle.sample.Vec
 
-                object TimesOperator:
-                  def run: String = (new Vec(2, 3) * 4).show()
-                """.trimIndent(),
-            )
+            object TimesOperator:
+              def run: String = (new Vec(2, 3) * 4).show()
+            """.trimIndent(),
+        )
         assertEquals("8,12", result, "expected Vec(2,3) * 4 = Vec(8,12); got: $result")
     }
 
@@ -190,19 +187,18 @@ class OperatorOverloadAcceptanceTest {
     fun `operator fun unaryPlus is callable as plus a -- Scala's unary_plus convention`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "UnaryPlusOperator",
-                //language=Scala
-                """
-                package kettle.consumer.ops
-                import kettle.sample.Vec
+        val result = run(
+            tmp,
+            "UnaryPlusOperator",
+            //language=Scala
+            """
+            package kettle.consumer.ops
+            import kettle.sample.Vec
 
-                object UnaryPlusOperator:
-                  def run: String = (+(new Vec(3, -4))).show()
-                """.trimIndent(),
-            )
+            object UnaryPlusOperator:
+              def run: String = (+(new Vec(3, -4))).show()
+            """.trimIndent(),
+        )
         assertEquals("3,-4", result, "expected +Vec(3,-4) = Vec(3,-4); got: $result")
     }
 
@@ -210,19 +206,18 @@ class OperatorOverloadAcceptanceTest {
     fun `operator fun not is callable as bang a -- Scala's unary_bang convention`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "NotOperator",
-                //language=Scala
-                """
-                package kettle.consumer.ops
-                import kettle.sample.Flag
+        val result = run(
+            tmp,
+            "NotOperator",
+            //language=Scala
+            """
+            package kettle.consumer.ops
+            import kettle.sample.Flag
 
-                object NotOperator:
-                  def run: Boolean = !(new Flag(true))
-                """.trimIndent(),
-            )
+            object NotOperator:
+              def run: Boolean = !(new Flag(true))
+            """.trimIndent(),
+        )
         assertEquals(false, result, "expected !Flag(true) = false; got: $result")
     }
 
@@ -231,22 +226,21 @@ class OperatorOverloadAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         // set->update is a genuinely distinct alias path from get->apply -- index ASSIGNMENT, not read.
-        val result =
-            run(
-                tmp,
-                "SetOperator",
-                //language=Scala
-                """
-                package kettle.consumer.ops
-                import kettle.sample.Slots
+        val result = run(
+            tmp,
+            "SetOperator",
+            //language=Scala
+            """
+            package kettle.consumer.ops
+            import kettle.sample.Slots
 
-                object SetOperator:
-                  def run: Int =
-                    val m = new Slots()
-                    m(2) = 7
-                    m(2)
-                """.trimIndent(),
-            )
+            object SetOperator:
+              def run: Int =
+                val m = new Slots()
+                m(2) = 7
+                m(2)
+            """.trimIndent(),
+        )
         assertEquals(7, result, "expected m(2) = 7 then m(2) = 7 via set->update; got: $result")
     }
 
@@ -254,21 +248,20 @@ class OperatorOverloadAcceptanceTest {
     fun `operator fun get is callable as a of i -- Scala's apply indexing syntax`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "GetOperator",
-                //language=Scala
-                """
-                package kettle.consumer.ops
-                import kettle.sample.Grid
+        val result = run(
+            tmp,
+            "GetOperator",
+            //language=Scala
+            """
+            package kettle.consumer.ops
+            import kettle.sample.Grid
 
-                object GetOperator:
-                  def run: Int =
-                    val g = new Grid(100)
-                    g(3)
-                """.trimIndent(),
-            )
+            object GetOperator:
+              def run: Int =
+                val g = new Grid(100)
+                g(3)
+            """.trimIndent(),
+        )
         assertEquals(130, result, "expected g(3) = 100 + 3*10 = 130; got: $result")
     }
 
@@ -276,21 +269,20 @@ class OperatorOverloadAcceptanceTest {
     fun `operator fun invoke is callable as a of x -- Scala's apply call syntax`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "InvokeOperator",
-                //language=Scala
-                """
-                package kettle.consumer.ops
-                import kettle.sample.Adder
+        val result = run(
+            tmp,
+            "InvokeOperator",
+            //language=Scala
+            """
+            package kettle.consumer.ops
+            import kettle.sample.Adder
 
-                object InvokeOperator:
-                  def run: Int =
-                    val add10 = new Adder(10)
-                    add10(5)
-                """.trimIndent(),
-            )
+            object InvokeOperator:
+              def run: Int =
+                val add10 = new Adder(10)
+                add10(5)
+            """.trimIndent(),
+        )
         assertEquals(15, result, "expected add10(5) = 10 + 5 = 15; got: $result")
     }
 
@@ -298,22 +290,21 @@ class OperatorOverloadAcceptanceTest {
     fun `operator fun unaryMinus is callable as minus a -- Scala's unary_- convention`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "UnaryMinusOperator",
-                //language=Scala
-                """
-                package kettle.consumer.ops
-                import kettle.sample.Vec
+        val result = run(
+            tmp,
+            "UnaryMinusOperator",
+            //language=Scala
+            """
+            package kettle.consumer.ops
+            import kettle.sample.Vec
 
-                object UnaryMinusOperator:
-                  def run: String =
-                    val v0 = new Vec(3, -4)
-                    val v = -v0
-                    v.show()
-                """.trimIndent(),
-            )
+            object UnaryMinusOperator:
+              def run: String =
+                val v0 = new Vec(3, -4)
+                val v = -v0
+                v.show()
+            """.trimIndent(),
+        )
         assertEquals("-3,4", result, "expected -Vec(3,-4) = Vec(-3,4); got: $result")
     }
 
@@ -321,21 +312,20 @@ class OperatorOverloadAcceptanceTest {
     fun `the same plain-named method still works unchanged -- regression, the alias is additive`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "PlainNamedStillWorks",
-                //language=Scala
-                """
-                package kettle.consumer.ops
-                import kettle.sample.Vec
+        val result = run(
+            tmp,
+            "PlainNamedStillWorks",
+            //language=Scala
+            """
+            package kettle.consumer.ops
+            import kettle.sample.Vec
 
-                object PlainNamedStillWorks:
-                  def run: String =
-                    val v = new Vec(1, 2).plus(new Vec(10, 20))
-                    v.show()
-                """.trimIndent(),
-            )
+            object PlainNamedStillWorks:
+              def run: String =
+                val v = new Vec(1, 2).plus(new Vec(10, 20))
+                v.show()
+            """.trimIndent(),
+        )
         assertEquals("11,22", result, "expected Vec(1,2).plus(Vec(10,20)) = Vec(11,22) unchanged; got: $result")
     }
 
@@ -351,22 +341,21 @@ class OperatorOverloadAcceptanceTest {
         )
 
         // The indexing-syntax call must FAIL to compile: no `apply` alias exists for a non-operator `get`.
-        val indexingCompiled =
-            compileConsumer(
-                tmp,
-                "PlainGetterIndexing",
-                //language=Scala
-                """
-                package kettle.consumer.ops
-                import kettle.sample.PlainGetter
+        val indexingCompiled = compileConsumer(
+            tmp,
+            "PlainGetterIndexing",
+            //language=Scala
+            """
+            package kettle.consumer.ops
+            import kettle.sample.PlainGetter
 
-                object PlainGetterIndexing:
-                  def run: Int =
-                    val g = new PlainGetter(100)
-                    g(3)
-                """.trimIndent(),
-                out.classesDir,
-            )
+            object PlainGetterIndexing:
+              def run: Int =
+                val g = new PlainGetter(100)
+                g(3)
+            """.trimIndent(),
+            out.classesDir,
+        )
         assertFalse(
             indexingCompiled.success,
             "g(3) must NOT compile for a non-operator get -- no apply alias should exist; compiler said:\n" +
@@ -374,29 +363,27 @@ class OperatorOverloadAcceptanceTest {
         )
 
         // The plain-named call must still work.
-        val plainCompiled =
-            compileConsumer(
-                tmp,
-                "PlainGetterPlainCall",
-                //language=Scala
-                """
-                package kettle.consumer.ops
-                import kettle.sample.PlainGetter
+        val plainCompiled = compileConsumer(
+            tmp,
+            "PlainGetterPlainCall",
+            //language=Scala
+            """
+            package kettle.consumer.ops
+            import kettle.sample.PlainGetter
 
-                object PlainGetterPlainCall:
-                  def run: Int =
-                    val g = new PlainGetter(100)
-                    g.get(3)
-                """.trimIndent(),
-                out.classesDir,
-            )
+            object PlainGetterPlainCall:
+              def run: Int =
+                val g = new PlainGetter(100)
+                g.get(3)
+            """.trimIndent(),
+            out.classesDir,
+        )
         assertTrue(plainCompiled.success, "g.get(3) must still compile:\n" + plainCompiled.output)
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(tmp.resolve("PlainGetterPlainCall"), out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.ops.PlainGetterPlainCall",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(tmp.resolve("PlainGetterPlainCall"), out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.ops.PlainGetterPlainCall",
+            "run",
+        )
         assertEquals(130, result, "expected g.get(3) = 100 + 3*10 = 130; got: $result")
     }
 }

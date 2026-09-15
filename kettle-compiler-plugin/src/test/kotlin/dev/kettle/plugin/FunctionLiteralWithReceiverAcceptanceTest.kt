@@ -77,13 +77,12 @@ class FunctionLiteralWithReceiverAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
             listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -96,19 +95,18 @@ class FunctionLiteralWithReceiverAcceptanceTest {
     fun `a Kotlin function taking a receiver-scoped Unit-returning function type is called with an ordinary Scala lambda`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "BuildConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.receiverfn
-                import kettle.sample.{Builder, build}
+        val result = run(
+            tmp,
+            "BuildConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.receiverfn
+            import kettle.sample.{Builder, build}
 
-                object BuildConsumer:
-                  def run: String = build((b: Builder) => b.append("hi"))
-                """.trimIndent(),
-            )
+            object BuildConsumer:
+              def run: String = build((b: Builder) => b.append("hi"))
+            """.trimIndent(),
+        )
         assertEquals("hi", result, "expected build(b => b.append(\"hi\")) = \"hi\"; got: $result")
     }
 
@@ -116,19 +114,18 @@ class FunctionLiteralWithReceiverAcceptanceTest {
     fun `a Kotlin function taking a receiver-scoped value-returning function type is called with an ordinary Scala lambda`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "ApplyReceiverConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.receiverfn
-                import kettle.sample.applyReceiver
+        val result = run(
+            tmp,
+            "ApplyReceiverConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.receiverfn
+            import kettle.sample.applyReceiver
 
-                object ApplyReceiverConsumer:
-                  def run: Int = applyReceiver(3, (recv: Int, arg: Int) => recv + arg)
-                """.trimIndent(),
-            )
+            object ApplyReceiverConsumer:
+              def run: Int = applyReceiver(3, (recv: Int, arg: Int) => recv + arg)
+            """.trimIndent(),
+        )
         assertEquals(13, result, "expected applyReceiver(3, (recv, arg) => recv+arg) = 3+10 = 13; got: $result")
     }
 }

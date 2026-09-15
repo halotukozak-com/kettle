@@ -55,13 +55,12 @@ class NamedArgumentAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
             listOf(consumerOut, out.classesDir),
@@ -74,19 +73,18 @@ class NamedArgumentAcceptanceTest {
     fun `a top-level function is callable with named arguments, out of source order`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "TopLevelNamed",
-                //language=Scala
-                """
-                package kettle.consumer.named
-                import kettle.sample.describe
+        val result = run(
+            tmp,
+            "TopLevelNamed",
+            //language=Scala
+            """
+            package kettle.consumer.named
+            import kettle.sample.describe
 
-                object TopLevelNamed:
-                  def run: String = describe(height = 3, width = 7)
-                """.trimIndent(),
-            )
+            object TopLevelNamed:
+              def run: String = describe(height = 3, width = 7)
+            """.trimIndent(),
+        )
         assertEquals("w=7,h=3", result, "expected describe(height=3, width=7) = \"w=7,h=3\"; got: $result")
     }
 
@@ -94,22 +92,21 @@ class NamedArgumentAcceptanceTest {
     fun `an instance method is callable with named arguments, out of source order`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "MemberNamed",
-                //language=Scala
-                """
-                package kettle.consumer.named
-                import kettle.sample.Box
+        val result = run(
+            tmp,
+            "MemberNamed",
+            //language=Scala
+            """
+            package kettle.consumer.named
+            import kettle.sample.Box
 
-                object MemberNamed:
-                  def run: Int =
-                    val b = new Box(2, 3)
-                    val resized = b.resize(newHeight = 10, newWidth = 5)
-                    resized.area()
-                """.trimIndent(),
-            )
+            object MemberNamed:
+              def run: Int =
+                val b = new Box(2, 3)
+                val resized = b.resize(newHeight = 10, newWidth = 5)
+                resized.area()
+            """.trimIndent(),
+        )
         assertEquals(50, result, "expected resize(newHeight=10, newWidth=5).area() = 5*10 = 50; got: $result")
     }
 
@@ -117,21 +114,20 @@ class NamedArgumentAcceptanceTest {
     fun `a case-class constructor is callable with named arguments, out of source order`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "CtorNamed",
-                //language=Scala
-                """
-                package kettle.consumer.named
-                import kettle.sample.Point
+        val result = run(
+            tmp,
+            "CtorNamed",
+            //language=Scala
+            """
+            package kettle.consumer.named
+            import kettle.sample.Point
 
-                object CtorNamed:
-                  def run: String =
-                    val p = Point(y = 9, x = 4)
-                    p.x.toString + "," + p.y.toString
-                """.trimIndent(),
-            )
+            object CtorNamed:
+              def run: String =
+                val p = Point(y = 9, x = 4)
+                p.x.toString + "," + p.y.toString
+            """.trimIndent(),
+        )
         assertEquals("4,9", result, "expected Point(y=9, x=4) => x=4,y=9; got: $result")
     }
 
@@ -139,19 +135,18 @@ class NamedArgumentAcceptanceTest {
     fun `a mix of named and positional arguments works`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "MixedNamed",
-                //language=Scala
-                """
-                package kettle.consumer.named
-                import kettle.sample.describe
+        val result = run(
+            tmp,
+            "MixedNamed",
+            //language=Scala
+            """
+            package kettle.consumer.named
+            import kettle.sample.describe
 
-                object MixedNamed:
-                  def run: String = describe(7, height = 3)
-                """.trimIndent(),
-            )
+            object MixedNamed:
+              def run: String = describe(7, height = 3)
+            """.trimIndent(),
+        )
         assertEquals("w=7,h=3", result, "expected describe(7, height=3) = \"w=7,h=3\"; got: $result")
     }
 }

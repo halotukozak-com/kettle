@@ -66,13 +66,12 @@ class FunInterfaceAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
             listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -85,19 +84,18 @@ class FunInterfaceAcceptanceTest {
     fun `a top-level function taking a fun interface is called with a real Scala lambda literal`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "TopLevelFunIface",
-                //language=Scala
-                """
-                package kettle.consumer.funiface
-                import kettle.sample.applyTransformer
+        val result = run(
+            tmp,
+            "TopLevelFunIface",
+            //language=Scala
+            """
+            package kettle.consumer.funiface
+            import kettle.sample.applyTransformer
 
-                object TopLevelFunIface:
-                  def run: Int = applyTransformer(5, x => x * 2)
-                """.trimIndent(),
-            )
+            object TopLevelFunIface:
+              def run: Int = applyTransformer(5, x => x * 2)
+            """.trimIndent(),
+        )
         assertEquals(10, result, "expected applyTransformer(5, x => x*2) = 10; got: $result")
     }
 
@@ -105,21 +103,20 @@ class FunInterfaceAcceptanceTest {
     fun `an instance method taking a fun interface is called with a real Scala lambda literal`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "MemberFunIface",
-                //language=Scala
-                """
-                package kettle.consumer.funiface
-                import kettle.sample.Applier
+        val result = run(
+            tmp,
+            "MemberFunIface",
+            //language=Scala
+            """
+            package kettle.consumer.funiface
+            import kettle.sample.Applier
 
-                object MemberFunIface:
-                  def run: Int =
-                    val a = new Applier()
-                    a.apply(5, x => x + 100)
-                """.trimIndent(),
-            )
+            object MemberFunIface:
+              def run: Int =
+                val a = new Applier()
+                a.apply(5, x => x + 100)
+            """.trimIndent(),
+        )
         assertEquals(105, result, "expected Applier().apply(5, x => x+100) = 105; got: $result")
     }
 
@@ -127,22 +124,21 @@ class FunInterfaceAcceptanceTest {
     fun `an explicit anonymous class instance of the fun interface also works, not just SAM conversion`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "ExplicitFunIface",
-                //language=Scala
-                """
-                package kettle.consumer.funiface
-                import kettle.sample.{IntTransformer, applyTransformer}
+        val result = run(
+            tmp,
+            "ExplicitFunIface",
+            //language=Scala
+            """
+            package kettle.consumer.funiface
+            import kettle.sample.{IntTransformer, applyTransformer}
 
-                object ExplicitFunIface:
-                  def run: Int =
-                    val t = new IntTransformer:
-                      def transform(x: Int): Int = x - 1
-                    applyTransformer(5, t)
-                """.trimIndent(),
-            )
+            object ExplicitFunIface:
+              def run: Int =
+                val t = new IntTransformer:
+                  def transform(x: Int): Int = x - 1
+                applyTransformer(5, t)
+            """.trimIndent(),
+        )
         assertEquals(4, result, "expected applyTransformer(5, explicit t) = 4; got: $result")
     }
 }

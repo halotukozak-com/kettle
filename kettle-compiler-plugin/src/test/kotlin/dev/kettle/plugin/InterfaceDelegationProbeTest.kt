@@ -46,13 +46,12 @@ class InterfaceDelegationProbeTest {
     /** Compiles both fixtures through the real Kettle-attached kotlinc; returns ASM read-back + extracted model. */
     private fun compileFixtures(tmp: Path): Pair<Map<String, ClassInfo>, List<KModule>> {
         val out = Files.createDirectories(tmp.resolve("classes"))
-        val result =
-            KettleCompilation.compile(
-                "Repo.kt" to MONOMORPHIC_FIXTURE,
-                "GRepo.kt" to GENERIC_FIXTURE,
-                workingDir = tmp.toFile(),
-                outputDir = out.toFile(),
-            )
+        val result = KettleCompilation.compile(
+            "Repo.kt" to MONOMORPHIC_FIXTURE,
+            "GRepo.kt" to GENERIC_FIXTURE,
+            workingDir = tmp.toFile(),
+            outputDir = out.toFile(),
+        )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
 
         val classes =
@@ -153,14 +152,13 @@ class InterfaceDelegationProbeTest {
         // ---- measured, filled in from the first (deliberately-failing) run ----
 
         /** `kettle/sample/Store`'s declared methods, `name+descriptor`, sorted. Fixture: `class Store : Repo by b`. */
-        val STORE_FORWARDER_MEMBERS: List<String> =
-            listOf(
-                "<init>(Lkettle/sample/Backing;)V",
-                "find(I)Ljava/lang/String;",
-                "getCount()I",
-                "getCursor()I",
-                "setCursor(I)V",
-            )
+        val STORE_FORWARDER_MEMBERS: List<String> = listOf(
+            "<init>(Lkettle/sample/Backing;)V",
+            "find(I)Ljava/lang/String;",
+            "getCount()I",
+            "getCursor()I",
+            "setCursor(I)V",
+        )
 
         /** `kettle/sample/Store`'s delegate field name. Fixture: `class Store : Repo by b`. */
         const val DELEGATE_FIELD_NAME: String = "\$\$delegate_0"
@@ -172,11 +170,10 @@ class InterfaceDelegationProbeTest {
         const val FORWARDERS_ARE_ACC_BRIDGE: Boolean = false
 
         /** Every `pick`-named method of `kettle/sample/GStore`, `name+descriptor`, sorted. Fixture 2. */
-        val GSTORE_PICK_DESCRIPTORS: List<String> =
-            listOf(
-                "pick()Ljava/lang/Integer;", // the resolved forwarder — GRepo<Int> arg is carried through
-                "pick()Ljava/lang/Object;", // the erased bridge kotlinc pairs with it
-            )
+        val GSTORE_PICK_DESCRIPTORS: List<String> = listOf(
+            "pick()Ljava/lang/Integer;", // the resolved forwarder — GRepo<Int> arg is carried through
+            "pick()Ljava/lang/Object;", // the erased bridge kotlinc pairs with it
+        )
 
         /** The extracted `GStore.pick` return type, rendered `packageName.simpleName`. Fixture 2. */
         const val GSTORE_PICK_EXTRACTED_RETURN_TYPE: String = "kotlin.Int"

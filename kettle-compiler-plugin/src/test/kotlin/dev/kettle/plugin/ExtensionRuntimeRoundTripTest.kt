@@ -96,12 +96,11 @@ class ExtensionRuntimeRoundTripTest {
         val compiled = compile(out, consumerOut, "TopLevelConsumer.scala", consumerSource)
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.facade.TopLevelConsumer",
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.facade.TopLevelConsumer",
+            "run",
+        ) as String
         assertEquals("hi world", result)
     }
 
@@ -123,12 +122,11 @@ class ExtensionRuntimeRoundTripTest {
         val compiled = compile(out, consumerOut, "ExtConsumer.scala", consumerSource)
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.facade.ExtConsumer",
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.facade.ExtConsumer",
+            "run",
+        ) as String
         assertEquals("42", result)
     }
 
@@ -150,12 +148,11 @@ class ExtensionRuntimeRoundTripTest {
         val compiled = compile(out, consumerOut, "JoinConsumer.scala", consumerSource)
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.facade.JoinConsumer",
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.facade.JoinConsumer",
+            "run",
+        ) as String
         assertEquals("a-b", result)
     }
 
@@ -177,12 +174,11 @@ class ExtensionRuntimeRoundTripTest {
         val compiled = compile(out, consumerOut, "ObjectConsumer.scala", consumerSource)
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.facade.ObjectConsumer",
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.facade.ObjectConsumer",
+            "run",
+        ) as String
         assertEquals("solo", result)
     }
 

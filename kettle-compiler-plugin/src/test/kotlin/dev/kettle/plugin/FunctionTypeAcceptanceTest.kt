@@ -101,19 +101,18 @@ class FunctionTypeAcceptanceTest {
     fun `a top-level function taking a Kotlin function type is called with a real Scala lambda literal`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "ApplyTwiceConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.functiontype
-                import kettle.sample.applyTwice
+        val result = run(
+            tmp,
+            "ApplyTwiceConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.functiontype
+            import kettle.sample.applyTwice
 
-                object ApplyTwiceConsumer:
-                  def run: Int = applyTwice(3, (x: Int) => x + 1)
-                """.trimIndent(),
-            )
+            object ApplyTwiceConsumer:
+              def run: Int = applyTwice(3, (x: Int) => x + 1)
+            """.trimIndent(),
+        )
         assertEquals(5, result, "expected applyTwice(3, x => x + 1) = (3+1)+1 = 5; got: $result")
     }
 
@@ -121,22 +120,21 @@ class FunctionTypeAcceptanceTest {
     fun `a top-level function returning a List after mapping with a Kotlin function type works`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "MapAllConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.functiontype
-                import kettle.sample.mapAll
-                import scala.jdk.CollectionConverters.*
+        val result = run(
+            tmp,
+            "MapAllConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.functiontype
+            import kettle.sample.mapAll
+            import scala.jdk.CollectionConverters.*
 
-                object MapAllConsumer:
-                  def run: String =
-                    val doubled = mapAll(java.util.List.of(1, 2, 3), (x: Int) => x * 2)
-                    doubled.asScala.mkString(",")
-                """.trimIndent(),
-            )
+            object MapAllConsumer:
+              def run: String =
+                val doubled = mapAll(java.util.List.of(1, 2, 3), (x: Int) => x * 2)
+                doubled.asScala.mkString(",")
+            """.trimIndent(),
+        )
         assertEquals("2,4,6", result, "expected mapAll([1,2,3], x => x*2) = [2,4,6]; got: $result")
     }
 
@@ -144,19 +142,18 @@ class FunctionTypeAcceptanceTest {
     fun `an instance method taking a Kotlin function type is called with a real Scala lambda literal`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "TransformerConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.functiontype
-                import kettle.sample.Transformer
+        val result = run(
+            tmp,
+            "TransformerConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.functiontype
+            import kettle.sample.Transformer
 
-                object TransformerConsumer:
-                  def run: Int = new Transformer().transform(10, (x: Int) => x * 3)
-                """.trimIndent(),
-            )
+            object TransformerConsumer:
+              def run: Int = new Transformer().transform(10, (x: Int) => x * 3)
+            """.trimIndent(),
+        )
         assertEquals(30, result, "expected new Transformer().transform(10, x => x*3) = 30; got: $result")
     }
 }

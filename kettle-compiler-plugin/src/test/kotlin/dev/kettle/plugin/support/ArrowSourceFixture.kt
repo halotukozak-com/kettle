@@ -16,12 +16,11 @@ object ArrowSourceFixture {
     const val ARROW_TAG: String = "2.2.3"
 
     /** The vendored tree's root, resolved from the test classpath so it works from any working directory. */
-    val root: Path =
-        Paths.get(
-            requireNotNull(ArrowSourceFixture::class.java.getResource("/arrow")) {
-                "src/test/resources/arrow was not found on the test classpath"
-            }.toURI(),
-        )
+    val root: Path = Paths.get(
+        requireNotNull(ArrowSourceFixture::class.java.getResource("/arrow")) {
+            "src/test/resources/arrow was not found on the test classpath"
+        }.toURI(),
+    )
 
     /** Every vendored `.kt` file, sorted by path — the argument list for `KettleCompilation.compileFiles`. */
     fun sources(): List<Path> = Files.walk(root).use { stream ->

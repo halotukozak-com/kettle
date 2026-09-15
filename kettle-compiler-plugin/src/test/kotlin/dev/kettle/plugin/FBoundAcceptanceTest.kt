@@ -210,19 +210,18 @@ class FBoundAcceptanceTest {
 
         // (d) a real Scala 3 consumer COMPILES against the emitted MaxOf.
         val consumerOut = Files.createDirectories(tmp.resolve("maxof-consumer"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "Run3.scala" to
-                        """
-                        package kettle.consumer
-                        object Run3:
-                          def run: Int = kettle.sample.MaxOf.maxOf[java.lang.Integer](3, 7)
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Run3.scala" to
+                    """
+                    package kettle.consumer
+                    object Run3:
+                      def run: Int = kettle.sample.MaxOf.maxOf[java.lang.Integer](3, 7)
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+        )
         assertTrue(
             compiled.success,
             "expected kettle.sample.MaxOf.maxOf[java.lang.Integer](3, 7) to compile against the FBOUND-01-fixed forwarder:\n" +
@@ -231,12 +230,11 @@ class FBoundAcceptanceTest {
 
         // (e) the compiled consumer EXECUTES on a real JVM and returns the concrete value 7, not merely a
         // zero exit code / successful compile.
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.Run3",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.Run3",
+            "run",
+        )
         assertEquals(7, result, "expected kettle.sample.MaxOf.maxOf[java.lang.Integer](3, 7) to return 7; got: $result")
     }
 }

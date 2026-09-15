@@ -97,28 +97,26 @@ class GenericConstructorInferenceAcceptanceTest {
     fun `an explicit type argument always works -- regression control, and every other test's own workaround`(
         @TempDir tmp: Path,
     ) {
-        val compiled =
-            compile(
-                tmp,
-                "ExplicitTypeArg",
-                //language=Scala
-                """
-                package kettle.consumer.genericctor
-                import kettle.sample.{Box, Circle}
+        val compiled = compile(
+            tmp,
+            "ExplicitTypeArg",
+            //language=Scala
+            """
+            package kettle.consumer.genericctor
+            import kettle.sample.{Box, Circle}
 
-                object ExplicitTypeArg:
-                  def run: Double =
-                    val b: Box[Circle] = new Box[Circle](new Circle(1.0))
-                    b.value.radius
-                """.trimIndent(),
-            )
+            object ExplicitTypeArg:
+              def run: Double =
+                val b: Box[Circle] = new Box[Circle](new Circle(1.0))
+                b.value.radius
+            """.trimIndent(),
+        )
         assertTrue(compiled.success, "explicit type argument should always typecheck:\n" + compiled.output)
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, fixture(tmp).classesDir, kotlinStdlibJar),
-                "kettle.consumer.genericctor.ExplicitTypeArg",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, fixture(tmp).classesDir, kotlinStdlibJar),
+            "kettle.consumer.genericctor.ExplicitTypeArg",
+            "run",
+        )
         assertEquals(1.0, result, "expected b.value.radius = 1.0; got: $result")
     }
 
@@ -126,28 +124,26 @@ class GenericConstructorInferenceAcceptanceTest {
     fun `an inferred type argument via new resolves T (row 27 fixed)`(
         @TempDir tmp: Path,
     ) {
-        val compiled =
-            compile(
-                tmp,
-                "InferredWithNew",
-                //language=Scala
-                """
-                package kettle.consumer.genericctor
-                import kettle.sample.{Box, Circle}
+        val compiled = compile(
+            tmp,
+            "InferredWithNew",
+            //language=Scala
+            """
+            package kettle.consumer.genericctor
+            import kettle.sample.{Box, Circle}
 
-                object InferredWithNew:
-                  def run: Double =
-                    val b = new Box(new Circle(1.0))
-                    b.value.radius
-                """.trimIndent(),
-            )
+            object InferredWithNew:
+              def run: Double =
+                val b = new Box(new Circle(1.0))
+                b.value.radius
+            """.trimIndent(),
+        )
         assertTrue(compiled.success, "new Box(Circle(1.0)) should infer T = Circle:\n" + compiled.output)
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, fixture(tmp).classesDir, kotlinStdlibJar),
-                "kettle.consumer.genericctor.InferredWithNew",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, fixture(tmp).classesDir, kotlinStdlibJar),
+            "kettle.consumer.genericctor.InferredWithNew",
+            "run",
+        )
         assertEquals(1.0, result, "expected b.value.radius = 1.0; got: $result")
     }
 
@@ -155,28 +151,26 @@ class GenericConstructorInferenceAcceptanceTest {
     fun `bare construction with no new also resolves T (Creator Applications, row 27 fixed)`(
         @TempDir tmp: Path,
     ) {
-        val compiled =
-            compile(
-                tmp,
-                "BareConstruction",
-                //language=Scala
-                """
-                package kettle.consumer.genericctor
-                import kettle.sample.{Box, Circle}
+        val compiled = compile(
+            tmp,
+            "BareConstruction",
+            //language=Scala
+            """
+            package kettle.consumer.genericctor
+            import kettle.sample.{Box, Circle}
 
-                object BareConstruction:
-                  def run: Double =
-                    val b = kettle.sample.Box(new Circle(1.0))
-                    b.value.radius
-                """.trimIndent(),
-            )
+            object BareConstruction:
+              def run: Double =
+                val b = kettle.sample.Box(new Circle(1.0))
+                b.value.radius
+            """.trimIndent(),
+        )
         assertTrue(compiled.success, "bare Box(Circle(1.0)) should infer T = Circle:\n" + compiled.output)
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, fixture(tmp).classesDir, kotlinStdlibJar),
-                "kettle.consumer.genericctor.BareConstruction",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, fixture(tmp).classesDir, kotlinStdlibJar),
+            "kettle.consumer.genericctor.BareConstruction",
+            "run",
+        )
         assertEquals(1.0, result, "expected b.value.radius = 1.0; got: $result")
     }
 
@@ -189,28 +183,26 @@ class GenericConstructorInferenceAcceptanceTest {
     fun `a two-type-parameter generic class infers both type arguments`(
         @TempDir tmp: Path,
     ) {
-        val compiled =
-            compile(
-                tmp,
-                "PairInference",
-                //language=Scala
-                """
-                package kettle.consumer.genericctor
-                import kettle.sample.{Pair, Tag, Circle}
+        val compiled = compile(
+            tmp,
+            "PairInference",
+            //language=Scala
+            """
+            package kettle.consumer.genericctor
+            import kettle.sample.{Pair, Tag, Circle}
 
-                object PairInference:
-                  def run: String =
-                    val p = kettle.sample.Pair(new Tag("k"), new Circle(2.0))
-                    p.a.name + ":" + p.b.radius
-                """.trimIndent(),
-            )
+            object PairInference:
+              def run: String =
+                val p = kettle.sample.Pair(new Tag("k"), new Circle(2.0))
+                p.a.name + ":" + p.b.radius
+            """.trimIndent(),
+        )
         assertTrue(compiled.success, "Pair(x, y) should infer both A and B:\n" + compiled.output)
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, fixture(tmp).classesDir, kotlinStdlibJar),
-                "kettle.consumer.genericctor.PairInference",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, fixture(tmp).classesDir, kotlinStdlibJar),
+            "kettle.consumer.genericctor.PairInference",
+            "run",
+        )
         assertEquals("k:2.0", result, "expected p.a.name + \":\" + p.b.radius = k:2.0; got: $result")
     }
 }

@@ -68,13 +68,12 @@ class CompanionFactoryAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
             listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -87,21 +86,20 @@ class CompanionFactoryAcceptanceTest {
     fun `a companion object with operator fun invoke is callable as a bare factory call, Foo(args)`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "FactoryCall",
-                //language=Scala
-                """
-                package kettle.consumer.factory
-                import kettle.sample.Point
+        val result = run(
+            tmp,
+            "FactoryCall",
+            //language=Scala
+            """
+            package kettle.consumer.factory
+            import kettle.sample.Point
 
-                object FactoryCall:
-                  def run: String =
-                    val p = Point(3, 4)
-                    p.x.toString + "," + p.y.toString
-                """.trimIndent(),
-            )
+            object FactoryCall:
+              def run: String =
+                val p = Point(3, 4)
+                p.x.toString + "," + p.y.toString
+            """.trimIndent(),
+        )
         assertEquals(
             "3,4",
             result,
@@ -130,31 +128,29 @@ class CompanionFactoryAcceptanceTest {
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
         val consumerOut = Files.createDirectories(tmp.resolve("PlainFactory"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "PlainFactory.scala" to
-                        """
-                        package kettle.consumer.factory
-                        import kettle.sample2.Point3
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "PlainFactory.scala" to
+                    """
+                    package kettle.consumer.factory
+                    import kettle.sample2.Point3
 
-                        object PlainFactory:
-                          def run: String =
-                            val p = Point3.create(5, 6)
-                            p.x.toString + "," + p.y.toString
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+                    object PlainFactory:
+                      def run: String =
+                        val p = Point3.create(5, 6)
+                        p.x.toString + "," + p.y.toString
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.factory.PlainFactory",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.factory.PlainFactory",
+            "run",
+        )
         assertEquals("5,6", result, "expected Point3.create(5, 6); got: $result")
     }
 }

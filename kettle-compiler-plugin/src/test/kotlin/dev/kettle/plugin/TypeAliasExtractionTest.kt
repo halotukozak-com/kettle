@@ -35,18 +35,17 @@ class TypeAliasExtractionTest {
 
     @Test
     fun `a public top-level typealias surfaces on topLevelTypeAliases with target and location`() {
-        val file =
-            extract(
-                "Aliases.kt",
-                //language=kotlin
-                """
-                package kettle.sample
+        val file = extract(
+            "Aliases.kt",
+            //language=kotlin
+            """
+            package kettle.sample
 
-                class Box(val v: Int)
+            class Box(val v: Int)
 
-                typealias Name = Box
-                """.trimIndent(),
-            )
+            typealias Name = Box
+            """.trimIndent(),
+        )
         val alias = file.topLevelTypeAliases.single()
         assertEquals("Name", alias.name)
         assertEquals("kettle.sample.Box", alias.target.dottedName)
@@ -57,34 +56,32 @@ class TypeAliasExtractionTest {
 
     @Test
     fun `a private or internal top-level typealias is not extracted`() {
-        val file =
-            extract(
-                "Hidden.kt",
-                //language=kotlin
-                """
-                package kettle.sample
+        val file = extract(
+            "Hidden.kt",
+            //language=kotlin
+            """
+            package kettle.sample
 
-                class Box(val v: Int)
+            class Box(val v: Int)
 
-                private typealias Secret = Box
-                internal typealias Package = Box
-                """.trimIndent(),
-            )
+            private typealias Secret = Box
+            internal typealias Package = Box
+            """.trimIndent(),
+        )
         assertTrue(file.topLevelTypeAliases.isEmpty(), "non-public aliases were: ${file.topLevelTypeAliases}")
     }
 
     @Test
     fun `a generic typealias is extracted with its type-parameter names so the mapper can refuse it`() {
-        val file =
-            extract(
-                "Generic.kt",
-                //language=kotlin
-                """
-                package kettle.sample
+        val file = extract(
+            "Generic.kt",
+            //language=kotlin
+            """
+            package kettle.sample
 
-                typealias Pair2<T> = kotlin.collections.List<T>
-                """.trimIndent(),
-            )
+            typealias Pair2<T> = kotlin.collections.List<T>
+            """.trimIndent(),
+        )
         val alias = file.topLevelTypeAliases.single()
         assertEquals("Pair2", alias.name)
         assertEquals(listOf("T"), alias.typeParameterNames)
@@ -92,18 +89,17 @@ class TypeAliasExtractionTest {
 
     @Test
     fun `a file that declares only a typealias still reports hasTopLevelDeclarations`() {
-        val file =
-            extract(
-                "Only.kt",
-                //language=kotlin
-                """
-                package kettle.sample
+        val file = extract(
+            "Only.kt",
+            //language=kotlin
+            """
+            package kettle.sample
 
-                class Box(val v: Int)
+            class Box(val v: Int)
 
-                typealias Only = Box
-                """.trimIndent(),
-            )
+            typealias Only = Box
+            """.trimIndent(),
+        )
         assertTrue(file.topLevelFunctions.isEmpty())
         assertTrue(file.topLevelProperties.isEmpty())
         assertTrue(file.hasTopLevelDeclarations, "a typealias-only file must still get a \$package unit")
@@ -111,16 +107,15 @@ class TypeAliasExtractionTest {
 
     @Test
     fun `a typealias to a function type surfaces with a kotlin FunctionN-shaped target`() {
-        val file =
-            extract(
-                "Handler.kt",
-                //language=kotlin
-                """
-                package kettle.sample
+        val file = extract(
+            "Handler.kt",
+            //language=kotlin
+            """
+            package kettle.sample
 
-                typealias Handler = (Int) -> String
-                """.trimIndent(),
-            )
+            typealias Handler = (Int) -> String
+            """.trimIndent(),
+        )
         val alias = file.topLevelTypeAliases.single()
         assertEquals("Handler", alias.name)
         assertEquals("kotlin", alias.target.packageName)
@@ -130,17 +125,16 @@ class TypeAliasExtractionTest {
 
     @Test
     fun `a top-level alias cycle is rejected by kotlinc itself, before Kettle ever sees it`() {
-        val result =
-            KettleCompilation.compile(
-                "Cycle.kt" to
-                    //language=kotlin
-                    """
-                    package kettle.sample
+        val result = KettleCompilation.compile(
+            "Cycle.kt" to
+                //language=kotlin
+                """
+                package kettle.sample
 
-                    typealias A = B
-                    typealias B = A
-                    """.trimIndent(),
-            )
+                typealias A = B
+                typealias B = A
+                """.trimIndent(),
+        )
         assertFalse(result.success, "kotlinc must reject a top-level alias cycle at the frontend")
         assertTrue(
             result.messages.contains("recursive", ignoreCase = true),

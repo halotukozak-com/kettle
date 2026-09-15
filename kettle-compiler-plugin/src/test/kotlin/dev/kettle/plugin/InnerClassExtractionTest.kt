@@ -27,15 +27,14 @@ class InnerClassExtractionTest {
     }
 
     private fun extract(tmp: Path): List<KClassDecl> {
-        val result =
-            KettleCompilation.compile(
-                "Outer.kt" to InnerClassIrProbeTest.MONOMORPHIC_FIXTURE,
-                "Holder.kt" to InnerClassIrProbeTest.STATIC_NESTED_FIXTURE,
-                "GOuter.kt" to InnerClassIrProbeTest.GENERIC_OUTER_FIXTURE,
-                "Solo.kt" to InnerClassIrProbeTest.NO_ARG_INNER_FIXTURE,
-                "Clash.kt" to CLASH_FIXTURE,
-                workingDir = tmp.toFile(),
-            )
+        val result = KettleCompilation.compile(
+            "Outer.kt" to InnerClassIrProbeTest.MONOMORPHIC_FIXTURE,
+            "Holder.kt" to InnerClassIrProbeTest.STATIC_NESTED_FIXTURE,
+            "GOuter.kt" to InnerClassIrProbeTest.GENERIC_OUTER_FIXTURE,
+            "Solo.kt" to InnerClassIrProbeTest.NO_ARG_INNER_FIXTURE,
+            "Clash.kt" to CLASH_FIXTURE,
+            workingDir = tmp.toFile(),
+        )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
         return allClasses(result.extractedModules)
     }

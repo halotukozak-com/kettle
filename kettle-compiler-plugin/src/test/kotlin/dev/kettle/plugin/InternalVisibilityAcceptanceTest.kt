@@ -74,13 +74,12 @@ class InternalVisibilityAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-                options = if (expectSuccess) listOf("-Werror") else emptyList(),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+            options = if (expectSuccess) listOf("-Werror") else emptyList(),
+        )
         return compiled.success to compiled.output
     }
 
@@ -90,29 +89,27 @@ class InternalVisibilityAcceptanceTest {
     ) {
         val out = fixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("PublicCaller"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "PublicCaller.scala" to
-                        """
-                        package kettle.consumer.internalvis
-                        import kettle.sample.publicFun
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "PublicCaller.scala" to
+                    """
+                    package kettle.consumer.internalvis
+                    import kettle.sample.publicFun
 
-                        object PublicCaller:
-                          def run: String = publicFun()
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+                    object PublicCaller:
+                      def run: String = publicFun()
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.internalvis.PublicCaller",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.internalvis.PublicCaller",
+            "run",
+        )
         assertEquals(
             "public:internal-value",
             result,
@@ -124,20 +121,19 @@ class InternalVisibilityAcceptanceTest {
     fun `a Scala consumer cannot reference the internal top-level function by name -- it is genuinely absent from the emitted TASTY surface`(
         @TempDir tmp: Path,
     ) {
-        val (success, output) =
-            run(
-                tmp,
-                "TouchInternalFun",
-                //language=Scala
-                """
-                package kettle.consumer.internalvis
-                import kettle.sample.internalFun
+        val (success, output) = run(
+            tmp,
+            "TouchInternalFun",
+            //language=Scala
+            """
+            package kettle.consumer.internalvis
+            import kettle.sample.internalFun
 
-                object TouchInternalFun:
-                  def run: String = internalFun()
-                """.trimIndent(),
-                expectSuccess = false,
-            )
+            object TouchInternalFun:
+              def run: String = internalFun()
+            """.trimIndent(),
+            expectSuccess = false,
+        )
         assertFalse(
             success,
             "expected the consumer to FAIL to compile since internalFun should not be TASTY-visible; output:\n$output",
@@ -153,20 +149,19 @@ class InternalVisibilityAcceptanceTest {
     fun `an internal top-level class is genuinely absent from the emitted TASTY surface`(
         @TempDir tmp: Path,
     ) {
-        val (success, output) =
-            run(
-                tmp,
-                "TouchInternalClass",
-                //language=Scala
-                """
-                package kettle.consumer.internalvis
-                import kettle.sample.InternalWidget
+        val (success, output) = run(
+            tmp,
+            "TouchInternalClass",
+            //language=Scala
+            """
+            package kettle.consumer.internalvis
+            import kettle.sample.InternalWidget
 
-                object TouchInternalClass:
-                  def run: Int = new InternalWidget(5).x
-                """.trimIndent(),
-                expectSuccess = false,
-            )
+            object TouchInternalClass:
+              def run: Int = new InternalWidget(5).x
+            """.trimIndent(),
+            expectSuccess = false,
+        )
         assertFalse(
             success,
             "expected the consumer to FAIL to compile since InternalWidget should not be TASTY-visible; output:\n$output",
@@ -179,51 +174,48 @@ class InternalVisibilityAcceptanceTest {
     ) {
         val out = fixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("WidgetCaller"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "WidgetCaller.scala" to
-                        """
-                        package kettle.consumer.internalvis
-                        import kettle.sample.Widget
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "WidgetCaller.scala" to
+                    """
+                    package kettle.consumer.internalvis
+                    import kettle.sample.Widget
 
-                        object WidgetCaller:
-                          def run: String =
-                            val w = new Widget("lbl")
-                            w.publicMethod()
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+                    object WidgetCaller:
+                      def run: String =
+                        val w = new Widget("lbl")
+                        w.publicMethod()
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.internalvis.WidgetCaller",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.internalvis.WidgetCaller",
+            "run",
+        )
         assertEquals(
             "widget:internal-method",
             result,
             "expected publicMethod() to call through to the real internal impl; got: $result",
         )
 
-        val (internalMemberSuccess, internalMemberOutput) =
-            run(
-                tmp,
-                "WidgetInternalTouch",
-                //language=Scala
-                """
-                package kettle.consumer.internalvis
-                import kettle.sample.Widget
+        val (internalMemberSuccess, internalMemberOutput) = run(
+            tmp,
+            "WidgetInternalTouch",
+            //language=Scala
+            """
+            package kettle.consumer.internalvis
+            import kettle.sample.Widget
 
-                object WidgetInternalTouch:
-                  def run: String = new Widget("lbl").internalMethod()
-                """.trimIndent(),
-                expectSuccess = false,
-            )
+            object WidgetInternalTouch:
+              def run: String = new Widget("lbl").internalMethod()
+            """.trimIndent(),
+            expectSuccess = false,
+        )
         assertFalse(
             internalMemberSuccess,
             "expected the consumer to FAIL to compile since Widget.internalMethod should not be TASTY-visible; output:\n$internalMemberOutput",

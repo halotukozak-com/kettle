@@ -101,11 +101,10 @@ object KettleCompilation {
     }
 
     /** Matches a top-level `actual class`/`fun`/`object`/`interface`/`val`/`var`/`typealias` declaration. */
-    private val ACTUAL_DECLARATION =
-        Regex(
-            """(?m)^\s*(public\s+|internal\s+|private\s+|protected\s+)?actual\s+""" +
-                """(class|fun|object|interface|val|var|typealias|constructor|sealed)\b""",
-        )
+    private val ACTUAL_DECLARATION = Regex(
+        """(?m)^\s*(public\s+|internal\s+|private\s+|protected\s+)?actual\s+""" +
+            """(class|fun|object|interface|val|var|typealias|constructor|sealed)\b""",
+    )
 
     private fun run(
         sources: List<SourceFile>,
@@ -119,18 +118,17 @@ object KettleCompilation {
         val compilation =
             KotlinCompilation().apply {
                 this.sources = sources
-                compilerPluginRegistrars =
-                    listOf(
-                        KettlePluginRegistrar(
-                            onModuleExtracted = { extracted.add(it) },
-                            configure = { configuration ->
-                                outputDir?.let {
-                                    configuration.put(KettleConfigurationKeys.OUTPUT_DIR, it.absolutePath)
-                                }
-                            },
-                            onIrModule = onIrModule,
-                        ),
-                    )
+                compilerPluginRegistrars = listOf(
+                    KettlePluginRegistrar(
+                        onModuleExtracted = { extracted.add(it) },
+                        configure = { configuration ->
+                            outputDir?.let {
+                                configuration.put(KettleConfigurationKeys.OUTPUT_DIR, it.absolutePath)
+                            }
+                        },
+                        onIrModule = onIrModule,
+                    ),
+                )
                 commandLineProcessors = listOf(KettleCommandLineProcessor())
                 inheritClassPath = true
                 messageOutputStream = ByteArrayOutputStream()

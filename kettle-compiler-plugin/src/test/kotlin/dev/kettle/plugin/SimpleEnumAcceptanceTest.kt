@@ -13,30 +13,15 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * DATA-02, proven the way ROADMAP.md words it: from REAL Kotlin source, through the real Kettle compiler
- * plugin, into TASTY a real Scala 3 compiler resolves and typechecks as a genuine Scala 3 `enum` — not from
- * hand-built fixtures.
+ * Verifies, end-to-end through a real kotlinc with the real `KettlePluginRegistrar` attached (not a
+ * hand-built fixture), that a Kotlin `enum class` becomes TASTY a real Scala 3 compiler resolves and
+ * typechecks as a genuine `enum`: every case nameable with Kotlin's own spelling, the companion scaffolding
+ * callable, and exhaustivity enforced via live `@Child` metadata.
  *
- * 04-06's `EnumShapeAcceptanceTest` proved the same enum shape from a hand-built `Scala3SourceUnit`, exactly
- * the pattern 03-VERIFICATION.md scored insufficient on its own for TYPE-04/05 in Phase 3. The difference
- * here is the input: a real `enum class` compiled by a real kotlinc with the real `KettlePluginRegistrar`
- * attached. This class is also the regression guard for the `UnsupportedOperationException`
- * `IrModuleExtractor` used to throw on `ClassKind.ENUM_CLASS` before 04-03 removed it — before Phase 4 an
- * enum class did not merely go unsupported, it crashed `IrGenerationExtension.generate` and failed the
- * user's whole Kotlin build.
- *
- * **What this class proves:** DATA-02's TASTY-representation half — real Kotlin source, through the real
- * plugin, into TASTY a real scalac resolves and typechecks as a genuine Scala 3 enum: every case nameable
- * with Kotlin's own spelling, the full companion scaffolding callable, and exhaustivity genuinely enforced
- * (live `@Child` metadata for a KOTLIN-derived enum, not just a hand-built one).
- *
- * **What this class does NOT prove:** runtime behaviour. `Color.RED` and `Color.values` all TYPECHECK here
- * but would throw `NoSuchMethodError` if actually EXECUTED, because Kettle authors `Color$.class` as an
- * empty carrier with no `MODULE$` and no method bodies — Kotlin's own bytecode has none of the Scala
- * protocol members either. 04-09 is the plan that gives the companion a real runtime backing and makes
- * these calls actually runnable.
- *
- * DATA-02 therefore stays `[ ]` Pending in REQUIREMENTS.md after this plan.
+ * This does NOT prove runtime behaviour. `Color.RED` and `Color.values` typecheck here but would throw
+ * `NoSuchMethodError` if actually executed: Kettle emits `Color$.class` as an empty carrier with no
+ * `MODULE$` and no method bodies, since Kotlin's own enum bytecode carries none of the Scala protocol
+ * members either. Giving the companion a real runtime backing is separate follow-up work.
  */
 class SimpleEnumAcceptanceTest {
     private fun consumerResult(
@@ -78,8 +63,8 @@ class SimpleEnumAcceptanceTest {
     ) {
         val out = colorFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
-        // Regression guard: before 04-03, IrModuleExtractor threw UnsupportedOperationException on
-        // ClassKind.ENUM_CLASS and crashed IrGenerationExtension.generate, failing the whole Kotlin build.
+        // Regression guard: IrModuleExtractor used to throw UnsupportedOperationException on
+        // ClassKind.ENUM_CLASS, crashing IrGenerationExtension.generate and failing the whole Kotlin build.
         assertFalse(
             out.compilerMessages.contains("UnsupportedOperationException"),
             "the pre-04-03 enum crash regressed:\n" + out.compilerMessages,
@@ -94,35 +79,33 @@ class SimpleEnumAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = colorFixture(tmp)
-        val ok =
-            consumerResult(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer
+        val ok = consumerResult(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer
 
-                object C {
-                  val c: kettle.sample.Color = kettle.sample.Color.RED
-                }
-                """.trimIndent(),
-            )
+            object C {
+              val c: kettle.sample.Color = kettle.sample.Color.RED
+            }
+            """.trimIndent(),
+        )
         assertTrue(ok.success, "scalac rejected naming Color.RED with Kotlin's own spelling:\n" + ok.output)
 
         // Kotlin's case spelling is preserved verbatim (RED, not Red) -- Scala casing must NOT resolve.
-        val bad =
-            consumerResultWithoutWerror(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer.bad
+        val bad = consumerResultWithoutWerror(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer.bad
 
-                object D {
-                  val c: kettle.sample.Color = kettle.sample.Color.Red
-                }
-                """.trimIndent(),
-            )
+            object D {
+              val c: kettle.sample.Color = kettle.sample.Color.Red
+            }
+            """.trimIndent(),
+        )
         assertFalse(
             bad.success,
             "Scala-cased 'Red' must not resolve -- Kettle preserves Kotlin's identifier verbatim:\n" + bad.output,
@@ -196,10 +179,9 @@ class SimpleEnumAcceptanceTest {
             }
             """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
-        // If this ever measures success == true, that is a REAL FINDING about the emitted @Child metadata
-        // for a KOTLIN-derived enum (it would mean exhaustivity silently didn't fire here even though
-        // 04-06's hand-built twin caught it) -- not something to weaken the assertion for. See this plan's
-        // own SUMMARY for what was actually measured.
+        // If this ever succeeds, that's a real finding about the emitted @Child metadata for a
+        // Kotlin-derived enum -- it would mean exhaustivity silently didn't fire here even though the
+        // hand-built twin catches it. Don't weaken the assertion to paper over it.
         assertFalse(ok.success, "expected a non-exhaustive match to fail under -Werror:\n" + ok.output)
         assertTrue(
             ok.output.contains("exhaustiv", ignoreCase = true) || ok.output.contains("match", ignoreCase = true),
@@ -212,18 +194,17 @@ class SimpleEnumAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = colorFixture(tmp)
-        val bad =
-            consumerResultWithoutWerror(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer.bad
-                object D {
-                  val x = kettle.sample.Color.NEVER_DECLARED
-                }
-                """.trimIndent(),
-            )
+        val bad = consumerResultWithoutWerror(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer.bad
+            object D {
+              val x = kettle.sample.Color.NEVER_DECLARED
+            }
+            """.trimIndent(),
+        )
         assertFalse(bad.success, "a case the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
     }
@@ -251,18 +232,17 @@ class SimpleEnumAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = colorFixture(tmp)
-        val bad =
-            consumerResultWithoutWerror(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer.bad
-                object D {
-                  val e = kettle.sample.Color.entries
-                }
-                """.trimIndent(),
-            )
+        val bad = consumerResultWithoutWerror(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer.bad
+            object D {
+              val e = kettle.sample.Color.entries
+            }
+            """.trimIndent(),
+        )
         assertFalse(
             bad.success,
             "Kotlin's own synthesized 'entries' static must not resolve through the emitted TASTY view:\n" +
@@ -275,27 +255,26 @@ class SimpleEnumAcceptanceTest {
     fun `a mixed module of a data class, an enum, an object, a top-level function and an interface builds cleanly`(
         @TempDir tmp: Path,
     ) {
-        val out =
-            KettleEmittedClasspath.from(
-                tmp,
-                "Mixed.kt" to
-                    //language=kotlin
-                    """
-                    package kettle.mixed
+        val out = KettleEmittedClasspath.from(
+            tmp,
+            "Mixed.kt" to
+                //language=kotlin
+                """
+                package kettle.mixed
 
-                    interface Tagged
+                interface Tagged
 
-                    data class Point(val x: Int, val y: Int) : Tagged
+                data class Point(val x: Int, val y: Int) : Tagged
 
-                    enum class Shade { LIGHT, DARK }
+                enum class Shade { LIGHT, DARK }
 
-                    object Registry {
-                      fun name(): String = "registry"
-                    }
+                object Registry {
+                  fun name(): String = "registry"
+                }
 
-                    fun topLevel(x: Int): Int = x
-                    """.trimIndent(),
-            )
+                fun topLevel(x: Int): Int = x
+                """.trimIndent(),
+        )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         assertTrue(out.files.contains("kettle/mixed/Point.tasty"), "files were: " + out.files)
         assertTrue(out.files.contains("kettle/mixed/Shade.tasty"), "files were: " + out.files)

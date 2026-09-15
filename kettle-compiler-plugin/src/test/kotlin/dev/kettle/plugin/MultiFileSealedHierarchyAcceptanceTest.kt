@@ -160,13 +160,12 @@ class MultiFileSealedHierarchyAcceptanceTest {
     fun `discovery does not depend on source file order`(
         @TempDir tmp: Path,
     ) {
-        val out =
-            KettleEmittedClasspath.from(
-                tmp,
-                "Circle.kt" to circleKt,
-                "Square.kt" to squareKt,
-                "Shape.kt" to shapeKt,
-            )
+        val out = KettleEmittedClasspath.from(
+            tmp,
+            "Circle.kt" to circleKt,
+            "Square.kt" to squareKt,
+            "Shape.kt" to shapeKt,
+        )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
 
         val ok = exhaustiveTwoOfTwo(out, tmp)
@@ -188,14 +187,13 @@ class MultiFileSealedHierarchyAcceptanceTest {
     fun `a subclass added in a fourth file is also discovered`(
         @TempDir tmp: Path,
     ) {
-        val out =
-            KettleEmittedClasspath.from(
-                tmp,
-                "Shape.kt" to shapeKt,
-                "Circle.kt" to circleKt,
-                "Square.kt" to squareKt,
-                "Triangle.kt" to triangleKt,
-            )
+        val out = KettleEmittedClasspath.from(
+            tmp,
+            "Shape.kt" to shapeKt,
+            "Circle.kt" to circleKt,
+            "Square.kt" to squareKt,
+            "Triangle.kt" to triangleKt,
+        )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         assertTrue(out.files.contains("kettle/sample/Triangle.tasty"), "files were: " + out.files)
 
@@ -213,23 +211,22 @@ class MultiFileSealedHierarchyAcceptanceTest {
             "expected the diagnostic to mention exhaustiveness or the match itself:\n" + missingTriangle.output,
         )
 
-        val allThree =
-            consumerResult(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer3
+        val allThree = consumerResult(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer3
 
-                object C3 {
-                  def describe(s: kettle.sample.Shape): Int = s match {
-                    case c: kettle.sample.Circle => 0
-                    case sq: kettle.sample.Square => 1
-                    case t: kettle.sample.Triangle => 2
-                  }
-                }
-                """.trimIndent(),
-            )
+            object C3 {
+              def describe(s: kettle.sample.Shape): Int = s match {
+                case c: kettle.sample.Circle => 0
+                case sq: kettle.sample.Square => 1
+                case t: kettle.sample.Triangle => 2
+              }
+            }
+            """.trimIndent(),
+        )
         assertTrue(
             allThree.success,
             "scalac rejected a match covering all four siblings' three case children:\n" + allThree.output,
@@ -242,18 +239,17 @@ class MultiFileSealedHierarchyAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = threeFileFixture(tmp)
-        val bad =
-            consumerResultWithoutWerror(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer.bad
-                object D {
-                  val x: kettle.sample.NeverDeclaredShape = null
-                }
-                """.trimIndent(),
-            )
+        val bad = consumerResultWithoutWerror(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer.bad
+            object D {
+              val x: kettle.sample.NeverDeclaredShape = null
+            }
+            """.trimIndent(),
+        )
         assertFalse(bad.success, "a type the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
     }

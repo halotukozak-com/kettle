@@ -101,21 +101,20 @@ class ArrowIorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         // POSITIVE, and the branch unique to Ior: both leftValue and rightValue read back correctly.
-        val (consumerOut, compiled) =
-            compileConsumer(
-                tmp,
-                "IorBothConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.arrow
-                import arrow.core.Ior
+        val (consumerOut, compiled) = compileConsumer(
+            tmp,
+            "IorBothConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.arrow
+            import arrow.core.Ior
 
-                object IorBothConsumer:
-                  def run: String =
-                    val b = Ior.Both[String, Int]("boom", 7)
-                    b.leftValue + "/" + b.rightValue.toString
-                """.trimIndent(),
-            )
+            object IorBothConsumer:
+              def run: String =
+                val b = Ior.Both[String, Int]("boom", 7)
+                b.leftValue + "/" + b.rightValue.toString
+            """.trimIndent(),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         val result = ScalaOracle.invokeObjectMethod(
             execClasspath(consumerOut),
@@ -130,22 +129,21 @@ class ArrowIorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         // The other two branches, both executed.
-        val (consumerOut, compiled) =
-            compileConsumer(
-                tmp,
-                "IorLeftRightConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.arrow
-                import arrow.core.Ior
+        val (consumerOut, compiled) = compileConsumer(
+            tmp,
+            "IorLeftRightConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.arrow
+            import arrow.core.Ior
 
-                object IorLeftRightConsumer:
-                  def run: String =
-                    val l = Ior.Left[String]("boom")
-                    val r = Ior.Right[Int](7)
-                    l.value + "/" + r.value.toString
-                """.trimIndent(),
-            )
+            object IorLeftRightConsumer:
+              def run: String =
+                val l = Ior.Left[String]("boom")
+                val r = Ior.Right[Int](7)
+                l.value + "/" + r.value.toString
+            """.trimIndent(),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         val result = ScalaOracle.invokeObjectMethod(
             execClasspath(consumerOut),
@@ -159,28 +157,27 @@ class ArrowIorAcceptanceTest {
     fun `an exhaustive three-way match compiles under -Werror and executes all three branches`(
         @TempDir tmp: Path,
     ) {
-        val (consumerOut, compiled) =
-            compileConsumer(
-                tmp,
-                "IorMatchConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.arrow
-                import arrow.core.Ior
+        val (consumerOut, compiled) = compileConsumer(
+            tmp,
+            "IorMatchConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.arrow
+            import arrow.core.Ior
 
-                object IorMatchConsumer:
-                  def describe(i: Ior[String, Int]): String = i match
-                    case Ior.Left(v) => "left:" + v
-                    case Ior.Right(v) => "right:" + v
-                    case Ior.Both(l, r) => "both:" + l + "/" + r
+            object IorMatchConsumer:
+              def describe(i: Ior[String, Int]): String = i match
+                case Ior.Left(v) => "left:" + v
+                case Ior.Right(v) => "right:" + v
+                case Ior.Both(l, r) => "both:" + l + "/" + r
 
-                  def run: String =
-                    val l: Ior[String, Int] = Ior.Left[String]("boom")
-                    val r: Ior[String, Int] = Ior.Right[Int](7)
-                    val b: Ior[String, Int] = Ior.Both[String, Int]("boom", 7)
-                    List(describe(l), describe(r), describe(b)).mkString("|")
-                """.trimIndent(),
-            )
+              def run: String =
+                val l: Ior[String, Int] = Ior.Left[String]("boom")
+                val r: Ior[String, Int] = Ior.Right[Int](7)
+                val b: Ior[String, Int] = Ior.Both[String, Int]("boom", 7)
+                List(describe(l), describe(r), describe(b)).mkString("|")
+            """.trimIndent(),
+        )
         assertTrue(
             compiled.success,
             "consumer compilation against Kettle TASTY failed under -Werror:\n" + compiled.output,
@@ -208,21 +205,20 @@ class ArrowIorAcceptanceTest {
             return
         }
         // Both is the branch a two-case-trained reader forgets -- the right one to omit here.
-        val (_, compiled) =
-            compileConsumer(
-                tmp,
-                "IorNonExhaustiveConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.arrow
-                import arrow.core.Ior
+        val (_, compiled) = compileConsumer(
+            tmp,
+            "IorNonExhaustiveConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.arrow
+            import arrow.core.Ior
 
-                object IorNonExhaustiveConsumer:
-                  def describe(i: Ior[String, Int]): String = i match
-                    case Ior.Left(v) => "left:" + v
-                    case Ior.Right(v) => "right:" + v
-                """.trimIndent(),
-            )
+            object IorNonExhaustiveConsumer:
+              def describe(i: Ior[String, Int]): String = i match
+                case Ior.Left(v) => "left:" + v
+                case Ior.Right(v) => "right:" + v
+            """.trimIndent(),
+        )
         assertFalse(
             compiled.success,
             "expected a match missing Both over Ior to fail under -Werror:\n" + compiled.output,
@@ -238,43 +234,41 @@ class ArrowIorAcceptanceTest {
     fun `declaration-site variance on Ior survives to the use site`(
         @TempDir tmp: Path,
     ) {
-        val (_, widenCompiled) =
-            compileConsumer(
-                tmp,
-                "IorVarianceWiden",
-                //language=Scala
-                """
-                package kettle.consumer.arrow
-                import arrow.core.Ior
+        val (_, widenCompiled) = compileConsumer(
+            tmp,
+            "IorVarianceWiden",
+            //language=Scala
+            """
+            package kettle.consumer.arrow
+            import arrow.core.Ior
 
-                object IorVarianceWiden:
-                  def run: String =
-                    val n: Ior[Nothing, Int] = Ior.Right[Int](7)
-                    val w: Ior[String, Int] = n
-                    w.toString
-                """.trimIndent(),
-            )
+            object IorVarianceWiden:
+              def run: String =
+                val n: Ior[Nothing, Int] = Ior.Right[Int](7)
+                val w: Ior[String, Int] = n
+                w.toString
+            """.trimIndent(),
+        )
         assertTrue(
             widenCompiled.success,
             "expected widening Ior[Nothing, Int] to Ior[String, Int] to compile (out A/B variance):\n" +
                 widenCompiled.output,
         )
 
-        val (_, narrowCompiled) =
-            compileConsumer(
-                tmp,
-                "IorVarianceNarrow",
-                //language=Scala
-                """
-                package kettle.consumer.arrow
-                import arrow.core.Ior
+        val (_, narrowCompiled) = compileConsumer(
+            tmp,
+            "IorVarianceNarrow",
+            //language=Scala
+            """
+            package kettle.consumer.arrow
+            import arrow.core.Ior
 
-                object IorVarianceNarrow:
-                  val w: Ior[String, Int] = Ior.Right[Int](7)
-                  val bad: Ior[Nothing, Int] = w
-                """.trimIndent(),
-                werror = false,
-            )
+            object IorVarianceNarrow:
+              val w: Ior[String, Int] = Ior.Right[Int](7)
+              val bad: Ior[Nothing, Int] = w
+            """.trimIndent(),
+            werror = false,
+        )
         assertFalse(
             narrowCompiled.success,
             "expected narrowing Ior[String, Int] to Ior[Nothing, Int] to be rejected:\n" + narrowCompiled.output,

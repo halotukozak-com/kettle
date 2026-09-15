@@ -121,15 +121,14 @@ class DataClassIrOriginTest {
 
     @Test
     fun `a data class has isData true and real equals, hashCode, toString, copy and componentN declarations before extraction`() {
-        val module =
-            captureIrModule(
-                "Point.kt",
-                //language=kotlin
-                """
-                package kettle.sample
-                data class Point(val x: Int, val y: Int)
-                """.trimIndent(),
-            )
+        val module = captureIrModule(
+            "Point.kt",
+            //language=kotlin
+            """
+            package kettle.sample
+            data class Point(val x: Int, val y: Int)
+            """.trimIndent(),
+        )
         val point = module.findClass("Point")
 
         assertTrue(point.isData, "Point.isData was false; declarations were:\n" + point.describeDeclarations())
@@ -144,15 +143,14 @@ class DataClassIrOriginTest {
 
     @Test
     fun `synthesized equals, hashCode and toString are tagged with the measured synthesized-member origin`() {
-        val module =
-            captureIrModule(
-                "Point.kt",
-                //language=kotlin
-                """
-                package kettle.sample
-                data class Point(val x: Int, val y: Int)
-                """.trimIndent(),
-            )
+        val module = captureIrModule(
+            "Point.kt",
+            //language=kotlin
+            """
+            package kettle.sample
+            data class Point(val x: Int, val y: Int)
+            """.trimIndent(),
+        )
         val point = module.findClass("Point")
 
         for (name in listOf("equals", "hashCode", "toString")) {
@@ -167,17 +165,16 @@ class DataClassIrOriginTest {
 
     @Test
     fun `a user-authored toString override is tagged with a different, user-defined origin`() {
-        val module =
-            captureIrModule(
-                "Named.kt",
-                //language=kotlin
-                """
-                package kettle.sample
-                data class Named(val n: String) {
-                    override fun toString(): String = n
-                }
-                """.trimIndent(),
-            )
+        val module = captureIrModule(
+            "Named.kt",
+            //language=kotlin
+            """
+            package kettle.sample
+            data class Named(val n: String) {
+                override fun toString(): String = n
+            }
+            """.trimIndent(),
+        )
         val named = module.findClass("Named")
         val toStringOrigin = named.member("toString").origin.toString()
 
@@ -196,26 +193,24 @@ class DataClassIrOriginTest {
 
     @Test
     fun `copy and component1 carry the same origin whether or not the class also overrides toString`() {
-        val point =
-            captureIrModule(
-                "Point.kt",
-                //language=kotlin
-                """
+        val point = captureIrModule(
+            "Point.kt",
+            //language=kotlin
+            """
+        package kettle.sample
+        data class Point(val x: Int, val y: Int)
+            """.trimIndent(),
+        ).findClass("Point")
+        val named = captureIrModule(
+            "Named.kt",
+            //language=kotlin
+            """
             package kettle.sample
-            data class Point(val x: Int, val y: Int)
-                """.trimIndent(),
-            ).findClass("Point")
-        val named =
-            captureIrModule(
-                "Named.kt",
-                //language=kotlin
-                """
-                package kettle.sample
-                data class Named(val n: String) {
-                    override fun toString(): String = n
-                }
-                """.trimIndent(),
-            ).findClass("Named")
+            data class Named(val n: String) {
+                override fun toString(): String = n
+            }
+            """.trimIndent(),
+        ).findClass("Named")
 
         val pointCopyOrigin = point.member("copy").origin.toString()
         val namedCopyOrigin = named.member("copy").origin.toString()
@@ -238,27 +233,25 @@ class DataClassIrOriginTest {
 
     @Test
     fun `an enum class with constructor-arg entries is ENUM_CLASS with two ordered IrEnumEntry declarations, no anonymous body`() {
-        val module =
-            captureIrModule(
-                "Color.kt",
-                //language=kotlin
-                """
-                package kettle.sample
-                enum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }
-                """.trimIndent(),
-            )
+        val module = captureIrModule(
+            "Color.kt",
+            //language=kotlin
+            """
+            package kettle.sample
+            enum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }
+            """.trimIndent(),
+        )
         assertEquals(ClassKind.ENUM_CLASS, module.findClass("Color").kind)
 
-        val entries =
-            captureEnumEntries(
-                "Color.kt",
-                //language=kotlin
-                """
-                package kettle.sample
-                enum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }
-                """.trimIndent(),
-                "Color",
-            )
+        val entries = captureEnumEntries(
+            "Color.kt",
+            //language=kotlin
+            """
+            package kettle.sample
+            enum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }
+            """.trimIndent(),
+            "Color",
+        )
         assertEquals(
             listOf("RED", "GREEN"),
             entries.map { it.name },

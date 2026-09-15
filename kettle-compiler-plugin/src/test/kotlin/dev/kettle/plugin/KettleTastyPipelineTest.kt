@@ -23,10 +23,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Closes the two "NOT WIRED" key links 03-VERIFICATION.md identified: extractor -> mapper -> pickler, and
- * pickler -> an on-disk `.tasty`. Every real-compilation test drives a real kotlinc through
- * [KettleCompilation], proving `.tasty` lands next to `.class` for every Phase 3 shape rather than trusting
- * the emitter in isolation.
+ * Verifies the extractor -> mapper -> pickler -> on-disk `.tasty` chain end to end. Every test drives a
+ * real kotlinc through [KettleCompilation], proving `.tasty` lands next to `.class` for each declaration
+ * shape rather than trusting the emitter in isolation.
  */
 class KettleTastyPipelineTest {
     // --- Configuration-resolution unit tests: no compiler invocation needed ---
@@ -106,7 +105,7 @@ class KettleTastyPipelineTest {
         assertTrue(messages.single().second.startsWith("Kettle:"), messages.single().second)
     }
 
-    // --- Real-compiler tests: every Phase 3 shape, through kctfork ---
+    // --- Real-compiler tests, through kctfork ---
 
     @Test
     fun `a plain class produces a tasty beside its class file, and the compilation reports OK`(
@@ -137,11 +136,10 @@ class KettleTastyPipelineTest {
             interface Shape
             class Circle : Shape
             """.trimIndent()
-        val (result, files) =
-            compileAndList(
-                tmp,
-                "Shapes.kt" to shapesSource,
-            )
+        val (result, files) = compileAndList(
+            tmp,
+            "Shapes.kt" to shapesSource,
+        )
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Shape.tasty"), "files were: $files")
         assertTrue(files.contains("a/b/Circle.tasty"), "files were: $files")
@@ -176,11 +174,10 @@ class KettleTastyPipelineTest {
               fun greet(): String = ""
             }
             """.trimIndent()
-        val (result, files) =
-            compileAndList(
-                tmp,
-                "Solo.kt" to soloSource,
-            )
+        val (result, files) = compileAndList(
+            tmp,
+            "Solo.kt" to soloSource,
+        )
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Solo.tasty"), "files were: $files")
         assertTrue(files.contains($$"a/b/Solo$.class"), "files were: $files")
@@ -190,21 +187,20 @@ class KettleTastyPipelineTest {
     fun `a companion pair produces exactly one tasty plus a module class file`(
         @TempDir tmp: Path,
     ) {
-        val (result, files) =
-            compileAndList(
-                tmp,
-                "Pair.kt" to
-                    //language=kotlin
-                    """
-                    package a.b
+        val (result, files) = compileAndList(
+            tmp,
+            "Pair.kt" to
+                //language=kotlin
+                """
+                package a.b
 
-                    class Pair {
-                      companion object {
-                        fun make(): Pair = Pair()
-                      }
-                    }
-                    """.trimIndent(),
-            )
+                class Pair {
+                  companion object {
+                    fun make(): Pair = Pair()
+                  }
+                }
+                """.trimIndent(),
+        )
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Pair.tasty"), "files were: $files")
         assertFalse(files.any { it == $$"a/b/Pair$.tasty" }, "a companion must not get its own .tasty: $files")
@@ -215,24 +211,22 @@ class KettleTastyPipelineTest {
     fun `top-level declarations produce the package facade while kotlinc's own facade is untouched`(
         @TempDir tmp: Path,
     ) {
-        val (result, files) =
-            compileAndList(
-                tmp,
-                "Tops.kt" to
-                    //language=kotlin
-                    """
-                    package a.b
+        val (result, files) = compileAndList(
+            tmp,
+            "Tops.kt" to
+                //language=kotlin
+                """
+                package a.b
 
-                    fun topFun(x: Int): Int = x
-                    val topVal: Int = 2
-                    """.trimIndent(),
-            )
+                fun topFun(x: Int): Int = x
+                val topVal: Int = 2
+                """.trimIndent(),
+        )
         assertTrue(result.success, result.messages)
         assertTrue(files.contains($$"a/b/Tops$package.tasty"), "files were: $files")
-        val classBytes =
-            Files.readAllBytes(
-                resolveOutDir(tmp).resolve($$"a/b/Tops$package.class"),
-            )
+        val classBytes = Files.readAllBytes(
+            resolveOutDir(tmp).resolve($$"a/b/Tops$package.class"),
+        )
         assertTrue(
             String(classBytes, Charsets.ISO_8859_1).contains("TASTY"),
             "the facade root class must be attributed",
@@ -245,23 +239,21 @@ class KettleTastyPipelineTest {
     fun `an unrepresentable declaration is reported as a warning and does not fail the build`(
         @TempDir tmp: Path,
     ) {
-        // 08-06 made a function's own single-bound type parameter representable and BOUNDS-01 (Phase 15)
-        // made a multi-upper-bound one representable (emitted as a Scala 3 intersection bound) -- this
-        // fixture uses a REIFIED type parameter instead, still genuinely unrepresentable in v1
-        // (UnsupportedConstruct.REIFIED_TYPE_PARAMETER, tracked as FUTURE-01).
-        val (result, _) =
-            compileAndList(
-                tmp,
-                "G.kt" to
-                    //language=kotlin
-                    """
-                    package a.b
+        // Single- and multi-upper-bound type parameters are representable (the latter as a Scala 3
+        // intersection bound); a REIFIED type parameter is not, so this fixture uses one to hit the
+        // genuinely-unsupported path (UnsupportedConstruct.REIFIED_TYPE_PARAMETER).
+        val (result, _) = compileAndList(
+            tmp,
+            "G.kt" to
+                //language=kotlin
+                """
+                package a.b
 
-                    class G {
-                      inline fun <reified T> id(x: T): String = T::class.simpleName ?: "?"
-                    }
-                    """.trimIndent(),
-            )
+                class G {
+                  inline fun <reified T> id(x: T): String = T::class.simpleName ?: "?"
+                }
+                """.trimIndent(),
+        )
         assertTrue(result.success, result.messages)
         assertTrue(result.messages.contains("Kettle:"), "messages were:\n" + result.messages)
     }

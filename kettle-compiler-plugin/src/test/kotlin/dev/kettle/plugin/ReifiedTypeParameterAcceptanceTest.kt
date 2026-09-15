@@ -84,21 +84,20 @@ class ReifiedTypeParameterAcceptanceTest {
     ) {
         val out = fixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "Consumer.scala" to
-                        """
-                        package kettle.consumer.reified
-                        import kettle.sample.classNameOfT
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.reified
+                    import kettle.sample.classNameOfT
 
-                        object Consumer:
-                          def run: String = classNameOfT[String]()
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            )
+                    object Consumer:
+                      def run: String = classNameOfT[String]()
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+        )
         assertFalse(
             compiled.success,
             "expected classNameOfT to be genuinely unresolvable from Scala (not silently present and " +
@@ -112,29 +111,27 @@ class ReifiedTypeParameterAcceptanceTest {
     ) {
         val out = fixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer2"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "Consumer2.scala" to
-                        """
-                        package kettle.consumer.reified
-                        import kettle.sample.greet
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer2.scala" to
+                    """
+                    package kettle.consumer.reified
+                    import kettle.sample.greet
 
-                        object Consumer2:
-                          def run: String = greet("world")
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+                    object Consumer2:
+                      def run: String = greet("world")
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "greet should compile fine despite its reified siblings:\n" + compiled.output)
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.reified.Consumer2",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.reified.Consumer2",
+            "run",
+        )
         assertEquals("hello world", result)
     }
 }

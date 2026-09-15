@@ -15,14 +15,13 @@ import java.nio.file.Path
 /**
  * The map-and-emit half of Kettle: a [KModule] in, `.tasty` files on disk out.
  *
- * This is the link 03-VERIFICATION.md found missing — before it existed,
- * `KettleIrGenerationExtension.generate` handed the extracted module to a no-op lambda and discarded it.
+ * `KettleIrGenerationExtension.generate` used to hand the extracted module to a no-op lambda and discard
+ * it; this closes that gap.
  *
- * Never throws on user code. A Kotlin construct Phase 3 cannot represent is reported as a WARNING through
+ * Never throws on user code. A Kotlin construct Kettle cannot represent is reported as a WARNING through
  * the compiler's own [MessageCollector] and skipped; failing the user's Kotlin build because Kettle cannot
- * describe one declaration in Scala 3 terms would be the wrong trade. This is a hard rule (08-04): the
- * [UnsupportedFeature] registry NEVER escalates past [CompilerMessageSeverity.WARNING] — a diagnosable gap
- * must not fail a user's Kotlin build.
+ * describe one declaration in Scala 3 terms would be the wrong trade. The [UnsupportedFeature] registry
+ * NEVER escalates past [CompilerMessageSeverity.WARNING] — a diagnosable gap must not fail a user's build.
  */
 class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
     /** What one module produced. Returned so tests can assert without reading the filesystem. */
@@ -32,7 +31,7 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
         val unsupported: List<UnsupportedFeature> = emptyList(),
         val skippedNoOutputDir: Boolean,
     ) {
-        /** Grouped by category — what 08-10's Arrow-scale smoke test asserts against. */
+        /** Grouped by category — what the Arrow-scale smoke test asserts against. */
         val unsupportedByConstruct: Map<UnsupportedConstruct, List<UnsupportedFeature>>
             get() = unsupported.groupBy { it.construct }
     }
@@ -62,9 +61,9 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
     }
 
     /**
-     * Kettle's explicit option wins over the compiler's own key: the Gradle plugin (03-09) passes the exact
-     * Kotlin classes directory, which is the directory the `.tasty` must sit in, whereas
-     * `OUTPUT_DIRECTORY` is whatever the invocation happened to set.
+     * Kettle's explicit option wins over the compiler's own key: the Gradle plugin passes the exact Kotlin
+     * classes directory, which is the directory the `.tasty` must sit in, whereas `OUTPUT_DIRECTORY` is
+     * whatever the invocation happened to set.
      */
     internal fun resolveOutputDir(): Path? = configuration[KettleConfigurationKeys.OUTPUT_DIR]?.let { Path.of(it) }
         ?: configuration[JVMConfigurationKeys.OUTPUT_DIRECTORY]?.toPath()
