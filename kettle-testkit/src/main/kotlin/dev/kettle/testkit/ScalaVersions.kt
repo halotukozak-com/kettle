@@ -19,7 +19,7 @@ object ScalaVersions {
      */
     fun parse(version: String): Pair<Int, Int> {
         val match = Regex("""^(\d+)\.(\d+)""").find(version.trim())
-            ?: throw IllegalArgumentException("Not a Scala version string: '$version'")
+        require(match != null) { "Not a Scala version string: '$version'" }
         return match.groupValues[1].toInt() to match.groupValues[2].toInt()
     }
 
