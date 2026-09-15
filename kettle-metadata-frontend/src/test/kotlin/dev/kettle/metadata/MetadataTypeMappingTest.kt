@@ -31,7 +31,7 @@ class MetadataTypeMappingTest {
         val primaryCtor = point.constructors.first { !it.isSecondary }
         val x = primaryCtor.valueParameters.first { it.name == "x" }
 
-        val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { x.type.toK() } }
+        val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { x.type.toKotlin() } }
 
         assertEquals(KTypeRef(packageName = "kotlin", simpleName = "Int"), ref)
         assertFalse(ref.isNullable)
@@ -45,11 +45,11 @@ class MetadataTypeMappingTest {
 
         val crateT =
             context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-                mapper.run { crate.typeParameters.single().toK() }
+                mapper.run { crate.typeParameters.single().toKotlin() }
             }
         val sinkT =
             context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-                mapper.run { sink.typeParameters.single().toK() }
+                mapper.run { sink.typeParameters.single().toKotlin() }
             }
 
         assertEquals("T", crateT.name)
@@ -65,7 +65,7 @@ class MetadataTypeMappingTest {
         val item = primaryCtor.valueParameters.single { it.name == "item" }
         val scope = TypeParameterScope.EMPTY.push(crate.typeParameters)
 
-        val ref = context(KSourceLocation.UNKNOWN, scope) { mapper.run { item.type.toK() } }
+        val ref = context(KSourceLocation.UNKNOWN, scope) { mapper.run { item.type.toKotlin() } }
 
         assertEquals(KTypeRef.typeParameter("T"), ref)
         assertTrue(ref.isTypeParameterRef)
@@ -92,7 +92,7 @@ class MetadataTypeMappingTest {
                 classifier = KmClassifier.Class("kettle/core/Widget.Companion")
             }
 
-        val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { type.toK() } }
+        val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { type.toKotlin() } }
 
         assertEquals("kettle.core", ref.packageName)
         assertEquals("Widget.Companion", ref.simpleName)
@@ -101,12 +101,12 @@ class MetadataTypeMappingTest {
     @Test
     fun `visibility maps 1-to-1, PRIVATE_TO_THIS to PRIVATE, and an unmapped case defaults to PUBLIC`() {
         mapper.run {
-            assertEquals(KVisibility.PUBLIC, Visibility.PUBLIC.toK())
-            assertEquals(KVisibility.PROTECTED, Visibility.PROTECTED.toK())
-            assertEquals(KVisibility.INTERNAL, Visibility.INTERNAL.toK())
-            assertEquals(KVisibility.PRIVATE, Visibility.PRIVATE.toK())
-            assertEquals(KVisibility.PRIVATE, Visibility.PRIVATE_TO_THIS.toK())
-            assertEquals(KVisibility.PUBLIC, Visibility.LOCAL.toK())
+            assertEquals(KVisibility.PUBLIC, Visibility.PUBLIC.toKotlin())
+            assertEquals(KVisibility.PROTECTED, Visibility.PROTECTED.toKotlin())
+            assertEquals(KVisibility.INTERNAL, Visibility.INTERNAL.toKotlin())
+            assertEquals(KVisibility.PRIVATE, Visibility.PRIVATE.toKotlin())
+            assertEquals(KVisibility.PRIVATE, Visibility.PRIVATE_TO_THIS.toKotlin())
+            assertEquals(KVisibility.PUBLIC, Visibility.LOCAL.toKotlin())
         }
     }
 }
