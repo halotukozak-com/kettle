@@ -64,20 +64,18 @@ class DataClassRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val out = pointOutput(tmp)
-        val urls =
-            (listOf(out.classesDir) + ScalaOracle.classpathEntries)
-                .map { it.toUri().toURL() }
-                .toTypedArray()
+        val urls = (listOf(out.classesDir) + ScalaOracle.classpathEntries)
+            .map { it.toUri().toURL() }
+            .toTypedArray()
         val loader = URLClassLoader(urls, ClassLoader.getPlatformClassLoader())
 
         val moduleClass = loader.loadClass("kettle.sample.Point\$")
         val module = moduleClass.getField("MODULE\$").get(null)
         val pointClass = loader.loadClass("kettle.sample.Point")
 
-        val result =
-            moduleClass
-                .getMethod("apply", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                .invoke(module, 1, 2)
+        val result = moduleClass
+            .getMethod("apply", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            .invoke(module, 1, 2)
 
         assertEquals(1, pointClass.getMethod("_1").invoke(result))
         assertEquals(2, pointClass.getMethod("_2").invoke(result))
@@ -88,10 +86,9 @@ class DataClassRuntimeBackingTest {
         assertEquals("Point", pointClass.getMethod("productPrefix").invoke(result))
         assertEquals(true, pointClass.getMethod("canEqual", Any::class.java).invoke(result, result))
 
-        val copy =
-            pointClass
-                .getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                .invoke(result, 3, 4)
+        val copy = pointClass
+            .getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            .invoke(result, 3, 4)
         assertEquals(3, pointClass.getMethod("_1").invoke(copy))
 
         val unapplied = moduleClass.getMethod("unapply", pointClass).invoke(module, result)
@@ -104,10 +101,9 @@ class DataClassRuntimeBackingTest {
     ) {
         val out = pointOutput(tmp)
 
-        val missing =
-            RuntimeContract
-                .missingFrom(out.classesDir)
-                .filter { it.ownerInternalName.startsWith("kettle/sample/Point") }
+        val missing = RuntimeContract
+            .missingFrom(out.classesDir)
+            .filter { it.ownerInternalName.startsWith("kettle/sample/Point") }
 
         assertTrue(missing.isEmpty(), "Point-owned members still missing: $missing")
     }

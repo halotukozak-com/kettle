@@ -161,8 +161,7 @@ class SealedHierarchyAcceptanceTest {
     ) {
         val out = shapeFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -171,7 +170,7 @@ class SealedHierarchyAcceptanceTest {
                 case sq: kettle.sample.Square => 1
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected an exhaustive match under -Werror:\n" + ok.output)
         assertTrue(ok.output.isBlank(), "expected zero warnings on an exhaustive match, got:\n" + ok.output)
@@ -183,8 +182,7 @@ class SealedHierarchyAcceptanceTest {
     ) {
         val out = shapeFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -192,7 +190,7 @@ class SealedHierarchyAcceptanceTest {
                 case c: kettle.sample.Circle => 0
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         // If this ever measures success == true, that is a REAL FINDING about the emitted @Child metadata
         // for a KOTLIN-derived sealed interface -- not something to weaken the assertion for.
@@ -347,8 +345,7 @@ class SealedHierarchyAcceptanceTest {
         // it never emitted: the root type really is open, so scalac demands a default case even when the
         // only known constructor pattern is covered.
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -356,7 +353,7 @@ class SealedHierarchyAcceptanceTest {
                 case l: kettle.sample.Tree.Leaf => 0
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertFalse(ok.success, "expected a match over the open Tree type to demand a default case:\n" + ok.output)
     }

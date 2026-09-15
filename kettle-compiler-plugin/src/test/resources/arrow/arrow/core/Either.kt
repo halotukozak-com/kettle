@@ -61,8 +61,7 @@ public typealias EitherNel<E, A> = Either<NonEmptyList<E>, A>
  * ```kotlin
  * import arrow.core.Either
  *
- * val left: Either<String, Int> =
- * //sampleStart
+ * val left: Either<String, Int> = * //sampleStart
  *  Either.Left("Something went wrong")
  * //sampleEnd
  * fun main() {
@@ -121,12 +120,10 @@ public typealias EitherNel<E, A> = Either<NonEmptyList<E>, A>
  * import arrow.core.flatMap
  *
  * //sampleStart
- * fun parse(s: String): Int =
- *   if (s.matches(Regex("-?[0-9]+"))) s.toInt()
+ * fun parse(s: String): Int = *   if (s.matches(Regex("-?[0-9]+"))) s.toInt()
  *   else throw NumberFormatException("$s is not a valid integer.")
  *
- * fun reciprocal(i: Int): Double =
- *   if (i == 0) throw IllegalArgumentException("Cannot take reciprocal of 0.")
+ * fun reciprocal(i: Int): Double = *   if (i == 0) throw IllegalArgumentException("Cannot take reciprocal of 0.")
  *   else 1.0 / i
  *
  * fun stringify(d: Double): String = d.toString()
@@ -144,18 +141,15 @@ public typealias EitherNel<E, A> = Either<NonEmptyList<E>, A>
  *
  * //sampleStart
  * // Either Style
- * fun parse(s: String): Either<NumberFormatException, Int> =
- *   if (s.matches(Regex("-?[0-9]+"))) Either.Right(s.toInt())
+ * fun parse(s: String): Either<NumberFormatException, Int> = *   if (s.matches(Regex("-?[0-9]+"))) Either.Right(s.toInt())
  *   else Either.Left(NumberFormatException("$s is not a valid integer."))
  *
- * fun reciprocal(i: Int): Either<IllegalArgumentException, Double> =
- *   if (i == 0) Either.Left(IllegalArgumentException("Cannot take reciprocal of 0."))
+ * fun reciprocal(i: Int): Either<IllegalArgumentException, Double> = *   if (i == 0) Either.Left(IllegalArgumentException("Cannot take reciprocal of 0."))
  *   else Either.Right(1.0 / i)
  *
  * fun stringify(d: Double): String = d.toString()
  *
- * fun magic(s: String): Either<Exception, String> =
- *   parse(s).flatMap { reciprocal(it) }.map { stringify(it) }
+ * fun magic(s: String): Either<Exception, String> = *   parse(s).flatMap { reciprocal(it) }.map { stringify(it) }
  * //sampleEnd
  * ```
  * <!--- KNIT example-either-06.kt -->
@@ -165,8 +159,7 @@ public typealias EitherNel<E, A> = Either<NonEmptyList<E>, A>
  * ```kotlin
  * import arrow.core.Either
  *
- * fun parse(s: String): Either<NumberFormatException, Int> =
- *   if (s.matches(Regex("-?[0-9]+"))) Either.Right(s.toInt())
+ * fun parse(s: String): Either<NumberFormatException, Int> = *   if (s.matches(Regex("-?[0-9]+"))) Either.Right(s.toInt())
  *   else Either.Left(NumberFormatException("$s is not a valid integer."))
  *
  * //sampleStart
@@ -186,18 +179,15 @@ public typealias EitherNel<E, A> = Either<NonEmptyList<E>, A>
  * import arrow.core.Either
  * import arrow.core.flatMap
  *
- * fun parse(s: String): Either<NumberFormatException, Int> =
- *   if (s.matches(Regex("-?[0-9]+"))) Either.Right(s.toInt())
+ * fun parse(s: String): Either<NumberFormatException, Int> = *   if (s.matches(Regex("-?[0-9]+"))) Either.Right(s.toInt())
  *   else Either.Left(NumberFormatException("$s is not a valid integer."))
  *
- * fun reciprocal(i: Int): Either<IllegalArgumentException, Double> =
- *   if (i == 0) Either.Left(IllegalArgumentException("Cannot take reciprocal of 0."))
+ * fun reciprocal(i: Int): Either<IllegalArgumentException, Double> = *   if (i == 0) Either.Left(IllegalArgumentException("Cannot take reciprocal of 0."))
  *   else Either.Right(1.0 / i)
  *
  * fun stringify(d: Double): String = d.toString()
  *
- * fun magic(s: String): Either<Exception, String> =
- *   parse(s).flatMap{ reciprocal(it) }.map{ stringify(it) }
+ * fun magic(s: String): Either<Exception, String> = *   parse(s).flatMap{ reciprocal(it) }.map{ stringify(it) }
  *
  * //sampleStart
  * val magic0 = magic("0")
@@ -223,18 +213,15 @@ public typealias EitherNel<E, A> = Either<NonEmptyList<E>, A>
  * import arrow.core.Either
  * import arrow.core.flatMap
  *
- * fun parse(s: String): Either<NumberFormatException, Int> =
- *   if (s.matches(Regex("-?[0-9]+"))) Either.Right(s.toInt())
+ * fun parse(s: String): Either<NumberFormatException, Int> = *   if (s.matches(Regex("-?[0-9]+"))) Either.Right(s.toInt())
  *   else Either.Left(NumberFormatException("$s is not a valid integer."))
  *
- * fun reciprocal(i: Int): Either<IllegalArgumentException, Double> =
- *   if (i == 0) Either.Left(IllegalArgumentException("Cannot take reciprocal of 0."))
+ * fun reciprocal(i: Int): Either<IllegalArgumentException, Double> = *   if (i == 0) Either.Left(IllegalArgumentException("Cannot take reciprocal of 0."))
  *   else Either.Right(1.0 / i)
  *
  * fun stringify(d: Double): String = d.toString()
  *
- * fun magic(s: String): Either<Exception, String> =
- *   parse(s).flatMap{ reciprocal(it) }.map{ stringify(it) }
+ * fun magic(s: String): Either<Exception, String> = *   parse(s).flatMap{ reciprocal(it) }.map{ stringify(it) }
  *
  * //sampleStart
  * val x = magic("2")
@@ -267,18 +254,15 @@ public typealias EitherNel<E, A> = Either<NonEmptyList<E>, A>
  *   object NoZeroReciprocal : Error()
  * }
  *
- * fun parse(s: String): Either<Error, Int> =
- *   if (s.matches(Regex("-?[0-9]+"))) Either.Right(s.toInt())
+ * fun parse(s: String): Either<Error, Int> = *   if (s.matches(Regex("-?[0-9]+"))) Either.Right(s.toInt())
  *   else Either.Left(Error.NotANumber)
  *
- * fun reciprocal(i: Int): Either<Error, Double> =
- *   if (i == 0) Either.Left(Error.NoZeroReciprocal)
+ * fun reciprocal(i: Int): Either<Error, Double> = *   if (i == 0) Either.Left(Error.NoZeroReciprocal)
  *   else Either.Right(1.0 / i)
  *
  * fun stringify(d: Double): String = d.toString()
  *
- * fun magic(s: String): Either<Error, String> =
- *   parse(s).flatMap{reciprocal(it)}.map{ stringify(it) }
+ * fun magic(s: String): Either<Error, String> = *   parse(s).flatMap{reciprocal(it)}.map{ stringify(it) }
  * //sampleEnd
  * ```
  * <!--- KNIT example-either-10.kt -->
@@ -297,18 +281,15 @@ public typealias EitherNel<E, A> = Either<NonEmptyList<E>, A>
  *  object NoZeroReciprocal : Error()
  * }
  *
- * fun parse(s: String): Either<Error, Int> =
- *   if (s.matches(Regex("-?[0-9]+"))) Either.Right(s.toInt())
+ * fun parse(s: String): Either<Error, Int> = *   if (s.matches(Regex("-?[0-9]+"))) Either.Right(s.toInt())
  *   else Either.Left(Error.NotANumber)
  *
- * fun reciprocal(i: Int): Either<Error, Double> =
- *   if (i == 0) Either.Left(Error.NoZeroReciprocal)
+ * fun reciprocal(i: Int): Either<Error, Double> = *   if (i == 0) Either.Left(Error.NoZeroReciprocal)
  *   else Either.Right(1.0 / i)
  *
  * fun stringify(d: Double): String = d.toString()
  *
- * fun magic(s: String): Either<Error, String> =
- *   parse(s).flatMap{ reciprocal(it) }.map{ stringify(it) }
+ * fun magic(s: String): Either<Error, String> = *   parse(s).flatMap{ reciprocal(it) }.map{ stringify(it) }
  *
  * //sampleStart
  * val x = magic("2")
@@ -338,8 +319,7 @@ public typealias EitherNel<E, A> = Either<NonEmptyList<E>, A>
  * //sampleStart
  * fun potentialThrowingCode(): String = throw RuntimeException("Blow up!")
  *
- * suspend fun makeSureYourLogicDoesNotHaveSideEffects(): Either<Error, String> =
- *   Either.catch { potentialThrowingCode() }.mapLeft { Error.SpecificError }
+ * suspend fun makeSureYourLogicDoesNotHaveSideEffects(): Either<Error, String> = *   Either.catch { potentialThrowingCode() }.mapLeft { Error.SpecificError }
  * //sampleEnd
  * suspend fun main() {
  *   println("makeSureYourLogicDoesNotHaveSideEffects().isLeft() = ${makeSureYourLogicDoesNotHaveSideEffects().isLeft()}")
@@ -393,8 +373,7 @@ public typealias EitherNel<E, A> = Either<NonEmptyList<E>, A>
  * ```kotlin
  * import arrow.core.right
  *
- * val right7 =
- * //sampleStart
+ * val right7 = * //sampleStart
  *   7.right()
  * //sampleEnd
  * fun main() {
@@ -406,8 +385,7 @@ public typealias EitherNel<E, A> = Either<NonEmptyList<E>, A>
  * ```kotlin
  * import arrow.core.left
  *
- *  val leftHello =
- * //sampleStart
+ *  val leftHello = * //sampleStart
  *  "hello".left()
  * //sampleEnd
  * fun main() {
@@ -621,8 +599,7 @@ public sealed class Either<out A, out B> {
    * <!--- KNIT example-either-24.kt -->
    * <!-- TEST lines.isEmpty() -->
    */
-  public fun swap(): Either<B, A> =
-    fold({ Right(it) }, { Left(it) })
+  public fun swap(): Either<B, A> =    fold({ Right(it) }, { Left(it) })
 
   /**
    * Map, or transform, the right value [B] of this [Either] to a new value [C].
@@ -839,8 +816,7 @@ public sealed class Either<out A, out B> {
     { "Either.Right($it)" }
   )
 
-  public fun toIor(): Ior<A, B> =
-    fold({ Ior.Left(it) }, { Ior.Right(it) })
+  public fun toIor(): Ior<A, B> =    fold({ Ior.Left(it) }, { Ior.Right(it) })
 
   public companion object {
     @JvmStatic
@@ -1437,8 +1413,7 @@ public inline fun <A, B, C> Either<A, B>.handleErrorWith(f: (A) -> Either<C, B>)
   }
 }
 
-public fun <A, B> Either<A, Either<A, B>>.flatten(): Either<A, B> =
-  flatMap(::identity)
+public fun <A, B> Either<A, Either<A, B>>.flatten(): Either<A, B> =  flatMap(::identity)
 
 /**
  * Get the right value [B] of this [Either],
@@ -1484,15 +1459,13 @@ public inline infix fun <A, B> Either<A, B>.getOrElse(default: (A) -> B): B {
  * <!--- KNIT example-either-34.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public fun <A> Either<A, A>.merge(): A =
-  fold(::identity, ::identity)
+public fun <A> Either<A, A>.merge(): A =  fold(::identity, ::identity)
 
 public fun <A> A.left(): Either<A, Nothing> = Left(this)
 
 public fun <A> A.right(): Either<Nothing, A> = Right(this)
 
-public operator fun <A : Comparable<A>, B : Comparable<B>> Either<A, B>.compareTo(other: Either<A, B>): Int =
-  fold(
+public operator fun <A : Comparable<A>, B : Comparable<B>> Either<A, B>.compareTo(other: Either<A, B>): Int =  fold(
     { a1 -> other.fold({ a2 -> a1.compareTo(a2) }, { -1 }) },
     { b1 -> other.fold({ 1 }, { b2 -> b1.compareTo(b2) }) }
   )
@@ -1522,17 +1495,13 @@ public inline fun <A, B> Either<A, B>.combine(other: Either<A, B>, combineLeft: 
   }
 }
 
-public const val NicheAPI: String =
-  "This API is niche and will be removed in the future. If this method is crucial for you, please let us know on the Arrow Github. Thanks!\n https://github.com/arrow-kt/arrow/issues\n"
+public const val NicheAPI: String =  "This API is niche and will be removed in the future. If this method is crucial for you, please let us know on the Arrow Github. Thanks!\n https://github.com/arrow-kt/arrow/issues\n"
 
-public const val RedundantAPI: String =
-  "This API is considered redundant. If this method is crucial for you, please let us know on the Arrow Github. Thanks!\n https://github.com/arrow-kt/arrow/issues\n"
+public const val RedundantAPI: String =  "This API is considered redundant. If this method is crucial for you, please let us know on the Arrow Github. Thanks!\n https://github.com/arrow-kt/arrow/issues\n"
 
-public fun <E, A> Either<E, A>.toEitherNel(): EitherNel<E, A> =
-  mapLeft { nonEmptyListOf(it) }
+public fun <E, A> Either<E, A>.toEitherNel(): EitherNel<E, A> =  mapLeft { nonEmptyListOf(it) }
 
-public fun <E> E.leftNel(): EitherNel<E, Nothing> =
-  nonEmptyListOf(this).left()
+public fun <E> E.leftNel(): EitherNel<E, Nothing> =  nonEmptyListOf(this).left()
 
 /**
  * Recover from any [Either.Left] if encountered.

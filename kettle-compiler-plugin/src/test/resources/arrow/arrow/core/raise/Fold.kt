@@ -234,15 +234,13 @@ public inline fun <Error, OtherError, A> Raise<Error>.withErrorTraced(
 
 @PublishedApi
 @DelicateRaiseApi
-internal fun Traced.withCause(cause: Traced): Traced =
-  Traced(raised, raise, cause)
+internal fun Traced.withCause(cause: Traced): Traced =  Traced(raised, raise, cause)
 
 /** Returns the raised value, rethrows the CancellationException if not our scope */
 @PublishedApi
 @DelicateRaiseApi
 @Suppress("UNCHECKED_CAST")
-internal fun <R> CancellationException.raisedOrRethrow(raise: DefaultRaise): R =
-  when {
+internal fun <R> CancellationException.raisedOrRethrow(raise: DefaultRaise): R =  when {
     this is RaiseCancellationException && this.raise === raise -> raised as R
     else -> throw this
   }
@@ -290,12 +288,11 @@ private class RaiseLeakedException : IllegalStateException(
   """
   'raise' or 'bind' was leaked outside of its context scope.
   Make sure all calls to 'raise' and 'bind' occur within the lifecycle of nullable { }, either { } or similar builders.
- 
+
   See Arrow documentation on 'Typed errors' for further information.
   """.trimIndent()
 )
 
-internal const val RaiseCancellationExceptionCaptured: String =
-  "kotlin.coroutines.cancellation.CancellationException should never get swallowed. Always re-throw it if captured." +
+internal const val RaiseCancellationExceptionCaptured: String =  "kotlin.coroutines.cancellation.CancellationException should never get swallowed. Always re-throw it if captured." +
     "This swallows the exception of Arrow's Raise, and leads to unexpected behavior." +
     "When working with Arrow prefer Either.catch or arrow.core.raise.catch to automatically rethrow CancellationException."

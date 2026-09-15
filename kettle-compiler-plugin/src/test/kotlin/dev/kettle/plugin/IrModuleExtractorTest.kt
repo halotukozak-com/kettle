@@ -29,11 +29,10 @@ class IrModuleExtractorTest {
     @Test
     fun `a class in a package is extracted with its package, file name and kind`() {
         //language=kotlin
-        val fooSource =
-            """
+        val fooSource = """
             package a.b
             class Foo
-            """.trimIndent()
+        """.trimIndent()
         val file = extract("Foo.kt", fooSource)
         assertEquals("a.b", file.packageName)
         assertEquals("Foo.kt", file.fileName)
@@ -214,11 +213,10 @@ class IrModuleExtractorTest {
             fun Int.ext(): Int = this
             """.trimIndent(),
         )
-        val member =
-            file.classes
-                .single()
-                .functions
-                .single { it.name == "member" }
+        val member = file.classes
+            .single()
+            .functions
+            .single { it.name == "member" }
         assertEquals(listOf("a", "b"), member.valueParameters.map { it.name })
         assertTrue(member.skippedParameterKinds.isEmpty())
         assertTrue(!member.isOutOfScope)
@@ -449,7 +447,9 @@ class IrModuleExtractorTest {
     // --- Phase 5 (05-02): sealed hierarchies ---
 
     private fun allClasses(compileResult: KettleCompilationResult): List<KClassDecl> =
-        compileResult.extractedModules.single().files.flatMap { it.classes }
+        compileResult.extractedModules.single().files.flatMap {
+            it.classes
+        }
 
     @Test
     fun `sealed interface subclasses declared in different files are discovered complete regardless of visit order`() {
@@ -569,8 +569,7 @@ class IrModuleExtractorTest {
     private val legalIdentifier = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
 
     //language=kotlin
-    private val extensionFixture =
-        """
+    private val extensionFixture = """
         package kettle.sample
 
         class Box(val value: Int)
@@ -582,7 +581,7 @@ class IrModuleExtractorTest {
 
         object Helpers { fun Box.tripled(): Int = value * 3 }
         class Holder(val prefix: String) { fun Box.described(): String = prefix + value }
-        """.trimIndent()
+    """.trimIndent()
 
     @Test
     fun `a zero-arg extension function extracts a populated extensionReceiver with no valueParameters and no skipped kinds`() {
@@ -634,11 +633,10 @@ class IrModuleExtractorTest {
     @Test
     fun `an object-member extension function extracts identically to the top-level case`() {
         val file = extract("Ext2.kt", extensionFixture)
-        val tripled =
-            file.classes
-                .single { it.simpleName == "Helpers" }
-                .functions
-                .single { it.name == "tripled" }
+        val tripled = file.classes
+            .single { it.simpleName == "Helpers" }
+            .functions
+            .single { it.name == "tripled" }
         assertTrue(tripled.extensionReceiver != null)
         assertEquals("kettle.sample.Box", tripled.extensionReceiver?.type?.dottedName)
         assertTrue(tripled.skippedParameterKinds.isEmpty())
@@ -648,11 +646,10 @@ class IrModuleExtractorTest {
     @Test
     fun `a class-member extension function extracts identically to the top-level case -- the dispatch receiver stays unrepresented`() {
         val file = extract("Ext2.kt", extensionFixture)
-        val described =
-            file.classes
-                .single { it.simpleName == "Holder" }
-                .functions
-                .single { it.name == "described" }
+        val described = file.classes
+            .single { it.simpleName == "Holder" }
+            .functions
+            .single { it.name == "described" }
         assertTrue(described.extensionReceiver != null)
         assertEquals("kettle.sample.Box", described.extensionReceiver?.type?.dottedName)
         assertTrue(described.skippedParameterKinds.isEmpty())
@@ -670,7 +667,8 @@ class IrModuleExtractorTest {
     fun `a hand-built declaration with a skipped parameter kind still forces isOutOfScope`() {
         val fn = dev.kettle.model.intermediate.KFunctionDecl(
             name = "withCtx",
-            returnType = dev.kettle.model.intermediate.KTypeRef(packageName = "kotlin", simpleName = "Int"),
+            returnType = dev.kettle.model.intermediate
+                .KTypeRef(packageName = "kotlin", simpleName = "Int"),
             skippedParameterKinds = listOf("SomeFutureUnrepresentableKind"),
         )
         assertTrue(fn.isOutOfScope)
@@ -680,8 +678,7 @@ class IrModuleExtractorTest {
     // --- Phase 10 (10-04): context parameters (CTXREC-01) ---
 
     //language=kotlin
-    private val CONTEXT_SOURCE =
-        """
+    private val CONTEXT_SOURCE = """
         package kettle.sample
 
         interface Logger { fun log(message: String) }
@@ -706,14 +703,19 @@ class IrModuleExtractorTest {
             context(logger: Logger)
             val summary: String get() { logger.log("s"); return "s" }
         }
-        """.trimIndent()
+    """.trimIndent()
 
     @Test
     fun `a real Kotlin context parameter extracts into contextParameters with the real IR name, in scope`() {
         val file = extract("Context1.kt", CONTEXT_SOURCE)
         val greet = file.topLevelFunctions.single { it.name == "greet" }
         assertEquals(listOf("logger"), greet.contextParameters.map { it.name })
-        assertEquals("kettle.sample.Logger", greet.contextParameters.single().type.dottedName)
+        assertEquals(
+            "kettle.sample.Logger",
+            greet.contextParameters
+                .single()
+                .type.dottedName,
+        )
         assertEquals(listOf("name"), greet.valueParameters.map { it.name })
         assertTrue(greet.extensionReceiver == null)
         assertTrue(greet.skippedParameterKinds.isEmpty())
@@ -787,10 +789,10 @@ class IrModuleExtractorTest {
         assertEquals(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME, file.jvmFacadeInternalName)
         assertEquals(
             FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME,
-            file.topLevelFunctions.single {
-                it.name ==
-                    "greet"
-            }.jvmOwnerInternalName,
+            file.topLevelFunctions
+                .single {
+                    it.name == "greet"
+                }.jvmOwnerInternalName,
         )
     }
 

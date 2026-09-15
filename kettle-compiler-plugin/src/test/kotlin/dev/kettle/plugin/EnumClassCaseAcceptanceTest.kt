@@ -108,13 +108,12 @@ class EnumClassCaseAcceptanceTest {
         assertTrue(out.files.contains("kettle/sample/Planet.tasty"), "files were: " + out.files)
 
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
             object C {
               val m: Double = kettle.sample.Planet.EARTH.mass
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected reading Planet.EARTH.mass:\n" + ok.output)
     }
@@ -125,8 +124,7 @@ class EnumClassCaseAcceptanceTest {
     ) {
         val out = planetFixture(tmp)
         //language=Scala
-        val exhaustive =
-            """
+        val exhaustive = """
             package kettle.consumer
 
             object C {
@@ -135,13 +133,12 @@ class EnumClassCaseAcceptanceTest {
                 case kettle.sample.Planet.MARS => p.mass
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, exhaustive)
         assertTrue(ok.success, "scalac rejected an exhaustive match over Planet under -Werror:\n" + ok.output)
 
         //language=Scala
-        val nonExhaustive =
-            """
+        val nonExhaustive = """
             package kettle.consumer.bad
 
             object D {
@@ -149,7 +146,7 @@ class EnumClassCaseAcceptanceTest {
                 case kettle.sample.Planet.EARTH => p.mass
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val bad = consumerResult(out, tmp, nonExhaustive)
         assertFalse(bad.success, "expected a non-exhaustive Planet match to fail under -Werror:\n" + bad.output)
     }
@@ -172,8 +169,7 @@ class EnumClassCaseAcceptanceTest {
     ) {
         val out = stateFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
             object C {
               val w: kettle.sample.State = kettle.sample.State.WAITING
@@ -182,7 +178,7 @@ class EnumClassCaseAcceptanceTest {
                 case kettle.sample.State.TALKING => 1
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected naming/matching State's cases:\n" + ok.output)
     }
@@ -193,13 +189,12 @@ class EnumClassCaseAcceptanceTest {
     ) {
         val out = stateFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
             object C {
               val s: kettle.sample.State = kettle.sample.State.WAITING.signal()
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected calling State.WAITING.signal():\n" + ok.output)
     }
@@ -251,8 +246,7 @@ class EnumClassCaseAcceptanceTest {
         val out = onlyFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -260,7 +254,7 @@ class EnumClassCaseAcceptanceTest {
                 case kettle.sample.Only.SOLE => 0
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected a single-entry exhaustive match under -Werror:\n" + ok.output)
     }

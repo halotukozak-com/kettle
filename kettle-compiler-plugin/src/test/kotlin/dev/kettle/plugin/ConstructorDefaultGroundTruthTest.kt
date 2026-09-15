@@ -88,56 +88,55 @@ class ConstructorDefaultGroundTruthTest {
         )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
 
-        val members =
-            Files
-                .walk(out)
-                .use { paths -> paths.filter { it.name.endsWith(".class") }.toList() }
-                .associate { classFile ->
-                    val methods = mutableListOf<String>()
-                    val fields = mutableListOf<String>()
-                    val staticMethods = mutableListOf<String>()
-                    var internalName = ""
-                    ClassReader(Files.readAllBytes(classFile)).accept(
-                        object : ClassVisitor(Opcodes.ASM9) {
-                            override fun visit(
-                                version: Int,
-                                access: Int,
-                                name: String,
-                                signature: String?,
-                                superName: String?,
-                                interfaces: Array<out String>?,
-                            ) {
-                                internalName = name
-                            }
+        val members = Files
+            .walk(out)
+            .use { paths -> paths.filter { it.name.endsWith(".class") }.toList() }
+            .associate { classFile ->
+                val methods = mutableListOf<String>()
+                val fields = mutableListOf<String>()
+                val staticMethods = mutableListOf<String>()
+                var internalName = ""
+                ClassReader(Files.readAllBytes(classFile)).accept(
+                    object : ClassVisitor(Opcodes.ASM9) {
+                        override fun visit(
+                            version: Int,
+                            access: Int,
+                            name: String,
+                            signature: String?,
+                            superName: String?,
+                            interfaces: Array<out String>?,
+                        ) {
+                            internalName = name
+                        }
 
-                            override fun visitMethod(
-                                access: Int,
-                                name: String,
-                                descriptor: String,
-                                signature: String?,
-                                exceptions: Array<out String>?,
-                            ): MethodVisitor? {
-                                val entry = "$name $descriptor"
-                                methods += entry
-                                if (access and Opcodes.ACC_STATIC != 0) staticMethods += entry
-                                return null
-                            }
+                        override fun visitMethod(
+                            access: Int,
+                            name: String,
+                            descriptor: String,
+                            signature: String?,
+                            exceptions: Array<out String>?,
+                        ): MethodVisitor? {
+                            val entry = "$name $descriptor"
+                            methods += entry
+                            if (access and Opcodes.ACC_STATIC != 0) staticMethods += entry
+                            return null
+                        }
 
-                            override fun visitField(
-                                access: Int,
-                                name: String,
-                                descriptor: String,
-                                signature: String?,
-                                value: Any?,
-                            ): FieldVisitor? {
-                                fields += "$name $descriptor"
-                                return null
-                            }
-                        },
-                        ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-                    )
-                    internalName to ClassMembers(methods, fields, staticMethods)
-                }
+                        override fun visitField(
+                            access: Int,
+                            name: String,
+                            descriptor: String,
+                            signature: String?,
+                            value: Any?,
+                        ): FieldVisitor? {
+                            fields += "$name $descriptor"
+                            return null
+                        }
+                    },
+                    ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+                )
+                internalName to ClassMembers(methods, fields, staticMethods)
+            }
         return out to members
     }
 
@@ -169,8 +168,7 @@ class ConstructorDefaultGroundTruthTest {
         }
 
         //language=kotlin
-        const val PRIMARY_CTOR_FIXTURE =
-            """
+        const val PRIMARY_CTOR_FIXTURE = """
             package kettle.sample
 
             class Sized(val w: Int, val h: Int = 5) {
@@ -179,8 +177,7 @@ class ConstructorDefaultGroundTruthTest {
             """
 
         //language=kotlin
-        const val SECONDARY_CTOR_FIXTURE =
-            """
+        const val SECONDARY_CTOR_FIXTURE = """
             package kettle.sample
 
             class Labeled(val tag: String, val count: Int) {
@@ -191,16 +188,14 @@ class ConstructorDefaultGroundTruthTest {
             """
 
         //language=kotlin
-        const val DATA_CTOR_FIXTURE =
-            """
+        const val DATA_CTOR_FIXTURE = """
             package kettle.sample
 
             data class Point(val x: Int, val y: Int = 2)
             """
 
         //language=kotlin
-        const val NON_TRAILING_CTOR_FIXTURE =
-            """
+        const val NON_TRAILING_CTOR_FIXTURE = """
             package kettle.sample
 
             class Middle(val a: Int, val b: Int = 1, val c: Int) {
@@ -244,8 +239,7 @@ class ConstructorDefaultGroundTruthTest {
          * Kettle NEVER forwards `copy` to kotlinc's own `copy`, so this measurement is not a target — it
          * is the kotlinc-side counterpart of DEFARG-01's question.
          */
-        const val POINT_COPY_DEFAULT_MEMBER: String =
-            "copy\$default (Lkettle/sample/Point;IIILjava/lang/Object;)Lkettle/sample/Point;"
+        const val POINT_COPY_DEFAULT_MEMBER: String = "copy\$default (Lkettle/sample/Point;IIILjava/lang/Object;)Lkettle/sample/Point;"
 
         /** MEASURED — `kettle/sample/Middle`'s full sorted `<init>` descriptor set (non-trailing default `b`). */
         val MIDDLE_INIT_DESCRIPTORS: List<String> = listOf(
@@ -314,16 +308,15 @@ class ConstructorDefaultGroundTruthTest {
             ctor.isAccessible = true
             // w = 3, deliberate GARBAGE dummy for h (999), mask 2 (bit 1 set — h's 0-based value-param
             // index), null marker. The object must hold the REAL Kotlin default h = 5, so area() = 3 * 5.
-            val instance =
-                try {
-                    ctor.newInstance(3, 999, maskFor(1), null)
-                } catch (t: Throwable) {
-                    throw AssertionError(
-                        "reflective construction of the marker+mask <init> threw — that outcome is itself a " +
-                            "measured fact and flips the verdict. Exception: $t",
-                        t,
-                    )
-                }
+            val instance = try {
+                ctor.newInstance(3, 999, maskFor(1), null)
+            } catch (t: Throwable) {
+                throw AssertionError(
+                    "reflective construction of the marker+mask <init> threw — that outcome is itself a " +
+                        "measured fact and flips the verdict. Exception: $t",
+                    t,
+                )
+            }
             val area = sized.getMethod("area").invoke(instance)
             assertEquals(
                 15,
@@ -391,11 +384,10 @@ class ConstructorDefaultGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val (_, result) = compileFourWithModules(tmp)
-        val sized =
-            result
-                .flatMap { it.files }
-                .flatMap { it.classes }
-                .first { it.fullName == "kettle.sample.Sized" }
+        val sized = result
+            .flatMap { it.files }
+            .flatMap { it.classes }
+            .first { it.fullName == "kettle.sample.Sized" }
         assertEquals(
             listOf("w" to false, "h" to true),
             sized.primaryConstructorParams.map { it.name to it.hasDefault },
@@ -413,11 +405,10 @@ class ConstructorDefaultGroundTruthTest {
         // by construction from every filterIsInstance<IrSimpleFunction>() walk in IrModuleExtractor. This
         // is the fact Open Question 3's scope decision rests on.
         val (_, result) = compileFourWithModules(tmp)
-        val labeled =
-            result
-                .flatMap { it.files }
-                .flatMap { it.classes }
-                .first { it.fullName == "kettle.sample.Labeled" }
+        val labeled = result
+            .flatMap { it.files }
+            .flatMap { it.classes }
+            .first { it.fullName == "kettle.sample.Labeled" }
         assertEquals(
             listOf("tag", "count"),
             labeled.primaryConstructorParams.map { it.name },

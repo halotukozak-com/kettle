@@ -60,8 +60,7 @@ class GenericConstructorInferenceAcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             class Box<out T>(val value: T)

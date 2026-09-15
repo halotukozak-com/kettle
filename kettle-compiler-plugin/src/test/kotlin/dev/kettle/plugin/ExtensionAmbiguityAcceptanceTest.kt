@@ -197,8 +197,7 @@ class ExtensionAmbiguityAcceptanceTest {
         assumeTrue(currentScalaHasSip54(), SIP54_SKIP_REASON)
         val out = packageLevelFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.sample.BoxExt.*
@@ -208,7 +207,7 @@ class ExtensionAmbiguityAcceptanceTest {
               def a(b: kettle.sample.Box): Int = b.describe()
               def m(x: kettle.sample.Money): Int = x.describe()
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(
             ok.success,
@@ -225,8 +224,7 @@ class ExtensionAmbiguityAcceptanceTest {
         assumeTrue(currentScalaHasSip54(), SIP54_SKIP_REASON)
         val out = objectLevelFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.sample.AExt.*
@@ -236,7 +234,7 @@ class ExtensionAmbiguityAcceptanceTest {
               def one(a: kettle.sample.A): Int = a.show()
               def two(b: kettle.sample.B): Int = b.show()
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(
             ok.success,
@@ -252,8 +250,7 @@ class ExtensionAmbiguityAcceptanceTest {
         assumeTrue(currentScalaHasSip54(), SIP54_SKIP_REASON)
         val out = packageLevelFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.sample.BoxExt.*
@@ -262,7 +259,7 @@ class ExtensionAmbiguityAcceptanceTest {
             object D {
               def bad(b: kettle.sample.Box): String = b.describe()
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResultWithoutWerror(out, tmp, consumer)
         assertFalse(
             ok.success,

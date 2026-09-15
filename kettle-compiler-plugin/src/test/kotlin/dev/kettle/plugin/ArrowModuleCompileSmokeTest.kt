@@ -24,7 +24,9 @@ class ArrowModuleCompileSmokeTest {
         // ArrowEmittedClasspath's KDoc is explicit that such a throw means the vendored fixture or the
         // pipeline regressed, never something an assertion here should paper over.
         val out = ArrowEmittedClasspath.output
-        val vendoredKotlinFileCount = dev.kettle.plugin.support.ArrowSourceFixture.sources().size
+        val vendoredKotlinFileCount = dev.kettle.plugin.support.ArrowSourceFixture
+            .sources()
+            .size
         val emittedClassFileCount = out.files.count { it.endsWith(".class") }
         assertTrue(
             emittedClassFileCount > vendoredKotlinFileCount,
@@ -170,22 +172,19 @@ private data class ArrowCoverageBaseline(
                 .bufferedReader()
                 .readText()
 
-            val emittedTastyCount =
-                requireNotNull(Regex("emittedTastyCount:\\s*(\\d+)").find(text)) {
-                    "ARROW-COVERAGE-BASELINE.md is missing 'emittedTastyCount: <N>'"
-                }.groupValues[1].toInt()
+            val emittedTastyCount = requireNotNull(Regex("emittedTastyCount:\\s*(\\d+)").find(text)) {
+                "ARROW-COVERAGE-BASELINE.md is missing 'emittedTastyCount: <N>'"
+            }.groupValues[1].toInt()
 
-            val unsupportedCount =
-                requireNotNull(Regex("unsupportedCount:\\s*(\\d+)").find(text)) {
-                    "ARROW-COVERAGE-BASELINE.md is missing 'unsupportedCount: <M>'"
-                }.groupValues[1].toInt()
+            val unsupportedCount = requireNotNull(Regex("unsupportedCount:\\s*(\\d+)").find(text)) {
+                "ARROW-COVERAGE-BASELINE.md is missing 'unsupportedCount: <M>'"
+            }.groupValues[1].toInt()
 
-            val perConstructCounts =
-                Regex("^\\|\\s*([^|]+?)\\s*\\|\\s*(\\d+)\\s*\\|$", RegexOption.MULTILINE)
-                    .findAll(text)
-                    .map { it.groupValues[1].trim() to it.groupValues[2].trim().toInt() }
-                    .filter { (label, _) -> label != "UnsupportedConstruct" && !label.startsWith("---") }
-                    .toMap()
+            val perConstructCounts = Regex("^\\|\\s*([^|]+?)\\s*\\|\\s*(\\d+)\\s*\\|$", RegexOption.MULTILINE)
+                .findAll(text)
+                .map { it.groupValues[1].trim() to it.groupValues[2].trim().toInt() }
+                .filter { (label, _) -> label != "UnsupportedConstruct" && !label.startsWith("---") }
+                .toMap()
 
             return ArrowCoverageBaseline(emittedTastyCount, unsupportedCount, perConstructCounts)
         }

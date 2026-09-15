@@ -84,15 +84,14 @@ class DataClassAcceptanceTest {
     ) {
         val out = pointFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
             object C {
               val p = kettle.sample.Point(1, 2)
               val a: Int = p.x
               val b: Int = p.y
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected constructing/reading the emitted data class:\n" + ok.output)
     }
@@ -103,8 +102,7 @@ class DataClassAcceptanceTest {
     ) {
         val out = pointFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
             object C {
               val p = kettle.sample.Point(1, 2)
@@ -121,7 +119,7 @@ class DataClassAcceptanceTest {
               val j: Int = p._1
               val k: Int = p._2
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected a consumer calling every synthesized member:\n" + ok.output)
     }
@@ -132,13 +130,12 @@ class DataClassAcceptanceTest {
     ) {
         val out = pointFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
             object C {
               val m = summon[scala.deriving.Mirror.Of[kettle.sample.Point]]
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac could not summon Mirror.Of[Point]:\n" + ok.output)
     }
@@ -230,15 +227,14 @@ class DataClassAcceptanceTest {
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
 
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
             object C {
               val named = kettle.sample.Named("hi")
               val tagged: kettle.sample.Tagged = named
               val n: String = named.n
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected a data class with a String field and interface parent:\n" + ok.output)
     }

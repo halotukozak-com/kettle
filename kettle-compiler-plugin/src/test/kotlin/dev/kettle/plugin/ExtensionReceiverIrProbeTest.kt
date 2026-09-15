@@ -38,8 +38,7 @@ class ExtensionReceiverIrProbeTest {
     /** Every `IrSimpleFunction` reachable from [this]: top-level file declarations plus one level into class bodies. */
     private fun IrModuleFragment.allFunctions(): List<IrSimpleFunction> {
         val topLevel = files.flatMap { it.declarations }
-        val classMembers =
-            topLevel.filterIsInstance<IrClass>().flatMap { it.declarations }
+        val classMembers = topLevel.filterIsInstance<IrClass>().flatMap { it.declarations }
         return (topLevel + classMembers).filterIsInstance<IrSimpleFunction>()
     }
 
@@ -53,16 +52,14 @@ class ExtensionReceiverIrProbeTest {
      * `private` in production code -- not invented from scratch.
      */
     private fun IrType.qualifiedName(): String {
-        val classId =
-            classOrNull?.owner?.classIdOrFail
-                ?: error("$this: type has no class classifier")
+        val classId = classOrNull?.owner?.classIdOrFail
+            ?: error("$this: type has no class classifier")
         return "${classId.packageFqName.asString()}.${classId.relativeClassName.asString()}"
     }
 
     companion object {
         //language=kotlin
-        private val EXT_SOURCE =
-            """
+        private val EXT_SOURCE = """
             package kettle.sample
 
             class Box(val value: Int)
@@ -81,7 +78,7 @@ class ExtensionReceiverIrProbeTest {
             }
 
             fun plain(b: Box): Int = b.value
-            """.trimIndent()
+        """.trimIndent()
 
         /**
          * The real, resolved Kotlin IR name of an extension-receiver `IrValueParameter`, measured
@@ -153,8 +150,11 @@ class ExtensionReceiverIrProbeTest {
         val tripled = module.allFunctions().named("tripled")
         val isZero = module.allFunctions().named("isZero")
 
-        fun receiverTypeOf(fn: IrSimpleFunction): IrType =
-            fn.parameters.single { it.kind == IrParameterKind.ExtensionReceiver }.type
+        fun receiverTypeOf(fn: IrSimpleFunction): IrType = fn.parameters
+            .single {
+                it.kind ==
+                    IrParameterKind.ExtensionReceiver
+            }.type
 
         assertEquals("kettle.sample.Box", receiverTypeOf(double).qualifiedName())
         assertEquals("kettle.sample.Box", receiverTypeOf(tripled).qualifiedName())

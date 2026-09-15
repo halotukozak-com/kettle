@@ -90,14 +90,13 @@ class ArrowExtensionFunctionAcceptanceTest {
     ) {
         val out = ArrowEmittedClasspath.output
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.arrowext
             import arrow.core.right
 
             object ArrowExtConsumer:
               def run: String = 7.right().toString
-            """.trimIndent()
+        """.trimIndent()
         val compiled = compile(out, tmp, "ArrowExtConsumer.scala", consumer)
         assertTrue(
             compiled.success,
@@ -120,14 +119,13 @@ class ArrowExtensionFunctionAcceptanceTest {
     ) {
         val out = ArrowEmittedClasspath.output
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.arrowext
             import arrow.core.left
 
             object ArrowExtLeftConsumer:
               def run: String = "boom".left().toString
-            """.trimIndent()
+        """.trimIndent()
         val compiled = compile(out, tmp, "ArrowExtLeftConsumer.scala", consumer)
         assertTrue(
             compiled.success,
@@ -153,15 +151,14 @@ class ArrowExtensionFunctionAcceptanceTest {
         // `.flatten()` on it must be rejected by real scalac, proving dot-syntax resolution came from
         // Kettle's TASTY EXTENSION tagging bound to the declared receiver shape, not anything permissive.
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.arrowext
             import arrow.core.right
             import arrow.core.flatten
 
             object WrongReceiverConsumer:
               def run: String = 7.right().flatten().toString
-            """.trimIndent()
+        """.trimIndent()
         // No -Werror: a genuine type-mismatch error is expected, not a warning promoted to an error.
         val compiled = compile(out, tmp, "WrongReceiverConsumer.scala", consumer, werror = false)
         assertFalse(
@@ -226,8 +223,7 @@ class ArrowExtensionFunctionAcceptanceTest {
         // kotlin.Function1 that crashed consumers, and a plain Scala lambda literal SAM-converts directly
         // to it -- no bridging code anywhere in Kettle. Proven here with real execution.
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.arrowext
             import arrow.core.Either
 
@@ -235,7 +231,7 @@ class ArrowExtensionFunctionAcceptanceTest {
               def run: String =
                 val left: Either[String, Int] = Either.Left("boom")
                 left.mapLeft(s => s.length).toString
-            """.trimIndent()
+        """.trimIndent()
         val compiled = compile(out, tmp, "ArrowMapLeftConsumer.scala", consumer)
         assertTrue(
             compiled.success,

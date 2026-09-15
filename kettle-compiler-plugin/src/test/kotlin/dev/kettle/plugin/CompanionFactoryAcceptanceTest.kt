@@ -35,8 +35,7 @@ class CompanionFactoryAcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             class Point(val x: Int, val y: Int) {
@@ -63,7 +62,8 @@ class CompanionFactoryAcceptanceTest {
         // fixture still executed, but the skip reason itself was signal noise. Fixed in
         // RuntimeBackingSpec.facadeForwarders; see DefaultArgumentAcceptanceTest's identical note.
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -111,8 +111,7 @@ class CompanionFactoryAcceptanceTest {
     fun `a companion object with a plain non-operator factory method works via ordinary named dispatch`(
         @TempDir tmp: Path,
     ) {
-        val src =
-            """
+        val src = """
             package kettle.sample2
 
             class Point3(val x: Int, val y: Int) {
@@ -120,11 +119,12 @@ class CompanionFactoryAcceptanceTest {
                     fun create(x: Int, y: Int): Point3 = Point3(x, y)
                 }
             }
-            """.trimIndent()
+        """.trimIndent()
         val out = KettleEmittedClasspath.from(tmp, "Factory2.kt" to src)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
         val consumerOut = Files.createDirectories(tmp.resolve("PlainFactory"))

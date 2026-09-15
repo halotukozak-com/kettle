@@ -80,15 +80,14 @@ class DataClassUnapplyAcceptanceTest {
     ) {
         val out = pointFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
             object C {
               val p = kettle.sample.Point(1, 2)
               val kettle.sample.Point(a, b) = p: @unchecked
               val sum: Int = a + b
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected a val-destructuring of the emitted data class:\n" + ok.output)
     }
@@ -99,8 +98,7 @@ class DataClassUnapplyAcceptanceTest {
     ) {
         val out = pointFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
             object C {
               val p = kettle.sample.Point(1, 2)
@@ -108,7 +106,7 @@ class DataClassUnapplyAcceptanceTest {
                 case kettle.sample.Point(a, b) => a + b
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected pattern-matching the emitted data class:\n" + ok.output)
     }
@@ -171,14 +169,13 @@ class DataClassUnapplyAcceptanceTest {
     ) {
         val out = pointFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
             object C {
               val p = kettle.sample.Point(1, 2)
               val q: kettle.sample.Point = kettle.sample.Point.unapply(p)
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(
             ok.success,
@@ -195,8 +192,7 @@ class DataClassUnapplyAcceptanceTest {
         assertTrue(out.files.contains("kettle/sample/Line.tasty"), "files were: " + out.files)
 
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
             object C {
               val line = kettle.sample.Line(kettle.sample.Point(1, 2), kettle.sample.Point(3, 4))
@@ -205,7 +201,7 @@ class DataClassUnapplyAcceptanceTest {
                   x1 + y1 + x2 + y2
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected nested destructuring of the emitted data classes:\n" + ok.output)
     }

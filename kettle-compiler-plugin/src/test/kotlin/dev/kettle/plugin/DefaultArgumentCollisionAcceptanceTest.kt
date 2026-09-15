@@ -36,8 +36,7 @@ class DefaultArgumentCollisionAcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             fun clash(a: Int, b: Int = 1, c: Int, d: Int = 2): Int = a + b + c + d
@@ -46,8 +45,10 @@ class DefaultArgumentCollisionAcceptanceTest {
             """
     }
 
-    private fun fixture(tmp: Path): KettleEmittedOutput =
-        KettleEmittedClasspath.from(tmp, "Clash.kt" to FIXTURE_SOURCE.trimIndent())
+    private fun fixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+        tmp,
+        "Clash.kt" to FIXTURE_SOURCE.trimIndent(),
+    )
 
     private fun runConsumer(
         tmp: Path,
@@ -87,7 +88,8 @@ class DefaultArgumentCollisionAcceptanceTest {
         // A refused overload must never be emitted-then-skipped at runtime-backing time; it must never be
         // emitted at all.
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
     }

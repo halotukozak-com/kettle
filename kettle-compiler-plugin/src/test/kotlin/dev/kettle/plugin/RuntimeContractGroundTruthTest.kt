@@ -102,11 +102,10 @@ class RuntimeContractGroundTruthTest {
         val out = kettleOutput(tmp)
         val missing = RuntimeContract.missingFrom(out.classesDir)
 
-        val provided =
-            RuntimeContract.REQUIRED.filter { ref ->
-                (ref.ownerInternalName == "kettle/sample/Point" || ref.ownerInternalName == "kettle/sample/Color") &&
-                    ref.name in setOf("equals", "hashCode", "toString")
-            }
+        val provided = RuntimeContract.REQUIRED.filter { ref ->
+            (ref.ownerInternalName == "kettle/sample/Point" || ref.ownerInternalName == "kettle/sample/Color") &&
+                ref.name in setOf("equals", "hashCode", "toString")
+        }
         provided.forEach { ref ->
             assertFalse(ref in missing, "expected $ref to already be provided by kotlinc, but it was missing")
         }

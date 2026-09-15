@@ -57,8 +57,7 @@ class ContextParameterAcceptanceTest {
         }
 
         //language=kotlin
-        const val CTX_FIXTURE =
-            """
+        const val CTX_FIXTURE = """
             package kettle.sample
 
             class Logger {
@@ -77,8 +76,7 @@ class ContextParameterAcceptanceTest {
             """
 
         //language=kotlin
-        const val CTX_MEMBER_FIXTURE =
-            """
+        const val CTX_MEMBER_FIXTURE = """
             package kettle.sample
 
             class Logger2 {
@@ -97,11 +95,15 @@ class ContextParameterAcceptanceTest {
             fun Box.described(): String { logger.log("d"); return "box:" + value }
             """
 
-        private fun fixture(tmp: Path): KettleEmittedOutput =
-            KettleEmittedClasspath.from(tmp, "Ctx.kt" to CTX_FIXTURE.trimIndent())
+        private fun fixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+            tmp,
+            "Ctx.kt" to CTX_FIXTURE.trimIndent(),
+        )
 
-        private fun memberFixture(tmp: Path): KettleEmittedOutput =
-            KettleEmittedClasspath.from(tmp, "CtxMember.kt" to CTX_MEMBER_FIXTURE.trimIndent())
+        private fun memberFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+            tmp,
+            "CtxMember.kt" to CTX_MEMBER_FIXTURE.trimIndent(),
+        )
 
         private fun compile(
             out: KettleEmittedOutput,
@@ -155,8 +157,7 @@ class ContextParameterAcceptanceTest {
     ) {
         val out = fixture(tmp)
         //language=Scala
-        val consumerSource =
-            """
+        val consumerSource = """
             package kettle.consumer.ctx
             import kettle.sample.{Logger, greet}
 
@@ -166,7 +167,7 @@ class ContextParameterAcceptanceTest {
                 given Logger = l
                 val r = greet("bob")
                 "LOG:" + l.seen.toString + "|" + r
-            """.trimIndent()
+        """.trimIndent()
         val result = run(tmp, out, "GivenConsumer", consumerSource)
         assertEquals("LOG:greeting bob|hello bob", result)
     }
@@ -177,8 +178,7 @@ class ContextParameterAcceptanceTest {
     ) {
         val out = fixture(tmp)
         //language=Scala
-        val consumerSource =
-            """
+        val consumerSource = """
             package kettle.consumer.ctx
             import kettle.sample.{Logger, greet}
 
@@ -187,7 +187,7 @@ class ContextParameterAcceptanceTest {
                 val l = new Logger()
                 val r = greet(using l)("bob")
                 "LOG:" + l.seen.toString + "|" + r
-            """.trimIndent()
+        """.trimIndent()
         val result = run(tmp, out, "ExplicitUsingConsumer", consumerSource)
         assertEquals("LOG:greeting bob|hello bob", result)
     }
@@ -198,8 +198,7 @@ class ContextParameterAcceptanceTest {
     ) {
         val out = fixture(tmp)
         //language=Scala
-        val consumerSource =
-            """
+        val consumerSource = """
             package kettle.consumer.ctx
             import kettle.sample.{Logger, greetTwo}
 
@@ -210,7 +209,7 @@ class ContextParameterAcceptanceTest {
                 given String = "X"
                 val r = greetTwo("bob")
                 "LOG:" + l.seen.toString + "|" + r
-            """.trimIndent()
+        """.trimIndent()
         val result = run(tmp, out, "TwoContextConsumer", consumerSource)
         assertEquals("LOG:X|hi bob", result)
     }
@@ -221,14 +220,13 @@ class ContextParameterAcceptanceTest {
     ) {
         val out = fixture(tmp)
         //language=Scala
-        val consumerSource =
-            """
+        val consumerSource = """
             package kettle.consumer.ctx
             import kettle.sample.{Logger, greet}
 
             object MissingGivenConsumer:
               def run: String = greet("bob")
-            """.trimIndent()
+        """.trimIndent()
         val consumerOut = Files.createDirectories(tmp.resolve("MissingGivenConsumer"))
         // no -Werror: a genuine "no given instance" error is expected, not a warning promoted to an error.
         val compiled = compile(out, consumerOut, "MissingGivenConsumer.scala", consumerSource, werror = false)
@@ -251,8 +249,7 @@ class ContextParameterAcceptanceTest {
         val out = memberFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         //language=Scala
-        val consumerSource =
-            """
+        val consumerSource = """
             package kettle.consumer.ctx
             import kettle.sample.{Logger2, Service}
 
@@ -263,7 +260,7 @@ class ContextParameterAcceptanceTest {
                 val s = new Service("id-")
                 val r = s.handle(7)
                 "LOG:" + l.seen.toString + "|" + r
-            """.trimIndent()
+        """.trimIndent()
         val result = run(tmp, out, "MemberConsumer", consumerSource)
         assertEquals("LOG:h7|id-7", result)
     }
@@ -274,8 +271,7 @@ class ContextParameterAcceptanceTest {
     ) {
         val out = fixture(tmp)
         //language=Scala
-        val consumerSource =
-            """
+        val consumerSource = """
             package kettle.consumer.ctx
             import kettle.sample.{Logger, noOwnParams}
 
@@ -285,7 +281,7 @@ class ContextParameterAcceptanceTest {
                 given Logger = l
                 val r = noOwnParams()
                 "LOG:" + l.seen.toString + "|" + r
-            """.trimIndent()
+        """.trimIndent()
         val result = run(tmp, out, "BareConsumer", consumerSource)
         assertEquals("LOG:bare|bare", result)
     }
@@ -302,8 +298,7 @@ class ContextParameterAcceptanceTest {
         val out = memberFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         //language=Scala
-        val consumerSource =
-            """
+        val consumerSource = """
             package kettle.consumer.ctx
             import kettle.sample.{Box, Logger2, described}
 
@@ -314,7 +309,7 @@ class ContextParameterAcceptanceTest {
                 val box = new Box(5)
                 val r = box.described()
                 "LOG:" + l.seen.toString + "|" + r
-            """.trimIndent()
+        """.trimIndent()
         val result = run(tmp, out, "DescribedConsumer", consumerSource)
         assertEquals("LOG:d|box:5", result)
     }

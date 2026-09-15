@@ -60,8 +60,7 @@ class ConstructorDefaultAcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             class Sized(val w: Int, val h: Int = 5) {
@@ -80,8 +79,7 @@ class ConstructorDefaultAcceptanceTest {
             """
 
         //language=kotlin
-        const val LABELED_FIXTURE_SOURCE =
-            """
+        const val LABELED_FIXTURE_SOURCE = """
             package kettle.sample
 
             class Labeled(val tag: String, val count: Int) {
@@ -117,7 +115,8 @@ class ConstructorDefaultAcceptanceTest {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -214,7 +213,8 @@ class ConstructorDefaultAcceptanceTest {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -291,12 +291,11 @@ class ConstructorDefaultAcceptanceTest {
         // never a binary grep.
         listOf("kettle.sample.Sized" to 2, "kettle.sample.Middle" to 3).forEach { (fqn, primaryArity) ->
             val cls = inspector.topLevelClass(fqn)
-            val ctors =
-                cls
-                    .declarations(inspector.context)
-                    .toKotlinList()
-                    .filter { it.name().toString() == "<init>" }
-                    .map { it.asTerm() }
+            val ctors = cls
+                .declarations(inspector.context)
+                .toKotlinList()
+                .filter { it.name().toString() == "<init>" }
+                .map { it.asTerm() }
             assertTrue(
                 ctors.size >= 2,
                 "$fqn must declare at least the primary <init> plus one reduced-arity overload; declared: ${ctors.size}",
@@ -337,7 +336,8 @@ class ConstructorDefaultAcceptanceTest {
             "warning must carry the FIDELITY-01 tracking suffix; got: $warning",
         )
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "the refusal is a mapper-level diagnostic, not a runtime-backing skip; got: ${out.attribution.runtimeBacking.skipped}",
         )
 

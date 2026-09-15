@@ -42,8 +42,7 @@ class ReifiedTypeParameterAcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             inline fun <reified T> isInstanceOfT(x: Any?): Boolean = x is T

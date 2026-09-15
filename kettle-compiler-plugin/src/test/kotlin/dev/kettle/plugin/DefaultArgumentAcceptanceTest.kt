@@ -44,8 +44,7 @@ class DefaultArgumentAcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             fun greet(name: String, greeting: String = "hello"): String = greeting + ", " + name
@@ -94,7 +93,8 @@ class DefaultArgumentAcceptanceTest {
         // the fixture still executed correctly either way. Asserting on
         // `out.attribution.runtimeBacking.skipped`, not just `out.kettleWarnings`, catches that class of bug.
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 

@@ -61,8 +61,7 @@ class ArrowOptionAcceptanceTest {
         werror: Boolean = true,
     ): Pair<Path, ScalaCompileResult> {
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val result =
-            // kotlinStdlibJar on the COMPILE classpath too -- see ArrowEitherAcceptanceTest's own note.
+        val result = // kotlinStdlibJar on the COMPILE classpath too -- see ArrowEitherAcceptanceTest's own note.
             ScalaOracle.compile(
                 mapOf("$name.scala" to source),
                 consumerOut,

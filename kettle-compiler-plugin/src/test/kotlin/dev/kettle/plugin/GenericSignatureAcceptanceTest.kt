@@ -30,8 +30,7 @@ import java.nio.file.Paths
 class GenericSignatureAcceptanceTest {
     companion object {
         //language=kotlin
-        private val GENERICS_SOURCE =
-            """
+        private val GENERICS_SOURCE = """
             package kettle.sample
 
             class Box<out A>(val value: A)
@@ -45,7 +44,7 @@ class GenericSignatureAcceptanceTest {
             fun <A> A.boxed(): Box<A> = Box(this)
 
             fun <A> unboxOrDefault(b: Box<A>, fallback: A): A = b.value ?: fallback
-            """.trimIndent()
+        """.trimIndent()
 
         /**
          * The registry-refusal fixture. Kotlin has NO syntax for a genuinely higher-kinded reference
@@ -57,20 +56,18 @@ class GenericSignatureAcceptanceTest {
          * parameter — `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, tracked as `FUTURE-01`.
          */
         //language=kotlin
-        private val REFUSED_SOURCE =
-            """
+        private val REFUSED_SOURCE = """
             package kettle.sample
 
             inline fun <reified T> nameOf(value: T): String = T::class.simpleName ?: "?"
-            """.trimIndent()
+        """.trimIndent()
 
         /**
          * The OLD `REFUSED_SOURCE` body, now a POSITIVE fixture: after BOUNDS-01 a multi-upper-bound type
          * parameter is emitted, not refused.
          */
         //language=kotlin
-        private val MULTI_BOUND_SOURCE =
-            """
+        private val MULTI_BOUND_SOURCE = """
             package kettle.sample
 
             interface Named {
@@ -82,7 +79,7 @@ class GenericSignatureAcceptanceTest {
             }
 
             fun <A> combine(a: A): String where A : Named, A : Aged = a.displayName + " (" + a.age + ")"
-            """.trimIndent()
+        """.trimIndent()
 
         private fun genericsFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
             tmp,
@@ -120,13 +117,12 @@ class GenericSignatureAcceptanceTest {
         val out = genericsFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.generics
 
             object UnwrapConsumer:
               def run: String = new kettle.sample.Boxes().unwrap(new kettle.sample.Box[String]("hi"))
-            """.trimIndent()
+        """.trimIndent()
         val compiled = compile(out, tmp, "UnwrapConsumer.scala", consumer)
         assertTrue(compiled.success, "scalac rejected an applied parameter type call:\n" + compiled.output)
         val result = ScalaOracle.invokeObjectMethod(
@@ -143,8 +139,7 @@ class GenericSignatureAcceptanceTest {
     ) {
         val out = genericsFixture(tmp)
         //language=Scala
-        val widenConsumer =
-            """
+        val widenConsumer = """
             package kettle.consumer.generics
 
             object WidenConsumer:
@@ -152,7 +147,7 @@ class GenericSignatureAcceptanceTest {
                 val s: kettle.sample.Box[String] = new kettle.sample.Box[String]("v")
                 val a: kettle.sample.Box[Any] = s
                 a
-            """.trimIndent()
+        """.trimIndent()
         val widenOk = compile(out, tmp, "WidenConsumer.scala", widenConsumer)
         assertTrue(
             widenOk.success,
@@ -161,8 +156,7 @@ class GenericSignatureAcceptanceTest {
         )
 
         //language=Scala
-        val narrowConsumer =
-            """
+        val narrowConsumer = """
             package kettle.consumer.generics
 
             object NarrowConsumer:
@@ -170,7 +164,7 @@ class GenericSignatureAcceptanceTest {
                 val a: kettle.sample.Box[Any] = new kettle.sample.Box[Any]("v")
                 val s: kettle.sample.Box[String] = a
                 s
-            """.trimIndent()
+        """.trimIndent()
         // No -Werror: a genuine type-mismatch error is expected here, not a warning.
         val narrowBad = compile(out, tmp, "NarrowConsumer.scala", narrowConsumer, werror = false)
         assertFalse(
@@ -187,8 +181,7 @@ class GenericSignatureAcceptanceTest {
     ) {
         val out = genericsFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.generics
             import kettle.sample.boxed
 
@@ -202,7 +195,7 @@ class GenericSignatureAcceptanceTest {
               // extension function with its OWN type parameter executes and returns a real, usable value
               // -- is fully proven without touching that unrelated gap.
               def run: String = new kettle.sample.Boxes().unwrap("hi".boxed())
-            """.trimIndent()
+        """.trimIndent()
         val compiled = compile(out, tmp, "BoxedConsumer.scala", consumer)
         assertTrue(
             compiled.success,
@@ -227,14 +220,13 @@ class GenericSignatureAcceptanceTest {
     ) {
         val out = genericsFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.generics
             import kettle.sample.unboxOrDefault
 
             object UnboxConsumer:
               def run: String = unboxOrDefault(new kettle.sample.Box[String]("x"), "y")
-            """.trimIndent()
+        """.trimIndent()
         val compiled = compile(out, tmp, "UnboxConsumer.scala", consumer)
         assertTrue(
             compiled.success,
@@ -258,13 +250,12 @@ class GenericSignatureAcceptanceTest {
         // still typechecks and executes, proving the whole compilation was not aborted by the one
         // unsupported declaration alongside it.
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.generics
 
             object StillWorksConsumer:
               def run: String = new kettle.sample.Boxes().unwrap(new kettle.sample.Box[String]("hi"))
-            """.trimIndent()
+        """.trimIndent()
         val compiled = compile(out, tmp, "StillWorksConsumer.scala", consumer)
         assertTrue(compiled.success, "the rest of the module must still typecheck:\n" + compiled.output)
         val result = ScalaOracle.invokeObjectMethod(
@@ -292,8 +283,7 @@ class GenericSignatureAcceptanceTest {
         )
 
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.generics
 
             class Person extends kettle.sample.Named, kettle.sample.Aged:
@@ -302,7 +292,7 @@ class GenericSignatureAcceptanceTest {
 
             object CombineConsumer:
               def run: String = kettle.sample.combine(new Person)
-            """.trimIndent()
+        """.trimIndent()
         val compiled = compile(out, tmp, "CombineConsumer.scala", consumer)
         assertTrue(
             compiled.success,

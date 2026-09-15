@@ -36,28 +36,30 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
             get() = unsupported.groupBy { it.construct }
     }
 
-    fun run(module: KModule): Report {
-        val outDir = resolveOutputDir()
-        if (outDir == null) {
+    fun run(module: KModule): Report = when (val outDir = resolveOutputDir()) {
+        null -> {
             warn(
                 "no output directory available (neither the '${KettleCommandLineProcessor.OUTPUT_DIR_OPTION}' " +
                     "plugin option nor JVMConfigurationKeys.OUTPUT_DIRECTORY is set); no .tasty was written",
             )
-            return Report(emptyList(), emptyList(), skippedNoOutputDir = true)
+            Report(emptyList(), emptyList(), skippedNoOutputDir = true)
         }
-        val mapped = KotlinToScala3Mapper().map(module)
-        for (it in mapped.unsupported) {
-            warn(it.render())
+
+        else -> {
+            val mapped = KotlinToScala3Mapper().map(module)
+            for (it in mapped.unsupported) {
+                warn(it.render())
+            }
+            val emitter = Scala3TastyEmitter()
+            val written = mapped.units.flatMap { mappedUnit ->
+                emitter.writeTo(
+                    unit = mappedUnit.unit,
+                    outDir = outDir,
+                    createRootClassFile = mappedUnit.kettleMustCreateRootClassFile,
+                )
+            }
+            Report(written, mapped.diagnostics, unsupported = mapped.unsupported, skippedNoOutputDir = false)
         }
-        val emitter = Scala3TastyEmitter()
-        val written = mapped.units.flatMap { mappedUnit ->
-            emitter.writeTo(
-                unit = mappedUnit.unit,
-                outDir = outDir,
-                createRootClassFile = mappedUnit.kettleMustCreateRootClassFile,
-            )
-        }
-        return Report(written, mapped.diagnostics, unsupported = mapped.unsupported, skippedNoOutputDir = false)
     }
 
     /**

@@ -36,8 +36,7 @@ class MirrorAcceptanceTest {
         }
 
         //language=kotlin
-        const val PRODUCT_FIXTURE =
-            """
+        const val PRODUCT_FIXTURE = """
             package kettle.sample
 
             data class Point(val x: Int, val y: Int)
@@ -46,8 +45,7 @@ class MirrorAcceptanceTest {
             """
 
         //language=kotlin
-        const val FLAT_SUM_FIXTURE =
-            """
+        const val FLAT_SUM_FIXTURE = """
             package kettle.sample
 
             sealed interface Shape
@@ -56,8 +54,7 @@ class MirrorAcceptanceTest {
             """
 
         //language=kotlin
-        const val NESTED_SUM_FIXTURE =
-            """
+        const val NESTED_SUM_FIXTURE = """
             package kettle.sample
 
             sealed interface Nested
@@ -67,14 +64,20 @@ class MirrorAcceptanceTest {
             data class OtherChild(val y: Int) : Nested
             """
 
-        private fun productFixture(tmp: Path) =
-            KettleEmittedClasspath.from(tmp, "Product.kt" to PRODUCT_FIXTURE.trimIndent())
+        private fun productFixture(tmp: Path) = KettleEmittedClasspath.from(
+            tmp,
+            "Product.kt" to PRODUCT_FIXTURE.trimIndent(),
+        )
 
-        private fun flatSumFixture(tmp: Path) =
-            KettleEmittedClasspath.from(tmp, "Shape.kt" to FLAT_SUM_FIXTURE.trimIndent())
+        private fun flatSumFixture(tmp: Path) = KettleEmittedClasspath.from(
+            tmp,
+            "Shape.kt" to FLAT_SUM_FIXTURE.trimIndent(),
+        )
 
-        private fun nestedSumFixture(tmp: Path) =
-            KettleEmittedClasspath.from(tmp, "Nested.kt" to NESTED_SUM_FIXTURE.trimIndent())
+        private fun nestedSumFixture(tmp: Path) = KettleEmittedClasspath.from(
+            tmp,
+            "Nested.kt" to NESTED_SUM_FIXTURE.trimIndent(),
+        )
 
         private fun run(
             out: KettleEmittedOutput,
@@ -299,7 +302,7 @@ class MirrorAcceptanceTest {
      * A Mirror-driven typeclass derivation for a Kettle-emitted PRODUCT type, executed. The SECOND half of the
      * asserted output is the load-bearing CONTROL: `NativePoint derives Show` is genuinely `derives`-clause-
      * native Scala 3, compiled in the SAME run as the Kettle-emitted `Point`'s `given Show[Point] =
-     * Show.derived` -- proving `given ... = Typeclass.derived` invokes the EXACT SAME `Mirror`-based `derived`
+       * Show.derived` -- proving `given ... = Typeclass.derived` invokes the EXACT SAME `Mirror`-based `derived`
      * machinery a real `derives` clause would trigger internally, not a lesser or different proof. A literal
      * `derives` clause is impossible for a Kotlin-sourced type by construction (10-RESEARCH.md Pattern 4) --
      * `given Show[T] = Show.derived` is the only achievable equivalent.

@@ -53,9 +53,10 @@ class DataClassIrOriginTest {
         .firstOrNull { it.name.asString() == simpleName }
         ?: error("no class named $simpleName in module; top-level declarations were: " + describeDeclarations())
 
-    private fun IrModuleFragment.describeDeclarations(): String = files.flatMap {
-        it.declarations
-    }.joinToString("\n") { it.describe() }
+    private fun IrModuleFragment.describeDeclarations(): String = files
+        .flatMap {
+            it.declarations
+        }.joinToString("\n") { it.describe() }
 
     private fun IrClass.member(simpleName: String): IrSimpleFunction = declarations
         .filterIsInstance<IrSimpleFunction>()
@@ -93,14 +94,13 @@ class DataClassIrOriginTest {
                 fileName to source,
                 onIrModule = { module ->
                     val owner = module.findClass(className)
-                    captured =
-                        owner.declarations.filterIsInstance<IrEnumEntry>().map {
-                            CapturedEnumEntry(
-                                name = it.name.asString(),
-                                hasInitializer = it.initializerExpression != null,
-                                hasCorrespondingClass = it.correspondingClass != null,
-                            )
-                        }
+                    captured = owner.declarations.filterIsInstance<IrEnumEntry>().map {
+                        CapturedEnumEntry(
+                            name = it.name.asString(),
+                            hasInitializer = it.initializerExpression != null,
+                            hasCorrespondingClass = it.correspondingClass != null,
+                        )
+                    }
                 },
             )
         } catch (_: Throwable) {
@@ -269,15 +269,14 @@ class DataClassIrOriginTest {
     @Test
     fun `enum entries with a per-entry anonymous body have a non-null correspondingClass`() {
         //language=kotlin
-        val source =
-            """
+        val source = """
             package kettle.sample
             enum class State {
                 WAITING { override fun signal(): State = TALKING },
                 TALKING { override fun signal(): State = WAITING };
                 abstract fun signal(): State
             }
-            """.trimIndent()
+        """.trimIndent()
         val entries = captureEnumEntries("State.kt", source, "State")
         assertEquals(listOf("WAITING", "TALKING"), entries.map { it.name })
 
@@ -296,11 +295,10 @@ class DataClassIrOriginTest {
         // primaryConstructorParams.isNotEmpty()` invariant (KotlinDecls.kt) can never see a real
         // zero-field Kotlin data class violate it.
         //language=kotlin
-        val emptySource =
-            """
+        val emptySource = """
             package kettle.sample
             data class Empty()
-            """.trimIndent()
+        """.trimIndent()
         val result = KettleCompilation.compile("Empty.kt" to emptySource)
         assertFalse(result.success, "Kotlin was expected to reject a zero-parameter data class primary constructor")
     }

@@ -26,8 +26,7 @@ class EnumRuntimeRoundTripTest {
         private const val CONSUMER_FQN = "kettle.consumer.roundtrip.ColorConsumer"
 
         //language=Scala
-        private val CONSUMER_SOURCE =
-            """
+        private val CONSUMER_SOURCE = """
             package kettle.consumer.roundtrip
             import kettle.sample.*
 
@@ -40,7 +39,7 @@ class EnumRuntimeRoundTripTest {
                 val o = c.ordinal
                 val m = c match { case Color.RED => "r"; case Color.GREEN => "g"; case Color.BLUE => "b" }
                 List("vs=" + vs, "v=" + v, "f=" + f, "o=" + o, "m=" + m).mkString(";")
-            """.trimIndent()
+        """.trimIndent()
 
         private fun colorOutput(tmp: Path) = KettleEmittedClasspath.from(tmp, RuntimeContract.COLOR_SOURCE)
 
@@ -90,14 +89,13 @@ class EnumRuntimeRoundTripTest {
         // consumer reports Color.valueOf("GREEN").toString() directly.
         val toStringConsumerOut = Files.createDirectories(tmp.resolve("consumer-tostring"))
         //language=Scala
-        val toStringSource =
-            """
+        val toStringSource = """
             package kettle.consumer.roundtrip
             import kettle.sample.*
 
             object GreenToString:
               def run: String = Color.valueOf("GREEN").toString
-            """.trimIndent()
+        """.trimIndent()
         val toStringCompiled = ScalaOracle.compile(
             mapOf("GreenToString.scala" to toStringSource),
             toStringConsumerOut,
@@ -145,10 +143,9 @@ class EnumRuntimeRoundTripTest {
     ) {
         val out = colorOutput(tmp)
 
-        val missing =
-            RuntimeContract
-                .missingFrom(out.classesDir)
-                .filter { it.ownerInternalName.startsWith("kettle/sample/Color") }
+        val missing = RuntimeContract
+            .missingFrom(out.classesDir)
+            .filter { it.ownerInternalName.startsWith("kettle/sample/Color") }
 
         assertTrue(missing.isEmpty(), "Color-owned members still missing after real-scalac execution: $missing")
     }

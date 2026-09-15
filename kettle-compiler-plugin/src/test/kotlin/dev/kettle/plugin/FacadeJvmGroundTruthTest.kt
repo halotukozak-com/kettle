@@ -179,12 +179,11 @@ class FacadeJvmGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         //language=kotlin
-        val source =
-            """
+        val source = """
             package kettle.sample
 
             fun greet(name: String): String = "hi ${'$'}name"
-            """.trimIndent()
+        """.trimIndent()
 
         val members = compiledMembers(tmp, "Tops.kt" to source)
 
@@ -200,8 +199,7 @@ class FacadeJvmGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         //language=kotlin
-        val source =
-            """
+        val source = """
             @file:JvmName("Custom")
 
             package kettle.sample
@@ -209,7 +207,7 @@ class FacadeJvmGroundTruthTest {
             import kotlin.jvm.JvmName
 
             fun greet(name: String): String = "hi ${'$'}name"
-            """.trimIndent()
+        """.trimIndent()
 
         val members = compiledMembers(tmp, "Tops.kt" to source)
 
@@ -225,8 +223,7 @@ class FacadeJvmGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         //language=kotlin
-        val a =
-            """
+        val a = """
             @file:JvmMultifileClass
             @file:JvmName("EitherKt")
 
@@ -236,11 +233,10 @@ class FacadeJvmGroundTruthTest {
             import kotlin.jvm.JvmName
 
             fun alpha(): String = "a"
-            """.trimIndent()
+        """.trimIndent()
 
         //language=kotlin
-        val b =
-            """
+        val b = """
             @file:JvmMultifileClass
             @file:JvmName("EitherKt")
 
@@ -250,7 +246,7 @@ class FacadeJvmGroundTruthTest {
             import kotlin.jvm.JvmName
 
             fun beta(): String = "b"
-            """.trimIndent()
+        """.trimIndent()
 
         val members = compiledMembers(tmp, "EitherA.kt" to a, "EitherB.kt" to b)
 
@@ -270,14 +266,13 @@ class FacadeJvmGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         //language=kotlin
-        val source =
-            """
+        val source = """
             package kettle.sample
 
             fun String.shout(): String = this.uppercase()
 
             fun String.repeatTimes(n: Int): String = this.repeat(n)
-            """.trimIndent()
+        """.trimIndent()
 
         val members = compiledMembers(tmp, "Ext.kt" to source)
 
@@ -292,14 +287,13 @@ class FacadeJvmGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         //language=kotlin
-        val source =
-            """
+        val source = """
             package kettle.sample
 
             object Solo {
                 fun hi(): String = "hi"
             }
-            """.trimIndent()
+        """.trimIndent()
 
         val members = compiledMembers(tmp, "Solo.kt" to source)
 

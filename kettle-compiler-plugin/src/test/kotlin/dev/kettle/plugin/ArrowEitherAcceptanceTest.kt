@@ -42,8 +42,7 @@ class ArrowEitherAcceptanceTest {
         werror: Boolean = true,
     ): Pair<Path, ScalaCompileResult> {
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val result =
-            // kotlinStdlibJar goes on the COMPILE classpath too, not just the execution one: Kettle's TASTY
+        val result = // kotlinStdlibJar goes on the COMPILE classpath too, not just the execution one: Kettle's TASTY
             // can reference kotlin.jvm.functions.FunctionN, and dotty forces that class to full completion
             // whenever a consumer needs the declaring class's full denotation (a type ascription, an
             // exhaustive match) -- not only on a direct call to a higher-order member. So scalac needs

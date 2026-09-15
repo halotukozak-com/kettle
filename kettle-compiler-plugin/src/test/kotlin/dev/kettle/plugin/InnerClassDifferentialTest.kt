@@ -39,7 +39,10 @@ class InnerClassDifferentialTest {
             ?: error("kettle.reachFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private lateinit var oracle: KModule
     private lateinit var metadata: MetadataExtractionResult
@@ -48,10 +51,9 @@ class InnerClassDifferentialTest {
     fun compileOnce(
         @TempDir tmp: Path,
     ) {
-        val files =
-            Files.walk(fixtureSrcDir).use { stream ->
-                stream.filter { it.toString().endsWith(".kt") }.sorted().toList()
-            }
+        val files = Files.walk(fixtureSrcDir).use { stream ->
+            stream.filter { it.toString().endsWith(".kt") }.sorted().toList()
+        }
         val result = KettleCompilation.compileFiles(files, outputDir = tmp.resolve("kettle-out").toFile())
         check(result.success) { "reachFixture compilation failed:\n" + result.messages }
         oracle = result.extractedModules.single()
@@ -86,10 +88,9 @@ class InnerClassDifferentialTest {
 
     @Test
     fun `the metadata path reports only located diagnostics on the inner-class slice`() {
-        val innerRelated =
-            metadata.diagnostics.filter {
-                it.subject.contains("Inner") || it.subject.contains("Outer") || it.subject.contains("View")
-            }
+        val innerRelated = metadata.diagnostics.filter {
+            it.subject.contains("Inner") || it.subject.contains("Outer") || it.subject.contains("View")
+        }
         assertTrue(
             innerRelated.all { it.location.fileName != "<unknown>" },
             "every inner-class-slice metadata diagnostic must be located: $innerRelated",
@@ -145,13 +146,9 @@ class InnerClassDifferentialTest {
         newName: String,
     ): KModule {
         fun rewrite(c: KClassDecl): KClassDecl = c.copy(
-            functions = if (c.simpleName ==
-                nestedSimpleName
-            ) {
+            functions = if (c.simpleName == nestedSimpleName) {
                 c.functions.map {
-                    if (it.name ==
-                        oldName
-                    ) {
+                    if (it.name == oldName) {
                         it.copy(name = newName)
                     } else {
                         it

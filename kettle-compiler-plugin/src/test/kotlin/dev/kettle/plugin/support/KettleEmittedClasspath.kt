@@ -22,8 +22,7 @@ data class KettleEmittedOutput(
     }
 
     /** Kettle's own diagnostics, if any. A clean fixture must produce none. */
-    val kettleWarnings: List<String> =
-        compilerMessages.lines().filter { it.contains("Kettle:") }
+    val kettleWarnings: List<String> = compilerMessages.lines().filter { it.contains("Kettle:") }
 }
 
 /**

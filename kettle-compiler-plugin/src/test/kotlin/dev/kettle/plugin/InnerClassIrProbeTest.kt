@@ -57,53 +57,52 @@ class InnerClassIrProbeTest {
         )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
 
-        val classes =
-            Files
-                .walk(out)
-                .use { paths -> paths.filter { it.name.endsWith(".class") }.toList() }
-                .associate { classFile ->
-                    val methods = mutableListOf<MemberInfo>()
-                    val fields = mutableListOf<MemberInfo>()
-                    var internalName = ""
-                    ClassReader(Files.readAllBytes(classFile)).accept(
-                        object : ClassVisitor(Opcodes.ASM9) {
-                            override fun visit(
-                                version: Int,
-                                access: Int,
-                                name: String,
-                                signature: String?,
-                                superName: String?,
-                                interfaces: Array<out String>?,
-                            ) {
-                                internalName = name
-                            }
+        val classes = Files
+            .walk(out)
+            .use { paths -> paths.filter { it.name.endsWith(".class") }.toList() }
+            .associate { classFile ->
+                val methods = mutableListOf<MemberInfo>()
+                val fields = mutableListOf<MemberInfo>()
+                var internalName = ""
+                ClassReader(Files.readAllBytes(classFile)).accept(
+                    object : ClassVisitor(Opcodes.ASM9) {
+                        override fun visit(
+                            version: Int,
+                            access: Int,
+                            name: String,
+                            signature: String?,
+                            superName: String?,
+                            interfaces: Array<out String>?,
+                        ) {
+                            internalName = name
+                        }
 
-                            override fun visitMethod(
-                                access: Int,
-                                name: String,
-                                descriptor: String,
-                                signature: String?,
-                                exceptions: Array<out String>?,
-                            ): MethodVisitor? {
-                                methods += MemberInfo(name, descriptor, access)
-                                return null
-                            }
+                        override fun visitMethod(
+                            access: Int,
+                            name: String,
+                            descriptor: String,
+                            signature: String?,
+                            exceptions: Array<out String>?,
+                        ): MethodVisitor? {
+                            methods += MemberInfo(name, descriptor, access)
+                            return null
+                        }
 
-                            override fun visitField(
-                                access: Int,
-                                name: String,
-                                descriptor: String,
-                                signature: String?,
-                                value: Any?,
-                            ): FieldVisitor? {
-                                fields += MemberInfo(name, descriptor, access)
-                                return null
-                            }
-                        },
-                        ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-                    )
-                    internalName to ClassInfo(methods, fields)
-                }
+                        override fun visitField(
+                            access: Int,
+                            name: String,
+                            descriptor: String,
+                            signature: String?,
+                            value: Any?,
+                        ): FieldVisitor? {
+                            fields += MemberInfo(name, descriptor, access)
+                            return null
+                        }
+                    },
+                    ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+                )
+                internalName to ClassInfo(methods, fields)
+            }
         return classes to result.extractedModules
     }
 
@@ -114,8 +113,7 @@ class InnerClassIrProbeTest {
 
     companion object {
         //language=kotlin
-        const val MONOMORPHIC_FIXTURE =
-            """
+        const val MONOMORPHIC_FIXTURE = """
             package kettle.sample
 
             class Outer(val label: String) {
@@ -126,8 +124,7 @@ class InnerClassIrProbeTest {
             """
 
         //language=kotlin
-        const val STATIC_NESTED_FIXTURE =
-            """
+        const val STATIC_NESTED_FIXTURE = """
             package kettle.sample
 
             class Holder(val label: String) {
@@ -138,8 +135,7 @@ class InnerClassIrProbeTest {
             """
 
         //language=kotlin
-        const val GENERIC_OUTER_FIXTURE =
-            """
+        const val GENERIC_OUTER_FIXTURE = """
             package kettle.sample
 
             class GOuter<P>(val p: P) {
@@ -150,8 +146,7 @@ class InnerClassIrProbeTest {
             """
 
         //language=kotlin
-        const val NO_ARG_INNER_FIXTURE =
-            """
+        const val NO_ARG_INNER_FIXTURE = """
             package kettle.sample
 
             class Solo(val tag: String) {

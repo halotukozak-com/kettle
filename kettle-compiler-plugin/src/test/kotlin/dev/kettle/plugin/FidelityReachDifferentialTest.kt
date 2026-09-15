@@ -36,7 +36,10 @@ class FidelityReachDifferentialTest {
             ?: error("kettle.reachFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private lateinit var oracle: KModule
     private lateinit var metadata: MetadataExtractionResult
@@ -45,10 +48,9 @@ class FidelityReachDifferentialTest {
     fun compileOnce(
         @TempDir tmp: Path,
     ) {
-        val files =
-            Files.walk(fixtureSrcDir).use { stream ->
-                stream.filter { it.toString().endsWith(".kt") }.sorted().toList()
-            }
+        val files = Files.walk(fixtureSrcDir).use { stream ->
+            stream.filter { it.toString().endsWith(".kt") }.sorted().toList()
+        }
         val result = KettleCompilation.compileFiles(files, outputDir = tmp.resolve("kettle-out").toFile())
         check(result.success) { "reachFixture compilation failed:\n" + result.messages }
         oracle = result.extractedModules.single()
@@ -90,11 +92,10 @@ class FidelityReachDifferentialTest {
         //  - the `@JvmInline value class` DECLARATION skip (24-06: `UserId` / `Slug` in `InnerAndValue.kt`)
         //    -- the front-end's out-of-scope guard, mirroring `IrModuleExtractor`'s own value-class
         //    early-return (which emits nothing at all); the value-class TYPE positions still map + ship.
-        val unexpected =
-            metadata.diagnostics.filterNot {
-                it.reason.contains("MemberKind.DELEGATION") ||
-                    (it.reason.contains("out of scope") && it.reason.contains("value class"))
-            }
+        val unexpected = metadata.diagnostics.filterNot {
+            it.reason.contains("MemberKind.DELEGATION") ||
+                (it.reason.contains("out of scope") && it.reason.contains("value class"))
+        }
         assertTrue(unexpected.isEmpty(), "unexpected metadata-path diagnostics on the clean fixture: $unexpected")
     }
 
@@ -138,8 +139,13 @@ class FidelityReachDifferentialTest {
         error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
     }
 
-    private fun topLevelTypeAliasNamed(module: KModule, name: String) =
-        module.files.flatMap { it.topLevelTypeAliases }.single { it.name == name }
+    private fun topLevelTypeAliasNamed(module: KModule, name: String) = module.files
+        .flatMap {
+            it.topLevelTypeAliases
+        }.single {
+            it.name ==
+                name
+        }
 
     private fun normalizeStandaloneClass(c: KClassDecl): KClassDecl = KModuleNormalizer
         .normalize(KModule(files = listOf(KFileDecl(packageName = "x", fileName = "x.kt", classes = listOf(c)))))
@@ -156,32 +162,28 @@ class FidelityReachDifferentialTest {
         oldName: String,
         newName: String,
     ): KModule = module.copy(
-        files =
-            module.files.map { f ->
-                if (f.packageName == packageName && f.fileName == fileName) {
-                    f.copy(
-                        classes =
-                            f.classes.map { c ->
-                                if (c.simpleName == className) {
-                                    c.copy(
-                                        functions = c.functions.map { fn ->
-                                            if (fn.name ==
-                                                oldName
-                                            ) {
-                                                fn.copy(name = newName)
-                                            } else {
-                                                fn
-                                            }
-                                        },
-                                    )
-                                } else {
-                                    c
-                                }
-                            },
-                    )
-                } else {
-                    f
-                }
-            },
+        files = module.files.map { f ->
+            if (f.packageName == packageName && f.fileName == fileName) {
+                f.copy(
+                    classes = f.classes.map { c ->
+                        if (c.simpleName == className) {
+                            c.copy(
+                                functions = c.functions.map { fn ->
+                                    if (fn.name == oldName) {
+                                        fn.copy(name = newName)
+                                    } else {
+                                        fn
+                                    }
+                                },
+                            )
+                        } else {
+                            c
+                        }
+                    },
+                )
+            } else {
+                f
+            }
+        },
     )
 }

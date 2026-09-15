@@ -118,8 +118,7 @@ class SimpleEnumAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = colorFixture(tmp)
-        val consumer =
-            //language=Scala
+        val consumer = //language=Scala
             """
             package kettle.consumer
 
@@ -140,8 +139,7 @@ class SimpleEnumAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = colorFixture(tmp)
-        val consumer =
-            //language=Scala
+        val consumer = //language=Scala
             """
             package kettle.consumer
 
@@ -166,8 +164,7 @@ class SimpleEnumAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = colorFixture(tmp)
-        val consumer =
-            //language=Scala
+        val consumer = //language=Scala
             """
             package kettle.consumer
 

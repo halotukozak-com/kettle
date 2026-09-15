@@ -46,8 +46,7 @@ public typealias Nel<A> = NonEmptyList<A>
  * ```kotlin
  * import arrow.core.nonEmptyListOf
  *
- * val value =
- * //sampleStart
+ * val value = * //sampleStart
  *  nonEmptyListOf(1, 2, 3, 4, 5).head
  * //sampleEnd
  * fun main() {
@@ -67,12 +66,10 @@ public typealias Nel<A> = NonEmptyList<A>
  * import arrow.core.nonEmptyListOf
  *
  * //sampleStart
- * fun sumNel(nel: NonEmptyList<Int>): Int =
- *  nel.foldLeft(0) { acc, n -> acc + n }
+ * fun sumNel(nel: NonEmptyList<Int>): Int = *  nel.foldLeft(0) { acc, n -> acc + n }
  * val value = sumNel(nonEmptyListOf(1, 1, 1, 1))
  * // generalized version
- * fun sumNelWithNull(nel: NonEmptyList<Int>): Int =
- *  nel.foldLeft2(null) { acc, n -> (acc ?: 0) + n }
+ * fun sumNelWithNull(nel: NonEmptyList<Int>): Int = *  nel.foldLeft2(null) { acc, n -> (acc ?: 0) + n }
  * val valueWithNull = sumNelWithNull(nonEmptyListOf(1, 1, 1, 1))
  * //sampleEnd
  * fun main() {
@@ -89,8 +86,7 @@ public typealias Nel<A> = NonEmptyList<A>
  * ```kotlin
  * import arrow.core.nonEmptyListOf
  *
- * val value =
- * //sampleStart
+ * val value = * //sampleStart
  *  nonEmptyListOf(1, 1, 1, 1).map { it + 1 }
  * //sampleEnd
  * fun main() {
@@ -187,33 +183,25 @@ public value class NonEmptyList<out E> @PublishedApi internal constructor(
   override fun lastOrNull(): E = all.last()
 
   @Suppress("OVERRIDE_BY_INLINE", "NOTHING_TO_INLINE")
-  public override inline fun distinct(): NonEmptyList<E> =
-    NonEmptyList(all.distinct())
+  public override inline fun distinct(): NonEmptyList<E> =    NonEmptyList(all.distinct())
 
   @Suppress("OVERRIDE_BY_INLINE")
-  public override inline fun <K> distinctBy(selector: (E) -> K): NonEmptyList<E> =
-    NonEmptyList(all.distinctBy(selector))
+  public override inline fun <K> distinctBy(selector: (E) -> K): NonEmptyList<E> =    NonEmptyList(all.distinctBy(selector))
 
   @Suppress("OVERRIDE_BY_INLINE")
-  public override inline fun <T> map(transform: (E) -> T): NonEmptyList<T> =
-    NonEmptyList(all.map(transform))
+  public override inline fun <T> map(transform: (E) -> T): NonEmptyList<T> =    NonEmptyList(all.map(transform))
 
   @Suppress("OVERRIDE_BY_INLINE")
-  public override inline fun <T> flatMap(transform: (E) -> NonEmptyCollection<T>): NonEmptyList<T> =
-    NonEmptyList(all.flatMap(transform))
+  public override inline fun <T> flatMap(transform: (E) -> NonEmptyCollection<T>): NonEmptyList<T> =    NonEmptyList(all.flatMap(transform))
 
   @Suppress("OVERRIDE_BY_INLINE")
-  public override inline fun <T> mapIndexed(transform: (index: Int, E) -> T): NonEmptyList<T> =
-    NonEmptyList(all.mapIndexed(transform))
+  public override inline fun <T> mapIndexed(transform: (index: Int, E) -> T): NonEmptyList<T> =    NonEmptyList(all.mapIndexed(transform))
 
-  public operator fun plus(l: NonEmptyList<@UnsafeVariance E>): NonEmptyList<E> =
-    this + l.all
+  public operator fun plus(l: NonEmptyList<@UnsafeVariance E>): NonEmptyList<E> =    this + l.all
 
-  public override operator fun plus(elements: Iterable<@UnsafeVariance E>): NonEmptyList<E> =
-    NonEmptyList(all + elements)
+  public override operator fun plus(elements: Iterable<@UnsafeVariance E>): NonEmptyList<E> =    NonEmptyList(all + elements)
 
-  public override operator fun plus(element: @UnsafeVariance E): NonEmptyList<E> =
-    NonEmptyList(all + element)
+  public override operator fun plus(element: @UnsafeVariance E): NonEmptyList<E> =    NonEmptyList(all + element)
 
   @Suppress("WRONG_INVOCATION_KIND")
   @Deprecated(
@@ -244,16 +232,13 @@ public value class NonEmptyList<out E> @PublishedApi internal constructor(
     }.let(::NonEmptyList)
   }
 
-  public fun extract(): E =
-    this.head
+  public fun extract(): E =    this.head
 
   override fun toString(): String = all.toString()
 
-  public fun <T> align(other: NonEmptyList<T>): NonEmptyList<Ior<E, T>> =
-    NonEmptyList(all.align(other))
+  public fun <T> align(other: NonEmptyList<T>): NonEmptyList<Ior<E, T>> =    NonEmptyList(all.align(other))
 
-  public fun <T> padZip(other: NonEmptyList<T>): NonEmptyList<Pair<E?, T?>> =
-    padZip(other, { it to null }, { null to it }, { a, b -> a to b })
+  public fun <T> padZip(other: NonEmptyList<T>): NonEmptyList<Pair<E?, T?>> =    padZip(other, { it to null }, { null to it }, { a, b -> a to b })
 
   @Suppress("WRONG_INVOCATION_KIND")
   public inline fun <B, C> padZip(other: NonEmptyList<B>, left: (E) -> C, right: (B) -> C, both: (E, B) -> C): NonEmptyList<C> {
@@ -263,20 +248,16 @@ public value class NonEmptyList<out E> @PublishedApi internal constructor(
 
   public companion object {
     @PublishedApi
-    internal val unit: NonEmptyList<Unit> =
-      nonEmptyListOf(Unit)
+    internal val unit: NonEmptyList<Unit> =      nonEmptyListOf(Unit)
 
     @JvmStatic @JvmExposeBoxed
-    public fun <E> of(head: E, vararg t: E): NonEmptyList<E> =
-      nonEmptyListOf(head, *t)
+    public fun <E> of(head: E, vararg t: E): NonEmptyList<E> =      nonEmptyListOf(head, *t)
 
     @JvmStatic @JvmExposeBoxed
-    public fun <E> of(values: Iterable<E>): NonEmptyList<E> =
-      values.toNonEmptyListOrThrow()
+    public fun <E> of(values: Iterable<E>): NonEmptyList<E> =      values.toNonEmptyListOrThrow()
   }
 
-  public fun <T> zip(other: NonEmptyList<T>): NonEmptyList<Pair<E, T>> =
-    zip(other, ::Pair)
+  public fun <T> zip(other: NonEmptyList<T>): NonEmptyList<Pair<E, T>> =    zip(other, ::Pair)
 
   @Suppress("WRONG_INVOCATION_KIND")
   public inline fun <B, Z> zip(
@@ -397,36 +378,27 @@ public value class NonEmptyList<out E> @PublishedApi internal constructor(
 }
 
 @JvmName("nonEmptyListOf")
-public fun <E> nonEmptyListOf(head: E, vararg t: E): NonEmptyList<E> =
-  NonEmptyList(listOf(head) + t)
+public fun <E> nonEmptyListOf(head: E, vararg t: E): NonEmptyList<E> =  NonEmptyList(listOf(head) + t)
 
 @JvmName("nel")
 @Suppress("NOTHING_TO_INLINE")
-public inline fun <E> E.nel(): NonEmptyList<E> =
-  NonEmptyList(listOf(this))
+public inline fun <E> E.nel(): NonEmptyList<E> =  NonEmptyList(listOf(this))
 
-public operator fun <E : Comparable<E>> NonEmptyList<E>.compareTo(other: NonEmptyList<E>): Int =
-  all.compareTo(other.all)
+public operator fun <E : Comparable<E>> NonEmptyList<E>.compareTo(other: NonEmptyList<E>): Int =  all.compareTo(other.all)
 
-public fun <E> NonEmptyList<NonEmptyList<E>>.flatten(): NonEmptyList<E> =
-  this.flatMap(::identity)
+public fun <E> NonEmptyList<NonEmptyList<E>>.flatten(): NonEmptyList<E> =  this.flatMap(::identity)
 
-public inline fun <E, T : Comparable<T>> NonEmptyList<E>.minBy(selector: (E) -> T): E =
-  all.minBy(selector)
+public inline fun <E, T : Comparable<T>> NonEmptyList<E>.minBy(selector: (E) -> T): E =  all.minBy(selector)
 
-public inline fun <E, T : Comparable<T>> NonEmptyList<E>.maxBy(selector: (E) -> T): E =
-  all.maxBy(selector)
+public inline fun <E, T : Comparable<T>> NonEmptyList<E>.maxBy(selector: (E) -> T): E =  all.maxBy(selector)
 
 @Suppress("NOTHING_TO_INLINE")
-public inline fun <E : Comparable<E>> NonEmptyList<E>.min(): E =
-  all.min()
+public inline fun <E : Comparable<E>> NonEmptyList<E>.min(): E =  all.min()
 
 @Suppress("NOTHING_TO_INLINE")
-public inline fun <E : Comparable<E>> NonEmptyList<E>.max(): E =
-  all.max()
+public inline fun <E : Comparable<E>> NonEmptyList<E>.max(): E =  all.max()
 
-public fun <A, B> NonEmptyList<Pair<A, B>>.unzip(): Pair<NonEmptyList<A>, NonEmptyList<B>> =
-  this.unzip(::identity)
+public fun <A, B> NonEmptyList<Pair<A, B>>.unzip(): Pair<NonEmptyList<A>, NonEmptyList<B>> =  this.unzip(::identity)
 
 @Suppress("WRONG_INVOCATION_KIND")
 public inline fun <A, B, E> NonEmptyList<E>.unzip(f: (E) -> Pair<A, B>): Pair<NonEmptyList<A>, NonEmptyList<B>> {
@@ -445,36 +417,31 @@ public inline fun <A, B, E> NonEmptyList<E>.unzip(f: (E) -> Pair<A, B>): Pair<No
 public inline fun <Error, E, T> NonEmptyList<E>.mapOrAccumulate(
   combine: (Error, Error) -> Error,
   transform: RaiseAccumulate<Error>.(E) -> T
-): Either<Error, NonEmptyList<T>> =
-  all.mapOrAccumulate(combine, transform).map(::NonEmptyList)
+): Either<Error, NonEmptyList<T>> =  all.mapOrAccumulate(combine, transform).map(::NonEmptyList)
 
 public inline fun <Error, E, T> NonEmptyList<E>.mapOrAccumulate(
   transform: RaiseAccumulate<Error>.(E) -> T
-): Either<NonEmptyList<Error>, NonEmptyList<T>> =
-  all.mapOrAccumulate(transform).map(::NonEmptyList)
+): Either<NonEmptyList<Error>, NonEmptyList<T>> =  all.mapOrAccumulate(transform).map(::NonEmptyList)
 
 /**
  * Returns a [NonEmptyList] that contains a **copy** of the elements in [this].
  */
 @OptIn(PotentiallyUnsafeNonEmptyOperation::class)
 @JvmName("toNonEmptyListOrNull")
-public fun <T> Iterable<T>.toNonEmptyListOrNull(): NonEmptyList<T>? =
-  toList().wrapAsNonEmptyListOrNull()
+public fun <T> Iterable<T>.toNonEmptyListOrNull(): NonEmptyList<T>? =  toList().wrapAsNonEmptyListOrNull()
 
 /**
  * Returns a [NonEmptyList] that contains a **copy** of the elements in [this].
  */
 @JvmName("toNonEmptyListOrNone")
-public fun <T> Iterable<T>.toNonEmptyListOrNone(): Option<NonEmptyList<T>> =
-  toNonEmptyListOrNull().toOption()
+public fun <T> Iterable<T>.toNonEmptyListOrNone(): Option<NonEmptyList<T>> =  toNonEmptyListOrNull().toOption()
 
 /**
  * Returns a [NonEmptyList] that contains a **copy** of the elements in [this].
  */
 @OptIn(PotentiallyUnsafeNonEmptyOperation::class)
 @JvmName("toNonEmptyListOrThrow")
-public fun <T> Iterable<T>.toNonEmptyListOrThrow(): NonEmptyList<T> =
-  toList().wrapAsNonEmptyListOrThrow()
+public fun <T> Iterable<T>.toNonEmptyListOrThrow(): NonEmptyList<T> =  toList().wrapAsNonEmptyListOrThrow()
 
 /**
  * Returns a [NonEmptyList] that wraps the given [this], avoiding an additional copy.

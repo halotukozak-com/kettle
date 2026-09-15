@@ -41,7 +41,10 @@ class DifferentialEquivalenceTest {
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it,
     // exactly the same "borrow a real class's own jar" trick 20-02/20-04's tests already use.
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private lateinit var oracle: KModule
     private lateinit var metadata: MetadataExtractionResult
@@ -50,10 +53,9 @@ class DifferentialEquivalenceTest {
     fun compileOnce(
         @TempDir tmp: Path,
     ) {
-        val files =
-            Files.walk(fixtureSrcDir).use { stream ->
-                stream.filter { it.toString().endsWith(".kt") }.sorted().toList()
-            }
+        val files = Files.walk(fixtureSrcDir).use { stream ->
+            stream.filter { it.toString().endsWith(".kt") }.sorted().toList()
+        }
         // A separate outputDir for Kettle's OWN .tasty/sidecar artifacts -- the metadata front-end must see
         // a clean, plain .class output directory, never Kettle's own emitted files alongside it.
         val result = KettleCompilation.compileFiles(files, outputDir = tmp.resolve("kettle-out").toFile())
@@ -127,12 +129,19 @@ class DifferentialEquivalenceTest {
      */
     @Test
     fun `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file`() {
-        val oracleUtilsFiles =
-            oracle.files.filter { it.jvmFacadeInternalName == "kettle/core/Utils" }.map { it.fileName }.toSet()
+        val oracleUtilsFiles = oracle.files
+            .filter {
+                it.jvmFacadeInternalName == "kettle/core/Utils"
+            }.map { it.fileName }
+            .toSet()
         assertEquals(setOf("UtilsA.kt", "UtilsB.kt"), oracleUtilsFiles)
 
-        val metadataUtilsFiles =
-            metadata.module.files.filter { it.jvmFacadeInternalName == "kettle/core/Utils" }.map { it.fileName }.toSet()
+        val metadataUtilsFiles = metadata.module.files
+            .filter {
+                it.jvmFacadeInternalName ==
+                    "kettle/core/Utils"
+            }.map { it.fileName }
+            .toSet()
         assertEquals(setOf("Utils.kt"), metadataUtilsFiles)
     }
 
@@ -204,33 +213,29 @@ class DifferentialEquivalenceTest {
         oldName: String,
         newName: String,
     ): KModule = module.copy(
-        files =
-            module.files.map { f ->
-                if (f.packageName == packageName && f.fileName == fileName) {
-                    f.copy(
-                        classes =
-                            f.classes.map { c ->
-                                if (c.simpleName == className) {
-                                    c.copy(
-                                        functions = c.functions.map { fn ->
-                                            if (fn.name ==
-                                                oldName
-                                            ) {
-                                                fn.copy(name = newName)
-                                            } else {
-                                                fn
-                                            }
-                                        },
-                                    )
-                                } else {
-                                    c
-                                }
-                            },
-                    )
-                } else {
-                    f
-                }
-            },
+        files = module.files.map { f ->
+            if (f.packageName == packageName && f.fileName == fileName) {
+                f.copy(
+                    classes = f.classes.map { c ->
+                        if (c.simpleName == className) {
+                            c.copy(
+                                functions = c.functions.map { fn ->
+                                    if (fn.name == oldName) {
+                                        fn.copy(name = newName)
+                                    } else {
+                                        fn
+                                    }
+                                },
+                            )
+                        } else {
+                            c
+                        }
+                    },
+                )
+            } else {
+                f
+            }
+        },
     )
 }
 
@@ -246,20 +251,19 @@ class DifferentialEquivalenceTest {
  */
 private fun mergeMultifileFacades(module: KModule): KModule {
     val (multifile, rest) = module.files.partition { it.jvmFacadeInternalName.isNotEmpty() }
-    val merged =
-        multifile
-            .groupBy { it.packageName to it.jvmFacadeInternalName }
-            .map { (key, parts) ->
-                val (packageName, facade) = key
-                KFileDecl(
-                    packageName = packageName,
-                    fileName = facade.substringAfterLast('/') + ".kt",
-                    classes = parts.flatMap { it.classes },
-                    topLevelFunctions = parts.flatMap { it.topLevelFunctions },
-                    topLevelProperties = parts.flatMap { it.topLevelProperties },
-                    jvmFacadeInternalName = facade,
-                    topLevelTypeAliases = parts.flatMap { it.topLevelTypeAliases },
-                )
-            }
+    val merged = multifile
+        .groupBy { it.packageName to it.jvmFacadeInternalName }
+        .map { (key, parts) ->
+            val (packageName, facade) = key
+            KFileDecl(
+                packageName = packageName,
+                fileName = facade.substringAfterLast('/') + ".kt",
+                classes = parts.flatMap { it.classes },
+                topLevelFunctions = parts.flatMap { it.topLevelFunctions },
+                topLevelProperties = parts.flatMap { it.topLevelProperties },
+                jvmFacadeInternalName = facade,
+                topLevelTypeAliases = parts.flatMap { it.topLevelTypeAliases },
+            )
+        }
     return module.copy(files = (rest + merged).sortedWith(compareBy({ it.packageName }, { it.fileName })))
 }

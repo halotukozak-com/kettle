@@ -52,36 +52,32 @@ class MultiFileSealedHierarchyAcceptanceTest {
     )
 
     //language=kotlin
-    private val shapeKt =
-        """
+    private val shapeKt = """
         package kettle.sample
 
         sealed interface Shape
-        """.trimIndent()
+    """.trimIndent()
 
     //language=kotlin
-    private val circleKt =
-        """
+    private val circleKt = """
         package kettle.sample
 
         data class Circle(val radius: Double) : Shape
-        """.trimIndent()
+    """.trimIndent()
 
     //language=kotlin
-    private val squareKt =
-        """
+    private val squareKt = """
         package kettle.sample
 
         data class Square(val side: Double) : Shape
-        """.trimIndent()
+    """.trimIndent()
 
     //language=kotlin
-    private val triangleKt =
-        """
+    private val triangleKt = """
         package kettle.sample
 
         data class Triangle(val base: Double) : Shape
-        """.trimIndent()
+    """.trimIndent()
 
     private fun threeFileFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
         tmp,

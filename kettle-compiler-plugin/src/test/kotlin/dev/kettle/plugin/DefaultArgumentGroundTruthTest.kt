@@ -57,63 +57,61 @@ class DefaultArgumentGroundTruthTest {
         )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
 
-        val members =
-            Files
-                .walk(out)
-                .use { paths -> paths.filter { it.name.endsWith(".class") }.toList() }
-                .associate { classFile ->
-                    val methods = mutableListOf<String>()
-                    val fields = mutableListOf<String>()
-                    val staticMethods = mutableListOf<String>()
-                    var internalName = ""
-                    ClassReader(Files.readAllBytes(classFile)).accept(
-                        object : ClassVisitor(Opcodes.ASM9) {
-                            override fun visit(
-                                version: Int,
-                                access: Int,
-                                name: String,
-                                signature: String?,
-                                superName: String?,
-                                interfaces: Array<out String>?,
-                            ) {
-                                internalName = name
-                            }
+        val members = Files
+            .walk(out)
+            .use { paths -> paths.filter { it.name.endsWith(".class") }.toList() }
+            .associate { classFile ->
+                val methods = mutableListOf<String>()
+                val fields = mutableListOf<String>()
+                val staticMethods = mutableListOf<String>()
+                var internalName = ""
+                ClassReader(Files.readAllBytes(classFile)).accept(
+                    object : ClassVisitor(Opcodes.ASM9) {
+                        override fun visit(
+                            version: Int,
+                            access: Int,
+                            name: String,
+                            signature: String?,
+                            superName: String?,
+                            interfaces: Array<out String>?,
+                        ) {
+                            internalName = name
+                        }
 
-                            override fun visitMethod(
-                                access: Int,
-                                name: String,
-                                descriptor: String,
-                                signature: String?,
-                                exceptions: Array<out String>?,
-                            ): MethodVisitor? {
-                                val entry = "$name $descriptor"
-                                methods += entry
-                                if (access and Opcodes.ACC_STATIC != 0) staticMethods += entry
-                                return null
-                            }
+                        override fun visitMethod(
+                            access: Int,
+                            name: String,
+                            descriptor: String,
+                            signature: String?,
+                            exceptions: Array<out String>?,
+                        ): MethodVisitor? {
+                            val entry = "$name $descriptor"
+                            methods += entry
+                            if (access and Opcodes.ACC_STATIC != 0) staticMethods += entry
+                            return null
+                        }
 
-                            override fun visitField(
-                                access: Int,
-                                name: String,
-                                descriptor: String,
-                                signature: String?,
-                                value: Any?,
-                            ): FieldVisitor? {
-                                fields += "$name $descriptor"
-                                return null
-                            }
-                        },
-                        ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-                    )
-                    internalName to ClassMembers(methods, fields, staticMethods)
-                }
+                        override fun visitField(
+                            access: Int,
+                            name: String,
+                            descriptor: String,
+                            signature: String?,
+                            value: Any?,
+                        ): FieldVisitor? {
+                            fields += "$name $descriptor"
+                            return null
+                        }
+                    },
+                    ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+                )
+                internalName to ClassMembers(methods, fields, staticMethods)
+            }
         return out to members
     }
 
     companion object {
         //language=kotlin
-        private val FIXTURE_SOURCE =
-            """
+        private val FIXTURE_SOURCE = """
             package kettle.sample
 
             fun greet(name: String, greeting: String = "hello"): String = greeting + ", " + name
@@ -123,7 +121,7 @@ class DefaultArgumentGroundTruthTest {
             class Box(val w: Int, val h: Int) {
                 fun resize(newW: Int, newH: Int = 5): Int = newW + newH
             }
-            """.trimIndent()
+        """.trimIndent()
 
         /** The real host class for top-level functions of `Tops.kt`. */
         const val FACADE_CLASS_NAME: String = "kettle/sample/TopsKt"
@@ -135,8 +133,7 @@ class DefaultArgumentGroundTruthTest {
          * STATIC `greet$default(String,String,int,Object)String` -- (all original value-parameter types in
          * order), then `int` (the mask), then `java.lang.Object` (the marker).
          */
-        const val GREET_DEFAULT_MEMBER: String =
-            "greet\$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;"
+        const val GREET_DEFAULT_MEMBER: String = "greet\$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;"
 
         /** MEASURED: `resize$default` on `Box` -- the RECEIVER (`Box`) is an explicit LEADING parameter, `INVOKESTATIC`-callable. */
         const val RESIZE_DEFAULT_MEMBER: String = "resize\$default (Lkettle/sample/Box;IIILjava/lang/Object;)I"
@@ -184,9 +181,12 @@ class DefaultArgumentGroundTruthTest {
                 "even though resize() itself is an instance method); measured statics: $boxStatics",
         )
         assertFalse(
-            members.getValue(BOX_CLASS_NAME).methods.filter {
-                !boxStatics.contains(it)
-            }.any { it.startsWith("resize\$default ") },
+            members
+                .getValue(BOX_CLASS_NAME)
+                .methods
+                .filter {
+                    !boxStatics.contains(it)
+                }.any { it.startsWith("resize\$default ") },
             "resize\$default must be STATIC, not an instance method; measured: $members",
         )
     }

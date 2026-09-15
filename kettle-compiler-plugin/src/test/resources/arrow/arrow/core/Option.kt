@@ -49,8 +49,7 @@ import kotlin.jvm.JvmStatic
  * import arrow.core.Some
  *
  * //sampleStart
- * fun maybeItWillReturnSomething(flag: Boolean): Option<String> =
- *  if (flag) Some("Found value") else None
+ * fun maybeItWillReturnSomething(flag: Boolean): Option<String> = *  if (flag) Some("Found value") else None
  * //sampleEnd
  * ```
  * <!--- KNIT example-option-02.kt -->
@@ -63,11 +62,9 @@ import kotlin.jvm.JvmStatic
  * import arrow.core.Some
  * import arrow.core.getOrElse
  *
- * fun maybeItWillReturnSomething(flag: Boolean): Option<String> =
- *  if (flag) Some("Found value") else None
+ * fun maybeItWillReturnSomething(flag: Boolean): Option<String> = *  if (flag) Some("Found value") else None
  *
- * val value1 =
- * //sampleStart
+ * val value1 = * //sampleStart
  *  maybeItWillReturnSomething(true)
  *     .getOrElse { "No value" }
  * //sampleEnd
@@ -83,11 +80,9 @@ import kotlin.jvm.JvmStatic
  * import arrow.core.Some
  * import arrow.core.getOrElse
  *
- * fun maybeItWillReturnSomething(flag: Boolean): Option<String> =
- *  if (flag) Some("Found value") else None
+ * fun maybeItWillReturnSomething(flag: Boolean): Option<String> = *  if (flag) Some("Found value") else None
  *
- * val value2 =
- * //sampleStart
+ * val value2 = * //sampleStart
  *  maybeItWillReturnSomething(false)
  *   .getOrElse { "No value" }
  * //sampleEnd
@@ -104,8 +99,7 @@ import kotlin.jvm.JvmStatic
  * import arrow.core.Option
  * import arrow.core.Some
  *
- * fun maybeItWillReturnSomething(flag: Boolean): Option<String> =
- *  if (flag) Some("Found value") else None
+ * fun maybeItWillReturnSomething(flag: Boolean): Option<String> = *  if (flag) Some("Found value") else None
  *
  *  //sampleStart
  * val valueSome = maybeItWillReturnSomething(true) is None
@@ -199,8 +193,7 @@ import kotlin.jvm.JvmStatic
  * import arrow.core.Option
  * import arrow.core.Some
  *
- * val fold =
- * //sampleStart
+ * val fold = * //sampleStart
  *  Some(3).fold({ 1 }, { it * 3 })
  * //sampleEnd
  * fun main () {
@@ -213,8 +206,7 @@ import kotlin.jvm.JvmStatic
  * import arrow.core.Option
  * import arrow.core.none
  *
- * val fold =
- * //sampleStart
+ * val fold = * //sampleStart
  *  none<Int>().fold({ 1 }, { it * 3 })
  * //sampleEnd
  * fun main () {
@@ -284,8 +276,7 @@ import kotlin.jvm.JvmStatic
  * import arrow.core.Some
  *
  * fun main() {
- * val value =
- *  //sampleStart
+ * val value = *  //sampleStart
  *    Some(1).map { it + 1 }
  *  //sampleEnd
  *  println(value)
@@ -604,16 +595,14 @@ public fun <A> none(): Option<A> = None
 /**
  * Returns an Option containing all elements that are instances of specified type parameter [B].
  */
-public inline fun <reified B> Option<*>.filterIsInstance(): Option<B> =
-  flatMap {
+public inline fun <reified B> Option<*>.filterIsInstance(): Option<B> =  flatMap {
     when (it) {
       is B -> Some(it)
       else -> None
     }
   }
 
-public fun <A> Option<Option<A>>.flatten(): Option<A> =
-  flatMap(::identity)
+public fun <A> Option<Option<A>>.flatten(): Option<A> =  flatMap(::identity)
 
 public fun <K, V> Option<Pair<K, V>>.toMap(): Map<K, V> = this.toList().toMap()
 

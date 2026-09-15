@@ -83,14 +83,13 @@ object KettleCompilation {
         // `compileFiles` only, since real external library source is what needs it.
         val platformSources = files.filter { ACTUAL_DECLARATION.containsMatchIn(it.toFile().readText()) }
         val commonSources = files - platformSources.toSet()
-        val extraArgs =
-            buildList {
-                add("-Xreturn-value-checker=check")
-                if (platformSources.isNotEmpty()) {
-                    add("-Xmulti-platform")
-                    add("-Xcommon-sources=" + commonSources.joinToString(",") { it.toFile().absolutePath })
-                }
+        val extraArgs = buildList {
+            add("-Xreturn-value-checker=check")
+            if (platformSources.isNotEmpty()) {
+                add("-Xmulti-platform")
+                add("-Xcommon-sources=" + commonSources.joinToString(",") { it.toFile().absolutePath })
             }
+        }
         return run(
             files.map { SourceFile.fromPath(it.toFile()) },
             workingDir = workingDir,
@@ -115,31 +114,30 @@ object KettleCompilation {
         jvmTarget: String? = null,
     ): KettleCompilationResult {
         val extracted = mutableListOf<KModule>()
-        val compilation =
-            KotlinCompilation().apply {
-                this.sources = sources
-                compilerPluginRegistrars = listOf(
-                    KettlePluginRegistrar(
-                        onModuleExtracted = { extracted.add(it) },
-                        configure = { configuration ->
-                            outputDir?.let {
-                                configuration.put(KettleConfigurationKeys.OUTPUT_DIR, it.absolutePath)
-                            }
-                        },
-                        onIrModule = onIrModule,
-                    ),
-                )
-                commandLineProcessors = listOf(KettleCommandLineProcessor())
-                inheritClassPath = true
-                messageOutputStream = ByteArrayOutputStream()
-                workingDir?.let { this.workingDir = it }
-                if (extraArgs.isNotEmpty()) kotlincArguments = kotlincArguments + extraArgs
-                // FIDELITY-12: kctfork defaults to an older JVM bytecode target unless explicitly
-                // overridden -- kotlinc only emits a real `PermittedSubclasses` attribute (JEP 409) for
-                // its own `sealed class` at `-jvm-target 17` or higher, which is exactly the condition
-                // that exposes the MODULE_FACADE/sealed-parent conflict this parameter lets a test opt into.
-                jvmTarget?.let { this.jvmTarget = it }
-            }
+        val compilation = KotlinCompilation().apply {
+            this.sources = sources
+            compilerPluginRegistrars = listOf(
+                KettlePluginRegistrar(
+                    onModuleExtracted = { extracted.add(it) },
+                    configure = { configuration ->
+                        outputDir?.let {
+                            configuration.put(KettleConfigurationKeys.OUTPUT_DIR, it.absolutePath)
+                        }
+                    },
+                    onIrModule = onIrModule,
+                ),
+            )
+            commandLineProcessors = listOf(KettleCommandLineProcessor())
+            inheritClassPath = true
+            messageOutputStream = ByteArrayOutputStream()
+            workingDir?.let { this.workingDir = it }
+            if (extraArgs.isNotEmpty()) kotlincArguments = kotlincArguments + extraArgs
+            // FIDELITY-12: kctfork defaults to an older JVM bytecode target unless explicitly
+            // overridden -- kotlinc only emits a real `PermittedSubclasses` attribute (JEP 409) for
+            // its own `sealed class` at `-jvm-target 17` or higher, which is exactly the condition
+            // that exposes the MODULE_FACADE/sealed-parent conflict this parameter lets a test opt into.
+            jvmTarget?.let { this.jvmTarget = it }
+        }
         return KettleCompilationResult(compilation.compile(), extracted)
     }
 }

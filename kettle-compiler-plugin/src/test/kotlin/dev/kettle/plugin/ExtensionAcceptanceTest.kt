@@ -126,8 +126,7 @@ class ExtensionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = topLevelFixture(tmp)
-        val consumer =
-            //language=Scala
+        val consumer = //language=Scala
             """
             package kettle.consumer
 
@@ -147,8 +146,7 @@ class ExtensionAcceptanceTest {
     ) {
         val out = topLevelFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.sample.*
@@ -156,7 +154,7 @@ class ExtensionAcceptanceTest {
             object C {
               def use(b: Box): Int = b.plus(3)
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(
             ok.success,
@@ -168,8 +166,7 @@ class ExtensionAcceptanceTest {
     fun `the consumer never names Kotlin's ExtKt facade or Scala's package facade`(
         @TempDir tmp: Path,
     ) {
-        val consumer =
-            //language=Scala
+        val consumer = //language=Scala
             """
             package kettle.consumer
 
@@ -189,8 +186,7 @@ class ExtensionAcceptanceTest {
     ) {
         val out = topLevelFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.sample.*
@@ -198,7 +194,7 @@ class ExtensionAcceptanceTest {
             object D {
               def use(b: Box): Int = b.plainDouble()
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResultWithoutWerror(out, tmp, consumer)
         assertFalse(
             ok.success,
@@ -217,8 +213,7 @@ class ExtensionAcceptanceTest {
     ) {
         val out = topLevelFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.sample.*
@@ -226,7 +221,7 @@ class ExtensionAcceptanceTest {
             object C {
               def use(b: Box): Int = plainDouble(b)
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(
             ok.success,
@@ -241,8 +236,7 @@ class ExtensionAcceptanceTest {
         val out = objectMemberFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.sample.Helpers.*
@@ -250,7 +244,7 @@ class ExtensionAcceptanceTest {
             object E {
               def use(m: kettle.sample.Money): Int = m.doubled()
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected dot-syntax resolution of an object-member extension:\n" + ok.output)
     }
@@ -274,14 +268,13 @@ class ExtensionAcceptanceTest {
         assertTrue(out.files.contains("kettle/sample/Holder.tasty"), "files were: " + out.files)
 
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
               def use(h: kettle.sample.Holder): kettle.sample.Holder = h
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(ok.success, "scalac rejected referencing the Holder type:\n" + ok.output)
 

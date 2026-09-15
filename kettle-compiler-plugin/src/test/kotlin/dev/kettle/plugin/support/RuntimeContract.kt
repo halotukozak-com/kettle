@@ -18,27 +18,24 @@ object RuntimeContract {
 
     /** The Kotlin fixture sources every runtime-contract test compiles. */
     //language=kotlin
-    val POINT_SOURCE: Pair<String, String> =
-        "Point.kt" to
-            """
+    val POINT_SOURCE: Pair<String, String> = "Point.kt" to
+        """
             package kettle.sample
 
             data class Point(val x: Int, val y: Int)
-            """.trimIndent()
+        """.trimIndent()
 
     //language=kotlin
-    val COLOR_SOURCE: Pair<String, String> =
-        "Color.kt" to
-            """
+    val COLOR_SOURCE: Pair<String, String> = "Color.kt" to
+        """
             package kettle.sample
 
             enum class Color { RED, GREEN, BLUE }
-            """.trimIndent()
+        """.trimIndent()
 
     /** The Scala 3 consumer whose emitted references DEFINE the contract. */
     //language=Scala
-    val CONSUMER_SOURCE: String =
-        """
+    val CONSUMER_SOURCE: String = """
         package kettle.consumer
         import kettle.sample.*
 
@@ -65,7 +62,7 @@ object RuntimeContract {
             val mp = summon[scala.deriving.Mirror.ProductOf[Point]]
             val fp = mp.fromProduct(Tuple2(7, 8))
             s"${'$'}r ${'$'}eq ${'$'}h ${'$'}s ${'$'}a ${'$'}arity ${'$'}pe ${'$'}pen ${'$'}pp ${'$'}ce ${'$'}d ${'$'}c ${'$'}cs ${'$'}cv ${'$'}co ${'$'}cf ${'$'}m ${'$'}fp"
-        """.trimIndent()
+    """.trimIndent()
 
     /**
      * Frozen: exactly what real scalac emits against Kettle's TASTY, measured by
@@ -118,11 +115,10 @@ object RuntimeContract {
         var owner: String? = ref.ownerInternalName
         var facts = declared[owner] ?: return providedByJvmSupertype(ref, owner!!)
         while (true) {
-            val found =
-                when (ref.kind) {
-                    RefKind.FIELD -> facts.hasField(ref.name, ref.descriptor)
-                    RefKind.METHOD, RefKind.INTERFACE_METHOD -> facts.hasMethod(ref.name, ref.descriptor)
-                }
+            val found = when (ref.kind) {
+                RefKind.FIELD -> facts.hasField(ref.name, ref.descriptor)
+                RefKind.METHOD, RefKind.INTERFACE_METHOD -> facts.hasMethod(ref.name, ref.descriptor)
+            }
             if (found) return true
             if (ref.kind == RefKind.FIELD) return false // fields never inherited for this contract's purposes
             val superName = facts.superName ?: return false
@@ -143,12 +139,11 @@ object RuntimeContract {
     private fun providedByJvmSupertype(ref: MemberRef, internalName: String): Boolean {
         if (ref.kind == RefKind.FIELD) return false
         val binaryName = internalName.replace('/', '.')
-        val cls =
-            try {
-                Class.forName(binaryName)
-            } catch (e: ClassNotFoundException) {
-                return false
-            }
+        val cls = try {
+            Class.forName(binaryName)
+        } catch (e: ClassNotFoundException) {
+            return false
+        }
         return cls.declaredMethods.any { method ->
             method.name == ref.name && Type.getMethodDescriptor(method) == ref.descriptor
         }

@@ -39,8 +39,7 @@ class SealedObjectJvm17AcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             sealed class Toggle

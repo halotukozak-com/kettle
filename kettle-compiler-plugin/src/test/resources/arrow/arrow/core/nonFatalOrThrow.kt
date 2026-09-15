@@ -10,16 +10,14 @@ package arrow.core
  * import arrow.*
  * import arrow.core.*
  *
- * fun unsafeFunction(i: Int): String =
- *    when (i) {
+ * fun unsafeFunction(i: Int): String = *    when (i) {
  *         1 -> throw IllegalArgumentException("Non-Fatal")
  *         2 -> throw OutOfMemoryError("Fatal")
  *         else -> "Hello"
  *    }
  *
  * fun main() {
- *   val nonFatal: Either<Throwable, String> =
- *   //sampleStart
+ *   val nonFatal: Either<Throwable, String> = *   //sampleStart
  *   try {
  *      Either.Right(unsafeFunction(1))
  *   } catch (t: Throwable) {
@@ -33,8 +31,7 @@ package arrow.core
  *
  */
 // https://youtrack.jetbrains.com/issue/KT-36036
-public fun Throwable.nonFatalOrThrow(): Throwable =
-  if (NonFatal(this)) this else throw this
+public fun Throwable.nonFatalOrThrow(): Throwable =  if (NonFatal(this)) this else throw this
 
 public inline fun Throwable.throwIfFatal() {
   val _ = this.nonFatalOrThrow()

@@ -42,8 +42,7 @@ class ContextParameterIrProbeTest {
     /** Every `IrSimpleFunction` reachable from [this]: top-level file declarations plus one level into class bodies. */
     private fun IrModuleFragment.allFunctions(): List<IrSimpleFunction> {
         val topLevel = files.flatMap { it.declarations }
-        val classMembers =
-            topLevel.filterIsInstance<IrClass>().flatMap { it.declarations }
+        val classMembers = topLevel.filterIsInstance<IrClass>().flatMap { it.declarations }
         return (topLevel + classMembers).filterIsInstance<IrSimpleFunction>()
     }
 
@@ -57,16 +56,14 @@ class ContextParameterIrProbeTest {
      * `private` in production code -- not invented from scratch.
      */
     private fun IrType.qualifiedName(): String {
-        val classId =
-            classOrNull?.owner?.classIdOrFail
-                ?: error("$this: type has no class classifier")
+        val classId = classOrNull?.owner?.classIdOrFail
+            ?: error("$this: type has no class classifier")
         return "${classId.packageFqName.asString()}.${classId.relativeClassName.asString()}"
     }
 
     companion object {
         //language=kotlin
-        private val CONTEXT_SOURCE =
-            """
+        private val CONTEXT_SOURCE = """
             package kettle.sample
 
             interface Logger { fun log(message: String) }
@@ -86,7 +83,7 @@ class ContextParameterIrProbeTest {
             fun Box.described(): String { logger.log("describing"); return "box:" + value }
 
             fun plain(logger: Logger, name: String): String { logger.log(name); return name }
-            """.trimIndent()
+        """.trimIndent()
 
         /** The real, resolved Kotlin IR name of a `context(name: Type)` parameter — MEASURED, not assumed. */
         const val MEASURED_CONTEXT_PARAMETER_IR_NAME: String = "logger"
@@ -156,9 +153,11 @@ class ContextParameterIrProbeTest {
 
         val greetTwo = module.allFunctions().named("greetTwo")
         val greetTwoRegularIndex = greetTwo.parameters.indexOfFirst { it.kind == IrParameterKind.Regular }
-        val greetTwoContextIndices = greetTwo.parameters.withIndex().filter {
-            it.value.kind == IrParameterKind.Context
-        }.map { it.index }
+        val greetTwoContextIndices = greetTwo.parameters
+            .withIndex()
+            .filter {
+                it.value.kind == IrParameterKind.Context
+            }.map { it.index }
         assertTrue(
             greetTwoContextIndices.all {
                 it < greetTwoRegularIndex

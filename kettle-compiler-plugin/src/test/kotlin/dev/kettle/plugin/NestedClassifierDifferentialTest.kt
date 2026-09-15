@@ -43,7 +43,10 @@ class NestedClassifierDifferentialTest {
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
     // same "borrow a real class's own jar" trick 20-02/20-04/21-02/DifferentialEquivalenceTest's tests use.
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private lateinit var oracle: KModule
     private lateinit var metadata: MetadataExtractionResult
@@ -52,10 +55,9 @@ class NestedClassifierDifferentialTest {
     fun compileOnce(
         @TempDir tmp: Path,
     ) {
-        val files =
-            Files.walk(fixtureSrcDir).use { stream ->
-                stream.filter { it.toString().endsWith(".kt") }.sorted().toList()
-            }
+        val files = Files.walk(fixtureSrcDir).use { stream ->
+            stream.filter { it.toString().endsWith(".kt") }.sorted().toList()
+        }
         // A separate outputDir for Kettle's OWN .tasty/sidecar artifacts -- the metadata front-end must see
         // a clean, plain .class output directory, never Kettle's own emitted files alongside it.
         val result = KettleCompilation.compileFiles(files, outputDir = tmp.resolve("kettle-out").toFile())
@@ -147,8 +149,13 @@ class NestedClassifierDifferentialTest {
         error("class $simpleName not found in module (files: ${module.files.map { it.fileName }})")
     }
 
-    private fun topLevelTypeAliasNamed(module: KModule, name: String) =
-        module.files.flatMap { it.topLevelTypeAliases }.single { it.name == name }
+    private fun topLevelTypeAliasNamed(module: KModule, name: String) = module.files
+        .flatMap {
+            it.topLevelTypeAliases
+        }.single {
+            it.name ==
+                name
+        }
 
     /** Normalizes a single extracted class by wrapping it in a throwaway one-class [KModule] and reusing the
      * PUBLIC [KModuleNormalizer.normalize] entry point -- keeps this file from reaching into that object's
@@ -168,32 +175,28 @@ class NestedClassifierDifferentialTest {
         oldName: String,
         newName: String,
     ): KModule = module.copy(
-        files =
-            module.files.map { f ->
-                if (f.packageName == packageName && f.fileName == fileName) {
-                    f.copy(
-                        classes =
-                            f.classes.map { c ->
-                                if (c.simpleName == className) {
-                                    c.copy(
-                                        functions = c.functions.map { fn ->
-                                            if (fn.name ==
-                                                oldName
-                                            ) {
-                                                fn.copy(name = newName)
-                                            } else {
-                                                fn
-                                            }
-                                        },
-                                    )
-                                } else {
-                                    c
-                                }
-                            },
-                    )
-                } else {
-                    f
-                }
-            },
+        files = module.files.map { f ->
+            if (f.packageName == packageName && f.fileName == fileName) {
+                f.copy(
+                    classes = f.classes.map { c ->
+                        if (c.simpleName == className) {
+                            c.copy(
+                                functions = c.functions.map { fn ->
+                                    if (fn.name == oldName) {
+                                        fn.copy(name = newName)
+                                    } else {
+                                        fn
+                                    }
+                                },
+                            )
+                        } else {
+                            c
+                        }
+                    },
+                )
+            } else {
+                f
+            }
+        },
     )
 }
