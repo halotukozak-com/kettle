@@ -226,18 +226,17 @@ class EnumClassCaseAcceptanceTest {
 
         // Positive/negative pair for 04-02 Decision A: WAITING is a member (a val), not a type -- treating
         // it as a type must fail to compile.
-        val badAsType =
-            consumerResultWithoutWerror(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer.bad
-                object D {
-                  val w: kettle.sample.State.WAITING = kettle.sample.State.WAITING
-                }
-                """.trimIndent(),
-            )
+        val badAsType = consumerResultWithoutWerror(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer.bad
+            object D {
+              val w: kettle.sample.State.WAITING = kettle.sample.State.WAITING
+            }
+            """.trimIndent(),
+        )
         assertFalse(
             badAsType.success,
             "State.WAITING must not resolve as a TYPE -- 04-02 Decision A rejects the class-case shape:\n" +

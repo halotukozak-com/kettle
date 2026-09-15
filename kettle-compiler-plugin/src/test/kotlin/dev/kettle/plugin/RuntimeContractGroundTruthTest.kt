@@ -31,11 +31,10 @@ class RuntimeContractGroundTruthTest {
          * this test. Filtered out before the equality check below so the test is deterministic; the
          * SAFE (intersection) set is what `RuntimeContract.REQUIRED` freezes.
          */
-        private val UNSTABLE_REFS =
-            setOf(
-                MemberRef(RefKind.METHOD, "kettle/sample/Point", "_1", "()I"),
-                MemberRef(RefKind.METHOD, "kettle/sample/Point", "_2", "()I"),
-            )
+        private val UNSTABLE_REFS = setOf(
+            MemberRef(RefKind.METHOD, "kettle/sample/Point", "_1", "()I"),
+            MemberRef(RefKind.METHOD, "kettle/sample/Point", "_2", "()I"),
+        )
     }
 
     private fun kettleOutput(tmp: Path) =
@@ -47,12 +46,11 @@ class RuntimeContractGroundTruthTest {
     ) {
         val out = kettleOutput(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val ok =
-            ScalaOracle.compile(
-                mapOf("Consumer.scala" to RuntimeContract.CONSUMER_SOURCE),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("Consumer.scala" to RuntimeContract.CONSUMER_SOURCE),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+        )
         assertTrue(ok.success, "consumer compilation against Kettle TASTY failed:\n" + ok.output)
 
         val actual = ClassFileFacts.referencesFrom(consumerOut, RuntimeContract.PACKAGE_PREFIX) - UNSTABLE_REFS

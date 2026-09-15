@@ -13,21 +13,13 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * MIRROR-01 (`.planning/REQUIREMENTS.md`): proof, not construction — `scala.deriving.Mirror` already works for
- * Kettle-emitted types with ZERO dedicated Kettle-side code, because Scala 3's own typer synthesizes `Mirror`
- * instances purely from a type's symbol shape (the `isCase` flag plus a companion `apply`/`unapply` of
- * matching arity), which Kettle's existing DATA-01 / SEALED-01..03 encoding already produces.
+ * Proof, not construction: `scala.deriving.Mirror` already works for Kettle-emitted types with zero
+ * dedicated Kettle-side code, because Scala 3's own typer synthesizes `Mirror` instances purely from a
+ * type's symbol shape (the `isCase` flag plus a companion `apply`/`unapply` of matching arity), which
+ * Kettle's existing data-class/sealed-hierarchy encoding already produces.
  *
- * This is a re-confirmation, in permanent CI-matrix form, of a finding already proven empirically this session
- * in `examples/arrow-showcase/scala-consumer/Main.scala` (commit `27b9f75`) and re-confirmed by
- * `.planning/phases/10-context-receivers-mirror-support/10-RESEARCH.md` Pattern 4 (including for a GENERIC
- * data class).
- *
- * **This class must never be "fixed" by adding production code.** If any test here fails, the Kettle-emitted
+ * This class must never be "fixed" by adding production code. If any test here fails, the Kettle-emitted
  * TASTY's case-class/sealed-hierarchy encoding has regressed — that is the bug to fix, not this test.
- *
- * This class changes zero production code; `git diff --stat` scoped to every `src/main` tree was empty across
- * all three of 10-01's task commits.
  */
 class MirrorAcceptanceTest {
     private companion object {
@@ -92,13 +84,12 @@ class MirrorAcceptanceTest {
         ): Any? {
             assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
             val consumerOut = Files.createDirectories(tmp.resolve(name))
-            val compiled =
-                ScalaOracle.compile(
-                    mapOf("$name.scala" to source),
-                    consumerOut,
-                    extraClasspath = listOf(out.classesDir),
-                    options = listOf("-Werror"),
-                )
+            val compiled = ScalaOracle.compile(
+                mapOf("$name.scala" to source),
+                consumerOut,
+                extraClasspath = listOf(out.classesDir),
+                options = listOf("-Werror"),
+            )
             assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
             return ScalaOracle.invokeObjectMethod(
                 listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -113,26 +104,25 @@ class MirrorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = productFixture(tmp)
-        val result =
-            run(
-                out,
-                tmp,
-                "PointProductConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.mirror
-                import kettle.sample.Point
-                import scala.deriving.Mirror
-                import scala.compiletime.constValueTuple
+        val result = run(
+            out,
+            tmp,
+            "PointProductConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.mirror
+            import kettle.sample.Point
+            import scala.deriving.Mirror
+            import scala.compiletime.constValueTuple
 
-                object PointProductConsumer:
-                  def run: String =
-                    val m = summon[Mirror.ProductOf[Point]]
-                    val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
-                    val elems = Tuple.fromProductTyped(Point(3, 4))(using m).toList.mkString(",")
-                    labels + "|" + elems
-                """.trimIndent(),
-            )
+            object PointProductConsumer:
+              def run: String =
+                val m = summon[Mirror.ProductOf[Point]]
+                val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
+                val elems = Tuple.fromProductTyped(Point(3, 4))(using m).toList.mkString(",")
+                labels + "|" + elems
+            """.trimIndent(),
+        )
         assertEquals("x,y|3,4", result, "expected exact Mirror.Product round trip for Point; got: $result")
     }
 
@@ -141,26 +131,25 @@ class MirrorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = productFixture(tmp)
-        val result =
-            run(
-                out,
-                tmp,
-                "WrapperProductConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.mirror
-                import kettle.sample.Wrapper
-                import scala.deriving.Mirror
-                import scala.compiletime.constValueTuple
+        val result = run(
+            out,
+            tmp,
+            "WrapperProductConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.mirror
+            import kettle.sample.Wrapper
+            import scala.deriving.Mirror
+            import scala.compiletime.constValueTuple
 
-                object WrapperProductConsumer:
-                  def run: String =
-                    val m = summon[Mirror.ProductOf[Wrapper[Int]]]
-                    val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
-                    val elems = Tuple.fromProductTyped(Wrapper(42, "meaning"))(using m).toList.mkString(",")
-                    labels + "|" + elems
-                """.trimIndent(),
-            )
+            object WrapperProductConsumer:
+              def run: String =
+                val m = summon[Mirror.ProductOf[Wrapper[Int]]]
+                val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
+                val elems = Tuple.fromProductTyped(Wrapper(42, "meaning"))(using m).toList.mkString(",")
+                labels + "|" + elems
+            """.trimIndent(),
+        )
         assertEquals(
             "value,label|42,meaning",
             result,
@@ -178,43 +167,36 @@ class MirrorAcceptanceTest {
     }
 
     /**
-     * MEASUREMENT WINS (per this plan's own explicit rule for the Sum tests below, applied here too for the
-     * same underlying reason): this plan's draft expected `"Circle,Square|0,1"` (source declaration order),
-     * but real execution measured `"Square,Circle|1,0"` — Kettle's internal `sealedChildren` list order is
-     * not guaranteed to match Kotlin source declaration order (already documented by
-     * `examples/arrow-showcase/scala-consumer/Main.scala`'s own comment on this exact point). `Mirror.Sum`'s
-     * own contract only requires internal self-consistency between `MirroredElemLabels` and each case's
-     * `ordinal` — which this exact assertion proves (Circle's ordinal is 1, matching its position in the
-     * measured `Square,Circle` label order) — never a promise of declaration order. This is NOT a MIRROR-01
-     * gap: the mechanism resolves correctly and consistently, just in a different (but equally valid) order.
+     * Kettle's internal `sealedChildren` list order is not guaranteed to match Kotlin source declaration
+     * order, so `Mirror.Sum` labels come out as `Square,Circle` rather than `Circle,Square`. `Mirror.Sum`'s
+     * contract only requires internal self-consistency between `MirroredElemLabels` and each case's
+     * `ordinal` — proven here since Circle's ordinal (1) matches its position in that label order — never a
+     * promise of declaration order.
      */
     @Test
     fun `a Kettle-emitted sealed hierarchy has a real Mirror_Sum whose case labels and runtime ordinals are correct`(
         @TempDir tmp: Path,
     ) {
         val out = flatSumFixture(tmp)
-        val result =
-            run(
-                out,
-                tmp,
-                "ShapeSumConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.mirror
-                import kettle.sample.{Shape, Circle, Square}
-                import scala.deriving.Mirror
-                import scala.compiletime.constValueTuple
+        val result = run(
+            out,
+            tmp,
+            "ShapeSumConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.mirror
+            import kettle.sample.{Shape, Circle, Square}
+            import scala.deriving.Mirror
+            import scala.compiletime.constValueTuple
 
-                object ShapeSumConsumer:
-                  def run: String =
-                    val m = summon[Mirror.SumOf[Shape]]
-                    val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
-                    val ordinals = List[Shape](Circle(1.5), Square(2.0)).map(m.ordinal).mkString(",")
-                    labels + "|" + ordinals
-                """.trimIndent(),
-            )
-        // This plan's draft expectation was "Circle,Square|0,1" (source declaration order); real measurement
-        // corrected it to "Square,Circle|1,0" -- see this test's own KDoc for why that is not a MIRROR-01 gap.
+            object ShapeSumConsumer:
+              def run: String =
+                val m = summon[Mirror.SumOf[Shape]]
+                val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
+                val ordinals = List[Shape](Circle(1.5), Square(2.0)).map(m.ordinal).mkString(",")
+                labels + "|" + ordinals
+            """.trimIndent(),
+        )
         assertEquals(
             "Square,Circle|1,0",
             result,
@@ -232,26 +214,25 @@ class MirrorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = nestedSumFixture(tmp)
-        val result =
-            run(
-                out,
-                tmp,
-                "NestedRootSumConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.mirror
-                import kettle.sample.{Nested, NestedChild, LeafA, OtherChild}
-                import scala.deriving.Mirror
-                import scala.compiletime.constValueTuple
+        val result = run(
+            out,
+            tmp,
+            "NestedRootSumConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.mirror
+            import kettle.sample.{Nested, NestedChild, LeafA, OtherChild}
+            import scala.deriving.Mirror
+            import scala.compiletime.constValueTuple
 
-                object NestedRootSumConsumer:
-                  def run: String =
-                    val m = summon[Mirror.SumOf[Nested]]
-                    val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
-                    val ordinals = List[Nested](LeafA(1), OtherChild(9)).map(m.ordinal).mkString(",")
-                    labels + "|" + ordinals
-                """.trimIndent(),
-            )
+            object NestedRootSumConsumer:
+              def run: String =
+                val m = summon[Mirror.SumOf[Nested]]
+                val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
+                val ordinals = List[Nested](LeafA(1), OtherChild(9)).map(m.ordinal).mkString(",")
+                labels + "|" + ordinals
+            """.trimIndent(),
+        )
         // MEASUREMENT WINS: the root's mirror must list the INTERMEDIATE node (NestedChild), not LeafA/LeafB
         // directly, since LeafA is a NestedChild, not a direct Nested child -- confirmed by direct execution.
         // This plan's draft predicted "NestedChild,OtherChild|0,1" (source declaration order); real
@@ -270,26 +251,25 @@ class MirrorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = nestedSumFixture(tmp)
-        val result =
-            run(
-                out,
-                tmp,
-                "NestedChildSumConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.mirror
-                import kettle.sample.{NestedChild, LeafA, LeafB}
-                import scala.deriving.Mirror
-                import scala.compiletime.constValueTuple
+        val result = run(
+            out,
+            tmp,
+            "NestedChildSumConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.mirror
+            import kettle.sample.{NestedChild, LeafA, LeafB}
+            import scala.deriving.Mirror
+            import scala.compiletime.constValueTuple
 
-                object NestedChildSumConsumer:
-                  def run: String =
-                    val m = summon[Mirror.SumOf[NestedChild]]
-                    val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
-                    val ordinals = List[NestedChild](LeafA(1), LeafB(2)).map(m.ordinal).mkString(",")
-                    labels + "|" + ordinals
-                """.trimIndent(),
-            )
+            object NestedChildSumConsumer:
+              def run: String =
+                val m = summon[Mirror.SumOf[NestedChild]]
+                val labels = constValueTuple[m.MirroredElemLabels].toList.mkString(",")
+                val ordinals = List[NestedChild](LeafA(1), LeafB(2)).map(m.ordinal).mkString(",")
+                labels + "|" + ordinals
+            """.trimIndent(),
+        )
         // This plan's draft predicted "LeafA,LeafB|0,1" (source declaration order); real measurement
         // corrected the order to "LeafB,LeafA|1,0" -- same measurement-wins reasoning as the two tests above.
         assertEquals(
@@ -329,58 +309,57 @@ class MirrorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = productFixture(tmp)
-        val result =
-            run(
-                out,
-                tmp,
-                "DerivesConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.mirror
-                import kettle.sample.Point
-                import scala.annotation.nowarn
-                import scala.deriving.Mirror
-                import scala.compiletime.{constValue, constValueTuple, erasedValue, summonInline}
+        val result = run(
+            out,
+            tmp,
+            "DerivesConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.mirror
+            import kettle.sample.Point
+            import scala.annotation.nowarn
+            import scala.deriving.Mirror
+            import scala.compiletime.{constValue, constValueTuple, erasedValue, summonInline}
 
-                trait Show[T]:
-                  def show(t: T): String
+            trait Show[T]:
+              def show(t: T): String
 
-                object Show:
-                  given Show[Int] = (t: Int) => t.toString
-                  given Show[String] = (t: String) => t
-                  given Show[Double] = (t: Double) => t.toString
+            object Show:
+              given Show[Int] = (t: Int) => t.toString
+              given Show[String] = (t: String) => t
+              given Show[Double] = (t: Double) => t.toString
 
-                  inline def summonAll[T <: Tuple]: List[Show[?]] =
-                    inline erasedValue[T] match
-                      case _: EmptyTuple => Nil
-                      case _: (t *: ts)  => summonInline[Show[t]] :: summonAll[ts]
+              inline def summonAll[T <: Tuple]: List[Show[?]] =
+                inline erasedValue[T] match
+                  case _: EmptyTuple => Nil
+                  case _: (t *: ts)  => summonInline[Show[t]] :: summonAll[ts]
 
-                  // @nowarn: the anonymous Show[T] instance below is intentionally duplicated at each inline
-                  // call site (scalac's own [E197] observation) -- harmless for this test's purposes, and
-                  // orthogonal to MIRROR-01's own claim, so it is suppressed rather than worked around.
-                  @nowarn("msg=duplicated at each inline site")
-                  inline def derived[T](using m: Mirror.ProductOf[T]): Show[T] =
-                    val label = constValue[m.MirroredLabel]
-                    val names = constValueTuple[m.MirroredElemLabels].productIterator.map(_.toString).toList
-                    val shows = summonAll[m.MirroredElemTypes]
-                    new Show[T]:
-                      def show(t: T): String =
-                        names
-                          .zip(t.asInstanceOf[Product].productIterator.toList)
-                          .zip(shows)
-                          .map { case ((n, v), s) => n + "=" + s.asInstanceOf[Show[Any]].show(v) }
-                          .mkString(label + "(", ",", ")")
+              // @nowarn: the anonymous Show[T] instance below is intentionally duplicated at each inline
+              // call site (scalac's own [E197] observation) -- harmless for this test's purposes, and
+              // orthogonal to MIRROR-01's own claim, so it is suppressed rather than worked around.
+              @nowarn("msg=duplicated at each inline site")
+              inline def derived[T](using m: Mirror.ProductOf[T]): Show[T] =
+                val label = constValue[m.MirroredLabel]
+                val names = constValueTuple[m.MirroredElemLabels].productIterator.map(_.toString).toList
+                val shows = summonAll[m.MirroredElemTypes]
+                new Show[T]:
+                  def show(t: T): String =
+                    names
+                      .zip(t.asInstanceOf[Product].productIterator.toList)
+                      .zip(shows)
+                      .map { case ((n, v), s) => n + "=" + s.asInstanceOf[Show[Any]].show(v) }
+                      .mkString(label + "(", ",", ")")
 
-                case class NativePoint(x: Int, y: Int) derives Show
+            case class NativePoint(x: Int, y: Int) derives Show
 
-                object DerivesConsumer:
-                  // The only achievable equivalent of a `derives` clause for a type declared in Kotlin, not Scala.
-                  given Show[Point] = Show.derived
+            object DerivesConsumer:
+              // The only achievable equivalent of a `derives` clause for a type declared in Kotlin, not Scala.
+              given Show[Point] = Show.derived
 
-                  def run: String =
-                    summon[Show[Point]].show(Point(3, 4)) + "|" + summon[Show[NativePoint]].show(NativePoint(1, 2))
-                """.trimIndent(),
-            )
+              def run: String =
+                summon[Show[Point]].show(Point(3, 4)) + "|" + summon[Show[NativePoint]].show(NativePoint(1, 2))
+            """.trimIndent(),
+        )
         assertEquals(
             "Point(x=3,y=4)|NativePoint(x=1,y=2)",
             result,
@@ -396,39 +375,38 @@ class MirrorAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = flatSumFixture(tmp)
-        val result =
-            run(
-                out,
-                tmp,
-                "DerivesSumConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.mirror
-                import kettle.sample.{Shape, Circle, Square}
-                import scala.annotation.nowarn
-                import scala.deriving.Mirror
-                import scala.compiletime.{constValue, constValueTuple}
+        val result = run(
+            out,
+            tmp,
+            "DerivesSumConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.mirror
+            import kettle.sample.{Shape, Circle, Square}
+            import scala.annotation.nowarn
+            import scala.deriving.Mirror
+            import scala.compiletime.{constValue, constValueTuple}
 
-                trait ShowSum[T]:
-                  def show(t: T): String
+            trait ShowSum[T]:
+              def show(t: T): String
 
-                object ShowSum:
-                  // @nowarn: see Show.derived's own note on scalac's [E197] "duplicated at each inline site"
-                  // observation -- harmless here, orthogonal to MIRROR-01's own claim.
-                  @nowarn("msg=duplicated at each inline site")
-                  inline def derived[T](using m: Mirror.SumOf[T]): ShowSum[T] =
-                    val label = constValue[m.MirroredLabel]
-                    val names = constValueTuple[m.MirroredElemLabels].productIterator.map(_.toString).toList
-                    new ShowSum[T]:
-                      def show(t: T): String = label + "." + names(m.ordinal(t))
+            object ShowSum:
+              // @nowarn: see Show.derived's own note on scalac's [E197] "duplicated at each inline site"
+              // observation -- harmless here, orthogonal to MIRROR-01's own claim.
+              @nowarn("msg=duplicated at each inline site")
+              inline def derived[T](using m: Mirror.SumOf[T]): ShowSum[T] =
+                val label = constValue[m.MirroredLabel]
+                val names = constValueTuple[m.MirroredElemLabels].productIterator.map(_.toString).toList
+                new ShowSum[T]:
+                  def show(t: T): String = label + "." + names(m.ordinal(t))
 
-                object DerivesSumConsumer:
-                  given ShowSum[Shape] = ShowSum.derived
+            object DerivesSumConsumer:
+              given ShowSum[Shape] = ShowSum.derived
 
-                  def run: String =
-                    summon[ShowSum[Shape]].show(Square(2.0)) + "|" + summon[ShowSum[Shape]].show(Circle(1.5))
-                """.trimIndent(),
-            )
+              def run: String =
+                summon[ShowSum[Shape]].show(Square(2.0)) + "|" + summon[ShowSum[Shape]].show(Circle(1.5))
+            """.trimIndent(),
+        )
         assertEquals(
             "Shape.Square|Shape.Circle",
             result,

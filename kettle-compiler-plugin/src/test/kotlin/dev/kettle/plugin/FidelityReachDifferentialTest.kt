@@ -17,27 +17,24 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * The Phase 24-05 sibling of [DataEnumSealedDifferentialTest] / [NestedClassifierDifferentialTest] (a NEW
- * class, never an edit of either -- those are frozen evidence). Compiles the WHOLE `kettle.reach.*`
- * fidelity-reach fixture (nullable types, monomorphic typealias incl. alias-to-nested-type, interface
- * delegation, class-member operators, delegated & mutable properties, companion factories, default
- * arguments) ONCE through the shipped IR-plugin path (the oracle), points the metadata front-end at that
- * SAME compile's `.class` output directory, and diffs the two `kettle-model` trees per the v1.2
- * "differential test from construct one" rule (`ROADMAP.md` § "Cross-cutting rules").
+ * Sibling of [DataEnumSealedDifferentialTest] / [NestedClassifierDifferentialTest] (a new class, never an
+ * edit of either -- those are frozen evidence). Compiles the whole `kettle.reach.*` fidelity-reach fixture
+ * (nullable types, monomorphic typealias incl. alias-to-nested-type, interface delegation, class-member
+ * operators, delegated & mutable properties, companion factories, default arguments) once through the
+ * shipped IR-plugin path (the oracle), points the metadata front-end at that same compile's `.class`
+ * output directory, and diffs the two `kettle-model` trees -- a differential test from construct one.
  *
- * Per this plan's own instruction: divergence is a FRONT-END bug by default; a mapper/emitter-shaped
- * divergence STOPS and is recorded for the closing plan. The metadata path's benign
- * `MemberKind.DELEGATION` member drops (kotlinc's own DELEGATED_MEMBER forwarders, recovered through the
- * `Repo` supertype) are the one expected structural difference in member lists -- see the per-construct
- * test which compares only the non-delegated surface.
+ * A divergence is treated as a front-end bug by default; a mapper/emitter-shaped divergence stops and gets
+ * recorded separately. The metadata path's benign `MemberKind.DELEGATION` member drops (kotlinc's own
+ * DELEGATED_MEMBER forwarders, recovered through the `Repo` supertype) are the one expected structural
+ * difference in member lists -- see the per-construct test, which compares only the non-delegated surface.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FidelityReachDifferentialTest {
-    private val fixtureSrcDir: Path =
-        Path.of(
-            System.getProperty("kettle.reachFixture.srcDir")
-                ?: error("kettle.reachFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
-        )
+    private val fixtureSrcDir: Path = Path.of(
+        System.getProperty("kettle.reachFixture.srcDir")
+            ?: error("kettle.reachFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
+    )
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
@@ -103,15 +100,14 @@ class FidelityReachDifferentialTest {
 
     @Test
     fun `falsifiability control -- perturbing one field of the metadata module surfaces a named divergence`() {
-        val perturbed =
-            renameFunction(
-                metadata.module,
-                "kettle.reach",
-                "ReachSurface.kt",
-                "Vec",
-                oldName = "plus",
-                newName = "plus2",
-            )
+        val perturbed = renameFunction(
+            metadata.module,
+            "kettle.reach",
+            "ReachSurface.kt",
+            "Vec",
+            oldName = "plus",
+            newName = "plus2",
+        )
         val diff = KModuleNormalizer.describe(oracle, perturbed)
         assertTrue(diff.isNotEmpty(), "expected at least one divergence line after perturbing Vec.plus, got none")
         assertTrue(

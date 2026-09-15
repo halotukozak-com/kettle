@@ -93,13 +93,12 @@ class InnerClassAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
             listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -122,21 +121,20 @@ class InnerClassAcceptanceTest {
     fun `a Scala consumer constructs a Kotlin inner class with the outer instance and reads BOTH outer and inner state`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "InnerProbe",
-                //language=Scala
-                """
-                package kettle.consumer.inner
+        val result = run(
+            tmp,
+            "InnerProbe",
+            //language=Scala
+            """
+            package kettle.consumer.inner
 
-                object InnerProbe:
-                  def run: String =
-                    val o = new kettle.sample.Outer("L")
-                    val i = new kettle.sample.Outer.Inner(o, 5)
-                    i.describe()
-                """.trimIndent(),
-            )
+            object InnerProbe:
+              def run: String =
+                val o = new kettle.sample.Outer("L")
+                val i = new kettle.sample.Outer.Inner(o, 5)
+                i.describe()
+            """.trimIndent(),
+        )
         assertEquals(
             "L:5",
             result,
@@ -155,23 +153,22 @@ class InnerClassAcceptanceTest {
     fun `two inner instances of two different outers do not share an outer`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "TwoOuters",
-                //language=Scala
-                """
-                package kettle.consumer.inner
+        val result = run(
+            tmp,
+            "TwoOuters",
+            //language=Scala
+            """
+            package kettle.consumer.inner
 
-                object TwoOuters:
-                  def run: String =
-                    val a = new kettle.sample.Outer("A")
-                    val b = new kettle.sample.Outer("B")
-                    val i1 = new kettle.sample.Outer.Inner(a, 1)
-                    val i2 = new kettle.sample.Outer.Inner(b, 2)
-                    i1.describe() + "|" + i2.describe()
-                """.trimIndent(),
-            )
+            object TwoOuters:
+              def run: String =
+                val a = new kettle.sample.Outer("A")
+                val b = new kettle.sample.Outer("B")
+                val i1 = new kettle.sample.Outer.Inner(a, 1)
+                val i2 = new kettle.sample.Outer.Inner(b, 2)
+                i1.describe() + "|" + i2.describe()
+            """.trimIndent(),
+        )
         assertEquals("A:1|B:2", result, "expected each Inner to keep its own distinct outer; got: $result")
     }
 
@@ -201,12 +198,11 @@ class InnerClassAcceptanceTest {
             object MissingOuter:
               def run: Int = new kettle.sample.Outer.Inner(5).n
             """.trimIndent()
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("MissingOuter.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("MissingOuter.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+        )
         assertFalse(
             compiled.success,
             "expected omitting the outer argument to fail scalac compilation, the compile-time replacement for " +
@@ -223,18 +219,17 @@ class InnerClassAcceptanceTest {
     fun `a sibling declaration in the same file is unaffected`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "SiblingProbe",
-                //language=Scala
-                """
-                package kettle.consumer.inner
+        val result = run(
+            tmp,
+            "SiblingProbe",
+            //language=Scala
+            """
+            package kettle.consumer.inner
 
-                object SiblingProbe:
-                  def run: String = new kettle.sample.Sibling("x").read()
-                """.trimIndent(),
-            )
+            object SiblingProbe:
+              def run: String = new kettle.sample.Sibling("x").read()
+            """.trimIndent(),
+        )
         assertEquals("sibling:x", result, "expected the sibling declaration to execute unaffected; got: $result")
     }
 }

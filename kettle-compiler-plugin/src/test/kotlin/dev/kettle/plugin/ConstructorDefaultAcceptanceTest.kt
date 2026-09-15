@@ -122,13 +122,12 @@ class ConstructorDefaultAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
             listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -141,18 +140,17 @@ class ConstructorDefaultAcceptanceTest {
     fun `a Scala consumer constructs a Kotlin class omitting its trailing defaulted constructor parameter`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "CtorTrailing",
-                //language=Scala
-                """
-                package kettle.consumer.ctors
+        val result = run(
+            tmp,
+            "CtorTrailing",
+            //language=Scala
+            """
+            package kettle.consumer.ctors
 
-                object CtorTrailing:
-                  def run: Int = new kettle.sample.Sized(3).area()
-                """.trimIndent(),
-            )
+            object CtorTrailing:
+              def run: Int = new kettle.sample.Sized(3).area()
+            """.trimIndent(),
+        )
         // 0 would mean a dummy leaked through instead of kotlinc's real default; 3 would mean h came back
         // as 1 (the dummy value). Exactly 15 = 3 * REAL Kotlin default 5.
         assertEquals(15, result, "expected new Sized(3).area() = 3 * real default 5 = 15; got: $result")
@@ -162,18 +160,17 @@ class ConstructorDefaultAcceptanceTest {
     fun `the full-arity constructor call still works unchanged -- regression`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "CtorFullArity",
-                //language=Scala
-                """
-                package kettle.consumer.ctors
+        val result = run(
+            tmp,
+            "CtorFullArity",
+            //language=Scala
+            """
+            package kettle.consumer.ctors
 
-                object CtorFullArity:
-                  def run: Int = new kettle.sample.Sized(3, 4).area()
-                """.trimIndent(),
-            )
+            object CtorFullArity:
+              def run: Int = new kettle.sample.Sized(3, 4).area()
+            """.trimIndent(),
+        )
         assertEquals(12, result, "expected new Sized(3, 4).area() = 3 * 4 = 12; got: $result")
     }
 
@@ -181,34 +178,32 @@ class ConstructorDefaultAcceptanceTest {
     fun `a NON-trailing defaulted constructor parameter can be omitted, positionally and by name`(
         @TempDir tmp: Path,
     ) {
-        val positional =
-            run(
-                tmp,
-                "CtorMiddlePositional",
-                //language=Scala
-                """
-                package kettle.consumer.ctors
+        val positional = run(
+            tmp,
+            "CtorMiddlePositional",
+            //language=Scala
+            """
+            package kettle.consumer.ctors
 
-                object CtorMiddlePositional:
-                  def run: Int = new kettle.sample.Middle(1, 3).total()
-                """.trimIndent(),
-            )
+            object CtorMiddlePositional:
+              def run: Int = new kettle.sample.Middle(1, 3).total()
+            """.trimIndent(),
+        )
         // 4 would mean b leaked through as 0 (a dummy); 6 would mean the arguments were permuted into
         // (1, 3, dummy). Exactly 5 = a(1) + real default b(1) + c(3).
         assertEquals(5, positional, "expected new Middle(1, 3).total() = 1 + real default 1 + 3 = 5; got: $positional")
 
-        val named =
-            run(
-                tmp,
-                "CtorMiddleNamed",
-                //language=Scala
-                """
-                package kettle.consumer.ctors
+        val named = run(
+            tmp,
+            "CtorMiddleNamed",
+            //language=Scala
+            """
+            package kettle.consumer.ctors
 
-                object CtorMiddleNamed:
-                  def run: Int = new kettle.sample.Middle(a = 1, c = 3).total()
-                """.trimIndent(),
-            )
+            object CtorMiddleNamed:
+              def run: Int = new kettle.sample.Middle(a = 1, c = 3).total()
+            """.trimIndent(),
+        )
         assertEquals(5, named, "expected new Middle(a = 1, c = 3).total() = 5; got: $named")
     }
 
@@ -226,31 +221,29 @@ class ConstructorDefaultAcceptanceTest {
         // DEFARG-03's own requirement text names `new Foo(1)` -- the `new` form -- and that is the one
         // shipped: the reduced-arity <init> overload lives on Scala3ClassDef.methods, exactly like the
         // `Sized`/`Middle` cases above.
-        val newCompiled =
-            compileConsumer(
-                tmp,
-                "CtorPointNew",
-                //language=Scala
-                """
-                package kettle.consumer.ctors
+        val newCompiled = compileConsumer(
+            tmp,
+            "CtorPointNew",
+            //language=Scala
+            """
+            package kettle.consumer.ctors
 
-                object CtorPointNew:
-                  def run: Int =
-                    val p = new kettle.sample.Point(1)
-                    p.x + p.y
-                """.trimIndent(),
-                out.classesDir,
-            )
+            object CtorPointNew:
+              def run: Int =
+                val p = new kettle.sample.Point(1)
+                p.x + p.y
+            """.trimIndent(),
+            out.classesDir,
+        )
         assertTrue(
             newCompiled.success,
             "new Point(1) must compile against Kettle-emitted TASTY:\n" + newCompiled.output,
         )
-        val viaNew =
-            ScalaOracle.invokeObjectMethod(
-                listOf(tmp.resolve("CtorPointNew"), out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.ctors.CtorPointNew",
-                "run",
-            )
+        val viaNew = ScalaOracle.invokeObjectMethod(
+            listOf(tmp.resolve("CtorPointNew"), out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.ctors.CtorPointNew",
+            "run",
+        )
         assertEquals(3, viaNew, "expected new Point(1) then x + real default y(2) = 3; got: $viaNew")
 
         // MEASURED, scoped finding (not part of DEFARG-03's shipped surface): the companion-apply form
@@ -260,21 +253,20 @@ class ConstructorDefaultAcceptanceTest {
         // machinery (copyOverloads for `copy`); `apply` never got that treatment and stays full-arity-only.
         // Asserted explicitly, with the real scalac output, per this plan's own instruction -- not silently
         // dropped.
-        val applyFailure =
-            compileConsumer(
-                tmp,
-                "CtorPointApply",
-                //language=Scala
-                """
-                package kettle.consumer.ctors
+        val applyFailure = compileConsumer(
+            tmp,
+            "CtorPointApply",
+            //language=Scala
+            """
+            package kettle.consumer.ctors
 
-                object CtorPointApply:
-                  def run: Int =
-                    val p = kettle.sample.Point(1)
-                    p.x + p.y
-                """.trimIndent(),
-                out.classesDir,
-            )
+            object CtorPointApply:
+              def run: Int =
+                val p = kettle.sample.Point(1)
+                p.x + p.y
+            """.trimIndent(),
+            out.classesDir,
+        )
         assertFalse(
             applyFailure.success,
             "the companion-apply form Point(1) was expected to be a scoped gap (apply stays full-arity-only); " +
@@ -351,29 +343,27 @@ class ConstructorDefaultAcceptanceTest {
 
         // The refusal is scoped to the SECONDARY constructor only -- the module still compiles, and the
         // PRIMARY constructor (which carries no default at all) is unaffected and executes.
-        val compiled =
-            compileConsumer(
-                tmp,
-                "LabeledPrimary",
-                //language=Scala
-                """
-                package kettle.consumer.ctors
+        val compiled = compileConsumer(
+            tmp,
+            "LabeledPrimary",
+            //language=Scala
+            """
+            package kettle.consumer.ctors
 
-                object LabeledPrimary:
-                  def run: String = new kettle.sample.Labeled("x", 2).render()
-                """.trimIndent(),
-                out.classesDir,
-            )
+            object LabeledPrimary:
+              def run: String = new kettle.sample.Labeled("x", 2).render()
+            """.trimIndent(),
+            out.classesDir,
+        )
         assertTrue(
             compiled.success,
             "the primary constructor must still compile against Kettle TASTY:\n" + compiled.output,
         )
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(tmp.resolve("LabeledPrimary"), out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.ctors.LabeledPrimary",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(tmp.resolve("LabeledPrimary"), out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.ctors.LabeledPrimary",
+            "run",
+        )
         assertEquals("x:2", result, "expected new Labeled(\"x\", 2).render() = \"x:2\"; got: $result")
     }
 
@@ -381,18 +371,17 @@ class ConstructorDefaultAcceptanceTest {
     fun `a sibling declaration in the same file is unaffected`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "CtorSibling",
-                //language=Scala
-                """
-                package kettle.consumer.ctors
+        val result = run(
+            tmp,
+            "CtorSibling",
+            //language=Scala
+            """
+            package kettle.consumer.ctors
 
-                object CtorSibling:
-                  def run: String = new kettle.sample.Sibling("x").read()
-                """.trimIndent(),
-            )
+            object CtorSibling:
+              def run: String = new kettle.sample.Sibling("x").read()
+            """.trimIndent(),
+        )
         assertEquals("sibling:x", result, "expected new Sibling(\"x\").read() = \"sibling:x\"; got: $result")
     }
 }

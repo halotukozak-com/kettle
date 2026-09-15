@@ -50,12 +50,11 @@ class DefaultArgumentGroundTruthTest {
         vararg sources: Pair<String, String>,
     ): Pair<Path, Map<String, ClassMembers>> {
         val out = Files.createDirectories(tmp.resolve("classes"))
-        val result =
-            KettleCompilation.compile(
-                *sources,
-                workingDir = tmp.toFile(),
-                outputDir = out.toFile(),
-            )
+        val result = KettleCompilation.compile(
+            *sources,
+            workingDir = tmp.toFile(),
+            outputDir = out.toFile(),
+        )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
 
         val members =
@@ -255,15 +254,14 @@ class DefaultArgumentGroundTruthTest {
 
         URLClassLoader(arrayOf(out.toUri().toURL()), javaClass.classLoader).use { loader ->
             val topsKt = loader.loadClass("kettle.sample.TopsKt")
-            val default =
-                topsKt.getMethod(
-                    "threeDefaults\$default",
-                    Int::class.java,
-                    Int::class.java,
-                    Int::class.java,
-                    Int::class.java,
-                    Any::class.java,
-                )
+            val default = topsKt.getMethod(
+                "threeDefaults\$default",
+                Int::class.java,
+                Int::class.java,
+                Int::class.java,
+                Int::class.java,
+                Any::class.java,
+            )
             // b (index 1) and c (index 2) both dropped -> mask = (1 shl 1) + (1 shl 2) = 6.
             assertEquals(6, maskFor(1, 2))
             val result = default.invoke(null, 1, -777, -777, maskFor(1, 2), null)

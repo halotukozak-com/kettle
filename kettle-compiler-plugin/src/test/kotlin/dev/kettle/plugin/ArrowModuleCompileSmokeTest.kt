@@ -164,12 +164,11 @@ private data class ArrowCoverageBaseline(
 ) {
     companion object {
         fun load(): ArrowCoverageBaseline {
-            val text =
-                requireNotNull(
-                    ArrowModuleCompileSmokeTest::class.java.getResourceAsStream("/arrow/ARROW-COVERAGE-BASELINE.md"),
-                ) { "src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md was not found on the test classpath" }
-                    .bufferedReader()
-                    .readText()
+            val text = requireNotNull(
+                ArrowModuleCompileSmokeTest::class.java.getResourceAsStream("/arrow/ARROW-COVERAGE-BASELINE.md"),
+            ) { "src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md was not found on the test classpath" }
+                .bufferedReader()
+                .readText()
 
             val emittedTastyCount =
                 requireNotNull(Regex("emittedTastyCount:\\s*(\\d+)").find(text)) {

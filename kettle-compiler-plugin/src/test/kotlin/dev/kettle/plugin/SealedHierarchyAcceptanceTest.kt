@@ -134,18 +134,17 @@ class SealedHierarchyAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = shapeFixture(tmp)
-        val ok =
-            consumerResult(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer
-                object C {
-                  val s: kettle.sample.Shape = kettle.sample.Circle(1.0)
-                }
-                """.trimIndent(),
-            )
+        val ok = consumerResult(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer
+            object C {
+              val s: kettle.sample.Shape = kettle.sample.Circle(1.0)
+            }
+            """.trimIndent(),
+        )
         assertTrue(ok.success, "scalac rejected a sealed interface as a Shape value:\n" + ok.output)
 
         val inspector = TastyInspector.open(listOf(out.classesDir) + ScalaOracle.classpathEntries)
@@ -210,43 +209,41 @@ class SealedHierarchyAcceptanceTest {
     ) {
         val out = exprFixture(tmp)
 
-        val exhaustive =
-            consumerResult(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer
+        val exhaustive = consumerResult(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer
 
-                object C {
-                  def describe(e: kettle.sample.Expr): Int = e match {
-                    case n: kettle.sample.Num => 0
-                    case g: kettle.sample.Neg => 1
-                  }
-                }
-                """.trimIndent(),
-            )
+            object C {
+              def describe(e: kettle.sample.Expr): Int = e match {
+                case n: kettle.sample.Num => 0
+                case g: kettle.sample.Neg => 1
+              }
+            }
+            """.trimIndent(),
+        )
         assertTrue(
             exhaustive.success,
             "scalac rejected an exhaustive match over Expr under -Werror:\n" + exhaustive.output,
         )
         assertTrue(exhaustive.output.isBlank(), "expected zero warnings, got:\n" + exhaustive.output)
 
-        val nonExhaustive =
-            consumerResult(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer2
+        val nonExhaustive = consumerResult(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer2
 
-                object C2 {
-                  def describe(e: kettle.sample.Expr): Int = e match {
-                    case n: kettle.sample.Num => 0
-                  }
-                }
-                """.trimIndent(),
-            )
+            object C2 {
+              def describe(e: kettle.sample.Expr): Int = e match {
+                case n: kettle.sample.Num => 0
+              }
+            }
+            """.trimIndent(),
+        )
         assertFalse(
             nonExhaustive.success,
             "expected a non-exhaustive match over Expr to fail under -Werror:\n" + nonExhaustive.output,
@@ -258,18 +255,17 @@ class SealedHierarchyAcceptanceTest {
         )
 
         // The observable consequence of the ABSTRACT flag: a sealed class root cannot be instantiated directly.
-        val instantiate =
-            consumerResultWithoutWerror(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer.bad
-                object D {
-                  val e = new kettle.sample.Expr()
-                }
-                """.trimIndent(),
-            )
+        val instantiate = consumerResultWithoutWerror(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer.bad
+            object D {
+              val e = new kettle.sample.Expr()
+            }
+            """.trimIndent(),
+        )
         assertFalse(
             instantiate.success,
             "expected instantiating the sealed abstract class Expr to fail:\n" + instantiate.output,
@@ -286,43 +282,41 @@ class SealedHierarchyAcceptanceTest {
         // This leg is TYPECHECKING only -- a Kotlin `object` compiles to a JVM class with an `INSTANCE`
         // field, not Scala's `MODULE$`, and giving object subtypes a runtime backing is explicitly out of
         // this phase's scope (SEALED-01/02/03 are compile-time requirements; 05-RESEARCH.md Pattern 4).
-        val exhaustive =
-            consumerResult(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer
+        val exhaustive = consumerResult(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer
 
-                object C {
-                  def describe(r: kettle.sample.Result): Int = r match {
-                    case kettle.sample.Loading => 0
-                    case l: kettle.sample.Loaded => 1
-                  }
-                }
-                """.trimIndent(),
-            )
+            object C {
+              def describe(r: kettle.sample.Result): Int = r match {
+                case kettle.sample.Loading => 0
+                case l: kettle.sample.Loaded => 1
+              }
+            }
+            """.trimIndent(),
+        )
         assertTrue(
             exhaustive.success,
             "scalac rejected an exhaustive match including an object child:\n" + exhaustive.output,
         )
         assertTrue(exhaustive.output.isBlank(), "expected zero warnings, got:\n" + exhaustive.output)
 
-        val nonExhaustive =
-            consumerResult(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer2
+        val nonExhaustive = consumerResult(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer2
 
-                object C2 {
-                  def describe(r: kettle.sample.Result): Int = r match {
-                    case l: kettle.sample.Loaded => 1
-                  }
-                }
-                """.trimIndent(),
-            )
+            object C2 {
+              def describe(r: kettle.sample.Result): Int = r match {
+                case l: kettle.sample.Loaded => 1
+              }
+            }
+            """.trimIndent(),
+        )
         assertFalse(
             nonExhaustive.success,
             "expected a non-exhaustive match omitting the object child to fail:\n" + nonExhaustive.output,
@@ -372,18 +366,17 @@ class SealedHierarchyAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = shapeFixture(tmp)
-        val bad =
-            consumerResultWithoutWerror(
-                out,
-                tmp,
-                //language=Scala
-                """
-                package kettle.consumer.bad
-                object D {
-                  val x: kettle.sample.NeverDeclaredShape = null
-                }
-                """.trimIndent(),
-            )
+        val bad = consumerResultWithoutWerror(
+            out,
+            tmp,
+            //language=Scala
+            """
+            package kettle.consumer.bad
+            object D {
+              val x: kettle.sample.NeverDeclaredShape = null
+            }
+            """.trimIndent(),
+        )
         assertFalse(bad.success, "a type the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
     }

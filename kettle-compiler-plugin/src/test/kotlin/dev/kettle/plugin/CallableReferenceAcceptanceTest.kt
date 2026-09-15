@@ -72,13 +72,12 @@ class CallableReferenceAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
             listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -95,19 +94,18 @@ class CallableReferenceAcceptanceTest {
         // internally -- this proves applyFn's own (Int) -> Int parameter, which is exactly what FIDELITY-07
         // already covers. The real question (below) is the shape of a REFERENCE used AS a function-typed
         // ARGUMENT from the Kotlin side, e.g. someKotlinFn(::square) -- verified via the fixture's own body.
-        val result =
-            run(
-                tmp,
-                "ApplyFnConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.callableref
-                import kettle.sample.applyFn
+        val result = run(
+            tmp,
+            "ApplyFnConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.callableref
+            import kettle.sample.applyFn
 
-                object ApplyFnConsumer:
-                  def run: Int = applyFn(5, x => x * x)
-                """.trimIndent(),
-            )
+            object ApplyFnConsumer:
+              def run: Int = applyFn(5, x => x * x)
+            """.trimIndent(),
+        )
         assertEquals(25, result, "expected applyFn(5, x => x*x) = 25; got: $result")
     }
 
@@ -133,29 +131,27 @@ class CallableReferenceAcceptanceTest {
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
         val consumerOut = Files.createDirectories(tmp.resolve("RefBuiltConsumer"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "RefBuiltConsumer.scala" to
-                        """
-                        package kettle.consumer.callableref
-                        import kettle.sample2.applyRef
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "RefBuiltConsumer.scala" to
+                    """
+                    package kettle.consumer.callableref
+                    import kettle.sample2.applyRef
 
-                        object RefBuiltConsumer:
-                          def run: Int = applyRef(6)
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+                    object RefBuiltConsumer:
+                      def run: Int = applyRef(6)
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.callableref.RefBuiltConsumer",
-                "run",
-            )
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.callableref.RefBuiltConsumer",
+            "run",
+        )
         assertEquals(36, result, "expected applyRef(6) = square(6) = 36; got: $result")
     }
 }

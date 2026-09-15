@@ -12,18 +12,18 @@ import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
  * `META-INF/services/org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar`.
  *
  * Only ONE extension point is used: `IrGenerationExtension`. No FIR extension is registered — Kettle
- * reads a finished IR module rather than participating in resolution (ARCHITECTURE.md), which keeps the
- * plugin off Kotlin's most volatile API surface (PITFALLS.md Pitfall 8).
+ * reads a finished IR module rather than participating in resolution, which keeps the plugin off Kotlin's
+ * most volatile API surface.
  *
  * [onModuleExtracted] is a test seam, threaded through to [KettleIrGenerationExtension]: tests pass a
  * lambda to observe what was extracted from a real compilation without reaching into the compiler. It
  * defaults to a no-op so ServiceLoader discovery (which requires a no-arg-compatible constructor call
  * via `Class.newInstance`) keeps working in a real kotlinc invocation.
  *
- * [onIrModule] is a second, OPTIONAL test seam (04-03), threaded through to [KettleIrGenerationExtension]:
- * unlike [onModuleExtracted] it hands back the raw `IrModuleFragment` itself, before any Kettle extraction
- * runs, for tests (`DataClassIrOriginTest`) that need to inspect real Kotlin IR directly. Defaults to a
- * no-op for the same ServiceLoader reason as [onModuleExtracted].
+ * [onIrModule] is a second, optional test seam threaded through to [KettleIrGenerationExtension]: unlike
+ * [onModuleExtracted] it hands back the raw `IrModuleFragment` itself, before any Kettle extraction runs,
+ * for tests (`DataClassIrOriginTest`) that need to inspect real Kotlin IR directly. Defaults to a no-op
+ * for the same ServiceLoader reason as [onModuleExtracted].
  *
  * [configure] is a third test seam: kctfork constructs this registrar directly, bypassing CLI option
  * parsing, so tests that need `KettleConfigurationKeys.OUTPUT_DIR` set (e.g. to pin where `.tasty` lands)

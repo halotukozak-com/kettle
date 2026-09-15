@@ -46,25 +46,23 @@ object KettleEmittedClasspath {
         jvmTarget: String? = null,
     ): KettleEmittedOutput {
         val classesDir = Files.createDirectories(tmp.resolve("classes"))
-        val result =
-            KettleCompilation.compile(
-                *sources,
-                workingDir = tmp.toFile(),
-                outputDir = classesDir.toFile(),
-                jvmTarget = jvmTarget,
-            )
+        val result = KettleCompilation.compile(
+            *sources,
+            workingDir = tmp.toFile(),
+            outputDir = classesDir.toFile(),
+            jvmTarget = jvmTarget,
+        )
         return finish(classesDir, result)
     }
 
     /** [from], but over real `.kt` files on disk. See [KettleCompilation.compileFiles]. */
     fun fromFiles(tmp: Path, files: List<Path>): KettleEmittedOutput {
         val classesDir = Files.createDirectories(tmp.resolve("classes"))
-        val result =
-            KettleCompilation.compileFiles(
-                files,
-                workingDir = tmp.toFile(),
-                outputDir = classesDir.toFile(),
-            )
+        val result = KettleCompilation.compileFiles(
+            files,
+            workingDir = tmp.toFile(),
+            outputDir = classesDir.toFile(),
+        )
         return finish(classesDir, result)
     }
 

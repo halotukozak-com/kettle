@@ -98,13 +98,12 @@ class InterfaceDelegationAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
             listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -117,19 +116,18 @@ class InterfaceDelegationAcceptanceTest {
     fun `a delegated method forwards to the backing instance`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "DelegatedMethod",
-                //language=Scala
-                """
-                package kettle.consumer.delegation
-                import kettle.sample.{Backing, Store}
+        val result = run(
+            tmp,
+            "DelegatedMethod",
+            //language=Scala
+            """
+            package kettle.consumer.delegation
+            import kettle.sample.{Backing, Store}
 
-                object DelegatedMethod:
-                  def run: String = new Store(new Backing()).find(7)
-                """.trimIndent(),
-            )
+            object DelegatedMethod:
+              def run: String = new Store(new Backing()).find(7)
+            """.trimIndent(),
+        )
         assertEquals(
             "row7",
             result,
@@ -141,19 +139,18 @@ class InterfaceDelegationAcceptanceTest {
     fun `a delegated val forwards to the backing instance`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "DelegatedVal",
-                //language=Scala
-                """
-                package kettle.consumer.delegation
-                import kettle.sample.{Backing, Store}
+        val result = run(
+            tmp,
+            "DelegatedVal",
+            //language=Scala
+            """
+            package kettle.consumer.delegation
+            import kettle.sample.{Backing, Store}
 
-                object DelegatedVal:
-                  def run: Int = new Store(new Backing()).count
-                """.trimIndent(),
-            )
+            object DelegatedVal:
+              def run: Int = new Store(new Backing()).count
+            """.trimIndent(),
+        )
         assertEquals(3, result, "expected the delegated `val count` to forward to Backing and return 3; got: $result")
     }
 
@@ -161,23 +158,22 @@ class InterfaceDelegationAcceptanceTest {
     fun `a delegated var is both readable and writable through the forwarders`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "DelegatedVar",
-                //language=Scala
-                """
-                package kettle.consumer.delegation
-                import kettle.sample.{Backing, Store}
+        val result = run(
+            tmp,
+            "DelegatedVar",
+            //language=Scala
+            """
+            package kettle.consumer.delegation
+            import kettle.sample.{Backing, Store}
 
-                object DelegatedVar:
-                  def run: String =
-                    val s = new Store(new Backing())
-                    val before = s.cursor
-                    s.cursor = 9
-                    before.toString + "->" + s.cursor.toString
-                """.trimIndent(),
-            )
+            object DelegatedVar:
+              def run: String =
+                val s = new Store(new Backing())
+                val before = s.cursor
+                s.cursor = 9
+                before.toString + "->" + s.cursor.toString
+            """.trimIndent(),
+        )
         assertEquals(
             "0->9",
             result,
@@ -189,20 +185,19 @@ class InterfaceDelegationAcceptanceTest {
     fun `a Store is usable where a Repo is expected`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "RepoTyped",
-                //language=Scala
-                """
-                package kettle.consumer.delegation
-                import kettle.sample.{Backing, Repo, Store}
+        val result = run(
+            tmp,
+            "RepoTyped",
+            //language=Scala
+            """
+            package kettle.consumer.delegation
+            import kettle.sample.{Backing, Repo, Store}
 
-                object RepoTyped:
-                  def use(r: Repo): String = r.find(1) + ":" + r.count.toString
-                  def run: String = use(new Store(new Backing()))
-                """.trimIndent(),
-            )
+            object RepoTyped:
+              def use(r: Repo): String = r.find(1) + ":" + r.count.toString
+              def run: String = use(new Store(new Backing()))
+            """.trimIndent(),
+        )
         assertEquals(
             "row1:3",
             result,

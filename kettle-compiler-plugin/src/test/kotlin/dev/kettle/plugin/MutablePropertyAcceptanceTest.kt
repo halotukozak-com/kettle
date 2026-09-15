@@ -75,13 +75,12 @@ class MutablePropertyAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
             listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -94,24 +93,23 @@ class MutablePropertyAcceptanceTest {
     fun `an Int var property is readable and writable, and the write really mutates the instance`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "IntCounter",
-                //language=Scala
-                """
-                package kettle.consumer.mutable
-                import kettle.sample.Counter
+        val result = run(
+            tmp,
+            "IntCounter",
+            //language=Scala
+            """
+            package kettle.consumer.mutable
+            import kettle.sample.Counter
 
-                object IntCounter:
-                  def run: String =
-                    val c = new Counter()
-                    val before = c.value
-                    c.value = 42
-                    val after = c.value
-                    before.toString + "->" + after.toString
-                """.trimIndent(),
-            )
+            object IntCounter:
+              def run: String =
+                val c = new Counter()
+                val before = c.value
+                c.value = 42
+                val after = c.value
+                before.toString + "->" + after.toString
+            """.trimIndent(),
+        )
         assertEquals("0->42", result, "expected value to start at 0 and read back 42 after assignment; got: $result")
     }
 
@@ -119,23 +117,22 @@ class MutablePropertyAcceptanceTest {
     fun `a String var property is writable, and reassigning it twice keeps the latest write`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "NamedConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.mutable
-                import kettle.sample.Named
+        val result = run(
+            tmp,
+            "NamedConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.mutable
+            import kettle.sample.Named
 
-                object NamedConsumer:
-                  def run: String =
-                    val n = new Named()
-                    n.label = "first"
-                    n.label = "second"
-                    n.label
-                """.trimIndent(),
-            )
+            object NamedConsumer:
+              def run: String =
+                val n = new Named()
+                n.label = "first"
+                n.label = "second"
+                n.label
+            """.trimIndent(),
+        )
         assertEquals("second", result, "expected the LATEST write to win; got: $result")
     }
 
@@ -143,24 +140,23 @@ class MutablePropertyAcceptanceTest {
     fun `a var property delegated to a custom read-write delegate is writable, closing the FIDELITY-04 var scope note`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "DelegatedMutable",
-                //language=Scala
-                """
-                package kettle.consumer.mutable
-                import kettle.sample.LazyBackedCounter
+        val result = run(
+            tmp,
+            "DelegatedMutable",
+            //language=Scala
+            """
+            package kettle.consumer.mutable
+            import kettle.sample.LazyBackedCounter
 
-                object DelegatedMutable:
-                  def run: String =
-                    val c = new LazyBackedCounter()
-                    val before = c.tracked
-                    c.tracked = 99
-                    val after = c.tracked
-                    before.toString + "->" + after.toString
-                """.trimIndent(),
-            )
+            object DelegatedMutable:
+              def run: String =
+                val c = new LazyBackedCounter()
+                val before = c.tracked
+                c.tracked = 99
+                val after = c.tracked
+                before.toString + "->" + after.toString
+            """.trimIndent(),
+        )
         assertEquals("0->99", result, "expected tracked to start at 0 and read back 99 after assignment; got: $result")
     }
 }

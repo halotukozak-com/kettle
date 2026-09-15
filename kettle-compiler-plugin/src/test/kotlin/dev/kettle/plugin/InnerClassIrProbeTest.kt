@@ -47,15 +47,14 @@ class InnerClassIrProbeTest {
     /** Compiles all four fixtures through the real Kettle-attached kotlinc; returns ASM read-back + extracted model. */
     private fun compileFixtures(tmp: Path): Pair<Map<String, ClassInfo>, List<KModule>> {
         val out = Files.createDirectories(tmp.resolve("classes"))
-        val result =
-            KettleCompilation.compile(
-                "Outer.kt" to MONOMORPHIC_FIXTURE,
-                "Holder.kt" to STATIC_NESTED_FIXTURE,
-                "GOuter.kt" to GENERIC_OUTER_FIXTURE,
-                "Solo.kt" to NO_ARG_INNER_FIXTURE,
-                workingDir = tmp.toFile(),
-                outputDir = out.toFile(),
-            )
+        val result = KettleCompilation.compile(
+            "Outer.kt" to MONOMORPHIC_FIXTURE,
+            "Holder.kt" to STATIC_NESTED_FIXTURE,
+            "GOuter.kt" to GENERIC_OUTER_FIXTURE,
+            "Solo.kt" to NO_ARG_INNER_FIXTURE,
+            workingDir = tmp.toFile(),
+            outputDir = out.toFile(),
+        )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
 
         val classes =
@@ -380,12 +379,11 @@ class InnerClassIrProbeTest {
         // `w: Kettle: ...` diagnostic, so it IS visible here. Inner/Bare (supported, folded into
         // primaryConstructorParams) still produce no diagnostic; GInner (refused: generic outer) now does
         // -- this replaces the pre-13-02 silent drop INNER-01 closes.
-        val result =
-            KettleCompilation.compile(
-                "Outer.kt" to MONOMORPHIC_FIXTURE,
-                "Solo.kt" to NO_ARG_INNER_FIXTURE,
-                "GOuter.kt" to GENERIC_OUTER_FIXTURE,
-            )
+        val result = KettleCompilation.compile(
+            "Outer.kt" to MONOMORPHIC_FIXTURE,
+            "Solo.kt" to NO_ARG_INNER_FIXTURE,
+            "GOuter.kt" to GENERIC_OUTER_FIXTURE,
+        )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
         // Fully-qualified, not bare "Inner"/"Bare" -- "GInner" contains "Inner" as a substring and would
         // otherwise false-positive against its own (expected) refusal diagnostic below.

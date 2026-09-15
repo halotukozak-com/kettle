@@ -56,13 +56,12 @@ class DefaultArgumentCollisionAcceptanceTest {
         @Language("Scala") source: String,
     ): Any? {
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
             listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -98,20 +97,19 @@ class DefaultArgumentCollisionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        val result =
-            runConsumer(
-                tmp,
-                out,
-                "ClashConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.collision
-                import kettle.sample.clash
+        val result = runConsumer(
+            tmp,
+            out,
+            "ClashConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.collision
+            import kettle.sample.clash
 
-                object ClashConsumer:
-                  def run: Int = clash(1, 2, 3, 4) + clash(1, 2, 3)
-                """.trimIndent(),
-            )
+            object ClashConsumer:
+              def run: Int = clash(1, 2, 3, 4) + clash(1, 2, 3)
+            """.trimIndent(),
+        )
         // Full arity clash(1,2,3,4) = 10; the surviving drop-d overload clash(1,2,3) = 1+2+3 + real
         // default d(2) = 8. Total 18. (The plan's stated 16 came from an arithmetic slip -- 1+2+3+2 is 8,
         // not 6 -- the first-seen-wins order it predicted, drop-d surviving, is correct.)
@@ -123,19 +121,18 @@ class DefaultArgumentCollisionAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        val result =
-            runConsumer(
-                tmp,
-                out,
-                "SafeConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.collision
+        val result = runConsumer(
+            tmp,
+            out,
+            "SafeConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.collision
 
-                object SafeConsumer:
-                  def run: Int = kettle.sample.safe(3)
-                """.trimIndent(),
-            )
+            object SafeConsumer:
+              def run: Int = kettle.sample.safe(3)
+            """.trimIndent(),
+        )
         assertEquals(8, result, "expected safe(3) = 3 + real default 5 = 8; got: $result")
     }
 }

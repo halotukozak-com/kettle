@@ -34,11 +34,10 @@ import java.nio.file.Path
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class InnerClassDifferentialTest {
-    private val fixtureSrcDir: Path =
-        Path.of(
-            System.getProperty("kettle.reachFixture.srcDir")
-                ?: error("kettle.reachFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
-        )
+    private val fixtureSrcDir: Path = Path.of(
+        System.getProperty("kettle.reachFixture.srcDir")
+            ?: error("kettle.reachFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
+    )
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 

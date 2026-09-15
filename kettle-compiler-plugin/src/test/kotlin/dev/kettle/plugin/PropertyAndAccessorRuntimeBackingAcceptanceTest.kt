@@ -81,21 +81,19 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
               def run: String = greeting
             """.trimIndent()
 
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("GreetingConsumer.scala" to consumer),
-                Files.createTempDirectory(tmp, "scala-out"),
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("GreetingConsumer.scala" to consumer),
+            Files.createTempDirectory(tmp, "scala-out"),
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "scalac rejected a top-level val read:\n" + compiled.output)
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.props.GreetingConsumer",
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.props.GreetingConsumer",
+            "run",
+        ) as String
         assertEquals(
             "hello from kettle",
             result,
@@ -128,21 +126,19 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
                 s"${'$'}{p.x},${'$'}{p.y}"
             """.trimIndent()
 
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("OriginConsumer.scala" to consumer),
-                Files.createTempDirectory(tmp, "scala-out"),
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("OriginConsumer.scala" to consumer),
+            Files.createTempDirectory(tmp, "scala-out"),
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "scalac rejected a companion factory call:\n" + compiled.output)
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.props.OriginConsumer",
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.props.OriginConsumer",
+            "run",
+        ) as String
         assertEquals(
             "0,0",
             result,
@@ -171,21 +167,19 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
                 b.value
             """.trimIndent()
 
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("BoxConsumer.scala" to consumer),
-                Files.createTempDirectory(tmp, "scala-out"),
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("BoxConsumer.scala" to consumer),
+            Files.createTempDirectory(tmp, "scala-out"),
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "scalac rejected a plain class's own property read:\n" + compiled.output)
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
-                "kettle.consumer.props.BoxConsumer",
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.props.BoxConsumer",
+            "run",
+        ) as String
         assertEquals(
             "hi",
             result,

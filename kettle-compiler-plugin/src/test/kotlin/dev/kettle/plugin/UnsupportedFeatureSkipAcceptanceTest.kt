@@ -100,21 +100,19 @@ class UnsupportedFeatureSkipAcceptanceTest {
     ) {
         val out = mixedFixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("RegistryConsumer.scala" to CONSUMER_SOURCE),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("RegistryConsumer.scala" to CONSUMER_SOURCE),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-                CONSUMER_FQN,
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            CONSUMER_FQN,
+            "run",
+        ) as String
         assertEquals("42", result, "expected the supported declaration to still execute correctly; got: $result")
     }
 }

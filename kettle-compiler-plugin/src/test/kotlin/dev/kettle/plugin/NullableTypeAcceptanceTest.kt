@@ -105,19 +105,18 @@ class NullableTypeAcceptanceTest {
     fun `passing null where Kotlin expects a nullable String already works and executes correctly`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            runAndInvoke(
-                tmp,
-                "NullArgConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.nullable
-                import kettle.sample.greetNullable
+        val result = runAndInvoke(
+            tmp,
+            "NullArgConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.nullable
+            import kettle.sample.greetNullable
 
-                object NullArgConsumer:
-                  def run: String = greetNullable(null)
-                """.trimIndent(),
-            )
+            object NullArgConsumer:
+              def run: String = greetNullable(null)
+            """.trimIndent(),
+        )
         assertEquals("hello nobody", result, "expected greetNullable(null) = \"hello nobody\"; got: $result")
     }
 
@@ -125,22 +124,21 @@ class NullableTypeAcceptanceTest {
     fun `a Kotlin function returning a nullable type returns a real usable null to Scala`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            runAndInvoke(
-                tmp,
-                "NullableReturnConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.nullable
-                import kettle.sample.findEven
+        val result = runAndInvoke(
+            tmp,
+            "NullableReturnConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.nullable
+            import kettle.sample.findEven
 
-                object NullableReturnConsumer:
-                  def run: String =
-                    val odd = findEven(3)
-                    val even = findEven(4)
-                    (if odd == null then "null" else odd.toString) + "," + (if even == null then "null" else even.toString)
-                """.trimIndent(),
-            )
+            object NullableReturnConsumer:
+              def run: String =
+                val odd = findEven(3)
+                val even = findEven(4)
+                (if odd == null then "null" else odd.toString) + "," + (if even == null then "null" else even.toString)
+            """.trimIndent(),
+        )
         assertEquals("null,4", result, "expected findEven(3)=null, findEven(4)=4; got: $result")
     }
 
@@ -148,21 +146,20 @@ class NullableTypeAcceptanceTest {
     fun `a nullable Int return boxes to a real java lang Integer at the JVM boundary`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            runAndInvoke(
-                tmp,
-                "BoxedReturnConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.nullable
-                import kettle.sample.findEven
+        val result = runAndInvoke(
+            tmp,
+            "BoxedReturnConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.nullable
+            import kettle.sample.findEven
 
-                object BoxedReturnConsumer:
-                  def run: String =
-                    val v: Any = findEven(4)
-                    v.getClass.getName
-                """.trimIndent(),
-            )
+            object BoxedReturnConsumer:
+              def run: String =
+                val v: Any = findEven(4)
+                v.getClass.getName
+            """.trimIndent(),
+        )
         assertEquals(
             "java.lang.Integer",
             result,
@@ -177,19 +174,18 @@ class NullableTypeAcceptanceTest {
         // Scala's default (non-explicit-nulls) type checker does not reject this at COMPILE time -- plain
         // String accepts null regardless of the Kotlin source's own non-null intent. The real safety net is
         // Kotlin's OWN compiled Intrinsics.checkNotNullParameter, which still fires at the call boundary.
-        val compiled =
-            run(
-                tmp,
-                "NullNonNullConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.nullable
-                import kettle.sample.greetNonNull
+        val compiled = run(
+            tmp,
+            "NullNonNullConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.nullable
+            import kettle.sample.greetNonNull
 
-                object NullNonNullConsumer:
-                  def run: String = greetNonNull(null)
-                """.trimIndent(),
-            )
+            object NullNonNullConsumer:
+              def run: String = greetNonNull(null)
+            """.trimIndent(),
+        )
         assertTrue(
             compiled.success,
             "expected this to COMPILE clean (Scala's default mode has no null-tracking); output:\n" + compiled.output,

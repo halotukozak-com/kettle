@@ -111,21 +111,19 @@ class NestedSubtypeAcceptanceTest {
             object NestedConsumer:
               def run: String = Outcome.Success[Int](7).value.toString
             """.trimIndent()
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("NestedConsumer.scala" to consumer),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("NestedConsumer.scala" to consumer),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir),
-                "kettle.consumer.nested.NestedConsumer",
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir),
+            "kettle.consumer.nested.NestedConsumer",
+            "run",
+        ) as String
         // An unbacked Outcome$Success$.apply fails here with NoSuchMethodError -- this is Task 4's nested
         // case-class runtime backing, exercised for the first time against real kotlinc bytecode.
         assertEquals("7", result, "expected the constructed nested subtype's own value back; got: $result")
@@ -155,24 +153,22 @@ class NestedSubtypeAcceptanceTest {
                 val p: Outcome[String, Int] = Outcome.Partial[String, Int]("boom", 7)
                 List(describe(f), describe(s), describe(p)).mkString("|")
             """.trimIndent()
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("MatchConsumer.scala" to consumer),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("MatchConsumer.scala" to consumer),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir),
+            options = listOf("-Werror"),
+        )
         assertTrue(
             compiled.success,
             "exhaustive match over Failure/Success/Partial rejected under -Werror:\n" + compiled.output,
         )
 
-        val result =
-            ScalaOracle.invokeObjectMethod(
-                listOf(consumerOut, out.classesDir),
-                "kettle.consumer.nested.MatchConsumer",
-                "run",
-            ) as String
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir),
+            "kettle.consumer.nested.MatchConsumer",
+            "run",
+        ) as String
         assertEquals(
             "failure:boom|success:7|partial:boom/7",
             result,

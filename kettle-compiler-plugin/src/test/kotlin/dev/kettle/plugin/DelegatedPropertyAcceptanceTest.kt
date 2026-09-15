@@ -92,13 +92,12 @@ class DelegatedPropertyAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
             listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -111,21 +110,20 @@ class DelegatedPropertyAcceptanceTest {
     fun `a val property delegated to the standard lazy delegate is readable from Scala and returns the computed value`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "LazyConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.delegated
-                import kettle.sample.LazyHolder
+        val result = run(
+            tmp,
+            "LazyConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.delegated
+            import kettle.sample.LazyHolder
 
-                object LazyConsumer:
-                  def run: String =
-                    val h = new LazyHolder()
-                    h.value
-                """.trimIndent(),
-            )
+            object LazyConsumer:
+              def run: String =
+                val h = new LazyHolder()
+                h.value
+            """.trimIndent(),
+        )
         assertEquals("computed", result, "expected LazyHolder().value = \"computed\"; got: $result")
     }
 
@@ -133,21 +131,20 @@ class DelegatedPropertyAcceptanceTest {
     fun `a val property delegated to a custom (non-lazy) delegate class is readable from Scala`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "CustomDelegateConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.delegated
-                import kettle.sample.Box
+        val result = run(
+            tmp,
+            "CustomDelegateConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.delegated
+            import kettle.sample.Box
 
-                object CustomDelegateConsumer:
-                  def run: Int =
-                    val b = new Box(42)
-                    b.tracked
-                """.trimIndent(),
-            )
+            object CustomDelegateConsumer:
+              def run: Int =
+                val b = new Box(42)
+                b.tracked
+            """.trimIndent(),
+        )
         assertEquals(42, result, "expected tracked = 42; got: $result")
     }
 
@@ -155,23 +152,22 @@ class DelegatedPropertyAcceptanceTest {
     fun `a var property delegated to a custom read-write delegate is readable AND writable from Scala`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "MutableDelegateConsumer",
-                //language=Scala
-                """
-                package kettle.consumer.delegated
-                import kettle.sample.Slot
+        val result = run(
+            tmp,
+            "MutableDelegateConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.delegated
+            import kettle.sample.Slot
 
-                object MutableDelegateConsumer:
-                  def run: String =
-                    val s = new Slot()
-                    val before = s.current
-                    s.current = "changed"
-                    before + "->" + s.current
-                """.trimIndent(),
-            )
+            object MutableDelegateConsumer:
+              def run: String =
+                val s = new Slot()
+                val before = s.current
+                s.current = "changed"
+                before + "->" + s.current
+            """.trimIndent(),
+        )
         assertEquals(
             "start->changed",
             result,

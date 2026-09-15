@@ -34,11 +34,10 @@ import java.nio.file.Path
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DifferentialEquivalenceTest {
-    private val fixtureSrcDir: Path =
-        Path.of(
-            System.getProperty("kettle.coreFixture.srcDir")
-                ?: error("kettle.coreFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
-        )
+    private val fixtureSrcDir: Path = Path.of(
+        System.getProperty("kettle.coreFixture.srcDir")
+            ?: error("kettle.coreFixture.srcDir is not set — see kettle-compiler-plugin/build.gradle.kts"),
+    )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it,
     // exactly the same "borrow a real class's own jar" trick 20-02/20-04's tests already use.

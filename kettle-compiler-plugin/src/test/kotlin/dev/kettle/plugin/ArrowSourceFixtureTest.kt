@@ -40,12 +40,11 @@ class ArrowSourceFixtureTest {
         @TempDir tmp: Path,
     ) {
         val classesDir = Files.createDirectories(tmp.resolve("classes"))
-        val result =
-            KettleCompilation.compileFiles(
-                ArrowSourceFixture.sources(),
-                workingDir = tmp.toFile(),
-                outputDir = classesDir.toFile(),
-            )
+        val result = KettleCompilation.compileFiles(
+            ArrowSourceFixture.sources(),
+            workingDir = tmp.toFile(),
+            outputDir = classesDir.toFile(),
+        )
         assertTrue(
             result.success,
             "vendored Arrow source did not compile — fix the vendored subset (add the missing upstream " +
@@ -63,12 +62,11 @@ class ArrowSourceFixtureTest {
         @TempDir tmp: Path,
     ) {
         val classesDir = Files.createDirectories(tmp.resolve("classes"))
-        val result =
-            KettleCompilation.compileFiles(
-                ArrowSourceFixture.sources(),
-                workingDir = tmp.toFile(),
-                outputDir = classesDir.toFile(),
-            )
+        val result = KettleCompilation.compileFiles(
+            ArrowSourceFixture.sources(),
+            workingDir = tmp.toFile(),
+            outputDir = classesDir.toFile(),
+        )
         assertTrue(result.success, "vendored Arrow source did not compile:\n" + result.messages)
         assertTrue(result.extractedModules.isNotEmpty(), "expected at least one extracted module")
         val files = result.extractedModules.flatMap { it.files }

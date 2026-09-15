@@ -79,35 +79,34 @@ object RuntimeContract {
      * exercised by every real consumer's pattern match, only that the case class DECLARES them (already
      * covered by `NativeScalaRuntimeShapeTest`).
      */
-    val REQUIRED: Set<MemberRef> =
-        setOf(
-            MemberRef(RefKind.FIELD, "kettle/sample/Point$", "MODULE$", "Lkettle/sample/Point$;"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point$", "apply", "(II)Lkettle/sample/Point;"),
-            MemberRef(
-                RefKind.METHOD,
-                "kettle/sample/Point$",
-                "unapply",
-                "(Lkettle/sample/Point;)Lkettle/sample/Point;",
-            ),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "x", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "y", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "copy", "(II)Lkettle/sample/Point;"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "hashCode", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "toString", "()Ljava/lang/String;"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "canEqual", "(Ljava/lang/Object;)Z"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "productArity", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "productElement", "(I)Ljava/lang/Object;"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "productElementName", "(I)Ljava/lang/String;"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "productPrefix", "()Ljava/lang/String;"),
-            MemberRef(RefKind.FIELD, "kettle/sample/Color$", "MODULE$", "Lkettle/sample/Color$;"),
-            MemberRef(RefKind.FIELD, "kettle/sample/Color$", "RED", "Lkettle/sample/Color;"),
-            MemberRef(RefKind.FIELD, "kettle/sample/Color$", "GREEN", "Lkettle/sample/Color;"),
-            MemberRef(RefKind.FIELD, "kettle/sample/Color$", "BLUE", "Lkettle/sample/Color;"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Color$", "values", "()[Lkettle/sample/Color;"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Color$", "valueOf", "(Ljava/lang/String;)Lkettle/sample/Color;"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Color$", "fromOrdinal", "(I)Lkettle/sample/Color;"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Color", "ordinal", "()I"),
-        )
+    val REQUIRED: Set<MemberRef> = setOf(
+        MemberRef(RefKind.FIELD, "kettle/sample/Point$", "MODULE$", "Lkettle/sample/Point$;"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Point$", "apply", "(II)Lkettle/sample/Point;"),
+        MemberRef(
+            RefKind.METHOD,
+            "kettle/sample/Point$",
+            "unapply",
+            "(Lkettle/sample/Point;)Lkettle/sample/Point;",
+        ),
+        MemberRef(RefKind.METHOD, "kettle/sample/Point", "x", "()I"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Point", "y", "()I"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Point", "copy", "(II)Lkettle/sample/Point;"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Point", "hashCode", "()I"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Point", "toString", "()Ljava/lang/String;"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Point", "canEqual", "(Ljava/lang/Object;)Z"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Point", "productArity", "()I"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Point", "productElement", "(I)Ljava/lang/Object;"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Point", "productElementName", "(I)Ljava/lang/String;"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Point", "productPrefix", "()Ljava/lang/String;"),
+        MemberRef(RefKind.FIELD, "kettle/sample/Color$", "MODULE$", "Lkettle/sample/Color$;"),
+        MemberRef(RefKind.FIELD, "kettle/sample/Color$", "RED", "Lkettle/sample/Color;"),
+        MemberRef(RefKind.FIELD, "kettle/sample/Color$", "GREEN", "Lkettle/sample/Color;"),
+        MemberRef(RefKind.FIELD, "kettle/sample/Color$", "BLUE", "Lkettle/sample/Color;"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Color$", "values", "()[Lkettle/sample/Color;"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Color$", "valueOf", "(Ljava/lang/String;)Lkettle/sample/Color;"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Color$", "fromOrdinal", "(I)Lkettle/sample/Color;"),
+        MemberRef(RefKind.METHOD, "kettle/sample/Color", "ordinal", "()I"),
+    )
 
     /** Contract entries that the class files under [classesDir] do NOT provide. */
     fun missingFrom(classesDir: Path): Set<MemberRef> {

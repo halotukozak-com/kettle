@@ -45,15 +45,14 @@ object KModuleNormalizer {
 
     private fun normalizeFile(file: KFileDecl): KFileDecl = file.copy(
         classes = file.classes.map(::normalizeClass).sortedBy { it.simpleName },
-        topLevelFunctions =
-            file.topLevelFunctions.map(::normalizeFunction).sortedWith(
-                compareBy(
-                    {
-                        it.name
-                    },
-                    { it.valueParameters.size },
-                ),
+        topLevelFunctions = file.topLevelFunctions.map(::normalizeFunction).sortedWith(
+            compareBy(
+                {
+                    it.name
+                },
+                { it.valueParameters.size },
             ),
+        ),
         topLevelProperties = file.topLevelProperties.map(::normalizeProperty).sortedBy { it.name },
         topLevelTypeAliases = file.topLevelTypeAliases.map(::normalizeTypeAlias).sortedBy { it.name },
     )
@@ -267,19 +266,17 @@ class KModuleNormalizerTest {
         simpleName = "Point",
         kind = KDeclKind.CLASS,
         superClass = KTypeRef(packageName = "kotlin", simpleName = "Any"),
-        functions =
-            listOf(
-                KFunctionDecl(
-                    name = "sum",
-                    returnType = KTypeRef(packageName = "kotlin", simpleName = "Int"),
-                    location = KSourceLocation("Shapes.kt", line),
-                ),
+        functions = listOf(
+            KFunctionDecl(
+                name = "sum",
+                returnType = KTypeRef(packageName = "kotlin", simpleName = "Int"),
+                location = KSourceLocation("Shapes.kt", line),
             ),
-        properties =
-            listOf(
-                KPropertyDecl(name = "y", type = KTypeRef("kotlin", "Int")),
-                KPropertyDecl(name = "x", type = KTypeRef("kotlin", "Int")),
-            ),
+        ),
+        properties = listOf(
+            KPropertyDecl(name = "y", type = KTypeRef("kotlin", "Int")),
+            KPropertyDecl(name = "x", type = KTypeRef("kotlin", "Int")),
+        ),
         location = KSourceLocation("Shapes.kt", line),
     )
 

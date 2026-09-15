@@ -10,9 +10,8 @@ import org.jetbrains.kotlin.config.CompilerConfiguration
 /**
  * Kettle's one compiler-plugin option: where to write `.tasty` output.
  *
- * [OUTPUT_DIR_OPTION] is a public constant because 03-09's Gradle plugin passes the exact same string in a
- * `SubpluginOption`; a mismatch would make kotlinc reject the build with an opaque message, the same drift
- * hazard `KettlePluginCoordinates.PLUGIN_ID` exists to prevent.
+ * [OUTPUT_DIR_OPTION] is a public constant because the Gradle plugin passes the exact same string in a
+ * `SubpluginOption`; a mismatch would make kotlinc reject the build with an opaque message.
  */
 class KettleCommandLineProcessor : CommandLineProcessor {
     override val pluginId: String = KettlePluginCoordinates.PLUGIN_ID

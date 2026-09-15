@@ -93,13 +93,12 @@ class CopyPartialApplicationAcceptanceTest {
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("$name.scala" to source),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("$name.scala" to source),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
         return ScalaOracle.invokeObjectMethod(
             listOf(consumerOut, out.classesDir, kotlinStdlibJar),
@@ -112,21 +111,20 @@ class CopyPartialApplicationAcceptanceTest {
     fun `a trailing field can be omitted from copy and keeps its current value`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "CopyTrailing",
-                //language=Scala
-                """
-                package kettle.consumer.copies
+        val result = run(
+            tmp,
+            "CopyTrailing",
+            //language=Scala
+            """
+            package kettle.consumer.copies
 
-                object CopyTrailing:
-                  def run: String =
-                    val p = kettle.sample.Person("ann", 30)
-                    val q = p.copy(name = "bob")
-                    q.name + ":" + q.age
-                """.trimIndent(),
-            )
+            object CopyTrailing:
+              def run: String =
+                val p = kettle.sample.Person("ann", 30)
+                val q = p.copy(name = "bob")
+                q.name + ":" + q.age
+            """.trimIndent(),
+        )
         // 30 can ONLY be the receiver's current `age` field: there is no class default, and a dummy would
         // give 0.
         assertEquals("bob:30", result, "expected copy(name = \"bob\") to keep age = 30; got: $result")
@@ -136,21 +134,20 @@ class CopyPartialApplicationAcceptanceTest {
     fun `a LEADING field can be omitted when the fields have distinct JVM types`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "CopyLeading",
-                //language=Scala
-                """
-                package kettle.consumer.copies
+        val result = run(
+            tmp,
+            "CopyLeading",
+            //language=Scala
+            """
+            package kettle.consumer.copies
 
-                object CopyLeading:
-                  def run: String =
-                    val p = kettle.sample.Person("ann", 30)
-                    val q = p.copy(age = 31)
-                    q.name + ":" + q.age
-                """.trimIndent(),
-            )
+            object CopyLeading:
+              def run: String =
+                val p = kettle.sample.Person("ann", 30)
+                val q = p.copy(age = 31)
+                q.name + ":" + q.age
+            """.trimIndent(),
+        )
         // copy(Int) survived because it does not collide with copy(String) -- Person's fields differ in
         // JVM type.
         assertEquals("ann:31", result, "expected copy(age = 31) to keep name = \"ann\"; got: $result")
@@ -160,21 +157,20 @@ class CopyPartialApplicationAcceptanceTest {
     fun `a zero-argument copy returns an equal value`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "CopyZeroArg",
-                //language=Scala
-                """
-                package kettle.consumer.copies
+        val result = run(
+            tmp,
+            "CopyZeroArg",
+            //language=Scala
+            """
+            package kettle.consumer.copies
 
-                object CopyZeroArg:
-                  def run: String =
-                    val p = kettle.sample.Person("ann", 30)
-                    val q = p.copy()
-                    q.name + ":" + q.age + "|" + (p == q).toString
-                """.trimIndent(),
-            )
+            object CopyZeroArg:
+              def run: String =
+                val p = kettle.sample.Person("ann", 30)
+                val q = p.copy()
+                q.name + ":" + q.age + "|" + (p == q).toString
+            """.trimIndent(),
+        )
         assertEquals("ann:30|true", result, "expected copy() to reproduce an equal Person; got: $result")
     }
 
@@ -182,21 +178,20 @@ class CopyPartialApplicationAcceptanceTest {
     fun `the full-arity copy still works unchanged -- regression`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            run(
-                tmp,
-                "CopyFullArity",
-                //language=Scala
-                """
-                package kettle.consumer.copies
+        val result = run(
+            tmp,
+            "CopyFullArity",
+            //language=Scala
+            """
+            package kettle.consumer.copies
 
-                object CopyFullArity:
-                  def run: String =
-                    val p = kettle.sample.Person("ann", 30)
-                    val q = p.copy("cid", 9)
-                    q.name + ":" + q.age
-                """.trimIndent(),
-            )
+            object CopyFullArity:
+              def run: String =
+                val p = kettle.sample.Person("ann", 30)
+                val q = p.copy("cid", 9)
+                q.name + ":" + q.age
+            """.trimIndent(),
+        )
         assertEquals("cid:9", result, "expected the full-arity copy(\"cid\", 9) to be unchanged; got: $result")
     }
 
@@ -209,23 +204,22 @@ class CopyPartialApplicationAcceptanceTest {
         // supply [a,c]; drop a -> supply [b,c]). A call omitting TWO parameters at once (e.g. bare
         // `copy(c = ...)`, which drops both a and b) is deliberately NOT in scope -- that needs real
         // Scala default-getters (v2+). So this test omits exactly one parameter per call.
-        val result =
-            run(
-                tmp,
-                "CopyTrio",
-                //language=Scala
-                """
-                package kettle.consumer.copies
+        val result = run(
+            tmp,
+            "CopyTrio",
+            //language=Scala
+            """
+            package kettle.consumer.copies
 
-                object CopyTrio:
-                  private def show(t: kettle.sample.Trio): String = t.a + "/" + t.b + "/" + t.c.toString
-                  def run: String =
-                    val t = kettle.sample.Trio("a", 1, true)
-                    show(t.copy(a = "z")) + "," +
-                      show(t.copy(b = 5, c = false)) + "," +
-                      show(t.copy(a = "x", c = false))
-                """.trimIndent(),
-            )
+            object CopyTrio:
+              private def show(t: kettle.sample.Trio): String = t.a + "/" + t.b + "/" + t.c.toString
+              def run: String =
+                val t = kettle.sample.Trio("a", 1, true)
+                show(t.copy(a = "z")) + "," +
+                  show(t.copy(b = 5, c = false)) + "," +
+                  show(t.copy(a = "x", c = false))
+            """.trimIndent(),
+        )
         // copy(a = "z"): supply a -> a="z" b=1 c=true ; copy(b = 5, c = false): drop a -> a="a" b=5 c=false ;
         // copy(a = "x", c = false): drop b -> a="x" b=1 c=false.
         assertEquals(
@@ -240,20 +234,19 @@ class CopyPartialApplicationAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         // Positive half: Point(x: Int, y: Int) -- drop-y (the trailing suffix) survives.
-        val result =
-            run(
-                tmp,
-                "CopyPointTrailing",
-                //language=Scala
-                """
-                package kettle.consumer.copies
+        val result = run(
+            tmp,
+            "CopyPointTrailing",
+            //language=Scala
+            """
+            package kettle.consumer.copies
 
-                object CopyPointTrailing:
-                  def run: String =
-                    val p = kettle.sample.Point(1, 2).copy(x = 10)
-                    p.x.toString + ":" + p.y.toString
-                """.trimIndent(),
-            )
+            object CopyPointTrailing:
+              def run: String =
+                val p = kettle.sample.Point(1, 2).copy(x = 10)
+                p.x.toString + ":" + p.y.toString
+            """.trimIndent(),
+        )
         assertEquals("10:2", result, "expected Point(1, 2).copy(x = 10) = (10, 2); got: $result")
 
         // Negative half, by DESIGN: drop-x and drop-y both erase to (I)Lkettle/sample/Point;, so the
@@ -262,21 +255,20 @@ class CopyPartialApplicationAcceptanceTest {
         // Scala default-getters (v2+).
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
-        val leading =
-            compileConsumer(
-                tmp,
-                "CopyPointLeading",
-                //language=Scala
-                """
-                package kettle.consumer.copies
+        val leading = compileConsumer(
+            tmp,
+            "CopyPointLeading",
+            //language=Scala
+            """
+            package kettle.consumer.copies
 
-                object CopyPointLeading:
-                  def run: String =
-                    val p = kettle.sample.Point(1, 2).copy(y = 20)
-                    p.x.toString + ":" + p.y.toString
-                """.trimIndent(),
-                out.classesDir,
-            )
+            object CopyPointLeading:
+              def run: String =
+                val p = kettle.sample.Point(1, 2).copy(y = 20)
+                p.x.toString + ":" + p.y.toString
+            """.trimIndent(),
+            out.classesDir,
+        )
         assertFalse(
             leading.success,
             "Point(1, 2).copy(y = 20) MUST NOT compile -- drop-x/drop-y erase identically and the " +

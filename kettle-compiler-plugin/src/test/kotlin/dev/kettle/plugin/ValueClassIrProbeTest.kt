@@ -101,16 +101,15 @@ class ValueClassIrProbeTest {
     /** Compiles all five fixtures in ONE call; returns the output dir (for a reflective/jar read), the ASM read-back keyed by internal name, and the extracted `KModule` list. */
     private fun compileFixtures(tmp: Path): Triple<Path, Map<String, ClassInfo>, List<KModule>> {
         val out = Files.createDirectories(tmp.resolve("classes"))
-        val result =
-            KettleCompilation.compile(
-                "VC.kt" to PRIMITIVE_VC_FIXTURE,
-                "Name.kt" to STRING_VC_FIXTURE,
-                "Ordinal.kt" to IFACE_VC_FIXTURE,
-                "Names.kt" to NONPRIM_VC_FIXTURE,
-                "Unsigned.kt" to UNSIGNED_FIXTURE,
-                workingDir = tmp.toFile(),
-                outputDir = out.toFile(),
-            )
+        val result = KettleCompilation.compile(
+            "VC.kt" to PRIMITIVE_VC_FIXTURE,
+            "Name.kt" to STRING_VC_FIXTURE,
+            "Ordinal.kt" to IFACE_VC_FIXTURE,
+            "Names.kt" to NONPRIM_VC_FIXTURE,
+            "Unsigned.kt" to UNSIGNED_FIXTURE,
+            workingDir = tmp.toFile(),
+            outputDir = out.toFile(),
+        )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
         val classes =
             Files
@@ -211,21 +210,20 @@ class ValueClassIrProbeTest {
          * measures: a public INSTANCE `getV()D` getter for the underlying property, and public INSTANCE
          * `equals`/`hashCode`/`toString` that simply delegate to their `-impl` static twins.
          */
-        val METERS_METHOD_SET: List<String> =
-            listOf(
-                "<init>(D)V",
-                "box-impl(D)Lkettle/sample/Meters;",
-                "constructor-impl(D)D",
-                "equals(Ljava/lang/Object;)Z",
-                "equals-impl(DLjava/lang/Object;)Z",
-                "equals-impl0(DD)Z",
-                "getV()D",
-                "hashCode()I",
-                "hashCode-impl(D)I",
-                "toString()Ljava/lang/String;",
-                "toString-impl(D)Ljava/lang/String;",
-                "unbox-impl()D",
-            )
+        val METERS_METHOD_SET: List<String> = listOf(
+            "<init>(D)V",
+            "box-impl(D)Lkettle/sample/Meters;",
+            "constructor-impl(D)D",
+            "equals(Ljava/lang/Object;)Z",
+            "equals-impl(DLjava/lang/Object;)Z",
+            "equals-impl0(DD)Z",
+            "getV()D",
+            "hashCode()I",
+            "hashCode-impl(D)I",
+            "toString()Ljava/lang/String;",
+            "toString-impl(D)Ljava/lang/String;",
+            "unbox-impl()D",
+        )
 
         /** MEASURED access flags (hex) for the load-bearing members of [METERS_METHOD_SET]. */
         const val METERS_INIT_ACCESS: Int = Opcodes.ACC_PRIVATE or Opcodes.ACC_SYNTHETIC // 0x1002
@@ -275,21 +273,20 @@ class ValueClassIrProbeTest {
          * method set — the SAME `-impl` shape as [METERS_METHOD_SET] with the underlying `Ljava/lang/String;`
          * substituted for `D`, confirming the ABI is underlying-type-agnostic.
          */
-        val NAME_METHOD_SET: List<String> =
-            listOf(
-                "<init>(Ljava/lang/String;)V",
-                "box-impl(Ljava/lang/String;)Lkettle/sample/Name;",
-                "constructor-impl(Ljava/lang/String;)Ljava/lang/String;",
-                "equals(Ljava/lang/Object;)Z",
-                "equals-impl(Ljava/lang/String;Ljava/lang/Object;)Z",
-                "equals-impl0(Ljava/lang/String;Ljava/lang/String;)Z",
-                "getS()Ljava/lang/String;",
-                "hashCode()I",
-                "hashCode-impl(Ljava/lang/String;)I",
-                "toString()Ljava/lang/String;",
-                "toString-impl(Ljava/lang/String;)Ljava/lang/String;",
-                "unbox-impl()Ljava/lang/String;",
-            )
+        val NAME_METHOD_SET: List<String> = listOf(
+            "<init>(Ljava/lang/String;)V",
+            "box-impl(Ljava/lang/String;)Lkettle/sample/Name;",
+            "constructor-impl(Ljava/lang/String;)Ljava/lang/String;",
+            "equals(Ljava/lang/Object;)Z",
+            "equals-impl(Ljava/lang/String;Ljava/lang/Object;)Z",
+            "equals-impl0(Ljava/lang/String;Ljava/lang/String;)Z",
+            "getS()Ljava/lang/String;",
+            "hashCode()I",
+            "hashCode-impl(Ljava/lang/String;)I",
+            "toString()Ljava/lang/String;",
+            "toString-impl(Ljava/lang/String;)Ljava/lang/String;",
+            "unbox-impl()Ljava/lang/String;",
+        )
 
         /** MEASURED: `Name`'s (`String`-underlying) mangled host method names — same ABI shape as `Meters`. */
         const val GREET_MEMBER: String = "greet-u2C2qPs(Ljava/lang/String;)Ljava/lang/String;"
@@ -396,20 +393,19 @@ class ValueClassIrProbeTest {
             return "$base -> ${m.nameDescriptor} [mangled=$mangled; $note]"
         }
 
-        val measured =
-            listOf(
-                matrixLine("stretch", "direct param+return both ERASE to underlying D"),
-                matrixLine("raw", "param m:Meters ERASEs to D, return was already Double"),
-                matrixLine("boxNullable", "nullable position BOXES to Lkettle/sample/Meters;"),
-                matrixLine(
-                    "inList",
-                    "List<Meters> generic position erases via ordinary Java generics, no value-class-specific mangle",
-                ),
-                matrixLine(
-                    "asAny",
-                    "direct param position still ERASEs to D even though the function's OWN return type is Any",
-                ),
-            ).joinToString("\n")
+        val measured = listOf(
+            matrixLine("stretch", "direct param+return both ERASE to underlying D"),
+            matrixLine("raw", "param m:Meters ERASEs to D, return was already Double"),
+            matrixLine("boxNullable", "nullable position BOXES to Lkettle/sample/Meters;"),
+            matrixLine(
+                "inList",
+                "List<Meters> generic position erases via ordinary Java generics, no value-class-specific mangle",
+            ),
+            matrixLine(
+                "asAny",
+                "direct param position still ERASEs to D even though the function's OWN return type is Any",
+            ),
+        ).joinToString("\n")
 
         assertEquals(
             BOX_VS_ERASE_MATRIX,
@@ -560,13 +556,12 @@ class ValueClassIrProbeTest {
         val (_, classes, _) = compileFixtures(tmp)
 
         JarFile(kotlinStdlibJar.toFile()).use { jar ->
-            val expectedUnderlying =
-                mapOf(
-                    "kotlin/UInt" to ("I" to UINT_UNDERLYING),
-                    "kotlin/ULong" to ("J" to ULONG_UNDERLYING),
-                    "kotlin/UByte" to ("B" to UBYTE_UNDERLYING),
-                    "kotlin/UShort" to ("S" to USHORT_UNDERLYING),
-                )
+            val expectedUnderlying = mapOf(
+                "kotlin/UInt" to ("I" to UINT_UNDERLYING),
+                "kotlin/ULong" to ("J" to ULONG_UNDERLYING),
+                "kotlin/UByte" to ("B" to UBYTE_UNDERLYING),
+                "kotlin/UShort" to ("S" to USHORT_UNDERLYING),
+            )
             for ((internalName, expected) in expectedUnderlying) {
                 val (descriptor, underlyingLabel) = expected
                 val entry =
@@ -658,13 +653,12 @@ class ValueClassIrProbeTest {
         // 17-01 pinned stretch/raw/addU as refused and predicted this would INVERT once 17-02 (stretch/raw)
         // and the same generic mechanism (addU: kotlin.UInt rides it unchanged, verdict `valclass-02 route:
         // rides-01`) landed. It has: stretch/raw/addU now erase to their underlying and ship.
-        val out =
-            KettleEmittedClasspath.from(
-                tmp,
-                "VC.kt" to PRIMITIVE_VC_FIXTURE.trimIndent(),
-                "Unsigned.kt" to UNSIGNED_FIXTURE.trimIndent(),
-                "Sanity.kt" to "package kettle.sample\n\nfun sanity(x: Int): Int = x\n",
-            )
+        val out = KettleEmittedClasspath.from(
+            tmp,
+            "VC.kt" to PRIMITIVE_VC_FIXTURE.trimIndent(),
+            "Unsigned.kt" to UNSIGNED_FIXTURE.trimIndent(),
+            "Sanity.kt" to "package kettle.sample\n\nfun sanity(x: Int): Int = x\n",
+        )
         val warningsText = out.kettleWarnings.joinToString("\n")
         for (shipped in listOf("stretch", "raw", "addU", "wideU", "byteU", "shortU")) {
             assertFalse(
@@ -682,22 +676,21 @@ class ValueClassIrProbeTest {
 
         // A -Werror Scala consumer now RESOLVES stretch (writing the erased Double type).
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf(
-                    "Consumer.scala" to
-                        """
-                        package kettle.consumer.vc17
-                        import kettle.sample.stretch
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vc17
+                    import kettle.sample.stretch
 
-                        object Consumer:
-                          def run: Double = stretch(3.0)
-                        """.trimIndent(),
-                ),
-                consumerOut,
-                extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+                    object Consumer:
+                      def run: Double = stretch(3.0)
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(
             compiled.success,
             "SINCE 17-02 stretch must resolve from Scala as Double => Double:\n" + compiled.output,
@@ -708,13 +701,12 @@ class ValueClassIrProbeTest {
     fun `a non-primitive-underlying value class and an Any-position value class stay refused`(
         @TempDir tmp: Path,
     ) {
-        val out =
-            KettleEmittedClasspath.from(
-                tmp,
-                "Names.kt" to NONPRIM_VC_FIXTURE.trimIndent(),
-                "VC.kt" to PRIMITIVE_VC_FIXTURE.trimIndent(),
-                "Sanity.kt" to "package kettle.sample\n\nfun sanity2(x: Int): Int = x\n",
-            )
+        val out = KettleEmittedClasspath.from(
+            tmp,
+            "Names.kt" to NONPRIM_VC_FIXTURE.trimIndent(),
+            "VC.kt" to PRIMITIVE_VC_FIXTURE.trimIndent(),
+            "Sanity.kt" to "package kettle.sample\n\nfun sanity2(x: Int): Int = x\n",
+        )
         val warningsText = out.kettleWarnings.joinToString("\n")
         assertTrue(
             out.kettleWarnings.any { it.contains("first") && it.contains("FUTURE-05") },
