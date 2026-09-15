@@ -34,7 +34,10 @@ class DefaultArgumentMappingTest {
         return mapModule(KModule(listOf(file)))
     }
 
-    private fun MappedModule.methods(): List<Scala3DefDef> = units.single().unit.classDef!!.methods
+    private fun MappedModule.methods(): List<Scala3DefDef> = units
+        .single()
+        .unit.classDef!!
+        .methods
 
     // The top-level/file-facade sibling of mapHolder/methods above -- mirrors ExtensionMappingTest's own
     // topLevelFunctions helper shape.
@@ -43,7 +46,10 @@ class DefaultArgumentMappingTest {
         return mapModule(KModule(listOf(file)))
     }
 
-    private fun MappedModule.facadeMethods(): List<Scala3DefDef> = units.single().unit.objectDef!!.methods
+    private fun MappedModule.facadeMethods(): List<Scala3DefDef> = units
+        .single()
+        .unit.objectDef!!
+        .methods
 
     @Test
     fun `a trailing default run still produces exactly the pre-DEFARG-02 overload set`() {

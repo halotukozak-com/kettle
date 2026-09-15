@@ -74,7 +74,10 @@ class ExtensionOperatorAliasMapperTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.objectDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
         assertEquals(listOf("plus", "+"), methods.map { it.name })
 
         val alias = methods.single { it.name == "+" }
@@ -101,7 +104,10 @@ class ExtensionOperatorAliasMapperTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.objectDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
         assertEquals(listOf("doubled", "plus", "+"), methods.map { it.name })
         val doubledMapped = methods.single { it.name == "doubled" }
         assertNull(doubledMapped.operatorAlias, "a non-operator extension function must never get an alias")
@@ -121,7 +127,10 @@ class ExtensionOperatorAliasMapperTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.objectDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
         assertEquals(
             listOf("plus"),
             methods.map {
@@ -150,7 +159,10 @@ class ExtensionOperatorAliasMapperTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.objectDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
         assertEquals(listOf("plus"), methods.map { it.name })
     }
 }

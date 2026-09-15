@@ -124,11 +124,18 @@ class UnsupportedFeatureRegistryTest {
         val result = mapModule(module)
 
         assertEquals(1, result.units.size)
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         assertEquals(listOf("ok"), objectDef.methods.map { it.name })
 
         assertEquals(1, result.unsupported.size)
-        assertTrue(result.unsupported.single().declarationName.endsWith(".bad"))
+        assertTrue(
+            result.unsupported
+                .single()
+                .declarationName
+                .endsWith(".bad"),
+        )
     }
 
     @Test

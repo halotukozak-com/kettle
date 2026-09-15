@@ -57,7 +57,11 @@ class ExtensionMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertTrue(method.receiverParam != null)
         assertEquals(listOf("n"), method.params.map { it.name })
     }
@@ -70,8 +74,17 @@ class ExtensionMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val objectDef = result.units.single().unit.objectDef!!
-        assertEquals("kettle.sample.Box", objectDef.methods.single().receiverParam?.type?.dottedName)
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
+        assertEquals(
+            "kettle.sample.Box",
+            objectDef.methods
+                .single()
+                .receiverParam
+                ?.type
+                ?.dottedName,
+        )
     }
 
     @Test
@@ -82,7 +95,9 @@ class ExtensionMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units
+            .single()
+            .unit.classDef!!
         val method = classDef.methods.single()
         assertTrue(method.receiverParam != null)
         assertEquals("self", method.receiverParam?.name)
@@ -97,7 +112,10 @@ class ExtensionMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.objectDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
         assertEquals(2, methods.size)
         assertTrue(methods.all { it.name == "describe" })
         assertEquals(
@@ -139,15 +157,14 @@ class ExtensionMappingTest {
             mapModule(KModule(listOf(file)))
         }
 
-        val thrown =
-            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) {
-                KFunctionDecl(
-                    "double",
-                    INT_REF,
-                    extensionReceiver = KValueParam("self", BOX_REF),
-                    valueParameters = listOf(KValueParam("self", INT_REF)),
-                )
-            }
+        val thrown = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) {
+            KFunctionDecl(
+                "double",
+                INT_REF,
+                extensionReceiver = KValueParam("self", BOX_REF),
+                valueParameters = listOf(KValueParam("self", INT_REF)),
+            )
+        }
         assertTrue(thrown.message!!.contains("collides"), "message: ${thrown.message}")
     }
 
@@ -158,7 +175,11 @@ class ExtensionMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertNull(method.receiverParam)
         assertFalse(method.isExtension)
     }
@@ -175,7 +196,11 @@ class ExtensionMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val value = result.units.single().unit.objectDef!!.values.single()
+        val value = result.units
+            .single()
+            .unit.objectDef!!
+            .values
+            .single()
         assertEquals("size", value.name)
         // Scala3ValDef has no receiverParam field at all -- there is nothing to assert null on, which is
         // itself the point: extension properties are simply not a construct this phase's model recognizes.

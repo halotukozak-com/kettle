@@ -105,7 +105,11 @@ class NestedClassMappingTest {
         val result = mapModule(fileWith(decl))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val method = result.units.single().unit.classDef!!.methods.single { it.name == "thing" }
+        val method = result.units
+            .single()
+            .unit.classDef!!
+            .methods
+            .single { it.name == "thing" }
         val ref = method.returnType
         assertEquals("Left", ref.simpleName)
         assertEquals("", ref.packageName)
@@ -146,7 +150,9 @@ class NestedClassMappingTest {
         val result = mapModule(fileWith(either))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units
+            .single()
+            .unit.classDef!!
         assertTrue(classDef.isSealed)
         assertEquals(2, classDef.annotations.size)
         classDef.annotations.forEach { annotation ->
@@ -209,7 +215,9 @@ class NestedClassMappingTest {
         )
 
         val result = mapModule(fileWith(either))
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units
+            .single()
+            .unit.classDef!!
         assertFalse(classDef.isSealed)
         assertTrue(classDef.annotations.isEmpty())
         assertTrue(
@@ -227,8 +235,14 @@ class NestedClassMappingTest {
 
         assertEquals(1, result.units.size)
         assertTrue(
-            result.units.single().unit.objectDef == null ||
-                result.units.single().unit.objectDef!!.nestedClasses.none { it.simpleName == "Suit" },
+            result.units
+                .single()
+                .unit.objectDef == null ||
+                result.units
+                    .single()
+                    .unit.objectDef!!
+                    .nestedClasses
+                    .none { it.simpleName == "Suit" },
         )
         assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
         assertNull(result.units.singleOrNull { it.unit.rootName == "Suit" })

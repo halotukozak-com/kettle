@@ -55,7 +55,9 @@ class NestedObjectSealedChildTest {
         val result = mapModule(fileWith(sealedBody2(memIsData = false)))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val objectDef = result.units.single().unit.objectDef
+        val objectDef = result.units
+            .single()
+            .unit.objectDef
         requireNotNull(objectDef)
         val mem = objectDef.nestedObjects.single { it.simpleName == "Mem" }
         val str = objectDef.nestedObjects.single { it.simpleName == "Str" }
@@ -70,7 +72,9 @@ class NestedObjectSealedChildTest {
         val result = mapModule(fileWith(sealedBody2(memIsData = true)))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val objectDef = result.units.single().unit.objectDef
+        val objectDef = result.units
+            .single()
+            .unit.objectDef
         requireNotNull(objectDef)
         val mem = objectDef.nestedObjects.single { it.simpleName == "Mem" }
         assertEquals("kettle/dataobj/Body2\$Mem", mem.jvmFacadeInternalName)
@@ -82,7 +86,9 @@ class NestedObjectSealedChildTest {
         val result = mapModule(fileWith(sealedBody2()))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units
+            .single()
+            .unit.classDef!!
         assertTrue(classDef.isSealed, "hierarchy should stay sealed")
         assertEquals(2, classDef.annotations.size)
         classDef.annotations.forEach { annotation ->
@@ -104,7 +110,9 @@ class NestedObjectSealedChildTest {
             },
             "unexpected unsupported entries: ${result.unsupported}",
         )
-        val classDef = result.units.single().unit.classDef!!
+        val classDef = result.units
+            .single()
+            .unit.classDef!!
         assertTrue(classDef.isSealed)
     }
 
@@ -120,7 +128,9 @@ class NestedObjectSealedChildTest {
             entry.reason.contains("not representable"),
             "expected the pre-existing NESTED_CLASS message, got: ${entry.reason}",
         )
-        val objectDef = result.units.single().unit.objectDef
+        val objectDef = result.units
+            .single()
+            .unit.objectDef
         assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == "Inner" })
     }
 
@@ -148,8 +158,20 @@ class NestedObjectSealedChildTest {
             entry.declarationName.endsWith("Extra"),
             "expected the refusal to name Extra, got: ${entry.declarationName}",
         )
-        assertTrue(result.units.single().unit.objectDef!!.nestedObjects.none { it.simpleName == "Extra" })
-        assertTrue(result.units.single().unit.objectDef!!.nestedObjects.any { it.simpleName == "Mem" })
+        assertTrue(
+            result.units
+                .single()
+                .unit.objectDef!!
+                .nestedObjects
+                .none { it.simpleName == "Extra" },
+        )
+        assertTrue(
+            result.units
+                .single()
+                .unit.objectDef!!
+                .nestedObjects
+                .any { it.simpleName == "Mem" },
+        )
     }
 
     @Test
@@ -160,7 +182,9 @@ class NestedObjectSealedChildTest {
         val result = mapModule(fileWith(card))
 
         assertEquals(UnsupportedConstruct.NESTED_CLASS, result.unsupported.single().construct)
-        val objectDef = result.units.single().unit.objectDef
+        val objectDef = result.units
+            .single()
+            .unit.objectDef
         assertTrue(objectDef == null || objectDef.nestedObjects.none { it.simpleName == "Suit" })
     }
 
@@ -169,7 +193,11 @@ class NestedObjectSealedChildTest {
         val result = mapModule(fileWith(sealedBody2(memIsData = true)))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
 
-        val mem = result.units.single().unit.objectDef!!.nestedObjects.single { it.simpleName == "Mem" }
+        val mem = result.units
+            .single()
+            .unit.objectDef!!
+            .nestedObjects
+            .single { it.simpleName == "Mem" }
         val names = mem.methods.map { it.name }
         assertTrue(
             names.none {

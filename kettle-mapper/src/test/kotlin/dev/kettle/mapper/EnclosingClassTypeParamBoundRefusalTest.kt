@@ -64,8 +64,10 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
-    private fun encRefusals(result: dev.kettle.mapper.MappedModule) =
-        result.unsupported.filter { it.construct == UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND }
+    private fun encRefusals(result: MappedModule) = result.unsupported.filter {
+        it.construct ==
+            UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND
+    }
 
     // ---------------------------------------------------------------------------------------------------
     // SUPPORTED (LENS-01, Phase 37): the exact shape Phase 31 refused is now representable end-to-end
@@ -94,7 +96,9 @@ class EnclosingClassTypeParamBoundRefusalTest {
             encRefusals(result).isEmpty(),
             "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal expected: ${result.unsupported}",
         )
-        val classDef = result.units.single().unit.classDef
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         val method = classDef.methods.single { it.name == "f" }
         val typeParam = method.typeParams.single()
@@ -128,7 +132,9 @@ class EnclosingClassTypeParamBoundRefusalTest {
             encRefusals(result).isEmpty(),
             "no ENCLOSING_CLASS_TYPE_PARAM_BOUND refusal expected: ${result.unsupported}",
         )
-        val classDef = result.units.single().unit.classDef
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         assertTrue(classDef.isTrait)
         val method = classDef.methods.single { it.name == "invoke" }
@@ -164,7 +170,9 @@ class EnclosingClassTypeParamBoundRefusalTest {
             encRefusals(result).isEmpty(),
             "a bound referencing OUT nested inside List<OUT> must not be refused: ${result.unsupported}",
         )
-        val classDef = result.units.single().unit.classDef
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         val method = classDef.methods.single { it.name == "f" }
         val typeParam = method.typeParams.single()
@@ -194,7 +202,9 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = mapModule(fileWith(decl))
 
         assertTrue(encRefusals(result).isEmpty(), "unexpected refusal: ${result.unsupported}")
-        val classDef = result.units.single().unit.classDef
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         assertTrue(classDef.methods.any { it.name == "f" }, "the ordinary-bounded method must survive")
     }
@@ -226,7 +236,9 @@ class EnclosingClassTypeParamBoundRefusalTest {
             result.unsupported.none { it.construct == UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER },
             "the sibling bound must not be misclassified as self-referential either: ${result.unsupported}",
         )
-        val classDef = result.units.single().unit.classDef
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         assertTrue(classDef.methods.any { it.name == "update" }, "Atomic.update must survive")
     }
@@ -246,7 +258,9 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = mapModule(fileWith(decl))
 
         assertTrue(encRefusals(result).isEmpty(), "unexpected refusal: ${result.unsupported}")
-        val classDef = result.units.single().unit.classDef
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         assertTrue(classDef.methods.any { it.name == "f" })
     }
@@ -266,7 +280,12 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = mapModule(fileWith(decl))
 
         assertTrue(encRefusals(result).isEmpty(), "unexpected refusal: ${result.unsupported}")
-        assertTrue(result.units.single().unit.classDef != null, "the class itself must still map")
+        assertTrue(
+            result.units
+                .single()
+                .unit.classDef != null,
+            "the class itself must still map",
+        )
     }
 
     @Test
@@ -313,7 +332,9 @@ class EnclosingClassTypeParamBoundRefusalTest {
             encRefusals(result).isEmpty(),
             "a shadowing method type parameter must not misfire the guard: ${result.unsupported}",
         )
-        val classDef = result.units.single().unit.classDef
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         assertTrue(classDef.methods.any { it.name == "f" }, "the shadowing method must survive")
     }
@@ -343,7 +364,9 @@ class EnclosingClassTypeParamBoundRefusalTest {
             encRefusals(result).isEmpty(),
             "the reference to the enclosing class's un-shadowed 'IN' must not be refused: ${result.unsupported}",
         )
-        val classDef = result.units.single().unit.classDef
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         val method = classDef.methods.single { it.name == "f" }
         val typeParam = method.typeParams.single()

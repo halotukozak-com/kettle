@@ -38,10 +38,9 @@ internal object CaseClassSynthesis {
         ctorParams: List<Scala3Param>,
         synthesizePartialCopy: Boolean = true,
     ): List<Scala3DefDef> {
-        val positional =
-            ctorParams.mapIndexed { index, param ->
-                Scala3DefDef(name = "_${index + 1}", returnType = param.type, hasParamClause = false)
-            }
+        val positional = ctorParams.mapIndexed { index, param ->
+            Scala3DefDef(name = "_${index + 1}", returnType = param.type, hasParamClause = false)
+        }
         val fullArityCopy = Scala3DefDef("copy", selfType, params = ctorParams)
         val protocol = listOf(
             Scala3DefDef("equals", Scala3TypeRef.BOOLEAN, params = listOf(Scala3Param("that", Scala3TypeRef.ANY))),

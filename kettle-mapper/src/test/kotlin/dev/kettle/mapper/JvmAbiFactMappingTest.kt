@@ -31,7 +31,11 @@ class JvmAbiFactMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val valDef = result.units.single().unit.classDef!!.values.single { it.name == "READY" }
+        val valDef = result.units
+            .single()
+            .unit.classDef!!
+            .values
+            .single { it.name == "READY" }
         assertNull(valDef.jvmGetterName)
         assertEquals("READY", valDef.jvmFieldName)
     }
@@ -44,7 +48,11 @@ class JvmAbiFactMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val valDef = result.units.single().unit.classDef!!.values.single { it.name == "plain" }
+        val valDef = result.units
+            .single()
+            .unit.classDef!!
+            .values
+            .single { it.name == "plain" }
         assertEquals("getPlain", valDef.jvmGetterName)
         assertEquals("plain", valDef.jvmFieldName)
     }
@@ -62,7 +70,10 @@ class JvmAbiFactMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.classDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.classDef!!
+            .methods
         val primary = methods.single { it.name == "invoke" }
         val alias = methods.single { it.name == "apply" }
         assertEquals("create", primary.jvmMethodName)
@@ -78,7 +89,10 @@ class JvmAbiFactMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.classDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.classDef!!
+            .methods
         assertNull(methods.single { it.name == "plainFactory" }.jvmMethodName)
     }
 }

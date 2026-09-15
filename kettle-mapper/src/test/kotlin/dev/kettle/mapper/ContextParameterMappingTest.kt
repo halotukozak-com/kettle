@@ -39,7 +39,11 @@ class ContextParameterMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertEquals(listOf("logger"), method.contextParams.map { it.name })
         assertEquals(Scala3TypeRef(PKG, "Logger"), method.contextParams.single().type)
         assertTrue(method.params.isEmpty())
@@ -57,7 +61,11 @@ class ContextParameterMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertEquals(listOf("logger", "extra"), method.contextParams.map { it.name })
     }
 
@@ -74,7 +82,10 @@ class ContextParameterMappingTest {
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, unsupported.construct)
         assertTrue(unsupported.render().contains("greet"))
-        val methods = result.units.single().unit.objectDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
         assertEquals(listOf("plain"), methods.map { it.name })
     }
 
@@ -87,7 +98,10 @@ class ContextParameterMappingTest {
 
         val unsupported = result.unsupported.single()
         assertEquals(UnsupportedConstruct.NON_IDENTIFIER_NAME, unsupported.construct)
-        val methods = result.units.single().unit.objectDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
         assertEquals(listOf("plain"), methods.map { it.name })
     }
 
@@ -110,7 +124,11 @@ class ContextParameterMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertEquals(listOf("logger"), method.contextParams.map { it.name })
         assertEquals("self", method.receiverParam?.name)
         assertEquals(Scala3TypeRef(PKG, "Box"), method.receiverParam?.type)
@@ -125,7 +143,11 @@ class ContextParameterMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.objectDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single()
         assertTrue(method.contextParams.isEmpty())
         assertTrue(!method.isContextual)
     }
@@ -144,7 +166,11 @@ class ContextParameterMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val method = result.units.single().unit.classDef!!.methods.single()
+        val method = result.units
+            .single()
+            .unit.classDef!!
+            .methods
+            .single()
         assertEquals(listOf("logger"), method.contextParams.map { it.name })
     }
 }

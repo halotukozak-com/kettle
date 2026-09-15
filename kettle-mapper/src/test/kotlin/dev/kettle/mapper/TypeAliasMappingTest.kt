@@ -45,7 +45,9 @@ class TypeAliasMappingTest {
     fun `a monomorphic alias becomes a Scala3TypeAlias in the package module`() {
         val result = mapAlias(KTypeAliasDecl("Name", KTypeRef("kettle.sample", "Box"), location = loc))
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         assertEquals($$"Tops$package", objectDef.simpleName)
         assertTrue(objectDef.isSynthetic)
         val alias = objectDef.typeAliases.single()
@@ -57,7 +59,9 @@ class TypeAliasMappingTest {
     fun `a file with only a typealias still produces its package unit`() {
         val result = mapAlias(KTypeAliasDecl("Only", KTypeRef("kettle.sample", "Box"), location = loc))
         assertEquals(1, result.units.size)
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         assertTrue(objectDef.methods.isEmpty())
         assertTrue(objectDef.values.isEmpty())
         assertEquals(listOf("Only"), objectDef.typeAliases.map { it.name })
@@ -113,7 +117,11 @@ class TypeAliasMappingTest {
         )
         val result = mapAlias(KTypeAliasDecl("Handler", target, location = loc))
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
-        val alias = result.units.single().unit.objectDef!!.typeAliases.single()
+        val alias = result.units
+            .single()
+            .unit.objectDef!!
+            .typeAliases
+            .single()
         assertEquals("Handler", alias.name)
         assertEquals("kotlin.jvm.functions", alias.target.packageName)
         assertEquals("Function1", alias.target.simpleName)

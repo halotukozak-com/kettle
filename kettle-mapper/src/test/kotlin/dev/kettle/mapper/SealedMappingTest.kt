@@ -48,7 +48,9 @@ class SealedMappingTest {
         )
         val result = mapModule(fileWith(shape, circle, square))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val classDef = result.units.first { it.unit.rootName == "Shape" }.unit.classDef!!
+        val classDef = result.units
+            .first { it.unit.rootName == "Shape" }
+            .unit.classDef!!
         assertTrue(classDef.isTrait)
         assertTrue(classDef.isSealed)
         assertEquals(listOf(Scala3TypeRef.OBJECT), classDef.traitParents)
@@ -74,7 +76,9 @@ class SealedMappingTest {
         )
         val result = mapModule(fileWith(expr, num))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val classDef = result.units.first { it.unit.rootName == "Expr" }.unit.classDef!!
+        val classDef = result.units
+            .first { it.unit.rootName == "Expr" }
+            .unit.classDef!!
         assertFalse(classDef.isTrait)
         assertEquals(Scala3TypeRef.OBJECT, classDef.classParent)
         assertTrue(classDef.isSealed)
@@ -97,7 +101,9 @@ class SealedMappingTest {
         )
         val result = mapModule(fileWith(result_, loading))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val classDef = result.units.first { it.unit.rootName == "Result" }.unit.classDef!!
+        val classDef = result.units
+            .first { it.unit.rootName == "Result" }
+            .unit.classDef!!
         val annotation = classDef.annotations.single()
         assertEquals(PKG, annotation.termArgumentPackage)
         assertEquals("Loading", annotation.termArgumentName)
@@ -124,8 +130,12 @@ class SealedMappingTest {
         )
         val result = mapModule(fileWith(root, nested, leaf))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val rootDef = result.units.first { it.unit.rootName == "Root" }.unit.classDef!!
-        val nestedDef = result.units.first { it.unit.rootName == "Nested" }.unit.classDef!!
+        val rootDef = result.units
+            .first { it.unit.rootName == "Root" }
+            .unit.classDef!!
+        val nestedDef = result.units
+            .first { it.unit.rootName == "Nested" }
+            .unit.classDef!!
         assertTrue(rootDef.isSealed)
         assertEquals(
             listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = Scala3TypeRef(PKG, "Nested"))),
