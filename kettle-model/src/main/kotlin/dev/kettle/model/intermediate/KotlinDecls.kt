@@ -359,10 +359,8 @@ data class KClassDecl(
         require(!isCompanion || kind == KDeclKind.OBJECT) {
             "$simpleName is marked companion but its kind is $kind"
         }
-        // Kotlin 1.9+'s `data object` is the zero-constructor-parameter singleton variant of `data class`
-        // (isData = true, kind = OBJECT, zero primary-constructor parameters). `kind == OBJECT` is the
-        // narrowest relaxation admitting that shape: a `data class` with an empty primary constructor, a
-        // `data interface`, and a `data enum class` all still throw (pinned by `DataObjectRequireTest`).
+        // kind == OBJECT is the narrowest relaxation letting a zero-ctor-param `data object` through --
+        // an empty-ctor `data class`, a `data interface`, and a `data enum class` still throw (DataObjectRequireTest).
         require(!isData || primaryConstructorParams.isNotEmpty() || kind == KDeclKind.OBJECT) {
             "$simpleName is a data class but has no primary-constructor parameters; Kotlin requires a data " +
                 "class primary constructor to have at least one parameter"
@@ -452,7 +450,7 @@ data class KFileDecl(
         get() = fileName
             .substringAfterLast('/')
             .substringBeforeLast('.')
-            .replaceFirstChar(Char::uppercaseChar)
+            .replaceFirstChar { it.uppercaseChar() }
 
     val hasTopLevelDeclarations: Boolean
         get() = topLevelFunctions.isNotEmpty() || topLevelProperties.isNotEmpty() || topLevelTypeAliases.isNotEmpty()
