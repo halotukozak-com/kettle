@@ -70,8 +70,9 @@ object SignedJarHygiene {
 
     private fun copyKeeping(from: Attributes, into: Attributes) {
         for ((key, value) in from) {
-            if (isStrippable(key.toString())) continue
-            into[key] = value
+            if (!isStrippable(key.toString())) {
+                into[key] = value
+            }
         }
     }
 

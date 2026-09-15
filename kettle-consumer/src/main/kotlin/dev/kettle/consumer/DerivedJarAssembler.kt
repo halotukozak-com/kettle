@@ -85,7 +85,11 @@ object DerivedJarAssembler {
         // genuinely signed, route the explode through SignedJarHygiene to strip signature files and
         // regenerate the manifest; an unsigned jar copies straight through as a byte-for-byte no-op.
         ZipFile(plainJar.toFile()).use { zip ->
-            val entries = zip.entries().asSequence().filterNot { it.isDirectory }.toList()
+            val entries = zip
+                .entries()
+                .asSequence()
+                .filterNot { it.isDirectory }
+                .toList()
             val signed = entries.any { SignedJarHygiene.isSignatureFile(it.name) }
             for (entry in entries) {
                 if (signed && SignedJarHygiene.isSignatureFile(entry.name)) continue
@@ -119,17 +123,17 @@ object DerivedJarAssembler {
         // the whole-jar abort this guard exists to close. Error-class problems (OutOfMemoryError,
         // StackOverflowError) deliberately stay uncaught.
         val emissionFailures = mutableListOf<String>()
-        for (unit in mapped.units) {
+        for ((unit, kettleMustCreateRootClassFile) in mapped.units) {
             try {
                 Scala3TastyEmitter().writeTo(
-                    unit.unit,
+                    unit,
                     work,
                     createRootClassFile =
-                        unit.kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.unit.classPath)),
+                        kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.classPath)),
                 )
             } catch (e: RuntimeException) {
                 emissionFailures +=
-                    "kettle: ${unit.unit.packageName}.${unit.unit.rootName} emission failed " +
+                    "kettle: ${unit.packageName}.${unit.rootName} emission failed " +
                     "(${e::class.simpleName}: ${e.message}); unit skipped from the derived jar"
             }
         }
@@ -164,14 +168,13 @@ object DerivedJarAssembler {
 
     private fun writeJarDeterministically(work: Path, outJar: Path) {
         Files.createDirectories(outJar.parent)
-        val entries =
-            Files.walk(work).use { stream ->
-                stream
-                    .filter { Files.isRegularFile(it) }
-                    .map { work.relativize(it).toString().replace('\\', '/') }
-                    .sorted()
-                    .toList()
-            }
+        val entries = Files.walk(work).use { stream ->
+            stream
+                .filter { Files.isRegularFile(it) }
+                .map { work.relativize(it).toString().replace('\\', '/') }
+                .sorted()
+                .toList()
+        }
         ZipOutputStream(BufferedOutputStream(outJar.outputStream())).use { zos ->
             for (name in entries) {
                 val entry = ZipEntry(name)

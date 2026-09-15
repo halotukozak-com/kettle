@@ -15,7 +15,7 @@ object ConsumerMain {
         require(args.size >= 2) { "usage: ConsumerMain <plainJar> <outJar> [<classpathRoot> ...]" }
         val derived = DerivedJarAssembler.assemble(
             plainJar = Path.of(args[0]),
-            classpath = args.drop(2).map { Path.of(it) },
+            classpath = args.drop(2).map(Path::of),
             workRoot = Files.createTempDirectory("kettle-consumer"),
             outJar = Path.of(args[1]),
         )
