@@ -8,7 +8,7 @@ import java.security.MessageDigest
 /**
  * A keyed, content-hash-addressed on-disk cache of Kettle-derived jars, shared by every consumer-side
  * delivery layer that lacks a native equivalent (sbt 1.x, scala-cli). The Gradle delivery layer keeps
- * using Gradle's own `@CacheableTransform` cache and does NOT use this (SHARE-03).
+ * using Gradle's own `@CacheableTransform` cache and does NOT use this.
  *
  * Cache identity is the triple `(jarContentHash, kettleVersion, scalaVersion)` -- byte-for-byte the same
  * axes Gradle's transform already keys on (input artifact content hash + the two `@Input` params), so a

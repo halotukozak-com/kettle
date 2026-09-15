@@ -52,19 +52,18 @@ class KotlinJarClassifierTest {
     fun `isKotlinRuntimeJar true on Kotlin-Runtime-Component manifest line alone`(
         @TempDir dir: Path,
     ) {
-        val jar =
-            writeJar(
-                dir,
-                "totally-unrelated-name.jar",
-                mapOf(
-                    "META-INF/MANIFEST.MF" to
-                        (
-                            "Manifest-Version: 1.0\r\n" +
-                                "Implementation-Title: kotlin-stdlib\r\n" +
-                                "Kotlin-Runtime-Component: Main\r\n"
-                        ).toByteArray(Charsets.UTF_8),
-                ),
-            )
+        val jar = writeJar(
+            dir,
+            "totally-unrelated-name.jar",
+            mapOf(
+                "META-INF/MANIFEST.MF" to
+                    (
+                        "Manifest-Version: 1.0\r\n" +
+                            "Implementation-Title: kotlin-stdlib\r\n" +
+                            "Kotlin-Runtime-Component: Main\r\n"
+                    ).toByteArray(Charsets.UTF_8),
+            ),
+        )
         assertTrue(KotlinJarClassifier.isKotlinRuntimeJar(jar))
     }
 
@@ -74,12 +73,11 @@ class KotlinJarClassifierTest {
     fun `isKotlinRuntimeJar true on kotlin_module entry alone`(
         @TempDir dir: Path,
     ) {
-        val jar =
-            writeJar(
-                dir,
-                "whatever.jar",
-                mapOf("META-INF/kotlin-stdlib-jdk8.kotlin_module" to ByteArray(0)),
-            )
+        val jar = writeJar(
+            dir,
+            "whatever.jar",
+            mapOf("META-INF/kotlin-stdlib-jdk8.kotlin_module" to ByteArray(0)),
+        )
         assertTrue(KotlinJarClassifier.isKotlinRuntimeJar(jar))
     }
 
@@ -89,12 +87,11 @@ class KotlinJarClassifierTest {
     fun `isKotlinRuntimeJar false for real-shaped Arrow jar name even when it carries kotlin Metadata`(
         @TempDir dir: Path,
     ) {
-        val jar =
-            writeJar(
-                dir,
-                "arrow-core-jvm-2.2.3.jar",
-                mapOf("arrow/core/Foo.class" to metadataCarryingClassBytes()),
-            )
+        val jar = writeJar(
+            dir,
+            "arrow-core-jvm-2.2.3.jar",
+            mapOf("arrow/core/Foo.class" to metadataCarryingClassBytes()),
+        )
         assertFalse(
             KotlinJarClassifier.isKotlinRuntimeJar(jar),
             "name/manifest/module signals all miss -- @Metadata presence is irrelevant to isKotlinRuntimeJar",
@@ -120,12 +117,11 @@ class KotlinJarClassifierTest {
     fun `carriesKotlinMetadata true when a class references kotlin Metadata`(
         @TempDir dir: Path,
     ) {
-        val jar =
-            writeJar(
-                dir,
-                "widget-lib-1.0.jar",
-                mapOf("pkg/Widget.class" to metadataCarryingClassBytes()),
-            )
+        val jar = writeJar(
+            dir,
+            "widget-lib-1.0.jar",
+            mapOf("pkg/Widget.class" to metadataCarryingClassBytes()),
+        )
         assertTrue(KotlinJarClassifier.carriesKotlinMetadata(jar))
     }
 
@@ -133,12 +129,11 @@ class KotlinJarClassifierTest {
     fun `carriesKotlinMetadata false for a pure-Java jar`(
         @TempDir dir: Path,
     ) {
-        val jar =
-            writeJar(
-                dir,
-                "plain-java-1.0.jar",
-                mapOf("pkg/Plain.class" to "no marker here, just plain bytes".toByteArray(Charsets.UTF_8)),
-            )
+        val jar = writeJar(
+            dir,
+            "plain-java-1.0.jar",
+            mapOf("pkg/Plain.class" to "no marker here, just plain bytes".toByteArray(Charsets.UTF_8)),
+        )
         assertFalse(KotlinJarClassifier.carriesKotlinMetadata(jar))
     }
 
@@ -146,12 +141,11 @@ class KotlinJarClassifierTest {
     fun `carriesKotlinMetadata false for a jar with no class entries`(
         @TempDir dir: Path,
     ) {
-        val jar =
-            writeJar(
-                dir,
-                "docs-only-1.0.jar",
-                mapOf("README.txt" to "kotlin/Metadata mentioned only in prose".toByteArray(Charsets.UTF_8)),
-            )
+        val jar = writeJar(
+            dir,
+            "docs-only-1.0.jar",
+            mapOf("README.txt" to "kotlin/Metadata mentioned only in prose".toByteArray(Charsets.UTF_8)),
+        )
         assertFalse(KotlinJarClassifier.carriesKotlinMetadata(jar))
     }
 
@@ -164,15 +158,14 @@ class KotlinJarClassifierTest {
     fun `carriesKotlinMetadata ignores directory entries`(
         @TempDir dir: Path,
     ) {
-        val jar =
-            writeJar(
-                dir,
-                "with-dirs-1.0.jar",
-                linkedMapOf(
-                    "pkg/" to ByteArray(0),
-                    "pkg/Plain.class" to "plain non-Kotlin class bytes".toByteArray(Charsets.UTF_8),
-                ),
-            )
+        val jar = writeJar(
+            dir,
+            "with-dirs-1.0.jar",
+            linkedMapOf(
+                "pkg/" to ByteArray(0),
+                "pkg/Plain.class" to "plain non-Kotlin class bytes".toByteArray(Charsets.UTF_8),
+            ),
+        )
         assertFalse(KotlinJarClassifier.carriesKotlinMetadata(jar))
     }
 
