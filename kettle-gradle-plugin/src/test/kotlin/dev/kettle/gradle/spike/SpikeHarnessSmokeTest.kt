@@ -10,9 +10,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * The Wave-0 combined sanity probe for Phase 26 (mirrors `ConsumerTransformSanityProbeTest`'s KDoc
- * discipline): proves [ExternalLauncher] + [SbtScratchProject] + [MillScratchProject] +
- * [LocalMavenRepoFixture] genuinely drive the REAL `sbt` and `mill` launchers before 26-02/03/04 build
+ * The combined sanity probe for the external-launcher harness (mirrors `ConsumerTransformSanityProbeTest`'s
+ * KDoc discipline): proves [ExternalLauncher] + [SbtScratchProject] + [MillScratchProject] +
+ * [LocalMavenRepoFixture] genuinely drive the REAL `sbt` and `mill` launchers before building
  * measurements on top of an unverified harness.
  *
  * FIRST RUN DOWNLOADS TOOLCHAINS -- expect several minutes on the first `runSbt`. The 10-minute default

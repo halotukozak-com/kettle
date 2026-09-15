@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
- * Phase 28 / MILL-01, ROADMAP SC1 -- the real-subprocess acceptance test for
+ * The real-subprocess acceptance test for
  * [dev.kettle.mill.KettleClasspathOverride] wired via [dev.kettle.mill.KettleModule]: a bare
  * `ScalaModule with KettleModule` consumer with ONE header-import line and ONE trait mixin gets the
  * derived, `.tasty`-carrying jar substituted onto BOTH `compileClasspath` and `runClasspath` (confirmed
@@ -163,11 +163,11 @@ class MillPluginSubstitutionTest {
 }
 
 /**
- * MILL-01's classpath-content assertions for a single target ([targetName] = "compileClasspath" or
+ * The classpath-content assertions for a single target ([targetName] = "compileClasspath" or
  * "runClasspath" -- log/evidence discrimination only): the original plain fixture jar is GONE, exactly
  * one entry is the derived (TASTY-carrying) jar (identified by CONTENT -- `kettle/dataenum/Money.class`
  * plus a `.tasty` entry -- never filename), that entry's path is rooted under a `.dest` directory
- * (PITFALLS #7, mirroring the Phase 26 measured `runClasspath.dest` shape), and zero
+ * (mirroring the measured `runClasspath.dest` shape), and zero
  * [TOOL_LEAK_DENYLIST] entries leaked (plus an explicit separate `tasty-core` absence check). Returns
  * the identified derived jar [File] for zip-entry evidence.
  */

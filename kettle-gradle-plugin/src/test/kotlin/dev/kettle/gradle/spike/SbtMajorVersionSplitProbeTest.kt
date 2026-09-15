@@ -8,10 +8,9 @@ import java.nio.file.Path
 import java.util.Comparator
 
 /**
- * Phase 26 / TSPIKE-01, ROADMAP SC2 -- sbt 1.x plugins compile against Scala 2.12 and sbt 2.x plugins
- * against Scala 3.x; `SUMMARY.md`/`STACK.md` claim one artifact cannot serve both. This class CONFIRMS or
- * REFUTES that with two real builds of the same source, and captures the cross-suffix evidence verdict §2
- * quotes.
+ * sbt 1.x plugins compile against Scala 2.12 and sbt 2.x plugins against Scala 3.x;
+ * `SUMMARY.md`/`STACK.md` claim one artifact cannot serve both. This class CONFIRMS or REFUTES that with
+ * two real builds of the same source, and captures the cross-suffix evidence verdict.
  */
 class SbtMajorVersionSplitProbeTest {
     @Test

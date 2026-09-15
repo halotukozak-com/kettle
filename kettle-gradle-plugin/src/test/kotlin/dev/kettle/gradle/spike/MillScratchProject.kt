@@ -4,18 +4,18 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Phase 26 / TSPIKE-01 (Wave 0): templates the Mill scratch-project override idiom for BOTH the installed
- * 0.12 line and a bootstrapped 1.x line -- 26-04 owns making one of them actually run and recording the
- * exact working form; this plan only writes the templates and compiles the Kotlin.
+ * Templates the Mill scratch-project override idiom for BOTH the installed 0.12 line and a bootstrapped
+ * 1.x line -- a separate probe owns making one of them actually run and recording the exact working
+ * form; this class only writes the templates and compiles the Kotlin.
  */
 object MillScratchProject {
-    /** 26-RESEARCH § "Pattern 4": the installed launcher is 0.12.5; the spike DECIDES and RECORDS which
-     *  line Phase 28 targets. `.mill-version` pins whichever line a probe run chose.
-     *  MEASURED (26-04 Task 3): `1.0.6` is a real Mill 1.x release (GitHub tag `1.0.6`, published
+    /** The installed launcher is 0.12.5; the spike DECIDES and RECORDS which line later work targets.
+     *  `.mill-version` pins whichever line a probe run chose.
+     *  MEASURED: `1.0.6` is a real Mill 1.x release (GitHub tag `1.0.6`, published
      *  2025-10-01; `com.lihaoyi:mill-dist:1.0.6` on Maven Central) and was bootstrapped and run for real
      *  by this spike -- the `mvnDeps`/`mvn"..."`/`Task{}`/`PathRef(Task.dest)` override idiom in
      *  [buildMill] compiled and ran unmodified against it. Homebrew's current stable is `1.1.8`; the
-     *  1.x override API is stable across the line, so the exact patch is immaterial to Phase 28's scope. */
+     *  1.x override API is stable across the line, so the exact patch is immaterial here. */
     const val MILL_1X_CANDIDATE: String = "1.0.6"
     const val MILL_0_12_INSTALLED: String = "0.12.5"
 
@@ -25,7 +25,7 @@ object MillScratchProject {
      * from an earlier call on the same [projectDir] is deleted first (Mill 1.x otherwise warns "Multiple
      * root build files found ..." and picks the wrong one during a fall-back retry).
      *
-     * FORCED CORRECTION (26-04 / Task 3, real Mill bootstrap error): the 1.x `.mill-version` is written
+     * FORCED CORRECTION (real Mill bootstrap error): the 1.x `.mill-version` is written
      * as `<millVersion>-jvm`, NOT bare `<millVersion>`. The Mill bootstrap script defaults to a GraalVM
      * *native-image* launcher whose macOS-amd64 build requires CPU features (AVX2/BMI/FMA/...) that
      * Rosetta 2 does not emulate -- this repo's Gradle test JVM is the x86_64 Homebrew JDK, so on an
@@ -68,7 +68,7 @@ object MillScratchProject {
               }
               def mvnDeps = Seq(mvn"com.example:foo:1.0")
 
-              // PITFALLS #7: the override MUST return PathRefs pointing into Task.dest, or Mill's cache silently
+              // The override MUST return PathRefs pointing into Task.dest, or Mill's cache silently
               // drops the derived file. This identity-copy stands in for the real classify -> ConsumerMain map.
               override def runClasspath: T[Seq[PathRef]] = Task {
                 val dest = Task.dest
@@ -84,7 +84,7 @@ object MillScratchProject {
             """.trimIndent() + "\n"
     }
 
-    /** 0.12 `build.sc` -- the delta table in 26-RESEARCH § "Pattern 4": `ivyDeps`/`ivy"..."`/`Agg[PathRef]`/`T{}`/`T.dest`. */
+    /** 0.12 `build.sc` -- the 0.12-line idiom: `ivyDeps`/`ivy"..."`/`Agg[PathRef]`/`T{}`/`T.dest`. */
     private fun buildSc(scalaVersion: String, repos: List<Path>,): String {
         val repoLines = repos.joinToString(", ") { """coursier.maven.MavenRepository("${it.toUri()}")""" }
         return """

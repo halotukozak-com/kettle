@@ -10,11 +10,11 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Phase 26 / TSPIKE-02, ROADMAP SC3 -- the GAV-identical shadow-Maven-repository idea, measured against
- * the coursier that sbt actually bundles. Research EXPECTS a NO-GO (coursier verifies checksums against
- * the original coordinate's published hash and eagerly caches per coordinate -- 26-RESEARCH.md PITFALLS
- * #3/#4). A NO-GO is a valid, planned-for result that confirms Phases 27/28 each need their own
- * classpath-task/target override. This class does not try to make the shadow win; it records what happens.
+ * The GAV-identical shadow-Maven-repository idea, measured against the coursier that sbt actually
+ * bundles. Research EXPECTS a NO-GO (coursier verifies checksums against the original coordinate's
+ * published hash and eagerly caches per coordinate). A NO-GO is a valid, planned-for result that confirms
+ * each build tool needs its own classpath-task/target override. This class does not try to make the
+ * shadow win; it records what happens.
  */
 class ShadowMavenRepoProbeTest {
     @Test
@@ -140,8 +140,8 @@ class ShadowMavenRepoProbeTest {
         )
 
         val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
-        // Fresh isolation root + fresh csrCacheDirectory -- a cold cache (PITFALLS #4: a warm cache can mask
-        // a mismatch that a cold cache would surface, or vice versa; FC-2.2 is explicitly the cold-cache leg).
+        // Fresh isolation root + fresh csrCacheDirectory -- a cold cache: a warm cache can mask
+        // a mismatch that a cold cache would surface, or vice versa; this test is explicitly the cold-cache leg.
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
         val coursierCache = isolation.resolve("csr")
 
@@ -226,7 +226,7 @@ class ShadowMavenRepoProbeTest {
 
         val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
         // ONE isolation root, ONE coursier cache directory, used across BOTH phases below -- otherwise
-        // "warm" is a claim, not a measurement (26-RESEARCH.md PITFALLS #4).
+        // "warm" is a claim, not a measurement.
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
         val warmCache = isolation.resolve("csr")
 

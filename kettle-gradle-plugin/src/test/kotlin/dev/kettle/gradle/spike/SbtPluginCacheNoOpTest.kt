@@ -10,9 +10,9 @@ import java.util.Comparator
 import java.util.concurrent.TimeUnit
 
 /**
- * Phase 27 / SBT-02, ROADMAP SC2 -- proves the PUBLISHED `kettle-sbt-plugin`'s `DerivedJarCache`-backed
- * caching is real, against a real `addSbtPlugin`'d consumer (not inline `build.sbt` text as Phase 26 did).
- * THREE sequential genuine sbt subprocess invocations against ONE project and ONE `KETTLE_CACHE_DIR`
+ * Proves the PUBLISHED `kettle-sbt-plugin`'s `DerivedJarCache`-backed caching is real, against a real
+ * `addSbtPlugin`'d consumer (not inline `build.sbt` text). THREE sequential genuine sbt subprocess
+ * invocations against ONE project and ONE `KETTLE_CACHE_DIR`
  * root: run 1 (cold) derives (cache-miss log line + ConsumerMain's own `Kettle: derived ` banner), run 2
  * (warm, same everything) is a genuine no-op (cache-hit log line, NO re-derivation, a byte-identical
  * cached jar -- last-modified time AND SHA-256, never wall-clock speed alone), and run 3 (cache root
@@ -44,7 +44,7 @@ class SbtPluginCacheNoOpTest {
         )
 
         // ONE isolation root reused by all three runs (sbt boot/coursier stay warm, the Kettle cache dir
-        // under KETTLE_CACHE_DIR is the only variable under test) -- PITFALLS #11 per-run isolation, still
+        // under KETTLE_CACHE_DIR is the only variable under test) -- per-run isolation is still
         // honoured: KETTLE_CACHE_DIR is pinned to ONE @TempDir path shared by all three invocations, on
         // purpose, since this test's whole point is run 2 (and run 3) following run 1 on the SAME cache.
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))

@@ -13,10 +13,9 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
- * Phase 29 / SCALACLI-01, ROADMAP Phase 29 SC3 -- proves the DOCUMENTED scala-cli redirect is real: a real
- * `scala-cli export --sbt` of a real scala-cli project carrying a plain Kotlin jar dependency, retrofitted
- * with the real published `kettle-sbt-plugin`, compiles a TASTY-only Scala 3 construct and executes it on a
- * real forked JVM.
+ * Proves the DOCUMENTED scala-cli redirect is real: a real `scala-cli export --sbt` of a real scala-cli
+ * project carrying a plain Kotlin jar dependency, retrofitted with the real published `kettle-sbt-plugin`,
+ * compiles a TASTY-only Scala 3 construct and executes it on a real forked JVM.
  */
 class ScalaCliExportSbtTest {
     @Test
@@ -59,8 +58,8 @@ class ScalaCliExportSbtTest {
                 isolation = isolation,
                 // --power: scala-cli's own `export` sub-command is gated behind "power mode"; the isolated,
                 // per-run SCALA_CLI_HOME set by runScalaCli does not inherit any global `power` config, so
-                // the flag must be passed explicitly on every invocation (measured this session -- not
-                // documented in 29-RESEARCH.md, whose manual run used a warmed, non-isolated SCALA_CLI_HOME).
+                // the flag must be passed explicitly on every invocation (measured directly here -- an
+                // earlier manual run used a warmed, non-isolated SCALA_CLI_HOME and so never surfaced this).
                 args = listOf("export", "--power", "--sbt", "-o", exportDir.toString(), scalaCliSrc.toString()),
                 timeoutMinutes = 15,
             ).requireSuccess("scala-cli export --sbt")

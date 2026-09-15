@@ -60,8 +60,8 @@ class SbtPluginHostileNeighborTest {
         val hostileSbt = isolation.resolve("gb/plugins/hostile.sbt")
         Files.createDirectories(hostileSbt.parent)
         val hostileSbtContent = """
-            // Phase 27 / SBT-03 hostile neighbour: an OLD ASM deliberately forced onto sbt's parent-first plugin
-            // classloader (PITFALLS #2). kettle-consumer needs a much newer ASM; if the derivation is a genuine
+            // Hostile neighbour: an OLD ASM deliberately forced onto sbt's parent-first plugin
+            // classloader. kettle-consumer needs a much newer ASM; if the derivation is a genuine
             // fork, this is invisible to it.
             libraryDependencies += "org.ow2.asm" % "asm" % "7.0"
         """.trimIndent() + "\n"

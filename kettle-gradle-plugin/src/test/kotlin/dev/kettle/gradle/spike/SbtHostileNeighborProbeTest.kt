@@ -8,10 +8,10 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * PITFALLS #2 -- sbt's plugin classloader is parent-first, so a globally-installed plugin's own ASM can win
- * over a Kettle plugin's. This negative control measures whether an OUT-OF-PROCESS fork (the mechanism
+ * sbt's plugin classloader is parent-first, so a globally-installed plugin's own ASM can win over a
+ * Kettle plugin's. This negative control measures whether an OUT-OF-PROCESS fork (the mechanism
  * [SbtToolClasspathIsolationProbeTest] proved sufficient) neutralises that. A green result here is what
- * lets Phase 27's SBT-03 be scoped as "fork, don't shade".
+ * lets the sbt derivation be scoped as "fork, don't shade".
  */
 class SbtHostileNeighborProbeTest {
     @Test
@@ -54,8 +54,8 @@ class SbtHostileNeighborProbeTest {
         val hostileSbt = isolation.resolve("gb/plugins/hostile.sbt")
         Files.createDirectories(hostileSbt.parent)
         val hostileSbtContent = """
-            // Phase 26 / FC-1.4 hostile neighbour: an OLD ASM deliberately forced onto sbt's parent-first plugin
-            // classloader (PITFALLS #2). kettle-consumer needs a much newer ASM; if the fork is genuine, this is
+            // Hostile neighbour: an OLD ASM deliberately forced onto sbt's parent-first plugin
+            // classloader. kettle-consumer needs a much newer ASM; if the fork is genuine, this is
             // invisible to it.
             libraryDependencies += "org.ow2.asm" % "asm" % "7.0"
         """.trimIndent() + "\n"
@@ -189,9 +189,9 @@ class SbtHostileNeighborProbeTest {
 
         ExternalLauncher.recordEvidence("26-02-fc14-hostile-neighbor.txt", evidence.toString())
 
-        // Per plan discipline: if the hostile neighbour genuinely breaks the derivation, do NOT weaken
-        // this assertion -- the FAILURE (with the precise captured detail above, already committed as
-        // evidence) IS the measured finding Phase 27 must mitigate.
+        // If the hostile neighbour genuinely breaks the derivation, do NOT weaken this assertion -- the
+        // FAILURE (with the precise captured detail above, already committed as evidence) IS the measured
+        // finding that must be mitigated.
         assertTrue(
             verdictYes,
             "FC-1.4 hostile-neighbor control failed -- see evidence file for detail:\n$failureDetail",

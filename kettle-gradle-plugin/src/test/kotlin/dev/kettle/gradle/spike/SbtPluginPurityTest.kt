@@ -9,10 +9,9 @@ import java.nio.file.Path
 import kotlin.io.path.name
 
 /**
- * Phase 27 / SBT-03, 27-RESEARCH Open Question 1 + Pitfall A -- the PRODUCTION-code analogue of
- * 26-SPIKE-VERDICT.md §1's FC-1.1/FC-1.2, now measured against a genuinely `sbt publish`'d-then-
- * `addSbtPlugin`'d artifact (every Phase 26 probe only ever wrote settings inline into a scratch
- * `build.sbt`). Both tests record verbatim CONFIRMED/REFUTED (resp. CLOSED/OPEN) evidence lines.
+ * The PRODUCTION-code analogue of the earlier inline-settings spike, now measured against a genuinely
+ * `sbt publish`'d-then-`addSbtPlugin`'d artifact (earlier probes only ever wrote settings inline into a
+ * scratch `build.sbt`). Both tests record verbatim CONFIRMED/REFUTED (resp. CLOSED/OPEN) evidence lines.
  */
 class SbtPluginPurityTest {
     /** `kettle-consumer` but NOT `kettle-consumer-support` -- the support jar legitimately IS present. */
@@ -83,7 +82,7 @@ class SbtPluginPurityTest {
             )
         }
 
-        // 5. the plugin's OWN Compile / dependencyClasspath -- 27-RESEARCH Open Question 1, measured
+        // 5. the plugin's OWN Compile / dependencyClasspath, measured
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val exportResult = ExternalLauncher
             .runSbt(
@@ -151,7 +150,7 @@ class SbtPluginPurityTest {
         )
     }
 
-    /** Kettle-*plugin*-specific tokens SBT-01 bars from a consumer's own build.sbt (the fixture coordinate
+    /** Kettle-*plugin*-specific tokens barred from a consumer's own build.sbt (the fixture coordinate
      *  `kettle-dataenum-fixture` is a plain Kotlin library, not a Kettle setting -- excluded deliberately). */
     private val kettlePluginSettingTokens = listOf(
         "kettletool",
@@ -264,7 +263,7 @@ class SbtPluginPurityTest {
             "`show kettleToolClasspath` did not list kotlin-metadata -- the hidden scope did not resolve:\n$toolCpOutput",
         )
 
-        // SBT-01: the consumer's own build.sbt has NO Kettle-plugin-specific setting. The only
+        // The consumer's own build.sbt has NO Kettle-plugin-specific setting. The only
         // case-insensitive "kettle" line is the plain-Kotlin fixture coordinate kettle-dataenum-fixture.
         val kettleLines = buildSbtOnDisk.lines().withIndex().filter { (_, l) -> l.lowercase().contains("kettle") }
         assertEquals(
