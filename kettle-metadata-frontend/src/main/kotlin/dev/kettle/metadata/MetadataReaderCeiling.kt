@@ -19,8 +19,7 @@ import kotlin.metadata.jvm.JvmMetadataVersion
 object MetadataReaderCeiling {
     /** The reader ceiling reported by the pinned `kotlin-metadata-jvm`, read at runtime. */
     val LATEST_STABLE_SUPPORTED: IntArray
-        get() =
-            JvmMetadataVersion.LATEST_STABLE_SUPPORTED.let {
-                intArrayOf(it.major, it.minor, it.patch)
-            }
+        get() = JvmMetadataVersion.LATEST_STABLE_SUPPORTED.let {
+            intArrayOf(it.major, it.minor, it.patch)
+        }
 }
