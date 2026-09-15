@@ -150,7 +150,7 @@ class MetadataTypeMapper(private val index: ClasspathIndex, private val diagnost
      * expansion) is out of this function's scope.
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
-    fun KmType.toK(): KTypeRef = when (val classifier = classifier) {
+    fun KmType.toKotlin(): KTypeRef = when (val classifier = classifier) {
         is KmClassifier.TypeParameter -> {
             typeParameterRef(classifier.id)
         }
@@ -181,12 +181,11 @@ class MetadataTypeMapper(private val index: ClasspathIndex, private val diagnost
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun classifierRef(name: ClassName, type: KmType): KTypeRef {
         val (packageName, simpleName) = splitClassName(name)
-        val typeArguments =
-            type.arguments.mapNotNull { projection ->
-                // `KmTypeProjection.STAR` (`*`) has a null `.type` and is DROPPED here, mirroring IR's own
-                // `typeOrNull == null` drop for a star projection.
-                projection.type?.toK()
-            }
+        val typeArguments = type.arguments.mapNotNull { projection ->
+            // `KmTypeProjection.STAR` (`*`) has a null `.type` and is DROPPED here, mirroring IR's own
+            // `typeOrNull == null` drop for a star projection.
+            projection.type?.toKotlin()
+        }
         // Kotlin's own built-in/"magic" types (below) can never resolve -- skip both the resolve call and
         // the diagnostic for them (see KOTLIN_BUILTIN_CLASSIFIERS' own KDoc). A genuinely unresolved
         // classifier (missing from an incomplete classpath) is still diagnosed exactly as before.
@@ -226,7 +225,7 @@ class MetadataTypeMapper(private val index: ClasspathIndex, private val diagnost
         // A fresh scope rooted at the RESOLVED class's own type parameters — this is a foreign class read
         // via cross-class resolution, so the caller's scope (a different declaration entirely) does not apply.
         val ownScope = TypeParameterScope.EMPTY.push(kmClass.typeParameters)
-        return with(ownScope) { param.type.toK() }
+        return with(ownScope) { param.type.toKotlin() }
     }
 
     /** True when [this] type's classifier is exactly `kotlin/Any` — used by [classifierRef] to decide
@@ -255,29 +254,21 @@ class MetadataTypeMapper(private val index: ClasspathIndex, private val diagnost
      * synthesis, applied here so `KTypeParam.upperBounds` matches the IR oracle exactly.
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
-    fun KmTypeParameter.toK(): KTypeParam = KTypeParam(
+    fun KmTypeParameter.toKotlin(): KTypeParam = KTypeParam(
         name = name,
-        variance = variance.toK(),
-        upperBounds =
-            upperBounds.takeIf { it.isNotEmpty() }?.map {
-                with(scope) {
-                    it.toK()
-                }
-            }
-                // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
-                // per the language spec -- confirmed here by direct equality against the IR oracle's own
-                // synthesized bound.
-                ?: listOf(KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true)),
+        variance = variance.toKotlin(),
+        upperBounds = upperBounds.takeIf { it.isNotEmpty() }?.map { it.toKotlin() }
+            // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
+            // per the language spec -- confirmed here by direct equality against the IR oracle's own
+            // synthesized bound.
+            ?: listOf(KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true)),
         isReified = isReified,
     )
 
     context(location: KSourceLocation, scope: TypeParameterScope)
-    fun KmValueParameter.toK(): KValueParam = KValueParam(
+    fun KmValueParameter.toKotlin(): KValueParam = KValueParam(
         name = name,
-        type =
-            with(scope) {
-                type.toK()
-            },
+        type = type.toKotlin(),
         hasDefault = declaresDefaultValue,
     )
 
@@ -286,7 +277,7 @@ class MetadataTypeMapper(private val index: ClasspathIndex, private val diagnost
      * match — still hidden from a Scala consumer). `Visibility.LOCAL` is structurally unreachable at this
      * layer (a local declaration lives inside a function body, which metadata does not model at all) but
      * falls through the same defensive `else`, per this project's "never assume, always defend" convention. */
-    fun Visibility.toK(): KVisibility = when (this) {
+    fun Visibility.toKotlin(): KVisibility = when (this) {
         Visibility.PUBLIC -> KVisibility.PUBLIC
         Visibility.PROTECTED -> KVisibility.PROTECTED
         Visibility.INTERNAL -> KVisibility.INTERNAL
@@ -298,7 +289,7 @@ class MetadataTypeMapper(private val index: ClasspathIndex, private val diagnost
     /** Declaration-site (or use-site projection) variance, carried verbatim in both directions:
      * `Crate<out T>`'s `T` is `KmVariance.OUT`, `Sink<in T>`'s `T` is `KmVariance.IN`. `KmVariance`'s three
      * cases map 1:1 onto `KVariance`'s. */
-    fun KmVariance.toK(): KVariance = when (this) {
+    fun KmVariance.toKotlin(): KVariance = when (this) {
         KmVariance.INVARIANT -> KVariance.INVARIANT
         KmVariance.IN -> KVariance.IN
         KmVariance.OUT -> KVariance.OUT

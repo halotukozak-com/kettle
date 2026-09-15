@@ -75,7 +75,6 @@ class MetadataClassExtractor(
                 kmClass.isValue
             ) {
                 diagnostics.skip(kmClass.name, "out of scope: ANNOTATION_CLASS/ENUM_ENTRY/value class")
-                return null
             }
             val (packageName, simpleName) = splitClassName(kmClass.name)
             context(outerScope.push(kmClass.typeParameters)) {
@@ -108,19 +107,17 @@ class MetadataClassExtractor(
 
                 val candidates =
                     kmClass.supertypes.mapNotNull { supertype ->
-                        val name = (supertype.classifier as? KmClassifier.Class)?.name
-                        when {
-                            name == null -> {
+                        when (val name = (supertype.classifier as? KmClassifier.Class)?.name) {
+                            null -> {
                                 diagnostics.skip(
                                     "supertype of ${kmClass.name}",
                                     "classifier is not a resolvable Class reference (${supertype.classifier})",
                                 )
-                                null
                             }
 
                             // kotlin/Any is recognized by NAME alone -- it need not be indexed/resolvable at all for
                             // the implicit-superclass rule below to fire correctly (unlike every OTHER supertype).
-                            name == "kotlin/Any" -> {
+                            "kotlin/Any" -> {
                                 SupertypeCandidate(supertype, isInterface = false, isAny = true)
                             }
 
@@ -129,7 +126,7 @@ class MetadataClassExtractor(
                             // file in `kotlin-stdlib`. Recognized by name alone here too, exactly like `kotlin/Any`
                             // above, so it is a real (non-Any) class-kind candidate rather than a spurious
                             // "unresolved supertype" diagnostic on every single enum this front-end extracts.
-                            name == "kotlin/Enum" -> {
+                            "kotlin/Enum" -> {
                                 SupertypeCandidate(supertype, isInterface = false, isAny = false)
                             }
 
@@ -140,7 +137,6 @@ class MetadataClassExtractor(
                                         name,
                                         "unresolved supertype classifier on the classpath",
                                     )
-                                    null
                                 } else {
                                     SupertypeCandidate(supertype, isInterface = resolved.isInterface, isAny = false)
                                 }
@@ -149,13 +145,11 @@ class MetadataClassExtractor(
                     }
                 // Whether an explicit (non-Any) supertype is present AT THE METADATA LEVEL, regardless of whether it
                 // resolved -- an unresolved-but-textually-present supertype must not resurrect the Any placeholder.
-                val hasNonAnySupertype =
-                    kmClass.supertypes.any { supertype ->
-                        val name = (supertype.classifier as? KmClassifier.Class)?.name
-                        name != null && name != "kotlin/Any"
-                    }
-                val superInterfaces =
-                    candidates.filter { !it.isAny && it.isInterface }.map { it.type.toK() }
+                val hasNonAnySupertype = kmClass.supertypes.any { supertype ->
+                    val name = (supertype.classifier as? KmClassifier.Class)?.name
+                    name != null && name != "kotlin/Any"
+                }
+                val superInterfaces = candidates.filter { !it.isAny && it.isInterface }.map { it.type.toKotlin() }
                 val classCandidates = candidates.filter { !it.isAny && !it.isInterface }
                 require(classCandidates.size <= 1) {
                     "${kmClass.name}: a Kotlin class has at most one superclass, got ${
@@ -168,38 +162,34 @@ class MetadataClassExtractor(
                 // kotlin.Any is omitted the moment any other explicit supertype is present (even an interface-only
                 // one); it survives as the superClass only when it is the sole entry. An interface never carries a
                 // superClass at all (KClassDecl's own invariant), regardless of what supertypes lists.
-                val superClass =
-                    when {
-                        kind == KDeclKind.INTERFACE -> null
-                        hasNonAnySupertype -> classCandidates.singleOrNull()?.type?.toK()
-                        anyCandidate != null -> anyCandidate.type.toK()
-                        else -> null
-                    }
+                val superClass = when {
+                    kind == KDeclKind.INTERFACE -> null
+                    hasNonAnySupertype -> classCandidates.singleOrNull()?.type?.toKotlin()
+                    anyCandidate != null -> anyCandidate.type.toKotlin()
+                    else -> null
+                }
 
                 // --- Constructors.
                 val primaryCtor = kmClass.constructors.firstOrNull { !it.isSecondary }
-                val declaredCtorParams = primaryCtor?.valueParameters.orEmpty().map { it.toK() }
+                val declaredCtorParams = primaryCtor?.valueParameters.orEmpty().map { it.toKotlin() }
                 val isInner = kmClass.isInner
-                val outerParam =
-                    if (isInner && ownerInternalName != null) {
-                        KValueParam(
-                            name = outerParamName(declaredCtorParams.map { it.name }),
-                            type = outerTypeRefOf(ownerInternalName),
-                        )
-                    } else {
-                        null
-                    }
+                val outerParam = if (isInner && ownerInternalName != null) {
+                    KValueParam(
+                        name = outerParamName(declaredCtorParams.map { it.name }),
+                        type = outerTypeRefOf(ownerInternalName),
+                    )
+                } else {
+                    null
+                }
                 val ctorParams = listOfNotNull(outerParam) + declaredCtorParams
-                val isOuterGeneric =
-                    isInner && ownerInternalName != null &&
-                        index.kmClassOf(ownerInternalName)?.typeParameters?.isNotEmpty() == true
-                val secondaryConstructors =
-                    kmClass.constructors.filter { it.isSecondary }.map { ctor ->
-                        KSecondaryConstructor(
-                            params = ctor.valueParameters.map { it.toK() },
-                            location = contextOf<KSourceLocation>(),
-                        )
-                    }
+                val isOuterGeneric = isInner && ownerInternalName != null &&
+                    index.kmClassOf(ownerInternalName)?.typeParameters?.isNotEmpty() == true
+                val secondaryConstructors = kmClass.constructors.filter { it.isSecondary }.map { ctor ->
+                    KSecondaryConstructor(
+                        params = ctor.valueParameters.map { it.toKotlin() },
+                        location = contextOf<KSourceLocation>(),
+                    )
+                }
 
                 // This class's own JVM internal name -- always read directly off classFile (its own self-reported
                 // ASM name), never re-derived from ownerInternalName/pkg/simpleName by hand (unlike IrModuleExtractor,
@@ -211,28 +201,26 @@ class MetadataClassExtractor(
                 val ownerFacts = OwnerFacts(isData = kmClass.isData, kind = kind)
 
                 val isSealed = kmClass.modality == Modality.SEALED
-                val sealedSubclasses =
-                    if (isSealed) {
-                        kmClass.sealedSubclasses.map { className -> className.toKSealedSubclass() }
-                    } else {
-                        emptyList()
-                    }
+                val sealedSubclasses = if (isSealed) {
+                    kmClass.sealedSubclasses.map { className -> className.toKSealedSubclass() }
+                } else {
+                    emptyList()
+                }
 
-                val enumEntries =
-                    if (kind == KDeclKind.ENUM_CLASS) {
-                        // `@Metadata` alone cannot distinguish a bodied entry: kotlinc compiles a bodied entry to
-                        // its own synthetic `<Owner>$<Entry>` class, listed in the owner's InnerClasses attribute.
-                        // classFile.node is the same ClassNode MetadataReader already parsed -- no second ASM read.
-                        val innerNames = AsmClassFacts.innerClassNamesOf(classFile.node)
-                        kmClass.kmEnumEntries.map { entry ->
-                            KEnumEntry(
-                                name = entry.name,
-                                hasBodyOverride = "$classInternalName\$${entry.name}" in innerNames,
-                            )
-                        }
-                    } else {
-                        emptyList()
+                val enumEntries = if (kind == KDeclKind.ENUM_CLASS) {
+                    // `@Metadata` alone cannot distinguish a bodied entry: kotlinc compiles a bodied entry to
+                    // its own synthetic `<Owner>$<Entry>` class, listed in the owner's InnerClasses attribute.
+                    // classFile.node is the same ClassNode MetadataReader already parsed -- no second ASM read.
+                    val innerNames = AsmClassFacts.innerClassNamesOf(classFile.node)
+                    kmClass.kmEnumEntries.map { entry ->
+                        KEnumEntry(
+                            name = entry.name,
+                            hasBodyOverride = $$"$$classInternalName$$${entry.name}" in innerNames,
+                        )
                     }
+                } else {
+                    emptyList()
+                }
 
                 val nested =
                     kmClass.nestedClasses.mapNotNull { nestedSimpleName ->
@@ -247,7 +235,6 @@ class MetadataClassExtractor(
                                 nestedInternalName,
                                 "unresolved nested class on the classpath",
                             )
-                            null
                         } else {
                             extractClass(
                                 resolved.classFile,
@@ -262,25 +249,15 @@ class MetadataClassExtractor(
                     packageName = packageName,
                     simpleName = simpleName,
                     kind = kind,
-                    typeParameters = kmClass.typeParameters.map { it.toK() },
+                    typeParameters = kmClass.typeParameters.map { it.toKotlin() },
                     superClass = superClass,
                     superInterfaces = superInterfaces,
-                    functions =
-                        kmClass.functions.mapNotNull { fn ->
-                            members.extractFunction(
-                                fn,
-                                classInternalName,
-                                owner = ownerFacts,
-                            )
-                        },
-                    properties =
-                        kmClass.properties.mapNotNull { property ->
-                            members.extractProperty(
-                                property,
-                                classInternalName,
-                                owner = ownerFacts,
-                            )
-                        },
+                    functions = kmClass.functions.mapNotNull { fn ->
+                        members.extractFunction(fn, classInternalName, owner = ownerFacts)
+                    },
+                    properties = kmClass.properties.mapNotNull { property ->
+                        members.extractProperty(property, classInternalName, owner = ownerFacts)
+                    },
                     isData = kmClass.isData,
                     primaryConstructorParams = ctorParams,
                     secondaryConstructors = secondaryConstructors,
@@ -289,10 +266,9 @@ class MetadataClassExtractor(
                     sealedSubclasses = sealedSubclasses,
                     nested = nested,
                     isCompanion = isCompanion,
-                    isAbstract =
-                        kmClass.modality == Modality.ABSTRACT || kmClass.modality == Modality.SEALED ||
-                            kind == KDeclKind.INTERFACE,
-                    visibility = kmClass.visibility.toK(),
+                    isAbstract = kmClass.modality == Modality.ABSTRACT || kmClass.modality == Modality.SEALED ||
+                        kind == KDeclKind.INTERFACE,
+                    visibility = kmClass.visibility.toKotlin(),
                     location = contextOf<KSourceLocation>(),
                     // The value-class case is already excluded by the out-of-scope guard above, mirroring
                     // IrModuleExtractor's own early-return.
@@ -306,14 +282,14 @@ class MetadataClassExtractor(
 
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun ClassName.toKSealedSubclass(): KSealedSubclass = types.run {
-        val resolved = index.resolve(toAsmInternalName())
-        if (resolved == null) {
-            diagnostics.skip(this@toKSealedSubclass, "unresolved sealed subclass on the classpath")
-        }
+        val resolved = index.resolve(toAsmInternalName()) ?: diagnostics.skip(
+            this@toKSealedSubclass,
+            "unresolved sealed subclass on the classpath",
+        )
         val kmSub = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
         val isObject = kmSub?.kind == ClassKind.OBJECT || kmSub?.kind == ClassKind.COMPANION_OBJECT
         val isTopLevel = resolved?.classFile?.node?.let { AsmClassFacts.nestingOf(it) == null } ?: true
-        val type = KmType().apply { classifier = KmClassifier.Class(this@toKSealedSubclass) }.toK()
+        val type = KmType().apply { classifier = KmClassifier.Class(this@toKSealedSubclass) }.toKotlin()
         return KSealedSubclass(type = type, isObject = isObject, isTopLevel = isTopLevel)
     }
 

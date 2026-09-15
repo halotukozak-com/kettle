@@ -99,7 +99,7 @@ class ClassifierRefNormalizationTest {
         val types = MetadataTypeMapper(index, diagnostics)
         val missingType = KmType().apply { classifier = KmClassifier.Class("kettle/nested/DoesNotExist") }
 
-        val ref = types.run { context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { missingType.toK() } }
+        val ref = types.run { context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { missingType.toKotlin() } }
 
         // Still a legal, best-effort KTypeRef -- never a crash ("skip with warning, never abort").
         assertEquals("kettle.nested", ref.packageName)

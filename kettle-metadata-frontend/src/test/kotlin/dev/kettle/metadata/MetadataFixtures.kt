@@ -25,7 +25,7 @@ private const val METADATA_DESC = "Lkotlin/Metadata;"
 fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
 
 /** The `@kotlin.Metadata` annotation node on this class, or `null` if the class carries none (stripped/not Kotlin). */
-fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull {
+fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
     it.desc ==
         METADATA_DESC
 }
