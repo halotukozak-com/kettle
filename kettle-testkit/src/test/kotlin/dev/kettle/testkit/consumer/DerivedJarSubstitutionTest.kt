@@ -31,11 +31,10 @@ import java.nio.file.Path
  * normalized (`19-SPIKE-VERDICT.md`'s own documented pattern).
  */
 class DerivedJarSubstitutionTest {
-    private val dataEnumSealedFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.dataEnumSealedFixture.jar")
-                ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val dataEnumSealedFixtureJar: Path = Path.of(
+        System.getProperty("kettle.dataEnumSealedFixture.jar")
+            ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
     // same "borrow a real class's own jar" trick 20-02/20-04/20-05/20-06/21-04's own tests already use.
@@ -47,13 +46,12 @@ class DerivedJarSubstitutionTest {
      * to [ConsumerJarOracle]'s [DerivedJarResult]. Mirrors 21-04's `DataEnumSealedProofTest.derived(tmp)`.
      */
     private fun derived(tmp: Path): DerivedJarResult {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("substitution-derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("substitution-derived.jar"),
+        )
         check(d.frontEndDiagnostics.isEmpty()) { "front-end diagnostics: ${d.frontEndDiagnostics}" }
         check(d.skipped.isEmpty()) { "runtime-backing skipped: ${d.skipped}" }
         return DerivedJarResult(d.jar, d.skipped)
@@ -72,12 +70,11 @@ class DerivedJarSubstitutionTest {
     fun `Control A -- the flip -- original jar alone fails to compile, no Scala apply-copy surface`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("MoneySubstitutionConsumer.scala" to moneySrc),
-                tmp.resolve("out-control-a"),
-                classpath = listOf(dataEnumSealedFixtureJar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("MoneySubstitutionConsumer.scala" to moneySrc),
+            tmp.resolve("out-control-a"),
+            classpath = listOf(dataEnumSealedFixtureJar),
+        )
         assertFalse(
             result.success,
             "expected the ORIGINAL plain fixture jar alone to FAIL -Werror compilation " +
@@ -121,12 +118,11 @@ class DerivedJarSubstitutionTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("MoneySubstitutionConsumer.scala" to moneySrc),
-                tmp.resolve("out-control-c"),
-                classpath = listOf(dataEnumSealedFixtureJar, derived.derivedJar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("MoneySubstitutionConsumer.scala" to moneySrc),
+            tmp.resolve("out-control-c"),
+            classpath = listOf(dataEnumSealedFixtureJar, derived.derivedJar),
+        )
         assertFalse(
             result.success,
             "expected the derived jar to LOSE when the ORIGINAL jar precedes it on the classpath -- " +
@@ -143,12 +139,11 @@ class DerivedJarSubstitutionTest {
     ) {
         val derived = derived(tmp)
         val outDir = tmp.resolve("out-control-d")
-        val compiled =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("MoneySubstitutionConsumer.scala" to moneySrc),
-                outDir,
-                classpath = listOf(derived.derivedJar, dataEnumSealedFixtureJar),
-            )
+        val compiled = ConsumerJarOracle.compileAgainst(
+            mapOf("MoneySubstitutionConsumer.scala" to moneySrc),
+            outDir,
+            classpath = listOf(derived.derivedJar, dataEnumSealedFixtureJar),
+        )
         assertTrue(
             compiled.success,
             "expected the derived jar to WIN when it precedes the original on the classpath -- Scala " +
@@ -156,12 +151,11 @@ class DerivedJarSubstitutionTest {
         )
 
         // The ORDER actually under test is the one actually executed.
-        val value =
-            ScalaOracle.invokeObjectMethod(
-                classpath = listOf(outDir, derived.derivedJar, dataEnumSealedFixtureJar, kotlinStdlibJar),
-                objectFqn = "kettle.consumer.MoneySubstitutionConsumer",
-                methodName = "run",
-            )
+        val value = ScalaOracle.invokeObjectMethod(
+            classpath = listOf(outDir, derived.derivedJar, dataEnumSealedFixtureJar, kotlinStdlibJar),
+            objectFqn = "kettle.consumer.MoneySubstitutionConsumer",
+            methodName = "run",
+        )
         assertEquals(
             5,
             value,

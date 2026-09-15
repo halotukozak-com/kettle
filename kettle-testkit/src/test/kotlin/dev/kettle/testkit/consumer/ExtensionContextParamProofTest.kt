@@ -49,11 +49,10 @@ import java.nio.file.Path
  * and only on both matrix legs (3.3.8 and 3.8.4), run strictly sequentially.
  */
 class ExtensionContextParamProofTest {
-    private val extContextFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.extContextFixture.jar")
-                ?: error("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val extContextFixtureJar: Path = Path.of(
+        System.getProperty("kettle.extContextFixture.jar")
+            ?: error("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
     // same "borrow a real class's own jar" trick this project's other rung-3 proof tests already use.
@@ -64,13 +63,12 @@ class ExtensionContextParamProofTest {
      * `DerivedJar` result type to [ConsumerJarOracle]'s [DerivedJarResult].
      */
     private fun derived(tmp: Path): DerivedJarResult {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = extContextFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("ext-context-derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = extContextFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("ext-context-derived.jar"),
+        )
         check(d.frontEndDiagnostics.isEmpty()) { "front-end diagnostics: ${d.frontEndDiagnostics}" }
         return DerivedJarResult(d.jar, d.skipped)
     }
@@ -79,13 +77,12 @@ class ExtensionContextParamProofTest {
     fun `the derived jar assembles from the real front-end with zero front-end diagnostics`(
         @TempDir tmp: Path,
     ) {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = extContextFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = extContextFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
         assertTrue(
             d.frontEndDiagnostics.isEmpty(),
             "expected zero front-end diagnostics on the clean ext-context fixture, got: ${d.frontEndDiagnostics}",

@@ -30,11 +30,10 @@ import java.util.zip.ZipFile
  * expected REFUSED case). Task 2/3 slices extend this class.
  */
 class FidelityReachProofTest {
-    private val reachFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.reachFixture.jar")
-                ?: error("kettle.reachFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val reachFixtureJar: Path = Path.of(
+        System.getProperty("kettle.reachFixture.jar")
+            ?: error("kettle.reachFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     // "Borrow a real class's own jar": kotlin.Unit's class file lives inside the real kotlin-stdlib jar
     // already on this module's runtime classpath (every Phase 20-24 rung-3 test uses this trick).
@@ -397,14 +396,13 @@ class FidelityReachProofTest {
             runCatching {
                 ConsumerJarOracle.run(DerivedJarResult(d.jar), out, "kettle.consumer.reach.GenericDelegConsumer", "run")
             }
-        val marker =
-            jvmResult.fold(
-                onSuccess = { "$it" },
-                onFailure = { t ->
-                    val real = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
-                    "THREW ${real::class.qualifiedName}: ${real.message}"
-                },
-            )
+        val marker = jvmResult.fold(
+            onSuccess = { "$it" },
+            onFailure = { t ->
+                val real = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
+                "THREW ${real::class.qualifiedName}: ${real.message}"
+            },
+        )
         println("MARKER: IntRepo delegation JVM execution -> $marker")
     }
 

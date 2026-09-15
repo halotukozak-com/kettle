@@ -26,13 +26,12 @@ class DerivedJarAssemblyTest {
     fun `the derived jar patches kotlincs own Point class at its real package path`(
         @TempDir tmp: Path,
     ) {
-        val (result, _) =
-            DerivedJarAssembler.assembleReporting(
-                ConsumerJarOracle.toyFixtureJar,
-                ToyKModule.TOY_MODULE,
-                tmp,
-                tmp.resolve("toy-derived.jar"),
-            )
+        val (result, _) = DerivedJarAssembler.assembleReporting(
+            ConsumerJarOracle.toyFixtureJar,
+            ToyKModule.TOY_MODULE,
+            tmp,
+            tmp.resolve("toy-derived.jar"),
+        )
 
         val pointBytes = entryBytes(result.derivedJar, "kettle/sample/Point.class")
         assertTrue(pointBytes != null, "expected kettle/sample/Point.class in the derived jar")
@@ -60,13 +59,12 @@ class DerivedJarAssemblyTest {
     fun `the derived jar carries a tasty whose UUID matches the TASTY attribute of its sibling class`(
         @TempDir tmp: Path,
     ) {
-        val (result, _) =
-            DerivedJarAssembler.assembleReporting(
-                ConsumerJarOracle.toyFixtureJar,
-                ToyKModule.TOY_MODULE,
-                tmp,
-                tmp.resolve("toy-derived.jar"),
-            )
+        val (result, _) = DerivedJarAssembler.assembleReporting(
+            ConsumerJarOracle.toyFixtureJar,
+            ToyKModule.TOY_MODULE,
+            tmp,
+            tmp.resolve("toy-derived.jar"),
+        )
 
         val tastyBytes = requireNotNull(entryBytes(result.derivedJar, "kettle/sample/Point.tasty"))
         val classBytes = requireNotNull(entryBytes(result.derivedJar, "kettle/sample/Point.class"))
@@ -87,13 +85,12 @@ class DerivedJarAssemblyTest {
     fun `runtime backing reported no skips`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            DerivedJarAssembler.assemble(
-                ConsumerJarOracle.toyFixtureJar,
-                ToyKModule.TOY_MODULE,
-                tmp,
-                tmp.resolve("toy-derived.jar"),
-            )
+        val result = DerivedJarAssembler.assemble(
+            ConsumerJarOracle.toyFixtureJar,
+            ToyKModule.TOY_MODULE,
+            tmp,
+            tmp.resolve("toy-derived.jar"),
+        )
         assertTrue(result.skipped.isEmpty(), "expected no runtime-backing skips, got: ${result.skipped}")
     }
 
@@ -101,13 +98,12 @@ class DerivedJarAssemblyTest {
     fun `no kettle-backing sidecar reaches the derived jar`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            DerivedJarAssembler.assemble(
-                ConsumerJarOracle.toyFixtureJar,
-                ToyKModule.TOY_MODULE,
-                tmp,
-                tmp.resolve("toy-derived.jar"),
-            )
+        val result = DerivedJarAssembler.assemble(
+            ConsumerJarOracle.toyFixtureJar,
+            ToyKModule.TOY_MODULE,
+            tmp,
+            tmp.resolve("toy-derived.jar"),
+        )
         ZipFile(result.derivedJar.toFile()).use { zip ->
             val leaked = zip.entries().asSequence().filter { it.name.endsWith(".kettle-backing") }.toList()
             assertTrue(leaked.isEmpty(), "expected no leaked .kettle-backing sidecars, got: ${leaked.map { it.name }}")

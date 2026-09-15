@@ -30,11 +30,10 @@ import java.util.zip.ZipFile
  *    tag that always crashed it.
  */
 class ValueClassConsumerProofTest {
-    private val reachFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.reachFixture.jar")
-                ?: error("kettle.reachFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val reachFixtureJar: Path = Path.of(
+        System.getProperty("kettle.reachFixture.jar")
+            ?: error("kettle.reachFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
@@ -292,14 +291,13 @@ class ValueClassConsumerProofTest {
                     "run",
                 )
             }
-        val marker =
-            jvmResult.fold(
-                onSuccess = { "$it" },
-                onFailure = { t ->
-                    val real = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
-                    "THREW ${real::class.qualifiedName}: ${real.message}"
-                },
-            )
+        val marker = jvmResult.fold(
+            onSuccess = { "$it" },
+            onFailure = { t ->
+                val real = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
+                "THREW ${real::class.qualifiedName}: ${real.message}"
+            },
+        )
         println("MARKER: AppliedIntRepo JVM execution -> $marker")
         println(
             "[ValueClassConsumerProofTest] AppliedIntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}",

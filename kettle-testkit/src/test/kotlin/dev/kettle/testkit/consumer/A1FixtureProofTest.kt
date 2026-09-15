@@ -14,58 +14,44 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
- * Phase 34.1 / 34.1-01 (A1FIX-01) -- the SYNTHETIC RED bar for the "A1 tag-confusion family"
- * (`scala.MatchError: 162` -- dotc's SEMANTIC type reader has no case for TASTY tag 162 (`APPLIEDtpt`),
- * only 161 (`APPLIEDtype`); Kettle's pickler always wrote 162 regardless of position). Drives the REAL
- * production [DerivedJarAssembler] over the plain-kotlinc `a1Fixture` jar (`kettle.a1.Marker`/`Concrete`,
- * 34.1-01 Task 1), never a real third-party library -- the real-library half of this bar is
- * `Http4kConsumerProofTest`'s new `RoutingHttpHandler` probe (Task 3 of this same plan).
+ * Regression coverage for the "A1 tag-confusion family": `scala.MatchError: 162` -- dotc's semantic type
+ * reader has no case for TASTY tag 162 (`APPLIEDtpt`), only 161 (`APPLIEDtype`); Kettle's pickler used to
+ * write 162 regardless of position. Drives the real production [DerivedJarAssembler] over the
+ * plain-kotlinc `a1Fixture` jar (`kettle.a1.Marker`/`Concrete`), never a real third-party library -- the
+ * real-library half of this coverage is `Http4kConsumerProofTest`'s `RoutingHttpHandler` probe.
  *
- * **POST-34.1-02 STATE: GREEN on all four methods.** 34.1-02 applied the `semantic: Boolean` pickler
- * tag-selection fix (`Scala3TreePickler.kt`'s `identTpt`/`classLevelTypeParam`/`selfAwareCtorParamTpt`
- * flip to the semantic `APPLIEDtype`(161) tag at exactly the three positions real dotc reads via
- * `readType()`) and re-ran this exact class against it, unchanged -- methods 2 and 3, previously RED with
- * the literal `scala.MatchError: 162`, are now measured GREEN, confirmed by the same literal marker now
- * reading `-> ABSENT` in the regenerated evidence transcripts. Methods 1 and 4 are anti-vacuity guards and
- * stay GREEN both before and after the fix.
- * - method 1 (`the a1 fixture jar derives cleanly with both trigger shapes present`) -- derivation health
- *   + anti-vacuity: the bug is malformed EMISSION (both `.tasty` entries ARE present), not a refusal. GREEN
- *   before and after 34.1-02.
- * - method 2 (`a primary-constructor value parameter of an applied generic type no longer crashes the
- *   reader`) -- the `Handshake`/`MediaType` mechanism (`selfAwareCtorParamTpt`'s applied branch). RED
- *   pre-fix with the literal `scala.MatchError: 162`; measured GREEN post-34.1-02, including real JVM
- *   execution (`Concrete(List("a","b","c")).count()` returns 3).
- * - method 3 (`an applied interface in a class's own PARENT position no longer crashes the reader`) -- the
- *   `Wildcard` mechanism (`identTpt`, used by `moduleClass`'s trait-parent list). RED pre-fix at COMPILE
- *   level with the literal `scala.MatchError: 162`; measured GREEN post-34.1-02 at COMPILE level. Real
- *   JVM EXECUTION is RECORDED, NOT hard-asserted -- the same record-not-assert precedent
- *   `Http4kConsumerProofTest`'s Wildcard probe and `OkHttpConsumerProofTest`'s Handshake marker already
- *   establish; measured (34.1-02): the synthetic `Marker`'s own JVM execution succeeds cleanly (`OK
- *   kettle.a1.Marker$@...`), UNLIKE the real `org.http4k.core.Wildcard`, whose own separate, out-of-scope
- *   JVM-execution defect (34.1-CONTEXT.md item 3) is a DIFFERENT failure mode measured by 34.1-02 in
- *   `Http4kConsumerProofTest` (see `evidence/34.1-02-a1-bars-green-scala-3.8.4.txt`, handed to 34.1-04) --
- *   the two mechanisms share the SAME compile-time tag-confusion root cause but do not share this
- *   execution-time symptom.
- * - method 4 (`the a1 fixture probes are not vacuous`) -- anti-vacuity guard for methods 2/3's own probe
- *   sources plus the plain-jar Java-interop fallback. GREEN before and after 34.1-02.
+ * All four methods are green now that the pickler picks the semantic `APPLIEDtype`(161) tag at the
+ * positions real dotc reads via `readType()`.
+ * - method 1: derivation health + anti-vacuity -- both `.tasty` entries are present, not refused by the
+ *   mapper.
+ * - method 2: a primary-constructor value parameter of an applied generic type (the `Handshake`/
+ *   `MediaType` mechanism, `selfAwareCtorParamTpt`'s applied branch), including real JVM execution
+ *   (`Concrete(List("a","b","c")).count()` returns 3).
+ * - method 3: an applied interface in a class's own parent position (the `Wildcard` mechanism, `identTpt`,
+ *   used by `moduleClass`'s trait-parent list) at compile level. JVM execution is recorded, not
+ *   hard-asserted, matching the precedent set by `Http4kConsumerProofTest`'s Wildcard probe and
+ *   `OkHttpConsumerProofTest`'s Handshake marker: the synthetic `Marker`'s own JVM execution succeeds
+ *   cleanly, unlike the real `org.http4k.core.Wildcard`, whose own separate, out-of-scope JVM-execution
+ *   defect is a different failure mode that shares this compile-time tag-confusion root cause but not
+ *   this execution-time symptom.
+ * - method 4: anti-vacuity guard for methods 2/3's own probe sources plus the plain-jar Java-interop
+ *   fallback.
  *
- * Every method records via [A1Evidence] BEFORE asserting (record-before-assert), so a failing assertion
- * never destroys the captured transcript.
+ * Every method records via [A1Evidence] before asserting, so a failing assertion never destroys the
+ * captured transcript.
  */
 class A1FixtureProofTest {
-    private val a1FixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.a1Fixture.jar")
-                ?: error("kettle.a1Fixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val a1FixtureJar: Path = Path.of(
+        System.getProperty("kettle.a1Fixture.jar")
+            ?: error("kettle.a1Fixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
     /**
-     * Derives the `a1Fixture` jar through the REAL production [DerivedJarAssembler], recording -- via
-     * [A1Evidence], BEFORE rethrowing -- the Scala matrix leg and either the full stack trace of a thrown
-     * `Throwable` or the full derivation report. Identical contract to `Http4kConsumerProofTest`'s own
-     * `deriveRecording`.
+     * Derives the `a1Fixture` jar through the real production [DerivedJarAssembler], recording via
+     * [A1Evidence] before rethrowing -- the Scala matrix leg and either the full stack trace of a thrown
+     * `Throwable` or the full derivation report.
      */
     private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
         val outcome =
@@ -105,10 +91,8 @@ class A1FixtureProofTest {
         return outcome.getOrThrow()
     }
 
-    // ---------------------------------------------------------------------------------------------------
-    // Method 1 -- ANTI-VACUITY GUARD. GREEN before and after 34.1-02: the bug is malformed emission, not a
-    // refusal -- both trigger shapes' .tasty entries ARE present and neither is refused by the mapper.
-    // ---------------------------------------------------------------------------------------------------
+    // Anti-vacuity guard: the bug is malformed emission, not a refusal -- both trigger shapes' .tasty
+    // entries are present and neither is refused by the mapper.
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the a1 fixture jar derives cleanly with both trigger shapes present`(
@@ -146,10 +130,7 @@ class A1FixtureProofTest {
         )
     }
 
-    // ---------------------------------------------------------------------------------------------------
-    // Method 2 -- the Handshake/MediaType mechanism (selfAwareCtorParamTpt's applied branch). RED pre-fix,
-    // measured GREEN post-34.1-02 (see evidence/34.1-02-a1-bars-green-scala-3.8.4.txt).
-    // ---------------------------------------------------------------------------------------------------
+    // The Handshake/MediaType mechanism (selfAwareCtorParamTpt's applied branch).
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `a primary-constructor value parameter of an applied generic type no longer crashes the reader`(
@@ -164,12 +145,11 @@ class A1FixtureProofTest {
               def run(): Int = new kettle.a1.Concrete(java.util.List.of("a", "b", "c")).count()
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("ConcreteConsumer.scala" to src),
-                tmp.resolve("out-concrete"),
-                listOf(d.jar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("ConcreteConsumer.scala" to src),
+            tmp.resolve("out-concrete"),
+            listOf(d.jar),
+        )
         val hasMatchError162 = result.output.contains("scala.MatchError: 162")
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
@@ -211,26 +191,19 @@ class A1FixtureProofTest {
         )
     }
 
-    // ---------------------------------------------------------------------------------------------------
-    // Method 3 -- the Wildcard mechanism (identTpt, applied trait-parent position). RED pre-fix at COMPILE
-    // level, measured GREEN post-34.1-02 at COMPILE level (see evidence/34.1-02-a1-bars-green-scala-3.8.4.txt).
-    // JVM execution is RECORDED, NOT hard-asserted -- and (measured, 34.1-02) succeeds cleanly for the
-    // synthetic Marker, unlike the real org.http4k.core.Wildcard's own separate, out-of-scope
-    // JVM-execution defect.
-    // ---------------------------------------------------------------------------------------------------
+    // The Wildcard mechanism (identTpt, applied trait-parent position), verified at compile level. JVM
+    // execution is recorded, not hard-asserted -- it succeeds cleanly for the synthetic Marker, unlike the
+    // real org.http4k.core.Wildcard's own separate, out-of-scope JVM-execution defect.
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `an applied interface in a class's own PARENT position no longer crashes the reader`(
         @TempDir tmp: Path,
     ) {
         val d = deriveRecording(tmp, "34.1-01-a1fixture-marker-parent-position")
-        // MEASURED (this plan): a bare `.toString` selector on Marker's singleton type degrades to dotc's
-        // implicit-extension-method fallback ("Required: ?{ toString: ? }") WITHOUT forcing full base-class
-        // resolution -- it never reaches the literal `scala.MatchError: 162`. An EXPLICIT upcast to AnyRef
-        // forces dotc to fully resolve Marker's own base classes (the SAME two-different-reference-forms
-        // nuance Http4kConsumerProofTest's own real Wildcard probe already documents: "the literal
-        // scala.MatchError: 162 only surfaces on an EXPLICIT upcast ... ; a plain .toString reference instead
-        // degrades to dotc's implicit-extension-method fallback").
+        // A bare `.toString` selector on Marker's singleton type degrades to dotc's implicit-extension-
+        // method fallback without forcing full base-class resolution -- it never reaches the literal
+        // `scala.MatchError: 162`. An explicit upcast to AnyRef forces dotc to fully resolve Marker's own
+        // base classes, which is what triggers the crash.
         val src =
             """
             package kettle.consumer.a1
@@ -239,17 +212,16 @@ class A1FixtureProofTest {
               def run(): String = (kettle.a1.Marker: AnyRef).toString
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("MarkerConsumer.scala" to src),
-                tmp.resolve("out-marker"),
-                listOf(d.jar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("MarkerConsumer.scala" to src),
+            tmp.resolve("out-marker"),
+            listOf(d.jar),
+        )
         val hasMatchError162 = result.output.contains("scala.MatchError: 162")
 
-        // Real JVM execution is RECORDED, NOT hard-asserted -- org.http4k.core.Wildcard's own JVM-execution
-        // IncompatibleClassChangeError (34.1-CONTEXT.md item 3) is explicitly OUT of scope for this phase
-        // and the synthetic Marker (the SAME identTpt-applied-trait-parent mechanism) may reproduce it.
+        // Real JVM execution is recorded, not hard-asserted -- org.http4k.core.Wildcard's own JVM-execution
+        // IncompatibleClassChangeError is out of scope here, and the synthetic Marker (the same
+        // identTpt-applied-trait-parent mechanism) may reproduce it.
         val executionOutcome =
             runCatching {
                 ConsumerJarOracle.run(
@@ -259,11 +231,10 @@ class A1FixtureProofTest {
                     "run",
                 )
             }
-        val executionMarker =
-            executionOutcome.fold(
-                onSuccess = { v -> "OK $v" },
-                onFailure = { e -> "THREW ${e::class.qualifiedName}: ${e.message}" },
-            )
+        val executionMarker = executionOutcome.fold(
+            onSuccess = { v -> "OK $v" },
+            onFailure = { e -> "THREW ${e::class.qualifiedName}: ${e.message}" },
+        )
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
         A1Evidence.record(
@@ -299,10 +270,7 @@ class A1FixtureProofTest {
         )
     }
 
-    // ---------------------------------------------------------------------------------------------------
-    // Method 4 -- ANTI-VACUITY GUARD for methods 2/3's own probe sources plus the plain-jar Java-interop
-    // fallback. GREEN before and after 34.1-02.
-    // ---------------------------------------------------------------------------------------------------
+    // Anti-vacuity guard for methods 2/3's own probe sources plus the plain-jar Java-interop fallback.
     @Test
     fun `the a1 fixture probes are not vacuous`() {
         val concreteProbeSrc =

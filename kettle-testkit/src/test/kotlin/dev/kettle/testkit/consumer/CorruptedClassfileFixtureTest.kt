@@ -11,27 +11,21 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Phase 30 / CORRUPT-01, ROADMAP Phase 30 SC2 — the SYNTHETIC half of the phase's regression bar (the
- * real-`okhttp-jvm` half is `OkHttpConsumerProofTest`, 30-02; per 30-CONTEXT.md both are required,
- * neither substitutes for the other). Drives the REAL production `DerivedJarAssembler` over the
- * plain-kotlinc `corruptFixture` jar and proves the derived `.tasty` is loadable by the REAL scalac
- * classfile/TASTY reader — the only trustworthy oracle for this bug class (30-RESEARCH.md § 'Don't
- * Hand-Roll').
+ * The synthetic half of a regression pair (the real-`okhttp-jvm` half is `OkHttpConsumerProofTest`; both
+ * are required, neither substitutes for the other). Drives the real production `DerivedJarAssembler` over
+ * the plain-kotlinc `corruptFixture` jar and proves the derived `.tasty` is loadable by the real scalac
+ * classfile/TASTY reader -- the only trustworthy oracle for this bug class.
  *
- * **EXPECTED STATE UNTIL 30-03's FIX LANDS: this class is RED.** The shape-guard test (`...ends on the
- * TASTY ABSTRACT tag`) PASSES — it proves the synthetic fixture genuinely reproduces 30-RESEARCH.md's
- * root-caused ABSTRACT-tag-on-physical-EOF shape. The other three tests FAIL with exactly the
- * `ArrayIndexOutOfBoundsException: Index N out of bounds for length N` signature 30-RESEARCH.md
- * root-caused (`N` == the derived `AbstractNoCompanion.tasty`'s own byte length). This is the documented
- * Wave-0 RED, not a defect — 30-03 fixes `TastyFileWriter`/`NameTableWriter` to always emit a trailing
- * zero-length distinctly-named section, after which all four tests go green.
+ * The bug: a TASTY file whose ASTs section ends on the ABSTRACT tag right at physical EOF trips dotc's
+ * `TreeUnpickler.readModifiers` one-byte lookahead into an `ArrayIndexOutOfBoundsException`. The fix is
+ * for `TastyFileWriter`/`NameTableWriter` to always emit a trailing zero-length distinctly-named section
+ * after ASTs.
  */
 class CorruptedClassfileFixtureTest {
-    private val corruptFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.corruptFixture.jar")
-                ?: error("kettle.corruptFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val corruptFixtureJar: Path = Path.of(
+        System.getProperty("kettle.corruptFixture.jar")
+            ?: error("kettle.corruptFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     private val abstractNoCompanionTastyEntry: String = "kettle/corrupt/AbstractNoCompanion.tasty"
 
@@ -161,9 +155,8 @@ class CorruptedClassfileFixtureTest {
         val tasty = abstractNoCompanionTasty(d)
         val sectionNames = DerivedTastyInspector.sectionNames(tasty)
         // dotc renders the AIOOBE across two lines ("...ArrayIndexOutOfBoundsException\n  Index N out of
-        // bounds for length N"); normalise it back to 30-RESEARCH.md's single-line canonical form so the
-        // Wave-0 RED evidence and this test's own failure message both carry the exact root-caused
-        // signature verbatim.
+        // bounds for length N"); normalise it back to a single-line canonical form so the evidence and
+        // this test's own failure message both carry the exact signature verbatim.
         val rootCausedSignature: String? =
             outcome.exceptionOrNull()?.message?.let { msg ->
                 Regex("""ArrayIndexOutOfBoundsException\s*:?\s*Index (\d+) out of bounds for length (\d+)""")

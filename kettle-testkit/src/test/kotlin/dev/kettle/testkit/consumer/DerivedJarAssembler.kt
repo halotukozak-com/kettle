@@ -15,10 +15,10 @@ import java.util.zip.ZipOutputStream
 import kotlin.io.path.outputStream
 
 /**
- * **THROWAWAY — NOT the real derived-jar assembler.** Phase 21 (DJAR-01) owns the production class in
- * `kettle-consumer`. This exists only to answer Blocker A: does a jar whose `.class` files carry an
- * externally-added `TASTY` attribute load in real scalac? It writes no new byte-level logic — it composes
- * the shipped `KotlinToScala3Mapper`, `Scala3TastyEmitter` and `TastyAttributionPass`.
+ * A throwaway helper, not the real derived-jar assembler (`kettle-consumer` owns the production class).
+ * Exists only to answer: does a jar whose `.class` files carry an externally-added `TASTY` attribute load
+ * in real scalac? It writes no new byte-level logic -- it composes the shipped `KotlinToScala3Mapper`,
+ * `Scala3TastyEmitter` and `TastyAttributionPass`.
  */
 object DerivedJarAssembler {
     /**
@@ -74,8 +74,8 @@ object DerivedJarAssembler {
             )
         }
 
-        // 5. Pitfall-1 guard: the emitter must have written at least one runtime-backing sidecar, or
-        // RuntimeBackingPass would silently no-op.
+        // 5. The emitter must have written at least one runtime-backing sidecar, or RuntimeBackingPass
+        // would silently no-op.
         check(
             Files.walk(work).use { s -> s.anyMatch { it.toString().endsWith(".kettle-backing") } },
         ) { "emitter wrote no runtime-backing sidecar into $work — RuntimeBackingPass would silently no-op" }

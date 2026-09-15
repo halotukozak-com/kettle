@@ -33,23 +33,21 @@ import java.util.zip.ZipFile
  * place, not superseded by a second test class -- see that file's own test 5.
  */
 class ExtensionOperatorAliasProofTest {
-    private val extContextFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.extContextFixture.jar")
-                ?: error("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val extContextFixtureJar: Path = Path.of(
+        System.getProperty("kettle.extContextFixture.jar")
+            ?: error("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
     /** Reused verbatim from `ExtensionContextParamProofTest` (22-01) -- see that file's own KDoc. */
     private fun derived(tmp: Path): DerivedJarResult {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = extContextFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("ext-context-operator-derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = extContextFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("ext-context-operator-derived.jar"),
+        )
         check(d.frontEndDiagnostics.isEmpty()) { "front-end diagnostics: ${d.frontEndDiagnostics}" }
         return DerivedJarResult(d.jar, d.skipped)
     }

@@ -5,15 +5,13 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Phase 38's OWN per-matrix-leg evidence recorder — the exact structural twin of [DataObjectEvidence],
- * differing only in the directory system property it reads.
+ * Per-matrix-leg evidence recorder, structurally a twin of [DataObjectEvidence], differing only in the
+ * directory system property it reads.
  *
  * Writes into `<kettle.companionEvidence.dir>` (wired by `kettle-testkit/build.gradle.kts`'s
- * `tasks.test`, 38-01 Task 1) — Phase 38's own `evidence/` directory — so a Phase 38 run NEVER writes
- * into Phase 31's verdict-cited `evidence/` directory (`kettle.dataObjectEvidence.dir` is a known-stale
- * property; see STATE.md Blockers/Concerns, 37-03).
+ * `tasks.test`) -- its own `evidence/` directory, distinct from [DataObjectEvidence]'s.
  *
- * Do NOT modify, generalise or delete [DataObjectEvidence] — Phase 31's own evidence files cite it.
+ * Do NOT modify, generalise or delete [DataObjectEvidence] -- its own evidence files cite it.
  */
 internal object CompanionEvidence {
     const val DIR_PROPERTY: String = "kettle.companionEvidence.dir"

@@ -17,32 +17,23 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 31 / DATAOBJ-01, ROADMAP Phase 31 SC1 + SC2 — the SYNTHETIC half of the phase's regression bar
- * (the real-`http4k-core` half is `Http4kConsumerProofTest`, 31-02; per 31-CONTEXT.md both are required,
- * neither substitutes for the other). Drives the REAL production [DerivedJarAssembler] over the
- * plain-kotlinc `dataObjectFixture` jar and proves the result with real `scalac -Werror` plus real JVM
- * EXECUTION — never `.success` alone. Root cause and the two downstream blockers are established in
- * `31-RESEARCH.md` with HIGH confidence; this file is the committed, re-runnable proof, not a
- * re-investigation.
+ * The synthetic half of a regression pair (the real-`http4k-core` half is `Http4kConsumerProofTest`; both
+ * are required, neither substitutes for the other). Drives the real production [DerivedJarAssembler] over
+ * the plain-kotlinc `dataObjectFixture` jar and proves the result with real `scalac -Werror` plus real JVM
+ * execution -- never `.success` alone.
  *
- * **EXPECTED STATE UNTIL 31-03's AND 31-04's FIXES LAND: this class is RED.** The shape guard PASSES (it
- * proves the fixture genuinely is `data object` bytecode). `bare` and `sealed sibling` go green with
- * 31-03's 2-line `kettle-model` `require` relaxation. `nested sealed` stays red after 31-03 for a SECOND,
- * independent reason — `KotlinToScala3Mapper` refuses every class-body-nested `object`
- * (`UnsupportedConstruct.NESTED_CLASS`) and `SealedHierarchySynthesis` then downgrades the hierarchy to a
- * plain open type — and goes green only with 31-04.
- *
- * Right now `bare` / `sealed sibling` / `nested sealed` all fail at EXTRACTION, before mapping, with
- * exactly `IllegalArgumentException: <Name> is a data class but has no primary-constructor parameters`
- * thrown from `dev.kettle.model.intermediate.KClassDecl.<init>(KotlinDecls.kt:404)` — the whole jar
- * aborts.
+ * `data object` support requires two things: relaxing `kettle-model`'s `require` that a data class have
+ * primary-constructor parameters (the bare and sealed-sibling cases), and letting `KotlinToScala3Mapper`
+ * map a class-body-nested `object` instead of refusing it as `UnsupportedConstruct.NESTED_CLASS` (the
+ * nested-sealed case, since the refusal also downgrades the hierarchy via `SealedHierarchySynthesis`).
+ * Without either fix, extraction fails outright with `IllegalArgumentException: <Name> is a data class
+ * but has no primary-constructor parameters` from `KClassDecl.<init>`.
  */
 class DataObjectFixtureTest {
-    private val dataObjectFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.dataObjectFixture.jar")
-                ?: error("kettle.dataObjectFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val dataObjectFixtureJar: Path = Path.of(
+        System.getProperty("kettle.dataObjectFixture.jar")
+            ?: error("kettle.dataObjectFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     /** Drives the fixture jar through the REAL production assembler. */
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
@@ -53,10 +44,10 @@ class DataObjectFixtureTest {
     )
 
     /**
-     * Wraps [derive] in `runCatching`, records — via [DataObjectEvidence], BEFORE rethrowing — the Scala
-     * matrix leg, the fixture jar path, and either the full stack trace of the thrown `Throwable` (pre-fix)
-     * or the full derivation report (post-fix). Recording ALWAYS happens before any assertion or rethrow so
-     * a red run never destroys its own evidence.
+     * Wraps [derive] in `runCatching`, records via [DataObjectEvidence] before rethrowing -- the Scala
+     * matrix leg, the fixture jar path, and either the full stack trace of a thrown `Throwable` or the
+     * full derivation report. Recording always happens before any assertion or rethrow so a red run never
+     * destroys its own evidence.
      */
     private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
         val outcome = runCatching { derive(tmp) }
@@ -169,12 +160,11 @@ class DataObjectFixtureTest {
               def run(): String = kettle.dataobj.BareSingleton.greet()
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("BareSingletonConsumer.scala" to src),
-                tmp.resolve("out-bare"),
-                listOf(d.jar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("BareSingletonConsumer.scala" to src),
+            tmp.resolve("out-bare"),
+            listOf(d.jar),
+        )
         DataObjectEvidence.record(
             "31-01-fixture-bare-consumer",
             "Scala ${ScalaOracle.scalaVersion}\nsuccess=${result.success} errorCount=${result.errorCount}\n\n${result.output}",
@@ -221,12 +211,11 @@ class DataObjectFixtureTest {
               def run(): String = describe(Dot) + "|" + describe(Line(3))
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("Shape2Consumer.scala" to src),
-                tmp.resolve("out-sealed-sibling"),
-                listOf(d.jar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("Shape2Consumer.scala" to src),
+            tmp.resolve("out-sealed-sibling"),
+            listOf(d.jar),
+        )
         DataObjectEvidence.record(
             "31-01-fixture-sealed-sibling-consumer",
             "Scala ${ScalaOracle.scalaVersion}\nsuccess=${result.success} errorCount=${result.errorCount}\n\n${result.output}",
@@ -254,9 +243,8 @@ class DataObjectFixtureTest {
     ) {
         val d = deriveRecording(tmp, "31-01-fixture-nested")
 
-        // FIRST: assert the mapper did not degrade the hierarchy -- 31-RESEARCH.md step 7 measured exactly
-        // NESTED_CLASS (x2) + SEALED_HIERARCHY_NOT_EMITTABLE today; this is what makes Pitfall 1 ("the jar
-        // derives" != "the jar derives well") impossible to pass vacuously.
+        // Assert the mapper did not degrade the hierarchy -- otherwise "the jar derives" could pass
+        // vacuously even though it derives badly (silently dropping the sealed hierarchy).
         val kettleDataobjRefusals = d.mapperUnsupported.filter { it.declarationName.startsWith("kettle.dataobj.") }
         assertTrue(
             kettleDataobjRefusals.none {
@@ -282,12 +270,11 @@ class DataObjectFixtureTest {
               def run(): String = describe(Body2.Mem) + "|" + describe(Body2.Str)
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("Body2Consumer.scala" to src),
-                tmp.resolve("out-nested"),
-                listOf(d.jar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("Body2Consumer.scala" to src),
+            tmp.resolve("out-nested"),
+            listOf(d.jar),
+        )
         DataObjectEvidence.record(
             "31-01-fixture-nested-consumer",
             "Scala ${ScalaOracle.scalaVersion}\nsuccess=${result.success} errorCount=${result.errorCount}\n\n${result.output}",

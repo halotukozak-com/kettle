@@ -10,10 +10,9 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 24 / 24-05: grep-hard proof that the v1.1 fidelity-reach fixture jar (`kettle.reach.*`) is a
- * genuinely un-Kettled, plain-kotlinc-built, UNSIGNED, single-release jar carrying no `dev.kettle` and no
- * `TASTY` bytes -- the same regression-guard shape as `NestedClassifierFixtureHygieneTest` /
- * `SkewFixtureHygieneTest`. PERMANENT. Ticks no requirement ID.
+ * Grep-hard proof that the fidelity-reach fixture jar (`kettle.reach.*`) is a genuinely un-Kettled,
+ * plain-kotlinc-built, unsigned, single-release jar carrying no `dev.kettle` and no `TASTY` bytes. Ships
+ * in CI as a regression guard, like `NestedClassifierFixtureHygieneTest` / `SkewFixtureHygieneTest`.
  */
 class ReachFixtureHygieneTest {
     private val reachFixtureJarPath: Path by lazy {
@@ -67,14 +66,13 @@ class ReachFixtureHygieneTest {
     fun `the reach construct class entries are present`() {
         ZipFile(reachFixtureJarPath.toFile()).use { zip ->
             val names = zip.entries().asSequence().map { it.name }.toSet()
-            val expected =
-                listOf(
-                    "kettle/reach/NullableHolder.class",
-                    "kettle/reach/Tree.class",
-                    "kettle/reach/Tree\$Leaf.class",
-                    "kettle/reach/Repo.class",
-                    "kettle/reach/CachingRepo.class",
-                )
+            val expected = listOf(
+                "kettle/reach/NullableHolder.class",
+                "kettle/reach/Tree.class",
+                "kettle/reach/Tree\$Leaf.class",
+                "kettle/reach/Repo.class",
+                "kettle/reach/CachingRepo.class",
+            )
             expected.forEach { assertTrue(it in names, "missing $it: $names") }
         }
     }

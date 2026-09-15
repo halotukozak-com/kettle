@@ -7,12 +7,11 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Measures, and freezes as passing assertions, the exact JVM member inventory a NATIVE Scala 3 case class
- * and enum carry — the shape Kettle-emitted case classes/enums must eventually imitate (04-11..04-13).
+ * Measures, and freezes as passing assertions, the exact JVM member inventory a native Scala 3 case class
+ * and enum carry — the shape Kettle-emitted case classes/enums must imitate.
  *
  * Two independent legs: (1) what a native case class/enum's own class files declare, and (2) the exact set
- * of member references a real consumer of them compiles down to. Both are frozen from the measurements in
- * 04-09-PLAN.md's `<measured_facts>`.
+ * of member references a real consumer of them compiles down to.
  */
 class NativeScalaRuntimeShapeTest {
     companion object {
@@ -59,48 +58,46 @@ class NativeScalaRuntimeShapeTest {
                 s"${'$'}q ${'$'}r ${'$'}eq ${'$'}h ${'$'}s ${'$'}a ${'$'}arity ${'$'}pe ${'$'}pen ${'$'}pp ${'$'}ce ${'$'}d ${'$'}c ${'$'}cs ${'$'}cv ${'$'}co ${'$'}cf ${'$'}m ${'$'}fp"
             """.trimIndent() + "\n"
 
-        /** Frozen from 04-09-PLAN.md `<measured_facts>` — 24 rows, Red/Green/Blue expanded to 3 refs. */
-        private val FROZEN_CONSUMER_REFS: Set<MemberRef> =
-            setOf(
-                MemberRef(RefKind.FIELD, "kettle/gt/Point$", "MODULE$", "Lkettle/gt/Point$;"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point$", "apply", "(II)Lkettle/gt/Point;"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point$", "unapply", "(Lkettle/gt/Point;)Lkettle/gt/Point;"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point", "_1", "()I"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point", "_2", "()I"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point", "x", "()I"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point", "y", "()I"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point", "copy", "(II)Lkettle/gt/Point;"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point", "copy\$default\$1", "()I"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point", "hashCode", "()I"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point", "toString", "()Ljava/lang/String;"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point", "canEqual", "(Ljava/lang/Object;)Z"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point", "productArity", "()I"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point", "productElement", "(I)Ljava/lang/Object;"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point", "productElementName", "(I)Ljava/lang/String;"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Point", "productPrefix", "()Ljava/lang/String;"),
-                MemberRef(RefKind.FIELD, "kettle/gt/Color$", "MODULE$", "Lkettle/gt/Color$;"),
-                MemberRef(RefKind.FIELD, "kettle/gt/Color$", "Red", "Lkettle/gt/Color;"),
-                MemberRef(RefKind.FIELD, "kettle/gt/Color$", "Green", "Lkettle/gt/Color;"),
-                MemberRef(RefKind.FIELD, "kettle/gt/Color$", "Blue", "Lkettle/gt/Color;"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Color$", "values", "()[Lkettle/gt/Color;"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Color$", "valueOf", "(Ljava/lang/String;)Lkettle/gt/Color;"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Color$", "fromOrdinal", "(I)Lkettle/gt/Color;"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Color", "ordinal", "()I"),
-                MemberRef(RefKind.METHOD, "kettle/gt/Color", "toString", "()Ljava/lang/String;"),
-                // NOT in 04-09-PLAN.md's <measured_facts> table -- a real measurement correction (see
-                // SUMMARY): the consumer package "kettle.gt.consumer" itself starts with the "kettle/gt/"
-                // scan prefix, so Consumer's own static-forwarder class (Consumer, distinct from the
-                // Consumer$ singleton) also shows up: it references Consumer$.MODULE$/run() to delegate the
-                // static `Consumer.run` call to the singleton instance.
-                MemberRef(
-                    RefKind.FIELD,
-                    "kettle/gt/consumer/Consumer$",
-                    "MODULE$",
-                    "Lkettle/gt/consumer/Consumer$;",
-                ),
-                MemberRef(RefKind.METHOD, "kettle/gt/consumer/Consumer$", "<init>", "()V"),
-                MemberRef(RefKind.METHOD, "kettle/gt/consumer/Consumer$", "run", "()Ljava/lang/String;"),
-            )
+        /** 24 rows, Red/Green/Blue expanded to 3 refs. */
+        private val FROZEN_CONSUMER_REFS: Set<MemberRef> = setOf(
+            MemberRef(RefKind.FIELD, "kettle/gt/Point$", "MODULE$", "Lkettle/gt/Point$;"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point$", "apply", "(II)Lkettle/gt/Point;"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point$", "unapply", "(Lkettle/gt/Point;)Lkettle/gt/Point;"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", "_1", "()I"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", "_2", "()I"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", "x", "()I"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", "y", "()I"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", "copy", "(II)Lkettle/gt/Point;"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", "copy\$default\$1", "()I"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", "hashCode", "()I"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", "toString", "()Ljava/lang/String;"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", "canEqual", "(Ljava/lang/Object;)Z"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", "productArity", "()I"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", "productElement", "(I)Ljava/lang/Object;"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", "productElementName", "(I)Ljava/lang/String;"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Point", "productPrefix", "()Ljava/lang/String;"),
+            MemberRef(RefKind.FIELD, "kettle/gt/Color$", "MODULE$", "Lkettle/gt/Color$;"),
+            MemberRef(RefKind.FIELD, "kettle/gt/Color$", "Red", "Lkettle/gt/Color;"),
+            MemberRef(RefKind.FIELD, "kettle/gt/Color$", "Green", "Lkettle/gt/Color;"),
+            MemberRef(RefKind.FIELD, "kettle/gt/Color$", "Blue", "Lkettle/gt/Color;"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Color$", "values", "()[Lkettle/gt/Color;"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Color$", "valueOf", "(Ljava/lang/String;)Lkettle/gt/Color;"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Color$", "fromOrdinal", "(I)Lkettle/gt/Color;"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Color", "ordinal", "()I"),
+            MemberRef(RefKind.METHOD, "kettle/gt/Color", "toString", "()Ljava/lang/String;"),
+            // The consumer package "kettle.gt.consumer" itself starts with the "kettle/gt/" scan
+            // prefix, so Consumer's own static-forwarder class (Consumer, distinct from the Consumer$
+            // singleton) also shows up: it references Consumer$.MODULE$/run() to delegate the static
+            // `Consumer.run` call to the singleton instance.
+            MemberRef(
+                RefKind.FIELD,
+                "kettle/gt/consumer/Consumer$",
+                "MODULE$",
+                "Lkettle/gt/consumer/Consumer$;",
+            ),
+            MemberRef(RefKind.METHOD, "kettle/gt/consumer/Consumer$", "<init>", "()V"),
+            MemberRef(RefKind.METHOD, "kettle/gt/consumer/Consumer$", "run", "()Ljava/lang/String;"),
+        )
     }
 
     private fun compileShapes(outDir: Path): Path {
@@ -110,12 +107,11 @@ class NativeScalaRuntimeShapeTest {
     }
 
     private fun compileConsumer(shapesOut: Path, consumerOut: Path): Path {
-        val result =
-            ScalaOracle.compile(
-                mapOf("Consumer.scala" to CONSUMER_SOURCE),
-                consumerOut,
-                extraClasspath = listOf(shapesOut),
-            )
+        val result = ScalaOracle.compile(
+            mapOf("Consumer.scala" to CONSUMER_SOURCE),
+            consumerOut,
+            extraClasspath = listOf(shapesOut),
+        )
         check(result.success) { "Consumer.scala fixture compilation failed:\n" + result.output }
         return consumerOut
     }
@@ -238,12 +234,11 @@ class NativeScalaRuntimeShapeTest {
         val shapesOut = compileShapes(tmp.resolve("shapes"))
         val consumerOut = compileConsumer(shapesOut, tmp.resolve("consumer"))
 
-        val value =
-            ScalaOracle.invokeObjectMethod(
-                classpath = listOf(shapesOut, consumerOut),
-                objectFqn = "kettle.gt.consumer.Consumer",
-                methodName = "run",
-            )
+        val value = ScalaOracle.invokeObjectMethod(
+            classpath = listOf(shapesOut, consumerOut),
+            objectFqn = "kettle.gt.consumer.Consumer",
+            methodName = "run",
+        )
 
         assertTrue(value is String, "expected a String, got: $value")
         val str = value as String

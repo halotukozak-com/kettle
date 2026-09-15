@@ -34,14 +34,13 @@ internal data class TastyLoadFailure(
  * phase gate quotes); only genuine inability to reach ANY real dotc reader throws.
  */
 internal object DerivedTastyLoadSweep {
-    private val brokenMarkers =
-        listOf(
-            "is broken",
-            "Exception",
-            "MatchError",
-            "UnpicklingError",
-            "TASTy signature has wrong version",
-        )
+    private val brokenMarkers = listOf(
+        "is broken",
+        "Exception",
+        "MatchError",
+        "UnpicklingError",
+        "TASTy signature has wrong version",
+    )
 
     private val readerLoader: URLClassLoader by lazy {
         URLClassLoader(

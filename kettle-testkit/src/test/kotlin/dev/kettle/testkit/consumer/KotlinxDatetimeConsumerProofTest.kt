@@ -396,12 +396,11 @@ class KotlinxDatetimeConsumerProofTest {
               }
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("LocalDateTimeConsumer.scala" to src),
-                tmp.resolve("out-ldt"),
-                listOf(d.jar) + datetimeSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("LocalDateTimeConsumer.scala" to src),
+            tmp.resolve("out-ldt"),
+            listOf(d.jar) + datetimeSiblingJars,
+        )
         val toplevelPresent = result.output.contains("Toplevel definition LocalDateTime")
 
         val content =
@@ -487,12 +486,11 @@ class KotlinxDatetimeConsumerProofTest {
               def run(): String = kotlinx.datetime.DayOfWeek(1).toString
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("DayOfWeekConsumer.scala" to src),
-                tmp.resolve("out-dow"),
-                listOf(d.jar) + datetimeSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("DayOfWeekConsumer.scala" to src),
+            tmp.resolve("out-dow"),
+            listOf(d.jar) + datetimeSiblingJars,
+        )
         val toplevelPresent = result.output.contains("Toplevel definition") && result.output.contains("DayOfWeek")
 
         val verdict =
@@ -577,12 +575,11 @@ class KotlinxDatetimeConsumerProofTest {
               }
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("LocalDateConsumer.scala" to src),
-                tmp.resolve("out-ld"),
-                listOf(d.jar) + datetimeSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("LocalDateConsumer.scala" to src),
+            tmp.resolve("out-ld"),
+            listOf(d.jar) + datetimeSiblingJars,
+        )
 
         val content =
             buildString {
@@ -679,12 +676,11 @@ class KotlinxDatetimeConsumerProofTest {
               }
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("BroaderSurfaceConsumer.scala" to src),
-                tmp.resolve("out-broad"),
-                listOf(d.jar) + datetimeSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("BroaderSurfaceConsumer.scala" to src),
+            tmp.resolve("out-broad"),
+            listOf(d.jar) + datetimeSiblingJars,
+        )
         val monthPresent = result.output.contains("Toplevel definition") && result.output.contains("Month")
         val localTimePresent = result.output.contains("Toplevel definition atDate")
 

@@ -5,14 +5,13 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Phase 39's OWN per-matrix-leg evidence recorder -- the exact structural twin of [CompanionEvidence],
- * differing only in the directory system property it reads.
+ * Per-matrix-leg evidence recorder, structurally a twin of [CompanionEvidence], differing only in the
+ * directory system property it reads.
  *
  * Writes into `<kettle.defaultBridgeEvidence.dir>` (wired by `kettle-testkit/build.gradle.kts`'s
- * `tasks.test`, 39-02 Task 1) -- Phase 39's own `evidence/` directory -- so a Phase 39 run NEVER writes
- * into Phase 38's own `evidence/` directory.
+ * `tasks.test`) -- its own `evidence/` directory, distinct from [CompanionEvidence]'s.
  *
- * Do NOT modify, generalise or delete [CompanionEvidence] -- Phase 38's own evidence files cite it.
+ * Do NOT modify, generalise or delete [CompanionEvidence] -- its own evidence files cite it.
  */
 internal object DefaultBridgeEvidence {
     const val DIR_PROPERTY: String = "kettle.defaultBridgeEvidence.dir"

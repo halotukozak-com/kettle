@@ -208,12 +208,11 @@ class Http4kConsumerProofTest {
         // derived at all -- prove each of them still emits a real .tasty entry (same accessor pattern as
         // the BodyMode/Wildcard probe above).
         val entries = DerivedTastyInspector.tastyEntries(d.jar)
-        val expectedTastyPaths =
-            setOf(
-                "org/http4k/lens/LensExtractor.tasty",
-                "org/http4k/lens/LensInjector.tasty",
-                "org/http4k/lens/BiDiLens.tasty",
-            )
+        val expectedTastyPaths = setOf(
+            "org/http4k/lens/LensExtractor.tasty",
+            "org/http4k/lens/LensInjector.tasty",
+            "org/http4k/lens/BiDiLens.tasty",
+        )
         assertTrue(
             expectedTastyPaths.all { it in entries.keys },
             "expected all three previously-refused org.http4k.lens.* types ($expectedTastyPaths) to now " +
@@ -242,12 +241,11 @@ class Http4kConsumerProofTest {
               def run(): String = describe(BodyMode.Memory) + "|" + describe(BodyMode.Stream)
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("Http4kDataObjectConsumer.scala" to src),
-                tmp.resolve("out-dataobj"),
-                listOf(d.jar) + http4kSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("Http4kDataObjectConsumer.scala" to src),
+            tmp.resolve("out-dataobj"),
+            listOf(d.jar) + http4kSiblingJars,
+        )
 
         // A SEPARATE probe for org.http4k.core.Wildcard (a bare top-level `data object`, not the ROADMAP
         // SC3 wording's own named example -- that names BodyMode$Memory specifically). Root cause: Wildcard's
@@ -282,12 +280,11 @@ class Http4kConsumerProofTest {
               def run(): String = org.http4k.core.Wildcard.toString
             }
             """.trimIndent()
-        val wildcardResult =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("Http4kWildcardProbe.scala" to wildcardSrc),
-                tmp.resolve("out-wildcard"),
-                listOf(d.jar) + http4kSiblingJars,
-            )
+        val wildcardResult = ConsumerJarOracle.compileAgainst(
+            mapOf("Http4kWildcardProbe.scala" to wildcardSrc),
+            tmp.resolve("out-wildcard"),
+            listOf(d.jar) + http4kSiblingJars,
+        )
         // The literal `scala.MatchError: 162` only surfaces on an EXPLICIT upcast (`Wildcard: AnyRef`),
         // which forces dotc to fully resolve Wildcard's base classes; a plain `.toString` reference instead
         // degrades to dotc's implicit-extension-method fallback (measured, this session) -- both are the
@@ -486,12 +483,11 @@ class Http4kConsumerProofTest {
                 org.http4k.lens.Path.of("id", "", java.util.Collections.emptyMap())
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("LensRung3Probe.scala" to src),
-                tmp.resolve("out-lens-rung3"),
-                listOf(d.jar) + http4kSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("LensRung3Probe.scala" to src),
+            tmp.resolve("out-lens-rung3"),
+            listOf(d.jar) + http4kSiblingJars,
+        )
 
         // Anti-vacuity: the compiled source must textually reference the real LENS-01-unblocked types, and
         // the compiler output must be free of any enclosing-class diagnostic (37-03's own regression signal).
@@ -566,12 +562,11 @@ class Http4kConsumerProofTest {
             }
             """.trimIndent()
         val outDir = tmp.resolve("out-companion01-status")
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("Companion01StatusProbe.scala" to src),
-                outDir,
-                listOf(d.jar) + http4kSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("Companion01StatusProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + http4kSiblingJars,
+        )
 
         val derived = DerivedJarResult(d.jar, d.skipped, http4kSiblingJars)
         val executionOutcomes =
@@ -686,12 +681,11 @@ class Http4kConsumerProofTest {
             }
             """.trimIndent()
         val outDir = tmp.resolve("out-companion02-response")
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("Companion02ResponseProbe.scala" to src),
-                outDir,
-                listOf(d.jar) + http4kSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("Companion02ResponseProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + http4kSiblingJars,
+        )
 
         val derived = DerivedJarResult(d.jar, d.skipped, http4kSiblingJars)
         val executionOutcomes =
@@ -783,12 +777,11 @@ class Http4kConsumerProofTest {
               def run(h: org.http4k.routing.RoutingHttpHandler): org.http4k.routing.RoutingHttpHandler = h
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("RoutingHttpHandlerProbe.scala" to src),
-                tmp.resolve("out-routing"),
-                listOf(d.jar) + http4kSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("RoutingHttpHandlerProbe.scala" to src),
+            tmp.resolve("out-routing"),
+            listOf(d.jar) + http4kSiblingJars,
+        )
         val hasMatchError162 =
             result.output.contains("scala.MatchError: 162") &&
                 result.output.contains("org/http4k/routing/RoutingHttpHandler")
@@ -882,26 +875,25 @@ class Http4kConsumerProofTest {
         // byte-diff of this exact derived jar across the classParentApply fix; identical before and after
         // (only the LEADING tag byte differs), so matching on it locates classParentApply's own position
         // precisely, not merely "any 0xA1/0xA2 byte in the file".
-        val suffix =
-            byteArrayOf(
-                0x90.toByte(),
-                0x75,
-                0x88.toByte(),
-                0x40,
-                0x85.toByte(),
-                0x75,
-                0x8b.toByte(),
-                0x40,
-                0x8d.toByte(),
-                0x75,
-                0x8e.toByte(),
-                0x40,
-                0x8d.toByte(),
-                0x75,
-                0x86.toByte(),
-                0x40,
-                0x85.toByte(),
-            )
+        val suffix = byteArrayOf(
+            0x90.toByte(),
+            0x75,
+            0x88.toByte(),
+            0x40,
+            0x85.toByte(),
+            0x75,
+            0x8b.toByte(),
+            0x40,
+            0x8d.toByte(),
+            0x75,
+            0x8e.toByte(),
+            0x40,
+            0x8d.toByte(),
+            0x75,
+            0x86.toByte(),
+            0x40,
+            0x85.toByte(),
+        )
 
         fun countTagBefore(tag: Byte): Int {
             var count = 0
@@ -968,12 +960,11 @@ class Http4kConsumerProofTest {
               )
             }
             """.trimIndent()
-        val dslResult =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("RoutingDslClassDefProbe.scala" to dslSrc),
-                tmp.resolve("out-routing-dsl-classdef"),
-                listOf(d.jar) + http4kSiblingJars,
-            )
+        val dslResult = ConsumerJarOracle.compileAgainst(
+            mapOf("RoutingDslClassDefProbe.scala" to dslSrc),
+            tmp.resolve("out-routing-dsl-classdef"),
+            listOf(d.jar) + http4kSiblingJars,
+        )
         val dslHasMatchError162 =
             dslResult.output.contains("scala.MatchError: 162") &&
                 dslResult.output.contains("org/http4k/routing/RoutingHttpHandler")

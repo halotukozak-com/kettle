@@ -14,12 +14,10 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 21 / CPARITY-02/03: grep-hard proof that the data/enum/sealed fixture jar (`kettle.dataenum.*`)
- * is a genuinely un-Kettled, plain-kotlinc-built, UNSIGNED jar that structurally carries every locked
- * construct this phase needs, and that the bodied enum entry's ASM `InnerClasses` signal is exactly the
- * shape 21-02's `KEnumEntry.hasBodyOverride` wiring depends on.
- *
- * PERMANENT — ships in CI as a regression guard, like `CoreFixtureHygieneTest`. Ticks no requirement ID.
+ * Grep-hard proof that the data/enum/sealed fixture jar (`kettle.dataenum.*`) is a genuinely un-Kettled,
+ * plain-kotlinc-built, unsigned jar that structurally carries every construct these tests need, and that
+ * the bodied enum entry's ASM `InnerClasses` signal is exactly the shape `KEnumEntry.hasBodyOverride`
+ * depends on. Ships in CI as a regression guard.
  */
 class DataEnumSealedFixtureHygieneTest {
     private val dataEnumSealedFixtureJarPath: Path by lazy {
@@ -88,19 +86,18 @@ class DataEnumSealedFixtureHygieneTest {
     fun `all ten locked class entries are present`() {
         ZipFile(dataEnumSealedFixtureJarPath.toFile()).use { zip ->
             val names = zip.entries().asSequence().map { it.name }.toSet()
-            val expected =
-                listOf(
-                    "kettle/dataenum/Money.class",
-                    "kettle/dataenum/Ratio.class",
-                    "kettle/dataenum/Palette.class",
-                    "kettle/dataenum/Palette\$GREEN.class",
-                    "kettle/dataenum/Suit.class",
-                    "kettle/dataenum/Shape.class",
-                    "kettle/dataenum/Circle.class",
-                    "kettle/dataenum/Polygon.class",
-                    "kettle/dataenum/Square.class",
-                    "kettle/dataenum/Triangle.class",
-                )
+            val expected = listOf(
+                "kettle/dataenum/Money.class",
+                "kettle/dataenum/Ratio.class",
+                "kettle/dataenum/Palette.class",
+                "kettle/dataenum/Palette\$GREEN.class",
+                "kettle/dataenum/Suit.class",
+                "kettle/dataenum/Shape.class",
+                "kettle/dataenum/Circle.class",
+                "kettle/dataenum/Polygon.class",
+                "kettle/dataenum/Square.class",
+                "kettle/dataenum/Triangle.class",
+            )
             expected.forEach { assertTrue(it in names, "missing $it: $names") }
         }
     }
@@ -109,8 +106,8 @@ class DataEnumSealedFixtureHygieneTest {
     fun `Palette's InnerClasses attribute lists only the bodied GREEN entry`() {
         val node = classNode("kettle/dataenum/Palette.class")
         val innerClassNames = node.innerClasses.map { it.name }
-        // MEASURED (this test, real kotlinc 2.4.0): the bodied entry compiles to its own anonymous
-        // subclass, listed in the owner's own ASM InnerClasses record; the plain entries are not.
+        // The bodied entry compiles to its own anonymous subclass, listed in the owner's own ASM
+        // InnerClasses record; the plain entries are not.
         assertTrue(
             "kettle/dataenum/Palette\$GREEN" in innerClassNames,
             "expected kettle/dataenum/Palette\$GREEN in InnerClasses, got $innerClassNames",
@@ -123,8 +120,8 @@ class DataEnumSealedFixtureHygieneTest {
             "kettle/dataenum/Palette\$BLUE" in innerClassNames,
             "did not expect kettle/dataenum/Palette\$BLUE in InnerClasses, got $innerClassNames",
         )
-        // Record the measured shape so it is falsifiable: a future kotlinc change to this InnerClasses
-        // record fails HERE, not four plans later against a confusing rung-3 symptom.
+        // Record the shape so a future kotlinc change to this InnerClasses record fails here, not later
+        // against a confusing downstream symptom.
         println("MEASURED Palette InnerClasses: $innerClassNames")
     }
 

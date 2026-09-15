@@ -105,14 +105,13 @@ private fun multifileClassEntries(jar: Path): List<Pair<String, ByteArray>> = Zi
  * ```
  */
 class MultiFileFacadeFixtureTest {
-    private val fixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.multifileFixture.jar")
-                ?: error(
-                    "kettle.multifileFixture.jar is not set -- see tasks.test in kettle-testkit/build.gradle.kts " +
-                        "(33-02 Task 1)",
-                ),
-        )
+    private val fixtureJar: Path = Path.of(
+        System.getProperty("kettle.multifileFixture.jar")
+            ?: error(
+                "kettle.multifileFixture.jar is not set -- see tasks.test in kettle-testkit/build.gradle.kts " +
+                    "(33-02 Task 1)",
+            ),
+    )
 
     // "Borrow a real class's own jar" -- the same trick every other rung-3 consumer proof test in this
     // module uses (CoreSurfaceProofTest, RequestBodyFixtureTest, MultiFileClassGroundTruthTest, ...).
@@ -330,13 +329,12 @@ class MultiFileFacadeFixtureTest {
     fun `a Scala consumer calls both colliding overloads and both halves' members`(
         @TempDir tmp: Path,
     ) {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = fixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp.resolve("mf-work"),
-                outJar = tmp.resolve("multifile-derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = fixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp.resolve("mf-work"),
+            outJar = tmp.resolve("multifile-derived.jar"),
+        )
         val src =
             """
             package kettle.consumer.multifile
@@ -345,12 +343,11 @@ class MultiFileFacadeFixtureTest {
               def run(): String = render(1) + "|" + render("x") + "|" + commonTag + "|" + jvmTag
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("MultiFileConsumer.scala" to src),
-                tmp.resolve("out-multifile"),
-                listOf(d.jar, kotlinStdlibJar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("MultiFileConsumer.scala" to src),
+            tmp.resolve("out-multifile"),
+            listOf(d.jar, kotlinStdlibJar),
+        )
 
         val tastyEntries = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
         val packageEntries = tastyEntries.filter { it.contains($$"$package") }
@@ -417,13 +414,12 @@ class MultiFileFacadeFixtureTest {
     fun `derivation itself is healthy -- the fixture derives without throwing and emits both halves' backing`(
         @TempDir tmp: Path,
     ) {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = fixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp.resolve("mf-work-health"),
-                outJar = tmp.resolve("multifile-derived-health.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = fixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp.resolve("mf-work-health"),
+            outJar = tmp.resolve("multifile-derived-health.jar"),
+        )
         val tastyEntries = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
         val multifileTastyEntries = tastyEntries.filter { it.startsWith("kettle/multifile/") }
         val multifileSkipped = d.skipped.filter { it.contains("kettle/multifile/") }

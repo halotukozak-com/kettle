@@ -30,11 +30,10 @@ import java.nio.file.Path
  * `-Ycheck:typer` fallback).
  */
 class YcheckProbeTest {
-    private val dataEnumSealedFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.dataEnumSealedFixture.jar")
-                ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val dataEnumSealedFixtureJar: Path = Path.of(
+        System.getProperty("kettle.dataEnumSealedFixture.jar")
+            ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
     // same "borrow a real class's own jar" trick DataEnumSealedProofTest's own tests use.
@@ -43,13 +42,12 @@ class YcheckProbeTest {
     /** Verbatim copy of `DataEnumSealedProofTest.derived(tmp)` -- drives the REAL `kettle-consumer`
      * [DerivedJarAssembler], never a hand-built stand-in. */
     private fun derived(tmp: Path): DerivedJarResult {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("data-enum-sealed-derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("data-enum-sealed-derived.jar"),
+        )
         check(d.frontEndDiagnostics.isEmpty()) { "front-end diagnostics: ${d.frontEndDiagnostics}" }
         return DerivedJarResult(d.jar, d.skipped)
     }

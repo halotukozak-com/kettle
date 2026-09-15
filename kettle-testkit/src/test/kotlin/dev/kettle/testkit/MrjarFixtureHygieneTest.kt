@@ -11,15 +11,12 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 22 / DJAR-04 (MRJAR half): grep-hard proof that the multi-release fixture jar (`kettle.mrjar.*`)
- * is a genuinely un-Kettled, plain-kotlinc-built jar that is structurally a real JEP 238 multi-release
- * jar -- `Multi-Release: true` in the manifest, a base `kettle/mrjar/Coupon.class`, AND a
- * `META-INF/versions/9/kettle/mrjar/Coupon.class` whose raw bytes are BYTE-IDENTICAL to the base copy
- * (the deliberate API-identical-by-duplication design, 22-RESEARCH.md Pitfall 4). Pinned here as a
- * measured fact so a future change to the fixture-generation task cannot silently drift from that design.
- *
- * PERMANENT -- ships in CI as a regression guard, like `DataEnumSealedFixtureHygieneTest`. Ticks no
- * requirement ID.
+ * Grep-hard proof that the multi-release fixture jar (`kettle.mrjar.*`) is a genuinely un-Kettled,
+ * plain-kotlinc-built jar that is structurally a real JEP 238 multi-release jar -- `Multi-Release: true`
+ * in the manifest, a base `kettle/mrjar/Coupon.class`, and a `META-INF/versions/9/kettle/mrjar/Coupon.class`
+ * whose raw bytes are byte-identical to the base copy (API-identical by duplication, by design). Pinned
+ * here so a future change to the fixture-generation task cannot silently drift from that design. Ships
+ * in CI as a regression guard.
  */
 class MrjarFixtureHygieneTest {
     private val mrjarFixtureJarPath: Path by lazy {
@@ -78,7 +75,7 @@ class MrjarFixtureHygieneTest {
     fun `the base and versioned Coupon class entries are byte-identical (API-identical by duplication)`() {
         val base = entryBytes(baseEntry)
         val versioned = entryBytes(versionedEntry)
-        // Pinned measured fact -- the fixture-generation task duplicates the SAME compiled bytes.
+        // The fixture-generation task duplicates the same compiled bytes.
         println("[MrjarFixtureHygieneTest] Coupon.class base size=${base.size}, versions/9 size=${versioned.size}")
         assertArrayEquals(
             base,

@@ -31,11 +31,10 @@ import java.util.zip.ZipFile
  * here, and `kettle-consumer` must not depend on `kettle-testkit`.
  */
 class MultiReleaseJarAssemblerProofTest {
-    private val mrjarFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.mrjarFixture.jar")
-                ?: error("kettle.mrjarFixture.jar is not set -- the test task must inject the MRJAR fixture jar"),
-        )
+    private val mrjarFixtureJar: Path = Path.of(
+        System.getProperty("kettle.mrjarFixture.jar")
+            ?: error("kettle.mrjarFixture.jar is not set -- the test task must inject the MRJAR fixture jar"),
+    )
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
@@ -43,13 +42,12 @@ class MultiReleaseJarAssemblerProofTest {
     private val versionedEntry = "META-INF/versions/9/kettle/mrjar/Coupon.class"
 
     private fun derived(tmp: Path): DerivedJarResult {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = mrjarFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("mrjar-derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = mrjarFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("mrjar-derived.jar"),
+        )
         check(d.frontEndDiagnostics.isEmpty()) { "front-end diagnostics: ${d.frontEndDiagnostics}" }
         return DerivedJarResult(d.jar, d.skipped)
     }
@@ -66,13 +64,12 @@ class MultiReleaseJarAssemblerProofTest {
     fun `the derived MRJAR assembles with zero front-end diagnostics and zero runtime-backing skips`(
         @TempDir tmp: Path,
     ) {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = mrjarFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = mrjarFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
         assertTrue(
             d.frontEndDiagnostics.isEmpty(),
             "expected zero front-end diagnostics, got: ${d.frontEndDiagnostics}",

@@ -10,21 +10,15 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 22 / DJAR-04: grep-hard proof that the signed-jar fixture is a GENUINE before/after pair --
- * `signedFixtureJar` (UNSIGNED base, plain-kotlinc) carries no signature artifact whatsoever, and
- * `signedFixtureSignedJar` (produced by the JDK's own `keytool` + `jarsigner`, never a hand-constructed
- * signature -- 22-RESEARCH.md "Don't Hand-Roll") genuinely, mechanically carries a `META-INF` signature
- * file (`.SF`), a signature block (`.RSA`/`.DSA`/`.EC`), and per-entry `SHA-256-Digest` attributes in its
- * regenerated `META-INF/MANIFEST.MF`.
+ * Grep-hard proof that the signed-jar fixture is a genuine before/after pair -- `signedFixtureJar`
+ * (unsigned base, plain-kotlinc) carries no signature artifact whatsoever, and `signedFixtureSignedJar`
+ * (produced by the JDK's own `keytool` + `jarsigner`, never a hand-constructed signature) genuinely,
+ * mechanically carries a `META-INF` signature file (`.SF`), a signature block (`.RSA`/`.DSA`/`.EC`), and
+ * per-entry `SHA-256-Digest` attributes in its regenerated `META-INF/MANIFEST.MF`.
  *
- * ROUTE: the signed jar is produced by a Gradle task chain (`generateSigningKeystore` ->
- * `signedFixtureSignedJar`) invoking `${java.home}/bin/keytool` + `${java.home}/bin/jarsigner` via Gradle's
- * `Exec` task -- external-process spawning from the build worked without issue, so the `@BeforeAll`
- * fallback route the plan permits was not needed. The real signature-file alias name `jarsigner` produced
- * is measured and printed by [signed jar genuinely carries a SF file and a signature block], not assumed.
- *
- * PERMANENT -- ships in CI as a regression guard, like `DataEnumSealedFixtureHygieneTest`. Ticks no
- * requirement ID.
+ * The signed jar is produced by a Gradle task chain (`generateSigningKeystore` -> `signedFixtureSignedJar`)
+ * invoking `${java.home}/bin/keytool` + `${java.home}/bin/jarsigner` via Gradle's `Exec` task. Ships in CI
+ * as a regression guard.
  */
 class SignedFixtureHygieneTest {
     private val unsignedJar: Path by lazy {
@@ -98,7 +92,6 @@ class SignedFixtureHygieneTest {
         val manifest = manifestText(signedJar)
         val digestKind = digestRegex.find(manifest)?.value ?: "<none>"
 
-        // MEASURED, not assumed -- recorded for the SUMMARY.
         println("[SignedFixtureHygieneTest] jarsigner produced signature file:  ${sfEntries.single()}")
         println("[SignedFixtureHygieneTest] jarsigner produced signature block: ${blockEntries.single()}")
         println("[SignedFixtureHygieneTest] jarsigner per-entry digest attribute: $digestKind")

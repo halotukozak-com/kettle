@@ -427,12 +427,11 @@ class RequestBodyConsumerProofTest {
               }
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("RequestBodyCreateConsumer.scala" to src),
-                tmp.resolve("out-create"),
-                listOf(d.jar) + okhttpSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("RequestBodyCreateConsumer.scala" to src),
+            tmp.resolve("out-create"),
+            listOf(d.jar) + okhttpSiblingJars,
+        )
         val missingType = rootCausedMissingType(result.output)
         RequestBodyEvidence.record(
             "32-02-okhttp-create-cluster",
@@ -496,12 +495,11 @@ class RequestBodyConsumerProofTest {
               def run(): String = classOf[okhttp3.RequestBody].getName
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("RequestBodyRefConsumer.scala" to src),
-                tmp.resolve("out-ref"),
-                listOf(d.jar) + okhttpSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("RequestBodyRefConsumer.scala" to src),
+            tmp.resolve("out-ref"),
+            listOf(d.jar) + okhttpSiblingJars,
+        )
         val missingType = rootCausedMissingType(result.output)
         RequestBodyEvidence.record(
             "32-02-okhttp-ref-control",
@@ -597,12 +595,11 @@ class RequestBodyConsumerProofTest {
               def run(): String = new MyRequestBodyOnlyWriteTo().isDuplex().toString
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("MyRequestBodyOnlyWriteTo.scala" to src),
-                tmp.resolve("out-subclass"),
-                listOf(d.jar) + okhttpSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("MyRequestBodyOnlyWriteTo.scala" to src),
+            tmp.resolve("out-subclass"),
+            listOf(d.jar) + okhttpSiblingJars,
+        )
         // Real dotc's own diagnostic wording for the same underlying failure differs across matrix legs --
         // 3.8.4 names the entry "okhttp3/MediaType.tasty", 3.3.8 names it "okhttp3/MediaType.class" (same
         // phenomenon as Phase 30's own Handshake finding routing across legs) -- accept either.
@@ -724,12 +721,11 @@ class RequestBodyConsumerProofTest {
 
             class BareRequestBodySubclass extends okhttp3.RequestBody
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("BareRequestBodySubclass.scala" to src),
-                tmp.resolve("out-subclass-bare"),
-                listOf(d.jar) + okhttpSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("BareRequestBodySubclass.scala" to src),
+            tmp.resolve("out-subclass-bare"),
+            listOf(d.jar) + okhttpSiblingJars,
+        )
         RequestBodyEvidence.record(
             "32-02-okhttp-abstract-anti-vacuity",
             buildString {

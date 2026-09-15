@@ -10,13 +10,11 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 24 / 24-01: grep-hard proof that the nested-classifier fixture jar (`kettle.nested.*`) is a
- * genuinely un-Kettled, plain-kotlinc-built, UNSIGNED jar carrying the three nested-classifier shapes
- * (nested sealed subclasses, a nested class as a declared supertype, a typealias to a nested type) this
- * plan's `ClassifierRefNormalizationTest` / `NestedClassifierDifferentialTest` depend on.
- *
- * PERMANENT -- ships in CI as a regression guard, like `DataEnumSealedFixtureHygieneTest`. Ticks no
- * requirement ID.
+ * Grep-hard proof that the nested-classifier fixture jar (`kettle.nested.*`) is a genuinely un-Kettled,
+ * plain-kotlinc-built, unsigned jar carrying the three nested-classifier shapes (nested sealed subclasses,
+ * a nested class as a declared supertype, a typealias to a nested type) that
+ * `ClassifierRefNormalizationTest` / `NestedClassifierDifferentialTest` depend on. Ships in CI as a
+ * regression guard.
  */
 class NestedClassifierFixtureHygieneTest {
     private val nestedClassifierFixtureJarPath: Path by lazy {
@@ -75,15 +73,14 @@ class NestedClassifierFixtureHygieneTest {
     fun `the nested-classifier class entries -- Node, Node's own Impl, Tree, and both sealed leaves -- are present`() {
         ZipFile(nestedClassifierFixtureJarPath.toFile()).use { zip ->
             val names = zip.entries().asSequence().map { it.name }.toSet()
-            val expected =
-                listOf(
-                    "kettle/nested/Node.class",
-                    "kettle/nested/Node\$Impl.class",
-                    "kettle/nested/Wrapper.class",
-                    "kettle/nested/Tree.class",
-                    "kettle/nested/Tree\$Leaf.class",
-                    "kettle/nested/Tree\$Branch.class",
-                )
+            val expected = listOf(
+                "kettle/nested/Node.class",
+                "kettle/nested/Node\$Impl.class",
+                "kettle/nested/Wrapper.class",
+                "kettle/nested/Tree.class",
+                "kettle/nested/Tree\$Leaf.class",
+                "kettle/nested/Tree\$Branch.class",
+            )
             expected.forEach { assertTrue(it in names, "missing $it: $names") }
         }
     }

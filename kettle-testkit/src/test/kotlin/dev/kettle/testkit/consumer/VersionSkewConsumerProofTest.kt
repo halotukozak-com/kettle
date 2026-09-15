@@ -41,17 +41,15 @@ import java.util.zip.ZipFile
  * substituted (see the dedicated `@Test` below).
  */
 class VersionSkewConsumerProofTest {
-    private val kt24Jar: Path =
-        Path.of(
-            System.getProperty("kettle.skewFixture.kt24.jar")
-                ?: error("kettle.skewFixture.kt24.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val kt24Jar: Path = Path.of(
+        System.getProperty("kettle.skewFixture.kt24.jar")
+            ?: error("kettle.skewFixture.kt24.jar is not set -- the test task must inject the fixture jar"),
+    )
 
-    private val kt19Jar: Path =
-        Path.of(
-            System.getProperty("kettle.skewFixture.kt19.jar")
-                ?: error("kettle.skewFixture.kt19.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val kt19Jar: Path = Path.of(
+        System.getProperty("kettle.skewFixture.kt19.jar")
+            ?: error("kettle.skewFixture.kt19.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     // "Borrow a real class's own jar": kotlin.Unit's class file lives inside the real kotlin-stdlib jar
     // already on this module's runtime classpath (the same trick every Phase 20-24 rung-3 test uses).
@@ -112,13 +110,12 @@ class VersionSkewConsumerProofTest {
         options: List<String>,
     ) {
         val mv = pair2MetadataVersion(plainJar)
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = plainJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp.resolve("$label-work"),
-                outJar = tmp.resolve("$label-derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = plainJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp.resolve("$label-work"),
+            outJar = tmp.resolve("$label-derived.jar"),
+        )
         val moduleDiagnostics = d.frontEndDiagnostics.filter { it.subject == "<module>" }
         val otherDiagnostics = d.frontEndDiagnostics.filterNot { it.subject == "<module>" }
 

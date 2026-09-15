@@ -43,11 +43,10 @@ import java.nio.file.Path
  * inaccurate). This Phase 4/9 mapping is untouched by 22-01/22-02.
  */
 class MirrorFormalValidationTest {
-    private val dataEnumSealedFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.dataEnumSealedFixture.jar")
-                ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val dataEnumSealedFixtureJar: Path = Path.of(
+        System.getProperty("kettle.dataEnumSealedFixture.jar")
+            ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     // Borrow a real class's own jar -- kotlin.Unit's class file lives inside the real kotlin-stdlib jar
     // already on this module's own runtime classpath (same trick 20-02/21-04's tests use).
@@ -59,13 +58,12 @@ class MirrorFormalValidationTest {
      * file so this class never depends on Phase 21's test class.
      */
     private fun derived(tmp: Path): DerivedJarResult {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("mirror-formal-validation-derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("mirror-formal-validation-derived.jar"),
+        )
         check(d.frontEndDiagnostics.isEmpty()) { "front-end diagnostics: ${d.frontEndDiagnostics}" }
         return DerivedJarResult(d.jar, d.skipped)
     }
@@ -74,13 +72,12 @@ class MirrorFormalValidationTest {
     fun `the derived jar assembles with zero front-end diagnostics and zero runtime-backing skips`(
         @TempDir tmp: Path,
     ) {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
         assertTrue(
             d.frontEndDiagnostics.isEmpty(),
             "expected zero front-end diagnostics on the data/enum/sealed fixture, got: ${d.frontEndDiagnostics}",
@@ -256,13 +253,12 @@ class MirrorFormalValidationTest {
         val root = repoRoot()
 
         // (a) No Kettle production source hand-rolls a scala.deriving.Mirror instance / derivation.
-        val handRollRegex =
-            Regex(
-                """given\s+\w+\s*:\s*[\w.]*Mirror\b""" +
-                    """|:\s*[\w.]*Mirror\.(Product|Sum)\b\s*(=|\{|$)""" +
-                    """|\bextends\s+[\w.]*Mirror\.(Product|Sum)\b""" +
-                    """|\bnew\s+[\w.]*Mirror\b""",
-            )
+        val handRollRegex = Regex(
+            """given\s+\w+\s*:\s*[\w.]*Mirror\b""" +
+                """|:\s*[\w.]*Mirror\.(Product|Sum)\b\s*(=|\{|$)""" +
+                """|\bextends\s+[\w.]*Mirror\.(Product|Sum)\b""" +
+                """|\bnew\s+[\w.]*Mirror\b""",
+        )
         val handRolled = mutableListOf<String>()
         root.toFile().listFiles { f -> f.isDirectory && f.name.startsWith("kettle-") }.orEmpty().forEach { module ->
             val mainDir = module.resolve("src/main")
@@ -298,19 +294,18 @@ class MirrorFormalValidationTest {
                 }
             }
         }
-        val baseline =
-            sortedSetOf(
-                "kettle-mapper/src/main/kotlin/dev/kettle/mapper/CaseClassSynthesis.kt",
-                "kettle-mapper/src/main/kotlin/dev/kettle/mapper/EnumSynthesis.kt",
-                "kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt",
-                "kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt",
-                "kettle-mapper/src/main/kotlin/dev/kettle/mapper/SealedHierarchySynthesis.kt",
-                "kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt",
-                "kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CaseClassRuntimeBacking.kt",
-                "kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/EnumRuntimeBacking.kt",
-                "kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt",
-                "kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt",
-            )
+        val baseline = sortedSetOf(
+            "kettle-mapper/src/main/kotlin/dev/kettle/mapper/CaseClassSynthesis.kt",
+            "kettle-mapper/src/main/kotlin/dev/kettle/mapper/EnumSynthesis.kt",
+            "kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt",
+            "kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt",
+            "kettle-mapper/src/main/kotlin/dev/kettle/mapper/SealedHierarchySynthesis.kt",
+            "kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt",
+            "kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CaseClassRuntimeBacking.kt",
+            "kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/EnumRuntimeBacking.kt",
+            "kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt",
+            "kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt",
+        )
         assertEquals(
             baseline,
             surfaceFiles,
