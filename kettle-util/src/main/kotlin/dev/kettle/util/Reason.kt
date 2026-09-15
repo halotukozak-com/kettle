@@ -26,6 +26,19 @@ inline fun assume(pred: Boolean, diagnostic: () -> String) {
     if (!pred) throw ReasonBreak(diagnostic())
 }
 
+/** Like [assumeNotNull], but for [reason]'s block: [diagnostic]'s result becomes the returned reason when
+ *  [this@nn] is null. */
+@OptIn(ExperimentalContracts::class)
+context(_: ReasonContext)
+inline fun <T> T?.nn(diagnostic: () -> String): T {
+    contract {
+        returns() implies (this@nn != null)
+        callsInPlace(diagnostic, InvocationKind.AT_MOST_ONCE)
+    }
+    assume(this != null, diagnostic)
+    return this
+}
+
 /** Unconditionally aborts [reason]'s block with [diagnostic]'s result -- the direct spelling of
  *  `assume(false) { diagnostic }`, for a branch that is already known to be the failure case. */
 @OptIn(ExperimentalContracts::class)

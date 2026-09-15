@@ -27,6 +27,14 @@ fun <T> assumeNotNull(e: T?): T {
     return e
 }
 
+@OptIn(ExperimentalContracts::class)
+context(_: BreakContext)
+fun <T> T?.nn(): T {
+    contract { returns() implies (this@nn != null) }
+    assume(this != null)
+    return this
+}
+
 context(_: BreakContext)
 fun abort(): Nothing = throw Break()
 
@@ -37,6 +45,18 @@ inline fun <T> nullable(op: context(BreakContext) () -> T): T? {
         try {
             op()
         } catch (_: Break) {
+            null
+        }
+    }
+}
+
+@OptIn(ExperimentalContracts::class)
+inline fun <T> catchNulls(op: () -> T): T? {
+    contract { callsInPlace(op, InvocationKind.AT_MOST_ONCE) }
+    return context(BreakContext()) {
+        try {
+            op()
+        } catch (_: NullPointerException) {
             null
         }
     }
