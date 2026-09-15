@@ -431,7 +431,8 @@ object Scala3TypeMapping {
      * undotted simple name), so checking it first changes no existing behaviour.
      */
     fun KTypeRef.toScala3(): Scala3TypeRef {
-        unrepresentableReason(this)?.let { throw IllegalArgumentException(it) }
+        val reason = unrepresentableReason(this)
+        require(reason == null) { reason.orEmpty() }
         val mappedArguments = typeArguments.map { it.toScala3() }
         // A type-parameter ref reaching here has already been proven argument-free by unrepresentableReason.
         if (isTypeParameterRef) return Scala3TypeRef.typeParam(simpleName)
