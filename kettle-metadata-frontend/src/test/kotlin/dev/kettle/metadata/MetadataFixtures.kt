@@ -11,12 +11,11 @@ import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 
 /**
- * Test-scope `@Metadata` plumbing for Phase 19's Blocker B measurement.
+ * Test-scope `@Metadata` plumbing for measuring the raw metadata-reading path.
  *
- * This is NOT the front-end — no `KotlinClassMetadata`-to-intermediate-model mapping lives here
- * (EXTRACT-01, Phase 20). It only extracts, patches, strips and leniently reads the `@Metadata`
- * annotation off a `.class`'s bytes, using the official kotlinlang ASM recipe (19-RESEARCH.md §
- * "Code Examples").
+ * This is NOT the front-end — no `KotlinClassMetadata`-to-intermediate-model mapping lives here. It only
+ * extracts, patches, strips and leniently reads the `@Metadata` annotation off a `.class`'s bytes, using
+ * the official kotlinlang ASM recipe.
  */
 
 private const val METADATA_DESC = "Lkotlin/Metadata;"

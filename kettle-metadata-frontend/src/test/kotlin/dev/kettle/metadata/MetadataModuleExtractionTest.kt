@@ -10,13 +10,12 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Proves `MetadataModuleExtractor` -- the front-end's public entry point -- against the real Phase-20 core
- * fixture jar: correct `KFileDecl` grouping -- per-source-file for ordinary classes and ordinary file facades
+ * Proves `MetadataModuleExtractor` -- the front-end's public entry point -- against the real core fixture
+ * jar: correct `KFileDecl` grouping -- per-source-file for ordinary classes and ordinary file facades
  * (reconstructed from the ASM `SourceFile` attribute), per-shared-facade for multi-file-class parts
- * (MULTIFILE-01, Phase 33: reconstructed from `@Metadata`'s own `facadeClassName`) -- companion reachable
- * only through `nested`, multifile-facade routing (Audit 1's facade-vs-part distinction), deterministic
- * ordering, exploded-directory parity with the jar, and a located (never thrown) refusal for a stripped-
- * `@Metadata` class.
+ * (reconstructed from `@Metadata`'s own `facadeClassName`) -- companion reachable only through `nested`,
+ * multifile-facade routing (the facade-vs-part distinction), deterministic ordering, exploded-directory
+ * parity with the jar, and a located (never thrown) refusal for a stripped-`@Metadata` class.
  */
 class MetadataModuleExtractionTest {
     private fun extractCoreFixture(): MetadataExtractionResult =
@@ -52,8 +51,8 @@ class MetadataModuleExtractionTest {
             .flatMap { it.classes }
             .map { it.simpleName }
         // A DECLARATION's own simpleName is the BARE relative name ("Companion", never "Widget.Companion") --
-        // EXTRACT-05's differential test (20-05-PLAN.md) caught the pre-fix dot-qualified value as a genuine
-        // divergence from the IR oracle.
+        // the differential test caught the pre-fix dot-qualified value as a genuine divergence from the IR
+        // oracle.
         assertTrue("Companion" !in allTopLevelSimpleNames)
         val registryFile = result.module.files.single { it.fileName == "Registry.kt" }
         val widget = registryFile.classes.single { it.simpleName == "Widget" }
@@ -61,12 +60,11 @@ class MetadataModuleExtractionTest {
     }
 
     /**
-     * MULTIFILE-01 (Phase 33) changed this deliberately: before the fix this fixture produced TWO
-     * `KFileDecl`s (`UtilsA.kt`, `UtilsB.kt`), one per part's own ASM `SourceFile` -- which is the BUG, not
-     * the contract, per `33-GROUND-TRUTH.md`. The two `@file:JvmMultifileClass` parts (`UtilsA.kt`/
-     * `UtilsB.kt`, both `@file:JvmName("Utils")`) now merge into ONE `Utils.kt` `KFileDecl` carrying both
-     * halves' members, grouped by the shared `facadeClassName`. The fixture SOURCES themselves are
-     * byte-unchanged.
+     * Before the multi-file-facade fix, this fixture produced TWO `KFileDecl`s (`UtilsA.kt`, `UtilsB.kt`),
+     * one per part's own ASM `SourceFile` -- which is the BUG, not the contract. The two
+     * `@file:JvmMultifileClass` parts (`UtilsA.kt`/`UtilsB.kt`, both `@file:JvmName("Utils")`) now merge
+     * into ONE `Utils.kt` `KFileDecl` carrying both halves' members, grouped by the shared
+     * `facadeClassName`. The fixture SOURCES themselves are byte-unchanged.
      */
     @Test
     fun `the two JvmMultifileClass parts merge into ONE Utils kt KFileDecl carrying both halves`() {

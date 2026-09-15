@@ -10,15 +10,15 @@ import kotlin.metadata.jvm.JvmMetadataVersion
 import kotlin.metadata.jvm.KotlinClassMetadata
 
 /**
- * **PERMANENT, MEASUREMENT ONLY — carries no requirement ID.** Ships and runs in CI.
+ * **PERMANENT, MEASUREMENT ONLY.** Ships and runs in CI.
  *
  * Pins `kotlin-metadata-jvm`'s OBSERVED behaviour across a real kotlinc-version-skew matrix, so a future
  * bump of the `kotlinMetadataJvm` pin that changes the reader's tolerance fails loudly HERE rather than
- * silently degrading a v1.2 consumer's extraction. Kettle's consumer path (Phase 20+) uses
- * [KotlinClassMetadata.readLenient] ALWAYS, never [KotlinClassMetadata.readStrict] — the "exactly one
- * module-level diagnostic" and "refuse a stripped class with a located message" rules this pins the
- * OBSERVATIONS for are POLICY implemented by Phase 20/22's front-end, not by this test. This test pins
- * only what the reader itself does when handed real (or ASM-patched) `@Metadata` bytes.
+ * silently degrading a consumer's extraction. Kettle's consumer path uses [KotlinClassMetadata.readLenient]
+ * ALWAYS, never [KotlinClassMetadata.readStrict] — the "exactly one module-level diagnostic" and "refuse a
+ * stripped class with a located message" rules this pins the OBSERVATIONS for are POLICY implemented by
+ * the front-end, not by this test. This test pins only what the reader itself does when handed real (or
+ * ASM-patched) `@Metadata` bytes.
  */
 class MetadataVersionGroundTruthTest {
     private val ceiling: List<Int>
@@ -30,13 +30,13 @@ class MetadataVersionGroundTruthTest {
     fun `the reader ceiling of the pinned kotlin-metadata-jvm is 2,4,0`() {
         assertTrue(
             ceiling.isNotEmpty(),
-            "MetadataReaderCeiling.LATEST_STABLE_SUPPORTED must not be empty",
+            "JvmMetadataVersion.LATEST_STABLE_SUPPORTED must not be empty",
         )
         assertEquals(
             listOf(2, 4, 0),
             ceiling,
             "the pinned kotlin-metadata-jvm's reader ceiling moved from [2, 4, 0] to $ceiling — " +
-                "re-run Phase 19's Blocker B matrix and update 19-SPIKE-VERDICT.md's skew policy before bumping",
+                "re-measure the kotlinc-version-skew matrix and update the skew policy before bumping",
         )
     }
 
@@ -148,8 +148,8 @@ class MetadataVersionGroundTruthTest {
                 )
             },
             onFailure = { e ->
-                // A lenient read that itself throws is a valid, PINNED outcome (a located refusal at the
-                // front-end layer, Phase 20/22's job) — the point is that the observed behaviour is written
+                // A lenient read that itself throws is a valid, PINNED outcome (a located refusal is the
+                // front-end's job, not this test's) — the point is that the observed behaviour is written
                 // down so a red run here is self-documenting.
                 println(
                     "OBSERVED: readLenient THROWS on mv=$tooNewMv (ceiling=$ceiling): " +
@@ -188,7 +188,7 @@ class MetadataVersionGroundTruthTest {
         assertNull(
             strippedNode.readMetadataLenient(),
             "expected readMetadataLenient() to return null for a @Metadata-stripped class — this null is " +
-                "what Phase 20/22's front-end turns into the located refusal 'class has no @Metadata — " +
+                "what the front-end turns into the located refusal 'class has no @Metadata — " +
                 "stripped/obfuscated or not Kotlin'; it must never be a silent skip",
         )
     }
@@ -198,9 +198,9 @@ class MetadataVersionGroundTruthTest {
         // A plain Java-compiled class file (no @kotlin.Metadata ever existed) produces the exact same
         // observable result as a stripped Kotlin class: metadataAnnotation() == null, readMetadataLenient()
         // == null. Distinguishing "this jar never had Kotlin metadata" from "this class was stripped" needs
-        // jar-level heuristics (e.g. do OTHER classes in the same jar carry @Metadata?) — deferred to Phase
-        // 22 (DJAR-04). This test is purely descriptive: it records that the distinction is NOT available
-        // at the single-class ASM-read layer this module operates at.
+        // jar-level heuristics (e.g. do OTHER classes in the same jar carry @Metadata?), which this module
+        // deliberately doesn't do. This test is purely descriptive: it records that the distinction is NOT
+        // available at the single-class ASM-read layer this module operates at.
         val javaClassBytes = classBytesFromJar(PINNED_TOY_JAR, "kettle/sample/Point.class").let(::stripMetadata)
         val node = classNodeOf(javaClassBytes)
         assertNull(
@@ -210,8 +210,8 @@ class MetadataVersionGroundTruthTest {
         assertNull(
             node.readMetadataLenient(),
             "OBSERVED: a Java class and a stripped Kotlin class are indistinguishable at the single-class " +
-                "ASM-read layer — both produce a null read. Telling them apart requires jar-level heuristics " +
-                "(Phase 22, DJAR-04), not anything this module can do per-class.",
+                "ASM-read layer — both produce a null read. Telling them apart requires jar-level heuristics, " +
+                "not anything this module can do per-class.",
         )
     }
 }

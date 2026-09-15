@@ -8,15 +8,13 @@ import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.kind
 
 /**
- * **MEASUREMENT ONLY — carries no requirement ID.**
+ * **MEASUREMENT ONLY.**
  *
- * Answers 21-RESEARCH.md's Open Question 1 ("Does `MemberKind.SYNTHESIZED` cleanly distinguish Kotlin's
- * synthesized data-class/enum members from user-declared ones on the pinned `kotlin-metadata-jvm 2.4.0`?")
- * against the real Phase-21 fixture (`kettle.dataenum.*`). Takes NO position in advance about the answer —
- * every assertion below PINS a MEASURED value, not an assumption. `MetadataMemberExtractor`/
- * `MetadataClassExtractor` stay byte-unchanged in this plan; this probe writes zero production code.
- *
- * 21-02 Task 1 consumes this test's FILTER DECISION (recorded verbatim in 21-01-SUMMARY.md).
+ * Answers whether `MemberKind.SYNTHESIZED` cleanly distinguishes Kotlin's synthesized data-class/enum
+ * members from user-declared ones on the pinned `kotlin-metadata-jvm 2.4.0`, against the real
+ * `kettle.dataenum.*` fixture. Takes NO position in advance about the answer — every assertion below PINS
+ * a MEASURED value, not an assumption. `MetadataMemberExtractor`/`MetadataClassExtractor` stay
+ * byte-unchanged here; this probe writes zero production code.
  */
 class SynthesizedMemberKindProbeTest {
     private fun kmClassOf(entry: String): KmClass {
@@ -39,7 +37,7 @@ class SynthesizedMemberKindProbeTest {
 
         val functionKinds = money.functions.map { it.name to it.kind }.sortedBy { it.first }
         // MEASURED (this test, real kotlinc 2.4.0): all six synthesized data-class members appear in
-        // KmClass.functions (Phase 19 probe 1 precedent), every one of them SYNTHESIZED.
+        // KmClass.functions, every one of them SYNTHESIZED.
         assertEquals(
             listOf(
                 "component1" to MemberKind.SYNTHESIZED,
@@ -135,13 +133,12 @@ class SynthesizedMemberKindProbeTest {
     /**
      * FILTER DECISION: kind-based — because every Kotlin-generated data-class member measured above
      * (copy/componentN/equals/hashCode/toString on Money and Circle) reads SYNTHESIZED, AND Ratio's
-     * user-overridden toString reads DECLARATION — the decisive discriminator the decision rule
-     * (21-01-PLAN.md Task 3) names as the `kind-based` trigger condition. A SECOND measured finding,
-     * beyond what the decision rule anticipated: an enum's `values`/`valueOf`/`entries` do not appear in
-     * `KmClass.functions`/`.properties` AT ALL (Palette/Suit both measured empty besides the user-declared
-     * `label`) — so `MetadataMemberExtractor` needs NO enum-specific filter, only the data-class one.
-     * 21-02 Task 1 filters `MetadataMemberExtractor` on `fn.kind == MemberKind.SYNTHESIZED` /
-     * `property.kind == MemberKind.SYNTHESIZED` for data classes; no name-heuristic fallback needed.
+     * user-overridden toString reads DECLARATION — the decisive discriminator. A SECOND measured finding:
+     * an enum's `values`/`valueOf`/`entries` do not appear in `KmClass.functions`/`.properties` AT ALL
+     * (Palette/Suit both measured empty besides the user-declared `label`) — so `MetadataMemberExtractor`
+     * needs NO enum-specific filter, only the data-class one: it filters on
+     * `fn.kind == MemberKind.SYNTHESIZED` / `property.kind == MemberKind.SYNTHESIZED` for data classes,
+     * with no name-heuristic fallback needed.
      */
     @Test
     fun `FILTER DECISION is recorded`() {

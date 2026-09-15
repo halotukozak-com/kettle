@@ -4,13 +4,13 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 20 test-scope fixture plumbing: paths to the core-surface (`kettle.core.*`) and toy (`kettle.sample.*`)
+ * Test-scope fixture plumbing: paths to the core-surface (`kettle.core.*`) and toy (`kettle.sample.*`)
  * fixture jars, plus small `ZipFile`-backed readers over the core fixture. Mirrors `MetadataFixtures.kt`'s
- * (Phase 19) `PINNED_TOY_JAR` pattern.
+ * `PINNED_TOY_JAR` pattern.
  */
 
-/** The Phase-20 core-surface plain-kotlinc fixture jar (`kettle.core.*`), reachable as `-Dkettle.coreFixture.jar`
- * (`kettle-metadata-frontend/build.gradle.kts`, wired in plan 20-01). */
+/** The core-surface plain-kotlinc fixture jar (`kettle.core.*`), reachable as `-Dkettle.coreFixture.jar`
+ * (`kettle-metadata-frontend/build.gradle.kts`). */
 val coreFixtureJar: Path = Path.of(
     System.getProperty("kettle.coreFixture.jar")
         ?: error(
@@ -18,7 +18,7 @@ val coreFixtureJar: Path = Path.of(
         ),
 )
 
-/** The Phase-19 toy fixture jar (`kettle.sample.*`), reachable as `-Dkettle.toyFixture.jar`. */
+/** The toy fixture jar (`kettle.sample.*`), reachable as `-Dkettle.toyFixture.jar`. */
 val toyFixtureJar: Path = Path.of(
     System.getProperty("kettle.toyFixture.jar")
         ?: error(
@@ -26,8 +26,8 @@ val toyFixtureJar: Path = Path.of(
         ),
 )
 
-/** The Phase-21 data/enum/sealed fixture jar (`kettle.dataenum.*`), reachable as
- * `-Dkettle.dataEnumSealedFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`, wired in plan 21-01). */
+/** The data/enum/sealed fixture jar (`kettle.dataenum.*`), reachable as
+ * `-Dkettle.dataEnumSealedFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`). */
 val dataEnumSealedFixtureJar: Path = Path.of(
     System.getProperty("kettle.dataEnumSealedFixture.jar")
         ?: error(
@@ -36,8 +36,8 @@ val dataEnumSealedFixtureJar: Path = Path.of(
         ),
 )
 
-/** The Phase-24 nested-classifier fixture jar (`kettle.nested.*`), reachable as
- * `-Dkettle.nestedClassifierFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`, wired in plan 24-01). */
+/** The nested-classifier fixture jar (`kettle.nested.*`), reachable as
+ * `-Dkettle.nestedClassifierFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`). */
 val nestedClassifierFixtureJar: Path = Path.of(
     System.getProperty("kettle.nestedClassifierFixture.jar")
         ?: error(
@@ -86,8 +86,8 @@ fun dataEnumEntryNames(): List<String> = ZipFile(dataEnumSealedFixtureJar.toFile
         .toList()
 }
 
-/** The Phase-38 companion-surface fixture jar (`kettle.companion.*`), reachable as
- * `-Dkettle.companionFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`, wired in plan 38-01). */
+/** The companion-surface fixture jar (`kettle.companion.*`), reachable as
+ * `-Dkettle.companionFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`). */
 val companionFixtureJar: Path = Path.of(
     System.getProperty("kettle.companionFixture.jar")
         ?: error(

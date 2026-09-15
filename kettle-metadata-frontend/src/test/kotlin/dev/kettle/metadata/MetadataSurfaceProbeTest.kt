@@ -15,12 +15,11 @@ import kotlin.metadata.jvm.getterSignature
 import kotlin.metadata.jvm.signature
 
 /**
- * **MEASUREMENT ONLY — carries no requirement ID.**
+ * **MEASUREMENT ONLY.**
  *
- * Answers Audit 1's ("`KotlinDecls.kt` field-by-field walk") "measure first" probe list against the REAL
- * toy jar (`kettle-testkit`'s `toyFixture` source set: `Pair2`, `Color`, `Name`, `Out<out T>`,
- * `describe(...)`). Every assertion here prints the concrete observed value so `19-SPIKE-VERDICT.md`
- * (19-04) can transcribe it directly into Audit 1's table without re-measuring.
+ * Walks `KotlinDecls.kt` field-by-field against the REAL toy jar (`kettle-testkit`'s `toyFixture` source
+ * set: `Pair2`, `Color`, `Name`, `Out<out T>`, `describe(...)`). Every assertion here prints the concrete
+ * observed value so it can be transcribed directly into decision tables without re-measuring.
  */
 class MetadataSurfaceProbeTest {
     private fun readClass(entry: String): KotlinClassMetadata.Class =
@@ -158,7 +157,7 @@ class MetadataSurfaceProbeTest {
         )
 
         // The ASM fallback: real bytecode's InnerClasses attribute DOES list the bodied entry's anonymous
-        // subclass, `Color$GREEN` — this is the mechanical signal Phase 20 must use instead.
+        // subclass, `Color$GREEN` — this is the mechanical signal to use instead.
         val colorNode = classNodeOf(classBytesFromJar(PINNED_TOY_JAR, "kettle/sample/Color.class"))
         val innerClassNames = colorNode.innerClasses.map { it.name }
         assertTrue(
