@@ -53,14 +53,13 @@ class UnsupportedFeatureSkipAcceptanceTest {
         )
 
         //language=Scala
-        private val CONSUMER_SOURCE =
-            """
+        private val CONSUMER_SOURCE = """
             package kettle.consumer.registry
             import kettle.sample.Supported
 
             object RegistryConsumer:
               def run: String = new Supported().twice(21).toString
-            """.trimIndent()
+        """.trimIndent()
 
         /** Same idiom as `MethodBodyAcceptanceTest`: a real consumer needs `kotlin-stdlib` transitively. */
         private val kotlinStdlibJar: Path by lazy {

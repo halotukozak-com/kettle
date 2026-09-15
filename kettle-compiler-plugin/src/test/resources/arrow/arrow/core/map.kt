@@ -24,8 +24,7 @@ import kotlin.experimental.ExperimentalTypeInference
  * <!--- KNIT example-map-01.kt -->
  * <!--- lines.isEmpty() -->
  */
-public fun <K, A, B> Map<K, A>.zip(other: Map<K, B>): Map<K, Pair<A, B>> =
-  zip(other) { _, a, b -> Pair(a, b) }
+public fun <K, A, B> Map<K, A>.zip(other: Map<K, B>): Map<K, Pair<A, B>> =  zip(other) { _, a, b -> Pair(a, b) }
 
 /**
  * Combines to structures by taking the intersection of their shapes
@@ -45,8 +44,7 @@ public fun <K, A, B> Map<K, A>.zip(other: Map<K, B>): Map<K, Pair<A, B>> =
  * <!--- lines.isEmpty() -->
  */
 @Suppress("UNCHECKED_CAST")
-public inline fun <Key, A, B, C> Map<Key, A>.zip(other: Map<Key, B>, map: (Key, A, B) -> C): Map<Key, C> =
-  buildMap(size) {
+public inline fun <Key, A, B, C> Map<Key, A>.zip(other: Map<Key, B>, map: (Key, A, B) -> C): Map<Key, C> =  buildMap(size) {
     this@zip.forEach { (key, bb) ->
       if (other.containsKey(key)) {
         put(key, map(key, bb, other[key] as B))
@@ -245,8 +243,7 @@ public inline fun <Key, B, C, D, E, F, G, H, I, J, K, L> Map<Key, B>.zip(
  * only keeping the [Map.Entry] of the transformed map that match the input [Map.Entry].
  */
 @Suppress("UNCHECKED_CAST")
-public fun <K, A, B> Map<K, A>.flatMapValues(f: (Map.Entry<K, A>) -> Map<K, B>): Map<K, B> =
-  buildMap {
+public fun <K, A, B> Map<K, A>.flatMapValues(f: (Map.Entry<K, A>) -> Map<K, B>): Map<K, B> =  buildMap {
     this@flatMapValues.forEach { entry ->
       val nestedMap = f(entry)
       if (nestedMap.containsKey(entry.key)) {
@@ -285,15 +282,13 @@ public inline fun <K, E, A, B> Map<K, A>.mapValuesOrAccumulate(
   mapValuesOrAccumulate(this@mapValuesOrAccumulate, transform)
 }
 
-public inline fun <K, A, B> Map<K, A>.mapValuesNotNull(transform: (Map.Entry<K, A>) -> B?): Map<K, B> =
-  buildMap {
+public inline fun <K, A, B> Map<K, A>.mapValuesNotNull(transform: (Map.Entry<K, A>) -> B?): Map<K, B> =  buildMap {
     this@mapValuesNotNull.forEach { entry ->
       transform(entry)?.let { put(entry.key, it) }
     }
   }
 
-public fun <K, A> Map<K, Option<A>>.filterOption(): Map<K, A> =
-  buildMap {
+public fun <K, A> Map<K, Option<A>>.filterOption(): Map<K, A> =  buildMap {
     this@filterOption.forEach { (key, option) ->
       option.fold({ }, { put(key, it) })
     }
@@ -303,8 +298,7 @@ public fun <K, A> Map<K, Option<A>>.filterOption(): Map<K, A> =
  * Returns a Map containing all elements that are instances of specified type parameter R.
  */
 @Suppress("UNCHECKED_CAST")
-public inline fun <K, reified R> Map<K, *>.filterIsInstance(): Map<K, R> =
-  filterValues { it is R } as Map<K, R>
+public inline fun <K, reified R> Map<K, *>.filterIsInstance(): Map<K, R> =  filterValues { it is R } as Map<K, R>
 
 /**
  * Combines two structures by taking the union of their shapes and using Ior to hold the elements.
@@ -321,8 +315,7 @@ public inline fun <K, reified R> Map<K, *>.filterIsInstance(): Map<K, R> =
  * <!--- KNIT example-map-03.kt -->
  * <!--- lines.isEmpty() -->
  */
-public fun <K, A, B> Map<K, A>.align(b: Map<K, B>): Map<K, Ior<A, B>> =
-  padZip(b, { _, a -> Ior.Left(a) }, { _, bb -> Ior.Right(bb) }) { _, a, bb -> Ior.Both(a, bb) }
+public fun <K, A, B> Map<K, A>.align(b: Map<K, B>): Map<K, Ior<A, B>> =  padZip(b, { _, a -> Ior.Left(a) }, { _, bb -> Ior.Right(bb) }) { _, a, bb -> Ior.Both(a, bb) }
 
 /**
  * Combines two structures by taking the union of their shapes and combining the elements with the given function.
@@ -341,8 +334,7 @@ public fun <K, A, B> Map<K, A>.align(b: Map<K, B>): Map<K, Ior<A, B>> =
  * <!--- KNIT example-map-04.kt -->
  * <!--- lines.isEmpty() -->
  */
-public fun <K, A, B, C> Map<K, A>.align(b: Map<K, B>, fa: (Map.Entry<K, Ior<A, B>>) -> C): Map<K, C> =
-  padZip(
+public fun <K, A, B, C> Map<K, A>.align(b: Map<K, B>, fa: (Map.Entry<K, Ior<A, B>>) -> C): Map<K, C> =  padZip(
     b,
     { k, a -> fa(Entry(k, Ior.Left(a))) },
     { k, bb -> fa(Entry(k, Ior.Right(bb))) }
@@ -351,21 +343,17 @@ public fun <K, A, B, C> Map<K, A>.align(b: Map<K, B>, fa: (Map.Entry<K, Ior<A, B
 private class Entry<K, V>(override val key: K, override val value: V) : Map.Entry<K, V> {
   override fun hashCode(): Int = key.hashCode() xor value.hashCode()
   override fun toString(): String = "$key=$value"
-  override fun equals(other: Any?): Boolean =
-    other is Map.Entry<*, *> && other.key == key && other.value == value
+  override fun equals(other: Any?): Boolean =    other is Map.Entry<*, *> && other.key == key && other.value == value
 }
 
-public fun <K, A> Map<K, A>.salign(other: Map<K, A>, combine: (A, A) -> A): Map<K, A> =
-  padZip(other, { _, a -> a }, { _, b -> b }) { _, a, b -> combine(a, b) }
+public fun <K, A> Map<K, A>.salign(other: Map<K, A>, combine: (A, A) -> A): Map<K, A> =  padZip(other, { _, a -> a }, { _, b -> b }) { _, a, b -> combine(a, b) }
 
 /**
  * Align two structures as in zip, but filling in blanks with null.
  */
-public fun <K, A, B> Map<K, A>.padZip(other: Map<K, B>): Map<K, Pair<A?, B?>> =
-  padZip(other) { _, a, b -> a to b }
+public fun <K, A, B> Map<K, A>.padZip(other: Map<K, B>): Map<K, Pair<A?, B?>> =  padZip(other) { _, a, b -> a to b }
 
-public fun <K, A, B, C> Map<K, A>.padZip(other: Map<K, B>, fa: (K, A?, B?) -> C): Map<K, C> =
-  padZip(other, { k, a -> fa(k, a, null) }, { k, b -> fa(k, null, b) }) { k, a, b -> fa(k, a, b) }
+public fun <K, A, B, C> Map<K, A>.padZip(other: Map<K, B>, fa: (K, A?, B?) -> C): Map<K, C> =  padZip(other, { k, a -> fa(k, a, null) }, { k, b -> fa(k, null, b) }) { k, a, b -> fa(k, a, b) }
 
 @Suppress("UNCHECKED_CAST")
 public inline fun <K, A, B, C> Map<K, A>.padZip(
@@ -403,8 +391,7 @@ public inline fun <K, A, B, C> Map<K, A>.padZip(
  * <!--- KNIT example-map-05.kt -->
  * <!--- lines.isEmpty() -->
  */
-public fun <K, A, B> Map<K, Ior<A, B>>.unalign(): Pair<Map<K, A>, Map<K, B>> =
-  unalign { (_, ior) -> ior }
+public fun <K, A, B> Map<K, Ior<A, B>>.unalign(): Pair<Map<K, A>, Map<K, B>> =  unalign { (_, ior) -> ior }
 
 /**
  * after applying the given function, splits the resulting union shaped structure into its components parts
@@ -460,8 +447,7 @@ public inline fun <K, A, B, C> Map<K, C>.unalign(fa: (Map.Entry<K, C>) -> Ior<A,
  * <!--- KNIT example-map-07.kt -->
  * <!--- lines.isEmpty() -->
  */
-public fun <K, A, B> Map<K, Pair<A, B>>.unzip(): Pair<Map<K, A>, Map<K, B>> =
-  unzip { (_, pair) -> pair }
+public fun <K, A, B> Map<K, Pair<A, B>>.unzip(): Pair<Map<K, A>, Map<K, B>> =  unzip { (_, pair) -> pair }
 
 /**
  * After applying the given function unzip the resulting structure into its elements.
@@ -507,8 +493,7 @@ public fun <K, V> Map<K, V>.getOrNone(key: K): Option<V> {
 }
 
 /** Combines two maps using [combine] to combine values for the same key. */
-public fun <K, A> Map<K, A>.combine(other: Map<K, A>, combine: (A, A) -> A): Map<K, A> =
-  if (size < other.size) fold(other) { my, (k, b) -> my + Pair(k, my[k]?.let { combine(b, it) } ?: b) }
+public fun <K, A> Map<K, A>.combine(other: Map<K, A>, combine: (A, A) -> A): Map<K, A> =  if (size < other.size) fold(other) { my, (k, b) -> my + Pair(k, my[k]?.let { combine(b, it) } ?: b) }
   else other.fold(this@combine) { my, (k, a) -> my + Pair(k, my[k]?.let { combine(it, a) } ?: a) }
 
 public inline fun <K, A, B> Map<K, A>.fold(initial: B, operation: (acc: B, Map.Entry<K, A>) -> B): B {

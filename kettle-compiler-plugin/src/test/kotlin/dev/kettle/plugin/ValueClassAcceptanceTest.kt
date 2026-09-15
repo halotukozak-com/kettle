@@ -46,8 +46,7 @@ class ValueClassAcceptanceTest {
         }
 
         //language=kotlin
-        const val METERS_FIXTURE =
-            """
+        const val METERS_FIXTURE = """
             package kettle.sample
 
             @JvmInline value class Meters(val v: Double)
@@ -58,8 +57,7 @@ class ValueClassAcceptanceTest {
             """
 
         //language=kotlin
-        const val NAME_FIXTURE =
-            """
+        const val NAME_FIXTURE = """
             package kettle.sample
 
             @JvmInline value class Name(val s: String)
@@ -69,8 +67,7 @@ class ValueClassAcceptanceTest {
             """
 
         //language=kotlin
-        const val REFUSED_FIXTURE =
-            """
+        const val REFUSED_FIXTURE = """
             package kettle.sample
 
             @JvmInline value class Meters(val v: Double)
@@ -84,8 +81,7 @@ class ValueClassAcceptanceTest {
         // declaration in the file is (correctly) refused -- the 17-01 precedent.
 
         //language=kotlin
-        const val NULLABLE_VC_FIXTURE =
-            """
+        const val NULLABLE_VC_FIXTURE = """
             package kettle.sample
 
             @JvmInline value class Meters(val v: Double)
@@ -95,8 +91,7 @@ class ValueClassAcceptanceTest {
             """
 
         //language=kotlin
-        const val NONPRIM_VC_FIXTURE =
-            """
+        const val NONPRIM_VC_FIXTURE = """
             package kettle.sample
 
             @JvmInline value class Names(val all: List<String>)
@@ -106,8 +101,7 @@ class ValueClassAcceptanceTest {
             """
 
         //language=kotlin
-        const val IFACE_VC_FIXTURE =
-            """
+        const val IFACE_VC_FIXTURE = """
             package kettle.sample
 
             @JvmInline value class Ordinal(val v: Int) : Comparable<Ordinal> {
@@ -119,8 +113,7 @@ class ValueClassAcceptanceTest {
             """
 
         //language=kotlin
-        const val RESULT_VC_FIXTURE =
-            """
+        const val RESULT_VC_FIXTURE = """
             package kettle.sample
 
             fun resultOf(): Result<Int> = Result.success(1)
@@ -138,7 +131,8 @@ class ValueClassAcceptanceTest {
             "no declaration in METERS_FIXTURE should be refused; got:\n${out.kettleWarnings}",
         )
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "the value-class forwarder must resolve kotlinc's real mangled method, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -177,7 +171,8 @@ class ValueClassAcceptanceTest {
             "no declaration in NAME_FIXTURE should be refused; got:\n${out.kettleWarnings}",
         )
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "got skips:\n${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -418,12 +413,10 @@ class ValueClassAcceptanceTest {
      */
     @Test
     fun `the Arrow JvmInline value-class refusal count in the baseline stays unmoved`() {
-        val text =
-            requireNotNull(javaClass.getResourceAsStream("/arrow/ARROW-COVERAGE-BASELINE.md")) {
-                "ARROW-COVERAGE-BASELINE.md was not found on the test classpath"
-            }.bufferedReader().readText()
-        val row =
-            Regex("""^\|\s*@JvmInline value class\s*\|\s*(\d+)\s*\|${'$'}""", RegexOption.MULTILINE).find(text)
+        val text = requireNotNull(javaClass.getResourceAsStream("/arrow/ARROW-COVERAGE-BASELINE.md")) {
+            "ARROW-COVERAGE-BASELINE.md was not found on the test classpath"
+        }.bufferedReader().readText()
+        val row = Regex("""^\|\s*@JvmInline value class\s*\|\s*(\d+)\s*\|${'$'}""", RegexOption.MULTILINE).find(text)
         assertEquals(
             "106",
             row?.groupValues?.get(1),

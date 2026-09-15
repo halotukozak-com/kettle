@@ -74,8 +74,7 @@ class TopLevelAndObjectAcceptanceTest {
         )
 
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.sample.*
@@ -84,7 +83,7 @@ class TopLevelAndObjectAcceptanceTest {
               val a: Int = topFun(1)
               val b: Int = topVal
             }
-            """.trimIndent()
+        """.trimIndent()
 
         // The requirement is "without an exposed wrapper class" -- assert on the SOURCE itself, so the
         // test cannot pass by quietly naming a facade.

@@ -40,8 +40,13 @@ object KModuleNormalizer {
      * `valueParameters`, `typeParameters`, `enumEntries` -- their order IS semantic (componentN order /
      * ordinal / declaration-site variance position), `20-RESEARCH.md` "Don't Hand-Roll" row 3.
      */
-    fun normalize(module: KModule): KModule =
-        KModule(files = module.files.map(::normalizeFile).sortedWith(compareBy({ it.packageName }, { it.fileName })))
+    fun normalize(module: KModule): KModule = KModule(
+        files = module.files.map(::normalizeFile).sortedWith(
+            compareBy({
+                it.packageName
+            }, { it.fileName }),
+        ),
+    )
 
     private fun normalizeFile(file: KFileDecl): KFileDecl = file.copy(
         classes = file.classes.map(::normalizeClass).sortedBy { it.simpleName },
@@ -70,8 +75,8 @@ object KModuleNormalizer {
         properties = decl.properties.map(::normalizeProperty).sortedBy { it.name },
         // `primaryConstructorParams`/`enumEntries` are NOT touched here -- see this object's own KDoc.
         nested = decl.nested.map(::normalizeClass).sortedBy { it.simpleName },
-        secondaryConstructors =
-            decl.secondaryConstructors.map {
+        secondaryConstructors = decl.secondaryConstructors
+            .map {
                 it.copy(location = it.location.zeroLine())
             }.sortedBy { it.params.size },
         location = decl.location.zeroLine(),
@@ -153,9 +158,7 @@ object KModuleNormalizer {
         expected: List<KFunctionDecl>,
         actual: List<KFunctionDecl>,
     ): List<String> {
-        if (expected.size !=
-            actual.size
-        ) {
+        if (expected.size != actual.size) {
             return listOf("$label: ${expected.size} functions vs ${actual.size} functions")
         }
         return expected.zip(actual).flatMap { (ef, af) ->
@@ -168,9 +171,7 @@ object KModuleNormalizer {
         expected: List<KPropertyDecl>,
         actual: List<KPropertyDecl>,
     ): List<String> {
-        if (expected.size !=
-            actual.size
-        ) {
+        if (expected.size != actual.size) {
             return listOf("$label: ${expected.size} properties vs ${actual.size} properties")
         }
         return expected.zip(actual).flatMap { (ep, ap) ->
@@ -183,9 +184,7 @@ object KModuleNormalizer {
         expected: List<KTypeAliasDecl>,
         actual: List<KTypeAliasDecl>,
     ): List<String> {
-        if (expected.size !=
-            actual.size
-        ) {
+        if (expected.size != actual.size) {
             return listOf("$label: ${expected.size} typealiases vs ${actual.size} typealiases")
         }
         return expected.zip(actual).flatMap { (et, at) ->

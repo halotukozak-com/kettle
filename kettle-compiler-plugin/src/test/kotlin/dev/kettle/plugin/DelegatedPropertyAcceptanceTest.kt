@@ -50,8 +50,7 @@ class DelegatedPropertyAcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             class LazyHolder {
@@ -87,7 +86,8 @@ class DelegatedPropertyAcceptanceTest {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 

@@ -27,8 +27,7 @@ class DataClassRuntimeRoundTripTest {
         private const val CONSUMER_FQN = "kettle.consumer.roundtrip.Consumer"
 
         //language=Scala
-        private val CONSUMER_SOURCE =
-            """
+        private val CONSUMER_SOURCE = """
             package kettle.consumer.roundtrip
             import kettle.sample.*
 
@@ -45,7 +44,7 @@ class DataClassRuntimeRoundTripTest {
                 val fp = mp.fromProduct(Tuple2(7, 8)).asInstanceOf[Point]
                 List("r=" + r.x + "," + r.y, "eq=" + eq, "a=" + a, "arity=" + arity, "pe=" + pe,
                      "d=" + d, "fp=" + fp.x + "," + fp.y).mkString(";")
-            """.trimIndent()
+        """.trimIndent()
 
         /** Compiles [RuntimeContract.POINT_SOURCE] through the real Kettle pipeline, then compiles and
          * executes [CONSUMER_SOURCE] against it with real scalac. Returns the raw `run` output string. */
@@ -59,8 +58,11 @@ class DataClassRuntimeRoundTripTest {
             )
             assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
-            val result =
-                ScalaOracle.invokeObjectMethod(listOf(consumerOut, out.classesDir), CONSUMER_FQN, "run") as String
+            val result = ScalaOracle.invokeObjectMethod(
+                listOf(consumerOut, out.classesDir),
+                CONSUMER_FQN,
+                "run",
+            ) as String
             return out.classesDir to result
         }
 
@@ -119,8 +121,10 @@ class DataClassRuntimeRoundTripTest {
     ) {
         val (classesDir, _) = compileAndRun(tmp)
 
-        val missing =
-            RuntimeContract.missingFrom(classesDir).filter { it.ownerInternalName.startsWith("kettle/sample/Point") }
+        val missing = RuntimeContract
+            .missingFrom(
+                classesDir,
+            ).filter { it.ownerInternalName.startsWith("kettle/sample/Point") }
 
         assertTrue(missing.isEmpty(), "Point-owned members still missing after real-scalac execution: $missing")
     }

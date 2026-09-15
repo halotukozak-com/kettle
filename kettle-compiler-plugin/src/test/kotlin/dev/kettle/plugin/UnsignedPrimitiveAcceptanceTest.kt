@@ -40,8 +40,7 @@ class UnsignedPrimitiveAcceptanceTest {
         }
 
         //language=kotlin
-        const val UNSIGNED_FIXTURE =
-            """
+        const val UNSIGNED_FIXTURE = """
             package kettle.sample
 
             fun addU(a: UInt, b: UInt): UInt = a + b
@@ -62,7 +61,8 @@ class UnsignedPrimitiveAcceptanceTest {
             "no unsigned-primitive declaration should be refused (valclass-02 rides valclass-01); got:\n${out.kettleWarnings}",
         )
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "the unsigned-primitive forwarder must resolve kotlinc's real mangled host method, not skip; " +
                 "got:\n${out.attribution.runtimeBacking.skipped}",
         )

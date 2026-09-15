@@ -41,8 +41,7 @@ class InnerClassExtractionTest {
 
     companion object {
         //language=kotlin
-        const val CLASH_FIXTURE =
-            """
+        const val CLASH_FIXTURE = """
             package kettle.sample
 
             class Clash(val label: String) {

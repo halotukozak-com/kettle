@@ -111,17 +111,17 @@ class ValueClassIrProbeTest {
             outputDir = out.toFile(),
         )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
-        val classes =
-            Files
-                .walk(out)
-                .use { paths -> paths.filter { it.name.endsWith(".class") }.toList() }
-                .associate { readClassInfo(Files.readAllBytes(it)) }
+        val classes = Files
+            .walk(out)
+            .use { paths -> paths.filter { it.name.endsWith(".class") }.toList() }
+            .associate { readClassInfo(Files.readAllBytes(it)) }
         return Triple(out, classes, result.extractedModules)
     }
 
-    private fun allTopLevelFunctions(modules: List<KModule>): List<KFunctionDecl> = modules.flatMap {
-        it.files
-    }.flatMap { it.topLevelFunctions }
+    private fun allTopLevelFunctions(modules: List<KModule>): List<KFunctionDecl> = modules
+        .flatMap {
+            it.files
+        }.flatMap { it.topLevelFunctions }
 
     /** The real compiled member (name+descriptor) whose name is exactly [base] or starts with `"$base-"` (kotlinc's own mangle-suffix convention). */
     private fun realMember(info: ClassInfo, base: String): MemberInfo =
@@ -145,8 +145,7 @@ class ValueClassIrProbeTest {
         }
 
         //language=kotlin
-        const val PRIMITIVE_VC_FIXTURE =
-            """
+        const val PRIMITIVE_VC_FIXTURE = """
             package kettle.sample
 
             @JvmInline value class Meters(val v: Double)
@@ -159,8 +158,7 @@ class ValueClassIrProbeTest {
             """
 
         //language=kotlin
-        const val STRING_VC_FIXTURE =
-            """
+        const val STRING_VC_FIXTURE = """
             package kettle.sample
 
             @JvmInline value class Name(val s: String)
@@ -170,8 +168,7 @@ class ValueClassIrProbeTest {
             """
 
         //language=kotlin
-        const val IFACE_VC_FIXTURE =
-            """
+        const val IFACE_VC_FIXTURE = """
             package kettle.sample
 
             @JvmInline value class Ordinal(val v: Int) : Comparable<Ordinal> {
@@ -182,8 +179,7 @@ class ValueClassIrProbeTest {
             """
 
         //language=kotlin
-        const val NONPRIM_VC_FIXTURE =
-            """
+        const val NONPRIM_VC_FIXTURE = """
             package kettle.sample
 
             @JvmInline value class Names(val all: List<String>)
@@ -192,8 +188,7 @@ class ValueClassIrProbeTest {
             """
 
         //language=kotlin
-        const val UNSIGNED_FIXTURE =
-            """
+        const val UNSIGNED_FIXTURE = """
             package kettle.sample
 
             fun addU(a: UInt, b: UInt): UInt = a + b
@@ -251,14 +246,13 @@ class ValueClassIrProbeTest {
          *  - `boxNullable(m: Meters?)` is the only position that BOXES (`Lkettle/sample/Meters;`), with its
          *    own distinct mangle suffix — nullability, not genericity, is what triggers boxing here.
          */
-        val BOX_VS_ERASE_MATRIX: String =
-            """
+        val BOX_VS_ERASE_MATRIX: String = """
             stretch -> stretch-WBzxQrk(D)D [mangled=true; direct param+return both ERASE to underlying D]
             raw -> raw-WBzxQrk(D)D [mangled=true; param m:Meters ERASEs to D, return was already Double]
             boxNullable -> boxNullable-ZHXpzh4(Lkettle/sample/Meters;)Lkettle/sample/Meters; [mangled=true; nullable position BOXES to Lkettle/sample/Meters;]
             inList -> inList(Ljava/util/List;)I [mangled=false; List<Meters> generic position erases via ordinary Java generics, no value-class-specific mangle]
             asAny -> asAny-WBzxQrk(D)Ljava/lang/Object; [mangled=true; direct param position still ERASEs to D even though the function's OWN return type is Any]
-            """.trimIndent()
+        """.trimIndent()
 
         /**
          * MEASURED: `MetersKt` (the real host class name for `VC.kt`'s top-level functions — kotlinc's
@@ -484,7 +478,10 @@ class ValueClassIrProbeTest {
         )
         assertEquals(
             "kotlin.Double",
-            stretch.valueParameters.single().type.valueClassUnderlying?.dottedName,
+            stretch.valueParameters
+                .single()
+                .type.valueClassUnderlying
+                ?.dottedName,
             "stretch's Meters parameter must carry valueClassUnderlying == kotlin.Double",
         )
     }
@@ -507,10 +504,17 @@ class ValueClassIrProbeTest {
         val stretch = fns.first { it.name == "stretch" }
         val raw = fns.first { it.name == "raw" }
         assertTrue(
-            stretch.returnType.isValueClass && stretch.valueParameters.single().type.isValueClass,
+            stretch.returnType.isValueClass && stretch.valueParameters
+                .single()
+                .type.isValueClass,
             "stretch's extracted param+return must both carry isValueClass=true",
         )
-        assertTrue(raw.valueParameters.single().type.isValueClass, "raw's extracted param must carry isValueClass=true")
+        assertTrue(
+            raw.valueParameters
+                .single()
+                .type.isValueClass,
+            "raw's extracted param must carry isValueClass=true",
+        )
 
         // The underlying IS recoverable, from the compiled .class even though the decl is dropped:
         val constructorImpl = classes.getValue("kettle/sample/Meters").methods.single { it.name == "constructor-impl" }
@@ -527,24 +531,38 @@ class ValueClassIrProbeTest {
         assertEquals("kotlin.Double", stretch.returnType.valueClassUnderlying?.dottedName, "Meters -> kotlin.Double")
         assertEquals(
             "kotlin.Double",
-            raw.valueParameters.single().type.valueClassUnderlying?.dottedName,
+            raw.valueParameters
+                .single()
+                .type.valueClassUnderlying
+                ?.dottedName,
             "raw's Meters param -> kotlin.Double",
         )
 
         val greet = fns.first { it.name == "greet" }
         assertEquals(
             "kotlin.String",
-            greet.valueParameters.single().type.valueClassUnderlying?.dottedName,
+            greet.valueParameters
+                .single()
+                .type.valueClassUnderlying
+                ?.dottedName,
             "Name -> kotlin.String",
         )
 
         // kotlin.UInt reality (17-01 recorded UINT_IR_MATCHES_SOURCE_VC = true): the extractor reads the
         // stdlib unsigned class's own primary constructor the same way it reads a source value class.
         val addU = fns.first { it.name == "addU" }
-        assertTrue(addU.valueParameters.first().type.isValueClass, "kotlin.UInt is a value class in IR")
+        assertTrue(
+            addU.valueParameters
+                .first()
+                .type.isValueClass,
+            "kotlin.UInt is a value class in IR",
+        )
         assertEquals(
             UINT_UNDERLYING,
-            addU.valueParameters.first().type.valueClassUnderlying?.dottedName,
+            addU.valueParameters
+                .first()
+                .type.valueClassUnderlying
+                ?.dottedName,
             "kotlin.UInt -> kotlin.Int via primaryConstructor (17-01: UINT_IR_MATCHES_SOURCE_VC = true)",
         )
     }

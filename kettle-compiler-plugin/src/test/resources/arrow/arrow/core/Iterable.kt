@@ -284,8 +284,7 @@ public inline fun <B, C, D, E, F, G, H, I, J, K, L> Iterable<B>.zip(
   return list
 }
 
-public fun <T> Iterable<T>.collectionSizeOrDefault(default: Int): Int =
-  if (this is Collection<*>) this.size else default
+public fun <T> Iterable<T>.collectionSizeOrDefault(default: Int): Int =  if (this is Collection<*>) this.size else default
 
 /**
  * Returns [Either] a [List] containing the results of applying the given [transform] function to each element in the original collection,
@@ -361,8 +360,7 @@ public inline fun <Error, A, B> Iterable<A>.mapOrAccumulate(
  * Alias for [mapOrAccumulate] over an [Iterable] of computed [Either].
  * Either returns a [List] containing all [Either.Right] values, or [Either.Left] values accumulated using [combine].
  */
-public inline fun <Error, A> Iterable<Either<Error, A>>.flattenOrAccumulate(combine: (Error, Error) -> Error): Either<Error, List<A>> =
-  mapOrAccumulate(combine) { it.bind() }
+public inline fun <Error, A> Iterable<Either<Error, A>>.flattenOrAccumulate(combine: (Error, Error) -> Error): Either<Error, List<A>> =  mapOrAccumulate(combine) { it.bind() }
 
 /**
  * Flatten an [Iterable] of [Either].
@@ -370,16 +368,14 @@ public inline fun <Error, A> Iterable<Either<Error, A>>.flattenOrAccumulate(comb
  * Either returns a [List] containing all [Either.Right] values, or [EitherNel] [Left] values accumulated using [combine].
  */
 @JvmName("flattenNelOrAccumulate")
-public fun <Error, A> Iterable<EitherNel<Error, A>>.flattenOrAccumulate(combine: (Error, Error) -> Error): Either<Error, List<A>> =
-  mapOrAccumulate(combine) { it.bindNel() }
+public fun <Error, A> Iterable<EitherNel<Error, A>>.flattenOrAccumulate(combine: (Error, Error) -> Error): Either<Error, List<A>> =  mapOrAccumulate(combine) { it.bindNel() }
 
 /**
  * Flatten an [Iterable] of [Either].
  * Alias for [mapOrAccumulate] over an [Iterable] of computed [Either].
  * Either returns a [List] containing all [Either.Right] values, or a [NonEmptyList] of all [Either.Left] values.
  */
-public fun <Error, A> Iterable<Either<Error, A>>.flattenOrAccumulate(): Either<NonEmptyList<Error>, List<A>> =
-  mapOrAccumulate { it.bind() }
+public fun <Error, A> Iterable<Either<Error, A>>.flattenOrAccumulate(): Either<NonEmptyList<Error>, List<A>> =  mapOrAccumulate { it.bind() }
 
 /**
  * Flatten an [Iterable] of [Either].
@@ -387,8 +383,7 @@ public fun <Error, A> Iterable<Either<Error, A>>.flattenOrAccumulate(): Either<N
  * Either returns a [List] containing all [Either.Right] values, or a [NonEmptyList] of all [EitherNel] [Left] values.
  */
 @JvmName("flattenNelOrAccumulate")
-public fun <Error, A> Iterable<EitherNel<Error, A>>.flattenOrAccumulate(): Either<NonEmptyList<Error>, List<A>> =
-  mapOrAccumulate { it.bindNel() }
+public fun <Error, A> Iterable<EitherNel<Error, A>>.flattenOrAccumulate(): Either<NonEmptyList<Error>, List<A>> =  mapOrAccumulate { it.bindNel() }
 
 public inline fun <A, B> Iterable<A>.reduceOrNull(initial: (A) -> B, operation: (acc: B, A) -> B): B? {
   val iterator = this.iterator()
@@ -429,8 +424,7 @@ public inline fun <A, B> List<A>.reduceRightNull(
  * <!--- KNIT example-iterable-03.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public fun <A, B> Iterable<A>.padZip(other: Iterable<B>): List<Pair<A?, B?>> =
-  padZip(other) { a, b -> a to b }
+public fun <A, B> Iterable<A>.padZip(other: Iterable<B>): List<Pair<A?, B?>> =  padZip(other) { a, b -> a to b }
 
 /**
  * Returns a [List] containing the result of applying some transformation `(A?, B?) -> C` on a zip.
@@ -448,11 +442,9 @@ public fun <A, B> Iterable<A>.padZip(other: Iterable<B>): List<Pair<A?, B?>> =
  * <!--- KNIT example-iterable-04.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public inline fun <A, B, C> Iterable<A>.padZip(other: Iterable<B>, fa: (A?, B?) -> C): List<C> =
-  padZip(other, { fa(it, null) }, { fa(null, it) }) { a, b -> fa(a, b) }
+public inline fun <A, B, C> Iterable<A>.padZip(other: Iterable<B>, fa: (A?, B?) -> C): List<C> =  padZip(other, { fa(it, null) }, { fa(null, it) }) { a, b -> fa(a, b) }
 
-public inline fun <A, B, C> Iterable<A>.padZip(other: Iterable<B>, left: (A) -> C, right: (B) -> C, both: (A, B) -> C): List<C> =
-  buildList(maxOf(this.collectionSizeOrDefault(10), other.collectionSizeOrDefault(10))) {
+public inline fun <A, B, C> Iterable<A>.padZip(other: Iterable<B>, left: (A) -> C, right: (B) -> C, both: (A, B) -> C): List<C> =  buildList(maxOf(this.collectionSizeOrDefault(10), other.collectionSizeOrDefault(10))) {
     val first = this@padZip.iterator()
     val second = other.iterator()
     while (first.hasNext() || second.hasNext()) {
@@ -481,8 +473,7 @@ public inline fun <A, B, C> Iterable<A>.padZip(other: Iterable<B>, left: (A) -> 
  * <!--- KNIT example-iterable-05.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public inline fun <A, B, C> Iterable<A>.leftPadZip(other: Iterable<B>, fab: (A?, B) -> C): List<C> =
-  buildList(maxOf(this.collectionSizeOrDefault(10), other.collectionSizeOrDefault(10))) {
+public inline fun <A, B, C> Iterable<A>.leftPadZip(other: Iterable<B>, fab: (A?, B) -> C): List<C> =  buildList(maxOf(this.collectionSizeOrDefault(10), other.collectionSizeOrDefault(10))) {
     val first = this@leftPadZip.iterator()
     other.forEach { b ->
       val c: C = when {
@@ -509,8 +500,7 @@ public inline fun <A, B, C> Iterable<A>.leftPadZip(other: Iterable<B>, fab: (A?,
  * <!--- KNIT example-iterable-06.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public fun <A, B> Iterable<A>.leftPadZip(other: Iterable<B>): List<Pair<A?, B>> =
-  this.leftPadZip(other) { a, b -> a to b }
+public fun <A, B> Iterable<A>.leftPadZip(other: Iterable<B>): List<Pair<A?, B>> =  this.leftPadZip(other) { a, b -> a to b }
 
 /**
  * Returns a [List] containing the result of applying some transformation `(A, B?) -> C` on a zip,
@@ -529,8 +519,7 @@ public fun <A, B> Iterable<A>.leftPadZip(other: Iterable<B>): List<Pair<A?, B>> 
  * <!--- KNIT example-iterable-07.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public inline fun <A, B, C> Iterable<A>.rightPadZip(other: Iterable<B>, fa: (A, B?) -> C): List<C> =
-  other.leftPadZip(this) { a, b -> fa(b, a) }
+public inline fun <A, B, C> Iterable<A>.rightPadZip(other: Iterable<B>, fa: (A, B?) -> C): List<C> =  other.leftPadZip(this) { a, b -> fa(b, a) }
 
 /**
  * Returns a [List<Pair<A, B?>>] containing the zipped values of the two lists with null for padding on the right.
@@ -548,8 +537,7 @@ public inline fun <A, B, C> Iterable<A>.rightPadZip(other: Iterable<B>, fa: (A, 
  * <!--- KNIT example-iterable-08.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public fun <A, B> Iterable<A>.rightPadZip(other: Iterable<B>): List<Pair<A, B?>> =
-  this.rightPadZip(other) { a, b -> a to b }
+public fun <A, B> Iterable<A>.rightPadZip(other: Iterable<B>): List<Pair<A, B?>> =  this.rightPadZip(other) { a, b -> a to b }
 
 /**
  * Combines two structures by taking the union of their shapes and combining the elements with the given function.
@@ -567,8 +555,7 @@ public fun <A, B> Iterable<A>.rightPadZip(other: Iterable<B>): List<Pair<A, B?>>
  * <!--- KNIT example-iterable-09.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public inline fun <A, B, C> Iterable<A>.align(b: Iterable<B>, fa: (Ior<A, B>) -> C): List<C> =
-  padZip(b, { fa(Ior.Left(it)) }, { fa(Ior.Right(it)) }) { a, bb -> fa(Ior.Both(a, bb)) }
+public inline fun <A, B, C> Iterable<A>.align(b: Iterable<B>, fa: (Ior<A, B>) -> C): List<C> =  padZip(b, { fa(Ior.Left(it)) }, { fa(Ior.Right(it)) }) { a, bb -> fa(Ior.Both(a, bb)) }
 
 /**
  * Combines two structures by taking the union of their shapes and using Ior to hold the elements.
@@ -585,8 +572,7 @@ public inline fun <A, B, C> Iterable<A>.align(b: Iterable<B>, fa: (Ior<A, B>) ->
  * <!--- KNIT example-iterable-10.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public fun <A, B> Iterable<A>.align(b: Iterable<B>): List<Ior<A, B>> =
-  this.align(b, ::identity)
+public fun <A, B> Iterable<A>.align(b: Iterable<B>): List<Ior<A, B>> =  this.align(b, ::identity)
 
 /**
  * splits a union into its component parts.
@@ -607,8 +593,7 @@ public fun <A, B> Iterable<A>.align(b: Iterable<B>): List<Ior<A, B>> =
  * <!--- KNIT example-iterable-11.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public fun <A, B> Iterable<Ior<A, B>>.separateIor(): Pair<List<A>, List<B>> =
-  fold(emptyList<A>() to emptyList<B>()) { (l, r), x ->
+public fun <A, B> Iterable<Ior<A, B>>.separateIor(): Pair<List<A>, List<B>> =  fold(emptyList<A>() to emptyList<B>()) { (l, r), x ->
     x.fold(
       { l + it to r },
       { l to r + it },
@@ -616,8 +601,7 @@ public fun <A, B> Iterable<Ior<A, B>>.separateIor(): Pair<List<A>, List<B>> =
     )
   }
 
-public fun <A, B> Iterable<Ior<A, B>>.unalign(): Pair<List<A?>, List<B?>> =
-  fold(emptyList<A>() to emptyList()) { (l, r), x ->
+public fun <A, B> Iterable<Ior<A, B>>.unalign(): Pair<List<A?>, List<B?>> =  fold(emptyList<A>() to emptyList()) { (l, r), x ->
     x.fold(
       { Pair(l + it, r + null) },
       { Pair(l + null, r + it) },
@@ -642,20 +626,17 @@ public fun <A, B> Iterable<Ior<A, B>>.unalign(): Pair<List<A?>, List<B?>> =
  * <!--- KNIT example-iterable-12.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public inline fun <A, B, C> Iterable<C>.unalign(fa: (C) -> Ior<A, B>): Pair<List<A?>, List<B?>> =
-  map(fa).unalign()
+public inline fun <A, B, C> Iterable<C>.unalign(fa: (C) -> Ior<A, B>): Pair<List<A?>, List<B?>> =  map(fa).unalign()
 
 /**
  * Returns the first element as [Some], or [None] if the iterable is empty.
  */
-public fun <T> Iterable<T>.firstOrNone(): Option<T> =
-  when (this) {
+public fun <T> Iterable<T>.firstOrNone(): Option<T> =  when (this) {
     is Collection -> if (!isEmpty()) Some(first()) else None
     else -> iterator().nextOrNone()
   }
 
-private fun <T> Iterator<T>.nextOrNone(): Option<T> =
-  if (hasNext()) Some(next()) else None
+private fun <T> Iterator<T>.nextOrNone(): Option<T> =  if (hasNext()) Some(next()) else None
 
 /**
  * Returns the first element as [Some] matching the given [predicate], or [None] if element was not found.
@@ -672,8 +653,7 @@ public inline fun <T> Iterable<T>.firstOrNone(predicate: (T) -> Boolean): Option
 /**
  * Returns single element as [Some], or [None] if the iterable is empty or has more than one element.
  */
-public fun <T> Iterable<T>.singleOrNone(): Option<T> =
-  when (this) {
+public fun <T> Iterable<T>.singleOrNone(): Option<T> =  when (this) {
     is Collection -> when (size) {
       1 -> firstOrNone()
       else -> None
@@ -701,8 +681,7 @@ public inline fun <T> Iterable<T>.singleOrNone(predicate: (T) -> Boolean): Optio
 /**
  * Returns the last element as [Some], or [None] if the iterable is empty.
  */
-public fun <T> Iterable<T>.lastOrNone(): Option<T> =
-  when (this) {
+public fun <T> Iterable<T>.lastOrNone(): Option<T> =  when (this) {
     is Collection -> if (!isEmpty()) Some(last()) else None
     else -> iterator().run {
       if (hasNext()) {
@@ -731,8 +710,7 @@ public inline fun <T> Iterable<T>.lastOrNone(predicate: (T) -> Boolean): Option<
 /**
  * Returns an element as [Some] at the given [index] or [None] if the [index] is out of bounds of this iterable.
  */
-public fun <T> Iterable<T>.elementAtOrNone(index: Int): Option<T> =
-  when {
+public fun <T> Iterable<T>.elementAtOrNone(index: Int): Option<T> =  when {
     index < 0 -> None
     this is Collection -> when (index) {
       in indices -> Some(elementAt(index))
@@ -742,8 +720,7 @@ public fun <T> Iterable<T>.elementAtOrNone(index: Int): Option<T> =
     else -> iterator().skip(index).nextOrNone()
   }
 
-private tailrec fun <T> Iterator<T>.skip(count: Int): Iterator<T> =
-  when {
+private tailrec fun <T> Iterator<T>.skip(count: Int): Iterator<T> =  when {
     count > 0 && hasNext() -> {
       val _ = next()
       skip(count - 1)
@@ -769,14 +746,12 @@ private tailrec fun <T> Iterator<T>.skip(count: Int): Iterator<T> =
  * <!--- KNIT example-iterable-13.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public fun <A> Iterable<A>.split(): Pair<List<A>, A>? =
-  firstOrNull()?.let { first ->
+public fun <A> Iterable<A>.split(): Pair<List<A>, A>? =  firstOrNull()?.let { first ->
     tail() to first
   }
 
 /** Alias for drop(1) */
-public fun <A> Iterable<A>.tail(): List<A> =
-  drop(1)
+public fun <A> Iterable<A>.tail(): List<A> =  drop(1)
 
 /**
  * Interleaves the elements of `this` [Iterable] with those of [other] [Iterable].
@@ -796,8 +771,7 @@ public fun <A> Iterable<A>.tail(): List<A> =
  * <!--- KNIT example-iterable-14.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public fun <A> Iterable<A>.interleave(other: Iterable<A>): List<A> =
-  this.split()?.let { (fa, a) ->
+public fun <A> Iterable<A>.interleave(other: Iterable<A>): List<A> =  this.split()?.let { (fa, a) ->
     listOf(a) + other.interleave(fa)
   } ?: other.toList()
 
@@ -818,8 +792,7 @@ public fun <A> Iterable<A>.interleave(other: Iterable<A>): List<A> =
  * <!--- KNIT example-iterable-15.kt -->
  */
 @Deprecated("To be removed due to unclear semantics. Please report use cases at https://github.com/arrow-kt/arrow/issues/3675.")
-public fun <A, B> Iterable<A>.unweave(ffa: (A) -> Iterable<B>): List<B> =
-  split()?.let { (fa, a) ->
+public fun <A, B> Iterable<A>.unweave(ffa: (A) -> Iterable<B>): List<B> =  split()?.let { (fa, a) ->
     @Suppress("DEPRECATION")
     ffa(a).interleave(fa.unweave(ffa))
   } ?: emptyList()
@@ -839,8 +812,7 @@ public fun <A, B> Iterable<A>.unweave(ffa: (A) -> Iterable<B>): List<B> =
  * <!--- KNIT example-iterable-16.kt -->
  * <!--- TEST lines.isEmpty() -->
  */
-public fun <A, B> Iterable<Either<A, B>>.separateEither(): Pair<List<A>, List<B>> =
-  separateEither(::identity)
+public fun <A, B> Iterable<Either<A, B>>.separateEither(): Pair<List<A>, List<B>> =  separateEither(::identity)
 
 /**
  * Applies a function [f] to each element and returns a pair of arrays:
@@ -875,11 +847,9 @@ public inline fun <T, A, B> Iterable<T>.separateEither(f: (T) -> Either<A, B>): 
   return Pair(left, right)
 }
 
-public fun <A> Iterable<Iterable<A>>.flatten(): List<A> =
-  flatMap(::identity)
+public fun <A> Iterable<Iterable<A>>.flatten(): List<A> =  flatMap(::identity)
 
-public fun <A, B> Iterable<A>.crosswalk(f: (A) -> Iterable<B>): List<List<B>> =
-  fold(emptyList()) { bs, a ->
+public fun <A, B> Iterable<A>.crosswalk(f: (A) -> Iterable<B>): List<List<B>> =  fold(emptyList()) { bs, a ->
     f(a).align(bs) { ior ->
       ior.fold(
         { listOf(it) },
@@ -889,8 +859,7 @@ public fun <A, B> Iterable<A>.crosswalk(f: (A) -> Iterable<B>): List<List<B>> =
     }
   }
 
-public fun <A, K, V> Iterable<A>.crosswalkMap(f: (A) -> Map<K, V>): Map<K, List<V>> =
-  fold(emptyMap()) { bs, a ->
+public fun <A, K, V> Iterable<A>.crosswalkMap(f: (A) -> Map<K, V>): Map<K, List<V>> =  fold(emptyMap()) { bs, a ->
     f(a).align(bs) { (_, ior) ->
       ior.fold(
         { listOf(it) },
@@ -900,11 +869,9 @@ public fun <A, K, V> Iterable<A>.crosswalkMap(f: (A) -> Map<K, V>): Map<K, List<
     }
   }
 
-public fun <A, B> Iterable<A>.crosswalkNull(f: (A) -> B?): List<B>? =
-  mapNotNull(f).takeIf { it.isNotEmpty() || !this.any() }
+public fun <A, B> Iterable<A>.crosswalkNull(f: (A) -> B?): List<B>? =  mapNotNull(f).takeIf { it.isNotEmpty() || !this.any() }
 
-public operator fun <A : Comparable<A>> Iterable<A>.compareTo(other: Iterable<A>): Int =
-  align(other) { ior -> ior.fold({ 1 }, { -1 }, { a1, a2 -> a1.compareTo(a2) }) }
+public operator fun <A : Comparable<A>> Iterable<A>.compareTo(other: Iterable<A>): Int =  align(other) { ior -> ior.fold({ 1 }, { -1 }, { a1, a2 -> a1.compareTo(a2) }) }
     .fold(0) { acc, i ->
       when (acc) {
         0 -> i
@@ -912,10 +879,8 @@ public operator fun <A : Comparable<A>> Iterable<A>.compareTo(other: Iterable<A>
       }
     }
 
-public infix fun <T> T.prependTo(list: Iterable<T>): List<T> =
-  listOf(this) + list
+public infix fun <T> T.prependTo(list: Iterable<T>): List<T> =  listOf(this) + list
 
-public fun <T> Iterable<Option<T>>.filterOption(): List<T> =
-  flatMap { it.fold(::emptyList, ::listOf) }
+public fun <T> Iterable<Option<T>>.filterOption(): List<T> =  flatMap { it.fold(::emptyList, ::listOf) }
 
 public fun <T> Iterable<Option<T>>.flattenOption(): List<T> = filterOption()

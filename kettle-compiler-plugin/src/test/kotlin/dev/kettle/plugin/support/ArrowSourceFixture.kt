@@ -32,7 +32,11 @@ object ArrowSourceFixture {
 
     /** The vendored files whose path starts with `arrow/core/raise/` — the Raise package ARROW-02 excludes. */
     fun raiseSources(): List<Path> = sources().filter {
-        root.relativize(it).toString().replace('\\', '/').startsWith("arrow/core/raise/")
+        root
+            .relativize(it)
+            .toString()
+            .replace('\\', '/')
+            .startsWith("arrow/core/raise/")
     }
 
     /** [sources] minus [raiseSources] — used only for assertions about what SHOULD emit TASTY. */

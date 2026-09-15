@@ -25,8 +25,7 @@ import java.nio.file.Path
 class NamedArgumentAcceptanceTest {
     private companion object {
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             fun describe(width: Int, height: Int): String = "w=" + width + ",h=" + height
@@ -50,7 +49,8 @@ class NamedArgumentAcceptanceTest {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 

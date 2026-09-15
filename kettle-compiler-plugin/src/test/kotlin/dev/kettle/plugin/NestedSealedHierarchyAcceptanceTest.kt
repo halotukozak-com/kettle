@@ -48,44 +48,39 @@ class NestedSealedHierarchyAcceptanceTest {
     )
 
     //language=kotlin
-    private val nestedKt =
-        """
+    private val nestedKt = """
         package kettle.sample
 
         sealed interface Nested
-        """.trimIndent()
+    """.trimIndent()
 
     //language=kotlin
-    private val nestedChildKt =
-        """
+    private val nestedChildKt = """
         package kettle.sample
 
         sealed interface NestedChild : Nested
-        """.trimIndent()
+    """.trimIndent()
 
     //language=kotlin
-    private val leafAKt =
-        """
+    private val leafAKt = """
         package kettle.sample
 
         data class LeafA(val a: Int) : NestedChild
-        """.trimIndent()
+    """.trimIndent()
 
     //language=kotlin
-    private val leafBKt =
-        """
+    private val leafBKt = """
         package kettle.sample
 
         data class LeafB(val b: Int) : NestedChild
-        """.trimIndent()
+    """.trimIndent()
 
     //language=kotlin
-    private val otherChildKt =
-        """
+    private val otherChildKt = """
         package kettle.sample
 
         data class OtherChild(val y: Int) : Nested
-        """.trimIndent()
+    """.trimIndent()
 
     private fun nestedFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
         tmp,

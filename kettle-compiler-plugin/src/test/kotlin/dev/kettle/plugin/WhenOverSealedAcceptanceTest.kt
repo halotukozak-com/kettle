@@ -74,7 +74,7 @@ class WhenOverSealedAcceptanceTest {
 
                     class Describer {
                         fun describe(s: Shape): String =
-                            when (s) {
+                          when (s) {
                                 is Circle -> "circle:" + s.radius
                                 is Square -> "square:" + s.side
                             }
@@ -83,8 +83,7 @@ class WhenOverSealedAcceptanceTest {
         )
 
         //language=Scala
-        private val DISPATCH_CONSUMER_SOURCE =
-            """
+        private val DISPATCH_CONSUMER_SOURCE = """
             package kettle.consumer.body
             import kettle.sample.*
 
@@ -92,11 +91,10 @@ class WhenOverSealedAcceptanceTest {
               def run: String =
                 val d = new kettle.sample.Describer
                 d.describe(Circle(1.5)) + "|" + d.describe(Square(2.0))
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val MATCH_CONSUMER_SOURCE =
-            """
+        private val MATCH_CONSUMER_SOURCE = """
             package kettle.consumer.body
             import kettle.sample.*
 
@@ -106,18 +104,17 @@ class WhenOverSealedAcceptanceTest {
                 case q: Square => "square:" + q.side
 
               def run: String = label(Circle(1.5)) + "|" + label(Square(2.0))
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val PARTIAL_MATCH_CONSUMER_SOURCE =
-            """
+        private val PARTIAL_MATCH_CONSUMER_SOURCE = """
             package kettle.consumer.body
             import kettle.sample.*
 
             object PartialMatchConsumer:
               def label(s: Shape): String = s match
                 case c: Circle => "circle:" + c.radius
-            """.trimIndent()
+        """.trimIndent()
     }
 
     @Test

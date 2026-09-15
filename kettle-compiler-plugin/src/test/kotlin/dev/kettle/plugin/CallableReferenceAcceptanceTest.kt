@@ -43,8 +43,7 @@ class CallableReferenceAcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             fun square(x: Int): Int = x * x
@@ -67,7 +66,8 @@ class CallableReferenceAcceptanceTest {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -116,18 +116,18 @@ class CallableReferenceAcceptanceTest {
         // This fixture's own Kotlin source uses a real ::square reference (not a lambda) to build the
         // function-typed value BEFORE it ever reaches TASTY -- proving the reference-built FunctionN
         // instance is indistinguishable, at the JVM/TASTY boundary, from a lambda-built one.
-        val src =
-            """
+        val src = """
             package kettle.sample2
 
             fun square(x: Int): Int = x * x
             val squareRef: (Int) -> Int = ::square
             fun applyRef(x: Int): Int = squareRef(x)
-            """.trimIndent()
+        """.trimIndent()
         val out = KettleEmittedClasspath.from(tmp, "CallableRef2.kt" to src)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
         val consumerOut = Files.createDirectories(tmp.resolve("RefBuiltConsumer"))

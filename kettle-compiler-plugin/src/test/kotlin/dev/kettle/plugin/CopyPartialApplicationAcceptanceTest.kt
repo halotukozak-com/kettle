@@ -30,8 +30,7 @@ import java.nio.file.Paths
  *
  * Documented limitation, asserted explicitly by test 6: where two candidate overloads erase to the same
  * JVM descriptor (`data class Point(val x: Int, val y: Int)` -- drop-x and drop-y both `(I)LPoint;`), the
- * mapper's deterministic first-seen-wins rule keeps only the trailing-suffix drop, so `Point(..).copy(x =
- * 10)` compiles but `Point(..).copy(y = 20)` does not.
+ * mapper's deterministic first-seen-wins rule keeps only the trailing-suffix drop, so `Point(..).copy(x = * 10)` compiles but `Point(..).copy(y = 20)` does not.
  *
  * Do NOT weaken an assertion, drop `-Werror`, or replace `invokeObjectMethod` with a typecheck-only
  * assertion -- a red test here is a production finding to triage.
@@ -51,8 +50,7 @@ class CopyPartialApplicationAcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             data class Person(val name: String, val age: Int)
@@ -88,7 +86,8 @@ class CopyPartialApplicationAcceptanceTest {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -286,7 +285,8 @@ class CopyPartialApplicationAcceptanceTest {
             "the silent collision rule must be genuinely silent; kettleWarnings: ${out.kettleWarnings}",
         )
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "every synthesized copy overload must have real runtime backing; skipped: " +
                 "${out.attribution.runtimeBacking.skipped}",
         )

@@ -103,14 +103,13 @@ class NestedSubtypeAcceptanceTest {
         val out = outcomeFixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-construct"))
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.nested
             import kettle.sample.Outcome
 
             object NestedConsumer:
               def run: String = Outcome.Success[Int](7).value.toString
-            """.trimIndent()
+        """.trimIndent()
         val compiled = ScalaOracle.compile(
             mapOf("NestedConsumer.scala" to consumer),
             consumerOut,
@@ -136,8 +135,7 @@ class NestedSubtypeAcceptanceTest {
         val out = outcomeFixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-match"))
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.nested
             import kettle.sample.Outcome
 
@@ -152,7 +150,7 @@ class NestedSubtypeAcceptanceTest {
                 val s: Outcome[String, Int] = Outcome.Success[Int](7)
                 val p: Outcome[String, Int] = Outcome.Partial[String, Int]("boom", 7)
                 List(describe(f), describe(s), describe(p)).mkString("|")
-            """.trimIndent()
+        """.trimIndent()
         val compiled = ScalaOracle.compile(
             mapOf("MatchConsumer.scala" to consumer),
             consumerOut,
@@ -182,8 +180,7 @@ class NestedSubtypeAcceptanceTest {
     ) {
         val out = outcomeFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -192,7 +189,7 @@ class NestedSubtypeAcceptanceTest {
                 case s: kettle.sample.Outcome.Success[Int] => 1
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = consumerResult(out, tmp, consumer)
         // Without this negative control, the previous test would prove nothing about SEALED/@Child ever
         // reaching the TASTY -- an always-exhaustive match would pass for the wrong reason.
@@ -209,15 +206,14 @@ class NestedSubtypeAcceptanceTest {
     ) {
         val out = outcomeFixture(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.bad
             import kettle.sample.Outcome
 
             object D {
               val x: Outcome[String, String] = Outcome.Success[Int](7)
             }
-            """.trimIndent()
+        """.trimIndent()
         val bad = consumerResultWithoutWerror(out, tmp, consumer)
         // Success[Int] extends Outcome[Nothing, Int]; Int is not <: String, so this must be rejected. If it
         // ever typechecks, the nested subtype's own type parameter (or its applied parent) was erased rather

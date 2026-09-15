@@ -15,5 +15,4 @@ private class NoTraceImpl(raised: Any?, raise: Raise<Any?>) : RaiseCancellationE
 }
 
 @OptIn(DelicateRaiseApi::class)
-internal actual fun NoTrace(raised: Any?, raise: Raise<Any?>): RaiseCancellationException =
-  NoTraceImpl(raised, raise)
+internal actual fun NoTrace(raised: Any?, raise: Raise<Any?>): RaiseCancellationException =  NoTraceImpl(raised, raise)

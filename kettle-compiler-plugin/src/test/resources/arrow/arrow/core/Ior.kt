@@ -117,8 +117,7 @@ public sealed class Ior<out A, out B> {
      * an [Ior.Left], [Ior.Right], or [Ior.Both] if [a], [b], or both are defined (respectively).
      */
     @JvmStatic
-    public fun <A, B> fromNullables(a: A?, b: B?): Ior<A, B>? =
-      when (a != null) {
+    public fun <A, B> fromNullables(a: A?, b: B?): Ior<A, B>? =      when (a != null) {
         true -> when (b != null) {
           true -> Both(a, b)
           false -> Left(a)
@@ -269,8 +268,7 @@ public sealed class Ior<out A, out B> {
    * ```
    * <!--- KNIT example-ior-07.kt -->
    */
-  public fun toEither(): Either<A, B> =
-    fold({ Either.Left(it) }, { Either.Right(it) }, { _, b -> Either.Right(b) })
+  public fun toEither(): Either<A, B> =    fold({ Either.Left(it) }, { Either.Right(it) }, { _, b -> Either.Right(b) })
 
   public fun getOrNull(): B? {
     contract {
@@ -515,8 +513,7 @@ public inline fun <A, B> Ior<A, Ior<A, B>>.flatten(combine: (A, A) -> A): Ior<A,
  * error type. Wraps the original error in a [NonEmptyList] so that it can be
  * combined with an [IorNel] in a Raise DSL which operates on one.
  */
-public fun <A, B> Ior<A, B>.toIorNel(): IorNel<A, B> =
-  mapLeft { it.nel() }
+public fun <A, B> Ior<A, B>.toIorNel(): IorNel<A, B> =  mapLeft { it.nel() }
 
 public operator fun <A : Comparable<A>, B : Comparable<B>> Ior<A, B>.compareTo(other: Ior<A, B>): Int = fold(
   { a1 -> other.fold({ a2 -> a1.compareTo(a2) }, { -1 }, { _, _ -> -1 }) },

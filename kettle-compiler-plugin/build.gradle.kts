@@ -17,20 +17,18 @@ kotlin {
 // VERSCFG-02: the single Kotlin version knob (default kettleKotlinVersion in gradle.properties,
 // -PkotlinVersion=<X> to override). Deliberately a hand-built coordinate string rather than a version-catalog
 // alias: alias versions are baked in at TOML-parse time and cannot be overridden per invocation.
-val kotlinVersion: String =
-    (findProperty("kotlinVersion") as String?)
-        ?: (findProperty("kettleKotlinVersion") as String?)
-        ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
+val kotlinVersion: String = (findProperty("kotlinVersion") as String?)
+    ?: (findProperty("kettleKotlinVersion") as String?)
+    ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
 
 // INFRA-01 / EMIT-03: which Scala 3 version the acceptance oracle runs with. 03-07's acceptance tests in
 // this module need ScalaOracle; wired now (mirrored verbatim from kettle-tasty-emitter) to avoid a second
 // edit to this file in a later wave.
 // VERSCFG-01: the default and both matrix legs live in gradle.properties
 // (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides per invocation.
-val scalaTestVersion: String =
-    (findProperty("scalaTestVersion") as String?)
-        ?: (findProperty("kettleScalaLatestVersion") as String?)
-        ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
+val scalaTestVersion: String = (findProperty("scalaTestVersion") as String?)
+    ?: (findProperty("kettleScalaLatestVersion") as String?)
+    ?: error("Neither -PscalaTestVersion nor kettleScalaLatestVersion (gradle.properties) is set")
 
 val scalaOracle =
     configurations.create("scalaOracle") {
@@ -40,6 +38,7 @@ val scalaOracle =
 
 dependencies {
     compileOnly("org.jetbrains.kotlin:kotlin-compiler:$kotlinVersion") // SPI only — must NOT leak transitively (INFRA-04)
+    implementation(project(":kettle-util"))
     implementation(project(":kettle-model"))
     implementation(project(":kettle-mapper"))
     implementation(project(":kettle-tasty-emitter"))

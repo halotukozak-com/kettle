@@ -892,8 +892,7 @@ public open class RaiseAccumulate<Error> @ExperimentalRaiseAccumulateApi constru
 
   override fun raise(r: Error): Nothing = raiseErrorsWith(r)
 
-  public override fun <K, A> Map<K, Either<Error, A>>.bindAll(): Map<K, A> =
-    raise.mapValuesOrAccumulate(this) { it.value.bind() }
+  public override fun <K, A> Map<K, Either<Error, A>>.bindAll(): Map<K, A> =    raise.mapValuesOrAccumulate(this) { it.value.bind() }
 
   @RaiseDSL
   public inline fun <A, B> Iterable<A>.mapOrAccumulate(
@@ -954,14 +953,11 @@ public open class RaiseAccumulate<Error> @ExperimentalRaiseAccumulateApi constru
   }
 
   @RaiseDSL
-  override fun <A> Iterable<Either<Error, A>>.bindAll(): List<A> =
-    mapOrAccumulate { it.bind() }
+  override fun <A> Iterable<Either<Error, A>>.bindAll(): List<A> =    mapOrAccumulate { it.bind() }
 
-  override fun <A> NonEmptyList<Either<Error, A>>.bindAll(): NonEmptyList<A> =
-    mapOrAccumulate { it.bind() }
+  override fun <A> NonEmptyList<Either<Error, A>>.bindAll(): NonEmptyList<A> =    mapOrAccumulate { it.bind() }
 
-  override fun <A> NonEmptySet<Either<Error, A>>.bindAll(): NonEmptySet<A> =
-    mapOrAccumulate { it.bind() }
+  override fun <A> NonEmptySet<Either<Error, A>>.bindAll(): NonEmptySet<A> =    mapOrAccumulate { it.bind() }
 
   @RaiseDSL
   public fun <A> EitherNel<Error, A>.bindNel(): A = with(raise) { bind() }
@@ -1057,25 +1053,21 @@ public open class RaiseAccumulate<Error> @ExperimentalRaiseAccumulateApi constru
   @RaiseDSL
   @JvmName("bindAllIor")
   @ExperimentalRaiseAccumulateApi
-  public fun <A> Iterable<Ior<Error, A>>.bindAll(): List<A> =
-    mapOrAccumulate { it.bind() }
+  public fun <A> Iterable<Ior<Error, A>>.bindAll(): List<A> =    mapOrAccumulate { it.bind() }
 
   @RaiseDSL
   @JvmName("bindAllIor")
   @ExperimentalRaiseAccumulateApi
-  public fun <A> NonEmptyList<Ior<Error, A>>.bindAll(): NonEmptyList<A> =
-    mapOrAccumulate { it.bind() }
+  public fun <A> NonEmptyList<Ior<Error, A>>.bindAll(): NonEmptyList<A> =    mapOrAccumulate { it.bind() }
 
   @RaiseDSL
   @JvmName("bindAllIor")
   @ExperimentalRaiseAccumulateApi
-  public fun <A> NonEmptySet<Ior<Error, A>>.bindAll(): NonEmptySet<A> =
-    mapOrAccumulate { it.bind() }
+  public fun <A> NonEmptySet<Ior<Error, A>>.bindAll(): NonEmptySet<A> =    mapOrAccumulate { it.bind() }
 
   @RaiseDSL
   @ExperimentalRaiseAccumulateApi
-  public fun <A> Ior<Error, A>.bind(): A =
-    when (this) {
+  public fun <A> Ior<Error, A>.bind(): A =    when (this) {
       is Ior.Left -> raise(value)
       is Ior.Right -> value
       is Ior.Both -> {
@@ -1086,8 +1078,7 @@ public open class RaiseAccumulate<Error> @ExperimentalRaiseAccumulateApi constru
 
   @JvmName("bindAllIor")
   @ExperimentalRaiseAccumulateApi
-  public fun <K, V> Map<K, Ior<Error, V>>.bindAll(): Map<K, V> =
-    mapValuesOrAccumulate { (_, v) -> v.bind() }
+  public fun <K, V> Map<K, Ior<Error, V>>.bindAll(): Map<K, V> =    mapValuesOrAccumulate { (_, v) -> v.bind() }
 }
 
 @ExperimentalRaiseAccumulateApi
@@ -1137,8 +1128,7 @@ private class TolerantAccumulate<Error>(
 }
 
 @OptIn(ExperimentalRaiseAccumulateApi::class)
-@PublishedApi internal fun <Error> Accumulate<Error>.tolerant(raise: Raise<Value<Nothing>>): Accumulate<Error> =
-  TolerantAccumulate(this, raise)
+@PublishedApi internal fun <Error> Accumulate<Error>.tolerant(raise: Raise<Value<Nothing>>): Accumulate<Error> =  TolerantAccumulate(this, raise)
 
 @Suppress("NOTHING_TO_INLINE")
 public inline operator fun <A> Value<A>.getValue(thisRef: Nothing?, property: KProperty<*>): A = value

@@ -45,18 +45,16 @@ class KettleTastyPipelineTest {
         processor.processOption(processor.pluginOptions.single(), "/some/path", configuration)
         assertEquals("/some/path", configuration[KettleConfigurationKeys.OUTPUT_DIR])
 
-        val unknown =
-            object : org.jetbrains.kotlin.compiler.plugin.AbstractCliOption {
-                override val optionName = "notARealOption"
-                override val valueDescription = ""
-                override val description = ""
-                override val required = false
-                override val allowMultipleOccurrences = false
-            }
-        val ex =
-            assertThrows(CliOptionProcessingException::class.java) {
-                processor.processOption(unknown, "x", configuration)
-            }
+        val unknown = object : org.jetbrains.kotlin.compiler.plugin.AbstractCliOption {
+            override val optionName = "notARealOption"
+            override val valueDescription = ""
+            override val description = ""
+            override val required = false
+            override val allowMultipleOccurrences = false
+        }
+        val ex = assertThrows(CliOptionProcessingException::class.java) {
+            processor.processOption(unknown, "x", configuration)
+        }
         assertTrue(ex.message!!.contains("notARealOption"), ex.message)
     }
 
@@ -78,20 +76,19 @@ class KettleTastyPipelineTest {
     @Test
     fun `with no resolvable output directory the pipeline warns once, writes nothing, and never throws`() {
         val messages = mutableListOf<Pair<CompilerMessageSeverity, String>>()
-        val collector =
-            object : MessageCollector {
-                override fun clear() {}
+        val collector = object : MessageCollector {
+            override fun clear() {}
 
-                override fun hasErrors(): Boolean = false
+            override fun hasErrors(): Boolean = false
 
-                override fun report(
-                    severity: CompilerMessageSeverity,
-                    message: String,
-                    location: CompilerMessageSourceLocation?,
-                ) {
-                    messages += severity to message
-                }
+            override fun report(
+                severity: CompilerMessageSeverity,
+                message: String,
+                location: CompilerMessageSourceLocation?,
+            ) {
+                messages += severity to message
             }
+        }
         val configuration = CompilerConfiguration()
         configuration.put(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY, collector)
 
@@ -112,12 +109,11 @@ class KettleTastyPipelineTest {
         @TempDir tmp: Path,
     ) {
         //language=kotlin
-        val widgetSource =
-            """
+        val widgetSource = """
             package a.b
 
             class Widget
-            """.trimIndent()
+        """.trimIndent()
         val (result, files) = compileAndList(tmp, "Widget.kt" to widgetSource)
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Widget.class"), "kotlinc's own output must still be there: $files")
@@ -129,13 +125,12 @@ class KettleTastyPipelineTest {
         @TempDir tmp: Path,
     ) {
         //language=kotlin
-        val shapesSource =
-            """
+        val shapesSource = """
             package a.b
 
             interface Shape
             class Circle : Shape
-            """.trimIndent()
+        """.trimIndent()
         val (result, files) = compileAndList(
             tmp,
             "Shapes.kt" to shapesSource,
@@ -150,12 +145,11 @@ class KettleTastyPipelineTest {
         @TempDir tmp: Path,
     ) {
         //language=kotlin
-        val boxSource =
-            """
+        val boxSource = """
             package a.b
 
             class Box<out A>
-            """.trimIndent()
+        """.trimIndent()
         val (result, files) = compileAndList(tmp, "Box.kt" to boxSource)
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Box.tasty"), "files were: $files")
@@ -166,14 +160,13 @@ class KettleTastyPipelineTest {
         @TempDir tmp: Path,
     ) {
         //language=kotlin
-        val soloSource =
-            """
+        val soloSource = """
             package a.b
 
             object Solo {
               fun greet(): String = ""
             }
-            """.trimIndent()
+        """.trimIndent()
         val (result, files) = compileAndList(
             tmp,
             "Solo.kt" to soloSource,
@@ -269,14 +262,13 @@ class KettleTastyPipelineTest {
         val out = resolveOutDir(tmp).also { Files.createDirectories(it) }
         val result = KettleCompilation.compile(*sources, workingDir = tmp.toFile(), outputDir = out.toFile())
         check(result.success) { "compilation failed:\n" + result.messages }
-        val listing =
-            Files.walk(out).use { s ->
-                s
-                    .filter { Files.isRegularFile(it) }
-                    .map { out.relativize(it).toString() }
-                    .sorted()
-                    .toList()
-            }
+        val listing = Files.walk(out).use { s ->
+            s
+                .filter { Files.isRegularFile(it) }
+                .map { out.relativize(it).toString() }
+                .sorted()
+                .toList()
+        }
         return result to listing
     }
 }

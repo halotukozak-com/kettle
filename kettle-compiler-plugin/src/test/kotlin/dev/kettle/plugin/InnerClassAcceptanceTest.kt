@@ -62,8 +62,7 @@ class InnerClassAcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             class Outer(val label: String) {
@@ -88,7 +87,8 @@ class InnerClassAcceptanceTest {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -185,19 +185,19 @@ class InnerClassAcceptanceTest {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
         val consumerOut = Files.createDirectories(tmp.resolve("MissingOuter"))
         //language=Scala
-        val source =
-            """
+        val source = """
             package kettle.consumer.inner.bad
 
             object MissingOuter:
               def run: Int = new kettle.sample.Outer.Inner(5).n
-            """.trimIndent()
+        """.trimIndent()
         val compiled = ScalaOracle.compile(
             mapOf("MissingOuter.scala" to source),
             consumerOut,

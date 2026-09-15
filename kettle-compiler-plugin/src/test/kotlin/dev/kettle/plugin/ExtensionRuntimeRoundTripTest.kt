@@ -32,8 +32,7 @@ import java.nio.file.Paths
 class ExtensionRuntimeRoundTripTest {
     companion object {
         //language=kotlin
-        private val FACADE_SOURCE =
-            """
+        private val FACADE_SOURCE = """
             package kettle.sample
 
             fun greet(name: String): String = "hi ${'$'}name"
@@ -45,10 +44,12 @@ class ExtensionRuntimeRoundTripTest {
             object Solo {
                 fun hi(): String = "solo"
             }
-            """.trimIndent()
+        """.trimIndent()
 
-        private fun facadeFixture(tmp: Path): KettleEmittedOutput =
-            KettleEmittedClasspath.from(tmp, "Facade.kt" to FACADE_SOURCE)
+        private fun facadeFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
+            tmp,
+            "Facade.kt" to FACADE_SOURCE,
+        )
 
         /**
          * Test-harness-only classpath addition: `ScalaOracle`'s own invocation classpath is Scala-only, but
@@ -84,14 +85,13 @@ class ExtensionRuntimeRoundTripTest {
     ) {
         val out = facadeFixture(tmp)
         //language=Scala
-        val consumerSource =
-            """
+        val consumerSource = """
             package kettle.consumer.facade
             import kettle.sample.greet
 
             object TopLevelConsumer:
               def run: String = greet("world")
-            """.trimIndent()
+        """.trimIndent()
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-toplevel"))
         val compiled = compile(out, consumerOut, "TopLevelConsumer.scala", consumerSource)
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
@@ -110,14 +110,13 @@ class ExtensionRuntimeRoundTripTest {
     ) {
         val out = facadeFixture(tmp)
         //language=Scala
-        val consumerSource =
-            """
+        val consumerSource = """
             package kettle.consumer.facade
             import kettle.sample.doubled
 
             object ExtConsumer:
               def run: String = 21.doubled().toString
-            """.trimIndent()
+        """.trimIndent()
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-ext"))
         val compiled = compile(out, consumerOut, "ExtConsumer.scala", consumerSource)
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
@@ -136,14 +135,13 @@ class ExtensionRuntimeRoundTripTest {
     ) {
         val out = facadeFixture(tmp)
         //language=Scala
-        val consumerSource =
-            """
+        val consumerSource = """
             package kettle.consumer.facade
             import kettle.sample.joinWith
 
             object JoinConsumer:
               def run: String = "a".joinWith("b", "-")
-            """.trimIndent()
+        """.trimIndent()
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-join"))
         val compiled = compile(out, consumerOut, "JoinConsumer.scala", consumerSource)
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
@@ -162,14 +160,13 @@ class ExtensionRuntimeRoundTripTest {
     ) {
         val out = facadeFixture(tmp)
         //language=Scala
-        val consumerSource =
-            """
+        val consumerSource = """
             package kettle.consumer.facade
             import kettle.sample.Solo
 
             object ObjectConsumer:
               def run: String = Solo.hi()
-            """.trimIndent()
+        """.trimIndent()
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-object"))
         val compiled = compile(out, consumerOut, "ObjectConsumer.scala", consumerSource)
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
@@ -188,14 +185,13 @@ class ExtensionRuntimeRoundTripTest {
     ) {
         val out = facadeFixture(tmp)
         //language=Scala
-        val wrongArgConsumer =
-            """
+        val wrongArgConsumer = """
             package kettle.consumer.facade
             import kettle.sample.greet
 
             object WrongArgConsumer:
               def run: String = greet(42)
-            """.trimIndent()
+        """.trimIndent()
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-wrongarg"))
         // no -Werror needed for a pure rejection leg: a genuine type-mismatch error is expected, not a
         // warning promoted to an error (SealedHierarchyAcceptanceTest's consumerResultWithoutWerror idiom).

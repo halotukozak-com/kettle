@@ -19,14 +19,13 @@ import java.nio.file.Files
  */
 object ArrowEmittedClasspath {
     /** JVM-lifetime scratch directory. NOT `@TempDir` — this cache must outlive any single test method. */
-    private val tmpRoot =
-        Files.createTempDirectory("kettle-arrow-emitted").also { dir ->
-            Runtime.getRuntime().addShutdownHook(
-                Thread {
-                    dir.toFile().deleteRecursively()
-                },
-            )
-        }
+    private val tmpRoot = Files.createTempDirectory("kettle-arrow-emitted").also { dir ->
+        Runtime.getRuntime().addShutdownHook(
+            Thread {
+                dir.toFile().deleteRecursively()
+            },
+        )
+    }
 
     /** The emitted output: `classesDir` for a scalac `-classpath`, plus `files` and `kettleWarnings`. */
     val output: KettleEmittedOutput by lazy {

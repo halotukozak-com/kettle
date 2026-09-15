@@ -17,8 +17,7 @@ import java.nio.file.Paths
  * (e.g. a function that returns the singleton), not only when a Scala source file constructs it literally.
  *
  * Root cause: `MODULE_FACADE` builds a class (e.g. `Off$`) that is a runtime identity PARALLEL to the real
- * Kotlin singleton (`Off`, reached via `Off.INSTANCE`) rather than the same one — so `Off$.MODULE$ ==
- * Off.INSTANCE` was false, and `case Off =>` (a stable-id pattern, compiled by scalac as
+ * Kotlin singleton (`Off`, reached via `Off.INSTANCE`) rather than the same one — so `Off$.MODULE$ == * Off.INSTANCE` was false, and `case Off =>` (a stable-id pattern, compiled by scalac as
  * `Off$.MODULE$.equals(scrutinee)` -- javap-verified against a real scalac 3.3.8 compile, see this class's
  * own KDoc history) genuinely failed to match a real Kotlin function's return value with `scala.MatchError`.
  *
@@ -43,8 +42,7 @@ class SealedObjectIdentityAcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             sealed class Toggle

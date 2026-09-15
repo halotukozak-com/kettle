@@ -71,8 +71,7 @@ class MethodBodyAcceptanceTest {
         )
 
         //language=Scala
-        private val CONSUMER_SOURCE =
-            """
+        private val CONSUMER_SOURCE = """
             package kettle.consumer.body
             import kettle.sample.*
 
@@ -80,7 +79,7 @@ class MethodBodyAcceptanceTest {
               def run: String =
                 val c = new kettle.sample.Calc
                 c.classify(5) + "|" + c.classify(0) + "|" + c.classify(-3)
-            """.trimIndent()
+        """.trimIndent()
     }
 
     @Test
@@ -139,14 +138,13 @@ class MethodBodyAcceptanceTest {
         val out = calcFixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-bad-type"))
         //language=Scala
-        val badConsumer =
-            """
+        val badConsumer = """
             package kettle.consumer.body
             import kettle.sample.*
 
             object BadCalcConsumer:
               def run: Int = (new kettle.sample.Calc).classify(5)
-            """.trimIndent()
+        """.trimIndent()
         val compiled = ScalaOracle.compile(
             mapOf("BadCalcConsumer.scala" to badConsumer),
             consumerOut,
@@ -169,14 +167,13 @@ class MethodBodyAcceptanceTest {
         val out = calcFixture(tmp)
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-missing-method"))
         //language=Scala
-        val missingMethodConsumer =
-            """
+        val missingMethodConsumer = """
             package kettle.consumer.body
             import kettle.sample.*
 
             object MissingMethodConsumer:
               def run: String = (new kettle.sample.Calc).classifyMissing(5)
-            """.trimIndent()
+        """.trimIndent()
         val compiled = ScalaOracle.compile(
             mapOf("MissingMethodConsumer.scala" to missingMethodConsumer),
             consumerOut,

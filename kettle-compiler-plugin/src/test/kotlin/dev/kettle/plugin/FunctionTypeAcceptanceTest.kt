@@ -52,8 +52,7 @@ class FunctionTypeAcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             fun applyTwice(x: Int, f: (Int) -> Int): Int = f(f(x))
@@ -77,8 +76,7 @@ class FunctionTypeAcceptanceTest {
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
 
         val consumerOut = Files.createDirectories(tmp.resolve(name))
-        val compiled =
-            // kotlinStdlibJar on the COMPILE classpath, not only the execution classpath below: the whole
+        val compiled = // kotlinStdlibJar on the COMPILE classpath, not only the execution classpath below: the whole
             // point of FIDELITY-07's fix is that Kettle's TASTY now genuinely references the REAL
             // kotlin.jvm.functions.FunctionN class, so scalac needs it to resolve that reference at
             // compile time too -- omitting it here reproduces a real "I could not resolve reference

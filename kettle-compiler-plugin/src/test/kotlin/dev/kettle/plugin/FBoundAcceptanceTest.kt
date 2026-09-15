@@ -33,8 +33,7 @@ import java.nio.file.Paths
 class FBoundAcceptanceTest {
     private companion object {
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             class Sorter<T : Comparable<T>>(val value: T) {

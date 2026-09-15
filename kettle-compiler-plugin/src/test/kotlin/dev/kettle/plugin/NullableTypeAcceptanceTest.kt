@@ -50,8 +50,7 @@ class NullableTypeAcceptanceTest {
         }
 
         //language=kotlin
-        const val FIXTURE_SOURCE =
-            """
+        const val FIXTURE_SOURCE = """
             package kettle.sample
 
             fun greetNullable(name: String?): String = "hello " + (name ?: "nobody")
@@ -73,7 +72,8 @@ class NullableTypeAcceptanceTest {
         val out = fixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         assertTrue(
-            out.attribution.runtimeBacking.skipped.isEmpty(),
+            out.attribution.runtimeBacking.skipped
+                .isEmpty(),
             "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -191,14 +191,15 @@ class NullableTypeAcceptanceTest {
             "expected this to COMPILE clean (Scala's default mode has no null-tracking); output:\n" + compiled.output,
         )
         val out = fixture(tmp)
-        val ex =
-            org.junit.jupiter.api.Assertions.assertThrows(java.lang.reflect.InvocationTargetException::class.java) {
-                ScalaOracle.invokeObjectMethod(
-                    listOf(tmp.resolve("NullNonNullConsumer"), out.classesDir, kotlinStdlibJar),
-                    "kettle.consumer.nullable.NullNonNullConsumer",
-                    "run",
-                )
-            }
+        val ex = org.junit.jupiter.api.Assertions.assertThrows(
+            java.lang.reflect.InvocationTargetException::class.java,
+        ) {
+            ScalaOracle.invokeObjectMethod(
+                listOf(tmp.resolve("NullNonNullConsumer"), out.classesDir, kotlinStdlibJar),
+                "kettle.consumer.nullable.NullNonNullConsumer",
+                "run",
+            )
+        }
         val cause = ex.cause
         assertTrue(
             cause is NullPointerException || cause is IllegalArgumentException,
