@@ -1,6 +1,7 @@
 package dev.kettle.emitter.classfile
 
 import dev.kettle.emitter.classfile.CaseClassRuntimeBacking.constructFromSuppliedAndFields
+import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -141,8 +142,10 @@ internal object CaseClassRuntimeBacking {
 
     /** Boxes a primitive on the stack per [descriptor] into its wrapper type; a no-op for reference types. */
     private fun MethodVisitor.box(descriptor: String) {
-        val boxed = JvmDescriptors.boxedInternalName(descriptor) ?: return
-        visitMethodInsn(Opcodes.INVOKESTATIC, boxed, "valueOf", "($descriptor)L$boxed;", false)
+        val boxed = JvmDescriptors.boxedInternalName(descriptor)
+        if (boxed != null) {
+            visitMethodInsn(Opcodes.INVOKESTATIC, boxed, "valueOf", "($descriptor)L$boxed;", false)
+        }
     }
 
     /** `NEW root; DUP; <load args>; INVOKESPECIAL root.<init> ctorDescriptor; ARETURN` — shared by `apply`/`copy`. */
@@ -173,7 +176,7 @@ internal object CaseClassRuntimeBacking {
         visitTypeInsn(Opcodes.NEW, rootInternalName)
         visitInsn(Opcodes.DUP)
         var slot = 1
-        accessors.forEachIndexed { index, accessor ->
+        for ((index, accessor) in accessors.withIndex()) {
             val type = Type.getType(accessor.descriptor)
             if (index in suppliedIndices) {
                 visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
@@ -260,7 +263,7 @@ internal object CaseClassRuntimeBacking {
             method("fromProduct", "(L$PRODUCT_INTERNAL_NAME;)$rootDesc") {
                 visitTypeInsn(Opcodes.NEW, root)
                 visitInsn(Opcodes.DUP)
-                spec.accessors.forEachIndexed { index, accessor ->
+                for ((index, accessor) in spec.accessors.withIndex()) {
                     visitVarInsn(Opcodes.ALOAD, 1)
                     pushInt(index)
                     visitMethodInsn(
@@ -296,74 +299,80 @@ internal object CaseClassRuntimeBacking {
                 visitInsn(Opcodes.ARETURN)
             }
 
-            spec.forwarders.forEach { forwarder ->
-                val shape = shapeOf(forwarder.hostInternalName)
-                if (shape == null) {
-                    skippedForwarders +=
-                        "kettle: $module.${forwarder.name} forwards to ${forwarder.hostInternalName}, " +
-                        "which has no compiled class file; skipped"
-                    return@forEach
-                }
-                val key = "${forwarder.hostName}${forwarder.descriptor}"
-                val actualIsStatic = shape.members[key]
-                if (actualIsStatic == null) {
-                    skippedForwarders +=
-                        "kettle: $module.${forwarder.name} expected " +
-                        "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor}, but that host " +
-                        "declares under '${forwarder.hostName}': " +
-                        shape.members.keys.filter { it.startsWith(forwarder.hostName) }
-                    return@forEach
-                }
-                if (actualIsStatic != forwarder.hostIsStatic) {
-                    skippedForwarders +=
-                        "kettle: $module.${forwarder.name} expected " +
-                        "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor} to be " +
-                        "${if (forwarder.hostIsStatic) "static" else "an instance method"}, but it is " +
-                        "${if (actualIsStatic) "static" else "an instance method"}; skipped"
-                    return@forEach
-                }
-
-                val (fwdParamDescriptors, fwdReturnDescriptor) = splitDescriptor(forwarder.descriptor)
-                method(forwarder.name, forwarder.descriptor) {
-                    if (forwarder.hostIsStatic) {
-                        loadArgs(fwdParamDescriptors, firstSlot = 1)
-                        visitMethodInsn(
-                            Opcodes.INVOKESTATIC,
-                            forwarder.hostInternalName,
-                            forwarder.hostName,
-                            forwarder.descriptor,
-                            false,
-                        )
-                    } else {
-                        // A COMPANION's singleton is a named static field on its OUTER class
-                        // (`GETSTATIC outer.<CompanionName>`), never an INSTANCE field on the companion
-                        // class itself -- the plain-object INSTANCE shape below is for every other instance
-                        // forwarder (a plain top-level `object`), which really does carry that field.
-                        if (forwarder.companionOuterInternalName != null && forwarder.companionFieldName != null) {
-                            visitFieldInsn(
-                                Opcodes.GETSTATIC,
-                                forwarder.companionOuterInternalName,
-                                forwarder.companionFieldName,
-                                "L${forwarder.hostInternalName};",
-                            )
-                        } else {
-                            visitFieldInsn(
-                                Opcodes.GETSTATIC,
-                                forwarder.hostInternalName,
-                                "INSTANCE",
-                                "L${forwarder.hostInternalName};",
-                            )
-                        }
-                        loadArgs(fwdParamDescriptors, firstSlot = 1)
-                        visitMethodInsn(
-                            Opcodes.INVOKEVIRTUAL,
-                            forwarder.hostInternalName,
-                            forwarder.hostName,
-                            forwarder.descriptor,
-                            false,
-                        )
+            for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName) in spec.forwarders) {
+                when (val shape = shapeOf(hostInternalName)) {
+                    null -> {
+                        skippedForwarders +=
+                            "kettle: $module.$name forwards to $hostInternalName, " +
+                            "which has no compiled class file; skipped"
                     }
-                    emitReturn(fwdReturnDescriptor)
+
+                    else -> {
+                        val key = "$hostName$descriptor"
+                        val actualIsStatic = shape.members[key]
+                        when {
+                            actualIsStatic == null -> {
+                                skippedForwarders +=
+                                    "kettle: $module.$name expected " +
+                                    "$hostInternalName.$hostName$descriptor, but that host " +
+                                    "declares under '$hostName': " +
+                                    shape.members.keys.filter { it.startsWith(hostName) }
+                            }
+
+                            actualIsStatic != hostIsStatic -> {
+                                skippedForwarders +=
+                                    "kettle: $module.$name expected " +
+                                    "$hostInternalName.$hostName$descriptor to be " +
+                                    "${if (hostIsStatic) "static" else "an instance method"}, but it is " +
+                                    "${if (actualIsStatic) "static" else "an instance method"}; skipped"
+                            }
+
+                            else -> {
+                                val (fwdParamDescriptors, fwdReturnDescriptor) = splitDescriptor(descriptor)
+                                method(name, descriptor) {
+                                    if (hostIsStatic) {
+                                        loadArgs(fwdParamDescriptors, firstSlot = 1)
+                                        visitMethodInsn(
+                                            Opcodes.INVOKESTATIC,
+                                            hostInternalName,
+                                            hostName,
+                                            descriptor,
+                                            false,
+                                        )
+                                    } else {
+                                        // A COMPANION's singleton is a named static field on its OUTER class
+                                        // (`GETSTATIC outer.<CompanionName>`), never an INSTANCE field on the companion
+                                        // class itself -- the plain-object INSTANCE shape below is for every other instance
+                                        // forwarder (a plain top-level `object`), which really does carry that field.
+                                        if (companionOuterInternalName != null && companionFieldName != null) {
+                                            visitFieldInsn(
+                                                Opcodes.GETSTATIC,
+                                                companionOuterInternalName,
+                                                companionFieldName,
+                                                "L$hostInternalName;",
+                                            )
+                                        } else {
+                                            visitFieldInsn(
+                                                Opcodes.GETSTATIC,
+                                                hostInternalName,
+                                                "INSTANCE",
+                                                "L$hostInternalName;",
+                                            )
+                                        }
+                                        loadArgs(fwdParamDescriptors, firstSlot = 1)
+                                        visitMethodInsn(
+                                            Opcodes.INVOKEVIRTUAL,
+                                            hostInternalName,
+                                            hostName,
+                                            descriptor,
+                                            false,
+                                        )
+                                    }
+                                    emitReturn(fwdReturnDescriptor)
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -377,10 +386,10 @@ internal object CaseClassRuntimeBacking {
                 )
                 if (reason != null) {
                     skippedForwarders += reason
-                    continue
-                }
-                method(forwarder.name, forwarder.descriptor) {
-                    DefaultForwarderRuntimeBacking.emitBody(this, forwarder)
+                } else {
+                    method(forwarder.name, forwarder.descriptor) {
+                        this.emitBody(forwarder)
+                    }
                 }
             }
 
@@ -391,16 +400,16 @@ internal object CaseClassRuntimeBacking {
                 val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
                 if (reason != null) {
                     skippedForwarders += reason
-                    continue
-                }
-                method(alias.name, alias.descriptor) {
-                    OperatorAliasRuntimeBacking.emitBody(this, alias)
+                } else {
+                    method(alias.name, alias.descriptor) {
+                        OperatorAliasRuntimeBacking.emitBody(this, alias)
+                    }
                 }
             }
         }
     }
 
-    // ---- Task 2: augmenting kotlinc's root class ----
+// ---- Task 2: augmenting kotlinc's root class ----
 
     /** name -> descriptor for declared fields, plus the set of declared `<init>` descriptors. */
     private data class RootShape(val fieldDescriptors: Map<String, String>, val ctorDescriptors: Set<String>)
@@ -443,7 +452,7 @@ internal object CaseClassRuntimeBacking {
         val labels = Array(accessors.size) { Label() }
         val default = Label()
         visitTableSwitchInsn(0, accessors.size - 1, default, *labels)
-        accessors.forEachIndexed { index, accessor ->
+        for ((index, accessor) in accessors.withIndex()) {
             visitLabel(labels[index])
             visitVarInsn(Opcodes.ALOAD, 0)
             visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
@@ -459,7 +468,7 @@ internal object CaseClassRuntimeBacking {
         val labels = Array(accessors.size) { Label() }
         val default = Label()
         visitTableSwitchInsn(0, accessors.size - 1, default, *labels)
-        accessors.forEachIndexed { index, accessor ->
+        for ((index, accessor) in accessors.withIndex()) {
             visitLabel(labels[index])
             visitLdcInsn(accessor.name)
             visitInsn(Opcodes.ARETURN)
@@ -488,12 +497,10 @@ internal object CaseClassRuntimeBacking {
         val root = spec.rootInternalName
 
         val realDescriptors = mutableListOf<String>()
-        for (accessor in spec.accessors) {
-            val real =
-                shape.fieldDescriptors[accessor.name]
-                    ?: return BackingResult.Skipped(
-                        "kettle: $root has no field '${accessor.name}'; runtime backing skipped",
-                    )
+        for ((name) in spec.accessors) {
+            val real = shape.fieldDescriptors[name] ?: return BackingResult.Skipped(
+                "kettle: $root has no field '$name'; runtime backing skipped",
+            )
             realDescriptors += real
         }
         val ctorDescriptor = "(" + realDescriptors.joinToString("") + ")V"
@@ -513,15 +520,15 @@ internal object CaseClassRuntimeBacking {
             rootClassBytes,
             addInterfaces = listOf(PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME),
         ) {
-            realAccessors.forEach { accessor ->
-                method(accessor.name, "()${accessor.descriptor}") {
+            for ((name, descriptor) in realAccessors) {
+                method(name, "()$descriptor") {
                     visitVarInsn(Opcodes.ALOAD, 0)
-                    visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
-                    visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
+                    visitFieldInsn(Opcodes.GETFIELD, root, name, descriptor)
+                    visitInsn(Type.getType(descriptor).getOpcode(Opcodes.IRETURN))
                 }
             }
 
-            realAccessors.forEachIndexed { index, accessor ->
+            for ((index, accessor) in realAccessors.withIndex()) {
                 method("_${index + 1}", "()${accessor.descriptor}") {
                     visitVarInsn(Opcodes.ALOAD, 0)
                     visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
@@ -539,10 +546,10 @@ internal object CaseClassRuntimeBacking {
             // to forward to. ClassFileEditor.Emitter.method silently skips an already-declared
             // name+descriptor, so a candidate colliding with the full-arity `copy` is a no-op (the
             // mapper's erasure filter should have prevented it upstream).
-            spec.copyOverloads.forEach { overload ->
-                val supplied = overload.suppliedIndices.joinToString("") { realAccessors[it].descriptor }
+            for ((suppliedIndices) in spec.copyOverloads) {
+                val supplied = suppliedIndices.joinToString("") { realAccessors[it].descriptor }
                 method("copy", "($supplied)$rootDesc") {
-                    constructFromSuppliedAndFields(root, ctorDescriptor, realAccessors, overload.suppliedIndices)
+                    constructFromSuppliedAndFields(root, ctorDescriptor, realAccessors, suppliedIndices)
                 }
             }
 

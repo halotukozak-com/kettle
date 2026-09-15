@@ -682,7 +682,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                     (
                         obj.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }?.let {
                             listOf(plain(moduleValue(it, owner = cls.owner)), moduleClass(it, owner = cls.owner))
-                        } ?: emptyList()
+                        }.orEmpty()
                     )
             }
         // DATAOBJ-01 (Phase 31): a `nestedObjects` entry with NO matching `nestedClasses` sibling is a

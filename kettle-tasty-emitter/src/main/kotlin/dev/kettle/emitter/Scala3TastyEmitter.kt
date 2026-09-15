@@ -11,18 +11,11 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** A pickled source unit: the complete `.tasty` bytes and the 16 uuid bytes its carrier `.class` must hold. */
-data class EmittedSourceUnit(
+class EmittedSourceUnit(
     val unit: Scala3SourceUnit,
     val tastyBytes: ByteArray,
     val uuid: ByteArray,
-) {
-    override fun equals(other: Any?): Boolean = this === other || (
-        other is EmittedSourceUnit && unit == other.unit &&
-            tastyBytes.contentEquals(other.tastyBytes) && uuid.contentEquals(other.uuid)
-    )
-
-    override fun hashCode(): Int = 31 * (31 * unit.hashCode() + tastyBytes.contentHashCode()) + uuid.contentHashCode()
-}
+)
 
 /**
  * Emission facade: a [Scala3SourceUnit] in, a `.tasty` file plus the class files only Kettle can author
@@ -115,7 +108,7 @@ class Scala3TastyEmitter {
         // specs (e.g. PLAIN_ACCESSORS vs DEFAULT_FORWARD vs MODULE_FACADE) commonly target the same outer
         // class -- naming by rootInternalName alone let `Files.writeString` silently overwrite one spec's
         // sidecar with another's.
-        RuntimeBackingSpec.allFor(unit).forEach { spec ->
+        for (spec in RuntimeBackingSpec.allFor(unit)) {
             val path = outDir.resolve(
                 "${spec.rootInternalName}.${spec.kind.name.lowercase()}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
             )

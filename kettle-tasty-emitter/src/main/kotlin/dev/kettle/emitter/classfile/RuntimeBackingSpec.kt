@@ -387,99 +387,100 @@ data class RuntimeBackingSpec(
             val moduleInternalName =
                 objectDef?.let { KettleClassFileWriter.internalName(unit.packageName, it.moduleClassName) } ?: ""
 
-            val ownSpec =
-                when {
-                    classDef == null -> {
-                        // objectDef is non-null here (the classDef==null && objectDef==null case returned above).
-                        val obj = requireNotNull(objectDef)
-                        val facade = facadeForwarders(obj)
-                        RuntimeBackingSpec(
-                            kind = RuntimeBackingKind.MODULE_FACADE,
-                            rootInternalName = rootInternalName,
-                            moduleInternalName = moduleInternalName,
-                            simpleName = unit.rootName,
-                            forwarders = facade.forwarders,
-                            defaultForwarders = facade.defaultForwarders,
-                            operatorAliases = facade.operatorAliases,
-                            fieldForwarders = facade.fieldForwarders,
-                            parentInternalName =
-                                obj.classParent
-                                    .takeIf { it != Scala3TypeRef.OBJECT }
-                                    ?.let { JvmDescriptors.internalNameOf(it) },
-                        )
-                    }
-
-                    classDef.isCase -> {
-                        // FIDELITY-09: a data class's OWN Kotlin companion can declare extra methods
-                        // beyond the synthesized apply/unapply (e.g. a custom `origin()` factory).
-                        // KotlinToScala3Mapper.mapDataClassCompanion already merges those into this
-                        // unit's objectDef; without this, they typecheck (TASTY says they're companion
-                        // members) but had NO runtime backing at all -- a real, reproduced
-                        // NoSuchMethodError. Empty when there is no companion (a data class can be
-                        // declared with none) or it declares nothing beyond apply/unapply.
-                        val facade = objectDef?.let {
-                            facadeForwarders(it, companionOuterInternalName = rootInternalName)
-                        }
-                        RuntimeBackingSpec(
-                            kind = RuntimeBackingKind.CASE_CLASS,
-                            rootInternalName = rootInternalName,
-                            moduleInternalName = moduleInternalName,
-                            simpleName = unit.rootName,
-                            accessors =
-                                classDef.caseAccessors.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
-                            forwarders = facade?.forwarders ?: emptyList(),
-                            defaultForwarders = facade?.defaultForwarders ?: emptyList(),
-                            operatorAliases = facade?.operatorAliases ?: emptyList(),
-                            fieldForwarders = facade?.fieldForwarders ?: emptyList(),
-                            // DEFARG-01: one entry per synthesized reduced-arity `copy` overload among the
-                            // synthesized case-class members -- patched directly onto the real root class.
-                            copyOverloads =
-                                classDef.methods.mapNotNull { m ->
-                                    m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
-                                },
-                        )
-                    }
-
-                    classDef.isEnum -> {
-                        // Enum companions (values()/valueOf()/fromOrdinal()) are fully synthesized by
-                        // EnumSynthesis, never forwarded to real Kotlin bytecode -- objectDef is required
-                        // here exactly as it always was pre-08-11 (an enum root always gets a companion).
-                        val obj = requireNotNull(objectDef) { "an enum root must have a companion objectDef" }
-                        RuntimeBackingSpec(
-                            kind = RuntimeBackingKind.ENUM,
-                            rootInternalName = rootInternalName,
-                            moduleInternalName = moduleInternalName,
-                            simpleName = unit.rootName,
-                            entryNames = obj.enumCases.sortedBy { it.ordinal }.map { it.name },
-                        )
-                    }
-
-                    // FIDELITY-11: a PLAIN (non-case, non-enum) Kotlin class's own constructor `val`/`var`
-                    // properties (Scala3ClassDef.values, pickled as real class-body VALDEFs by
-                    // Scala3TreePickler regardless of case-ness) had NO runtime backing at all -- TASTY
-                    // says e.g. `Box.value` is a real member, but kotlinc's own root class only ever
-                    // declares `getValue()`, not `value()`; a real, reproduced NoSuchMethodError. Needs no
-                    // objectDef (a plain class need not have a companion at all, e.g. `class
-                    // Box<out T>(val value: T)`). A companion's own extra methods, if this class DOES have
-                    // one, get their OWN separate spec below (`companionFacadeSpec`) -- independent of this
-                    // `ownSpec` branch, since a plain class can have both properties AND a companion.
-                    classDef.values.isNotEmpty() -> {
-                        RuntimeBackingSpec(
-                            kind = RuntimeBackingKind.PLAIN_ACCESSORS,
-                            rootInternalName = rootInternalName,
-                            moduleInternalName = "",
-                            simpleName = unit.rootName,
-                            accessors =
-                                classDef.values.map {
-                                    Accessor(it.name, JvmDescriptors.descriptorOf(it.type), isMutable = it.isMutable)
-                                },
-                        )
-                    }
-
-                    else -> {
-                        null
-                    }
+            val ownSpec = when {
+                classDef == null -> {
+                    // objectDef is non-null here (the classDef==null && objectDef==null case returned above).
+                    val obj = requireNotNull(objectDef)
+                    val facade = facadeForwarders(obj)
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.MODULE_FACADE,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = moduleInternalName,
+                        simpleName = unit.rootName,
+                        forwarders = facade.forwarders,
+                        defaultForwarders = facade.defaultForwarders,
+                        operatorAliases = facade.operatorAliases,
+                        fieldForwarders = facade.fieldForwarders,
+                        parentInternalName =
+                            obj.classParent
+                                .takeIf { it != Scala3TypeRef.OBJECT }
+                                ?.let { JvmDescriptors.internalNameOf(it) },
+                    )
                 }
+
+                classDef.isCase -> {
+                    // FIDELITY-09: a data class's OWN Kotlin companion can declare extra methods
+                    // beyond the synthesized apply/unapply (e.g. a custom `origin()` factory).
+                    // KotlinToScala3Mapper.mapDataClassCompanion already merges those into this
+                    // unit's objectDef; without this, they typecheck (TASTY says they're companion
+                    // members) but had NO runtime backing at all -- a real, reproduced
+                    // NoSuchMethodError. Empty when there is no companion (a data class can be
+                    // declared with none) or it declares nothing beyond apply/unapply.
+                    val facade = objectDef?.let {
+                        facadeForwarders(it, companionOuterInternalName = rootInternalName)
+                    }
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.CASE_CLASS,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = moduleInternalName,
+                        simpleName = unit.rootName,
+                        accessors = classDef.caseAccessors.map {
+                            Accessor(
+                                it.name,
+                                JvmDescriptors.descriptorOf(it.type),
+                            )
+                        },
+                        forwarders = facade?.forwarders.orEmpty(),
+                        defaultForwarders = facade?.defaultForwarders.orEmpty(),
+                        operatorAliases = facade?.operatorAliases.orEmpty(),
+                        fieldForwarders = facade?.fieldForwarders.orEmpty(),
+                        // DEFARG-01: one entry per synthesized reduced-arity `copy` overload among the
+                        // synthesized case-class members -- patched directly onto the real root class.
+                        copyOverloads = classDef.methods.mapNotNull { m ->
+                            m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
+                        },
+                    )
+                }
+
+                classDef.isEnum -> {
+                    // Enum companions (values()/valueOf()/fromOrdinal()) are fully synthesized by
+                    // EnumSynthesis, never forwarded to real Kotlin bytecode -- objectDef is required
+                    // here exactly as it always was pre-08-11 (an enum root always gets a companion).
+                    val obj = requireNotNull(objectDef) { "an enum root must have a companion objectDef" }
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.ENUM,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = moduleInternalName,
+                        simpleName = unit.rootName,
+                        entryNames = obj.enumCases.sortedBy { it.ordinal }.map { it.name },
+                    )
+                }
+
+                // FIDELITY-11: a PLAIN (non-case, non-enum) Kotlin class's own constructor `val`/`var`
+                // properties (Scala3ClassDef.values, pickled as real class-body VALDEFs by
+                // Scala3TreePickler regardless of case-ness) had NO runtime backing at all -- TASTY
+                // says e.g. `Box.value` is a real member, but kotlinc's own root class only ever
+                // declares `getValue()`, not `value()`; a real, reproduced NoSuchMethodError. Needs no
+                // objectDef (a plain class need not have a companion at all, e.g. `class
+                // Box<out T>(val value: T)`). A companion's own extra methods, if this class DOES have
+                // one, get their OWN separate spec below (`companionFacadeSpec`) -- independent of this
+                // `ownSpec` branch, since a plain class can have both properties AND a companion.
+                classDef.values.isNotEmpty() -> {
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.PLAIN_ACCESSORS,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = "",
+                        simpleName = unit.rootName,
+                        accessors = classDef.values.map {
+                            Accessor(it.name, JvmDescriptors.descriptorOf(it.type), isMutable = it.isMutable)
+                        },
+                    )
+                }
+
+                else -> {
+                    null
+                }
+            }
 
             // FIDELITY-01 (default-value half): a Kotlin class's OWN methods (`classDef.methods`) get NO
             // module-class forwarder at all -- unlike a top-level function or a plain `object`'s own
@@ -497,69 +498,67 @@ data class RuntimeBackingSpec(
             // walk also tries to build a static `<init>$default` forwarder for it (which never exists; a
             // JVM `<init>` can never be `INVOKESTATIC`d), producing a spurious runtime-backing skip even
             // though [ctorDefaultForwardSpec] below already builds its correct `INVOKESPECIAL` forwarder.
-            val defaultForwardSpec =
-                classDef?.methods
-                    ?.filter { it.name != CONSTRUCTOR_NAME }
-                    ?.mapNotNull { def ->
-                        buildDefaultForwarder(
-                            def,
-                            host = rootInternalName,
-                            receiverSource = DefaultReceiverSource.ALOAD_THIS,
-                        )
-                    }
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { entries ->
-                        RuntimeBackingSpec(
-                            kind = RuntimeBackingKind.DEFAULT_FORWARD,
-                            rootInternalName = rootInternalName,
-                            moduleInternalName = "",
-                            simpleName = unit.rootName,
-                            defaultForwarders = entries,
-                        )
-                    }
+            val defaultForwardSpec = classDef
+                ?.methods
+                ?.filter { it.name != CONSTRUCTOR_NAME }
+                ?.mapNotNull { def ->
+                    buildDefaultForwarder(
+                        def,
+                        host = rootInternalName,
+                        receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                    )
+                }?.takeIf { it.isNotEmpty() }
+                ?.let { entries ->
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.DEFAULT_FORWARD,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = "",
+                        simpleName = unit.rootName,
+                        defaultForwarders = entries,
+                    )
+                }
 
             // FIDELITY-02: [DEFAULT_FORWARD]'s own sibling -- a Kotlin class's OWN operator member methods
             // (`classDef.methods`) likewise get NO module-class forwarder at all, called straight through
             // TASTY onto their real root class. Its own OPERATOR_ALIAS spec, independent of `ownSpec`'s
             // branch, patches [rootInternalName] DIRECTLY.
-            val operatorAliasSpec =
-                classDef?.methods
-                    ?.mapNotNull { def ->
-                        buildOperatorAlias(
-                            def,
-                            host = rootInternalName,
-                            receiverSource = DefaultReceiverSource.ALOAD_THIS,
-                        )
-                    }
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { entries ->
-                        RuntimeBackingSpec(
-                            kind = RuntimeBackingKind.OPERATOR_ALIAS,
-                            rootInternalName = rootInternalName,
-                            moduleInternalName = "",
-                            simpleName = unit.rootName,
-                            operatorAliases = entries,
-                        )
-                    }
+            val operatorAliasSpec = classDef
+                ?.methods
+                ?.mapNotNull { def ->
+                    buildOperatorAlias(
+                        def,
+                        host = rootInternalName,
+                        receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                    )
+                }?.takeIf { it.isNotEmpty() }
+                ?.let { entries ->
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.OPERATOR_ALIAS,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = "",
+                        simpleName = unit.rootName,
+                        operatorAliases = entries,
+                    )
+                }
 
             // DEFARG-03 (Phase 14): [CTOR_DEFAULT_FORWARD]'s own spec -- a Kotlin class's OWN reduced-arity
             // constructor overloads (`classDef.methods` entries named CONSTRUCTOR_NAME, one per omittable
             // defaulted primary-constructor parameter set) likewise patch [rootInternalName] DIRECTLY, no
             // facade indirection, exactly parallel to [defaultForwardSpec]/[operatorAliasSpec] above.
-            val ctorDefaultForwardSpec =
-                classDef?.methods
-                    ?.filter { it.name == CONSTRUCTOR_NAME }
-                    ?.mapNotNull { def -> buildCtorDefaultForwarder(def, classDef) }
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { entries ->
-                        RuntimeBackingSpec(
-                            kind = RuntimeBackingKind.CTOR_DEFAULT_FORWARD,
-                            rootInternalName = rootInternalName,
-                            moduleInternalName = "",
-                            simpleName = unit.rootName,
-                            ctorDefaultForwarders = entries,
-                        )
-                    }
+            val ctorDefaultForwardSpec = classDef
+                ?.methods
+                ?.filter { it.name == CONSTRUCTOR_NAME }
+                ?.mapNotNull { def -> buildCtorDefaultForwarder(def, classDef) }
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { entries ->
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.CTOR_DEFAULT_FORWARD,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = "",
+                        simpleName = unit.rootName,
+                        ctorDefaultForwarders = entries,
+                    )
+                }
 
             // Companion-facade gap (found 2026-08-29, verifying FIDELITY-05): a PLAIN (non-case, non-enum)
             // class's own companion object previously got NO runtime backing at all -- `Point$.class` was
@@ -598,7 +597,7 @@ data class RuntimeBackingSpec(
                 ctorDefaultForwardSpec,
                 companionFacadeSpec,
             ) +
-                (objectDef?.let { nestedSpecsFor(it) } ?: emptyList())
+                (objectDef?.let { nestedSpecsFor(it) }.orEmpty())
         }
 
         /**
@@ -671,13 +670,12 @@ data class RuntimeBackingSpec(
                     // DEFARG-01 partial `copy` is TOP-LEVEL-data-class only (see
                     // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
                     // class never carries a Scala3DefDef.copyOverload, so no entry is produced here.
-                    copyOverloads =
-                        cls.methods.mapNotNull { m ->
-                            m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
-                        },
+                    copyOverloads = cls.methods.mapNotNull { m ->
+                        m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
+                    },
                 )
                 val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
-                listOf(ownSpec) + (nestedCompanion?.let { nestedSpecsFor(it) } ?: emptyList())
+                listOf(ownSpec) + (nestedCompanion?.let { nestedSpecsFor(it) }.orEmpty())
             } + standaloneNestedModuleSpecsFor(objectDef)
 
         /**
@@ -724,145 +722,134 @@ data class RuntimeBackingSpec(
             fun companionFieldNameFor(hostInternalName: String): String? =
                 companionOuterInternalName?.let { hostInternalName.substringAfterLast('$') }
 
-            val methodForwarders =
-                objectDef.methods.mapNotNull { def ->
-                    // Found 2026-08-29 (feature-showcase example, a batch of many declarations sharing one
-                    // module facade -- masked in every prior single-construct acceptance test, see this
-                    // function's own class-level note below): a synthesized default-forward or
-                    // operator-alias `def` (`def.defaultForward`/`def.operatorAlias` non-null) is NOT an
-                    // ordinary same-named passthrough member -- its real host method is a DIFFERENT
-                    // name/descriptor (a `$default` bounce, or the unaliased operator name), which
-                    // `defaultForwarders`/`operatorAliases` below already builds the correct forwarder for.
-                    // Falling through to an ordinary [Forwarder] here targets a same-named host method that
-                    // never exists (e.g. a bare `greet(String)` when kotlinc only ever compiles
-                    // `greet(String,String)` and `greet$default`), always failing its own verify() check.
-                    // Harmless in isolation -- the correct forwarder from defaultForwarders/operatorAliases
-                    // still gets emitted right after, since a skipped ordinary attempt never calls the ASM
-                    // `method(...)` builder -- but it prints a confusing, wrong "expected ... but that host
-                    // declares under ...: []" skip reason for every default/operator-aliased top-level
-                    // function or plain-object/companion member, real signal noise in a real build log.
-                    if (def.defaultForward != null || def.operatorAlias != null) return@mapNotNull null
-                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    if (host.isEmpty()) return@mapNotNull null
-                    // CTXREC-01 (Phase 10): Kotlin context parameters erase to ORDINARY LEADING JVM method
-                    // parameters -- measured by javap against real kotlinc 2.4.0 output (10-RESEARCH.md
-                    // Pattern 1): `context(l: Logger) fun greet(name: String)` compiles to
-                    // `greet(Logger, String)`, i.e. Context, then ExtensionReceiver, then Regular. That is
-                    // exactly the order Scala3TreePickler.defDef() writes the clauses in, so the forwarder
-                    // descriptor built here lines up with the real host method with no other change. If it
-                    // ever did not, the forwarder would be emitted with a descriptor that does not exist on
-                    // the host class -- a NoSuchMethodError at the first real call, which is precisely what
-                    // ContextParameterAcceptanceTest (Task 2/3) executes to rule out.
-                    // FBOUND-01 (Phase 37): kotlinc erases a BOUNDED method type parameter to its first
-                    // bound, not to Object. Without this map the forwarder's descriptor cannot match the
-                    // real host method and RuntimeBackingSpec skips it (the measured skip:
-                    // "kettle/sample/MaxOf$.maxOf expected
-                    // kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;, but
-                    // that host declares under 'maxOf':
-                    // [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]").
-                    // FIRST bound only -- the multi-bound self-referencing erasedGlb divergence stays
-                    // refused by KotlinToScala3Mapper's narrowed FBOUNDED_METHOD_TYPE_PARAMETER guard
-                    // (15-02-SUMMARY.md "Problem A").
-                    val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
-                    val descriptor =
-                        runCatching {
-                            JvmDescriptors.methodDescriptor(
-                                def.contextParams.map { it.type } +
-                                    listOfNotNull(def.receiverParam?.type) +
-                                    def.params.map { it.type },
-                                def.returnType,
-                                typeParamBounds,
-                            )
-                        }.getOrNull() ?: return@mapNotNull null
-                    Forwarder(
-                        name = def.name,
-                        descriptor = descriptor,
-                        hostInternalName = host,
-                        hostIsStatic = def.jvmOwnerIsStatic,
-                        // COMPANION-02: an @JvmName-renamed declaration's real compiled method name diverges
-                        // from its Kotlin source name (http4k's `@JvmName("create") operator fun invoke`) --
-                        // target the real name, falling back to `def.name` for every non-diverging member.
-                        hostName = def.jvmMethodName ?: def.name,
-                        companionOuterInternalName = companionOuterInternalName,
-                        companionFieldName = companionFieldNameFor(host),
-                        // VALCLASS-01: a value-class-erased `fun` forwards to kotlinc's name-mangled method.
-                        hostNameResolution =
-                            if (def.valueClassMangledHost) {
-                                HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
-                            } else {
-                                HostNameResolution.EXACT
-                            },
+            val methodForwarders = objectDef.methods.mapNotNull { def ->
+                // Found 2026-08-29 (feature-showcase example, a batch of many declarations sharing one
+                // module facade -- masked in every prior single-construct acceptance test, see this
+                // function's own class-level note below): a synthesized default-forward or
+                // operator-alias `def` (`def.defaultForward`/`def.operatorAlias` non-null) is NOT an
+                // ordinary same-named passthrough member -- its real host method is a DIFFERENT
+                // name/descriptor (a `$default` bounce, or the unaliased operator name), which
+                // `defaultForwarders`/`operatorAliases` below already builds the correct forwarder for.
+                // Falling through to an ordinary [Forwarder] here targets a same-named host method that
+                // never exists (e.g. a bare `greet(String)` when kotlinc only ever compiles
+                // `greet(String,String)` and `greet$default`), always failing its own verify() check.
+                // Harmless in isolation -- the correct forwarder from defaultForwarders/operatorAliases
+                // still gets emitted right after, since a skipped ordinary attempt never calls the ASM
+                // `method(...)` builder -- but it prints a confusing, wrong "expected ... but that host
+                // declares under ...: []" skip reason for every default/operator-aliased top-level
+                // function or plain-object/companion member, real signal noise in a real build log.
+                if (def.defaultForward != null || def.operatorAlias != null) return@mapNotNull null
+                val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                if (host.isEmpty()) return@mapNotNull null
+                // CTXREC-01 (Phase 10): Kotlin context parameters erase to ORDINARY LEADING JVM method
+                // parameters -- measured by javap against real kotlinc 2.4.0 output (10-RESEARCH.md
+                // Pattern 1): `context(l: Logger) fun greet(name: String)` compiles to
+                // `greet(Logger, String)`, i.e. Context, then ExtensionReceiver, then Regular. That is
+                // exactly the order Scala3TreePickler.defDef() writes the clauses in, so the forwarder
+                // descriptor built here lines up with the real host method with no other change. If it
+                // ever did not, the forwarder would be emitted with a descriptor that does not exist on
+                // the host class -- a NoSuchMethodError at the first real call, which is precisely what
+                // ContextParameterAcceptanceTest (Task 2/3) executes to rule out.
+                // FBOUND-01 (Phase 37): kotlinc erases a BOUNDED method type parameter to its first
+                // bound, not to Object. Without this map the forwarder's descriptor cannot match the
+                // real host method and RuntimeBackingSpec skips it (the measured skip:
+                // "kettle/sample/MaxOf$.maxOf expected
+                // kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;, but
+                // that host declares under 'maxOf':
+                // [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]").
+                // FIRST bound only -- the multi-bound self-referencing erasedGlb divergence stays
+                // refused by KotlinToScala3Mapper's narrowed FBOUNDED_METHOD_TYPE_PARAMETER guard
+                // (15-02-SUMMARY.md "Problem A").
+                val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
+                val descriptor = runCatching {
+                    JvmDescriptors.methodDescriptor(
+                        def.contextParams.map { it.type } +
+                            listOfNotNull(def.receiverParam?.type) +
+                            def.params.map { it.type },
+                        def.returnType,
+                        typeParamBounds,
                     )
-                }
+                }.getOrNull() ?: return@mapNotNull null
+                Forwarder(
+                    name = def.name,
+                    descriptor = descriptor,
+                    hostInternalName = host,
+                    hostIsStatic = def.jvmOwnerIsStatic,
+                    // COMPANION-02: an @JvmName-renamed declaration's real compiled method name diverges
+                    // from its Kotlin source name (http4k's `@JvmName("create") operator fun invoke`) --
+                    // target the real name, falling back to `def.name` for every non-diverging member.
+                    hostName = def.jvmMethodName ?: def.name,
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
+                    // VALCLASS-01: a value-class-erased `fun` forwards to kotlinc's name-mangled method.
+                    hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+                )
+            }
             // FIDELITY-10: a top-level/module/companion `val` property (objectDef.values) had NO forwarder
             // at all before this -- only methods were ever walked. Its real JVM host method is Kotlin's own
             // `get<Name>` getter, never the bare property name TASTY calls it by -- forwarding under the
             // bare name is exactly what produced a real, reproduced NoSuchMethodError.
-            val valueForwarders =
-                objectDef.values.mapNotNull { value ->
-                    // COMPANION-01: a getter-less, @JvmField-hoisted value has no Kotlin getter to forward
-                    // to at all -- it is routed to fieldForwarders below instead.
-                    if (value.jvmGetterName == null && value.jvmFieldName != null) return@mapNotNull null
-                    val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    if (host.isEmpty()) return@mapNotNull null
-                    val descriptor =
-                        runCatching { JvmDescriptors.methodDescriptor(emptyList(), value.type) }.getOrNull()
-                            ?: return@mapNotNull null
-                    Forwarder(
-                        name = value.name,
-                        descriptor = descriptor,
-                        hostInternalName = host,
-                        hostIsStatic = value.jvmOwnerIsStatic,
-                        hostName = kotlinGetterName(value.name),
-                        companionOuterInternalName = companionOuterInternalName,
-                        companionFieldName = companionFieldNameFor(host),
-                    )
-                }
+            val valueForwarders = objectDef.values.mapNotNull { value ->
+                // COMPANION-01: a getter-less, @JvmField-hoisted value has no Kotlin getter to forward
+                // to at all -- it is routed to fieldForwarders below instead.
+                if (value.jvmGetterName == null && value.jvmFieldName != null) return@mapNotNull null
+                val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                if (host.isEmpty()) return@mapNotNull null
+                val descriptor =
+                    runCatching { JvmDescriptors.methodDescriptor(emptyList(), value.type) }.getOrNull()
+                        ?: return@mapNotNull null
+                Forwarder(
+                    name = value.name,
+                    descriptor = descriptor,
+                    hostInternalName = host,
+                    hostIsStatic = value.jvmOwnerIsStatic,
+                    hostName = kotlinGetterName(value.name),
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
+                )
+            }
             // COMPANION-01: a getter-less, @JvmField-hoisted companion val (KmProperty.getterSignature ==
             // null, KmProperty.fieldSignature set -- http4k's real Status.OK shape) has no Kotlin getter at
             // all; its real backing is a static FIELD read instead. Inside a companion object that field is
             // hoisted onto the immediate OUTER class (companionOuterInternalName); a plain top-level object
             // has no hoisting, so the field sits on the object class itself (host) -- the documented,
             // stable Kotlin @JvmField JVM-ABI convention (38-RESEARCH.md "Don't Hand-Roll" row 3).
-            val fieldForwarders =
-                objectDef.values.mapNotNull { value ->
-                    if (value.jvmGetterName != null || value.jvmFieldName == null) return@mapNotNull null
-                    val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    if (host.isEmpty()) return@mapNotNull null
-                    val descriptor =
-                        runCatching { JvmDescriptors.methodDescriptor(emptyList(), value.type) }.getOrNull()
-                            ?: return@mapNotNull null
-                    FieldForwarder(
-                        name = value.name,
-                        descriptor = descriptor,
-                        fieldOwnerInternalName = companionOuterInternalName ?: host,
-                        fieldName = requireNotNull(value.jvmFieldName),
-                    )
-                }
+            val fieldForwarders = objectDef.values.mapNotNull { value ->
+                if (value.jvmGetterName != null || value.jvmFieldName == null) return@mapNotNull null
+                val host = value.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                if (host.isEmpty()) return@mapNotNull null
+                val descriptor =
+                    runCatching { JvmDescriptors.methodDescriptor(emptyList(), value.type) }.getOrNull()
+                        ?: return@mapNotNull null
+                FieldForwarder(
+                    name = value.name,
+                    descriptor = descriptor,
+                    fieldOwnerInternalName = companionOuterInternalName ?: host,
+                    fieldName = requireNotNull(value.jvmFieldName),
+                )
+            }
             // FIDELITY-01 (default-value half): one DefaultForwarder per trailing-default-suffix overload
             // among objectDef.methods (a top-level function, a plain object's own method, or a case/enum
             // class's own companion method) -- see buildDefaultForwarder's own KDoc for the receiver-shape
             // decision (NONE/GETSTATIC_INSTANCE/GETSTATIC_COMPANION_FIELD).
-            val defaultForwarders =
-                objectDef.methods.mapNotNull { def ->
-                    if (def.defaultForward == null) return@mapNotNull null
-                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    if (host.isEmpty()) return@mapNotNull null
-                    val receiverSource =
-                        when {
-                            def.receiverParam != null -> DefaultReceiverSource.LOAD_LEADING_PARAM
-                            def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
-                            companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
-                            else -> DefaultReceiverSource.GETSTATIC_INSTANCE
-                        }
-                    buildDefaultForwarder(
-                        def,
-                        host = host,
-                        receiverSource = receiverSource,
-                        companionOuterInternalName = companionOuterInternalName,
-                        companionFieldName = companionFieldNameFor(host),
-                    )
+            val defaultForwarders = objectDef.methods.mapNotNull { def ->
+                if (def.defaultForward == null) return@mapNotNull null
+                val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                if (host.isEmpty()) return@mapNotNull null
+                val receiverSource = when {
+                    def.receiverParam != null -> DefaultReceiverSource.LOAD_LEADING_PARAM
+                    def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
+                    companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                    else -> DefaultReceiverSource.GETSTATIC_INSTANCE
                 }
+                buildDefaultForwarder(
+                    def,
+                    host = host,
+                    receiverSource = receiverSource,
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
+                )
+            }
             // FIDELITY-02: one OperatorAlias per operator-alias forwarder among objectDef.methods -- a plain
             // Kotlin `object`'s own operator member function (e.g. `object Origin { operator fun plus(...) }`)
             // or a companion's own operator member function (e.g. `companion object { operator fun invoke(...) }`)
@@ -875,25 +862,23 @@ data class RuntimeBackingSpec(
             // ordinary LEADING parameter (exactly the same shape the primary, dot-syntax `Forwarder` for the
             // SAME function already targets correctly, proven end-to-end by 22-01's own rung-3 evidence).
             // Same receiver-shape decision as defaultForwarders above.
-            val operatorAliases =
-                objectDef.methods.mapNotNull { def ->
-                    if (def.operatorAlias == null || def.receiverParam != null) return@mapNotNull null
-                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    if (host.isEmpty()) return@mapNotNull null
-                    val receiverSource =
-                        when {
-                            def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
-                            companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
-                            else -> DefaultReceiverSource.GETSTATIC_INSTANCE
-                        }
-                    buildOperatorAlias(
-                        def,
-                        host = host,
-                        receiverSource = receiverSource,
-                        companionOuterInternalName = companionOuterInternalName,
-                        companionFieldName = companionFieldNameFor(host),
-                    )
+            val operatorAliases = objectDef.methods.mapNotNull { def ->
+                if (def.operatorAlias == null || def.receiverParam != null) return@mapNotNull null
+                val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                if (host.isEmpty()) return@mapNotNull null
+                val receiverSource = when {
+                    def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
+                    companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                    else -> DefaultReceiverSource.GETSTATIC_INSTANCE
                 }
+                buildOperatorAlias(
+                    def,
+                    host = host,
+                    receiverSource = receiverSource,
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
+                )
+            }
             // 22-02 (CPARITY-04, the extension-operator gap): an EXTENSION operator's alias
             // (`def.operatorAlias != null && def.receiverParam != null`) reuses the ORDINARY [Forwarder]
             // shape, not [OperatorAlias] -- its real host method is a STATIC method whose receiver is an
@@ -907,31 +892,29 @@ data class RuntimeBackingSpec(
             // change needed: [ModuleFacadeRuntimeBacking.apply]'s existing `Forwarder`-processing loop
             // already verifies-against-real-bytes and emits this exact INVOKESTATIC-with-full-descriptor
             // shape.
-            val extensionOperatorAliasForwarders =
-                objectDef.methods.mapNotNull { def ->
-                    val realName = def.operatorAlias ?: return@mapNotNull null
-                    if (def.receiverParam == null) return@mapNotNull null
-                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
-                    if (host.isEmpty()) return@mapNotNull null
-                    val descriptor =
-                        runCatching {
-                            JvmDescriptors.methodDescriptor(
-                                def.contextParams.map { it.type } +
-                                    listOfNotNull(def.receiverParam?.type) +
-                                    def.params.map { it.type },
-                                def.returnType,
-                            )
-                        }.getOrNull() ?: return@mapNotNull null
-                    Forwarder(
-                        name = scalaJvmOperatorName(def.name),
-                        descriptor = descriptor,
-                        hostInternalName = host,
-                        hostIsStatic = def.jvmOwnerIsStatic,
-                        hostName = realName,
-                        companionOuterInternalName = companionOuterInternalName,
-                        companionFieldName = companionFieldNameFor(host),
+            val extensionOperatorAliasForwarders = objectDef.methods.mapNotNull { def ->
+                val realName = def.operatorAlias ?: return@mapNotNull null
+                if (def.receiverParam == null) return@mapNotNull null
+                val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                if (host.isEmpty()) return@mapNotNull null
+                val descriptor = runCatching {
+                    JvmDescriptors.methodDescriptor(
+                        def.contextParams.map { it.type } +
+                            listOfNotNull(def.receiverParam?.type) +
+                            def.params.map { it.type },
+                        def.returnType,
                     )
-                }
+                }.getOrNull() ?: return@mapNotNull null
+                Forwarder(
+                    name = scalaJvmOperatorName(def.name),
+                    descriptor = descriptor,
+                    hostInternalName = host,
+                    hostIsStatic = def.jvmOwnerIsStatic,
+                    hostName = realName,
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldNameFor(host),
+                )
+            }
             return FacadeForwarders(
                 methodForwarders + valueForwarders + extensionOperatorAliasForwarders,
                 defaultForwarders,
@@ -1076,24 +1059,24 @@ data class RuntimeBackingSpec(
          * `unary_-` -> `unary_$minus` -- exactly what this function does by mapping one [Char] at a time.
          */
         private val OPERATOR_CHAR_ENCODINGS: Map<Char, String> = mapOf(
-            '~' to "\$tilde",
-            '=' to "\$eq",
-            '<' to "\$less",
-            '>' to "\$greater",
-            '!' to "\$bang",
-            '#' to "\$hash",
-            '%' to "\$percent",
-            '^' to "\$up",
-            '&' to "\$amp",
-            '|' to "\$bar",
-            '+' to "\$plus",
-            '-' to "\$minus",
-            ':' to "\$colon",
-            '\\' to "\$bslash",
-            '/' to "\$div",
-            '*' to "\$times",
-            '?' to "\$qmark",
-            '@' to "\$at",
+            '~' to $$"$tilde",
+            '=' to $$"$eq",
+            '<' to $$"$less",
+            '>' to $$"$greater",
+            '!' to $$"$bang",
+            '#' to $$"$hash",
+            '%' to $$"$percent",
+            '^' to $$"$up",
+            '&' to $$"$amp",
+            '|' to $$"$bar",
+            '+' to $$"$plus",
+            '-' to $$"$minus",
+            ':' to $$"$colon",
+            '\\' to $$"$bslash",
+            '/' to $$"$div",
+            '*' to $$"$times",
+            '?' to $$"$qmark",
+            '@' to $$"$at",
         )
 
         /** Encodes [name] (a TASTY-visible Scala method name, e.g. `+` or `unary_-`) into the real JVM-legal
@@ -1105,121 +1088,106 @@ data class RuntimeBackingSpec(
         fun render(spec: RuntimeBackingSpec): String {
             val lines = mutableListOf<String>()
             lines += FORMAT_HEADER
-            lines +=
-                "kind " +
-                when (spec.kind) {
-                    RuntimeBackingKind.CASE_CLASS -> KIND_CASE
-                    RuntimeBackingKind.ENUM -> KIND_ENUM
-                    RuntimeBackingKind.MODULE_FACADE -> KIND_FACADE
-                    RuntimeBackingKind.PLAIN_ACCESSORS -> KIND_PLAIN
-                    RuntimeBackingKind.DEFAULT_FORWARD -> KIND_DEFAULT_FORWARD
-                    RuntimeBackingKind.OPERATOR_ALIAS -> KIND_OPERATOR_ALIAS
-                    RuntimeBackingKind.CTOR_DEFAULT_FORWARD -> KIND_CTOR_DEFAULT_FORWARD
-                }
+            lines += "kind " + when (spec.kind) {
+                RuntimeBackingKind.CASE_CLASS -> KIND_CASE
+                RuntimeBackingKind.ENUM -> KIND_ENUM
+                RuntimeBackingKind.MODULE_FACADE -> KIND_FACADE
+                RuntimeBackingKind.PLAIN_ACCESSORS -> KIND_PLAIN
+                RuntimeBackingKind.DEFAULT_FORWARD -> KIND_DEFAULT_FORWARD
+                RuntimeBackingKind.OPERATOR_ALIAS -> KIND_OPERATOR_ALIAS
+                RuntimeBackingKind.CTOR_DEFAULT_FORWARD -> KIND_CTOR_DEFAULT_FORWARD
+            }
             lines += "root ${spec.rootInternalName}"
             lines += "module ${spec.moduleInternalName}"
             lines += "simple ${spec.simpleName}"
             // Content lines are printed whenever non-empty, independent of `kind` -- 08-11 gave CASE_CLASS
             // its own `forwarders` too (FIDELITY-09), so gating strictly by kind (the pre-08-11 shape)
             // would have silently dropped them from the sidecar.
-            spec.accessors.forEach {
-                lines +=
-                    "accessor ${it.name} ${it.descriptor}${if (it.isMutable) " mutable" else ""}"
+            for ((name, descriptor, isMutable) in spec.accessors) {
+                lines += "accessor $name $descriptor${if (isMutable) " mutable" else ""}"
             }
-            spec.entryNames.forEach { lines += "entry $it" }
+            for (entry in spec.entryNames) {
+                lines += "entry $entry"
+            }
             spec.parentInternalName?.let { lines += "parent $it" }
-            spec.forwarders.forEach {
-                val companionSuffix =
-                    if (it.companionOuterInternalName != null && it.companionFieldName != null) {
-                        " companion ${it.companionOuterInternalName} ${it.companionFieldName}"
-                    } else {
-                        ""
-                    }
+            for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, hostNameResolution) in spec.forwarders) {
+                val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
+                    " companion $companionOuterInternalName $companionFieldName"
+                } else {
+                    ""
+                }
                 // VALCLASS-01: an optional trailing " mangled" token (always LAST, after any companion
                 // suffix) marks a forwarder whose real host method name must be resolved by a value-class
                 // name-mangle .class scan. Absent => EXACT, so every pre-17-02 sidecar parses unchanged.
-                val mangledSuffix = if (it.hostNameResolution ==
-                    HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
-                ) {
+                val mangledSuffix = if (hostNameResolution == HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED) {
                     " $FORWARDER_MANGLED"
                 } else {
                     ""
                 }
-                lines +=
-                    "forwarder ${it.name} ${it.hostName} ${it.descriptor} ${it.hostInternalName} " +
-                    (if (it.hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + mangledSuffix
+                lines += "forwarder $name $hostName $descriptor $hostInternalName " +
+                    (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + mangledSuffix
             }
             // COMPANION-01: one line per getter-less, @JvmField-hoisted companion val -- no companion/mangled
             // suffix needed, since fieldOwnerInternalName already carries the resolved outer-vs-host rule.
-            spec.fieldForwarders.forEach {
-                lines += "fieldforwarder ${it.name} ${it.descriptor} ${it.fieldOwnerInternalName} ${it.fieldName}"
+            for ((name, descriptor, fieldOwnerInternalName, fieldName) in spec.fieldForwarders) {
+                lines += "fieldforwarder $name $descriptor $fieldOwnerInternalName $fieldName"
             }
             // FIDELITY-01 (default-value half): one line per trailing-default-suffix overload. Descriptors
             // never contain a space, and droppedParamDescriptors is comma-joined (a JVM descriptor never
             // contains a comma either), so this splits by space exactly like `forwarder` does.
-            spec.defaultForwarders.forEach {
-                val receiverText =
-                    when (it.receiverSource) {
-                        DefaultReceiverSource.NONE -> RECEIVER_NONE
-                        DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
-                        DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
-                        DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
-                        DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
-                    }
-                val companionSuffix =
-                    if (it.companionOuterInternalName != null && it.companionFieldName != null) {
-                        " companion ${it.companionOuterInternalName} ${it.companionFieldName}"
-                    } else {
-                        ""
-                    }
-                lines +=
-                    "defaultforward ${it.name} ${it.descriptor} ${it.hostInternalName} ${it.defaultMethodDescriptor} " +
-                    "${it.mask} $receiverText ${it.droppedParamDescriptors.joinToString(",")}" + companionSuffix
+            for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName) in spec.defaultForwarders) {
+                val receiverText = when (receiverSource) {
+                    DefaultReceiverSource.NONE -> RECEIVER_NONE
+                    DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
+                    DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
+                    DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
+                    DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
+                }
+                val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
+                    " companion $companionOuterInternalName $companionFieldName"
+                } else {
+                    ""
+                }
+                lines += "defaultforward $name $descriptor $hostInternalName $defaultMethodDescriptor " +
+                    "$mask $receiverText ${droppedParamDescriptors.joinToString(",")}" + companionSuffix
             }
             // DEFARG-01 (Phase 14): one line per synthesized partial-`copy` overload, carrying the
             // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an
             // empty token would collapse under space-splitting, and the zero-argument `p.copy()` overload
             // legitimately supplies no indices.
-            spec.copyOverloads.forEach {
-                lines +=
-                    "copyoverload " + (if (it.suppliedIndices.isEmpty()) "-" else it.suppliedIndices.joinToString(","))
+            for ((suppliedIndices) in spec.copyOverloads) {
+                lines += "copyoverload " + (if (suppliedIndices.isEmpty()) "-" else suppliedIndices.joinToString(","))
             }
             // FIDELITY-02: one line per operator-alias forwarder. Same 5-or-8-part shape as `forwarder`
             // (no mask/droppedParamDescriptors field, unlike `defaultforward` -- every parameter is always
             // supplied).
-            spec.operatorAliases.forEach {
-                val receiverText =
-                    when (it.receiverSource) {
-                        DefaultReceiverSource.NONE -> RECEIVER_NONE
-                        DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
-                        DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
-                        DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
-                        DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
-                    }
-                val companionSuffix =
-                    if (it.companionOuterInternalName != null && it.companionFieldName != null) {
-                        " companion ${it.companionOuterInternalName} ${it.companionFieldName}"
-                    } else {
-                        ""
-                    }
-                lines +=
-                    "operatoralias ${it.name} ${it.descriptor} ${it.hostInternalName} ${it.realMethodName} " +
+            for ((name, descriptor, hostInternalName, realMethodName, receiverSource, companionOuterInternalName, companionFieldName) in spec.operatorAliases) {
+                val receiverText = when (receiverSource) {
+                    DefaultReceiverSource.NONE -> RECEIVER_NONE
+                    DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
+                    DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
+                    DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
+                    DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
+                }
+                val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
+                    " companion $companionOuterInternalName $companionFieldName"
+                } else {
+                    ""
+                }
+                lines += "operatoralias $name $descriptor $hostInternalName $realMethodName " +
                     receiverText + companionSuffix
             }
             // DEFARG-03 (Phase 14): one line per reduced-arity constructor overload. Descriptors never
             // contain a space; droppedParamDescriptors is comma-joined (a JVM descriptor never contains a
             // comma either) with `-` as the empty-list sentinel, same convention as `copyoverload`/
             // `defaultforward`.
-            spec.ctorDefaultForwarders.forEach {
-                lines +=
-                    "ctordefaultforward ${it.descriptor} ${it.defaultCtorDescriptor} ${it.mask} " +
+            for ((descriptor, defaultCtorDescriptor, mask, droppedParamDescriptors) in spec.ctorDefaultForwarders) {
+                lines += "ctordefaultforward $descriptor $defaultCtorDescriptor $mask " +
                     (
-                        if (it.droppedParamDescriptors.isEmpty()) {
+                        if (droppedParamDescriptors.isEmpty()) {
                             "-"
                         } else {
-                            it.droppedParamDescriptors.joinToString(
-                                ",",
-                            )
+                            droppedParamDescriptors.joinToString(",")
                         }
                     )
             }
@@ -1250,17 +1218,16 @@ data class RuntimeBackingSpec(
             for (line in lines.drop(1)) {
                 when {
                     line.startsWith("kind ") -> {
-                        kind =
-                            when (val value = line.removePrefix("kind ")) {
-                                KIND_CASE -> RuntimeBackingKind.CASE_CLASS
-                                KIND_ENUM -> RuntimeBackingKind.ENUM
-                                KIND_FACADE -> RuntimeBackingKind.MODULE_FACADE
-                                KIND_PLAIN -> RuntimeBackingKind.PLAIN_ACCESSORS
-                                KIND_DEFAULT_FORWARD -> RuntimeBackingKind.DEFAULT_FORWARD
-                                KIND_OPERATOR_ALIAS -> RuntimeBackingKind.OPERATOR_ALIAS
-                                KIND_CTOR_DEFAULT_FORWARD -> RuntimeBackingKind.CTOR_DEFAULT_FORWARD
-                                else -> throw IllegalArgumentException("unknown kind '$value' in line '$line'")
-                            }
+                        kind = when (val value = line.removePrefix("kind ")) {
+                            KIND_CASE -> RuntimeBackingKind.CASE_CLASS
+                            KIND_ENUM -> RuntimeBackingKind.ENUM
+                            KIND_FACADE -> RuntimeBackingKind.MODULE_FACADE
+                            KIND_PLAIN -> RuntimeBackingKind.PLAIN_ACCESSORS
+                            KIND_DEFAULT_FORWARD -> RuntimeBackingKind.DEFAULT_FORWARD
+                            KIND_OPERATOR_ALIAS -> RuntimeBackingKind.OPERATOR_ALIAS
+                            KIND_CTOR_DEFAULT_FORWARD -> RuntimeBackingKind.CTOR_DEFAULT_FORWARD
+                            else -> throw IllegalArgumentException("unknown kind '$value' in line '$line'")
+                        }
                     }
 
                     line.startsWith("root ") -> {
@@ -1298,76 +1265,70 @@ data class RuntimeBackingSpec(
                         val mangled = rawParts.lastOrNull() == FORWARDER_MANGLED
                         val parts = if (mangled) rawParts.dropLast(1) else rawParts
                         require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$line'" }
-                        val hostIsStatic =
-                            when (parts[4]) {
-                                HOST_STATIC -> true
-                                HOST_INSTANCE -> false
-                                else -> throw IllegalArgumentException("malformed forwarder line '$line'")
-                            }
+                        val hostIsStatic = when (parts[4]) {
+                            HOST_STATIC -> true
+                            HOST_INSTANCE -> false
+                            else -> throw IllegalArgumentException("malformed forwarder line '$line'")
+                        }
                         // FIDELITY-09: an optional "companion <outer> <field>" suffix -- a companion's
                         // singleton is reached via a named static field on its OUTER class, never via an
                         // INSTANCE field on the companion class itself.
-                        val (companionOuter, companionField) =
-                            if (parts.size == 8) {
-                                require(parts[5] == "companion") { "malformed forwarder line '$line'" }
-                                parts[6] to parts[7]
-                            } else {
-                                null to null
-                            }
-                        forwarders +=
-                            Forwarder(
-                                parts[0],
-                                parts[2],
-                                parts[3],
-                                hostIsStatic,
-                                hostName = parts[1],
-                                companionOuterInternalName = companionOuter,
-                                companionFieldName = companionField,
-                                hostNameResolution =
-                                    if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
-                            )
+                        val (companionOuter, companionField) = if (parts.size == 8) {
+                            require(parts[5] == "companion") { "malformed forwarder line '$line'" }
+                            parts[6] to parts[7]
+                        } else {
+                            null to null
+                        }
+                        forwarders += Forwarder(
+                            parts[0],
+                            parts[2],
+                            parts[3],
+                            hostIsStatic,
+                            hostName = parts[1],
+                            companionOuterInternalName = companionOuter,
+                            companionFieldName = companionField,
+                            hostNameResolution =
+                                if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+                        )
                     }
 
                     line.startsWith("defaultforward ") -> {
                         val parts = line.removePrefix("defaultforward ").split(" ")
                         require(parts.size == 7 || parts.size == 10) { "malformed defaultforward line '$line'" }
-                        val receiverSource =
-                            when (parts[5]) {
-                                RECEIVER_NONE -> DefaultReceiverSource.NONE
+                        val receiverSource = when (parts[5]) {
+                            RECEIVER_NONE -> DefaultReceiverSource.NONE
 
-                                RECEIVER_ALOAD_THIS -> DefaultReceiverSource.ALOAD_THIS
+                            RECEIVER_ALOAD_THIS -> DefaultReceiverSource.ALOAD_THIS
 
-                                RECEIVER_GETSTATIC_COMPANION_FIELD -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                            RECEIVER_GETSTATIC_COMPANION_FIELD -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
 
-                                // RECEIVER_GETSTATIC_INSTANCE shares its literal text with RECEIVER_NONE's
-                                // sibling constant HOST_INSTANCE, not with any other defaultforward token,
-                                // so this branch is unambiguous within this line's own 7/10-part shape.
-                                RECEIVER_GETSTATIC_INSTANCE -> DefaultReceiverSource.GETSTATIC_INSTANCE
+                            // RECEIVER_GETSTATIC_INSTANCE shares its literal text with RECEIVER_NONE's
+                            // sibling constant HOST_INSTANCE, not with any other defaultforward token,
+                            // so this branch is unambiguous within this line's own 7/10-part shape.
+                            RECEIVER_GETSTATIC_INSTANCE -> DefaultReceiverSource.GETSTATIC_INSTANCE
 
-                                RECEIVER_LOAD_LEADING_PARAM -> DefaultReceiverSource.LOAD_LEADING_PARAM
+                            RECEIVER_LOAD_LEADING_PARAM -> DefaultReceiverSource.LOAD_LEADING_PARAM
 
-                                else -> throw IllegalArgumentException("malformed defaultforward line '$line'")
-                            }
+                            else -> throw IllegalArgumentException("malformed defaultforward line '$line'")
+                        }
                         val droppedParamDescriptors = if (parts[6].isEmpty()) emptyList() else parts[6].split(",")
-                        val (companionOuter, companionField) =
-                            if (parts.size == 10) {
-                                require(parts[7] == "companion") { "malformed defaultforward line '$line'" }
-                                parts[8] to parts[9]
-                            } else {
-                                null to null
-                            }
-                        defaultForwarders +=
-                            DefaultForwarder(
-                                name = parts[0],
-                                descriptor = parts[1],
-                                hostInternalName = parts[2],
-                                defaultMethodDescriptor = parts[3],
-                                receiverSource = receiverSource,
-                                mask = parts[4].toInt(),
-                                droppedParamDescriptors = droppedParamDescriptors,
-                                companionOuterInternalName = companionOuter,
-                                companionFieldName = companionField,
-                            )
+                        val (companionOuter, companionField) = if (parts.size == 10) {
+                            require(parts[7] == "companion") { "malformed defaultforward line '$line'" }
+                            parts[8] to parts[9]
+                        } else {
+                            null to null
+                        }
+                        defaultForwarders += DefaultForwarder(
+                            name = parts[0],
+                            descriptor = parts[1],
+                            hostInternalName = parts[2],
+                            defaultMethodDescriptor = parts[3],
+                            receiverSource = receiverSource,
+                            mask = parts[4].toInt(),
+                            droppedParamDescriptors = droppedParamDescriptors,
+                            companionOuterInternalName = companionOuter,
+                            companionFieldName = companionField,
+                        )
                     }
 
                     line.startsWith("copyoverload ") -> {
@@ -1380,64 +1341,59 @@ data class RuntimeBackingSpec(
                     line.startsWith("operatoralias ") -> {
                         val parts = line.removePrefix("operatoralias ").split(" ")
                         require(parts.size == 5 || parts.size == 8) { "malformed operatoralias line '$line'" }
-                        val receiverSource =
-                            when (parts[4]) {
-                                RECEIVER_NONE -> DefaultReceiverSource.NONE
+                        val receiverSource = when (parts[4]) {
+                            RECEIVER_NONE -> DefaultReceiverSource.NONE
 
-                                RECEIVER_ALOAD_THIS -> DefaultReceiverSource.ALOAD_THIS
+                            RECEIVER_ALOAD_THIS -> DefaultReceiverSource.ALOAD_THIS
 
-                                RECEIVER_GETSTATIC_COMPANION_FIELD -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                            RECEIVER_GETSTATIC_COMPANION_FIELD -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
 
-                                // Same unambiguous-within-this-line's-own-shape reasoning as `defaultforward`'s
-                                // own RECEIVER_GETSTATIC_INSTANCE branch above.
-                                RECEIVER_GETSTATIC_INSTANCE -> DefaultReceiverSource.GETSTATIC_INSTANCE
+                            // Same unambiguous-within-this-line's-own-shape reasoning as `defaultforward`'s
+                            // own RECEIVER_GETSTATIC_INSTANCE branch above.
+                            RECEIVER_GETSTATIC_INSTANCE -> DefaultReceiverSource.GETSTATIC_INSTANCE
 
-                                RECEIVER_LOAD_LEADING_PARAM -> DefaultReceiverSource.LOAD_LEADING_PARAM
+                            RECEIVER_LOAD_LEADING_PARAM -> DefaultReceiverSource.LOAD_LEADING_PARAM
 
-                                else -> throw IllegalArgumentException("malformed operatoralias line '$line'")
-                            }
-                        val (companionOuter, companionField) =
-                            if (parts.size == 8) {
-                                require(parts[5] == "companion") { "malformed operatoralias line '$line'" }
-                                parts[6] to parts[7]
-                            } else {
-                                null to null
-                            }
-                        operatorAliases +=
-                            OperatorAlias(
-                                name = parts[0],
-                                descriptor = parts[1],
-                                hostInternalName = parts[2],
-                                realMethodName = parts[3],
-                                receiverSource = receiverSource,
-                                companionOuterInternalName = companionOuter,
-                                companionFieldName = companionField,
-                            )
+                            else -> throw IllegalArgumentException("malformed operatoralias line '$line'")
+                        }
+                        val (companionOuter, companionField) = if (parts.size == 8) {
+                            require(parts[5] == "companion") { "malformed operatoralias line '$line'" }
+                            parts[6] to parts[7]
+                        } else {
+                            null to null
+                        }
+                        operatorAliases += OperatorAlias(
+                            name = parts[0],
+                            descriptor = parts[1],
+                            hostInternalName = parts[2],
+                            realMethodName = parts[3],
+                            receiverSource = receiverSource,
+                            companionOuterInternalName = companionOuter,
+                            companionFieldName = companionField,
+                        )
                     }
 
                     line.startsWith("fieldforwarder ") -> {
                         val parts = line.removePrefix("fieldforwarder ").split(" ")
                         require(parts.size == 4) { "malformed fieldforwarder line '$line'" }
-                        fieldForwarders +=
-                            FieldForwarder(
-                                name = parts[0],
-                                descriptor = parts[1],
-                                fieldOwnerInternalName = parts[2],
-                                fieldName = parts[3],
-                            )
+                        fieldForwarders += FieldForwarder(
+                            name = parts[0],
+                            descriptor = parts[1],
+                            fieldOwnerInternalName = parts[2],
+                            fieldName = parts[3],
+                        )
                     }
 
                     line.startsWith("ctordefaultforward ") -> {
                         val parts = line.removePrefix("ctordefaultforward ").split(" ")
                         require(parts.size == 4) { "malformed ctordefaultforward line '$line'" }
                         val droppedParamDescriptors = if (parts[3] == "-") emptyList() else parts[3].split(",")
-                        ctorDefaultForwarders +=
-                            CtorDefaultForwarder(
-                                descriptor = parts[0],
-                                defaultCtorDescriptor = parts[1],
-                                mask = parts[2].toInt(),
-                                droppedParamDescriptors = droppedParamDescriptors,
-                            )
+                        ctorDefaultForwarders += CtorDefaultForwarder(
+                            descriptor = parts[0],
+                            defaultCtorDescriptor = parts[1],
+                            mask = parts[2].toInt(),
+                            droppedParamDescriptors = droppedParamDescriptors,
+                        )
                     }
 
                     else -> {

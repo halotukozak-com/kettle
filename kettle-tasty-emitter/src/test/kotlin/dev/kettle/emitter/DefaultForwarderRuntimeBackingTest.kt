@@ -2,6 +2,7 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.DefaultForwarderRuntimeBackingTest.Companion.TRAILING_DROP_INSTRUCTIONS
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking
+import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DefaultReceiverSource
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -59,7 +60,7 @@ class DefaultForwarderRuntimeBackingTest {
 
     private fun emit(forwarder: RuntimeBackingSpec.DefaultForwarder): List<String> {
         val recorder = Recorder()
-        DefaultForwarderRuntimeBacking.emitBody(recorder, forwarder)
+        recorder.emitBody(forwarder)
         return recorder.insns
     }
 

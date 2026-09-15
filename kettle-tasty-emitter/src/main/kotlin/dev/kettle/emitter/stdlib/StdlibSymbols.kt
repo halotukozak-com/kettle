@@ -19,15 +19,13 @@ import java.nio.file.Path
 class StdlibSymbols private constructor(private val context: Contexts.Context, private val classpathSize: Int) {
     /** Resolves [ref] into a verified shape, or throws [StdlibResolutionException]. */
     fun resolve(ref: QualifiedRef): ResolvedStdlibRef {
-        val symbol =
-            try {
-                lookup(ref.dottedName)
-            } catch (e: Throwable) {
-                throw StdlibResolutionException(ref.dottedName, classpathSize, e)
-            }
-        val owner =
-            symbol.owner()
-                ?: throw StdlibResolutionException(ref.dottedName, classpathSize)
+        val symbol = try {
+            lookup(ref.dottedName)
+        } catch (e: Throwable) {
+            throw StdlibResolutionException(ref.dottedName, classpathSize, e)
+        }
+        val owner = symbol.owner()
+            ?: throw StdlibResolutionException(ref.dottedName, classpathSize)
         require(owner is Symbols.PackageSymbol) {
             "Phase 2 only supports package-owned stdlib references; '${ref.dottedName}' is owned by $owner"
         }

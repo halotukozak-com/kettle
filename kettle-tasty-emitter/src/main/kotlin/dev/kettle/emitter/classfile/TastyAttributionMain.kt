@@ -14,7 +14,7 @@ object TastyAttributionMain {
     @JvmStatic
     fun main(args: Array<String>) {
         require(args.isNotEmpty()) { "usage: TastyAttributionMain <classesDir> [<classesDir> ...]" }
-        args.forEach { arg ->
+        for (arg in args) {
             val report = TastyAttributionPass.run(Path.of(arg))
             println(
                 "Kettle: attributed $arg — backed=${report.runtimeBacking.backed.size} " +

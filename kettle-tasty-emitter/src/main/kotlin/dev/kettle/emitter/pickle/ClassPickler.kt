@@ -63,21 +63,19 @@ class ClassPickler(private val names: NameTableWriter) {
         val parentSimpleRef = names.utf8(parent.simpleName)
         val parentPackageRef = names.qualified(parent.packageName)
 
-        val parentTypeRef =
-            buffer {
-                it.writeByte(TastyFormat.TYPEREF())
-                it.writeNat(parentSimpleRef)
-                it.writeByte(TastyFormat.TERMREFpkg())
-                it.writeNat(parentPackageRef)
-            }
+        val parentTypeRef = buffer {
+            it.writeByte(TastyFormat.TYPEREF())
+            it.writeNat(parentSimpleRef)
+            it.writeByte(TastyFormat.TERMREFpkg())
+            it.writeNat(parentPackageRef)
+        }
 
-        val selectInContent =
-            buffer {
-                it.writeNat(parentCtorRef)
-                it.writeByte(TastyFormat.NEW())
-                it.writeBytes(parentTypeRef, parentTypeRef.size)
-                it.writeBytes(parentTypeRef, parentTypeRef.size) // owner type, in place of dotc's SHAREDtype
-            }
+        val selectInContent = buffer {
+            it.writeNat(parentCtorRef)
+            it.writeByte(TastyFormat.NEW())
+            it.writeBytes(parentTypeRef, parentTypeRef.size)
+            it.writeBytes(parentTypeRef, parentTypeRef.size) // owner type, in place of dotc's SHAREDtype
+        }
         val parentApply = lengthFramed(TastyFormat.APPLY(), lengthFramed(TastyFormat.SELECTin(), selectInContent))
 
         val constructor = lengthFramed(
@@ -98,11 +96,10 @@ class ClassPickler(private val names: NameTableWriter) {
             TastyFormat.TYPEDEF(),
             buffer { it.writeNat(classNameRef) } + template,
         )
-        val packageContent =
-            buffer {
-                it.writeByte(TastyFormat.TERMREFpkg())
-                it.writeNat(packageRef)
-            } + typeDef
+        val packageContent = buffer {
+            it.writeByte(TastyFormat.TERMREFpkg())
+            it.writeNat(packageRef)
+        } + typeDef
         return lengthFramed(TastyFormat.PACKAGE(), packageContent)
     }
 
