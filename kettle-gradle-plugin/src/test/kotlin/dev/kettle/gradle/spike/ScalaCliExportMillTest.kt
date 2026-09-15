@@ -14,12 +14,11 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
- * Phase 29 / SCALACLI-01, ROADMAP Phase 29 SC3 (second leg) -- the Mill twin of [ScalaCliExportSbtTest]: a
- * real `scala-cli export --mill`, retrofitted with the real published `kettle-mill-plugin`, compiles a
- * TASTY-only Scala 3 construct and executes it on a real JVM. No negative control here: 29-01 already
- * MEASURED that this exact construct against this exact fixture cannot compile without the Kettle plugin --
- * this test's own subject is the export shape and the retrofit, not re-establishing that the construct is
- * TASTY-only.
+ * The Mill twin of [ScalaCliExportSbtTest]: a real `scala-cli export --mill`, retrofitted with the real
+ * published `kettle-mill-plugin`, compiles a TASTY-only Scala 3 construct and executes it on a real JVM.
+ * No negative control here: it was already MEASURED separately that this exact construct against this
+ * exact fixture cannot compile without the Kettle plugin -- this test's own subject is the export shape
+ * and the retrofit, not re-establishing that the construct is TASTY-only.
  */
 class ScalaCliExportMillTest {
     @Test
@@ -104,8 +103,8 @@ class ScalaCliExportMillTest {
         }
 
         // Edit 2 -- rewrite build.mill (full overwrite). scala-cli's generated `repositories` override uses
-        // the bare `coursier.maven.MavenRepository(...)` form that Phase 28 MEASURED does not compile on Mill
-        // 1.0.6; `super.repositories()` (function-call form, plain URI strings) is the measured-working idiom
+        // the bare `coursier.maven.MavenRepository(...)` form, MEASURED not to compile on Mill 1.0.6;
+        // `super.repositories()` (function-call form, plain URI strings) is the measured-working idiom
         // MillPluginFixture uses everywhere. The module MUST stay named `project` -- scala-cli's own exported
         // module name, with sources at project/src/.
         val rewrittenBuildMill = """
@@ -130,7 +129,7 @@ class ScalaCliExportMillTest {
         Files.writeString(exportDir.resolve("build.mill"), rewrittenBuildMill.trimEnd() + "\n")
 
         // Replace the exported entry point -- scala-cli's @main top-level function has no Mill mainClass
-        // wiring (29-RESEARCH Pitfall 3).
+        // wiring.
         Files.delete(exportDir.resolve("project/src/Main.scala"))
         val transformSource = """
             package kettle.consumer.transform

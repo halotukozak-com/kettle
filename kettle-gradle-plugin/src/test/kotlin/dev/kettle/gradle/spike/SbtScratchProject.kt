@@ -4,16 +4,16 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Phase 26 / TSPIKE-01 (Wave 0): writes the four scratch sbt builds every later probe plan
- * (26-02/03/04) drives via [ExternalLauncher]. Mirrors `dev.kettle.gradle.support.KettleConsumerSampleProject`'s
- * writer shape: `object`, public `write*(projectDir: Path, ...): Path` entry points, files written to a
- * JUnit `@TempDir` (throwaway, never published).
+ * Writes the four scratch sbt builds every probe drives via [ExternalLauncher]. Mirrors
+ * `dev.kettle.gradle.support.KettleConsumerSampleProject`'s writer shape: `object`, public
+ * `write*(projectDir: Path, ...): Path` entry points, files written to a JUnit `@TempDir`
+ * (throwaway, never published).
  */
 object SbtScratchProject {
     /** The installed launcher's own version (`/opt/homebrew/bin/sbt` bootstraps whatever `sbt.version` names). */
     const val DEFAULT_SBT_1X: String = "1.10.7"
 
-    /** 26-RESEARCH § "Standard Stack": current sbt 2.x head. */
+    /** Current sbt 2.x head. */
     const val DEFAULT_SBT_2X: String = "2.0.4"
 
     const val FIXTURE_GROUP: String = "com.example"
@@ -36,9 +36,9 @@ object SbtScratchProject {
     /**
      * The sbt analogue of `KettleConsumerGradlePlugin`'s `detachedConfiguration` -- `dev.kettle:kettle-consumer`
      * resolves ONLY into a hidden Ivy configuration nothing on `Compile`/`Runtime` extends -- plus a genuine
-     * forked `ConsumerMain` subprocess (`Fork.java`, never an in-process `run` task -- PITFALLS #9's
+     * forked `ConsumerMain` subprocess (`Fork.java`, never an in-process `run` task, to sidestep sbt's own
      * `sys.exit` caveat). When [fallbackToolJars] is non-empty, the tool classpath is pinned to those exact
-     * jars (26-02's recorded Phase-27 fallback) instead of resolving `dev.kettle:kettle-consumer` from
+     * jars (a recorded resolution fallback) instead of resolving `dev.kettle:kettle-consumer` from
      * [kettleTestRepo].
      */
     fun writeIsolationProbe(
@@ -66,13 +66,13 @@ object SbtScratchProject {
             """
                 // FALLBACK: sbt could not resolve dev.kettle:kettle-consumer's unique-versioned Gradle
                 // snapshot from a file:// repo -- pinned to Gradle's own resolved kettleConsumerTool jars
-                // instead (26-02's recorded Phase-27 finding).
+                // instead.
                 kettleToolClasspath := Seq($fallbackFiles),
             """.trimIndent()
         }
 
         val buildSbt = """
-            // Phase 26 / TSPIKE-01: the sbt analogue of KettleConsumerGradlePlugin's detachedConfiguration --
+            // The sbt analogue of KettleConsumerGradlePlugin's detachedConfiguration --
             // kettle-consumer resolves ONLY into a hidden Ivy configuration nothing on Compile/Runtime extends.
             lazy val KettleTool = config("kettle-tool").hide
 
@@ -125,8 +125,7 @@ object SbtScratchProject {
     }
 
     /**
-     * 26-RESEARCH § "Code Examples" -> "sbt: minimal plugin shell for the major-split probe" -- the
-     * sbt-major split shell. `import sbt._` / `import sbt.Keys._` (underscore form) so this file compiles
+     * The sbt-major split shell. `import sbt._` / `import sbt.Keys._` (underscore form) so this file compiles
      * on BOTH Scala 2.12 (sbt 1.x) and Scala 3 (sbt 2.x); the Scala-3-only wildcard-import syntax is NOT
      * used here since it would defeat the probe.
      */
@@ -153,7 +152,7 @@ object SbtScratchProject {
         """.trimIndent() + "\n"
         write(projectDir.resolve("build.sbt"), buildSbt)
 
-        // FORCED CORRECTION (26-03 / FC-1.5a, real sbt error): the original `Compile / externalDependencyClasspath
+        // FORCED CORRECTION (real sbt error): the original `Compile / externalDependencyClasspath
         // := (Compile / externalDependencyClasspath).value` setting compiled fine under sbt 1.10.7 but FAILED
         // under a real sbt 2.0.4 compile with "given evidence sjsonnew.JsonFormat[sbt.Keys.Classpath] is not
         // found; opt out of caching by annotating the key with @transient, or as foo := Def.uncached(...), or
@@ -164,8 +163,8 @@ object SbtScratchProject {
         // file meant to be byte-identical across both majors. Simplified to a plain String-typed setting
         // (`name := name.value`), which sjson-new already has a built-in JsonFormat for -- this sidesteps the
         // caching pitfall entirely while still exercising a real `AutoPlugin` / `projectSettings` task-value
-        // reference, which is all FC-1.5a needs (major-split compile target, not classpath plumbing -- that is
-        // 26-02's FC-1.1/1.2 concern).
+        // reference, which is all this probe needs (a major-split compile target, not classpath plumbing --
+        // that is a separate concern).
         val pluginScala = """
             import sbt._
             import sbt.Keys._
@@ -209,10 +208,10 @@ object SbtScratchProject {
     }
 
     /**
-     * 26-RESEARCH § "Code Examples" -> "Local shadow Maven repo fixture". When [shadowRepo] is `null` the
-     * `"shadow"` resolver entry is omitted -- that is probe C's cold first half (warm-cache variant).
+     * When [shadowRepo] is `null` the `"shadow"` resolver entry is omitted -- that is the cold first half
+     * of the shadow-repo probe (warm-cache variant).
      *
-     * FORCED CORRECTION (26-04 / FC-2.1 & FC-2.2, real sbt error): the original template set
+     * FORCED CORRECTION (real sbt error): the original template set
      * `externalResolvers := Seq("shadow" at ..., "original" at ...)` with NO Central entry at all,
      * intending "nothing but these two repos can win". Measured: a real sbt 1.10.7 run then FAILED at
      * `update` with `sbt.librarymanagement.ResolveException: Error downloading

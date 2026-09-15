@@ -8,10 +8,9 @@ import java.util.jar.JarOutputStream
 import javax.tools.ToolProvider
 
 /**
- * Phase 26 / TSPIKE-02 (Wave 0): a hand-built `file://` Maven repo publisher. Correct `.sha1`/`.md5`
- * checksums are the whole point of the shadow-Maven-repo probe (26-RESEARCH.md § "Don't Hand-Roll" ->
- * "Publishing the fake shadow-repo jar"), so this writes the real Maven-layout artifact + sidecar
- * checksums by hand rather than shelling out to a build tool's own `publish`.
+ * A hand-built `file://` Maven repo publisher. Correct `.sha1`/`.md5` checksums are the whole point of
+ * the shadow-Maven-repo probe, so this writes the real Maven-layout artifact + sidecar checksums by hand
+ * rather than shelling out to a build tool's own `publish`.
  */
 object LocalMavenRepoFixture {
     enum class ChecksumMode { MATCHING, MISMATCHED, NONE }
@@ -21,8 +20,8 @@ object LocalMavenRepoFixture {
      * `<group as dirs>/<artifact>/<version>/<artifact>-<version>.jar` with a minimal POM and, per
      * [checksumMode], `.sha1`/`.md5` sidecars for BOTH files.
      *
-     * MISMATCHED writes [checksumSourceJar]'s digests next to [jar]'s bytes -- the exact shape
-     * TSPIKE-02's FC-2.2 needs (a shadow jar claiming the original's published hash).
+     * MISMATCHED writes [checksumSourceJar]'s digests next to [jar]'s bytes -- the exact shape needed
+     * for a shadow jar claiming the original's published hash.
      */
     fun publishJar(
         repoRoot: Path,
@@ -87,7 +86,7 @@ object LocalMavenRepoFixture {
     /**
      * Compiles a single-class jar with the in-JVM `javax.tools` compiler (the test JVM is a JDK, so no
      * external toolchain is needed) whose `marker()` returns [marker]. Two calls with different markers
-     * give byte-divergent jars at the SAME FQN -- the shadow-vs-original pair TSPIKE-02 resolves between.
+     * give byte-divergent jars at the SAME FQN -- the shadow-vs-original pair this probe resolves between.
      */
     fun buildMarkerJar(workDir: Path, marker: String,): Path {
         val compiler = ToolProvider.getSystemJavaCompiler()

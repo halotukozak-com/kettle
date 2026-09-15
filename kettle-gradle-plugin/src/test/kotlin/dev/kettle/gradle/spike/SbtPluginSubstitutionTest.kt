@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
- * Phase 27 / SBT-01, ROADMAP SC1 -- the real-subprocess acceptance test for
+ * The real-subprocess acceptance test for
  * [dev.kettle.sbt.KettleClasspathOverride]: a bare `addSbtPlugin` consumer with ZERO other Kettle lines
  * in its own `build.sbt` gets the derived, `.tasty`-carrying jar substituted onto BOTH `Compile` and
  * `Runtime` fullClasspath (confirmed by inspecting the actual resolved classpath contents, never merely
@@ -183,7 +183,7 @@ class SbtPluginSubstitutionTest {
 }
 
 /**
- * SBT-01's classpath-content assertions for a single scope ([scopeName] = "Compile" or "Runtime" --
+ * The classpath-content assertions for a single scope ([scopeName] = "Compile" or "Runtime" --
  * log/evidence discrimination only): the original plain fixture jar is GONE, exactly one entry is the
  * derived (TASTY-carrying) jar (identified by CONTENT, its filename is `<sha256>-<kettleVersion>-
  * <scalaVersion>.jar` by design), `kotlin-stdlib` passed through byte-identically, and zero

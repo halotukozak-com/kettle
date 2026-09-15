@@ -152,11 +152,11 @@ object KettleConsumerSampleProject {
     /** Arrow 2.2.3 is built against Kotlin 2.4.0 -- match its own stdlib so no version-skew shim appears. */
     const val ARROW_STDLIB_COORDINATE: String = "org.jetbrains.kotlin:kotlin-stdlib:2.4.0"
 
-    /** Phase 27 / SBT-04: sbt/Ivy has no Gradle-variant selection, so the sbt consumer names the JVM
-     *  artifact Gradle itself variant-selects to for [ARROW_CORE_COORDINATE]. Same published artifact. */
+    /** sbt/Ivy has no Gradle-variant selection, so the sbt consumer names the JVM artifact Gradle itself
+     *  variant-selects to for [ARROW_CORE_COORDINATE]. Same published artifact. */
     const val ARROW_CORE_JVM_COORDINATE: String = "io.arrow-kt:arrow-core-jvm:2.2.3"
 
-    /** Shared with Phase 27's sbt delivery test (SbtPluginArrowValidationTest) — one definition, never two. */
+    /** Shared with the sbt delivery test (SbtPluginArrowValidationTest) — one definition, never two. */
     val ARROW_CONSUMER_SOURCE = """
         package kettle.consumer.arrow
 

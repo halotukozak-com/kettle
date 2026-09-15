@@ -88,8 +88,8 @@ object KettleSampleProject {
             }
 
             // Explicit, so the jar name is deterministic and self-documenting rather than an accident of
-            // rootProject.name. Deliberately NO explicit `version` here (unlike 08-10-PLAN.md's literal text):
-            // this project's `version` already defaults to Gradle's "unspecified", which the `jar` task omits
+            // rootProject.name. Deliberately NO explicit `version` here: this project's `version` already
+            // defaults to Gradle's "unspecified", which the `jar` task omits
             // from the archive file name, producing plain "kettle-sample.jar" -- exactly what
             // KettleGradlePluginFunctionalTest's "the assembled jar carries the tasty files alongside the
             // class files" test already hardcodes (`build/libs/kettle-sample.jar`). Setting a real version
