@@ -162,6 +162,20 @@ private fun factsOf(entry: Pair<String, ByteArray>): DatetimeClassFacts {
  *      OverloadMarker.type, Required: OverloadMarker` — Kettle derives the raw internal-marked signature
  *      instead of exposing the `$default` bridge or synthesizing a usable form). NOT already tracked in
  *      `.planning/research/unsupported-construct-triage.md` — a genuinely new finding.
+ *
+ *      **RESOLVED (Phase 39, DEFAULTBRIDGE-01, plans 39-01/39-02):** `KotlinToScala3Mapper`'s
+ *      default-overload-synthesis gate (previously `receiverParam == null` only) now also covers a
+ *      top-level extension function's own trailing `OverloadMarker`-typed default parameter (relaxed to
+ *      `receiverParam == null || jvmOwnerIsStatic`), and `DefaultForwarderRuntimeBacking` gained a
+ *      `LOAD_LEADING_PARAM` receiver source to correctly thread the extension receiver through the
+ *      synthesized `$default` forwarder. `atStartOfDayIn`/`toInstant` are now callable from Scala via
+ *      their reduced-arity form, real derive -> real `-Werror` scalac compile -> real JVM execution
+ *      against the real, unmodified `kotlinx-datetime-jvm:0.8.0` jar, without ever constructing
+ *      `OverloadMarker` -- see this class's own Method 7 (below) for the hard-asserted proof.
+ *      `localDateTimeToInstant` carries the identical, now-fixed mechanism but is not separately
+ *      exercised here (39-RESEARCH.md Open Question 3's own cheap-widening suggestion; named explicitly
+ *      rather than silently skipped -- the fix is general and Method 7's own two targets already prove
+ *      it end to end).
  *   3. `isFixedOffset` is `private` (confirmed via `javap`), not part of the derived public surface at all.
  *
  *   No clean real-execution proof through `TimeZoneKt` specifically is available in this jar version — NOT a
@@ -736,6 +750,154 @@ class KotlinxDatetimeConsumerProofTest {
             ),
             "expected real JVM execution to return \"JANUARY|2024-01-01T10:15:30\" on Scala " +
                 ScalaOracle.scalaVersion,
+        )
+    }
+
+    // ---------------------------------------------------------------------------------------------------
+    // Method 7 -- DEFAULTBRIDGE-01 (Phase 39, plans 39-01/39-02). Closes Finding 2 of Method 6's own KDoc
+    // (above): real atStartOfDayIn/toInstant, reduced-arity, no OverloadMarker construction needed. Uses
+    // DefaultBridgeEvidence (39-02's own recorder), never MultiFileEvidence -- this method is Phase 39's
+    // evidence, not Phase 33's.
+    // ---------------------------------------------------------------------------------------------------
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `DEFAULTBRIDGE-01 -- atStartOfDayIn and toInstant callable without constructing OverloadMarker`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        // Real reduced-arity, receiver-only-plus-supplied form -- 39-RESEARCH.md's own javap measurement
+        // found NO plain 2-arg JVM method for either target at all pre-fix; only the mask/marker `$default`
+        // bridge plans 39-01/39-02 now expose a Scala-callable overload for. localDateTimeToInstant carries
+        // the identical, now-fixed mechanism but is not separately exercised here (39-RESEARCH.md Open
+        // Question 3's own cheap-widening suggestion, named explicitly rather than silently skipped -- the
+        // fix is general and this method's own two targets already prove it end to end).
+        val src =
+            """
+            package kettle.consumer.datetime
+
+            import kotlinx.datetime.atStartOfDayIn
+            import kotlinx.datetime.toInstant
+
+            object DefaultBridgeConsumer {
+              def zoned(): String = {
+                val date = kotlinx.datetime.LocalDate(2024, 1, 1)
+                val zone = kotlinx.datetime.TimeZone.of("UTC")
+                date.atStartOfDayIn(zone).toString
+              }
+              def instant(): String = {
+                val dt = kotlinx.datetime.LocalDateTime(2024, 1, 1, 12, 0, 0, 0)
+                val zone = kotlinx.datetime.TimeZone.of("UTC")
+                dt.toInstant(zone).toString
+              }
+            }
+            """.trimIndent()
+        val outDir = tmp.resolve("out-defaultbridge")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("DefaultBridgeConsumer.scala" to src),
+            outDir,
+            listOf(d.jar) + datetimeSiblingJars,
+        )
+        val overloadMarkerPresent = result.output.contains("OverloadMarker")
+        val youShallNotPassPresent = result.output.contains("youShallNotPass")
+
+        val zonedOutcome =
+            if (result.success) {
+                runCatching {
+                    ConsumerJarOracle.run(
+                        DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = datetimeSiblingJars),
+                        outDir,
+                        "kettle.consumer.datetime.DefaultBridgeConsumer",
+                        "zoned",
+                    )
+                }
+            } else {
+                null
+            }
+        val instantOutcome =
+            if (result.success) {
+                runCatching {
+                    ConsumerJarOracle.run(
+                        DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = datetimeSiblingJars),
+                        outDir,
+                        "kettle.consumer.datetime.DefaultBridgeConsumer",
+                        "instant",
+                    )
+                }
+            } else {
+                null
+            }
+
+        val overloadMarkerSkips = d.skipped.filter { it.contains("OverloadMarker") || it.contains("youShallNotPass") }
+
+        // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
+        val content =
+            buildString {
+                appendLine("# 39-03 Method 7 -- DEFAULTBRIDGE-01, real atStartOfDayIn/toInstant reduced-arity proof")
+                appendLine(deriveReport(d))
+                appendLine()
+                appendLine("compiled source:")
+                appendLine(src)
+                appendLine()
+                appendLine("result.success = ${result.success}")
+                appendLine("result.errorCount = ${result.errorCount}")
+                appendLine()
+                appendLine(
+                    "MARKER: \"OverloadMarker\" in compiler output -> " +
+                        if (overloadMarkerPresent) "PRESENT" else "ABSENT",
+                )
+                appendLine(
+                    "MARKER: \"youShallNotPass\" in compiler output -> " +
+                        if (youShallNotPassPresent) "PRESENT" else "ABSENT",
+                )
+                appendLine()
+                appendLine("execution outcome (zoned) = $zonedOutcome")
+                appendLine("execution outcome (instant) = $instantOutcome")
+                appendLine()
+                appendLine(
+                    "skipped (${d.skipped.size}):",
+                )
+                d.skipped.forEach { appendLine("  $it") }
+                appendLine()
+                appendLine(standingPreExistingMarkers(result.output))
+                appendLine("FULL COMPILER OUTPUT:")
+                appendLine(result.output)
+            }
+        DefaultBridgeEvidence.record("39-03-kotlinxdatetime-rung3", content)
+
+        assertTrue(
+            result.success,
+            "expected the atStartOfDayIn/toInstant reduced-arity consumer to compile -Werror on Scala " +
+                "${ScalaOracle.scalaVersion} without constructing OverloadMarker (DEFAULTBRIDGE-01, Phase 39, " +
+                "plans 39-01/39-02).\n\n${result.output}",
+        )
+        assertFalse(
+            overloadMarkerPresent,
+            "expected no OverloadMarker-shaped diagnostic in the compiler output\n\n${result.output}",
+        )
+        assertFalse(
+            youShallNotPassPresent,
+            "expected no youShallNotPass-shaped diagnostic in the compiler output\n\n${result.output}",
+        )
+        assertEquals(
+            "2024-01-01T00:00:00Z",
+            zonedOutcome?.getOrThrow(),
+            "expected real JVM execution of LocalDate(2024,1,1).atStartOfDayIn(TimeZone.of(\"UTC\")) to return " +
+                "2024-01-01T00:00:00Z on Scala ${ScalaOracle.scalaVersion}",
+        )
+        assertEquals(
+            "2024-01-01T12:00:00Z",
+            instantOutcome?.getOrThrow(),
+            "expected real JVM execution of LocalDateTime(2024,1,1,12,0,0,0).toInstant(TimeZone.of(\"UTC\")) to " +
+                "return 2024-01-01T12:00:00Z on Scala ${ScalaOracle.scalaVersion}",
+        )
+
+        // Anti-vacuity: the compiled source really references both targets, and no runtime-backing skip
+        // mentions the OverloadMarker/youShallNotPass sentinel this method proves is no longer needed.
+        assertTrue(src.contains("atStartOfDayIn"), "expected the compiled source to reference atStartOfDayIn")
+        assertTrue(src.contains("toInstant"), "expected the compiled source to reference toInstant")
+        assertTrue(
+            overloadMarkerSkips.isEmpty(),
+            "expected zero runtime-backing skip mentioning OverloadMarker/youShallNotPass; full skipped list: ${d.skipped}",
         )
     }
 }
