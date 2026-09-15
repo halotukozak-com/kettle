@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * 12-02 Task 2: `KotlinToScala3Mapper.mapTypeAlias` — a public top-level `typealias` becomes a
+ * `KotlinToScala3Mapper.mapTypeAlias` — a public top-level `typealias` becomes a
  * `Scala3TypeAlias` member of the file's `<Base>$package` module; a generic alias and an alias with an
  * unrepresentable target are refused with a located, categorized diagnostic that PROPAGATES the underlying
  * `Scala3TypeMapping` reason rather than re-wording it.
@@ -20,11 +20,10 @@ import org.junit.jupiter.api.Test
  *
  * ### Deviation note — the "nested type reference" case
  *
- * 12-02-PLAN.md's behavior list expects `KTypeRef(simpleName = "Outer.Inner")` to be refused. Since 08-07
- * an ORDINARY dotted nested reference (`Outer.Inner`) is representable via `ownerQualified`, so the
+ * An ORDINARY dotted nested reference (`Outer.Inner`) is representable via `ownerQualified`, so the
  * propagation path only refuses a nested reference with a NON-identifier path segment
  * (`UnsupportedConstruct.NESTED_TYPE_REFERENCE`). That is what this test asserts — the propagation
- * mechanism is exercised exactly as the plan intends, on a target that path still rejects.
+ * mechanism is exercised on a target that path still rejects.
  */
 class TypeAliasMappingTest {
     private val loc = KSourceLocation("Tops.kt", 7)

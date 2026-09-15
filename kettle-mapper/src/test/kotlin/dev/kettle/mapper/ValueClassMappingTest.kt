@@ -13,10 +13,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * VALCLASS-01 (Phase 17): a top-level Kotlin function taking/returning a table-stakes `@JvmInline value
- * class` (single primitive/`String` field, direct non-nullable position) erases the value-class reference
- * to its underlying type in the emitted `Scala3DefDef` and flags `valueClassMangledHost`. Every other
- * value-class shape stays refused with a located diagnostic, unchanged.
+ * A top-level Kotlin function taking/returning a table-stakes `@JvmInline value class` (single
+ * primitive/`String` field, direct non-nullable position) erases the value-class reference to its
+ * underlying type in the emitted `Scala3DefDef` and flags `valueClassMangledHost`. Every other value-class
+ * shape stays refused with a located diagnostic, unchanged.
  */
 class ValueClassMappingTest {
     private val PKG = "kettle.sample"
