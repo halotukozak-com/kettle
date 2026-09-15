@@ -11,6 +11,7 @@ kotlin {
 // settled and enforced before any front-end code is written.
 dependencies {
     implementation(project(":kettle-model"))
+    implementation(project(":kettle-util"))
     implementation(libs.kotlin.metadata.jvm)
     implementation(libs.asm)
     // Phase 20 / EXTRACT-01..03: src/main needs ClassNode/AnnotationNode/InnerClassNode (the same recipe

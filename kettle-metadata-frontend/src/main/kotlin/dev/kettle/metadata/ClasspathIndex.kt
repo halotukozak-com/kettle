@@ -1,5 +1,6 @@
 package dev.kettle.metadata
 
+import dev.kettle.util.ifTrue
 import org.objectweb.asm.Opcodes
 import java.io.File
 import java.nio.file.Files
@@ -99,10 +100,10 @@ class ClasspathIndex private constructor(
      * prefixes (e.g. an incomplete third-party classpath) must still diagnose as genuinely unresolved, never
      * silently paper over a real classpath gap.
      */
-    private fun bootstrapBytesOf(internalName: String): ByteArray? {
-        if (!(internalName.startsWith("java/") || internalName.startsWith("javax/"))) return null
-        return ClassLoader.getPlatformClassLoader().getResourceAsStream("$internalName.class")?.use { it.readBytes() }
-    }
+    private fun bootstrapBytesOf(internalName: String): ByteArray? =
+        (internalName.startsWith("java/") || internalName.startsWith("javax/")).ifTrue {
+            ClassLoader.getPlatformClassLoader().getResourceAsStream("$internalName.class")?.use { it.readBytes() }
+        }
 
     companion object {
         /** Performs one up-front TOC pass per root. First root wins on a duplicate internal name (classpath
