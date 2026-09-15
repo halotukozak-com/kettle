@@ -189,6 +189,10 @@ dependencies {
 val kettleTestRepoPublishTasks =
     listOf(
         ":kettle-model",
+        // Load-bearing transitive dependency: kettle-mapper/kettle-metadata-frontend/kettle-tasty-emitter
+        // each have implementation(project(":kettle-util")), a real Maven <dependency> in their published
+        // POMs -- must be (re)published here too, or resolving them from this repo fails.
+        ":kettle-util",
         ":kettle-mapper",
         ":kettle-tasty-emitter",
         ":kettle-compiler-plugin",
