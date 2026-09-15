@@ -33,6 +33,7 @@ dependencyResolutionManagement {
 rootProject.name = "kettle"
 
 include(
+    "kettle-util",
     "kettle-model",
     "kettle-mapper",
     "kettle-tasty-emitter",
