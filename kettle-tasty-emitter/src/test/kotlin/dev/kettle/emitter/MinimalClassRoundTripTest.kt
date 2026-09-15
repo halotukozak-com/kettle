@@ -66,10 +66,9 @@ class MinimalClassRoundTripTest {
         stubDir: Path,
         declared: MinimalClassDef,
     ): Path {
-        val companionBytes =
-            Files.readAllBytes(
-                JavaClassStub.compile(BAR.packageName, BAR.simpleName, stubDir),
-            )
+        val companionBytes = Files.readAllBytes(
+            JavaClassStub.compile(BAR.packageName, BAR.simpleName, stubDir),
+        )
         emitter.writeTo(declared, outDir, companionBytes)
         if (declared != BAR) {
             // Rename the emitted pair onto Bar's paths: the TASTY still declares `declared.simpleName`.
@@ -93,13 +92,12 @@ class MinimalClassRoundTripTest {
     ) {
         val dependency = emitDependency(tmp.resolve("dep"), tmp.resolve("stub"), BAR)
 
-        val compiled =
-            ScalaOracle.compile(
-                sources = mapOf(CONSUMER_FILE_NAME to CONSUMER_SOURCE),
-                outDir = tmp.resolve("consumer"),
-                extraClasspath = listOf(dependency),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            sources = mapOf(CONSUMER_FILE_NAME to CONSUMER_SOURCE),
+            outDir = tmp.resolve("consumer"),
+            extraClasspath = listOf(dependency),
+            options = listOf("-Werror"),
+        )
 
         assertTrue(compiled.success, "scalac rejected Kettle-emitted TASTY:\n" + compiled.output)
         assertEquals(0, compiled.errorCount)
@@ -111,20 +109,18 @@ class MinimalClassRoundTripTest {
     ) {
         val dependency = emitDependency(tmp.resolve("dep"), tmp.resolve("stub"), BAR)
         val consumerOut = tmp.resolve("consumer")
-        val compiled =
-            ScalaOracle.compile(
-                sources = mapOf(CONSUMER_FILE_NAME to CONSUMER_SOURCE),
-                outDir = consumerOut,
-                extraClasspath = listOf(dependency),
-            )
+        val compiled = ScalaOracle.compile(
+            sources = mapOf(CONSUMER_FILE_NAME to CONSUMER_SOURCE),
+            outDir = consumerOut,
+            extraClasspath = listOf(dependency),
+        )
         check(compiled.success) { "consumer compilation failed:\n" + compiled.output }
 
-        val value =
-            ScalaOracle.invokeObjectMethod(
-                classpath = listOf(consumerOut, dependency),
-                objectFqn = CONSUMER_OBJECT,
-                methodName = CONSUMER_METHOD,
-            )
+        val value = ScalaOracle.invokeObjectMethod(
+            classpath = listOf(consumerOut, dependency),
+            objectFqn = CONSUMER_OBJECT,
+            methodName = CONSUMER_METHOD,
+        )
         assertEquals(EXPECTED_RESULT, value)
     }
 
@@ -134,29 +130,26 @@ class MinimalClassRoundTripTest {
     ) {
         // Control leg: correct name -> compiles.
         val good = emitDependency(tmp.resolve("dep-good"), tmp.resolve("stub-good"), BAR)
-        val control =
-            ScalaOracle.compile(
-                sources = mapOf(CONSUMER_FILE_NAME to CONSUMER_SOURCE),
-                outDir = tmp.resolve("consumer-good"),
-                extraClasspath = listOf(good),
-            )
+        val control = ScalaOracle.compile(
+            sources = mapOf(CONSUMER_FILE_NAME to CONSUMER_SOURCE),
+            outDir = tmp.resolve("consumer-good"),
+            extraClasspath = listOf(good),
+        )
         assertTrue(control.success, "control leg must compile:\n" + control.output)
 
         // Discriminator leg: the .tasty declares Baz while the files are named Bar. The companion .class
         // is a genuine kettle.emitted.Bar, so if scalac were reading the class file this would still
         // compile. It must not.
-        val mismatched =
-            emitDependency(
-                tmp.resolve("dep-bad"),
-                tmp.resolve("stub-bad"),
-                MinimalClassDef("kettle.emitted", "Baz"),
-            )
-        val result =
-            ScalaOracle.compile(
-                sources = mapOf(CONSUMER_FILE_NAME to CONSUMER_SOURCE),
-                outDir = tmp.resolve("consumer-bad"),
-                extraClasspath = listOf(mismatched),
-            )
+        val mismatched = emitDependency(
+            tmp.resolve("dep-bad"),
+            tmp.resolve("stub-bad"),
+            MinimalClassDef("kettle.emitted", "Baz"),
+        )
+        val result = ScalaOracle.compile(
+            sources = mapOf(CONSUMER_FILE_NAME to CONSUMER_SOURCE),
+            outDir = tmp.resolve("consumer-bad"),
+            extraClasspath = listOf(mismatched),
+        )
 
         assertFalse(
             result.success,
@@ -174,12 +167,11 @@ class MinimalClassRoundTripTest {
         @TempDir tmp: Path,
     ) {
         val dependency = emitDependency(tmp.resolve("dep"), tmp.resolve("stub"), BAR)
-        val result =
-            ScalaOracle.compile(
-                sources = mapOf("WrongType.scala" to TYPE_ERROR_SOURCE),
-                outDir = tmp.resolve("consumer"),
-                extraClasspath = listOf(dependency),
-            )
+        val result = ScalaOracle.compile(
+            sources = mapOf("WrongType.scala" to TYPE_ERROR_SOURCE),
+            outDir = tmp.resolve("consumer"),
+            extraClasspath = listOf(dependency),
+        )
         assertFalse(result.success, "a type error against the emitted API must be rejected:\n" + result.output)
         assertTrue(result.errorCount >= 1)
     }

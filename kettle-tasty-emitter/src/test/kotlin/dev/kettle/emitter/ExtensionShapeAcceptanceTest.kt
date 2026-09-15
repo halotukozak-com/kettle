@@ -53,13 +53,12 @@ class ExtensionShapeAcceptanceTest {
               def use(b: kettle.emitted.Box): Int = b.double()
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("C.scala" to consumer),
-                tmp.resolve("out1"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out1"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(ok.success, "scalac rejected dot-syntax resolution of the emitted extension method:\n" + ok.output)
     }
 
@@ -79,13 +78,12 @@ class ExtensionShapeAcceptanceTest {
               def use(b: kettle.emitted.Box): Int = b.plus(3)
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("C.scala" to consumer),
-                tmp.resolve("out2"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out2"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(
             ok.success,
             "scalac rejected dot-syntax resolution of the emitted extension method with its own parameter:\n" +
@@ -129,12 +127,11 @@ class ExtensionShapeAcceptanceTest {
               def use(b: kettle.emitted.Box): Int = b.doubled()
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("D.scala" to consumer),
-                tmp.resolve("out3"),
-                extraClasspath = listOf(dep),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("D.scala" to consumer),
+            tmp.resolve("out3"),
+            extraClasspath = listOf(dep),
+        )
         assertFalse(
             ok.success,
             "expected the untagged receiver-as-first-parameter method to be rejected as NOT dot-callable, " +
@@ -175,13 +172,12 @@ class ExtensionShapeAcceptanceTest {
               def m(x: kettle.emitted.Money): String = x.describe()
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("E.scala" to consumer),
-                tmp.resolve("out4"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("E.scala" to consumer),
+            tmp.resolve("out4"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         if (currentScalaHasSip54()) {
             assertTrue(
                 ok.success,
@@ -236,53 +232,47 @@ class ExtensionShapeAcceptanceTest {
 
         // ---- BoxExt: the extension methods this plan proves resolve via dot-syntax --------------
 
-        val EXT_OBJECT =
-            Scala3ObjectDef(
-                packageName = PKG,
-                simpleName = "BoxExt",
-                methods =
-                    listOf(
-                        Scala3DefDef("double", Scala3TypeRef.INT, receiverParam = Scala3Param("self", BOX)),
-                        Scala3DefDef(
-                            "plus",
-                            Scala3TypeRef.INT,
-                            receiverParam = Scala3Param("self", BOX),
-                            params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
-                        ),
-                        Scala3DefDef("describe", Scala3TypeRef.STRING, receiverParam = Scala3Param("self", BOX)),
-                    ),
-            )
+        val EXT_OBJECT = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = "BoxExt",
+            methods = listOf(
+                Scala3DefDef("double", Scala3TypeRef.INT, receiverParam = Scala3Param("self", BOX)),
+                Scala3DefDef(
+                    "plus",
+                    Scala3TypeRef.INT,
+                    receiverParam = Scala3Param("self", BOX),
+                    params = listOf(Scala3Param("n", Scala3TypeRef.INT)),
+                ),
+                Scala3DefDef("describe", Scala3TypeRef.STRING, receiverParam = Scala3Param("self", BOX)),
+            ),
+        )
         val EXT_UNIT = Scala3SourceUnit(PKG, "BoxExt", objectDef = EXT_OBJECT)
 
         // ---- MoneyExt: the same method NAME ("describe") on a DIFFERENT receiver type -----------
 
-        val MONEY_EXT_OBJECT =
-            Scala3ObjectDef(
-                packageName = PKG,
-                simpleName = "MoneyExt",
-                methods =
-                    listOf(
-                        Scala3DefDef("describe", Scala3TypeRef.STRING, receiverParam = Scala3Param("self", MONEY)),
-                    ),
-            )
+        val MONEY_EXT_OBJECT = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = "MoneyExt",
+            methods = listOf(
+                Scala3DefDef("describe", Scala3TypeRef.STRING, receiverParam = Scala3Param("self", MONEY)),
+            ),
+        )
         val MONEY_EXT_UNIT = Scala3SourceUnit(PKG, "MoneyExt", objectDef = MONEY_EXT_OBJECT)
 
         // ---- BoxPlain: the NEGATIVE CONTROL — same receiver-as-first-parameter shape, but no ----
         // ---- receiverParam and therefore no EXTENSION byte ---------------------------------------
 
-        val PLAIN_OBJECT =
-            Scala3ObjectDef(
-                packageName = PKG,
-                simpleName = "BoxPlain",
-                methods =
-                    listOf(
-                        Scala3DefDef(
-                            "doubled",
-                            Scala3TypeRef.INT,
-                            params = listOf(Scala3Param("self", BOX)),
-                        ),
-                    ),
-            )
+        val PLAIN_OBJECT = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = "BoxPlain",
+            methods = listOf(
+                Scala3DefDef(
+                    "doubled",
+                    Scala3TypeRef.INT,
+                    params = listOf(Scala3Param("self", BOX)),
+                ),
+            ),
+        )
         val PLAIN_UNIT = Scala3SourceUnit(PKG, "BoxPlain", objectDef = PLAIN_OBJECT)
     }
 }

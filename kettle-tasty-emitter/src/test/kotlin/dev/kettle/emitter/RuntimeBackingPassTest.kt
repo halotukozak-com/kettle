@@ -29,15 +29,14 @@ import java.nio.file.Path
 class RuntimeBackingPassTest {
     private val pkg = "kettle.sample"
 
-    private val caseClassDef =
-        Scala3ClassDef(
-            packageName = pkg,
-            simpleName = "Point",
-            classParent = Scala3TypeRef.OBJECT,
-            isCase = true,
-            ctorParams = listOf(Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)),
-            caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT), Scala3ValDef("y", Scala3TypeRef.INT)),
-        )
+    private val caseClassDef = Scala3ClassDef(
+        packageName = pkg,
+        simpleName = "Point",
+        classParent = Scala3TypeRef.OBJECT,
+        isCase = true,
+        ctorParams = listOf(Scala3Param("x", Scala3TypeRef.INT), Scala3Param("y", Scala3TypeRef.INT)),
+        caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT), Scala3ValDef("y", Scala3TypeRef.INT)),
+    )
     private val caseObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Point")
     private val caseUnit = Scala3SourceUnit(pkg, "Point", caseClassDef, caseObjectDef)
 
@@ -117,14 +116,13 @@ class RuntimeBackingPassTest {
         assertArrayEquals(moduleAfterFirst, Files.readAllBytes(tmp.resolve("kettle/sample/Point\$.class")))
     }
 
-    private val colorSpec =
-        RuntimeBackingSpec(
-            kind = RuntimeBackingKind.ENUM,
-            rootInternalName = "kettle/sample/Color",
-            moduleInternalName = "kettle/sample/Color\$",
-            simpleName = "Color",
-            entryNames = listOf("RED", "GREEN", "BLUE"),
-        )
+    private val colorSpec = RuntimeBackingSpec(
+        kind = RuntimeBackingKind.ENUM,
+        rootInternalName = "kettle/sample/Color",
+        moduleInternalName = "kettle/sample/Color\$",
+        simpleName = "Color",
+        entryNames = listOf("RED", "GREEN", "BLUE"),
+    )
 
     /** A kotlinc-shaped stub `Color`: a real `java.lang.Enum<Color>` subclass with RED/GREEN/BLUE constants. */
     private fun stubColorBytes(): ByteArray {
@@ -201,14 +199,13 @@ class RuntimeBackingPassTest {
         values.visitMaxs(0, 0)
         values.visitEnd()
 
-        val valueOf =
-            cw.visitMethod(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-                "valueOf",
-                "(Ljava/lang/String;)$descriptor",
-                null,
-                null,
-            )
+        val valueOf = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+            "valueOf",
+            "(Ljava/lang/String;)$descriptor",
+            null,
+            null,
+        )
         valueOf.visitCode()
         valueOf.visitLdcInsn(
             org.objectweb.asm.Type
@@ -275,22 +272,20 @@ class RuntimeBackingPassTest {
 
     // ---- 08-05: MODULE_FACADE sidecars ----
 
-    private val facadeSpec =
-        RuntimeBackingSpec(
-            kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = $$"kettle/sample/Tops$package",
-            moduleInternalName = $$"kettle/sample/Tops$package$",
-            simpleName = "Tops",
-            forwarders =
-                listOf(
-                    RuntimeBackingSpec.Forwarder(
-                        name = "greet",
-                        descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
-                        hostInternalName = "kettle/sample/TopsKt",
-                        hostIsStatic = true,
-                    ),
-                ),
-        )
+    private val facadeSpec = RuntimeBackingSpec(
+        kind = RuntimeBackingKind.MODULE_FACADE,
+        rootInternalName = $$"kettle/sample/Tops$package",
+        moduleInternalName = $$"kettle/sample/Tops$package$",
+        simpleName = "Tops",
+        forwarders = listOf(
+            RuntimeBackingSpec.Forwarder(
+                name = "greet",
+                descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+                hostInternalName = "kettle/sample/TopsKt",
+                hostIsStatic = true,
+            ),
+        ),
+    )
 
     /** kotlinc-shaped stub `TopsKt`: `public static String greet(String)`. */
     private fun stubTopsKtBytes(): ByteArray {
@@ -303,14 +298,13 @@ class RuntimeBackingPassTest {
             "java/lang/Object",
             null,
         )
-        val greet =
-            cw.visitMethod(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
-                "greet",
-                "(Ljava/lang/String;)Ljava/lang/String;",
-                null,
-                null,
-            )
+        val greet = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "greet",
+            "(Ljava/lang/String;)Ljava/lang/String;",
+            null,
+            null,
+        )
         greet.visitCode()
         greet.visitVarInsn(Opcodes.ALOAD, 0)
         greet.visitInsn(Opcodes.ARETURN)
@@ -362,20 +356,18 @@ class RuntimeBackingPassTest {
 
     // ---- 08-07: two sidecars for one Scala3TastyEmitter.writeTo call (a unit plus its nested case class) ----
 
-    private val nestedLeftSpec =
-        RuntimeBackingSpec(
-            kind = RuntimeBackingKind.CASE_CLASS,
-            rootInternalName = $$"kettle/sample/Either$Left",
-            moduleInternalName = $$"kettle/sample/Either$Left$",
-            simpleName = "Left",
-            accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
-        )
-    private val nestedRightSpec =
-        nestedLeftSpec.copy(
-            rootInternalName = $$"kettle/sample/Either$Right",
-            moduleInternalName = $$"kettle/sample/Either$Right$",
-            simpleName = "Right",
-        )
+    private val nestedLeftSpec = RuntimeBackingSpec(
+        kind = RuntimeBackingKind.CASE_CLASS,
+        rootInternalName = $$"kettle/sample/Either$Left",
+        moduleInternalName = $$"kettle/sample/Either$Left$",
+        simpleName = "Left",
+        accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
+    )
+    private val nestedRightSpec = nestedLeftSpec.copy(
+        rootInternalName = $$"kettle/sample/Either$Right",
+        moduleInternalName = $$"kettle/sample/Either$Right$",
+        simpleName = "Right",
+    )
 
     /** kotlinc-shaped stub for a nested case class: one private final int field, one `(I)V` constructor. */
     private fun stubNestedCaseBytes(internalName: String): ByteArray {

@@ -89,13 +89,12 @@ class TastyGroundTruthTest {
         Files.write(dep.resolve("kettle/ref/Foo.tasty"), stripped)
         assertTrue(stripped.size < referenceTasty.size, "stripping removed nothing")
 
-        val result =
-            ScalaOracle.compile(
-                sources = mapOf("GroundTruthConsumer.scala" to CONSUMER_SOURCE),
-                outDir = tmp.resolve("consumer"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val result = ScalaOracle.compile(
+            sources = mapOf("GroundTruthConsumer.scala" to CONSUMER_SOURCE),
+            outDir = tmp.resolve("consumer"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(result.success, "ASTs-only tasty was rejected:\n" + result.output)
         assertEquals(0, result.errorCount)
     }
@@ -108,12 +107,11 @@ class TastyGroundTruthTest {
         Files.createDirectories(dep.resolve("kettle/ref"))
         Files.write(dep.resolve("kettle/ref/Foo.tasty"), TastyDump.retainSections(referenceTasty, setOf("ASTs")))
 
-        val result =
-            ScalaOracle.compile(
-                sources = mapOf("GroundTruthConsumer.scala" to CONSUMER_SOURCE),
-                outDir = tmp.resolve("consumer"),
-                extraClasspath = listOf(dep),
-            )
+        val result = ScalaOracle.compile(
+            sources = mapOf("GroundTruthConsumer.scala" to CONSUMER_SOURCE),
+            outDir = tmp.resolve("consumer"),
+            extraClasspath = listOf(dep),
+        )
         when (ScalaOracle.scalaVersion) {
             "3.3.8" -> {
                 // Empirically confirmed: on the 3.3.8 LTS floor, a bare .tasty with no companion .class is

@@ -17,95 +17,49 @@ import dotty.tools.tasty.TastyFormat
 /**
  * Pickles a [Scala3SourceUnit] into the bytes of a TASTY `ASTs` section.
  *
- * Supersedes Phase 2's [ClassPickler], which is frozen: it hard-rejects multiple parents, trait parents
- * and generic parents, and has no field for type parameters or members (03-RESEARCH.md Pattern 4). That
- * class and its golden-byte tests stay untouched.
+ * Supersedes [ClassPickler], which is frozen: it hard-rejects multiple parents, trait parents and
+ * generic parents, and has no field for type parameters or members.
  *
- * Every node shape here was measured against real scalac 3.3.8 AND 3.8.4 output during Phase 3 planning
- * and found identical; see 03-03-PLAN.md `<ground_truth>` for the byte-level reference. Where dotc uses
- * an address back-reference (`SHAREDtype`, `SHAREDterm`, `TYPEREFdirect`, `TYPEREFsymbol`), this pickler
- * writes the referenced node out again by name — measured accepted by both compilers and by
- * tasty-query 1.8.0, which keeps the pickler free of all address bookkeeping (**invariant 1**).
+ * Every node shape here matches real scalac 3.3.8/3.8.4 output. Where dotc uses an address
+ * back-reference (`SHAREDtype`, `SHAREDterm`, `TYPEREFdirect`, `TYPEREFsymbol`), this pickler writes
+ * the referenced node out again by name instead — accepted by both compilers and by tasty-query, which
+ * keeps the pickler free of all address bookkeeping (**invariant 1**).
  *
- * Phase 8 (08-06) adds ONE narrow, DEFDEF-scoped exception: a reference to a METHOD's own type parameter
- * (`fun <A> identity(a: A): A`) has no by-name form at all — `TastyFormat.scala`'s own grammar comment on
- * `TYPEREFdirect` is explicit that it is "a reference to a local symbol (without a prefix)", unlike a
- * class type parameter, which this pickler resolves through an owner-qualified THIS/TYPEREF/TERMREFpkg
- * chain (see [typeRef]) because a class type parameter, unlike a method's, IS a class member with a
- * nameable path. [defDef] is the only function that produces a real address (a `TYPEREFdirect` byte
- * offset into the `ASTs` section); [pickle] is the only function that resolves it, using the SAME
- * fixed-width address-patching primitive ([dotty.tools.tasty.TastyBuffer.putNat]) real dotc's own pickler
- * uses. No other function in this file, and no external caller, ever sees the intermediate `Picked`/
- * `Patch` types this needs — see [defDef]'s own KDoc for the full account, including the real-scalac
- * ground-truth spike that measured the exact byte shape.
+ * Two narrow, DEFDEF-scoped exceptions to invariant 1 exist because a METHOD type parameter (either a
+ * method's own `<A>`, or a generic class's primary-constructor parameters, which are pickled exactly
+ * like a generic method's) is not a class member and so has no nameable owner-qualified path — only a
+ * `TYPEREFdirect` byte address works. [defDef] and [primaryConstructor] are the only functions that
+ * produce such an address, each with its own `patchScopeCounter` scope so sibling generics never
+ * collide; [pickle] is the only function that resolves the pending patches, using the same fixed-width
+ * address-patching primitive ([dotty.tools.tasty.TastyBuffer.putNat]) real dotc's own pickler uses. No
+ * other function here, and no external caller, ever sees the intermediate `Picked`/`Patch` types this
+ * needs. A non-generic class or method emits byte-for-byte the same output as if this machinery didn't
+ * exist.
  *
- * Phase 16 (GENINFER-02) adds a SECOND narrow exception, structurally identical to 08-06's: a generic
- * class's PRIMARY CONSTRUCTOR is pickled exactly like a generic method. It gets its own `patchScopeCounter`
- * scope; each class type parameter is re-emitted in the constructor `DEFDEF` as a FRESH `TYPEPARAM` node
- * (real scalac does the same — `Row27GroundTruthTest`), labelled at local offset 0; and every constructor
- * value-parameter type that references one of those parameters is written `IDENTtpt(name) ->
- * TYPEREFdirect(<address>)` via `selfAwareTpt`, not the owner-qualified by-name `Box#T` chain `identTpt`
- * produced before. Reference and target are both inside the one `DEFDEF`, so this is still DEFDEF-local:
- * `pickle()`'s single `resolvePatches()` call resolves it. A non-generic class emits byte-for-byte the same
- * output as before.
+ * Objects, companion pairs and the `$package` facade are supported the same way, but the encoding is
+ * derived rather than byte-measured — proven by `ObjectShapeAcceptanceTest`'s real-scalac round trip.
  *
- * Objects, companion pairs and the `$package` facade (03-05) are supported the same way: the object
- * encoding is DERIVED, not byte-measured (there is no golden byte array for it — see 03-05-PLAN.md
- * `<proposed_encoding>`), and its proof is `ObjectShapeAcceptanceTest`'s real-scalac round trip rather
- * than a golden byte comparison.
+ * A [Scala3ClassDef] with `isCase = true` pickles constructor value parameters, case-accessor fields
+ * (as `PARAM` nodes directly in `TEMPLATE`, not body `VALDEF`s) and the `CASE` flag, matched against
+ * real scalac in `CaseClassGroundTruthTest`. Method bodies and value initialisers are never emitted; a
+ * body-less `DEFDEF`/`VALDEF` is accepted by scalac.
  *
- * Phase 4 (04-04) adds constructor value parameters, case-accessor fields and the `CASE` flag, so a
- * [Scala3ClassDef] with `isCase = true` pickles into a genuine Scala 3 case class. Every one of these
- * shapes — including the surprising ones (case accessors are `PARAM` nodes directly in `TEMPLATE`, not
- * body `VALDEF`s; a primary-constructor `PARAM`'s own type is `IDENTtpt`; `Product`/`Serializable` are
- * `SELECTtpt`, not `IDENTtpt`) — is measured against real scalac 3.3.8/3.8.4 in `CaseClassGroundTruthTest`
- * (04-01). Where this pickler's own encoding diverges from what dotc itself writes (e.g. constructor
- * parameter types stay `TYPEREF`, not `IDENTtpt`), that divergence is a deliberate, real-scalac-accepted
- * simplification — see `CaseClassShapeAcceptanceTest` (04-04) for the real-compiler proof, not a byte
- * comparison against the ground truth.
+ * `isEnum`/`isSealed` roots pickle one `@scala.annotation.internal.Child` [Scala3Annotation] per
+ * case/child, matching dotc's own `Annotation.Child.unapply` extractor shape
+ * (`APPLY(TYPEAPPLY(SELECTin(NEW(tycon), <init>), <arg>))`); only the argument node in `TYPEAPPLY`
+ * type-argument position varies by child kind, branched by [childArgument]. Per invariant 1, the child
+ * reference itself is written by name rather than dotc's address-based form.
  *
- * Phase 3 emits signatures only. Method bodies and value initialisers are Phase 7 (BODY-01); a body-less
- * `DEFDEF`/`VALDEF` was measured to be accepted.
- *
- * Phase 4 (04-06) adds enum roots: a [Scala3ClassDef] with `isEnum = true` pickles the `ENUM | SEALED |
- * ABSTRACT` flag set plus one `@scala.annotation.internal.Child` [Scala3Annotation] per case (measured,
- * `EnumGroundTruthTest.ENUM_ROOT_FLAG_TAGS`, 04-01), and its companion [Scala3ObjectDef] pickles one
- * flagged `val` per [Scala3EnumCase] plus any [Scala3TypeAlias]. Real dotc wraps the `@Child` argument in
- * an address-based `APPLY`/`TYPEAPPLY`/`SELECTin`/`NEW` chain over a `TERMREFsymbol`; per invariant 1 this
- * pickler writes the same semantic reference by name instead — a deliberate simplification, proven
- * real-scalac-accepted by `EnumShapeAcceptanceTest` (04-06), not asserted byte-for-byte against dotc's own
- * wrapped shape.
- *
- * Phase 5 (05-03) adds sealed roots (a plain `sealed trait` or `sealed abstract class`, not necessarily an
- * enum): a [Scala3ClassDef] with `isSealed = true` pickles the `SEALED` flag plus one `@Child`
- * [Scala3Annotation] per direct child (`SealedGroundTruthTest.SEALED_TRAIT_ROOT_FLAG_TAGS` /
- * `SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS`, 05-01). A CLASS child (a case class or plain class, the common
- * case) uses [Scala3Annotation.typeArgument] and pickles the ordinary `TYPEREF <simple> -> TERMREFpkg
- * <package>` shape; a top-level `object` child uses [Scala3Annotation.termArgumentPackage] +
- * [Scala3Annotation.termArgumentName] and pickles `TERMREF <name> -> TERMREFpkg <package>` — both measured
- * by 05-01 (`CLASS_CHILD_ARGUMENT_TAGS` / `OBJECT_CHILD_ARGUMENT_TAGS`). The `@Child` tree shape itself is
- * unchanged from 04-06's `APPLY(TYPEAPPLY(SELECTin(NEW(tycon), <init>), <arg>))`, which dotc's own
- * `Annotation.Child.unapply` extractor pattern-matches structurally — only the argument node in
- * `TYPEAPPLY` type-argument position varies, branched by [childArgument].
- *
- * Phase 34.1 (A1FIX-01) fixes the "A1 tag-confusion family": real dotc's `TreeUnpickler` reads a type
- * child through ONE of two readers depending on the surrounding TASTY grammar production, never based on
- * whether the reference happens to be applied. `readTpt()`/`readTree()` (the TREE reader) has an explicit
- * `case APPLIEDtpt` (tag 162) — used for genuine source-level type-tree positions (a `DEFDEF`/`VALDEF`/
- * `PARAM`'s own `tpt`, a `TYPEBOUNDStpt` lo/hi, an `APPLY`/`NEW` constructor-call's type). `readType()`
- * (the SEMANTIC reader) has a case for `APPLIEDtype` (tag 161) and **no case for 162 at all** — used for a
- * handful of positions that are always resolved as a computed Type, never a syntax tree: an `IDENTtpt`
- * node's own trailing type, a class-level (non-`tpt`) `TYPEBOUNDS`'s own lo/hi, and (transitively, through
- * a primary-constructor value parameter's applied type). Before this fix, this pickler always wrote tag
- * 162 regardless of position, so an APPLIED type reference landing in one of the three semantic-reader
- * positions crashed real scalac with `scala.MatchError: 162 (of class java.lang.Integer)` while
- * unpickling (`okhttp3.Handshake`/`MediaType`, `org.http4k.routing.RoutingHttpHandler`,
- * `class X : Interface<Concrete>`). A defaulted `semantic` flag threaded through
- * [typeRef]/[appliedType] (and their self-aware `Picked` counterparts [selfAwareTypeRef]/
- * [selfAwareApplied]) lets [identTpt], [classLevelTypeParam]'s own `TYPEBOUNDS`, and
- * [selfAwareCtorParamTpt]'s applied branch — the three call sites dotc actually routes through
- * `readType()` — select the semantic `APPLIEDtype` tag (161) instead of [APPLIED_TYPE_TAG] (162); every
- * other call site keeps the default and is thus byte-identical to before this change.
+ * Real dotc's `TreeUnpickler` reads a type child through ONE of two readers depending on the
+ * surrounding TASTY grammar position, never on whether the reference happens to be applied:
+ * `readTpt()`/`readTree()` (genuine source-level type-tree positions) accepts tag 162 (`APPLIEDtpt`);
+ * `readType()` (computed-Type positions like an `IDENTtpt`'s trailing type or a class-level
+ * `TYPEBOUNDS` lo/hi) accepts tag 161 (`APPLIEDtype`) and has **no case for 162 at all** — writing 162
+ * there crashes real scalac with `scala.MatchError: 162` while unpickling. A defaulted `semantic` flag
+ * threaded through [typeRef]/[appliedType] (and their self-aware `Picked` counterparts
+ * [selfAwareTypeRef]/[selfAwareApplied]) lets [identTpt], [classLevelTypeParam]'s own `TYPEBOUNDS`, and
+ * [selfAwareCtorParamTpt]'s applied branch select tag 161 instead of the default [APPLIED_TYPE_TAG]
+ * (162); every other call site keeps the default.
  */
 class Scala3TreePickler(private val names: NameTableWriter) {
     /** See [defDef]'s own KDoc: a fresh scope per DEFDEF, so two sibling generic methods sharing a
@@ -115,10 +69,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     /**
      * Pickles [unit] into a complete `PACKAGE` node.
      *
-     * Child order is measured (03-01 Shape 5, `class Pair; object Pair`): the package ref, then the class
-     * `TYPEDEF` if there is one, then the object's `VALDEF` + module-class `TYPEDEF` pair. A class and its
-     * companion share ONE `.tasty` and carry no explicit link node — companionship in TASTY is
-     * same-package + same-base-name + same-file.
+     * Child order (`class Pair; object Pair`): the package ref, then the class `TYPEDEF` if there is
+     * one, then the object's `VALDEF` + module-class `TYPEDEF` pair. A class and its companion share
+     * ONE `.tasty` and carry no explicit link node — companionship in TASTY is same-package +
+     * same-base-name + same-file.
      */
     fun pickle(unit: Scala3SourceUnit): ByteArray {
         val packageRef = names.qualified(unit.packageName)
@@ -127,14 +81,14 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                 it.writeByte(TastyFormat.TERMREFpkg())
                 it.writeNat(packageRef)
             }
-        // Evaluated top to bottom on purpose: the class half's name-table indices are pinned by 03-03's
-        // 86-byte GOLDEN_BOX_ASTS, so the class must be visited before the object.
+        // Evaluated top to bottom on purpose: the class half's name-table indices are pinned by the
+        // golden ASTs reference, so the class must be visited before the object.
         val classPart = unit.classDef?.let { pickleClass(it) } ?: plain(ByteArray(0))
         val objectPart = unit.objectDef?.let { pickleObject(it) } ?: plain(ByteArray(0))
-        // Every method-type-parameter self-reference patch (08-06) is resolved HERE, exactly once, at the
-        // only point where "offset 0" truly means "the start of the ASTs section" — the same anchor
-        // TastyReader.base uses to interpret every address in the file. No patch is ever left pending past
-        // this call; every function above this one deals in plain, fully-resolved ByteArrays.
+        // Every method-type-parameter self-reference patch is resolved HERE, exactly once, at the only
+        // point where "offset 0" truly means "the start of the ASTs section" — the same anchor
+        // TastyReader.base uses to interpret every address in the file. No patch is ever left pending
+        // past this call; every function above this one deals in plain, fully-resolved ByteArrays.
         return resolvePatches(
             lengthFramedPicked(TastyFormat.PACKAGE(), concatPicked(listOf(plain(prefix), classPart, objectPart))),
         )
@@ -144,9 +98,9 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     private fun pickleClass(cls: Scala3ClassDef): Picked {
         val nameRef = names.utf8(cls.simpleName)
-        // Evaluated top to bottom on purpose, matching the measured TEMPLATE child order
-        // (CaseClassGroundTruthTest, 04-01): case-accessor PARAMs precede the parents, which precede the
-        // primary constructor DEFDEF, which precedes the remaining members.
+        // Evaluated top to bottom on purpose, matching real scalac's TEMPLATE child order: case-accessor
+        // PARAMs precede the parents, which precede the primary constructor DEFDEF, which precedes the
+        // remaining members.
         val typeParams = cls.typeParams.map { classLevelTypeParam(it, cls) }
         val caseAccessors = cls.caseAccessors.map { caseAccessor(it, cls) }
         val parents = pickleParents(cls)
@@ -154,31 +108,28 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val members =
             cls.methods.map { defDef(it, cls) } +
                 cls.values.flatMap { value ->
-                    // row 26 (`.planning/FEATURE-PARITY.md`): a MUTABLE value gets its own setter DEFDEF as
-                    // an immediately-following sibling, matching real scalac's own measured placement
-                    // (`MutablePropertyGroundTruthTest`).
+                    // A MUTABLE value gets its own setter DEFDEF as an immediately-following sibling,
+                    // matching real scalac's own placement.
                     listOf(plain(valDef(value, cls))) +
                         if (value.isMutable) listOf(plain(mutableSetterDefDef(value, cls))) else emptyList()
                 }
 
-        val template =
-            lengthFramedPicked(
-                TastyFormat.TEMPLATE(),
-                concatPicked(
-                    listOf(plain(concat(typeParams)), plain(concat(caseAccessors)), plain(parents), constructor) +
-                        members,
-                ),
-            )
+        val template = lengthFramedPicked(
+            TastyFormat.TEMPLATE(),
+            concatPicked(
+                listOf(plain(concat(typeParams)), plain(concat(caseAccessors)), plain(parents), constructor) +
+                    members,
+            ),
+        )
         val flags =
             buffer {
-                // One order satisfies every measured combination:
-                //   case class      -> CASE                     (CaseClassGroundTruthTest, 04-01)
-                //   enum root       -> ENUM, SEALED, ABSTRACT   (EnumGroundTruthTest.ENUM_ROOT_FLAG_TAGS, 04-01)
-                //   sealed trait    -> SEALED, TRAIT            (SealedGroundTruthTest.SEALED_TRAIT_ROOT_FLAG_TAGS, 05-01)
-                //   sealed abstract -> SEALED, ABSTRACT         (SealedGroundTruthTest.SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS, 05-01)
-                //   plain trait     -> TRAIT                    (03-01 Shape 1)
-                // Moving TRAIT after SEALED changes no already-emitted shape, because no Phase 3/4 shape
-                // carries TRAIT together with any other flag.
+                // One order satisfies every combination real scalac emits:
+                //   case class      -> CASE
+                //   enum root       -> ENUM, SEALED, ABSTRACT
+                //   sealed trait    -> SEALED, TRAIT
+                //   sealed abstract -> SEALED, ABSTRACT
+                //   plain trait     -> TRAIT
+                // TRAIT after SEALED is safe because no shape combines TRAIT with any other flag.
                 if (cls.isCase) it.writeByte(TastyFormat.CASE())
                 if (cls.isEnum) it.writeByte(TastyFormat.ENUM())
                 if (cls.isSealed) it.writeByte(TastyFormat.SEALED())
@@ -193,22 +144,18 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     }
 
     /**
-     * Phase 4's one annotation shape: `@scala.annotation.internal.Child` on an enum/sealed root, one per
-     * case.
+     * `@scala.annotation.internal.Child` on an enum/sealed root, one per case.
      *
-     * A bare `ANNOTATION(tycon, TERMREF <case>)` — this pickler's first attempt — typechecks fine but
-     * **crashes real dotc's own exhaustivity machinery** with `scala.MatchError` inside
-     * `Annotation.Child.unapply` (measured during 04-06 Task 3's real-scalac acceptance test): that
-     * extractor pattern-matches the annotation's *tree shape*, not merely its resolved type, and requires
-     * `Apply(TypeApply(Select(New(tycon), <init>), <singleton-type arg>), Nil)` — i.e. `new Child[Red.type]`
-     * — not a bare term-level `Child(Red)` call. [ann]'s tycon is written as an ordinary by-name type
-     * reference (per invariant 1); the case reference is written as a by-name `TERMREF <name> ->
-     * <owner reference>` used **in type-argument position** inside a `TYPEAPPLY`, which is how TASTY
-     * encodes a term reference denoting its own singleton type — the exact node `TastyFormat.TERMREF()`
-     * measured verbatim in this position by `EnumGroundTruthTest`'s recorded `@Child` KDoc (there written
-     * `TERMREFsymbol`, an address form; here written by name, per invariant 1). [ownerReference] already
-     * exists for exactly this "select a member of another declaration by name" shape (it backs the
-     * `Mirror.Sum`/`Mirror.Product` owner-qualified type references), so it is reused here too.
+     * A bare `ANNOTATION(tycon, TERMREF <case>)` typechecks fine but **crashes real dotc's own
+     * exhaustivity machinery** with `scala.MatchError` inside `Annotation.Child.unapply`: that extractor
+     * pattern-matches the annotation's *tree shape*, not merely its resolved type, and requires
+     * `Apply(TypeApply(Select(New(tycon), <init>), <singleton-type arg>), Nil)` — i.e. `new
+     * Child[Red.type]` — not a bare term-level `Child(Red)` call. [ann]'s tycon is written as an ordinary
+     * by-name type reference (per invariant 1); the case reference is written as a by-name `TERMREF
+     * <name> -> <owner reference>` used **in type-argument position** inside a `TYPEAPPLY`, which is how
+     * TASTY encodes a term reference denoting its own singleton type (dotc itself writes `TERMREFsymbol`,
+     * an address form, here written by name per invariant 1). [ownerReference] already exists for
+     * exactly this "select a member of another declaration by name" shape, so it is reused here too.
      */
     private fun annotation(ann: Scala3Annotation, owner: Scala3ClassDef?): ByteArray {
         val typeTree = typeRef(ann.type, owner)
@@ -233,11 +180,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * The `@Child` argument, in TYPEAPPLY type-argument position. Three shapes, one per
      * [Scala3Annotation] argument kind:
      *  - a TYPE child (a case class or plain class, the common sealed-hierarchy case): the ordinary
-     *    `TYPEREF <simple> -> TERMREFpkg <package>` pair [typeRef] already produces — measured as
-     *    `SealedGroundTruthTest.CLASS_CHILD_ARGUMENT_TAGS` (05-01)
+     *    `TYPEREF <simple> -> TERMREFpkg <package>` pair [typeRef] already produces
      *  - a TOP-LEVEL term child (a Kotlin `object` subtype): `TERMREF <name> -> TERMREFpkg <package>`
      *  - a member term child (an enum case `val` in a companion): `TERMREF <name> -> THIS -> TYPEREF
-     *    <owner>$ ...`, Phase 4's shape, unchanged
+     *    <owner>$ ...`
      */
     private fun childArgument(ann: Scala3Annotation, owner: Scala3ClassDef?): ByteArray {
         ann.typeArgument?.let { return typeRef(it, owner) }
@@ -260,7 +206,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     }
 
     /**
-     * Measured parent encoding (03-01 Shapes 1 and 2):
+     * Parent encoding:
      *  - a trait writes each parent as a BARE type
      *  - a class writes its class parent as an `APPLY` constructor call, then each mixin as an `IDENTtpt`
      */
@@ -273,13 +219,13 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     /**
      * `APPLY(SELECTin(nat(ctorRef), NEW, <type>, <type>))` — a parent constructor call.
      *
-     * The owner type is written a SECOND time in place of dotc's `SHAREDtype` address back-reference
-     * (03-03 `<ground_truth>`, measured accepted by scalac 3.3.8/3.8.4 and tasty-query 1.8.0).
+     * The owner type is written a SECOND time in place of dotc's `SHAREDtype` address back-reference,
+     * accepted by scalac and tasty-query.
      *
-     * [ctorRef] MUST already be interned by the caller before [typeTree] is built: 03-03's golden byte
-     * sequence interns the parent's SIGNED `<init>` name (and, inside it, the parent's dotted parts) ahead
-     * of the bare `TYPEREF`/`TERMREFpkg` pair. Reordering silently shifts every later name-table index
-     * with no compile-time signal.
+     * [ctorRef] MUST already be interned by the caller before [typeTree] is built: the parent's SIGNED
+     * `<init>` name (and, inside it, the parent's dotted parts) must intern ahead of the bare
+     * `TYPEREF`/`TERMREFpkg` pair. Reordering silently shifts every later name-table index with no
+     * compile-time signal.
      */
     private fun constructorApply(ctorRef: Int, typeTree: ByteArray): ByteArray {
         val selectIn =
@@ -291,14 +237,13 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     }
 
     /**
-     * The class-half parent constructor call. Unchanged intern order: ctor name first, then the type.
+     * The class-half parent constructor call. Intern order: ctor name first, then the type.
      *
-     * [owner] (08-06) lets an APPLIED class parent whose type ARGUMENT is one of [owner]'s own class-level
-     * type parameters resolve through [typeRef]'s existing owner-qualified chain — e.g. a Kotlin `class
-     * Left<A>(a: A) : Either<A, Nothing>()` (Arrow's own case-class-extends-generic-base shape). Before
-     * 08-06 Task 1 widened applied-type representability, the mapper refused every applied parent outright,
-     * so this path was unreachable; `null` (an object's own class parent, which has no class-level type
-     * parameters to qualify against) preserves the exact prior behavior.
+     * [owner] lets an APPLIED class parent whose type ARGUMENT is one of [owner]'s own class-level type
+     * parameters resolve through [typeRef]'s existing owner-qualified chain — e.g. a Kotlin `class
+     * Left<A>(a: A) : Either<A, Nothing>()` (Arrow's own case-class-extends-generic-base shape). `null`
+     * (an object's own class parent, which has no class-level type parameters to qualify against)
+     * preserves the exact prior behavior.
      */
     private fun classParentApply(parent: Scala3TypeRef, owner: Scala3ClassDef? = null): ByteArray {
         requireSupportedReference(parent)
@@ -308,36 +253,28 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     /**
      * `EMPTYCLAUSE` when there are no constructor value parameters; otherwise one `PARAM` per
-     * [Scala3ClassDef.ctorParams], in order. Measured (04-01, `CaseClassGroundTruthTest`) accepted shape
-     * for `case class Point(x: Int, y: Int)`'s `<init>`.
+     * [Scala3ClassDef.ctorParams], in order.
      *
-     * Phase 16 (GENINFER-02, see the class KDoc's second Invariant-1-exception paragraph): pickled EXACTLY
-     * like [defDef] pickles a generic method — its own `patchScopeCounter` scope
-     * (`ctorTypeParamLabels`), each class type parameter re-emitted as a FRESH labelled `TYPEPARAM` via
-     * [selfAwareConstructorLevelTypeParam] (not the plain, unaware [constructorLevelTypeParam]), and every
-     * constructor value-parameter type written via [selfAwareCtorParamTpt] (a self-aware sibling of
-     * [identTpt], NOT [selfAwareTpt] — see [selfAwareCtorParamTpt]'s own KDoc for why [defDef]'s
-     * [selfAwareTpt] is the wrong reuse here) so a reference to one of those fresh type parameters resolves
-     * to a `TYPEREFdirect` local-symbol address instead of the owner-qualified by-name `Box#T`
-     * member-projection chain [identTpt] produced before. [selfAwareCtorParamTpt] degrades to [identTpt]'s
-     * unchanged, unconditional-wrap path for every other type, so a non-generic class (or a generic class
-     * whose value-parameter types don't reference a class type parameter) emits byte-for-byte the same
-     * output as before this change. Returns [Picked]; [pickleClass] folds it directly into the `TEMPLATE`'s
-     * `concatPicked` so this DEFDEF's own patches/labels bubble up to [pickle]'s single [resolvePatches]
-     * call, exactly like [defDef]'s own `Picked` does.
+     * Pickled exactly like [defDef] pickles a generic method: its own `patchScopeCounter` scope
+     * (`ctorTypeParamLabels`), each class type parameter re-emitted as a fresh labelled `TYPEPARAM` via
+     * [selfAwareConstructorLevelTypeParam], and every constructor value-parameter type written via
+     * [selfAwareCtorParamTpt] (not [selfAwareTpt] — see its own KDoc for why) so a reference to one of
+     * those fresh type parameters resolves to a `TYPEREFdirect` local-symbol address instead of the
+     * owner-qualified by-name `Box#T` chain [identTpt] produced before. A non-generic class emits
+     * byte-for-byte the same output as before. Returns [Picked]; [pickleClass] folds it into the
+     * `TEMPLATE` so this DEFDEF's own patches/labels bubble up to [pickle]'s single [resolvePatches] call.
      */
     private fun primaryConstructor(cls: Scala3ClassDef): Picked {
         val scopeId = patchScopeCounter++
         val ctorTypeParamLabels = cls.typeParams.associate { it.name to "ctor$scopeId:${it.name}" }
         val typeParams =
             cls.typeParams.map { param ->
-                // Phase 37 (LENS-01), DELIBERATE: a class is NOT its own enclosing class. `ctorTypeParamLabels`
-                // already covers every name in `cls.typeParams`, so a bound naming one of the class's OWN type
-                // parameters is resolved by selfAwareTypeRef's self-reference match before typeRef's owner branch is
-                // ever reached. Passing `cls` here would be semantically wrong. This asymmetry with defDef (line ~616,
-                // which DOES get the real owner) is load-bearing: Phase 36's PerUnitEmissionRobustnessTest re-points
-                // its dangling-bound trigger onto a CLASS-level type parameter precisely because THIS path still
-                // reaches typeRef's requireNotNull(owner) throw. See 37-RESEARCH.md Pitfall 3.
+                // DELIBERATE: a class is not its own enclosing class. `ctorTypeParamLabels` already
+                // covers every name in `cls.typeParams`, so a bound naming one of the class's own type
+                // parameters resolves via selfAwareTypeRef's self-reference match before typeRef's owner
+                // branch is ever reached -- passing `cls` here would be semantically wrong. This asymmetry
+                // with defDef (which DOES get the real owner) is load-bearing: it's what still lets a
+                // dangling class-level type-parameter bound reach typeRef's requireNotNull(owner) throw.
                 val picked = selfAwareConstructorLevelTypeParam(param, owner = null, ctorTypeParamLabels)
                 picked.copy(labels = picked.labels + (ctorTypeParamLabels.getValue(param.name) to 0))
             }
@@ -347,10 +284,9 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             } else {
                 concatPicked(
                     cls.ctorParams.map { param ->
-                        // Measured (CaseClassGroundTruthTest, 04-01): the primary constructor's own PARAM
-                        // types itself via IDENTtpt (name-only), unlike the already-resolved case-accessor
-                        // PARAM (typeRef/TYPEREF) — the two param lists are pickled differently even though
-                        // they describe the same field.
+                        // The primary constructor's own PARAM types itself via IDENTtpt (name-only),
+                        // unlike the already-resolved case-accessor PARAM (typeRef/TYPEREF) — the two
+                        // param lists are pickled differently even though they describe the same field.
                         lengthFramedPicked(
                             TastyFormat.PARAM(),
                             concatPicked(
@@ -363,24 +299,22 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                     },
                 )
             }
-        val content =
-            concatPicked(
-                listOf(plain(buffer { it.writeNat(names.utf8(CONSTRUCTOR_NAME)) })) +
-                    typeParams +
-                    listOf(
-                        clause,
-                        plain(typeRef(Scala3TypeRef.UNIT, owner = null)),
-                        plain(buffer { it.writeByte(TastyFormat.STABLE()) }),
-                    ),
-            )
+        val content = concatPicked(
+            listOf(plain(buffer { it.writeNat(names.utf8(CONSTRUCTOR_NAME)) })) +
+                typeParams +
+                listOf(
+                    clause,
+                    plain(typeRef(Scala3TypeRef.UNIT, owner = null)),
+                    plain(buffer { it.writeByte(TastyFormat.STABLE()) }),
+                ),
+        )
         return lengthFramedPicked(TastyFormat.DEFDEF(), content)
     }
 
     /**
      * A case-accessor field: a `PARAM` node written directly as a `TEMPLATE` child (sibling of the primary
      * constructor `DEFDEF`, NOT a body `VALDEF` and NOT nested inside the constructor) carrying exactly
-     * the [caseAccessorFlags] flag set. This is real scalac's own measured shape (`CaseClassGroundTruthTest`,
-     * 04-01) — `04-RESEARCH.md`'s VALDEF assumption was wrong; see that plan's key-decisions.
+     * the [caseAccessorFlags] flag set — real scalac's own shape.
      */
     private fun caseAccessor(value: Scala3ValDef, owner: Scala3ClassDef): ByteArray {
         val nameRef = names.utf8(value.name)
@@ -390,68 +324,43 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         )
     }
 
-    /**
-     * The measured case-accessor flag set (`CaseClassGroundTruthTest.CASE_ACCESSOR_FLAG_TAGS`, 04-01):
-     * exactly one flag, `CASEaccessor`. There is no `PARAMaccessor` accessor on `TastyFormat` — confirmed
-     * absent, javap-verified during 04-01 — so `CASEaccessor` is the whole set.
-     */
+    /** The case-accessor flag set is exactly one flag, `CASEaccessor` — there is no `PARAMaccessor`
+     *  accessor on `TastyFormat`. */
     private fun caseAccessorFlags(): ByteArray = buffer { it.writeByte(TastyFormat.CASEaccessor()) }
 
     /**
      * A method: `DEFDEF <name> <typeParams> [<contextParams> [SPLITCLAUSE]] [<receiverParam>]
      * [SPLITCLAUSE] (<params> | EMPTYCLAUSE | nothing) <returnType> [EXTENSION]`.
      *
-     * Phase 10 (10-03) adds the leading `using` clause (CTXREC-01), measured against real scalac by
-     * `ContextParameterGroundTruthTest` (10-02):
+     * A leading `using` clause matches real scalac:
      *   `def f(using x: T): R`         -> PARAM(GIVEN), no separator
      *   `def f(using x: T)(y: U): R`   -> PARAM(GIVEN), SPLITCLAUSE, PARAM
      *   `def f(using x: T)(): R`       -> PARAM(GIVEN), EMPTYCLAUSE (Kettle's own always-parenthesized shape)
      * `GIVEN` is written INSIDE each context PARAM's own length-framed body, right after its type tree —
-     * NOT in the trailing-flags slot where `EXTENSION` lives. A [Scala3DefDef] with an empty
-     * `contextParams` emits zero new bytes, making this a pure additive change. The
-     * context-parameter + extension-receiver combination IS emitted here: 10-02's
-     * `EXTENSION_WITH_USING_IS_REPRODUCIBLE` measured real scalac's own shape for
-     * `extension (using l: Logger)(b: Box) def described: Int` as exactly
-     * `[PARAM(GIVEN), SPLITCLAUSE, PARAM]` — the ordering this function's existing
-     * `receiverClause, splitClause, clause` machinery already produces once a leading context clause is
-     * prepended the same way.
+     * NOT in the trailing-flags slot where `EXTENSION` lives. An empty `contextParams` emits zero new
+     * bytes, so this is a pure additive change; a context clause plus an extension receiver combines the
+     * same way (`[PARAM(GIVEN), SPLITCLAUSE, PARAM]`).
      *
-     * Phase 6 (06-03) adds extension-method support, measured against real scalac in
-     * `ExtensionGroundTruthTest` (06-01):
+     * Extension methods match real scalac too:
      *   receiver + zero own params -> PARAM(receiver), EMPTYCLAUSE, <returnType>, EXTENSION
      *   receiver + N own params    -> PARAM(receiver), SPLITCLAUSE, PARAM x N, <returnType>, EXTENSION
-     * `SPLITCLAUSE` separates the receiver clause from a NON-EMPTY own clause only; `EMPTYCLAUSE` is
-     * already an unambiguous tag and needs no separator before it. `EXTENSION` is written LAST, after the
-     * return type — the same trailing-flags slot `pickleClass()` uses for CASE/ENUM/SEALED/TRAIT/ABSTRACT.
-     * A [Scala3DefDef] with `receiverParam == null` emits neither byte, so this is a pure additive change.
+     * `SPLITCLAUSE` separates the receiver clause from a NON-EMPTY own clause only; `EMPTYCLAUSE` needs no
+     * separator. `EXTENSION` is written LAST, after the return type — the same trailing-flags slot
+     * `pickleClass()` uses for CASE/ENUM/SEALED/TRAIT/ABSTRACT. A null `receiverParam` emits neither byte.
      *
-     * Phase 8 (08-06): `def.typeParams` — a method's OWN declared type parameters, e.g. `fun <A>
-     * identity(a: A): A` — already reuses [constructorLevelTypeParam], not [classLevelTypeParam]. This is
-     * not a new writer; it was already the code path before 08-06, simply unreachable because the mapper
-     * hardcoded `typeParams = emptyList()`. `ArrowShapeGroundTruthTest` (08-03) measured a real
-     * method-level DEFDEF TYPEPARAM against real scalac and found its flag set matches
-     * `constructorLevelTypeParam`'s shape EXACTLY (no `PRIVATE`/`LOCAL`/variance flags) — i.e. it DIFFERS
-     * from `classLevelTypeParam`'s shape, which does carry those flags — so no `methodLevelTypeParam`
-     * variant is needed. `08-03`'s `METHOD_TYPEPARAM_POSITION == 0` also confirms `TYPEPARAM` is written
-     * FIRST, before the receiver/own-parameter clauses, exactly the position this function already writes
-     * it in. See `ArrowShapeGroundTruthTest.METHOD_TYPEPARAM_TAGS`/`EXTENSION_WITH_TYPEPARAM_DEFDEF_TAGS`.
+     * A method's OWN declared type parameters (`fun <A> identity(a: A): A`) reuse
+     * [constructorLevelTypeParam]'s flag set exactly (no `PRIVATE`/`LOCAL`/variance), unlike
+     * [classLevelTypeParam]'s, and are written FIRST, before the receiver/own-parameter clauses.
      *
-     * Phase 8 (08-06), second finding: once a method can declare its OWN type parameter, its receiver/
-     * parameter/return types can REFERENCE that same parameter (`fun <A> A.left(): Either<A, Nothing>` —
-     * Arrow's actual shape, and even the minimal `fun <A> identity(a: A): A`). Measured directly against
-     * real scalac 3.3.8 (a scratch ground-truth spike, since `ArrowShapeGroundTruthTest`/08-03 measured
-     * only the `TYPEPARAM` node's own shape, never how OTHER nodes reference it): such a reference pickles
-     * as `IDENTtpt(name) -> TYPEREFdirect(<address>)`, where the address is the exact byte offset of the
-     * `TYPEPARAM` node's own tag, relative to the START of the `ASTs` section. Unlike every other
-     * back-reference in this file, `TastyFormat.scala`'s own grammar comment on `TYPEREFdirect` — "a
-     * reference to a local symbol (without a prefix)" — confirms there is NO by-name alternative: a
-     * method type parameter is not a class member, so it has no THIS/owner chain to qualify it by name
-     * the way [typeRef] already does for a CLASS type parameter. This is the one narrow, DEFDEF-scoped
-     * exception to this pickler's "no address back-references" policy (class KDoc, invariant 1) — every
-     * address here is a small, purely LOCAL patch resolved before [defDef] returns (see [resolvePatches]);
-     * no other function in this file gains any address bookkeeping, and a [Scala3DefDef] with no
-     * `typeParams` produces byte-for-byte the same output as before (`selfAwareTpt`/`selfAwareTypeRef`
-     * degrade to a no-op wrapper around the unchanged [tpt]/[typeRef] in that case).
+     * Once a method declares its own type parameter, its receiver/parameter/return types can reference
+     * that same parameter (`fun <A> A.left(): Either<A, Nothing>`). Such a reference pickles as
+     * `IDENTtpt(name) -> TYPEREFdirect(<address>)`, where the address is the exact byte offset of the
+     * `TYPEPARAM` node's own tag relative to the start of the `ASTs` section — the one narrow address
+     * back-reference this pickler ever writes (class KDoc, invariant 1), because a method type parameter
+     * is not a class member and so has no by-name owner chain to qualify it. Every such address is a
+     * small, purely LOCAL patch resolved before [defDef] returns (see [resolvePatches]); a
+     * [Scala3DefDef] with no `typeParams` produces byte-for-byte the same output as before
+     * (`selfAwareTpt`/`selfAwareTypeRef` degrade to a no-op wrapper around [tpt]/[typeRef]).
      */
     private fun defDef(def: Scala3DefDef, owner: Scala3ClassDef?): Picked {
         // Labels are keyed by a STRING unique to this one defDef() call, not by the bare type-parameter
@@ -470,31 +379,28 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // Measured shape: ContextParameterGroundTruthTest (10-02) -- one ordinary PARAM per context
         // parameter, each carrying a single trailing GIVEN flag byte, exactly like the receiver PARAM plus
         // one byte.
-        val contextClause =
-            concatPicked(
-                def.contextParams.map { cp ->
-                    val inner =
-                        concatPicked(
-                            listOf(
-                                plain(buffer { it.writeNat(names.utf8(cp.name)) }),
-                                selfAwareTpt(cp.type, owner, methodTypeParamLabels),
-                                plain(buffer { it.writeByte(TastyFormat.GIVEN()) }),
-                            ),
-                        )
-                    lengthFramedPicked(TastyFormat.PARAM(), inner)
-                },
-            )
+        val contextClause = concatPicked(
+            def.contextParams.map { cp ->
+                val inner = concatPicked(
+                    listOf(
+                        plain(buffer { it.writeNat(names.utf8(cp.name)) }),
+                        selfAwareTpt(cp.type, owner, methodTypeParamLabels),
+                        plain(buffer { it.writeByte(TastyFormat.GIVEN()) }),
+                    ),
+                )
+                lengthFramedPicked(TastyFormat.PARAM(), inner)
+            },
+        )
 
         // SPLITCLAUSE separates the using clause from a following NON-EMPTY clause only -- EMPTYCLAUSE is
         // self-delimiting and needs no separator, the same rule the receiver clause already follows.
-        val contextSplitClause =
-            plain(
-                if (def.contextParams.isNotEmpty() && (def.receiverParam != null || def.params.isNotEmpty())) {
-                    buffer { it.writeByte(TastyFormat.SPLITCLAUSE()) }
-                } else {
-                    ByteArray(0)
-                },
-            )
+        val contextSplitClause = plain(
+            if (def.contextParams.isNotEmpty() && (def.receiverParam != null || def.params.isNotEmpty())) {
+                buffer { it.writeByte(TastyFormat.SPLITCLAUSE()) }
+            } else {
+                ByteArray(0)
+            },
+        )
 
         // Evaluated top to bottom on purpose: the receiver's name (if any) must intern BEFORE the own
         // parameters' names, exactly matching real scalac's own clause order (03-03 fixed a past
@@ -502,41 +408,38 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // later name-table index with no compile-time signal).
         val receiverClause =
             def.receiverParam?.let { rp ->
-                val inner =
-                    concatPicked(
-                        listOf(
-                            plain(
-                                buffer {
-                                    it.writeNat(names.utf8(rp.name))
-                                },
-                            ),
-                            selfAwareTpt(rp.type, owner, methodTypeParamLabels),
+                val inner = concatPicked(
+                    listOf(
+                        plain(
+                            buffer {
+                                it.writeNat(names.utf8(rp.name))
+                            },
                         ),
-                    )
+                        selfAwareTpt(rp.type, owner, methodTypeParamLabels),
+                    ),
+                )
                 lengthFramedPicked(TastyFormat.PARAM(), inner)
             } ?: plain(ByteArray(0))
 
-        val splitClause =
-            plain(
-                if (def.receiverParam != null && def.params.isNotEmpty()) {
-                    buffer { it.writeByte(TastyFormat.SPLITCLAUSE()) }
-                } else {
-                    ByteArray(0)
-                },
-            )
+        val splitClause = plain(
+            if (def.receiverParam != null && def.params.isNotEmpty()) {
+                buffer { it.writeByte(TastyFormat.SPLITCLAUSE()) }
+            } else {
+                ByteArray(0)
+            },
+        )
 
         val clause =
             when {
                 def.params.isNotEmpty() -> {
                     concatPicked(
                         def.params.map { param ->
-                            val inner =
-                                concatPicked(
-                                    listOf(
-                                        plain(buffer { it.writeNat(names.utf8(param.name)) }),
-                                        selfAwareTpt(param.type, owner, methodTypeParamLabels),
-                                    ),
-                                )
+                            val inner = concatPicked(
+                                listOf(
+                                    plain(buffer { it.writeNat(names.utf8(param.name)) }),
+                                    selfAwareTpt(param.type, owner, methodTypeParamLabels),
+                                ),
+                            )
                             lengthFramedPicked(TastyFormat.PARAM(), inner)
                         },
                     )
@@ -570,14 +473,13 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         //
         // Written ONLY when `!def.isAbstract` -- a genuinely-abstract member's rhs stays empty, exactly as
         // today, and dotc's own `Deferred` inference then correctly still applies.
-        val rhs =
-            plain(
-                if (!def.isAbstract) {
-                    buffer { it.writeByte(TastyFormat.UNITconst()) }
-                } else {
-                    ByteArray(0)
-                },
-            )
+        val rhs = plain(
+            if (!def.isAbstract) {
+                buffer { it.writeByte(TastyFormat.UNITconst()) }
+            } else {
+                ByteArray(0)
+            },
+        )
 
         // The explicit `ABSTRACT` TASTY flag (Open Question 2, 32-RESEARCH.md): written for a genuinely
         // abstract member, BEFORE the existing `EXTENSION` byte -- symmetry with `pickleClass`'s own
@@ -596,13 +498,12 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // with its own measured `CASE, STATIC, ENUM` flag set -- it has no `isAbstract` fact at all (its
         // input is a [Scala3EnumCase], not a [Scala3ValDef]), no named requirement, and no measured symptom
         // (objects are never subclassed); routed forward as a v1.5 candidate, not fixed here.
-        val flags =
-            plain(
-                buffer {
-                    if (def.isAbstract) it.writeByte(TastyFormat.ABSTRACT())
-                    if (def.isExtension) it.writeByte(TastyFormat.EXTENSION())
-                },
-            )
+        val flags = plain(
+            buffer {
+                if (def.isAbstract) it.writeByte(TastyFormat.ABSTRACT())
+                if (def.isExtension) it.writeByte(TastyFormat.EXTENSION())
+            },
+        )
 
         // A TYPEPARAM's own tag byte is the target every self-reference patch resolves against — labelled
         // at LOCAL offset 0 of its own Picked, so concatPicked's uniform shifting lands it at the right
@@ -613,21 +514,20 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                 picked.copy(labels = picked.labels + (methodTypeParamLabels.getValue(param.name) to 0))
             }
 
-        val content =
-            concatPicked(
-                listOf(plain(buffer { it.writeNat(names.utf8(def.name)) })) +
-                    typeParams +
-                    listOf(
-                        contextClause,
-                        contextSplitClause,
-                        receiverClause,
-                        splitClause,
-                        clause,
-                        selfAwareTpt(def.returnType, owner, methodTypeParamLabels),
-                        rhs,
-                        flags,
-                    ),
-            )
+        val content = concatPicked(
+            listOf(plain(buffer { it.writeNat(names.utf8(def.name)) })) +
+                typeParams +
+                listOf(
+                    contextClause,
+                    contextSplitClause,
+                    receiverClause,
+                    splitClause,
+                    clause,
+                    selfAwareTpt(def.returnType, owner, methodTypeParamLabels),
+                    rhs,
+                    flags,
+                ),
+        )
         // Deliberately NOT resolved here: this DEFDEF's own byte-0 is not yet "the start of the ASTs
         // section" (it still needs to be embedded in a TEMPLATE, a TYPEDEF, and a PACKAGE) — resolving now
         // would patch in the wrong (too-small) address. Every patch/label bubbles up, unresolved, to
@@ -676,11 +576,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     private fun mutableSetterDefDef(value: Scala3ValDef, owner: Scala3ClassDef?): ByteArray {
         val nameRef = names.utf8("${value.name}_=")
         val paramNameRef = names.utf8("${value.name}\$1")
-        val param =
-            lengthFramed(
-                TastyFormat.PARAM(),
-                buffer { it.writeNat(paramNameRef) } + typeRef(value.type, owner),
-            )
+        val param = lengthFramed(
+            TastyFormat.PARAM(),
+            buffer { it.writeNat(paramNameRef) } + typeRef(value.type, owner),
+        )
         val content =
             buffer { it.writeNat(nameRef) } + param +
                 typeRef(Scala3TypeRef.UNIT, owner = null) +
@@ -746,11 +645,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         } else {
             obj.fullName
         }
-        val ctorRef =
-            names.signedRef(
-                names.utf8(CONSTRUCTOR_NAME),
-                names.objectClass(names.qualified(ctorResultDottedName)),
-            )
+        val ctorRef = names.signedRef(
+            names.utf8(CONSTRUCTOR_NAME),
+            names.objectClass(names.qualified(ctorResultDottedName)),
+        )
         val initializer = constructorApply(ctorRef, moduleType)
         return lengthFramed(
             TastyFormat.VALDEF(),
@@ -811,11 +709,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                 obj.typeAliases.map { plain(typeAlias(it)) } +
                 nested +
                 standaloneNested
-        val template =
-            lengthFramedPicked(
-                TastyFormat.TEMPLATE(),
-                concatPicked(listOf(plain(parents), plain(selfDef), plain(constructor)) + members),
-            )
+        val template = lengthFramedPicked(
+            TastyFormat.TEMPLATE(),
+            concatPicked(listOf(plain(parents), plain(selfDef), plain(constructor)) + members),
+        )
         return lengthFramedPicked(
             TastyFormat.TYPEDEF(),
             concatPicked(listOf(plain(buffer { it.writeNat(nameRef) }), template, plain(moduleFlags(obj)))),
@@ -989,11 +886,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      */
     private fun classLevelTypeParam(param: Scala3TypeParam, owner: Scala3ClassDef): ByteArray {
         val nameRef = names.utf8(param.name)
-        val bounds =
-            lengthFramed(
-                TastyFormat.TYPEBOUNDS(),
-                typeRef(param.lowerBound, owner, semantic = true) + upperBoundTree(param, owner, semantic = true),
-            )
+        val bounds = lengthFramed(
+            TastyFormat.TYPEBOUNDS(),
+            typeRef(param.lowerBound, owner, semantic = true) + upperBoundTree(param, owner, semantic = true),
+        )
         val flags =
             buffer {
                 it.writeByte(TastyFormat.PRIVATE())
@@ -1025,11 +921,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     @Suppress("unused")
     private fun constructorLevelTypeParam(param: Scala3TypeParam): ByteArray {
         val nameRef = names.utf8(param.name)
-        val bounds =
-            lengthFramed(
-                TastyFormat.TYPEBOUNDStpt(),
-                typeRef(param.lowerBound, owner = null) + upperBoundTree(param, owner = null),
-            )
+        val bounds = lengthFramed(
+            TastyFormat.TYPEBOUNDStpt(),
+            typeRef(param.lowerBound, owner = null) + upperBoundTree(param, owner = null),
+        )
         return lengthFramed(
             TastyFormat.TYPEPARAM(),
             buffer { it.writeNat(nameRef) } + bounds,
@@ -1060,16 +955,15 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         owner: Scala3ClassDef?,
         methodTypeParamLabels: Map<String, String>,
     ): Picked {
-        val bounds =
-            lengthFramedPicked(
-                TastyFormat.TYPEBOUNDStpt(),
-                concatPicked(
-                    listOf(
-                        selfAwareTypeRef(param.lowerBound, owner, methodTypeParamLabels),
-                        upperBoundTreePicked(param, owner, methodTypeParamLabels),
-                    ),
+        val bounds = lengthFramedPicked(
+            TastyFormat.TYPEBOUNDStpt(),
+            concatPicked(
+                listOf(
+                    selfAwareTypeRef(param.lowerBound, owner, methodTypeParamLabels),
+                    upperBoundTreePicked(param, owner, methodTypeParamLabels),
                 ),
-            )
+            ),
+        )
         return lengthFramedPicked(
             TastyFormat.TYPEPARAM(),
             concatPicked(listOf(plain(buffer { it.writeNat(names.utf8(param.name)) }), bounds)),
@@ -1347,13 +1241,12 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             }
         }
         if (ref.isApplied) {
-            val identPrefix =
-                plain(
-                    buffer {
-                        it.writeByte(TastyFormat.IDENTtpt())
-                        it.writeNat(names.utf8(ref.simpleName))
-                    },
-                )
+            val identPrefix = plain(
+                buffer {
+                    it.writeByte(TastyFormat.IDENTtpt())
+                    it.writeNat(names.utf8(ref.simpleName))
+                },
+            )
             return concatPicked(listOf(identPrefix, selfAwareApplied(ref, owner, ctorTypeParamLabels, semantic = true)))
         }
         return plain(identTpt(ref, owner))
@@ -1389,11 +1282,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     ): Picked {
         requireSupportedReference(ref)
         val head = ref.copy(typeArguments = emptyList())
-        val inner =
-            concatPicked(
-                listOf(selfAwareTypeRef(head, owner, methodTypeParamLabels, semantic)) +
-                    ref.typeArguments.map { selfAwareTypeRef(it, owner, methodTypeParamLabels, semantic) },
-            )
+        val inner = concatPicked(
+            listOf(selfAwareTypeRef(head, owner, methodTypeParamLabels, semantic)) +
+                ref.typeArguments.map { selfAwareTypeRef(it, owner, methodTypeParamLabels, semantic) },
+        )
         val tag = if (semantic) SEMANTIC_APPLIED_TYPE_TAG else APPLIED_TYPE_TAG
         return lengthFramedPicked(tag, inner)
     }

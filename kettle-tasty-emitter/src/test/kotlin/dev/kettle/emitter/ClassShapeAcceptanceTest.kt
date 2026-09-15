@@ -34,24 +34,23 @@ class ClassShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = dependencyWith(tmp, SHAPE, CIRCLE)
-        val ok =
-            ScalaOracle.compile(
-                mapOf(
-                    "C.scala" to
-                        //language=Scala
-                        """
-                        package kettle.consumer
+        val ok = ScalaOracle.compile(
+            mapOf(
+                "C.scala" to
+                    //language=Scala
+                    """
+                    package kettle.consumer
 
-                        object C {
-                          val c: kettle.emitted.Circle = new kettle.emitted.Circle
-                          val s: kettle.emitted.Shape = c
-                        }
-                        """.trimIndent(),
-                ),
-                tmp.resolve("out"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+                    object C {
+                      val c: kettle.emitted.Circle = new kettle.emitted.Circle
+                      val s: kettle.emitted.Shape = c
+                    }
+                    """.trimIndent(),
+            ),
+            tmp.resolve("out"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(ok.success, "scalac rejected the emitted hierarchy:\n" + ok.output)
 
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
@@ -67,22 +66,21 @@ class ClassShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = dependencyWith(tmp, SHAPE, CIRCLE)
-        val bad =
-            ScalaOracle.compile(
-                mapOf(
-                    "D.scala" to
-                        //language=Scala
-                        """
-                        package kettle.consumer.bad
+        val bad = ScalaOracle.compile(
+            mapOf(
+                "D.scala" to
+                    //language=Scala
+                    """
+                    package kettle.consumer.bad
 
-                        object D {
-                          def f(s: kettle.emitted.Shape): kettle.emitted.Circle = s
-                        }
-                        """.trimIndent(),
-                ),
-                tmp.resolve("out"),
-                extraClasspath = listOf(dep),
-            )
+                    object D {
+                      def f(s: kettle.emitted.Shape): kettle.emitted.Circle = s
+                    }
+                    """.trimIndent(),
+            ),
+            tmp.resolve("out"),
+            extraClasspath = listOf(dep),
+        )
         assertFalse(bad.success, "a Shape must not be assignable to a Circle:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
     }
@@ -179,37 +177,33 @@ class ClassShapeAcceptanceTest {
     companion object {
         private const val PKG = "kettle.emitted"
 
-        private val SHAPE =
-            Scala3SourceUnit(
-                packageName = PKG,
-                rootName = "Shape",
-                classDef = Scala3ClassDef(PKG, "Shape", isTrait = true, traitParents = listOf(Scala3TypeRef.OBJECT)),
-            )
+        private val SHAPE = Scala3SourceUnit(
+            packageName = PKG,
+            rootName = "Shape",
+            classDef = Scala3ClassDef(PKG, "Shape", isTrait = true, traitParents = listOf(Scala3TypeRef.OBJECT)),
+        )
 
-        private val CIRCLE =
-            Scala3SourceUnit(
-                packageName = PKG,
-                rootName = "Circle",
-                classDef =
-                    Scala3ClassDef(
-                        PKG,
-                        "Circle",
-                        classParent = Scala3TypeRef.OBJECT,
-                        traitParents = listOf(Scala3TypeRef(PKG, "Shape")),
-                    ),
-            )
+        private val CIRCLE = Scala3SourceUnit(
+            packageName = PKG,
+            rootName = "Circle",
+            classDef = Scala3ClassDef(
+                PKG,
+                "Circle",
+                classParent = Scala3TypeRef.OBJECT,
+                traitParents = listOf(Scala3TypeRef(PKG, "Shape")),
+            ),
+        )
 
         private fun box(name: String, variance: Scala3Variance) = Scala3SourceUnit(
             packageName = PKG,
             rootName = name,
-            classDef =
-                Scala3ClassDef(
-                    PKG,
-                    name,
-                    typeParams = listOf(Scala3TypeParam("A", variance)),
-                    classParent = Scala3TypeRef.OBJECT,
-                    methods = listOf(Scala3DefDef("get", Scala3TypeRef.typeParam("A"))),
-                ),
+            classDef = Scala3ClassDef(
+                PKG,
+                name,
+                typeParams = listOf(Scala3TypeParam("A", variance)),
+                classParent = Scala3TypeRef.OBJECT,
+                methods = listOf(Scala3DefDef("get", Scala3TypeRef.typeParam("A"))),
+            ),
         )
     }
 }

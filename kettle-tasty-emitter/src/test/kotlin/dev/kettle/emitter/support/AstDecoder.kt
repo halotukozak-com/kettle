@@ -43,19 +43,18 @@ object AstDecoder {
      * confirmed by a real decode overrun; `TERMREFin`/`TYPEREFin`/`REFINEDtype` are the same shape and
      * added preemptively since a future fixture can hit them with no other warning.
      */
-    private val NAME_FIRST: Set<Int> =
-        setOf(
-            TastyFormat.TYPEDEF(),
-            TastyFormat.VALDEF(),
-            TastyFormat.DEFDEF(),
-            TastyFormat.TYPEPARAM(),
-            TastyFormat.PARAM(),
-            TastyFormat.SELECTin(),
-            TastyFormat.BIND(),
-            TastyFormat.TERMREFin(),
-            TastyFormat.TYPEREFin(),
-            TastyFormat.REFINEDtype(),
-        )
+    private val NAME_FIRST: Set<Int> = setOf(
+        TastyFormat.TYPEDEF(),
+        TastyFormat.VALDEF(),
+        TastyFormat.DEFDEF(),
+        TastyFormat.TYPEPARAM(),
+        TastyFormat.PARAM(),
+        TastyFormat.SELECTin(),
+        TastyFormat.BIND(),
+        TastyFormat.TERMREFin(),
+        TastyFormat.TYPEREFin(),
+        TastyFormat.REFINEDtype(),
+    )
 
     /**
      * Length-framed tags whose content is `resultType TypesNames`, where `TypesNames` is zero or more
@@ -73,12 +72,11 @@ object AstDecoder {
      * inside a METHOD BODY, never a declaration signature, so no ground-truth assertion in this codebase
      * needs `TypesNames`' own content.
      */
-    private val PARAM_PAIR_TAGS: Set<Int> =
-        setOf(
-            TastyFormat.POLYtype(),
-            TastyFormat.METHODtype(),
-            TastyFormat.TYPELAMBDAtype(),
-        )
+    private val PARAM_PAIR_TAGS: Set<Int> = setOf(
+        TastyFormat.POLYtype(),
+        TastyFormat.METHODtype(),
+        TastyFormat.TYPELAMBDAtype(),
+    )
 
     /**
      * Length-framed tags whose ENTIRE content is exactly two plain `Nat`s — no nested tree at all
@@ -100,16 +98,15 @@ object AstDecoder {
      * literal — invisible on the trait/class/generic fixtures measured before this plan, since none of
      * them had a case-class-only synthetic member reaching this code path.
      */
-    private val LITERAL_CONST_TAGS: Set<Int> =
-        setOf(
-            TastyFormat.BYTEconst(),
-            TastyFormat.SHORTconst(),
-            TastyFormat.CHARconst(),
-            TastyFormat.INTconst(),
-            TastyFormat.LONGconst(),
-            TastyFormat.FLOATconst(),
-            TastyFormat.DOUBLEconst(),
-        )
+    private val LITERAL_CONST_TAGS: Set<Int> = setOf(
+        TastyFormat.BYTEconst(),
+        TastyFormat.SHORTconst(),
+        TastyFormat.CHARconst(),
+        TastyFormat.INTconst(),
+        TastyFormat.LONGconst(),
+        TastyFormat.FLOATconst(),
+        TastyFormat.DOUBLEconst(),
+    )
 
     fun decode(asts: ByteArray, names: List<String> = emptyList()): List<AstNode> {
         val reader = TastyReader(asts)

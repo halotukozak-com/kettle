@@ -26,14 +26,13 @@ import java.nio.file.Path
  * `CaseClassRuntimeBackingTest` (04-11): byte inspection alone cannot detect a `VerifyError`.
  */
 class EnumRuntimeBackingTest {
-    private val colorSpec =
-        RuntimeBackingSpec(
-            kind = RuntimeBackingKind.ENUM,
-            rootInternalName = "kettle/sample/Color",
-            moduleInternalName = "kettle/sample/Color\$",
-            simpleName = "Color",
-            entryNames = listOf("RED", "GREEN", "BLUE"),
-        )
+    private val colorSpec = RuntimeBackingSpec(
+        kind = RuntimeBackingKind.ENUM,
+        rootInternalName = "kettle/sample/Color",
+        moduleInternalName = "kettle/sample/Color\$",
+        simpleName = "Color",
+        entryNames = listOf("RED", "GREEN", "BLUE"),
+    )
 
     private val colorRootDescriptor = "Lkettle/sample/Color;"
 
@@ -119,14 +118,13 @@ class EnumRuntimeBackingTest {
         values.visitMaxs(0, 0)
         values.visitEnd()
 
-        val valueOf =
-            cw.visitMethod(
-                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-                "valueOf",
-                "(Ljava/lang/String;)$descriptor",
-                null,
-                null,
-            )
+        val valueOf = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+            "valueOf",
+            "(Ljava/lang/String;)$descriptor",
+            null,
+            null,
+        )
         valueOf.visitCode()
         valueOf.visitLdcInsn(
             org.objectweb.asm.Type

@@ -29,18 +29,16 @@ import java.nio.file.Path
  * cannot detect a `VerifyError`.
  */
 class CaseClassRuntimeBackingTest {
-    private val pointSpec =
-        RuntimeBackingSpec(
-            kind = RuntimeBackingKind.CASE_CLASS,
-            rootInternalName = "kettle/sample/Point",
-            moduleInternalName = "kettle/sample/Point\$",
-            simpleName = "Point",
-            accessors =
-                listOf(
-                    RuntimeBackingSpec.Accessor("x", "I"),
-                    RuntimeBackingSpec.Accessor("y", "I"),
-                ),
-        )
+    private val pointSpec = RuntimeBackingSpec(
+        kind = RuntimeBackingKind.CASE_CLASS,
+        rootInternalName = "kettle/sample/Point",
+        moduleInternalName = "kettle/sample/Point\$",
+        simpleName = "Point",
+        accessors = listOf(
+            RuntimeBackingSpec.Accessor("x", "I"),
+            RuntimeBackingSpec.Accessor("y", "I"),
+        ),
+    )
 
     private val pointCtorDescriptor = "(II)V"
 
@@ -86,14 +84,13 @@ class CaseClassRuntimeBackingTest {
     }
 
     /** A second fixture with a reference-typed accessor, to cover the CHECKCAST bullet. */
-    private val namedSpec =
-        RuntimeBackingSpec(
-            kind = RuntimeBackingKind.CASE_CLASS,
-            rootInternalName = "kettle/sample/Named",
-            moduleInternalName = "kettle/sample/Named\$",
-            simpleName = "Named",
-            accessors = listOf(RuntimeBackingSpec.Accessor("name", "Ljava/lang/String;")),
-        )
+    private val namedSpec = RuntimeBackingSpec(
+        kind = RuntimeBackingKind.CASE_CLASS,
+        rootInternalName = "kettle/sample/Named",
+        moduleInternalName = "kettle/sample/Named\$",
+        simpleName = "Named",
+        accessors = listOf(RuntimeBackingSpec.Accessor("name", "Ljava/lang/String;")),
+    )
     private val namedCtorDescriptor = "(Ljava/lang/String;)V"
 
     private fun stubNamedBytes(): ByteArray {
@@ -351,14 +348,12 @@ class CaseClassRuntimeBackingTest {
     ) {
         // Point(x, y) with the DEFARG-01 overload set that survives the erasure filter for two Int fields:
         // drop-y (suppliedIndices [0]) and the zero-arg copy (suppliedIndices []).
-        val spec =
-            pointSpec.copy(
-                copyOverloads =
-                    listOf(
-                        RuntimeBackingSpec.CopyOverload(listOf(0)),
-                        RuntimeBackingSpec.CopyOverload(emptyList()),
-                    ),
-            )
+        val spec = pointSpec.copy(
+            copyOverloads = listOf(
+                RuntimeBackingSpec.CopyOverload(listOf(0)),
+                RuntimeBackingSpec.CopyOverload(emptyList()),
+            ),
+        )
         val result = CaseClassRuntimeBacking.apply(spec, stubPointBytes())
         check(result is CaseClassRuntimeBacking.BackingResult.Backed) { "expected Backed, got $result" }
         write(tmp, "kettle/sample/Point", result.rootBytes)

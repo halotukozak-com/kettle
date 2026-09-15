@@ -66,11 +66,10 @@ class TastyHeaderVersionTest {
         @TempDir tmp: Path,
     ) {
         val out = tmp.resolve("ref")
-        val result =
-            ScalaOracle.compile(
-                mapOf("Bar.scala" to "package kettle.emitted\n\nclass Bar\n"),
-                out,
-            )
+        val result = ScalaOracle.compile(
+            mapOf("Bar.scala" to "package kettle.emitted\n\nclass Bar\n"),
+            out,
+        )
         check(result.success) { "reference compile failed:\n" + result.output }
         val scalacMinor = TastyDump.parse(Files.readAllBytes(out.resolve("kettle/emitted/Bar.tasty"))).minorVersion
         val kettleMinor = TastyDump.parse(emitter.emit(BAR).tastyBytes).minorVersion

@@ -44,12 +44,11 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
               def go(li: kettle.emitted.LensInjector[Int, String], s: String): String = li.inject(s)
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("Use.scala" to consumer),
-                tmp.resolve("out1"),
-                extraClasspath = listOf(dep),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("Use.scala" to consumer),
+            tmp.resolve("out1"),
+            extraClasspath = listOf(dep),
+        )
         assertTrue(
             ok.success,
             "scalac rejected a method type parameter `R <: OUT` bounded by the enclosing class's own " +
@@ -71,12 +70,11 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
               def go(li: kettle.emitted.LensInjector[Int, String], xs: List[String]): List[String] = li.injectList(xs)
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("UseList.scala" to consumer),
-                tmp.resolve("out2"),
-                extraClasspath = listOf(dep),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("UseList.scala" to consumer),
+            tmp.resolve("out2"),
+            extraClasspath = listOf(dep),
+        )
         assertTrue(
             ok.success,
             "scalac rejected a method type parameter `R <: List[OUT]` bounded by an applied type over the " +
@@ -111,64 +109,55 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
         // }
         val OUT_REF = Scala3TypeRef("", "OUT", isTypeParamRef = true)
 
-        val INJECT_METHOD =
-            Scala3DefDef(
-                "inject",
-                returnType = Scala3TypeRef.typeParam("R"),
-                typeParams = listOf(Scala3TypeParam("R", upperBound = OUT_REF)),
-                params = listOf(Scala3Param("x", Scala3TypeRef.typeParam("R"))),
-            )
+        val INJECT_METHOD = Scala3DefDef(
+            "inject",
+            returnType = Scala3TypeRef.typeParam("R"),
+            typeParams = listOf(Scala3TypeParam("R", upperBound = OUT_REF)),
+            params = listOf(Scala3Param("x", Scala3TypeRef.typeParam("R"))),
+        )
 
-        val INJECT_LIST_METHOD =
-            Scala3DefDef(
-                "injectList",
-                returnType = Scala3TypeRef.typeParam("R"),
-                typeParams =
-                    listOf(
-                        Scala3TypeParam(
-                            "R",
-                            upperBound =
-                                Scala3TypeRef(
-                                    "scala.collection.immutable",
-                                    "List",
-                                    typeArguments = listOf(OUT_REF),
-                                ),
-                        ),
+        val INJECT_LIST_METHOD = Scala3DefDef(
+            "injectList",
+            returnType = Scala3TypeRef.typeParam("R"),
+            typeParams = listOf(
+                Scala3TypeParam(
+                    "R",
+                    upperBound = Scala3TypeRef(
+                        "scala.collection.immutable",
+                        "List",
+                        typeArguments = listOf(OUT_REF),
                     ),
-                params = listOf(Scala3Param("x", Scala3TypeRef.typeParam("R"))),
-            )
+                ),
+            ),
+            params = listOf(Scala3Param("x", Scala3TypeRef.typeParam("R"))),
+        )
 
-        val LENS_INJECTOR_UNIT =
-            Scala3SourceUnit(
-                PKG,
-                "LensInjector",
-                classDef =
-                    Scala3ClassDef(
-                        packageName = PKG,
-                        simpleName = "LensInjector",
-                        typeParams = listOf(Scala3TypeParam("IN"), Scala3TypeParam("OUT")),
-                        classParent = Scala3TypeRef.OBJECT,
-                        methods = listOf(INJECT_METHOD, INJECT_LIST_METHOD),
-                    ),
-            )
+        val LENS_INJECTOR_UNIT = Scala3SourceUnit(
+            PKG,
+            "LensInjector",
+            classDef = Scala3ClassDef(
+                packageName = PKG,
+                simpleName = "LensInjector",
+                typeParams = listOf(Scala3TypeParam("IN"), Scala3TypeParam("OUT")),
+                classParent = Scala3TypeRef.OBJECT,
+                methods = listOf(INJECT_METHOD, INJECT_LIST_METHOD),
+            ),
+        )
 
         // class DanglingBoundHolder[IN <: T999] -- T999 names no enclosing scala/method/class type
         // parameter; primaryConstructor deliberately keeps owner = null for its own class's type params,
         // so this MUST still reach typeRef's requireNotNull(owner) guard and throw.
-        val DANGLING_CLASS_BOUND_UNIT =
-            Scala3SourceUnit(
-                PKG,
-                "DanglingBoundHolder",
-                classDef =
-                    Scala3ClassDef(
-                        packageName = PKG,
-                        simpleName = "DanglingBoundHolder",
-                        typeParams =
-                            listOf(
-                                Scala3TypeParam("IN", upperBound = Scala3TypeRef("", "T999", isTypeParamRef = true)),
-                            ),
-                        classParent = Scala3TypeRef.OBJECT,
-                    ),
-            )
+        val DANGLING_CLASS_BOUND_UNIT = Scala3SourceUnit(
+            PKG,
+            "DanglingBoundHolder",
+            classDef = Scala3ClassDef(
+                packageName = PKG,
+                simpleName = "DanglingBoundHolder",
+                typeParams = listOf(
+                    Scala3TypeParam("IN", upperBound = Scala3TypeRef("", "T999", isTypeParamRef = true)),
+                ),
+                classParent = Scala3TypeRef.OBJECT,
+            ),
+        )
     }
 }

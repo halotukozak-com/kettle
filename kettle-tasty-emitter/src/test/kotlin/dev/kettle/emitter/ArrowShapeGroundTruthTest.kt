@@ -304,58 +304,54 @@ class ArrowShapeGroundTruthTest {
          * `Predef` to a `SHAREDtype` back-reference to `java.lang.String`). See this class's own KDoc for
          * the full annotated dump.
          */
-        val APPLIED_SIGNATURE_PARAM_TAGS: List<Int> =
-            listOf(
-                TastyFormat.APPLIEDtpt(),
-                TastyFormat.IDENTtpt(),
-                TastyFormat.TYPEREF(),
-                TastyFormat.TERMREFpkg(),
-                TastyFormat.IDENTtpt(),
-                TastyFormat.TYPEREF(),
-                TastyFormat.TERMREF(),
-                TastyFormat.SHAREDtype(),
-            )
+        val APPLIED_SIGNATURE_PARAM_TAGS: List<Int> = listOf(
+            TastyFormat.APPLIEDtpt(),
+            TastyFormat.IDENTtpt(),
+            TastyFormat.TYPEREF(),
+            TastyFormat.TERMREFpkg(),
+            TastyFormat.IDENTtpt(),
+            TastyFormat.TYPEREF(),
+            TastyFormat.TERMREF(),
+            TastyFormat.SHAREDtype(),
+        )
 
         /** `rewrap(b: Box[Int]): Box[Int]`'s return-type tree, preorder-flattened -- same head tag, argument via `Int`. */
-        val APPLIED_SIGNATURE_RETURN_TAGS: List<Int> =
-            listOf(
-                TastyFormat.APPLIEDtpt(),
-                TastyFormat.IDENTtpt(),
-                TastyFormat.SHAREDtype(), // Box, already interned by unwrap's own PARAM
-                TastyFormat.IDENTtpt(),
-                TastyFormat.SHAREDtype(), // Int, already interned inside unwrap's body
-            )
+        val APPLIED_SIGNATURE_RETURN_TAGS: List<Int> = listOf(
+            TastyFormat.APPLIEDtpt(),
+            TastyFormat.IDENTtpt(),
+            TastyFormat.SHAREDtype(), // Box, already interned by unwrap's own PARAM
+            TastyFormat.IDENTtpt(),
+            TastyFormat.SHAREDtype(), // Int, already interned inside unwrap's body
+        )
 
         /**
          * `nested(b: Box[Box[Int]])`'s PARAM type-tree: proves recursion -- the inner `Box[Int]` argument is
          * itself a bare (non-`IDENTtpt`-wrapped) `APPLIEDtpt`, never a further compound-expression wrapper.
          */
-        val APPLIED_NESTED_ARGUMENT_TAGS: List<Int> =
-            listOf(
-                TastyFormat.APPLIEDtpt(),
-                TastyFormat.IDENTtpt(),
-                TastyFormat.SHAREDtype(),
-                TastyFormat.APPLIEDtpt(), // the nested Box[Int] argument -- no IDENTtpt wrapper
-                TastyFormat.IDENTtpt(),
-                TastyFormat.SHAREDtype(),
-                TastyFormat.IDENTtpt(),
-                TastyFormat.SHAREDtype(),
-            )
+        val APPLIED_NESTED_ARGUMENT_TAGS: List<Int> = listOf(
+            TastyFormat.APPLIEDtpt(),
+            TastyFormat.IDENTtpt(),
+            TastyFormat.SHAREDtype(),
+            TastyFormat.APPLIEDtpt(), // the nested Box[Int] argument -- no IDENTtpt wrapper
+            TastyFormat.IDENTtpt(),
+            TastyFormat.SHAREDtype(),
+            TastyFormat.IDENTtpt(),
+            TastyFormat.SHAREDtype(),
+        )
 
         /**
          * `identity[A](a: A)`'s TYPEPARAM subtree: `TYPEPARAM name TYPEBOUNDStpt(lo, hi)` -- NO `PRIVATE`/
          * `LOCAL`/variance flags. Matches `Scala3TreePickler.constructorLevelTypeParam`'s shape exactly, not
          * `classLevelTypeParam`'s (which carries `PRIVATE LOCAL [variance]`).
          */
-        val METHOD_TYPEPARAM_TAGS: List<Int> =
-            listOf(
-                TastyFormat.TYPEPARAM(),
-                TastyFormat.TYPEBOUNDStpt(),
-                TastyFormat.TYPEREF(), // Nothing
-                TastyFormat.SHAREDtype(), // Nothing's own qualifier -- "scala" already interned by <init>'s own Unit
-                TastyFormat.TYPEREF(), // Any
-                TastyFormat.SHAREDtype(), // Any's own qualifier
-            )
+        val METHOD_TYPEPARAM_TAGS: List<Int> = listOf(
+            TastyFormat.TYPEPARAM(),
+            TastyFormat.TYPEBOUNDStpt(),
+            TastyFormat.TYPEREF(), // Nothing
+            TastyFormat.SHAREDtype(), // Nothing's own qualifier -- "scala" already interned by <init>'s own Unit
+            TastyFormat.TYPEREF(), // Any
+            TastyFormat.SHAREDtype(), // Any's own qualifier
+        )
 
         /**
          * A method-level TYPEPARAM's flag set differs from a class-level one (`classLevelTypeParam` writes
@@ -369,26 +365,24 @@ class ArrowShapeGroundTruthTest {
         const val METHOD_TYPEPARAM_POSITION: Int = 0
 
         /** `bounded[A <: CharSequence]`'s TYPEPARAM -- same shape, upper bound wrapped in IDENTtpt(CharSequence). */
-        val BOUNDED_METHOD_TYPEPARAM_TAGS: List<Int> =
-            listOf(
-                TastyFormat.TYPEPARAM(),
-                TastyFormat.TYPEBOUNDStpt(),
-                TastyFormat.SHAREDtype(), // Nothing, already interned
-                TastyFormat.IDENTtpt(),
-                TastyFormat.TYPEREF(),
-                TastyFormat.TERMREFpkg(),
-            )
+        val BOUNDED_METHOD_TYPEPARAM_TAGS: List<Int> = listOf(
+            TastyFormat.TYPEPARAM(),
+            TastyFormat.TYPEBOUNDStpt(),
+            TastyFormat.SHAREDtype(), // Nothing, already interned
+            TastyFormat.IDENTtpt(),
+            TastyFormat.TYPEREF(),
+            TastyFormat.TERMREFpkg(),
+        )
 
         /** `extension [A](a: A) def boxed`'s own TYPEPARAM -- identical shape to a plain method's. */
-        val EXTENSION_METHOD_TYPEPARAM_TAGS: List<Int> =
-            listOf(
-                TastyFormat.TYPEPARAM(),
-                TastyFormat.TYPEBOUNDStpt(),
-                TastyFormat.TYPEREF(),
-                TastyFormat.SHAREDtype(),
-                TastyFormat.TYPEREF(),
-                TastyFormat.SHAREDtype(),
-            )
+        val EXTENSION_METHOD_TYPEPARAM_TAGS: List<Int> = listOf(
+            TastyFormat.TYPEPARAM(),
+            TastyFormat.TYPEBOUNDStpt(),
+            TastyFormat.TYPEREF(),
+            TastyFormat.SHAREDtype(),
+            TastyFormat.TYPEREF(),
+            TastyFormat.SHAREDtype(),
+        )
 
         /**
          * The FULL measured clause-marker order for `boxed`'s DEFDEF: TYPEPARAM before the receiver PARAM,
@@ -403,19 +397,18 @@ class ArrowShapeGroundTruthTest {
          * as children of `Outer`'s own TEMPLATE, positioned after the primary constructor DEFDEF. This is
          * the ordered tag sequence of TEMPLATE's own direct children for `Outer`.
          */
-        val NESTED_CLASS_TYPEDEF_TAGS: List<Int> =
-            listOf(
-                TastyFormat.TYPEPARAM(), // A
-                TastyFormat.TYPEPARAM(), // B
-                TastyFormat.APPLY(), // super() call
-                TastyFormat.DEFDEF(), // <init>
-                TastyFormat.TYPEDEF(), // Inner (the nested class itself)
-                TastyFormat.VALDEF(), // Inner's own companion value
-                TastyFormat.TYPEDEF(), // Inner$ (Inner's own companion module class)
-                TastyFormat.TYPEDEF(), // Other (the second nested class)
-                TastyFormat.VALDEF(), // Other's own companion value
-                TastyFormat.TYPEDEF(), // Other$
-            )
+        val NESTED_CLASS_TYPEDEF_TAGS: List<Int> = listOf(
+            TastyFormat.TYPEPARAM(), // A
+            TastyFormat.TYPEPARAM(), // B
+            TastyFormat.APPLY(), // super() call
+            TastyFormat.DEFDEF(), // <init>
+            TastyFormat.TYPEDEF(), // Inner (the nested class itself)
+            TastyFormat.VALDEF(), // Inner's own companion value
+            TastyFormat.TYPEDEF(), // Inner$ (Inner's own companion module class)
+            TastyFormat.TYPEDEF(), // Other (the second nested class)
+            TastyFormat.VALDEF(), // Other's own companion value
+            TastyFormat.TYPEDEF(), // Other$
+        )
 
         /**
          * Every file scalac wrote for `Outer.scala`. **The single most important fact this task measures**:
@@ -425,19 +418,18 @@ class ArrowShapeGroundTruthTest {
          * matrix legs. This means `Scala3SourceUnit`'s one-`.tasty`-per-unit shape is UNCHANGED by 08-07;
          * only `Scala3ClassDef` needs a new recursive field.
          */
-        val NESTED_CLASS_TASTY_FILE_LAYOUT: List<String> =
-            listOf(
-                "kettle/ref/Outer.tasty",
-                "kettle/ref/Outer.class",
-                "kettle/ref/Outer\$Inner.class",
-                "kettle/ref/Outer\$Inner\$.class",
-                "kettle/ref/Outer\$Other.class",
-                "kettle/ref/Outer\$Other\$.class",
-                // OUTER_SOURCE also declares User (the cross-file reference site) in the same physical file --
-                // it gets its own, entirely separate .tasty, exactly like any other top-level class.
-                "kettle/ref/User.tasty",
-                "kettle/ref/User.class",
-            )
+        val NESTED_CLASS_TASTY_FILE_LAYOUT: List<String> = listOf(
+            "kettle/ref/Outer.tasty",
+            "kettle/ref/Outer.class",
+            "kettle/ref/Outer\$Inner.class",
+            "kettle/ref/Outer\$Inner\$.class",
+            "kettle/ref/Outer\$Other.class",
+            "kettle/ref/Outer\$Other\$.class",
+            // OUTER_SOURCE also declares User (the cross-file reference site) in the same physical file --
+            // it gets its own, entirely separate .tasty, exactly like any other top-level class.
+            "kettle/ref/User.tasty",
+            "kettle/ref/User.class",
+        )
 
         /**
          * `User.takeInner(i: Outer[_, _]#Inner[String])`'s PARAM type tree -- a TYPE PROJECTION
@@ -446,24 +438,23 @@ class ArrowShapeGroundTruthTest {
          * <owner>$ -> TERMREFpkg` chain (that shape needs a stable singleton `THIS` path, which a plain
          * class -- as opposed to an object -- does not have).
          */
-        val NESTED_CLASS_REFERENCE_TAGS: List<Int> =
-            listOf(
-                TastyFormat.APPLIEDtpt(),
-                TastyFormat.SELECTtpt(), // Inner
-                TastyFormat.APPLIEDtpt(), // Outer[_, _]
-                TastyFormat.IDENTtpt(), // Outer
-                TastyFormat.SHAREDtype(),
-                TastyFormat.TYPEBOUNDStpt(), // the `_` wildcard for A
-                TastyFormat.TYPEREF(), // Nothing
-                TastyFormat.SHAREDtype(),
-                TastyFormat.TYPEREF(), // Any
-                TastyFormat.SHAREDtype(),
-                TastyFormat.TYPEBOUNDStpt(), // the `_` wildcard for B
-                TastyFormat.SHAREDtype(), // Nothing, already interned
-                TastyFormat.SHAREDtype(), // Any, already interned
-                TastyFormat.IDENTtpt(), // String
-                TastyFormat.SHAREDtype(),
-            )
+        val NESTED_CLASS_REFERENCE_TAGS: List<Int> = listOf(
+            TastyFormat.APPLIEDtpt(),
+            TastyFormat.SELECTtpt(), // Inner
+            TastyFormat.APPLIEDtpt(), // Outer[_, _]
+            TastyFormat.IDENTtpt(), // Outer
+            TastyFormat.SHAREDtype(),
+            TastyFormat.TYPEBOUNDStpt(), // the `_` wildcard for A
+            TastyFormat.TYPEREF(), // Nothing
+            TastyFormat.SHAREDtype(),
+            TastyFormat.TYPEREF(), // Any
+            TastyFormat.SHAREDtype(),
+            TastyFormat.TYPEBOUNDStpt(), // the `_` wildcard for B
+            TastyFormat.SHAREDtype(), // Nothing, already interned
+            TastyFormat.SHAREDtype(), // Any, already interned
+            TastyFormat.IDENTtpt(), // String
+            TastyFormat.SHAREDtype(),
+        )
 
         /**
          * The measured cross-reference shape (see [NESTED_CLASS_REFERENCE_TAGS]) does NOT reuse the

@@ -131,36 +131,31 @@ class Scala3TastyEmitterTest {
     private companion object {
         const val PKG = "kettle.emitted"
 
-        val CLASS_UNIT =
-            Scala3SourceUnit(
-                packageName = PKG,
-                rootName = "Widget",
-                classDef = Scala3ClassDef(PKG, "Widget", classParent = Scala3TypeRef.OBJECT),
-            )
+        val CLASS_UNIT = Scala3SourceUnit(
+            packageName = PKG,
+            rootName = "Widget",
+            classDef = Scala3ClassDef(PKG, "Widget", classParent = Scala3TypeRef.OBJECT),
+        )
 
-        val SOLO =
-            Scala3SourceUnit(
+        val SOLO = Scala3SourceUnit(
+            packageName = PKG,
+            rootName = "Solo",
+            objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                rootName = "Solo",
-                objectDef =
-                    Scala3ObjectDef(
-                        packageName = PKG,
-                        simpleName = "Solo",
-                        methods = listOf(Scala3DefDef("greet", Scala3TypeRef("java.lang", "String"))),
-                    ),
-            )
+                simpleName = "Solo",
+                methods = listOf(Scala3DefDef("greet", Scala3TypeRef("java.lang", "String"))),
+            ),
+        )
 
-        val TOPS =
-            Scala3SourceUnit(
+        val TOPS = Scala3SourceUnit(
+            packageName = PKG,
+            rootName = $$"Tops$package",
+            objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                rootName = $$"Tops$package",
-                objectDef =
-                    Scala3ObjectDef(
-                        packageName = PKG,
-                        simpleName = $$"Tops$package",
-                        isSynthetic = true,
-                        methods = listOf(Scala3DefDef("topFun", Scala3TypeRef("scala", "Int"))),
-                    ),
-            )
+                simpleName = $$"Tops$package",
+                isSynthetic = true,
+                methods = listOf(Scala3DefDef("topFun", Scala3TypeRef("scala", "Int"))),
+            ),
+        )
     }
 }

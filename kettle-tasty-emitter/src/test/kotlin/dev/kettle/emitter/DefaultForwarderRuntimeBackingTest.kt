@@ -85,29 +85,27 @@ class DefaultForwarderRuntimeBackingTest {
          * marker, invoke, return. DEFARG-02's per-position interleaving MUST reproduce this byte-for-byte —
          * a regression in the FIDELITY-01a mechanism fails this assertion first.
          */
-        private val TRAILING_DROP_INSTRUCTIONS =
-            listOf(
-                "ILOAD 1",
-                "ICONST_0",
-                "LDC 2",
-                "ACONST_NULL",
-                $$"INVOKESTATIC kettle/sample/F.f$default(IIILjava/lang/Object;)I",
-                "IRETURN",
-            )
+        private val TRAILING_DROP_INSTRUCTIONS = listOf(
+            "ILOAD 1",
+            "ICONST_0",
+            "LDC 2",
+            "ACONST_NULL",
+            $$"INVOKESTATIC kettle/sample/F.f$default(IIILjava/lang/Object;)I",
+            "IRETURN",
+        )
     }
 
     @Test
     fun `a trailing single drop emits byte-identical bytecode to the pre-DEFARG-02 shape`() {
-        val forwarder =
-            RuntimeBackingSpec.DefaultForwarder(
-                name = "f",
-                descriptor = "(I)I",
-                hostInternalName = "kettle/sample/F",
-                defaultMethodDescriptor = "(IIILjava/lang/Object;)I",
-                receiverSource = DefaultReceiverSource.NONE,
-                mask = 2,
-                droppedParamDescriptors = listOf("I"),
-            )
+        val forwarder = RuntimeBackingSpec.DefaultForwarder(
+            name = "f",
+            descriptor = "(I)I",
+            hostInternalName = "kettle/sample/F",
+            defaultMethodDescriptor = "(IIILjava/lang/Object;)I",
+            receiverSource = DefaultReceiverSource.NONE,
+            mask = 2,
+            droppedParamDescriptors = listOf("I"),
+        )
         assertEquals(TRAILING_DROP_INSTRUCTIONS, emit(forwarder))
     }
 
@@ -115,16 +113,15 @@ class DefaultForwarderRuntimeBackingTest {
     fun `a NON-trailing single drop puts the dummy at the dropped parameter's original position`() {
         // fun f(a: Int, b: Int = 1, c: Int) dropping b: the dummy sits BETWEEN the two loads, and the
         // second supplied parameter is read from slot 2, not slot 3.
-        val forwarder =
-            RuntimeBackingSpec.DefaultForwarder(
-                name = "f",
-                descriptor = "(II)I",
-                hostInternalName = "kettle/sample/F",
-                defaultMethodDescriptor = "(IIIILjava/lang/Object;)I",
-                receiverSource = DefaultReceiverSource.NONE,
-                mask = 2,
-                droppedParamDescriptors = listOf("I"),
-            )
+        val forwarder = RuntimeBackingSpec.DefaultForwarder(
+            name = "f",
+            descriptor = "(II)I",
+            hostInternalName = "kettle/sample/F",
+            defaultMethodDescriptor = "(IIIILjava/lang/Object;)I",
+            receiverSource = DefaultReceiverSource.NONE,
+            mask = 2,
+            droppedParamDescriptors = listOf("I"),
+        )
         assertEquals(
             listOf(
                 "ILOAD 1",
@@ -143,16 +140,15 @@ class DefaultForwarderRuntimeBackingTest {
     fun `a non-trailing drop of a wide (long) parameter advances local slots correctly`() {
         // fun f(a: Long, b: Long = 1L, c: Long) dropping b: the second supplied parameter must be at slot 3,
         // not slot 2, because a long occupies two slots. This catches a naive `slot = i + 1` implementation.
-        val forwarder =
-            RuntimeBackingSpec.DefaultForwarder(
-                name = "f",
-                descriptor = "(JJ)J",
-                hostInternalName = "kettle/sample/F",
-                defaultMethodDescriptor = "(JJJILjava/lang/Object;)J",
-                receiverSource = DefaultReceiverSource.NONE,
-                mask = 2,
-                droppedParamDescriptors = listOf("J"),
-            )
+        val forwarder = RuntimeBackingSpec.DefaultForwarder(
+            name = "f",
+            descriptor = "(JJ)J",
+            hostInternalName = "kettle/sample/F",
+            defaultMethodDescriptor = "(JJJILjava/lang/Object;)J",
+            receiverSource = DefaultReceiverSource.NONE,
+            mask = 2,
+            droppedParamDescriptors = listOf("J"),
+        )
         assertEquals(
             listOf(
                 "LLOAD 1",
@@ -172,16 +168,15 @@ class DefaultForwarderRuntimeBackingTest {
         // Same as the non-trailing Int case but an instance method: receiverCount = 1 offsets defaultArgTypes
         // indexing but NOT the local-slot counter (slot 0 is this new method's own `this`, supplied params
         // still start at slot 1).
-        val forwarder =
-            RuntimeBackingSpec.DefaultForwarder(
-                name = "f",
-                descriptor = "(II)I",
-                hostInternalName = "kettle/sample/Box",
-                defaultMethodDescriptor = "(Lkettle/sample/Box;IIIILjava/lang/Object;)I",
-                receiverSource = DefaultReceiverSource.ALOAD_THIS,
-                mask = 2,
-                droppedParamDescriptors = listOf("I"),
-            )
+        val forwarder = RuntimeBackingSpec.DefaultForwarder(
+            name = "f",
+            descriptor = "(II)I",
+            hostInternalName = "kettle/sample/Box",
+            defaultMethodDescriptor = "(Lkettle/sample/Box;IIIILjava/lang/Object;)I",
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+            mask = 2,
+            droppedParamDescriptors = listOf("I"),
+        )
         assertEquals(
             listOf(
                 "ALOAD 0",
@@ -202,16 +197,15 @@ class DefaultForwarderRuntimeBackingTest {
         // fun Box.f(a: Int, b: Int = 1): Int, dropping b (mask=2): the receiver is THIS NEW METHOD's own
         // first declared parameter, loaded via ALOAD from slot 1 -- the supplied param `a` must come from
         // slot 2, not slot 1, the exact off-by-one this test exists to catch.
-        val forwarder =
-            RuntimeBackingSpec.DefaultForwarder(
-                name = "f",
-                descriptor = "(Lkettle/sample/Box;I)I",
-                hostInternalName = "kettle/sample/F",
-                defaultMethodDescriptor = "(Lkettle/sample/Box;IIILjava/lang/Object;)I",
-                receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
-                mask = 2,
-                droppedParamDescriptors = listOf("I"),
-            )
+        val forwarder = RuntimeBackingSpec.DefaultForwarder(
+            name = "f",
+            descriptor = "(Lkettle/sample/Box;I)I",
+            hostInternalName = "kettle/sample/F",
+            defaultMethodDescriptor = "(Lkettle/sample/Box;IIILjava/lang/Object;)I",
+            receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
+            mask = 2,
+            droppedParamDescriptors = listOf("I"),
+        )
         assertEquals(
             listOf(
                 "ALOAD 1",
@@ -230,16 +224,15 @@ class DefaultForwarderRuntimeBackingTest {
     fun `a NON-trailing drop through an extension receiver keeps the dummy at its original position, slots shifted by the receiver`() {
         // fun Box.f(a: Int, b: Int = 1, c: Int): Int, dropping b: receiver first (slot 1), `a` from slot 2,
         // dummy for `b`, then `c` from slot 3 -- not appended, not collapsed onto the receiver's slot.
-        val forwarder =
-            RuntimeBackingSpec.DefaultForwarder(
-                name = "f",
-                descriptor = "(Lkettle/sample/Box;II)I",
-                hostInternalName = "kettle/sample/F",
-                defaultMethodDescriptor = "(Lkettle/sample/Box;IIIILjava/lang/Object;)I",
-                receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
-                mask = 2,
-                droppedParamDescriptors = listOf("I"),
-            )
+        val forwarder = RuntimeBackingSpec.DefaultForwarder(
+            name = "f",
+            descriptor = "(Lkettle/sample/Box;II)I",
+            hostInternalName = "kettle/sample/F",
+            defaultMethodDescriptor = "(Lkettle/sample/Box;IIIILjava/lang/Object;)I",
+            receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
+            mask = 2,
+            droppedParamDescriptors = listOf("I"),
+        )
         assertEquals(
             listOf(
                 "ALOAD 1",

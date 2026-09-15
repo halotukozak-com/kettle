@@ -186,14 +186,13 @@ class AuxConstructorGroundTruthTest {
          * never pickles bodies. Frozen exactly as `ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS`
          * freezes its own sequence.
          */
-        val AUX_CONSTRUCTOR_DEFDEF_TAGS: List<Int> =
-            listOf(
-                TastyFormat.DEFDEF(),
-                TastyFormat.PARAM(),
-                TastyFormat.IDENTtpt(),
-                TastyFormat.SHAREDtype(),
-                TastyFormat.SHAREDtype(),
-            )
+        val AUX_CONSTRUCTOR_DEFDEF_TAGS: List<Int> = listOf(
+            TastyFormat.DEFDEF(),
+            TastyFormat.PARAM(),
+            TastyFormat.IDENTtpt(),
+            TastyFormat.SHAREDtype(),
+            TastyFormat.SHAREDtype(),
+        )
 
         /**
          * MEASURED — the same SIGNATURE capture for the ordinary method `def widen(w: Int): Aux`: the
@@ -201,15 +200,14 @@ class AuxConstructorGroundTruthTest {
          * flags. The ONLY signature-level difference from [AUX_CONSTRUCTOR_DEFDEF_TAGS] is the
          * return-type node.
          */
-        val ORDINARY_METHOD_DEFDEF_TAGS: List<Int> =
-            listOf(
-                TastyFormat.DEFDEF(),
-                TastyFormat.PARAM(),
-                TastyFormat.IDENTtpt(),
-                TastyFormat.SHAREDtype(),
-                TastyFormat.IDENTtpt(),
-                TastyFormat.SHAREDtype(),
-            )
+        val ORDINARY_METHOD_DEFDEF_TAGS: List<Int> = listOf(
+            TastyFormat.DEFDEF(),
+            TastyFormat.PARAM(),
+            TastyFormat.IDENTtpt(),
+            TastyFormat.SHAREDtype(),
+            TastyFormat.IDENTtpt(),
+            TastyFormat.SHAREDtype(),
+        )
 
         /**
          * MEASURED — does the auxiliary `<init>` DEFDEF SIGNATURE match an ordinary method's, modulo the

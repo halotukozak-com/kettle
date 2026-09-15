@@ -26,52 +26,48 @@ object JvmDescriptors {
     private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
 
     /** `Scala3TypeRef.dottedName` -> one-letter primitive descriptor. Written literally, not derived. */
-    private val PRIMITIVES: Map<String, String> =
-        mapOf(
-            "scala.Int" to "I",
-            "scala.Long" to "J",
-            "scala.Short" to "S",
-            "scala.Byte" to "B",
-            "scala.Boolean" to "Z",
-            "scala.Char" to "C",
-            "scala.Float" to "F",
-            "scala.Double" to "D",
-            "scala.Unit" to "V",
-        )
+    private val PRIMITIVES: Map<String, String> = mapOf(
+        "scala.Int" to "I",
+        "scala.Long" to "J",
+        "scala.Short" to "S",
+        "scala.Byte" to "B",
+        "scala.Boolean" to "Z",
+        "scala.Char" to "C",
+        "scala.Float" to "F",
+        "scala.Double" to "D",
+        "scala.Unit" to "V",
+    )
 
     /** `Scala3TypeRef.dottedName` -> reference-descriptor alias, for names that are not their own class. */
-    private val REFERENCE_ALIASES: Map<String, String> =
-        mapOf(
-            "scala.Any" to OBJECT_DESCRIPTOR,
-            "scala.AnyRef" to OBJECT_DESCRIPTOR,
-            "java.lang.Object" to OBJECT_DESCRIPTOR,
-            "scala.Nothing" to "Lscala/runtime/Nothing$;",
-            "scala.Null" to "Lscala/runtime/Null$;",
-        )
+    private val REFERENCE_ALIASES: Map<String, String> = mapOf(
+        "scala.Any" to OBJECT_DESCRIPTOR,
+        "scala.AnyRef" to OBJECT_DESCRIPTOR,
+        "java.lang.Object" to OBJECT_DESCRIPTOR,
+        "scala.Nothing" to "Lscala/runtime/Nothing$;",
+        "scala.Null" to "Lscala/runtime/Null$;",
+    )
 
-    private val UNBOX_METHODS: Map<String, String> =
-        mapOf(
-            "Z" to "unboxToBoolean",
-            "B" to "unboxToByte",
-            "C" to "unboxToChar",
-            "S" to "unboxToShort",
-            "I" to "unboxToInt",
-            "J" to "unboxToLong",
-            "F" to "unboxToFloat",
-            "D" to "unboxToDouble",
-        )
+    private val UNBOX_METHODS: Map<String, String> = mapOf(
+        "Z" to "unboxToBoolean",
+        "B" to "unboxToByte",
+        "C" to "unboxToChar",
+        "S" to "unboxToShort",
+        "I" to "unboxToInt",
+        "J" to "unboxToLong",
+        "F" to "unboxToFloat",
+        "D" to "unboxToDouble",
+    )
 
-    private val BOXED_INTERNAL_NAMES: Map<String, String> =
-        mapOf(
-            "Z" to "java/lang/Boolean",
-            "B" to "java/lang/Byte",
-            "C" to "java/lang/Character",
-            "S" to "java/lang/Short",
-            "I" to "java/lang/Integer",
-            "J" to "java/lang/Long",
-            "F" to "java/lang/Float",
-            "D" to "java/lang/Double",
-        )
+    private val BOXED_INTERNAL_NAMES: Map<String, String> = mapOf(
+        "Z" to "java/lang/Boolean",
+        "B" to "java/lang/Byte",
+        "C" to "java/lang/Character",
+        "S" to "java/lang/Short",
+        "I" to "java/lang/Integer",
+        "J" to "java/lang/Long",
+        "F" to "java/lang/Float",
+        "D" to "java/lang/Double",
+    )
 
     /**
      * The JVM internal name of [ref], e.g. `kettle/sample/Point`. Never called for a type-param ref.

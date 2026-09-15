@@ -51,13 +51,12 @@ class NestedClassShapeAcceptanceTest {
               val r: kettle.emitted.Root = kettle.emitted.Root.Inner("x")
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("C.scala" to source),
-                tmp.resolve("out1"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to source),
+            tmp.resolve("out1"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(
             ok.success,
             "scalac rejected constructing the companion-object-member nested case class:\n" + ok.output,
@@ -82,13 +81,12 @@ class NestedClassShapeAcceptanceTest {
               }
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("C.scala" to consumer),
-                tmp.resolve("out2"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out2"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         // The load-bearing assertion: under -Werror a non-exhaustivity warning becomes a hard error, so a
         // clean, zero-output pass IS the proof the owner-qualified @Child metadata was written AND read.
         assertTrue(
@@ -115,13 +113,12 @@ class NestedClassShapeAcceptanceTest {
               }
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("D.scala" to consumer),
-                tmp.resolve("out3"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("D.scala" to consumer),
+            tmp.resolve("out3"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         // Without this negative control, the previous test would pass even if SEALED/@Child never reached
         // the TASTY at all.
         assertFalse(ok.success, "expected a match missing the Other branch to fail under -Werror:\n" + ok.output)
@@ -149,13 +146,12 @@ class NestedClassShapeAcceptanceTest {
               }
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("C.scala" to consumer),
-                tmp.resolve("out4"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out4"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(ok.success, "scalac rejected destructuring the nested case class via unapply:\n" + ok.output)
     }
 
@@ -206,74 +202,65 @@ class NestedClassShapeAcceptanceTest {
             Scala3DefDef("_1", valueType, hasParamClause = false),
         )
 
-        val ROOT_CLASS =
-            Scala3ClassDef(
-                packageName = PKG,
-                simpleName = "Root",
-                isTrait = true,
-                // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.
-                traitParents = listOf(Scala3TypeRef.OBJECT),
-                isSealed = true,
-                annotations =
-                    listOf(
-                        Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = INNER_REF),
-                        Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = OTHER_REF),
-                    ),
-            )
+        val ROOT_CLASS = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = "Root",
+            isTrait = true,
+            // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.
+            traitParents = listOf(Scala3TypeRef.OBJECT),
+            isSealed = true,
+            annotations = listOf(
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = INNER_REF),
+                Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = OTHER_REF),
+            ),
+        )
 
-        val INNER_CLASS =
-            Scala3ClassDef(
-                packageName = PKG,
-                simpleName = "Inner",
-                classParent = Scala3TypeRef.OBJECT,
-                traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, ROOT),
-                isCase = true,
-                ctorParams = listOf(Scala3Param("value", STRING)),
-                caseAccessors = listOf(Scala3ValDef("value", STRING)),
-                methods = caseMembers(INNER_REF, STRING),
-                owner = ROOT,
-            )
-        val INNER_COMPANION =
-            Scala3ObjectDef(
-                packageName = PKG,
-                simpleName = "Inner",
-                methods =
-                    listOf(
-                        Scala3DefDef("apply", INNER_REF, params = listOf(Scala3Param("value", STRING))),
-                        Scala3DefDef("unapply", INNER_REF, params = listOf(Scala3Param($$"x$1", INNER_REF))),
-                    ),
-            )
+        val INNER_CLASS = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = "Inner",
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, ROOT),
+            isCase = true,
+            ctorParams = listOf(Scala3Param("value", STRING)),
+            caseAccessors = listOf(Scala3ValDef("value", STRING)),
+            methods = caseMembers(INNER_REF, STRING),
+            owner = ROOT,
+        )
+        val INNER_COMPANION = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = "Inner",
+            methods = listOf(
+                Scala3DefDef("apply", INNER_REF, params = listOf(Scala3Param("value", STRING))),
+                Scala3DefDef("unapply", INNER_REF, params = listOf(Scala3Param($$"x$1", INNER_REF))),
+            ),
+        )
 
-        val OTHER_CLASS =
-            Scala3ClassDef(
-                packageName = PKG,
-                simpleName = "Other",
-                classParent = Scala3TypeRef.OBJECT,
-                traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, ROOT),
-                isCase = true,
-                ctorParams = listOf(Scala3Param("value", STRING)),
-                caseAccessors = listOf(Scala3ValDef("value", STRING)),
-                methods = caseMembers(OTHER_REF, STRING),
-                owner = ROOT,
-            )
-        val OTHER_COMPANION =
-            Scala3ObjectDef(
-                packageName = PKG,
-                simpleName = "Other",
-                methods =
-                    listOf(
-                        Scala3DefDef("apply", OTHER_REF, params = listOf(Scala3Param("value", STRING))),
-                        Scala3DefDef("unapply", OTHER_REF, params = listOf(Scala3Param($$"x$1", OTHER_REF))),
-                    ),
-            )
+        val OTHER_CLASS = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = "Other",
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE, ROOT),
+            isCase = true,
+            ctorParams = listOf(Scala3Param("value", STRING)),
+            caseAccessors = listOf(Scala3ValDef("value", STRING)),
+            methods = caseMembers(OTHER_REF, STRING),
+            owner = ROOT,
+        )
+        val OTHER_COMPANION = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = "Other",
+            methods = listOf(
+                Scala3DefDef("apply", OTHER_REF, params = listOf(Scala3Param("value", STRING))),
+                Scala3DefDef("unapply", OTHER_REF, params = listOf(Scala3Param($$"x$1", OTHER_REF))),
+            ),
+        )
 
-        val ROOT_OBJECT =
-            Scala3ObjectDef(
-                packageName = PKG,
-                simpleName = "Root",
-                nestedClasses = listOf(INNER_CLASS, OTHER_CLASS),
-                nestedObjects = listOf(INNER_COMPANION, OTHER_COMPANION),
-            )
+        val ROOT_OBJECT = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = "Root",
+            nestedClasses = listOf(INNER_CLASS, OTHER_CLASS),
+            nestedObjects = listOf(INNER_COMPANION, OTHER_COMPANION),
+        )
 
         // ONE Scala3SourceUnit -- Inner/Other have no unit of their own. See the class KDoc.
         val ROOT_UNIT = Scala3SourceUnit(PKG, "Root", ROOT_CLASS, ROOT_OBJECT)

@@ -165,22 +165,20 @@ class OperatorAliasRuntimeBackingTest {
     fun `apply augments the real root class with a real, executable alias method -- ALOAD_THIS`(
         @TempDir tmp: Path,
     ) {
-        val alias =
-            RuntimeBackingSpec.OperatorAlias(
-                name = "apply",
-                descriptor = "(I)I",
-                hostInternalName = "kettle/sample/Box",
-                realMethodName = "get",
-                receiverSource = DefaultReceiverSource.ALOAD_THIS,
-            )
-        val spec =
-            RuntimeBackingSpec(
-                kind = RuntimeBackingKind.OPERATOR_ALIAS,
-                rootInternalName = "kettle/sample/Box",
-                moduleInternalName = "",
-                simpleName = "Box",
-                operatorAliases = listOf(alias),
-            )
+        val alias = RuntimeBackingSpec.OperatorAlias(
+            name = "apply",
+            descriptor = "(I)I",
+            hostInternalName = "kettle/sample/Box",
+            realMethodName = "get",
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+        )
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.OPERATOR_ALIAS,
+            rootInternalName = "kettle/sample/Box",
+            moduleInternalName = "",
+            simpleName = "Box",
+            operatorAliases = listOf(alias),
+        )
         val hostBytes = stubBoxBytes()
         val result = OperatorAliasRuntimeBacking.apply(spec, hostBytes)
         check(result is OperatorAliasRuntimeBacking.BackingResult.Backed) { "expected Backed, got $result" }
@@ -200,22 +198,20 @@ class OperatorAliasRuntimeBackingTest {
     fun `apply is Skipped when the real method genuinely does not exist on the host`(
         @TempDir tmp: Path,
     ) {
-        val alias =
-            RuntimeBackingSpec.OperatorAlias(
-                name = "apply",
-                descriptor = "(I)I",
-                hostInternalName = "kettle/sample/Box",
-                realMethodName = "invoke",
-                receiverSource = DefaultReceiverSource.ALOAD_THIS,
-            )
-        val spec =
-            RuntimeBackingSpec(
-                kind = RuntimeBackingKind.OPERATOR_ALIAS,
-                rootInternalName = "kettle/sample/Box",
-                moduleInternalName = "",
-                simpleName = "Box",
-                operatorAliases = listOf(alias),
-            )
+        val alias = RuntimeBackingSpec.OperatorAlias(
+            name = "apply",
+            descriptor = "(I)I",
+            hostInternalName = "kettle/sample/Box",
+            realMethodName = "invoke",
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+        )
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.OPERATOR_ALIAS,
+            rootInternalName = "kettle/sample/Box",
+            moduleInternalName = "",
+            simpleName = "Box",
+            operatorAliases = listOf(alias),
+        )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
         check(result is OperatorAliasRuntimeBacking.BackingResult.Skipped) { "expected Skipped, got $result" }
         assertTrue(result.reason.contains("invoke"), "reason was: ${result.reason}")
@@ -225,23 +221,21 @@ class OperatorAliasRuntimeBackingTest {
     fun `apply skips one bad alias but still emits the other -- never aborts`(
         @TempDir tmp: Path,
     ) {
-        val good =
-            RuntimeBackingSpec.OperatorAlias(
-                name = "apply",
-                descriptor = "(I)I",
-                hostInternalName = "kettle/sample/Box",
-                realMethodName = "get",
-                receiverSource = DefaultReceiverSource.ALOAD_THIS,
-            )
+        val good = RuntimeBackingSpec.OperatorAlias(
+            name = "apply",
+            descriptor = "(I)I",
+            hostInternalName = "kettle/sample/Box",
+            realMethodName = "get",
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+        )
         val bad = good.copy(name = "unary_-", realMethodName = "doesNotExist")
-        val spec =
-            RuntimeBackingSpec(
-                kind = RuntimeBackingKind.OPERATOR_ALIAS,
-                rootInternalName = "kettle/sample/Box",
-                moduleInternalName = "",
-                simpleName = "Box",
-                operatorAliases = listOf(good, bad),
-            )
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.OPERATOR_ALIAS,
+            rootInternalName = "kettle/sample/Box",
+            moduleInternalName = "",
+            simpleName = "Box",
+            operatorAliases = listOf(good, bad),
+        )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
         check(result is OperatorAliasRuntimeBacking.BackingResult.Backed) { "expected Backed, got $result" }
         assertEquals(1, result.skipped.size, "skips were: ${result.skipped}")
@@ -261,27 +255,25 @@ class OperatorAliasRuntimeBackingTest {
 
     @Test
     fun `verify accepts a genuinely-declared instance method with the exact descriptor`() {
-        val alias =
-            RuntimeBackingSpec.OperatorAlias(
-                name = "apply",
-                descriptor = "(I)I",
-                hostInternalName = "kettle/sample/Box",
-                realMethodName = "get",
-                receiverSource = DefaultReceiverSource.ALOAD_THIS,
-            )
+        val alias = RuntimeBackingSpec.OperatorAlias(
+            name = "apply",
+            descriptor = "(I)I",
+            hostInternalName = "kettle/sample/Box",
+            realMethodName = "get",
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+        )
         assertNull(OperatorAliasRuntimeBacking.verify(alias, stubBoxBytes()))
     }
 
     @Test
     fun `verify reports a null host class file`() {
-        val alias =
-            RuntimeBackingSpec.OperatorAlias(
-                name = "apply",
-                descriptor = "(I)I",
-                hostInternalName = "kettle/sample/Box",
-                realMethodName = "get",
-                receiverSource = DefaultReceiverSource.ALOAD_THIS,
-            )
+        val alias = RuntimeBackingSpec.OperatorAlias(
+            name = "apply",
+            descriptor = "(I)I",
+            hostInternalName = "kettle/sample/Box",
+            realMethodName = "get",
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+        )
         val reason = OperatorAliasRuntimeBacking.verify(alias, null)
         assertNotNull(reason)
         assertTrue(reason!!.contains("no compiled class file"), "reason was: $reason")
@@ -289,14 +281,13 @@ class OperatorAliasRuntimeBackingTest {
 
     @Test
     fun `verify reports a real method that is declared STATIC, not an instance method`() {
-        val alias =
-            RuntimeBackingSpec.OperatorAlias(
-                name = "apply",
-                descriptor = "(I)I",
-                hostInternalName = "kettle/sample/Box",
-                realMethodName = "get",
-                receiverSource = DefaultReceiverSource.ALOAD_THIS,
-            )
+        val alias = RuntimeBackingSpec.OperatorAlias(
+            name = "apply",
+            descriptor = "(I)I",
+            hostInternalName = "kettle/sample/Box",
+            realMethodName = "get",
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+        )
         val reason = OperatorAliasRuntimeBacking.verify(alias, stubBoxStaticGetBytes())
         assertNotNull(reason)
         assertTrue(reason!!.contains("instance method"), "reason was: $reason")
@@ -308,23 +299,21 @@ class OperatorAliasRuntimeBackingTest {
     fun `ModuleFacadeRuntimeBacking really emits and calls a GETSTATIC_INSTANCE operator alias`(
         @TempDir tmp: Path,
     ) {
-        val spec =
-            RuntimeBackingSpec(
-                kind = RuntimeBackingKind.MODULE_FACADE,
-                rootInternalName = "kettle/sample/OpsHost",
-                moduleInternalName = "kettle/sample/OpsHost\$",
-                simpleName = "OpsHost",
-                operatorAliases =
-                    listOf(
-                        RuntimeBackingSpec.OperatorAlias(
-                            name = "apply",
-                            descriptor = "(I)I",
-                            hostInternalName = "kettle/sample/OpsHost",
-                            realMethodName = "invoke",
-                            receiverSource = DefaultReceiverSource.GETSTATIC_INSTANCE,
-                        ),
-                    ),
-            )
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = "kettle/sample/OpsHost",
+            moduleInternalName = "kettle/sample/OpsHost\$",
+            simpleName = "OpsHost",
+            operatorAliases = listOf(
+                RuntimeBackingSpec.OperatorAlias(
+                    name = "apply",
+                    descriptor = "(I)I",
+                    hostInternalName = "kettle/sample/OpsHost",
+                    realMethodName = "invoke",
+                    receiverSource = DefaultReceiverSource.GETSTATIC_INSTANCE,
+                ),
+            ),
+        )
         val hostBytes = stubOpsHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             if (host ==
@@ -354,16 +343,15 @@ class OperatorAliasRuntimeBackingTest {
     fun `emitBody's GETSTATIC_COMPANION_FIELD receiver really reaches a companion through its outer's named field`(
         @TempDir tmp: Path,
     ) {
-        val alias =
-            RuntimeBackingSpec.OperatorAlias(
-                name = "apply",
-                descriptor = "(I)I",
-                hostInternalName = $$"kettle/sample/Point$Companion",
-                realMethodName = "invoke",
-                receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
-                companionOuterInternalName = "kettle/sample/Point",
-                companionFieldName = "Companion",
-            )
+        val alias = RuntimeBackingSpec.OperatorAlias(
+            name = "apply",
+            descriptor = "(I)I",
+            hostInternalName = $$"kettle/sample/Point$Companion",
+            realMethodName = "invoke",
+            receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
+            companionOuterInternalName = "kettle/sample/Point",
+            companionFieldName = "Companion",
+        )
         assertNull(OperatorAliasRuntimeBacking.verify(alias, stubCompanionBytes()))
 
         // A hand-built moduleClass ("Point$") holding just the one alias method -- proves emitBody's own

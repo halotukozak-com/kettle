@@ -75,12 +75,11 @@ class A1ClassLevelFBoundShapeAcceptanceTest {
               def widen(s: kettle.a1fbound.Sorter[NumC]): kettle.a1fbound.Sorter[NumC] = s
             }
             """.trimIndent()
-        val result =
-            ScalaOracle.compile(
-                mapOf("UseSorter.scala" to consumer),
-                tmp.resolve("out"),
-                extraClasspath = listOf(dep),
-            )
+        val result = ScalaOracle.compile(
+            mapOf("UseSorter.scala" to consumer),
+            tmp.resolve("out"),
+            extraClasspath = listOf(dep),
+        )
 
         // Printed (not written to a recorder -- this emitter-level test has no kettle-testkit evidence
         // dependency, unlike A1FixtureProofTest/Http4kConsumerProofTest) so the real captured diagnostic is
@@ -123,29 +122,25 @@ class A1ClassLevelFBoundShapeAcceptanceTest {
         // class Sorter<T : Comparable<T>>(value: T) -- CLASS_LEVEL_APPLIED_FBOUND's own canonical shape,
         // matching FBoundGroundTruthTest's NATIVE_SORTER_SOURCE (`class Sorter[T <: Comparable[T]](val
         // value: T)`).
-        private val T_SELF_BOUND =
-            Scala3TypeParam(
-                "T",
-                upperBound =
-                    Scala3TypeRef(
-                        packageName = "java.lang",
-                        simpleName = "Comparable",
-                        typeArguments = listOf(Scala3TypeRef.typeParam("T")),
-                    ),
-            )
+        private val T_SELF_BOUND = Scala3TypeParam(
+            "T",
+            upperBound = Scala3TypeRef(
+                packageName = "java.lang",
+                simpleName = "Comparable",
+                typeArguments = listOf(Scala3TypeRef.typeParam("T")),
+            ),
+        )
 
-        val SORTER_UNIT =
-            Scala3SourceUnit(
-                PKG,
-                "Sorter",
-                classDef =
-                    Scala3ClassDef(
-                        packageName = PKG,
-                        simpleName = "Sorter",
-                        typeParams = listOf(T_SELF_BOUND),
-                        classParent = Scala3TypeRef.OBJECT,
-                        ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("T"))),
-                    ),
-            )
+        val SORTER_UNIT = Scala3SourceUnit(
+            PKG,
+            "Sorter",
+            classDef = Scala3ClassDef(
+                packageName = PKG,
+                simpleName = "Sorter",
+                typeParams = listOf(T_SELF_BOUND),
+                classParent = Scala3TypeRef.OBJECT,
+                ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("T"))),
+            ),
+        )
     }
 }

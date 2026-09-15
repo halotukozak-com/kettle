@@ -45,13 +45,12 @@ class AppliedGenericShapeAcceptanceTest {
               def use(b: kettle.emitted.Box[String]): String = kettle.emitted.Ops.unwrap(b)
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("C.scala" to consumer),
-                tmp.resolve("out1"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out1"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(ok.success, "scalac rejected unwrap(Box[String]):\n" + ok.output)
     }
 
@@ -69,12 +68,11 @@ class AppliedGenericShapeAcceptanceTest {
               def use(b: kettle.emitted.Box[Int]): String = kettle.emitted.Ops.unwrap(b)
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("D.scala" to consumer),
-                tmp.resolve("out2"),
-                extraClasspath = listOf(dep),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("D.scala" to consumer),
+            tmp.resolve("out2"),
+            extraClasspath = listOf(dep),
+        )
         assertFalse(
             ok.success,
             "expected unwrap(Box[Int]) to be rejected -- a Box[String] parameter is not a Box[Int] -- " +
@@ -100,13 +98,12 @@ class AppliedGenericShapeAcceptanceTest {
               def use(a: String): String = kettle.emitted.Ops.identity(a)
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("E.scala" to consumer),
-                tmp.resolve("out3"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("E.scala" to consumer),
+            tmp.resolve("out3"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(ok.success, "scalac rejected the method-level-type-parameter identity call:\n" + ok.output)
     }
 
@@ -124,13 +121,12 @@ class AppliedGenericShapeAcceptanceTest {
               def widen(b: kettle.emitted.Box[String]): kettle.emitted.Box[Any] = b
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("F.scala" to consumer),
-                tmp.resolve("out4"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("F.scala" to consumer),
+            tmp.resolve("out4"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(
             ok.success,
             "scalac rejected widening Box[String] to Box[Any] -- declaration-site +A is not reaching scalac:\n" +
@@ -151,35 +147,32 @@ class AppliedGenericShapeAcceptanceTest {
 
         // ---- Box[+A](value: A) -- the applied-generic-with-variance receiver ----------------------
 
-        val BOX_CLASS =
-            Scala3ClassDef(
-                packageName = PKG,
-                simpleName = "Box",
-                typeParams = listOf(Scala3TypeParam("A", variance = Scala3Variance.COVARIANT)),
-                classParent = Scala3TypeRef.OBJECT,
-                ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("A"))),
-            )
+        val BOX_CLASS = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = "Box",
+            typeParams = listOf(Scala3TypeParam("A", variance = Scala3Variance.COVARIANT)),
+            classParent = Scala3TypeRef.OBJECT,
+            ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("A"))),
+        )
         val BOX_UNIT = Scala3SourceUnit(PKG, "Box", classDef = BOX_CLASS)
 
         val BOX_STRING = Scala3TypeRef(PKG, "Box", typeArguments = listOf(Scala3TypeRef.STRING))
 
         // ---- Ops: unwrap(b: Box[String]): String, identity[A](a: A): A ---------------------------
 
-        val OPS_OBJECT =
-            Scala3ObjectDef(
-                packageName = PKG,
-                simpleName = "Ops",
-                methods =
-                    listOf(
-                        Scala3DefDef("unwrap", Scala3TypeRef.STRING, params = listOf(Scala3Param("b", BOX_STRING))),
-                        Scala3DefDef(
-                            "identity",
-                            Scala3TypeRef.typeParam("A"),
-                            typeParams = listOf(Scala3TypeParam("A")),
-                            params = listOf(Scala3Param("a", Scala3TypeRef.typeParam("A"))),
-                        ),
-                    ),
-            )
+        val OPS_OBJECT = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = "Ops",
+            methods = listOf(
+                Scala3DefDef("unwrap", Scala3TypeRef.STRING, params = listOf(Scala3Param("b", BOX_STRING))),
+                Scala3DefDef(
+                    "identity",
+                    Scala3TypeRef.typeParam("A"),
+                    typeParams = listOf(Scala3TypeParam("A")),
+                    params = listOf(Scala3Param("a", Scala3TypeRef.typeParam("A"))),
+                ),
+            ),
+        )
         val OPS_UNIT = Scala3SourceUnit(PKG, "Ops", objectDef = OPS_OBJECT)
     }
 }

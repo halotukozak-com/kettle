@@ -87,12 +87,11 @@ class Scala3ShapeGroundTruthTest {
 
     @Test
     fun `a class parent is an APPLY and every mixin parent is an IDENTtpt, in declaration order`() {
-        val c =
-            compile(
-                "Sub.scala",
-                "package kettle.ref\n\nclass Base\ntrait M1\nclass Sub extends Base with M1\n",
-                "kettle/ref/Sub.tasty",
-            )
+        val c = compile(
+            "Sub.scala",
+            "package kettle.ref\n\nclass Base\ntrait M1\nclass Sub extends Base with M1\n",
+            "kettle/ref/Sub.tasty",
+        )
         val template = c.root.child(TastyFormat.TYPEDEF())!!.child(TastyFormat.TEMPLATE())!!
         assertEquals(TastyFormat.APPLY(), template.children[0].tag, "first parent must be a constructor APPLY")
         assertEquals(TastyFormat.IDENTtpt(), template.children[1].tag, "mixin parent must be an IDENTtpt")
@@ -189,12 +188,11 @@ class Scala3ShapeGroundTruthTest {
         // 03-RESEARCH.md Pattern 3 / Pitfall A claim Scala 3 puts top-level def/val directly under
         // PACKAGE and synthesises the `$package` class only during bytecode generation. Measured false:
         // the module is materialised in TASTY and the top-level members are ITS members.
-        val c =
-            compile(
-                "Tops.scala",
-                "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",
-                $$"kettle/ref/Tops$package.tasty",
-            )
+        val c = compile(
+            "Tops.scala",
+            "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",
+            $$"kettle/ref/Tops$package.tasty",
+        )
         assertFalse(
             c.root.children.any { it.tag == TastyFormat.DEFDEF() },
             "no top-level DEFDEF may sit directly under PACKAGE:\n" + AstDecoder.render(c.asts, c.names),
@@ -216,12 +214,11 @@ class Scala3ShapeGroundTruthTest {
 
         val solo = compile("Solo.scala", "package kettle.ref\n\nobject Solo\n", "kettle/ref/Solo.tasty")
         val pair = compile("Pair.scala", "package kettle.ref\n\nclass Pair\nobject Pair\n", "kettle/ref/Pair.tasty")
-        val tops =
-            compile(
-                "Tops.scala",
-                "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",
-                $$"kettle/ref/Tops$package.tasty",
-            )
+        val tops = compile(
+            "Tops.scala",
+            "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",
+            $$"kettle/ref/Tops$package.tasty",
+        )
 
         // The root class file — the one whose base name matches the .tasty — always carries the attribute.
         assertTrue(carriesTasty(solo.outDir.resolve("kettle/ref/Solo.class")))

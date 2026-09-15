@@ -31,10 +31,9 @@ object EmittedDependency {
         // The root class file carries the TASTY + Scala attributes; without them scalac 3.3.8 never opens
         // the sibling .tasty at all (02-01 ground truth). Measured placement (Scala3ShapeGroundTruthTest):
         // the root class file is the ONLY carrier — module class files get none.
-        val rootBytes =
-            KettleClassFileWriter.emptyClass(
-                KettleClassFileWriter.internalName(unit.packageName, unit.rootName),
-            )
+        val rootBytes = KettleClassFileWriter.emptyClass(
+            KettleClassFileWriter.internalName(unit.packageName, unit.rootName),
+        )
         Files.write(outDir.resolve(unit.classPath), CompanionClassWriter.addTastyAttributes(rootBytes, uuid))
 
         // Kotlin/Scala module classes (`Solo$`, `Tops$package$`) exist as class files in real scalac output

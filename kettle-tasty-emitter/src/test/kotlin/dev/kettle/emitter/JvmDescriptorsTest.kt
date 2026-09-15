@@ -93,14 +93,13 @@ class JvmDescriptorsTest {
 
     @Test
     fun `a nested applied type erases to its raw head descriptor, dropping arguments recursively`() {
-        val boxOfBoxOfInt =
-            Scala3TypeRef(
-                "kettle.sample",
-                "Box",
-                typeArguments = listOf(
-                    Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.INT)),
-                ),
-            )
+        val boxOfBoxOfInt = Scala3TypeRef(
+            "kettle.sample",
+            "Box",
+            typeArguments = listOf(
+                Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.INT)),
+            ),
+        )
         assertEquals("Lkettle/sample/Box;", JvmDescriptors.descriptorOf(boxOfBoxOfInt))
     }
 

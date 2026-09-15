@@ -44,13 +44,12 @@ class ContextClauseShapeAcceptanceTest {
               given kettle.emitted.Logger = new kettle.emitted.Logger {}
               def use: String = kettle.emitted.Ctx.greet()
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("CtxGiven.scala" to consumer),
-                tmp.resolve("out1"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("CtxGiven.scala" to consumer),
+            tmp.resolve("out1"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(ok.success, "scalac rejected given-resolution of the emitted contextual method:\n" + ok.output)
     }
 
@@ -68,13 +67,12 @@ class ContextClauseShapeAcceptanceTest {
               val l: kettle.emitted.Logger = new kettle.emitted.Logger {}
               def use: String = kettle.emitted.Ctx.greet(using l)()
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("CtxExplicit.scala" to consumer),
-                tmp.resolve("out2"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("CtxExplicit.scala" to consumer),
+            tmp.resolve("out2"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(
             ok.success,
             "scalac rejected explicit using-application of the emitted contextual method:\n" + ok.output,
@@ -95,13 +93,12 @@ class ContextClauseShapeAcceptanceTest {
               given kettle.emitted.Logger = new kettle.emitted.Logger {}
               def use: String = kettle.emitted.Ctx.greetMixed("bob")
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("CtxMixed.scala" to consumer),
-                tmp.resolve("out3"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("CtxMixed.scala" to consumer),
+            tmp.resolve("out3"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(
             ok.success,
             "scalac rejected the mixed using-plus-regular-param clause of the emitted contextual method:\n" + ok.output,
@@ -121,12 +118,11 @@ class ContextClauseShapeAcceptanceTest {
             object CtxMissingGiven:
               def use: String = kettle.emitted.Ctx.greet()
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("CtxMissingGiven.scala" to consumer),
-                tmp.resolve("out4"),
-                extraClasspath = listOf(dep),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("CtxMissingGiven.scala" to consumer),
+            tmp.resolve("out4"),
+            extraClasspath = listOf(dep),
+        )
         assertFalse(
             ok.success,
             "expected the call to be rejected for lack of a given Logger in scope, but it compiled:\n" + ok.output,
@@ -153,13 +149,12 @@ class ContextClauseShapeAcceptanceTest {
               given String = "extra"
               def use: String = kettle.emitted.Ctx.greetTwo()
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("CtxTwo.scala" to consumer),
-                tmp.resolve("out5"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("CtxTwo.scala" to consumer),
+            tmp.resolve("out5"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(
             ok.success,
             "scalac rejected given-resolution of an emitted method with two context parameters:\n" + ok.output,
@@ -182,46 +177,43 @@ class ContextClauseShapeAcceptanceTest {
 
         // ---- Logger: an empty marker trait -- only the `using`/`given` mechanism is under test ----
 
-        val LOGGER_CLASS =
-            Scala3ClassDef(
-                packageName = PKG,
-                simpleName = "Logger",
-                isTrait = true,
-                classParent = null,
-                // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.
-                traitParents = listOf(Scala3TypeRef.OBJECT),
-            )
+        val LOGGER_CLASS = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = "Logger",
+            isTrait = true,
+            classParent = null,
+            // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.
+            traitParents = listOf(Scala3TypeRef.OBJECT),
+        )
         val LOGGER_UNIT = Scala3SourceUnit(PKG, "Logger", classDef = LOGGER_CLASS)
 
         // ---- Ctx: the contextual methods this plan proves resolve via given/using -----------------
 
-        val CTX_OBJECT =
-            Scala3ObjectDef(
-                packageName = PKG,
-                simpleName = "Ctx",
-                methods =
-                    listOf(
-                        Scala3DefDef(
-                            "greet",
-                            STRING,
-                            contextParams = listOf(Scala3Param("logger", LOGGER)),
-                            params = emptyList(),
-                            hasParamClause = true,
-                        ),
-                        Scala3DefDef(
-                            "greetMixed",
-                            STRING,
-                            contextParams = listOf(Scala3Param("logger", LOGGER)),
-                            params = listOf(Scala3Param("name", STRING)),
-                        ),
-                        Scala3DefDef(
-                            "greetTwo",
-                            STRING,
-                            contextParams = listOf(Scala3Param("logger", LOGGER), Scala3Param("extra", STRING)),
-                            params = emptyList(),
-                        ),
-                    ),
-            )
+        val CTX_OBJECT = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = "Ctx",
+            methods = listOf(
+                Scala3DefDef(
+                    "greet",
+                    STRING,
+                    contextParams = listOf(Scala3Param("logger", LOGGER)),
+                    params = emptyList(),
+                    hasParamClause = true,
+                ),
+                Scala3DefDef(
+                    "greetMixed",
+                    STRING,
+                    contextParams = listOf(Scala3Param("logger", LOGGER)),
+                    params = listOf(Scala3Param("name", STRING)),
+                ),
+                Scala3DefDef(
+                    "greetTwo",
+                    STRING,
+                    contextParams = listOf(Scala3Param("logger", LOGGER), Scala3Param("extra", STRING)),
+                    params = emptyList(),
+                ),
+            ),
+        )
         val CTX_UNIT = Scala3SourceUnit(PKG, "Ctx", objectDef = CTX_OBJECT)
     }
 }

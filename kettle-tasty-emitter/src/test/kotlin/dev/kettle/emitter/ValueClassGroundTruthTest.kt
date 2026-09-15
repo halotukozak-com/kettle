@@ -131,14 +131,13 @@ class ValueClassGroundTruthTest {
          *
          * `Scala3TreePickler` has NEVER emitted tag 35 (`OPAQUE`) — confirmed zero-hit grep, see class KDoc.
          */
-        val NATIVE_OPAQUE_TYPEDEF_TAGS: List<Int> =
-            listOf(
-                TastyFormat.TYPEDEF(), // 131
-                TastyFormat.IDENTtpt(), // 111 — the literally-written `Double` identifier sugar
-                TastyFormat.TYPEREF(), // 117 — Double's semantic type ref
-                TastyFormat.TERMREFpkg(), // 64 — `scala`
-                TastyFormat.OPAQUE(), // 35 — the flag byte marking the alias opaque
-            )
+        val NATIVE_OPAQUE_TYPEDEF_TAGS: List<Int> = listOf(
+            TastyFormat.TYPEDEF(), // 131
+            TastyFormat.IDENTtpt(), // 111 — the literally-written `Double` identifier sugar
+            TastyFormat.TYPEREF(), // 117 — Double's semantic type ref
+            TastyFormat.TERMREFpkg(), // 64 — `scala`
+            TastyFormat.OPAQUE(), // 35 — the flag byte marking the alias opaque
+        )
 
         /** The flag byte (`TastyFormat.OPAQUE`) real scalac writes to mark the alias opaque. Kettle emits it nowhere. */
         val OPAQUE_FLAG_TAG: Int = TastyFormat.OPAQUE()

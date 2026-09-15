@@ -34,15 +34,14 @@ object JavaClassStub {
             """.trimIndent(),
         )
         Files.createDirectories(outDir)
-        val exit =
-            compiler.run(
-                null,
-                null,
-                null,
-                "-d",
-                outDir.toAbsolutePath().toString(),
-                srcFile.toAbsolutePath().toString(),
-            )
+        val exit = compiler.run(
+            null,
+            null,
+            null,
+            "-d",
+            outDir.toAbsolutePath().toString(),
+            srcFile.toAbsolutePath().toString(),
+        )
         check(exit == 0) { "javac failed for $packageName.$simpleName (exit $exit)" }
         return outDir.resolve(packageName.replace('.', '/')).resolve("$simpleName.class")
     }

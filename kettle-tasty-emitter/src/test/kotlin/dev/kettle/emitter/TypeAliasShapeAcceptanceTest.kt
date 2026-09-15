@@ -40,13 +40,12 @@ class TypeAliasShapeAcceptanceTest {
             object C:
               def take(n: kettle.emitted.Name): String = n.toString
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("C.scala" to consumer),
-                tmp.resolve("out"),
-                extraClasspath = listOf(dep, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out"),
+            extraClasspath = listOf(dep, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(ok.success, "scalac could not resolve the emitted type alias:\n" + ok.output)
 
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
@@ -70,13 +69,12 @@ class TypeAliasShapeAcceptanceTest {
             object C2:
               def use(h: kettle.emitted.Handler): String = "ok"
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("C2.scala" to consumer),
-                tmp.resolve("out"),
-                extraClasspath = listOf(dep, kotlinStdlibJar),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("C2.scala" to consumer),
+            tmp.resolve("out"),
+            extraClasspath = listOf(dep, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
         assertTrue(ok.success, "scalac could not resolve the emitted function-type alias:\n" + ok.output)
 
         val inspector = TastyInspector.open(listOf(dep, kotlinStdlibJar) + ScalaOracle.classpathEntries)
@@ -98,12 +96,11 @@ class TypeAliasShapeAcceptanceTest {
             object D:
               def take(n: kettle.emitted.NotDeclared): String = n.toString
             """.trimIndent()
-        val bad =
-            ScalaOracle.compile(
-                mapOf("D.scala" to consumer),
-                tmp.resolve("out"),
-                extraClasspath = listOf(dep, kotlinStdlibJar),
-            )
+        val bad = ScalaOracle.compile(
+            mapOf("D.scala" to consumer),
+            tmp.resolve("out"),
+            extraClasspath = listOf(dep, kotlinStdlibJar),
+        )
         assertFalse(bad.success, "a type the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
     }
@@ -111,50 +108,46 @@ class TypeAliasShapeAcceptanceTest {
     private companion object {
         const val PKG = "kettle.emitted"
 
-        val kotlinStdlibJar: Path =
-            Paths.get(
-                Class
-                    .forName("kotlin.jvm.internal.Intrinsics")
-                    .protectionDomain.codeSource.location
-                    .toURI(),
-            )
+        val kotlinStdlibJar: Path = Paths.get(
+            Class
+                .forName("kotlin.jvm.internal.Intrinsics")
+                .protectionDomain.codeSource.location
+                .toURI(),
+        )
 
         /** The alias target — an ordinary emitted class. */
-        val TARGET =
-            Scala3SourceUnit(
-                packageName = PKG,
-                rootName = "Target",
-                classDef = Scala3ClassDef(PKG, "Target", classParent = Scala3TypeRef.OBJECT),
-            )
+        val TARGET = Scala3SourceUnit(
+            packageName = PKG,
+            rootName = "Target",
+            classDef = Scala3ClassDef(PKG, "Target", classParent = Scala3TypeRef.OBJECT),
+        )
 
         private fun aliasesPackage(aliases: List<Scala3TypeAlias>) = Scala3SourceUnit(
             packageName = PKG,
             rootName = $$"Aliases$package",
-            objectDef =
-                Scala3ObjectDef(
-                    packageName = PKG,
-                    simpleName = $$"Aliases$package",
-                    isSynthetic = true,
-                    typeAliases = aliases,
-                ),
+            objectDef = Scala3ObjectDef(
+                packageName = PKG,
+                simpleName = $$"Aliases$package",
+                isSynthetic = true,
+                typeAliases = aliases,
+            ),
         )
 
         val ALIASES_MONO = aliasesPackage(listOf(Scala3TypeAlias("Name", Scala3TypeRef(PKG, "Target"))))
 
         /** TYPEALIAS-02: an additional alias whose target is an applied `kotlin.jvm.functions.Function1`. */
-        val ALIASES_WITH_HANDLER =
-            aliasesPackage(
-                listOf(
-                    Scala3TypeAlias("Name", Scala3TypeRef(PKG, "Target")),
-                    Scala3TypeAlias(
-                        "Handler",
-                        Scala3TypeRef(
-                            "kotlin.jvm.functions",
-                            "Function1",
-                            typeArguments = listOf(Scala3TypeRef.INT, Scala3TypeRef.STRING),
-                        ),
+        val ALIASES_WITH_HANDLER = aliasesPackage(
+            listOf(
+                Scala3TypeAlias("Name", Scala3TypeRef(PKG, "Target")),
+                Scala3TypeAlias(
+                    "Handler",
+                    Scala3TypeRef(
+                        "kotlin.jvm.functions",
+                        "Function1",
+                        typeArguments = listOf(Scala3TypeRef.INT, Scala3TypeRef.STRING),
                     ),
                 ),
-            )
+            ),
+        )
     }
 }
