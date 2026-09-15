@@ -37,6 +37,8 @@ import dev.kettle.util.assumeNotNull
 import dev.kettle.util.breakable
 import dev.kettle.util.ifTrue
 import dev.kettle.util.nullable
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.contract
 
 /**
  * One Scala 3 source unit plus what the emitter needs to know about its class files.
@@ -222,8 +224,7 @@ class KotlinToScala3Mapper {
             }
             val reason = Scala3TypeMapping.unrepresentableReason(alias.target)
             refuseAndAbortIfUnrepresentable("type alias", fullName, reason) {
-                Scala3TypeMapping.unrepresentableConstruct(alias.target)
-                    ?: UnsupportedConstruct.TYPE_ALIAS
+                Scala3TypeMapping.unrepresentableConstruct(alias.target) ?: UnsupportedConstruct.TYPE_ALIAS
             }
             return Scala3TypeAlias(name = alias.name, target = alias.target.toScala3())
         }
@@ -466,8 +467,11 @@ class KotlinToScala3Mapper {
 
             val mappedInterfaces = mutableListOf<Scala3TypeRef>()
             for (ref in decl.superInterfaces) {
-                val reason = Scala3TypeMapping.unrepresentableReason(ref)
-                refuseAndAbortIfUnrepresentable("enum class", decl.fullName, reason) {
+                refuseAndAbortIfUnrepresentable(
+                    "enum class",
+                    decl.fullName,
+                    Scala3TypeMapping.unrepresentableReason(ref),
+                ) {
                     Scala3TypeMapping.unrepresentableConstruct(ref)!!
                 }
                 mappedInterfaces += ref.toScala3()
@@ -824,10 +828,7 @@ class KotlinToScala3Mapper {
                         params = mappedCtorParams.subList(0, keepCount).toList(),
                         defaultForward =
                             Scala3DefaultForward(
-                                droppedParams =
-                                    mappedCtorParams
-                                        .subList(keepCount, mappedCtorParams.size)
-                                        .toList(),
+                                droppedParams = mappedCtorParams.subList(keepCount, mappedCtorParams.size).toList(),
                                 mask = (keepCount until mappedCtorParams.size).sumOf { 1 shl it },
                             ),
                     )
@@ -1667,6 +1668,7 @@ class KotlinToScala3Mapper {
         abort()
     }
 
+    @OptIn(ExperimentalContracts::class)
     context(_: BreakContext, location: KSourceLocation)
     private inline fun refuseAndAbortIfUnrepresentable(
         kind: String,
@@ -1674,6 +1676,9 @@ class KotlinToScala3Mapper {
         reason: String?,
         construct: () -> UnsupportedConstruct,
     ) {
+        contract {
+            returns() implies (reason == null)
+        }
         if (reason != null) refuseAndAbort(construct(), kind, fullName, reason)
     }
 }
