@@ -63,44 +63,43 @@ object ClassFileFacts {
         val methods = mutableListOf<DeclaredMember>()
         val fields = mutableListOf<DeclaredMember>()
 
-        val visitor =
-            object : ClassVisitor(Opcodes.ASM9) {
-                override fun visit(
-                    version: Int,
-                    access: Int,
-                    name: String,
-                    signature: String?,
-                    superClassName: String?,
-                    interfaceNames: Array<out String>?,
-                ) {
-                    internalName = name
-                    classAccess = access
-                    superName = superClassName
-                    interfaces = interfaceNames?.toList() ?: emptyList()
-                }
-
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor? {
-                    methods += DeclaredMember(name, descriptor, access)
-                    return null
-                }
-
-                override fun visitField(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    value: Any?,
-                ): FieldVisitor? {
-                    fields += DeclaredMember(name, descriptor, access)
-                    return null
-                }
+        val visitor = object : ClassVisitor(Opcodes.ASM9) {
+            override fun visit(
+                version: Int,
+                access: Int,
+                name: String,
+                signature: String?,
+                superClassName: String?,
+                interfaceNames: Array<out String>?,
+            ) {
+                internalName = name
+                classAccess = access
+                superName = superClassName
+                interfaces = interfaceNames?.toList().orEmpty()
             }
+
+            override fun visitMethod(
+                access: Int,
+                name: String,
+                descriptor: String,
+                signature: String?,
+                exceptions: Array<out String>?,
+            ): MethodVisitor? {
+                methods += DeclaredMember(name, descriptor, access)
+                return null
+            }
+
+            override fun visitField(
+                access: Int,
+                name: String,
+                descriptor: String,
+                signature: String?,
+                value: Any?,
+            ): FieldVisitor? {
+                fields += DeclaredMember(name, descriptor, access)
+                return null
+            }
+        }
         reader.accept(visitor, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
 
         return ClassFacts(
@@ -139,40 +138,39 @@ object ClassFileFacts {
                 .forEach { file ->
                     val bytes = Files.readAllBytes(file)
                     val reader = ClassReader(bytes)
-                    val visitor =
-                        object : ClassVisitor(Opcodes.ASM9) {
-                            override fun visitMethod(
-                                access: Int,
-                                name: String,
-                                descriptor: String,
-                                signature: String?,
-                                exceptions: Array<out String>?,
-                            ): MethodVisitor = object : MethodVisitor(Opcodes.ASM9) {
-                                override fun visitMethodInsn(
-                                    opcode: Int,
-                                    owner: String,
-                                    insnName: String,
-                                    insnDescriptor: String,
-                                    isInterface: Boolean,
-                                ) {
-                                    if (owner.startsWith(ownerPrefix)) {
-                                        val kind = if (isInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD
-                                        refs += MemberRef(kind, owner, insnName, insnDescriptor)
-                                    }
+                    val visitor = object : ClassVisitor(Opcodes.ASM9) {
+                        override fun visitMethod(
+                            access: Int,
+                            name: String,
+                            descriptor: String,
+                            signature: String?,
+                            exceptions: Array<out String>?,
+                        ): MethodVisitor = object : MethodVisitor(Opcodes.ASM9) {
+                            override fun visitMethodInsn(
+                                opcode: Int,
+                                owner: String,
+                                insnName: String,
+                                insnDescriptor: String,
+                                isInterface: Boolean,
+                            ) {
+                                if (owner.startsWith(ownerPrefix)) {
+                                    val kind = if (isInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD
+                                    refs += MemberRef(kind, owner, insnName, insnDescriptor)
                                 }
+                            }
 
-                                override fun visitFieldInsn(
-                                    opcode: Int,
-                                    owner: String,
-                                    insnName: String,
-                                    insnDescriptor: String,
-                                ) {
-                                    if (owner.startsWith(ownerPrefix)) {
-                                        refs += MemberRef(RefKind.FIELD, owner, insnName, insnDescriptor)
-                                    }
+                            override fun visitFieldInsn(
+                                opcode: Int,
+                                owner: String,
+                                insnName: String,
+                                insnDescriptor: String,
+                            ) {
+                                if (owner.startsWith(ownerPrefix)) {
+                                    refs += MemberRef(RefKind.FIELD, owner, insnName, insnDescriptor)
                                 }
                             }
                         }
+                    }
                     reader.accept(visitor, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
                 }
         }

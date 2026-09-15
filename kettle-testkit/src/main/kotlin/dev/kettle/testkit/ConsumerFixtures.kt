@@ -14,6 +14,7 @@ object ConsumerFixtures {
 
     /** Exercises copy, a companion value, a derived method, and an exhaustive sealed match. */
     val CONSUMER_SOURCE: String =
+        //language=Kotlin
         """
         package kettle.consumer
 
@@ -34,6 +35,7 @@ object ConsumerFixtures {
 
     /** Missing the MarkerB case: must be rejected under -Werror if sealedness survived emission. */
     val NON_EXHAUSTIVE_SOURCE: String =
+        //language=Kotlin
         """
         package kettle.consumer.bad
 
@@ -48,6 +50,7 @@ object ConsumerFixtures {
 
     /** Assigns a String-typed member to an Int: must be rejected outright. */
     val TYPE_ERROR_SOURCE: String =
+        //language=Kotlin
         """
         package kettle.consumer.bad
 

@@ -28,9 +28,8 @@ object ConsumerJarOracle {
 
     /** The plain-kotlinc toy fixture jar, injected by the owning module's test task. */
     val toyFixtureJar: Path by lazy {
-        val raw =
-            System.getProperty(TOY_FIXTURE_JAR_PROPERTY)
-                ?: error("$TOY_FIXTURE_JAR_PROPERTY is not set — the test task must inject the toy fixture jar")
+        val raw = System.getProperty(TOY_FIXTURE_JAR_PROPERTY)
+            ?: error("$TOY_FIXTURE_JAR_PROPERTY is not set — the test task must inject the toy fixture jar")
         Path.of(raw).also { check(Files.exists(it)) { "toy fixture jar does not exist: $it" } }
     }
 
@@ -60,7 +59,12 @@ object ConsumerJarOracle {
     // classpath needs a real kotlin-stdlib jar. Borrow a real class's own jar rather than resolve one:
     // kotlin.Unit's own class file already lives inside the real kotlin-stdlib jar on this module's own
     // runtime classpath.
-    private val kotlinStdlibJar: Path by lazy { Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI()) }
+    private val kotlinStdlibJar: Path by lazy {
+        Path.of(
+            Unit::class.java.protectionDomain.codeSource.location
+                .toURI(),
+        )
+    }
 
     fun run(
         derived: DerivedJarResult,

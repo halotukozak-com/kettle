@@ -34,7 +34,7 @@ object ScalaOracle {
                 ?: error(
                     "System property $CLASSPATH_PROPERTY is not set. Run via Gradle: ./gradlew :kettle-testkit:test",
                 )
-        raw.split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+        raw.split(File.pathSeparator).asSequence().filter { it.isNotBlank() }.map(Path::of).toList()
     }
 
     val scalaVersion: String by lazy {
