@@ -6,9 +6,9 @@ import dev.kettle.mapper.Scala3TypeMapping.isKotlinFunctionType
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
-import kotlin.contracts.ExperimentalContracts
-import kotlin.contracts.contract
-import kotlin.coroutines.cancellation.CancellationException
+import dev.kettle.util.assume
+import dev.kettle.util.assumeNotNull
+import dev.kettle.util.nullable
 
 /**
  * Translates a Kotlin type reference into the Scala 3 reference Kettle will pickle.
@@ -460,47 +460,5 @@ object Scala3TypeMapping {
             simpleName = simpleName,
             typeArguments = mappedArguments,
         )
-    }
-}
-
-@PublishedApi
-internal class Break : CancellationException() {
-    override fun fillInStackTrace(): Throwable? = null
-
-    companion object {
-        context(_: BreakContext)
-        operator fun <T> invoke(): Unit = throw Break()
-    }
-}
-
-class BreakContext
-
-@OptIn(ExperimentalContracts::class)
-context(_: BreakContext)
-fun assume(pred: Boolean) {
-    contract { returns() implies (pred) }
-    if (!pred) throw Break()
-}
-
-@OptIn(ExperimentalContracts::class)
-context(_: BreakContext)
-fun <T> assumeNotNull(e: T?): T {
-    contract { returns() implies (e != null) }
-    assume(e != null)
-    return e
-}
-
-inline fun <T> nullable(op: context(BreakContext) () -> T): T? = context(BreakContext()) {
-    try {
-        op()
-    } catch (_: Break) {
-        null
-    }
-}
-
-inline fun breakable(op: context(BreakContext) () -> Unit): Unit = context(BreakContext()) {
-    try {
-        op()
-    } catch (_: Break) {
     }
 }
