@@ -20,6 +20,10 @@ import kotlin.metadata.isReified
 import kotlin.metadata.isSecondary
 import kotlin.metadata.isValue
 
+/** Kotlin's `Any` classifier at the metadata level -- recognized by name alone across this module, never
+ * resolved through [ClasspathIndex] (see [KOTLIN_BUILTIN_CLASSIFIERS]'s own KDoc for why). */
+internal const val KOTLIN_ANY_CLASS_NAME: ClassName = "kotlin/Any"
+
 /**
  * Kotlin's own built-in/"magic" types -- the compiler recognizes these structurally and none of them carry a
  * physical `.class` file in any real jar (measured against the real `kotlin-stdlib` jar: zero matches for
@@ -33,7 +37,7 @@ import kotlin.metadata.isValue
  * `object`), so it resolves normally.
  */
 private val KOTLIN_BUILTIN_CLASSIFIERS: Set<ClassName> = setOf(
-    "kotlin/Any",
+    KOTLIN_ANY_CLASS_NAME,
     "kotlin/Nothing",
     "kotlin/Boolean",
     "kotlin/Char",
@@ -233,7 +237,7 @@ class MetadataTypeMapper(private val index: ClasspathIndex, private val diagnost
      * `IrModuleExtractor.isKotlinAny`. */
     private fun KmType.isKotlinAny(): Boolean {
         val c = classifier
-        return c is KmClassifier.Class && c.name == "kotlin/Any"
+        return c is KmClassifier.Class && c.name == KOTLIN_ANY_CLASS_NAME
     }
 
     /** Splits a metadata `ClassName` (slash-separated package, dot-nested simple name) on its LAST `/`,
