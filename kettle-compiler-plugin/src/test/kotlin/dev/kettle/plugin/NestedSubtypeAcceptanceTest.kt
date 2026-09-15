@@ -13,22 +13,21 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Rung 3 of 08-07's nested-class work: a real Kotlin sealed generic class whose subclasses are declared
- * INSIDE its body — Arrow's `Either`/`Ior` shape exactly — compiled through the real Kettle plugin, mapped
- * as members of the outer's companion object (08-03's GO-WITH-CAVEAT verdict, as resolved by this plan's own
- * revision), and then constructed, exhaustively pattern-matched, and EXECUTED from a real Scala 3 consumer.
+ * A real Kotlin sealed generic class whose subclasses are declared INSIDE its body — Arrow's
+ * `Either`/`Ior` shape exactly — compiled through the real Kettle plugin, mapped as members of the
+ * outer's companion object, and then constructed, exhaustively pattern-matched, and EXECUTED from a real
+ * Scala 3 consumer.
  *
- * The `Outcome` fixture below is a deliberate miniature of Arrow's `Ior` — THREE nested children rather than
- * `Either`'s two, per 08-RESEARCH.md's own note that `Ior` is the better real-world test of Phase 5's
- * exhaustiveness work.
+ * The `Outcome` fixture below is a deliberate miniature of Arrow's `Ior` — THREE nested children rather
+ * than `Either`'s two, since `Ior` is the better real-world test of exhaustiveness work.
  *
- * The fixture deliberately declares NO Kotlin `companion object`, so this class also exercises Task 3's
+ * The fixture deliberately declares NO Kotlin `companion object`, so this class also exercises the
  * companion-synthesis path: the Scala consumer's `Outcome.Success`/`Outcome.Failure`/`Outcome.Partial` all
  * resolve against a companion object Kettle invented, not one Kotlin declared.
  *
- * **What this class does NOT prove:** anything about Arrow's actual vendored source — 08-08 covers that; and
- * nothing about genuine Scala INNER classes — a Kotlin `inner` class is a different construct (it captures an
- * outer instance) and stays out of scope, still refused with a registry diagnostic.
+ * **What this class does NOT prove:** anything about Arrow's actual vendored source (covered elsewhere);
+ * and nothing about genuine Scala INNER classes — a Kotlin `inner` class is a different construct (it
+ * captures an outer instance) and stays out of scope, still refused with a registry diagnostic.
  */
 class NestedSubtypeAcceptanceTest {
     private fun consumerResult(
@@ -75,15 +74,15 @@ class NestedSubtypeAcceptanceTest {
         val out = outcomeFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
 
-        // NESTED_CLASS_TASTY_FILE_LAYOUT (08-03): exactly one .tasty file for the outer class, carrying
-        // every nested class's TYPEDEF plus every nested companion pair inside its own TEMPLATE.
+        // NESTED_CLASS_TASTY_FILE_LAYOUT: exactly one .tasty file for the outer class, carrying every
+        // nested class's TYPEDEF plus every nested companion pair inside its own TEMPLATE.
         assertTrue(out.files.contains("kettle/sample/Outcome.tasty"), "files were: " + out.files)
         assertFalse(out.files.contains("kettle/sample/Outcome\$Failure.tasty"), "files were: " + out.files)
         assertFalse(out.files.contains("kettle/sample/Outcome\$Success.tasty"), "files were: " + out.files)
         assertFalse(out.files.contains("kettle/sample/Outcome\$Partial.tasty"), "files were: " + out.files)
 
         // kotlinc's own real nested-class JVM naming, byte-identical to Scala's own object-member flatname
-        // (RuntimeBackingSpec's KDoc, Task 4) -- the fact the whole companion-object model rests on.
+        // (see RuntimeBackingSpec's KDoc) -- the fact the whole companion-object model rests on.
         listOf("Failure", "Success", "Partial").forEach { inner ->
             assertTrue(
                 out.files.contains("kettle/sample/Outcome\$$inner.class"),
@@ -123,8 +122,8 @@ class NestedSubtypeAcceptanceTest {
             "kettle.consumer.nested.NestedConsumer",
             "run",
         ) as String
-        // An unbacked Outcome$Success$.apply fails here with NoSuchMethodError -- this is Task 4's nested
-        // case-class runtime backing, exercised for the first time against real kotlinc bytecode.
+        // An unbacked Outcome$Success$.apply fails here with NoSuchMethodError -- this proves the nested
+        // case-class runtime backing against real kotlinc bytecode.
         assertEquals("7", result, "expected the constructed nested subtype's own value back; got: $result")
     }
 

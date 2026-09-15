@@ -12,16 +12,16 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * FUTURE-11 (`.planning/FEATURE-PARITY.md`): a Kotlin `fun interface` (functional interface / SAM) is
- * usable from Scala 3 with an ordinary Scala lambda literal, WITHOUT any special Kettle-side support.
+ * A Kotlin `fun interface` (functional interface / SAM) is usable from Scala 3 with an ordinary Scala
+ * lambda literal, WITHOUT any special Kettle-side support.
  *
- * Verification-first probe (the MIRROR-01/named-argument precedent): a Kotlin `fun interface` compiles to an
- * ORDINARY JVM interface with exactly one abstract method -- `fun interface` is a purely Kotlin-source-level
- * marker enabling SAM conversion at KOTLIN call sites; kotlinc emits no different bytecode than a plain
- * `interface` with one abstract method. Kettle already represents ordinary Kotlin interfaces as Scala 3
- * traits (TYPE-02, Phase 3) with no special casing for arity-one ones, and Scala 3's own SAM conversion (the
- * exact mechanism FIDELITY-07 already proved for `kotlin.jvm.functions.FunctionN`) should already turn a
- * Scala lambda literal into an instance of any one-abstract-method type with zero Kettle-side bridging.
+ * Verification-first probe: a Kotlin `fun interface` compiles to an ORDINARY JVM interface with exactly one
+ * abstract method -- `fun interface` is a purely Kotlin-source-level marker enabling SAM conversion at
+ * KOTLIN call sites; kotlinc emits no different bytecode than a plain `interface` with one abstract method.
+ * Kettle already represents ordinary Kotlin interfaces as Scala 3 traits with no special casing for
+ * arity-one ones, and Scala 3's own SAM conversion (the exact mechanism already proved for
+ * `kotlin.jvm.functions.FunctionN`) should already turn a Scala lambda literal into an instance of any
+ * one-abstract-method type with zero Kettle-side bridging.
  */
 class FunInterfaceAcceptanceTest {
     private companion object {

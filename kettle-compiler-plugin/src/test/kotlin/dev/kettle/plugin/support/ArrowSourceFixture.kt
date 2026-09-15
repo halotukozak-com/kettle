@@ -5,12 +5,11 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * The pinned, vendored subset of REAL arrow-core source (Arrow tag 2.2.3) every Phase 8 Arrow test
- * compiles. Provenance, per-file upstream paths and the three resolved 08-RESEARCH.md Open Questions are
- * recorded in `src/test/resources/arrow/ARROW-PIN.md`.
+ * The pinned, vendored subset of REAL arrow-core source (Arrow tag 2.2.3) every Arrow test compiles.
+ * Provenance and per-file upstream paths are recorded in `src/test/resources/arrow/ARROW-PIN.md`.
  *
- * This is the first non-synthetic Kotlin source this project has ever compiled: every fixture from Phase 1
- * through Phase 7 was a hand-written inline string.
+ * This is the first non-synthetic Kotlin source this project has ever compiled: every earlier fixture was a
+ * hand-written inline string.
  */
 object ArrowSourceFixture {
     const val ARROW_TAG: String = "2.2.3"
@@ -30,7 +29,7 @@ object ArrowSourceFixture {
             .toList()
     }
 
-    /** The vendored files whose path starts with `arrow/core/raise/` — the Raise package ARROW-02 excludes. */
+    /** The vendored files whose path starts with `arrow/core/raise/` — the excluded Raise package. */
     fun raiseSources(): List<Path> = sources().filter {
         root
             .relativize(it)

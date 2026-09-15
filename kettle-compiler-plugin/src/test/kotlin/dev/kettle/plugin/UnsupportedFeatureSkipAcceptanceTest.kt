@@ -12,11 +12,11 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * **What this proves:** the 08-04 unsupported-feature registry's "skip with warning, never abort the
- * module" contract, from REAL Kotlin source through the real Kettle compiler plugin: a module containing
- * one supported and one deliberately-out-of-v1-scope declaration compiles fully, emits usable TASTY for the
+ * **What this proves:** the unsupported-feature registry's "skip with warning, never abort the module"
+ * contract, from REAL Kotlin source through the real Kettle compiler plugin: a module containing one
+ * supported and one deliberately-out-of-v1-scope declaration compiles fully, emits usable TASTY for the
  * supported declaration, and produces a located, categorised warning for the other — proven on this small
- * fixture BEFORE Arrow's real source is ever pointed at the registry (08-10).
+ * fixture BEFORE Arrow's real source is ever pointed at the registry.
  *
  * **What this does NOT prove:** nothing about Arrow itself, and nothing about the registry's OTHER
  * categories (`CONTEXT_RECEIVER_OR_RAISE`, `NESTED_CLASS`, ...) — [UnsupportedFeatureRegistryTest] already
@@ -28,12 +28,12 @@ class UnsupportedFeatureSkipAcceptanceTest {
         private const val CONSUMER_FQN = "kettle.consumer.registry.RegistryConsumer"
 
         /**
-         * 08-06 lifted the `METHOD_TYPE_PARAMETER` gate, and BOUNDS-01 (Phase 15) lifted the
-         * multiple-upper-bounds one (`where T : Named, T : Aged` is now emitted as a Scala 3 intersection
-         * bound). Per this class's own instruction ("this fixture must be changed to a construct that is
-         * still genuinely out of v1 scope... do not simply delete the negative case"), the refused member
-         * is now a REIFIED type parameter — `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, tracked as
-         * `FUTURE-01`, the same construct `ReifiedTypeParameterAcceptanceTest` exercises.
+         * The `METHOD_TYPE_PARAMETER` gate and the multiple-upper-bounds one (`where T : Named, T : Aged`
+         * is now emitted as a Scala 3 intersection bound) have both since been lifted. Since this fixture
+         * needs a construct that is still genuinely out of v1 scope (not simply deleted as a negative
+         * case), the refused member is now a REIFIED type parameter —
+         * `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, tracked as `FUTURE-01`, the same construct
+         * `ReifiedTypeParameterAcceptanceTest` exercises.
          */
         private fun mixedFixture(tmp: Path): KettleEmittedOutput = KettleEmittedClasspath.from(
             tmp,

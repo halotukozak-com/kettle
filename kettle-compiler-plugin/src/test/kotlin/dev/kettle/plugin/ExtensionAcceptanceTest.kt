@@ -13,14 +13,14 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * EXT-01, proven the way ROADMAP.md words it: from REAL Kotlin source, through the real Kettle compiler
- * plugin, into TASTY a real Scala 3 compiler resolves and typechecks via dot-syntax on the receiver — not
- * from hand-built fixtures.
+ * Extension functions, proven the way this project's own acceptance rungs work: from REAL Kotlin source,
+ * through the real Kettle compiler plugin, into TASTY a real Scala 3 compiler resolves and typechecks via
+ * dot-syntax on the receiver — not from hand-built fixtures.
  *
- * 06-03's `ExtensionShapeAcceptanceTest` already proved the same TASTY shapes from hand-built
- * `Scala3SourceUnit`s, exactly the pattern `03-VERIFICATION.md` scored insufficient on its own for a
- * requirement whose wording says "generated TASTY represents Kotlin X". The difference here is the input: a
- * real `fun T.foo()` compiled by a real kotlinc with the real `KettlePluginRegistrar` attached.
+ * `ExtensionShapeAcceptanceTest` already proved the same TASTY shapes from hand-built `Scala3SourceUnit`s,
+ * for a requirement whose wording says "generated TASTY represents Kotlin X" -- insufficient proof on its
+ * own. The difference here is the input: a real `fun T.foo()` compiled by a real kotlinc with the real
+ * `KettlePluginRegistrar` attached.
  *
  * **What this class proves:** a real Kotlin top-level extension function, one declared inside a Kotlin
  * `object`, and one declared inside a Kotlin class body all compile through the real plugin with zero Kettle
@@ -30,15 +30,13 @@ import java.nio.file.Path
  * makes dot-syntax resolve.
  *
  * **What this class does NOT prove:**
- *  - EXT-02 (same-named extensions from different sources resolving without ambiguity) — see
+ *  - same-named extensions from different sources resolving without ambiguity — see
  *    `ExtensionAmbiguityAcceptanceTest`
- *  - runtime execution of any emitted extension method — Phase 6 emits signature-only `DEFDEF`s (bodies are
- *    Phase 7/BODY-01), so a Kettle-emitted extension method must never be invoked reflectively here; this
- *    mirrors TYPE-04/TYPE-05's own acceptance rung (`TopLevelAndObjectAcceptanceTest`)
+ *  - runtime execution of any emitted extension method — extension functions emit signature-only `DEFDEF`s
+ *    (bodies come later), so a Kettle-emitted extension method must never be invoked reflectively here; this
+ *    mirrors `TopLevelAndObjectAcceptanceTest`'s own acceptance rung
  *  - dot-calling a CLASS-MEMBER extension specifically, which needs a live instance of the enclosing class in
- *    scope — Phase 6 emits no constructor backing to produce one (see test 8's own KDoc below)
- *
- * Task 3 of `06-06-PLAN.md` is the only place EXT-01 may be ticked in `.planning/REQUIREMENTS.md`.
+ *    scope — no constructor backing exists yet to produce one (see test 8's own KDoc below)
  */
 class ExtensionAcceptanceTest {
     private fun consumerResult(
@@ -250,14 +248,13 @@ class ExtensionAcceptanceTest {
     }
 
     /**
-     * Dot-calling a class-member extension needs a `Holder` INSTANCE in scope, and Phase 6 emits no bodies or
-     * constructor backing to produce one, so instantiation is out of scope. 06-RESEARCH.md Pattern 4 already
-     * measured that the pickled shape for the class-member position is IDENTICAL to the top-level position,
-     * and tests 2/3 above prove that shape resolves live; full dot-call proof for this position is deferred
-     * to Phase 7, when bodies and instantiation become available. This test instead proves the round trip
-     * into loadable TASTY, that the type itself is a valid consumer-referenceable type under `-Werror`, and
-     * that the `combined` member is genuinely present via `TastyInspector` — never by attempting to
-     * instantiate `Holder`.
+     * Dot-calling a class-member extension needs a `Holder` INSTANCE in scope, and no bodies or constructor
+     * backing exist yet to produce one, so instantiation is out of scope. The pickled shape for the
+     * class-member position is measured to be IDENTICAL to the top-level position, and tests 2/3 above prove
+     * that shape resolves live; full dot-call proof for this position is deferred until bodies and
+     * instantiation become available. This test instead proves the round trip into loadable TASTY, that the
+     * type itself is a valid consumer-referenceable type under `-Werror`, and that the `combined` member is
+     * genuinely present via `TastyInspector` — never by attempting to instantiate `Holder`.
      */
     @Test
     fun `an extension function declared inside a Kotlin class body round-trips into loadable TASTY`(

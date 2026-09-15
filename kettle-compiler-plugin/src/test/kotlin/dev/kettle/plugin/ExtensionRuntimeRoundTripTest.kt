@@ -15,13 +15,12 @@ import java.nio.file.Paths
 
 /**
  * **This is the FIRST test in this repository to EXECUTE a Kettle-emitted top-level function, extension
- * function or object method.** `ExtensionAcceptanceTest` and `TopLevelAndObjectAcceptanceTest` (Phase 6)
- * assert real-scalac TYPECHECK success only — never execution — which is exactly why the
- * `NoSuchFieldError: MODULE$` gap survived from Phase 3 all the way to Phase 7 without a single CI failure
- * catching it: `KettleClassFileWriter.emptyClass()`'s zero-member `$package$`/`Solo$` module classes
- * typecheck perfectly (TASTY drives typechecking) but throw at the FIRST real `GETSTATIC ...MODULE$` the
- * JVM executes against them. 08-CONTEXT.md locked "fix it as part of Phase 8, not defer again" as this
- * phase's early prerequisite; this test is that fix's proof.
+ * function or object method.** `ExtensionAcceptanceTest` and `TopLevelAndObjectAcceptanceTest` assert
+ * real-scalac TYPECHECK success only — never execution — which is exactly why the `NoSuchFieldError:
+ * MODULE$` gap survived for a long time without a single CI failure catching it:
+ * `KettleClassFileWriter.emptyClass()`'s zero-member `$package$`/`Solo$` module classes typecheck perfectly
+ * (TASTY drives typechecking) but throw at the FIRST real `GETSTATIC ...MODULE$` the JVM executes against
+ * them. This test is that fix's proof.
  *
  * Every test here goes all the way: real Kotlin source, through the real `KettlePluginRegistrar` (via
  * [KettleEmittedClasspath.from]), through [dev.kettle.emitter.classfile.TastyAttributionPass] (which now

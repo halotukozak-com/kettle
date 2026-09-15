@@ -13,19 +13,15 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * **What this proves:** ARROW-02/ARROW-03 for real `arrow.core.Ior` — 08-RESEARCH.md's own pick for "the
- * best available real-world test of Phase 5's sealed-hierarchy work beyond `Either`'s two branches": a
+ * **What this proves:** real `arrow.core.Ior` sealed-hierarchy support beyond `Either`'s two branches: a
  * genuine THREE-case hierarchy (`kettle-compiler-plugin/src/test/resources/arrow/arrow/core/Ior.kt` lines
  * ~308/314/320) whose `Both` branch carries TWO fields (`leftValue`, `rightValue`). Like `Either`, `Ior.Left`/
- * `Ior.Right`/`Ior.Both` are nested inside `Ior`'s own class body and run at 08-07's FULL companion-object-
- * member scope — no reduced-scope fallback needed.
- *
- * **Bookkeeping:** per this project's established multi-plan-requirements discipline, `ARROW-02`/`ARROW-03`
- * are NOT ticked by this test class — only 08-11 may tick ARROW IDs.
+ * `Ior.Right`/`Ior.Both` are nested inside `Ior`'s own class body and run at the FULL companion-object-member
+ * scope — no reduced-scope fallback needed.
  */
 class ArrowIorAcceptanceTest {
     private companion object {
-        /** See `ArrowOptionAcceptanceTest`'s identical idiom (07-RESEARCH.md Pitfall 2). */
+        /** See `ArrowOptionAcceptanceTest`'s identical idiom. */
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
                 Class
@@ -64,17 +60,17 @@ class ArrowIorAcceptanceTest {
             "expected arrow/core/Ior.tasty to be emitted; warnings mentioning Ior: $warnings; " +
                 "files: " + ArrowEmittedClasspath.output.files,
         )
-        // 08-07's companion-object-member model: Left/Right/Both live inside Ior's own .tasty file.
+        // The companion-object-member model: Left/Right/Both live inside Ior's own .tasty file.
         assertFalse(
             ArrowEmittedClasspath.emittedTasty("Both"),
             "expected NO separate Both.tasty; files: " + ArrowEmittedClasspath.output.files,
         )
 
-        // `public typealias IorNel<A, B> = Ior<Nel<A>, B>` (Ior.kt line 15) is a GENERIC typealias. Since
-        // Phase 12 (12-02) a top-level typealias IS extracted (KTypeAliasDecl on KFileDecl) and routed
-        // through the mapper, which REFUSES a generic alias with a located, categorized diagnostic -- a
-        // Scala 3 generic alias needs a type lambda (LAMBDAtpt) whose TASTY shape Kettle has not measured.
-        // It is never silently dropped and never emitted: no `.tasty`, one diagnostic that names it.
+        // `public typealias IorNel<A, B> = Ior<Nel<A>, B>` (Ior.kt line 15) is a GENERIC typealias. A
+        // top-level typealias IS extracted (KTypeAliasDecl on KFileDecl) and routed through the mapper,
+        // which REFUSES a generic alias with a located, categorized diagnostic -- a Scala 3 generic alias
+        // needs a type lambda (LAMBDAtpt) whose TASTY shape Kettle has not measured. It is never silently
+        // dropped and never emitted: no `.tasty`, one diagnostic that names it.
         assertFalse(
             ArrowEmittedClasspath.emittedTasty("IorNel"),
             "IorNel is a typealias and must not have its own .tasty",
