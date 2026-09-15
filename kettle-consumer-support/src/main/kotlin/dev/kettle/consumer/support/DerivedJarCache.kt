@@ -31,10 +31,7 @@ class DerivedJarCache(private val cacheRoot: File) {
         jarContentHash: String,
         kettleVersion: String,
         scalaVersion: String,
-    ): File? {
-        val f = entryFile(jarContentHash, kettleVersion, scalaVersion)
-        return if (f.isFile) f else null
-    }
+    ): File? = entryFile(jarContentHash, kettleVersion, scalaVersion).takeIf { it.isFile }
 
     /**
      * Store [derivedJarBytes] under this key and return the stored file. Idempotent: storing the same key
