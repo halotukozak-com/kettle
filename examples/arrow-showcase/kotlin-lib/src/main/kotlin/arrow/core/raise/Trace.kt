@@ -30,8 +30,7 @@ public value class Trace(private val exception: CancellationException) {
    * Note, the first line in the stacktrace will be the `RaiseCancellationException`.
    * The users call to `raise` can found in the_second line of the stacktrace.
    */
-  public fun printStackTrace(): Unit =
-    (exception.cause ?: exception).printStackTrace()
+  public fun printStackTrace(): Unit =    (exception.cause ?: exception).printStackTrace()
 
   /**
    * Returns the suppressed exceptions that occurred during cancellation of the surrounding coroutines,
@@ -40,6 +39,5 @@ public value class Trace(private val exception: CancellationException) {
    * When consuming a `Resource` fails due to [Raise.raise] it results in `ExitCase.Cancelled`,
    * if the finalizer then results in a `Throwable` it will be added as a `suppressedException` to the [CancellationException].
    */
-  public fun suppressedExceptions(): List<Throwable> =
-    exception.cause?.suppressedExceptions.orEmpty() + exception.suppressedExceptions
+  public fun suppressedExceptions(): List<Throwable> =    exception.cause?.suppressedExceptions.orEmpty() + exception.suppressedExceptions
 }

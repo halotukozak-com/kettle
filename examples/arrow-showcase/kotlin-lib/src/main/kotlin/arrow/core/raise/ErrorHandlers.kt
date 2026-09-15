@@ -32,8 +32,7 @@ import kotlin.jvm.JvmName
  * ```
  * <!--- KNIT example-effect-error-01.kt -->
  */
-public infix fun <Error, OtherError, A> Effect<Error, A>.recover(recover: suspend Raise<OtherError>.(error: Error) -> A): Effect<OtherError, A> =
-  effect { recover({ invoke() }) { recover(it) } }
+public infix fun <Error, OtherError, A> Effect<Error, A>.recover(recover: suspend Raise<OtherError>.(error: Error) -> A): Effect<OtherError, A> =  effect { recover({ invoke() }) { recover(it) } }
 
 /**
  * Catch any unexpected exceptions, and [catch] them.
@@ -56,8 +55,7 @@ public infix fun <Error, OtherError, A> Effect<Error, A>.recover(recover: suspen
  * ```
  * <!--- KNIT example-effect-error-02.kt -->
  */
-public infix fun <Error, A> Effect<Error, A>.catch(catch: suspend Raise<Error>.(throwable: Throwable) -> A): Effect<Error, A> =
-  effect { catch({ invoke() }) { catch(it) } }
+public infix fun <Error, A> Effect<Error, A>.catch(catch: suspend Raise<Error>.(throwable: Throwable) -> A): Effect<Error, A> =  effect { catch({ invoke() }) { catch(it) } }
 
 /**
  * A version of [catch] that refines the [Throwable] to [T].
@@ -87,12 +85,10 @@ public infix fun <Error, A> Effect<Error, A>.catch(catch: suspend Raise<Error>.(
 @JvmName("catchReified")
 public inline infix fun <reified T : Throwable, Error, A> Effect<Error, A>.catch(
   crossinline catch: suspend Raise<Error>.(t: T) -> A,
-): Effect<Error, A> =
-  effect { catch({ invoke() }) { t: T -> catch(t) } }
+): Effect<Error, A> =  effect { catch({ invoke() }) { t: T -> catch(t) } }
 
 /** Runs the [Effect] and captures any [nonFatalOrThrow] exception into [Result]. */
-public fun <Error, A> Effect<Error, A>.catch(): Effect<Error, Result<A>> =
-  effect {
+public fun <Error, A> Effect<Error, A>.catch(): Effect<Error, Result<A>> =  effect {
     catch({ Result.success(invoke()) }, Result.Companion::failure)
   }
 
@@ -121,20 +117,16 @@ public suspend inline infix fun <Error, A> Effect<Error, A>.getOrElse(recover: (
  * ```
  * <!--- KNIT example-effect-error-04.kt -->
  */
-public infix fun <Error, OtherError, A> Effect<Error, A>.mapError(transform: suspend (error: Error) -> OtherError): Effect<OtherError, A> =
-  effect { withError({ transform(it) }) { invoke() } }
+public infix fun <Error, OtherError, A> Effect<Error, A>.mapError(transform: suspend (error: Error) -> OtherError): Effect<OtherError, A> =  effect { withError({ transform(it) }) { invoke() } }
 
-public infix fun <Error, OtherError, A> EagerEffect<Error, A>.recover(recover: Raise<OtherError>.(error: Error) -> A): EagerEffect<OtherError, A> =
-  eagerEffect { recover({ invoke() }) { recover(it) } }
+public infix fun <Error, OtherError, A> EagerEffect<Error, A>.recover(recover: Raise<OtherError>.(error: Error) -> A): EagerEffect<OtherError, A> =  eagerEffect { recover({ invoke() }) { recover(it) } }
 
-public infix fun <Error, A> EagerEffect<Error, A>.catch(catch: Raise<Error>.(throwable: Throwable) -> A): EagerEffect<Error, A> =
-  eagerEffect { catch({ invoke() }) { catch(it) } }
+public infix fun <Error, A> EagerEffect<Error, A>.catch(catch: Raise<Error>.(throwable: Throwable) -> A): EagerEffect<Error, A> =  eagerEffect { catch({ invoke() }) { catch(it) } }
 
 @JvmName("catchReified")
 public inline infix fun <reified T : Throwable, Error, A> EagerEffect<Error, A>.catch(
   crossinline catch: Raise<Error>.(t: T) -> A,
-): EagerEffect<Error, A> =
-  eagerEffect { catch({ invoke() }) { t: T -> catch(t) } }
+): EagerEffect<Error, A> =  eagerEffect { catch({ invoke() }) { t: T -> catch(t) } }
 
 public inline infix fun <Error, A> EagerEffect<Error, A>.getOrElse(recover: (error: Error) -> A): A {
   contract { callsInPlace(recover, InvocationKind.AT_MOST_ONCE) }
@@ -159,5 +151,4 @@ public inline infix fun <Error, A> EagerEffect<Error, A>.getOrElse(recover: (err
  * ```
  * <!--- KNIT example-effect-error-05.kt -->
  */
-public infix fun <Error, OtherError, A> EagerEffect<Error, A>.mapError(transform: (error: Error) -> OtherError): EagerEffect<OtherError, A> =
-  eagerEffect { withError({ transform(it) }) { invoke() } }
+public infix fun <Error, OtherError, A> EagerEffect<Error, A>.mapError(transform: (error: Error) -> OtherError): EagerEffect<OtherError, A> =  eagerEffect { withError({ transform(it) }) { invoke() } }
