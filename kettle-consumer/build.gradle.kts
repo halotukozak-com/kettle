@@ -19,6 +19,7 @@ kotlin {
 // (both unchanged, reused as pure library dependencies) -- never on kettle-testkit, which would invert the
 // dependency direction 21-04 needs (kettle-testkit's OWN tests depend on kettle-consumer, not vice versa).
 dependencies {
+    implementation(project(":kettle-util"))
     implementation(project(":kettle-metadata-frontend"))
     implementation(project(":kettle-mapper"))
     implementation(project(":kettle-tasty-emitter"))
