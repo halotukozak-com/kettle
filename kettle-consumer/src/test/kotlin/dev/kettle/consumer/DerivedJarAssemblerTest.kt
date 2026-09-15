@@ -24,10 +24,18 @@ class DerivedJarAssemblerTest {
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
     // same "borrow a real class's own jar" trick other tests in this module already use.
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private fun inputEntryNames(): List<String> = ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
-        zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toList()
+        zip
+            .entries()
+            .asSequence()
+            .filterNot { it.isDirectory }
+            .map { it.name }
+            .toList()
     }
 
     private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
@@ -73,10 +81,14 @@ class DerivedJarAssemblerTest {
             outJar = tmp.resolve("derived.jar"),
         )
         val inputNames = inputEntryNames().toSet()
-        val outputNames =
-            ZipFile(result.jar.toFile()).use { zip ->
-                zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
-            }
+        val outputNames = ZipFile(result.jar.toFile()).use { zip ->
+            zip
+                .entries()
+                .asSequence()
+                .filterNot { it.isDirectory }
+                .map { it.name }
+                .toSet()
+        }
         assertTrue(
             outputNames.containsAll(inputNames),
             "derived jar dropped input entries: ${inputNames - outputNames}",
@@ -95,7 +107,11 @@ class DerivedJarAssemblerTest {
             outJar = tmp.resolve("derived.jar"),
         )
         ZipFile(result.jar.toFile()).use { zip ->
-            val leaked = zip.entries().asSequence().filter { it.name.endsWith(".kettle-backing") }.toList()
+            val leaked = zip
+                .entries()
+                .asSequence()
+                .filter { it.name.endsWith(".kettle-backing") }
+                .toList()
             assertTrue(leaked.isEmpty(), "expected no leaked .kettle-backing sidecars, got: ${leaked.map { it.name }}")
         }
     }

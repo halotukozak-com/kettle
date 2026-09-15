@@ -35,7 +35,9 @@ object KotlinJarClassifier {
      * derive TASTY for. A jar with none has nothing to derive.
      */
     fun carriesKotlinMetadata(jar: File): Boolean = jar.isFile && ZipFile(jar).use { zip ->
-        zip.entries().asSequence()
+        zip
+            .entries()
+            .asSequence()
             .filter { !it.isDirectory && it.name.endsWith(".class") }
             .any { entry ->
                 val bytes = zip.getInputStream(entry).use { it.readBytes() }
@@ -54,12 +56,13 @@ object KotlinJarClassifier {
     fun isKotlinRuntimeJar(jar: File): Boolean = jar.isFile && (
         KOTLIN_RUNTIME_JAR_NAME_PREFIXES.any { jar.name.startsWith(it) } || ZipFile(jar).use { zip ->
             val manifestEntry = zip.getEntry("META-INF/MANIFEST.MF")
-            val manifestHasMarker =
-                manifestEntry != null &&
-                    zip.getInputStream(manifestEntry).use { it.readBytes() }
-                        .toString(Charsets.UTF_8)
-                        .lineSequence()
-                        .any { it.startsWith(KOTLIN_RUNTIME_COMPONENT_MANIFEST_PREFIX) }
+            val manifestHasMarker = manifestEntry != null &&
+                zip
+                    .getInputStream(manifestEntry)
+                    .use { it.readBytes() }
+                    .toString(Charsets.UTF_8)
+                    .lineSequence()
+                    .any { it.startsWith(KOTLIN_RUNTIME_COMPONENT_MANIFEST_PREFIX) }
             manifestHasMarker ||
                 zip.entries().asSequence().any { entry ->
                     entry.name.startsWith(KOTLIN_MODULE_ENTRY_PREFIX) &&
@@ -68,12 +71,13 @@ object KotlinJarClassifier {
         }
     )
 
-    private fun indexOfBytes(haystack: ByteArray, needle: ByteArray): Int =
-        if (needle.isEmpty() || haystack.size < needle.size) {
-            -1
-        } else {
-            (0..haystack.size - needle.size).firstOrNull { i ->
-                needle.indices.all { j -> haystack[i + j] == needle[j] }
-            } ?: -1
-        }
+    private fun indexOfBytes(haystack: ByteArray, needle: ByteArray): Int = if (needle.isEmpty() ||
+        haystack.size < needle.size
+    ) {
+        -1
+    } else {
+        (0..haystack.size - needle.size).firstOrNull { i ->
+            needle.indices.all { j -> haystack[i + j] == needle[j] }
+        } ?: -1
+    }
 }

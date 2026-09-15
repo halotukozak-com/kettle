@@ -60,10 +60,12 @@ private const val METADATA_DESC = "Lkotlin/Metadata;"
  * isolation coverage.
  */
 class PerUnitEmissionRobustnessTest {
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
-    private val fixtureSource =
-        """
+    private val fixtureSource = """
         package kettle.robustness
 
         class GoodOne(val x: Int) { fun describe(): String = "GoodOne(" + x + ")" }
@@ -80,43 +82,41 @@ class PerUnitEmissionRobustnessTest {
         class LensInjector<IN, OUT> {
             fun <R> inject(value: R, target: IN): IN = target
         }
-        """.trimIndent()
+    """.trimIndent()
 
     private fun compileFixtureJar(tmp: Path): Path {
-        val compilation =
-            KotlinCompilation().apply {
-                sources = listOf(SourceFile.kotlin("RobustnessFixture.kt", fixtureSource))
-                compilerPluginRegistrars = emptyList()
-                inheritClassPath = true
-                messageOutputStream = ByteArrayOutputStream()
-                workingDir = Files.createDirectories(tmp.resolve("kctfork")).toFile()
-                jvmTarget = "21"
-            }
+        val compilation = KotlinCompilation().apply {
+            sources = listOf(SourceFile.kotlin("RobustnessFixture.kt", fixtureSource))
+            compilerPluginRegistrars = emptyList()
+            inheritClassPath = true
+            messageOutputStream = ByteArrayOutputStream()
+            workingDir = Files.createDirectories(tmp.resolve("kctfork")).toFile()
+            jvmTarget = "21"
+        }
         val result = compilation.compile()
         check(result.exitCode == KotlinCompilation.ExitCode.OK) {
             "robustness fixture did not compile: ${result.messages}"
         }
         val classesDir = result.outputDirectory.toPath()
         val out = tmp.resolve("robustness-fixture.jar")
-        val names =
-            Files.walk(classesDir).use { s ->
-                s.filter { Files.isRegularFile(it) }
-                    .map { classesDir.relativize(it).toString().replace('\\', '/') }
-                    .sorted()
-                    .toList()
-            }
+        val names = Files.walk(classesDir).use { s ->
+            s
+                .filter { Files.isRegularFile(it) }
+                .map { classesDir.relativize(it).toString().replace('\\', '/') }
+                .sorted()
+                .toList()
+        }
         ZipOutputStream(BufferedOutputStream(out.outputStream())).use { zos ->
             for (name in names) {
                 val entry = ZipEntry(name)
                 entry.time = 0L
                 zos.putNextEntry(entry)
                 val bytes = Files.readAllBytes(classesDir.resolve(name))
-                val toWrite =
-                    if (name == "kettle/robustness/LensInjector.class") {
-                        injectDanglingClassTypeParameterBound(bytes, typeParamName = "IN")
-                    } else {
-                        bytes
-                    }
+                val toWrite = if (name == "kettle/robustness/LensInjector.class") {
+                    injectDanglingClassTypeParameterBound(bytes, typeParamName = "IN")
+                } else {
+                    bytes
+                }
                 zos.write(toWrite)
                 zos.closeEntry()
             }
@@ -125,7 +125,12 @@ class PerUnitEmissionRobustnessTest {
     }
 
     private fun entryNames(jar: Path): Set<String> = ZipFile(jar.toFile()).use { zip ->
-        zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
+        zip
+            .entries()
+            .asSequence()
+            .filterNot { it.isDirectory }
+            .map { it.name }
+            .toSet()
     }
 
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
@@ -242,9 +247,8 @@ private fun injectDanglingClassTypeParameterBound(
     danglingId: Int = 999,
 ): ByteArray {
     val node = classNodeOf(classBytes)
-    val annotation =
-        node.visibleAnnotations.orEmpty().firstOrNull { it.desc == METADATA_DESC }
-            ?: error("no @Metadata annotation on ${node.name}")
+    val annotation = node.visibleAnnotations.orEmpty().firstOrNull { it.desc == METADATA_DESC }
+        ?: error("no @Metadata annotation on ${node.name}")
     val original = Metadata(
         kind = annotation.annotationValue<Int>("k"),
         metadataVersion = annotation.annotationValue<List<Int>>("mv")?.toIntArray(),

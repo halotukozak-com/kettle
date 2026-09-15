@@ -98,16 +98,14 @@ class DerivedJarCacheTest {
         assertNotNull(found)
         assertTrue(found!!.readBytes().contentEquals(second), "the second write must win")
 
-        val jarCount =
-            Files.list(cacheRoot.toPath()).use { stream ->
-                stream.filter { it.fileName.toString().endsWith(".jar") }.count()
-            }
+        val jarCount = Files.list(cacheRoot.toPath()).use { stream ->
+            stream.filter { it.fileName.toString().endsWith(".jar") }.count()
+        }
         assertEquals(1L, jarCount, "exactly one .jar entry for a single key")
 
-        val tmpCount =
-            Files.list(cacheRoot.toPath()).use { stream ->
-                stream.filter { it.fileName.toString().endsWith(".tmp") }.count()
-            }
+        val tmpCount = Files.list(cacheRoot.toPath()).use { stream ->
+            stream.filter { it.fileName.toString().endsWith(".tmp") }.count()
+        }
         assertEquals(0L, tmpCount, "no .tmp file left behind by an atomic write")
     }
 

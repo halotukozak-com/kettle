@@ -82,10 +82,9 @@ class MultiReleaseJarSupportTest {
 
         // The 16 UUID bytes must appear verbatim in the patched class.
         val uuidList = uuidA.toList()
-        val found =
-            (0..patchedBytes.size - uuidList.size).any { s ->
-                patchedBytes.toList().subList(s, s + uuidList.size) == uuidList
-            }
+        val found = (0..patchedBytes.size - uuidList.size).any { s ->
+            patchedBytes.toList().subList(s, s + uuidList.size) == uuidList
+        }
         assertTrue(found, "expected the base .tasty's 16 UUID bytes verbatim in the patched versioned copy")
     }
 
@@ -164,7 +163,10 @@ class MultiReleaseJarSupportTest {
         System.getProperty("kettle.mrjarFixture.jar")
             ?: error("kettle.mrjarFixture.jar is not set -- the test task must inject the MRJAR fixture jar"),
     )
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     @Test
     fun `assembling the toy MRJAR fixture leaves base and versioned Coupon carrying the SAME TASTY UUID`(
@@ -193,8 +195,7 @@ class MultiReleaseJarSupportTest {
             "base" to Files.readAllBytes(baseClass),
             "versioned" to Files.readAllBytes(versionedClass),
         )) {
-            val found =
-                (0..bytes.size - 16).any { s -> bytes.toList().subList(s, s + 16) == wantUuid }
+            val found = (0..bytes.size - 16).any { s -> bytes.toList().subList(s, s + 16) == wantUuid }
             assertTrue(found, "expected the base .tasty's 16 UUID bytes verbatim in the $label Coupon.class")
         }
 
@@ -217,14 +218,20 @@ class MultiReleaseJarSupportTest {
             outJar = tmp.resolve("mrjar-derived.jar"),
         )
         java.util.zip.ZipFile(d.jar.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toSet()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toSet()
             assertTrue("kettle/mrjar/Coupon.class" in names, "missing base class entry: $names")
             assertTrue(
                 "META-INF/versions/9/kettle/mrjar/Coupon.class" in names,
                 "missing versioned class entry: $names",
             )
-            val manifest =
-                zip.getInputStream(zip.getEntry("META-INF/MANIFEST.MF")).use { String(it.readBytes(), Charsets.UTF_8) }
+            val manifest = zip
+                .getInputStream(
+                    zip.getEntry("META-INF/MANIFEST.MF"),
+                ).use { String(it.readBytes(), Charsets.UTF_8) }
             assertTrue(
                 Regex("""(?im)^Multi-Release:\s*true\s*$""").containsMatchIn(manifest),
                 "expected Multi-Release: true to survive assembly:\n$manifest",

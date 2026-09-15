@@ -132,8 +132,7 @@ object DerivedJarAssembler {
                         kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.classPath)),
                 )
             } catch (e: RuntimeException) {
-                emissionFailures +=
-                    "kettle: ${unit.packageName}.${unit.rootName} emission failed " +
+                emissionFailures += "kettle: ${unit.packageName}.${unit.rootName} emission failed " +
                     "(${e::class.simpleName}: ${e.message}); unit skipped from the derived jar"
             }
         }
