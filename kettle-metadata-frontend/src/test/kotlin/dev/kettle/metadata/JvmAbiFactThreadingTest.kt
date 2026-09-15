@@ -8,7 +8,8 @@ import org.junit.jupiter.api.Test
 /**
  * Phase 38 (COMPANION-01/COMPANION-02) RED-first proof: [MetadataMemberExtractor.extractProperty]/
  * [MetadataMemberExtractor.extractFunction] read the real compiled JVM-ABI facts off the companion-surface
- * fixture jar (plan 38-01) via [JvmSignatureFacts], not off Kotlin's source-level name alone.
+ * fixture jar (plan 38-01) via the `KmFunction`/`KmProperty` extension facts in `JvmSignatureFacts.kt`, not
+ * off Kotlin's source-level name alone.
  */
 class JvmAbiFactThreadingTest {
     private val index = ClasspathIndex.of(listOf(companionFixtureJar, kotlinStdlibJar))
@@ -23,8 +24,8 @@ class JvmAbiFactThreadingTest {
     fun `Signal Companion READY is JvmField-hoisted -- no getter, a real field named READY`() {
         val ready = signalCompanion.properties.single { it.name == "READY" }
 
-        assertNull(JvmSignatureFacts.getterName(ready), "library fact: no compiled getter for an @JvmField property")
-        assertEquals("READY", JvmSignatureFacts.fieldName(ready), "library fact: the real backing-field name")
+        assertNull(ready.getterName(), "library fact: no compiled getter for an @JvmField property")
+        assertEquals("READY", ready.fieldName(), "library fact: the real backing-field name")
 
         val decl =
             context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
@@ -41,8 +42,8 @@ class JvmAbiFactThreadingTest {
     fun `Signal Companion DONE is JvmField-hoisted -- no getter, a real field named DONE`() {
         val done = signalCompanion.properties.single { it.name == "DONE" }
 
-        assertNull(JvmSignatureFacts.getterName(done))
-        assertEquals("DONE", JvmSignatureFacts.fieldName(done))
+        assertNull(done.getterName())
+        assertEquals("DONE", done.fieldName())
 
         val decl =
             context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
@@ -59,8 +60,8 @@ class JvmAbiFactThreadingTest {
     fun `NEGATIVE CONTROL -- Signal Companion PLAIN is an ordinary property, carrying BOTH a getter and a field`() {
         val plain = signalCompanion.properties.single { it.name == "PLAIN" }
 
-        assertEquals("getPLAIN", JvmSignatureFacts.getterName(plain))
-        assertEquals("PLAIN", JvmSignatureFacts.fieldName(plain))
+        assertEquals("getPLAIN", plain.getterName())
+        assertEquals("PLAIN", plain.fieldName())
 
         val decl =
             context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
@@ -79,7 +80,7 @@ class JvmAbiFactThreadingTest {
 
         assertEquals(
             "create",
-            JvmSignatureFacts.jvmName(invoke),
+            invoke.jvmName(),
             "library fact: the real @JvmName-compiled method name",
         )
 
@@ -98,7 +99,7 @@ class JvmAbiFactThreadingTest {
     fun `NEGATIVE CONTROL -- Envelope Companion plainFactory has no real-name divergence, jvmMethodName stays null`() {
         val plainFactory = envelopeCompanion.functions.single { it.name == "plainFactory" }
 
-        assertEquals("plainFactory", JvmSignatureFacts.jvmName(plainFactory))
+        assertEquals("plainFactory", plainFactory.jvmName())
 
         val decl =
             context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {

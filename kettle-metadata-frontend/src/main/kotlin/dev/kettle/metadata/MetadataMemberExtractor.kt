@@ -61,8 +61,8 @@ data class OwnerFacts(val isData: Boolean, val kind: KDeclKind) {
  * `jvmOwnerInternalName` is passed in by the caller (the class's own JVM internal name) — the one
  * authoritative source for that field. [extractProperty] and [extractFunction] derive
  * [KPropertyDecl.jvmGetterName]/[KPropertyDecl.jvmFieldName]/[KFunctionDecl.jvmMethodName] straight off the
- * `KmProperty`/`KmFunction` argument already in hand, via [JvmSignatureFacts] — never an ASM scan, never a
- * name heuristic.
+ * `KmProperty`/`KmFunction` argument already in hand, via `JvmSignatureFacts.kt`'s extension facts — never
+ * an ASM scan, never a name heuristic.
  */
 class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val diagnostics: MetadataDiagnostics) {
     @OptIn(ExperimentalContextParameters::class)
@@ -72,16 +72,19 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
         ownerInternalName: String,
         owner: OwnerFacts = OwnerFacts.NONE,
     ): KFunctionDecl? = types.run {
-        if (fn.kind == MemberKind.FAKE_OVERRIDE || fn.kind == MemberKind.DELEGATION) {
-            diagnostics.skip(fn.name, "MemberKind.${fn.kind} function, not a declared member")
-            null
-        } else {
-            if (isSynthesizedMember(fn.kind, owner)) {
+        when (fn.kind) {
+            MemberKind.FAKE_OVERRIDE, MemberKind.DELEGATION -> {
+                diagnostics.skip(fn.name, "MemberKind.${fn.kind} function, not a declared member")
+            }
+
+            else if (isSynthesizedMember(fn.kind, owner)) -> {
                 // Kotlin's own synthesized data-class member (copy/componentN/equals/hashCode/toString) --
                 // expected, not a refusal: dropped silently, exactly as
                 // IrModuleExtractor.isSynthesizedDataClassMember drops it, never touching `diagnostics`.
                 null
-            } else {
+            }
+
+            else -> {
                 // Push BEFORE mapping the return/value/receiver/context types, exactly as the numeric-id scope
                 // stack requires: this function's own type parameters (if any) must be resolvable while mapping its
                 // own signature.
@@ -92,13 +95,12 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
                     val takenNames = fn.valueParameters.map { it.name } + fn.contextParameters.map { it.name }
                     KFunctionDecl(
                         name = fn.name,
-                        returnType = fn.returnType.toK(),
-                        typeParameters = fn.typeParameters.map { it.toK() },
-                        valueParameters = fn.valueParameters.map { it.toK() },
-                        extensionReceiver =
-                            fn.receiverParameterType?.let { receiverType ->
-                                KValueParam(name = receiverName(takenNames), type = receiverType.toK())
-                            },
+                        returnType = fn.returnType.toKotlin(),
+                        typeParameters = fn.typeParameters.map { it.toKotlin() },
+                        valueParameters = fn.valueParameters.map { it.toKotlin() },
+                        extensionReceiver = fn.receiverParameterType?.let { receiverType ->
+                            KValueParam(name = receiverName(takenNames), type = receiverType.toKotlin())
+                        },
                         // Named, Kotlin 2.2+ metadata (`KmFunction.contextParameters`) -- unlike the receiver, these are
                         // named at the metadata level already, matching IR's own behavior exactly, so no synthesis is
                         // needed here. The older, unnamed `KmFunction.contextReceiverTypes` fallback is deliberately not
@@ -106,15 +108,15 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
                         // written" -- it is permanently empty on this pinned version, and any legacy unnamed context
                         // receiver is already represented as a "_"-named entry inside `contextParameters` itself (same
                         // KDoc). Reading it would be untestable dead code.
-                        contextParameters = fn.contextParameters.map { it.toK() },
+                        contextParameters = fn.contextParameters.map { it.toKotlin() },
                         hasParameterClause = true,
                         isAbstract = fn.modality == Modality.ABSTRACT,
-                        visibility = fn.visibility.toK(),
+                        visibility = fn.visibility.toKotlin(),
                         skippedParameterKinds = emptyList(),
                         location = location,
                         jvmOwnerInternalName = ownerInternalName,
                         isOperator = fn.isOperator,
-                        jvmMethodName = JvmSignatureFacts.jvmName(fn)?.takeIf { it != fn.name },
+                        jvmMethodName = fn.jvmName()?.takeIf { it != fn.name },
                     )
                 }
             }
@@ -135,39 +137,46 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
         ownerInternalName: String,
         owner: OwnerFacts = OwnerFacts.NONE,
     ): KPropertyDecl? = types.run {
-        return if (property.receiverParameterType != null) {
-            diagnostics.skip(
-                property.name,
-                "extension property (has a receiver type) is not representable here",
-            )
-            null
-        } else if (property.contextParameters.isNotEmpty()) {
-            diagnostics.skip(
-                property.name,
-                "contextual property (has context parameters) is not representable here",
-            )
-            null
-        } else if (property.kind == MemberKind.FAKE_OVERRIDE || property.kind == MemberKind.DELEGATION) {
-            diagnostics.skip(property.name, "MemberKind.${property.kind} property, not a declared member")
-            null
-        } else if (isSynthesizedMember(property.kind, owner)) {
-            // A data class's own properties are plain declared vals, and an enum's `entries` never
-            // surfaces in `KmClass.properties` at all, so this branch is unexercised in practice -- kept
-            // for symmetry with extractFunction's own filter, to degrade safely rather than silently
-            // mis-map if a synthesized property ever does appear.
-            null
-        } else {
-            KPropertyDecl(
-                name = property.name,
-                type = property.returnType.toK(),
-                isMutable = property.isVar,
-                isAbstract = property.modality == Modality.ABSTRACT,
-                visibility = property.visibility.toK(),
-                location = location,
-                jvmOwnerInternalName = ownerInternalName,
-                jvmGetterName = JvmSignatureFacts.getterName(property),
-                jvmFieldName = JvmSignatureFacts.fieldName(property),
-            )
+        when {
+            property.receiverParameterType != null -> {
+                diagnostics.skip(
+                    property.name,
+                    "extension property (has a receiver type) is not representable here",
+                )
+            }
+
+            property.contextParameters.isNotEmpty() -> {
+                diagnostics.skip(
+                    property.name,
+                    "contextual property (has context parameters) is not representable here",
+                )
+            }
+
+            property.kind == MemberKind.FAKE_OVERRIDE || property.kind == MemberKind.DELEGATION -> {
+                diagnostics.skip(property.name, "MemberKind.${property.kind} property, not a declared member")
+            }
+
+            isSynthesizedMember(property.kind, owner) -> {
+                // A data class's own properties are plain declared vals, and an enum's `entries` never
+                // surfaces in `KmClass.properties` at all, so this branch is unexercised in practice -- kept
+                // for symmetry with extractFunction's own filter, to degrade safely rather than silently
+                // mis-map if a synthesized property ever does appear.
+                null
+            }
+
+            else -> {
+                KPropertyDecl(
+                    name = property.name,
+                    type = property.returnType.toKotlin(),
+                    isMutable = property.isVar,
+                    isAbstract = property.modality == Modality.ABSTRACT,
+                    visibility = property.visibility.toKotlin(),
+                    location = location,
+                    jvmOwnerInternalName = ownerInternalName,
+                    jvmGetterName = property.getterName(),
+                    jvmFieldName = property.fieldName(),
+                )
+            }
         }
     }
 

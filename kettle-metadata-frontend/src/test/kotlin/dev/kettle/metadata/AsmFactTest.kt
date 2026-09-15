@@ -54,12 +54,12 @@ class AsmFactTest {
         val kmClass = (point.metadata as KotlinClassMetadata.Class).kmClass
 
         val sum = kmClass.functions.first { it.name == "sum" }
-        assertEquals("sum", JvmSignatureFacts.jvmName(sum))
-        assertEquals("()I", JvmSignatureFacts.erasedDescriptor(sum))
+        assertEquals("sum", sum.jvmName())
+        assertEquals("()I", sum.erasedDescriptor())
 
         val x = kmClass.properties.first { it.name == "x" }
-        assertEquals("getX", JvmSignatureFacts.getterName(x))
-        assertEquals("I", JvmSignatureFacts.fieldDescriptor(x))
+        assertEquals("getX", x.getterName())
+        assertEquals("I", x.fieldDescriptor())
     }
 
     @Test
