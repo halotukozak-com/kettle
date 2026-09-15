@@ -1,5 +1,7 @@
 package dev.kettle.consumer
 
+import dev.kettle.util.assume
+import dev.kettle.util.nullable
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.jar.Attributes
@@ -28,14 +30,14 @@ object SignedJarHygiene {
      * (no nested path), any alias; false for everything else, including `META-INF/MANIFEST.MF` itself and
      * lowercase-extension look-alikes.
      */
-    fun isSignatureFile(entryName: String): Boolean {
-        if (!entryName.startsWith(META_INF)) return false
+    fun isSignatureFile(entryName: String): Boolean = nullable {
+        assume(entryName.startsWith(META_INF))
         val rest = entryName.substring(META_INF.length)
-        if (rest.isEmpty() || rest.contains('/')) return false
+        assume(rest.isNotEmpty() && !rest.contains('/'))
         val dot = rest.lastIndexOf('.')
-        if (dot < 0) return false
-        return rest.substring(dot + 1) in SIGNATURE_EXTENSIONS
-    }
+        assume(dot >= 0)
+        rest.substring(dot + 1) in SIGNATURE_EXTENSIONS
+    } ?: false
 
     /**
      * Regenerate [manifestBytes] with every signature-related attribute removed. See the class KDoc for the
