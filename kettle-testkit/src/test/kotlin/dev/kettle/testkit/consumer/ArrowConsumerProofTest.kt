@@ -47,10 +47,16 @@ private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> = listOf(
 )
 
 private fun diagnosticsTouchingRequiredSurface(diagnostics: List<MetadataDiagnostic>): List<MetadataDiagnostic> =
-    diagnostics.filter { it.location.fileName in REQUIRED_SURFACE_FILES }
+    diagnostics.filter {
+        it.location.fileName in
+            REQUIRED_SURFACE_FILES
+    }
 
-private fun skipsTouchingRequiredSurface(skips: List<String>): List<String> =
-    skips.filter { skip -> REQUIRED_SURFACE_SKIP_MARKERS.any { skip.contains(it) } }
+private fun skipsTouchingRequiredSurface(skips: List<String>): List<String> = skips.filter { skip ->
+    REQUIRED_SURFACE_SKIP_MARKERS.any {
+        skip.contains(it)
+    }
+}
 
 /**
  * Drives the real `kettle-consumer` production [DerivedJarAssembler] (never a hand-built stand-in) over the
@@ -74,11 +80,10 @@ class ArrowConsumerProofTest {
      * `arrow-annotations-jvm`, `arrow-exception-utils-jvm`), `kotlin-stdlib-2.4.0.jar`, and
      * `kotlin-stdlib`'s own transitive `org.jetbrains:annotations` jar.
      */
-    private val arrowCoreFiles: List<Path> =
-        (
-            System.getProperty("kettle.arrowCore.files")
-                ?: error("kettle.arrowCore.files is not set -- the test task must inject the resolved Arrow file list")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val arrowCoreFiles: List<Path> = (
+        System.getProperty("kettle.arrowCore.files")
+            ?: error("kettle.arrowCore.files is not set -- the test task must inject the resolved Arrow file list")
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val arrowCoreJvmJar: Path =
         arrowCoreFiles.singleOrNull { it.fileName.toString().startsWith("arrow-core-jvm") }
@@ -195,8 +200,7 @@ class ArrowConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.arrow
             import com.example.arrowglue.parsePositive
             import arrow.core.Either
@@ -208,23 +212,22 @@ class ArrowConsumerProofTest {
               }
               def run(): String = describe(parsePositive("42")) + "|" + describe(parsePositive("-7"))
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTripsAgainst(
-                    mapOf("ParsePositiveConsumer.scala" to src),
-                    tmp.resolve("out-parse-positive"),
-                    derived,
-                    "kettle.consumer.arrow.ParsePositiveConsumer",
-                    "run",
-                    "Right(42)|Left(negative: -7)",
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "ArrowConsumerProofTest parsePositive Either FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("ParsePositiveConsumer.scala" to src),
+                tmp.resolve("out-parse-positive"),
+                derived,
+                "kettle.consumer.arrow.ParsePositiveConsumer",
+                "run",
+                "Right(42)|Left(negative: -7)",
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest parsePositive Either FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             "Right(42)|Left(negative: -7)",
             value,
@@ -238,8 +241,7 @@ class ArrowConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.arrow
             import arrow.core.Either
 
@@ -252,23 +254,22 @@ class ArrowConsumerProofTest {
                 }
               }
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTripsAgainst(
-                    mapOf("EitherSwapConsumer.scala" to src),
-                    tmp.resolve("out-swap"),
-                    derived,
-                    "kettle.consumer.arrow.EitherSwapConsumer",
-                    "run",
-                    99,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "ArrowConsumerProofTest Either.swap() FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("EitherSwapConsumer.scala" to src),
+                tmp.resolve("out-swap"),
+                derived,
+                "kettle.consumer.arrow.EitherSwapConsumer",
+                "run",
+                99,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest Either.swap() FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(99, value, "expected Either.Right(99).swap() == Left(99) on Scala ${ScalaOracle.scalaVersion}")
     }
 
@@ -281,8 +282,7 @@ class ArrowConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.arrow
             import com.example.arrowglue.lookupGreeting
             import arrow.core.{Option, Some, None}
@@ -294,23 +294,22 @@ class ArrowConsumerProofTest {
               }
               def run(): String = describe(lookupGreeting("kettle")) + "|" + describe(lookupGreeting("nope"))
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTripsAgainst(
-                    mapOf("LookupGreetingConsumer.scala" to src),
-                    tmp.resolve("out-lookup-greeting"),
-                    derived,
-                    "kettle.consumer.arrow.LookupGreetingConsumer",
-                    "run",
-                    "Some(Hello from Kettle!)|None",
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "ArrowConsumerProofTest lookupGreeting Option FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("LookupGreetingConsumer.scala" to src),
+                tmp.resolve("out-lookup-greeting"),
+                derived,
+                "kettle.consumer.arrow.LookupGreetingConsumer",
+                "run",
+                "Some(Hello from Kettle!)|None",
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest lookupGreeting Option FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             "Some(Hello from Kettle!)|None",
             value,
@@ -324,8 +323,7 @@ class ArrowConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.arrow
             import com.example.arrowglue.{noScores, oneScore, bothScores}
             import arrow.core.Ior
@@ -338,24 +336,23 @@ class ArrowConsumerProofTest {
               }
               def run(): String = describe(noScores()) + "|" + describe(oneScore(5)) + "|" + describe(bothScores(3, 4))
             }
-            """.trimIndent()
+        """.trimIndent()
         val expected = "Left(no scores provided)|Right(5)|Both(both scores provided, summing,7)"
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTripsAgainst(
-                    mapOf("IorConsumer.scala" to src),
-                    tmp.resolve("out-ior"),
-                    derived,
-                    "kettle.consumer.arrow.IorConsumer",
-                    "run",
-                    expected,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "ArrowConsumerProofTest Ior three-way match FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("IorConsumer.scala" to src),
+                tmp.resolve("out-ior"),
+                derived,
+                "kettle.consumer.arrow.IorConsumer",
+                "run",
+                expected,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest Ior three-way match FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             expected,
             value,
@@ -372,8 +369,7 @@ class ArrowConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.arrow
             import arrow.core.Either
 
@@ -387,23 +383,22 @@ class ArrowConsumerProofTest {
                 }
               }
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTripsAgainst(
-                    mapOf("EitherVarianceConsumer.scala" to src),
-                    tmp.resolve("out-variance"),
-                    derived,
-                    "kettle.consumer.arrow.EitherVarianceConsumer",
-                    "run",
-                    1,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "ArrowConsumerProofTest Either variance FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("EitherVarianceConsumer.scala" to src),
+                tmp.resolve("out-variance"),
+                derived,
+                "kettle.consumer.arrow.EitherVarianceConsumer",
+                "run",
+                1,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest Either variance FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             1,
             value,
@@ -423,8 +418,7 @@ class ArrowConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.arrow
             import arrow.core.Either
             import arrow.core.right
@@ -433,25 +427,24 @@ class ArrowConsumerProofTest {
             object ArrowExtConsumer {
               def run(): String = 7.right().toString + "|" + "boom".left().toString
             }
-            """.trimIndent()
+        """.trimIndent()
         val expected = "Either.Right(7)|Either.Left(boom)"
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTripsAgainst(
-                    mapOf("ArrowExtConsumer.scala" to src),
-                    tmp.resolve("out-ext-fn"),
-                    derived,
-                    "kettle.consumer.arrow.ArrowExtConsumer",
-                    "run",
-                    expected,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "ArrowConsumerProofTest 7.right()/\"boom\".left() extension function FAILED on Scala " +
-                        "${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("ArrowExtConsumer.scala" to src),
+                tmp.resolve("out-ext-fn"),
+                derived,
+                "kettle.consumer.arrow.ArrowExtConsumer",
+                "run",
+                expected,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest 7.right()/\"boom\".left() extension function FAILED on Scala " +
+                    "${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             expected,
             value,
@@ -470,8 +463,7 @@ class ArrowConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.arrow
             import com.example.arrowglue.parsePositive
             import arrow.core.Either
@@ -483,24 +475,23 @@ class ArrowConsumerProofTest {
               }
               def run(): String = describe(parsePositive("42")) + "|" + describe(parsePositive("-7"))
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTripsAgainst(
-                    mapOf("YcheckParsePositiveConsumer.scala" to src),
-                    tmp.resolve("out-ycheck"),
-                    derived,
-                    "kettle.consumer.arrow.YcheckParsePositiveConsumer",
-                    "run",
-                    "Right(42)|Left(negative: -7)",
-                    options = listOf("-Werror", "-Ycheck:all"),
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "ArrowConsumerProofTest -Ycheck:all FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("YcheckParsePositiveConsumer.scala" to src),
+                tmp.resolve("out-ycheck"),
+                derived,
+                "kettle.consumer.arrow.YcheckParsePositiveConsumer",
+                "run",
+                "Right(42)|Left(negative: -7)",
+                options = listOf("-Werror", "-Ycheck:all"),
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest -Ycheck:all FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             "Right(42)|Left(negative: -7)",
             value,

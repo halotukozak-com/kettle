@@ -33,7 +33,10 @@ class InnerClassConsumerProofTest {
             ?: error("kettle.reachFixture.jar is not set -- the test task must inject the fixture jar"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = reachFixtureJar,
@@ -42,8 +45,10 @@ class InnerClassConsumerProofTest {
         outJar = tmp.resolve("reach-derived.jar"),
     )
 
-    private fun plainJarHasClass(internalName: String): Boolean =
-        ZipFile(reachFixtureJar.toFile()).use { it.getEntry("$internalName.class") != null }
+    private fun plainJarHasClass(internalName: String): Boolean = ZipFile(reachFixtureJar.toFile()).use {
+        it.getEntry("$internalName.class") !=
+            null
+    }
 
     @Test
     fun `the inner-class slice derives -- front-end diagnostics, skips, and mapper-unsupported dump`(
@@ -74,11 +79,11 @@ class InnerClassConsumerProofTest {
         val d = derive(tmp)
         val innerDiags =
             d.frontEndDiagnostics.filter { it.subject.contains("Inner") || it.subject.contains("Outer") } +
-                d.mapperUnsupported.filter {
-                    it.declarationName.contains("Inner") &&
-                        !it.declarationName.contains("GInner")
-                }
-                    .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
+                d.mapperUnsupported
+                    .filter {
+                        it.declarationName.contains("Inner") &&
+                            !it.declarationName.contains("GInner")
+                    }.map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
         val innerSkips = d.skipped.filter { (it.contains("Inner") || it.contains("Outer")) && !it.contains("View") }
 
         if (innerDiags.isNotEmpty() || innerSkips.isNotEmpty()) {
@@ -96,8 +101,7 @@ class InnerClassConsumerProofTest {
             return
         }
 
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.Outer
             object InnerConsumer {
@@ -107,7 +111,7 @@ class InnerClassConsumerProofTest {
                 i.describe()
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val derived = DerivedJarResult(d.jar)
         val out = tmp.resolve("inner-out")
         val res = ConsumerJarOracle.compile(mapOf("InnerConsumer.scala" to src), out, derived)
@@ -135,16 +139,15 @@ class InnerClassConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val blockingDiags =
-            d.frontEndDiagnostics.filter { it.subject.contains("Inner") } +
-                d.mapperUnsupported.filter { it.declarationName.endsWith(".Inner") }
-                    .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
+        val blockingDiags = d.frontEndDiagnostics.filter { it.subject.contains("Inner") } +
+            d.mapperUnsupported
+                .filter { it.declarationName.endsWith(".Inner") }
+                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
         org.junit.jupiter.api.Assumptions.assumeTrue(
             blockingDiags.isEmpty(),
             "Outer.Inner is a LOCATED SKIP on this run; identity control is only meaningful when it ships",
         )
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.Outer
             object TwoOutersConsumer {
@@ -156,7 +159,7 @@ class InnerClassConsumerProofTest {
                 i1.describe() + "|" + i2.describe()
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val derived = DerivedJarResult(d.jar)
         val out = tmp.resolve("two-outers-out")
         val res = ConsumerJarOracle.compile(mapOf("TwoOutersConsumer.scala" to src), out, derived)
@@ -185,11 +188,11 @@ class InnerClassConsumerProofTest {
         val d = derive(tmp)
         val located =
             d.frontEndDiagnostics.filter { it.subject.contains("View") || it.subject.contains("GenericOuter") } +
-                d.mapperUnsupported.filter {
-                    it.declarationName.contains("View") ||
-                        it.declarationName.contains("GenericOuter")
-                }
-                    .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
+                d.mapperUnsupported
+                    .filter {
+                        it.declarationName.contains("View") ||
+                            it.declarationName.contains("GenericOuter")
+                    }.map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
         if (located.isNotEmpty()) {
             assertTrue(
                 located.all { it.location.fileName != "<unknown>" },
@@ -209,8 +212,7 @@ class InnerClassConsumerProofTest {
             return
         }
         // No derive-time diagnostic: prove the consumer compile fails LOUDLY (never a silent gap).
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.GenericOuter
             object GenericViewConsumer {
@@ -219,7 +221,7 @@ class InnerClassConsumerProofTest {
                 new GenericOuter.View(g).label()
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val out = tmp.resolve("generic-view-out")
         val res = ConsumerJarOracle.compile(mapOf("GenericViewConsumer.scala" to src), out, DerivedJarResult(d.jar))
         assertFalse(

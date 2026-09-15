@@ -41,8 +41,14 @@ class SignedFixtureHygieneTest {
     private val blockRegex = Regex("""^META-INF/[^/]+\.(RSA|DSA|EC)$""")
     private val digestRegex = Regex("""[A-Za-z0-9-]+-Digest:""")
 
-    private fun entryNames(jar: Path): List<String> =
-        ZipFile(jar.toFile()).use { zip -> zip.entries().asSequence().map { it.name }.toList() }
+    private fun entryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
+        zip
+            .entries()
+            .asSequence()
+            .map {
+                it.name
+            }.toList()
+    }
 
     private fun manifestText(jar: Path): String = ZipFile(jar.toFile()).use { zip ->
         val e = zip.getEntry("META-INF/MANIFEST.MF") ?: error("$jar has no META-INF/MANIFEST.MF")

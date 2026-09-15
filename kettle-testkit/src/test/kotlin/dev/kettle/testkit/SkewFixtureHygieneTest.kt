@@ -32,7 +32,11 @@ class SkewFixtureHygieneTest {
     )
 
     private fun entryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
-        zip.entries().asSequence().map { it.name }.toList()
+        zip
+            .entries()
+            .asSequence()
+            .map { it.name }
+            .toList()
     }
 
     private fun classBytes(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile()).use { zip ->

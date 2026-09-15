@@ -29,8 +29,7 @@ private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
 }
 
 private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
-    it.desc ==
-        METADATA_DESC
+    it.desc == METADATA_DESC
 }
 
 @Suppress("UNCHECKED_CAST")
@@ -55,7 +54,9 @@ private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
 
 /** Every classfile entry under `kettle/multifile/` in [jar], keyed by its ZIP entry name, raw bytes. */
 private fun multifileClassEntries(jar: Path): List<Pair<String, ByteArray>> = ZipFile(jar.toFile()).use { zip ->
-    zip.entries().asSequence()
+    zip
+        .entries()
+        .asSequence()
         .filter { !it.isDirectory && it.name.startsWith("kettle/multifile/") && it.name.endsWith(".class") }
         .map { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
         .toList()
@@ -115,7 +116,10 @@ class MultiFileFacadeFixtureTest {
 
     // "Borrow a real class's own jar" -- the same trick every other rung-3 consumer proof test in this
     // module uses (CoreSurfaceProofTest, RequestBodyFixtureTest, MultiFileClassGroundTruthTest, ...).
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     // ---------------------------------------------------------------------------------------------
     // Method 1 -- anti-vacuity guard over the FIXTURE's own compiled shape. GREEN before AND after
@@ -126,50 +130,47 @@ class MultiFileFacadeFixtureTest {
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the fixture jar really is one k=4 facade plus two k=5 parts declaring the same member name`() {
         val entries = multifileClassEntries(fixtureJar)
-        val facts =
-            entries.map { (name, bytes) ->
-                val node = classNodeOf(bytes)
-                val metadataAnn = node.reconstructMetadataAnnotation()
-                val decoded = metadataAnn?.let { runCatching { KotlinClassMetadata.readLenient(it) }.getOrNull() }
-                Triple(name, node.sourceFile ?: "-", decoded)
-            }
+        val facts = entries.map { (name, bytes) ->
+            val node = classNodeOf(bytes)
+            val metadataAnn = node.reconstructMetadataAnnotation()
+            val decoded = metadataAnn?.let { runCatching { KotlinClassMetadata.readLenient(it) }.getOrNull() }
+            Triple(name, node.sourceFile ?: "-", decoded)
+        }
 
         val facades = facts.filter { it.third is KotlinClassMetadata.MultiFileClassFacade }
         val parts = facts.filter { it.third is KotlinClassMetadata.MultiFileClassPart }
-        val partFacadeNames =
-            parts.map { (name, _, decoded) ->
-                name to
-                    (decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName
-            }
+        val partFacadeNames = parts.map { (name, _, decoded) ->
+            name to
+                (decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName
+        }
         val partSourceFiles = parts.map { it.second }
-        val renderOwners =
-            parts.flatMap { (name, _, decoded) ->
-                (decoded as KotlinClassMetadata.MultiFileClassPart).kmPackage.functions
-                    .filter { it.name == "render" }
-                    .map { name }
-            }
+        val renderOwners = parts.flatMap { (name, _, decoded) ->
+            (decoded as KotlinClassMetadata.MultiFileClassPart)
+                .kmPackage.functions
+                .filter { it.name == "render" }
+                .map { name }
+        }
 
-        val content =
-            buildString {
-                appendLine("# 33-02 Method 1 -- fixture jar shape guard, measured")
-                appendLine("fixture jar: $fixtureJar")
-                appendLine()
-                for ((name, sourceFile, decoded) in facts) {
-                    appendLine(
-                        "$name | SourceFile=$sourceFile | decoded=${
-                            decoded?.let {
-                                it::class.simpleName
-                            } ?: "null"
-                        }",
-                    )
-                }
-                appendLine()
-                appendLine("facades=${facades.map { it.first }}")
-                appendLine("parts=${parts.map { it.first }}")
-                appendLine("part facadeClassName (xs): $partFacadeNames")
-                appendLine("part SourceFiles: $partSourceFiles")
-                appendLine("owners declaring a function named `render`: $renderOwners")
+        val content = buildString {
+            appendLine("# 33-02 Method 1 -- fixture jar shape guard, measured")
+            appendLine("fixture jar: $fixtureJar")
+            appendLine()
+            for ((name, sourceFile, decoded) in facts) {
+                appendLine(
+                    "$name | SourceFile=$sourceFile | decoded=${
+                        decoded?.let {
+                            it::class.simpleName
+                        } ?: "null"
+                    }",
+                )
             }
+            appendLine()
+            appendLine("facades=${facades.map { it.first }}")
+            appendLine("parts=${parts.map { it.first }}")
+            appendLine("part facadeClassName (xs): $partFacadeNames")
+            appendLine("part SourceFiles: $partSourceFiles")
+            appendLine("owners declaring a function named `render`: $renderOwners")
+        }
         MultiFileEvidence.record("33-02-fixture-shape", content)
 
         assertEquals(
@@ -225,37 +226,36 @@ class MultiFileFacadeFixtureTest {
         val result = MetadataModuleExtractor.extractFrom(fixtureJar, listOf(kotlinStdlibJar))
         val files = result.module.files.filter { it.packageName == "kettle.multifile" }
 
-        val content =
-            buildString {
-                appendLine("# 33-02 Method 2 -- KFileDecl extraction over the multifileFixture jar")
-                appendLine("fixture jar: $fixtureJar")
-                appendLine()
-                appendLine("## KFileDecls in package kettle.multifile (${files.size})")
-                for (f in files) {
+        val content = buildString {
+            appendLine("# 33-02 Method 2 -- KFileDecl extraction over the multifileFixture jar")
+            appendLine("fixture jar: $fixtureJar")
+            appendLine()
+            appendLine("## KFileDecls in package kettle.multifile (${files.size})")
+            for (f in files) {
+                appendLine(
+                    "fileName=${f.fileName} | facadeBaseName=${f.facadeBaseName} | " +
+                        "jvmFacadeInternalName=${f.jvmFacadeInternalName}",
+                )
+                appendLine("  functions:")
+                for (fn in f.topLevelFunctions) {
+                    val paramTypes = fn.valueParameters.joinToString(", ") { it.type.simpleName }
                     appendLine(
-                        "fileName=${f.fileName} | facadeBaseName=${f.facadeBaseName} | " +
-                            "jvmFacadeInternalName=${f.jvmFacadeInternalName}",
+                        "    ${fn.name}($paramTypes) | location=${fn.location.fileName}:${fn.location.line} | " +
+                            "jvmOwnerInternalName=${fn.jvmOwnerInternalName}",
                     )
-                    appendLine("  functions:")
-                    for (fn in f.topLevelFunctions) {
-                        val paramTypes = fn.valueParameters.joinToString(", ") { it.type.simpleName }
-                        appendLine(
-                            "    ${fn.name}($paramTypes) | location=${fn.location.fileName}:${fn.location.line} | " +
-                                "jvmOwnerInternalName=${fn.jvmOwnerInternalName}",
-                        )
-                    }
-                    appendLine("  properties:")
-                    for (p in f.topLevelProperties) {
-                        appendLine(
-                            "    ${p.name} | location=${p.location.fileName}:${p.location.line} | " +
-                                "jvmOwnerInternalName=${p.jvmOwnerInternalName}",
-                        )
-                    }
                 }
-                appendLine()
-                appendLine("## diagnostics (${result.diagnostics.size})")
-                result.diagnostics.forEach { appendLine("  $it") }
+                appendLine("  properties:")
+                for (p in f.topLevelProperties) {
+                    appendLine(
+                        "    ${p.name} | location=${p.location.fileName}:${p.location.line} | " +
+                            "jvmOwnerInternalName=${p.jvmOwnerInternalName}",
+                    )
+                }
             }
+            appendLine()
+            appendLine("## diagnostics (${result.diagnostics.size})")
+            result.diagnostics.forEach { appendLine("  $it") }
+        }
         MultiFileEvidence.record("33-02-extraction", content)
 
         val failureContext =
@@ -301,10 +301,17 @@ class MultiFileFacadeFixtureTest {
             )
         }
 
-        val renderInt = merged.topLevelFunctions.single { it.valueParameters.singleOrNull()?.type?.simpleName == "Int" }
+        val renderInt = merged.topLevelFunctions.single {
+            it.valueParameters
+                .singleOrNull()
+                ?.type
+                ?.simpleName == "Int"
+        }
         val renderString = merged.topLevelFunctions.single {
-            it.valueParameters.singleOrNull()?.type?.simpleName ==
-                "String"
+            it.valueParameters
+                .singleOrNull()
+                ?.type
+                ?.simpleName == "String"
         }
         assertEquals(
             "MergeA.kt",
@@ -335,14 +342,13 @@ class MultiFileFacadeFixtureTest {
             workRoot = tmp.resolve("mf-work"),
             outJar = tmp.resolve("multifile-derived.jar"),
         )
-        val src =
-            """
+        val src = """
             package kettle.consumer.multifile
             import kettle.multifile.*
             object MultiFileConsumer {
               def run(): String = render(1) + "|" + render("x") + "|" + commonTag + "|" + jvmTag
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("MultiFileConsumer.scala" to src),
             tmp.resolve("out-multifile"),
@@ -353,35 +359,34 @@ class MultiFileFacadeFixtureTest {
         val packageEntries = tastyEntries.filter { it.contains($$"$package") }
         val toplevelPresent = result.output.contains("Toplevel definition render")
 
-        val content =
-            buildString {
-                appendLine("# 33-02 Method 3 -- rung-3 real-scalac/real-JVM round trip")
-                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine("fixture jar: $fixtureJar")
-                appendLine("derived jar: ${d.jar}")
-                appendLine(
-                    "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
-                        "alreadyAttributed=${d.report.alreadyAttributed.size} " +
-                        "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
-                        "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
-                )
-                appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-                appendLine("derived .tasty entries: $tastyEntries")
-                appendLine()
-                appendLine("compiled source:")
-                appendLine(src)
-                appendLine()
-                appendLine("result.success = ${result.success}")
-                appendLine("result.errorCount = ${result.errorCount}")
-                appendLine()
-                appendLine(
-                    "MARKER: \"Toplevel definition render\" present -> ${if (toplevelPresent) "PRESENT" else "ABSENT"}",
-                )
-                appendLine("MARKER: derived \$package entries -> $packageEntries")
-                appendLine()
-                appendLine("FULL COMPILER OUTPUT:")
-                appendLine(result.output)
-            }
+        val content = buildString {
+            appendLine("# 33-02 Method 3 -- rung-3 real-scalac/real-JVM round trip")
+            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+            appendLine("fixture jar: $fixtureJar")
+            appendLine("derived jar: ${d.jar}")
+            appendLine(
+                "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
+                    "alreadyAttributed=${d.report.alreadyAttributed.size} " +
+                    "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
+                    "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
+            )
+            appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+            appendLine("derived .tasty entries: $tastyEntries")
+            appendLine()
+            appendLine("compiled source:")
+            appendLine(src)
+            appendLine()
+            appendLine("result.success = ${result.success}")
+            appendLine("result.errorCount = ${result.errorCount}")
+            appendLine()
+            appendLine(
+                "MARKER: \"Toplevel definition render\" present -> ${if (toplevelPresent) "PRESENT" else "ABSENT"}",
+            )
+            appendLine("MARKER: derived \$package entries -> $packageEntries")
+            appendLine()
+            appendLine("FULL COMPILER OUTPUT:")
+            appendLine(result.output)
+        }
         MultiFileEvidence.record("33-02-rung3", content)
 
         assertTrue(!src.contains("Merged"), "the consumer must not name Kotlin's own multifile facade class")
@@ -424,17 +429,16 @@ class MultiFileFacadeFixtureTest {
         val multifileTastyEntries = tastyEntries.filter { it.startsWith("kettle/multifile/") }
         val multifileSkipped = d.skipped.filter { it.contains("kettle/multifile/") }
 
-        val content =
-            buildString {
-                appendLine("# 33-02 Method 4 -- derivation-health anti-vacuity guard")
-                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine("fixture jar: $fixtureJar")
-                appendLine("derived jar: ${d.jar}")
-                appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-                appendLine("derived .tasty entries: $tastyEntries")
-                appendLine("kettle/multifile/ .tasty entries: $multifileTastyEntries")
-                appendLine("kettle/multifile/ skipped entries: $multifileSkipped")
-            }
+        val content = buildString {
+            appendLine("# 33-02 Method 4 -- derivation-health anti-vacuity guard")
+            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+            appendLine("fixture jar: $fixtureJar")
+            appendLine("derived jar: ${d.jar}")
+            appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+            appendLine("derived .tasty entries: $tastyEntries")
+            appendLine("kettle/multifile/ .tasty entries: $multifileTastyEntries")
+            appendLine("kettle/multifile/ skipped entries: $multifileSkipped")
+        }
         MultiFileEvidence.record("33-02-derivation-health", content)
 
         assertTrue(

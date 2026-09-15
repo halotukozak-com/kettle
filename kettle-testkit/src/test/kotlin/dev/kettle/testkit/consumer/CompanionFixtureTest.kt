@@ -45,37 +45,36 @@ class CompanionFixtureTest {
      */
     private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
         val outcome = runCatching { derive(tmp) }
-        val report =
-            buildString {
-                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine("fixture jar: $companionFixtureJar")
-                appendLine()
-                outcome.fold(
-                    onSuccess = { d ->
-                        appendLine("RESULT: derivation SUCCEEDED")
-                        appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
-                        d.frontEndDiagnostics.forEach { appendLine("  $it") }
-                        appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-                        appendLine(
-                            "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
-                                "alreadyAttributed=${d.report.alreadyAttributed.size} " +
-                                "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
-                                "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
-                        )
-                        appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
-                        d.mapperUnsupported.forEach { appendLine("  $it") }
-                        appendLine(
-                            "derived .tasty entries: " +
-                                DerivedTastyInspector.tastyEntries(d.jar).keys.sorted(),
-                        )
-                    },
-                    onFailure = { e ->
-                        appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
-                        appendLine()
-                        appendLine(e.stackTraceToString())
-                    },
-                )
-            }
+        val report = buildString {
+            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+            appendLine("fixture jar: $companionFixtureJar")
+            appendLine()
+            outcome.fold(
+                onSuccess = { d ->
+                    appendLine("RESULT: derivation SUCCEEDED")
+                    appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
+                    d.frontEndDiagnostics.forEach { appendLine("  $it") }
+                    appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+                    appendLine(
+                        "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
+                            "alreadyAttributed=${d.report.alreadyAttributed.size} " +
+                            "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
+                            "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
+                    )
+                    appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
+                    d.mapperUnsupported.forEach { appendLine("  $it") }
+                    appendLine(
+                        "derived .tasty entries: " +
+                            DerivedTastyInspector.tastyEntries(d.jar).keys.sorted(),
+                    )
+                },
+                onFailure = { e ->
+                    appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
+                    appendLine()
+                    appendLine(e.stackTraceToString())
+                },
+            )
+        }
         CompanionEvidence.record(baseName, report)
         return outcome.getOrThrow()
     }
@@ -118,11 +117,10 @@ class CompanionFixtureTest {
 
         // 1. Signal.class must declare READY/DONE as real static fields typed Lkettle/companion/Signal;.
         listOf("READY", "DONE").forEach { name ->
-            val field =
-                signal.fields.singleOrNull { it.name == name }
-                    ?: throw AssertionError(
-                        "kettle/companion/Signal.class must declare field $name; fields=$signalFields",
-                    )
+            val field = signal.fields.singleOrNull { it.name == name }
+                ?: throw AssertionError(
+                    "kettle/companion/Signal.class must declare field $name; fields=$signalFields",
+                )
             assertTrue(
                 field.desc == "Lkettle/companion/Signal;",
                 "expected $name : Lkettle/companion/Signal; but got ${field.desc}; fields=$signalFields",
@@ -179,8 +177,7 @@ class CompanionFixtureTest {
     ) {
         val d = deriveRecording(tmp, "38-01-red-baseline")
 
-        val src =
-            """
+        val src = """
             package kettle.consumer.companion
             object CompanionRedBaseline {
               def readyCode(): Int = kettle.companion.Signal.READY.code
@@ -188,25 +185,24 @@ class CompanionFixtureTest {
               def envelopeViaApply(): String = kettle.companion.Envelope("a", 1).label
               def envelopeViaCreate(): String = kettle.companion.Envelope.create("b", 2).label
             }
-            """.trimIndent()
+        """.trimIndent()
         val outDir = tmp.resolve("out-red-baseline")
         val result = ConsumerJarOracle.compileAgainst(mapOf("CompanionRedBaseline.scala" to src), outDir, listOf(d.jar))
 
-        val executionOutcomes =
-            if (result.success) {
-                listOf("readyCode", "plainCode", "envelopeViaApply", "envelopeViaCreate").associateWith { method ->
-                    runCatching {
-                        ConsumerJarOracle.run(
-                            DerivedJarResult(d.jar, d.skipped),
-                            outDir,
-                            "kettle.consumer.companion.CompanionRedBaseline",
-                            method,
-                        )
-                    }
+        val executionOutcomes = if (result.success) {
+            listOf("readyCode", "plainCode", "envelopeViaApply", "envelopeViaCreate").associateWith { method ->
+                runCatching {
+                    ConsumerJarOracle.run(
+                        DerivedJarResult(d.jar, d.skipped),
+                        outDir,
+                        "kettle.consumer.companion.CompanionRedBaseline",
+                        method,
+                    )
                 }
-            } else {
-                emptyMap()
             }
+        } else {
+            emptyMap()
+        }
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
 
@@ -242,7 +238,11 @@ class CompanionFixtureTest {
             },
         )
 
-        assertTrue(java.nio.file.Files.exists(d.jar), "expected derivation to produce a jar at ${d.jar}")
+        assertTrue(
+            java.nio.file.Files
+                .exists(d.jar),
+            "expected derivation to produce a jar at ${d.jar}",
+        )
         assertTrue(
             "kettle/companion/Signal.tasty" in tastyKeys && "kettle/companion/Envelope.tasty" in tastyKeys,
             "anti-vacuity: expected both Signal and Envelope among derived .tasty entries; actual: $tastyKeys",
@@ -265,33 +265,31 @@ class CompanionFixtureTest {
         // still carry an unrelated skip for it, so this test deliberately does not use
         // ConsumerJarOracle.assertRoundTrips (which hard-requires an empty skip list). The one fact
         // asserted directly below: no skip may mention getREADY/getDONE.
-        val src =
-            """
+        val src = """
             package kettle.consumer.companion
             object Companion01Probe {
               def readyCode(): Int = kettle.companion.Signal.READY.code
               def doneCode(): Int = kettle.companion.Signal.DONE.code
               def plainCode(): Int = kettle.companion.Signal.PLAIN.code
             }
-            """.trimIndent()
+        """.trimIndent()
         val outDir = tmp.resolve("out-companion01-rung3")
         val result = ConsumerJarOracle.compileAgainst(mapOf("Companion01Probe.scala" to src), outDir, listOf(d.jar))
 
-        val executionOutcomes =
-            if (result.success) {
-                listOf("readyCode", "doneCode", "plainCode").associateWith { method ->
-                    runCatching {
-                        ConsumerJarOracle.run(
-                            DerivedJarResult(d.jar, d.skipped),
-                            outDir,
-                            "kettle.consumer.companion.Companion01Probe",
-                            method,
-                        )
-                    }
+        val executionOutcomes = if (result.success) {
+            listOf("readyCode", "doneCode", "plainCode").associateWith { method ->
+                runCatching {
+                    ConsumerJarOracle.run(
+                        DerivedJarResult(d.jar, d.skipped),
+                        outDir,
+                        "kettle.consumer.companion.Companion01Probe",
+                        method,
+                    )
                 }
-            } else {
-                emptyMap()
             }
+        } else {
+            emptyMap()
+        }
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
 
@@ -346,33 +344,31 @@ class CompanionFixtureTest {
     ) {
         val d = deriveRecording(tmp, "38-04-companion02-rung3")
 
-        val src =
-            """
+        val src = """
             package kettle.consumer.companion
             object Companion02Probe {
               def viaInvokeSugar(): String = kettle.companion.Envelope("a", 1).label
               def viaRealJvmName(): String = kettle.companion.Envelope.create("b", 2).label
               def viaPlainFactory(): String = kettle.companion.Envelope.plainFactory("c").label
             }
-            """.trimIndent()
+        """.trimIndent()
         val outDir = tmp.resolve("out-companion02-rung3")
         val result = ConsumerJarOracle.compileAgainst(mapOf("Companion02Probe.scala" to src), outDir, listOf(d.jar))
 
-        val executionOutcomes =
-            if (result.success) {
-                listOf("viaInvokeSugar", "viaRealJvmName", "viaPlainFactory").associateWith { method ->
-                    runCatching {
-                        ConsumerJarOracle.run(
-                            DerivedJarResult(d.jar, d.skipped),
-                            outDir,
-                            "kettle.consumer.companion.Companion02Probe",
-                            method,
-                        )
-                    }
+        val executionOutcomes = if (result.success) {
+            listOf("viaInvokeSugar", "viaRealJvmName", "viaPlainFactory").associateWith { method ->
+                runCatching {
+                    ConsumerJarOracle.run(
+                        DerivedJarResult(d.jar, d.skipped),
+                        outDir,
+                        "kettle.consumer.companion.Companion02Probe",
+                        method,
+                    )
                 }
-            } else {
-                emptyMap()
             }
+        } else {
+            emptyMap()
+        }
 
         val tastyEntries = DerivedTastyInspector.tastyEntries(d.jar)
         val tastyKeys = tastyEntries.keys.sorted()

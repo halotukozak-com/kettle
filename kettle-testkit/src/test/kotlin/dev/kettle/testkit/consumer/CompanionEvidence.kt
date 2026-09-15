@@ -18,10 +18,9 @@ internal object CompanionEvidence {
 
     /** Writes `<dir>/<baseName>-scala-<version>.txt` and returns the path. */
     fun record(baseName: String, content: String): Path {
-        val dirProperty =
-            requireNotNull(System.getProperty(DIR_PROPERTY)) {
-                "$DIR_PROPERTY is not set -- see tasks.test in kettle-testkit/build.gradle.kts (38-01 Task 1)"
-            }
+        val dirProperty = requireNotNull(System.getProperty(DIR_PROPERTY)) {
+            "$DIR_PROPERTY is not set -- see tasks.test in kettle-testkit/build.gradle.kts (38-01 Task 1)"
+        }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)
         val file = dir.resolve("$baseName-scala-${ScalaOracle.scalaVersion}.txt")

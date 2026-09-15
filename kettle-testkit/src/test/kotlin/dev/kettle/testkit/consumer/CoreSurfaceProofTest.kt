@@ -22,11 +22,15 @@ import java.nio.file.Path
  * Must be run on both Scala 3 matrix legs (3.3.8 and 3.8.4) independently.
  */
 class CoreSurfaceProofTest {
-    private val coreFixtureJar: Path =
-        Path.of(System.getProperty("kettle.coreFixture.jar") ?: error("kettle.coreFixture.jar is not set"))
+    private val coreFixtureJar: Path = Path.of(
+        System.getProperty("kettle.coreFixture.jar") ?: error("kettle.coreFixture.jar is not set"),
+    )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it.
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     /** Drives the real metadata front-end over the plain [coreFixtureJar], then assembles a derived jar
      * from its extracted [dev.kettle.model.intermediate.KModule] with the unchanged shipped
@@ -68,8 +72,7 @@ class CoreSurfaceProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.core.Point
             object PointConsumer {
@@ -78,23 +81,22 @@ class CoreSurfaceProofTest {
                 p.x + p.sum()
               }
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("PointConsumer.scala" to src),
-                    tmp.resolve("out-point"),
-                    derived,
-                    "kettle.consumer.PointConsumer",
-                    "run",
-                    4,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "CoreSurfaceProofTest Point FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("PointConsumer.scala" to src),
+                tmp.resolve("out-point"),
+                derived,
+                "kettle.consumer.PointConsumer",
+                "run",
+                4,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "CoreSurfaceProofTest Point FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(4, value, "expected 1 + (1+2) == 4 on Scala ${ScalaOracle.scalaVersion}")
     }
 
@@ -103,8 +105,7 @@ class CoreSurfaceProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.core.Crate
             object CrateConsumer {
@@ -114,23 +115,22 @@ class CoreSurfaceProofTest {
                 c.item
               }
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("CrateConsumer.scala" to src),
-                    tmp.resolve("out-crate"),
-                    derived,
-                    "kettle.consumer.CrateConsumer",
-                    "run",
-                    7,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "CoreSurfaceProofTest Crate FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("CrateConsumer.scala" to src),
+                tmp.resolve("out-crate"),
+                derived,
+                "kettle.consumer.CrateConsumer",
+                "run",
+                7,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "CoreSurfaceProofTest Crate FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             7,
             value,
@@ -143,8 +143,7 @@ class CoreSurfaceProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.core.Sink
             object SinkConsumer {
@@ -154,23 +153,22 @@ class CoreSurfaceProofTest {
                 narrowed.accept(7)
               }
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("SinkConsumer.scala" to src),
-                    tmp.resolve("out-sink"),
-                    derived,
-                    "kettle.consumer.SinkConsumer",
-                    "run",
-                    1,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "CoreSurfaceProofTest Sink FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("SinkConsumer.scala" to src),
+                tmp.resolve("out-sink"),
+                derived,
+                "kettle.consumer.SinkConsumer",
+                "run",
+                1,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "CoreSurfaceProofTest Sink FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             1,
             value,
@@ -189,8 +187,7 @@ class CoreSurfaceProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.core.Greeter
             import kettle.core.EnglishGreeter
@@ -200,23 +197,22 @@ class CoreSurfaceProofTest {
                 g.greet()
               }
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("GreeterConsumer.scala" to src),
-                    tmp.resolve("out-greeter"),
-                    derived,
-                    "kettle.consumer.GreeterConsumer",
-                    "run",
-                    "hi bob",
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "CoreSurfaceProofTest Greeter/EnglishGreeter FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("GreeterConsumer.scala" to src),
+                tmp.resolve("out-greeter"),
+                derived,
+                "kettle.consumer.GreeterConsumer",
+                "run",
+                "hi bob",
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "CoreSurfaceProofTest Greeter/EnglishGreeter FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals("hi bob", value, "expected g.greet() == \"hi bob\" on Scala ${ScalaOracle.scalaVersion}")
     }
 
@@ -226,60 +222,56 @@ class CoreSurfaceProofTest {
     ) {
         val derived = derived(tmp)
 
-        val greetSrc =
-            """
+        val greetSrc = """
             package kettle.consumer
             import kettle.core.Registry
             object RegistryGreetConsumer {
               def run(): String = Registry.greet()
             }
-            """.trimIndent()
-        val greetValue =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("RegistryGreetConsumer.scala" to greetSrc),
-                    tmp.resolve("out-registry-greet"),
-                    derived,
-                    "kettle.consumer.RegistryGreetConsumer",
-                    "run",
-                    "registry",
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "CoreSurfaceProofTest Registry.greet() FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val greetValue = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("RegistryGreetConsumer.scala" to greetSrc),
+                tmp.resolve("out-registry-greet"),
+                derived,
+                "kettle.consumer.RegistryGreetConsumer",
+                "run",
+                "registry",
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "CoreSurfaceProofTest Registry.greet() FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             "registry",
             greetValue,
             "expected Registry.greet() == \"registry\" on Scala ${ScalaOracle.scalaVersion}",
         )
 
-        val sizeSrc =
-            """
+        val sizeSrc = """
             package kettle.consumer
             import kettle.core.Registry
             object RegistrySizeConsumer {
               def run(): Int = Registry.size
             }
-            """.trimIndent()
-        val sizeValue =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("RegistrySizeConsumer.scala" to sizeSrc),
-                    tmp.resolve("out-registry-size"),
-                    derived,
-                    "kettle.consumer.RegistrySizeConsumer",
-                    "run",
-                    3,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "CoreSurfaceProofTest Registry.size FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val sizeValue = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("RegistrySizeConsumer.scala" to sizeSrc),
+                tmp.resolve("out-registry-size"),
+                derived,
+                "kettle.consumer.RegistrySizeConsumer",
+                "run",
+                3,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "CoreSurfaceProofTest Registry.size FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(3, sizeValue, "expected Registry.size == 3 on Scala ${ScalaOracle.scalaVersion}")
     }
 
@@ -288,30 +280,28 @@ class CoreSurfaceProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.core.Widget
             object WidgetConsumer {
               def run(): Int = Widget.create(5).id
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("WidgetConsumer.scala" to src),
-                    tmp.resolve("out-widget"),
-                    derived,
-                    "kettle.consumer.WidgetConsumer",
-                    "run",
-                    5,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "CoreSurfaceProofTest Widget.create FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("WidgetConsumer.scala" to src),
+                tmp.resolve("out-widget"),
+                derived,
+                "kettle.consumer.WidgetConsumer",
+                "run",
+                5,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "CoreSurfaceProofTest Widget.create FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(5, value, "expected Widget.create(5).id == 5 on Scala ${ScalaOracle.scalaVersion}")
     }
 
@@ -329,33 +319,31 @@ class CoreSurfaceProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.core.*
             object FacadeConsumer {
               def run(): Int = alpha(1) + beta(3) + alphaTag.length
             }
-            """.trimIndent()
+        """.trimIndent()
         assertTrue(!src.contains("Utils"), "the consumer must not name Kotlin's own multifile facade class")
         assertTrue(!src.contains($$"$package"), "the consumer must not name Scala's synthesized module")
 
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("FacadeConsumer.scala" to src),
-                    tmp.resolve("out-utils"),
-                    derived,
-                    "kettle.consumer.FacadeConsumer",
-                    "run",
-                    13,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "CoreSurfaceProofTest Utils facade FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("FacadeConsumer.scala" to src),
+                tmp.resolve("out-utils"),
+                derived,
+                "kettle.consumer.FacadeConsumer",
+                "run",
+                13,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "CoreSurfaceProofTest Utils facade FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             13,
             value,

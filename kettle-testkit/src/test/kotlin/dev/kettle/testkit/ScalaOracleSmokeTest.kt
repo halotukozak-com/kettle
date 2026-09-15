@@ -34,14 +34,13 @@ class ScalaOracleSmokeTest {
     fun `reports errors for source that does not typecheck`(
         @TempDir tmp: Path,
     ) {
-        val broken =
-            """
+        val broken = """
             package kettle.fixture.broken
 
             object Broken {
               val x: Int = "not an int"
             }
-            """.trimIndent()
+        """.trimIndent()
 
         val result = ScalaOracle.compile(mapOf("Broken.scala" to broken), tmp.resolve("out"))
 

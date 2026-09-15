@@ -38,7 +38,10 @@ class ExtensionOperatorAliasProofTest {
             ?: error("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     /** Reused verbatim from `ExtensionContextParamProofTest` (22-01) -- see that file's own KDoc. */
     private fun derived(tmp: Path): DerivedJarResult {
@@ -52,8 +55,9 @@ class ExtensionOperatorAliasProofTest {
         return DerivedJarResult(d.jar, d.skipped)
     }
 
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {
+        "%02x".format(it)
+    }
 
     private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
         val entry = zip.getEntry(name) ?: return null
@@ -61,7 +65,12 @@ class ExtensionOperatorAliasProofTest {
     }
 
     private fun entryNames(jar: Path): Set<String> = ZipFile(jar.toFile()).use { zip ->
-        zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
+        zip
+            .entries()
+            .asSequence()
+            .filterNot { it.isDirectory }
+            .map { it.name }
+            .toSet()
     }
 
     @Test
@@ -74,32 +83,30 @@ class ExtensionOperatorAliasProofTest {
             "expected zero runtime-backing skips, got: ${derivedResult.skipped}",
         )
 
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.extctx.Point
             import kettle.extctx.+
             object OperatorAliasPlusConsumer {
               def run(): Int = (Point(1, 1) + Point(2, 2)).x
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("OperatorAliasPlusConsumer.scala" to src),
-                    tmp.resolve("out-operator-alias-plus"),
-                    derivedResult,
-                    "kettle.consumer.OperatorAliasPlusConsumer",
-                    "run",
-                    3,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "ExtensionOperatorAliasProofTest (Point(1,1) + Point(2,2)).x FAILED on Scala " +
-                        "${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("OperatorAliasPlusConsumer.scala" to src),
+                tmp.resolve("out-operator-alias-plus"),
+                derivedResult,
+                "kettle.consumer.OperatorAliasPlusConsumer",
+                "run",
+                3,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ExtensionOperatorAliasProofTest (Point(1,1) + Point(2,2)).x FAILED on Scala " +
+                    "${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(3, value, "expected (Point(1, 1) + Point(2, 2)).x == 3 on Scala ${ScalaOracle.scalaVersion}")
         println(
             "[ExtensionOperatorAliasProofTest] leg=${ScalaOracle.scalaVersion} " +

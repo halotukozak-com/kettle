@@ -53,7 +53,10 @@ class VersionSkewConsumerProofTest {
 
     // "Borrow a real class's own jar": kotlin.Unit's class file lives inside the real kotlin-stdlib jar
     // already on this module's runtime classpath (the same trick every Phase 20-24 rung-3 test uses).
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     /**
      * A real Scala 3 consumer exercising every construct in the skew fixture: the `Pair2` data class
@@ -61,8 +64,7 @@ class VersionSkewConsumerProofTest {
      * class, and the `Node` nested sealed hierarchy (exhaustive `match`, no fallback branch — proves the
      * hierarchy genuinely sealed). Expected: `2|2|7|A3|By`.
      */
-    private val skewConsumerSrc =
-        """
+    private val skewConsumerSrc = """
         package kettle.consumer.skew
         import kettle.skew.{Pair2, Season, Box, Node}
         object SkewConsumer {
@@ -78,18 +80,17 @@ class VersionSkewConsumerProofTest {
               describe(Node.A(3)) + "|" + describe(Node.B("y"))
           }
         }
-        """.trimIndent()
+    """.trimIndent()
 
     private val expectedRun = "2|2|7|A3|By"
 
     @Suppress("UNCHECKED_CAST")
     private fun pair2MetadataVersion(jar: Path): List<Int> {
-        val bytes =
-            ZipFile(jar.toFile()).use { zip ->
-                zip.getInputStream(zip.getEntry("kettle/skew/Pair2.class") ?: error("no Pair2.class in $jar")).use {
-                    it.readBytes()
-                }
+        val bytes = ZipFile(jar.toFile()).use { zip ->
+            zip.getInputStream(zip.getEntry("kettle/skew/Pair2.class") ?: error("no Pair2.class in $jar")).use {
+                it.readBytes()
             }
+        }
         val node = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
         val ann: AnnotationNode =
             node.visibleAnnotations.orEmpty().firstOrNull { it.desc == "Lkotlin/Metadata;" }
@@ -128,24 +129,23 @@ class VersionSkewConsumerProofTest {
         if (otherDiagnostics.isEmpty() && d.skipped.isEmpty()) {
             // OUTCOME (a): consumed correctly -- compile -Werror (+ options) and EXECUTE a concrete value.
             val derived = DerivedJarResult(d.jar, d.skipped)
-            val value =
-                try {
-                    ConsumerJarOracle.assertRoundTrips(
-                        mapOf("SkewConsumer.scala" to skewConsumerSrc),
-                        tmp.resolve("$label-out"),
-                        derived,
-                        "kettle.consumer.skew.SkewConsumer",
-                        "run",
-                        expectedRun,
-                        options,
-                    )
-                } catch (e: IllegalStateException) {
-                    throw AssertionError(
-                        "VersionSkewConsumerProofTest $label OUTCOME (a) FAILED on Scala ${ScalaOracle.scalaVersion} " +
-                            "(options=$options): ${e.message}",
-                        e,
-                    )
-                }
+            val value = try {
+                ConsumerJarOracle.assertRoundTrips(
+                    mapOf("SkewConsumer.scala" to skewConsumerSrc),
+                    tmp.resolve("$label-out"),
+                    derived,
+                    "kettle.consumer.skew.SkewConsumer",
+                    "run",
+                    expectedRun,
+                    options,
+                )
+            } catch (e: IllegalStateException) {
+                throw AssertionError(
+                    "VersionSkewConsumerProofTest $label OUTCOME (a) FAILED on Scala ${ScalaOracle.scalaVersion} " +
+                        "(options=$options): ${e.message}",
+                    e,
+                )
+            }
             assertEquals(
                 expectedRun,
                 value,
@@ -160,15 +160,19 @@ class VersionSkewConsumerProofTest {
                 otherDiagnostics.isNotEmpty() || d.skipped.isNotEmpty(),
                 "$label OUTCOME (b) requires at least one located diagnostic or skip",
             )
-            val allLocated =
-                otherDiagnostics.all { it.location.fileName.isNotBlank() && it.location.fileName != "<unknown>" }
+            val allLocated = otherDiagnostics.all {
+                it.location.fileName.isNotBlank() &&
+                    it.location.fileName != "<unknown>"
+            }
             assertTrue(
                 allLocated,
                 "$label OUTCOME (b): every front-end diagnostic must name a real source file (located, never a " +
                     "silent gap): $otherDiagnostics",
             )
-            val plainStillHasClass =
-                ZipFile(plainJar.toFile()).use { it.getEntry("kettle/skew/Pair2.class") != null }
+            val plainStillHasClass = ZipFile(plainJar.toFile()).use {
+                it.getEntry("kettle/skew/Pair2.class") !=
+                    null
+            }
             assertTrue(
                 plainStillHasClass,
                 "$label OUTCOME (b) Java-interop fallback: the un-derived plain $label jar must still carry " +

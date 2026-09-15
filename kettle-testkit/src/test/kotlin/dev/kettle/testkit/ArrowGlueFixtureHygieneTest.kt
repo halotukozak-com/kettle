@@ -16,11 +16,10 @@ import java.util.zip.ZipFile
  */
 class ArrowGlueFixtureHygieneTest {
     private val arrowGlueFixtureJarPath: Path by lazy {
-        val raw =
-            System.getProperty("kettle.arrowGlueFixture.jar")
-                ?: error(
-                    "kettle.arrowGlueFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
-                )
+        val raw = System.getProperty("kettle.arrowGlueFixture.jar")
+            ?: error(
+                "kettle.arrowGlueFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
+            )
         Path.of(raw)
     }
 
@@ -32,7 +31,11 @@ class ArrowGlueFixtureHygieneTest {
             "arrow glue fixture jar does not exist: $arrowGlueFixtureJarPath",
         )
         ZipFile(arrowGlueFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             assertTrue(names.none { it.contains("dev/kettle") }, "found a dev/kettle entry: $names")
         }
     }
@@ -40,7 +43,11 @@ class ArrowGlueFixtureHygieneTest {
     @Test
     fun `no class in the fixture jar was produced by Kettle`() {
         ZipFile(arrowGlueFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             val classEntries = names.filter { it.endsWith(".class") }
             assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar: $names")
             classEntries.forEach { entryName ->
@@ -56,7 +63,11 @@ class ArrowGlueFixtureHygieneTest {
     @Test
     fun `the fixture jar is genuinely unsigned and single-release`() {
         ZipFile(arrowGlueFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
             assertTrue(signatureEntries.isEmpty(), "found signing entries, jar must be unsigned: $signatureEntries")
             val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
@@ -70,7 +81,11 @@ class ArrowGlueFixtureHygieneTest {
     @Test
     fun `the glue class is present and no dev-kettle entry exists anywhere -- package is com-example-arrowglue`() {
         ZipFile(arrowGlueFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toSet()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toSet()
             assertTrue(
                 "com/example/arrowglue/ArrowGlueKt.class" in names,
                 "missing com/example/arrowglue/ArrowGlueKt.class: $names",

@@ -35,7 +35,10 @@ class ValueClassConsumerProofTest {
             ?: error("kettle.reachFixture.jar is not set -- the test task must inject the fixture jar"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = reachFixtureJar,
@@ -44,8 +47,10 @@ class ValueClassConsumerProofTest {
         outJar = tmp.resolve("reach-derived.jar"),
     )
 
-    private fun plainJarHasClass(internalName: String): Boolean =
-        ZipFile(reachFixtureJar.toFile()).use { it.getEntry("$internalName.class") != null }
+    private fun plainJarHasClass(internalName: String): Boolean = ZipFile(reachFixtureJar.toFile()).use {
+        it.getEntry("$internalName.class") !=
+            null
+    }
 
     @Test
     fun `the value-class slice derives -- front-end diagnostics, skips, and mapper-unsupported dump`(
@@ -113,14 +118,13 @@ class ValueClassConsumerProofTest {
     fun `a top-level fun taking and returning a value class over a primitive erases and executes -- render mint`(
         @TempDir tmp: Path,
     ) {
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.{mint, render}
             object ValueClassPrimitiveConsumer {
               def run(): String = render(mint(42L))
             }
-            """.trimIndent()
+        """.trimIndent()
         shipsOrLocatedSkip(
             "ValueClassPrimitiveConsumer",
             listOf("mint", "render"),
@@ -136,14 +140,13 @@ class ValueClassConsumerProofTest {
     fun `a top-level fun over a String-underlying value class erases and executes -- slugify`(
         @TempDir tmp: Path,
     ) {
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.slugify
             object ValueClassStringConsumer {
               def run(): String = slugify("Hello")
             }
-            """.trimIndent()
+        """.trimIndent()
         shipsOrLocatedSkip(
             "ValueClassStringConsumer",
             listOf("slugify"),
@@ -161,14 +164,13 @@ class ValueClassConsumerProofTest {
     ) {
         // UInt erases to Int; `twice(21)` executes kotlinc's own unsigned add -- the RAW round-trip value
         // (42) only, never unsigned-correct semantics (out of scope, 17-VALUE-CLASS-VERDICT.md).
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.twice
             object UnsignedPrimitiveConsumer {
               def run(): Int = twice(21)
             }
-            """.trimIndent()
+        """.trimIndent()
         shipsOrLocatedSkip(
             "UnsignedPrimitiveConsumer",
             listOf("twice"),
@@ -233,10 +235,10 @@ class ValueClassConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val located =
-            d.frontEndDiagnostics.filter { it.subject.contains("AppliedIntRepo") } +
-                d.mapperUnsupported.filter { it.declarationName.contains("AppliedIntRepo") }
-                    .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
+        val located = d.frontEndDiagnostics.filter { it.subject.contains("AppliedIntRepo") } +
+            d.mapperUnsupported
+                .filter { it.declarationName.contains("AppliedIntRepo") }
+                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
         if (located.isNotEmpty()) {
             assertTrue(
                 located.all {
@@ -255,14 +257,13 @@ class ValueClassConsumerProofTest {
         }
         // No derive-time diagnostic on the metadata path: prove the consumer compile now SUCCEEDS, the
         // pre-existing APPLIEDtpt/162 pickler gap (scala.MatchError: 162) FIXED by 34.1-02.
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.AppliedIntRepo
             object AppliedParentConsumer {
               def run(): Int = new AppliedIntRepo(5).of()
             }
-            """.trimIndent()
+        """.trimIndent()
         val out = tmp.resolve("applied-parent-out")
         val res = ConsumerJarOracle.compile(mapOf("AppliedParentConsumer.scala" to src), out, DerivedJarResult(d.jar))
         assertTrue(
@@ -282,15 +283,14 @@ class ValueClassConsumerProofTest {
         // Real JVM execution, RECORDED not hard-asserted: flipping this bar surfaces a THIRD, separate,
         // newly-exposed defect -- a generic-bridge boxing mismatch between Kettle's emitted TASTY and real
         // kotlinc's bytecode -- which is NOT this phase's to fix (routed forward by name via 34.1-06).
-        val jvmResult =
-            runCatching {
-                ConsumerJarOracle.run(
-                    DerivedJarResult(d.jar),
-                    out,
-                    "kettle.consumer.reach.AppliedParentConsumer",
-                    "run",
-                )
-            }
+        val jvmResult = runCatching {
+            ConsumerJarOracle.run(
+                DerivedJarResult(d.jar),
+                out,
+                "kettle.consumer.reach.AppliedParentConsumer",
+                "run",
+            )
+        }
         val marker = jvmResult.fold(
             onSuccess = { "$it" },
             onFailure = { t ->

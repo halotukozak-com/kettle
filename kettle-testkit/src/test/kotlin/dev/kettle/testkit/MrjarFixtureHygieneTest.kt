@@ -20,17 +20,22 @@ import java.util.zip.ZipFile
  */
 class MrjarFixtureHygieneTest {
     private val mrjarFixtureJarPath: Path by lazy {
-        val raw =
-            System.getProperty("kettle.mrjarFixture.jar")
-                ?: error("kettle.mrjarFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
+        val raw = System.getProperty("kettle.mrjarFixture.jar")
+            ?: error("kettle.mrjarFixture.jar is not set -- run via Gradle: ./gradlew :kettle-testkit:test")
         Path.of(raw)
     }
 
     private val baseEntry = "kettle/mrjar/Coupon.class"
     private val versionedEntry = "META-INF/versions/9/kettle/mrjar/Coupon.class"
 
-    private fun entryNames(): List<String> =
-        ZipFile(mrjarFixtureJarPath.toFile()).use { zip -> zip.entries().asSequence().map { it.name }.toList() }
+    private fun entryNames(): List<String> = ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
+        zip
+            .entries()
+            .asSequence()
+            .map {
+                it.name
+            }.toList()
+    }
 
     private fun entryBytes(name: String): ByteArray = ZipFile(mrjarFixtureJarPath.toFile()).use { zip ->
         val entry = zip.getEntry(name) ?: error("$name not found in $mrjarFixtureJarPath")

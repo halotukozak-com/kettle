@@ -50,7 +50,10 @@ class MirrorFormalValidationTest {
 
     // Borrow a real class's own jar -- kotlin.Unit's class file lives inside the real kotlin-stdlib jar
     // already on this module's own runtime classpath (same trick 20-02/21-04's tests use).
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     /**
      * Independent copy of [DataEnumSealedProofTest]'s `derived(tmp)` helper *shape* -- the SAME
@@ -90,31 +93,29 @@ class MirrorFormalValidationTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.Money
             object MirrorProductAmountConsumer {
               def run(): Int =
                 summon[scala.deriving.Mirror.ProductOf[Money]].fromProduct((11, "USD")).asInstanceOf[Money].amount
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("MirrorProductAmountConsumer.scala" to src),
-                    tmp.resolve("out-mirror-product-amount"),
-                    derived,
-                    "kettle.consumer.MirrorProductAmountConsumer",
-                    "run",
-                    11,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "MirrorFormalValidationTest Mirror.ProductOf[Money].amount FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("MirrorProductAmountConsumer.scala" to src),
+                tmp.resolve("out-mirror-product-amount"),
+                derived,
+                "kettle.consumer.MirrorProductAmountConsumer",
+                "run",
+                11,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "MirrorFormalValidationTest Mirror.ProductOf[Money].amount FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             11,
             value,
@@ -127,31 +128,29 @@ class MirrorFormalValidationTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.Money
             object MirrorProductCurrencyConsumer {
               def run(): String =
                 summon[scala.deriving.Mirror.ProductOf[Money]].fromProduct((11, "USD")).asInstanceOf[Money].currency
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("MirrorProductCurrencyConsumer.scala" to src),
-                    tmp.resolve("out-mirror-product-currency"),
-                    derived,
-                    "kettle.consumer.MirrorProductCurrencyConsumer",
-                    "run",
-                    "USD",
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "MirrorFormalValidationTest Mirror.ProductOf[Money].currency FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("MirrorProductCurrencyConsumer.scala" to src),
+                tmp.resolve("out-mirror-product-currency"),
+                derived,
+                "kettle.consumer.MirrorProductCurrencyConsumer",
+                "run",
+                "USD",
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "MirrorFormalValidationTest Mirror.ProductOf[Money].currency FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             "USD",
             value,
@@ -164,14 +163,13 @@ class MirrorFormalValidationTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.{Circle, Shape}
             object MirrorSumCircleConsumer {
               def run(): Int = summon[scala.deriving.Mirror.SumOf[Shape]].ordinal(Circle(1))
             }
-            """.trimIndent()
+        """.trimIndent()
         val outDir = tmp.resolve("out-mirror-sum-circle")
         val compiled = ConsumerJarOracle.compile(mapOf("MirrorSumCircleConsumer.scala" to src), outDir, derived)
         assertTrue(
@@ -191,8 +189,7 @@ class MirrorFormalValidationTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.{Circle, Shape, Square}
             object MirrorSumDiscriminationConsumer {
@@ -200,18 +197,25 @@ class MirrorFormalValidationTest {
               def circleOrdinal(): Int = m.ordinal(Circle(1))
               def squareOrdinal(): Int = m.ordinal(Square(2))
             }
-            """.trimIndent()
+        """.trimIndent()
         val outDir = tmp.resolve("out-mirror-sum-discrim")
-        val compiled =
-            ConsumerJarOracle.compile(mapOf("MirrorSumDiscriminationConsumer.scala" to src), outDir, derived)
+        val compiled = ConsumerJarOracle.compile(mapOf("MirrorSumDiscriminationConsumer.scala" to src), outDir, derived)
         assertTrue(
             compiled.success,
             "Mirror.SumOf discrimination consumer must compile -Werror on Scala ${ScalaOracle.scalaVersion}:\n${compiled.output}",
         )
-        val circle =
-            ConsumerJarOracle.run(derived, outDir, "kettle.consumer.MirrorSumDiscriminationConsumer", "circleOrdinal")
-        val square =
-            ConsumerJarOracle.run(derived, outDir, "kettle.consumer.MirrorSumDiscriminationConsumer", "squareOrdinal")
+        val circle = ConsumerJarOracle.run(
+            derived,
+            outDir,
+            "kettle.consumer.MirrorSumDiscriminationConsumer",
+            "circleOrdinal",
+        )
+        val square = ConsumerJarOracle.run(
+            derived,
+            outDir,
+            "kettle.consumer.MirrorSumDiscriminationConsumer",
+            "squareOrdinal",
+        )
         // Recorded verbatim for the SUMMARY, per leg.
         println(
             "[MirrorFormalValidationTest] measured Mirror.SumOf[Shape] ordinals on Scala ${ScalaOracle.scalaVersion}: " +
@@ -263,7 +267,8 @@ class MirrorFormalValidationTest {
         root.toFile().listFiles { f -> f.isDirectory && f.name.startsWith("kettle-") }.orEmpty().forEach { module ->
             val mainDir = module.resolve("src/main")
             if (mainDir.isDirectory) {
-                mainDir.walkTopDown()
+                mainDir
+                    .walkTopDown()
                     .filter { it.isFile && (it.extension == "kt" || it.extension == "scala") }
                     .forEach { file ->
                         file.readLines().forEachIndexed { idx, line ->

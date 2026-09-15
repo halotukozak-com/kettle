@@ -13,8 +13,7 @@ object ScalaFixtures {
     /** Relative path of the .class file dotc produces for [PLACEHOLDER_CLASS]. */
     const val PLACEHOLDER_CLASS_PATH: String = "kettle/fixture/Placeholder.class"
 
-    val PLACEHOLDER_SOURCE: String =
-        """
+    val PLACEHOLDER_SOURCE: String = """
         package kettle.fixture
 
         final case class Placeholder(label: String, count: Int) {
@@ -28,7 +27,7 @@ object ScalaFixtures {
         sealed trait Marker
         final case class MarkerA(value: Int) extends Marker
         final case class MarkerB(value: String) extends Marker
-        """.trimIndent()
+    """.trimIndent()
 
     fun placeholderSources(): Map<String, String> = mapOf(PLACEHOLDER_FILE_NAME to PLACEHOLDER_SOURCE)
 }

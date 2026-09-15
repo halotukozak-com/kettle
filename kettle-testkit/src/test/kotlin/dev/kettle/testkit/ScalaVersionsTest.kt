@@ -80,8 +80,7 @@ class ScalaVersionsTest {
 
     @Test
     fun `parse throws IllegalArgumentException naming the offending string for a malformed version`() {
-        val exception =
-            assertThrows(IllegalArgumentException::class.java) { ScalaVersions.parse("garbage") }
+        val exception = assertThrows(IllegalArgumentException::class.java) { ScalaVersions.parse("garbage") }
         assertTrue(
             exception.message?.contains("garbage") == true,
             "exception message must name the offending string 'garbage', was: ${exception.message}",

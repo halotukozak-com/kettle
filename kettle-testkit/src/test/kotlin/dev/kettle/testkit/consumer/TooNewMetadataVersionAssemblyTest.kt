@@ -51,7 +51,10 @@ class TooNewMetadataVersionAssemblyTest {
             ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private val tooNewMv = listOf(99, 0, 0)
     private val moduleSubject = "<module>"
@@ -74,11 +77,13 @@ class TooNewMetadataVersionAssemblyTest {
     /** A fresh COPY of [dataEnumSealedFixtureJar] with every `.class` entry's `mv` patched too-new; every
      *  other entry copied byte-for-byte. The original fixture jar is only ever opened for reading. */
     private fun tooNewCopy(out: Path): Path {
-        val entries =
-            ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
-                zip.entries().asSequence().filterNot { it.isDirectory }
-                    .associate { e -> e.name to zip.getInputStream(e).use { it.readBytes() } }
-            }
+        val entries = ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
+            zip
+                .entries()
+                .asSequence()
+                .filterNot { it.isDirectory }
+                .associate { e -> e.name to zip.getInputStream(e).use { it.readBytes() } }
+        }
         Files.createDirectories(out.parent)
         ZipOutputStream(BufferedOutputStream(out.outputStream())).use { zos ->
             for (name in entries.keys.sorted()) {
@@ -141,8 +146,7 @@ class TooNewMetadataVersionAssemblyTest {
         )
         val derived = DerivedJarResult(d.jar, d.skipped)
 
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.Money
             object TooNewMoneyConsumer {
@@ -151,23 +155,22 @@ class TooNewMetadataVersionAssemblyTest {
                 m.copy(amount = 5) match { case Money(a, c) => a + c.length }
               }
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("TooNewMoneyConsumer.scala" to src),
-                    tmp.resolve("out-money"),
-                    derived,
-                    "kettle.consumer.TooNewMoneyConsumer",
-                    "run",
-                    8,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "too-new-mv derived jar Money round-trip FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("TooNewMoneyConsumer.scala" to src),
+                tmp.resolve("out-money"),
+                derived,
+                "kettle.consumer.TooNewMoneyConsumer",
+                "run",
+                8,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "too-new-mv derived jar Money round-trip FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(8, value, "expected 5 + \"EUR\".length == 8 on Scala ${ScalaOracle.scalaVersion}")
         println(
             "[TooNewMetadataVersionAssemblyTest] Scala ${ScalaOracle.scalaVersion} -- Test 2 executed value: $value",

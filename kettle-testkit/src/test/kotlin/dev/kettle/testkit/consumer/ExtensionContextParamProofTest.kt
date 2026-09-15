@@ -56,7 +56,10 @@ class ExtensionContextParamProofTest {
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
     // same "borrow a real class's own jar" trick this project's other rung-3 proof tests already use.
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     /**
      * Drives the REAL `kettle-consumer` [DerivedJarAssembler] over [extContextFixtureJar], adapting its own
@@ -111,31 +114,29 @@ class ExtensionContextParamProofTest {
     ) {
         val derived = derived(tmp)
         assertTrue(derived.skipped.isEmpty(), "expected zero runtime-backing skips, got: ${derived.skipped}")
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.extctx.Point
             import kettle.extctx.doubled
             object DoubledConsumer {
               def run(): Int = Point(3, 4).doubled().x
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("DoubledConsumer.scala" to src),
-                    tmp.resolve("out-doubled"),
-                    derived,
-                    "kettle.consumer.DoubledConsumer",
-                    "run",
-                    6,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "ExtensionContextParamProofTest Point.doubled() dot-syntax FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("DoubledConsumer.scala" to src),
+                tmp.resolve("out-doubled"),
+                derived,
+                "kettle.consumer.DoubledConsumer",
+                "run",
+                6,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ExtensionContextParamProofTest Point.doubled() dot-syntax FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(6, value, "expected Point(3, 4).doubled().x == 6 on Scala ${ScalaOracle.scalaVersion}")
     }
 
@@ -147,8 +148,7 @@ class ExtensionContextParamProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.extctx.{Logger, weight}
             object WeightGivenConsumer {
@@ -157,23 +157,22 @@ class ExtensionContextParamProofTest {
               }
               def run(): Int = weight(5)
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("WeightGivenConsumer.scala" to src),
-                    tmp.resolve("out-weight-given"),
-                    derived,
-                    "kettle.consumer.WeightGivenConsumer",
-                    "run",
-                    15,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "ExtensionContextParamProofTest weight(5) implicit given FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("WeightGivenConsumer.scala" to src),
+                tmp.resolve("out-weight-given"),
+                derived,
+                "kettle.consumer.WeightGivenConsumer",
+                "run",
+                15,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ExtensionContextParamProofTest weight(5) implicit given FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             15,
             value,
@@ -197,8 +196,7 @@ class ExtensionContextParamProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.extctx.{Logger, weight}
             object WeightUsingConsumer {
@@ -207,23 +205,22 @@ class ExtensionContextParamProofTest {
               }
               def run(): Int = weight(using myLogger)(5)
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("WeightUsingConsumer.scala" to src),
-                    tmp.resolve("out-weight-using"),
-                    derived,
-                    "kettle.consumer.WeightUsingConsumer",
-                    "run",
-                    15,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "ExtensionContextParamProofTest weight(5)(using myLogger) explicit using FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("WeightUsingConsumer.scala" to src),
+                tmp.resolve("out-weight-using"),
+                derived,
+                "kettle.consumer.WeightUsingConsumer",
+                "run",
+                15,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ExtensionContextParamProofTest weight(5)(using myLogger) explicit using FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             15,
             value,
@@ -240,31 +237,29 @@ class ExtensionContextParamProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.extctx.Point
             import kettle.extctx.plus
             object PlusDotConsumer {
               def run(): Int = Point(1, 1).plus(Point(2, 2)).x
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("PlusDotConsumer.scala" to src),
-                    tmp.resolve("out-plus-dot"),
-                    derived,
-                    "kettle.consumer.PlusDotConsumer",
-                    "run",
-                    3,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "ExtensionContextParamProofTest Point.plus() dot-syntax FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("PlusDotConsumer.scala" to src),
+                tmp.resolve("out-plus-dot"),
+                derived,
+                "kettle.consumer.PlusDotConsumer",
+                "run",
+                3,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ExtensionContextParamProofTest Point.plus() dot-syntax FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(3, value, "expected Point(1, 1).plus(Point(2, 2)).x == 3 on Scala ${ScalaOracle.scalaVersion}")
     }
 
@@ -285,32 +280,30 @@ class ExtensionContextParamProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.extctx.Point
             import kettle.extctx.+
             object PlusSymbolicConsumer {
               def run(): Int = (Point(1, 1) + Point(2, 2)).x
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("PlusSymbolicConsumer.scala" to src),
-                    tmp.resolve("out-plus-symbolic"),
-                    derived,
-                    "kettle.consumer.PlusSymbolicConsumer",
-                    "run",
-                    3,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "ExtensionContextParamProofTest Point(1,1) + Point(2,2) symbolic operator FAILED on Scala " +
-                        "${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("PlusSymbolicConsumer.scala" to src),
+                tmp.resolve("out-plus-symbolic"),
+                derived,
+                "kettle.consumer.PlusSymbolicConsumer",
+                "run",
+                3,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ExtensionContextParamProofTest Point(1,1) + Point(2,2) symbolic operator FAILED on Scala " +
+                    "${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(3, value, "expected (Point(1, 1) + Point(2, 2)).x == 3 on Scala ${ScalaOracle.scalaVersion}")
     }
 }
