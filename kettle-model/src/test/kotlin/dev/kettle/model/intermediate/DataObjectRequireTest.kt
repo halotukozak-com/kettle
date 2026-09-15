@@ -54,10 +54,9 @@ class DataObjectRequireTest {
     fun `isData INTERFACE still throws -- data applies only to CLASS or OBJECT`() {
         // A non-empty primary constructor isolates the kind guard: the arity guard passes first, so the
         // failure this test pins is unambiguously about kind, not arity.
-        val exception =
-            assertThrows(IllegalArgumentException::class.java) {
-                decl(KDeclKind.INTERFACE, params = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))))
-            }
+        val exception = assertThrows(IllegalArgumentException::class.java) {
+            decl(KDeclKind.INTERFACE, params = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))))
+        }
         assertNotNull(exception.message)
         assertTrue(
             exception.message!!.contains("is marked data but its kind is"),
@@ -68,10 +67,9 @@ class DataObjectRequireTest {
     @Test
     fun `isData ENUM_CLASS still throws -- data applies only to CLASS or OBJECT`() {
         // Same isolation as the INTERFACE case above, for Kotlin's other kind data can never legally mark.
-        val exception =
-            assertThrows(IllegalArgumentException::class.java) {
-                decl(KDeclKind.ENUM_CLASS, params = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))))
-            }
+        val exception = assertThrows(IllegalArgumentException::class.java) {
+            decl(KDeclKind.ENUM_CLASS, params = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))))
+        }
         assertNotNull(exception.message)
         assertTrue(
             exception.message!!.contains("is marked data but its kind is"),
@@ -85,10 +83,9 @@ class DataObjectRequireTest {
         // a zero-arg singleton. This combination is therefore synthetic, so this test deliberately does not
         // require a specific outcome: both throwing and succeeding are accepted below; only a different
         // exception type would be a genuine failure.
-        val outcome =
-            runCatching {
-                decl(KDeclKind.OBJECT, params = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))))
-            }
+        val outcome = runCatching {
+            decl(KDeclKind.OBJECT, params = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))))
+        }
         outcome.fold(
             onSuccess = { d -> assertEquals(listOf("x"), d.caseFieldNames) },
             onFailure = { e -> assertTrue(e is IllegalArgumentException, "expected IllegalArgumentException, got $e") },

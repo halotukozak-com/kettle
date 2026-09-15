@@ -186,16 +186,15 @@ class KotlinDeclsTest {
 
     @Test
     fun `data class with zero primary-constructor params is rejected`() {
-        val exception =
-            assertThrows(IllegalArgumentException::class.java) {
-                KClassDecl(
-                    packageName = "com.x",
-                    simpleName = "Empty",
-                    kind = KDeclKind.CLASS,
-                    isData = true,
-                    primaryConstructorParams = emptyList(),
-                )
-            }
+        val exception = assertThrows(IllegalArgumentException::class.java) {
+            KClassDecl(
+                packageName = "com.x",
+                simpleName = "Empty",
+                kind = KDeclKind.CLASS,
+                isData = true,
+                primaryConstructorParams = emptyList(),
+            )
+        }
         assertTrue(exception.message!!.contains("data class"))
         assertTrue(exception.message!!.contains("at least one"))
     }
@@ -359,15 +358,14 @@ class KotlinDeclsTest {
 
     @Test
     fun `an extensionReceiver whose name collides with a value parameter is rejected`() {
-        val exception =
-            assertThrows(IllegalArgumentException::class.java) {
-                KFunctionDecl(
-                    name = "double",
-                    returnType = KTypeRef("kotlin", "Int"),
-                    valueParameters = listOf(KValueParam("self", KTypeRef("kotlin", "Int"))),
-                    extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
-                )
-            }
+        val exception = assertThrows(IllegalArgumentException::class.java) {
+            KFunctionDecl(
+                name = "double",
+                returnType = KTypeRef("kotlin", "Int"),
+                valueParameters = listOf(KValueParam("self", KTypeRef("kotlin", "Int"))),
+                extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
+            )
+        }
         assertTrue(exception.message!!.contains("double"))
         assertTrue(exception.message!!.contains("self"))
     }
@@ -415,47 +413,44 @@ class KotlinDeclsTest {
 
     @Test
     fun `a context parameter whose name collides with a value parameter is rejected`() {
-        val exception =
-            assertThrows(IllegalArgumentException::class.java) {
-                KFunctionDecl(
-                    name = "greet",
-                    returnType = KTypeRef("kotlin", "String"),
-                    valueParameters = listOf(KValueParam("logger", KTypeRef("kotlin", "String"))),
-                    contextParameters = listOf(KValueParam("logger", KTypeRef("kettle.sample", "Logger"))),
-                )
-            }
+        val exception = assertThrows(IllegalArgumentException::class.java) {
+            KFunctionDecl(
+                name = "greet",
+                returnType = KTypeRef("kotlin", "String"),
+                valueParameters = listOf(KValueParam("logger", KTypeRef("kotlin", "String"))),
+                contextParameters = listOf(KValueParam("logger", KTypeRef("kettle.sample", "Logger"))),
+            )
+        }
         assertTrue(exception.message!!.contains("greet"))
         assertTrue(exception.message!!.contains("logger"))
     }
 
     @Test
     fun `a context parameter whose name collides with the extension receiver is rejected`() {
-        val exception =
-            assertThrows(IllegalArgumentException::class.java) {
-                KFunctionDecl(
-                    name = "greet",
-                    returnType = KTypeRef("kotlin", "String"),
-                    extensionReceiver = KValueParam("logger", KTypeRef("kettle.sample", "Box")),
-                    contextParameters = listOf(KValueParam("logger", KTypeRef("kettle.sample", "Logger"))),
-                )
-            }
+        val exception = assertThrows(IllegalArgumentException::class.java) {
+            KFunctionDecl(
+                name = "greet",
+                returnType = KTypeRef("kotlin", "String"),
+                extensionReceiver = KValueParam("logger", KTypeRef("kettle.sample", "Box")),
+                contextParameters = listOf(KValueParam("logger", KTypeRef("kettle.sample", "Logger"))),
+            )
+        }
         assertTrue(exception.message!!.contains("greet"))
         assertTrue(exception.message!!.contains("logger"))
     }
 
     @Test
     fun `two context parameters sharing the same name are rejected`() {
-        val exception =
-            assertThrows(IllegalArgumentException::class.java) {
-                KFunctionDecl(
-                    name = "greet",
-                    returnType = KTypeRef("kotlin", "String"),
-                    contextParameters = listOf(
-                        KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
-                        KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
-                    ),
-                )
-            }
+        val exception = assertThrows(IllegalArgumentException::class.java) {
+            KFunctionDecl(
+                name = "greet",
+                returnType = KTypeRef("kotlin", "String"),
+                contextParameters = listOf(
+                    KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
+                    KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
+                ),
+            )
+        }
         assertTrue(exception.message!!.contains("greet"))
         assertTrue(exception.message!!.contains("logger"))
     }

@@ -635,8 +635,12 @@ data class Scala3ObjectDef(
         // `operatorAlias == null` rather than mere method-name is the safe discriminator).
         val nestedClassNames = nestedClasses.map { it.simpleName }.toSet()
         val unpaired = nestedObjects.filterNot { it.simpleName in nestedClassNames }
-        val unpairedLooksLikeOrphanedCompanion =
-            unpaired.filter { it.methods.any { m -> m.name == "apply" && m.operatorAlias == null } }
+        val unpairedLooksLikeOrphanedCompanion = unpaired.filter {
+            it.methods.any { m ->
+                m.name == "apply" &&
+                    m.operatorAlias == null
+            }
+        }
         require(unpairedLooksLikeOrphanedCompanion.isEmpty()) {
             "$simpleName has a nestedObjects entry with no matching nestedClasses entry, but it carries a " +
                 "GENUINE (non-operator-alias) synthesised 'apply' -- it looks like an orphaned case-class " +
