@@ -28,7 +28,7 @@ private fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
     ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
 }
 
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull {
+private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
     it.desc ==
         METADATA_DESC
 }

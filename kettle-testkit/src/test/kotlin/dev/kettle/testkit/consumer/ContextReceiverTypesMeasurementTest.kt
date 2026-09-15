@@ -19,7 +19,7 @@ private fun classNodeOf(bytes: ByteArray): ClassNode =
     ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
 
 /** The `@kotlin.Metadata` annotation node on this class, or `null` if the class carries none. */
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull {
+private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
     it.desc ==
         METADATA_DESC
 }
