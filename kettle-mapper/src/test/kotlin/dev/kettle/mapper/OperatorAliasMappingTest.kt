@@ -26,13 +26,12 @@ class OperatorAliasMappingTest {
 
     @Test
     fun `an operator plus function gets an extra plus alias forwarding to the real method`() {
-        val plus =
-            KFunctionDecl(
-                "plus",
-                INT_REF,
-                valueParameters = listOf(KValueParam("other", INT_REF)),
-                isOperator = true,
-            )
+        val plus = KFunctionDecl(
+            "plus",
+            INT_REF,
+            valueParameters = listOf(KValueParam("other", INT_REF)),
+            isOperator = true,
+        )
         val holder = KClassDecl(PKG, "Vec", KDeclKind.CLASS, functions = listOf(plus))
         val file = KFileDecl(PKG, "Vec.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))

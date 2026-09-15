@@ -126,15 +126,14 @@ class DataClassMappingTest {
         // data class Person(name: String, age: Int): the single non-final drop [1] erases to copy(I),
         // which does NOT collide with [0]'s copy(String) -- so the leading-field drop survives here, the
         // positive control proving the collision rule drops only GENUINE erasure collisions.
-        val personDecl =
-            KClassDecl(
-                PKG,
-                "Person",
-                KDeclKind.CLASS,
-                isData = true,
-                primaryConstructorParams =
-                    listOf(KValueParam("name", KTypeRef("kotlin", "String")), KValueParam("age", INT_REF)),
-            )
+        val personDecl = KClassDecl(
+            PKG,
+            "Person",
+            KDeclKind.CLASS,
+            isData = true,
+            primaryConstructorParams =
+                listOf(KValueParam("name", KTypeRef("kotlin", "String")), KValueParam("age", INT_REF)),
+        )
         val unit = mapOne(personDecl)
         val copies = unit.classDef!!.methods.filter { it.name == "copy" }
         assertEquals(
@@ -182,14 +181,13 @@ class DataClassMappingTest {
         // dotted nested-class reference (Outer.Inner) representable too -- this fixture now uses a nested
         // reference with a non-identifier path segment, still genuinely unrepresentable in v1.
         val nestedType = KTypeRef(PKG, "Outer.9Inner")
-        val decl =
-            KClassDecl(
-                PKG,
-                "Bad",
-                KDeclKind.CLASS,
-                isData = true,
-                primaryConstructorParams = listOf(KValueParam("things", nestedType)),
-            )
+        val decl = KClassDecl(
+            PKG,
+            "Bad",
+            KDeclKind.CLASS,
+            isData = true,
+            primaryConstructorParams = listOf(KValueParam("things", nestedType)),
+        )
         val result = mapModule(fileWith(decl))
         assertTrue(result.units.isEmpty())
         assertEquals(1, result.diagnostics.size)
@@ -200,14 +198,13 @@ class DataClassMappingTest {
     @Test
     fun `data class with an existing companion merges apply and unapply alongside user members`() {
         val create = KFunctionDecl("create", INT_REF)
-        val companion =
-            KClassDecl(
-                PKG,
-                "Companion",
-                KDeclKind.OBJECT,
-                isCompanion = true,
-                functions = listOf(create),
-            )
+        val companion = KClassDecl(
+            PKG,
+            "Companion",
+            KDeclKind.OBJECT,
+            isCompanion = true,
+            functions = listOf(create),
+        )
         val decl = pointDecl().copy(nested = listOf(companion))
         val unit = mapOne(decl)
         val names = unit.objectDef!!.methods.map { it.name }
@@ -219,14 +216,13 @@ class DataClassMappingTest {
     @Test
     fun `data class companion already declaring apply keeps the user's apply and reports a diagnostic`() {
         val userApply = KFunctionDecl("apply", KTypeRef(PKG, "Point"))
-        val companion =
-            KClassDecl(
-                PKG,
-                "Companion",
-                KDeclKind.OBJECT,
-                isCompanion = true,
-                functions = listOf(userApply),
-            )
+        val companion = KClassDecl(
+            PKG,
+            "Companion",
+            KDeclKind.OBJECT,
+            isCompanion = true,
+            functions = listOf(userApply),
+        )
         val decl = pointDecl().copy(nested = listOf(companion))
         val result = mapModule(fileWith(decl))
         val unit = result.units.single().unit
@@ -276,14 +272,13 @@ class DataClassMappingTest {
     @Test
     fun `plain non-data class companion gains none of the Mirror Product surface`() {
         val create = KFunctionDecl("create", INT_REF)
-        val companion =
-            KClassDecl(
-                PKG,
-                "Companion",
-                KDeclKind.OBJECT,
-                isCompanion = true,
-                functions = listOf(create),
-            )
+        val companion = KClassDecl(
+            PKG,
+            "Companion",
+            KDeclKind.OBJECT,
+            isCompanion = true,
+            functions = listOf(create),
+        )
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(companion))
         val unit = mapOne(decl)
         val objectDef = unit.objectDef!!

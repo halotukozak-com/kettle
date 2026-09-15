@@ -28,12 +28,11 @@ class ValueClassMappingTest {
 
     // A trivial always-supported sibling so the module still emits a unit even when every value-class
     // function under test is refused.
-    private val sanity =
-        KFunctionDecl(
-            "sanity",
-            KTypeRef("kotlin", "Int"),
-            valueParameters = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
-        )
+    private val sanity = KFunctionDecl(
+        "sanity",
+        KTypeRef("kotlin", "Int"),
+        valueParameters = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
+    )
 
     private fun mapTopLevel(vararg fns: KFunctionDecl) =
         KotlinToScala3Mapper().map(KModule(listOf(KFileDecl(PKG, "VC.kt", topLevelFunctions = fns.toList() + sanity))))
@@ -56,14 +55,13 @@ class ValueClassMappingTest {
 
     @Test
     fun `raw(Meters) Double erases the param, keeps the ordinary return, still flags the mangled host`() {
-        val result =
-            mapTopLevel(
-                KFunctionDecl(
-                    "raw",
-                    KTypeRef("kotlin", "Double"),
-                    valueParameters = listOf(KValueParam("m", metersRef)),
-                ),
-            )
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "raw",
+                KTypeRef("kotlin", "Double"),
+                valueParameters = listOf(KValueParam("m", metersRef)),
+            ),
+        )
         val method =
             result.units
                 .single()
@@ -93,17 +91,16 @@ class ValueClassMappingTest {
 
     @Test
     fun `an ordinary function is untouched - valueClassMangledHost stays false`() {
-        val result =
-            mapTopLevel(
-                KFunctionDecl(
-                    "plainAdd",
-                    KTypeRef("kotlin", "Int"),
-                    valueParameters = listOf(
-                        KValueParam("a", KTypeRef("kotlin", "Int")),
-                        KValueParam("b", KTypeRef("kotlin", "Int")),
-                    ),
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "plainAdd",
+                KTypeRef("kotlin", "Int"),
+                valueParameters = listOf(
+                    KValueParam("a", KTypeRef("kotlin", "Int")),
+                    KValueParam("b", KTypeRef("kotlin", "Int")),
                 ),
-            )
+            ),
+        )
         val method =
             result.units
                 .single()
@@ -115,16 +112,15 @@ class ValueClassMappingTest {
 
     @Test
     fun `a value class at a generic position stays refused`() {
-        val result =
-            mapTopLevel(
-                KFunctionDecl(
-                    "inList",
-                    KTypeRef("kotlin", "Int"),
-                    valueParameters = listOf(
-                        KValueParam("xs", KTypeRef("kotlin.collections", "List", typeArguments = listOf(metersRef))),
-                    ),
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "inList",
+                KTypeRef("kotlin", "Int"),
+                valueParameters = listOf(
+                    KValueParam("xs", KTypeRef("kotlin.collections", "List", typeArguments = listOf(metersRef))),
                 ),
-            )
+            ),
+        )
         assertTrue(result.diagnostics.any { it.contains("inList") }, "inList must be refused: ${result.diagnostics}")
         assertTrue(
             result.units
@@ -137,14 +133,13 @@ class ValueClassMappingTest {
 
     @Test
     fun `a nullable value class stays refused`() {
-        val result =
-            mapTopLevel(
-                KFunctionDecl(
-                    "boxNullable",
-                    metersRef.copy(isNullable = true),
-                    valueParameters = listOf(KValueParam("m", metersRef.copy(isNullable = true))),
-                ),
-            )
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "boxNullable",
+                metersRef.copy(isNullable = true),
+                valueParameters = listOf(KValueParam("m", metersRef.copy(isNullable = true))),
+            ),
+        )
         assertTrue(
             result.diagnostics.any {
                 it.contains("boxNullable")
@@ -155,18 +150,16 @@ class ValueClassMappingTest {
 
     @Test
     fun `a value-class function with a default parameter is a documented refused gap`() {
-        val result =
-            mapTopLevel(
-                KFunctionDecl(
-                    "scaled",
-                    metersRef,
-                    valueParameters =
-                        listOf(
-                            KValueParam("m", metersRef),
-                            KValueParam("by", KTypeRef("kotlin", "Double"), hasDefault = true),
-                        ),
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "scaled",
+                metersRef,
+                valueParameters = listOf(
+                    KValueParam("m", metersRef),
+                    KValueParam("by", KTypeRef("kotlin", "Double"), hasDefault = true),
                 ),
-            )
+            ),
+        )
         assertTrue(
             result.diagnostics.any { it.contains("scaled") && it.contains("FUTURE-05") },
             "a value-class fun with a default param must be refused with a FUTURE-05 diagnostic: ${result.diagnostics}",

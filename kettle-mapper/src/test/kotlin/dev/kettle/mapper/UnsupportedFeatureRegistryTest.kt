@@ -21,14 +21,14 @@ private val ANY_REF = KTypeRef("kotlin", "Any")
 private val INT_REF = KTypeRef("kotlin", "Int")
 
 /**
- * Proves that every mapper refusal path (Task 2's `refuse(...)` call sites) yields a categorised, located
+ * Proves that every mapper refusal path (each `refuse(...)` call site) yields a categorised, located
  * [dev.kettle.model.intermediate.UnsupportedFeature] — not a bare string — and that the supported
  * declarations in the same module still map even when a sibling declaration is refused. This is the "skip
  * with warning, never abort the module" contract at the mapper-unit level.
  *
  * This does NOT prove anything about real Kotlin source, real IR-derived locations, or real TASTY/scalac
  * output — [UnsupportedFeatureSkipAcceptanceTest][dev.kettle.plugin.UnsupportedFeatureSkipAcceptanceTest]
- * and 08-10 cover that.
+ * covers that.
  */
 class UnsupportedFeatureRegistryTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
@@ -36,8 +36,8 @@ class UnsupportedFeatureRegistryTest {
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
-    // 08-06: a function's own type parameters (formerly METHOD_TYPE_PARAMETER) are now representable --
-    // mapFunction reuses mapTypeParam, matching 08-03's measured DEFDEF-level TYPEPARAM shape.
+    // A function's own type parameters are representable -- mapFunction reuses mapTypeParam, matching the
+    // DEFDEF-level TYPEPARAM shape.
     @Test
     fun `a function with its own type parameters now maps, not refused`() {
         val fn = KFunctionDecl("render", KTypeRef.typeParameter("T"), typeParameters = listOf(KTypeParam("T")))
@@ -47,11 +47,11 @@ class UnsupportedFeatureRegistryTest {
     }
 
     /**
-     * As of Phase 10/CTXREC-01 the extractor no longer produces this shape for `Context` parameters --
-     * they are represented via [dev.kettle.model.intermediate.KFunctionDecl.contextParameters] and mapped
-     * by `mapFunction`'s dedicated context-parameter block (see `ContextParameterMappingTest`). This test
-     * now covers the retained general escape hatch only -- a hand-built [KFunctionDecl] whose
-     * `skippedParameterKinds` names a kind the extractor never actually produces.
+     * The extractor no longer produces this shape for `Context` parameters -- they are represented via
+     * [dev.kettle.model.intermediate.KFunctionDecl.contextParameters] and mapped by `mapFunction`'s
+     * dedicated context-parameter block (see `ContextParameterMappingTest`). This test now covers the
+     * retained general escape hatch only -- a hand-built [KFunctionDecl] whose `skippedParameterKinds`
+     * names a kind the extractor never actually produces.
      */
     @Test
     fun `a hand-built function with an unrepresentable skipped parameter kind is refused as CONTEXT_RECEIVER_OR_RAISE`() {
@@ -65,9 +65,8 @@ class UnsupportedFeatureRegistryTest {
 
     @Test
     fun `an ordinary applied generic parameter type now maps, not refused`() {
-        // 08-06: Scala3TreePickler.appliedType() already emits APPLIEDtpt for an ordinary applied type
-        // (08-03 measured the signature-position shape); only a higher-kinded reference stays refused
-        // (see the next test).
+        // Scala3TreePickler.appliedType() emits APPLIEDtpt for an ordinary applied type; only a
+        // higher-kinded reference stays refused (see the next test).
         val listOfInt = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
         val fn = KFunctionDecl("things", listOfInt)
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
@@ -77,7 +76,7 @@ class UnsupportedFeatureRegistryTest {
 
     @Test
     fun `a higher-kinded parameter type is refused as HIGHER_KINDED_TYPE`() {
-        // An applied TYPE-PARAMETER reference such as `F<Int>` -- no measured TASTY form (08-06).
+        // An applied TYPE-PARAMETER reference such as `F<Int>` -- no representable TASTY form.
         val higherKinded =
             KTypeRef(packageName = "", simpleName = "F", typeArguments = listOf(INT_REF), isTypeParameterRef = true)
         val fn = KFunctionDecl("things", higherKinded)
@@ -86,7 +85,7 @@ class UnsupportedFeatureRegistryTest {
         assertEquals(UnsupportedConstruct.HIGHER_KINDED_TYPE, result.unsupported.single().construct)
     }
 
-    // 08-07: an ORDINARY dotted nested-class reference (Either.Left) is now representable -- it maps to an
+    // An ordinary dotted nested-class reference (Either.Left) is representable -- it maps to an
     // owner-qualified Scala3TypeRef via Scala3TypeMapping.ownerQualified. Only a dot chain with a
     // non-identifier segment stays refused as NESTED_TYPE_REFERENCE.
     @Test
@@ -98,9 +97,9 @@ class UnsupportedFeatureRegistryTest {
         assertEquals(UnsupportedConstruct.NESTED_TYPE_REFERENCE, result.unsupported.single().construct)
     }
 
-    // 08-07: a nested public non-companion CLASS/INTERFACE is no longer refused -- it becomes a
-    // nestedClasses entry of the outer's companion object (NestedClassMappingTest covers this). Only a
-    // nested OBJECT/ENUM_CLASS stays out of this plan's scope and is still refused as NESTED_CLASS.
+    // A nested public non-companion CLASS/INTERFACE is not refused -- it becomes a nestedClasses entry of
+    // the outer's companion object (NestedClassMappingTest covers this). Only a nested OBJECT/ENUM_CLASS
+    // is still refused as NESTED_CLASS.
     @Test
     fun `a nested non-companion object is refused as NESTED_CLASS`() {
         val nested = KClassDecl(PKG, "Inner", KDeclKind.OBJECT, superClass = ANY_REF)
@@ -135,12 +134,11 @@ class UnsupportedFeatureRegistryTest {
     @Test
     fun `a refusal carries the declaration's source location`() {
         val location = KSourceLocation("Sample.kt", 42)
-        val fn =
-            KFunctionDecl(
-                "render",
-                KTypeRef(PKG, "Outer.9Inner"),
-                location = location,
-            )
+        val fn = KFunctionDecl(
+            "render",
+            KTypeRef(PKG, "Outer.9Inner"),
+            location = location,
+        )
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
         val result = mapModule(fileWith(decl))
 

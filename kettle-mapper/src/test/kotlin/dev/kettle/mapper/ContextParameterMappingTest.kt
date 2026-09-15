@@ -48,12 +48,11 @@ class ContextParameterMappingTest {
 
     @Test
     fun `two context parameters map in order, preserved`() {
-        val fn =
-            KFunctionDecl(
-                "greetTwo",
-                STRING_REF,
-                contextParameters = listOf(KValueParam("logger", LOGGER_REF), KValueParam("extra", EXTRA_REF)),
-            )
+        val fn = KFunctionDecl(
+            "greetTwo",
+            STRING_REF,
+            contextParameters = listOf(KValueParam("logger", LOGGER_REF), KValueParam("extra", EXTRA_REF)),
+        )
         val file = KFileDecl(PKG, "Ctx.kt", topLevelFunctions = listOf(fn))
         val result = mapModule(KModule(listOf(file)))
 
@@ -101,13 +100,12 @@ class ContextParameterMappingTest {
      */
     @Test
     fun `a context parameter plus an extension receiver both map together, not refused`() {
-        val fn =
-            KFunctionDecl(
-                "described",
-                STRING_REF,
-                contextParameters = listOf(KValueParam("logger", LOGGER_REF)),
-                extensionReceiver = KValueParam("self", BOX_REF),
-            )
+        val fn = KFunctionDecl(
+            "described",
+            STRING_REF,
+            contextParameters = listOf(KValueParam("logger", LOGGER_REF)),
+            extensionReceiver = KValueParam("self", BOX_REF),
+        )
         val file = KFileDecl(PKG, "Ctx.kt", topLevelFunctions = listOf(fn))
         val result = mapModule(KModule(listOf(file)))
 

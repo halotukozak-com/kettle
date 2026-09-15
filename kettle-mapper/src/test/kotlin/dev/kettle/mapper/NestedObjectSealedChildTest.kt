@@ -18,15 +18,14 @@ private const val PKG = "kettle.dataobj"
 private val ANY_REF = KTypeRef("kotlin", "Any")
 
 /**
- * DATAOBJ-01 (Phase 31, wave 4): mapper-level proof that the 08-07 "a nested object is not representable"
- * exclusion is narrowed by EXACTLY ONE case — a nested `object`/`data object` that is a declared
- * SEALED-HIERARCHY CHILD of the class it is declared in — and that every OTHER nested object shape (a
- * non-sealed owner, a sealed owner that does not declare it as a subclass, and a nested `enum class`) keeps
- * the pre-existing `NESTED_CLASS` refusal, unchanged. See `31-NESTED-OBJECT-VERDICT.md` for the measured
- * target shape this route implements.
+ * Mapper-level proof that the "a nested object is not representable" exclusion is narrowed by exactly one
+ * case — a nested `object`/`data object` that is a declared sealed-hierarchy child of the class it is
+ * declared in — and that every other nested object shape (a non-sealed owner, a sealed owner that does
+ * not declare it as a subclass, and a nested `enum class`) keeps the pre-existing `NESTED_CLASS` refusal,
+ * unchanged.
  *
- * This proves the MAPPER's own behavior only — `kettle-tasty-emitter`'s `DataObjectFixtureTest` (Task 3)
- * proves the resulting TASTY shape and real-JVM execution.
+ * This proves the mapper's own behavior only — `kettle-tasty-emitter`'s `DataObjectFixtureTest` proves the
+ * resulting TASTY shape and real-JVM execution.
  */
 class NestedObjectSealedChildTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
@@ -44,11 +43,10 @@ class NestedObjectSealedChildTest {
             isSealed = true,
             isAbstract = true,
             nested = listOf(mem, str),
-            sealedSubclasses =
-                listOf(
-                    KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false),
-                    KSealedSubclass(KTypeRef(PKG, "Body2.Str"), isObject = true, isTopLevel = false),
-                ),
+            sealedSubclasses = listOf(
+                KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false),
+                KSealedSubclass(KTypeRef(PKG, "Body2.Str"), isObject = true, isTopLevel = false),
+            ),
         )
     }
 
@@ -130,19 +128,18 @@ class NestedObjectSealedChildTest {
     fun `a nested object inside a sealed class that is NOT in sealedSubclasses is still refused NESTED_CLASS`() {
         val mem = KClassDecl(PKG, "Mem", KDeclKind.OBJECT, superClass = KTypeRef(PKG, "Body2"))
         val notAChild = KClassDecl(PKG, "Extra", KDeclKind.OBJECT)
-        val body2 =
-            KClassDecl(
-                PKG,
-                "Body2",
-                KDeclKind.CLASS,
-                isSealed = true,
-                isAbstract = true,
-                nested = listOf(mem, notAChild),
-                // Only "Mem" is declared as a sealed subclass -- "Extra" is a nested object that is NOT one.
-                sealedSubclasses = listOf(
-                    KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false),
-                ),
-            )
+        val body2 = KClassDecl(
+            PKG,
+            "Body2",
+            KDeclKind.CLASS,
+            isSealed = true,
+            isAbstract = true,
+            nested = listOf(mem, notAChild),
+            // Only "Mem" is declared as a sealed subclass -- "Extra" is a nested object that is NOT one.
+            sealedSubclasses = listOf(
+                KSealedSubclass(KTypeRef(PKG, "Body2.Mem"), isObject = true, isTopLevel = false),
+            ),
+        )
 
         val result = mapModule(fileWith(body2))
 

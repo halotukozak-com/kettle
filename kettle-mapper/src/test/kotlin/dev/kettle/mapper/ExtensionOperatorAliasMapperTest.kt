@@ -63,14 +63,13 @@ class ExtensionOperatorAliasMapperTest {
 
     @Test
     fun `a top-level extension operator function gets an operatorAlias Scala3DefDef with its receiver clause intact`() {
-        val plus =
-            KFunctionDecl(
-                "plus",
-                POINT_REF,
-                valueParameters = listOf(KValueParam("other", POINT_REF)),
-                extensionReceiver = KValueParam("self", POINT_REF),
-                isOperator = true,
-            )
+        val plus = KFunctionDecl(
+            "plus",
+            POINT_REF,
+            valueParameters = listOf(KValueParam("other", POINT_REF)),
+            extensionReceiver = KValueParam("self", POINT_REF),
+            isOperator = true,
+        )
         val file = KFileDecl(PKG, "Point.kt", topLevelFunctions = listOf(plus))
         val result = mapModule(KModule(listOf(file)))
 
@@ -90,14 +89,13 @@ class ExtensionOperatorAliasMapperTest {
 
     @Test
     fun `the SAME module's plain doubled extension function is unchanged -- no operatorAlias is synthesized for a non-operator function`() {
-        val plus =
-            KFunctionDecl(
-                "plus",
-                POINT_REF,
-                valueParameters = listOf(KValueParam("other", POINT_REF)),
-                extensionReceiver = KValueParam("self", POINT_REF),
-                isOperator = true,
-            )
+        val plus = KFunctionDecl(
+            "plus",
+            POINT_REF,
+            valueParameters = listOf(KValueParam("other", POINT_REF)),
+            extensionReceiver = KValueParam("self", POINT_REF),
+            isOperator = true,
+        )
         val doubled = KFunctionDecl("doubled", POINT_REF, extensionReceiver = KValueParam("self", POINT_REF))
         val file = KFileDecl(PKG, "Point.kt", topLevelFunctions = listOf(doubled, plus))
         val result = mapModule(KModule(listOf(file)))
@@ -111,15 +109,14 @@ class ExtensionOperatorAliasMapperTest {
 
     @Test
     fun `an extension function with BOTH a context parameter and the operator flag is still refused entirely -- the early-return relaxation is scoped exactly to receiver-present, no-context-params`() {
-        val contextualOperator =
-            KFunctionDecl(
-                "plus",
-                POINT_REF,
-                valueParameters = listOf(KValueParam("other", POINT_REF)),
-                extensionReceiver = KValueParam("self", POINT_REF),
-                contextParameters = listOf(KValueParam("l", LOGGER_REF)),
-                isOperator = true,
-            )
+        val contextualOperator = KFunctionDecl(
+            "plus",
+            POINT_REF,
+            valueParameters = listOf(KValueParam("other", POINT_REF)),
+            extensionReceiver = KValueParam("self", POINT_REF),
+            contextParameters = listOf(KValueParam("l", LOGGER_REF)),
+            isOperator = true,
+        )
         val file = KFileDecl(PKG, "Point.kt", topLevelFunctions = listOf(contextualOperator))
         val result = mapModule(KModule(listOf(file)))
 
@@ -141,15 +138,14 @@ class ExtensionOperatorAliasMapperTest {
         // invariant) -- this hand-built fixture exercises the OTHER early-return guard directly, exactly the
         // way ExtensionMappingTest's own collision test exercises an otherwise-unreachable KFunctionDecl
         // invariant.
-        val abstractOperator =
-            KFunctionDecl(
-                "plus",
-                POINT_REF,
-                valueParameters = listOf(KValueParam("other", POINT_REF)),
-                extensionReceiver = KValueParam("self", POINT_REF),
-                isOperator = true,
-                isAbstract = true,
-            )
+        val abstractOperator = KFunctionDecl(
+            "plus",
+            POINT_REF,
+            valueParameters = listOf(KValueParam("other", POINT_REF)),
+            extensionReceiver = KValueParam("self", POINT_REF),
+            isOperator = true,
+            isAbstract = true,
+        )
         val file = KFileDecl(PKG, "Point.kt", topLevelFunctions = listOf(abstractOperator))
         val result = mapModule(KModule(listOf(file)))
 

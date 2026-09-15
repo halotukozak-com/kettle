@@ -23,10 +23,8 @@ private val BOX_REF = KTypeRef(PKG, "Box")
 private val MONEY_REF = KTypeRef(PKG, "Money")
 
 /**
- * EXT-01/EXT-02 coverage at the MAPPER level ONLY: hand-built [KModule] fixtures run straight through
- * [KotlinToScala3Mapper], no TASTY bytes involved and no scalac invoked. Per 06-05-PLAN.md, EXT-01/EXT-02
- * deliberately stay `[ ]` Pending in `.planning/REQUIREMENTS.md` after this test class — only 06-06, after
- * a full green two-leg real-pipeline downstream gate, may close them.
+ * Extension-function/property mapping coverage at the mapper level only: hand-built [KModule] fixtures run
+ * straight through [KotlinToScala3Mapper], no TASTY bytes involved and no scalac invoked.
  */
 class ExtensionMappingTest {
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
@@ -49,13 +47,12 @@ class ExtensionMappingTest {
 
     @Test
     fun `an extension function with its own parameters keeps both clauses`() {
-        val fn =
-            KFunctionDecl(
-                "double",
-                INT_REF,
-                extensionReceiver = KValueParam("self", BOX_REF),
-                valueParameters = listOf(KValueParam("n", INT_REF)),
-            )
+        val fn = KFunctionDecl(
+            "double",
+            INT_REF,
+            extensionReceiver = KValueParam("self", BOX_REF),
+            valueParameters = listOf(KValueParam("n", INT_REF)),
+        )
         val file = KFileDecl(PKG, "Ext.kt", topLevelFunctions = listOf(fn))
         val result = mapModule(KModule(listOf(file)))
 
@@ -111,9 +108,9 @@ class ExtensionMappingTest {
 
     @Test
     fun `an unrepresentable-receiver extension function is reported and skipped, not emitted`() {
-        // 08-06 made an ordinary applied receiver type (List<String>) representable, and 08-07 made an
-        // ORDINARY dotted nested-class reference representable too -- use a nested reference with a
-        // non-identifier path segment instead, still genuinely unrepresentable in v1.
+        // An ordinary applied receiver type (List<String>) and an ordinary dotted nested-class reference
+        // are both representable -- use a nested reference with a non-identifier path segment instead,
+        // which stays genuinely unrepresentable.
         val nestedReceiverType = KTypeRef(PKG, "Outer.9Inner")
         val fn = KFunctionDecl("double", INT_REF, extensionReceiver = KValueParam("self", nestedReceiverType))
         val file = KFileDecl(PKG, "Ext.kt", topLevelFunctions = listOf(fn))
@@ -126,14 +123,13 @@ class ExtensionMappingTest {
     }
 
     /**
-     * A receiver/parameter name collision is ALREADY refused at construction by [KFunctionDecl]'s own
-     * invariant (06-02, pinned by `KotlinDeclsTest`'s "an extensionReceiver whose name collides with a
-     * value parameter is rejected") — no [KModule] producer can hand [KotlinToScala3Mapper] a colliding
-     * fixture to begin with. `mapFunction`'s own `fn.valueParameters.any { it.name == receiver.name }`
-     * guard (mirroring [dev.kettle.model.scala3.Scala3DefDef]'s matching invariant on the Scala 3 side) is
+     * A receiver/parameter name collision is already refused at construction by [KFunctionDecl]'s own
+     * invariant (pinned by `KotlinDeclsTest`'s "an extensionReceiver whose name collides with a value
+     * parameter is rejected") — no [KModule] producer can hand [KotlinToScala3Mapper] a colliding fixture
+     * to begin with. `mapFunction`'s own `fn.valueParameters.any { it.name == receiver.name }` guard
+     * (mirroring [dev.kettle.model.scala3.Scala3DefDef]'s matching invariant on the Scala 3 side) is
      * therefore defense-in-depth that cannot be exercised through normal construction, not dead validation
-     * against a reachable input — this test pins that reality rather than asserting a no-op no-throw on
-     * the mapper directly, which would just re-test a fixture that cannot exist.
+     * against a reachable input.
      */
     @Test
     fun `an extension function whose receiver name collides with its own parameter is refused at construction, never reaching the mapper in a bad state`() {
@@ -168,10 +164,9 @@ class ExtensionMappingTest {
     }
 
     /**
-     * Pins 06-RESEARCH.md Pitfall 4: extension PROPERTIES are explicitly out of EXT-01/EXT-02 scope for
-     * this phase and must never be mistaken for an EXT-01 fixture. [Scala3ValDef] carries no receiver
-     * concept at all — this test simply demonstrates a plain property still maps as before, with nothing
-     * resembling a receiver anywhere on the resulting value.
+     * Extension properties are not handled: [Scala3ValDef] carries no receiver concept at all — this test
+     * simply demonstrates a plain property still maps as before, with nothing resembling a receiver
+     * anywhere on the resulting value.
      */
     @Test
     fun `an extension PROPERTY is not handled by this phase`() {

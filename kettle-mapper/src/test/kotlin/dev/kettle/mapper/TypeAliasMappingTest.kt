@@ -31,14 +31,13 @@ class TypeAliasMappingTest {
 
     private fun mapAlias(vararg aliases: KTypeAliasDecl) = KotlinToScala3Mapper().map(
         KModule(
-            files =
-                listOf(
-                    KFileDecl(
-                        packageName = "kettle.sample",
-                        fileName = "Tops.kt",
-                        topLevelTypeAliases = aliases.toList(),
-                    ),
+            files = listOf(
+                KFileDecl(
+                    packageName = "kettle.sample",
+                    fileName = "Tops.kt",
+                    topLevelTypeAliases = aliases.toList(),
                 ),
+            ),
         ),
     )
 
@@ -66,15 +65,14 @@ class TypeAliasMappingTest {
 
     @Test
     fun `a generic alias is refused with a located TYPE_ALIAS diagnostic and produces no alias`() {
-        val result =
-            mapAlias(
-                KTypeAliasDecl(
-                    "Pair2",
-                    KTypeRef("kotlin.collections", "List", typeArguments = listOf(KTypeRef.typeParameter("T"))),
-                    typeParameterNames = listOf("T"),
-                    location = loc,
-                ),
-            )
+        val result = mapAlias(
+            KTypeAliasDecl(
+                "Pair2",
+                KTypeRef("kotlin.collections", "List", typeArguments = listOf(KTypeRef.typeParameter("T"))),
+                typeParameterNames = listOf("T"),
+                location = loc,
+            ),
+        )
         assertTrue(result.units.isEmpty())
         val refusal = result.unsupported.single()
         assertEquals(UnsupportedConstruct.TYPE_ALIAS, refusal.construct)
@@ -108,12 +106,11 @@ class TypeAliasMappingTest {
 
     @Test
     fun `a function-type alias target maps successfully with no refusal`() {
-        val target =
-            KTypeRef(
-                "kotlin",
-                "Function1",
-                typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "String")),
-            )
+        val target = KTypeRef(
+            "kotlin",
+            "Function1",
+            typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "String")),
+        )
         val result = mapAlias(KTypeAliasDecl("Handler", target, location = loc))
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
         val alias = result.units.single().unit.objectDef!!.typeAliases.single()
@@ -124,15 +121,14 @@ class TypeAliasMappingTest {
 
     @Test
     fun `a file whose only alias is refused produces no unit at all`() {
-        val result =
-            mapAlias(
-                KTypeAliasDecl(
-                    "G",
-                    KTypeRef("kotlin.collections", "List"),
-                    typeParameterNames = listOf("T"),
-                    location = loc,
-                ),
-            )
+        val result = mapAlias(
+            KTypeAliasDecl(
+                "G",
+                KTypeRef("kotlin.collections", "List"),
+                typeParameterNames = listOf("T"),
+                location = loc,
+            ),
+        )
         assertTrue(result.units.isEmpty(), "nothing empty should be emitted")
         assertEquals(1, result.unsupported.size)
     }
