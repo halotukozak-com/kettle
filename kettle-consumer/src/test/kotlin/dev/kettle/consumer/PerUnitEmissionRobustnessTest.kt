@@ -243,7 +243,7 @@ private fun injectDanglingClassTypeParameterBound(
 ): ByteArray {
     val node = classNodeOf(classBytes)
     val annotation =
-        (node.visibleAnnotations ?: emptyList()).firstOrNull { it.desc == METADATA_DESC }
+        node.visibleAnnotations.orEmpty().firstOrNull { it.desc == METADATA_DESC }
             ?: error("no @Metadata annotation on ${node.name}")
     val original = Metadata(
         kind = annotation.annotationValue<Int>("k"),

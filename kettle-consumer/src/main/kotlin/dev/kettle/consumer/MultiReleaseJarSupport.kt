@@ -62,25 +62,29 @@ object MultiReleaseJarSupport {
                 .sorted()
                 .forEach { versionedClass ->
                     val fromVersions = versionsRoot.relativize(versionedClass)
-                    if (fromVersions.nameCount < 2) return@forEach // malformed: no <N>/ version segment
-                    val relPath = fromVersions.subpath(1, fromVersions.nameCount)
-                    val baseClass = rootDir.resolve(relPath)
-                    val baseTasty = baseClass.resolveSibling(baseClass.nameWithoutExtension + ".tasty")
+                    if (fromVersions.nameCount < 2) {
+                        // malformed: no <N>/ version segment
+                    } else {
+                        val relPath = fromVersions.subpath(1, fromVersions.nameCount)
+                        val baseClass = rootDir.resolve(relPath)
+                        val baseTasty = baseClass.resolveSibling(baseClass.nameWithoutExtension + ".tasty")
 
-                    if (!Files.exists(baseTasty)) {
-                        skippedNoBaseTasty.add(versionedClass)
-                        return@forEach
+                        if (!Files.exists(baseTasty)) {
+                            skippedNoBaseTasty.add(versionedClass)
+                        } else {
+                            val versionedBytes = Files.readAllBytes(versionedClass)
+                            if (hasTastyAttribute(versionedBytes)) {
+                                alreadyAttributed.add(versionedClass)
+                            } else {
+                                val uuid = TastyAttributionPass.uuidOf(Files.readAllBytes(baseTasty))
+                                Files.write(
+                                    versionedClass,
+                                    CompanionClassWriter.addTastyAttributes(versionedBytes, uuid),
+                                )
+                                patched.add(versionedClass)
+                            }
+                        }
                     }
-
-                    val versionedBytes = Files.readAllBytes(versionedClass)
-                    if (hasTastyAttribute(versionedBytes)) {
-                        alreadyAttributed.add(versionedClass)
-                        return@forEach
-                    }
-
-                    val uuid = TastyAttributionPass.uuidOf(Files.readAllBytes(baseTasty))
-                    Files.write(versionedClass, CompanionClassWriter.addTastyAttributes(versionedBytes, uuid))
-                    patched.add(versionedClass)
                 }
         }
         return Report(patched, alreadyAttributed, skippedNoBaseTasty)
