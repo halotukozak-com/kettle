@@ -1,5 +1,7 @@
 package dev.kettle.metadata
 
+import dev.kettle.util.assumeNotNull
+import dev.kettle.util.nullable
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
@@ -27,8 +29,9 @@ object MetadataReader {
      * Parses [bytes] into an ASM [ClassNode]. Method bodies are skipped (`ClassReader.SKIP_CODE`) — nothing
      * in this front-end executes a class, it only reads its static shape.
      */
-    fun classNodeOf(bytes: ByteArray): ClassNode =
-        ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
+    fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
+        ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
+    }
 
     fun read(bytes: ByteArray): KotlinClassFile = read(classNodeOf(bytes))
 
@@ -43,9 +46,9 @@ object MetadataReader {
      * caller decides whether a `null` means "Java class" or "malformed" and issues the located per-class
      * refusal.
      */
-    fun readMetadataLenient(node: ClassNode): KotlinClassMetadata? {
-        val metadata = node.metadataAnnotation()?.toKotlinMetadata() ?: return null
-        return try {
+    fun readMetadataLenient(node: ClassNode): KotlinClassMetadata? = nullable {
+        val metadata = assumeNotNull(node.metadataAnnotation()?.toKotlinMetadata())
+        try {
             KotlinClassMetadata.readLenient(metadata)
         } catch (_: Exception) {
             null
@@ -53,16 +56,15 @@ object MetadataReader {
     }
 }
 
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull {
-    it.desc ==
-        METADATA_DESC
+private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
+    it.desc == METADATA_DESC
 }
 
 @Suppress("UNCHECKED_CAST")
-private fun <T> AnnotationNode.annotationValue(key: String): T? {
-    val vs = values ?: return null
-    for (i in 0 until vs.size / 2) if (vs[i * 2] == key) return vs[i * 2 + 1] as T?
-    return null
+private fun <T> AnnotationNode.annotationValue(key: String): T? = nullable {
+    val vs = assumeNotNull(values)
+    val index = assumeNotNull((0 until vs.size / 2).firstOrNull { vs[it * 2] == key })
+    vs[index * 2 + 1] as T?
 }
 
 /** Reconstructs a [Metadata] annotation instance from this class's `@kotlin.Metadata` ASM annotation node. */
