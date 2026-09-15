@@ -11,44 +11,40 @@ import java.util.zip.ZipFile
 
 /** The Phase-20 core-surface plain-kotlinc fixture jar (`kettle.core.*`), reachable as `-Dkettle.coreFixture.jar`
  * (`kettle-metadata-frontend/build.gradle.kts`, wired in plan 20-01). */
-val coreFixtureJar: Path =
-    Path.of(
-        System.getProperty("kettle.coreFixture.jar")
-            ?: error(
-                "system property kettle.coreFixture.jar is not set — see kettle-metadata-frontend/build.gradle.kts",
-            ),
-    )
+val coreFixtureJar: Path = Path.of(
+    System.getProperty("kettle.coreFixture.jar")
+        ?: error(
+            "system property kettle.coreFixture.jar is not set — see kettle-metadata-frontend/build.gradle.kts",
+        ),
+)
 
 /** The Phase-19 toy fixture jar (`kettle.sample.*`), reachable as `-Dkettle.toyFixture.jar`. */
-val toyFixtureJar: Path =
-    Path.of(
-        System.getProperty("kettle.toyFixture.jar")
-            ?: error(
-                "system property kettle.toyFixture.jar is not set — see kettle-metadata-frontend/build.gradle.kts",
-            ),
-    )
+val toyFixtureJar: Path = Path.of(
+    System.getProperty("kettle.toyFixture.jar")
+        ?: error(
+            "system property kettle.toyFixture.jar is not set — see kettle-metadata-frontend/build.gradle.kts",
+        ),
+)
 
 /** The Phase-21 data/enum/sealed fixture jar (`kettle.dataenum.*`), reachable as
  * `-Dkettle.dataEnumSealedFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`, wired in plan 21-01). */
-val dataEnumSealedFixtureJar: Path =
-    Path.of(
-        System.getProperty("kettle.dataEnumSealedFixture.jar")
-            ?: error(
-                "system property kettle.dataEnumSealedFixture.jar is not set — " +
-                    "see kettle-metadata-frontend/build.gradle.kts",
-            ),
-    )
+val dataEnumSealedFixtureJar: Path = Path.of(
+    System.getProperty("kettle.dataEnumSealedFixture.jar")
+        ?: error(
+            "system property kettle.dataEnumSealedFixture.jar is not set — " +
+                "see kettle-metadata-frontend/build.gradle.kts",
+        ),
+)
 
 /** The Phase-24 nested-classifier fixture jar (`kettle.nested.*`), reachable as
  * `-Dkettle.nestedClassifierFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`, wired in plan 24-01). */
-val nestedClassifierFixtureJar: Path =
-    Path.of(
-        System.getProperty("kettle.nestedClassifierFixture.jar")
-            ?: error(
-                "system property kettle.nestedClassifierFixture.jar is not set — " +
-                    "see kettle-metadata-frontend/build.gradle.kts",
-            ),
-    )
+val nestedClassifierFixtureJar: Path = Path.of(
+    System.getProperty("kettle.nestedClassifierFixture.jar")
+        ?: error(
+            "system property kettle.nestedClassifierFixture.jar is not set — " +
+                "see kettle-metadata-frontend/build.gradle.kts",
+        ),
+)
 
 /** The pinned `kotlin-stdlib` jar this test JVM is already running against, derived from a stdlib class's own
  * code source — no new Gradle wiring needed (used by [dev.kettle.metadata.ClasspathIndexTest]'s cross-jar
@@ -79,14 +75,13 @@ fun dataEnumEntryNames(): List<String> = ZipFile(dataEnumSealedFixtureJar.toFile
 
 /** The Phase-38 companion-surface fixture jar (`kettle.companion.*`), reachable as
  * `-Dkettle.companionFixture.jar` (`kettle-metadata-frontend/build.gradle.kts`, wired in plan 38-01). */
-val companionFixtureJar: Path =
-    Path.of(
-        System.getProperty("kettle.companionFixture.jar")
-            ?: error(
-                "system property kettle.companionFixture.jar is not set — " +
-                    "see kettle-metadata-frontend/build.gradle.kts",
-            ),
-    )
+val companionFixtureJar: Path = Path.of(
+    System.getProperty("kettle.companionFixture.jar")
+        ?: error(
+            "system property kettle.companionFixture.jar is not set — " +
+                "see kettle-metadata-frontend/build.gradle.kts",
+        ),
+)
 
 /** Reads one entry's raw bytes out of [companionFixtureJar], e.g. `"kettle/companion/Signal.class"`. */
 fun companionEntry(name: String): ByteArray = ZipFile(companionFixtureJar.toFile()).use { zip ->

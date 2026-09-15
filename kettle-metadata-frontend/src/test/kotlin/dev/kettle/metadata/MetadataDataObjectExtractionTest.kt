@@ -19,14 +19,13 @@ import kotlin.metadata.kind
  * `kettle-model` reason (`KotlinDecls.kt:404`), not a front-end one.
  */
 class MetadataDataObjectExtractionTest {
-    private val dataObjectFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.dataObjectFixture.jar")
-                ?: error(
-                    "kettle.dataObjectFixture.jar is not set -- see kettle-metadata-frontend/build.gradle.kts " +
-                        "(31-01 Task 1 wired this into THIS module's test task too)",
-                ),
-        )
+    private val dataObjectFixtureJar: Path = Path.of(
+        System.getProperty("kettle.dataObjectFixture.jar")
+            ?: error(
+                "kettle.dataObjectFixture.jar is not set -- see kettle-metadata-frontend/build.gradle.kts " +
+                    "(31-01 Task 1 wired this into THIS module's test task too)",
+            ),
+    )
 
     /** Reads one entry's raw bytes out of [dataObjectFixtureJar], mirroring [coreEntry]'s own idiom. */
     private fun dataObjectEntry(name: String): ByteArray = ZipFile(dataObjectFixtureJar.toFile()).use { zip ->
