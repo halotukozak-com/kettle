@@ -35,7 +35,10 @@ class SealedRefusalTest {
             ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private val omittedEntry = "kettle/dataenum/Square.class"
 
@@ -45,15 +48,14 @@ class SealedRefusalTest {
      * never mutated.
      */
     private fun mutilatedJar(out: Path, omit: String): Path {
-        val survivingEntries =
-            ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
-                zip
-                    .entries()
-                    .asSequence()
-                    .filterNot { it.isDirectory }
-                    .filterNot { it.name == omit }
-                    .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
-            }
+        val survivingEntries = ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
+            zip
+                .entries()
+                .asSequence()
+                .filterNot { it.isDirectory }
+                .filterNot { it.name == omit }
+                .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
+        }
         Files.createDirectories(out.parent)
         ZipOutputStream(BufferedOutputStream(out.outputStream())).use { zos ->
             for (name in survivingEntries.keys.sorted()) {
@@ -98,7 +100,10 @@ class SealedRefusalTest {
         )
 
         // Skip-with-warning, never abort: every OTHER class in the fixture still extracts.
-        val extractedSimpleNames = result.module.files.flatMap { it.classes }.map { it.simpleName }.toSet()
+        val extractedSimpleNames = result.module.files
+            .flatMap { it.classes }
+            .map { it.simpleName }
+            .toSet()
         val expectedSurvivors = setOf("Money", "Palette", "Suit", "Shape", "Circle", "Polygon", "Triangle")
         assertTrue(
             extractedSimpleNames.containsAll(expectedSurvivors),
@@ -119,8 +124,7 @@ class SealedRefusalTest {
         val mapped = KotlinToScala3Mapper().map(module)
 
         val sealedRefusals = mapped.unsupported.filter {
-            it.construct ==
-                UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
+            it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
         }
         assertEquals(
             1,
@@ -233,8 +237,10 @@ class SealedRefusalTest {
             outJar = tmp.resolve("derived.jar"),
         )
 
-        val sealedRefusals =
-            result.mapperUnsupported.filter { it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE }
+        val sealedRefusals = result.mapperUnsupported.filter {
+            it.construct ==
+                UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
+        }
         assertEquals(
             1,
             sealedRefusals.size,

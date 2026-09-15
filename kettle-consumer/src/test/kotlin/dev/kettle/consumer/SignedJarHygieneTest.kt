@@ -49,7 +49,6 @@ class SignedJarHygieneTest {
             Name: kettle/signed/
             Sealed: true
             SHA-384-Digest: YW5vdGhlci1mYWtlLWRpZ2VzdA==
-
             """,
         )
         val out = SignedJarHygiene.stripSignature(input)

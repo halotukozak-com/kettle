@@ -22,7 +22,10 @@ class ConsumerMainTest {
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
     // same "borrow a real class's own jar" trick other tests in this module already use.
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private fun captureStdout(block: () -> Unit): String {
         val original = System.out
@@ -74,10 +77,9 @@ class ConsumerMainTest {
         @TempDir tmp: Path,
     ) {
         val outJar = tmp.resolve("derived.jar")
-        val output =
-            captureStdout {
-                ConsumerMain.main(arrayOf(dataEnumSealedFixtureJar.toString(), outJar.toString()))
-            }
+        val output = captureStdout {
+            ConsumerMain.main(arrayOf(dataEnumSealedFixtureJar.toString(), outJar.toString()))
+        }
         val reportLine = output.lines().first { it.contains("Kettle: derived") }
         assertTrue(reportLine.contains("patched="), "expected a patched= count, got: $reportLine")
         assertTrue(reportLine.contains("created="), "expected a created= count, got: $reportLine")
@@ -90,10 +92,9 @@ class ConsumerMainTest {
         @TempDir tmp: Path,
     ) {
         val outJar = tmp.resolve("derived.jar")
-        val output =
-            captureStdout {
-                ConsumerMain.main(arrayOf(dataEnumSealedFixtureJar.toString(), outJar.toString()))
-            }
+        val output = captureStdout {
+            ConsumerMain.main(arrayOf(dataEnumSealedFixtureJar.toString(), outJar.toString()))
+        }
         val result = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
             workRoot = Files.createTempDirectory("consumer-main-test-cross-check"),

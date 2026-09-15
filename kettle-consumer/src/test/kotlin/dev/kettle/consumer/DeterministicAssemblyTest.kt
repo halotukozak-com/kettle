@@ -21,13 +21,22 @@ class DeterministicAssemblyTest {
             ?: error("kettle.dataEnumSealedFixture.jar is not set"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {
+        "%02x".format(it)
+    }
 
     private fun entryNames(jar: Path): Set<String> = ZipFile(jar.toFile()).use { zip ->
-        zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
+        zip
+            .entries()
+            .asSequence()
+            .filterNot { it.isDirectory }
+            .map { it.name }
+            .toSet()
     }
 
     private fun entryBytes(jar: Path, name: String): ByteArray? = ZipFile(jar.toFile()).use { zip ->
@@ -126,10 +135,9 @@ class DeterministicAssemblyTest {
             assertEquals(16, expectedUuid.size, "uuidOf must return exactly 16 bytes")
             val classBytesList = classBytes.toList()
             val uuidList = expectedUuid.toList()
-            val found =
-                (0..classBytesList.size - uuidList.size).any { start ->
-                    classBytesList.subList(start, start + uuidList.size) == uuidList
-                }
+            val found = (0..classBytesList.size - uuidList.size).any { start ->
+                classBytesList.subList(start, start + uuidList.size) == uuidList
+            }
             assertTrue(found, "expected $tastyName's 16 UUID bytes to appear verbatim in $className")
         }
     }
