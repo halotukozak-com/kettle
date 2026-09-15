@@ -452,7 +452,7 @@ data class KFileDecl(
         get() = fileName
             .substringAfterLast('/')
             .substringBeforeLast('.')
-            .replaceFirstChar { it.uppercaseChar() }
+            .replaceFirstChar(Char::uppercaseChar)
 
     val hasTopLevelDeclarations: Boolean
         get() = topLevelFunctions.isNotEmpty() || topLevelProperties.isNotEmpty() || topLevelTypeAliases.isNotEmpty()
