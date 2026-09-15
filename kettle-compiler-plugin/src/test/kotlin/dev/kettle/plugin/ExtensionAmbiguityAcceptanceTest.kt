@@ -15,23 +15,22 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * EXT-02, proven the way ROADMAP.md words it: from REAL Kotlin source, through the real Kettle compiler
- * plugin, into TASTY a real Scala 3 compiler resolves multi-source same-named extensions without spurious
- * ambiguity errors — not from hand-built fixtures.
+ * Proven from REAL Kotlin source, through the real Kettle compiler plugin, into TASTY: a real Scala 3
+ * compiler resolves multi-source same-named extensions without spurious ambiguity errors — not from
+ * hand-built fixtures.
  *
  * **What this class proves:** two Kettle-emitted extension methods sharing the simple name `describe`/`show`
  * but declared on different receiver types, imported together into one real Scala 3 consumer file, both
  * resolve with no ambiguity error — in both the package-level (two sibling `.kt` files, each wrapping its own
  * extension in a Kotlin `object`, imported together via two explicit wildcard imports) and object-level (a
  * single file with two Kotlin `object`s, two explicit wildcard imports) shapes. It is the permanent,
- * per-CI-matrix-leg proof PITFALLS.md Pitfall 7 / 06-RESEARCH.md Pitfall 5 asked for, so a future Scala 3
- * version bump that regresses SIP-54 multi-source extension resolution is caught automatically rather than by
- * re-reading a research document.
+ * per-CI-matrix-leg proof that a future Scala 3 version bump regressing SIP-54 multi-source extension
+ * resolution is caught automatically rather than by re-reading a research document.
  *
- * **Fixture-design finding (Rule 1, measured against real scalac 3.8.4 during this plan's own execution):**
+ * **Fixture-design finding (measured against real scalac 3.8.4):**
  * SIP-54 multi-source resolution requires each extension-method candidate to come from its own EXPLICIT
- * import of a NAMED container (an `object`, per 06-01/06-03's own `AExt`/`BExt`/`BoxExt`/`MoneyExt`
- * precedent) — never from a single wildcard `import kettle.sample.*` that flattens two same-named top-level
+ * import of a NAMED container (an `object`, following the `AExt`/`BExt`/`BoxExt`/`MoneyExt`
+ * precedent used in the fixtures below) — never from a single wildcard `import kettle.sample.*` that flattens two same-named top-level
  * (bare, non-`object`-wrapped) extension functions from two different files into one scope. Measured directly
  * (both via a hand-written pure-Scala reproduction and via the real Kettle pipeline): a single flattening
  * import does not trigger SIP-54's multi-candidate resolution at all — it just resolves to whichever
@@ -41,26 +40,26 @@ import java.nio.file.Path
  * scope), independent of the separate 3.3.8-vs-3.4.0 LTS-floor gap documented above. The package-level fixture
  * below is therefore built from two Kotlin `object`s (one per file) with two explicit imports, never a bare
  * top-level extension function relying on a single wildcard import — the only shape that is both faithful to
- * EXT-02's "multiple generated extension methods... imported together" wording and actually resolvable by a
+ * the "multiple generated extension methods... imported together" scenario and actually resolvable by a
  * real Scala 3 compiler.
  *
- * **Scope decision (STATE.md RESOLVED, 2026-08-26, user decision):** the project's documented Scala 3 LTS
- * floor stays 3.3.8 (NOT bumped to >=3.4.0); as of Phase 9 that floor is the `kettleScalaLtsVersion` property
- * in `gradle.properties`. 06-01's `ExtensionGroundTruthTest` measured, against a full local dotty git history
+ * **Scope decision:** the project's documented Scala 3 LTS
+ * floor stays 3.3.8 (NOT bumped to >=3.4.0); that floor is the `kettleScalaLtsVersion` property
+ * in `gradle.properties`. `ExtensionGroundTruthTest` measured, against a full local dotty git history
  * checkout, that SIP-54 ("Multi-Source Extension Overloads", dotty commit
  * `9464bf0086`, "Make SIP 54 ... a standard feature (#17441)", 2023-10-03) first shipped in the **3.4.0**
  * release line and was **never backported** to the 3.3.x LTS maintenance branch
  * (`git merge-base --is-ancestor 9464bf0086 3.3.8` fails; the same check against `3.8.4` succeeds). This is a
  * firm, permanent, architectural fact about the 3.3.x line, not a transient "still evolving" situation.
  *
- * Consequently, EXT-02's core ambiguity-resolution assertions below ([SIP54_SKIP_REASON]) run and assert
+ * Consequently, the core ambiguity-resolution assertions below ([SIP54_SKIP_REASON]) run and assert
  * REAL multi-source resolution ONLY on Scala >= 3.4.0 (the project's `-PscalaTestVersion=3.8.4` "Next" CI
  * matrix leg). On the 3.3.8 LTS leg they are explicitly, visibly SKIPPED via a JUnit5 `Assumption` carrying
  * this exact reason string — never silently skipped, never asserted against a false uniform expectation. This
- * is an ACCEPTED, PERMANENT, DOCUMENTED limitation of EXT-02 on the 3.3.8 floor specifically, not a bug and
+ * is an ACCEPTED, PERMANENT, DOCUMENTED limitation on the 3.3.8 floor specifically, not a bug and
  * not a regression.
  *
- * **Phase 9 outcome (VERSCFG-04, revisiting the deferred decision above):** the Scala 3 versions are now
+ * **Version configuration:** the Scala 3 versions are now
  * Gradle properties (`kettleScalaLtsVersion`/`kettleScalaLatestVersion` in `gradle.properties`,
  * `-PscalaTestVersion=<X>` per invocation), and this class's skip is computed from the version actually
  * resolved via [dev.kettle.testkit.ScalaVersions] — so bumping the LTS floor property to any Scala 3
@@ -77,15 +76,13 @@ import java.nio.file.Path
  * it runs and asserts on BOTH matrix legs, unconditionally.
  *
  * **What this class does NOT prove:**
- *  - EXT-01 (dot-syntax resolution itself, unrelated to multi-source ambiguity) — see
+ *  - dot-syntax resolution itself, unrelated to multi-source ambiguity — see
  *    `ExtensionAcceptanceTest`, proven on both matrix legs there since it never involves same-named
  *    multi-source extensions
- *  - runtime execution — Phase 7/BODY-01
- *  - that a GENUINE same-name/same-receiver collision is still correctly rejected by dotc — 06-01's
+ *  - runtime execution
+ *  - that a GENUINE same-name/same-receiver collision is still correctly rejected by dotc —
  *    `ExtensionGroundTruthTest` already pins that at the ground-truth layer; not Kettle's problem to work
  *    around
- *
- * Task 3 of `06-06-PLAN.md` is the only place EXT-02 may be ticked in `.planning/REQUIREMENTS.md`.
  */
 class ExtensionAmbiguityAcceptanceTest {
     private fun consumerResult(

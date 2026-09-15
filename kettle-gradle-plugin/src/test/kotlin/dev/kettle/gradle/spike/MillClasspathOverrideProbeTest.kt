@@ -161,7 +161,7 @@ class MillClasspathOverrideProbeTest {
                     | PathRef contract           | identical -- return type must BE / contain a PathRef into dest or the cache drops the file |
                 """.trimIndent() + "\n"
             } else {
-                "0.12 -> 1.x AUTHORING DELTA: N/A -- 1.x chosen; Phase 28 authors against the 1.x idiom directly.\n"
+                "0.12 -> 1.x AUTHORING DELTA: N/A -- 1.x chosen; later work authors against the 1.x idiom directly.\n"
             }
 
             val evidence = buildString {

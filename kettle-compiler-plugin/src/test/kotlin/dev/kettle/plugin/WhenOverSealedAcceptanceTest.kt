@@ -13,30 +13,26 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * **What this proves:** BODY-02 as ROADMAP.md words it, in both halves — (a) a real Kotlin `when` over a real
+ * **What this proves:** in both halves — (a) a real Kotlin `when` over a real
  * Kotlin sealed hierarchy dispatches correctly at runtime for a real Scala 3 caller, and (b) a Scala 3
  * consumer's own `match` over that same hierarchy gets genuine, working exhaustiveness checking.
  *
- * **The measured finding this test permanently pins (07-RESEARCH.md Patterns 1-2):** exhaustiveness checking
- * is a property of the SEALED/`@Child` TYPE declaration Phase 5 already emits, checked when scalac typechecks
+ * **The measured finding this test permanently pins:** exhaustiveness checking
+ * is a property of the SEALED/`@Child` TYPE declaration already emitted, checked when scalac typechecks
  * the CONSUMER's own source — NOT of the producing Kotlin method's body tree, which no non-inline consumer
  * ever re-typechecks. Kettle emits `Describer.describe` as a body-less `DEFDEF` with no `MATCH`/`CASEDEF`
- * nodes at all, and both halves of BODY-02 still hold. 07-RESEARCH.md Pattern 3 records the ground-truth
- * `MATCH`/`CASEDEF`/`UNAPPLY`/`BIND` TASTY shape as reference only, should a FUTURE phase (e.g. `inline`
- * support, `FUTURE-01`, where bodies ARE re-typechecked at the call site) ever need it.
+ * nodes at all, and both halves of that claim still hold. The ground-truth
+ * `MATCH`/`CASEDEF`/`UNAPPLY`/`BIND` TASTY shape is recorded as reference only, should future `inline`
+ * support (where bodies ARE re-typechecked at the call site) ever need it.
  *
- * **Relationship to Phase 5:** `SealedHierarchyAcceptanceTest`/`NestedSealedHierarchyAcceptanceTest` already
+ * **Relationship to sealed-hierarchy coverage:** `SealedHierarchyAcceptanceTest`/`NestedSealedHierarchyAcceptanceTest` already
  * own the broad exhaustiveness coverage (roots, object subtypes, multi-file discovery, nested hierarchies).
  * This class deliberately adds only the ONE exhaustiveness pair tied to the hierarchy a Kotlin `when`
  * dispatches over — it reuses that pattern rather than duplicating that coverage.
  *
- * **What this does NOT prove:** subject-less boolean `when` chains, range checks, or multi-label branches
- * (not named in either ROADMAP success criterion, and out of PROJECT.md's v1 scope); and nothing about
- * top-level/extension functions (the separate `$package$` facade `MODULE$` runtime gap, 07-RESEARCH.md
- * Pitfall 1, tracked as a Phase 8 risk).
- *
- * **Bookkeeping:** Task 2 of `07-02-PLAN.md` is the only place BODY-02 may be ticked in
- * `.planning/REQUIREMENTS.md`.
+ * **What this does NOT prove:** subject-less boolean `when` chains, range checks, or multi-label branches;
+ * and nothing about top-level/extension functions (the separate `$package$` facade `MODULE$` runtime gap,
+ * tracked separately as a risk).
  */
 class WhenOverSealedAcceptanceTest {
     companion object {

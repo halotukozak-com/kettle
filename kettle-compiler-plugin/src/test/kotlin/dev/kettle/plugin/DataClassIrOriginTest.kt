@@ -17,18 +17,17 @@ import org.junit.jupiter.api.Test
 
 /**
  * `IrDeclarationOrigin` for synthesized vs user-authored data-class members — measured directly against a
- * real kotlinc, per 04-RESEARCH.md Open Question 1, not assumed from training data (03-RESEARCH.md
- * Pitfall B). [IrModuleExtractor][dev.kettle.plugin.ir.IrModuleExtractor] (04-03 Task 2) reads
- * [SYNTHESIZED_MEMBER_ORIGIN_NAME] back as its own `SYNTHESIZED_MEMBER_ORIGIN` constant — the two must
+ * real kotlinc, not assumed from training data. [IrModuleExtractor][dev.kettle.plugin.ir.IrModuleExtractor]
+ * reads [SYNTHESIZED_MEMBER_ORIGIN_NAME] back as its own `SYNTHESIZED_MEMBER_ORIGIN` constant — the two must
  * never drift apart unnoticed.
  *
  * This test inspects raw Kotlin IR, not [dev.kettle.model.intermediate.KModule] — the already-converted
- * model. At this point in Phase 4 (Task 1, before Task 2), [dev.kettle.plugin.ir.IrModuleExtractor] still
- * *throws* `UnsupportedOperationException` for `ClassKind.ENUM_CLASS`, so a plain
- * [KettleCompilation.compile] call would crash before ever reaching this test's assertions for the enum
- * fixtures. [captureIrModule] works around that: [KettlePluginRegistrar]'s `onIrModule` seam fires with
- * the raw, unconverted `IrModuleFragment` BEFORE `IrModuleExtractor.extract` ever runs, so the capture
- * always succeeds even when the (unrelated, not-yet-fixed) extraction step later blows up the compilation.
+ * model. At this point, [dev.kettle.plugin.ir.IrModuleExtractor] still *throws*
+ * `UnsupportedOperationException` for `ClassKind.ENUM_CLASS`, so a plain [KettleCompilation.compile] call
+ * would crash before ever reaching this test's assertions for the enum fixtures. [captureIrModule] works
+ * around that: [KettlePluginRegistrar]'s `onIrModule` seam fires with the raw, unconverted `IrModuleFragment`
+ * BEFORE `IrModuleExtractor.extract` ever runs, so the capture always succeeds even when the (unrelated,
+ * not-yet-fixed) extraction step later blows up the compilation.
  */
 @OptIn(UnsafeDuringIrConstructionAPI::class)
 class DataClassIrOriginTest {
