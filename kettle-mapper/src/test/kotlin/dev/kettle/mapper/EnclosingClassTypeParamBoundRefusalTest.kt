@@ -19,23 +19,23 @@ private const val PKG = "kettle.enclosingbound"
 private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(name)
 
 /**
- * Phase 31 / plan 05 originally proved that `UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND`'s guard
- * fired for EXACTLY one shape -- a METHOD (or constructor) type parameter whose upper bound references a
- * type parameter declared by an ENCLOSING CLASS (http4k's real `class LensInjector<IN, OUT> { fun <R : OUT>
- * invoke(v: R, t: IN): IN }`) -- and for NOTHING else.
+ * `UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND`'s guard used to fire for EXACTLY one shape -- a
+ * METHOD (or constructor) type parameter whose upper bound references a type parameter declared by an
+ * ENCLOSING CLASS (http4k's real `class LensInjector<IN, OUT> { fun <R : OUT> invoke(v: R, t: IN): IN }`) --
+ * and for NOTHING else.
  *
- * Phase 31's guard was a STOPGAP for a real pickler crash: `Scala3TreePickler.defDef` hardcoded
- * `owner = null` when pickling a method type parameter's upper bound, so a bound referencing the enclosing
- * class's own type parameter crashed `Scala3TreePickler.typeRef`'s `requireNotNull(owner)` guard, aborting
- * the whole jar (no per-unit catch existed at the time). Phase 37's plan 37-01 (LENS-01) fixed the pickler:
- * `defDef` now threads its REAL enclosing `Scala3ClassDef` through
+ * That guard was a STOPGAP for a real pickler crash: `Scala3TreePickler.defDef` hardcoded `owner = null`
+ * when pickling a method type parameter's upper bound, so a bound referencing the enclosing class's own
+ * type parameter crashed `Scala3TreePickler.typeRef`'s `requireNotNull(owner)` guard, aborting the whole
+ * jar (no per-unit catch existed at the time). The pickler was later fixed: `defDef` now threads its REAL
+ * enclosing `Scala3ClassDef` through
  * `selfAwareConstructorLevelTypeParam`/`upperBoundTreePicked`/`andTypePicked`, reusing `typeRef`'s
  * pre-existing `TYPEREF -> THIS -> TYPEREF <owner>` writer -- so this exact shape now emits a real,
- * scalac-accepted TASTY chain. Plan 37-03 removed the now-obsolete mapper-side refuse; these tests now pin
- * SUPPORT, not refusal, for the four previously-POSITIVE shapes, per this project's own Phase-15
- * "flip, don't delete" convention (`15-02-SUMMARY.md`). The `UnsupportedConstruct.ENCLOSING_CLASS_TYPE_
- * PARAM_BOUND` enum entry is RETAINED, unused, per `UnsupportedFeature.kt`'s own retained-but-unused
- * convention.
+ * scalac-accepted TASTY chain. The now-obsolete mapper-side refuse was removed; these tests now pin
+ * SUPPORT, not refusal, for the four previously-POSITIVE shapes, following this project's convention of
+ * flipping a pinned-refusal test to a pinned-support test rather than deleting it outright. The
+ * `UnsupportedConstruct.ENCLOSING_CLASS_TYPE_PARAM_BOUND` enum entry is RETAINED, unused, per
+ * `UnsupportedFeature.kt`'s own retained-but-unused convention.
  *
  * The six NEGATIVE tests below are UNCHANGED -- they already proved the guard never misfired for an
  * ordinary bound, a SIBLING method type parameter's bound (Arrow's real `Atomic.update <V, U : V, R>`
@@ -44,8 +44,8 @@ private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(name)
  * true now that the guard is gone entirely.
  *
  * Mirrors `NestedObjectSealedChildTest`'s `KModule`/`KClassDecl` construction style directly -- no kotlinc,
- * no real derivation; this is the mapper's own narrow-shape proof. `Http4kConsumerProofTest` (31-05 Task 2,
- * flipped by 37-03 Task 3) proves the resulting real-jar behaviour.
+ * no real derivation; this is the mapper's own narrow-shape proof. `Http4kConsumerProofTest` proves the
+ * resulting real-jar behaviour.
  */
 class EnclosingClassTypeParamBoundRefusalTest {
     private fun fileWith(vararg classes: KClassDecl): KModule =
@@ -70,7 +70,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
     }
 
     // ---------------------------------------------------------------------------------------------------
-    // SUPPORTED (LENS-01, Phase 37): the exact shape Phase 31 refused is now representable end-to-end
+    // SUPPORTED: the exact shape that used to be refused is now representable end-to-end
     // ---------------------------------------------------------------------------------------------------
 
     @Test

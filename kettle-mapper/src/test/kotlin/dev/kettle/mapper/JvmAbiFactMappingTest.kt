@@ -16,9 +16,9 @@ private const val PKG = "kettle.companion"
 private val SIGNAL_REF = KTypeRef(PKG, "Signal")
 
 /**
- * Phase 38 (COMPANION-01/COMPANION-02), mapper level only: proves `KPropertyDecl.jvmGetterName`/
- * `.jvmFieldName` and `KFunctionDecl.jvmMethodName` (38-02 Task 2) survive `KotlinToScala3Mapper` into
- * `Scala3ValDef`/`Scala3DefDef`, including inheritance through the FIDELITY-02 operator-alias `primary.copy`.
+ * Mapper level only: proves `KPropertyDecl.jvmGetterName`/`.jvmFieldName` and `KFunctionDecl.jvmMethodName`
+ * survive `KotlinToScala3Mapper` into `Scala3ValDef`/`Scala3DefDef`, including inheritance through the
+ * operator-alias `primary.copy`.
  */
 class JvmAbiFactMappingTest {
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)

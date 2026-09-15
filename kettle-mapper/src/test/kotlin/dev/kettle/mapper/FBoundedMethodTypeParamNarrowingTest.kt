@@ -19,16 +19,15 @@ private const val PKG = "dev.kettle.mapper.fbound"
 private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(name)
 
 /**
- * This file exists ONLY to pin FBOUND-01's narrowing boundary (37-RESEARCH.md Pitfall 2): a full deletion
- * of `KotlinToScala3Mapper.mapTypeParam`'s `FBOUNDED_METHOD_TYPE_PARAMETER` guard (mirroring LENS-01's clean
- * deletion in plan 37-03) would silently un-refuse the MULTI-bound self-referencing case too, turning
- * "refused with a diagnostic" into "silently broken at runtime": Kotlin erases a multi-bound method type
- * parameter to its FIRST bound, while Scala's `TypeErasure.erasedGlb` uses a lexicographic tie-break
- * (`Comparable & Serializable` -> `Serializable` in Scala, `Comparable` in Kotlin) -- so the module-facade
- * forwarder's descriptor would still mismatch kotlinc's real method, exactly the divergence
- * `15-02-SUMMARY.md` "Problem A" descoped to v2. The multi-bound case below is deliberately, permanently
- * still refused. Anyone tempted to delete the guard entirely (rather than narrow it, as plan 37-06 Task 2
- * does) must read that pitfall first -- narrow, never delete.
+ * This file exists ONLY to pin the narrowing boundary of `KotlinToScala3Mapper.mapTypeParam`'s
+ * `FBOUNDED_METHOD_TYPE_PARAMETER` guard: a full deletion of that guard would silently un-refuse the
+ * MULTI-bound self-referencing case too, turning "refused with a diagnostic" into "silently broken at
+ * runtime": Kotlin erases a multi-bound method type parameter to its FIRST bound, while Scala's
+ * `TypeErasure.erasedGlb` uses a lexicographic tie-break (`Comparable & Serializable` -> `Serializable` in
+ * Scala, `Comparable` in Kotlin) -- so the module-facade forwarder's descriptor would still mismatch
+ * kotlinc's real method. The multi-bound case below is deliberately, permanently still refused. Anyone
+ * tempted to delete the guard entirely (rather than narrow it) must understand this divergence first --
+ * narrow, never delete.
  *
  * Mirrors `EnclosingClassTypeParamBoundRefusalTest`'s `KModule`/`KClassDecl` construction style and its
  * `encRefusals(result)`-style filtering helper directly -- no kotlinc, no real derivation; this is the
