@@ -24,9 +24,9 @@ import org.junit.jupiter.api.Test
 private const val PKG = "kettle.ref"
 
 /**
- * ABSTRACT-01 (Phase 32, 32-04)'s own shape bar: `defDef`/`valDef`/`mutableSetterDefDef` carry a minimal
+ * Shape bar for abstract-member emission: `defDef`/`valDef`/`mutableSetterDefDef` carry a minimal
  * placeholder rhs (`TastyFormat.UNITconst()`, tag 2) exactly when the member is concrete, plus an explicit
- * `ABSTRACT` flag for a genuinely-abstract member (Open Question 2) — and the five structurally-exempt
+ * `ABSTRACT` flag for a genuinely-abstract member — and the five structurally-exempt
  * sibling writers (`primaryConstructor`, `moduleConstructor`, `moduleValue`, `caseAccessor`,
  * `enumCaseValDef`) stay byte-unchanged.
  *
@@ -35,8 +35,8 @@ private const val PKG = "kettle.ref"
  * [Scala3ObjectDef] fixtures directly through [Scala3TreePickler] and decodes the result with
  * [AstDecoder] — the same idiom `Scala3TreePicklerTest` already establishes ("structural assertions over
  * the decoded tree rather than a raw byte diff, ... keep failure output readable"). The measured
- * REAL-scalac ground truth this fix shape reproduces is 32-RESEARCH.md's own rung-3 fix-and-revert
- * (§ Bug 2), quoted in `Scala3DefDef.isAbstract`'s KDoc — this file is the emitter's own regression bar
+ * REAL-scalac ground truth this fix shape reproduces is a prior real-compiler fix-and-revert experiment,
+ * quoted in `Scala3DefDef.isAbstract`'s KDoc — this file is the emitter's own regression bar
  * over THAT already-proven shape, not a second independent measurement of it.
  */
 class AbstractFlagGroundTruthTest {

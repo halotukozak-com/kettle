@@ -88,7 +88,7 @@ class TastyFileWriterTest {
     }
 
     /**
-     * Phase 30 / CORRUPT-01. The exact hazard from `30-RESEARCH.md`: dotc's
+     * The exact hazard: dotc's
      * `TreeUnpickler.readModifiers` (`TreeUnpickler.scala:734`) consumes the `ABSTRACT` tag byte
      * (`0x09`) then peeks one more byte unconditionally. If that byte is the file's literal last byte,
      * the peek reads past physical EOF -> `ArrayIndexOutOfBoundsException: Index N out of bounds for
@@ -115,7 +115,7 @@ class TastyFileWriterTest {
     }
 
     /**
-     * Phase 30 / CORRUPT-01. `dotty/tools/tasty/TastyFormat.scala:394-397` declares exactly four
+     * `dotty/tools/tasty/TastyFormat.scala:394-397` declares exactly four
      * standard section names. dotc registers a real `PositionsSectionUnpickler` for `"Positions"`;
      * handing it a zero-length reader would move the crash rather than remove it. An UNRECOGNISED name
      * is recorded by `TastyUnpickler.loadSections` and never parsed — which is what we need.
@@ -130,7 +130,7 @@ class TastyFileWriterTest {
     }
 
     /**
-     * Phase 30 / CORRUPT-01. The padding name is interned at assemble time, at the LAST name-table
+     * The padding name is interned at assemble time, at the LAST name-table
      * index — never in `NameTableWriter.init` (which would shift every subsequent index by one and
      * churn `ClassPickler`'s golden name table).
      */

@@ -50,9 +50,9 @@ class JvmDescriptorsTest {
         assertEquals("Ljava/lang/Object;", JvmDescriptors.descriptorOf(Scala3TypeRef.typeParam("T")))
     }
 
-    // 08-07: a nested (owner-qualified) ref now reaches a real descriptor position -- runtime backing for
+    // A nested (owner-qualified) ref reaches a real descriptor position -- runtime backing for
     // a Kotlin nested case class (Either$Left) needs it. `Owner$Inner` is simultaneously kotlinc's real
-    // nested-class JVM name and Scala's own object-member flatname (the coincidence 08-07's whole
+    // nested-class JVM name and Scala's own object-member flatname (the coincidence the whole
     // companion-object nested-class model rests on), so `scala.deriving.Mirror.Product` -- itself a nested
     // Scala type -- is a perfectly ordinary example of the same rendering, no longer a caller bug.
     @Test
@@ -82,7 +82,7 @@ class JvmDescriptorsTest {
         assertEquals("Larrow/core/Either\$Left;", JvmDescriptors.descriptorOf(left))
     }
 
-    // 08-06: an ordinary applied type (not scala.Array) is now representable end to end (Task 1), so its
+    // An ordinary applied type (not scala.Array) is representable end to end, so its
     // erasure must be computable too -- the JVM drops type arguments for an ordinary generic, keeping only
     // the raw head's descriptor (unlike Array, whose element type stays part of the descriptor).
     @Test
@@ -172,10 +172,9 @@ class JvmDescriptorsTest {
         assertNull(JvmDescriptors.boxesRunTimeUnboxMethod("Ljava/lang/String;"))
     }
 
-    // FBOUND-01 (Phase 37, plan 37-05): descriptorOf/methodDescriptor gain a defaulted
+    // descriptorOf/methodDescriptor gain a defaulted
     // `typeParamBounds: Map<String, Scala3TypeRef>` parameter -- a BOUNDED type parameter now erases to its
-    // first bound's own raw erasure (matching real kotlinc+javap, re-measured in
-    // evidence/37-05-kotlinc-javap-erasure.txt), instead of unconditionally to Object.
+    // first bound's own raw erasure (matching real kotlinc+javap), instead of unconditionally to Object.
     //
     // `comparableOfT` below is built directly with packageName "java.lang" (not "kotlin"), matching the
     // REAL kotlinc-measured erasure target `Ljava/lang/Comparable;` exactly. This is a deliberate unit-test
@@ -186,9 +185,9 @@ class JvmDescriptorsTest {
     // `Ljava/lang/Comparable;`. That is a SEPARATE, out-of-scope `Scala3TypeMapping` gap (not a
     // `JvmDescriptors` gap): `descriptorOf` correctly erases WHATEVER applied ref it is given by dropping
     // its type arguments; it is not this module's job to know that Kotlin's `kotlin.Comparable` and Java's
-    // `java.lang.Comparable` are the same runtime type. Flagged for plan 37-06 (which narrows the mapper's
-    // own `FBOUNDED_METHOD_TYPE_PARAMETER` refuse) to confirm/address before the end-to-end forwarder for a
-    // REAL `T : Comparable<T>` bound can match kotlinc's real descriptor.
+    // `java.lang.Comparable` are the same runtime type. Whatever narrows the mapper's
+    // own `FBOUNDED_METHOD_TYPE_PARAMETER` refuse needs to confirm/address this before the end-to-end
+    // forwarder for a REAL `T : Comparable<T>` bound can match kotlinc's real descriptor.
     @Test
     fun `a bounded type parameter erases to its bound's raw erasure`() {
         val tRef = Scala3TypeRef.typeParam("T")

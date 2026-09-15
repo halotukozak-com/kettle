@@ -14,24 +14,22 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Proves the TASTY shape `Scala3TreePickler.defDef()` learned in 06-03 Task 1 — through a REAL scalac,
+ * Proves the TASTY shape `Scala3TreePickler.defDef()` emits for extension functions — through a REAL scalac,
  * over hand-built `Scala3SourceUnit`s only. Mirrors `SealedShapeAcceptanceTest`'s structure and
  * `ScalaOracle` usage: every unit is emitted once into one shared `dep` directory, then a real Scala 3
  * consumer is compiled against it.
  *
  * This proves the TASTY shape and dot-syntax resolution from HAND-BUILT fixtures only; it proves NOTHING
- * about real Kotlin source (that is 06-06's job) and NOTHING about runtime execution — the emitted `.class`
- * files are signature carriers, and method bodies are Phase 7/BODY-01. `EXT-01` and `EXT-02` deliberately
- * stay `[ ]` Pending in `.planning/REQUIREMENTS.md` after this plan — only 06-06, after a full green two-leg
- * downstream gate driven by real Kotlin source, may close them.
+ * about real Kotlin source and NOTHING about runtime execution — the emitted `.class`
+ * files are signature carriers, and method bodies are emitted separately from signatures.
  *
  * Consumers never construct a `Box`/`Money` and never invoke anything reflectively: this is a
- * typecheck-only rung, exactly like `TopLevelAndObjectAcceptanceTest` proved TYPE-04/05. Every consumer
- * takes the receiver as a function parameter instead of instantiating it.
+ * typecheck-only rung, exactly like `TopLevelAndObjectAcceptanceTest` proved for top-level defs and objects.
+ * Every consumer takes the receiver as a function parameter instead of instantiating it.
  *
- * The EXT-02 test (same-named extensions on different receivers) is version-conditional, per
- * `ExtensionGroundTruthTest`'s own 06-01 finding — MEASUREMENT WINS over this plan's own original literal
- * instructions: SIP-54 multi-source extension resolution is architecturally absent below Scala 3.4.0 and
+ * The same-named-extensions-on-different-receivers test is version-conditional, per
+ * `ExtensionGroundTruthTest`'s own measurement — MEASUREMENT WINS over any prior assumption:
+ * SIP-54 multi-source extension resolution is architecturally absent below Scala 3.4.0 and
  * was never backported to the 3.3.x LTS branch, so on the project's 3.3.8 floor the same real fixture
  * genuinely fails with a plain import-ambiguity error, not silent resolution. See that test's own KDoc for
  * the full measurement.
@@ -140,13 +138,13 @@ class ExtensionShapeAcceptanceTest {
     }
 
     /**
-     * The hand-built rung of EXT-02. **06-01's own ground truth (`ExtensionGroundTruthTest`,
-     * `MEASURED_SIP54_MINIMUM_SCALA_MINOR`) already corrected 06-RESEARCH.md's claim that this scenario
-     * works uniformly on both matrix legs — measurement confirmed SIP-54 (multi-source extension
+     * The hand-built rung of the same-named-extensions-on-different-receivers scenario. **`ExtensionGroundTruthTest`'s
+     * own ground truth (`MEASURED_SIP54_MINIMUM_SCALA_MINOR`) already corrected an earlier assumption that this
+     * scenario works uniformly on both matrix legs — measurement confirmed SIP-54 (multi-source extension
      * resolution) is architecturally absent below Scala 3.4.0, never backported to the 3.3.x LTS branch.**
      * Running this fixture for real against the pinned 3.3.8 jar reproduces exactly that: a plain
      * import-ambiguity `[E008]` error, not silent resolution. Below 3.4.0 this test therefore asserts the
-     * TRUE measured outcome (rejection); at/above 3.4.0 it asserts the originally-intended EXT-02 outcome
+     * TRUE measured outcome (rejection); at/above 3.4.0 it asserts the originally-intended outcome
      * (clean compile, zero warnings, no ambiguity) — the same version-conditional idiom
      * `ExtensionGroundTruthTest` already established, referenced here by name rather than re-measured.
      */
@@ -217,7 +215,7 @@ class ExtensionShapeAcceptanceTest {
         val BOX = Scala3TypeRef(PKG, "Box")
         val MONEY = Scala3TypeRef(PKG, "Money")
 
-        // ---- receiver types (no members needed — bodies are Phase 7) ----------------------------
+        // ---- receiver types (no members needed — bodies are emitted separately) ----------------------------
 
         val BOX_CLASS = Scala3ClassDef(packageName = PKG, simpleName = "Box", classParent = Scala3TypeRef.OBJECT)
         val BOX_UNIT = Scala3SourceUnit(PKG, "Box", classDef = BOX_CLASS)

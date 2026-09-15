@@ -13,20 +13,18 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * **MEASUREMENT ONLY — this file carries NO requirement ID.** DEFARG-01/02/03 are ticked only by 14-05.
- * It changes NO production code.
+ * **MEASUREMENT ONLY.** It changes NO production code.
  *
- * **These shapes are a COMPARISON REFERENCE, NOT A TARGET.** Phase 14 deliberately does NOT reproduce
+ * **These shapes are a COMPARISON REFERENCE, NOT A TARGET.** Kettle deliberately does NOT reproduce
  * Scala 3's own `HASDEFAULT` + `DEFAULTGETTER` default-argument mechanism — that would require new
- * `Scala3TreePickler` name-table and modifier-flag work, outside this phase's stated boundary
- * (`.planning/ROADMAP.md` § Phase 14: "does not touch `Scala3TreePickler` or `Scala3TypeMapping`").
+ * `Scala3TreePickler` name-table and modifier-flag work.
  * Kettle instead synthesizes REAL, separate, reduced-arity Scala overloads. This dump exists so the gap
  * between what Kettle emits and what native Scala would emit is a written, measured fact rather than an
  * unexamined assumption.
  *
  * Records, against the pinned real `scala3-compiler_3` (BOTH matrix legs), the exact TASTY shape scalac
  * pickles for a native AUXILIARY constructor (`def this(...)`) compared node-for-node against an ordinary
- * method of the same shape — answering `14-RESEARCH.md` Open Question 1: whether a reduced-arity `<init>`
+ * method of the same shape — answering whether a reduced-arity `<init>`
  * DEFDEF can ride the EXISTING generic `Scala3TreePickler.defDef()` writer with no new pickler writer.
  * MEASURED: the auxiliary `<init>` DEFDEF's SIGNATURE (parameter-clause encoding + trailing flags) is
  * byte-for-byte identical to an ordinary method's, modulo the name and the return-type node; it carries
@@ -37,8 +35,8 @@ import java.nio.file.Path
  *
  * Also dumps a native `case class`'s own `copy` default mechanism as an explicit non-target. MEASURED
  * (this pinned scala3): there is NO copy$default$2 getter method (nor any $default$-suffixed name)
- * anywhere in the tree or the name table — 14-RESEARCH.md § "Real TASTY's own default-getter mechanism"
- * cited the DEFAULTGETTER (<meth>$default$<n>) name kind, but on this compiler the observable TASTY
+ * anywhere in the tree or the name table — a prior research assumption cited the DEFAULTGETTER
+ * (<meth>$default$<n>) name kind, but on this compiler the observable TASTY
  * mechanism is purely the bare HASDEFAULT (tag 31) modifier byte on the copy/apply/<init> PARAM node —
  * a modifier Scala3TreePickler has never emitted
  * (grep -rn HASDEFAULT kettle-tasty-emitter/src/main = zero hits).
@@ -221,7 +219,7 @@ class AuxConstructorGroundTruthTest {
         const val AUX_MATCHES_ORDINARY_DEFDEF: Boolean = true
 
         /**
-         * `14-RESEARCH.md` § "Real TASTY's own default-getter mechanism" cited the `DEFAULTGETTER` name
+         * A prior research assumption cited the `DEFAULTGETTER` name
          * kind `<meth-name>$default$<param-num>` (e.g. `copy$default$2`). MEASURED against this pinned
          * scala3: NO method of that name — or any `$default$`-suffixed name — exists in `Defaulted`'s
          * TASTY tree OR its name table. The observable mechanism is the bare [HASDEFAULT_TAG] modifier
@@ -350,7 +348,7 @@ class AuxConstructorGroundTruthTest {
         )
 
         // MEASURED: there is NO `copy$default$N` getter — nor any `$default$`-suffixed name — anywhere in
-        // the tree or the name table. `14-RESEARCH.md`'s cited DEFAULTGETTER name kind is not observable
+        // the tree or the name table. The previously-hypothesised DEFAULTGETTER name kind is not observable
         // on this pinned scala3; the mechanism is the bare HASDEFAULT modifier alone.
         val defaultGetterNames =
             descendants(c.root).mapNotNull { it.name }.filter { it.contains("\$default\$") } +

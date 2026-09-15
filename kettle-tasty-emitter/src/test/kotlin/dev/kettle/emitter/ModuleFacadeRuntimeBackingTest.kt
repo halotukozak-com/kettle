@@ -17,14 +17,14 @@ import java.nio.file.Path
 
 /**
  * Proves [ModuleFacadeRuntimeBacking] produces real, loadable, EXECUTABLE bytecode for a `$package`
- * facade's or a plain Kotlin `object`'s module class: a real `MODULE$` (the direct fix for the
- * `NoSuchFieldError: MODULE$` gap Phase 7 carried forward), and thin forwarders that really call through to
+ * facade's or a plain Kotlin `object`'s module class: a real `MODULE$` (the direct fix for a
+ * `NoSuchFieldError: MODULE$` gap in earlier facade emission), and thin forwarders that really call through to
  * a host class — proven with actual invocation, never byte inspection alone, since only invocation can
  * detect a `VerifyError` from a wrong stack shape.
  *
  * What this test does NOT prove: nothing about scalac typechecking a real consumer, and nothing about
  * Kettle's own TASTY pickling or `IrModuleExtractor`'s derivation of a real JVM facade name — those are
- * [ExtensionRuntimeRoundTripTest][dev.kettle.plugin.ExtensionRuntimeRoundTripTest]'s job (08-05 Task 6),
+ * [ExtensionRuntimeRoundTripTest][dev.kettle.plugin.ExtensionRuntimeRoundTripTest]'s job,
  * a real-pipeline acceptance test in a different module. This is a pure unit test: every host class here is
  * a hand-built ASM stub, with no kotlinc dependency at all.
  */
@@ -584,7 +584,7 @@ class ModuleFacadeRuntimeBackingTest {
 
     /**
      * `kettle/sample/MetersKt`: a kotlinc-value-class-mangled `stretch-abc123(D)D` static method returning
-     * `arg * 2.0`, PLUS an unrelated `plain(D)D`. VALCLASS-01: the real host method of a value-class-erased
+     * `arg * 2.0`, PLUS an unrelated `plain(D)D`. The real host method of a value-class-erased
      * top-level function is name-mangled with an undocumented `-<hash>` suffix; the module facade must
      * resolve it by a prefix + erased-descriptor `.class` scan, never by the bare Scala-visible name.
      */

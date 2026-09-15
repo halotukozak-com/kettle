@@ -14,10 +14,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * The Scala 3 TASTY shapes Kettle's general pickler (03-03, 03-05) must reproduce.
+ * The Scala 3 TASTY shapes Kettle's general pickler must reproduce.
  *
- * Measured during Phase 3 planning on BOTH matrix legs and found byte-identical. These are the spec:
- * if one of these fails after a Scala 3 bump, the pickler — not the test — is what has to change.
+ * Measured on BOTH matrix legs and found byte-identical. These are the spec: if one of these fails
+ * after a Scala 3 bump, the pickler — not the test — is what has to change.
  */
 class Scala3ShapeGroundTruthTest {
     private data class Compiled(
@@ -184,9 +184,9 @@ class Scala3ShapeGroundTruthTest {
 
     @Test
     fun `top-level defs live in a dollar-package MODULE, refuting the no-facade research claim`() {
-        // 03-RESEARCH.md Pattern 3 / Pitfall A claim Scala 3 puts top-level def/val directly under
-        // PACKAGE and synthesises the `$package` class only during bytecode generation. Measured false:
-        // the module is materialised in TASTY and the top-level members are ITS members.
+        // A prior assumption held that Scala 3 puts top-level def/val directly under PACKAGE and
+        // synthesises the `$package` class only during bytecode generation. Measured false: the module
+        // is materialised in TASTY and the top-level members are ITS members.
         val c = compile(
             "Tops.scala",
             "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",

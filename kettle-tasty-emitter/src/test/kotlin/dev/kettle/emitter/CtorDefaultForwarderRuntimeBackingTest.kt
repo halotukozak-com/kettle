@@ -1,6 +1,6 @@
 package dev.kettle.emitter
 
-// DEFARG-03, ctor default abi: marker-mask (14-DEFARG-VERDICT.md)
+// Constructor default ABI: marker-mask
 
 import dev.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingKind
@@ -14,7 +14,7 @@ import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 
 /**
- * ASM-level proof for [CtorDefaultForwarderRuntimeBacking.emitBody] (DEFARG-03, Phase 14): every dropped
+ * ASM-level proof for [CtorDefaultForwarderRuntimeBacking.emitBody]: every dropped
  * constructor parameter's dummy is interleaved at its ORIGINAL declaration position, driven by
  * [RuntimeBackingSpec.CtorDefaultForwarder.mask] + the real marker+mask `<init>` descriptor, local slots
  * advance by the real JVM argument size, and the final invoke is `INVOKESPECIAL` into kotlinc's own real

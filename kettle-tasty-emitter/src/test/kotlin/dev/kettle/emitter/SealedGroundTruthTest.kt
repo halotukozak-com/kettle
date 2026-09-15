@@ -14,13 +14,13 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * The Scala 3 sealed-hierarchy TASTY shapes Kettle's SEALED-01/SEALED-03 pickler (05-03) must reproduce,
- * for the four combinations Phase 4 never exercised: a plain `sealed trait` root, a `sealed abstract class`
+ * The Scala 3 sealed-hierarchy TASTY shapes Kettle's sealed-hierarchy pickler must reproduce,
+ * for four combinations the enum-only ground truth never exercised: a plain `sealed trait` root, a `sealed abstract class`
  * root, a CLASS-shaped `@Child` argument (case-class child), and a top-level `case object` `@Child` argument.
  *
  * Measured directly from a real, pinned `scala3-compiler_3` in this repo -- never from recollection or from
- * `05-RESEARCH.md`'s own dump, which is the EXPECTED (not authoritative) outcome. Mirrors
- * `EnumGroundTruthTest`'s structure (04-01/04-06): if one of these fails after a Scala 3 bump, the pickler --
+ * an earlier research dump, which is the EXPECTED (not authoritative) outcome. Mirrors
+ * `EnumGroundTruthTest`'s structure: if one of these fails after a Scala 3 bump, the pickler --
  * not this test -- is what has to change.
  *
  * ### Measured `@Child` annotation node sequence for a CLASS-shaped child (first entry on `Shape`'s TYPEDEF)
@@ -39,7 +39,7 @@ import java.nio.file.Path
  *         TERMREFpkg(64) name="kettle.ref"
  * ```
  * i.e. `@Child[Square]` -- the class-shaped argument is a plain `TYPEREF <simple> -> TERMREFpkg <package>`,
- * distinct from Phase 4's `TERMREFsymbol -> THIS -> TYPEREFsymbol` term-shaped enum-case argument (see
+ * distinct from the `TERMREFsymbol -> THIS -> TYPEREFsymbol` term-shaped enum-case argument (see
  * `EnumGroundTruthTest`'s own KDoc).
  *
  * ### Measured `@Child` annotation node sequence for the INTERMEDIATE `NestedChild` node (its only entry)
@@ -214,7 +214,7 @@ class SealedGroundTruthTest {
 
         /**
          * Measured node-tag path of the `@Child` argument for a TOP-LEVEL (non-companion) `case object` child.
-         * Phase 4 measured only the COMPANION-owned enum-case term shape (TERMREFsymbol -> THIS -> TYPEREFsymbol).
+         * The enum ground truth measured only the COMPANION-owned enum-case term shape (TERMREFsymbol -> THIS -> TYPEREFsymbol).
          * The measured shape here is simpler: a plain by-name `TERMREF <name>`, NOT `TERMREFsymbol` -- confirming
          * a top-level object child does not need `EnumSynthesis`'s companion-owner (`THIS` + module-`TYPEREF`)
          * machinery at all. The argument's own qualifier (this constant's second entry) is `TERMREFpkg
@@ -302,7 +302,7 @@ class SealedGroundTruthTest {
             TastyFormat.TERMREF(),
             argNode.tag,
             "class-shaped @Child argument must NOT be a TERMREF -- this is the load-bearing distinction " +
-                "from Phase 4's enum-case shape (05-RESEARCH.md Pitfall 1):\n" + AstDecoder.render(c.asts, c.names),
+                "from the enum-case shape:\n" + AstDecoder.render(c.asts, c.names),
         )
     }
 

@@ -770,7 +770,7 @@ class Scala3TreePicklerTest {
         assertEquals(19, names.size)
     }
 
-    // ---- Phase 5 (05-03): sealed roots and class-shaped @Child --------------------------------
+    // ---- sealed roots and class-shaped @Child --------------------------------
 
     @Test
     fun `a sealed trait root's flag order matches SealedGroundTruthTest's measured order`() {
@@ -894,7 +894,7 @@ class Scala3TreePicklerTest {
         val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
         val (asts, _) = pickle(unit)
         assertArrayEquals(ENUM_CHILD_PRE_05_03_ASTS, asts) {
-            "expected byte-identical Phase 4 @Child bytes, got:\n" +
+            "expected byte-identical enum-case @Child bytes, got:\n" +
                 AstDecoder.render(asts)
         }
     }
@@ -1301,7 +1301,7 @@ class Scala3TreePicklerTest {
     @Test
     fun `a nested generic class's own type-parameter self-reference qualifies through its owner chain`() {
         // Getting this wrong produces TASTY that decodes but resolves A against a non-existent top-level
-        // arrow.core.Left -- see the <interfaces> note in 08-07-PLAN.md this test proves.
+        // arrow.core.Left -- this test proves the owner-chain qualification this needs.
         val (asts, names) = pickled(nestedEitherUnit())
         val root = AstDecoder.decode(asts, names).single()
         val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == $$"Either$" }
@@ -1337,7 +1337,7 @@ class Scala3TreePicklerTest {
         assertArrayEquals(GOLDEN_BOX_ASTS, asts) { "expected golden Box bytes, got:\n" + AstDecoder.render(asts) }
     }
 
-    // ---- Phase 16 (GENINFER-02): generic primary-constructor value-parameter self-reference -----
+    // ---- generic primary-constructor value-parameter self-reference -----
 
     /**
      * `GOLDEN_GENERIC_CTOR_ASTS` guards the ONE shape no existing golden covers: a generic class with a
@@ -1366,7 +1366,8 @@ class Scala3TreePicklerTest {
     }
 
     /**
-     * A NON-generic class's primary constructor is unaffected by GENINFER-02: no `TYPEPARAM` clause (there
+     * A NON-generic class's primary constructor is unaffected by the generic-ctor self-reference shape:
+     * no `TYPEPARAM` clause (there
      * are no class type parameters to re-emit), no `TYPEREFdirect` (nothing self-references), and the `n`
      * PARAM keeps the plain `IDENTtpt -> TYPEREF` by-name form every ordinary (non-type-param) constructor
      * value parameter always used.
@@ -1405,9 +1406,9 @@ class Scala3TreePicklerTest {
         )
 
         /**
-         * The measured 86-byte ASTs section for [BOX_UNIT] (03-03-PLAN.md `<ground_truth>`).
+         * The measured 88-byte ASTs section for [BOX_UNIT].
          *
-         * Phase 32 / 32-05 (2026-09-10): ABSTRACT-01 (32-04) made `defDef()`/`valDef()` emit a one-byte
+         * Abstract-member support made `defDef()`/`valDef()` emit a one-byte
          * `UNITconst` placeholder immediately after the return/value type node for every NON-abstract
          * member. `BOX_UNIT`'s `get(): A` (DEFDEF) and `stored: A` (VALDEF) are both concrete
          * (`isAbstract` defaults to `false`), so each gained exactly one such byte — 86 -> 88 bytes total.
@@ -1417,7 +1418,7 @@ class Scala3TreePicklerTest {
          * scalac-measured). Re-measured via a real `Scala3TreePickler(NameTableWriter()).pickle(BOX_UNIT)`
          * call and decoded with `AstDecoder` to confirm the ONLY diff vs the prior 86-byte array is the two
          * inserted `UNITconst(2)` bytes, one on `get()`'s DEFDEF and one on `stored`'s VALDEF, each
-         * immediately following that member's own type node -- see `32-GOLDEN-MOVEMENT.md`.
+         * immediately following that member's own type node.
          */
         private val GOLDEN_BOX_ASTS: ByteArray = hexToBytes(
             "80 d6 40 83 83 d2 84 9c cf 85 8e 85 a3 88 75 86 40 87 75 88 40 87 06 16 1c 88 8c b0 8a 8f 5f 75 8d " +
@@ -1425,7 +1426,7 @@ class Scala3TreePicklerTest {
                 "85 75 85 5a 75 84 40 83 02 81 8b 92 6f 85 75 85 5a 75 84 40 83 02",
         )
 
-        // ---- Phase 16 (GENINFER-02): generic primary-constructor value-parameter self-reference -----
+        // ---- generic primary-constructor value-parameter self-reference -----
 
         /** `class GBox<T>(val item: T)` — generic, ONE type parameter, ONE T-typed constructor value
          *  parameter (a shape [BOX_UNIT] does NOT cover — its `ctorParams` is empty). */
@@ -1505,18 +1506,18 @@ class Scala3TreePicklerTest {
         )
 
         /**
-         * The [SOLO] ASTs section as pickled immediately before 04-06 Task 2 (enum companion support)
+         * The [SOLO] ASTs section as pickled immediately before enum companion support
          * was added — captured the same way [GOLDEN_BOX_ASTS] freezes the class half, proving
          * `obj.enumCases`/`obj.typeAliases` being empty is a true no-op for a plain object.
          *
-         * Phase 32 / 32-05 (2026-09-10): 72 -> 73 bytes. `SOLO`'s `greet(): String` method (DEFDEF) is
+         * 72 -> 73 bytes: `SOLO`'s `greet(): String` method (DEFDEF) is
          * concrete (`isAbstract` defaults to `false`), so it gained the identical one-byte `UNITconst`
          * placeholder [GOLDEN_BOX_ASTS] gained, immediately after its own return-type node. `SOLO`'s module
          * VALDEF (the companion value itself) and the module class's own primary-constructor DEFDEF
          * (`STABLE`-flagged) are BOTH unchanged — the structurally-exempt writers
          * `AbstractFlagGroundTruthTest` pins. Re-measured and decoded with `AstDecoder`; the only diff vs
-         * the prior 72-byte array is one inserted `UNITconst(2)` byte on `greet()`'s own DEFDEF — see
-         * `32-GOLDEN-MOVEMENT.md`. Kettle-self-measured golden, not a real-scalac ground-truth constant.
+         * the prior 72-byte array is one inserted `UNITconst(2)` byte on `greet()`'s own DEFDEF.
+         * Kettle-self-measured golden, not a real-scalac ground-truth constant.
          */
         private val SOLO_PRE_ENUM_ASTS: ByteArray = hexToBytes(
             "80 c7 40 83 81 96 84 6f 85 75 85 40 83 88 8c b0 8a 89 5f 75 85 40 83 75 85 40 83 13 83 ab 85 9c " +
@@ -1526,8 +1527,9 @@ class Scala3TreePicklerTest {
 
         /**
          * The ASTs bytes for a `Color` enum root carrying exactly one companion-owned `@Child` annotation
-         * (`termArgumentOwner`/`termArgumentName`), captured immediately BEFORE 05-03's `childArgument()`
-         * refactor touched `annotation()` -- proves the Phase 4 term-argument path is untouched byte-for-byte.
+         * (`termArgumentOwner`/`termArgumentName`), captured immediately BEFORE the sealed-hierarchy
+         * `childArgument()` refactor touched `annotation()` -- proves the enum term-argument path is
+         * untouched byte-for-byte.
          */
         private val ENUM_CHILD_PRE_05_03_ASTS: ByteArray = hexToBytes(
             "80 c4 40 83 83 c0 84 9c 9d 88 8c b0 8a 8b 5f 75 89 40 88 75 89 40 88 6f 8c 75 8c 40 8f 82 87 85 " +
