@@ -15,19 +15,16 @@ public class AtomicBoolean(value: Boolean) {
       inner.value = value.toInt()
     }
 
-  public fun compareAndSet(expected: Boolean, new: Boolean): Boolean =
-    inner.compareAndSet(expected.toInt(), new.toInt())
+  public fun compareAndSet(expected: Boolean, new: Boolean): Boolean =    inner.compareAndSet(expected.toInt(), new.toInt())
 
   public fun get(): Boolean = value
   public fun set(value: Boolean) {
      this.value = value
   }
 
-  public fun getAndSet(value: Boolean): Boolean =
-    inner.getAndSet(value.toInt()) == 1
+  public fun getAndSet(value: Boolean): Boolean =    inner.getAndSet(value.toInt()) == 1
 
-  private fun Boolean.toInt(): Int =
-    if (this) 1 else 0
+  private fun Boolean.toInt(): Int =    if (this) 1 else 0
 }
 
 

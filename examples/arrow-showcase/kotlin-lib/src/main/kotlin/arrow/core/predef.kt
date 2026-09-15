@@ -11,13 +11,10 @@ public inline fun <A> identity(a: A): A = a
  */
 public object EmptyValue {
   @Suppress("UNCHECKED_CAST", "NOTHING_TO_INLINE")
-  public inline fun <A> unbox(value: Any?): A =
-    fold(value, { null as A }, ::identity)
+  public inline fun <A> unbox(value: Any?): A =    fold(value, { null as A }, ::identity)
 
-  public inline fun <T> combine(first: Any?, second: T, combine: (T, T) -> T): T =
-    fold(first, { second }, { t: T -> combine(t, second) })
+  public inline fun <T> combine(first: Any?, second: T, combine: (T, T) -> T): T =    fold(first, { second }, { t: T -> combine(t, second) })
 
   @Suppress("UNCHECKED_CAST")
-  public inline fun <T, R> fold(value: Any?, ifEmpty: () -> R, ifNotEmpty: (T) -> R): R =
-    if (value === EmptyValue) ifEmpty() else ifNotEmpty(value as T)
+  public inline fun <T, R> fold(value: Any?, ifEmpty: () -> R, ifNotEmpty: (T) -> R): R =    if (value === EmptyValue) ifEmpty() else ifNotEmpty(value as T)
 }

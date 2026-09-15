@@ -156,11 +156,9 @@ import kotlin.jvm.JvmName
  * import arrow.core.identity
  * -->
  * ```kotlin
- * suspend fun <R, A> Effect<R, A>.toEither(): Either<R, A> =
- *   fold({ Either.Left(it) }) { Either.Right(it) }
+ * suspend fun <R, A> Effect<R, A>.toEither(): Either<R, A> = *   fold({ Either.Left(it) }) { Either.Right(it) }
  *
- * suspend fun <A> Effect<None, A>.toOption(): Option<A> =
- *   fold(::identity) { Some(it) }
+ * suspend fun <A> Effect<None, A>.toOption(): Option<A> = *   fold(::identity) { Some(it) }
  * ```
  * <!--- KNIT example-raise-03.kt -->
  *
@@ -168,15 +166,13 @@ import kotlin.jvm.JvmName
  *
  * ```
  * context(_: Raise<R>)
- * suspend fun <R, A> Either<R, A>.bind(): A =
- *   when (this) {
+ * suspend fun <R, A> Either<R, A>.bind(): A = *   when (this) {
  *     is Either.Left -> raise(value)
  *     is Either.Right -> value
  *   }
  *
  * context(_: Raise<None>)
- * fun <A> Option<A>.bind(): A =
- *   fold({ raise(it) }, ::identity)
+ * fun <A> Option<A>.bind(): A = *   fold({ raise(it) }, ::identity)
  * ```
  *
  * ## Handling errors
@@ -203,18 +199,15 @@ import kotlin.jvm.JvmName
  * import arrow.core.raise.catch
  * -->
  * ```kotlin
- * val failed: Effect<String, Int> =
- *   effect { raise("failed") }
+ * val failed: Effect<String, Int> = *   effect { raise("failed") }
  * ```
  *
  * We can `recover` the failure, and resolve it by providing a default value of `-1` or the length of the `error: String`.
  *
  * ```kotlin
- * val default: Effect<Nothing, Int> =
- *   failed.recover { -1 }
+ * val default: Effect<Nothing, Int> = *   failed.recover { -1 }
  *
- * val resolved: Effect<Nothing, Int> =
- *   failed.recover { it.length }
+ * val resolved: Effect<Nothing, Int> = *   failed.recover { it.length }
  * ```
  *
  * As you can see the resulting `error` is now of type `Nothing`, since we did not raise any new errors.
@@ -232,8 +225,7 @@ import kotlin.jvm.JvmName
  * This is a powerful operation, since it allows us to transform our error types across boundaries or layers.
  *
  * ```kotlin
- * val newError: Effect<List<Char>, Int> =
- *   failed.recover { str ->
+ * val newError: Effect<List<Char>, Int> = *   failed.recover { str ->
  *     raise(str.reversed().toList())
  *   }
  * ```
@@ -242,8 +234,7 @@ import kotlin.jvm.JvmName
  * This is typically undesired, since you should prefer lifting `Throwable` into typed values of `R` to make them compile-time tracked.
  *
  * ```kotlin
- * val newException: Effect<Nothing, Int> =
- *   failed.recover { str -> throw RuntimeException(str) }
+ * val newException: Effect<Nothing, Int> = *   failed.recover { str -> throw RuntimeException(str) }
  * ```
  *
  * ### catch
@@ -264,19 +255,16 @@ import kotlin.jvm.JvmName
  * and recover it by providing a default value of `-1` or the length of the [Throwable.message].
  *
  * ```kotlin
- * val default3: Effect<String, Int> =
- *   foreign.catch { -1 }
+ * val default3: Effect<String, Int> = *   foreign.catch { -1 }
  *
- * val resolved3: Effect<String, Int> =
- *   foreign.catch { it.message?.length ?: -1 }
+ * val resolved3: Effect<String, Int> = *   foreign.catch { it.message?.length ?: -1 }
  * ```
  *
  * A big difference with `recover` is that `catch` **cannot** change the error type of `R` because it doesn't resolve it, so it stays unchanged.
  * You can however compose `recover`, and `catch` to resolve the error type **and** recover the exception.
  *
  * ```kotlin
- * val default4: Effect<Nothing, Int> =
- *   foreign
+ * val default4: Effect<Nothing, Int> = *   foreign
  *     .recover<String, Nothing, Int> { -1 }
  *     .catch { -2 }
  * ```
@@ -287,8 +275,7 @@ import kotlin.jvm.JvmName
  * If the desired exception is not matched, then it stays in the `suspend` exception channel and will be thrown or recovered at a later point.
  *
  * ```kotlin
- * val default5: Effect<String, Int> =
- *   foreign
+ * val default5: Effect<String, Int> = *   foreign
  *     .catch { _: RuntimeException -> -1 }
  *     .catch { _: java.sql.SQLException -> -2 }
  * ```
@@ -300,8 +287,7 @@ import kotlin.jvm.JvmName
  * ```kotlin
  * suspend fun java.sql.SQLException.isForeignKeyViolation(): Boolean = true
  *
- * val rethrown: Effect<String, Int> =
- *   failed.catch { ex: java.sql.SQLException ->
+ * val rethrown: Effect<String, Int> = *   failed.catch { ex: java.sql.SQLException ->
  *     if(ex.isForeignKeyViolation()) raise("foreign key violation")
  *     else throw ex
  *   }
@@ -337,8 +323,7 @@ import kotlin.jvm.JvmName
  * import kotlinx.coroutines.awaitCancellation
  * -->
  * ```kotlin
- * suspend fun <A> awaitExitCase(exit: CompletableDeferred<ExitCase>): A =
- *   guaranteeCase(::awaitCancellation) { exitCase -> exit.complete(exitCase) }
+ * suspend fun <A> awaitExitCase(exit: CompletableDeferred<ExitCase>): A = *   guaranteeCase(::awaitCancellation) { exitCase -> exit.complete(exitCase) }
  *
  * ```
  *
@@ -373,11 +358,9 @@ import kotlin.jvm.JvmName
  * import kotlinx.coroutines.CompletableDeferred
  * import kotlinx.coroutines.awaitCancellation
  *
- * suspend fun <A> awaitExitCase(exit: CompletableDeferred<ExitCase>): A =
- *  guaranteeCase(::awaitCancellation) { exitCase -> exit.complete(exitCase) }
+ * suspend fun <A> awaitExitCase(exit: CompletableDeferred<ExitCase>): A = *  guaranteeCase(::awaitCancellation) { exitCase -> exit.complete(exitCase) }
  *
- * suspend fun <A> CompletableDeferred<A>.getOrNull(): A? =
- *  if (isCompleted) await() else null
+ * suspend fun <A> CompletableDeferred<A>.getOrNull(): A? = *  if (isCompleted) await() else null
  * -->
  * ```kotlin
  * suspend fun main() {
@@ -412,11 +395,9 @@ import kotlin.jvm.JvmName
  * import kotlinx.coroutines.CompletableDeferred
  * import kotlinx.coroutines.awaitCancellation
  *
- * suspend fun <A> awaitExitCase(exit: CompletableDeferred<ExitCase>): A =
- *   guaranteeCase(::awaitCancellation) { exitCase -> exit.complete(exitCase) }
+ * suspend fun <A> awaitExitCase(exit: CompletableDeferred<ExitCase>): A = *   guaranteeCase(::awaitCancellation) { exitCase -> exit.complete(exitCase) }
  *
- * suspend fun <A> CompletableDeferred<A>.getOrNull(): A? =
- *   if (isCompleted) await() else null
+ * suspend fun <A> CompletableDeferred<A>.getOrNull(): A? = *   if (isCompleted) await() else null
  * -->
  * ```kotlin
  * suspend fun main() {
@@ -487,8 +468,7 @@ import kotlin.jvm.JvmName
  *   val error = "Error"
  *   val exit = CompletableDeferred<ExitCase>()
  *
- *   suspend fun ResourceScope.bufferedReader(path: String): BufferedReader =
- *     autoCloseable { File(path).bufferedReader() }.also {
+ *   suspend fun ResourceScope.bufferedReader(path: String): BufferedReader = *     autoCloseable { File(path).bufferedReader() }.also {
  *       onRelease { exitCase -> exit.complete(exitCase) }
  *     }
  *
@@ -551,8 +531,7 @@ import kotlin.jvm.JvmName
  *   }
  * }
  *
- * suspend fun <A> awaitExitCase(exit: CompletableDeferred<ExitCase>): A =
- *   guaranteeCase(::awaitCancellation) { exitCase -> exit.complete(exitCase) }
+ * suspend fun <A> awaitExitCase(exit: CompletableDeferred<ExitCase>): A = *   guaranteeCase(::awaitCancellation) { exitCase -> exit.complete(exitCase) }
  * -->
  * ```kotlin
  * suspend fun main() {

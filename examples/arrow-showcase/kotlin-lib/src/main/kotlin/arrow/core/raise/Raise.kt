@@ -43,8 +43,7 @@ public annotation class RaiseDSL
  * ```kotlin
  * fun Raise<String>.failure(): Int = raise("failed")
  *
- * fun recovered(): Int =
- *   recover({ failure() }) { _: String -> 1 }
+ * fun recovered(): Int = *   recover({ failure() }) { _: String -> 1 }
  * ```
  * <!--- KNIT example-raise-dsl-01.kt -->
  *
@@ -66,14 +65,11 @@ public annotation class RaiseDSL
  * ```kotlin
  * fun Raise<String>.failure(): Int = raise("failed")
  *
- * fun Raise<List<Char>>.recovered(): Int =
- *   recover({ failure() }) { msg: String -> raise(msg.toList()) }
+ * fun Raise<List<Char>>.recovered(): Int = *   recover({ failure() }) { msg: String -> raise(msg.toList()) }
  *
- * suspend fun Raise<List<Char>>.recovered2(): Int =
- *   effect { failure() } getOrElse { msg: String -> raise(msg.toList()) }
+ * suspend fun Raise<List<Char>>.recovered2(): Int = *   effect { failure() } getOrElse { msg: String -> raise(msg.toList()) }
  *
- * fun Raise<List<Char>>.recovered3(): Int =
- *   "failed".left() getOrElse { msg: String -> raise(msg.toList()) }
+ * fun Raise<List<Char>>.recovered3(): Int = *   "failed".left() getOrElse { msg: String -> raise(msg.toList()) }
  *
  * fun test(): Unit {
  *   recover({ "failed".left().bind() }) { 1 } shouldBe "failed".left().getOrElse { 1 }
@@ -100,14 +96,11 @@ public annotation class RaiseDSL
  * -->
  * ```kotlin
  * suspend fun test() {
- *   val either: Either<String, Int> =
- *     either { failure() }
+ *   val either: Either<String, Int> = *     either { failure() }
  *
- *   val effect: Effect<String, Int> =
- *     effect { failure() }
+ *   val effect: Effect<String, Int> = *     effect { failure() }
  *
- *   val ior: Ior<String, Int> =
- *     ior(String::plus) { failure() }
+ *   val ior: Ior<String, Int> = *     ior(String::plus) { failure() }
  *
  *   either shouldBe Either.Left("failed")
  *   effect.toEither() shouldBe Either.Left("failed")
@@ -288,12 +281,10 @@ public interface Raise<in Error> {
    * as a _logical failure_. In other words, executes [bind] over every
    * value in this [Map].
    */
-  public fun <K, A> Map<K, Either<Error, A>>.bindAll(): Map<K, A> =
-    mapValues { (_, a) -> a.bind() }
+  public fun <K, A> Map<K, Either<Error, A>>.bindAll(): Map<K, A> =    mapValues { (_, a) -> a.bind() }
 
   @RaiseDSL
-  public fun <A> Iterable<Either<Error, A>>.bindAll(): List<A> =
-    map { it.bind() }
+  public fun <A> Iterable<Either<Error, A>>.bindAll(): List<A> =    map { it.bind() }
 
   /**
    * Extracts all the values in the [NonEmptyList], raising every [Either.Left]
@@ -301,8 +292,7 @@ public interface Raise<in Error> {
    * value in this [NonEmptyList].
    */
   @RaiseDSL
-  public fun <A> NonEmptyList<Either<Error, A>>.bindAll(): NonEmptyList<A> =
-    map { it.bind() }
+  public fun <A> NonEmptyList<Either<Error, A>>.bindAll(): NonEmptyList<A> =    map { it.bind() }
 
   /**
    * Extracts all the values in the [NonEmptySet], raising every [Either.Left]
@@ -310,8 +300,7 @@ public interface Raise<in Error> {
    * value in this [NonEmptySet].
    */
   @RaiseDSL
-  public fun <A> NonEmptySet<Either<Error, A>>.bindAll(): NonEmptySet<A> =
-    map { it.bind() }.toNonEmptySet()
+  public fun <A> NonEmptySet<Either<Error, A>>.bindAll(): NonEmptySet<A> =    map { it.bind() }.toNonEmptySet()
 }
 
 /**

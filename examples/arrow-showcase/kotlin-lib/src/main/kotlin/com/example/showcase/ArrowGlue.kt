@@ -18,8 +18,15 @@ fun parsePositive(input: String): Either<String, Int> {
 }
 
 /** Looks up a greeting for [name] in a tiny built-in directory. */
-fun lookupGreeting(name: String): Option<String> =
-    Option.fromNullable(if (name == "kettle") "Hello from Kettle!" else null)
+fun lookupGreeting(name: String): Option<String> = Option.fromNullable(
+    if (name ==
+        "kettle"
+    ) {
+        "Hello from Kettle!"
+    } else {
+        null
+    },
+)
 
 /**
  * Three fixed [Ior] values, one per branch -- deliberately NOT a single `combineScores(a, b)` taking
