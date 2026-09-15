@@ -1,5 +1,8 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.util.abort
+import dev.kettle.util.assume
+import dev.kettle.util.reason
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -67,24 +70,25 @@ internal object CtorDefaultForwarderRuntimeBacking {
      * this package follows: never trust a computed descriptor over the real class file. Returns a
      * human-readable skip reason, or null when it is safe to emit.
      */
-    fun verify(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootClassBytes: ByteArray?): String? {
-        if (rootClassBytes == null) {
-            return "kettle: a ctor-default forwarder targets a class with no compiled class file; skipped"
+    fun verify(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootClassBytes: ByteArray?): String? = reason {
+        assume(rootClassBytes != null) {
+            "kettle: a ctor-default forwarder targets a class with no compiled class file; skipped"
         }
-        return when (readInstanceInitDescriptors(rootClassBytes)[forwarder.defaultCtorDescriptor]) {
-            null -> {
-                "kettle: expected a real <init>${forwarder.defaultCtorDescriptor}, but the root class " +
-                    "declares no such member (the real marker+mask constructor genuinely does not exist); skipped"
-            }
+        when (readInstanceInitDescriptors(rootClassBytes)[forwarder.defaultCtorDescriptor]) {
+            null ->
+                abort {
+                    "kettle: expected a real <init>${forwarder.defaultCtorDescriptor}, but the root class " +
+                        "declares no such member (the real marker+mask constructor genuinely does not " +
+                        "exist); skipped"
+                }
 
-            false -> {
-                "kettle: expected <init>${forwarder.defaultCtorDescriptor} to be a non-static constructor " +
-                    "(a JVM <init> can never be static); skipped"
-            }
+            false ->
+                abort {
+                    "kettle: expected <init>${forwarder.defaultCtorDescriptor} to be a non-static " +
+                        "constructor (a JVM <init> can never be static); skipped"
+                }
 
-            true -> {
-                null
-            }
+            true -> {}
         }
     }
 
