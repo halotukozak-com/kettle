@@ -59,23 +59,21 @@ class KotlinDeclsTest {
 
     @Test
     fun `hasTopLevelDeclarations is true when a top-level function exists`() {
-        val file =
-            KFileDecl(
-                "com.x",
-                "Tops.kt",
-                topLevelFunctions = listOf(KFunctionDecl("greet", KTypeRef("kotlin", "Unit"))),
-            )
+        val file = KFileDecl(
+            "com.x",
+            "Tops.kt",
+            topLevelFunctions = listOf(KFunctionDecl("greet", KTypeRef("kotlin", "Unit"))),
+        )
         assertTrue(file.hasTopLevelDeclarations)
     }
 
     @Test
     fun `hasTopLevelDeclarations is true when a top-level property exists`() {
-        val file =
-            KFileDecl(
-                "com.x",
-                "Tops.kt",
-                topLevelProperties = listOf(KPropertyDecl("name", KTypeRef("kotlin", "String"))),
-            )
+        val file = KFileDecl(
+            "com.x",
+            "Tops.kt",
+            topLevelProperties = listOf(KPropertyDecl("name", KTypeRef("kotlin", "String"))),
+        )
         assertTrue(file.hasTopLevelDeclarations)
     }
 
@@ -105,44 +103,40 @@ class KotlinDeclsTest {
 
     @Test
     fun `isCompanion on an OBJECT is accepted and kind stays OBJECT`() {
-        val companion =
-            KClassDecl(
-                packageName = "com.x",
-                simpleName = "Companion",
-                kind = KDeclKind.OBJECT,
-                isCompanion = true,
-            )
+        val companion = KClassDecl(
+            packageName = "com.x",
+            simpleName = "Companion",
+            kind = KDeclKind.OBJECT,
+            isCompanion = true,
+        )
         assertTrue(companion.isCompanion)
         assertEquals(KDeclKind.OBJECT, companion.kind)
     }
 
     @Test
     fun `companion finds the nested companion object`() {
-        val companion =
-            KClassDecl(
-                packageName = "com.x",
-                simpleName = "Companion",
-                kind = KDeclKind.OBJECT,
-                isCompanion = true,
-            )
-        val owner =
-            KClassDecl(
-                packageName = "com.x",
-                simpleName = "Foo",
-                kind = KDeclKind.CLASS,
-                nested = listOf(companion),
-            )
+        val companion = KClassDecl(
+            packageName = "com.x",
+            simpleName = "Companion",
+            kind = KDeclKind.OBJECT,
+            isCompanion = true,
+        )
+        val owner = KClassDecl(
+            packageName = "com.x",
+            simpleName = "Foo",
+            kind = KDeclKind.CLASS,
+            nested = listOf(companion),
+        )
         assertEquals(companion, owner.companion)
     }
 
     @Test
     fun `companion returns null when there is none`() {
-        val owner =
-            KClassDecl(
-                packageName = "com.x",
-                simpleName = "Foo",
-                kind = KDeclKind.CLASS,
-            )
+        val owner = KClassDecl(
+            packageName = "com.x",
+            simpleName = "Foo",
+            kind = KDeclKind.CLASS,
+        )
         assertNull(owner.companion)
     }
 
@@ -162,12 +156,11 @@ class KotlinDeclsTest {
 
     @Test
     fun `KFunctionDecl marks out-of-scope parameter kinds`() {
-        val fn =
-            KFunctionDecl(
-                name = "extFn",
-                returnType = KTypeRef("kotlin", "Unit"),
-                skippedParameterKinds = listOf("ExtensionReceiver"),
-            )
+        val fn = KFunctionDecl(
+            name = "extFn",
+            returnType = KTypeRef("kotlin", "Unit"),
+            skippedParameterKinds = listOf("ExtensionReceiver"),
+        )
         assertTrue(fn.isOutOfScope)
     }
 
@@ -177,18 +170,17 @@ class KotlinDeclsTest {
         assertFalse(fn.isOutOfScope)
     }
 
-    // --- Phase 4: data classes (04-02) ---
+    // --- data classes ---
 
     @Test
     fun `data class with primary-constructor params exposes caseFieldNames in order`() {
-        val decl =
-            KClassDecl(
-                packageName = "com.x",
-                simpleName = "Point",
-                kind = KDeclKind.CLASS,
-                isData = true,
-                primaryConstructorParams = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
-            )
+        val decl = KClassDecl(
+            packageName = "com.x",
+            simpleName = "Point",
+            kind = KDeclKind.CLASS,
+            isData = true,
+            primaryConstructorParams = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
+        )
         assertEquals(listOf("x"), decl.caseFieldNames)
     }
 
@@ -220,17 +212,16 @@ class KotlinDeclsTest {
         }
     }
 
-    // --- Phase 4: enum classes (04-02) ---
+    // --- enum classes ---
 
     @Test
     fun `enum entries expose their ordinal via enumEntriesWithOrdinal`() {
-        val decl =
-            KClassDecl(
-                packageName = "com.x",
-                simpleName = "Color",
-                kind = KDeclKind.ENUM_CLASS,
-                enumEntries = listOf(KEnumEntry("RED"), KEnumEntry("GREEN")),
-            )
+        val decl = KClassDecl(
+            packageName = "com.x",
+            simpleName = "Color",
+            kind = KDeclKind.ENUM_CLASS,
+            enumEntries = listOf(KEnumEntry("RED"), KEnumEntry("GREEN")),
+        )
         val withOrdinal = decl.enumEntriesWithOrdinal
         assertEquals(listOf(0, 1), withOrdinal.map { it.second })
         assertEquals(listOf("RED", "GREEN"), withOrdinal.map { it.first.name })
@@ -251,7 +242,7 @@ class KotlinDeclsTest {
         }
     }
 
-    // --- Phase 4 regression: existing KClassDecl construction is unaffected ---
+    // --- regression: existing KClassDecl construction is unaffected ---
 
     @Test
     fun `plain KClassDecl with no Phase 4 arguments has all-default Phase 4 fields`() {
@@ -261,7 +252,7 @@ class KotlinDeclsTest {
         assertTrue(decl.enumEntries.isEmpty())
     }
 
-    // --- Phase 5 (05-02): sealed hierarchies ---
+    // --- sealed hierarchies ---
 
     @Test
     fun `a KClassDecl with isSealed false and no sealedSubclasses constructs exactly as before`() {
@@ -274,28 +265,26 @@ class KotlinDeclsTest {
     fun `a sealed CLASS with sealedSubclasses constructs and exposes both children in declaration order`() {
         val circle = KSealedSubclass(KTypeRef("kettle.sample", "Circle"))
         val square = KSealedSubclass(KTypeRef("kettle.sample", "Square"))
-        val decl =
-            KClassDecl(
-                packageName = "kettle.sample",
-                simpleName = "Shape",
-                kind = KDeclKind.CLASS,
-                isSealed = true,
-                sealedSubclasses = listOf(circle, square),
-            )
+        val decl = KClassDecl(
+            packageName = "kettle.sample",
+            simpleName = "Shape",
+            kind = KDeclKind.CLASS,
+            isSealed = true,
+            sealedSubclasses = listOf(circle, square),
+        )
         assertTrue(decl.isSealed)
         assertEquals(listOf(circle, square), decl.sealedSubclasses)
     }
 
     @Test
     fun `a sealed INTERFACE constructs -- Kotlin allows sealed interface`() {
-        val decl =
-            KClassDecl(
-                packageName = "kettle.sample",
-                simpleName = "Shape",
-                kind = KDeclKind.INTERFACE,
-                isSealed = true,
-                sealedSubclasses = listOf(KSealedSubclass(KTypeRef("kettle.sample", "Circle"))),
-            )
+        val decl = KClassDecl(
+            packageName = "kettle.sample",
+            simpleName = "Shape",
+            kind = KDeclKind.INTERFACE,
+            isSealed = true,
+            sealedSubclasses = listOf(KSealedSubclass(KTypeRef("kettle.sample", "Circle"))),
+        )
         assertTrue(decl.isSealed)
     }
 
@@ -350,16 +339,15 @@ class KotlinDeclsTest {
         }
     }
 
-    // --- Phase 6 (06-02): KFunctionDecl.extensionReceiver ---
+    // --- KFunctionDecl.extensionReceiver ---
 
     @Test
     fun `a KFunctionDecl with an extensionReceiver constructs and reports isExtension true`() {
-        val fn =
-            KFunctionDecl(
-                name = "double",
-                returnType = KTypeRef("kotlin", "Int"),
-                extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
-            )
+        val fn = KFunctionDecl(
+            name = "double",
+            returnType = KTypeRef("kotlin", "Int"),
+            extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
+        )
         assertTrue(fn.isExtension)
     }
 
@@ -386,39 +374,36 @@ class KotlinDeclsTest {
 
     @Test
     fun `an extension function with a represented receiver and no skipped kinds is not out of scope`() {
-        val fn =
-            KFunctionDecl(
-                name = "double",
-                returnType = KTypeRef("kotlin", "Int"),
-                extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
-            )
+        val fn = KFunctionDecl(
+            name = "double",
+            returnType = KTypeRef("kotlin", "Int"),
+            extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
+        )
         assertTrue(fn.isExtension)
         assertFalse(fn.isOutOfScope)
     }
 
     @Test
     fun `an extension function that also carries a Context parameter is both extension and out of scope`() {
-        val fn =
-            KFunctionDecl(
-                name = "double",
-                returnType = KTypeRef("kotlin", "Int"),
-                extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
-                skippedParameterKinds = listOf("Context"),
-            )
+        val fn = KFunctionDecl(
+            name = "double",
+            returnType = KTypeRef("kotlin", "Int"),
+            extensionReceiver = KValueParam("self", KTypeRef("kettle.sample", "Box")),
+            skippedParameterKinds = listOf("Context"),
+        )
         assertTrue(fn.isExtension)
         assertTrue(fn.isOutOfScope)
     }
 
-    // --- Phase 10 (10-03): KFunctionDecl.contextParameters ---
+    // --- KFunctionDecl.contextParameters ---
 
     @Test
     fun `a KFunctionDecl with a contextParameters entry constructs and reports isContextual true`() {
-        val fn =
-            KFunctionDecl(
-                name = "greet",
-                returnType = KTypeRef("kotlin", "String"),
-                contextParameters = listOf(KValueParam("logger", KTypeRef("kettle.sample", "Logger"))),
-            )
+        val fn = KFunctionDecl(
+            name = "greet",
+            returnType = KTypeRef("kotlin", "String"),
+            contextParameters = listOf(KValueParam("logger", KTypeRef("kettle.sample", "Logger"))),
+        )
         assertTrue(fn.isContextual)
     }
 
@@ -465,11 +450,10 @@ class KotlinDeclsTest {
                 KFunctionDecl(
                     name = "greet",
                     returnType = KTypeRef("kotlin", "String"),
-                    contextParameters =
-                        listOf(
-                            KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
-                            KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
-                        ),
+                    contextParameters = listOf(
+                        KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
+                        KValueParam("logger", KTypeRef("kettle.sample", "Logger")),
+                    ),
                 )
             }
         assertTrue(exception.message!!.contains("greet"))

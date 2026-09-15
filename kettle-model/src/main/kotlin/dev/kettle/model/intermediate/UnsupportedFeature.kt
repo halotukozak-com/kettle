@@ -102,16 +102,13 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * ENCLOSING CLASS — e.g. `class LensInjector<IN, OUT> { fun <R : OUT> invoke(v: R, t: IN): IN }`.
      * `Scala3TreePickler.defDef` calls `selfAwareConstructorLevelTypeParam` with `owner = null`, so the
      * bound's `TYPEREF` for the class type parameter has no enclosing class to qualify against and
-     * `typeRef` throws `IllegalArgumentException: type-parameter reference '<N>' has no enclosing class to
-     * qualify it`. Because `DerivedJarAssembler`'s emit loop has no per-unit `try/catch`, ONE such member
-     * aborts the whole jar — measured in real `org.http4k:http4k-core` (`LensExtractor`/`LensInjector`/
-     * `BiDiLens`). For now this is only REFUSED — Kettle's normal skip-with-warning contract — so the
-     * containing jar derives with a small, named, documented skip set instead of aborting. The real fix
-     * (threading `owner` into `defDef`'s type-parameter-bound pickling, plus a per-unit `try/catch` in the
-     * emit loop) is deferred. Distinct from [FBOUNDED_METHOD_TYPE_PARAMETER] (a SELF-referential method
-     * bound; a JVM erasure residual) and from [CLASS_LEVEL_APPLIED_FBOUND] (a class-level APPLIED bound; a
-     * TASTY tag-selection bug). A method bound referencing another METHOD type parameter of the same
-     * method (Arrow's `Atomic.update <V, U : V, R>`) is NOT affected and still ships.
+     * `typeRef` throws `IllegalArgumentException`. Since `DerivedJarAssembler`'s emit loop has no per-unit
+     * `try/catch`, one such member would abort the whole jar (seen in real `org.http4k:http4k-core`'s
+     * `LensExtractor`/`LensInjector`/`BiDiLens`), so it is refused instead and the containing jar derives
+     * with a small, named skip set. Distinct from [FBOUNDED_METHOD_TYPE_PARAMETER] (a SELF-referential
+     * method bound; a JVM erasure residual) and [CLASS_LEVEL_APPLIED_FBOUND] (a class-level APPLIED bound;
+     * a TASTY tag-selection bug). A method bound referencing another METHOD type parameter of the same
+     * method (Arrow's `Atomic.update <V, U : V, R>`) is unaffected and still ships.
      */
     ENCLOSING_CLASS_TYPE_PARAM_BOUND(
         "method type-parameter bound referencing an enclosing class type parameter",
