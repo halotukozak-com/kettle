@@ -18,20 +18,20 @@ internal data class TastyLoadFailure(
 )
 
 /**
- * Phase 31 / 31-05 (SC3): a whole-jar load sweep that feeds EVERY `.tasty` entry of a Kettle-derived jar,
+ * A whole-jar load sweep that feeds EVERY `.tasty` entry of a Kettle-derived jar,
  * one at a time, to the REAL dotc TASTY reader (`dotty.tools.dotc.core.tasty.TastyPrinter`), and returns
  * one [TastyLoadFailure] per entry that throws or whose reader output reports a broken/unreadable file.
  *
  * The reader is resolved reflectively inside a single [URLClassLoader] over [ScalaOracle.classpathEntries]
  * with the platform classloader as parent — the same isolation [ScalaOracle] itself uses, and for the same
- * reason (tasty-query drags a different scala3-library onto the test runtime classpath). 31-RESEARCH.md
- * step 8 ran exactly `TastyPrinter` successfully against a real Kettle-derived `.tasty` on Scala 3.8.4.
+ * reason (tasty-query drags a different scala3-library onto the test runtime classpath). This reader has
+ * been confirmed to run successfully against a real Kettle-derived `.tasty` on Scala 3.8.4.
  *
  * If NO real dotc TASTY reader can be reached on the running matrix leg, [sweep] / [readerDescription]
  * throw `IllegalStateException` naming the Scala version and the reflection failure — a sweep that quietly
  * stops using a real reader is worse than a red one. Resolving a *different but real* dotc TASTY-reader
- * entry point on 3.3.8 is an EXPECTED, ACCEPTABLE adaptation (recorded in [readerDescription], which the
- * phase gate quotes); only genuine inability to reach ANY real dotc reader throws.
+ * entry point on 3.3.8 is an EXPECTED, ACCEPTABLE adaptation, recorded in [readerDescription];
+ * only genuine inability to reach ANY real dotc reader throws.
  */
 internal object DerivedTastyLoadSweep {
     private val brokenMarkers = listOf(
@@ -101,7 +101,7 @@ internal object DerivedTastyLoadSweep {
         val attempts = mutableListOf<String>()
 
         // Primary: dotty.tools.dotc.core.tasty.TastyPrinter -- static `main(String[])` forwarder.
-        // 31-RESEARCH.md step 8 ran exactly this on Scala 3.8.4.
+        // Confirmed to run successfully on Scala 3.8.4.
         runCatching {
             val cls = readerLoader.loadClass("dotty.tools.dotc.core.tasty.TastyPrinter")
             val main = cls.getMethod("main", Array<String>::class.java)

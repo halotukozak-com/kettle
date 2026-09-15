@@ -1,9 +1,9 @@
 package kettle.nested
 
 /**
- * Phase 24 / 24-01-PLAN.md: the nested-classifier fixture. Three shapes that all route a DOT-joined
- * metadata classifier name through `MetadataTypeMapper.classifierRef`'s resolve call site
- * (24-RESEARCH.md §5), the same shape Arrow's real `Either.Left`/`Ior.Both` nested sealed subclasses force:
+ * The nested-classifier fixture. Three shapes that all route a DOT-joined metadata classifier name
+ * through `MetadataTypeMapper.classifierRef`'s resolve call site, the same shape Arrow's real
+ * `Either.Left`/`Ior.Both` nested sealed subclasses force:
  *
  *  1. A nested sealed-subclass hierarchy (`Tree.Leaf`/`Tree.Branch`) -- the Either/Ior shape.
  *  2. A nested class (`Node.Impl`) used as a declared supertype of a top-level class (`Wrapper`).

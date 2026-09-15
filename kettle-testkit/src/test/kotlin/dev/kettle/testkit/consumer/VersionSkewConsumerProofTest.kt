@@ -16,15 +16,15 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * **CVALID-02's rung-3 evidence, both legs — the version-skew slice.** The SAME small `kettle.skew.*`
- * library (`24-04` Task 1) published by two GENUINELY DIFFERENT real kotlinc majors —
+ * **Rung-3 evidence, both legs — the version-skew slice.** The SAME small `kettle.skew.*` library
+ * published by two GENUINELY DIFFERENT real kotlinc majors —
  *  * `kettle.skewFixture.kt24.jar` — pinned Kotlin Gradle Plugin kotlinc 2.4.0, `@Metadata mv=[2,4,0]`
  *  * `kettle.skewFixture.kt19.jar` — a real `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` 1.9.25 `JavaExec`,
  *    `@Metadata mv=[1,9,0]`
- * — is driven through the REAL `kettle-consumer` production [DerivedJarAssembler] (`21-03`, never a
- * hand-built stand-in) and a real Scala 3 consumer on BOTH matrix legs.
+ * — is driven through the REAL `kettle-consumer` production [DerivedJarAssembler] (never a hand-built
+ * stand-in) and a real Scala 3 consumer on BOTH matrix legs.
  *
- * Per `24-CONTEXT.md` § "Version-skew slice (CVALID-02)": each jar is asserted to be EITHER
+ * Each jar is asserted to be EITHER
  *  (a) CONSUMED CORRECTLY — zero non-`<module>` front-end diagnostics, zero runtime-backing skips, and a
  *      real Scala 3 consumer of `Pair2`/`Season`/`Box`/`Node` compiles `-Werror` and EXECUTES a concrete
  *      value; OR
@@ -32,10 +32,10 @@ import java.util.zip.ZipFile
  *      file) plus a Java-interop fallback (the un-derived plain jar still carries the class), no crash, no
  *      silent gap.
  * Both mv `<= [2,4,0]` (the reader ceiling) so `readLenient` reads both cleanly and outcome (a) is expected;
- * (b) is the acceptable fallback. Either ticks CVALID-02. A `-Ycheck:all` pass on the `kt19` consumer
- * compile (the flag `24-01` measured clean on both legs) is asserted on at least one leg.
+ * (b) is the acceptable fallback. A `-Ycheck:all` pass on the `kt19` consumer compile (measured clean on
+ * both legs) is asserted on at least one leg.
  *
- * The synthetic `-Xmetadata-version` / ASM `mv`-patch technique (Phase 19's permanent
+ * The synthetic `-Xmetadata-version` / ASM `mv`-patch technique (the permanent
  * `MetadataVersionGroundTruthTest` in `kettle-metadata-frontend`) stays the DOCUMENTED fallback and was NOT
  * needed here — the real kotlinc 1.9.25 route produced a genuine `mv=[1,9,0]` jar. It is never silently
  * substituted (see the dedicated `@Test` below).
@@ -52,7 +52,7 @@ class VersionSkewConsumerProofTest {
     )
 
     // "Borrow a real class's own jar": kotlin.Unit's class file lives inside the real kotlin-stdlib jar
-    // already on this module's runtime classpath (the same trick every Phase 20-24 rung-3 test uses).
+    // already on this module's runtime classpath (the same trick every rung-3 test in this suite uses).
     private val kotlinStdlibJar: Path = Path.of(
         Unit::class.java.protectionDomain.codeSource.location
             .toURI(),
@@ -201,10 +201,10 @@ class VersionSkewConsumerProofTest {
     }
 
     /**
-     * **`-Ycheck:all` on the `kt19` consumer compile** — the flag `24-01`'s Wave-0 probe measured passing on
-     * both matrix legs. Exercises dotty's full tree-consistency checker after every phase of the consumer
-     * compile against the TASTY Kettle generated from a REAL kotlinc 1.9.25 metadata jar (`mv=[1,9,0]`).
-     * Runs on both legs (the test task is invoked once per leg) — satisfies "a `-Ycheck` pass on >= 1 leg".
+     * **`-Ycheck:all` on the `kt19` consumer compile** — measured passing on both matrix legs. Exercises
+     * dotty's full tree-consistency checker after every phase of the consumer compile against the TASTY
+     * Kettle generated from a REAL kotlinc 1.9.25 metadata jar (`mv=[1,9,0]`). Runs on both legs (the test
+     * task is invoked once per leg) — satisfies "a `-Ycheck` pass on >= 1 leg".
      */
     @Test
     fun `-Ycheck-all passes on the kotlinc 1_9_25 skew jar's generated TASTY`(
@@ -217,10 +217,10 @@ class VersionSkewConsumerProofTest {
     }
 
     /**
-     * The synthetic fallback is DOCUMENTED, not silently substituted. `24-04` used the REAL
+     * The synthetic fallback is DOCUMENTED, not silently substituted. This suite used the REAL
      * `K2JVMCompiler` 1.9.25 `JavaExec` route: this asserts the injected `kt19` jar genuinely carries
      * `mv=[1,9,0]` (a real 1.9-major metadata format, not a `-Xmetadata-version` patch of a 2.4.0 build) and
-     * that Phase 19's permanent synthetic-skew ground-truth test still lives where it always has.
+     * that the permanent synthetic-skew ground-truth test still lives where it always has.
      */
     @Test
     fun `the real kotlinc 1_9_25 route was used -- the synthetic -Xmetadata-version fallback was not needed`() {
@@ -229,13 +229,13 @@ class VersionSkewConsumerProofTest {
         val kt24Mv = pair2MetadataVersion(kt24Jar)
         assertEquals(listOf(1, 9, 0), kt19Mv, "the real kotlinc 1.9.25 build must carry a genuine mv=[1,9,0]")
         assertEquals(2, kt24Mv.first(), "the pinned kotlinc 2.4.0 build must carry a major-2 mv, got $kt24Mv")
-        // Phase 19's synthetic technique remains the permanent, documented fallback in kettle-metadata-frontend:
+        // The synthetic technique remains the permanent, documented fallback in kettle-metadata-frontend:
         //   MetadataVersionGroundTruthTest  (-Xmetadata-version / ASM mv-patch, run via
         //   `./gradlew :kettle-metadata-frontend:test --tests "*MetadataVersionGroundTruthTest*"`).
         println(
-            "[VersionSkewConsumerProofTest] CVALID-02 used the REAL kotlinc 1.9.25 route (kt19 mv=$kt19Mv, " +
-                "kt24 mv=$kt24Mv); the synthetic -Xmetadata-version fallback (Phase 19 " +
-                "MetadataVersionGroundTruthTest, permanent) was NOT needed and is NOT silently substituted.",
+            "[VersionSkewConsumerProofTest] used the REAL kotlinc 1.9.25 route (kt19 mv=$kt19Mv, " +
+                "kt24 mv=$kt24Mv); the synthetic -Xmetadata-version fallback (MetadataVersionGroundTruthTest, " +
+                "permanent) was NOT needed and is NOT silently substituted.",
         )
     }
 }

@@ -72,8 +72,7 @@ class CorruptedClassfileFixtureTest {
             DerivedTastyInspector.astsLastByte(tasty),
             "the derived $abstractNoCompanionTastyEntry ASTs section must end on the TASTY ABSTRACT tag " +
                 "(0x09 == dotty.tools.tasty.TastyFormat.ABSTRACT); any other value means the synthetic " +
-                "fixture no longer reproduces 30-RESEARCH.md's root-caused shape and the whole regression " +
-                "bar is void (re-read 30-RESEARCH.md § 'Real Root-Cause Investigation Log' step 8)",
+                "fixture no longer reproduces the root-caused shape and the whole regression bar is void",
         )
     }
 
@@ -89,7 +88,7 @@ class CorruptedClassfileFixtureTest {
         assertEquals(
             listOf("ASTs", "KettlePadding"),
             sectionNames,
-            "30-03's fix must append exactly one trailing, distinctly-named section after ASTs " +
+            "the fix must append exactly one trailing, distinctly-named section after ASTs " +
                 "(current derived section list: $sectionNames)",
         )
         assertEquals(
@@ -115,9 +114,9 @@ class CorruptedClassfileFixtureTest {
         assertEquals(
             0x80,
             lastByte,
-            "after 30-03's fix the file's last byte must be 0x80 -- the single byte TastyBuffer.writeNat(0) " +
+            "after the fix the file's last byte must be 0x80 -- the single byte TastyBuffer.writeNat(0) " +
                 "emits for the trailing section's zero length (TASTY nat encoding sets the HIGH BIT on the " +
-                "terminal byte; 30-RESEARCH.md § 'Anti-Patterns to Avoid'). A 0x09 here is the exact " +
+                "terminal byte). A 0x09 here is the exact " +
                 "physical-EOF condition dotc's TreeUnpickler.readModifiers ABSTRACT-case one-byte lookahead " +
                 "reads past (last byte was 0x%02x)".format(lastByte),
         )

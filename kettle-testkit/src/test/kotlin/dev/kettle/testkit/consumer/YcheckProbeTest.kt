@@ -10,24 +10,20 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Phase 24 / 24-01 Task 3 -- Open Question 1 (24-RESEARCH.md § "4. `-Ycheck` flag"): a Wave-0 probe,
- * settling whether the ALREADY-SHIPPED Phase-21/22 consumer-path TASTY (the `dataEnumSealedFixture`, the
+ * A probe settling whether the ALREADY-SHIPPED consumer-path TASTY (the `dataEnumSealedFixture`, the
  * same fixture [dev.kettle.testkit.consumer.DataEnumSealedProofTest] proves rung-3 against) passes
- * `scalac -Ycheck:all` -- BEFORE the Arrow gate (CVALID-01) or the version-skew slice (CVALID-02) depend on
- * it. `-Ycheck:all` goes through `ConsumerJarOracle.assertRoundTrips`'s `options` parameter, NEVER `.run`
- * (24-RESEARCH.md §4: `run` takes no options at all).
+ * `scalac -Ycheck:all`. `-Ycheck:all` goes through `ConsumerJarOracle.assertRoundTrips`'s `options`
+ * parameter, NEVER `.run` (`run` takes no options at all).
  *
  * This test drives the REAL `DerivedJarAssembler.assemble` + `ConsumerJarOracle.assertRoundTrips` over the
  * `dataEnumSealedFixture` jar, asserting the SAME concrete executed value
  * `DataEnumSealedProofTest`'s "a plain data class round-trips apply unapply copy -- Money" test asserts
  * WITHOUT `-Ycheck`, now WITH `-Ycheck:all` added to `options`. Runs on BOTH matrix legs via the existing
- * `-PscalaTestVersion` matrix (`kettle-testkit/build.gradle.kts`'s `scalaTestVersion` knob) -- verified by
- * running the verify command once per leg (24-01-SUMMARY.md records the per-leg result verbatim).
+ * `-PscalaTestVersion` matrix (`kettle-testkit/build.gradle.kts`'s `scalaTestVersion` knob).
  *
- * MEASURED RESULT (24-01-SUMMARY.md): `-Ycheck:all` PASSES on BOTH 3.3.8 and 3.8.4 against this fixture's
- * generated TASTY -- this test therefore ships as a PERMANENT regression guard (per the plan's own
- * "leave it as-is" branch), never `@Disabled`, and Plans 02/04 may rely on `-Ycheck:all` (not the
- * `-Ycheck:typer` fallback).
+ * MEASURED RESULT: `-Ycheck:all` PASSES on BOTH 3.3.8 and 3.8.4 against this fixture's generated TASTY --
+ * this test therefore ships as a PERMANENT regression guard, never `@Disabled`, and callers downstream
+ * may rely on `-Ycheck:all` (not the `-Ycheck:typer` fallback).
  */
 class YcheckProbeTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
@@ -83,8 +79,7 @@ class YcheckProbeTest {
             )
         } catch (e: IllegalStateException) {
             throw AssertionError(
-                "YcheckProbeTest -Ycheck:all FAILED on Scala ${ScalaOracle.scalaVersion} -- record this " +
-                    "verbatim in 24-01-SUMMARY.md as the measured finding: ${e.message}",
+                "YcheckProbeTest -Ycheck:all FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
                 e,
             )
         }

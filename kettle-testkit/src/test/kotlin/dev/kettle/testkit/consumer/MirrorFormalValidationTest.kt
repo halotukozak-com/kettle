@@ -13,34 +13,27 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * **CPARITY-05's OWN dedicated, both-legs formal validation of `scala.deriving.Mirror` derivation.**
+ * **Dedicated, both-legs formal validation of `scala.deriving.Mirror` derivation.**
  *
- * Phase 21's [DataEnumSealedProofTest] (its `Mirror ProductOf` / `Mirror SumOf` tests) already proved
+ * [DataEnumSealedProofTest] (its `Mirror ProductOf` / `Mirror SumOf` tests) already proved
  * `Mirror.ProductOf` and `Mirror.SumOf` resolve and execute *opportunistically* for a plain-published
- * Kotlin data class and sealed hierarchy -- but `21-04-SUMMARY.md` and `21-06-SUMMARY.md`'s own
- * key-decisions explicitly barred that opportunistic proof from ticking CPARITY-05, which belongs to
- * Phase 22. This class is the independent sibling those decisions called for:
+ * Kotlin data class and sealed hierarchy -- but that opportunistic proof was deliberately kept separate
+ * from this class's own dedicated coverage. This class is the independent sibling:
  *
  * - a genuinely separate test class with its own [derived] helper -- a verbatim-*shaped* but fully
  *   independent copy that does NOT import, call into, or depend on [DataEnumSealedProofTest];
- * - its own rung-3 `scalac -Werror` compiles + real JVM executions;
+ * - its own `scalac -Werror` compiles + real JVM executions;
  * - its own freshly *measured* `Mirror.SumOf[Shape]` ordinals (a `Mirror.Sum`'s child order is a
- *   measured fact -- never assumed equal to 21-04's recorded value without re-measuring here).
+ *   measured fact -- never assumed equal to another test's recorded value without re-measuring here).
  *
- * **It is the existence of THIS class that lets the phase's closing plan (22-07) tick CPARITY-05 from
- * its own evidence.** [DataEnumSealedProofTest]'s own Mirror tests remain valid but deliberately
- * *uncited* evidence for that requirement (per `21-06-SUMMARY.md`'s own decision).
- *
- * Reuses Phase 21's `dataEnumSealedFixture` SHAPES (`kettle.dataenum.Money` data class;
- * `kettle.dataenum.Shape` / `Circle` / `Polygon` / `Square` / `Triangle` two-level sealed hierarchy) --
- * reusing the fixture shapes is explicitly fine per `22-CONTEXT.md` -- but derives and executes them
- * through this new test surface. Kettle hand-rolls no `Mirror` *instance* and no `fromProduct` /
- * `ordinal` *derivation logic* -- the actual `given Mirror` is scalac-synthesized at the consumer
- * site from the standard companion surface Kettle's mapper/emitter pickle (the `MirroredMonoType`
- * alias + `scala.deriving.Mirror.Product` / `Mirror.Sum` marker parent that every native Scala 3 case
- * class / enum carries). The final test pins that accurate invariant as a standing, falsifiable
- * filesystem check (see its own KDoc -- the plan's original "grep returns nothing" phrasing was
- * inaccurate). This Phase 4/9 mapping is untouched by 22-01/22-02.
+ * Reuses the `dataEnumSealedFixture` shapes (`kettle.dataenum.Money` data class;
+ * `kettle.dataenum.Shape` / `Circle` / `Polygon` / `Square` / `Triangle` two-level sealed hierarchy) but
+ * derives and executes them through this new test surface. Kettle hand-rolls no `Mirror` *instance* and
+ * no `fromProduct` / `ordinal` *derivation logic* -- the actual `given Mirror` is scalac-synthesized at
+ * the consumer site from the standard companion surface Kettle's mapper/emitter pickle (the
+ * `MirroredMonoType` alias + `scala.deriving.Mirror.Product` / `Mirror.Sum` marker parent that every
+ * native Scala 3 case class / enum carries). The final test pins that accurate invariant as a standing,
+ * falsifiable filesystem check (see its own KDoc).
  */
 class MirrorFormalValidationTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
@@ -49,7 +42,7 @@ class MirrorFormalValidationTest {
     )
 
     // Borrow a real class's own jar -- kotlin.Unit's class file lives inside the real kotlin-stdlib jar
-    // already on this module's own runtime classpath (same trick 20-02/21-04's tests use).
+    // already on this module's own runtime classpath (same trick other tests in this suite use).
     private val kotlinStdlibJar: Path = Path.of(
         Unit::class.java.protectionDomain.codeSource.location
             .toURI(),
@@ -58,7 +51,7 @@ class MirrorFormalValidationTest {
     /**
      * Independent copy of [DataEnumSealedProofTest]'s `derived(tmp)` helper *shape* -- the SAME
      * production `kettle-consumer` assembler over the SAME fixture jar, but a standalone copy in this
-     * file so this class never depends on Phase 21's test class.
+     * file so this class never depends on that other test class.
      */
     private fun derived(tmp: Path): DerivedJarResult {
         val d = DerivedJarAssembler.assemble(
@@ -218,8 +211,8 @@ class MirrorFormalValidationTest {
         )
         // Recorded verbatim for the SUMMARY, per leg.
         println(
-            "[MirrorFormalValidationTest] measured Mirror.SumOf[Shape] ordinals on Scala ${ScalaOracle.scalaVersion}: " +
-                "Circle(1)=$circle Square(2)=$square",
+            "[MirrorFormalValidationTest] measured Mirror.SumOf[Shape] ordinals on Scala " +
+                "${ScalaOracle.scalaVersion}: Circle(1)=$circle Square(2)=$square",
         )
         assertTrue(circle is Int && square is Int, "expected concrete Int ordinals, got Circle=$circle Square=$square")
         assertNotEquals(
@@ -232,15 +225,15 @@ class MirrorFormalValidationTest {
     /**
      * **The standing falsifiability control for the "no hand-rolled Mirror" bar.**
      *
-     * NOTE (measured, 22-03): the plan's original phrasing -- "`grep -rn "Mirror" <mapper/emitter/model
-     * src/main>` returns nothing" -- is *inaccurate* and always was. Kettle's mapper/emitter DO
-     * deliberately synthesize the **standard companion `Mirror` surface** every native Scala 3 case
-     * class / enum carries: the `MirroredMonoType` type alias and the `scala.deriving.Mirror.Product` /
-     * `scala.deriving.Mirror.Sum` marker parent (`CaseClassSynthesis.mirrorParent`/`mirrorTypeAlias`/
-     * `mirrorMembers`, `EnumSynthesis`'s `Mirror.Sum` scaffolding, the `MIRROR*` `Scala3TypeRef`
-     * constants, the erased `scala/deriving/Mirror$Product|Sum` internal names) -- every shape measured
-     * against real scalac in Phase 4's ground-truth tests. That surface is *what makes*
-     * `summon[Mirror.Of[...]]` resolve on the consumer side.
+     * NOTE (measured): the phrasing "`grep -rn "Mirror" <mapper/emitter/model src/main>` returns
+     * nothing" is *inaccurate*. Kettle's mapper/emitter DO deliberately synthesize the **standard
+     * companion `Mirror` surface** every native Scala 3 case class / enum carries: the
+     * `MirroredMonoType` type alias and the `scala.deriving.Mirror.Product` / `scala.deriving.Mirror.Sum`
+     * marker parent (`CaseClassSynthesis.mirrorParent`/`mirrorTypeAlias`/`mirrorMembers`,
+     * `EnumSynthesis`'s `Mirror.Sum` scaffolding, the `MIRROR*` `Scala3TypeRef` constants, the erased
+     * `scala/deriving/Mirror$Product|Sum` internal names) -- every shape measured against real scalac in
+     * ground-truth tests. That surface is *what makes* `summon[Mirror.Of[...]]` resolve on the consumer
+     * side.
      *
      * What Kettle does NOT do -- and this test pins -- is hand-roll a `Mirror` *instance* or any
      * `fromProduct` / `ordinal` *derivation logic*: scalac still synthesizes the actual `given
@@ -250,7 +243,7 @@ class MirrorFormalValidationTest {
      *  (b) the set of mapper/emitter/model `src/main` files that reference the `Mirror` API is
      *      unchanged from the measured baseline -- a NEW file joining it means someone touched Mirror
      *      handling and must consciously re-confirm it is still "just the standard surface" (and update
-     *      this baseline + `22-03-SUMMARY.md`).
+     *      this baseline).
      */
     @Test
     fun `no hand-rolled Mirror instance exists and Mirror-surface synthesis stays confined to its known sites`() {
@@ -316,7 +309,7 @@ class MirrorFormalValidationTest {
             surfaceFiles,
             "the set of mapper/emitter/model src/main files referencing the Scala Mirror API changed -- " +
                 "re-confirm Kettle still only emits the STANDARD companion surface (no hand-rolled derivation), " +
-                "then update this baseline and 22-03-SUMMARY.md",
+                "then update this baseline",
         )
     }
 

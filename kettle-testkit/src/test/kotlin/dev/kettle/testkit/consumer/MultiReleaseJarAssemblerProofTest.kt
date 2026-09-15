@@ -13,8 +13,8 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * **DJAR-04 (MRJAR half) rung-3 evidence, both legs.** Drives the REAL `kettle-consumer` production
- * [DerivedJarAssembler] over the toy multi-release fixture jar (this plan's Task 1: `kettle.mrjar.Coupon`
+ * **The multi-release-jar half's rung-3 evidence, both legs.** Drives the REAL `kettle-consumer` production
+ * [DerivedJarAssembler] over the toy multi-release fixture jar (`kettle.mrjar.Coupon`
  * base + a byte-for-byte API-identical `META-INF/versions/9/kettle/mrjar/Coupon.class`, `Multi-Release: true`)
  * and proves:
  *  - the derived MRJAR assembles with zero front-end diagnostics and zero runtime-backing skips;

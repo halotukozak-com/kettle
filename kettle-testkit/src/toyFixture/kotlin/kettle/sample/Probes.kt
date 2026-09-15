@@ -1,6 +1,6 @@
 package kettle.sample
 
-/** Probe shapes for the Phase 19 metadata audits (19-03). Never given a `.tasty` by the spike. */
+/** Probe shapes for metadata audits. Never given a `.tasty` by the spike. */
 data class Pair2(val a: Int, val b: String)
 
 enum class Color {

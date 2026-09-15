@@ -93,7 +93,7 @@ class ContextReceiverTypesMeasurementTest {
      * though it does not re-run the compiler.
      */
     @Test
-    fun `the -Xcontext-receivers CLI rejection is pinned as a dated, quoted citation of 22-RESEARCH,md's own measurement`() {
+    fun `the -Xcontext-receivers CLI rejection is pinned as a dated, quoted citation of a prior measurement`() {
         val citedRejection =
             "error: experimental context receivers are superseded by context parameters.\n" +
                 "Remove the '-Xcontext-receivers' compiler argument and migrate to the new syntax."
@@ -105,7 +105,7 @@ class ContextReceiverTypesMeasurementTest {
             citedRejection.contains("context parameters", ignoreCase = true),
             "the pinned citation must contain the substring 'context parameters' (case-insensitive)",
         )
-        println("[ContextReceiverTypesMeasurementTest] pinned citation (22-RESEARCH.md, dated 2026-09-05):")
+        println("[ContextReceiverTypesMeasurementTest] pinned citation (dated measurement):")
         println(citedRejection)
     }
 
@@ -152,8 +152,8 @@ class ContextReceiverTypesMeasurementTest {
         assertTrue(
             weight.contextReceiverTypes.isEmpty(),
             "expected KmFunction.contextReceiverTypes to be EMPTY on this project's pinned kotlin-metadata-jvm " +
-                "(22-RESEARCH.md Finding 1's vacuous-satisfaction measurement) -- if this is now POPULATED, " +
-                "the front-end's documented decision not to implement a contextReceiverTypes fallback needs " +
+                "(a previously measured vacuous-satisfaction finding) -- if this is now POPULATED, the " +
+                "front-end's documented decision not to implement a contextReceiverTypes fallback needs " +
                 "re-examination, not a silent pass here; observed=${weight.contextReceiverTypes}",
         )
     }

@@ -13,19 +13,19 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * **CPARITY-06's rung-3 evidence for inner classes, both legs (24-06).** The FIRST genuine code-exercise of
- * the metadata front-end's `$outer`-parameter synthesis (`MetadataClassExtractor.OUTER_BASE_NAME` /
- * `isOuterGeneric` -- "fully general but UNTESTED" per its own KDoc until this plan). Drives the REAL
- * `kettle-consumer` production [DerivedJarAssembler] over the plain, un-Kettled `reachFixture` jar
- * (`kettle.reach.*`) and records a THREE-WAY outcome per the "refuse more, ship less" framing:
+ * The FIRST genuine code-exercise of the metadata front-end's `$outer`-parameter synthesis
+ * (`MetadataClassExtractor.OUTER_BASE_NAME` / `isOuterGeneric` -- "fully general but UNTESTED" per its own
+ * KDoc until now). Drives the REAL `kettle-consumer` production [DerivedJarAssembler] over the plain,
+ * un-Kettled `reachFixture` jar (`kettle.reach.*`) and records a THREE-WAY outcome per the "refuse more,
+ * ship less" framing:
  *  - **SHIPPED** -- a real Scala 3 consumer compiles `-Werror` and a real JVM EXECUTES a concrete value;
  *  - **LOCATED SKIP** -- the front-end / frozen mapper recorded a LOCATED diagnostic for the construct AND
  *    the un-derived plain jar still carries the class (Java-interop fallback) -- never a silent gap.
  *
  * The single-level inner class of a non-generic outer (`Outer.Inner`, folded outer param) is expected to
- * SHIP -- the exact Option-B shape `InnerClassAcceptanceTest` (Phase 13, IR path) already proved. The inner
+ * SHIP -- the exact Option-B shape `InnerClassAcceptanceTest` (the IR path) already proved. The inner
  * class of a GENERIC outer (`GenericOuter.View`, `isOuterGeneric`) is the expected LOCATED SKIP, matching
- * the IR path's own `13-INNER-VERDICT.md` refusal.
+ * the IR path's own refusal.
  */
 class InnerClassConsumerProofTest {
     private val reachFixtureJar: Path = Path.of(
@@ -69,7 +69,7 @@ class InnerClassConsumerProofTest {
     /**
      * The headline: a Scala consumer constructs the Kotlin `inner class` via the folded-in leading outer
      * parameter and calls `describe()`, which reads BOTH outer state (`tag`) and inner state (`n`). `"x:5"`
-     * is the SAME observable shape `InnerClassAcceptanceTest` (Phase 13) produced through the IR path --
+     * is the SAME observable shape `InnerClassAcceptanceTest` (the IR path) produced --
      * `"x"` can only come from the outer instance, `5` only from the inner's own `n`.
      */
     @Test
@@ -175,7 +175,7 @@ class InnerClassConsumerProofTest {
     }
 
     /**
-     * `GenericOuter.View` -- `isOuterGeneric`. Per `13-INNER-VERDICT.md` the frozen shared mapper refuses an
+     * `GenericOuter.View` -- `isOuterGeneric`. The frozen shared mapper refuses an
      * inner class of a generic outer with a located `INNER_CLASS` diagnostic (it captures the outer's type
      * parameters, which Kettle does not represent). Expected outcome: LOCATED SKIP -- a located
      * front-end/mapper diagnostic OR (absent one) a consumer compile that FAILS LOUDLY; the plain jar still

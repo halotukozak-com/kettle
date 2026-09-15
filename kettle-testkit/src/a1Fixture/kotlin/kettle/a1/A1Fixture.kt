@@ -1,13 +1,13 @@
-// Phase 34.1 / 34.1-01 (A1FIX-01) -- a FIFTEENTH, PARALLEL plain-kotlinc fixture (package kettle.a1,
-// distinct from every prior fixture package) carrying BOTH triggering shapes of the "A1 tag-confusion
+// A PARALLEL plain-kotlinc fixture (package kettle.a1,
+// distinct from every other fixture package) carrying BOTH triggering shapes of the "A1 tag-confusion
 // family" (`scala.MatchError: 162` -- dotc's SEMANTIC type reader has no case for TASTY tag 162
 // (`APPLIEDtpt`), only 161 (`APPLIEDtype`); Kettle's pickler always wrote 162 regardless of position).
-// Phases 19-33's own fixture source sets are frozen evidence and are NOT edited -- in particular
+// Every other fixture source set is frozen evidence and is NOT edited -- in particular
 // `coreFixture`, `reachFixture`, `corruptFixture`, `dataObjectFixture`, `requestBodyFixture` and
 // `multifileFixture` stay byte-unchanged. This fixture is deliberately plain Kotlin -- ZERO `dev.kettle`
-// involvement, no Kettle plugin, no Kettle library dependency -- and must NOT be edited by any later phase
-// once Phase 34.1 closes; it is a permanent, committed regression fixture (34.1-RESEARCH.md "Claude's
-// Discretion": committing it "costs nothing and gives a fast, real-library-independent regression guard").
+// involvement, no Kettle plugin, no Kettle library dependency -- and must NOT be edited by any later work;
+// it is a permanent, committed regression fixture: committing it costs nothing and gives a fast,
+// real-library-independent regression guard.
 package kettle.a1
 
 /**

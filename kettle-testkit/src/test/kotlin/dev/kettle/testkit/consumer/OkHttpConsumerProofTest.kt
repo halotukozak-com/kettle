@@ -15,29 +15,25 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /**
- * Phase 30 / CORRUPT-01 + CORRUPT-02, ROADMAP Phase 30 SC3 + SC4 -- the REAL-LIBRARY half of the phase's
- * regression bar (the synthetic half is `CorruptedClassfileFixtureTest`, 30-01; per 30-CONTEXT.md both are
- * required, neither substitutes for the other). Drives the REAL production [DerivedJarAssembler] over the
- * REAL published, unmodified `com.squareup.okhttp3:okhttp-jvm:5.5.0` resolved from Maven Central
- * (`okhttpProbe`, 30-01) -- nothing in this project builds OkHttp. Root cause and fix mechanism are
- * established in `30-RESEARCH.md` with HIGH confidence; this file is the committed, re-runnable proof, not
- * a re-investigation.
+ * The REAL-LIBRARY counterpart to `CorruptedClassfileFixtureTest`'s synthetic regression coverage -- both
+ * are required, neither substitutes for the other. Drives the REAL production [DerivedJarAssembler] over the
+ * REAL published, unmodified `com.squareup.okhttp3:okhttp-jvm:5.5.0` resolved from Maven Central -- nothing
+ * in this project builds OkHttp.
  *
- * **EXPECTED STATE UNTIL 30-03's FIX LANDS: this class is RED.** The derivation-health test
+ * Until the `KettlePadding` fix below lands, this class is expected to be RED. The derivation-health test
  * (`the real okhttp-jvm jar derives and contains all three ABSTRACT-terminated tasty entries`) PASSES both
  * before and after the fix -- it only proves the real jar derives and still carries the hazard-shaped
- * entries 30-RESEARCH.md measured. The whole-jar sweep and the three-class load/execute probe FAIL until
- * `TastyFileWriter`/`NameTableWriter` gain their trailing zero-length `KettlePadding` section (30-03); the
- * probe fails with exactly the root-caused
- * `ArrayIndexOutOfBoundsException: Index N out of bounds for length N` signature (`N` == the crashing
- * `.tasty` entry's own byte length), reproduced from this repository's own test suite for the first time.
+ * entries. The whole-jar sweep and the three-class load/execute probe FAIL until `TastyFileWriter`/
+ * `NameTableWriter` gain their trailing zero-length `KettlePadding` section; the probe fails with exactly
+ * the root-caused `ArrayIndexOutOfBoundsException: Index N out of bounds for length N` signature (`N` ==
+ * the crashing `.tasty` entry's own byte length), reproduced from this repository's own test suite for the
+ * first time.
  */
 class OkHttpConsumerProofTest {
     /**
-     * The resolved OkHttp file list (`okhttpProbe`, 30-01 Task 1): `okhttp-jvm-5.5.0.jar`,
-     * `okio-jvm-3.18.1.jar`, `kotlin-stdlib-2.4.0.jar`, and `kotlin-stdlib`'s own transitive
-     * `org.jetbrains:annotations` jar. Split exactly the way `ArrowConsumerProofTest` splits
-     * `kettle.arrowCore.files`. Recorded verbatim for the SUMMARY.
+     * The resolved OkHttp file list: `okhttp-jvm-5.5.0.jar`, `okio-jvm-3.18.1.jar`,
+     * `kotlin-stdlib-2.4.0.jar`, and `kotlin-stdlib`'s own transitive `org.jetbrains:annotations` jar.
+     * Split exactly the way `ArrowConsumerProofTest` splits `kettle.arrowCore.files`.
      */
     private val okhttpFiles: List<Path> = (
         System.getProperty("kettle.okhttpJvm.files")
@@ -61,11 +57,11 @@ class OkHttpConsumerProofTest {
      * Derives the real, unmodified `okhttp-jvm` jar through the REAL production [DerivedJarAssembler].
      *
      * It deliberately does NOT assert `frontEndDiagnostics`/`skipped` are empty: OkHttp's real surface is
-     * far larger than this phase's `OkHttpClient`/`OkHttpClient.Builder`/`WebSocketListener` scope, and
-     * 30-RESEARCH.md step 2 already MEASURED the real derivation at `patched=130 created=0 backed=186
-     * skipped=261` -- a non-empty skip list is expected and out of scope (the same honest framing
-     * `ArrowConsumerProofTest`'s own top-level KDoc uses for Arrow). What this phase owns is that no derived
-     * `.tasty` crashes the reader; that is what the tests below assert.
+     * far larger than the `OkHttpClient`/`OkHttpClient.Builder`/`WebSocketListener` scope this test covers,
+     * and the real derivation was measured at `patched=130 created=0 backed=186 skipped=261` -- a non-empty
+     * skip list is expected and out of scope (the same honest framing `ArrowConsumerProofTest`'s own
+     * top-level KDoc uses for Arrow). What matters here is that no derived `.tasty` crashes the reader;
+     * that is what the tests below assert.
      */
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = okhttpJvmJar,
@@ -75,7 +71,7 @@ class OkHttpConsumerProofTest {
     )
 
     /** Normalises dotc's two-line AIOOBE render
-     *  (`...ArrayIndexOutOfBoundsException\n  Index N out of bounds for length N`) back to 30-RESEARCH.md's
+     *  (`...ArrayIndexOutOfBoundsException\n  Index N out of bounds for length N`) back to a
      *  single-line canonical form; `null` when the compiler output carries no such exception. */
     private fun rootCausedSignature(output: String): String? =
         Regex("""ArrayIndexOutOfBoundsException\s*:?\s*Index (\d+) out of bounds for length (\d+)""")
@@ -116,8 +112,8 @@ class OkHttpConsumerProofTest {
         assertEquals(
             abstractTerminatedEntries.toSet(),
             present.toSet(),
-            "expected the derived jar to contain all three ABSTRACT-terminated entries 30-RESEARCH.md " +
-                "step 9 measured. Derived .tasty key set size = ${entries.size}; okhttp3/ entries present: " +
+            "expected the derived jar to contain all three measured ABSTRACT-terminated entries. " +
+                "Derived .tasty key set size = ${entries.size}; okhttp3/ entries present: " +
                 "${entries.keys.filter { it.startsWith("okhttp3/") }.sorted()}",
         )
     }
@@ -144,8 +140,8 @@ class OkHttpConsumerProofTest {
 
         assertTrue(
             abstractTerminated.size >= 3,
-            "expected at least the three ABSTRACT-terminated entries 30-RESEARCH.md step 9 measured " +
-                "($abstractTerminatedEntries) so this SC4 guard can never go vacuous; found " +
+            "expected at least the three measured ABSTRACT-terminated entries " +
+                "($abstractTerminatedEntries) so this guard can never go vacuous; found " +
                 "${abstractTerminated.keys.sorted()} out of ${entries.size} total .tasty entries",
         )
         abstractTerminatedEntries.forEach { name ->
@@ -169,7 +165,7 @@ class OkHttpConsumerProofTest {
             }.sorted()
         assertTrue(
             sectionViolations.isEmpty(),
-            "30-03's fix must give EVERY derived .tasty exactly [ASTs, KettlePadding] with a zero-length " +
+            "the fix must give EVERY derived .tasty exactly [ASTs, KettlePadding] with a zero-length " +
                 "trailing section. ${sectionViolations.size} of ${entries.size} entries violate that:\n" +
                 sectionViolations.joinToString("\n"),
         )
@@ -177,8 +173,8 @@ class OkHttpConsumerProofTest {
         val stillAbstractTerminated = entries.filterValues { (it.last().toInt() and 0xFF) == 0x09 }.keys.sorted()
         assertTrue(
             stillAbstractTerminated.isEmpty(),
-            "no derived .tasty file's FINAL byte may be 0x09 (the physical-EOF-on-ABSTRACT hazard " +
-                "30-RESEARCH.md root-caused); these still end on 0x09: $stillAbstractTerminated",
+            "no derived .tasty file's FINAL byte may be 0x09 (the root-caused physical-EOF-on-ABSTRACT " +
+                "hazard); these still end on 0x09: $stillAbstractTerminated",
         )
     }
 
@@ -237,7 +233,7 @@ class OkHttpConsumerProofTest {
         assertTrue(
             result.success,
             "expected the three-class probe to compile -Werror on Scala ${ScalaOracle.scalaVersion}. " +
-                "Pre-30-03 this is the required Wave-0 RED with the root-caused signature: " +
+                "Before the KettlePadding fix lands, this is expected to fail with the root-caused signature: " +
                 "${signature ?: "<not matched>"}\n\nFull output:\n${result.output}",
         )
         assertEquals(
@@ -254,22 +250,20 @@ class OkHttpConsumerProofTest {
     }
 
     /**
-     * The ORIGINAL reported trigger (`project_kettle_engine_gaps_from_examples` finding #5): merely
-     * referencing `okhttp3.OkHttpClient.Builder` transitively touches `okhttp3.WebSocketListener` and
-     * crashes the classfile reader. This test pins EXACTLY the corruption class CORRUPT-01/02 own -- no
-     * `ArrayIndexOutOfBoundsException`, no diagnostic naming `WebSocketListener`, no "is broken" -- with
-     * three unconditional `assertFalse`s.
+     * The originally reported trigger: merely referencing `okhttp3.OkHttpClient.Builder` transitively
+     * touches `okhttp3.WebSocketListener` and crashes the classfile reader. This test pins EXACTLY that
+     * corruption class -- no `ArrayIndexOutOfBoundsException`, no diagnostic naming `WebSocketListener`,
+     * no "is broken" -- with three unconditional `assertFalse`s.
      *
-     * 30-RESEARCH.md Open Question 2 measured a SEPARATE, pre-existing `scala.MatchError: 162`
-     * (`APPLIEDtpt`) on `okhttp3/Handshake.tasty`, which sits in `OkHttpClient.Builder().build()`'s own
-     * reachable closure -- `APPLIEDtpt`/162, the SAME A1 tag-confusion family as Phase 31's `Wildcard` and
-     * Phase 32's `okhttp3.MediaType`, routed to v1.5/Phase 34.1. FIXED by v1.4 Phase 34.1 (A1FIX-01): this
-     * marker flipping `PRESENT -> ABSENT` is Handshake's own rung-3 real-library proof, and is now
-     * hard-asserted below (a strengthening, not a weakening -- CORRUPT-01/02's own three unconditional
-     * `assertFalse`s are untouched). The compile half (`result.success`) is likewise promoted to a hard
-     * `assertTrue` (34.1-03's sweep MEASURED it succeeding), and the JVM-execution round trip -- previously
-     * guarded behind `if (result.success)` only because compilation was not yet guaranteed -- is now
-     * unconditional too, a strict superset of the prior bar, never less.
+     * There was a SEPARATE, pre-existing `scala.MatchError: 162` (`APPLIEDtpt`) on `okhttp3/Handshake.tasty`,
+     * which sits in `OkHttpClient.Builder().build()`'s own reachable closure -- the same `APPLIEDtpt`/162
+     * tag-confusion family that showed up elsewhere with `Wildcard` and `okhttp3.MediaType`. That is now
+     * fixed: the marker flipping `PRESENT -> ABSENT` is Handshake's own real-library proof, and is now
+     * hard-asserted below (a strengthening, not a weakening -- the three unconditional `assertFalse`s above
+     * are untouched). The compile half (`result.success`) is likewise promoted to a hard `assertTrue` (the
+     * fix was measured to make it succeed), and the JVM-execution round trip -- previously guarded behind
+     * `if (result.success)` only because compilation was not yet guaranteed -- is now unconditional too, a
+     * strict superset of the prior bar, never less.
      */
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -316,8 +310,7 @@ class OkHttpConsumerProofTest {
                 appendLine("MARKER: is broken -> ${if (hasIsBroken) "PRESENT" else "ABSENT"}")
                 appendLine(
                     "MARKER: scala.MatchError: 162 / Handshake -> ${if (hasMatchError162) "PRESENT" else "ABSENT"} " +
-                        "-- FIXED by v1.4 Phase 34.1 (A1FIX-01); this marker flipping PRESENT -> ABSENT is " +
-                        "Handshake's own rung-3 proof",
+                        "-- now fixed; this marker flipping PRESENT -> ABSENT is Handshake's own real-library proof",
                 )
                 appendLine()
                 appendLine("FULL COMPILER OUTPUT:")
@@ -327,11 +320,11 @@ class OkHttpConsumerProofTest {
 
         assertFalse(
             result.output.contains("ArrayIndexOutOfBoundsException"),
-            "CORRUPT-01's own crash class must be gone. Full output:\n${result.output}",
+            "the original crash class must be gone. Full output:\n${result.output}",
         )
         assertFalse(
             result.output.contains("WebSocketListener"),
-            "no diagnostic may name WebSocketListener any more (SC3's named class). Full output:\n${result.output}",
+            "no diagnostic may name WebSocketListener any more. Full output:\n${result.output}",
         )
         assertFalse(
             result.output.contains("is broken"),
@@ -339,13 +332,12 @@ class OkHttpConsumerProofTest {
         )
         assertTrue(
             result.success,
-            "MEASURED 34.1-03: referencing okhttp3.OkHttpClient.Builder now compiles -Werror on Scala " +
-                "${ScalaOracle.scalaVersion} -- the okhttp3/Handshake APPLIEDtpt/162 blocker is fixed (v1.4 " +
-                "Phase 34.1, A1FIX-01).\n\n${result.output}",
+            "measured: referencing okhttp3.OkHttpClient.Builder now compiles -Werror on Scala " +
+                "${ScalaOracle.scalaVersion} -- the okhttp3/Handshake APPLIEDtpt/162 blocker is fixed.\n\n${result.output}",
         )
         assertFalse(
             hasMatchError162,
-            "MEASURED 34.1-02 (A1FIX-01): the okhttp3/Handshake APPLIEDtpt/162 crash must be ABSENT.\n\n${result.output}",
+            "measured: the okhttp3/Handshake APPLIEDtpt/162 crash must be ABSENT.\n\n${result.output}",
         )
 
         println(

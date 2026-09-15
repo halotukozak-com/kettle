@@ -13,10 +13,9 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * **CPARITY-06's rung-3 evidence, both legs — the XS-S v1.1 fidelity-reach batch (24-05).** Drives the REAL
- * `kettle-consumer` production [DerivedJarAssembler] over the plain, un-Kettled `reachFixture` jar
- * (`kettle.reach.*`) and, per the falsifiable "refuse more, ship less" framing, records a THREE-WAY
- * per-construct outcome:
+ * Drives the REAL `kettle-consumer` production [DerivedJarAssembler] over the plain, un-Kettled
+ * `reachFixture` jar (`kettle.reach.*`) and, per the falsifiable "refuse more, ship less" framing, records
+ * a THREE-WAY per-construct outcome:
  *  - **SHIPPED** — a real Scala 3 consumer compiles `-Werror` and a real JVM EXECUTES a concrete value;
  *  - **LOCATED SKIP** — the front-end recorded a LOCATED diagnostic / runtime-backing skip for the
  *    construct (every `KSourceLocation` names a real file) AND the un-derived plain jar still carries the
@@ -24,10 +23,10 @@ import java.util.zip.ZipFile
  *  - **REFUSED** — a known v1 representability limit hit with a located diagnostic (or, absent one on the
  *    metadata path, a consumer compile that fails loudly), NOT fixed here.
  *
- * Task 1 slice: nullable types / nullable-primitive boxing, monomorphic `typealias` (incl.
- * alias-to-nested-type `LeafAlias = Tree.Leaf`, the 24-01-dependent case), and interface delegation
- * (`class CachingRepo : Repo by backing` ships; generic-supertype `class IntRepo : GRepo<Int> by g` is the
- * expected REFUSED case). Task 2/3 slices extend this class.
+ * Covers nullable types / nullable-primitive boxing, monomorphic `typealias` (incl. alias-to-nested-type
+ * `LeafAlias = Tree.Leaf`), and interface delegation (`class CachingRepo : Repo by backing` ships;
+ * generic-supertype `class IntRepo : GRepo<Int> by g` is the expected REFUSED case), plus operator funs,
+ * delegated/mutable properties, companion factories, and default arguments.
  */
 class FidelityReachProofTest {
     private val reachFixtureJar: Path = Path.of(
@@ -36,7 +35,7 @@ class FidelityReachProofTest {
     )
 
     // "Borrow a real class's own jar": kotlin.Unit's class file lives inside the real kotlin-stdlib jar
-    // already on this module's runtime classpath (every Phase 20-24 rung-3 test uses this trick).
+    // already on this module's runtime classpath.
     private val kotlinStdlibJar: Path = Path.of(
         Unit::class.java.protectionDomain.codeSource.location
             .toURI(),
@@ -139,7 +138,7 @@ class FidelityReachProofTest {
         )
     }
 
-    // --- 1. Nullable types / nullable-primitive boxing (FIDELITY-03) --------------------------------
+    // --- 1. Nullable types / nullable-primitive boxing -----------------------------------------------
 
     @Test
     fun `nullable ref T-question used as Scala T, nullable Int-question boxed -- NullableHolder`(
@@ -192,7 +191,7 @@ class FidelityReachProofTest {
         )
     }
 
-    // --- 6. Monomorphic typealias (TYPEALIAS-01/02) ------------------------------------------------
+    // --- 6. Monomorphic typealias ---------------------------------------------------------------------
 
     @Test
     fun `a monomorphic typealias resolves transparently where String is expected -- Name`(
@@ -249,7 +248,7 @@ class FidelityReachProofTest {
         )
     }
 
-    // --- 7. Interface delegation (DELEG-01) ------------------------------------------------------
+    // --- 7. Interface delegation -----------------------------------------------------------------
 
     @Test
     fun `interface delegation is zero front-end code and executes -- CachingRepo by backing`(
@@ -316,22 +315,21 @@ class FidelityReachProofTest {
     }
 
     /**
-     * Generic-supertype interface delegation (`class IntRepo : GRepo<Int> by g`). Per 24-RESEARCH.md #7 row
-     * 7 this hit the pre-existing applied-parent `APPLIEDtpt`/162 pickler gap through v1.3 and v1.4 Phases
-     * 30-34. **MEASURED (34.1-03): FIXED.** 34.1-02 (A1FIX-01) writes the semantic `APPLIEDtype`(161) tag for
-     * this exact applied-parent shape, so the consumer compile now succeeds. The `located`-diagnostic early
-     * return below is confirmed NOT taken (34.1-03's own Task 1 sweep evidence): the metadata path emits no
+     * Generic-supertype interface delegation (`class IntRepo : GRepo<Int> by g`) used to hit a pre-existing
+     * applied-parent `APPLIEDtpt`/162 pickler gap. FIXED: the pickler now writes the semantic
+     * `APPLIEDtype`(161) tag for this exact applied-parent shape, so the consumer compile now succeeds. The
+     * `located`-diagnostic early return below is confirmed NOT taken: the metadata path emits no
      * front-end/mapper diagnostic for `IntRepo`/`GRepo`, so the real consumer-compile branch is genuinely
      * reached. Getting a TRUE reading required first fixing an unrelated, masked pre-existing typo in this
      * method's OWN embedded probe (`class G extends GRepo[Integer]`, which cannot satisfy `IntRepo`'s real
      * `GRepo[Int]` constructor parameter -- Scala generics are invariant); the original `scala.MatchError: 162`
      * crash always short-circuited the compile before Scala's type-checker could ever reach that line, so the
-     * typo was invisible until this fix let the compile proceed far enough to hit it (Rule 1 auto-fix, same
-     * "masked pre-existing test bug surfaces once an earlier crash is fixed" pattern as 34.1-01's `Marker`
+     * typo was invisible until this fix let the compile proceed far enough to hit it (the same "masked
+     * pre-existing test bug surfaces once an earlier crash is fixed" pattern seen elsewhere, e.g. `Marker`'s
      * `AnyRef` upcast).
      */
     @Test
-    fun `generic-supertype interface delegation now compiles -- APPLIEDtpt 162 FIXED (34-1-02)`(
+    fun `generic-supertype interface delegation now compiles -- APPLIEDtpt 162 to APPLIEDtype 161`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -358,8 +356,8 @@ class FidelityReachProofTest {
             )
             return
         }
-        // No derive-time diagnostic on the metadata path: prove the consumer compile now SUCCEEDS, the
-        // pre-existing APPLIEDtpt/162 pickler gap FIXED by 34.1-02.
+        // No derive-time diagnostic on the metadata path: prove the consumer compile now SUCCEEDS -- the
+        // pre-existing APPLIEDtpt/162 pickler gap is FIXED.
         val src = """
             package kettle.consumer.reach
             import kettle.reach.{GRepo, IntRepo}
@@ -374,13 +372,13 @@ class FidelityReachProofTest {
         val res = ConsumerJarOracle.compile(mapOf("GenericDelegConsumer.scala" to src), out, DerivedJarResult(d.jar))
         assertTrue(
             res.success,
-            "MEASURED 34.1-02: generic-supertype interface delegation (class IntRepo : GRepo<Int> by g) now " +
-                "compiles -- the APPLIEDtpt/162 applied-parent gap is FIXED. If this fails again, the A1 " +
+            "generic-supertype interface delegation (class IntRepo : GRepo<Int> by g) now compiles -- the " +
+                "APPLIEDtpt/162 applied-parent gap is FIXED. If this fails again, the applied-parent " +
                 "tag-selection fix regressed.\n\n${res.output}",
         )
         assertFalse(
             res.output.contains("scala.MatchError: 162"),
-            "the A1 APPLIEDtpt/162 crash must be ABSENT post-34.1-02.\n\n${res.output}",
+            "the APPLIEDtpt/162 crash must stay ABSENT.\n\n${res.output}",
         )
         println(
             "[FidelityReachProofTest] IntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}",
@@ -405,7 +403,7 @@ class FidelityReachProofTest {
         println("MARKER: IntRepo delegation JVM execution -> $marker")
     }
 
-    // --- 2. Class-member operator fun (FIDELITY-02) ---------------------------------------------
+    // --- 2. Class-member operator fun ------------------------------------------------------------
 
     @Test
     fun `a class-member operator resolves symbolically and executes -- Vec plus`(
@@ -429,7 +427,7 @@ class FidelityReachProofTest {
         )
     }
 
-    // --- 3. Delegated & mutable properties (FIDELITY-04) --------------------------------------
+    // --- 3. Delegated & mutable properties ------------------------------------------------------
 
     @Test
     fun `a delegated val and a mutable var round-trip getter and setter -- Config`(
@@ -458,7 +456,7 @@ class FidelityReachProofTest {
         )
     }
 
-    // --- 4. Companion factory methods (FIDELITY-05) -----------------------------------------
+    // --- 4. Companion factory methods -----------------------------------------------------------
 
     @Test
     fun `a companion operator-invoke factory and a plain companion factory execute -- Widget`(
@@ -482,14 +480,14 @@ class FidelityReachProofTest {
         )
     }
 
-    // --- 5. Default arguments (DEFARG / FIDELITY-01) --------------------------------------
+    // --- 5. Default arguments ---------------------------------------------------------------
 
     @Test
     fun `constructor default-argument omission -- Prefs via new, positional trailing drops`(
         @TempDir tmp: Path,
     ) {
-        // Kettle's shipped constructor default-omission set (14-DEFARG-VERDICT.md /
-        // ConstructorDefaultAcceptanceTest): a real reduced-arity `<init>` overload per trailing-suffix drop,
+        // Kettle's shipped constructor default-omission set (see ConstructorDefaultAcceptanceTest): a real
+        // reduced-arity `<init>` overload per trailing-suffix drop,
         // reached through `new` (the companion-`apply` mirror of these overloads is a documented v1.1 gap --
         // `Prefs(fontSize = 20)` stays a located REFUSED case, asserted separately below). `new Prefs()`,
         // `new Prefs("light")`, `new Prefs("light", 20)` are each in scope; every omitted field takes its
@@ -520,11 +518,11 @@ class FidelityReachProofTest {
     }
 
     /**
-     * The companion-`apply` form `Prefs(fontSize = 20)` (no `new`, plus an arbitrary-subset omission). Per
-     * 14-DEFARG-VERDICT.md this is a documented v1.1 scoped gap: the reduced-arity overloads land on `<init>`
-     * only, `apply` stays full-arity, and arbitrary-subset (non-trailing, multi-drop) omission needs real
-     * Scala default-getters (v2+). Expected outcome: REFUSED -- the consumer compile fails loudly, never a
-     * silent wrong answer; the plain jar still carries `Prefs` for Java-interop.
+     * The companion-`apply` form `Prefs(fontSize = 20)` (no `new`, plus an arbitrary-subset omission) is a
+     * documented v1.1 scoped gap: the reduced-arity overloads land on `<init>` only, `apply` stays
+     * full-arity, and arbitrary-subset (non-trailing, multi-drop) omission needs real Scala default-getters
+     * (v2+). Expected outcome: REFUSED -- the consumer compile fails loudly, never a silent wrong answer;
+     * the plain jar still carries `Prefs` for Java-interop.
      */
     @Test
     fun `companion-apply plus arbitrary-subset default omission is REFUSED, not fixed -- Prefs apply fontSize`(
@@ -613,10 +611,9 @@ class FidelityReachProofTest {
 
     /**
      * A NESTED class with defaulted constructor parameters (`DefaultsOuter.Nested(v: Int = 5, w: Int = 7)`).
-     * The v1.1 boundary (24-RESEARCH.md #7 row 5 + 14-DEFARG-VERDICT.md nested-class scoping): the shared
-     * mapper deliberately synthesizes NO reduced-arity `<init>` overload inside a nested class's template
-     * (measured scalac patternMatcher crash risk) and -- being frozen production this phase -- emits no
-     * diagnostic either. The refusal is therefore proven the same way this class proves the
+     * This is a v1.1 boundary: the shared mapper deliberately synthesizes NO reduced-arity `<init>` overload
+     * inside a nested class's template (measured scalac patternMatcher crash risk) and emits no diagnostic
+     * either. The refusal is therefore proven the same way this class proves the
      * generic-supertype-delegation gap (`IntRepo`): a full-arity call executes, an omitting call FAILS to
      * compile loudly, and the plain jar still carries the class for Java-interop. NOT fixed here.
      */
@@ -632,8 +629,8 @@ class FidelityReachProofTest {
             package kettle.consumer.reach
             import kettle.reach.DefaultsOuter
             object NestedFullConsumer {
-              // NB: `Nested.v`/`Nested.w` accessors are the nested-plain-class accessor gap handed forward
-              // from 24-04 (`v()` in TASTY vs kotlinc `getV()`) -- orthogonal to default args, so this proof
+              // NB: `Nested.v`/`Nested.w` accessors are a separate nested-plain-class accessor gap
+              // (`v()` in TASTY vs kotlinc `getV()`) -- orthogonal to default args, so this proof
               // only exercises construction, not field reads.
               def run(): String = { val n = new DefaultsOuter.Nested(5, 7); n.getClass.getName }
             }
