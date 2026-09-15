@@ -4,19 +4,12 @@ import dotty.tools.tasty.TastyBuffer
 import dotty.tools.tasty.TastyHash
 
 /** One named, length-framed TASTY section. */
-data class TastySectionData(
+class TastySectionData(
     val name: String,
     /** This section's name-table index, as returned by [NameTableWriter.utf8]. "ASTs" is always 0. */
     val nameRef: Int,
     val bytes: ByteArray,
-) {
-    override fun equals(other: Any?): Boolean = this === other || (
-        other is TastySectionData && name == other.name && nameRef == other.nameRef &&
-            bytes.contentEquals(other.bytes)
-    )
-
-    override fun hashCode(): Int = 31 * (31 * name.hashCode() + nameRef) + bytes.contentHashCode()
-}
+)
 
 /**
  * Assembles a complete .tasty file: header, UUID, name table, then each named section.
@@ -104,7 +97,9 @@ object TastyFileWriter {
         )
 
         val out = TastyBuffer(nameTable.size + sections.sumOf { it.bytes.size } + 128)
-        MAGIC.forEach { out.writeByte(it) }
+        for (prefix in MAGIC) {
+            out.writeByte(prefix)
+        }
         out.writeNat(TastyVersionTarget.MAJOR)
         out.writeNat(TastyVersionTarget.MINOR)
         out.writeNat(TastyVersionTarget.EXPERIMENTAL)
@@ -114,7 +109,7 @@ object TastyFileWriter {
         out.writeBytes(uuid, uuid.size)
         out.writeNat(nameTable.size)
         out.writeBytes(nameTable, nameTable.size)
-        sections.forEach { section ->
+        for (section in sections) {
             out.writeNat(section.nameRef)
             out.writeNat(section.bytes.size)
             out.writeBytes(section.bytes, section.bytes.size)

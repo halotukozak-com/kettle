@@ -46,7 +46,7 @@ import org.objectweb.asm.Type
  *    already carries the exact `RED`/`GREEN`/`BLUE` spelling.
  */
 internal object EnumRuntimeBacking {
-    private const val MIRROR_SUM_INTERNAL_NAME = "scala/deriving/Mirror\$Sum"
+    private const val MIRROR_SUM_INTERNAL_NAME = $$"scala/deriving/Mirror$Sum"
     private const val SERIALIZABLE_INTERNAL_NAME = "java/io/Serializable"
     private const val PRODUCT_INTERNAL_NAME = "scala/Product"
     private const val SCALA_ENUM_INTERNAL_NAME = "scala/reflect/Enum"
@@ -55,10 +55,10 @@ internal object EnumRuntimeBacking {
     /** What [apply] produced. */
     sealed interface EnumBackingResult {
         /** [rootBytes] is the augmented root class; [moduleBytes] is the freshly built module class. */
-        data class Backed(val rootBytes: ByteArray, val moduleBytes: ByteArray) : EnumBackingResult
+        class Backed(val rootBytes: ByteArray, val moduleBytes: ByteArray) : EnumBackingResult
 
         /** [reason] is a human-readable explanation, safe to print in a build log. */
-        data class Skipped(val reason: String) : EnumBackingResult
+        class Skipped(val reason: String) : EnumBackingResult
     }
 
     // ---- shared bytecode-shape helpers, duplicated from CaseClassRuntimeBacking — see file KDoc ----
@@ -104,14 +104,14 @@ internal object EnumRuntimeBacking {
             module,
             listOf(MIRROR_SUM_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME),
         ) {
-            entryNames.forEach { name ->
+            for (name in entryNames) {
                 field(name, rootDescriptor, Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL)
             }
 
             // Aliases MODULE$'s case fields onto kotlinc's OWN real, already-constructed enum constants —
             // there is nothing for Kettle to construct, only to copy a reference.
             appendToClinit {
-                entryNames.forEach { name ->
+                for (name in entryNames) {
                     visitFieldInsn(Opcodes.GETSTATIC, root, name, rootDescriptor)
                     visitFieldInsn(Opcodes.PUTSTATIC, module, name, rootDescriptor)
                 }

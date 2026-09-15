@@ -184,14 +184,13 @@ internal object OperatorAliasRuntimeBacking {
             )
         }
 
-        val augmentedRoot =
-            ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
-                for (alias in ok) {
-                    method(alias.name, alias.descriptor) {
-                        emitBody(this, alias)
-                    }
+        val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
+            for (alias in ok) {
+                method(alias.name, alias.descriptor) {
+                    emitBody(this, alias)
                 }
             }
+        }
         return BackingResult.Backed(augmentedRoot, skipped)
     }
 }

@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -182,12 +183,12 @@ internal object ModuleFacadeRuntimeBacking {
             superInternalName = superInit.internalName,
             superInitDescriptor = superInit.descriptor,
         ) {
-            for (forwarder in spec.forwarders) {
-                val shape = shapeOf(forwarder.hostInternalName)
+            for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, hostNameResolution) in spec.forwarders) {
+                val shape = shapeOf(hostInternalName)
                 if (shape == null) {
                     skippedMembers +=
-                        "kettle: ${spec.moduleInternalName}.${forwarder.name} forwards to " +
-                        "${forwarder.hostInternalName}, which has no compiled class file; skipped"
+                        "kettle: ${spec.moduleInternalName}.$name forwards to " +
+                        "$hostInternalName, which has no compiled class file; skipped"
                     continue
                 }
                 // hostName (FIDELITY-10): the REAL Kotlin method name on the host -- equal to `name`
@@ -199,57 +200,57 @@ internal object ModuleFacadeRuntimeBacking {
                 // (already-erased) forwarder descriptor. 0 or >1 candidates => skip with a located reason.
                 val effectiveHostName: String
                 val actualIsStatic: Boolean
-                when (forwarder.hostNameResolution) {
+                when (hostNameResolution) {
                     RuntimeBackingSpec.HostNameResolution.EXACT -> {
-                        val key = "${forwarder.hostName}${forwarder.descriptor}"
+                        val key = "$hostName$descriptor"
                         val resolvedStatic = shape.members[key]
                         if (resolvedStatic == null) {
                             skippedMembers +=
-                                "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
-                                "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor}, but that host " +
-                                "declares under '${forwarder.hostName}': " +
-                                shape.members.keys.filter { it.startsWith(forwarder.hostName) }
+                                "kettle: ${spec.moduleInternalName}.$name expected " +
+                                "$hostInternalName.$hostName$descriptor, but that host " +
+                                "declares under '$hostName': " +
+                                shape.members.keys.filter { it.startsWith(hostName) }
                             continue
                         }
-                        effectiveHostName = forwarder.hostName
+                        effectiveHostName = hostName
                         actualIsStatic = resolvedStatic
                     }
 
                     RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED -> {
                         val candidates =
                             shape.members.keys.filter {
-                                it.startsWith("${forwarder.name}-") && it.endsWith(forwarder.descriptor)
+                                it.startsWith("$name-") && it.endsWith(descriptor)
                             }
                         if (candidates.size != 1) {
                             skippedMembers +=
-                                "kettle: ${spec.moduleInternalName}.${forwarder.name} -> a name-mangled " +
-                                "value-class method on ${forwarder.hostInternalName}: expected exactly one method " +
-                                "matching '${forwarder.name}-*${forwarder.descriptor}', found ${candidates.size}: " +
+                                "kettle: ${spec.moduleInternalName}.$name -> a name-mangled " +
+                                "value-class method on $hostInternalName: expected exactly one method " +
+                                "matching '$name-*$descriptor', found ${candidates.size}: " +
                                 "$candidates; skipped"
                             continue
                         }
-                        effectiveHostName = candidates.single().removeSuffix(forwarder.descriptor)
+                        effectiveHostName = candidates.single().removeSuffix(descriptor)
                         actualIsStatic = shape.members.getValue(candidates.single())
                     }
                 }
-                if (actualIsStatic != forwarder.hostIsStatic) {
+                if (actualIsStatic != hostIsStatic) {
                     skippedMembers +=
-                        "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
-                        "${forwarder.hostInternalName}.$effectiveHostName${forwarder.descriptor} to be " +
-                        "${if (forwarder.hostIsStatic) "static" else "an instance method"}, but it is " +
+                        "kettle: ${spec.moduleInternalName}.$name expected " +
+                        "$hostInternalName.$effectiveHostName$descriptor to be " +
+                        "${if (hostIsStatic) "static" else "an instance method"}, but it is " +
                         "${if (actualIsStatic) "static" else "an instance method"}; skipped"
                     continue
                 }
 
-                val (paramDescriptors, returnDescriptor) = splitDescriptor(forwarder.descriptor)
-                method(forwarder.name, forwarder.descriptor) {
-                    if (forwarder.hostIsStatic) {
+                val (paramDescriptors, returnDescriptor) = splitDescriptor(descriptor)
+                method(name, descriptor) {
+                    if (hostIsStatic) {
                         loadArgs(paramDescriptors, firstSlot = 1)
                         visitMethodInsn(
                             Opcodes.INVOKESTATIC,
-                            forwarder.hostInternalName,
+                            hostInternalName,
                             effectiveHostName,
-                            forwarder.descriptor,
+                            descriptor,
                             false,
                         )
                     } else {
@@ -262,27 +263,27 @@ internal object ModuleFacadeRuntimeBacking {
                         // host, producing bytecode that read a real, reproduced
                         // `NoSuchFieldError: <Companion> INSTANCE` -- a companion class never declares
                         // one.
-                        if (forwarder.companionOuterInternalName != null && forwarder.companionFieldName != null) {
+                        if (companionOuterInternalName != null && companionFieldName != null) {
                             visitFieldInsn(
                                 Opcodes.GETSTATIC,
-                                forwarder.companionOuterInternalName,
-                                forwarder.companionFieldName,
-                                "L${forwarder.hostInternalName};",
+                                companionOuterInternalName,
+                                companionFieldName,
+                                "L$hostInternalName;",
                             )
                         } else {
                             visitFieldInsn(
                                 Opcodes.GETSTATIC,
-                                forwarder.hostInternalName,
+                                hostInternalName,
                                 "INSTANCE",
-                                "L${forwarder.hostInternalName};",
+                                "L$hostInternalName;",
                             )
                         }
                         loadArgs(paramDescriptors, firstSlot = 1)
                         visitMethodInsn(
                             Opcodes.INVOKEVIRTUAL,
-                            forwarder.hostInternalName,
+                            hostInternalName,
                             effectiveHostName,
-                            forwarder.descriptor,
+                            descriptor,
                             false,
                         )
                     }
@@ -305,7 +306,7 @@ internal object ModuleFacadeRuntimeBacking {
                     continue
                 }
                 method(forwarder.name, forwarder.descriptor) {
-                    DefaultForwarderRuntimeBacking.emitBody(this, forwarder)
+                    this.emitBody(forwarder)
                 }
             }
 

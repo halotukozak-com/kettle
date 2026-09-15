@@ -136,7 +136,7 @@ class AuxConstructorGroundTruthTest {
         val kids = defdef.children
         val lead = kids.takeWhile { it.tag in clauseTags }
         val rest = kids.drop(lead.size)
-        val returnType = rest.firstOrNull()?.let { listOf(it) } ?: emptyList()
+        val returnType = rest.firstOrNull()?.let { listOf(it) }.orEmpty()
         val trailingFlags = rest.drop(1).filter { it.tag < TastyFormat.firstNatTreeTag() }
         return lead + returnType + trailingFlags
     }

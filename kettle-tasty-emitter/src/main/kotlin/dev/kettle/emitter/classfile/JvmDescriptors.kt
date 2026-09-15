@@ -78,15 +78,21 @@ object JvmDescriptors {
      */
     fun internalNameOf(ref: Scala3TypeRef): String {
         val owner = ref.owner
-        return if (owner != null) {
-            internalNameOf(owner) + "$" + ref.simpleName
-        } else if (ref.packageName.isEmpty()) {
-            ref.simpleName
-        } else {
-            ref.packageName.replace(
-                '.',
-                '/',
-            ) + "/" + ref.simpleName
+        return when {
+            owner != null -> {
+                internalNameOf(owner) + "$" + ref.simpleName
+            }
+
+            ref.packageName.isEmpty() -> {
+                ref.simpleName
+            }
+
+            else -> {
+                ref.packageName.replace(
+                    '.',
+                    '/',
+                ) + "/" + ref.simpleName
+            }
         }
     }
 

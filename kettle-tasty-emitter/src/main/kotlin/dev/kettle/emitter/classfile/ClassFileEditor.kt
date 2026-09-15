@@ -156,25 +156,29 @@ object ClassFileEditor {
         val declared = declaredMembersOf(reader)
 
         val writer = NonLoadingClassWriter(reader, ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
-        val visitor =
-            object : ClassVisitor(Opcodes.ASM9, writer) {
-                override fun visit(
-                    version: Int,
-                    access: Int,
-                    name: String,
-                    signature: String?,
-                    superName: String?,
-                    interfaces: Array<out String>?,
-                ) {
-                    val merged = interfaces?.toList().orEmpty().plus(addInterfaces).distinct().toTypedArray()
-                    super.visit(version, access, name, signature, superName, merged)
-                }
-
-                override fun visitEnd() {
-                    Emitter(this, declared).build()
-                    super.visitEnd()
-                }
+        val visitor = object : ClassVisitor(Opcodes.ASM9, writer) {
+            override fun visit(
+                version: Int,
+                access: Int,
+                name: String,
+                signature: String?,
+                superName: String?,
+                interfaces: Array<out String>?,
+            ) {
+                val merged = interfaces
+                    ?.toList()
+                    .orEmpty()
+                    .plus(addInterfaces)
+                    .distinct()
+                    .toTypedArray()
+                super.visit(version, access, name, signature, superName, merged)
             }
+
+            override fun visitEnd() {
+                Emitter(this, declared).build()
+                super.visitEnd()
+            }
+        }
         reader.accept(visitor, 0)
         return writer.toByteArray()
     }
@@ -306,19 +310,27 @@ object ClassFileEditor {
             },
             ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
-        if (!sawAttribute) return PermittedSubclassPatch.NoAttribute
-        if (alreadyPresent) return PermittedSubclassPatch.AlreadyListed
-
-        val reader = ClassReader(classBytes)
-        val writer = ClassWriter(reader, 0)
-        val visitor =
-            object : ClassVisitor(Opcodes.ASM9, writer) {
-                override fun visitEnd() {
-                    super.visitPermittedSubclass(permittedSubclass)
-                    super.visitEnd()
-                }
+        return when {
+            !sawAttribute -> {
+                PermittedSubclassPatch.NoAttribute
             }
-        reader.accept(visitor, 0)
-        return PermittedSubclassPatch.Patched(writer.toByteArray())
+
+            alreadyPresent -> {
+                PermittedSubclassPatch.AlreadyListed
+            }
+
+            else -> {
+                val reader = ClassReader(classBytes)
+                val writer = ClassWriter(reader, 0)
+                val visitor = object : ClassVisitor(Opcodes.ASM9, writer) {
+                    override fun visitEnd() {
+                        super.visitPermittedSubclass(permittedSubclass)
+                        super.visitEnd()
+                    }
+                }
+                reader.accept(visitor, 0)
+                PermittedSubclassPatch.Patched(writer.toByteArray())
+            }
+        }
     }
 }

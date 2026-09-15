@@ -52,16 +52,22 @@ internal object CompanionFieldRuntimeBacking {
             ?: return "kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} " +
                 "${forwarder.fieldDescriptor}, but that host declares no field named '${forwarder.fieldName}' " +
                 "(it declares: ${declared.keys}); skipped"
-        if (descriptor != forwarder.fieldDescriptor) {
-            return "kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} to have " +
-                "descriptor ${forwarder.fieldDescriptor}, but it is declared as $descriptor; skipped"
+        return when {
+            descriptor != forwarder.fieldDescriptor -> {
+                "kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} to have " +
+                    "descriptor ${forwarder.fieldDescriptor}, but it is declared as $descriptor; skipped"
+            }
+
+            !isStatic -> {
+                "kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} to be " +
+                    "ACC_STATIC (a real @JvmField-hoisted companion constant is always static), but it is an " +
+                    "instance field; skipped"
+            }
+
+            else -> {
+                null
+            }
         }
-        if (!isStatic) {
-            return "kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} to be " +
-                "ACC_STATIC (a real @JvmField-hoisted companion constant is always static), but it is an " +
-                "instance field; skipped"
-        }
-        return null
     }
 
     /** `GETSTATIC owner.field fieldDescriptor; <typed return>` -- the whole method body. */
