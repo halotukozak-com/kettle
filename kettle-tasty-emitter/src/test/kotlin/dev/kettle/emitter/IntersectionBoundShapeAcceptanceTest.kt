@@ -16,15 +16,15 @@ import java.nio.file.Path
 
 /**
  * Proves real scalac 3.8.4 unpickles Kettle's emitted `ANDtype` (tag 165) intersection upper bound
- * (BOUNDS-01, Phase 15) — for a METHOD-level type parameter (`selfAwareConstructorLevelTypeParam` →
+ * — for a METHOD-level type parameter (`selfAwareConstructorLevelTypeParam` →
  * `TYPEBOUNDStpt` slot) AND a CLASS-level type parameter (`classLevelTypeParam` → `TYPEBOUNDS` slot),
  * over hand-built `Scala3SourceUnit`s only.
  *
- * This is also the "readback experiment" `15-ANDTYPE-VERDICT.md` Table A step 3 calls for: real scalac
- * natively encodes the method/ctor slot as `APPLIEDtpt(scala.&)`, NOT `ANDtype`, but `ANDtype` is a
- * `Type`-category tag and Kettle already writes a bare `TYPEREF` unwrapped in that slot which scalac
- * accepts — so a bare `ANDtype` there is expected to unpickle cleanly too. If these tests are green,
- * ONE shared `upperBoundTree`/`andType` writer suffices for all three type-param sites.
+ * This is also the readback experiment that showed real scalac natively encodes the method/ctor slot as
+ * `APPLIEDtpt(scala.&)`, NOT `ANDtype`, but `ANDtype` is a `Type`-category tag and Kettle already writes a
+ * bare `TYPEREF` unwrapped in that slot which scalac accepts — so a bare `ANDtype` there is expected to
+ * unpickle cleanly too. If these tests are green, ONE shared `upperBoundTree`/`andType` writer suffices
+ * for all three type-param sites.
  *
  * Proves TASTY shape + typecheck-time resolution only, NOT runtime — that is
  * `MultipleUpperBoundsAcceptanceTest` (rung-3, real Kotlin). The one-bound-only negative control is the

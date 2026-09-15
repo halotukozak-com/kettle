@@ -12,16 +12,16 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * **MEASUREMENT ONLY — this file carries NO requirement ID (not even GENINFER-01).**
+ * **MEASUREMENT ONLY.**
  *
  * Records, against the pinned real `scala3-compiler_3` in this repo, the exact TASTY shape scalac itself
  * pickles for a generic class's primary-constructor type-parameter clause. This is the target shape for
- * Phase 16 / GENINFER-02. The current (broken) inference behaviour is PINNED by the KDoc + three tests of
+ * generic-constructor inference. The current (broken) inference behaviour is PINNED by the KDoc + three tests of
  * `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/GenericConstructorInferenceAcceptanceTest.kt`.
  *
- * ### What this measurement actually found (2026-08-30, both matrix legs)
+ * ### What this measurement actually found (both matrix legs)
  *
- * The pre-spike hypothesis (11-RESEARCH.md § "What is already known", and the acceptance test's own KDoc)
+ * The pre-spike hypothesis (the acceptance test's own KDoc)
  * was that real scalac pickles the primary constructor's type-parameter clause as a **`SHAREDtype`**
  * address back-reference to the class-level `TYPEPARAM`. **That is wrong.** Real scalac writes:
  *

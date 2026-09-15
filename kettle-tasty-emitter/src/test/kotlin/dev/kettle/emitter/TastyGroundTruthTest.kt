@@ -61,10 +61,10 @@ class TastyGroundTruthTest {
     @Test
     fun `section layout starts ASTs then Positions then Comments, and name index 0 is ASTs`() {
         val layout = TastyDump.parse(referenceTasty)
-        // scalac 3.3.8 emits exactly [ASTs, Positions, Comments]. Re-measured on 2026-09-12 / Phase 35
-        // against real scalac 3.9.0 (the current matrix's "latest" leg, replacing 3.8.4): it too emits a
-        // trailing "Attributes" section, identical to what 3.8.4 previously measured — confirmed by real
-        // test execution, not inherited or assumed.
+        // scalac 3.3.8 emits exactly [ASTs, Positions, Comments]. Re-measured against real scalac 3.9.0
+        // (the current matrix's "latest" leg, replacing 3.8.4): it too emits a trailing "Attributes"
+        // section, identical to what 3.8.4 previously measured — confirmed by real test execution, not
+        // inherited or assumed.
         val expectedSections = when (ScalaOracle.scalaVersion) {
             "3.3.8" -> listOf("ASTs", "Positions", "Comments")
             "3.9.0" -> listOf("ASTs", "Positions", "Comments", "Attributes")
@@ -122,7 +122,7 @@ class TastyGroundTruthTest {
             }
 
             "3.9.0" -> {
-                // Re-measured on 2026-09-12 / Phase 35 against real scalac 3.9.0 (replacing 3.8.4 as the
+                // Re-measured against real scalac 3.9.0 (replacing 3.8.4 as the
                 // matrix's "latest" leg): the capability is unchanged — scalac still natively resolves a
                 // lone .tasty file with no companion .class at all. This means the "ship a companion
                 // .class" rule is NOT a universal TASTY-format requirement — it is required to support the

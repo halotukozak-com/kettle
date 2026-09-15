@@ -16,13 +16,14 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Proves 08-06 Task 1's `Scala3TypeMapping`/pickler shapes (applied generic types, method-level type
+ * Proves `Scala3TypeMapping`/pickler shapes (applied generic types, method-level type
  * parameters) through a REAL scalac, over hand-built `Scala3SourceUnit`s only — mirrors
  * `ExtensionShapeAcceptanceTest`'s structure and `ScalaOracle` usage.
  *
  * This proves the TASTY shape and typecheck-time resolution from HAND-BUILT fixtures only; it proves
- * NOTHING about real Kotlin source (that is `GenericSignatureAcceptanceTest`'s job, 08-06 Task 4) and
- * NOTHING about runtime execution (method bodies remain out of scope, per Phase 7). Every consumer takes
+ * NOTHING about real Kotlin source (that is `GenericSignatureAcceptanceTest`'s job) and
+ * NOTHING about runtime execution (method bodies remain out of scope, emitted separately from signatures).
+ * Every consumer takes
  * `Box` as a function PARAMETER instead of instantiating it — the same idiom `ExtensionShapeAcceptanceTest`
  * established — so this test needs no primary-constructor body.
  *

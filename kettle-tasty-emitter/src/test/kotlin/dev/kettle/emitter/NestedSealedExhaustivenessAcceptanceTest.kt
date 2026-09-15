@@ -16,11 +16,11 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Proves SEALED-03 at the hand-built-fixture rung: a Scala 3 `match` over a multi-level Kettle-emitted
+ * Proves, at the hand-built-fixture rung, that a Scala 3 `match` over a multi-level Kettle-emitted
  * sealed hierarchy is exhaustiveness-checked correctly at EVERY level, not just the root. Real Kotlin
- * source driving the mapper/pickler end to end is 05-06's job -- this plan proves nothing about real
- * Kotlin, only about the TASTY shape `Scala3TreePickler` already emits (05-03) once hand-assembled into a
- * multi-level `Scala3SourceUnit` graph.
+ * source driving the mapper/pickler end to end is a separate, real-source acceptance rung's job -- this
+ * proves nothing about real Kotlin, only about the TASTY shape `Scala3TreePickler` already emits once
+ * hand-assembled into a multi-level `Scala3SourceUnit` graph.
  *
  * The dangerous failure mode this file is built to rule out is a VACUOUS pass: if an intermediate sealed
  * node's own `@Child` list were missing, empty, or silently ignored by scalac, a naive test asserting only
@@ -31,7 +31,7 @@ import java.nio.file.Path
  * clean under `-Werror`, and the same match with one leaf removed must be genuinely diagnosed.
  *
  * Sealed-hierarchy exhaustiveness is a TASTY-only mechanism with no JVM-level counterpart
- * (05-RESEARCH.md Pattern 4, `javap`-verified) -- unlike Phase 4's enums, no runtime backing is needed for
+ * (`javap`-verified) -- unlike enums, no runtime backing is needed for
  * any of these tests to be meaningful; every assertion here is about real scalac's typechecking/exhaustivity
  * pass over Kettle-emitted TASTY, never about executing emitted bytecode.
  */
@@ -228,7 +228,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
     }
 
     /**
-     * .planning/research/PITFALLS.md Pitfall 4 explicitly warns that Scala's `sealed` is NOT transitive --
+     * Scala's `sealed` is NOT transitive --
      * a two-level result must not be assumed to generalize to arbitrary depth. `L1`/`L2`/`L3` below are a
      * THREE-level hierarchy in their own package (`kettle.emitted.deep`) built purely to verify that claim
      * recursively rather than inferring it from the two-level `Nested` hierarchy above.

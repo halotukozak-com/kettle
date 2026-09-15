@@ -61,12 +61,12 @@ object AstDecoder {
      * `typeOrBounds_ASTRef paramName_NameRef` pairs (dotc's own `TastyFormat.scala` grammar comment).
      * `resultType` is decoded as a genuine nested tree (the only part any fixture's assertions ever
      * inspect); `TypesNames` itself is **skipped as raw bytes**, not parsed field-by-field. Confirmed by
-     * direct byte-level reconstruction (08-03) that neither pair field is what its name suggests in
+     * direct byte-level reconstruction that neither pair field is what its name suggests in
      * isolation — `typeOrBounds_ASTRef` is not a single self-contained address and the pair boundaries do
      * not fall on tag-decodable positions the way every other addr-only operand in this file does — so
      * a faithful per-field decode is not attempted; only byte-exact skipping to the tag's own declared
-     * `end` is guaranteed. Kettle's own pickler never writes these three tags (Phase 3-7 signatures are
-     * never polymorphic-method-typed), and no fixture exercised this branch until 08-03's Arrow-shaped
+     * `end` is guaranteed. Kettle's own pickler never writes these three tags (signatures are
+     * never polymorphic-method-typed), and no fixture exercised this branch until Arrow-shaped
      * generic constructor calls (`case class Left[+A](value: A) extends Either[A, Nothing]`), where real
      * dotc wraps such a super-constructor's applied type in a synthesized `TYPELAMBDAtype` — always deep
      * inside a METHOD BODY, never a declaration signature, so no ground-truth assertion in this codebase

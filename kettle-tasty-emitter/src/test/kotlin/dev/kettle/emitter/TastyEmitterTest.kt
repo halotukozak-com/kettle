@@ -42,8 +42,8 @@ class TastyEmitterTest {
         assertEquals(28, layout.majorVersion)
         assertEquals(3, layout.minorVersion)
         assertEquals(0, layout.experimentalVersion)
-        // Phase 30 / CORRUPT-01: every Kettle .tasty now carries a trailing zero-length KettlePadding
-        // section after ASTs (see TastyFileWriter / 30-RESEARCH.md).
+        // Every Kettle .tasty now carries a trailing zero-length KettlePadding
+        // section after ASTs (see TastyFileWriter).
         assertEquals(listOf("ASTs", "KettlePadding"), layout.sectionNames)
         assertEquals(0, layout.section("KettlePadding")!!.byteLength)
         assertTrue(layout.names.contains("kettle.emitted"), "names were: " + layout.names)

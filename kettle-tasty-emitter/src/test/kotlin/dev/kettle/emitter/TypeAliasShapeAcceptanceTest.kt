@@ -16,11 +16,11 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * Closes the loop 12-01 opened: `TypeAliasGroundTruthTest` measured what real scalac WRITES for a
+ * Closes the loop the ground truth opened: `TypeAliasGroundTruthTest` measured what real scalac WRITES for a
  * package-level `type` alias; this test proves real scalac READS what Kettle writes — a Kettle-pickled
  * `Scala3TypeAlias` member of a `<Base>$package` module resolves from a real Scala 3 consumer under
- * `-Werror`, for both a monomorphic target (TYPEALIAS-01) and an applied `kotlin.jvm.functions.Function1`
- * target (TYPEALIAS-02). The `Scala3TreePickler.typeAlias()` node is unchanged from before Phase 12.
+ * `-Werror`, for both a monomorphic target and an applied `kotlin.jvm.functions.Function1`
+ * target.
  *
  * Idiom copied from [ObjectShapeAcceptanceTest]: hand-build `Scala3SourceUnit`s, `EmittedDependency.write`,
  * compile a Scala consumer against them, then re-open the TASTY with [TastyInspector] to prove it is
@@ -132,7 +132,7 @@ class TypeAliasShapeAcceptanceTest {
 
         val ALIASES_MONO = aliasesPackage(listOf(Scala3TypeAlias("Name", Scala3TypeRef(PKG, "Target"))))
 
-        /** TYPEALIAS-02: an additional alias whose target is an applied `kotlin.jvm.functions.Function1`. */
+        /** An additional alias whose target is an applied `kotlin.jvm.functions.Function1`. */
         val ALIASES_WITH_HANDLER = aliasesPackage(
             listOf(
                 Scala3TypeAlias("Name", Scala3TypeRef(PKG, "Target")),

@@ -148,7 +148,7 @@ class RuntimeBackingSpecTest {
 
     @Test
     fun `of returns a MODULE_FACADE spec for a plain class's own companion -- neither case nor enum semantics`() {
-        // Fixed 2026-08-29 (found while verifying FIDELITY-05): a plain class + companion pair previously
+        // Fixed: a plain class + companion pair previously
         // built NO spec at all for the companion, a real, reproduced NoSuchFieldError: MODULE$ at the
         // consumer's runtime the moment ANY companion member was called. `allFor` now builds a
         // companionFacadeSpec independent of ownSpec (which stays null here -- the fixture's plain class
@@ -433,7 +433,7 @@ class RuntimeBackingSpecTest {
         assertTrue(Files.readString(outerSidecarPath).contains("root kettle/sample/Either"))
     }
 
-    // ---- 08-11: FIDELITY-09/10/11 -- forwarders/accessors this project's own example project surfaced as missing ----
+    // ---- forwarders/accessors this project's own example project surfaced as missing ----
 
     @Test
     fun `FIDELITY-10 -- a facade's val property gets a forwarder whose hostName is the getter convention name`() {
@@ -553,9 +553,8 @@ class RuntimeBackingSpecTest {
         assertEquals(spec, RuntimeBackingSpec.parse(rendered))
     }
 
-    // ---- CTXREC-01 (Phase 10, 10-05): facadeForwarders builds the descriptor with context parameters
-    // leading -- 10-RESEARCH.md Open Question 1's falsifiable prediction, tested by actually emitting a
-    // forwarder rather than assumed. ----
+    // ---- facadeForwarders builds the descriptor with context parameters leading -- tested by actually
+    // emitting a forwarder rather than assumed. ----
 
     private val logger = Scala3TypeRef(pkg, "Logger")
     private val box = Scala3TypeRef(pkg, "Box")
@@ -648,7 +647,7 @@ class RuntimeBackingSpecTest {
         assertTrue(spec.forwarders.isEmpty(), "forwarders was: ${spec.forwarders}")
     }
 
-    // ---- FIDELITY-01 (default-value half): trailing-default-suffix overload runtime backing ----
+    // ---- Default-value half: trailing-default-suffix overload runtime backing ----
 
     @Test
     fun `a top-level function's trailing-default overload gets a MODULE_FACADE defaultForwarders entry`() {
@@ -905,7 +904,7 @@ class RuntimeBackingSpecTest {
         assertEquals(spec, RuntimeBackingSpec.parse(rendered))
     }
 
-    // ---- FIDELITY-02: operator-alias forwarder runtime backing ----
+    // ---- Operator-alias forwarder runtime backing ----
 
     @Test
     fun `a plain object's own operator member function gets a MODULE_FACADE operatorAliases entry with GETSTATIC_INSTANCE receiver source`() {
@@ -973,7 +972,7 @@ class RuntimeBackingSpecTest {
     fun `a companion's own operator member function gets GETSTATIC_COMPANION_FIELD receiver source`() {
         // Point(x, y) with a Kotlin companion declaring `operator fun invoke(x: Int): Point`, merged into
         // this unit's objectDef exactly the way KotlinToScala3Mapper.mapDataClassCompanion does -- mirrors
-        // the FIDELITY-09 companion-forwarder test above.
+        // the companion-forwarder test above.
         val invoke = Scala3DefDef(
             name = "invoke",
             returnType = point,
@@ -1054,7 +1053,7 @@ class RuntimeBackingSpecTest {
         assertEquals(spec, RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)))
     }
 
-    // ---- Sidecar-collision bug (found 2026-08-29, verifying FIDELITY-05): two DIFFERENT specs for the
+    // ---- Sidecar-collision bug: two DIFFERENT specs for the
     // SAME unit that share a rootInternalName must each get their OWN sidecar file, not silently overwrite
     // each other on disk. ----
 
@@ -1118,7 +1117,7 @@ class RuntimeBackingSpecTest {
         assertEquals("handle", defaultForwardSpecParsed.defaultForwarders.single().name)
     }
 
-    // ---- COMPANION-01: fieldForwarders (a getter-less, @JvmField-hoisted companion val) ----
+    // ---- fieldForwarders (a getter-less, @JvmField-hoisted companion val) ----
 
     @Test
     fun `render-parse round-trips a spec carrying a fieldForwarders entry -- COMPANION-01`() {
@@ -1142,7 +1141,7 @@ class RuntimeBackingSpecTest {
 
     @Test
     fun `a sidecar with no fieldforwarder line parses to an empty fieldForwarders list -- backward compatibility`() {
-        // twoForwarderFacadeSpec predates COMPANION-01 entirely -- every pre-Phase-38 sidecar must still parse.
+        // twoForwarderFacadeSpec predates fieldForwarders entirely -- every earlier sidecar must still parse.
         val rendered = RuntimeBackingSpec.render(twoForwarderFacadeSpec)
         assertTrue(!rendered.contains("fieldforwarder"), "rendered was: $rendered")
         val parsed = RuntimeBackingSpec.parse(rendered)
@@ -1215,7 +1214,7 @@ class RuntimeBackingSpecTest {
         assertEquals("getPLAIN", forwarder.hostName)
     }
 
-    // COMPANION-02: an `@JvmName`-renamed companion factory's forwarders must target the real compiled
+    // An `@JvmName`-renamed companion factory's forwarders must target the real compiled
     // method name, not the Kotlin source name -- both the ordinary-forwarder path (this def and its
     // alternate-name sibling) and the operator-alias path.
 

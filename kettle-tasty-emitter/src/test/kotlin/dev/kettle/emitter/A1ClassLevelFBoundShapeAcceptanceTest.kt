@@ -25,11 +25,11 @@ import java.nio.file.Path
  * ABOVE this emitter-level test and is out of scope here, exactly like `FBoundGroundTruthTest`'s own class
  * KDoc documents for its sibling native-shape measurement.
  *
- * **What Phase 34.1's fix (A1FIX-01) actually delivers for this shape, and what it does NOT.** Pre-fix,
+ * **What the tag-confusion fix actually delivers for this shape, and what it does NOT.** Pre-fix,
  * referencing `Sorter` at all crashed real dotc immediately while UNPICKLING with the literal
  * `scala.MatchError: 162` — `classLevelTypeParam`'s `TYPEBOUNDS` hi-slot wrote the tree-reader tag 162
  * where dotc's semantic reader (`readType()`, used for a class-level `TYPEBOUNDS`'s own lo/hi) expects
- * 161. 34.1-02's fix corrects exactly that tag selection, and MEASURABLY removes the `MatchError: 162`
+ * 161. The fix corrects exactly that tag selection, and MEASURABLY removes the `MatchError: 162`
  * for this shape too (`assertFalse` below). But the class-level bound's own inner `T` argument (the `T`
  * inside `Comparable<T>`) is a SELF-reference to the very type parameter being defined, and
  * `typeRef`'s existing class-type-param-reference form (`TYPEREF <T> -> THIS -> TYPEREF <owner>$ ->
@@ -41,14 +41,11 @@ import java.nio.file.Path
  * lookup needed -- measured by `FBoundGroundTruthTest.NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS`), which Kettle's
  * pickler has no writer for at all (`grep -rn TYPEREFsymbol kettle-tasty-emitter/src/main` -- absent, per
  * invariant 1's "no address back-references" policy, which this ONE self-referential position genuinely
- * needs an exception to, exactly like 08-06's `TYPEREFdirect` method-type-parameter exception already
+ * needs an exception to, exactly like the existing `TYPEREFdirect` method-type-parameter exception already
  * documents in [dev.kettle.emitter.pickle.Scala3TreePickler]'s own class KDoc). Building that writer is
- * explicitly OUT OF SCOPE for Phase 34.1 (34.1-CONTEXT.md item 4; 34.1-RESEARCH.md's own
- * "Known-gap pin pattern: Sorter" section) -- this test exists to PROVE the tag-confusion crash is gone
+ * explicitly out of scope here -- this test exists to PROVE the tag-confusion crash is gone
  * for this shape while PINNING, with real captured evidence, that the construct still does not work, now
- * for a DIFFERENT, previously-masked reason. Routed forward as a v1.5 candidate by name
- * (`.planning/research/unsupported-construct-triage.md`'s `CLASS_LEVEL_APPLIED_FBOUND` entry / the A1
- * bucket).
+ * for a DIFFERENT, previously-masked reason.
  *
  * **FLIP THIS TEST when the gap is eventually closed** (a `TYPEREFsymbol`+prefix writer for a class-level
  * type parameter's own self-referencing bound lands): invert `assertFalse(result.success, ...)` to
@@ -82,14 +79,13 @@ class A1ClassLevelFBoundShapeAcceptanceTest {
 
         // Printed (not written to a recorder -- this emitter-level test has no kettle-testkit evidence
         // dependency, unlike A1FixtureProofTest/Http4kConsumerProofTest) so the real captured diagnostic is
-        // always visible in the Gradle run's own console output, which this plan's own evidence file
-        // (evidence/34.1-02-sorter-known-gap-scala-3.8.4.txt) is transcribed from verbatim.
+        // always visible in the Gradle run's own console output.
         println("[A1ClassLevelFBoundShapeAcceptanceTest] real compiler output:\n$result")
 
-        // The ORIGINAL A1 crash is GONE -- this is what 34.1-02's fix actually delivers for this shape.
+        // The ORIGINAL A1 crash is GONE -- this is what the tag-confusion fix actually delivers for this shape.
         assertFalse(
             result.output.contains("scala.MatchError: 162"),
-            "expected the original A1 scala.MatchError: 162 to be ABSENT after 34.1-02's tag-selection " +
+            "expected the original A1 scala.MatchError: 162 to be ABSENT after the tag-selection " +
                 "fix -- but it is still present:\n" + result.output,
         )
         // The construct still does NOT work -- this is a KNOWN-GAP PIN, not a passing acceptance test.

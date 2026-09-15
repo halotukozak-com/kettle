@@ -11,15 +11,15 @@ import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 
 /**
- * ASM-level proof for [DefaultForwarderRuntimeBacking.emitBody] (FIDELITY-01 / DEFARG-02): every dropped
+ * ASM-level proof for [DefaultForwarderRuntimeBacking.emitBody]: every dropped
  * parameter's dummy is interleaved at its ORIGINAL declaration position, driven by
  * [RuntimeBackingSpec.DefaultForwarder.mask] + the real `$default` descriptor, and local slots advance by
  * the real JVM argument size (a `long` occupies two).
  *
  * These tests assert on a concrete, printable instruction list (opcode + var-slot index), never on "it
- * worked". [TRAILING_DROP_INSTRUCTIONS] is the pre-DEFARG-02 output for a strict trailing drop: DEFARG-02's
- * generalization is provably a no-op for the Phase 11 FIDELITY-01a mechanism, so any future change that
- * breaks byte-identity for a trailing drop fails HERE first.
+ * worked". [TRAILING_DROP_INSTRUCTIONS] is the output for a strict trailing drop before the interleaved-drop
+ * generalization: that generalization is provably a no-op for the strict-trailing-drop mechanism, so any
+ * future change that breaks byte-identity for a trailing drop fails HERE first.
  */
 class DefaultForwarderRuntimeBackingTest {
     /** Records the exact instruction stream [DefaultForwarderRuntimeBacking.emitBody] writes, as printable strings. */
@@ -81,10 +81,11 @@ class DefaultForwarderRuntimeBackingTest {
         }
 
         /**
-         * The exact instruction list the pre-DEFARG-02 `emitBody` emitted for a strict trailing single drop
-         * (`fun f(a: Int, b: Int = 1)` dropping `b`): load the one supplied param, push one dummy, mask,
-         * marker, invoke, return. DEFARG-02's per-position interleaving MUST reproduce this byte-for-byte —
-         * a regression in the FIDELITY-01a mechanism fails this assertion first.
+         * The exact instruction list `emitBody` emitted for a strict trailing single drop before the
+         * per-position interleaving generalization (`fun f(a: Int, b: Int = 1)` dropping `b`): load the
+         * one supplied param, push one dummy, mask, marker, invoke, return. The interleaving generalization
+         * MUST reproduce this byte-for-byte — a regression in the strict-trailing-drop mechanism fails this
+         * assertion first.
          */
         private val TRAILING_DROP_INSTRUCTIONS = listOf(
             "ILOAD 1",

@@ -13,13 +13,13 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * **MEASUREMENT ONLY — this file carries NO requirement ID.**
+ * **MEASUREMENT ONLY.**
  *
  * Records, against the pinned real `scala3-compiler_3` in this repo, the exact TASTY shape scalac itself
  * pickles for a package-level Scala 3 `type` alias — monomorphic (`type Name = Box`) and function-typed
  * (`type F = Int => String`) — plus, by real JVM EXECUTION, whether such a bare top-level alias is
  * definitionally transparent to `Mirror` derivation and to pattern matching. This is the target shape
- * Phase 12's `typealias` emission (12-02) is built against; `Scala3TreePickler.typeAlias()` (which emits
+ * `typealias` emission is built against; `Scala3TreePickler.typeAlias()` (which emits
  * `TYPEDEF <name> <bare type>`, no `TEMPLATE`) either matches this measurement or must be changed to.
  *
  * If a future Scala 3 bump changes these bytes, THIS test — not the pickler — is what must be re-measured.
@@ -27,21 +27,21 @@ import java.nio.file.Path
  * The `Compiled` / `compile(fileName, source, tastyRelPath)` / `flatTags(node)` helpers are copied from
  * `ArrowShapeGroundTruthTest`; only the temp-dir prefix is renamed. Run on BOTH matrix legs independently
  * (`-PscalaTestVersion=3.8.4` then `-PscalaTestVersion=3.3.8`, sequentially — the documented
- * concurrent-Gradle-build corruption hazard, 08-05 / 08-10).
+ * concurrent-Gradle-build corruption hazard).
  *
  * ### Measured: package-level `type` alias membership (`Alias.scala`)
  *
  * Both top-level `type` members of `Alias.scala` land in `kettle/ref/Alias$package.tasty`. MEASURED
  * (both legs): each alias `TYPEDEF` sits directly inside the `Alias$package$` module-CLASS `TEMPLATE`
  * (alongside the synthetic `<init>` / `writeReplace` DEFDEFs), NOT as a direct child of the root
- * `PACKAGE`. So [PACKAGE_LEVEL_ALIAS_LIVES_IN_PACKAGE_MODULE] is `true`: 12-02's existing
+ * `PACKAGE`. So [PACKAGE_LEVEL_ALIAS_LIVES_IN_PACKAGE_MODULE] is `true`: the existing
  * `Scala3ObjectDef.typeAliases` `$package`-object route is confirmed correct and needs no new pickler
- * branch. (Had it been `false`, 12-02 would have needed a third top-level entry.)
+ * branch. (Had it been `false`, a third top-level entry would have been needed.)
  *
  * ### Measured: function-type alias RHS (`type F = Int => String`)
  *
  * Real scalac writes the RHS as an applied `scala.Function1` type. A Kettle-emitted alias would instead
- * write `kotlin.jvm.functions.Function1` (FIDELITY-07). The two are DELIBERATELY different — only the
+ * write `kotlin.jvm.functions.Function1`. The two are DELIBERATELY different — only the
  * STRUCTURE (an `APPLIEDtpt` over a `FunctionN` tycon) is being reused, not the exact name.
  *
  * ### Measured: transparency
@@ -50,7 +50,7 @@ import java.nio.file.Path
  * `summon[scala.deriving.Mirror.ProductOf[B]]` (where `type B = Box`) and `case Box(v)` matched against a
  * `val b: B`, and the compiled `AliasProbe.run` EXECUTES on a real JVM to the asserted `"7|9"` — the typer
  * sees straight through the alias to the real `Box` symbol, no extra machinery needed. Confirmed on both
- * matrix legs. 12-03 re-proves this end-to-end through a Kettle-emitted alias.
+ * matrix legs; re-proved end-to-end elsewhere through a Kettle-emitted alias.
  */
 class TypeAliasGroundTruthTest {
     private data class Compiled(
@@ -147,11 +147,11 @@ class TypeAliasGroundTruthTest {
         const val MONOMORPHIC_ALIAS_HAS_NO_TEMPLATE: Boolean = true
 
         /**
-         * 12-02's single load-bearing input. `true`: the package-level alias `TYPEDEF` is a member of the
-         * `Alias$package` module-class `TEMPLATE` — 12-02's `$package`-object route
+         * The single load-bearing input for package-level alias emission. `true`: the package-level alias
+         * `TYPEDEF` is a member of the `Alias$package` module-class `TEMPLATE` — the `$package`-object route
          * (`Scala3ObjectDef.typeAliases`) is confirmed correct and needs no new pickler branch. `false`:
-         * the alias is a direct child of the root `PACKAGE` — 12-02 needs a third top-level entry and the
-         * SUMMARY must say so loudly. Fixture: `Alias.scala` (`type Name = Box` at package level).
+         * the alias is a direct child of the root `PACKAGE` — a third top-level entry would be needed
+         * instead. Fixture: `Alias.scala` (`type Name = Box` at package level).
          */
         const val PACKAGE_LEVEL_ALIAS_LIVES_IN_PACKAGE_MODULE: Boolean = true
 
@@ -218,8 +218,9 @@ class TypeAliasGroundTruthTest {
         assertEquals(
             PACKAGE_LEVEL_ALIAS_LIVES_IN_PACKAGE_MODULE,
             livesInModule,
-            "MEASURED package-level alias membership drifted from the frozen constant — this is 12-02's " +
-                "load-bearing input (livesInModule=$livesInModule, directPackageChild=$directPackageChild):\n" +
+            "MEASURED package-level alias membership drifted from the frozen constant — this is the " +
+                "load-bearing input for package-level alias emission " +
+                "(livesInModule=$livesInModule, directPackageChild=$directPackageChild):\n" +
                 render(c.root),
         )
     }
