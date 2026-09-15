@@ -57,15 +57,16 @@ class MillPluginCacheNoOpTest {
         val cacheDir = temp.resolve("kettle-cache")
         val env = mapOf("KETTLE_CACHE_DIR" to cacheDir.toString())
 
-        fun run(context: String) = ExternalLauncher.runMill(
-            projectDir = projectDir,
-            isolation = isolation,
-            args = listOf("show", "probe.runClasspath"),
-            extraFlags = listOf("--no-daemon"),
-            timeoutMinutes = 25,
-            launcher = launcher,
-            extraEnv = env,
-        ).requireSuccess(context)
+        fun run(context: String) = ExternalLauncher
+            .runMill(
+                projectDir = projectDir,
+                isolation = isolation,
+                args = listOf("show", "probe.runClasspath"),
+                extraFlags = listOf("--no-daemon"),
+                timeoutMinutes = 25,
+                launcher = launcher,
+                extraEnv = env,
+            ).requireSuccess(context)
 
         var verdictYes = true
         val failures = StringBuilder()
@@ -85,7 +86,10 @@ class MillPluginCacheNoOpTest {
         val run1 = run("mill show probe.runClasspath (run 1, cold)")
 
         evidence.appendLine("--- RUN 1 (cold) ---")
-        run1.output.lines().filter { it.contains("Kettle:") }.forEach { evidence.appendLine(it) }
+        run1.output
+            .lines()
+            .filter { it.contains("Kettle:") }
+            .forEach { evidence.appendLine(it) }
         evidence.appendLine()
 
         if (!run1.output.contains("Kettle: deriving [") ||
@@ -126,7 +130,10 @@ class MillPluginCacheNoOpTest {
         val run2 = run("mill show probe.runClasspath (run 2, warm)")
 
         evidence.appendLine("--- RUN 2 (warm) ---")
-        run2.output.lines().filter { it.contains("Kettle:") }.forEach { evidence.appendLine(it) }
+        run2.output
+            .lines()
+            .filter { it.contains("Kettle:") }
+            .forEach { evidence.appendLine(it) }
         evidence.appendLine()
 
         if (run2.output.contains("Kettle: deriving [")) {
@@ -139,12 +146,11 @@ class MillPluginCacheNoOpTest {
         // runs); or (b) the Task body re-runs but DerivedJarCache short-circuits inside it, producing
         // "Kettle: cache hit [". Record which one fired -- never assert.
         val run2CacheHitLogged = run2.output.contains("Kettle: cache hit [")
-        val reExecutionFinding =
-            if (run2CacheHitLogged) {
-                "re-executed-with-cache-hit-log"
-            } else {
-                "skipped-entirely"
-            }
+        val reExecutionFinding = if (run2CacheHitLogged) {
+            "re-executed-with-cache-hit-log"
+        } else {
+            "skipped-entirely"
+        }
         evidence.appendLine("Mill task-level re-execution on the warm run: $reExecutionFinding")
         evidence.appendLine()
 
@@ -174,15 +180,16 @@ class MillPluginCacheNoOpTest {
         // see `mill --help`) is required first so this run's own Task body genuinely executes and reads
         // the now-deleted KETTLE_CACHE_DIR itself, rather than only proving DerivedJarCache would have
         // re-derived if ever consulted.
-        ExternalLauncher.runMill(
-            projectDir = projectDir,
-            isolation = isolation,
-            args = listOf("clean", "probe.runClasspath"),
-            extraFlags = listOf("--no-daemon"),
-            timeoutMinutes = 10,
-            launcher = launcher,
-            extraEnv = env,
-        ).requireSuccess("mill clean probe.runClasspath (forcing genuine re-evaluation ahead of run 3)")
+        ExternalLauncher
+            .runMill(
+                projectDir = projectDir,
+                isolation = isolation,
+                args = listOf("clean", "probe.runClasspath"),
+                extraFlags = listOf("--no-daemon"),
+                timeoutMinutes = 10,
+                launcher = launcher,
+                extraEnv = env,
+            ).requireSuccess("mill clean probe.runClasspath (forcing genuine re-evaluation ahead of run 3)")
         val run3 = run("mill show probe.runClasspath (run 3, cache deleted)")
 
         evidence.appendLine("--- RUN 3 (cache deleted) ---")
@@ -190,7 +197,10 @@ class MillPluginCacheNoOpTest {
             "(preceded by 'mill clean probe.runClasspath' -- required to force genuine Task re-evaluation; " +
                 "see the measured finding above)",
         )
-        run3.output.lines().filter { it.contains("Kettle:") }.forEach { evidence.appendLine(it) }
+        run3.output
+            .lines()
+            .filter { it.contains("Kettle:") }
+            .forEach { evidence.appendLine(it) }
         evidence.appendLine()
 
         if (!run3.output.contains("Kettle: deriving [")) {

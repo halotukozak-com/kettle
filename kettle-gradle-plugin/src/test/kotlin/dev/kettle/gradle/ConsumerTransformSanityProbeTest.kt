@@ -23,13 +23,12 @@ class ConsumerTransformSanityProbeTest {
         @TempDir projectDir: Path,
     ) {
         KettleConsumerSampleProject.write(projectDir)
-        val result =
-            GradleRunner
-                .create()
-                .withProjectDir(projectDir.toFile())
-                .withArguments("compileScala", "kettleResolveCompileClasspath", "--stacktrace")
-                .forwardOutput()
-                .build()
+        val result = GradleRunner
+            .create()
+            .withProjectDir(projectDir.toFile())
+            .withArguments("compileScala", "kettleResolveCompileClasspath", "--stacktrace")
+            .forwardOutput()
+            .build()
 
         assertEquals(TaskOutcome.SUCCESS, result.task(":compileScala")?.outcome, result.output)
 

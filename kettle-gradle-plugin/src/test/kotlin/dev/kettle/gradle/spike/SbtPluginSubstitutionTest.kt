@@ -39,8 +39,7 @@ class SbtPluginSubstitutionTest {
         // The TASTY-only discriminator (measured in v1.2, KettleConsumerSampleProject.transformConsumerSource)
         // plus a `@main`-style entry point that prints a value only reachable by actually running
         // TransformConsumer.run -- rung-3 (real forked JVM) evidence, never .compile().success alone.
-        val transformSource =
-            """
+        val transformSource = """
             package kettle.consumer.transform
 
             import kettle.dataenum.Money
@@ -53,7 +52,7 @@ class SbtPluginSubstitutionTest {
 
             object TransformMain:
               def main(args: Array[String]): Unit = println("KETTLE-SBT-RUN=" + TransformConsumer.run)
-            """.trimIndent()
+        """.trimIndent()
 
         // EXACTLY this shape -- no `addSbtPlugin`/Kettle-plugin-configuration line anywhere in the
         // CONSUMER's own build.sbt. The bare fixture coordinate is the only permitted mention of the
@@ -61,15 +60,14 @@ class SbtPluginSubstitutionTest {
         // fork := true` forces a genuinely separate JVM for `run`, so KETTLE-SBT-RUN=8 below is real JVM
         // execution, not an in-process sbt classloader trick. No `Compile / mainClass` setting is needed
         // -- TransformMain is the project's only main-method-bearing object, so sbt auto-selects it.
-        val buildSbtBody =
-            """
+        val buildSbtBody = """
             ThisBuild / scalaVersion := "$scalaVersion"
             name := "sbt-plugin-substitution-probe"
             resolvers += "fixture-repo" at "${fixtureRepo.toUri()}"
             libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0"
             libraryDependencies += "org.jetbrains.kotlin" % "kotlin-stdlib" % "$kotlinVersion"
             Compile / run / fork := true
-            """.trimIndent()
+        """.trimIndent()
 
         SbtPluginFixture.writeConsumer(
             projectDir = projectDir,
@@ -85,34 +83,38 @@ class SbtPluginSubstitutionTest {
         val extraEnv = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
         // Four SEPARATE, SEQUENTIAL sbt invocations sharing ONE isolation root -- never two at once.
-        val compileCpResult = ExternalLauncher.runSbt(
-            projectDir,
-            isolation,
-            listOf("export Compile / fullClasspath"),
-            timeoutMinutes = 25,
-            extraEnv = extraEnv,
-        ).requireSuccess("sbt export Compile / fullClasspath")
-        val runtimeCpResult = ExternalLauncher.runSbt(
-            projectDir,
-            isolation,
-            listOf("export Runtime / fullClasspath"),
-            timeoutMinutes = 25,
-            extraEnv = extraEnv,
-        ).requireSuccess("sbt export Runtime / fullClasspath")
-        val compileResult = ExternalLauncher.runSbt(
-            projectDir,
-            isolation,
-            listOf("compile"),
-            timeoutMinutes = 25,
-            extraEnv = extraEnv,
-        ).requireSuccess("sbt compile")
-        val runResult = ExternalLauncher.runSbt(
-            projectDir,
-            isolation,
-            listOf("run"),
-            timeoutMinutes = 25,
-            extraEnv = extraEnv,
-        ).requireSuccess("sbt run")
+        val compileCpResult = ExternalLauncher
+            .runSbt(
+                projectDir,
+                isolation,
+                listOf("export Compile / fullClasspath"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt export Compile / fullClasspath")
+        val runtimeCpResult = ExternalLauncher
+            .runSbt(
+                projectDir,
+                isolation,
+                listOf("export Runtime / fullClasspath"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt export Runtime / fullClasspath")
+        val compileResult = ExternalLauncher
+            .runSbt(
+                projectDir,
+                isolation,
+                listOf("compile"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt compile")
+        val runResult = ExternalLauncher
+            .runSbt(
+                projectDir,
+                isolation,
+                listOf("run"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt run")
 
         val compileCp = extractClasspathLine(compileCpResult.output)
         val runtimeCp = extractClasspathLine(runtimeCpResult.output)
@@ -126,8 +128,7 @@ class SbtPluginSubstitutionTest {
         val compileDerivedJar = assertSubstitutedClasspath(compileCp, "Compile", kotlinStdlibSha256)
         assertSubstitutedClasspath(runtimeCp, "Runtime", kotlinStdlibSha256)
 
-        val allOutputs =
-            listOf(compileCpResult.output, runtimeCpResult.output, compileResult.output, runResult.output)
+        val allOutputs = listOf(compileCpResult.output, runtimeCpResult.output, compileResult.output, runResult.output)
         assertTrue(
             allOutputs.any { it.contains("Kettle: derived ") },
             "ConsumerMain's own banner 'Kettle: derived ' never appeared across the four sbt invocations " +
@@ -158,26 +159,25 @@ class SbtPluginSubstitutionTest {
         val buildSbtText = Files.readString(projectDir.resolve("build.sbt"))
         val pluginsSbtText = Files.readString(projectDir.resolve("project/plugins.sbt"))
 
-        val runOutputEvidence =
-            buildString {
-                appendLine("--- build.sbt ---")
-                append(buildSbtText)
-                appendLine("--- plugins.sbt ---")
-                append(pluginsSbtText)
-                appendLine()
-                appendLine("--- derived jar zip entries (sorted) ---")
-                derivedJarEntries.sorted().forEach { appendLine(it) }
-                appendLine()
-                appendLine("--- sbt export Compile / fullClasspath output ---")
-                appendLine(compileCpResult.output)
-                appendLine("--- sbt export Runtime / fullClasspath output ---")
-                appendLine(runtimeCpResult.output)
-                appendLine("--- sbt compile output ---")
-                appendLine(compileResult.output)
-                appendLine("--- sbt run output ---")
-                appendLine(runResult.output)
-                appendLine("SBT-01 both-scope substitution + rung-3 execution: PASS")
-            }
+        val runOutputEvidence = buildString {
+            appendLine("--- build.sbt ---")
+            append(buildSbtText)
+            appendLine("--- plugins.sbt ---")
+            append(pluginsSbtText)
+            appendLine()
+            appendLine("--- derived jar zip entries (sorted) ---")
+            derivedJarEntries.sorted().forEach { appendLine(it) }
+            appendLine()
+            appendLine("--- sbt export Compile / fullClasspath output ---")
+            appendLine(compileCpResult.output)
+            appendLine("--- sbt export Runtime / fullClasspath output ---")
+            appendLine(runtimeCpResult.output)
+            appendLine("--- sbt compile output ---")
+            appendLine(compileResult.output)
+            appendLine("--- sbt run output ---")
+            appendLine(runResult.output)
+            appendLine("SBT-01 both-scope substitution + rung-3 execution: PASS")
+        }
         ExternalLauncher.recordDeliveryEvidence("27-02-sbt01-run-output.txt", runOutputEvidence)
     }
 }
@@ -199,16 +199,16 @@ private fun assertSubstitutedClasspath(
         "[$scopeName] the ORIGINAL plain fixture jar is still on the classpath: $cp",
     )
 
-    val derivedCandidates =
-        cp.filter { it.endsWith(".jar") }
-            .map { File(it) }
-            .filter { f ->
-                f.isFile &&
-                    ZipFile(f).use { zip ->
-                        val names = zip.stream().map { it.name }.toList()
-                        names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
-                    }
-            }
+    val derivedCandidates = cp
+        .filter { it.endsWith(".jar") }
+        .map { File(it) }
+        .filter { f ->
+            f.isFile &&
+                ZipFile(f).use { zip ->
+                    val names = zip.stream().map { it.name }.toList()
+                    names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
+                }
+        }
     assertEquals(
         1,
         derivedCandidates.size,

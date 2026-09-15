@@ -53,13 +53,12 @@ class SbtHostileNeighborProbeTest {
         // log AND a real `asm-7.0.jar` (+ .pom, checksums) fetched into the isolated coursier cache.
         val hostileSbt = isolation.resolve("gb/plugins/hostile.sbt")
         Files.createDirectories(hostileSbt.parent)
-        val hostileSbtContent =
-            """
+        val hostileSbtContent = """
             // Phase 26 / FC-1.4 hostile neighbour: an OLD ASM deliberately forced onto sbt's parent-first plugin
             // classloader (PITFALLS #2). kettle-consumer needs a much newer ASM; if the fork is genuine, this is
             // invisible to it.
             libraryDependencies += "org.ow2.asm" % "asm" % "7.0"
-            """.trimIndent() + "\n"
+        """.trimIndent() + "\n"
         Files.writeString(hostileSbt, hostileSbtContent)
         assertTrue(Files.exists(hostileSbt), "hostile.sbt was not written to $hostileSbt")
 
@@ -67,13 +66,12 @@ class SbtHostileNeighborProbeTest {
         nameResult.requireSuccess("sbt show name (with the hostile global plugin present)")
 
         val hostileArtifact = findArtifactUnder(isolation.resolve("csr"), "asm-7.0")
-        val loadProof =
-            if (hostileArtifact != null) {
-                "hostile asm-7.0 artifact resolved and cached at: $hostileArtifact"
-            } else {
-                "no asm-7.0 artifact file found under ${isolation.resolve("csr")} -- see hostile.sbt's own " +
-                    "libraryDependencies line above and the raw 'show name' output below as the declared-loaded evidence"
-            }
+        val loadProof = if (hostileArtifact != null) {
+            "hostile asm-7.0 artifact resolved and cached at: $hostileArtifact"
+        } else {
+            "no asm-7.0 artifact file found under ${isolation.resolve("csr")} -- see hostile.sbt's own " +
+                "libraryDependencies line above and the raw 'show name' output below as the declared-loaded evidence"
+        }
         assertTrue(
             hostileArtifact != null || nameResult.output.contains("asm", ignoreCase = true),
             "no evidence the hostile global plugin was actually loaded by sbt (no resolved asm-7.0 artifact " +

@@ -54,10 +54,9 @@ class KettleGradlePluginFunctionalTest {
         @TempDir projectDir: Path,
     ) {
         build(projectDir)
-        val classesDir =
-            projectDir
-                .resolve(KettleSampleProject.CLASSES_DIR)
-                .resolve(KettleSampleProject.PACKAGE_DIR)
+        val classesDir = projectDir
+            .resolve(KettleSampleProject.CLASSES_DIR)
+            .resolve(KettleSampleProject.PACKAGE_DIR)
 
         val tasty = Files.readAllBytes(classesDir.resolve("Widget.tasty"))
         assertArrayEquals(
@@ -96,10 +95,9 @@ class KettleGradlePluginFunctionalTest {
         @TempDir projectDir: Path,
     ) {
         KettleSampleProject.write(projectDir)
-        val classesDir =
-            projectDir
-                .resolve(KettleSampleProject.CLASSES_DIR)
-                .resolve(KettleSampleProject.PACKAGE_DIR)
+        val classesDir = projectDir
+            .resolve(KettleSampleProject.CLASSES_DIR)
+            .resolve(KettleSampleProject.PACKAGE_DIR)
 
         runner(projectDir).build()
         val tastyAfterFirst = Files.readAllBytes(classesDir.resolve("Widget.tasty"))
@@ -130,14 +128,13 @@ class KettleGradlePluginFunctionalTest {
         val jar = projectDir.resolve("build/libs/kettle-sample.jar")
         assertTrue(Files.exists(jar), "no jar was produced by the build")
 
-        val entries =
-            java.util.zip.ZipFile(jar.toFile()).use { zip ->
-                zip
-                    .stream()
-                    .map { it.name }
-                    .sorted()
-                    .toList()
-            }
+        val entries = java.util.zip.ZipFile(jar.toFile()).use { zip ->
+            zip
+                .stream()
+                .map { it.name }
+                .sorted()
+                .toList()
+        }
         assertTrue("com/example/Widget.class" in entries, "jar entries: $entries")
         assertTrue("com/example/Widget.tasty" in entries, "jar entries: $entries")
         assertTrue($$"com/example/Solo$.class" in entries, "jar entries: $entries")

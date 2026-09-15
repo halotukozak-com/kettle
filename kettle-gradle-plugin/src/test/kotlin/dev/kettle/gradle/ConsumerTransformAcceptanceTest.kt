@@ -57,13 +57,12 @@ class ConsumerTransformAcceptanceTest {
     ) {
         KettleConsumerSampleProject.write(projectDir)
 
-        val result =
-            GradleRunner
-                .create()
-                .withProjectDir(projectDir.toFile())
-                .withArguments("compileScala", "kettleResolveRuntimeClasspath", "--stacktrace")
-                .forwardOutput()
-                .build()
+        val result = GradleRunner
+            .create()
+            .withProjectDir(projectDir.toFile())
+            .withArguments("compileScala", "kettleResolveRuntimeClasspath", "--stacktrace")
+            .forwardOutput()
+            .build()
 
         assertEquals(
             TaskOutcome.SUCCESS,
@@ -85,16 +84,14 @@ class ConsumerTransformAcceptanceTest {
 
         // The resolved jar's own Money.class entry must carry the TASTY class-file attribute
         // (KettleGradlePluginFunctionalTest's byte-scan idiom).
-        val moneyClassBytes =
-            ZipFile(derivedJar.toFile()).use { zip ->
-                val entry =
-                    zip.getEntry("kettle/dataenum/Money.class")
-                        ?: error(
-                            "no kettle/dataenum/Money.class in $derivedJar; entries: " +
-                                zip.stream().map { it.name }.toList(),
-                        )
-                zip.getInputStream(entry).use { it.readBytes() }
-            }
+        val moneyClassBytes = ZipFile(derivedJar.toFile()).use { zip ->
+            val entry = zip.getEntry("kettle/dataenum/Money.class")
+                ?: error(
+                    "no kettle/dataenum/Money.class in $derivedJar; entries: " +
+                        zip.stream().map { it.name }.toList(),
+                )
+            zip.getInputStream(entry).use { it.readBytes() }
+        }
         assertTrue(
             String(moneyClassBytes, StandardCharsets.ISO_8859_1).contains("TASTY"),
             "the resolved derived jar's kettle/dataenum/Money.class carries no TASTY attribute — " +

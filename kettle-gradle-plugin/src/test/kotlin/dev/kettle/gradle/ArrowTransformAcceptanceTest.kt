@@ -51,13 +51,12 @@ class ArrowTransformAcceptanceTest {
     ) {
         KettleConsumerSampleProject.writeArrow(projectDir)
 
-        val result =
-            GradleRunner
-                .create()
-                .withProjectDir(projectDir.toFile())
-                .withArguments("compileScala", "kettleResolveRuntimeClasspath", "--stacktrace")
-                .forwardOutput()
-                .build()
+        val result = GradleRunner
+            .create()
+            .withProjectDir(projectDir.toFile())
+            .withArguments("compileScala", "kettleResolveRuntimeClasspath", "--stacktrace")
+            .forwardOutput()
+            .build()
 
         assertEquals(
             TaskOutcome.SUCCESS,
@@ -72,20 +71,17 @@ class ArrowTransformAcceptanceTest {
 
         // The real published arrow-core resolves to arrow-core-jvm; the transform must have substituted it
         // with a consumer-derived jar carrying TASTY.
-        val derivedArrowCore =
-            files.singleOrNull {
-                it.fileName.toString().startsWith("arrow-core-jvm") &&
-                    it.fileName.toString().endsWith("-kettle-derived.jar")
-            }
-                ?: error("no arrow-core-jvm*-kettle-derived.jar on the resolved runtimeClasspath: $names")
+        val derivedArrowCore = files.singleOrNull {
+            it.fileName.toString().startsWith("arrow-core-jvm") &&
+                it.fileName.toString().endsWith("-kettle-derived.jar")
+        }
+            ?: error("no arrow-core-jvm*-kettle-derived.jar on the resolved runtimeClasspath: $names")
 
-        val eitherClassBytes =
-            ZipFile(derivedArrowCore.toFile()).use { zip ->
-                val entry =
-                    zip.getEntry("arrow/core/Either.class")
-                        ?: error("no arrow/core/Either.class in $derivedArrowCore")
-                zip.getInputStream(entry).use { it.readBytes() }
-            }
+        val eitherClassBytes = ZipFile(derivedArrowCore.toFile()).use { zip ->
+            val entry = zip.getEntry("arrow/core/Either.class")
+                ?: error("no arrow/core/Either.class in $derivedArrowCore")
+            zip.getInputStream(entry).use { it.readBytes() }
+        }
         assertTrue(
             String(eitherClassBytes, StandardCharsets.ISO_8859_1).contains("TASTY"),
             "the substituted arrow-core-jvm derived jar's arrow/core/Either.class carries no TASTY " +
@@ -93,25 +89,23 @@ class ArrowTransformAcceptanceTest {
         )
 
         // The glue library the consumer imports (com.example.arrowglue.*) must also be TASTY-carrying.
-        val derivedGlue =
-            files.singleOrNull {
-                it.fileName.toString().startsWith(KettleConsumerSampleProject.ARROW_GLUE_NAME) &&
-                    it.fileName.toString().endsWith("-kettle-derived.jar")
-            }
-                ?: error(
-                    "no ${KettleConsumerSampleProject.ARROW_GLUE_NAME}*-kettle-derived.jar on the resolved runtimeClasspath: $names",
-                )
+        val derivedGlue = files.singleOrNull {
+            it.fileName.toString().startsWith(KettleConsumerSampleProject.ARROW_GLUE_NAME) &&
+                it.fileName.toString().endsWith("-kettle-derived.jar")
+        }
+            ?: error(
+                "no ${KettleConsumerSampleProject.ARROW_GLUE_NAME}*-kettle-derived.jar on the resolved runtimeClasspath: $names",
+            )
 
         // Open Question 4 (24-RESEARCH.md): the Arrow sibling jars may be derived OR pass through — either
         // is acceptable, the build is green either way. Record which happened for the SUMMARY.
-        val siblingOutcome =
-            ARROW_SIBLING_NAMES.associateWith { sibling ->
-                when {
-                    names.any { it.startsWith(sibling) && it.endsWith("-kettle-derived.jar") } -> "derived"
-                    names.any { it.startsWith(sibling) } -> "passed-through"
-                    else -> "absent"
-                }
+        val siblingOutcome = ARROW_SIBLING_NAMES.associateWith { sibling ->
+            when {
+                names.any { it.startsWith(sibling) && it.endsWith("-kettle-derived.jar") } -> "derived"
+                names.any { it.startsWith(sibling) } -> "passed-through"
+                else -> "absent"
             }
+        }
         println("[ArrowTransformAcceptanceTest] Arrow sibling-jar derive-vs-passthrough outcome: $siblingOutcome")
 
         // kotlin-stdlib MUST have passed through unchanged (Task 1's denylist) — never derived.

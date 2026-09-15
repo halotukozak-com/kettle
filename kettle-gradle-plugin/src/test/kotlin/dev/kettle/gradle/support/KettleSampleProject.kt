@@ -28,18 +28,15 @@ object KettleSampleProject {
 
     fun write(
         projectDir: Path,
-        testRepo: String =
-            requireNotNull(System.getProperty("kettle.testRepo")) {
-                "kettle.testRepo is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            },
-        kotlinVersion: String =
-            requireNotNull(System.getProperty("kettle.kotlinVersion")) {
-                "kettle.kotlinVersion is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            },
-        kettleVersion: String =
-            requireNotNull(System.getProperty("kettle.version")) {
-                "kettle.version is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            },
+        testRepo: String = requireNotNull(System.getProperty("kettle.testRepo")) {
+            "kettle.testRepo is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        },
+        kotlinVersion: String = requireNotNull(System.getProperty("kettle.kotlinVersion")) {
+            "kettle.kotlinVersion is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        },
+        kettleVersion: String = requireNotNull(System.getProperty("kettle.version")) {
+            "kettle.version is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        },
     ): Path {
         val repoUri = Path.of(testRepo).toUri().toString()
 
@@ -166,10 +163,9 @@ object KettleSampleProject {
      */
     fun jarFile(projectDir: Path): Path {
         val jarDir = projectDir.resolve(JAR_DIR)
-        val jars =
-            Files.list(jarDir).use { stream ->
-                stream.asSequence().filter { it.exists() && it.name.endsWith(".jar") }.toList()
-            }
+        val jars = Files.list(jarDir).use { stream ->
+            stream.asSequence().filter { it.exists() && it.name.endsWith(".jar") }.toList()
+        }
         require(jars.size == 1) {
             "expected exactly one jar under $jarDir, found ${jars.size}: ${jars.map { it.name }}"
         }

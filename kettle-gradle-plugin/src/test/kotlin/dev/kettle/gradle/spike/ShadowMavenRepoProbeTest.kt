@@ -88,26 +88,25 @@ class ShadowMavenRepoProbeTest {
             resolvedShaLine = "resolved sha256 = RESOLUTION-FAILED"
         }
 
-        val evidence =
-            buildString {
-                appendLine("original sha256 = $originalSha256")
-                appendLine("shadow   sha256 = $shadowSha256")
-                appendLine(resolvedShaLine)
-                appendLine("FC-2.1 winner: $winner")
-                appendLine()
-                appendLine("resolvers used (shadow PREPENDED before original; Central appended LAST, only")
-                appendLine("services scala3-library -- com.example:foo:1.0 is not on Central):")
-                appendLine("""  "shadow" at "${shadowRepo.toUri()}"""")
-                appendLine("""  "original" at "${originalRepo.toUri()}"""")
-                appendLine("""  Resolver.mavenCentral""")
-                appendLine()
-                appendLine(
-                    "isolated coursier cache dir non-empty after run: yes (${csrEntriesAfterRun.size} top-level entries)",
-                )
-                appendLine()
-                appendLine("--- full sbt output ---")
-                appendLine(result.output)
-            }
+        val evidence = buildString {
+            appendLine("original sha256 = $originalSha256")
+            appendLine("shadow   sha256 = $shadowSha256")
+            appendLine(resolvedShaLine)
+            appendLine("FC-2.1 winner: $winner")
+            appendLine()
+            appendLine("resolvers used (shadow PREPENDED before original; Central appended LAST, only")
+            appendLine("services scala3-library -- com.example:foo:1.0 is not on Central):")
+            appendLine("""  "shadow" at "${shadowRepo.toUri()}"""")
+            appendLine("""  "original" at "${originalRepo.toUri()}"""")
+            appendLine("""  Resolver.mavenCentral""")
+            appendLine()
+            appendLine(
+                "isolated coursier cache dir non-empty after run: yes (${csrEntriesAfterRun.size} top-level entries)",
+            )
+            appendLine()
+            appendLine("--- full sbt output ---")
+            appendLine(result.output)
+        }
         ExternalLauncher.recordEvidence("26-04-fc21-clean-resolve.txt", evidence)
     }
 
@@ -168,22 +167,21 @@ class ShadowMavenRepoProbeTest {
         } else if (result.succeeded) {
             val resolvedJar = resolvedFooJar(result.output)
             val resolvedSha256 = LocalMavenRepoFixture.sha256(resolvedJar)
-            val matches =
-                when (resolvedSha256) {
-                    shadowSha256 -> {
-                        "SHADOW"
-                    }
-
-                    originalSha256 -> {
-                        "ORIGINAL"
-                    }
-
-                    else -> {
-                        throw AssertionError(
-                            "resolved foo-1.0.jar's sha256 ($resolvedSha256) matches NEITHER source jar. resolved path: $resolvedJar",
-                        )
-                    }
+            val matches = when (resolvedSha256) {
+                shadowSha256 -> {
+                    "SHADOW"
                 }
+
+                originalSha256 -> {
+                    "ORIGINAL"
+                }
+
+                else -> {
+                    throw AssertionError(
+                        "resolved foo-1.0.jar's sha256 ($resolvedSha256) matches NEITHER source jar. resolved path: $resolvedJar",
+                    )
+                }
+            }
             outcomeLine = "FC-2.2 outcome: SILENT-RESOLVE resolved-sha256=$resolvedSha256 matches=$matches"
         } else {
             throw AssertionError(
@@ -192,18 +190,17 @@ class ShadowMavenRepoProbeTest {
             )
         }
 
-        val evidence =
-            buildString {
-                appendLine("original sha256 = $originalSha256")
-                appendLine("shadow   sha256 = $shadowSha256")
-                appendLine(
-                    "shadow published .sha1 (deliberately == original's, per MISMATCHED mode) confirmed by LocalMavenRepoFixture",
-                )
-                appendLine(outcomeLine)
-                appendLine()
-                appendLine("--- full sbt output ---")
-                appendLine(result.output)
-            }
+        val evidence = buildString {
+            appendLine("original sha256 = $originalSha256")
+            appendLine("shadow   sha256 = $shadowSha256")
+            appendLine(
+                "shadow published .sha1 (deliberately == original's, per MISMATCHED mode) confirmed by LocalMavenRepoFixture",
+            )
+            appendLine(outcomeLine)
+            appendLine()
+            appendLine("--- full sbt output ---")
+            appendLine(result.output)
+        }
         ExternalLauncher.recordEvidence("26-04-fc22-checksum-mismatch.txt", evidence)
     }
 
@@ -241,8 +238,11 @@ class ShadowMavenRepoProbeTest {
             coursierCache = warmCache,
             scalaVersion = scalaVersion,
         )
-        val phase1Result =
-            ExternalLauncher.runSbt(projectDir, isolation, listOf("export Compile / externalDependencyClasspath"))
+        val phase1Result = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("export Compile / externalDependencyClasspath"),
+        )
         phase1Result.requireSuccess("warm-cache phase 1")
 
         val csrEntriesAfterPhase1 = Files.list(warmCache).use { it.toList() }
@@ -266,8 +266,11 @@ class ShadowMavenRepoProbeTest {
             coursierCache = warmCache,
             scalaVersion = scalaVersion,
         )
-        val phase2Result =
-            ExternalLauncher.runSbt(projectDir, isolation, listOf("export Compile / externalDependencyClasspath"))
+        val phase2Result = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("export Compile / externalDependencyClasspath"),
+        )
         phase2Result.requireSuccess("warm-cache phase 2")
 
         val hashAfter = LocalMavenRepoFixture.sha256(resolvedFooJar(phase2Result.output))
@@ -277,25 +280,24 @@ class ShadowMavenRepoProbeTest {
         )
         val outcome = if (hashAfter == shadowSha256) "SHADOW-WON-WARM" else "ORIGINAL-STILL-WINS-WARM"
 
-        val evidence =
-            buildString {
-                appendLine("original sha256 = $originalSha256")
-                appendLine("shadow   sha256 = $shadowSha256")
-                appendLine("hash before adding shadow = $hashBefore")
-                appendLine("hash after  adding shadow = $hashAfter")
-                appendLine("FC-2.3 outcome: $outcome")
-                appendLine()
-                appendLine(
-                    "coursier cache directory shared across both phases: $warmCache " +
-                        "(${csrEntriesAfterPhase1.size} top-level entries present after phase 1, before phase 2 ran)",
-                )
-                appendLine()
-                appendLine("--- phase 1 sbt output ---")
-                appendLine(phase1Result.output)
-                appendLine()
-                appendLine("--- phase 2 ---")
-                appendLine(phase2Result.output)
-            }
+        val evidence = buildString {
+            appendLine("original sha256 = $originalSha256")
+            appendLine("shadow   sha256 = $shadowSha256")
+            appendLine("hash before adding shadow = $hashBefore")
+            appendLine("hash after  adding shadow = $hashAfter")
+            appendLine("FC-2.3 outcome: $outcome")
+            appendLine()
+            appendLine(
+                "coursier cache directory shared across both phases: $warmCache " +
+                    "(${csrEntriesAfterPhase1.size} top-level entries present after phase 1, before phase 2 ran)",
+            )
+            appendLine()
+            appendLine("--- phase 1 sbt output ---")
+            appendLine(phase1Result.output)
+            appendLine()
+            appendLine("--- phase 2 ---")
+            appendLine(phase2Result.output)
+        }
         ExternalLauncher.recordEvidence("26-04-fc23-warm-cache.txt", evidence)
     }
 }
@@ -307,12 +309,12 @@ class ShadowMavenRepoProbeTest {
  * distinct path (a probe that finds zero or more than one proves nothing about which bytes won).
  */
 private fun resolvedFooJar(output: String): Path {
-    val fooJarPaths =
-        output.lines()
-            .flatMap { it.split(File.pathSeparatorChar) }
-            .map { it.trim() }
-            .filter { it.endsWith("foo-1.0.jar") }
-            .distinct()
+    val fooJarPaths = output
+        .lines()
+        .flatMap { it.split(File.pathSeparatorChar) }
+        .map { it.trim() }
+        .filter { it.endsWith("foo-1.0.jar") }
+        .distinct()
     check(fooJarPaths.size == 1) {
         "expected exactly one distinct foo-1.0.jar path on the classpath, found ${fooJarPaths.size}: $fooJarPaths\n--- full output ---\n$output"
     }

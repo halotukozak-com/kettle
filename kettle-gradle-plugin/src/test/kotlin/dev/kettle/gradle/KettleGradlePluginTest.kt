@@ -9,10 +9,9 @@ import org.junit.jupiter.api.Test
 import java.util.Properties
 
 class KettleGradlePluginTest {
-    private val expectedVersion: String =
-        requireNotNull(System.getProperty("kettle.version")) {
-            "kettle.version system property is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-        }
+    private val expectedVersion: String = requireNotNull(System.getProperty("kettle.version")) {
+        "kettle.version system property is not set — see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+    }
 
     @Test
     fun `the compiler plugin id is the shared constant, not a literal`() {
@@ -29,9 +28,8 @@ class KettleGradlePluginTest {
 
     @Test
     fun `the generated version resource ships inside the plugin jar`() {
-        val stream =
-            KettleGradlePlugin::class.java
-                .getResourceAsStream(KettleGradlePlugin.VERSION_RESOURCE)
+        val stream = KettleGradlePlugin::class.java
+            .getResourceAsStream(KettleGradlePlugin.VERSION_RESOURCE)
         assertNotNull(stream, "${KettleGradlePlugin.VERSION_RESOURCE} missing from the runtime classpath")
         val properties = Properties().also { p -> stream!!.use { p.load(it) } }
         assertEquals(expectedVersion, properties.getProperty("version"))

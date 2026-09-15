@@ -37,12 +37,11 @@ class MillPluginArrowValidationTest {
     fun `real published Arrow consumed through only the KettleModule mixin compiles and executes on a real JVM`(
         @TempDir temp: Path,
     ) {
-        val launcher =
-            runCatching { MillPluginFixture.millLauncher() }
-                .getOrElse { e ->
-                    Assumptions.assumeTrue(false, "mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
-                    error("unreachable")
-                }
+        val launcher = runCatching { MillPluginFixture.millLauncher() }
+            .getOrElse { e ->
+                Assumptions.assumeTrue(false, "mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
+                error("unreachable")
+            }
 
         val publish = MillPluginFixture.publishOnce()
         val glueRepo = temp.resolve("glue-repo").also { MillPluginFixture.publishArrowGlue(it) }
@@ -86,9 +85,8 @@ class MillPluginArrowValidationTest {
                 scalaVersion,
                 arrowCoreCoordinate = arrowCoordinateUsed,
             )
-            compileCpResult =
-                run(listOf("show", "probe.compileClasspath"))
-                    .requireSuccess("mill show probe.compileClasspath (fallback coordinate $arrowCoordinateUsed)")
+            compileCpResult = run(listOf("show", "probe.compileClasspath"))
+                .requireSuccess("mill show probe.compileClasspath (fallback coordinate $arrowCoordinateUsed)")
         }
         val runCpResult = run(listOf("show", "probe.runClasspath")).requireSuccess("mill show probe.runClasspath")
         val compileResult = run(listOf("probe.compile")).requireSuccess("mill probe.compile")
@@ -120,77 +118,75 @@ class MillPluginArrowValidationTest {
         val allOutputs = listOf(compileCpResult.output, runCpResult.output, compileResult.output, runResult.output)
         val skipLines = allOutputs.flatMap { it.lines() }.filter { it.contains("Kettle: skipped ") }.distinct()
 
-        val mill03MainVerdict =
-            compileFindings.tastyCarrying && runFindings.tastyCarrying &&
-                compileFindings.originalAbsent && runFindings.originalAbsent &&
-                compileFindings.toolLeakFree && runFindings.toolLeakFree &&
-                compileFindings.kotlinStdlibMatch && runFindings.kotlinStdlibMatch &&
-                compileFindings.destRooted && runFindings.destRooted
-        val mill03OutputVerdict =
-            runResult.output.contains("KETTLE-MILL-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT)
+        val mill03MainVerdict = compileFindings.tastyCarrying && runFindings.tastyCarrying &&
+            compileFindings.originalAbsent && runFindings.originalAbsent &&
+            compileFindings.toolLeakFree && runFindings.toolLeakFree &&
+            compileFindings.kotlinStdlibMatch && runFindings.kotlinStdlibMatch &&
+            compileFindings.destRooted && runFindings.destRooted
+        val mill03OutputVerdict = runResult.output.contains(
+            "KETTLE-MILL-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT,
+        )
 
         val buildMillText = Files.readString(projectDir.resolve("build.mill"))
-        val header =
-            "mill=${MillPluginFixture.MILL_VERSION} scala=$scalaVersion kettle=$kettleVersion " +
-                "arrowCoordinate=$arrowCoordinateUsed\n\n"
+        val header = "mill=${MillPluginFixture.MILL_VERSION} scala=$scalaVersion kettle=$kettleVersion " +
+            "arrowCoordinate=$arrowCoordinateUsed\n\n"
 
-        val evidence =
-            buildString {
-                append(header)
-                appendLine("--- build.mill ---")
-                append(buildMillText)
-                appendLine()
-                appendLine("COMPILE CLASSPATH")
-                compileCp.forEach { appendLine(it) }
-                appendLine("COMPILE CLASSPATH END")
-                appendLine()
-                appendLine("RUN CLASSPATH")
-                runCp.forEach { appendLine(it) }
-                appendLine("RUN CLASSPATH END")
-                appendLine()
-                appendLine("--- compileClasspath derived Arrow entry ---")
-                appendLine("path: ${compileFindings.derivedEntryPath}")
-                appendLine("sha256: ${compileFindings.derivedEntrySha256}")
-                appendLine(
-                    "arrow/core/Either.class carries TASTY: ${if (compileFindings.tastyCarrying) "yes" else "no"}",
-                )
-                appendLine()
-                appendLine("--- runClasspath derived Arrow entry ---")
-                appendLine("path: ${runFindings.derivedEntryPath}")
-                appendLine("sha256: ${runFindings.derivedEntrySha256}")
-                appendLine("arrow/core/Either.class carries TASTY: ${if (runFindings.tastyCarrying) "yes" else "no"}")
-                appendLine()
-                appendLine("--- Arrow sibling derive-vs-passthrough map (RECORDED, not asserted) ---")
-                appendLine("compileClasspath: ${compileFindings.siblingOutcome}")
-                appendLine("runClasspath: ${runFindings.siblingOutcome}")
-                appendLine()
-                appendLine("--- kotlin-stdlib pass-through ---")
-                appendLine("probe jar sha256: $kotlinStdlibSha256")
-                appendLine(
-                    "kotlin-stdlib sha256 match: " +
-                        "${if (compileFindings.kotlinStdlibMatch && runFindings.kotlinStdlibMatch) "yes" else "no"}",
-                )
-                appendLine()
-                appendLine("--- Kettle: skipped lines (data, not a failure by itself) ---")
-                if (skipLines.isEmpty()) appendLine("(none)") else skipLines.forEach { appendLine(it) }
-                appendLine()
-                appendLine("--- mill show probe.compileClasspath output ---")
-                appendLine(compileCpResult.output)
-                appendLine("--- mill show probe.runClasspath output ---")
-                appendLine(runCpResult.output)
-                appendLine("--- mill probe.compile output ---")
-                appendLine(compileResult.output)
-                appendLine("--- mill probe.run output ---")
-                appendLine(runResult.output)
-                appendLine(
-                    "MILL-03 real published Arrow via only KettleModule: " +
-                        if (mill03MainVerdict) "PASS" else "FAIL",
-                )
-                appendLine(
-                    "MILL-03 executed output matches the v1.2 Gradle / SBT-04 precedent byte-for-byte: " +
-                        if (mill03OutputVerdict) "PASS" else "FAIL",
-                )
-            }
+        val evidence = buildString {
+            append(header)
+            appendLine("--- build.mill ---")
+            append(buildMillText)
+            appendLine()
+            appendLine("COMPILE CLASSPATH")
+            compileCp.forEach { appendLine(it) }
+            appendLine("COMPILE CLASSPATH END")
+            appendLine()
+            appendLine("RUN CLASSPATH")
+            runCp.forEach { appendLine(it) }
+            appendLine("RUN CLASSPATH END")
+            appendLine()
+            appendLine("--- compileClasspath derived Arrow entry ---")
+            appendLine("path: ${compileFindings.derivedEntryPath}")
+            appendLine("sha256: ${compileFindings.derivedEntrySha256}")
+            appendLine(
+                "arrow/core/Either.class carries TASTY: ${if (compileFindings.tastyCarrying) "yes" else "no"}",
+            )
+            appendLine()
+            appendLine("--- runClasspath derived Arrow entry ---")
+            appendLine("path: ${runFindings.derivedEntryPath}")
+            appendLine("sha256: ${runFindings.derivedEntrySha256}")
+            appendLine("arrow/core/Either.class carries TASTY: ${if (runFindings.tastyCarrying) "yes" else "no"}")
+            appendLine()
+            appendLine("--- Arrow sibling derive-vs-passthrough map (RECORDED, not asserted) ---")
+            appendLine("compileClasspath: ${compileFindings.siblingOutcome}")
+            appendLine("runClasspath: ${runFindings.siblingOutcome}")
+            appendLine()
+            appendLine("--- kotlin-stdlib pass-through ---")
+            appendLine("probe jar sha256: $kotlinStdlibSha256")
+            appendLine(
+                "kotlin-stdlib sha256 match: " +
+                    "${if (compileFindings.kotlinStdlibMatch && runFindings.kotlinStdlibMatch) "yes" else "no"}",
+            )
+            appendLine()
+            appendLine("--- Kettle: skipped lines (data, not a failure by itself) ---")
+            if (skipLines.isEmpty()) appendLine("(none)") else skipLines.forEach { appendLine(it) }
+            appendLine()
+            appendLine("--- mill show probe.compileClasspath output ---")
+            appendLine(compileCpResult.output)
+            appendLine("--- mill show probe.runClasspath output ---")
+            appendLine(runCpResult.output)
+            appendLine("--- mill probe.compile output ---")
+            appendLine(compileResult.output)
+            appendLine("--- mill probe.run output ---")
+            appendLine(runResult.output)
+            appendLine(
+                "MILL-03 real published Arrow via only KettleModule: " +
+                    if (mill03MainVerdict) "PASS" else "FAIL",
+            )
+            appendLine(
+                "MILL-03 executed output matches the v1.2 Gradle / SBT-04 precedent byte-for-byte: " +
+                    if (mill03OutputVerdict) "PASS" else "FAIL",
+            )
+        }
         ExternalLauncher.recordMillEvidence("28-05-mill03-arrow.txt", evidence)
 
         assertTrue(mill03MainVerdict, "MILL-03 classpath-content bar failed -- see committed evidence for detail")
@@ -256,10 +252,9 @@ private fun assertMillArrowClasspath(
 ): MillArrowScopeFindings {
     val jarPaths = cp.filter { it.endsWith(".jar") }.map { File(it) }
 
-    val arrowCoreCandidates =
-        jarPaths.filter { f ->
-            f.isFile && ZipFile(f).use { zip -> zip.getEntry("arrow/core/Either.class") != null }
-        }
+    val arrowCoreCandidates = jarPaths.filter { f ->
+        f.isFile && ZipFile(f).use { zip -> zip.getEntry("arrow/core/Either.class") != null }
+    }
     assertEquals(
         1,
         arrowCoreCandidates.size,
@@ -268,12 +263,11 @@ private fun assertMillArrowClasspath(
     )
     val derivedArrowCore = arrowCoreCandidates.single()
 
-    val eitherClassBytes =
-        ZipFile(derivedArrowCore).use { zip ->
-            val entry =
-                zip.getEntry("arrow/core/Either.class") ?: error("no arrow/core/Either.class in $derivedArrowCore")
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+    val eitherClassBytes = ZipFile(derivedArrowCore).use { zip ->
+        val entry =
+            zip.getEntry("arrow/core/Either.class") ?: error("no arrow/core/Either.class in $derivedArrowCore")
+        zip.getInputStream(entry).use { it.readBytes() }
+    }
     val tastyCarrying = String(eitherClassBytes, StandardCharsets.ISO_8859_1).contains("TASTY")
     assertTrue(
         tastyCarrying,
@@ -311,12 +305,11 @@ private fun assertMillArrowClasspath(
 
     var toolLeakFree = true
     for (denied in TOOL_LEAK_DENYLIST) {
-        val hits =
-            if (denied == "kettle-consumer") {
-                cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
-            } else {
-                cp.filter { it.contains(denied) }
-            }
+        val hits = if (denied == "kettle-consumer") {
+            cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
+        } else {
+            cp.filter { it.contains(denied) }
+        }
         if (hits.isNotEmpty()) toolLeakFree = false
         assertEquals(0, hits.size, "[$targetName] TOOL_LEAK_DENYLIST entry '$denied' leaked onto the classpath: $hits")
     }

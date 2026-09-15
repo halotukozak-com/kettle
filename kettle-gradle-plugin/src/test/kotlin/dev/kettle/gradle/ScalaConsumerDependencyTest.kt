@@ -53,8 +53,7 @@ class ScalaConsumerDependencyTest {
          *  - `describe(p)` -- a plain top-level function, needing 08-05's `MODULE$` facade forwarder.
          */
         //language=Scala
-        private val CONSUMER_SOURCE =
-            """
+        private val CONSUMER_SOURCE = """
             package kettle.consumer.dep
             import com.example.{Point, describe, manhattan}
             object DepConsumer:
@@ -63,7 +62,7 @@ class ScalaConsumerDependencyTest {
                 val shape = p match
                   case Point(x, y) => s"${'$'}x/${'$'}y"
                 s"${'$'}shape|${'$'}{p.manhattan()}|${'$'}{describe(p)}"
-            """.trimIndent()
+        """.trimIndent()
 
         /**
          * Test-harness-only classpath addition: `ScalaOracle`'s own invocation classpath is Scala-only, but
@@ -85,13 +84,12 @@ class ScalaConsumerDependencyTest {
         private fun buildJar(): Path {
             val projectDir = Files.createTempDirectory("kettle-sample-consumer-dep")
             KettleSampleProject.write(projectDir)
-            val result =
-                GradleRunner
-                    .create()
-                    .withProjectDir(projectDir.toFile())
-                    .withArguments("jar", "--stacktrace")
-                    .forwardOutput()
-                    .build()
+            val result = GradleRunner
+                .create()
+                .withProjectDir(projectDir.toFile())
+                .withArguments("jar", "--stacktrace")
+                .forwardOutput()
+                .build()
             assertEquals(TaskOutcome.SUCCESS, result.task(":compileKotlin")?.outcome, result.output)
             assertEquals(
                 TaskOutcome.SUCCESS,
@@ -103,8 +101,13 @@ class ScalaConsumerDependencyTest {
         }
 
         /** Every entry name in [jarFile], sorted -- reused for assertions and for failure messages alike. */
-        private fun entriesOf(jarFile: Path): List<String> =
-            ZipFile(jarFile.toFile()).use { zip -> zip.stream().map { it.name }.sorted().toList() }
+        private fun entriesOf(jarFile: Path): List<String> = ZipFile(jarFile.toFile()).use { zip ->
+            zip
+                .stream()
+                .map { it.name }
+                .sorted()
+                .toList()
+        }
 
         /**
          * Copies [source] to [dest] verbatim EXCEPT for entries ending in `.tasty` -- the negative control
@@ -181,21 +184,20 @@ class ScalaConsumerDependencyTest {
         )
         assertTrue(compiled.success, "consumer compilation against the real jar failed:\n" + compiled.output)
 
-        val result =
-            try {
-                ScalaOracle.invokeObjectMethod(
-                    listOf(consumerOut, jar, kotlinStdlibJar),
-                    CONSUMER_FQN,
-                    "run",
-                )
-            } catch (e: Throwable) {
-                throw AssertionError(
-                    "executing the consumer against the real Gradle-built jar failed -- a " +
-                        "NoSuchFieldError: MODULE$ here would mean 08-05's facade backing did not survive " +
-                        "jar packaging",
-                    e,
-                )
-            }
+        val result = try {
+            ScalaOracle.invokeObjectMethod(
+                listOf(consumerOut, jar, kotlinStdlibJar),
+                CONSUMER_FQN,
+                "run",
+            )
+        } catch (e: Throwable) {
+            throw AssertionError(
+                "executing the consumer against the real Gradle-built jar failed -- a " +
+                    "NoSuchFieldError: MODULE$ here would mean 08-05's facade backing did not survive " +
+                    "jar packaging",
+                e,
+            )
+        }
         assertEquals("3/-4|7|point", result)
     }
 

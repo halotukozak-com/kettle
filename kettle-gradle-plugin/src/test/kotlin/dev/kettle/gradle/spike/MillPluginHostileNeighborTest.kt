@@ -77,8 +77,9 @@ class MillPluginHostileNeighborTest {
         )
 
         // Invocation 1 -- the daemon starts here.
-        val hostileCpResult =
-            run(listOf("show", "hostile.compileClasspath")).requireSuccess("mill show hostile.compileClasspath")
+        val hostileCpResult = run(
+            listOf("show", "hostile.compileClasspath"),
+        ).requireSuccess("mill show hostile.compileClasspath")
         val hostileCp = MillPluginFixture.resolveClasspathPaths(hostileCpResult.output)
         val asm70Regex = Regex("asm-7\\.0")
         assertTrue(
@@ -89,12 +90,10 @@ class MillPluginHostileNeighborTest {
 
         // Invocation 2 -- SAME isolation object, so the SAME MILL_HOME, so the SAME daemon that just
         // resolved hostile's ASM 7.0 handles this invocation too. Still deliberately no --no-daemon.
-        val probeCompileCpResult =
-            run(listOf("show", "probe.compileClasspath"))
-                .requireSuccess("mill show probe.compileClasspath (Test A, same daemon as hostile invocation)")
-        val probeRunCpResult =
-            run(listOf("show", "probe.runClasspath"))
-                .requireSuccess("mill show probe.runClasspath (Test A, same daemon as hostile invocation)")
+        val probeCompileCpResult = run(listOf("show", "probe.compileClasspath"))
+            .requireSuccess("mill show probe.compileClasspath (Test A, same daemon as hostile invocation)")
+        val probeRunCpResult = run(listOf("show", "probe.runClasspath"))
+            .requireSuccess("mill show probe.runClasspath (Test A, same daemon as hostile invocation)")
         val probeCompileCp = MillPluginFixture.resolveClasspathPaths(probeCompileCpResult.output)
         val probeRunCp = MillPluginFixture.resolveClasspathPaths(probeRunCpResult.output)
 
@@ -111,12 +110,11 @@ class MillPluginHostileNeighborTest {
             "probe.runClasspath" to probeRunCp,
         )) {
             for (denied in TOOL_LEAK_DENYLIST) {
-                val hits =
-                    if (denied == "kettle-consumer") {
-                        cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
-                    } else {
-                        cp.filter { it.contains(denied) }
-                    }
+                val hits = if (denied == "kettle-consumer") {
+                    cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
+                } else {
+                    cp.filter { it.contains(denied) }
+                }
                 if (hits.isNotEmpty()) {
                     fail(
                         "[$targetName] TOOL_LEAK_DENYLIST entry '$denied' leaked with the hostile neighbour present: $hits",
@@ -135,16 +133,16 @@ class MillPluginHostileNeighborTest {
                         "persistence: $hostileVersionHits",
                 )
             }
-            val derivedCandidates =
-                cp.filter { it.endsWith(".jar") }
-                    .map { File(it) }
-                    .filter { f ->
-                        f.isFile &&
-                            ZipFile(f).use { zip ->
-                                val names = zip.stream().map { it.name }.toList()
-                                names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
-                            }
-                    }
+            val derivedCandidates = cp
+                .filter { it.endsWith(".jar") }
+                .map { File(it) }
+                .filter { f ->
+                    f.isFile &&
+                        ZipFile(f).use { zip ->
+                            val names = zip.stream().map { it.name }.toList()
+                            names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
+                        }
+                }
             if (derivedCandidates.size != 1) {
                 fail(
                     "[$targetName] expected exactly one derived (TASTY-carrying) jar on the classpath, " +
@@ -248,12 +246,14 @@ class MillPluginHostileNeighborTest {
 
         // Invocation 2 -- SAME isolation object, so the SAME MILL_HOME, so the SAME daemon that JUST
         // performed the derivation above handles this invocation too. Still deliberately no --no-daemon.
-        val forkProofResult =
-            run(listOf("show", "probe.kettleForkProof"), timeoutMinutes = 15)
-                .requireSuccess("mill show probe.kettleForkProof (Test B, same daemon that just derived)")
+        val forkProofResult = run(listOf("show", "probe.kettleForkProof"), timeoutMinutes = 15)
+            .requireSuccess("mill show probe.kettleForkProof (Test B, same daemon that just derived)")
 
         val forkProofLine =
-            forkProofResult.output.lines().map { it.trim() }.firstOrNull { it.contains("KETTLE-MILL-FORK-PROOF:") }
+            forkProofResult.output
+                .lines()
+                .map { it.trim() }
+                .firstOrNull { it.contains("KETTLE-MILL-FORK-PROOF:") }
                 ?: error(
                     "no 'KETTLE-MILL-FORK-PROOF:' line found in probe.kettleForkProof output -- the probe " +
                         "task itself may not have run:\n${forkProofResult.output}",
@@ -295,10 +295,9 @@ class MillPluginHostileNeighborTest {
         val scalaFiles = Files.walk(pluginSrcRoot).use { s -> s.filter { it.toString().endsWith(".scala") }.toList() }
         val scalaFileTexts = scalaFiles.associateWith { Files.readString(it) }
         val forbiddenPatterns = listOf("withClassLoader", "createClassLoader", "ProcessBuilder", "Runtime.getRuntime")
-        val forbiddenHits =
-            scalaFileTexts.flatMap { (path, text) ->
-                forbiddenPatterns.filter { text.contains(it) }.map { pattern -> "'$pattern' found in $path" }
-            }
+        val forbiddenHits = scalaFileTexts.flatMap { (path, text) ->
+            forbiddenPatterns.filter { text.contains(it) }.map { pattern -> "'$pattern' found in $path" }
+        }
         if (forbiddenHits.isNotEmpty()) {
             fail("static guard: forbidden in-process/classloader shortcuts found: $forbiddenHits")
         }
@@ -307,45 +306,43 @@ class MillPluginHostileNeighborTest {
         run(listOf("shutdown"), timeoutMinutes = 5).requireSuccess("mill shutdown after Test B")
 
         val evidenceFile = millEvidenceFile("28-03-mill01-hostile-neighbor.txt")
-        val existing =
-            if (Files.exists(evidenceFile)) {
-                Files.readString(evidenceFile)
-            } else {
-                "(Test A evidence not found -- Test A may not have run first)\n"
-            }
+        val existing = if (Files.exists(evidenceFile)) {
+            Files.readString(evidenceFile)
+        } else {
+            "(Test A evidence not found -- Test A may not have run first)\n"
+        }
 
-        val section =
-            buildString {
-                appendLine()
-                appendLine(
-                    "--- Test B: decisive fork-proof from inside the persistent daemon that already derived a jar ---",
-                )
-                appendLine("verbatim KETTLE-MILL-FORK-PROOF line:")
-                appendLine(forkProofLine)
-                appendLine()
-                appendLine(
-                    "'Kettle: derived ' banner present in probe.compile output: " +
-                        compileResult.output.contains("Kettle: derived "),
-                )
-                appendLine()
-                appendLine(
-                    "static source guard -- kettle-mill-plugin/src/dev/kettle/mill/*.scala files inspected: " +
-                        scalaFiles.joinToString(", ") { it.fileName.toString() },
-                )
-                appendLine(
-                    "forbidden in-process shortcuts found: " +
-                        if (forbiddenHits.isEmpty()) "(none)" else forbiddenHits.joinToString("; "),
-                )
-                appendLine()
-                if (!verdictYes) {
-                    appendLine("failure detail:")
-                    appendLine(failures.toString())
-                }
-                appendLine(
-                    "MILL-01 derivation is a genuine out-of-process fork, even across a persistent daemon: " +
-                        if (verdictYes) "PASS" else "FAIL",
-                )
+        val section = buildString {
+            appendLine()
+            appendLine(
+                "--- Test B: decisive fork-proof from inside the persistent daemon that already derived a jar ---",
+            )
+            appendLine("verbatim KETTLE-MILL-FORK-PROOF line:")
+            appendLine(forkProofLine)
+            appendLine()
+            appendLine(
+                "'Kettle: derived ' banner present in probe.compile output: " +
+                    compileResult.output.contains("Kettle: derived "),
+            )
+            appendLine()
+            appendLine(
+                "static source guard -- kettle-mill-plugin/src/dev/kettle/mill/*.scala files inspected: " +
+                    scalaFiles.joinToString(", ") { it.fileName.toString() },
+            )
+            appendLine(
+                "forbidden in-process shortcuts found: " +
+                    if (forbiddenHits.isEmpty()) "(none)" else forbiddenHits.joinToString("; "),
+            )
+            appendLine()
+            if (!verdictYes) {
+                appendLine("failure detail:")
+                appendLine(failures.toString())
             }
+            appendLine(
+                "MILL-01 derivation is a genuine out-of-process fork, even across a persistent daemon: " +
+                    if (verdictYes) "PASS" else "FAIL",
+            )
+        }
 
         ExternalLauncher.recordMillEvidence(
             "28-03-mill01-hostile-neighbor.txt",

@@ -28,19 +28,17 @@ class ConsumerTransformSubstitutionControlTest {
         // plugin's own apply() has already requested true (last write on the same Configuration wins).
         KettleConsumerSampleProject.write(projectDir, overrideRuntimeClasspathAttribute = true)
 
-        val result =
-            GradleRunner
-                .create()
-                .withProjectDir(projectDir.toFile())
-                .withArguments("kettleResolveRuntimeClasspath", "--stacktrace")
-                .forwardOutput()
-                .build()
+        val result = GradleRunner
+            .create()
+            .withProjectDir(projectDir.toFile())
+            .withArguments("kettleResolveRuntimeClasspath", "--stacktrace")
+            .forwardOutput()
+            .build()
 
         val resolved = KettleConsumerSampleProject.resolvedRuntimeClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.sorted().toList() }
 
-        val fixtureFiles =
-            files.filter { it.fileName.toString().startsWith(KettleConsumerSampleProject.FIXTURE_NAME) }
+        val fixtureFiles = files.filter { it.fileName.toString().startsWith(KettleConsumerSampleProject.FIXTURE_NAME) }
         assertEquals(
             1,
             fixtureFiles.size,

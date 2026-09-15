@@ -31,9 +31,10 @@ object SbtPluginFixture {
     )
 
     /** `build/` -- the parent of `kettle.testRepo` (`build/kettle-test-repo`). */
-    fun buildDir(): Path = Path.of(
-        requireNotNull(System.getProperty("kettle.testRepo")) { "kettle.testRepo is not set" },
-    ).parent
+    fun buildDir(): Path = Path
+        .of(
+            requireNotNull(System.getProperty("kettle.testRepo")) { "kettle.testRepo is not set" },
+        ).parent
 
     @Volatile
     private var published: Path? = null
@@ -52,12 +53,13 @@ object SbtPluginFixture {
         // Persistent isolation under build/ (already gitignored) so sbt's boot/coursier dirs stay warm
         // across runs -- deliberately not a per-run @TempDir.
         val isolation = ExternalLauncher.isolationRoot(buildDir().resolve("kettle-sbt-isolation"))
-        ExternalLauncher.runSbt(
-            projectDir = pluginDir(),
-            isolation = isolation,
-            commands = listOf("publish"),
-            timeoutMinutes = 20,
-        ).requireSuccess("sbt publish of the real kettle-sbt-plugin module")
+        ExternalLauncher
+            .runSbt(
+                projectDir = pluginDir(),
+                isolation = isolation,
+                commands = listOf("publish"),
+                timeoutMinutes = 20,
+            ).requireSuccess("sbt publish of the real kettle-sbt-plugin module")
         published = repo
         return repo
     }
@@ -80,8 +82,8 @@ object SbtPluginFixture {
         val ivyRoot = repo.resolve("dev.kettle/$NAME")
         if (Files.isDirectory(ivyRoot)) {
             Files.walk(ivyRoot).use { stream ->
-                val ivy =
-                    stream.filter {
+                val ivy = stream
+                    .filter {
                         val n = it.name
                         n == "ivy.xml" || (n.startsWith("ivy-") && n.endsWith(".xml"))
                     }.findFirst()
@@ -89,12 +91,17 @@ object SbtPluginFixture {
             }
         }
         val devKettle = repo.resolve("dev/kettle")
-        val listing =
-            if (Files.isDirectory(devKettle)) {
-                Files.walk(devKettle).use { s -> s.map { it.toString() }.sorted().toList().joinToString("\n") }
-            } else {
-                "(no dev/kettle dir under $repo)"
+        val listing = if (Files.isDirectory(devKettle)) {
+            Files.walk(devKettle).use { s ->
+                s
+                    .map { it.toString() }
+                    .sorted()
+                    .toList()
+                    .joinToString("\n")
             }
+        } else {
+            "(no dev/kettle dir under $repo)"
+        }
         error(
             "no published .pom or ivy-*.xml for $publishedCoordinate under $repo\n--- recursive listing of $devKettle ---\n$listing",
         )
@@ -104,7 +111,13 @@ object SbtPluginFixture {
     fun devKettleListing(repo: Path): String {
         val devKettle = repo.resolve("dev/kettle")
         if (!Files.isDirectory(devKettle)) return "(no dev/kettle dir under $repo)"
-        return Files.walk(devKettle).use { s -> s.map { it.toString() }.sorted().toList().joinToString("\n") }
+        return Files.walk(devKettle).use { s ->
+            s
+                .map { it.toString() }
+                .sorted()
+                .toList()
+                .joinToString("\n")
+        }
     }
 
     /**
@@ -126,12 +139,11 @@ object SbtPluginFixture {
         extraSourceFiles: Map<String, String> = emptyMap(),
     ): Path {
         write(projectDir.resolve("project/build.properties"), "sbt.version=$SBT_1X\n")
-        val pluginsSbt =
-            buildString {
-                appendLine("""resolvers += "kettle-plugin-repo" at "${pluginRepo.toUri()}"""")
-                appendLine("""addSbtPlugin("$ORG" % "$NAME" % "$VERSION")""")
-                if (extraPluginsSbtLines.isNotBlank()) appendLine(extraPluginsSbtLines.trim())
-            }
+        val pluginsSbt = buildString {
+            appendLine("""resolvers += "kettle-plugin-repo" at "${pluginRepo.toUri()}"""")
+            appendLine("""addSbtPlugin("$ORG" % "$NAME" % "$VERSION")""")
+            if (extraPluginsSbtLines.isNotBlank()) appendLine(extraPluginsSbtLines.trim())
+        }
         write(projectDir.resolve("project/plugins.sbt"), pluginsSbt)
         write(projectDir.resolve("build.sbt"), buildSbtBody.trimEnd() + "\n")
         extraSourceFiles.forEach { (relativePath, content) ->
@@ -156,8 +168,7 @@ object SbtPluginFixture {
         scalaVersion: String,
         kotlinVersion: String,
     ): Path {
-        val transformSource =
-            """
+        val transformSource = """
             package kettle.consumer.transform
 
             import kettle.dataenum.Money
@@ -170,17 +181,16 @@ object SbtPluginFixture {
 
             object TransformMain:
               def main(args: Array[String]): Unit = println("KETTLE-SBT-RUN=" + TransformConsumer.run)
-            """.trimIndent()
+        """.trimIndent()
 
-        val buildSbtBody =
-            """
+        val buildSbtBody = """
             ThisBuild / scalaVersion := "$scalaVersion"
             name := "kettle-sbt-delivery-dataenum-consumer"
             resolvers += "fixture-repo" at "${fixtureRepo.toUri()}"
             libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0"
             libraryDependencies += "org.jetbrains.kotlin" % "kotlin-stdlib" % "$kotlinVersion"
             Compile / run / fork := true
-            """.trimIndent()
+        """.trimIndent()
 
         return writeConsumer(
             projectDir = projectDir,
@@ -212,11 +222,14 @@ object SbtPluginFixture {
         val (arrowGroup, arrowArtifact, arrowVersion) = arrowCoreCoordinate.split(":").let {
             Triple(it[0], it[1], it[2])
         }
-        val (stdlibGroup, stdlibArtifact, stdlibVersion) =
-            KettleConsumerSampleProject.ARROW_STDLIB_COORDINATE.split(":").let { Triple(it[0], it[1], it[2]) }
+        val (stdlibGroup, stdlibArtifact, stdlibVersion) = KettleConsumerSampleProject.ARROW_STDLIB_COORDINATE
+            .split(
+                ":",
+            ).let {
+                Triple(it[0], it[1], it[2])
+            }
 
-        val buildSbtBody =
-            """
+        val buildSbtBody = """
             ThisBuild / scalaVersion := "$scalaVersion"
             name := "sbt-plugin-arrow-probe"
             resolvers += "glue-repo" at "${glueRepo.toUri()}"
@@ -232,16 +245,15 @@ object SbtPluginFixture {
             // NOT Kettle-specific: forces a genuinely separate JVM for `run` (rung-3 evidence).
             Compile / run / fork := true
             Compile / mainClass := Some("kettle.consumer.arrow.ArrowSbtMain")
-            """.trimIndent()
+        """.trimIndent()
 
-        val arrowSbtMainSource =
-            """
+        val arrowSbtMainSource = """
             package kettle.consumer.arrow
 
             object ArrowSbtMain:
               def main(args: Array[String]): Unit =
                 println("KETTLE-SBT-ARROW=" + ArrowTransformConsumer.run())
-            """.trimIndent()
+        """.trimIndent()
 
         return writeConsumer(
             projectDir = projectDir,

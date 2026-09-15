@@ -97,7 +97,8 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
 
             else -> {
                 val outJar = outputs.file(input.name.removeSuffix(".jar") + "-kettle-derived.jar")
-                val classpathRoots = dependencyArtifacts.files.plus(parameters.resolutionClasspath.files)
+                val classpathRoots = dependencyArtifacts.files
+                    .plus(parameters.resolutionClasspath.files)
                     .distinct()
                     .map { it.absolutePath }
                 execOperations.javaexec {

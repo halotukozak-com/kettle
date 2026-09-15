@@ -43,17 +43,16 @@ class ConsumerTransformVerificationTest {
         val originalFixtureJar = projectDir.resolve(
             "libs/${KettleConsumerSampleProject.FIXTURE_NAME}-${KettleConsumerSampleProject.FIXTURE_VERSION}.jar",
         )
-        val sha256 =
-            MessageDigest.getInstance("SHA-256")
-                .digest(Files.readAllBytes(originalFixtureJar))
-                .joinToString("") { "%02x".format(it) }
+        val sha256 = MessageDigest
+            .getInstance("SHA-256")
+            .digest(Files.readAllBytes(originalFixtureJar))
+            .joinToString("") { "%02x".format(it) }
 
         // verify-metadata=true / verify-signatures=false, a single <trust> rule for every group EXCEPT
         // com.example (the fixture's group — and, crucially, the derived jar's group too), and exactly ONE
         // pinned checksum: the ORIGINAL fixture jar. No entry for anything *-kettle-derived* — its absence
         // is the point being proven.
-        val verificationMetadata =
-            """
+        val verificationMetadata = """
             <?xml version="1.0" encoding="UTF-8"?>
             <verification-metadata xmlns="https://schema.gradle.org/dependency-verification" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.3.xsd">
                <configuration>
@@ -71,7 +70,7 @@ class ConsumerTransformVerificationTest {
                   </component>
                </components>
             </verification-metadata>
-            """.trimIndent() + "\n"
+        """.trimIndent() + "\n"
 
         val metadataFile = projectDir.resolve("gradle/verification-metadata.xml")
         Files.createDirectories(metadataFile.parent)
@@ -83,13 +82,12 @@ class ConsumerTransformVerificationTest {
                 "its absence is the invariant being proven",
         )
 
-        val result =
-            GradleRunner
-                .create()
-                .withProjectDir(projectDir.toFile())
-                .withArguments("compileScala", "--stacktrace")
-                .forwardOutput()
-                .build()
+        val result = GradleRunner
+            .create()
+            .withProjectDir(projectDir.toFile())
+            .withArguments("compileScala", "--stacktrace")
+            .forwardOutput()
+            .build()
 
         assertEquals(
             TaskOutcome.SUCCESS,

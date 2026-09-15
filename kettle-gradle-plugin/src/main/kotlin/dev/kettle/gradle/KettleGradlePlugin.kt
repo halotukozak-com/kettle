@@ -50,9 +50,9 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
         // The compile task's own destination directory, not KotlinCompilationOutput.classesDirs: it is a
         // single directory and it is exactly where kotlinc's .class files land, which is what
         // "a .tasty alongside the normal .class output" means.
-        val destinationDir: Provider<Directory> =
-            kotlinCompilation.compileTaskProvider
-                .flatMap { task -> (task as KotlinCompileTool).destinationDirectory }
+        val destinationDir: Provider<Directory> = kotlinCompilation.compileTaskProvider.flatMap { task ->
+            (task as KotlinCompileTool).destinationDirectory
+        }
 
         registerAttributionTask(kotlinCompilation, destinationDir)
 
@@ -88,9 +88,8 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
         // into "nullMain", not "main". Multiplatform targets still disambiguate correctly since a non-null
         // classifier is used as-is.
         val classifier = kotlinCompilation.target.disambiguationClassifier.orEmpty()
-        val taskName =
-            ATTRIBUTION_TASK_PREFIX + classifier +
-                kotlinCompilation.name.replaceFirstChar { it.uppercase() }
+        val taskName = ATTRIBUTION_TASK_PREFIX + classifier +
+            kotlinCompilation.name.replaceFirstChar { it.uppercase() }
         if (project.tasks.names.contains(taskName)) return
 
         val toolClasspath = project.configurations.detachedConfiguration(
@@ -100,22 +99,21 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
             ),
         )
 
-        val attribution =
-            project.tasks.register(taskName, JavaExec::class.java) { task ->
-                task.group = "kettle"
-                task.description =
-                    "Attaches TASTY attributes to the class files beside Kettle-emitted .tasty output"
-                task.dependsOn(kotlinCompilation.compileTaskProvider)
-                task.classpath = toolClasspath
-                task.mainClass.set(TASTY_ATTRIBUTION_MAIN_CLASS)
-                task.argumentProviders.add(
-                    CommandLineArgumentProvider { listOf(destinationDir.get().asFile.absolutePath) },
-                )
-                // The pass is idempotent by construction (it skips already-attributed class files), so always
-                // running it is cheap and it must run even when the compile task was UP-TO-DATE or restored
-                // from the build cache — in both cases the .class files on disk may be unattributed.
-                task.outputs.upToDateWhen { false }
-            }
+        val attribution = project.tasks.register(taskName, JavaExec::class.java) { task ->
+            task.group = "kettle"
+            task.description =
+                "Attaches TASTY attributes to the class files beside Kettle-emitted .tasty output"
+            task.dependsOn(kotlinCompilation.compileTaskProvider)
+            task.classpath = toolClasspath
+            task.mainClass.set(TASTY_ATTRIBUTION_MAIN_CLASS)
+            task.argumentProviders.add(
+                CommandLineArgumentProvider { listOf(destinationDir.get().asFile.absolutePath) },
+            )
+            // The pass is idempotent by construction (it skips already-attributed class files), so always
+            // running it is cheap and it must run even when the compile task was UP-TO-DATE or restored
+            // from the build cache — in both cases the .class files on disk may be unattributed.
+            task.outputs.upToDateWhen { false }
+        }
 
         project.tasks.named(kotlinCompilation.compileAllTaskName).configure { classes ->
             classes.dependsOn(attribution)
@@ -130,15 +128,12 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
         /** This plugin's own version, which is also the version of the compiler plugin it pulls in. */
         val KETTLE_VERSION: String by lazy {
             val properties = Properties()
-            val stream =
-                KettleGradlePlugin::class.java.getResourceAsStream(VERSION_RESOURCE)
-                    ?: error(
-                        "Kettle: $VERSION_RESOURCE is missing from the plugin jar — the kettleVersionResource " +
-                            "task did not run before processResources",
-                    )
+            val stream = KettleGradlePlugin::class.java.getResourceAsStream(VERSION_RESOURCE) ?: error(
+                "Kettle: $VERSION_RESOURCE is missing from the plugin jar — the kettleVersionResource " +
+                    "task did not run before processResources",
+            )
             stream.use { properties.load(it) }
-            properties.getProperty("version")
-                ?: error("Kettle: $VERSION_RESOURCE has no 'version' key")
+            properties.getProperty("version") ?: error("Kettle: $VERSION_RESOURCE has no 'version' key")
         }
     }
 }
