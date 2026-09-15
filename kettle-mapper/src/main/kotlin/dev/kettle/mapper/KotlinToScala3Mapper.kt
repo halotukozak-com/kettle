@@ -141,7 +141,7 @@ class KotlinToScala3Mapper {
                     UnsupportedConstruct.UNNAMED_PACKAGE,
                     "file",
                     file.fileName,
-                    "declarations in the default (unnamed) package have no measured TASTY representation in Phase 3",
+                    "declarations in the default (unnamed) package have no representable TASTY shape",
                 )
             }
 
@@ -478,8 +478,7 @@ class KotlinToScala3Mapper {
                         UnsupportedConstruct.OTHER,
                         "enum entry",
                         "${decl.fullName}.${entry.name}",
-                        "its anonymous-class body is dropped; Scala 3 enum cases carry no per-entry " +
-                            "members in Phase 4 (method bodies are Phase 7)",
+                        "its anonymous-class body is dropped; Scala 3 enum cases carry no per-entry members",
                     )
                 }
 
@@ -1510,8 +1509,7 @@ class KotlinToScala3Mapper {
                 "the method type parameter has MULTIPLE upper bounds and one of them references itself; " +
                     "Kotlin erases a multi-bound to its FIRST bound while Scala's TypeErasure.erasedGlb " +
                     "uses a lexicographic tie-break, so Kettle's forwarder descriptor cannot match " +
-                    "kotlinc's (BOUNDS-02 residual / 15-02-SUMMARY.md 'Problem A', v2). The SINGLE-bound " +
-                    "case is supported as of Phase 37 (FBOUND-01).",
+                    "kotlinc's erased signature for this case; only the single-bound case is supported.",
             )
         }
 
