@@ -27,13 +27,12 @@ class JvmAbiFactThreadingTest {
         assertNull(ready.getterName(), "library fact: no compiled getter for an @JvmField property")
         assertEquals("READY", ready.fieldName(), "library fact: the real backing-field name")
 
-        val decl =
-            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-                extractor.extractProperty(
-                    ready,
-                    "kettle/companion/Signal\$Companion",
-                )!!
-            }
+        val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            extractor.extractProperty(
+                ready,
+                "kettle/companion/Signal\$Companion",
+            )!!
+        }
         assertNull(decl.jvmGetterName)
         assertEquals("READY", decl.jvmFieldName)
     }
@@ -45,13 +44,12 @@ class JvmAbiFactThreadingTest {
         assertNull(done.getterName())
         assertEquals("DONE", done.fieldName())
 
-        val decl =
-            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-                extractor.extractProperty(
-                    done,
-                    "kettle/companion/Signal\$Companion",
-                )!!
-            }
+        val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            extractor.extractProperty(
+                done,
+                "kettle/companion/Signal\$Companion",
+            )!!
+        }
         assertNull(decl.jvmGetterName)
         assertEquals("DONE", decl.jvmFieldName)
     }
@@ -63,13 +61,12 @@ class JvmAbiFactThreadingTest {
         assertEquals("getPLAIN", plain.getterName())
         assertEquals("PLAIN", plain.fieldName())
 
-        val decl =
-            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-                extractor.extractProperty(
-                    plain,
-                    "kettle/companion/Signal\$Companion",
-                )!!
-            }
+        val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            extractor.extractProperty(
+                plain,
+                "kettle/companion/Signal\$Companion",
+            )!!
+        }
         assertEquals("getPLAIN", decl.jvmGetterName)
         assertEquals("PLAIN", decl.jvmFieldName)
     }
@@ -84,13 +81,12 @@ class JvmAbiFactThreadingTest {
             "library fact: the real @JvmName-compiled method name",
         )
 
-        val decl =
-            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-                extractor.extractFunction(
-                    invoke,
-                    "kettle/companion/Envelope\$Companion",
-                )!!
-            }
+        val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            extractor.extractFunction(
+                invoke,
+                "kettle/companion/Envelope\$Companion",
+            )!!
+        }
         assertEquals("invoke", decl.name, "the Kotlin source name is unchanged")
         assertEquals("create", decl.jvmMethodName)
     }
@@ -101,13 +97,12 @@ class JvmAbiFactThreadingTest {
 
         assertEquals("plainFactory", plainFactory.jvmName())
 
-        val decl =
-            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-                extractor.extractFunction(
-                    plainFactory,
-                    "kettle/companion/Envelope\$Companion",
-                )!!
-            }
+        val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            extractor.extractFunction(
+                plainFactory,
+                "kettle/companion/Envelope\$Companion",
+            )!!
+        }
         assertEquals("plainFactory", decl.name)
         assertNull(decl.jvmMethodName)
     }

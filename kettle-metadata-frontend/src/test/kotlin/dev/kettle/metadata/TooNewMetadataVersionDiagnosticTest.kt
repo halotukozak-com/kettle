@@ -33,11 +33,13 @@ class TooNewMetadataVersionDiagnosticTest {
     /** A fresh COPY of [coreFixtureJar] with each `.class` entry rewritten by [transform] (return `null` to
      *  copy the entry byte-for-byte). The original jar is only ever opened for reading. */
     private fun rebuiltCoreJar(out: Path, transform: (name: String, bytes: ByteArray) -> ByteArray?): Path {
-        val entries =
-            ZipFile(coreFixtureJar.toFile()).use { zip ->
-                zip.entries().asSequence().filterNot { it.isDirectory }
-                    .associate { e -> e.name to zip.getInputStream(e).use { it.readBytes() } }
-            }
+        val entries = ZipFile(coreFixtureJar.toFile()).use { zip ->
+            zip
+                .entries()
+                .asSequence()
+                .filterNot { it.isDirectory }
+                .associate { e -> e.name to zip.getInputStream(e).use { it.readBytes() } }
+        }
         Files.createDirectories(out.parent)
         ZipOutputStream(BufferedOutputStream(out.outputStream())).use { zos ->
             for (name in entries.keys.sorted()) {
@@ -101,10 +103,9 @@ class TooNewMetadataVersionDiagnosticTest {
     fun `one too-new class among pinned ones still yields exactly one module-level diagnostic`(
         @TempDir tmp: Path,
     ) {
-        val jar =
-            rebuiltCoreJar(tmp.resolve("one-too-new.jar")) { name, bytes ->
-                if (name == "kettle/core/Point.class") patchMetadataVersion(bytes, tooNewMv) else null
-            }
+        val jar = rebuiltCoreJar(tmp.resolve("one-too-new.jar")) { name, bytes ->
+            if (name == "kettle/core/Point.class") patchMetadataVersion(bytes, tooNewMv) else null
+        }
         val result = extract(jar)
 
         assertEquals(
@@ -118,14 +119,13 @@ class TooNewMetadataVersionDiagnosticTest {
     fun `the already-shipped stripped-class refusal is separate and unaffected`(
         @TempDir tmp: Path,
     ) {
-        val jar =
-            rebuiltCoreJar(tmp.resolve("mixed.jar")) { name, bytes ->
-                when {
-                    name == "kettle/core/Point.class" -> stripMetadata(bytes)
-                    hasMetadata(bytes) -> patchMetadataVersion(bytes, tooNewMv)
-                    else -> null
-                }
+        val jar = rebuiltCoreJar(tmp.resolve("mixed.jar")) { name, bytes ->
+            when {
+                name == "kettle/core/Point.class" -> stripMetadata(bytes)
+                hasMetadata(bytes) -> patchMetadataVersion(bytes, tooNewMv)
+                else -> null
             }
+        }
         val result = extract(jar)
 
         val moduleDiagnostics = result.diagnostics.filter { it.subject == moduleSubject }

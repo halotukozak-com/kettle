@@ -49,7 +49,10 @@ val nestedClassifierFixtureJar: Path = Path.of(
 /** The pinned `kotlin-stdlib` jar this test JVM is already running against, derived from a stdlib class's own
  * code source — no new Gradle wiring needed (used by [dev.kettle.metadata.ClasspathIndexTest]'s cross-jar
  * resolution test). */
-val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+val kotlinStdlibJar: Path = Path.of(
+    Unit::class.java.protectionDomain.codeSource.location
+        .toURI(),
+)
 
 /** Reads one entry's raw bytes out of [coreFixtureJar], e.g. `"kettle/core/Point.class"`. */
 fun coreEntry(name: String): ByteArray = ZipFile(coreFixtureJar.toFile()).use { zip ->
@@ -59,7 +62,12 @@ fun coreEntry(name: String): ByteArray = ZipFile(coreFixtureJar.toFile()).use { 
 
 /** Every `.class` entry name in [coreFixtureJar]. */
 fun coreEntryNames(): List<String> = ZipFile(coreFixtureJar.toFile()).use { zip ->
-    zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".class") }.map { it.name }.toList()
+    zip
+        .entries()
+        .asSequence()
+        .filter { !it.isDirectory && it.name.endsWith(".class") }
+        .map { it.name }
+        .toList()
 }
 
 /** Reads one entry's raw bytes out of [dataEnumSealedFixtureJar], e.g. `"kettle/dataenum/Money.class"`. */
@@ -70,7 +78,12 @@ fun dataEnumEntry(name: String): ByteArray = ZipFile(dataEnumSealedFixtureJar.to
 
 /** Every `.class` entry name in [dataEnumSealedFixtureJar]. */
 fun dataEnumEntryNames(): List<String> = ZipFile(dataEnumSealedFixtureJar.toFile()).use { zip ->
-    zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".class") }.map { it.name }.toList()
+    zip
+        .entries()
+        .asSequence()
+        .filter { !it.isDirectory && it.name.endsWith(".class") }
+        .map { it.name }
+        .toList()
 }
 
 /** The Phase-38 companion-surface fixture jar (`kettle.companion.*`), reachable as

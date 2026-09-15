@@ -34,11 +34,10 @@ class MetadataVersionGroundTruthTest {
 
     @Test
     fun `the older-metadata toy reads leniently and cleanly`() {
-        val olderJar =
-            OLDER_TOY_JAR
-                ?: fail(
-                    "OLDER_TOY_JAR is null — the Task-1 ASM-patch-down fallback route was not documented in this test",
-                )
+        val olderJar = OLDER_TOY_JAR
+            ?: fail(
+                "OLDER_TOY_JAR is null — the Task-1 ASM-patch-down fallback route was not documented in this test",
+            )
         val bytes = classBytesFromJar(olderJar, "kettle/sample/Point.class")
         val node = classNodeOf(bytes)
         val mv = node.metadataVersion()
@@ -59,7 +58,10 @@ class MetadataVersionGroundTruthTest {
             kmClass.name,
             "class name mismatch, mv=$mv, ceiling=${MetadataReaderCeiling.LATEST_STABLE_SUPPORTED.toList()}",
         )
-        val ctorParamNames = kmClass.constructors.first().valueParameters.map { it.name }
+        val ctorParamNames = kmClass.constructors
+            .first()
+            .valueParameters
+            .map { it.name }
         assertEquals(
             listOf("x", "y"),
             ctorParamNames,
@@ -87,8 +89,14 @@ class MetadataVersionGroundTruthTest {
             "class name diverged across the skew matrix: older mv=$olderMv, pinned mv=$pinnedMv",
         )
         assertEquals(
-            olderClass.constructors.first().valueParameters.map { it.name },
-            pinnedClass.constructors.first().valueParameters.map { it.name },
+            olderClass.constructors
+                .first()
+                .valueParameters
+                .map { it.name },
+            pinnedClass.constructors
+                .first()
+                .valueParameters
+                .map { it.name },
             "primary-constructor parameter names diverged across the skew matrix: older mv=$olderMv, pinned mv=$pinnedMv",
         )
         assertEquals(
@@ -106,12 +114,11 @@ class MetadataVersionGroundTruthTest {
         val patchedNode = classNodeOf(patched)
         assertEquals(tooNewMv, patchedNode.metadataVersion(), "the mv patch itself did not take effect")
 
-        val outcome =
-            try {
-                Result.success(patchedNode.readMetadataLenient())
-            } catch (e: Exception) {
-                Result.failure<KotlinClassMetadata?>(e)
-            }
+        val outcome = try {
+            Result.success(patchedNode.readMetadataLenient())
+        } catch (e: Exception) {
+            Result.failure<KotlinClassMetadata?>(e)
+        }
 
         outcome.fold(
             onSuccess = { metadata ->
@@ -128,7 +135,10 @@ class MetadataVersionGroundTruthTest {
                 )
                 assertEquals(
                     listOf("x", "y"),
-                    kmClass.constructors.first().valueParameters.map { it.name },
+                    kmClass.constructors
+                        .first()
+                        .valueParameters
+                        .map { it.name },
                     "OBSERVED: readLenient succeeded on a too-new mv=$tooNewMv but constructor parameters are unreadable",
                 )
             },
@@ -145,13 +155,12 @@ class MetadataVersionGroundTruthTest {
         )
 
         // The contrast that justifies "readLenient always": readStrict on the SAME too-new bytes THROWS.
-        val strictEx =
-            try {
-                KotlinClassMetadata.readStrict(patchedNode.reconstructMetadataAnnotation()!!)
-                null
-            } catch (e: Exception) {
-                e
-            }
+        val strictEx = try {
+            KotlinClassMetadata.readStrict(patchedNode.reconstructMetadataAnnotation()!!)
+            null
+        } catch (e: Exception) {
+            e
+        }
         assertNotNull(
             strictEx,
             "OBSERVED: expected KotlinClassMetadata.readStrict to THROW on mv=$tooNewMv " +

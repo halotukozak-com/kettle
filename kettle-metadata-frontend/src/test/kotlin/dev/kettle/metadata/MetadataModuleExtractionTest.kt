@@ -28,9 +28,10 @@ class MetadataModuleExtractionTest {
 
         assertEquals(
             setOf("Shapes.kt", "Variance.kt", "Registry.kt", "Utils.kt"),
-            result.module.files.map {
-                it.fileName
-            }.toSet(),
+            result.module.files
+                .map {
+                    it.fileName
+                }.toSet(),
         )
         assertEquals(4, result.module.files.size)
     }
@@ -47,7 +48,9 @@ class MetadataModuleExtractionTest {
     fun `Widget Companion does not appear as a top-level entry in any KFileDecl, only through nested`() {
         val result = extractCoreFixture()
 
-        val allTopLevelSimpleNames = result.module.files.flatMap { it.classes }.map { it.simpleName }
+        val allTopLevelSimpleNames = result.module.files
+            .flatMap { it.classes }
+            .map { it.simpleName }
         // A DECLARATION's own simpleName is the BARE relative name ("Companion", never "Widget.Companion") --
         // EXTRACT-05's differential test (20-05-PLAN.md) caught the pre-fix dot-qualified value as a genuine
         // divergence from the IR oracle.
@@ -109,7 +112,9 @@ class MetadataModuleExtractionTest {
         assertEquals(first.module, second.module)
         assertEquals(
             first.module.files.map { it.fileName },
-            first.module.files.sortedWith(compareBy({ it.packageName }, { it.fileName })).map { it.fileName },
+            first.module.files
+                .sortedWith(compareBy({ it.packageName }, { it.fileName }))
+                .map { it.fileName },
         )
     }
 

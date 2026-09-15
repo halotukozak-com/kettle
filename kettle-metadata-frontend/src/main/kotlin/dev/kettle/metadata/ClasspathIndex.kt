@@ -103,15 +103,16 @@ class ClasspathIndex private constructor(
      * prefixes (e.g. an incomplete third-party classpath) must still diagnose as genuinely unresolved, never
      * silently paper over a real classpath gap.
      */
-    private fun bootstrapBytesOf(internalName: String): ByteArray? =
-        if (internalName.startsWith("java/") || internalName.startsWith("javax/")) {
-            ClassLoader
-                .getPlatformClassLoader()
-                .getResourceAsStream("$internalName.class")
-                ?.use { it.readBytes() }
-        } else {
-            null
-        }
+    private fun bootstrapBytesOf(internalName: String): ByteArray? = if (internalName.startsWith("java/") ||
+        internalName.startsWith("javax/")
+    ) {
+        ClassLoader
+            .getPlatformClassLoader()
+            .getResourceAsStream("$internalName.class")
+            ?.use { it.readBytes() }
+    } else {
+        null
+    }
 
     companion object {
         /** Performs one up-front TOC pass per root. First root wins on a duplicate internal name (classpath

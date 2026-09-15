@@ -78,71 +78,69 @@ class MetadataClassExtractor(
             }
             val (packageName, simpleName) = splitClassName(kmClass.name)
             context(outerScope.push(kmClass.typeParameters)) {
-                val kind =
-                    when (kmClass.kind) {
-                        ClassKind.CLASS -> {
-                            KDeclKind.CLASS
+                val kind = when (kmClass.kind) {
+                    ClassKind.CLASS -> {
+                        KDeclKind.CLASS
+                    }
+
+                    ClassKind.INTERFACE -> {
+                        KDeclKind.INTERFACE
+                    }
+
+                    ClassKind.OBJECT, ClassKind.COMPANION_OBJECT -> {
+                        KDeclKind.OBJECT
+                    }
+
+                    ClassKind.ENUM_CLASS -> {
+                        KDeclKind.ENUM_CLASS
+                    }
+
+                    else -> {
+                        // Defensive backstop only -- the guard above already returns null for every ClassKind
+                        // this branch could otherwise reach (ANNOTATION_CLASS/ENUM_ENTRY).
+                        diagnostics.skip(kmClass.name, "unhandled ClassKind ${kmClass.kind}")
+                        return null
+                    }
+                }
+                val isCompanion = kmClass.kind == ClassKind.COMPANION_OBJECT
+
+                val candidates = kmClass.supertypes.mapNotNull { supertype ->
+                    when (val name = (supertype.classifier as? KmClassifier.Class)?.name) {
+                        null -> {
+                            diagnostics.skip(
+                                "supertype of ${kmClass.name}",
+                                "classifier is not a resolvable Class reference (${supertype.classifier})",
+                            )
                         }
 
-                        ClassKind.INTERFACE -> {
-                            KDeclKind.INTERFACE
+                        // kotlin/Any is recognized by NAME alone -- it need not be indexed/resolvable at all for
+                        // the implicit-superclass rule below to fire correctly (unlike every OTHER supertype).
+                        "kotlin/Any" -> {
+                            SupertypeCandidate(supertype, isInterface = false, isAny = true)
                         }
 
-                        ClassKind.OBJECT, ClassKind.COMPANION_OBJECT -> {
-                            KDeclKind.OBJECT
-                        }
-
-                        ClassKind.ENUM_CLASS -> {
-                            KDeclKind.ENUM_CLASS
+                        // Every `enum class` really does extend `kotlin.Enum<T>` at the metadata level, but
+                        // `kotlin/Enum` -- like every other Kotlin compiler built-in -- has no physical `.class`
+                        // file in `kotlin-stdlib`. Recognized by name alone here too, exactly like `kotlin/Any`
+                        // above, so it is a real (non-Any) class-kind candidate rather than a spurious
+                        // "unresolved supertype" diagnostic on every single enum this front-end extracts.
+                        "kotlin/Enum" -> {
+                            SupertypeCandidate(supertype, isInterface = false, isAny = false)
                         }
 
                         else -> {
-                            // Defensive backstop only -- the guard above already returns null for every ClassKind
-                            // this branch could otherwise reach (ANNOTATION_CLASS/ENUM_ENTRY).
-                            diagnostics.skip(kmClass.name, "unhandled ClassKind ${kmClass.kind}")
-                            return null
-                        }
-                    }
-                val isCompanion = kmClass.kind == ClassKind.COMPANION_OBJECT
-
-                val candidates =
-                    kmClass.supertypes.mapNotNull { supertype ->
-                        when (val name = (supertype.classifier as? KmClassifier.Class)?.name) {
-                            null -> {
+                            val resolved = index.resolve(name.toAsmInternalName())
+                            if (resolved == null) {
                                 diagnostics.skip(
-                                    "supertype of ${kmClass.name}",
-                                    "classifier is not a resolvable Class reference (${supertype.classifier})",
+                                    name,
+                                    "unresolved supertype classifier on the classpath",
                                 )
-                            }
-
-                            // kotlin/Any is recognized by NAME alone -- it need not be indexed/resolvable at all for
-                            // the implicit-superclass rule below to fire correctly (unlike every OTHER supertype).
-                            "kotlin/Any" -> {
-                                SupertypeCandidate(supertype, isInterface = false, isAny = true)
-                            }
-
-                            // Every `enum class` really does extend `kotlin.Enum<T>` at the metadata level, but
-                            // `kotlin/Enum` -- like every other Kotlin compiler built-in -- has no physical `.class`
-                            // file in `kotlin-stdlib`. Recognized by name alone here too, exactly like `kotlin/Any`
-                            // above, so it is a real (non-Any) class-kind candidate rather than a spurious
-                            // "unresolved supertype" diagnostic on every single enum this front-end extracts.
-                            "kotlin/Enum" -> {
-                                SupertypeCandidate(supertype, isInterface = false, isAny = false)
-                            }
-
-                            else -> {
-                                val resolved = index.resolve(name.toAsmInternalName())
-                                if (resolved == null) {
-                                    diagnostics.skip(
-                                        name,
-                                        "unresolved supertype classifier on the classpath",
-                                    )
-                                } else {
-                                    SupertypeCandidate(supertype, isInterface = resolved.isInterface, isAny = false)
-                                }
+                            } else {
+                                SupertypeCandidate(supertype, isInterface = resolved.isInterface, isAny = false)
                             }
                         }
                     }
+                }
                 // Whether an explicit (non-Any) supertype is present AT THE METADATA LEVEL, regardless of whether it
                 // resolved -- an unresolved-but-textually-present supertype must not resurrect the Any placeholder.
                 val hasNonAnySupertype = kmClass.supertypes.any { supertype ->
@@ -222,28 +220,27 @@ class MetadataClassExtractor(
                     emptyList()
                 }
 
-                val nested =
-                    kmClass.nestedClasses.mapNotNull { nestedSimpleName ->
-                        // nestedClasses gives a plain relative simple name (e.g. "Companion"), never a dot-nested
-                        // ClassName -- joining it onto this class's own already-$-joined internalName needs no
-                        // toAsmInternalName() translation at all (see this file's own class KDoc).
-                        val nestedInternalName = "$classInternalName\$$nestedSimpleName"
-                        val resolved = index.resolve(nestedInternalName)
-                        val nestedKmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
-                        if (resolved == null || nestedKmClass == null) {
-                            diagnostics.skip(
-                                nestedInternalName,
-                                "unresolved nested class on the classpath",
-                            )
-                        } else {
-                            extractClass(
-                                resolved.classFile,
-                                nestedKmClass,
-                                ownerInternalName = classInternalName,
-                                outerScope = contextOf<TypeParameterScope>(),
-                            )
-                        }
+                val nested = kmClass.nestedClasses.mapNotNull { nestedSimpleName ->
+                    // nestedClasses gives a plain relative simple name (e.g. "Companion"), never a dot-nested
+                    // ClassName -- joining it onto this class's own already-$-joined internalName needs no
+                    // toAsmInternalName() translation at all (see this file's own class KDoc).
+                    val nestedInternalName = "$classInternalName\$$nestedSimpleName"
+                    val resolved = index.resolve(nestedInternalName)
+                    val nestedKmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
+                    if (resolved == null || nestedKmClass == null) {
+                        diagnostics.skip(
+                            nestedInternalName,
+                            "unresolved nested class on the classpath",
+                        )
+                    } else {
+                        extractClass(
+                            resolved.classFile,
+                            nestedKmClass,
+                            ownerInternalName = classInternalName,
+                            outerScope = contextOf<TypeParameterScope>(),
+                        )
                     }
+                }
 
                 return KClassDecl(
                     packageName = packageName,
@@ -294,7 +291,10 @@ class MetadataClassExtractor(
     }
 
     private fun outerParamName(takenNames: List<String>): String =
-        generateSequence(OUTER_BASE_NAME) { it + "_" }.first { it !in takenNames }
+        generateSequence(OUTER_BASE_NAME) { it + "_" }.first {
+            it !in
+                takenNames
+        }
 
     /** Builds a [KTypeRef] purely from an ASM/JVM internal name (never a metadata `KmType`), converting the
      * owning-chain `$` to `.` to match [KTypeRef]'s own dot-nested simpleName convention. The only caller is
@@ -303,8 +303,15 @@ class MetadataClassExtractor(
     private fun outerTypeRefOf(ownerInternalName: String): KTypeRef {
         val slash = ownerInternalName.lastIndexOf('/')
         val packageName = if (slash < 0) "" else ownerInternalName.substring(0, slash).replace('/', '.')
-        val simpleName =
-            (if (slash < 0) ownerInternalName else ownerInternalName.substring(slash + 1)).replace('$', '.')
+        val simpleName = (
+            if (slash <
+                0
+            ) {
+                ownerInternalName
+            } else {
+                ownerInternalName.substring(slash + 1)
+            }
+        ).replace('$', '.')
         return KTypeRef(packageName = packageName, simpleName = simpleName)
     }
 

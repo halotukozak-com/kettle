@@ -111,7 +111,10 @@ class MetadataSurfaceProbeTest {
         // OBSERVED: a USE of the alias (describe's first parameter, declared as `name: Name`) reports its
         // classifier as the FULLY EXPANDED kotlin/String — Fir2Ir-style expansion happens in metadata too —
         // while the alias reference survives ONLY in KmType.abbreviatedType.
-        val nameParam = probesKt.functions.single { it.name == "describe" }.valueParameters.first()
+        val nameParam = probesKt.functions
+            .single { it.name == "describe" }
+            .valueParameters
+            .first()
         assertEquals(
             KmClassifier.Class("kotlin/String"),
             nameParam.type.classifier,
