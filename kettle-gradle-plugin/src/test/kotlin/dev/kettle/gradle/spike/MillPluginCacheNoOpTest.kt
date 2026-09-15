@@ -10,22 +10,22 @@ import java.util.Comparator
 import java.util.concurrent.TimeUnit
 
 /**
- * Phase 28 / MILL-02, ROADMAP SC2 -- proves the PUBLISHED `kettle-mill-plugin`'s `DerivedJarCache`-backed
- * caching is real, against a real, from-scratch `KettleModule` consumer. THREE sequential, genuine
- * `mill --no-daemon` subprocess invocations against ONE project and ONE `KETTLE_CACHE_DIR` root: run 1
- * (cold) derives (cache-miss log line + the landed `Task.dest`-rooted `PathRef`), run 2 (warm, same
- * everything) is a genuine no-op (byte-identical cached-jar last-modified time AND SHA-256, never
- * wall-clock speed alone -- matching SBT-02's own bar), and run 3 (cache root deleted -- the negative
- * control) re-derives again under the SAME `(hash, kettleVersion, scalaVersion)` cache-key filename,
- * proving run 2's no-op was real caching and not a silently skipped task.
+ * Proves the PUBLISHED `kettle-mill-plugin`'s `DerivedJarCache`-backed caching is real, against a real,
+ * from-scratch `KettleModule` consumer. THREE sequential, genuine `mill --no-daemon` subprocess
+ * invocations against ONE project and ONE `KETTLE_CACHE_DIR` root: run 1 (cold) derives (cache-miss log
+ * line + the landed `Task.dest`-rooted `PathRef`), run 2 (warm, same everything) is a genuine no-op
+ * (byte-identical cached-jar last-modified time AND SHA-256, never wall-clock speed alone), and run 3
+ * (cache root deleted -- the negative control) re-derives again under the SAME
+ * `(hash, kettleVersion, scalaVersion)` cache-key filename, proving run 2's no-op was real caching and not
+ * a silently skipped task.
  *
- * `--no-daemon` throughout (unlike 28-03's deliberately persistent-daemon measurement): Mill's own
- * task-level caching is disk-based (content-hash-addressed `out/` directory), not daemon-memory-based, so
- * `--no-daemon` still exercises real cross-invocation caching while keeping this plan's runs independent
- * of 28-03's own daemon-persistence concern. Whether Mill's own task-level evaluator skips re-executing
- * the `compileClasspath`/`runClasspath` override `Task` body entirely on the warm run (vs. re-running it
- * and hitting `DerivedJarCache` internally) is MEASURED and RECORDED here, not assumed either way
- * (28-RESEARCH Pitfall 6) -- both are acceptable evidence of a no-op.
+ * `--no-daemon` throughout (unlike the deliberately persistent-daemon test elsewhere in this suite):
+ * Mill's own task-level caching is disk-based (content-hash-addressed `out/` directory), not
+ * daemon-memory-based, so `--no-daemon` still exercises real cross-invocation caching while keeping these
+ * runs independent of that daemon-persistence concern. Whether Mill's own task-level evaluator skips
+ * re-executing the `compileClasspath`/`runClasspath` override `Task` body entirely on the warm run (vs.
+ * re-running it and hitting `DerivedJarCache` internally) is measured and recorded here, not assumed
+ * either way -- both are acceptable evidence of a no-op.
  */
 class MillPluginCacheNoOpTest {
     @Test
@@ -96,13 +96,13 @@ class MillPluginCacheNoOpTest {
                     "(cache miss key=<sha256>)'):\n${run1.output}",
             )
         }
-        // NOTE (measured, not a failure): unlike sbt's single shared `managedClasspath` override point,
-        // Mill's `compileClasspath` and `runClasspath` are two independent overrides, and `show
+        // NOTE (not a failure): unlike sbt's single shared `managedClasspath` override point, Mill's
+        // `compileClasspath` and `runClasspath` are two independent overrides, and `show
         // probe.runClasspath` transitively evaluates BOTH within this ONE cold invocation (runClasspath
         // depends on `compile`, which depends on `compileClasspath`). `compileClasspath` genuinely
         // derives (cache miss); `runClasspath`'s own `DerivedJarCache` lookup then legitimately HITS
         // against the entry `compileClasspath` just stored, moments earlier, in the SAME subprocess --
-        // this is real, correct within-run cache reuse (28-02's `carriesTasty` guard makes a genuine
+        // this is real, correct within-run cache reuse (the `carriesTasty` guard makes a genuine
         // double-derivation impossible), not evidence the cache was pre-warm. A "Kettle: cache hit ["
         // line appearing in run 1's own output is therefore expected and is NOT asserted against.
 
@@ -133,11 +133,11 @@ class MillPluginCacheNoOpTest {
             fail("run 2 (warm cache) unexpectedly RE-DERIVED -- not a real cache hit:\n${run2.output}")
         }
 
-        // Two real Mill-specific outcomes are BOTH acceptable no-op evidence (28-RESEARCH Pitfall 6,
-        // MEASURED not assumed): (a) Mill's own task-level evaluator cache skips re-executing the
-        // override Task body entirely, so NEITHER "Kettle: deriving" nor "Kettle: cache hit" appears at
-        // all on run 2 (the Task never runs); or (b) the Task body re-runs but DerivedJarCache
-        // short-circuits inside it, producing "Kettle: cache hit [". Record which one fired -- never assert.
+        // Two real Mill-specific outcomes are BOTH acceptable no-op evidence, measured not assumed: (a)
+        // Mill's own task-level evaluator cache skips re-executing the override Task body entirely, so
+        // NEITHER "Kettle: deriving" nor "Kettle: cache hit" appears at all on run 2 (the Task never
+        // runs); or (b) the Task body re-runs but DerivedJarCache short-circuits inside it, producing
+        // "Kettle: cache hit [". Record which one fired -- never assert.
         val run2CacheHitLogged = run2.output.contains("Kettle: cache hit [")
         val reExecutionFinding =
             if (run2CacheHitLogged) {
@@ -163,8 +163,8 @@ class MillPluginCacheNoOpTest {
 
         // --- RUN 3 (cache deleted; the negative control) ---
         deleteRecursively(cacheDir)
-        // MEASURED FINDING (28-RESEARCH Pitfall 6): a bare re-run of "show probe.runClasspath" here is
-        // NOT sufficient to force real re-derivation. Mill's OWN task-level evaluator cache is disk-based
+        // MEASURED FINDING: a bare re-run of "show probe.runClasspath" here is NOT sufficient to force
+        // real re-derivation. Mill's OWN task-level evaluator cache is disk-based
         // (project-scoped `out/`, persisted across --no-daemon invocations of the SAME projectDir) and is
         // keyed on Task code + upstream Task results -- it has no static dependency edge on
         // KETTLE_CACHE_DIR (a plain `sys.env` read inside the Task body, not a declared Task input), so
@@ -215,7 +215,7 @@ class MillPluginCacheNoOpTest {
         val sha3 = entry3?.let { LocalMavenRepoFixture.sha256(it) }
 
         // The recorded cache-entry filename ON ITS OWN LINE (never prefixed by other text) -- the
-        // (hash, kettleVersion, scalaVersion) triple MILL-02's evidence must name literally.
+        // (hash, kettleVersion, scalaVersion) triple the evidence must name literally.
         evidence.appendLine("cache-entry filename:")
         evidence.appendLine(entryName ?: "(no cache entry captured after run 1)")
         evidence.appendLine()
@@ -234,8 +234,8 @@ class MillPluginCacheNoOpTest {
 
         ExternalLauncher.recordMillEvidence("28-04-mill02-cache-noop.txt", evidence.toString())
 
-        // Per plan discipline: if run 2 re-derives (or any other bar above is missed), do NOT relax the
-        // assertion -- the evidence is already committed above; let this assertion FAIL.
+        // If run 2 re-derives (or any other bar above is missed), do NOT relax the assertion -- the
+        // evidence is already committed above; let this assertion FAIL.
         assertTrue(verdictYes, "MILL-02 cache no-op check failed -- see committed evidence for detail:\n$failures")
     }
 }

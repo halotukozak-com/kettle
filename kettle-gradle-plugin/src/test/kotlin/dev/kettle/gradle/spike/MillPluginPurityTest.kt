@@ -10,26 +10,25 @@ import java.nio.file.Path
 import kotlin.io.path.name
 
 /**
- * Phase 28 / MILL-01, 28-RESEARCH Open Questions 2 and 3 -- the PRODUCTION-code analogue of
- * `SbtPluginPurityTest`, now measured against a genuinely Mill-`publish`'d-then-header-imported artifact.
- * Both tests record verbatim CONFIRMED/REFUTED (resp. CLOSED/OPEN) evidence lines.
+ * The PRODUCTION-code analogue of `SbtPluginPurityTest`, measured against a genuinely
+ * Mill-`publish`'d-then-header-imported artifact. Both tests record verbatim CONFIRMED/REFUTED (resp.
+ * CLOSED/OPEN) evidence lines.
  */
 class MillPluginPurityTest {
     /** `kettle-consumer` but NOT `kettle-consumer-support` -- the support jar legitimately IS present. */
     private val kettleConsumerNotSupport = Regex("kettle-consumer(?!-support)")
 
     /** Descriptor/classpath tokens that must NEVER appear on the published plugin's own POM/classpath. */
-    private val descriptorDenylist =
-        listOf(
-            "org.ow2.asm",
-            "asm-",
-            "kotlin-metadata",
-            "kettle-metadata-frontend",
-            "kettle-tasty-emitter",
-            "kettle-mapper",
-            "kettle-model",
-            "tasty-core",
-        )
+    private val descriptorDenylist = listOf(
+        "org.ow2.asm",
+        "asm-",
+        "kotlin-metadata",
+        "kettle-metadata-frontend",
+        "kettle-tasty-emitter",
+        "kettle-mapper",
+        "kettle-model",
+        "tasty-core",
+    )
 
     @Test
     fun `the published kettle-mill-plugin carries kettle-consumer-support but never kettle-consumer or its tool transitives`(
@@ -71,17 +70,16 @@ class MillPluginPurityTest {
                 pomText.lines().withIndex().filter { (_, l) -> l.contains(token) }
             }.filterValues { it.isNotEmpty() }
 
-        // 5. the plugin's OWN compileClasspath -- 28-RESEARCH Open Question 3, measured.
+        // 5. the plugin's OWN compileClasspath.
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
-        val cpResult =
-            ExternalLauncher.runMill(
-                MillPluginFixture.pluginDir(),
-                isolation,
-                listOf("show", "compileClasspath"),
-                extraFlags = listOf("--no-daemon"),
-                timeoutMinutes = 25,
-                launcher = launcher,
-            ).requireSuccess("mill show compileClasspath of the real kettle-mill-plugin module")
+        val cpResult = ExternalLauncher.runMill(
+            MillPluginFixture.pluginDir(),
+            isolation,
+            listOf("show", "compileClasspath"),
+            extraFlags = listOf("--no-daemon"),
+            timeoutMinutes = 25,
+            launcher = launcher,
+        ).requireSuccess("mill show compileClasspath of the real kettle-mill-plugin module")
         val cp = MillPluginFixture.showJsonEntries(cpResult.output)
 
         val leakFindings = StringBuilder()
@@ -191,7 +189,7 @@ class MillPluginPurityTest {
         )
     }
 
-    /** Kettle-*plugin*-specific tokens MILL-01 bars from a consumer's own build.mill beyond the mixin itself. */
+    /** Kettle-*plugin*-specific tokens barred from a consumer's own build.mill beyond the mixin itself. */
     private val kettlePluginSettingTokens =
         listOf("kettletoolrepo", "kettlecacheroot", "kettle-tool-repo", "kettle-consumer\"", "kettle-mill-plugin\"")
 
@@ -242,16 +240,15 @@ class MillPluginPurityTest {
 
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val cacheDir = temp.resolve("kettle-cache")
-        val showResult =
-            ExternalLauncher.runMill(
-                projectDir,
-                isolation,
-                listOf("show", "probe.kettleToolClasspath"),
-                extraFlags = listOf("--no-daemon"),
-                timeoutMinutes = 25,
-                launcher = launcher,
-                extraEnv = mapOf("KETTLE_CACHE_DIR" to cacheDir.toString()),
-            )
+        val showResult = ExternalLauncher.runMill(
+            projectDir,
+            isolation,
+            listOf("show", "probe.kettleToolClasspath"),
+            extraFlags = listOf("--no-daemon"),
+            timeoutMinutes = 25,
+            launcher = launcher,
+            extraEnv = mapOf("KETTLE_CACHE_DIR" to cacheDir.toString()),
+        )
 
         val buildMillOnDisk = Files.readString(projectDir.resolve("build.mill"))
         val overrideInEffect =
@@ -306,8 +303,7 @@ class MillPluginPurityTest {
             "show probe.kettleToolClasspath did not list kettle-consumer -- the isolated scope did not resolve:\n$toolCpOutput",
         )
 
-        // MILL-01: the consumer's own build.mill carries EXACTLY the four expected Kettle tokens and no
-        // others.
+        // The consumer's own build.mill carries EXACTLY the four expected Kettle tokens and no others.
         val mvnDepsLines = buildMillOnDisk.lines().filter { Regex("^//\\| mvnDeps:").containsMatchIn(it) }
         val repositoriesLines = buildMillOnDisk.lines().filter { Regex("^//\\| repositories:").containsMatchIn(it) }
         val importLines = buildMillOnDisk.lines().filter { Regex("^import dev\\.kettle\\.mill\\.").containsMatchIn(it) }

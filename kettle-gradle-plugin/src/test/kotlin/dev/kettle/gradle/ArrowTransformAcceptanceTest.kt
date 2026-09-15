@@ -132,12 +132,11 @@ class ArrowTransformAcceptanceTest {
         // The execute half: a real JVM runs the compiled Scala program against the full resolved
         // (transformed) runtimeClasspath — the derived arrow-core-jvm + derived glue + the (passed-through
         // or derived) siblings + kotlin-stdlib.
-        val executed =
-            ScalaOracle.invokeObjectMethod(
-                listOf(scalaClassesDir) + files,
-                CONSUMER_FQN,
-                "run",
-            )
+        val executed = ScalaOracle.invokeObjectMethod(
+            listOf(scalaClassesDir) + files,
+            CONSUMER_FQN,
+            "run",
+        )
         println(
             "[ArrowTransformAcceptanceTest] executed ArrowTransformConsumer.run() on Scala ${ScalaOracle.scalaVersion} => $executed",
         )

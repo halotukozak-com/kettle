@@ -54,17 +54,16 @@ class ScalaCliExportSbtTest {
         // Step 4: one real scala-cli invocation -- exportDir must NOT be pre-created, scala-cli creates it.
         val exportDir = temp.resolve("exported-sbt")
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
-        val exportResult =
-            ExternalLauncher.runScalaCli(
-                projectDir = scalaCliSrc,
-                isolation = isolation,
-                // --power: scala-cli's own `export` sub-command is gated behind "power mode"; the isolated,
-                // per-run SCALA_CLI_HOME set by runScalaCli does not inherit any global `power` config, so
-                // the flag must be passed explicitly on every invocation (measured this session -- not
-                // documented in 29-RESEARCH.md, whose manual run used a warmed, non-isolated SCALA_CLI_HOME).
-                args = listOf("export", "--power", "--sbt", "-o", exportDir.toString(), scalaCliSrc.toString()),
-                timeoutMinutes = 15,
-            ).requireSuccess("scala-cli export --sbt")
+        val exportResult = ExternalLauncher.runScalaCli(
+            projectDir = scalaCliSrc,
+            isolation = isolation,
+            // --power: scala-cli's own `export` sub-command is gated behind "power mode"; the isolated,
+            // per-run SCALA_CLI_HOME set by runScalaCli does not inherit any global `power` config, so
+            // the flag must be passed explicitly on every invocation (measured this session -- not
+            // documented in 29-RESEARCH.md, whose manual run used a warmed, non-isolated SCALA_CLI_HOME).
+            args = listOf("export", "--power", "--sbt", "-o", exportDir.toString(), scalaCliSrc.toString()),
+            timeoutMinutes = 15,
+        ).requireSuccess("scala-cli export --sbt")
 
         // Step 5: assert + record the measured export shape.
         assertTrue(Files.exists(exportDir.resolve("build.sbt")), "exported build.sbt missing")
@@ -130,14 +129,13 @@ class ScalaCliExportSbtTest {
 
         // Step 8: negative control -- one real sbt invocation, expected to FAIL. A green run here would
         // mean the whole test proves nothing.
-        val negativeControl =
-            ExternalLauncher.runSbt(
-                exportDir,
-                isolation,
-                listOf("compile"),
-                timeoutMinutes = 25,
-                extraEnv = extraEnv,
-            )
+        val negativeControl = ExternalLauncher.runSbt(
+            exportDir,
+            isolation,
+            listOf("compile"),
+            timeoutMinutes = 25,
+            extraEnv = extraEnv,
+        )
         assertFalse(
             negativeControl.succeeded,
             "the exported project compiled the TASTY-only construct WITHOUT the Kettle plugin -- the whole " +
@@ -164,30 +162,27 @@ class ScalaCliExportSbtTest {
         val finalBuildSbtText = Files.readString(exportDir.resolve("build.sbt"))
 
         // Step 10: three real, SEQUENTIAL sbt invocations against exportDir, same isolation, same extraEnv.
-        val compileResult =
-            ExternalLauncher.runSbt(
-                exportDir,
-                isolation,
-                listOf("compile"),
-                timeoutMinutes = 25,
-                extraEnv = extraEnv,
-            ).requireSuccess("sbt compile (exported + retrofitted project)")
-        val runtimeCpResult =
-            ExternalLauncher.runSbt(
-                exportDir,
-                isolation,
-                listOf("export Runtime / fullClasspath"),
-                timeoutMinutes = 25,
-                extraEnv = extraEnv,
-            ).requireSuccess("sbt export Runtime / fullClasspath (exported + retrofitted project)")
-        val runResult =
-            ExternalLauncher.runSbt(
-                exportDir,
-                isolation,
-                listOf("run"),
-                timeoutMinutes = 25,
-                extraEnv = extraEnv,
-            ).requireSuccess("sbt run (exported + retrofitted project)")
+        val compileResult = ExternalLauncher.runSbt(
+            exportDir,
+            isolation,
+            listOf("compile"),
+            timeoutMinutes = 25,
+            extraEnv = extraEnv,
+        ).requireSuccess("sbt compile (exported + retrofitted project)")
+        val runtimeCpResult = ExternalLauncher.runSbt(
+            exportDir,
+            isolation,
+            listOf("export Runtime / fullClasspath"),
+            timeoutMinutes = 25,
+            extraEnv = extraEnv,
+        ).requireSuccess("sbt export Runtime / fullClasspath (exported + retrofitted project)")
+        val runResult = ExternalLauncher.runSbt(
+            exportDir,
+            isolation,
+            listOf("run"),
+            timeoutMinutes = 25,
+            extraEnv = extraEnv,
+        ).requireSuccess("sbt run (exported + retrofitted project)")
 
         // Step 11: classpath assertions.
         val runtimeCp = extractClasspathLine(runtimeCpResult.output)
@@ -213,11 +208,10 @@ class ScalaCliExportSbtTest {
         )
         val derivedJar = derivedCandidates.single()
 
-        val kotlinStdlibProbeJar =
-            Path.of(
-                requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
-                    .substringBefore(File.pathSeparatorChar),
-            )
+        val kotlinStdlibProbeJar = Path.of(
+            requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
+                .substringBefore(File.pathSeparatorChar),
+        )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
         val kotlinStdlibEntries = runtimeCp.filter { it.contains("kotlin-stdlib") }
         assertTrue(kotlinStdlibEntries.isNotEmpty(), "kotlin-stdlib missing from the Runtime classpath: $runtimeCp")

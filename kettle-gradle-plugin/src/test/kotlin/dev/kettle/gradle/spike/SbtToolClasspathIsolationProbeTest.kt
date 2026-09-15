@@ -10,9 +10,8 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 26 / TSPIKE-01, ROADMAP SC1 -- the MEASURED answer to "does sbt have a `detachedConfiguration`
- * analogue". Pattern 1 (a hidden Ivy config + a genuine `Fork.java` subprocess, 26-RESEARCH.md
- * §"Architecture Patterns" -> "Pattern 1") is tested first; Pattern 2 (`extraProjects`) is escalated to
+ * The measured answer to "does sbt have a `detachedConfiguration` analogue". Pattern 1 (a hidden Ivy
+ * config + a genuine `Fork.java` subprocess) is tested first; Pattern 2 (`extraProjects`) is escalated to
  * only if this leaks or the fork mechanism proves unreachable.
  */
 class SbtToolClasspathIsolationProbeTest {
@@ -44,19 +43,18 @@ class SbtToolClasspathIsolationProbeTest {
 
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
 
-        // FC-1.2's resolution happens FIRST -- the hidden "kettle-tool" config is what may hit the
-        // snapshot-resolution contingency (26-VALIDATION FC-1.2 / Open Question 1); if it does,
-        // resolveToolClasspath rewrites the project onto the fallback route before the exports below run.
-        val toolCpResolution =
-            resolveToolClasspath(
-                projectDir,
-                isolation,
-                fixtureRepoDir,
-                kettleTestRepo,
-                kettleVersion,
-                scalaVersion,
-                kotlinVersion,
-            )
+        // This resolution happens FIRST -- the hidden "kettle-tool" config is what may hit the
+        // snapshot-resolution contingency; if it does, resolveToolClasspath rewrites the project onto the
+        // fallback route before the exports below run.
+        val toolCpResolution = resolveToolClasspath(
+            projectDir,
+            isolation,
+            fixtureRepoDir,
+            kettleTestRepo,
+            kettleVersion,
+            scalaVersion,
+            kotlinVersion,
+        )
 
         val compileCpResult = ExternalLauncher.runSbt(projectDir, isolation, listOf("export Compile / fullClasspath"))
         compileCpResult.requireSuccess("sbt export Compile / fullClasspath")
@@ -148,7 +146,7 @@ class SbtToolClasspathIsolationProbeTest {
 
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
 
-        // Same snapshot-resolution contingency as FC-1.1/1.2 -- kettleDerive also depends on
+        // Same snapshot-resolution contingency as the previous test -- kettleDerive also depends on
         // kettleToolClasspath.value, so a resolution failure here must not masquerade as a Fork.java bug.
         resolveToolClasspath(
             projectDir,
@@ -219,28 +217,26 @@ class SbtToolClasspathIsolationProbeTest {
  * `tasty-core_3` via its own toolchain -- that case is measured and RECORDED separately below rather
  * than being silently tolerated or falsely failed.
  */
-val TOOL_LEAK_DENYLIST =
-    listOf(
-        "asm-",
-        "kotlin-metadata",
-        "kettle-consumer",
-        "kettle-metadata-frontend",
-        "kettle-tasty-emitter",
-        "kettle-mapper",
-        "kettle-model",
-    )
+val TOOL_LEAK_DENYLIST = listOf(
+    "asm-",
+    "kotlin-metadata",
+    "kettle-consumer",
+    "kettle-metadata-frontend",
+    "kettle-tasty-emitter",
+    "kettle-mapper",
+    "kettle-model",
+)
 
 /** Shared by [SbtToolClasspathIsolationProbeTest] and [SbtHostileNeighborProbeTest] (same package). */
 internal data class ToolClasspathResolution(val showOutput: String, val usedFallback: Boolean)
 
-/** Publishes the real `dataEnumSealedFixture` jar into [fixtureRepoDir] -- identical across all Phase 26 probes. */
+/** Publishes the real `dataEnumSealedFixture` jar into [fixtureRepoDir] -- identical across all these probes. */
 internal fun publishFixture(fixtureRepoDir: Path): Path {
-    val fixtureJar =
-        Path.of(
-            requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {
-                "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            }.substringBefore(File.pathSeparatorChar),
-        )
+    val fixtureJar = Path.of(
+        requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {
+            "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        }.substringBefore(File.pathSeparatorChar),
+    )
     return LocalMavenRepoFixture.publishJar(
         repoRoot = fixtureRepoDir,
         group = SbtScratchProject.FIXTURE_GROUP,
@@ -252,11 +248,11 @@ internal fun publishFixture(fixtureRepoDir: Path): Path {
 
 /**
  * Resolves the hidden-Ivy-config tool classpath via `show kettleToolClasspath`. If that genuinely fails
- * (26-VALIDATION.md FC-1.2 / 26-RESEARCH.md Open Question 1's "can sbt resolve a Gradle-published
- * unique-versioned snapshot from a file:// repo" risk), the FULL failing output is recorded as a first-class
- * finding, then the SAME [projectDir] is rewritten onto the fallback route (Gradle's own resolved
- * `kettleConsumerTool` jars pinned as literal `file(...)` entries) and retried once. Either route succeeding
- * satisfies FC-1.2; both failing surfaces the retry's own failure (never swallowed).
+ * (the "can sbt resolve a Gradle-published unique-versioned snapshot from a file:// repo" risk), the FULL
+ * failing output is recorded as a first-class finding, then the SAME [projectDir] is rewritten onto the
+ * fallback route (Gradle's own resolved `kettleConsumerTool` jars pinned as literal `file(...)` entries)
+ * and retried once. Either route succeeding is acceptable; both failing surfaces the retry's own failure
+ * (never swallowed).
  */
 internal fun resolveToolClasspath(
     projectDir: Path,
@@ -294,8 +290,8 @@ internal fun resolveToolClasspath(
 /**
  * `sbt export` prints ONLY the requested value, one line, with no `[info]`/`[success]` prefix -- so the
  * classpath line is the unique line matching a [File.pathSeparator]-joined absolute-`.jar`-path list.
- * Preferred over parsing combined `export`/`show` output from a single invocation (26-RESEARCH.md §"Code
- * Examples" step 6) because each [ExternalLauncher.runSbt] call here is single-purpose and unambiguous.
+ * Preferred over parsing combined `export`/`show` output from a single invocation because each
+ * [ExternalLauncher.runSbt] call here is single-purpose and unambiguous.
  */
 internal fun extractClasspathLine(output: String): List<String> {
     val classpathLinePattern =

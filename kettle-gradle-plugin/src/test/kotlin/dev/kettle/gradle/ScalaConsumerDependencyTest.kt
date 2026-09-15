@@ -153,13 +153,12 @@ class ScalaConsumerDependencyTest {
         @TempDir tmp: Path,
     ) {
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-out"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("DepConsumer.scala" to CONSUMER_SOURCE),
-                consumerOut,
-                extraClasspath = listOf(jar),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("DepConsumer.scala" to CONSUMER_SOURCE),
+            consumerOut,
+            extraClasspath = listOf(jar),
+            options = listOf("-Werror"),
+        )
         assertTrue(
             compiled.success,
             "a real scalac failed to typecheck a Scala 3 consumer against the real Gradle-built jar -- " +
@@ -174,13 +173,12 @@ class ScalaConsumerDependencyTest {
         @TempDir tmp: Path,
     ) {
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-out"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("DepConsumer.scala" to CONSUMER_SOURCE),
-                consumerOut,
-                extraClasspath = listOf(jar),
-                options = listOf("-Werror"),
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("DepConsumer.scala" to CONSUMER_SOURCE),
+            consumerOut,
+            extraClasspath = listOf(jar),
+            options = listOf("-Werror"),
+        )
         assertTrue(compiled.success, "consumer compilation against the real jar failed:\n" + compiled.output)
 
         val result =
@@ -209,14 +207,13 @@ class ScalaConsumerDependencyTest {
         stripTasty(jar, strippedJar)
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer-out"))
-        val compiled =
-            ScalaOracle.compile(
-                mapOf("DepConsumer.scala" to CONSUMER_SOURCE),
-                consumerOut,
-                extraClasspath = listOf(strippedJar),
-                // No -Werror: a genuine hard compile error is expected here, not a warning promoted to one
-                // (SealedHierarchyAcceptanceTest's consumerResultWithoutWerror idiom).
-            )
+        val compiled = ScalaOracle.compile(
+            mapOf("DepConsumer.scala" to CONSUMER_SOURCE),
+            consumerOut,
+            extraClasspath = listOf(strippedJar),
+            // No -Werror: a genuine hard compile error is expected here, not a warning promoted to one
+            // (SealedHierarchyAcceptanceTest's consumerResultWithoutWerror idiom).
+        )
 
         assertFalse(
             compiled.success,

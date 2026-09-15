@@ -14,12 +14,12 @@ import java.time.Duration
 import kotlin.io.path.name
 
 /**
- * Phase 28 / MILL-01..03: the two-phase test topology 27-RESEARCH's sbt analogue introduced -- [publishOnce]
- * runs a real Mill publish against the REAL, checked-in `kettle-mill-plugin/` module directory (NOT a
- * `@TempDir`); [writeConsumer] then writes a from-scratch consumer whose `build.mill` header-imports the
- * resulting published coordinate. [millLauncher] bootstraps a genuine self-bootstrapping Mill 1.0.6
- * launcher (`com.lihaoyi:mill-dist:1.0.6`) -- the installed Homebrew `mill` (0.12.5) does NOT self-bootstrap
- * other pinned versions and would produce meaningless evidence if silently substituted.
+ * A two-phase test topology, the same shape as the sbt fixture: [publishOnce] runs a real Mill publish
+ * against the REAL, checked-in `kettle-mill-plugin/` module directory (NOT a `@TempDir`); [writeConsumer]
+ * then writes a from-scratch consumer whose `build.mill` header-imports the resulting published
+ * coordinate. [millLauncher] bootstraps a genuine self-bootstrapping Mill 1.0.6 launcher
+ * (`com.lihaoyi:mill-dist:1.0.6`) -- the installed Homebrew `mill` (0.12.5) does NOT self-bootstrap other
+ * pinned versions and would produce meaningless evidence if silently substituted.
  */
 object MillPluginFixture {
     const val MILL_PLUGIN_DIR_PROPERTY = "kettle.millPluginDir"
@@ -125,23 +125,22 @@ object MillPluginFixture {
             log.appendLine()
         }
 
-        // Rung 1: publishM2Local --m2RepoPath <build/kettle-test-repo> -- MEASURED WORKING on real Mill
-        // 1.0.6 (see 28-01-publish-path.txt): the task's real signature is `--m2RepoPath <str>`, a NAMED
-        // flag, not a positional argument.
+        // Rung 1: publishM2Local --m2RepoPath <build/kettle-test-repo> -- confirmed working on real Mill
+        // 1.0.6: the task's real signature is `--m2RepoPath <str>`, a NAMED flag, not a positional
+        // argument.
         val rung1Args = listOf("publishM2Local", "--m2RepoPath", repo.toString())
         val rung1 = run(rung1Args)
         recordRung("publishM2Local-arg", rung1Args, rung1)
         if (rung1.succeeded) {
             val artifactName = discoverArtifactName(devKettle)
             if (artifactName != null) {
-                val result =
-                    PublishResult(
-                        repo,
-                        "$ORG:$artifactName:$VERSION",
-                        artifactName,
-                        "publishM2Local-arg",
-                        log.toString(),
-                    )
+                val result = PublishResult(
+                    repo,
+                    "$ORG:$artifactName:$VERSION",
+                    artifactName,
+                    "publishM2Local-arg",
+                    log.toString(),
+                )
                 published = result
                 return result
             }
@@ -164,14 +163,13 @@ object MillPluginFixture {
                 Files.list(srcDir).use { s ->
                     s.forEach { f -> Files.copy(f, destDir.resolve(f.name), StandardCopyOption.REPLACE_EXISTING) }
                 }
-                val result =
-                    PublishResult(
-                        repo,
-                        "$ORG:$artifactName:$VERSION",
-                        artifactName,
-                        "publishM2Local-bare",
-                        log.toString(),
-                    )
+                val result = PublishResult(
+                    repo,
+                    "$ORG:$artifactName:$VERSION",
+                    artifactName,
+                    "publishM2Local-bare",
+                    log.toString(),
+                )
                 published = result
                 return result
             }
@@ -238,7 +236,7 @@ object MillPluginFixture {
      * header line + a `//| mvnDeps` header line (the Mill analogue of sbt's `project/plugins.sbt`) +
      * [extraHeaderLines] + `package build` + the two `import mill.*`/`import mill.scalalib.*` lines +
      * [moduleBody]. This writer does NOT police [moduleBody] for a `kettle` substring -- the caller owns
-     * MILL-01's "no other Kettle setting" bar, exactly as `SbtPluginFixture.writeConsumer` does.
+     * the "no other Kettle setting" bar, exactly as `SbtPluginFixture.writeConsumer` does.
      */
     fun writeConsumer(
         projectDir: Path,
@@ -271,17 +269,16 @@ object MillPluginFixture {
     }
 
     /**
-     * Phase 28 / MILL-01 (28-02): the Mill twin of `SbtPluginFixture.writeDataEnumConsumer` -- hoisted
-     * here so 28-03/28-04 share ONE definition rather than authoring drifting copies. Writes a `probe`
-     * `ScalaModule with KettleModule` consuming the plain-Kotlin `com.example:kettle-dataenum-fixture:1.0`
-     * fixture plus `kotlin-stdlib`, with `mainClass` set to the TASTY-only `TransformMain` entry point
-     * (`kettle.dataenum.Money.copy` + a `case Money(amount, _)` match -- unreachable via Java interop).
-     * [extraModules] lets a caller (e.g. 28-04's cache no-op test) append additional sibling modules to
-     * the SAME `build.mill` without re-authoring this method.
+     * The Mill twin of `SbtPluginFixture.writeDataEnumConsumer` -- hoisted here so other tests share ONE
+     * definition rather than authoring drifting copies. Writes a `probe` `ScalaModule with KettleModule`
+     * consuming the plain-Kotlin `com.example:kettle-dataenum-fixture:1.0` fixture plus `kotlin-stdlib`,
+     * with `mainClass` set to the TASTY-only `TransformMain` entry point (`kettle.dataenum.Money.copy` +
+     * a `case Money(amount, _)` match -- unreachable via Java interop). [extraModules] lets a caller (e.g.
+     * a cache no-op test) append additional sibling modules to the SAME `build.mill` without re-authoring
+     * this method.
      *
-     * Mill's default source directory for a module named `probe` is `<projectDir>/probe/src` -- this is
-     * the MEASURED value (28-02); if a later Mill version changes it, `mill show probe.sources` is the
-     * ground truth to re-check against.
+     * Mill's default source directory for a module named `probe` is `<projectDir>/probe/src`; if a later
+     * Mill version changes it, `mill show probe.sources` is the ground truth to re-check against.
      */
     fun writeDataEnumConsumer(
         projectDir: Path,
@@ -331,21 +328,19 @@ object MillPluginFixture {
             publishedCoordinate = publishedCoordinate,
             scalaVersion = scalaVersion,
             moduleBody = moduleBody,
-            extraSourceFiles =
-                mapOf(
-                    "probe/src/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
-                ),
+            extraSourceFiles = mapOf(
+                "probe/src/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
+            ),
         )
     }
 
     /**
-     * Phase 28 / MILL-01's isolation measurement (28-03): the Mill twin of
-     * `SbtPluginFixture.writeHostileNeighborConsumer`'s shape (READ ONLY, never copied -- different build
-     * tool). Writes ONE `build.mill` with TWO top-level modules -- Mill's own multi-module-per-file idiom,
-     * no separate file needed:
+     * An isolation probe: the Mill twin of `SbtPluginFixture.writeHostileNeighborConsumer`'s shape (READ
+     * ONLY, never copied -- different build tool). Writes ONE `build.mill` with TWO top-level modules --
+     * Mill's own multi-module-per-file idiom, no separate file needed:
      *   - `hostile`: an unrelated sibling `ScalaModule` declaring a real, OLD, conflicting
      *     `org.ow2.asm:asm:7.0` as a plain compile dependency. It has no source files (Mill's own default
-     *     empty `hostile/src`) -- only its `compileClasspath` is ever queried by 28-03, never `hostile.compile`.
+     *     empty `hostile/src`) -- only its `compileClasspath` is ever queried, never `hostile.compile`.
      *   - `probe`: the SAME `ScalaModule with KettleModule` shape [writeDataEnumConsumer] writes, PLUS a
      *     `kettleForkProof` task (a `Class.forName`-based probe run FROM INSIDE the Mill Task's own
      *     execution -- i.e. from whichever JVM, daemon or otherwise, is currently evaluating the build --
@@ -378,7 +373,7 @@ object MillPluginFixture {
         val moduleBody =
             buildString {
                 appendLine(
-                    "// MILL-01 isolation measurement: hostile is a real, unrelated sibling module in the SAME build graph",
+                    "// hostile is a real, unrelated sibling module in the SAME build graph,",
                 )
                 appendLine(
                     "// declaring an OLD, conflicting ASM version as a plain compile dependency -- proving Mill's persistent",
@@ -404,7 +399,7 @@ object MillPluginFixture {
                 appendLine("""  def mainClass = Some("kettle.consumer.transform.TransformMain")""")
                 appendLine()
                 appendLine(
-                    "  // Persistent-daemon fork-proof (28-03 Task 2): Class.forName probes run FROM INSIDE this Mill Task's",
+                    "  // Persistent-daemon fork-proof: Class.forName probes run FROM INSIDE this Mill Task's",
                 )
                 appendLine(
                     "  // own execution -- i.e. from whichever JVM (daemon or otherwise) is currently evaluating this build.",
@@ -437,29 +432,27 @@ object MillPluginFixture {
             publishedCoordinate = publishedCoordinate,
             scalaVersion = scalaVersion,
             moduleBody = moduleBody,
-            extraSourceFiles =
-                mapOf(
-                    "probe/src/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
-                ),
+            extraSourceFiles = mapOf(
+                "probe/src/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
+            ),
         )
     }
 
     /**
-     * Phase 28 / MILL-03: the Mill twin of `SbtPluginFixture.writeArrowConsumer`'s shape (READ ONLY, never
-     * copied -- different build tool). Writes a `probe` `ScalaModule with KettleModule` consumer resolving
-     * the REAL published `io.arrow-kt:arrow-core-jvm:2.2.3` from Maven Central (Mill's own coursier
-     * resolver has no Gradle variant selection, so the JVM artifact Gradle itself variant-selects to is
-     * named directly -- the SAME published artifact, zero Kettle involvement in Arrow's own build) plus
-     * the local `arrow-glue-fixture` glue library published by [publishArrowGlue] and `kotlin-stdlib`. The
-     * Scala source is [KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE] verbatim -- ONE definition,
-     * shared with the shipped v1.2 Gradle `ArrowTransformAcceptanceTest` and Phase 27's sbt
-     * `SbtPluginArrowValidationTest`, never duplicated here.
+     * The Mill twin of `SbtPluginFixture.writeArrowConsumer`'s shape (READ ONLY, never copied -- different
+     * build tool). Writes a `probe` `ScalaModule with KettleModule` consumer resolving the REAL published
+     * `io.arrow-kt:arrow-core-jvm:2.2.3` from Maven Central (Mill's own coursier resolver has no Gradle
+     * variant selection, so the JVM artifact Gradle itself variant-selects to is named directly -- the
+     * SAME published artifact, zero Kettle involvement in Arrow's own build) plus the local
+     * `arrow-glue-fixture` glue library published by [publishArrowGlue] and `kotlin-stdlib`. The Scala
+     * source is [KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE] verbatim -- ONE definition, shared with
+     * the Gradle `ArrowTransformAcceptanceTest` and sbt's `SbtPluginArrowValidationTest`, never duplicated
+     * here.
      *
      * The `repositories` override uses the bare-expression `super.repositories() ++ Seq("<uri>")` form
-     * (plain URL strings) -- NOT the plan's own literal `Task.Anon { ... coursier.maven.MavenRepository(...) }`
-     * sketch, which 28-03 already MEASURED fails to compile against real Mill 1.0.6
-     * (`CoursierModule.repositories` is `Task.Simple[Seq[String]]`, not `Seq[coursier.Repository]`) --
-     * the same already-working form [writeDataEnumConsumer] uses.
+     * (plain URL strings), not a `Task.Anon { ... coursier.maven.MavenRepository(...) }` form -- that form
+     * fails to compile against real Mill 1.0.6 (`CoursierModule.repositories` is `Task.Simple[Seq[String]]`,
+     * not `Seq[coursier.Repository]`) -- the same already-working form [writeDataEnumConsumer] uses.
      */
     fun writeArrowConsumer(
         projectDir: Path,
@@ -517,27 +510,25 @@ object MillPluginFixture {
             publishedCoordinate = publishedCoordinate,
             scalaVersion = scalaVersion,
             moduleBody = moduleBody,
-            extraSourceFiles =
-                mapOf(
-                    "probe/src/kettle/consumer/arrow/ArrowTransformConsumer.scala" to
-                        KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE,
-                    "probe/src/kettle/consumer/arrow/ArrowMillMain.scala" to arrowMillMainSource,
-                ),
+            extraSourceFiles = mapOf(
+                "probe/src/kettle/consumer/arrow/ArrowTransformConsumer.scala" to
+                    KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE,
+                "probe/src/kettle/consumer/arrow/ArrowMillMain.scala" to arrowMillMainSource,
+            ),
         )
     }
 
     /**
-     * Phase 28 / MILL-03: publishes the plain-kotlinc `com.example:arrow-glue-fixture:1.0` jar (the same
-     * one [dev.kettle.gradle.ArrowTransformAcceptanceTest] and Phase 27's `SbtPluginFixture.publishArrowGlue`
-     * consume) into [repoRoot] as a local Maven-format repo, mirroring this plugin's own `publishFixture`.
+     * Publishes the plain-kotlinc `com.example:arrow-glue-fixture:1.0` jar (the same one
+     * [dev.kettle.gradle.ArrowTransformAcceptanceTest] and `SbtPluginFixture.publishArrowGlue` consume)
+     * into [repoRoot] as a local Maven-format repo, mirroring this plugin's own `publishFixture`.
      */
     fun publishArrowGlue(repoRoot: Path): Path {
-        val glueJar =
-            Path.of(
-                requireNotNull(System.getProperty("kettle.arrowGlueFixture.jar")) {
-                    "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-                }.substringBefore(File.pathSeparatorChar),
-            )
+        val glueJar = Path.of(
+            requireNotNull(System.getProperty("kettle.arrowGlueFixture.jar")) {
+                "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            }.substringBefore(File.pathSeparatorChar),
+        )
         return LocalMavenRepoFixture.publishJar(
             repoRoot = repoRoot,
             group = KettleConsumerSampleProject.FIXTURE_GROUP,
@@ -548,9 +539,9 @@ object MillPluginFixture {
     }
 
     /**
-     * Reimplements Phase 26's `extractJsonArrayEntries` (private in `MillClasspathOverrideProbeTest`, not
-     * reused directly per this plan's `read_first` instruction): the substring between the first `[` and
-     * the last `]`, then every double-quoted string in it.
+     * Reimplements `extractJsonArrayEntries` (private in `MillClasspathOverrideProbeTest`, not reused
+     * directly): the substring between the first `[` and the last `]`, then every double-quoted string
+     * in it.
      */
     fun showJsonEntries(output: String): List<String> {
         val start = output.indexOf('[')
@@ -564,12 +555,12 @@ object MillPluginFixture {
     private val PATH_REF_ENTRY = Regex("^q?ref:v\\d+:[0-9a-fA-F]+:(/.*)$")
 
     /**
-     * Phase 28 / 28-02 (MILL-01): a `show <module>.compileClasspath`/`runClasspath` JSON array's entries
-     * are `PathRef`s, serialized as `ref:v0:<hash>:<path>` (or `qref:v1:...` for a "quick" ref) -- NOT the
-     * bare filesystem path [showJsonEntries] alone would suggest. Resolves each entry down to its
-     * underlying [path], for File/ZipFile-based content inspection. A raw `File(rawEntry).isFile` check
-     * is always false on the un-resolved ref-string (discovered via a real `mill show` run whose derived
-     * entry was silently invisible to a naive filename-based filter).
+     * A `show <module>.compileClasspath`/`runClasspath` JSON array's entries are `PathRef`s, serialized as
+     * `ref:v0:<hash>:<path>` (or `qref:v1:...` for a "quick" ref) -- NOT the bare filesystem path
+     * [showJsonEntries] alone would suggest. Resolves each entry down to its underlying [path], for
+     * File/ZipFile-based content inspection. A raw `File(rawEntry).isFile` check is always false on the
+     * un-resolved ref-string, which otherwise silently hides the derived entry from a naive filename-based
+     * filter.
      */
     fun resolveClasspathPaths(output: String): List<String> =
         showJsonEntries(output).map { entry -> PATH_REF_ENTRY.find(entry)?.groupValues?.get(1) ?: entry }

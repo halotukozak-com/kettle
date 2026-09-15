@@ -14,18 +14,17 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
- * Phase 27 / SBT-04, ROADMAP SC4 -- the sbt-delivery analogue of v1.2's CVALID-01/Phase 24 Gradle bar
- * ([dev.kettle.gradle.ArrowTransformAcceptanceTest]): a real, from-scratch sbt project with ONE
- * `addSbtPlugin(...)` line resolves the REAL published `io.arrow-kt` Arrow from Maven Central (zero
- * Kettle involvement in Arrow's own build), receives a Kettle-derived, TASTY-carrying jar on BOTH the
- * `Compile` and `Runtime` fullClasspath, compiles Arrow's `Either`/`Option`/`Ior` exhaustive matching,
- * declaration-site variance and `Either.swap()`, and EXECUTES on a real forked JVM printing the exact
- * v1.2 [KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT] string -- rung-3 evidence, never
- * `.compile()`-success alone.
+ * The sbt-delivery analogue of the Gradle bar ([dev.kettle.gradle.ArrowTransformAcceptanceTest]): a real,
+ * from-scratch sbt project with ONE `addSbtPlugin(...)` line resolves the REAL published `io.arrow-kt`
+ * Arrow from Maven Central (zero Kettle involvement in Arrow's own build), receives a Kettle-derived,
+ * TASTY-carrying jar on BOTH the `Compile` and `Runtime` fullClasspath, compiles Arrow's
+ * `Either`/`Option`/`Ior` exhaustive matching, declaration-site variance and `Either.swap()`, and EXECUTES
+ * on a real forked JVM printing the exact [KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT] string
+ * -- rung-3 evidence, never `.compile()`-success alone.
  *
- * Kotlin-fidelity itself is NOT re-validated here (v1.0-v1.2 already did that) -- this test is scoped to
- * sbt-delivery correctness only, exactly mirroring the Gradle precedent's own KDoc narrowing (the
- * `X.right()`/`X.left()` package-facade surface is deliberately not re-exercised there either).
+ * Kotlin-fidelity itself is NOT re-validated here -- this test is scoped to sbt-delivery correctness only,
+ * exactly mirroring the Gradle precedent's own scope (the `X.right()`/`X.left()` package-facade surface is
+ * deliberately not re-exercised there either).
  */
 class SbtPluginArrowValidationTest {
     @Test
@@ -49,18 +48,16 @@ class SbtPluginArrowValidationTest {
 
         // Four SEPARATE, SEQUENTIAL sbt invocations sharing ONE isolation root -- never two at once.
         // If the primary io.arrow-kt:arrow-core-jvm:2.2.3 coordinate does not resolve, fall back to the
-        // plain io.arrow-kt:arrow-core:2.2.3 coordinate (SBT-04's literal wording) and retry from scratch
-        // -- either way, "real published, resolved from Central" is the whole point of the bar, never a
-        // vendored local copy.
+        // plain io.arrow-kt:arrow-core:2.2.3 coordinate and retry from scratch -- either way, "real
+        // published, resolved from Central" is the whole point of the bar, never a vendored local copy.
         var arrowCoordinateUsed = KettleConsumerSampleProject.ARROW_CORE_JVM_COORDINATE
-        var exportCompileResult =
-            ExternalLauncher.runSbt(
-                projectDir,
-                isolation,
-                listOf("export Compile / fullClasspath"),
-                timeoutMinutes = 35,
-                extraEnv = extraEnv,
-            )
+        var exportCompileResult = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("export Compile / fullClasspath"),
+            timeoutMinutes = 35,
+            extraEnv = extraEnv,
+        )
         if (!exportCompileResult.succeeded) {
             ExternalLauncher.recordDeliveryEvidence(
                 "27-04-sbt04-arrow-core-jvm-resolve-failure.txt",
@@ -74,49 +71,44 @@ class SbtPluginArrowValidationTest {
                 scalaVersion,
                 arrowCoreCoordinate = arrowCoordinateUsed,
             )
-            exportCompileResult =
-                ExternalLauncher.runSbt(
-                    projectDir,
-                    isolation,
-                    listOf("export Compile / fullClasspath"),
-                    timeoutMinutes = 35,
-                    extraEnv = extraEnv,
-                ).requireSuccess("sbt export Compile / fullClasspath (fallback coordinate $arrowCoordinateUsed)")
+            exportCompileResult = ExternalLauncher.runSbt(
+                projectDir,
+                isolation,
+                listOf("export Compile / fullClasspath"),
+                timeoutMinutes = 35,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt export Compile / fullClasspath (fallback coordinate $arrowCoordinateUsed)")
         }
 
-        val exportRuntimeResult =
-            ExternalLauncher.runSbt(
-                projectDir,
-                isolation,
-                listOf("export Runtime / fullClasspath"),
-                timeoutMinutes = 35,
-                extraEnv = extraEnv,
-            ).requireSuccess("sbt export Runtime / fullClasspath")
-        val compileResult =
-            ExternalLauncher.runSbt(
-                projectDir,
-                isolation,
-                listOf("compile"),
-                timeoutMinutes = 35,
-                extraEnv = extraEnv,
-            ).requireSuccess("sbt compile")
-        val runResult =
-            ExternalLauncher.runSbt(
-                projectDir,
-                isolation,
-                listOf("run"),
-                timeoutMinutes = 35,
-                extraEnv = extraEnv,
-            ).requireSuccess("sbt run")
+        val exportRuntimeResult = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("export Runtime / fullClasspath"),
+            timeoutMinutes = 35,
+            extraEnv = extraEnv,
+        ).requireSuccess("sbt export Runtime / fullClasspath")
+        val compileResult = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("compile"),
+            timeoutMinutes = 35,
+            extraEnv = extraEnv,
+        ).requireSuccess("sbt compile")
+        val runResult = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("run"),
+            timeoutMinutes = 35,
+            extraEnv = extraEnv,
+        ).requireSuccess("sbt run")
 
         val compileCp = extractClasspathLine(exportCompileResult.output)
         val runtimeCp = extractClasspathLine(exportRuntimeResult.output)
 
-        val kotlinStdlibProbeJar =
-            Path.of(
-                requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
-                    .substringBefore(File.pathSeparatorChar),
-            )
+        val kotlinStdlibProbeJar = Path.of(
+            requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
+                .substringBefore(File.pathSeparatorChar),
+        )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
 
         val compileFindings = assertArrowClasspath(compileCp, "Compile", kotlinStdlibSha256)
@@ -132,13 +124,12 @@ class SbtPluginArrowValidationTest {
         // 27-RESEARCH's classpath-roots gap: a "Kettle: skipped " line for an Arrow class would mean
         // ConsumerMain's roots were missing an Arrow sibling or kotlin-stdlib (24-03's own measured
         // finding) -- record, never silently ignore, every such line across all four invocations.
-        val allOutputs =
-            listOf(
-                exportCompileResult.output,
-                exportRuntimeResult.output,
-                compileResult.output,
-                runResult.output,
-            )
+        val allOutputs = listOf(
+            exportCompileResult.output,
+            exportRuntimeResult.output,
+            compileResult.output,
+            runResult.output,
+        )
         val skipLines =
             allOutputs.flatMap { it.lines() }.filter { it.contains("Kettle: skipped ") }.distinct()
 
@@ -230,12 +221,11 @@ class SbtPluginArrowValidationTest {
  *  trace of the original artifact name, so sibling identification must be by CONTENT (a class only that
  *  artifact carries), never by filename, on the derived side. Open Question 4 (24-RESEARCH.md): either
  *  outcome (derived or passed-through) is acceptable -- RECORDED, never asserted. */
-private val ARROW_SIBLING_MARKERS =
-    linkedMapOf(
-        "arrow-atomic-jvm" to "arrow/atomic/AtomicKt.class",
-        "arrow-annotations-jvm" to "arrow/optics/OpticsTarget.class",
-        "arrow-exception-utils-jvm" to "arrow/core/NonFatalKt.class",
-    )
+private val ARROW_SIBLING_MARKERS = linkedMapOf(
+    "arrow-atomic-jvm" to "arrow/atomic/AtomicKt.class",
+    "arrow-annotations-jvm" to "arrow/optics/OpticsTarget.class",
+    "arrow-exception-utils-jvm" to "arrow/core/NonFatalKt.class",
+)
 
 /**
  * RECORDS (never asserts) whether each Arrow sibling artifact was derived or passed through on [cp]:

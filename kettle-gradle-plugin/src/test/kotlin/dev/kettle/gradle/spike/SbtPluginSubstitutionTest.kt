@@ -76,57 +76,51 @@ class SbtPluginSubstitutionTest {
             pluginRepo = pluginRepo,
             scalaVersion = scalaVersion,
             buildSbtBody = buildSbtBody,
-            extraSourceFiles =
-                mapOf(
-                    "src/main/scala/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
-                ),
+            extraSourceFiles = mapOf(
+                "src/main/scala/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
+            ),
         )
 
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val extraEnv = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
         // Four SEPARATE, SEQUENTIAL sbt invocations sharing ONE isolation root -- never two at once.
-        val compileCpResult =
-            ExternalLauncher.runSbt(
-                projectDir,
-                isolation,
-                listOf("export Compile / fullClasspath"),
-                timeoutMinutes = 25,
-                extraEnv = extraEnv,
-            ).requireSuccess("sbt export Compile / fullClasspath")
-        val runtimeCpResult =
-            ExternalLauncher.runSbt(
-                projectDir,
-                isolation,
-                listOf("export Runtime / fullClasspath"),
-                timeoutMinutes = 25,
-                extraEnv = extraEnv,
-            ).requireSuccess("sbt export Runtime / fullClasspath")
-        val compileResult =
-            ExternalLauncher.runSbt(
-                projectDir,
-                isolation,
-                listOf("compile"),
-                timeoutMinutes = 25,
-                extraEnv = extraEnv,
-            ).requireSuccess("sbt compile")
-        val runResult =
-            ExternalLauncher.runSbt(
-                projectDir,
-                isolation,
-                listOf("run"),
-                timeoutMinutes = 25,
-                extraEnv = extraEnv,
-            ).requireSuccess("sbt run")
+        val compileCpResult = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("export Compile / fullClasspath"),
+            timeoutMinutes = 25,
+            extraEnv = extraEnv,
+        ).requireSuccess("sbt export Compile / fullClasspath")
+        val runtimeCpResult = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("export Runtime / fullClasspath"),
+            timeoutMinutes = 25,
+            extraEnv = extraEnv,
+        ).requireSuccess("sbt export Runtime / fullClasspath")
+        val compileResult = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("compile"),
+            timeoutMinutes = 25,
+            extraEnv = extraEnv,
+        ).requireSuccess("sbt compile")
+        val runResult = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("run"),
+            timeoutMinutes = 25,
+            extraEnv = extraEnv,
+        ).requireSuccess("sbt run")
 
         val compileCp = extractClasspathLine(compileCpResult.output)
         val runtimeCp = extractClasspathLine(runtimeCpResult.output)
 
-        val kotlinStdlibProbeJar =
-            Path.of(
-                requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
-                    .substringBefore(File.pathSeparatorChar),
-            )
+        val kotlinStdlibProbeJar = Path.of(
+            requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
+                .substringBefore(File.pathSeparatorChar),
+        )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
 
         val compileDerivedJar = assertSubstitutedClasspath(compileCp, "Compile", kotlinStdlibSha256)

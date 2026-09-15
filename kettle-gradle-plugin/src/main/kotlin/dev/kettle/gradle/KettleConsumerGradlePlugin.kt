@@ -10,37 +10,34 @@ import org.gradle.api.plugins.scala.ScalaPluginExtension
 import java.util.Properties
 
 /**
- * The `dev.kettle.consumer` plugin (DELIVER-01) — a plain `Plugin<Project>`, NOT a
- * `KotlinCompilerPluginSupportPlugin`, applied by a Scala 3 project that depends on a Kettle-built Kotlin
- * library. Delivers the derived (TASTY-carrying) jar to `compileClasspath`/`runtimeClasspath` via a Gradle
- * artifact transform ([KettleDerivedJarTransform]) keyed on a dedicated custom attribute, never a
- * same-value `jar`→`jar` `artifactType` self-transform — 23-RESEARCH.md Q1 measured that the latter never
- * fires (Gradle's variant selection always prefers the zero-length, untransformed match when the
- * requested and natural attribute values are identical).
+ * The `dev.kettle.consumer` plugin — a plain `Plugin<Project>`, NOT a `KotlinCompilerPluginSupportPlugin`,
+ * applied by a Scala 3 project that depends on a Kettle-built Kotlin library. Delivers the derived
+ * (TASTY-carrying) jar to `compileClasspath`/`runtimeClasspath` via a Gradle artifact transform
+ * ([KettleDerivedJarTransform]) keyed on a dedicated custom attribute, never a same-value `jar`->`jar`
+ * `artifactType` self-transform — the latter never fires, since Gradle's variant selection always prefers
+ * the zero-length, untransformed match when the requested and natural attribute values are identical.
  *
- * If no `scala` plugin is ever applied, this plugin is inert (CONTEXT.md's locked "inert, not an error"
- * decision) — the attribute is still registered on the schema/artifactTypes, but nothing ever requests it
- * on a configuration, so the transform never runs for such a project.
+ * If no `scala` plugin is ever applied, this plugin is inert — the attribute is still registered on the
+ * schema/artifactTypes, but nothing ever requests it on a configuration, so the transform never runs for
+ * such a project.
  */
 class KettleConsumerGradlePlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val kettleDerived = Attribute.of(KETTLE_DERIVED_ATTRIBUTE_NAME, Boolean::class.javaObjectType)
-        val toolClasspath =
-            project.configurations.detachedConfiguration(
-                project.dependencies.create(
-                    "${KettlePluginCoordinates.GROUP_ID}:kettle-consumer:$KETTLE_VERSION",
-                ),
-            )
+        val toolClasspath = project.configurations.detachedConfiguration(
+            project.dependencies.create(
+                "${KettlePluginCoordinates.GROUP_ID}:kettle-consumer:$KETTLE_VERSION",
+            ),
+        )
 
-        // 24-03: an always-on kotlin-stdlib classifier-resolution root for KettleDerivedJarTransform.
+        // An always-on kotlin-stdlib classifier-resolution root for KettleDerivedJarTransform.
         // A real published Kotlin library (Arrow) declares kotlin-stdlib as an implementation dependency,
         // so it is absent from @InputArtifactDependencies (compile scope only) -- and the derived package
         // facades reference kotlin.jvm.functions.FunctionN / kotlin.Unit. Any stdlib resolves those stable
         // names; pin to the version this plugin was built with (KETTLE_KOTLIN_VERSION) for determinism.
-        val resolutionClasspath =
-            project.configurations.detachedConfiguration(
-                project.dependencies.create("org.jetbrains.kotlin:kotlin-stdlib:$KETTLE_KOTLIN_VERSION"),
-            )
+        val resolutionClasspath = project.configurations.detachedConfiguration(
+            project.dependencies.create("org.jetbrains.kotlin:kotlin-stdlib:$KETTLE_KOTLIN_VERSION"),
+        )
 
         project.dependencies.attributesSchema { it.attribute(kettleDerived) }
         project.dependencies.artifactTypes.getByName(ArtifactTypeDefinition.JAR_TYPE) {
@@ -66,10 +63,10 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
             }
         }
 
-        // Both compileClasspath AND runtimeClasspath (ROADMAP criterion 4's "both") -- each Configuration
-        // has its own independent requested-attribute set; 23-RESEARCH.md Q4 measured that one does NOT
-        // propagate to the other. If no `scala` plugin is ever applied, this callback simply never fires
-        // (CONTEXT.md's locked "inert, not an error" decision) -- withId is lazy regardless of apply order.
+        // Both compileClasspath AND runtimeClasspath -- each Configuration has its own independent
+        // requested-attribute set, and setting one does NOT propagate to the other. If no `scala` plugin is
+        // ever applied, this callback simply never fires (inert, not an error) -- withId is lazy regardless
+        // of apply order.
         project.plugins.withId("scala") {
             listOf("compileClasspath", "runtimeClasspath").forEach { name ->
                 project.configurations.named(name) { config ->
@@ -82,17 +79,17 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
     companion object {
         /** Shared, literal string: the nested test fixtures' generated build scripts reference this
          *  SAME name textually to build an equal `Attribute.of(...)` for the substitution negative
-         *  control (23-02) -- Gradle compares attributes by name+type, not object identity. */
+         *  control -- Gradle compares attributes by name+type, not object identity. */
         const val KETTLE_DERIVED_ATTRIBUTE_NAME: String = "dev.kettle.derived"
 
         // Deliberately NOT KettleGradlePlugin.KETTLE_VERSION: KettleGradlePlugin implements
         // KotlinCompilerPluginSupportPlugin (kotlin-gradle-plugin-api, compileOnly on this module), so
         // merely REFERENCING that class from here forces the JVM to load and verify it -- which throws
         // NoClassDefFoundError the moment a project applies dev.kettle.consumer WITHOUT also applying the
-        // Kotlin JVM plugin (exactly a Scala-only consumer, this plugin's whole reason to exist; measured
-        // directly by this plan's own sanity probe). Reading the SAME version-resource file
-        // (kettleVersionResource writes it once, into the one jar both plugin classes ship in) through an
-        // independent lazy property avoids ever loading KettleGradlePlugin's class from this one.
+        // Kotlin JVM plugin (exactly a Scala-only consumer, this plugin's whole reason to exist). Reading
+        // the SAME version-resource file (kettleVersionResource writes it once, into the one jar both
+        // plugin classes ship in) through an independent lazy property avoids ever loading
+        // KettleGradlePlugin's class from this one.
         private const val VERSION_RESOURCE: String = "/dev/kettle/gradle/kettle-version.properties"
 
         private val versionProperties: Properties by lazy {
@@ -113,7 +110,7 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
         }
 
         /** The Kotlin version this plugin was built with — used only to pin the always-on
-         *  kotlin-stdlib classifier-resolution root for [KettleDerivedJarTransform] (24-03). */
+         *  kotlin-stdlib classifier-resolution root for [KettleDerivedJarTransform]. */
         val KETTLE_KOTLIN_VERSION: String by lazy {
             versionProperties.getProperty("kotlinVersion")
                 ?: error("Kettle: $VERSION_RESOURCE has no 'kotlinVersion' key")

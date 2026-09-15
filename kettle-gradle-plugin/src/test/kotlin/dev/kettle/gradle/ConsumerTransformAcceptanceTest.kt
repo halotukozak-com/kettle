@@ -109,12 +109,11 @@ class ConsumerTransformAcceptanceTest {
 
         // The execute half: a real JVM runs the compiled Scala program against the resolved (transformed)
         // jar + kotlin-stdlib, mirroring ConsumerJarOracle.run's classpath composition.
-        val executed =
-            ScalaOracle.invokeObjectMethod(
-                listOf(scalaClassesDir, derivedJar, kotlinStdlibJar),
-                CONSUMER_FQN,
-                "run",
-            )
+        val executed = ScalaOracle.invokeObjectMethod(
+            listOf(scalaClassesDir, derivedJar, kotlinStdlibJar),
+            CONSUMER_FQN,
+            "run",
+        )
         assertEquals(
             8,
             executed,

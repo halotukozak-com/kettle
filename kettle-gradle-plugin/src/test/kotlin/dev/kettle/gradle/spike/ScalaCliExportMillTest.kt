@@ -62,13 +62,12 @@ class ScalaCliExportMillTest {
         // here). This invocation additionally downloads the generic mill/mill.bat launcher pair from GitHub.
         val exportDir = temp.resolve("exported-mill")
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
-        val exportResult =
-            ExternalLauncher.runScalaCli(
-                projectDir = scalaCliSrc,
-                isolation = isolation,
-                args = listOf("export", "--power", "--mill", "-o", exportDir.toString(), scalaCliSrc.toString()),
-                timeoutMinutes = 15,
-            ).requireSuccess("scala-cli export --mill")
+        val exportResult = ExternalLauncher.runScalaCli(
+            projectDir = scalaCliSrc,
+            isolation = isolation,
+            args = listOf("export", "--power", "--mill", "-o", exportDir.toString(), scalaCliSrc.toString()),
+            timeoutMinutes = 15,
+        ).requireSuccess("scala-cli export --mill")
 
         // Assert + record the measured export shape.
         assertTrue(Files.exists(exportDir.resolve(".mill-version")), "exported .mill-version missing")
@@ -197,11 +196,10 @@ class ScalaCliExportMillTest {
         )
         val derivedJar = derivedCandidates.single()
 
-        val kotlinStdlibProbeJar =
-            Path.of(
-                requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
-                    .substringBefore(File.pathSeparatorChar),
-            )
+        val kotlinStdlibProbeJar = Path.of(
+            requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
+                .substringBefore(File.pathSeparatorChar),
+        )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
         val kotlinStdlibEntries = runCp.filter { it.contains("kotlin-stdlib") }
         assertTrue(kotlinStdlibEntries.isNotEmpty(), "kotlin-stdlib missing from project.runClasspath: $runCp")

@@ -33,12 +33,11 @@ object LocalMavenRepoFixture {
         checksumMode: ChecksumMode = ChecksumMode.MATCHING,
         checksumSourceJar: Path? = null,
     ): Path {
-        val artifactDir =
-            Files.createDirectories(
-                group.split(".").fold(repoRoot) { acc, segment -> acc.resolve(segment) }
-                    .resolve(artifact)
-                    .resolve(version),
-            )
+        val artifactDir = Files.createDirectories(
+            group.split(".").fold(repoRoot) { acc, segment -> acc.resolve(segment) }
+                .resolve(artifact)
+                .resolve(version),
+        )
         val jarTarget = artifactDir.resolve("$artifact-$version.jar")
         Files.copy(jar, jarTarget, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
 
@@ -108,15 +107,14 @@ object LocalMavenRepoFixture {
         )
 
         val classesDir = Files.createDirectories(workDir.resolve("classes-$marker"))
-        val exit =
-            compiler.run(
-                null,
-                null,
-                null,
-                "-d",
-                classesDir.toString(),
-                javaSource.toString(),
-            )
+        val exit = compiler.run(
+            null,
+            null,
+            null,
+            "-d",
+            classesDir.toString(),
+            javaSource.toString(),
+        )
         check(exit == 0) { "javac failed compiling $javaSource (exit=$exit)" }
 
         val classFile = classesDir.resolve("com/example/Foo.class")

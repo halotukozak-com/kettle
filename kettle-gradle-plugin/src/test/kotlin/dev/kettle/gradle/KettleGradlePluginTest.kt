@@ -39,10 +39,9 @@ class KettleGradlePluginTest {
 
     @Test
     fun `the gradle plugin descriptor is generated for exactly GRADLE_PLUGIN_ID`() {
-        val descriptor =
-            javaClass.getResource(
-                "/META-INF/gradle-plugins/${KettlePluginCoordinates.GRADLE_PLUGIN_ID}.properties",
-            )
+        val descriptor = javaClass.getResource(
+            "/META-INF/gradle-plugins/${KettlePluginCoordinates.GRADLE_PLUGIN_ID}.properties",
+        )
         assertNotNull(
             descriptor,
             "no descriptor for id '${KettlePluginCoordinates.GRADLE_PLUGIN_ID}' — the gradlePlugin { } " +

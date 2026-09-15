@@ -15,19 +15,18 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
- * Phase 28 / MILL-03, ROADMAP SC3 -- the Mill-delivery analogue of v1.2's CVALID-01 / Phase 27's SBT-04
- * ([dev.kettle.gradle.ArrowTransformAcceptanceTest] / [SbtPluginArrowValidationTest]): a real, from-scratch
- * Mill module with ONE header-import line and ONE `KettleModule` mixin resolves the REAL published
- * `io.arrow-kt` Arrow from Maven Central (zero Kettle involvement in Arrow's own build), receives a
- * Kettle-derived, TASTY-carrying jar on BOTH `compileClasspath` and `runClasspath`, compiles Arrow's
- * `Either`/`Option`/`Ior` exhaustive matching, declaration-site variance and `Either.swap()`, and EXECUTES
- * on a real forked JVM printing the exact v1.2 Gradle / SBT-04
- * [KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT] string -- rung-3 evidence, never a
- * typecheck-only proof.
+ * The Mill-delivery analogue of [dev.kettle.gradle.ArrowTransformAcceptanceTest] /
+ * [SbtPluginArrowValidationTest]: a real, from-scratch Mill module with ONE header-import line and ONE
+ * `KettleModule` mixin resolves the REAL published `io.arrow-kt` Arrow from Maven Central (zero Kettle
+ * involvement in Arrow's own build), receives a Kettle-derived, TASTY-carrying jar on BOTH
+ * `compileClasspath` and `runClasspath`, compiles Arrow's `Either`/`Option`/`Ior` exhaustive matching,
+ * declaration-site variance and `Either.swap()`, and EXECUTES on a real forked JVM printing the exact
+ * [KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT] string that the Gradle/sbt precedents also
+ * assert -- rung-3 evidence, never a typecheck-only proof.
  *
- * Kotlin-fidelity itself is NOT re-validated here (v1.0-v1.2 already did that) -- this test is scoped to
- * Mill-delivery correctness only, exactly mirroring the Gradle/sbt precedents' own KDoc narrowing (the
- * `X.right()`/`X.left()` package-facade surface is deliberately not re-exercised here either).
+ * Kotlin-fidelity itself is NOT re-validated here -- this test is scoped to Mill-delivery correctness
+ * only, exactly mirroring the Gradle/sbt precedents' own scope (the `X.right()`/`X.left()` package-facade
+ * surface is deliberately not re-exercised here either).
  */
 class MillPluginArrowValidationTest {
     /** `kettle-consumer` but NOT `kettle-consumer-support` -- the support jar legitimately IS present. */
@@ -70,9 +69,8 @@ class MillPluginArrowValidationTest {
 
         // Four SEPARATE, SEQUENTIAL Mill invocations sharing ONE isolation root -- never two at once.
         // If the primary io.arrow-kt:arrow-core-jvm:2.2.3 coordinate does not resolve, fall back to the
-        // plain io.arrow-kt:arrow-core:2.2.3 coordinate (MILL-03's literal wording) and retry from scratch
-        // -- either way, "real published, resolved from Central" is the whole point of the bar, never a
-        // vendored local copy.
+        // plain io.arrow-kt:arrow-core:2.2.3 coordinate and retry from scratch -- either way, "real
+        // published, resolved from Central" is the whole point of the bar, never a vendored local copy.
         var compileCpResult = run(listOf("show", "probe.compileClasspath"))
         if (!compileCpResult.succeeded) {
             ExternalLauncher.recordMillEvidence(
@@ -99,11 +97,10 @@ class MillPluginArrowValidationTest {
         val compileCp = MillPluginFixture.resolveClasspathPaths(compileCpResult.output)
         val runCp = MillPluginFixture.resolveClasspathPaths(runCpResult.output)
 
-        val kotlinStdlibProbeJar =
-            Path.of(
-                requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
-                    .substringBefore(File.pathSeparatorChar),
-            )
+        val kotlinStdlibProbeJar = Path.of(
+            requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar"))
+                .substringBefore(File.pathSeparatorChar),
+        )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
 
         val compileFindings =
@@ -117,10 +114,9 @@ class MillPluginArrowValidationTest {
                 "exact expected string. output:\n${runResult.output}",
         )
 
-        // 28-RESEARCH's classpath-roots gap: a "Kettle: skipped " line for an Arrow class would mean
-        // ConsumerMain's roots were missing an Arrow sibling or kotlin-stdlib (24-03's own measured
-        // finding, re-confirmed by 27-04) -- record, never silently ignore, every such line across all
-        // four invocations.
+        // A "Kettle: skipped " line for an Arrow class would mean ConsumerMain's roots were missing an
+        // Arrow sibling or kotlin-stdlib -- record, never silently ignore, every such line across all four
+        // invocations.
         val allOutputs = listOf(compileCpResult.output, runCpResult.output, compileResult.output, runResult.output)
         val skipLines = allOutputs.flatMap { it.lines() }.filter { it.contains("Kettle: skipped ") }.distinct()
 
@@ -205,15 +201,14 @@ class MillPluginArrowValidationTest {
 /** Class-content marker unique to each Arrow sibling artifact -- needed because, unlike Gradle's
  *  `<originalName>-kettle-derived.jar` naming, a DERIVED Mill classpath entry's filename carries no trace
  *  of the original artifact name, so sibling identification must be by CONTENT (a class only that
- *  artifact carries), never by filename, on the derived side. Open Question 4 (24-RESEARCH.md): either
- *  outcome (derived or passed-through) is acceptable -- RECORDED, never asserted, mirroring
- *  [SbtPluginArrowValidationTest]'s own identical map. */
-private val MILL_ARROW_SIBLING_MARKERS =
-    linkedMapOf(
-        "arrow-atomic-jvm" to "arrow/atomic/AtomicKt.class",
-        "arrow-annotations-jvm" to "arrow/optics/OpticsTarget.class",
-        "arrow-exception-utils-jvm" to "arrow/core/NonFatalKt.class",
-    )
+ *  artifact carries), never by filename, on the derived side. Either outcome (derived or passed-through)
+ *  is acceptable -- RECORDED, never asserted, mirroring [SbtPluginArrowValidationTest]'s own identical
+ *  map. */
+private val MILL_ARROW_SIBLING_MARKERS = linkedMapOf(
+    "arrow-atomic-jvm" to "arrow/atomic/AtomicKt.class",
+    "arrow-annotations-jvm" to "arrow/optics/OpticsTarget.class",
+    "arrow-exception-utils-jvm" to "arrow/core/NonFatalKt.class",
+)
 
 /**
  * RECORDS (never asserts) whether each Arrow sibling artifact was derived or passed through on [cp]:
@@ -244,15 +239,14 @@ private data class MillArrowScopeFindings(
 )
 
 /**
- * MILL-03's classpath-content assertions for a single target ([targetName] = "compileClasspath" or
- * "runClasspath" -- log/evidence discrimination only), mirroring [MillPluginSubstitutionTest]'s own
- * content-identification shape (never by filename) plus [SbtPluginArrowValidationTest]'s Arrow-specific
- * TASTY/sibling/kotlin-stdlib checks: the substituted Arrow entry is identified by CONTENT (the unique
- * entry whose zip contains `arrow/core/Either.class`), that entry's `arrow/core/Either.class` must carry
- * `TASTY`, the ORIGINAL `arrow-core-jvm-2.2.3.jar` must be absent, the derived entry's path must be
- * `.dest`-rooted (PITFALLS #7), `kotlin-stdlib` must be present and SHA-256-identical to the probe jar
- * (and NOT `.dest`-rooted -- i.e. passed through, never derived), and zero [TOOL_LEAK_DENYLIST]/`tasty-core`
- * hits.
+ * Classpath-content assertions for a single target ([targetName] = "compileClasspath" or "runClasspath"
+ * -- log/evidence discrimination only), mirroring [MillPluginSubstitutionTest]'s own content-identification
+ * shape (never by filename) plus [SbtPluginArrowValidationTest]'s Arrow-specific TASTY/sibling/kotlin-stdlib
+ * checks: the substituted Arrow entry is identified by CONTENT (the unique entry whose zip contains
+ * `arrow/core/Either.class`), that entry's `arrow/core/Either.class` must carry `TASTY`, the ORIGINAL
+ * `arrow-core-jvm-2.2.3.jar` must be absent, the derived entry's path must be `.dest`-rooted, `kotlin-stdlib`
+ * must be present and SHA-256-identical to the probe jar (and NOT `.dest`-rooted -- i.e. passed through,
+ * never derived), and zero [TOOL_LEAK_DENYLIST]/`tasty-core` hits.
  */
 private fun assertMillArrowClasspath(
     cp: List<String>,
