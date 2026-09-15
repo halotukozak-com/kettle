@@ -66,14 +66,13 @@ class SbtPluginCacheNoOpTest {
         evidence.appendLine()
 
         // --- RUN 1 (cold) ---
-        val run1 =
-            ExternalLauncher.runSbt(
-                projectDir,
-                isolation,
-                listOf("compile"),
-                timeoutMinutes = 25,
-                extraEnv = env,
-            ).requireSuccess("sbt compile (run 1, cold Kettle cache)")
+        val run1 = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("compile"),
+            timeoutMinutes = 25,
+            extraEnv = env,
+        ).requireSuccess("sbt compile (run 1, cold Kettle cache)")
 
         evidence.appendLine("--- RUN 1 (cold) ---")
         run1.output.lines().filter { it.contains("Kettle:") }.forEach { evidence.appendLine(it) }
@@ -116,14 +115,13 @@ class SbtPluginCacheNoOpTest {
         val sha1 = entry?.let { LocalMavenRepoFixture.sha256(it) }
 
         // --- RUN 2 (warm) ---
-        val run2 =
-            ExternalLauncher.runSbt(
-                projectDir,
-                isolation,
-                listOf("compile"),
-                timeoutMinutes = 25,
-                extraEnv = env,
-            ).requireSuccess("sbt compile (run 2, warm Kettle cache)")
+        val run2 = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("compile"),
+            timeoutMinutes = 25,
+            extraEnv = env,
+        ).requireSuccess("sbt compile (run 2, warm Kettle cache)")
 
         evidence.appendLine("--- RUN 2 (warm) ---")
         run2.output.lines().filter { it.contains("Kettle:") }.forEach { evidence.appendLine(it) }
@@ -157,14 +155,13 @@ class SbtPluginCacheNoOpTest {
 
         // --- RUN 3 (cache deleted; the negative control) ---
         deleteRecursively(cacheDir)
-        val run3 =
-            ExternalLauncher.runSbt(
-                projectDir,
-                isolation,
-                listOf("compile"),
-                timeoutMinutes = 25,
-                extraEnv = env,
-            ).requireSuccess("sbt compile (run 3, cache deleted)")
+        val run3 = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("compile"),
+            timeoutMinutes = 25,
+            extraEnv = env,
+        ).requireSuccess("sbt compile (run 3, cache deleted)")
 
         evidence.appendLine("--- RUN 3 (cache deleted) ---")
         run3.output.lines().filter { it.contains("Kettle:") }.forEach { evidence.appendLine(it) }

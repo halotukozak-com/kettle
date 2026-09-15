@@ -13,16 +13,15 @@ import java.nio.file.attribute.PosixFilePermissions
 import java.time.Duration
 
 /**
- * Phase 26 support deliverable (feeds Phase 28's scope, not a v1.3 requirement tick) -- decides which Mill
- * line Kettle targets and proves a `runClasspath` override compiles, runs, and returns `PathRef`s into the
- * task's own `dest` (26-RESEARCH.md PITFALLS #7).
+ * Decides which Mill line Kettle targets and proves a `runClasspath` override compiles, runs, and returns
+ * `PathRef`s into the task's own `dest`.
  *
- * MEASURED CORRECTION to 26-RESEARCH's "the ./mill wrapper can fetch any version" assumption: the
- * Homebrew-installed launcher (`/opt/homebrew/bin/mill`, 0.12.5) is NOT a self-bootstrapping wrapper --
- * with a `.mill-version` pinning 1.0.6 it prints "Mill version 0.12.5 is different than configured for
- * this directory!" and then keeps running 0.12.5 itself, where `mvnDeps`/`mvn"..."` do not exist. The
- * genuine self-bootstrapping launcher is the `mill-dist-<v>-mill.sh` script published to Maven Central
- * (`com.lihaoyi:mill-dist`); this probe downloads it and points `kettle.millLauncher` at it for the run.
+ * Correction to an "the ./mill wrapper can fetch any version" assumption: the Homebrew-installed launcher
+ * (`/opt/homebrew/bin/mill`, 0.12.5) is NOT a self-bootstrapping wrapper -- with a `.mill-version` pinning
+ * 1.0.6 it prints "Mill version 0.12.5 is different than configured for this directory!" and then keeps
+ * running 0.12.5 itself, where `mvnDeps`/`mvn"..."` do not exist. The genuine self-bootstrapping launcher
+ * is the `mill-dist-<v>-mill.sh` script published to Maven Central (`com.lihaoyi:mill-dist`); this probe
+ * downloads it and points `kettle.millLauncher` at it for the run.
  */
 class MillClasspathOverrideProbeTest {
     @Test
@@ -49,7 +48,7 @@ class MillClasspathOverrideProbeTest {
             }.getOrDefault("Mill Build Tool version 0.12.5 (see 26-01-mill-version.txt)")
 
         try {
-            // --- Decide the line: attempt Mill 1.x FIRST (26-RESEARCH default lean). ---
+            // --- Decide the line: attempt Mill 1.x FIRST. ---
             var chosenLine = MillScratchProject.MILL_1X_CANDIDATE
             var reason: String
             var fallbackNote = ""
@@ -74,9 +73,9 @@ class MillClasspathOverrideProbeTest {
                     "bootstrapped ${MillScratchProject.MILL_1X_CANDIDATE}."
             }
 
-            // --- Discover the no-daemon flag AGAINST THE CHOSEN LAUNCHER (deviation: 26-04 plan lists this
-            // before the line decision, but 0.12.5 exposes --no-server while 1.x exposes --no-daemon, so the
-            // flag can only be discovered self-consistently after the launcher is fixed). ---
+            // --- Discover the no-daemon flag AGAINST THE CHOSEN LAUNCHER: 0.12.5 exposes --no-server while
+            // 1.x exposes --no-daemon, so the flag can only be discovered self-consistently after the
+            // launcher is fixed. ---
             val helpResult = ExternalLauncher.runMill(projectDir, isolation, listOf("--help"))
             val noDaemonFlag =
                 when {
@@ -149,7 +148,7 @@ class MillClasspathOverrideProbeTest {
                 ExternalLauncher.runMill(projectDir, isolation, listOf("probe.compile"), extraFlags)
             compileResult.requireSuccess("mill probe.compile")
 
-            // --- best-effort daemon shutdown so the next probe never contends (26-04 plan step 7). ---
+            // --- best-effort daemon shutdown so the next probe never contends. ---
             val shutdownResult = ExternalLauncher.runMill(projectDir, isolation, listOf("shutdown"), extraFlags)
 
             val deferredQuestion =
@@ -237,13 +236,13 @@ class MillClasspathOverrideProbeTest {
     }
 }
 
-/** 26-RESEARCH § "Standard Stack" / § "Code Examples" -- the Scala 3 LTS the Mill probe module compiles against. */
+/** The Scala 3 LTS the Mill probe module compiles against. */
 private const val SCALA_LTS = "3.3.8"
 
 /**
  * Downloads the genuine self-bootstrapping Mill launcher script (`mill-dist-<version>-mill.sh` on Maven
  * Central) to [bootstrapDir]/mill, marks it executable, and returns it -- or `null` if the download fails
- * (a genuine, recorded "1.x bootstrap offline-blocked" condition per the 26-04 plan).
+ * (a genuine, recorded "1.x bootstrap offline-blocked" condition).
  */
 private fun downloadMill1xLauncher(bootstrapDir: Path, version: String,): Path? {
     val url = "https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/$version/mill-dist-$version-mill.sh"

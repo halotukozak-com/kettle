@@ -19,17 +19,16 @@ class SbtPluginPurityTest {
     private val kettleConsumerNotSupport = Regex("kettle-consumer(?!-support)")
 
     /** Descriptor tokens that must NEVER appear in the published plugin's own POM/ivy. */
-    private val descriptorDenylist =
-        listOf(
-            "org.ow2.asm",
-            "asm-",
-            "kotlin-metadata",
-            "kettle-metadata-frontend",
-            "kettle-tasty-emitter",
-            "kettle-mapper",
-            "kettle-model",
-            "tasty-core",
-        )
+    private val descriptorDenylist = listOf(
+        "org.ow2.asm",
+        "asm-",
+        "kotlin-metadata",
+        "kettle-metadata-frontend",
+        "kettle-tasty-emitter",
+        "kettle-mapper",
+        "kettle-model",
+        "tasty-core",
+    )
 
     @Test
     fun `the published kettle-sbt-plugin carries kettle-consumer-support but never kettle-consumer or its tool transitives`(
@@ -87,13 +86,12 @@ class SbtPluginPurityTest {
 
         // 5. the plugin's OWN Compile / dependencyClasspath -- 27-RESEARCH Open Question 1, measured
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
-        val exportResult =
-            ExternalLauncher.runSbt(
-                projectDir = SbtPluginFixture.pluginDir(),
-                isolation = isolation,
-                commands = listOf("export Compile / dependencyClasspath"),
-                timeoutMinutes = 20,
-            ).requireSuccess("sbt export Compile / dependencyClasspath of the real kettle-sbt-plugin module")
+        val exportResult = ExternalLauncher.runSbt(
+            projectDir = SbtPluginFixture.pluginDir(),
+            isolation = isolation,
+            commands = listOf("export Compile / dependencyClasspath"),
+            timeoutMinutes = 20,
+        ).requireSuccess("sbt export Compile / dependencyClasspath of the real kettle-sbt-plugin module")
         val cp = extractClasspathLine(exportResult.output)
 
         val leakFindings = StringBuilder()
@@ -157,16 +155,15 @@ class SbtPluginPurityTest {
 
     /** Kettle-*plugin*-specific tokens SBT-01 bars from a consumer's own build.sbt (the fixture coordinate
      *  `kettle-dataenum-fixture` is a plain Kotlin library, not a Kettle setting -- excluded deliberately). */
-    private val kettlePluginSettingTokens =
-        listOf(
-            "kettletool",
-            "kettlecache",
-            "kettleplugin",
-            "kettle-tool",
-            "kettle-consumer",
-            "kettle-sbt-plugin",
-            "addsbtplugin",
-        )
+    private val kettlePluginSettingTokens = listOf(
+        "kettletool",
+        "kettlecache",
+        "kettleplugin",
+        "kettle-tool",
+        "kettle-consumer",
+        "kettle-sbt-plugin",
+        "addsbtplugin",
+    )
 
     @Test
     fun `a bare addSbtPlugin consumer resolves the hidden kettle-tool config with no Kettle setting in its own build sbt`(
@@ -201,14 +198,13 @@ class SbtPluginPurityTest {
 
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val cacheDir = temp.resolve("kettle-cache")
-        val showResult =
-            ExternalLauncher.runSbt(
-                projectDir = projectDir,
-                isolation = isolation,
-                commands = listOf("show kettleToolRepo", "show kettleToolClasspath"),
-                timeoutMinutes = 20,
-                extraEnv = mapOf("KETTLE_CACHE_DIR" to cacheDir.toString()),
-            )
+        val showResult = ExternalLauncher.runSbt(
+            projectDir = projectDir,
+            isolation = isolation,
+            commands = listOf("show kettleToolRepo", "show kettleToolClasspath"),
+            timeoutMinutes = 20,
+            extraEnv = mapOf("KETTLE_CACHE_DIR" to cacheDir.toString()),
+        )
 
         val buildSbtOnDisk = Files.readString(projectDir.resolve("build.sbt"))
         val pluginsSbtOnDisk = Files.readString(projectDir.resolve("project/plugins.sbt"))

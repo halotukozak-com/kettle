@@ -28,12 +28,11 @@ class SpikeHarnessSmokeTest {
     ) {
         ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
 
-        val fixtureJar =
-            Path.of(
-                requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {
-                    "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-                }.substringBefore(File.pathSeparatorChar),
-            )
+        val fixtureJar = Path.of(
+            requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {
+                "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            }.substringBefore(File.pathSeparatorChar),
+        )
         LocalMavenRepoFixture.publishJar(
             repoRoot = fixtureRepoDir,
             group = SbtScratchProject.FIXTURE_GROUP,
@@ -95,15 +94,14 @@ class SpikeHarnessSmokeTest {
         val originalJar = LocalMavenRepoFixture.buildMarkerJar(workDir, "ORIGINAL")
         val shadowJar = LocalMavenRepoFixture.buildMarkerJar(workDir, "SHADOW")
 
-        val publishedJar =
-            LocalMavenRepoFixture.publishJar(
-                repoRoot = repoRoot,
-                artifact = "foo",
-                version = "1.0",
-                jar = shadowJar,
-                checksumMode = LocalMavenRepoFixture.ChecksumMode.MISMATCHED,
-                checksumSourceJar = originalJar,
-            )
+        val publishedJar = LocalMavenRepoFixture.publishJar(
+            repoRoot = repoRoot,
+            artifact = "foo",
+            version = "1.0",
+            jar = shadowJar,
+            checksumMode = LocalMavenRepoFixture.ChecksumMode.MISMATCHED,
+            checksumSourceJar = originalJar,
+        )
 
         val publishedSha1 = Files.readString(Path.of("$publishedJar.sha1"))
         val originalSha1 = LocalMavenRepoFixture.sha1(originalJar)

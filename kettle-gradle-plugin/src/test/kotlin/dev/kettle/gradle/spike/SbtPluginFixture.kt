@@ -7,17 +7,16 @@ import java.nio.file.Path
 import kotlin.io.path.name
 
 /**
- * Phase 27 / SBT-01..04: the two-phase test topology 27-RESEARCH § "Real-directory vs. scratch-directory
- * test topology" identified as the one genuinely new harness capability. [publishOnce] runs a real
- * `sbt publish` against the REAL, checked-in `kettle-sbt-plugin/` module directory (NOT a `@TempDir`);
- * [writeConsumer] then writes a from-scratch consumer that `addSbtPlugin`s the resulting artifact.
+ * A two-phase test topology: [publishOnce] runs a real `sbt publish` against the REAL, checked-in
+ * `kettle-sbt-plugin/` module directory (NOT a `@TempDir`); [writeConsumer] then writes a from-scratch
+ * consumer that `addSbtPlugin`s the resulting artifact.
  */
 object SbtPluginFixture {
     const val SBT_PLUGIN_DIR_PROPERTY = "kettle.sbtPluginDir"
     const val ORG = "dev.kettle"
     const val NAME = "kettle-sbt-plugin"
 
-    /** sbt 1.x cross-version suffix, MEASURED in 26-03 (evidence/26-03-fc15-cross-major-resolution.txt). */
+    /** sbt 1.x cross-version suffix, confirmed against a real cross-major resolution run. */
     const val CROSS_SUFFIX = "_2.12_1.0"
     const val VERSION = "0.1.0-SNAPSHOT"
     const val SBT_1X = "1.10.7"
@@ -51,7 +50,7 @@ object SbtPluginFixture {
         published?.let { return it }
         val repo = buildDir().resolve("kettle-test-repo")
         // Persistent isolation under build/ (already gitignored) so sbt's boot/coursier dirs stay warm
-        // across runs -- the ONE place in Phase 27 that deliberately does not use a per-run @TempDir.
+        // across runs -- deliberately not a per-run @TempDir.
         val isolation = ExternalLauncher.isolationRoot(buildDir().resolve("kettle-sbt-isolation"))
         ExternalLauncher.runSbt(
             projectDir = pluginDir(),
@@ -112,11 +111,11 @@ object SbtPluginFixture {
      * Writes a from-scratch consumer: `project/build.properties` (`sbt.version=1.10.7`),
      * `project/plugins.sbt` (exactly one resolver line + one `addSbtPlugin` line + any [extraPluginsSbtLines]),
      * and `build.sbt` = exactly [buildSbtBody]. This writer does NOT police [buildSbtBody] for a `kettle`
-     * substring -- the caller is responsible for SBT-01's "no other Kettle line" bar.
+     * substring -- the caller is responsible for the "no other Kettle line" bar.
      *
      * [extraSourceFiles] writes additional source files (key = path relative to [projectDir], e.g.
-     * `"src/main/scala/kettle/consumer/transform/TransformConsumer.scala"`) -- SBT-01's acceptance test
-     * uses this for its TASTY-only Scala 3 construct + `@main`-style entry point.
+     * `"src/main/scala/kettle/consumer/transform/TransformConsumer.scala"`) -- the acceptance test uses
+     * this for its TASTY-only Scala 3 construct + `@main`-style entry point.
      */
     fun writeConsumer(
         projectDir: Path,
@@ -142,14 +141,13 @@ object SbtPluginFixture {
     }
 
     /**
-     * Phase 27 / SBT-02 & SBT-03: the SAME from-scratch `kettle-dataenum-fixture` consumer
-     * [SbtPluginSubstitutionTest] (27-02) built inline for SBT-01 -- hoisted here so SBT-02's cache no-op
-     * test and SBT-03's hostile-neighbour + fork-proof tests share ONE definition rather than two drifting
-     * copies. Zero other Kettle lines in `build.sbt` beyond the fixture coordinate (SBT-01's bar,
-     * preserved even though these callers don't re-assert it). `Compile / run / fork := true` forces a
-     * genuinely separate JVM for `run`; `TransformMain` prints `KETTLE-SBT-RUN=8` on a real compile of a
-     * TASTY-only Scala 3 construct (`Money.copy` + a `case Money(amount, _)` match) -- rung-3 real-JVM
-     * evidence any caller that runs `run` can assert on.
+     * The SAME from-scratch `kettle-dataenum-fixture` consumer [SbtPluginSubstitutionTest] builds inline
+     * -- hoisted here so the cache no-op test and the hostile-neighbour + fork-proof tests share ONE
+     * definition rather than drifting copies. Zero other Kettle lines in `build.sbt` beyond the fixture
+     * coordinate, preserved even though these callers don't re-assert it. `Compile / run / fork := true`
+     * forces a genuinely separate JVM for `run`; `TransformMain` prints `KETTLE-SBT-RUN=8` on a real
+     * compile of a TASTY-only Scala 3 construct (`Money.copy` + a `case Money(amount, _)` match) -- rung-3
+     * real-JVM evidence any caller that runs `run` can assert on.
      */
     fun writeDataEnumConsumer(
         projectDir: Path,
@@ -189,21 +187,20 @@ object SbtPluginFixture {
             pluginRepo = pluginRepo,
             scalaVersion = scalaVersion,
             buildSbtBody = buildSbtBody,
-            extraSourceFiles =
-                mapOf(
-                    "src/main/scala/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
-                ),
+            extraSourceFiles = mapOf(
+                "src/main/scala/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
+            ),
         )
     }
 
     /**
-     * Phase 27 / SBT-04: a from-scratch scratch-consumer that resolves the REAL published
-     * `io.arrow-kt:arrow-core-jvm:2.2.3` from Maven Central (falling back to the plain `arrow-core`
-     * coordinate if the JVM-suffixed one does not resolve -- SBT-04's literal wording, see
-     * [SbtPluginArrowValidationTest]) plus the local `arrow-glue-fixture` glue library published by
-     * [publishArrowGlue], compiles and forks a real JVM printing `KETTLE-SBT-ARROW=<ARROW_EXPECTED_RUN_OUTPUT>`.
-     * The Scala source is [KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE] verbatim -- ONE definition,
-     * shared with the shipped v1.2 Gradle `ArrowTransformAcceptanceTest`, never duplicated here.
+     * A from-scratch scratch-consumer that resolves the REAL published `io.arrow-kt:arrow-core-jvm:2.2.3`
+     * from Maven Central (falling back to the plain `arrow-core` coordinate if the JVM-suffixed one does
+     * not resolve, see [SbtPluginArrowValidationTest]) plus the local `arrow-glue-fixture` glue library
+     * published by [publishArrowGlue], compiles and forks a real JVM printing
+     * `KETTLE-SBT-ARROW=<ARROW_EXPECTED_RUN_OUTPUT>`. The Scala source is
+     * [KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE] verbatim -- ONE definition, shared with the
+     * Gradle `ArrowTransformAcceptanceTest`, never duplicated here.
      */
     fun writeArrowConsumer(
         projectDir: Path,
@@ -251,12 +248,11 @@ object SbtPluginFixture {
             pluginRepo = pluginRepo,
             scalaVersion = scalaVersion,
             buildSbtBody = buildSbtBody,
-            extraSourceFiles =
-                mapOf(
-                    "src/main/scala/kettle/consumer/arrow/ArrowTransformConsumer.scala" to
-                        KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE,
-                    "src/main/scala/kettle/consumer/arrow/ArrowSbtMain.scala" to arrowSbtMainSource,
-                ),
+            extraSourceFiles = mapOf(
+                "src/main/scala/kettle/consumer/arrow/ArrowTransformConsumer.scala" to
+                    KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE,
+                "src/main/scala/kettle/consumer/arrow/ArrowSbtMain.scala" to arrowSbtMainSource,
+            ),
         )
     }
 
@@ -266,12 +262,11 @@ object SbtPluginFixture {
      * local Maven-format repo, mirroring [publishFixture].
      */
     fun publishArrowGlue(repoRoot: Path): Path {
-        val glueJar =
-            Path.of(
-                requireNotNull(System.getProperty("kettle.arrowGlueFixture.jar")) {
-                    "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-                }.substringBefore(File.pathSeparatorChar),
-            )
+        val glueJar = Path.of(
+            requireNotNull(System.getProperty("kettle.arrowGlueFixture.jar")) {
+                "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            }.substringBefore(File.pathSeparatorChar),
+        )
         return LocalMavenRepoFixture.publishJar(
             repoRoot = repoRoot,
             group = KettleConsumerSampleProject.FIXTURE_GROUP,

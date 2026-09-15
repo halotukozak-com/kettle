@@ -15,10 +15,8 @@ data class LaunchResult(
 ) {
     val succeeded: Boolean get() = exitCode == 0 && !timedOut
 
-    /**
-     * Phase 26 / PITFALLS #6: a probe that RAN and failed is data we must see, never a silent skip.
-     * Every failure message carries the full captured output.
-     */
+    /** A probe that RAN and failed is data we must see, never a silent skip -- every failure message
+     *  carries the full captured output. */
     fun requireSuccess(context: String): LaunchResult {
         check(succeeded) {
             "$context failed (exit=$exitCode, timedOut=$timedOut)\ncommand: ${command.joinToString(
@@ -30,41 +28,31 @@ data class LaunchResult(
 }
 
 /**
- * Phase 26 / TSPIKE-01/02 (Wave 0): the ONLY place a subprocess is spawned in this phase's probes; every
- * `SbtScratchProject` / `MillScratchProject` build a later probe runs goes through here. Uses
- * `java.lang.ProcessBuilder` exclusively -- never the sbt-idiomatic `sys.process` shim, never `Runtime#exec` -- and isolates
- * every external-tool run with a fresh per-run `sbt.global.base` / `sbt.boot.directory` / `sbt.ivy.home` /
- * `COURSIER_CACHE` / `MILL_HOME` / `XDG_CACHE_HOME` set (26-RESEARCH.md PITFALLS #11: sharing these across
- * probe runs would mix up the isolation knob each probe is trying to measure).
+ * The ONLY place a subprocess is spawned in these probes; every `SbtScratchProject` / `MillScratchProject`
+ * build a probe runs goes through here. Uses `java.lang.ProcessBuilder` exclusively -- never the
+ * sbt-idiomatic `sys.process` shim, never `Runtime#exec` -- and isolates every external-tool run with a
+ * fresh per-run `sbt.global.base` / `sbt.boot.directory` / `sbt.ivy.home` / `COURSIER_CACHE` / `MILL_HOME`
+ * / `XDG_CACHE_HOME` set, so probe runs never share state and mix up the isolation knob being measured.
  */
 object ExternalLauncher {
     const val SBT_LAUNCHER_PROPERTY: String = "kettle.sbtLauncher"
     const val MILL_LAUNCHER_PROPERTY: String = "kettle.millLauncher"
     const val EVIDENCE_DIR_PROPERTY: String = "kettle.spikeEvidence.dir"
 
-    /**
-     * Phase 27 / SBT-01..04: a SEPARATE evidence dir from [EVIDENCE_DIR_PROPERTY]. Phase 26's committed
-     * evidence files are cited verbatim by `26-SPIKE-VERDICT.md` and must never be rewritten, so Phase 27
-     * writes its own evidence under `.planning/phases/27-sbt-delivery/evidence/` instead.
-     */
+    /** A SEPARATE evidence dir from [EVIDENCE_DIR_PROPERTY]: that one's committed evidence files are cited
+     *  verbatim elsewhere and must never be rewritten, so sbt delivery writes its own evidence here. */
     const val DELIVERY_EVIDENCE_DIR_PROPERTY: String = "kettle.deliveryEvidence.dir"
 
-    /**
-     * Phase 28 / MILL-01..03: a SEPARATE evidence dir from both [EVIDENCE_DIR_PROPERTY] (Phase 26) and
-     * [DELIVERY_EVIDENCE_DIR_PROPERTY] (Phase 27) -- their committed evidence files are cited verbatim by
-     * `26-SPIKE-VERDICT.md` / `27-GATE-EVIDENCE.md` and must never be rewritten.
-     */
+    /** A SEPARATE evidence dir from both [EVIDENCE_DIR_PROPERTY] and [DELIVERY_EVIDENCE_DIR_PROPERTY] --
+     *  their committed evidence files are cited verbatim elsewhere and must never be rewritten. */
     const val MILL_EVIDENCE_DIR_PROPERTY: String = "kettle.millEvidence.dir"
 
-    /** Phase 29 / SCALACLI-01: the real `scala-cli` launcher the export step shells out to. */
+    /** The real `scala-cli` launcher the export step shells out to. */
     const val SCALA_CLI_LAUNCHER_PROPERTY: String = "kettle.scalaCliLauncher"
 
-    /**
-     * Phase 29 / SCALACLI-01: a SEPARATE evidence dir from [EVIDENCE_DIR_PROPERTY] (Phase 26),
-     * [DELIVERY_EVIDENCE_DIR_PROPERTY] (Phase 27) and [MILL_EVIDENCE_DIR_PROPERTY] (Phase 28) -- their
-     * committed evidence files are cited verbatim by `26-SPIKE-VERDICT.md` / `27-GATE-EVIDENCE.md` /
-     * `28-GATE-EVIDENCE.md` and must never be rewritten.
-     */
+    /** A SEPARATE evidence dir from [EVIDENCE_DIR_PROPERTY], [DELIVERY_EVIDENCE_DIR_PROPERTY] and
+     *  [MILL_EVIDENCE_DIR_PROPERTY] -- their committed evidence files are cited verbatim elsewhere and
+     *  must never be rewritten. */
     const val SCALA_CLI_EVIDENCE_DIR_PROPERTY: String = "kettle.scalaCliEvidence.dir"
     const val CONSUMER_TOOL_CLASSPATH_PROPERTY: String = "kettle.consumerTool.classpath"
     const val DEFAULT_TIMEOUT_MINUTES: Long = 10L
@@ -77,9 +65,9 @@ object ExternalLauncher {
     }
 
     /**
-     * The ONLY sanctioned skip in this phase: the launcher binary is genuinely not installed. A launcher
-     * that exists but whose invocation fails (offline bootstrap, resolution error) MUST reach the test as
-     * a failing [LaunchResult] and be recorded -- see 26-CONTEXT.md "a recorded finding, never a silent skip".
+     * The ONLY sanctioned skip: the launcher binary is genuinely not installed. A launcher that exists but
+     * whose invocation fails (offline bootstrap, resolution error) MUST reach the test as a failing
+     * [LaunchResult] and be recorded -- a recorded finding, never a silent skip.
      */
     fun assumeLauncherPresent(property: String): Path {
         val launcher = launcherOrNull(property)
@@ -106,17 +94,16 @@ object ExternalLauncher {
         extraEnv: Map<String, String> = emptyMap(),
     ): LaunchResult {
         val launcher = assumeLauncherPresent(SBT_LAUNCHER_PROPERTY)
-        val command =
-            listOf(
-                launcher.toString(),
-                "-Dsbt.color=false",
-                "-Dsbt.supershell=false",
-                "-Dsbt.ci=true",
-                "-Dsbt.global.base=${isolation.resolve("gb")}",
-                "-Dsbt.boot.directory=${isolation.resolve("boot")}",
-                "-Dsbt.ivy.home=${isolation.resolve("ivy")}",
-                "-batch",
-            ) + commands
+        val command = listOf(
+            launcher.toString(),
+            "-Dsbt.color=false",
+            "-Dsbt.supershell=false",
+            "-Dsbt.ci=true",
+            "-Dsbt.global.base=${isolation.resolve("gb")}",
+            "-Dsbt.boot.directory=${isolation.resolve("boot")}",
+            "-Dsbt.ivy.home=${isolation.resolve("ivy")}",
+            "-batch",
+        ) + commands
         val builder =
             ProcessBuilder(command)
                 .directory(projectDir.toFile())
@@ -125,8 +112,8 @@ object ExternalLauncher {
         builder.environment().remove("SBT_OPTS")
         builder.environment().remove("JAVA_OPTS")
         builder.environment().remove("SBT_CREDENTIALS")
-        // Phase 27: per-run overrides (e.g. KETTLE_CACHE_DIR) supplied as ENVIRONMENT, never as a build
-        // setting -- so a from-scratch consumer's own build.sbt stays free of any Kettle-specific line.
+        // Per-run overrides (e.g. KETTLE_CACHE_DIR) supplied as ENVIRONMENT, never as a build setting --
+        // so a from-scratch consumer's own build.sbt stays free of any Kettle-specific line.
         extraEnv.forEach { (k, v) -> builder.environment()[k] = v }
         return launch(command, builder, timeoutMinutes)
     }
@@ -137,12 +124,12 @@ object ExternalLauncher {
         args: List<String>,
         extraFlags: List<String> = emptyList(),
         timeoutMinutes: Long = DEFAULT_TIMEOUT_MINUTES,
-        // Phase 28: when non-null, used INSTEAD of assumeLauncherPresent(MILL_LAUNCHER_PROPERTY) -- lets
+        // When non-null, used INSTEAD of assumeLauncherPresent(MILL_LAUNCHER_PROPERTY) -- lets
         // MillPluginFixture point at a real self-bootstrapped Mill 1.0.6 launcher rather than the installed
         // Homebrew 0.12.5 (which does not self-bootstrap other pinned versions).
         launcher: Path? = null,
-        // Phase 28: per-run overrides (e.g. KETTLE_CACHE_DIR) supplied as ENVIRONMENT, never as a build
-        // setting -- so a from-scratch consumer's own build.mill stays free of any Kettle-specific line.
+        // Per-run overrides (e.g. KETTLE_CACHE_DIR) supplied as ENVIRONMENT, never as a build setting --
+        // so a from-scratch consumer's own build.mill stays free of any Kettle-specific line.
         extraEnv: Map<String, String> = emptyMap(),
     ): LaunchResult {
         val resolved = launcher ?: assumeLauncherPresent(MILL_LAUNCHER_PROPERTY)
@@ -160,11 +147,11 @@ object ExternalLauncher {
     }
 
     /**
-     * Phase 29 / SCALACLI-01: a real `scala-cli` invocation -- used ONLY for the `export` subcommand
-     * (`export --sbt|--mill`); everything downstream of the export is driven by [runSbt]/[runMill] against
-     * the EXPORTED project directory. scala-cli is itself coursier-based, so `COURSIER_CACHE` isolation
-     * applies exactly as it does for sbt/Mill; `SCALA_CLI_HOME` (confirmed via `scala-cli export
-     * --help-env`) is scala-cli's own state directory and is isolated per run for the same reason.
+     * A real `scala-cli` invocation -- used ONLY for the `export` subcommand (`export --sbt|--mill`);
+     * everything downstream of the export is driven by [runSbt]/[runMill] against the EXPORTED project
+     * directory. scala-cli is itself coursier-based, so `COURSIER_CACHE` isolation applies exactly as it
+     * does for sbt/Mill; `SCALA_CLI_HOME` (confirmed via `scala-cli export --help-env`) is scala-cli's own
+     * state directory and is isolated per run for the same reason.
      */
     fun runScalaCli(
         projectDir: Path,
@@ -216,10 +203,8 @@ object ExternalLauncher {
         return file
     }
 
-    /**
-     * Phase 27 twin of [recordEvidence] that writes to `<kettle.deliveryEvidence.dir>/<fileName>` instead
-     * -- keeps Phase 27's evidence out of Phase 26's verdict-cited `kettle.spikeEvidence.dir`.
-     */
+    /** Twin of [recordEvidence] that writes to `<kettle.deliveryEvidence.dir>/<fileName>` instead --
+     *  keeps sbt delivery's evidence out of the verdict-cited `kettle.spikeEvidence.dir`. */
     fun recordDeliveryEvidence(fileName: String, content: String,): Path {
         val dirProperty =
             requireNotNull(System.getProperty(DELIVERY_EVIDENCE_DIR_PROPERTY)) {
@@ -232,10 +217,8 @@ object ExternalLauncher {
         return file
     }
 
-    /**
-     * Phase 28 twin of [recordEvidence] that writes to `<kettle.millEvidence.dir>/<fileName>` instead --
-     * keeps Phase 28's evidence out of both Phase 26's and Phase 27's verdict-cited evidence dirs.
-     */
+    /** Twin of [recordEvidence] that writes to `<kettle.millEvidence.dir>/<fileName>` instead -- keeps
+     *  Mill's evidence out of the other verdict-cited evidence dirs. */
     fun recordMillEvidence(fileName: String, content: String,): Path {
         val dirProperty =
             requireNotNull(System.getProperty(MILL_EVIDENCE_DIR_PROPERTY)) {
@@ -248,10 +231,8 @@ object ExternalLauncher {
         return file
     }
 
-    /**
-     * Phase 29 twin of [recordEvidence] that writes to `<kettle.scalaCliEvidence.dir>/<fileName>` instead
-     * -- keeps Phase 29's evidence out of Phase 26/27/28's verdict-cited evidence dirs.
-     */
+    /** Twin of [recordEvidence] that writes to `<kettle.scalaCliEvidence.dir>/<fileName>` instead -- keeps
+     *  scala-cli's evidence out of the other verdict-cited evidence dirs. */
     fun recordScalaCliEvidence(fileName: String, content: String,): Path {
         val dirProperty =
             requireNotNull(System.getProperty(SCALA_CLI_EVIDENCE_DIR_PROPERTY)) {

@@ -90,12 +90,11 @@ class ConsumerTransformCachingTest {
     }
 
     private val fixtureJar: Path
-        get() =
-            Path.of(
-                requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {
-                    "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-                },
-            )
+        get() = Path.of(
+            requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {
+                "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            },
+        )
 
     /**
      * A byte-different copy of the fixture jar carrying the SAME `kettle.dataenum.Money` class: the

@@ -18,15 +18,14 @@ import java.util.Properties
  * Applies Kettle's Kotlin compiler plugin to every JVM Kotlin compilation in a project, and makes the
  * `.tasty` files it emits visible to `scalac`.
  *
- * Two halves, split across the bytecode boundary (03-07 `<pipeline_facts>`):
+ * Two halves, split across the bytecode boundary:
  *  1. **During compilation** — the compiler plugin runs inside `IrGenerationExtension.generate`, before any
  *     `.class` exists. It writes `<Root>.tasty` and authors the class files kotlinc never produces
  *     (`Solo$.class`, `Tops$package.class`). It is put on kotlinc's classpath by the Kotlin Gradle Plugin
  *     itself, from [getPluginArtifact]'s Maven coordinate — this module has no code dependency on it.
  *  2. **After compilation** — `kettleAttachTasty<Compilation>` runs `TastyAttributionPass` over the same
  *     directory, patching the class files kotlinc did write with the `TASTY`/`Scala` attributes. Without
- *     that, scalac 3.3.8 silently ignores every `.tasty` (02-01 ground truth) — no error, the file is just
- *     never opened.
+ *     that, scalac 3.3.8 silently ignores every `.tasty` — no error, the file is just never opened.
  */
 class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
     /**
@@ -57,15 +56,15 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
 
         registerAttributionTask(kotlinCompilation, destinationDir)
 
-        // No OUTPUT_DIR_OPTION here (03-10 correction of a 03-07/03-09 design note): destinationDirectory is
-        // one of compileKotlin's own OUTPUT properties, and Gradle refuses to let a task's own input
-        // (pluginOptions) be computed from that same task's own output before the task has run — a real
-        // GradleRunner build fails with "Querying the mapped value ... before task ':compileKotlin' has
-        // completed is not supported". KettleTastyPipeline.resolveOutputDir() already falls back to
-        // JVMConfigurationKeys.OUTPUT_DIRECTORY, which kotlinc sets from its own `-d` argument (wired from
-        // this exact destinationDirectory by the Kotlin Gradle Plugin) — so the fallback alone is sufficient
-        // and carries no self-reference problem, since the compiler plugin reads it from inside kotlinc's
-        // own process, after compileKotlin's inputs are already resolved.
+        // No OUTPUT_DIR_OPTION here: destinationDirectory is one of compileKotlin's own OUTPUT properties,
+        // and Gradle refuses to let a task's own input (pluginOptions) be computed from that same task's
+        // own output before the task has run — a real GradleRunner build fails with "Querying the mapped
+        // value ... before task ':compileKotlin' has completed is not supported".
+        // KettleTastyPipeline.resolveOutputDir() already falls back to JVMConfigurationKeys.OUTPUT_DIRECTORY,
+        // which kotlinc sets from its own `-d` argument (wired from this exact destinationDirectory by the
+        // Kotlin Gradle Plugin) — so the fallback alone is sufficient and carries no self-reference problem,
+        // since the compiler plugin reads it from inside kotlinc's own process, after compileKotlin's inputs
+        // are already resolved.
         return kotlinCompilation.project.provider { emptyList() }
     }
 
@@ -79,29 +78,27 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
      *
      * Run out of process because `TastyAttributionPass` reads TASTY headers with `dotty.tools.tasty`, and
      * dragging `tasty-core`/`scala3-library` onto every consumer's buildscript classpath to do that would
-     * be a poor trade. `TastyAttributionMain` exists for exactly this (03-07).
+     * be a poor trade. `TastyAttributionMain` exists for exactly this.
      */
     private fun registerAttributionTask(kotlinCompilation: KotlinCompilation<*>, destinationDir: Provider<Directory>,) {
         val project = kotlinCompilation.project
         // Not kotlinCompilation.disambiguatedName: for the plain kotlin("jvm") plugin's single implicit
         // target, KotlinTarget.disambiguationClassifier is null, and upstream's implementation builds the
         // name with a raw StringBuilder.append(String?) — Java's null-to-"null" string coercion turns that
-        // into "nullMain", not "main" (found running a real Gradle build in 03-10; the unit-test-only
-        // ProjectBuilder stub of 03-09 never exercised a real KotlinCompilation instance). Multiplatform
-        // targets still disambiguate correctly since a non-null classifier is used as-is.
+        // into "nullMain", not "main". Multiplatform targets still disambiguate correctly since a non-null
+        // classifier is used as-is.
         val classifier = kotlinCompilation.target.disambiguationClassifier.orEmpty()
         val taskName =
             ATTRIBUTION_TASK_PREFIX + classifier +
                 kotlinCompilation.name.replaceFirstChar { it.uppercase() }
         if (project.tasks.names.contains(taskName)) return
 
-        val toolClasspath =
-            project.configurations.detachedConfiguration(
-                project.dependencies.create(
-                    KettlePluginCoordinates.GROUP_ID + ":" +
-                        KettlePluginCoordinates.EMITTER_ARTIFACT_ID + ":" + KETTLE_VERSION,
-                ),
-            )
+        val toolClasspath = project.configurations.detachedConfiguration(
+            project.dependencies.create(
+                KettlePluginCoordinates.GROUP_ID + ":" +
+                    KettlePluginCoordinates.EMITTER_ARTIFACT_ID + ":" + KETTLE_VERSION,
+            ),
+        )
 
         val attribution =
             project.tasks.register(taskName, JavaExec::class.java) { task ->

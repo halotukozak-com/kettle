@@ -66,11 +66,10 @@ class KettleGradlePluginFunctionalTest {
             "not a TASTY file — first bytes were " + tasty.take(4).joinToString { "%02X".format(it) },
         )
 
-        val widgetClass =
-            String(
-                Files.readAllBytes(classesDir.resolve("Widget.class")),
-                StandardCharsets.ISO_8859_1,
-            )
+        val widgetClass = String(
+            Files.readAllBytes(classesDir.resolve("Widget.class")),
+            StandardCharsets.ISO_8859_1,
+        )
         assertTrue(
             widgetClass.contains("TASTY"),
             "kotlinc's own Widget.class was never attributed, so scalac would silently ignore Widget.tasty",

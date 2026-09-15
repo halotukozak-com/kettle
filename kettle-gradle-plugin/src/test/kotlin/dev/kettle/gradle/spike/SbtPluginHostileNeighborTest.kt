@@ -13,17 +13,17 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
- * Phase 27 / SBT-03, ROADMAP SC3 -- proves tool dependencies never leak and derivation is a genuine
- * subprocess, against the PUBLISHED `kettle-sbt-plugin`. Extends [SbtHostileNeighborProbeTest] (26-02)'s
- * measured hostile-plugin-installation recipe rather than re-authoring it.
+ * Proves tool dependencies never leak and derivation is a genuine subprocess, against the PUBLISHED
+ * `kettle-sbt-plugin`. Extends [SbtHostileNeighborProbeTest]'s hostile-plugin-installation recipe rather
+ * than re-authoring it.
  *
  * Test A is a hostile-neighbour negative control (a real, provably-loaded conflicting
  * `org.ow2.asm:asm:7.0` forced onto sbt's own parent-first global-plugin classloader) that re-asserts
- * classpath purity AND an explicit `tasty-core` check ROADMAP SC3 names verbatim. Test B is a decisive
- * out-of-process fork proof: `dev.kettle.consumer.ConsumerMain` and `kotlin.metadata.*` must NOT be
- * loadable from sbt's own classloader even though a real `.tasty`-carrying jar was produced. `@Order`
- * pins Test A before Test B so Test B can APPEND its own section to the SAME evidence file Test A starts
- * -- the JUnit method-ordering annotation-based orderer is configured module-wide via
+ * classpath purity AND an explicit `tasty-core` check. Test B is a decisive out-of-process fork proof:
+ * `dev.kettle.consumer.ConsumerMain` and `kotlin.metadata.*` must NOT be loadable from sbt's own
+ * classloader even though a real `.tasty`-carrying jar was produced. `@Order` pins Test A before Test B
+ * so Test B can APPEND its own section to the SAME evidence file Test A starts -- the JUnit
+ * method-ordering annotation-based orderer is configured module-wide via
  * `src/test/resources/junit-platform.properties` rather than a class-level annotation, whose own name
  * would otherwise inflate a literal test-annotation occurrence count.
  */
@@ -56,7 +56,7 @@ class SbtPluginHostileNeighborTest {
         val env = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
         // Install the hostile neighbour BEFORE any sbt run -- sbt's DEFAULT global base under an EXPLICIT
-        // -Dsbt.global.base=<gb> override is <gb>/plugins/, NOT <gb>/1.0/plugins/ (26-02, measured).
+        // -Dsbt.global.base=<gb> override is <gb>/plugins/, NOT <gb>/1.0/plugins/.
         val hostileSbt = isolation.resolve("gb/plugins/hostile.sbt")
         Files.createDirectories(hostileSbt.parent)
         val hostileSbtContent =
@@ -166,8 +166,8 @@ class SbtPluginHostileNeighborTest {
             )
         }
 
-        // 5a. Explicit tasty-core check (ROADMAP SC3 names it verbatim; TOOL_LEAK_DENYLIST deliberately
-        // omits bare "tasty" because Scala 3's own toolchain may legitimately carry tasty-core_3).
+        // 5a. Explicit tasty-core check (TOOL_LEAK_DENYLIST deliberately omits bare "tasty" because
+        // Scala 3's own toolchain may legitimately carry tasty-core_3).
         val tastyEntries = (compileCp + runtimeCp).filter { it.contains("tasty", ignoreCase = true) }.distinct()
         val scalaToolchainRegex = Regex("^(tasty-core|scala3-library|scala3-compiler|scala3-)")
         var tastyVerdictYes = true
@@ -207,8 +207,8 @@ class SbtPluginHostileNeighborTest {
             evidence.appendLine(tastyFailures.toString())
         }
 
-        // Test B (@Order(2)) appends its own out-of-process fork-proof section plus the THIRD SBT-03
-        // verdict line to this SAME evidence file.
+        // Test B (@Order(2)) appends its own out-of-process fork-proof section plus a third verdict line
+        // to this SAME evidence file.
         ExternalLauncher.recordDeliveryEvidence("27-03-sbt03-hostile-neighbor.txt", evidence.toString())
 
         assertTrue(
@@ -240,7 +240,7 @@ class SbtPluginHostileNeighborTest {
             kotlinVersion = kotlinVersion,
         )
 
-        // A TEST-FIXTURE task only (not plugin code) -- 27-02 already measured SBT-01's bare-build.sbt bar,
+        // A TEST-FIXTURE task only (not plugin code) -- the bare-build.sbt bar is already covered elsewhere,
         // this test deliberately does not re-assert it.
         val forkProofTask =
             """
@@ -263,15 +263,14 @@ class SbtPluginHostileNeighborTest {
         val compileResult =
             ExternalLauncher.runSbt(projectDir, isolation, listOf("compile"), timeoutMinutes = 25, extraEnv = env)
                 .requireSuccess("sbt compile (Test B, triggers substitution + a real derivation)")
-        val forkProofResult =
-            ExternalLauncher.runSbt(
-                projectDir,
-                isolation,
-                listOf("kettleForkProof"),
-                timeoutMinutes = 25,
-                extraEnv = env,
-            )
-                .requireSuccess("sbt kettleForkProof")
+        val forkProofResult = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            listOf("kettleForkProof"),
+            timeoutMinutes = 25,
+            extraEnv = env,
+        )
+            .requireSuccess("sbt kettleForkProof")
 
         val forkProofLine =
             forkProofResult.output.lines().map { it.trim() }.firstOrNull { it.startsWith("KETTLE-FORK-PROOF:") }
@@ -387,11 +386,10 @@ private fun findArtifactUnder(root: Path, needle: String,): Path? {
 
 /** `<kettle.deliveryEvidence.dir>/<fileName>` -- read directly (never written to) so Test B can APPEND. */
 private fun deliveryEvidenceFile(fileName: String): Path {
-    val dir =
-        Path.of(
-            requireNotNull(System.getProperty(ExternalLauncher.DELIVERY_EVIDENCE_DIR_PROPERTY)) {
-                "${ExternalLauncher.DELIVERY_EVIDENCE_DIR_PROPERTY} is not set"
-            },
-        )
+    val dir = Path.of(
+        requireNotNull(System.getProperty(ExternalLauncher.DELIVERY_EVIDENCE_DIR_PROPERTY)) {
+            "${ExternalLauncher.DELIVERY_EVIDENCE_DIR_PROPERTY} is not set"
+        },
+    )
     return dir.resolve(fileName)
 }

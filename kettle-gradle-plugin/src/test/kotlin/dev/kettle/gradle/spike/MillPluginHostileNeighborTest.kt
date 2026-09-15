@@ -12,17 +12,15 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
- * Phase 28 / MILL-01's isolation measurement (28-03), ROADMAP SC1 -- closes the phase's one genuinely open
- * question (28-CONTEXT.md "The isolation question", 28-RESEARCH.md Pitfall 4 / Open Question 1): does
- * Mill's PERSISTENT daemon -- a single long-lived JVM handling every module's task bodies across MULTIPLE
- * separate `mill` CLI invocations -- defeat `Jvm.callProcess`'s documented subprocess isolation the way
- * sbt's per-invocation `-batch` model never had to worry about?
+ * Does Mill's PERSISTENT daemon -- a single long-lived JVM handling every module's task bodies across
+ * MULTIPLE separate `mill` CLI invocations -- defeat `Jvm.callProcess`'s documented subprocess isolation
+ * the way sbt's per-invocation `-batch` model never had to worry about?
  *
- * UNUSUAL for this phase: BOTH tests below DELIBERATELY never pass a `--no-daemon` flag for their
- * daemon-persistence-critical invocations -- the opposite of every other Phase 28 test. Passing that flag
- * would start a fresh JVM per invocation, which is exactly sbt's ALREADY-MEASURED-PASS per-invocation shape
- * (26-SPIKE-VERDICT.md section 1) -- it would prove nothing new about Mill's own daemon model. A future
- * reader must not "fix" these calls back to the usual pattern.
+ * UNUSUAL here: BOTH tests below DELIBERATELY never pass a `--no-daemon` flag for their
+ * daemon-persistence-critical invocations -- the opposite of the usual pattern elsewhere in this suite.
+ * Passing that flag would start a fresh JVM per invocation, which is exactly sbt's already-passing
+ * per-invocation shape -- it would prove nothing new about Mill's own daemon model. A future reader must
+ * not "fix" these calls back to the usual pattern.
  *
  * Test A is a hostile-neighbour negative control across TWO separate `mill` invocations sharing ONE
  * `MILL_HOME` (so the SAME persistent daemon handles both): a real, provably-resolved conflicting
@@ -64,7 +62,7 @@ class MillPluginHostileNeighborTest {
 
         // ONE isolation Path for this ENTIRE test method, reused across EVERY runMill call below -- a
         // fresh isolation Path per call would mean a fresh MILL_HOME, hence a different daemon lock,
-        // defeating the entire point of this measurement (28-CONTEXT.md).
+        // defeating the entire point of this measurement.
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val env = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
@@ -189,7 +187,7 @@ class MillPluginHostileNeighborTest {
         }
 
         // Environmental hygiene: shut down the daemon THIS test deliberately started BEFORE asserting, so
-        // a failing assertion still leaves no lingering Mill daemon process (27-GATE-EVIDENCE.md section 5).
+        // a failing assertion still leaves no lingering Mill daemon process.
         run(listOf("shutdown"), timeoutMinutes = 5).requireSuccess("mill shutdown after Test A")
 
         ExternalLauncher.recordMillEvidence("28-03-mill01-hostile-neighbor.txt", evidence.toString())
@@ -291,9 +289,8 @@ class MillPluginHostileNeighborTest {
         }
 
         // Static source guard: the production plugin must never use an in-process classloader shortcut or
-        // a hand-rolled subprocess mechanism (28-02's own acceptance criteria already assert this via a
-        // shell-level grep; this is a belt-and-braces in-test re-check against the SAME files, catching a
-        // future regression even if someone edits the plan's own shell-level checks away).
+        // a hand-rolled subprocess mechanism -- belt-and-braces in-test re-check, catching a future
+        // regression even if an external shell-level check is edited away.
         val pluginSrcRoot = MillPluginFixture.pluginDir().resolve("src")
         val scalaFiles = Files.walk(pluginSrcRoot).use { s -> s.filter { it.toString().endsWith(".scala") }.toList() }
         val scalaFileTexts = scalaFiles.associateWith { Files.readString(it) }
@@ -364,11 +361,10 @@ class MillPluginHostileNeighborTest {
 
 /** `<kettle.millEvidence.dir>/<fileName>` -- read directly (never written to) so Test B can APPEND. */
 private fun millEvidenceFile(fileName: String): Path {
-    val dir =
-        Path.of(
-            requireNotNull(System.getProperty(ExternalLauncher.MILL_EVIDENCE_DIR_PROPERTY)) {
-                "${ExternalLauncher.MILL_EVIDENCE_DIR_PROPERTY} is not set"
-            },
-        )
+    val dir = Path.of(
+        requireNotNull(System.getProperty(ExternalLauncher.MILL_EVIDENCE_DIR_PROPERTY)) {
+            "${ExternalLauncher.MILL_EVIDENCE_DIR_PROPERTY} is not set"
+        },
+    )
     return dir.resolve(fileName)
 }

@@ -34,12 +34,11 @@ object KettleConsumerSampleProject {
 
     fun write(
         projectDir: Path,
-        fixtureJar: Path =
-            Path.of(
-                requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {
-                    "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-                },
-            ),
+        fixtureJar: Path = Path.of(
+            requireNotNull(System.getProperty("kettle.dataEnumSealedFixture.jar")) {
+                "kettle.dataEnumSealedFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            },
+        ),
         testRepo: String = requireNotNull(System.getProperty("kettle.testRepo")),
         kettleVersion: String = requireNotNull(System.getProperty("kettle.version")),
         scalaVersion: String = requireNotNull(System.getProperty("kettle.scalaOracle.version")),
@@ -219,12 +218,11 @@ object KettleConsumerSampleProject {
      */
     fun writeArrow(
         projectDir: Path,
-        arrowGlueFixtureJar: Path =
-            Path.of(
-                requireNotNull(System.getProperty("kettle.arrowGlueFixture.jar")) {
-                    "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-                }.substringBefore(java.io.File.pathSeparatorChar),
-            ),
+        arrowGlueFixtureJar: Path = Path.of(
+            requireNotNull(System.getProperty("kettle.arrowGlueFixture.jar")) {
+                "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            }.substringBefore(java.io.File.pathSeparatorChar),
+        ),
         testRepo: String = requireNotNull(System.getProperty("kettle.testRepo")),
         kettleVersion: String = requireNotNull(System.getProperty("kettle.version")),
         scalaVersion: String = requireNotNull(System.getProperty("kettle.scalaOracle.version")),
