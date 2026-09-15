@@ -1,0 +1,54 @@
+# 39-03 Method 7 -- DEFAULTBRIDGE-01, real atStartOfDayIn/toInstant reduced-arity proof
+Scala matrix leg: 3.9.0
+resolved kettle.kotlinxDatetimeJvm.files:
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar
+derived plainJar: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
+report: patched=56 created=0 alreadyAttributed=22 runtimeBacking.backed=94 runtimeBacking.skipped=6
+frontEndDiagnostics.size = 217
+skipped.size = 6
+mapperUnsupported.size = 26
+
+
+compiled source:
+package kettle.consumer.datetime
+
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toInstant
+
+object DefaultBridgeConsumer {
+  def zoned(): String = {
+    val date = kotlinx.datetime.LocalDate(2024, 1, 1)
+    val zone = kotlinx.datetime.TimeZone.of("UTC")
+    date.atStartOfDayIn(zone).toString
+  }
+  def instant(): String = {
+    val dt = kotlinx.datetime.LocalDateTime(2024, 1, 1, 12, 0, 0, 0)
+    val zone = kotlinx.datetime.TimeZone.of("UTC")
+    dt.toInstant(zone).toString
+  }
+}
+
+result.success = true
+result.errorCount = 0
+
+MARKER: "OverloadMarker" in compiler output -> ABSENT
+MARKER: "youShallNotPass" in compiler output -> ABSENT
+
+execution outcome (zoned) = Success(2024-01-01T00:00:00Z)
+execution outcome (instant) = Success(2024-01-01T12:00:00Z)
+
+skipped (6):
+  kettle: kotlinx/datetime/LocalDateRange has none of its expected fields or getter methods ([start, endInclusive, endExclusive]); runtime backing skipped
+  kettle: kotlinx/datetime/LocalTimeKt$package$.atDate expected kotlinx/datetime/LocalTimeKt.atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;IV)Lkotlinx/datetime/LocalDateTime;, but that host declares under 'atDate': [atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;I)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILjava/time/Month;IILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;ILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILjava/time/Month;ILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;III)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;IIILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;IIILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;I)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;ILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;ILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;Lkotlinx/datetime/LocalDate;)Lkotlinx/datetime/LocalDateTime;]
+  kettle: kotlinx/datetime/LocalTimeKt$package$.atDate expected kotlinx/datetime/LocalTimeKt.atDate(Lkotlinx/datetime/LocalTime;IIIV)Lkotlinx/datetime/LocalDateTime;, but that host declares under 'atDate': [atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;I)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILjava/time/Month;IILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;ILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILjava/time/Month;ILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;III)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;IIILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;IIILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;I)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;ILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;ILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;Lkotlinx/datetime/LocalDate;)Lkotlinx/datetime/LocalDateTime;]
+  kettle: kotlinx/datetime/LocalTimeKt$package$.atDate expected kotlinx/datetime/LocalTimeKt.atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;IV)Lkotlinx/datetime/LocalDateTime;, but that host declares under 'atDate': [atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;I)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILjava/time/Month;IILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILjava/time/Month;ILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILjava/time/Month;ILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;III)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;IIILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;IIILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;I)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;ILkotlin/Unit;)Lkotlinx/datetime/LocalDateTime;, atDate$default(Lkotlinx/datetime/LocalTime;ILkotlinx/datetime/Month;ILkotlin/Unit;ILjava/lang/Object;)Lkotlinx/datetime/LocalDateTime;, atDate(Lkotlinx/datetime/LocalTime;Lkotlinx/datetime/LocalDate;)Lkotlinx/datetime/LocalDateTime;]
+  kettle: kotlinx/datetime/YearMonthRange has none of its expected fields or getter methods ([start, endInclusive, endExclusive]); runtime backing skipped
+  kettle: expected kotlinx/datetime/format/DateTimeFormatBuilderKt.optional$default(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Ljava/lang/String;ILjava/lang/Object;)V, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+
+MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family, Phases 30-32) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+MARKER: ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>, Phase 31) -> ABSENT -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5
+
+FULL COMPILER OUTPUT:
+
