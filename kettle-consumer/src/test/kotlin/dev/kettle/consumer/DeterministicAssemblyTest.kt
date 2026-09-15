@@ -11,17 +11,15 @@ import java.security.MessageDigest
 import java.util.zip.ZipFile
 
 /**
- * DJAR-03's determinism, criterion 1's untouched-cache-artifact property, and the 3.8.4-only bare-`.tasty`
- * compile-time trap guard (`.planning/STATE.md` "Phase 20 close" hazard #1) -- all proven for the REAL,
- * production `DerivedJarAssembler` against the `dataEnumSealedFixture` jar. No scalac anywhere in this
- * test -- purely structural/byte-level.
+ * Assembly determinism, the untouched-cache-artifact property, and the 3.8.4-only bare-`.tasty`
+ * compile-time trap guard -- all proven for the REAL, production `DerivedJarAssembler` against the
+ * `dataEnumSealedFixture` jar. No scalac anywhere in this test -- purely structural/byte-level.
  */
 class DeterministicAssemblyTest {
-    private val dataEnumSealedFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.dataEnumSealedFixture.jar")
-                ?: error("kettle.dataEnumSealedFixture.jar is not set"),
-        )
+    private val dataEnumSealedFixtureJar: Path = Path.of(
+        System.getProperty("kettle.dataEnumSealedFixture.jar")
+            ?: error("kettle.dataEnumSealedFixture.jar is not set"),
+    )
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
@@ -44,20 +42,18 @@ class DeterministicAssemblyTest {
         val workA = Files.createDirectories(tmp.resolve("run-a"))
         val workB = Files.createDirectories(tmp.resolve("run-b"))
 
-        val resultA =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = workA,
-                outJar = workA.resolve("derived-a.jar"),
-            )
-        val resultB =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = workB,
-                outJar = workB.resolve("derived-b.jar"),
-            )
+        val resultA = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = workA,
+            outJar = workA.resolve("derived-a.jar"),
+        )
+        val resultB = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = workB,
+            outJar = workB.resolve("derived-b.jar"),
+        )
 
         val bytesA = Files.readAllBytes(resultA.jar)
         val bytesB = Files.readAllBytes(resultB.jar)
@@ -103,13 +99,12 @@ class DeterministicAssemblyTest {
     fun `every tasty entry has a sibling class carrying the matching TASTY attribute -- zero orphans`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val result = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
 
         val names = entryNames(result.jar)
         val tastyEntries = names.filter { it.endsWith(".tasty") }
@@ -143,13 +138,12 @@ class DeterministicAssemblyTest {
     fun `every entry in the input jar survives into the derived jar`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val result = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
         val inputNames = entryNames(dataEnumSealedFixtureJar)
         val outputNames = entryNames(result.jar)
         assertTrue(

@@ -13,13 +13,12 @@ object ConsumerMain {
     @JvmStatic
     fun main(args: Array<String>) {
         require(args.size >= 2) { "usage: ConsumerMain <plainJar> <outJar> [<classpathRoot> ...]" }
-        val derived =
-            DerivedJarAssembler.assemble(
-                plainJar = Path.of(args[0]),
-                classpath = args.drop(2).map { Path.of(it) },
-                workRoot = Files.createTempDirectory("kettle-consumer"),
-                outJar = Path.of(args[1]),
-            )
+        val derived = DerivedJarAssembler.assemble(
+            plainJar = Path.of(args[0]),
+            classpath = args.drop(2).map { Path.of(it) },
+            workRoot = Files.createTempDirectory("kettle-consumer"),
+            outJar = Path.of(args[1]),
+        )
         println(
             "Kettle: derived ${args[1]} — patched=${derived.report.patched.size} " +
                 "created=${derived.report.created.size} backed=${derived.report.runtimeBacking.backed.size} " +

@@ -8,10 +8,10 @@ import java.io.ByteArrayInputStream
 import java.util.jar.Manifest
 
 /**
- * DJAR-04 (signed-jar half): pure, in-memory unit tests for [SignedJarHygiene] -- no `ZipFile`/`Files` I/O,
- * so `isSignatureFile` and `stripSignature` are exercised directly against byte arrays. The real
- * jarsigner-produced fixture and its end-to-end assembly are proven separately
- * (`SignedFixtureHygieneTest` / `SignedJarAssemblerProofTest` in `kettle-testkit`).
+ * Pure, in-memory unit tests for [SignedJarHygiene] -- no `ZipFile`/`Files` I/O, so `isSignatureFile` and
+ * `stripSignature` are exercised directly against byte arrays. The real jarsigner-produced fixture and its
+ * end-to-end assembly are proven separately (`SignedFixtureHygieneTest` / `SignedJarAssemblerProofTest` in
+ * `kettle-testkit`).
  */
 class SignedJarHygieneTest {
     @Test
@@ -37,22 +37,21 @@ class SignedJarHygieneTest {
 
     @Test
     fun `stripSignature drops per-entry digests and Sealed, keeps Multi-Release and Manifest-Version`() {
-        val input =
-            manifest(
-                """
-                Manifest-Version: 1.0
-                Multi-Release: true
-                Sealed: true
+        val input = manifest(
+            """
+            Manifest-Version: 1.0
+            Multi-Release: true
+            Sealed: true
 
-                Name: kettle/signed/Ticket.class
-                SHA-256-Digest: bm90LWEtcmVhbC1kaWdlc3Q=
+            Name: kettle/signed/Ticket.class
+            SHA-256-Digest: bm90LWEtcmVhbC1kaWdlc3Q=
 
-                Name: kettle/signed/
-                Sealed: true
-                SHA-384-Digest: YW5vdGhlci1mYWtlLWRpZ2VzdA==
+            Name: kettle/signed/
+            Sealed: true
+            SHA-384-Digest: YW5vdGhlci1mYWtlLWRpZ2VzdA==
 
-                """,
-            )
+            """,
+        )
         val out = SignedJarHygiene.stripSignature(input)
         val parsed = Manifest(ByteArrayInputStream(out))
 
@@ -73,17 +72,16 @@ class SignedJarHygieneTest {
 
     @Test
     fun `stripSignature keeps a per-entry section that still has a real attribute after stripping`() {
-        val input =
-            manifest(
-                """
-                Manifest-Version: 1.0
+        val input = manifest(
+            """
+            Manifest-Version: 1.0
 
-                Name: kettle/signed/Ticket.class
-                SHA-256-Digest: bm90LWEtcmVhbC1kaWdlc3Q=
-                Content-Type: application/x-kettle
+            Name: kettle/signed/Ticket.class
+            SHA-256-Digest: bm90LWEtcmVhbC1kaWdlc3Q=
+            Content-Type: application/x-kettle
 
-                """,
-            )
+            """,
+        )
         val out = SignedJarHygiene.stripSignature(input)
         val parsed = Manifest(ByteArrayInputStream(out))
 
@@ -108,14 +106,13 @@ class SignedJarHygieneTest {
 
     @Test
     fun `stripSignature is idempotent on an already-clean manifest`() {
-        val input =
-            manifest(
-                """
-                Manifest-Version: 1.0
-                Multi-Release: true
+        val input = manifest(
+            """
+            Manifest-Version: 1.0
+            Multi-Release: true
 
-                """,
-            )
+            """,
+        )
         val once = SignedJarHygiene.stripSignature(input)
         val twice = SignedJarHygiene.stripSignature(once)
         assertTrue(once.contentEquals(twice), "stripSignature must be idempotent once the manifest is clean")

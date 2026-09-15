@@ -15,14 +15,13 @@ import java.nio.file.Path
  * capturing stdout around the call.
  */
 class ConsumerMainTest {
-    private val dataEnumSealedFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.dataEnumSealedFixture.jar")
-                ?: error("kettle.dataEnumSealedFixture.jar is not set"),
-        )
+    private val dataEnumSealedFixtureJar: Path = Path.of(
+        System.getProperty("kettle.dataEnumSealedFixture.jar")
+            ?: error("kettle.dataEnumSealedFixture.jar is not set"),
+    )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
-    // same "borrow a real class's own jar" trick 20-02/20-04/20-05/20-06's own tests already use.
+    // same "borrow a real class's own jar" trick other tests in this module already use.
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
     private fun captureStdout(block: () -> Unit): String {
@@ -95,12 +94,11 @@ class ConsumerMainTest {
             captureStdout {
                 ConsumerMain.main(arrayOf(dataEnumSealedFixtureJar.toString(), outJar.toString()))
             }
-        val result =
-            DerivedJarAssembler.assemble(
-                plainJar = dataEnumSealedFixtureJar,
-                workRoot = Files.createTempDirectory("consumer-main-test-cross-check"),
-                outJar = tmp.resolve("cross-check.jar"),
-            )
+        val result = DerivedJarAssembler.assemble(
+            plainJar = dataEnumSealedFixtureJar,
+            workRoot = Files.createTempDirectory("consumer-main-test-cross-check"),
+            outJar = tmp.resolve("cross-check.jar"),
+        )
         result.skipped.forEach { skip ->
             assertTrue(output.contains(skip), "expected the skipped entry '$skip' to be printed, got:\n$output")
         }

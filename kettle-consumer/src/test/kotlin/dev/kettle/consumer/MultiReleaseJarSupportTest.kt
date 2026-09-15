@@ -13,14 +13,14 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * DJAR-04 (MRJAR half): unit coverage for [MultiReleaseJarSupport.patchVersionedCopies] against
- * hand-built work dirs, plus an end-to-end assertion through the REAL [DerivedJarAssembler] over the
- * `kettle.mrjar` toy multi-release fixture -- both `kettle/mrjar/Coupon.class` and
- * `META-INF/versions/9/kettle/mrjar/Coupon.class` must end up carrying a TASTY attribute whose 16 UUID
- * bytes are IDENTICAL, proven by reading real bytes with `TastyAttributionPass`'s own detection logic.
+ * Unit coverage for [MultiReleaseJarSupport.patchVersionedCopies] against hand-built work dirs, plus an
+ * end-to-end assertion through the REAL [DerivedJarAssembler] over the `kettle.mrjar` toy multi-release
+ * fixture -- both `kettle/mrjar/Coupon.class` and `META-INF/versions/9/kettle/mrjar/Coupon.class` must end
+ * up carrying a TASTY attribute whose 16 UUID bytes are IDENTICAL, proven by reading real bytes with
+ * `TastyAttributionPass`'s own detection logic.
  *
  * The no-versioned-entries no-op guarantee is covered separately by re-running `DerivedJarAssemblerTest`
- * / `DeterministicAssemblyTest` (21-03) unmodified.
+ * / `DeterministicAssemblyTest` unmodified.
  */
 class MultiReleaseJarSupportTest {
     // ---- helpers -------------------------------------------------------------------------------------
@@ -30,17 +30,16 @@ class MultiReleaseJarSupportTest {
      *  toolingLength), then the 16 UUID bytes. */
     private fun fakeTasty(uuid: ByteArray): ByteArray {
         require(uuid.size == 16)
-        val header =
-            byteArrayOf(
-                0x5C,
-                0xA1.toByte(),
-                0xAB.toByte(),
-                0x1F, // magic -- uuidOf only skips 4 bytes
-                0x80.toByte(),
-                0x80.toByte(),
-                0x80.toByte(),
-                0x80.toByte(), // major, minor, experimental, toolingLength = 0
-            )
+        val header = byteArrayOf(
+            0x5C,
+            0xA1.toByte(),
+            0xAB.toByte(),
+            0x1F, // magic -- uuidOf only skips 4 bytes
+            0x80.toByte(),
+            0x80.toByte(),
+            0x80.toByte(),
+            0x80.toByte(), // major, minor, experimental, toolingLength = 0
+        )
         return header + uuid
     }
 
@@ -161,24 +160,22 @@ class MultiReleaseJarSupportTest {
 
     // ---- behaviour 5: end-to-end through the REAL assembler over the toy MRJAR fixture ------------
 
-    private val mrjarFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.mrjarFixture.jar")
-                ?: error("kettle.mrjarFixture.jar is not set -- the test task must inject the MRJAR fixture jar"),
-        )
+    private val mrjarFixtureJar: Path = Path.of(
+        System.getProperty("kettle.mrjarFixture.jar")
+            ?: error("kettle.mrjarFixture.jar is not set -- the test task must inject the MRJAR fixture jar"),
+    )
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
     @Test
     fun `assembling the toy MRJAR fixture leaves base and versioned Coupon carrying the SAME TASTY UUID`(
         @TempDir tmp: Path,
     ) {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = mrjarFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("mrjar-derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = mrjarFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("mrjar-derived.jar"),
+        )
         assertTrue(d.frontEndDiagnostics.isEmpty(), "front-end diagnostics: ${d.frontEndDiagnostics}")
         assertTrue(d.skipped.isEmpty(), "runtime-backing skips: ${d.skipped}")
 
@@ -213,13 +210,12 @@ class MultiReleaseJarSupportTest {
     fun `the re-jarred MRJAR output keeps Multi-Release true and both class entries`(
         @TempDir tmp: Path,
     ) {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = mrjarFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("mrjar-derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = mrjarFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("mrjar-derived.jar"),
+        )
         java.util.zip.ZipFile(d.jar.toFile()).use { zip ->
             val names = zip.entries().asSequence().map { it.name }.toSet()
             assertTrue("kettle/mrjar/Coupon.class" in names, "missing base class entry: $names")

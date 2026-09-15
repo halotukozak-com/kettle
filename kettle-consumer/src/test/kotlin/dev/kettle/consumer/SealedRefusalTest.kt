@@ -17,24 +17,23 @@ import java.util.zip.ZipOutputStream
 import kotlin.io.path.outputStream
 
 /**
- * Criterion 3's cross-class refuse-to-seal negative control, per `21-RESEARCH.md`'s Pattern 3: two
- * ALREADY-SHIPPED, unchanged mechanisms -- `MetadataClassExtractor.toKSealedSubclass`'s "skip with warning,
- * never abort" degrade and `KotlinToScala3Mapper.sealedChildMappingFailureReason`'s downstream lookup miss
- * -- compose for free into a located `SEALED_HIERARCHY_NOT_EMITTABLE` refusal when a sealed subclass's own
- * `.class` entry is genuinely MISSING from the jar. This test adds ZERO production code; it only proves the
- * composition already works, and records exactly what it measures (including which direction, if any, the
- * refusal cascades up the two-level `Shape`/`Polygon` hierarchy).
+ * A cross-class refuse-to-seal negative control: two already-shipped, unchanged mechanisms --
+ * `MetadataClassExtractor.toKSealedSubclass`'s "skip with warning, never abort" degrade and
+ * `KotlinToScala3Mapper.sealedChildMappingFailureReason`'s downstream lookup miss -- compose for free into
+ * a located `SEALED_HIERARCHY_NOT_EMITTABLE` refusal when a sealed subclass's own `.class` entry is
+ * genuinely MISSING from the jar. This test adds ZERO production code; it only proves the composition
+ * already works, and records which direction, if any, the refusal cascades up the two-level
+ * `Shape`/`Polygon` hierarchy.
  *
  * Deliberately lives in `kettle-consumer`, not `kettle-metadata-frontend/src/test`: it drives BOTH the
  * front end and `kettle-mapper` directly, and `checkFrontendPurity` forbids `kettle-metadata-frontend` from
  * depending on `kettle-mapper`.
  */
 class SealedRefusalTest {
-    private val dataEnumSealedFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.dataEnumSealedFixture.jar")
-                ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val dataEnumSealedFixtureJar: Path = Path.of(
+        System.getProperty("kettle.dataEnumSealedFixture.jar")
+            ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
@@ -75,15 +74,13 @@ class SealedRefusalTest {
         val mutilated = mutilatedJar(tmp.resolve("mutilated.jar"), omittedEntry)
         val result = MetadataModuleExtractor.extractFrom(mutilated, listOf(kotlinStdlibJar))
 
-        // MEASURED (not the plan's original one-diagnostic assumption): a genuinely missing `.class` entry
-        // is reported TWICE for the same root cause -- once by `toKSealedSubclass`'s own explicit
-        // `diagnostics.skip(..., "unresolved sealed subclass on the classpath", ...)`, and once more when
-        // that same call immediately builds the subclass's own `KTypeRef` via
-        // `MetadataTypeMapper.classifierRef`, which independently re-resolves the identical missing
-        // classifier and reports its own generic "unresolved classifier on the classpath". Both diagnostics
-        // name Square, both are non-fatal, and this is recorded verbatim here rather than papered over with
-        // a front-end change (out of this plan's "zero production code" scope, and not a dangling-@Child
-        // bug -- see the tests below).
+        // A genuinely missing `.class` entry is reported TWICE for the same root cause -- once by
+        // `toKSealedSubclass`'s own explicit `diagnostics.skip(..., "unresolved sealed subclass on the
+        // classpath", ...)`, and once more when that same call immediately builds the subclass's own
+        // `KTypeRef` via `MetadataTypeMapper.classifierRef`, which independently re-resolves the identical
+        // missing classifier and reports its own generic "unresolved classifier on the classpath". Both
+        // diagnostics name Square, both are non-fatal, and this is recorded verbatim here rather than
+        // papered over with a front-end change (not a dangling-@Child bug -- see the tests below).
         val squareDiagnostics = result.diagnostics.filter { it.subject.contains("Square") }
         assertEquals(
             2,
@@ -138,7 +135,6 @@ class SealedRefusalTest {
 
         val rendered = refusal.render()
         assertTrue(rendered.isNotBlank(), "expected a non-empty rendered diagnostic")
-        // Recorded verbatim for the SUMMARY, per this plan's own output spec.
         println("[SealedRefusalTest] UnsupportedFeature.render() for the missing-Square control: $rendered")
     }
 
@@ -176,14 +172,13 @@ class SealedRefusalTest {
     }
 
     /**
-     * Level-1 control: does the refusal cascade from `Polygon` up to `Shape`? MEASURED, not assumed:
+     * Level-1 control: does the refusal cascade from `Polygon` up to `Shape`? No:
      * `SealedHierarchySynthesis.unrepresentableReason`'s `childMappingFailureReason` check, called from
      * `Shape`'s own mapping with `Polygon` as the subclass under test, looks `Polygon` up in
      * `topLevelDeclsByFullName` (it IS present -- only `Polygon`'s OWN child `Square` is missing, `Polygon`
      * itself still fully extracted) and finds it public with fully representable supertypes/ctor params, so
-     * it returns `null` -- unrelated to whether `Polygon` itself lost ITS OWN sealed status. The measured
-     * result: the refusal does NOT cascade. `Shape` stays sealed; only `Polygon` (the level that directly
-     * lost a child) is demoted to unsealed.
+     * it returns `null` -- unrelated to whether `Polygon` itself lost ITS OWN sealed status. `Shape` stays
+     * sealed; only `Polygon` (the level that directly lost a child) is demoted to unsealed.
      */
     @Test
     fun `the refusal does not cascade -- Shape stays sealed even though its child Polygon does not`(
@@ -218,28 +213,25 @@ class SealedRefusalTest {
     }
 
     /**
-     * The real, production `DerivedJarAssembler`'s own behavior on this input, RECORDED rather than
-     * designed around. **Measured finding, not the plan's original assumption**: 21-03 deliberately removed
-     * the throwaway helper's hard `check(mapped.unsupported.isEmpty())` (see `21-03-SUMMARY.md`'s own
-     * key-decision) -- a production caller over an arbitrary published jar must surface, never abort on, a
+     * The real, production `DerivedJarAssembler`'s own behavior on this input, recorded rather than
+     * designed around: a production caller over an arbitrary published jar must surface, never abort on, a
      * non-fatal mapper refusal the mapper itself already tolerates and continues past. So `assemble()` does
-     * NOT throw here: it succeeds, and the refusal is surfaced via `DerivedJar.mapperUnsupported`, exactly
-     * the same "skip with warning, never abort" channel 21-04 already exercised for `Palette.GREEN`. This is
-     * NOT a dangling-`@Child` leak (the previous test already proves `Polygon` is emitted unsealed), so it is
-     * recorded here as a measured, expected fact -- not escalated as a blocking finding.
+     * NOT throw here: it succeeds, and the refusal is surfaced via `DerivedJar.mapperUnsupported`, the same
+     * "skip with warning, never abort" channel exercised elsewhere for `Palette.GREEN`. This is NOT a
+     * dangling-`@Child` leak (the previous test already proves `Polygon` is emitted unsealed) -- it is an
+     * expected, recorded fact, not a blocking finding.
      */
     @Test
     fun `the real assembler surfaces the refusal via mapperUnsupported without aborting the whole assembly`(
         @TempDir tmp: Path,
     ) {
         val mutilated = mutilatedJar(tmp.resolve("mutilated.jar"), omittedEntry)
-        val result =
-            DerivedJarAssembler.assemble(
-                plainJar = mutilated,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val result = DerivedJarAssembler.assemble(
+            plainJar = mutilated,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
 
         val sealedRefusals =
             result.mapperUnsupported.filter { it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE }
