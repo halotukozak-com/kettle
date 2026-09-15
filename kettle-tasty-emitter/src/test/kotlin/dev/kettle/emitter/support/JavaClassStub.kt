@@ -15,9 +15,8 @@ object JavaClassStub {
         simpleName: String,
         outDir: Path,
     ): Path {
-        val compiler =
-            ToolProvider.getSystemJavaCompiler()
-                ?: error("No system Java compiler available; run tests on a JDK, not a JRE")
+        val compiler = ToolProvider.getSystemJavaCompiler()
+            ?: error("No system Java compiler available; run tests on a JDK, not a JRE")
         val srcDir = Files.createTempDirectory("kettle-javastub-src")
         val pkgDir = srcDir.resolve(packageName.replace('.', '/'))
         Files.createDirectories(pkgDir)

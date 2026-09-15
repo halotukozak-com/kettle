@@ -153,30 +153,27 @@ class SealedGroundTruthTest {
 
     companion object {
         //language=Scala
-        private val FLAT_TRAIT_SOURCE =
-            """
+        private val FLAT_TRAIT_SOURCE = """
             package kettle.ref
 
             sealed trait Shape
             case class Circle(radius: Double) extends Shape
             case class Square(side: Double) extends Shape
 
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val FLAT_CLASS_SOURCE =
-            """
+        private val FLAT_CLASS_SOURCE = """
             package kettle.ref
 
             sealed abstract class Expr
             case class Num(value: Int) extends Expr
             case class Neg(inner: Expr) extends Expr
 
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val NESTED_SOURCE =
-            """
+        private val NESTED_SOURCE = """
             package kettle.ref
 
             sealed trait Nested
@@ -184,41 +181,36 @@ class SealedGroundTruthTest {
             case class NestedLeaf(x: Int) extends NestedChild
             case class OtherNestedChild(y: Int) extends Nested
 
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val OBJECT_CHILD_SOURCE =
-            """
+        private val OBJECT_CHILD_SOURCE = """
             package kettle.ref
 
             sealed trait Result
             case object Loading extends Result
             case class Loaded(value: Int) extends Result
 
-            """.trimIndent()
+        """.trimIndent()
 
         /** Marks a `scala.annotation.internal.Child` annotation constructor selection, however it is referenced. */
         private const val CHILD_CTOR_MARKER: String = "scala.annotation.internal.Child"
 
         /** Measured flag tags on the `Shape` TYPEDEF (isTrait + isSealed, no ENUM, no CASE), in written order. */
-        val SEALED_TRAIT_ROOT_FLAG_TAGS: List<Int> =
-            listOf(TastyFormat.SEALED(), TastyFormat.TRAIT())
+        val SEALED_TRAIT_ROOT_FLAG_TAGS: List<Int> = listOf(TastyFormat.SEALED(), TastyFormat.TRAIT())
 
         /** Measured flag tags on the `Expr` TYPEDEF (sealed abstract class: no ENUM, no TRAIT), in written order. */
-        val SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS: List<Int> =
-            listOf(TastyFormat.SEALED(), TastyFormat.ABSTRACT())
+        val SEALED_ABSTRACT_CLASS_ROOT_FLAG_TAGS: List<Int> = listOf(TastyFormat.SEALED(), TastyFormat.ABSTRACT())
 
         /** Measured node-tag path of a CLASS-shaped `@Child` argument: the tag of the argument node, then of its qualifier. */
-        val CLASS_CHILD_ARGUMENT_TAGS: List<Int> =
-            listOf(TastyFormat.TYPEREF(), TastyFormat.TERMREFpkg())
+        val CLASS_CHILD_ARGUMENT_TAGS: List<Int> = listOf(TastyFormat.TYPEREF(), TastyFormat.TERMREFpkg())
 
         /**
          * Measured flag tags on the INTERMEDIATE `NestedChild` TYPEDEF -- itself a subclass of `Nested` and itself
          * sealed. Expected to equal SEALED_TRAIT_ROOT_FLAG_TAGS; asserted separately so a divergence is visible
          * rather than assumed away.
          */
-        val INTERMEDIATE_SEALED_FLAG_TAGS: List<Int> =
-            listOf(TastyFormat.SEALED(), TastyFormat.TRAIT())
+        val INTERMEDIATE_SEALED_FLAG_TAGS: List<Int> = listOf(TastyFormat.SEALED(), TastyFormat.TRAIT())
 
         /**
          * Measured node-tag path of the `@Child` argument for a TOP-LEVEL (non-companion) `case object` child.
@@ -234,8 +226,7 @@ class SealedGroundTruthTest {
          * The test below accepts either qualifier form (never weakening the `TERMREF` tag assertion itself)
          * and skips the by-name `.name` assertion only for the `SHAREDtype` case, per that same precedent.
          */
-        val OBJECT_CHILD_ARGUMENT_TAGS: List<Int> =
-            listOf(TastyFormat.TERMREF(), TastyFormat.TERMREFpkg())
+        val OBJECT_CHILD_ARGUMENT_TAGS: List<Int> = listOf(TastyFormat.TERMREF(), TastyFormat.TERMREFpkg())
     }
 
     @Test
@@ -283,10 +274,9 @@ class SealedGroundTruthTest {
     fun `a case-class child is a class-shaped Child argument, not the term shape Phase 4 built`() {
         val c = compile("Shape.scala", FLAT_TRAIT_SOURCE, "kettle/ref/Shape.tasty")
         val typeDef = c.root.child(TastyFormat.TYPEDEF())!!
-        val childAnnotations =
-            typeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
-                collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
-            }
+        val childAnnotations = typeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
+            collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
+        }
         assertEquals(
             2,
             childAnnotations.size,
@@ -338,10 +328,9 @@ class SealedGroundTruthTest {
     fun `an intermediate sealed node lists only its OWN direct children`() {
         val nestedChild = compile("Nested.scala", NESTED_SOURCE, "kettle/ref/NestedChild.tasty")
         val nestedChildTypeDef = nestedChild.root.child(TastyFormat.TYPEDEF())!!
-        val nestedChildAnnotations =
-            nestedChildTypeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
-                collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
-            }
+        val nestedChildAnnotations = nestedChildTypeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
+            collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
+        }
         assertEquals(
             1,
             nestedChildAnnotations.size,
@@ -362,10 +351,9 @@ class SealedGroundTruthTest {
 
         val nested = compile("Nested.scala", NESTED_SOURCE, "kettle/ref/Nested.tasty")
         val nestedTypeDef = nested.root.child(TastyFormat.TYPEDEF())!!
-        val nestedAnnotations =
-            nestedTypeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
-                collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
-            }
+        val nestedAnnotations = nestedTypeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
+            collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
+        }
         assertEquals(
             2,
             nestedAnnotations.size,
@@ -389,10 +377,9 @@ class SealedGroundTruthTest {
     fun `a top-level case object child uses a term-shaped Child argument`() {
         val c = compile("Result.scala", OBJECT_CHILD_SOURCE, "kettle/ref/Result.tasty")
         val typeDef = c.root.child(TastyFormat.TYPEDEF())!!
-        val childAnnotations =
-            typeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
-                collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
-            }
+        val childAnnotations = typeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
+            collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
+        }
         assertEquals(
             2,
             childAnnotations.size,

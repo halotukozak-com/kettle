@@ -59,10 +59,15 @@ class InnerClassGroundTruthTest {
         val tastyFile = out.resolve(tastyRelPath)
         check(Files.exists(tastyFile)) {
             "expected tasty at $tastyRelPath but scalac wrote:\n" +
-                Files.walk(out).use { p ->
-                    p.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.sorted().toList()
-                }
-                    .joinToString("\n")
+                Files
+                    .walk(out)
+                    .use { p ->
+                        p
+                            .filter { Files.isRegularFile(it) }
+                            .map { out.relativize(it).toString() }
+                            .sorted()
+                            .toList()
+                    }.joinToString("\n")
         }
         val layout = TastyDump.parse(Files.readAllBytes(tastyFile))
         return Compiled(layout.names, layout.section("ASTs")!!.bytes, out)
@@ -104,18 +109,16 @@ class InnerClassGroundTruthTest {
 
     companion object {
         //language=Scala
-        val OUTER_SOURCE =
-            """
+        val OUTER_SOURCE = """
             package kettle.ref
 
             class Outer(val label: String):
               class Inner(val n: Int):
                 def describe: String = label + ":" + n
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        val OUTER_PROBE_SOURCE =
-            """
+        val OUTER_PROBE_SOURCE = """
             package kettle.ref
 
             class Outer(val label: String):
@@ -127,7 +130,7 @@ class InnerClassGroundTruthTest {
                 val o = new Outer("L")
                 val i = new o.Inner(5)
                 i.describe
-            """.trimIndent()
+        """.trimIndent()
     }
 
     @Test
@@ -158,11 +161,10 @@ class InnerClassGroundTruthTest {
             it.tag == TastyFormat.TYPEDEF() &&
                 it.name?.endsWith("$") == true
         }
-        val innerInsideCompanion =
-            companionModules.any { module ->
-                module.child(TastyFormat.TEMPLATE())?.childrenWith(TastyFormat.TYPEDEF())?.any { it.name == "Inner" } ==
-                    true
-            }
+        val innerInsideCompanion = companionModules.any { module ->
+            module.child(TastyFormat.TEMPLATE())?.childrenWith(TastyFormat.TYPEDEF())?.any { it.name == "Inner" } ==
+                true
+        }
         assertFalse(
             innerInsideCompanion,
             "Inner must not be a member of any companion/module class TEMPLATE:\n" + render(c.root),

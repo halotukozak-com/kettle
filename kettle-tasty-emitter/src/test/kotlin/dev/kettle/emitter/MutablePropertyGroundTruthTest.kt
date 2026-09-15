@@ -41,8 +41,7 @@ class MutablePropertyGroundTruthTest {
 
     private companion object {
         //language=Scala
-        const val BOX_SOURCE =
-            """
+        const val BOX_SOURCE = """
             package kettle.ref
 
             class Box:

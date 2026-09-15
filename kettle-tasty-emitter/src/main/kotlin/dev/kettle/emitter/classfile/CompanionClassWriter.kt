@@ -9,7 +9,7 @@ import java.nio.ByteBuffer
  * Measured during planning: without `TASTY` + `Scala`, scalac parses the class as a plain Java class
  * and never opens the `.tasty` at all — a .tasty declaring a completely different class still
  * "compiles fine" because it is simply ignored. With them, scalac unpickles the .tasty and a mismatch
- * surfaces immediately. This writer is therefore load-bearing for EMIT-01, not cosmetic.
+ * surfaces immediately. This writer is therefore load-bearing, not cosmetic.
  *
  * Real scalac output for `class Foo` carries: SourceFile, TASTY (16 bytes = the .tasty header UUID),
  * Scala (0 bytes).

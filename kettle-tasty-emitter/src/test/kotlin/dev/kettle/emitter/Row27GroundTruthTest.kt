@@ -112,18 +112,20 @@ class Row27GroundTruthTest {
     }
 
     /** Leading children of a constructor DEFDEF that sit in type-parameter-clause position. */
-    private fun typeParamClause(ctor: AstNode): List<AstNode> =
-        ctor.children.takeWhile { it.tag == TastyFormat.TYPEPARAM() || it.tag == TastyFormat.SHAREDtype() }
+    private fun typeParamClause(ctor: AstNode): List<AstNode> = ctor.children.takeWhile {
+        it.tag ==
+            TastyFormat.TYPEPARAM() ||
+            it.tag == TastyFormat.SHAREDtype()
+    }
 
     @Test
     fun `the primary constructor of a native generic class carries a FRESH TYPEPARAM, not a SHAREDtype`() {
         val c = compile("Box.scala", "package k\nclass Box[T](val x: T)\n", "k/Box.tasty")
         val ctor = defDefNamed(c.tree, "<init>")
 
-        val clause =
-            ctor.children.first {
-                it.tag == TastyFormat.TYPEPARAM() || it.tag == TastyFormat.SHAREDtype()
-            }
+        val clause = ctor.children.first {
+            it.tag == TastyFormat.TYPEPARAM() || it.tag == TastyFormat.SHAREDtype()
+        }
         assertEquals(
             TastyFormat.TYPEPARAM(),
             clause.tag,

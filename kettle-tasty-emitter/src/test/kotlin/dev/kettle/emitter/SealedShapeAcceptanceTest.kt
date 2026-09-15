@@ -45,14 +45,13 @@ class SealedShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val source =
-            """
+        val source = """
             package kettle.consumer
 
             object C {
               val s: kettle.emitted.Shape = kettle.emitted.Circle(1.0)
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to source),
             tmp.resolve("out1"),
@@ -68,8 +67,7 @@ class SealedShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -79,7 +77,7 @@ class SealedShapeAcceptanceTest {
                 case sq: kettle.emitted.Square => 1
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out2"),
@@ -99,8 +97,7 @@ class SealedShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -109,7 +106,7 @@ class SealedShapeAcceptanceTest {
                 case c: kettle.emitted.Circle => 0
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out3"),
@@ -135,8 +132,7 @@ class SealedShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val exhaustive =
-            """
+        val exhaustive = """
             package kettle.consumer
 
             object C {
@@ -146,7 +142,7 @@ class SealedShapeAcceptanceTest {
                 case l: kettle.emitted.Loaded => 1
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val okExhaustive = ScalaOracle.compile(
             mapOf("C.scala" to exhaustive),
             tmp.resolve("out4a"),
@@ -161,8 +157,7 @@ class SealedShapeAcceptanceTest {
         assertTrue(okExhaustive.output.isBlank(), "expected zero warnings, got:\n" + okExhaustive.output)
 
         //language=Scala
-        val nonExhaustive =
-            """
+        val nonExhaustive = """
             package kettle.consumer
 
             object D {
@@ -171,7 +166,7 @@ class SealedShapeAcceptanceTest {
                 case l: kettle.emitted.Loaded => 1
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val okNonExhaustive = ScalaOracle.compile(
             mapOf("D.scala" to nonExhaustive),
             tmp.resolve("out4b"),
@@ -195,8 +190,7 @@ class SealedShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val exhaustive =
-            """
+        val exhaustive = """
             package kettle.consumer
 
             object C {
@@ -206,7 +200,7 @@ class SealedShapeAcceptanceTest {
                 case v: kettle.emitted.Neg => 1
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val okExhaustive = ScalaOracle.compile(
             mapOf("C.scala" to exhaustive),
             tmp.resolve("out5a"),
@@ -224,8 +218,7 @@ class SealedShapeAcceptanceTest {
         // semantic exhaustivity diagnostic) -- Expr therefore needs a second child (Neg) so a match
         // covering Num but NOT Neg is both syntactically valid and genuinely non-exhaustive.
         //language=Scala
-        val nonExhaustive =
-            """
+        val nonExhaustive = """
             package kettle.consumer
 
             object D {
@@ -234,7 +227,7 @@ class SealedShapeAcceptanceTest {
                 case v: kettle.emitted.Num => 0
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val okNonExhaustive = ScalaOracle.compile(
             mapOf("D.scala" to nonExhaustive),
             tmp.resolve("out5b"),
@@ -258,8 +251,7 @@ class SealedShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val source =
-            """
+        val source = """
             package kettle.consumer.bad
 
             object D {
@@ -268,7 +260,7 @@ class SealedShapeAcceptanceTest {
                 case n: kettle.emitted.NeverDeclared => 0
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val bad = ScalaOracle.compile(
             mapOf("D.scala" to source),
             tmp.resolve("out6"),

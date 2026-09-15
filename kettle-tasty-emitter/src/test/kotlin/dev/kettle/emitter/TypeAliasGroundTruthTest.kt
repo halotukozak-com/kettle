@@ -74,10 +74,15 @@ class TypeAliasGroundTruthTest {
         val tastyFile = out.resolve(tastyRelPath)
         check(Files.exists(tastyFile)) {
             "expected tasty at $tastyRelPath but scalac wrote:\n" +
-                Files.walk(out).use { p ->
-                    p.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.sorted().toList()
-                }
-                    .joinToString("\n")
+                Files
+                    .walk(out)
+                    .use { p ->
+                        p
+                            .filter { Files.isRegularFile(it) }
+                            .map { out.relativize(it).toString() }
+                            .sorted()
+                            .toList()
+                    }.joinToString("\n")
         }
         val layout = TastyDump.parse(Files.readAllBytes(tastyFile))
         return Compiled(layout.names, layout.section("ASTs")!!.bytes, out)
@@ -115,15 +120,14 @@ class TypeAliasGroundTruthTest {
 
     companion object {
         //language=Scala
-        private val ALIAS_SOURCE =
-            """
+        private val ALIAS_SOURCE = """
             package kettle.ref
 
             case class Box(x: Int)
 
             type Name = Box
             type F = Int => String
-            """.trimIndent()
+        """.trimIndent()
 
         /** The `$package` module-CLASS TYPEDEF name for `Alias.scala` (note the trailing `$`). */
         private const val PACKAGE_MODULE_NAME: String = "Alias\$package\$"
@@ -197,14 +201,13 @@ class TypeAliasGroundTruthTest {
         )
 
         // Membership: is `Name` a child of the Alias$package$ module-class TEMPLATE, or a direct PACKAGE child?
-        val enclosingTypeDef =
-            descendants(c.root).firstOrNull { td ->
-                td.tag == TastyFormat.TYPEDEF() &&
-                    td.children.any { tmpl ->
-                        tmpl.tag == TastyFormat.TEMPLATE() &&
-                            tmpl.children.any { it.tag == TastyFormat.TYPEDEF() && it.name == "Name" }
-                    }
-            }
+        val enclosingTypeDef = descendants(c.root).firstOrNull { td ->
+            td.tag == TastyFormat.TYPEDEF() &&
+                td.children.any { tmpl ->
+                    tmpl.tag == TastyFormat.TEMPLATE() &&
+                        tmpl.children.any { it.tag == TastyFormat.TYPEDEF() && it.name == "Name" }
+                }
+        }
         val livesInModule = enclosingTypeDef != null && enclosingTypeDef.name == PACKAGE_MODULE_NAME
         val directPackageChild = c.root.children.any { it.tag == TastyFormat.TYPEDEF() && it.name == "Name" }
         assertTrue(

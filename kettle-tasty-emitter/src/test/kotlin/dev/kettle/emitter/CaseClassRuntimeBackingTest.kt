@@ -128,11 +128,10 @@ class CaseClassRuntimeBackingTest {
     }
 
     private fun classpathLoader(tmp: Path): URLClassLoader {
-        val urls =
-            (listOf(tmp) + listOf(ScalaOracle.scala3LibraryJar) + ScalaOracle.classpathEntries)
-                .distinct()
-                .map { it.toUri().toURL() }
-                .toTypedArray()
+        val urls = (listOf(tmp) + listOf(ScalaOracle.scala3LibraryJar) + ScalaOracle.classpathEntries)
+            .distinct()
+            .map { it.toUri().toURL() }
+            .toTypedArray()
         return URLClassLoader(urls, ClassLoader.getPlatformClassLoader())
     }
 
@@ -149,21 +148,20 @@ class CaseClassRuntimeBackingTest {
     /** A `java.lang.reflect.Proxy` implementing the REAL loaded `scala.Product` interface. */
     private fun productProxy(loader: URLClassLoader, elements: List<Any>): Any {
         val productInterface = loader.loadClass("scala.Product")
-        val handler =
-            InvocationHandler { _, method: Method, args: Array<out Any?>? ->
-                when (method.name) {
-                    "productElement" -> elements[(args!![0] as Int)]
-                    "productArity" -> elements.size
-                    "productPrefix" -> "Proxy"
-                    "productElementName" -> "_" + ((args!![0] as Int) + 1)
-                    "productIterator" -> error("not needed by this test")
-                    "canEqual" -> true
-                    "toString" -> "ProductProxy$elements"
-                    "hashCode" -> System.identityHashCode(this)
-                    "equals" -> args?.getOrNull(0) === this
-                    else -> error("unexpected Product method invoked: ${method.name}")
-                }
+        val handler = InvocationHandler { _, method: Method, args: Array<out Any?>? ->
+            when (method.name) {
+                "productElement" -> elements[(args!![0] as Int)]
+                "productArity" -> elements.size
+                "productPrefix" -> "Proxy"
+                "productElementName" -> "_" + ((args!![0] as Int) + 1)
+                "productIterator" -> error("not needed by this test")
+                "canEqual" -> true
+                "toString" -> "ProductProxy$elements"
+                "hashCode" -> System.identityHashCode(this)
+                "equals" -> args?.getOrNull(0) === this
+                else -> error("unexpected Product method invoked: ${method.name}")
             }
+        }
         return Proxy.newProxyInstance(loader, arrayOf(productInterface), handler)
     }
 
@@ -197,10 +195,9 @@ class CaseClassRuntimeBackingTest {
 
         val moduleClass = loader.loadClass("kettle.sample.Point\$")
         val module = moduleClass.getField("MODULE\$").get(null)
-        val instance =
-            moduleClass
-                .getMethod("apply", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                .invoke(module, 1, 2)
+        val instance = moduleClass
+            .getMethod("apply", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            .invoke(module, 1, 2)
 
         val pointClass = loader.loadClass("kettle.sample.Point")
         assertEquals(1, pointClass.getMethod("getX").invoke(instance))
@@ -218,8 +215,11 @@ class CaseClassRuntimeBackingTest {
         val moduleClass = loader.loadClass("kettle.sample.Point\$")
         val module = moduleClass.getField("MODULE\$").get(null)
         val pointClass = loader.loadClass("kettle.sample.Point")
-        val instance =
-            pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(5, 6)
+        val instance = pointClass
+            .getConstructor(
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+            ).newInstance(5, 6)
 
         val result = moduleClass.getMethod("unapply", pointClass).invoke(module, instance)
 
@@ -323,15 +323,17 @@ class CaseClassRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val (_, pointClass, _) = backedFixture(tmp)
-        val instance =
-            pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(1, 2)
+        val instance = pointClass
+            .getConstructor(
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+            ).newInstance(1, 2)
 
         assertEquals(1, pointClass.getMethod("x").invoke(instance))
         assertEquals(2, pointClass.getMethod("_2").invoke(instance))
-        val copy =
-            pointClass
-                .getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                .invoke(instance, 3, 4)
+        val copy = pointClass
+            .getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            .invoke(instance, 3, 4)
         assertEquals(3, pointClass.getMethod("x").invoke(copy))
         assertEquals(4, pointClass.getMethod("y").invoke(copy))
         assertEquals(true, pointClass.getMethod("canEqual", Any::class.java).invoke(instance, instance))
@@ -360,8 +362,11 @@ class CaseClassRuntimeBackingTest {
         write(tmp, "kettle/sample/Point\$", result.moduleBytes)
         val pointClass = classpathLoader(tmp).loadClass("kettle.sample.Point")
 
-        val instance =
-            pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(3, 4)
+        val instance = pointClass
+            .getConstructor(
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+            ).newInstance(3, 4)
 
         // copy(Int): supplies x, omits y -- y must come from the receiver's CURRENT field, not a dummy.
         val dropY = pointClass.getMethod("copy", Int::class.javaPrimitiveType).invoke(instance, 10)
@@ -374,10 +379,9 @@ class CaseClassRuntimeBackingTest {
         assertEquals(4, pointClass.getMethod("y").invoke(zeroArg))
 
         // the full-arity copy is unchanged and still present.
-        val full =
-            pointClass
-                .getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                .invoke(instance, 7, 8)
+        val full = pointClass
+            .getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            .invoke(instance, 7, 8)
         assertEquals(7, pointClass.getMethod("x").invoke(full))
         assertEquals(8, pointClass.getMethod("y").invoke(full))
     }
@@ -387,8 +391,11 @@ class CaseClassRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val (_, pointClass, _) = backedFixture(tmp)
-        val instance =
-            pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(1, 2)
+        val instance = pointClass
+            .getConstructor(
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+            ).newInstance(1, 2)
         val method = pointClass.getMethod("productElement", Int::class.javaPrimitiveType)
 
         val ex = assertThrows(InvocationTargetException::class.java) { method.invoke(instance, 5) }
@@ -400,8 +407,11 @@ class CaseClassRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val (_, pointClass, _) = backedFixture(tmp)
-        val instance =
-            pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(1, 2)
+        val instance = pointClass
+            .getConstructor(
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+            ).newInstance(1, 2)
         val method = pointClass.getMethod("productElementName", Int::class.javaPrimitiveType)
 
         val ex = assertThrows(InvocationTargetException::class.java) { method.invoke(instance, -1) }
@@ -413,8 +423,11 @@ class CaseClassRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val (loader, pointClass, _) = backedFixture(tmp)
-        val instance =
-            pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType).newInstance(1, 2)
+        val instance = pointClass
+            .getConstructor(
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+            ).newInstance(1, 2)
 
         val iterator = pointClass.getMethod("productIterator").invoke(instance)
         val iteratorClass = loader.loadClass("scala.collection.Iterator")

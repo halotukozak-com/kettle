@@ -64,9 +64,14 @@ class IntersectionBoundGroundTruthTest {
         val tastyFile = out.resolve(tastyRelPath)
         check(Files.exists(tastyFile)) {
             "expected tasty at $tastyRelPath but scalac wrote:\n" +
-                Files.walk(out)
+                Files
+                    .walk(out)
                     .use { p ->
-                        p.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.sorted().toList()
+                        p
+                            .filter { Files.isRegularFile(it) }
+                            .map { out.relativize(it).toString() }
+                            .sorted()
+                            .toList()
                     }.joinToString("\n")
         }
         val layout = TastyDump.parse(Files.readAllBytes(tastyFile))
@@ -105,8 +110,9 @@ class IntersectionBoundGroundTruthTest {
         node.children.forEach { append(render(it, depth + 1)) }
     }
 
-    private fun tagNames(tags: List<Int>): List<String> =
-        tags.map { runCatching { TastyFormat.astTagToString(it) }.getOrElse { "tag$it" } }
+    private fun tagNames(tags: List<Int>): List<String> = tags.map {
+        runCatching { TastyFormat.astTagToString(it) }.getOrElse { "tag$it" }
+    }
 
     private fun AstNode.child(tag: Int): AstNode? = children.firstOrNull { it.tag == tag }
 
@@ -150,8 +156,7 @@ class IntersectionBoundGroundTruthTest {
 
     companion object {
         //language=Scala
-        private val METHOD_TWO_BOUND_SOURCE =
-            """
+        private val METHOD_TWO_BOUND_SOURCE = """
             package kettle.ref
 
             trait A { def a: Int }
@@ -159,11 +164,10 @@ class IntersectionBoundGroundTruthTest {
 
             object Bounds:
               def pick[T <: A & B](x: T): Int = x.a + x.b
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val METHOD_THREE_BOUND_SOURCE =
-            """
+        private val METHOD_THREE_BOUND_SOURCE = """
             package kettle.ref
 
             trait A { def a: Int }
@@ -172,11 +176,10 @@ class IntersectionBoundGroundTruthTest {
 
             object Bounds3:
               def pick[T <: A & B & C](x: T): Int = x.a + x.b + x.c
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val CLASS_TWO_BOUND_SOURCE =
-            """
+        private val CLASS_TWO_BOUND_SOURCE = """
             package kettle.ref
 
             trait A { def a: Int }
@@ -184,11 +187,10 @@ class IntersectionBoundGroundTruthTest {
 
             class Holder[T <: A & B](val value: T):
               def sum: Int = value.a + value.b
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val CLASS_THREE_BOUND_SOURCE =
-            """
+        private val CLASS_THREE_BOUND_SOURCE = """
             package kettle.ref
 
             trait A { def a: Int }
@@ -197,21 +199,19 @@ class IntersectionBoundGroundTruthTest {
 
             class Holder3[T <: A & B & C](val value: T):
               def sum: Int = value.a + value.b + value.c
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val FBOUND_COMPONENT_SOURCE =
-            """
+        private val FBOUND_COMPONENT_SOURCE = """
             package kettle.ref
 
             object FBound:
               def maxOf[T <: Comparable[T] & java.io.Serializable](x: T, y: T): T =
                 if x.compareTo(y) >= 0 then x else y
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val DEP_SOURCE =
-            """
+        private val DEP_SOURCE = """
             package kettle.ref
 
             trait A { def a: Int }
@@ -229,20 +229,18 @@ class IntersectionBoundGroundTruthTest {
               def run: Int =
                 val ab = AB(3, 4)
                 Bounds.pick(ab) + Holder(ab).sum
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val CONSUMER_OK_SOURCE =
-            """
+        private val CONSUMER_OK_SOURCE = """
             package kettle.consumer
 
             object Use:
               def f(x: kettle.ref.AB): Int = kettle.ref.Bounds.pick(x) + new kettle.ref.Holder(x).sum
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val CONSUMER_BAD_SOURCE =
-            """
+        private val CONSUMER_BAD_SOURCE = """
             package kettle.consumer
 
             class OnlyA extends kettle.ref.A:
@@ -250,7 +248,7 @@ class IntersectionBoundGroundTruthTest {
 
             object BadUse:
               def f(x: OnlyA): Int = kettle.ref.Bounds.pick(x)
-            """.trimIndent()
+        """.trimIndent()
 
         /**
          * `Bounds.pick[T <: A & B]`'s `TYPEPARAM` subtree, preorder-flattened. Measured against real scalac

@@ -19,31 +19,30 @@ class NameTableWriterTest {
             val tag = reader.readByte()
             val len = reader.readNat()
             val end = reader.currentAddr() + len
-            names +=
-                when (tag) {
-                    1 -> {
-                        String(reader.readBytes(len), StandardCharsets.UTF_8)
-                    }
-
-                    2 -> {
-                        val qualifier = names[reader.readNat()]
-                        val selector = names[reader.readNat()]
-                        "$qualifier.$selector"
-                    }
-
-                    63 -> {
-                        val original = names[reader.readNat()]
-                        val result = names[reader.readNat()]
-                        val params = mutableListOf<String>()
-                        while (reader.currentAddr() < end) params += names[reader.readNat()]
-                        "$original[Signed(${params.joinToString(",")}):$result]"
-                    }
-
-                    else -> {
-                        reader.readBytes(len)
-                        "<tag$tag>"
-                    }
+            names += when (tag) {
+                1 -> {
+                    String(reader.readBytes(len), StandardCharsets.UTF_8)
                 }
+
+                2 -> {
+                    val qualifier = names[reader.readNat()]
+                    val selector = names[reader.readNat()]
+                    "$qualifier.$selector"
+                }
+
+                63 -> {
+                    val original = names[reader.readNat()]
+                    val result = names[reader.readNat()]
+                    val params = mutableListOf<String>()
+                    while (reader.currentAddr() < end) params += names[reader.readNat()]
+                    "$original[Signed(${params.joinToString(",")}):$result]"
+                }
+
+                else -> {
+                    reader.readBytes(len)
+                    "<tag$tag>"
+                }
+            }
         }
         return names
     }

@@ -36,13 +36,13 @@ class ClassPickler(private val names: NameTableWriter) {
      * Pickles [classDef] with its already-resolved [parents].
      *
      * [parents] must come from `StdlibSymbols.resolve` — this class contains no dotted-name literals for
-     * stdlib types on purpose (EMIT-02). The only literals here are `"<init>"`, `"Unit"` and `"scala"`,
+     * stdlib types on purpose. The only literals here are `"<init>"`, `"Unit"` and `"scala"`,
      * which name the constructor and its return type, not an external reference being linked against.
      */
     fun pickle(classDef: MinimalClassDef, parents: List<ResolvedStdlibRef>): ByteArray {
         require(parents.size == 1) {
-            "Phase 2 pickles exactly one parent; ${classDef.fullName} declares ${parents.size}. " +
-                "Multiple parents (traits) arrive with the sealed-hierarchy work in a later phase."
+            "expected exactly one parent; ${classDef.fullName} declares ${parents.size}. " +
+                "Multiple parents (traits) are unsupported here."
         }
         val parent = parents.single()
         require(!parent.isTrait) {

@@ -74,12 +74,11 @@ object TastyAttributionPass {
                     val classFile = tasty.resolveSibling(tasty.nameWithoutExtension + ".class")
                     when {
                         !Files.exists(classFile) -> {
-                            val internalName =
-                                rootDir
-                                    .relativize(classFile)
-                                    .toString()
-                                    .removeSuffix(".class")
-                                    .replace(java.io.File.separatorChar, '/')
+                            val internalName = rootDir
+                                .relativize(classFile)
+                                .toString()
+                                .removeSuffix(".class")
+                                .replace(java.io.File.separatorChar, '/')
                             val bytes = KettleClassFileWriter.emptyClass(internalName)
                             Files.write(classFile, CompanionClassWriter.addTastyAttributes(bytes, uuid))
                             created.add(classFile)

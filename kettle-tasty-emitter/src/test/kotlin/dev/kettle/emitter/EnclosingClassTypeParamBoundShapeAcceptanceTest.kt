@@ -36,14 +36,13 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp, listOf(LENS_INJECTOR_UNIT))
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object Use {
               def go(li: kettle.emitted.LensInjector[Int, String], s: String): String = li.inject(s)
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("Use.scala" to consumer),
             tmp.resolve("out1"),
@@ -62,14 +61,13 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp, listOf(LENS_INJECTOR_UNIT))
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object UseList {
               def go(li: kettle.emitted.LensInjector[Int, String], xs: List[String]): List[String] = li.injectList(xs)
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("UseList.scala" to consumer),
             tmp.resolve("out2"),
@@ -84,10 +82,9 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
 
     @Test
     fun `a CLASS-level type parameter bound that names no resolvable scope still throws`() {
-        val error =
-            assertThrows(IllegalArgumentException::class.java) {
-                Scala3TastyEmitter().emit(DANGLING_CLASS_BOUND_UNIT)
-            }
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            Scala3TastyEmitter().emit(DANGLING_CLASS_BOUND_UNIT)
+        }
         assertTrue(
             error.message!!.contains("has no enclosing class to qualify it"),
             "expected the class-level dangling-bound guard to still fire; message was: " + error.message,

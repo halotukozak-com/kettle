@@ -37,14 +37,13 @@ class AppliedGenericShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
               def use(b: kettle.emitted.Box[String]): String = kettle.emitted.Ops.unwrap(b)
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out1"),
@@ -60,14 +59,13 @@ class AppliedGenericShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object D {
               def use(b: kettle.emitted.Box[Int]): String = kettle.emitted.Ops.unwrap(b)
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("D.scala" to consumer),
             tmp.resolve("out2"),
@@ -90,14 +88,13 @@ class AppliedGenericShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object E {
               def use(a: String): String = kettle.emitted.Ops.identity(a)
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("E.scala" to consumer),
             tmp.resolve("out3"),
@@ -113,14 +110,13 @@ class AppliedGenericShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object F {
               def widen(b: kettle.emitted.Box[String]): kettle.emitted.Box[Any] = b
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("F.scala" to consumer),
             tmp.resolve("out4"),

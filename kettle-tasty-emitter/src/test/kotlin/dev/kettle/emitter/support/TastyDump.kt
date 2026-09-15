@@ -188,35 +188,34 @@ object TastyDump {
             val tag = reader.readByte()
             val len = reader.readNat()
             val end = reader.currentAddr() + len
-            val name =
-                when (tag) {
-                    UTF8 -> {
-                        String(reader.readBytes(len), StandardCharsets.UTF_8)
-                    }
-
-                    QUALIFIED -> {
-                        val qualifier = resolveRef(names, reader.readNat())
-                        val selector = resolveRef(names, reader.readNat())
-                        "$qualifier.$selector"
-                    }
-
-                    SIGNED -> {
-                        val original = resolveRef(names, reader.readNat())
-                        val result = resolveRef(names, reader.readNat())
-                        val params = mutableListOf<String>()
-                        while (reader.currentAddr() < end) params += resolveRef(names, reader.readNat())
-                        "$original[Signed(${params.joinToString(",")}):$result]"
-                    }
-
-                    OBJECTCLASS -> {
-                        resolveRef(names, reader.readNat()) + "$"
-                    }
-
-                    else -> {
-                        reader.readBytes(len)
-                        "<tag$tag>"
-                    }
+            val name = when (tag) {
+                UTF8 -> {
+                    String(reader.readBytes(len), StandardCharsets.UTF_8)
                 }
+
+                QUALIFIED -> {
+                    val qualifier = resolveRef(names, reader.readNat())
+                    val selector = resolveRef(names, reader.readNat())
+                    "$qualifier.$selector"
+                }
+
+                SIGNED -> {
+                    val original = resolveRef(names, reader.readNat())
+                    val result = resolveRef(names, reader.readNat())
+                    val params = mutableListOf<String>()
+                    while (reader.currentAddr() < end) params += resolveRef(names, reader.readNat())
+                    "$original[Signed(${params.joinToString(",")}):$result]"
+                }
+
+                OBJECTCLASS -> {
+                    resolveRef(names, reader.readNat()) + "$"
+                }
+
+                else -> {
+                    reader.readBytes(len)
+                    "<tag$tag>"
+                }
+            }
             names += name
         }
         return names

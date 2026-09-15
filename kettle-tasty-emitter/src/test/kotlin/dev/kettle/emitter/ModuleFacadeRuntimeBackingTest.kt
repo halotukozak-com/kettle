@@ -236,9 +236,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubTopsKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                "kettle/sample/TopsKt"
-            ) {
+            if (host == "kettle/sample/TopsKt") {
                 hostBytes
             } else {
                 null
@@ -277,9 +275,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubSoloBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                "kettle/sample/Solo"
-            ) {
+            if (host == "kettle/sample/Solo") {
                 hostBytes
             } else {
                 null
@@ -318,9 +314,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubMathHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                "kettle/sample/MathHost"
-            ) {
+            if (host == "kettle/sample/MathHost") {
                 hostBytes
             } else {
                 null
@@ -335,10 +329,9 @@ class ModuleFacadeRuntimeBackingTest {
         val moduleClass = loader.loadClass("kettle.sample.Math\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
 
-        val returned =
-            moduleClass
-                .getMethod("sum", Long::class.javaPrimitiveType, Double::class.javaPrimitiveType)
-                .invoke(module, 7L, 2.5)
+        val returned = moduleClass
+            .getMethod("sum", Long::class.javaPrimitiveType, Double::class.javaPrimitiveType)
+            .invoke(module, 7L, 2.5)
         // A naive slot++ (instead of slot += Type.size) would read the double's low half where the long's
         // second slot sits, producing garbage instead of 9.5.
         assertEquals("9.5", returned)
@@ -399,9 +392,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubTopsKtWrongDescriptorBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                "kettle/sample/TopsKt"
-            ) {
+            if (host == "kettle/sample/TopsKt") {
                 hostBytes
             } else {
                 null
@@ -529,14 +520,13 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val outerBytes = stubPointOuterBytes()
         val companionBytes = stubPointCompanionBytes()
-        val result =
-            ModuleFacadeRuntimeBacking.apply(spec) { host ->
-                when (host) {
-                    outerInternalName -> outerBytes
-                    companionInternalName -> companionBytes
-                    else -> null
-                }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            when (host) {
+                outerInternalName -> outerBytes
+                companionInternalName -> companionBytes
+                else -> null
             }
+        }
         check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
 
@@ -563,9 +553,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubSoloBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                "kettle/sample/Solo"
-            ) {
+            if (host == "kettle/sample/Solo") {
                 hostBytes
             } else {
                 null
@@ -653,9 +641,7 @@ class ModuleFacadeRuntimeBackingTest {
         val spec = mangledStretchSpec()
         val hostBytes = stubMetersKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                "kettle/sample/MetersKt"
-            ) {
+            if (host == "kettle/sample/MetersKt") {
                 hostBytes
             } else {
                 null
@@ -700,9 +686,7 @@ class ModuleFacadeRuntimeBackingTest {
         cw.visitEnd()
         val hostBytes = cw.toByteArray()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                "kettle/sample/MetersKt"
-            ) {
+            if (host == "kettle/sample/MetersKt") {
                 hostBytes
             } else {
                 null
@@ -747,9 +731,7 @@ class ModuleFacadeRuntimeBackingTest {
         cw.visitEnd()
         val hostBytes = cw.toByteArray()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                "kettle/sample/MetersKt"
-            ) {
+            if (host == "kettle/sample/MetersKt") {
                 hostBytes
             } else {
                 null
@@ -787,9 +769,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubTopsKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(exactSpec) { host ->
-            if (host ==
-                "kettle/sample/TopsKt"
-            ) {
+            if (host == "kettle/sample/TopsKt") {
                 hostBytes
             } else {
                 null

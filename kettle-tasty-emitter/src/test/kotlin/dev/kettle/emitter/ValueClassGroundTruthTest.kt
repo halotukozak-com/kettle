@@ -52,10 +52,15 @@ class ValueClassGroundTruthTest {
         val tastyFile = out.resolve(tastyRelPath)
         check(Files.exists(tastyFile)) {
             "expected tasty at $tastyRelPath but scalac wrote:\n" +
-                Files.walk(out).use { p ->
-                    p.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.sorted().toList()
-                }
-                    .joinToString("\n")
+                Files
+                    .walk(out)
+                    .use { p ->
+                        p
+                            .filter { Files.isRegularFile(it) }
+                            .map { out.relativize(it).toString() }
+                            .sorted()
+                            .toList()
+                    }.joinToString("\n")
         }
         val layout = TastyDump.parse(Files.readAllBytes(tastyFile))
         return Compiled(layout.names, layout.section("ASTs")!!.bytes, out)
@@ -93,8 +98,7 @@ class ValueClassGroundTruthTest {
 
     companion object {
         //language=Scala
-        val METERS_SOURCE =
-            """
+        val METERS_SOURCE = """
             package kettle.ref
 
             object meters:
@@ -102,11 +106,10 @@ class ValueClassGroundTruthTest {
               def apply(v: Double): Meters = v
               def raw(m: Meters): Double = m
               def stretch(m: Meters): Meters = m * 2.0
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        val METERS_PROBE_SOURCE =
-            """
+        val METERS_PROBE_SOURCE = """
             package kettle.ref
 
             object meters:
@@ -117,7 +120,7 @@ class ValueClassGroundTruthTest {
 
             object MetersProbe:
               def run: Double = meters.raw(meters.stretch(meters.apply(3.0)))
-            """.trimIndent()
+        """.trimIndent()
 
         /**
          * MEASURED (real pinned `scala3-compiler_3`, BOTH legs): the preorder-flattened tag sequence of the

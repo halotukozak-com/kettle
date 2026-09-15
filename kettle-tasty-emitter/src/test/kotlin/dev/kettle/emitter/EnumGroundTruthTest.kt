@@ -126,25 +126,23 @@ class EnumGroundTruthTest {
 
     companion object {
         //language=Scala
-        private val COLOR_SOURCE =
-            """
+        private val COLOR_SOURCE = """
             package kettle.ref
 
             enum Color:
               case Red, Green, Blue
 
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val LEVEL_SOURCE =
-            """
+        private val LEVEL_SOURCE = """
             package kettle.ref
 
             enum Level(val rank: Int):
               case Low extends Level(1)
               case High extends Level(2)
 
-            """.trimIndent()
+        """.trimIndent()
 
         /**
          * Measured flag tags on the `Color` sealed-root TYPEDEF, in declaration order. Every Kotlin enum
@@ -239,10 +237,9 @@ class EnumGroundTruthTest {
     fun `the sealed root carries one Child annotation per case`() {
         val c = compile("Color.scala", COLOR_SOURCE, "kettle/ref/Color.tasty")
         val typeDef = c.root.child(TastyFormat.TYPEDEF())!!
-        val childAnnotations =
-            typeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
-                collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
-            }
+        val childAnnotations = typeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
+            collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
+        }
         assertEquals(
             3,
             childAnnotations.size,
@@ -260,10 +257,9 @@ class EnumGroundTruthTest {
         )
 
         // Exactly one other ANNOTATION exists on the root (SourceFile) and it is NOT a Child annotation.
-        val nonChildAnnotations =
-            typeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
-                collectNames(ann).any { it.contains(SOURCE_FILE_CTOR_MARKER) }
-            }
+        val nonChildAnnotations = typeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
+            collectNames(ann).any { it.contains(SOURCE_FILE_CTOR_MARKER) }
+        }
         assertEquals(
             1,
             nonChildAnnotations.size,

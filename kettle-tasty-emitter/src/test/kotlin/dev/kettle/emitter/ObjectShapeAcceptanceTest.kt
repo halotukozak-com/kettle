@@ -118,8 +118,7 @@ class ObjectShapeAcceptanceTest {
     ) {
         val dep = EmittedDependency.write(listOf(TOPS), tmp.resolve("dep"))
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.emitted.*
@@ -128,7 +127,7 @@ class ObjectShapeAcceptanceTest {
               val a: Int = topFun(1)
               val b: Int = topVal
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out"),

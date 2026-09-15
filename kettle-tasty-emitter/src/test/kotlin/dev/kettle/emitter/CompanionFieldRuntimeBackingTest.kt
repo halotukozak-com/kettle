@@ -173,9 +173,7 @@ class CompanionFieldRuntimeBackingTest {
         )
         val hostBytes = signalHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                signalInternalName
-            ) {
+            if (host == signalInternalName) {
                 hostBytes
             } else {
                 null

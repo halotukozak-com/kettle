@@ -21,8 +21,8 @@ class TastySectionData(
  * of its unguarded one-byte lookaheads implicitly assume (concretely `TreeUnpickler.scala:734`'s `ABSTRACT`
  * case, which peeks one byte past the tag it just consumed without a bounds check). Without it, a class
  * whose pickled tree ends on the `ABSTRACT` modifier byte makes that byte the file's literal last byte and
- * dotc reads past physical EOF — `ArrayIndexOutOfBoundsException: Index N out of bounds for length N`. See
- * `30-RESEARCH.md`. The 02-01-era "Positions and Comments are optional and proven omittable" claim stays
+ * dotc reads past physical EOF — `ArrayIndexOutOfBoundsException: Index N out of bounds for length N`.
+ * The "Positions and Comments are optional and proven omittable" claim stays
  * true for content-correctness but is incomplete for structural safety — hence this unconditional padding.
  */
 object TastyFileWriter {

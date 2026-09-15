@@ -15,7 +15,7 @@ import org.objectweb.asm.Type
  *
  * This is the THIRD and simplest of Kettle's three runtime-backing shapes — no field reads, no branching,
  * no `StackMapTable` complexity, just `<load args>; INVOKESTATIC|INVOKEVIRTUAL; <return>`. It closes the
- * `NoSuchFieldError: MODULE$` gap Phase 7 carried forward for `$package` facades and plain objects, whose
+ * `NoSuchFieldError: MODULE$` gap carried forward for `$package` facades and plain objects, whose
  * module class Kettle previously wrote as [KettleClassFileWriter.emptyClass]'s zero-member stub. Follows
  * [CaseClassRuntimeBacking]'s own never-trust-a-computed-descriptor-over-the-real-class-file rule: a
  * forwarder is emitted ONLY when the real, kotlinc-emitted host `.class` declares the exact
@@ -23,7 +23,7 @@ import org.objectweb.asm.Type
  * reason rather than emitted as bytecode that lies (a wrong forwarder is a `NoSuchMethodError` at the
  * consumer's runtime, which no typecheck catches).
  *
- * Forwarding shapes, grounded in 08-02-SUMMARY.md's measured facts:
+ * Forwarding shapes, grounded in measured facts:
  * ```
  * // static host (a file facade): ALOAD 1..N; INVOKESTATIC host.name descriptor; <return>
  * // instance host (a plain object): GETSTATIC host.INSTANCE Lhost;; ALOAD 1..N; INVOKEVIRTUAL host.name descriptor; <return>
@@ -186,15 +186,14 @@ internal object ModuleFacadeRuntimeBacking {
             for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, hostNameResolution) in spec.forwarders) {
                 val shape = shapeOf(hostInternalName)
                 if (shape == null) {
-                    skippedMembers +=
-                        "kettle: ${spec.moduleInternalName}.$name forwards to " +
+                    skippedMembers += "kettle: ${spec.moduleInternalName}.$name forwards to " +
                         "$hostInternalName, which has no compiled class file; skipped"
                     continue
                 }
-                // hostName (FIDELITY-10): the REAL Kotlin method name on the host -- equal to `name`
+                // hostName: the REAL Kotlin method name on the host -- equal to `name`
                 // for a Kotlin `fun`, but a `get<Name>` getter for a `val` property, since kotlinc never
                 // compiles a property to a bare-named method the way scalac's own VALDEF is called.
-                // VALCLASS-01: for a value-class-erased `fun`, the real host method carries kotlinc's
+                // For a value-class-erased `fun`, the real host method carries kotlinc's
                 // undocumented `-<hash>` name-mangle -- resolve it by scanning the compiled host `.class`
                 // for the single method whose name is `<name>-<hash>` and whose descriptor is exactly the
                 // (already-erased) forwarder descriptor. 0 or >1 candidates => skip with a located reason.
@@ -217,10 +216,9 @@ internal object ModuleFacadeRuntimeBacking {
                     }
 
                     RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED -> {
-                        val candidates =
-                            shape.members.keys.filter {
-                                it.startsWith("$name-") && it.endsWith(descriptor)
-                            }
+                        val candidates = shape.members.keys.filter {
+                            it.startsWith("$name-") && it.endsWith(descriptor)
+                        }
                         if (candidates.size != 1) {
                             skippedMembers +=
                                 "kettle: ${spec.moduleInternalName}.$name -> a name-mangled " +
@@ -234,8 +232,7 @@ internal object ModuleFacadeRuntimeBacking {
                     }
                 }
                 if (actualIsStatic != hostIsStatic) {
-                    skippedMembers +=
-                        "kettle: ${spec.moduleInternalName}.$name expected " +
+                    skippedMembers += "kettle: ${spec.moduleInternalName}.$name expected " +
                         "$hostInternalName.$effectiveHostName$descriptor to be " +
                         "${if (hostIsStatic) "static" else "an instance method"}, but it is " +
                         "${if (actualIsStatic) "static" else "an instance method"}; skipped"
@@ -254,7 +251,7 @@ internal object ModuleFacadeRuntimeBacking {
                             false,
                         )
                     } else {
-                        // FIDELITY-09/companion-facade gap (found 2026-08-29): a COMPANION's singleton
+                        // Companion-facade gap: a COMPANION's singleton
                         // is a named static field on its OUTER class (`GETSTATIC outer.<CompanionName>`),
                         // never an INSTANCE field on the companion class itself -- mirrors
                         // CaseClassRuntimeBacking's own identical branch. Before this fix, a plain
@@ -291,8 +288,8 @@ internal object ModuleFacadeRuntimeBacking {
                 }
             }
 
-            // FIDELITY-01 (default-value half): one new reduced-arity INSTANCE method per trailing-
-            // default-suffix overload -- identical body shape to CaseClassRuntimeBacking's own use of
+            // One new reduced-arity INSTANCE method per trailing-
+            // default-suffix overload (default-value half) -- identical body shape to CaseClassRuntimeBacking's own use of
             // DefaultForwarderRuntimeBacking, just landing on THIS (facade/module/companion) class
             // instead of a real root class. Verified against the real host's own compiled bytes before
             // being emitted -- never bytecode that lies.
@@ -310,7 +307,7 @@ internal object ModuleFacadeRuntimeBacking {
                 }
             }
 
-            // FIDELITY-02: one new INSTANCE method per operator-alias forwarder -- identical shape to
+            // One new INSTANCE method per operator-alias forwarder -- identical shape to
             // this object's own use of DefaultForwarderRuntimeBacking just above, just calling through
             // to the real, unchanged, plain-named method (INVOKEVIRTUAL, no mask/dummy suffix) instead
             // of bouncing through kotlinc's own `$default`. Verified against the real host's own
@@ -326,7 +323,7 @@ internal object ModuleFacadeRuntimeBacking {
                 }
             }
 
-            // COMPANION-01: one new method per getter-less, @JvmField-hoisted companion val -- identical
+            // One new method per getter-less, @JvmField-hoisted companion val -- identical
             // verify-then-emit shape to spec.operatorAliases just above, targeting a real STATIC FIELD
             // instead of a real method. Verified against the real field owner's own compiled bytes
             // before being emitted -- never bytecode that lies.
@@ -344,22 +341,15 @@ internal object ModuleFacadeRuntimeBacking {
                 }
             }
 
-            // FIDELITY-12/13 (.planning/REQUIREMENTS.md): this module class is a runtime identity
-            // PARALLEL to the real Kotlin singleton it fronts (spec.rootInternalName's own INSTANCE
-            // field), not the same object -- so a value REAL Kotlin code produced (e.g. a function
-            // returning a plain `object`) is never `eq` to this class's own MODULE$. javap-verified
-            // against real scalac 3.3.8: a Scala 3 stable-id pattern (`case Off =>`) compiles to
-            // `Off$.MODULE$.equals(scrutinee)` -- the FACADE is the equals() receiver, the real value is
-            // the argument -- so overriding equals() HERE (never touching the real class's own compiled
-            // bytecode) is sufficient to make that match succeed regardless of which side produced the
-            // value. Sound for any object-shaped facade: a singleton carries no state, so any instance
-            // of the real host class IS the same value by construction. Only added when a real host
-            // class actually exists (a `$package` facade's `rootInternalName` is Kettle's own synthetic
-            // name that kotlinc never writes -- nothing there to recognize as equal).
+            // This facade is a separate object from the real Kotlin singleton it fronts, so a value real
+            // Kotlin code produced is never `eq` to this class's MODULE$. javap-verified: a Scala 3
+            // stable-id pattern (`case Off =>`) compiles to `Off$.MODULE$.equals(scrutinee)`, so
+            // overriding equals() here makes the match succeed regardless of which side produced the
+            // value -- sound since a singleton carries no state. Skipped for a `$package` facade, whose
+            // `rootInternalName` is a synthetic name kotlinc never writes.
             //
-            // Does NOT fix the reverse direction -- a Scala-constructed facade instance passed into real
-            // Kotlin code that does `is Off` (a hard JVM `instanceof`, unaffected by any equals()
-            // override) -- still open, see FIDELITY-13's own note in REQUIREMENTS.md.
+            // Doesn't fix the reverse direction: a facade instance passed into real Kotlin `is Off` is a
+            // hard JVM `instanceof`, unaffected by this override. Still open.
             if (hostClassBytes(spec.rootInternalName) != null) {
                 method("equals", "(Ljava/lang/Object;)Z") {
                     visitVarInsn(Opcodes.ALOAD, 0)

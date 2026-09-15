@@ -1,8 +1,8 @@
 package dev.kettle.emitter.model
 
 /**
- * Phase-2-scoped minimal Scala 3 class shape. Deliberately tiny: the general-purpose
- * `kettle-model.scala3tree` model is deferred to Phase 3+ (see 02-CONTEXT.md, Deferred Ideas).
+ * A minimal Scala 3 class shape. Deliberately tiny: the general-purpose
+ * `kettle-model.scala3tree` model handles the rest, this is just the bootstrap subset.
  */
 data class MinimalClassDef(
     val packageName: String,

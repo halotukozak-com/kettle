@@ -316,9 +316,7 @@ class OperatorAliasRuntimeBackingTest {
         )
         val hostBytes = stubOpsHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                "kettle/sample/OpsHost"
-            ) {
+            if (host == "kettle/sample/OpsHost") {
                 hostBytes
             } else {
                 null
@@ -357,12 +355,11 @@ class OperatorAliasRuntimeBackingTest {
         // A hand-built moduleClass ("Point$") holding just the one alias method -- proves emitBody's own
         // GETSTATIC_COMPANION_FIELD branch, without needing the full case-class companion scaffolding
         // CaseClassRuntimeBacking's own apply() builds around it.
-        val aliasHolderBytes =
-            ClassFileEditor.moduleClass($$"kettle/sample/Point$", interfaces = emptyList()) {
-                method(alias.name, alias.descriptor) {
-                    OperatorAliasRuntimeBacking.emitBody(this, alias)
-                }
+        val aliasHolderBytes = ClassFileEditor.moduleClass($$"kettle/sample/Point$", interfaces = emptyList()) {
+            method(alias.name, alias.descriptor) {
+                OperatorAliasRuntimeBacking.emitBody(this, alias)
             }
+        }
 
         write(tmp, "kettle/sample/Point", pointOuterWithCompanionFieldBytes())
         write(tmp, $$"kettle/sample/Point$Companion", stubCompanionBytes())

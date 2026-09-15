@@ -74,10 +74,9 @@ class StdlibSymbolsTest {
 
     @Test
     fun `an unknown reference fails loudly instead of producing a plausible wrong one`() {
-        val error =
-            assertThrows(StdlibResolutionException::class.java) {
-                stdlib.resolve(QualifiedRef("scala.NotAThing"))
-            }
+        val error = assertThrows(StdlibResolutionException::class.java) {
+            stdlib.resolve(QualifiedRef("scala.NotAThing"))
+        }
         assertTrue(error.message!!.contains("scala.NotAThing"), "message was: " + error.message)
     }
 

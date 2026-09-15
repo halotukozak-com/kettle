@@ -86,10 +86,9 @@ class RuntimeBackingPassTest {
         assertEquals(2, report.runtimeBacking.backed.size, "report was: $report")
         assertTrue(report.runtimeBacking.skipped.isEmpty(), "unexpected skips: ${report.runtimeBacking.skipped}")
 
-        val sidecars =
-            Files.walk(tmp).use { stream ->
-                stream.filter { it.toString().endsWith(".kettle-backing") }.toList()
-            }
+        val sidecars = Files.walk(tmp).use { stream ->
+            stream.filter { it.toString().endsWith(".kettle-backing") }.toList()
+        }
         assertTrue(sidecars.isEmpty(), "sidecar(s) remained: $sidecars")
 
         val moduleFacts = ClassFileFacts.read(tmp.resolve("kettle/sample/Point\$.class"))
@@ -189,8 +188,13 @@ class RuntimeBackingPassTest {
         clinit.visitMaxs(0, 0)
         clinit.visitEnd()
 
-        val values =
-            cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "values", "()$arrayDescriptor", null, null)
+        val values = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+            "values",
+            "()$arrayDescriptor",
+            null,
+            null,
+        )
         values.visitCode()
         values.visitFieldInsn(Opcodes.GETSTATIC, internalName, "\$VALUES", arrayDescriptor)
         values.visitMethodInsn(Opcodes.INVOKEVIRTUAL, arrayDescriptor, "clone", "()Ljava/lang/Object;", false)

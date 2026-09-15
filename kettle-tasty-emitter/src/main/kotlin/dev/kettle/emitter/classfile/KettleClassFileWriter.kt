@@ -58,8 +58,13 @@ object KettleClassFileWriter {
     }
 
     /** Convenience: `("kettle.emitted", "Solo$")` -> `kettle/emitted/Solo$`. */
-    fun internalName(packageName: String, simpleName: String): String =
-        if (packageName.isEmpty()) simpleName else packageName.replace('.', '/') + "/" + simpleName
+    fun internalName(packageName: String, simpleName: String): String = if (packageName.isEmpty()) {
+        simpleName
+    } else {
+        packageName.replace('.', '/') +
+            "/" +
+            simpleName
+    }
 
     private fun ByteArrayOutputStream.writeShort(value: Int) {
         write((value ushr 8) and 0xFF)

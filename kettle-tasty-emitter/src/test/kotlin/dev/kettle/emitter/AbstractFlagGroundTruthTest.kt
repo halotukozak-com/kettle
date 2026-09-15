@@ -256,8 +256,7 @@ class AbstractFlagGroundTruthTest {
         val unit = Scala3SourceUnit(PKG, "Solo2", classDef = null, objectDef = obj)
         val (asts, names) = pickled(unit)
         val moduleCtor = moduleClassTemplateOf(asts, names).childrenWith(TastyFormat.DEFDEF()).single {
-            it.name ==
-                CONSTRUCTOR_NAME
+            it.name == CONSTRUCTOR_NAME
         }
         assertFalse(moduleCtor.hasFlag(TastyFormat.UNITconst())) { AstDecoder.render(asts, names) }
         assertTrue(moduleCtor.hasFlag(TastyFormat.STABLE())) { AstDecoder.render(asts, names) }

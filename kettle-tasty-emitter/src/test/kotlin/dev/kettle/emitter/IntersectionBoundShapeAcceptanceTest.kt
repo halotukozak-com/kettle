@@ -38,8 +38,7 @@ class IntersectionBoundShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             class AB extends kettle.emitted.A, kettle.emitted.B
@@ -47,7 +46,7 @@ class IntersectionBoundShapeAcceptanceTest {
             object Use {
               def go(x: AB): AB = kettle.emitted.Ops.pick(x)
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("Use.scala" to consumer),
             tmp.resolve("out1"),
@@ -63,8 +62,7 @@ class IntersectionBoundShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             class ABc extends kettle.emitted.A, kettle.emitted.B
@@ -72,7 +70,7 @@ class IntersectionBoundShapeAcceptanceTest {
             object UseHolder {
               def widen(h: kettle.emitted.Holder[ABc]): kettle.emitted.Holder[ABc] = h
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("UseHolder.scala" to consumer),
             tmp.resolve("out2"),
@@ -88,8 +86,7 @@ class IntersectionBoundShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             class OnlyA extends kettle.emitted.A
@@ -97,7 +94,7 @@ class IntersectionBoundShapeAcceptanceTest {
             object UseBad {
               def go(x: OnlyA): OnlyA = kettle.emitted.Ops.pick(x)
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("UseBad.scala" to consumer),
             tmp.resolve("out3"),
@@ -119,8 +116,7 @@ class IntersectionBoundShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             class OnlyAh extends kettle.emitted.A
@@ -128,7 +124,7 @@ class IntersectionBoundShapeAcceptanceTest {
             object UseBadHolder {
               def bad(h: kettle.emitted.Holder[OnlyAh]): Unit = ()
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("UseBadHolder.scala" to consumer),
             tmp.resolve("out4"),

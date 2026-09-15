@@ -10,7 +10,7 @@ import java.nio.file.Path
 
 /**
  * Read-only view over a real Scala 3 standard library, used to confirm the shape of every external
- * reference the emitter writes (EMIT-02).
+ * reference the emitter writes.
  *
  * Nothing here ends up in the emitted bytes except a dotted name split into package and simple name —
  * TASTY resolves external references by name at the consumer's unpickling time. What the lookup buys is
@@ -27,7 +27,7 @@ class StdlibSymbols private constructor(private val context: Contexts.Context, p
         val owner = symbol.owner()
             ?: throw StdlibResolutionException(ref.dottedName, classpathSize)
         require(owner is Symbols.PackageSymbol) {
-            "Phase 2 only supports package-owned stdlib references; '${ref.dottedName}' is owned by $owner"
+            "only package-owned stdlib references are supported; '${ref.dottedName}' is owned by $owner"
         }
         val dotted = symbol.displayFullName()
         return ResolvedStdlibRef(

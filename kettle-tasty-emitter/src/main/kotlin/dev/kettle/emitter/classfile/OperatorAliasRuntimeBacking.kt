@@ -8,13 +8,13 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
 /**
- * Shared body-emission + real-host verification for [RuntimeBackingSpec.OperatorAlias] (FIDELITY-02): an
+ * Shared body-emission + real-host verification for [RuntimeBackingSpec.OperatorAlias]: an
  * operator-alias forwarder's runtime backing is the IDENTICAL bytecode shape whether it lands on a
  * Kettle-authored module/companion facade class ([ModuleFacadeRuntimeBacking]'s own
  * [RuntimeBackingSpec.operatorAliases]) or directly on a real, kotlinc-compiled root class
  * ([RuntimeBackingKind.OPERATOR_ALIAS], this file's own [apply]) — only the TARGET class differs, never the
  * body shape. [DefaultForwarderRuntimeBacking] is this file's own template ([RuntimeBackingKind.DEFAULT_FORWARD],
- * FIDELITY-01's default-value half) — this is structurally the SAME shared-body/direct-root-patch pattern,
+ * default-value half) — this is structurally the SAME shared-body/direct-root-patch pattern,
  * simpler because every parameter is always supplied: no dummy values, no mask, no marker, and
  * `INVOKEVIRTUAL` (a real instance method call) rather than `INVOKESTATIC` (a `$default` bounce).
  *
@@ -130,7 +130,7 @@ internal object OperatorAliasRuntimeBacking {
                     )
                 }
 
-                // DEFAULTBRIDGE-01/22-02: an OperatorAlias never actually carries LOAD_LEADING_PARAM in
+                // An OperatorAlias never actually carries LOAD_LEADING_PARAM in
                 // practice -- an EXTENSION operator's alias is routed through the ordinary Forwarder shape
                 // instead (`extensionOperatorAliasForwarders`, RuntimeBackingSpec.kt), never OperatorAlias.
                 // This branch exists only so the shared DefaultReceiverSource `when` stays exhaustive.
@@ -171,12 +171,11 @@ internal object OperatorAliasRuntimeBacking {
             "OperatorAliasRuntimeBacking.apply called with kind=${spec.kind} -- not an OPERATOR_ALIAS spec"
         }
         val skipped = mutableListOf<String>()
-        val ok =
-            spec.operatorAliases.filter { alias ->
-                val reason = verify(alias, rootClassBytes)
-                if (reason != null) skipped += reason
-                reason == null
-            }
+        val ok = spec.operatorAliases.filter { alias ->
+            val reason = verify(alias, rootClassBytes)
+            if (reason != null) skipped += reason
+            reason == null
+        }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
                 skipped.firstOrNull()
@@ -185,7 +184,7 @@ internal object OperatorAliasRuntimeBacking {
         }
 
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
-            for (alias in ok) {
+            ok.forEach { alias ->
                 method(alias.name, alias.descriptor) {
                     emitBody(this, alias)
                 }
