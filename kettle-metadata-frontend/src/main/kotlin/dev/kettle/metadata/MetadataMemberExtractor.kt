@@ -188,8 +188,7 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
      */
     private fun receiverName(takenNames: List<String>): String =
         generateSequence(RECEIVER_BASE_NAME) { it + "_" }.first {
-            it !in
-                takenNames
+            it !in takenNames
         }
 
     /**

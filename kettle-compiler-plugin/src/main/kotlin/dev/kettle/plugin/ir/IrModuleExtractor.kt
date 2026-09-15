@@ -17,7 +17,6 @@ import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.util.assume
-import dev.kettle.util.assumeNotNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import org.jetbrains.kotlin.backend.jvm.lower.getFileClassInfo
