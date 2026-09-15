@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Drives every assertion through [KettleCompilation.compile] so it runs against IR a **real** kotlinc
- * produced, never a hand-built fragment (03-04 Task 2).
+ * produced, never a hand-built fragment.
  */
 class IrModuleExtractorTest {
     private fun extract(fileName: String, source: String): KFileDecl {
@@ -200,9 +200,9 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a member function only sees Regular parameters, and an extension receiver is now populated instead of skipped`() {
-        // Phase 6 (EXT-01): IrParameterKind.ExtensionReceiver is now represented via
-        // KFunctionDecl.extensionReceiver instead of being routed into skippedParameterKinds -- see the
-        // dedicated `Phase 6: extension functions` section below for the full behavior matrix.
+        // IrParameterKind.ExtensionReceiver is now represented via KFunctionDecl.extensionReceiver instead
+        // of being routed into skippedParameterKinds -- see the dedicated `extension functions` section
+        // below for the full behavior matrix.
         val file = extract(
             "Ext.kt",
             //language=kotlin
@@ -413,10 +413,10 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a bare enum class has no entries property -- entries is a synthesized property, not a function`() {
-        // Regression guard (04-08 finding): entries is a PROPERTY (`val entries: EnumEntries<T>`), not a
-        // function, so the values/valueOf/entries function-only filter above did not exclude it -- it leaked
-        // into color.properties, and the mapper has no representation for `kotlin.enums.EnumEntries`, so
-        // every real Kotlin enum reported a spurious diagnostic.
+        // Regression guard: entries is a PROPERTY (`val entries: EnumEntries<T>`), not a function, so the
+        // values/valueOf/entries function-only filter above did not exclude it -- it leaked into
+        // color.properties, and the mapper has no representation for `kotlin.enums.EnumEntries`, so every
+        // real Kotlin enum reported a spurious diagnostic.
         val file = extract("Color.kt", "package kettle.sample\nenum class Color { RED }")
         val color = file.classes.single()
         val propertyNames = color.properties.map { it.name }
@@ -428,13 +428,13 @@ class IrModuleExtractorTest {
 
     @Test
     fun `an annotation class is still out of Phase 4 scope, but is now SKIPPED rather than aborting the whole file`() {
-        // 08-01 finding: real Arrow source (`arrow.core.PotentiallyUnsafeNonEmptyOperation`, reached
-        // transitively from Either/Ior's own NonEmptyList-returning members) is the first fixture that ever
-        // exercised this construct. A hard throw here aborted extraction of every OTHER declaration in the
-        // SAME file too — inconsistent with this project's own "skip with warning, not abort the module"
-        // design (ARCHITECTURE.md). `Marker` is now silently absent from `classes` (still `[ ]` Pending: a
-        // diagnosable message is 08-04's job, not this narrow extraction-level fix's), while `Kept` — a
-        // sibling declaration in the SAME file — proves the rest of the file still extracts normally.
+        // Real Arrow source (`arrow.core.PotentiallyUnsafeNonEmptyOperation`, reached transitively from
+        // Either/Ior's own NonEmptyList-returning members) is the first fixture that ever exercised this
+        // construct. A hard throw here aborted extraction of every OTHER declaration in the SAME file too —
+        // inconsistent with this project's own "skip with warning, not abort the module" design.
+        // `Marker` is now silently absent from `classes` (a diagnosable message is a separate, narrower fix
+        // than this extraction-level one), while `Kept` — a sibling declaration in the SAME file — proves
+        // the rest of the file still extracts normally.
         val file = extract(
             "Marker.kt",
             "package kettle.sample\nannotation class Marker\nclass Kept",
@@ -444,7 +444,7 @@ class IrModuleExtractorTest {
         assertTrue(classNames.contains("Kept"), "expected Kept to still be extracted, got: $classNames")
     }
 
-    // --- Phase 5 (05-02): sealed hierarchies ---
+    // --- Sealed hierarchies ---
 
     private fun allClasses(compileResult: KettleCompilationResult): List<KClassDecl> =
         compileResult.extractedModules.single().files.flatMap {
@@ -564,7 +564,7 @@ class IrModuleExtractorTest {
         assertTrue(plain.sealedSubclasses.isEmpty())
     }
 
-    // --- Phase 6 (06-04): extension functions (EXT-01) ---
+    // --- Extension functions ---
 
     private val legalIdentifier = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -657,11 +657,10 @@ class IrModuleExtractorTest {
     }
 
     /**
-     * As of Phase 10 (CTXREC-01) the extractor no longer produces this shape for `Context` parameters —
-     * they are represented via [dev.kettle.model.intermediate.KFunctionDecl.contextParameters] (see the
-     * `--- Phase 10 (10-04): context parameters (CTXREC-01) ---` tests below). `skippedParameterKinds` is
-     * retained on the model as a general escape hatch for a future unrepresentable parameter kind; this
-     * test now covers only that retained, hand-built-only shape.
+     * The extractor no longer produces this shape for `Context` parameters — they are represented via
+     * [dev.kettle.model.intermediate.KFunctionDecl.contextParameters] (see the `--- Context parameters ---`
+     * tests below). `skippedParameterKinds` is retained on the model as a general escape hatch for a future
+     * unrepresentable parameter kind; this test now covers only that retained, hand-built-only shape.
      */
     @Test
     fun `a hand-built declaration with a skipped parameter kind still forces isOutOfScope`() {
@@ -675,7 +674,7 @@ class IrModuleExtractorTest {
         assertTrue(fn.extensionReceiver == null)
     }
 
-    // --- Phase 10 (10-04): context parameters (CTXREC-01) ---
+    // --- Context parameters ---
 
     //language=kotlin
     private val CONTEXT_SOURCE = """
@@ -764,16 +763,16 @@ class IrModuleExtractorTest {
         assertTrue(holder.properties.none { it.name == "summary" })
     }
 
-    // --- Phase 6 (06-04) Task 2: extraction-layer regression pin ---
+    // --- Extraction-layer regression pin ---
 
     /**
-     * Pins the extraction-layer half of the EXT-01 wiring so a future silent revert (ExtensionReceiver
-     * routed back into skippedParameterKinds) fails loudly and locally rather than surfacing three
-     * modules downstream. The MAPPER still drops this function with a diagnostic until 06-05 lands, so
-     * `KettleEmittedOutput.kettleWarnings` is deliberately NOT asserted here -- 06-06 is the plan that
-     * asserts a clean, warning-free real-pipeline run.
+     * Pins the extraction-layer half of the extension-receiver wiring so a future silent revert
+     * (ExtensionReceiver routed back into skippedParameterKinds) fails loudly and locally rather than
+     * surfacing three modules downstream. The MAPPER still drops this function with a diagnostic at this
+     * point, so `KettleEmittedOutput.kettleWarnings` is deliberately NOT asserted here -- a clean,
+     * warning-free real-pipeline run is asserted elsewhere.
      */
-    // --- Phase 8 (08-05): jvmFacadeInternalName / jvmOwnerInternalName, verified against 08-02's frozen facts ---
+    // --- jvmFacadeInternalName / jvmOwnerInternalName, verified against frozen facts ---
 
     @Test
     fun `a plain file's jvmFacadeInternalName matches the measured PLAIN_FACADE_CLASS_NAME`() {

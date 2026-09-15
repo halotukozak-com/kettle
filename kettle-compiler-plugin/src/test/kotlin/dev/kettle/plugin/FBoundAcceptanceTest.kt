@@ -12,23 +12,19 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * BOUNDS-02 (`.planning/FEATURE-PARITY.md` row 27's f-bound half), Phase 16, 16-03.
+ * **Class-level self-reference: REFUSED.** `classLevelTypeParam`'s bound-writing path writes the
+ * tree-position `APPLIEDtpt` (162) tag for ANY class-level APPLIED upper bound (self-referential or not,
+ * e.g. `Comparable<T>`), where real scalac's class-level `TYPEBOUNDS` hi-slot expects the semantic
+ * `APPLIEDtype` (161) tag -- `scala.MatchError: 162` at real-consumer unpickle time. Refuse-with-diagnostic
+ * was chosen over fixing the tag for now, mirroring the class-level erasure-divergence descope for plain
+ * bounds. `KotlinToScala3Mapper.mapTypeParam`'s `ownerIsClass` guard refuses the whole class-level
+ * type-parameter clause the moment ANY of its upper bounds is an APPLIED type -- `Sorter` and `Ranked`
+ * below -- while a sibling declaration with only PLAIN (non-applied) class-level bounds still ships
+ * (`PlainMultiBound` below, mirroring `IntersectionBoundShapeAcceptanceTest`).
  *
- * **BOUNDS-02 class-level self-reference: REFUSED (v2).** `16-PROTOTYPE-FINDINGS.md` ("Open Question 1
- * resolved") found that `classLevelTypeParam`'s bound-writing path writes the tree-position `APPLIEDtpt`
- * (162) tag for ANY class-level APPLIED upper bound (self-referential or not, e.g. `Comparable<T>`), where
- * real scalac's class-level `TYPEBOUNDS` hi-slot expects the semantic `APPLIEDtype` (161) tag --
- * `scala.MatchError: 162` at real-consumer unpickle time. The user chose refuse-with-diagnostic +
- * defer-to-v2 (2026-09-03) over fixing the tag now, mirroring `BOUNDS-01`'s own erasure-divergence descope
- * (Phase 15). `KotlinToScala3Mapper.mapTypeParam`'s new `ownerIsClass` guard (this plan) refuses the whole
- * class-level type-parameter clause the moment ANY of its upper bounds is an APPLIED type -- `Sorter` and
- * `Ranked` below -- while a sibling declaration with only PLAIN (non-applied) class-level bounds still
- * ships (Phase 15's own shape, `PlainMultiBound` below, mirroring `IntersectionBoundShapeAcceptanceTest`).
- *
- * **BOUNDS-02 method-level self-reference: SINGLE-bound SUPPORTED as of Phase 37 (FBOUND-01), MULTI-bound
- * still REFUSED (v2).** See the dedicated KDoc paragraph on the method-level `@Test` below for the measured
- * PRE-Phase-37 failure mode (Phase 15's own Problem B, `JvmErasure` erasure of a bounded method type-param
- * to `Object` in the module forwarder) and the Phase 37 fix.
+ * **Method-level self-reference: SINGLE-bound SUPPORTED, MULTI-bound still REFUSED.** See the dedicated
+ * KDoc paragraph on the method-level `@Test` below for the measured pre-fix failure mode (`JvmErasure`
+ * erasure of a bounded method type-param to `Object` in the module forwarder) and the fix.
  */
 class FBoundAcceptanceTest {
     private companion object {
@@ -125,22 +121,18 @@ class FBoundAcceptanceTest {
             "PlainMultiBound must still emit real TASTY; files were: ${out.files}",
         )
 
-        // Phase 15's own plain-trait class-level multi-bound regression pins
-        // (IntersectionBoundGroundTruthTest.kt / IntersectionBoundShapeAcceptanceTest.kt) operate at a
-        // DIFFERENT layer -- hand-built Scala3 IR straight into the emitter, bypassing this mapper-level
-        // guard entirely -- so this JVM-process test cannot observe their working-tree state directly; the
-        // `git status --porcelain` byte-unmoved confirmation for those two files is the plan's own
-        // <verify>/<verification> shell-level check (more reliable than shelling out to git from inside a
-        // JUnit test), and this SUMMARY records the result.
+        // The plain-trait class-level multi-bound regression pins (IntersectionBoundGroundTruthTest.kt /
+        // IntersectionBoundShapeAcceptanceTest.kt) operate at a DIFFERENT layer -- hand-built Scala3 IR
+        // straight into the emitter, bypassing this mapper-level guard entirely -- so this JVM-process test
+        // cannot observe their working-tree state directly.
     }
 
     // ---- Task 2: the method-level f-bound fork -------------------------------------------------------
 
     /**
-     * **BOUNDS-02 method-level self-reference: the SINGLE-bound case is SUPPORTED as of Phase 37
-     * (FBOUND-01).** The PRE-Phase-37 failure mode (16-03 Task 2, measured before any guard existed):
-     * `fun <T : Comparable<T>> maxOf(a: T, b: T): T` hit Phase 15's own Problem B (`15-02-SUMMARY.md`) --
-     * `RuntimeBackingSpec` built the `MaxOf$` facade forwarder for the `JvmErasure`-erased descriptor
+     * **Method-level self-reference: the SINGLE-bound case is SUPPORTED.** The failure mode before any
+     * guard existed: `fun <T : Comparable<T>> maxOf(a: T, b: T): T` -- `RuntimeBackingSpec` built the
+     * `MaxOf$` facade forwarder for the `JvmErasure`-erased descriptor
      * `maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;`, but kotlinc's real compiled method is
      * the BOUND-erased `maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;` -- an
      * exact descriptor mismatch, so `runtimeBacking.skipped` listed `MaxOf.maxOf`:
@@ -150,18 +142,18 @@ class FBoundAcceptanceTest {
      * gap. Kettle's mapper refused the whole declaration with a located `FBOUNDED_METHOD_TYPE_PARAMETER`
      * diagnostic rather than expose the runtime trap.
      *
-     * **The Phase 37 fix.** Plan 37-05 threaded a `typeParamBounds: Map<String, Scala3TypeRef>` parameter
-     * into the bound-aware `JvmDescriptors`/`JvmErasure` `descriptorOf` duplicate pair, supplied at
+     * **The fix.** A `typeParamBounds: Map<String, Scala3TypeRef>` parameter was threaded into the
+     * bound-aware `JvmDescriptors`/`JvmErasure` `descriptorOf` duplicate pair, supplied at
      * `RuntimeBackingSpec`'s method-forwarder call site via `def.typeParams.associate { it.name to
      * it.upperBound }` -- a bounded method type parameter now erases to its bound's own raw erasure,
-     * matching kotlinc's real descriptor. Plan 37-06 narrowed `KotlinToScala3Mapper.mapTypeParam`'s
-     * `FBOUNDED_METHOD_TYPE_PARAMETER` guard to `remainingBounds.size > 1`, so this exact single-bound shape
-     * is no longer refused. Arrow's sibling-bound `Atomic.update <V, U: V, R>` remains unaffected (`U`'s
-     * bound is `V`, not `U`) -- confirmed green by
+     * matching kotlinc's real descriptor. `KotlinToScala3Mapper.mapTypeParam`'s
+     * `FBOUNDED_METHOD_TYPE_PARAMETER` guard was narrowed to `remainingBounds.size > 1`, so this exact
+     * single-bound shape is no longer refused. Arrow's sibling-bound `Atomic.update <V, U: V, R>` remains
+     * unaffected (`U`'s bound is `V`, not `U`) -- confirmed green by
      * `ArrowExtensionFunctionAcceptanceTest`/`ArrowModuleCompileSmokeTest`. The MULTI-bound case (`where
      * T : Comparable<T>, T : Serializable`) remains refused -- Kotlin's first-bound erasure vs Scala's
-     * lexicographic `TypeErasure.erasedGlb` tie-break is a real, still-unfixed divergence
-     * (`15-02-SUMMARY.md` "Problem A", v2) -- see `FBoundedMethodTypeParamNarrowingTest` in `kettle-mapper`.
+     * lexicographic `TypeErasure.erasedGlb` tie-break is a real, still-unfixed divergence -- see
+     * `FBoundedMethodTypeParamNarrowingTest` in `kettle-mapper`.
      *
      * **Why the consumer calls `maxOf[java.lang.Integer]`, not `maxOf[Int]` (measured this session, real
      * dotc).** This is a genuine, unrelated Scala 3 type-system fact, not a Kettle gap: `scala.Int` (an
@@ -196,7 +188,7 @@ class FBoundAcceptanceTest {
         )
 
         // (c) no runtime-backing skip naming MaxOf.maxOf -- the module-facade forwarder's descriptor now
-        // matches kotlinc's real, bound-erased method. The measured PRE-fix skip string is quoted here so a
+        // matches kotlinc's real, bound-erased method. The measured pre-fix skip string is quoted here so a
         // regression is instantly recognizable.
         val skipped = out.attribution.runtimeBacking.skipped
         assertTrue(

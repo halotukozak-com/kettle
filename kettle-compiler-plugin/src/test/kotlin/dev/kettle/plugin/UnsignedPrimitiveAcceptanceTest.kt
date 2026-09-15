@@ -11,22 +11,20 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * VALCLASS-02 (`.planning/FEATURE-PARITY.md`, `17-VALUE-CLASS-VERDICT.md` — `valclass-02 route: rides-01`):
  * Kotlin's unsigned primitives `UInt` / `ULong` / `UByte` / `UShort` are themselves stdlib `@JvmInline
- * value class`es over `Int` / `Long` / `Byte` / `Short`, and 17-01 measured (`UINT_IR_MATCHES_SOURCE_VC`)
- * that their IR exposes the SAME single-primitive-underlying shape a source value class does. So they ride
- * VALCLASS-01's table-stakes mechanism (17-02) with NO unsigned-specific code path: at a direct
- * non-nullable parameter/return position the value class is ERASED to its signed underlying in emitted
- * TASTY and a runtime-backing forwarder resolves kotlinc's real `-<hash>` name-mangled host method by
- * scanning the compiled host `.class`.
+ * value class`es over `Int` / `Long` / `Byte` / `Short`, and their IR exposes the SAME
+ * single-primitive-underlying shape a source value class does. So they ride the same value-class
+ * table-stakes mechanism with NO unsigned-specific code path: at a direct non-nullable parameter/return
+ * position the value class is ERASED to its signed underlying in emitted TASTY and a runtime-backing
+ * forwarder resolves kotlinc's real `-<hash>` name-mangled host method by scanning the compiled host
+ * `.class`.
  *
  * **This proves the raw round-trip value only, NOT unsigned-correct arithmetic.** A Scala consumer calls
  * the erased `(Int, Int) => Int` (etc.) surface and gets back exactly the bits kotlinc's own unsigned
  * operation produced — `addU(2, 3)` asserts `5`, which says nothing about how unsigned overflow or
- * comparison would behave. Unsigned SEMANTICS remain out of scope (`17-VALUE-CLASS-VERDICT.md` § "Still
- * refused either way").
+ * comparison would behave. Unsigned SEMANTICS remain out of scope.
  *
- * Fast leg only (`-PscalaTestVersion=3.8.4`), per STATE.md § "v1.1 Phases 14-17"; both legs are Phase 18.
+ * Fast leg only (`-PscalaTestVersion=3.8.4`).
  */
 class UnsignedPrimitiveAcceptanceTest {
     private companion object {

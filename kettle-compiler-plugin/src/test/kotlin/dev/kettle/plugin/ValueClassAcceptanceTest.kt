@@ -381,10 +381,10 @@ class ValueClassAcceptanceTest {
     fun `an interface-implementing value class stays refused - iface-impl guard targeted`(
         @TempDir tmp: Path,
     ) {
-        // `17-VALUE-CLASS-VERDICT.md` `iface-impl guard: targeted` -- 17-03 threads
-        // KTypeRef.valueClassHasExtraSupertype from classSymbol.owner.superTypes and refuses the erase.
-        // (17-01 measured that a direct-position `bumpOrdinal(o: Ordinal)` would STILL functionally erase to
-        // `(I)I`; it is refused because 17-CONTEXT.md's deferred list says so, a scope decision.)
+        // `iface-impl guard: targeted` -- threads KTypeRef.valueClassHasExtraSupertype from
+        // classSymbol.owner.superTypes and refuses the erase. (Measured that a direct-position
+        // `bumpOrdinal(o: Ordinal)` would STILL functionally erase to `(I)I`; it is refused as a deliberate
+        // scope decision.)
         assertRefusedAndAbsentFromTasty(tmp, IFACE_VC_FIXTURE, "bumpOrdinal", "kettle.consumer.vc17ordinal")
     }
 
@@ -403,13 +403,13 @@ class ValueClassAcceptanceTest {
 
     /**
      * The Arrow `@JvmInline value class` refusal count in `ARROW-COVERAGE-BASELINE.md` must not move: none
-     * of 17-03's new guards (nullable / non-primitive-underlying / interface-impl / `kotlin.Result`) touches
-     * Arrow's value-class cohort, which is entirely `NonEmptyList`/`NonEmptySet` (collection underlying,
-     * refused by the allowlist, unchanged here).
+     * of the value-class guards (nullable / non-primitive-underlying / interface-impl / `kotlin.Result`)
+     * touch Arrow's value-class cohort, which is entirely `NonEmptyList`/`NonEmptySet` (collection
+     * underlying, refused by the allowlist, unchanged here).
      *
-     * 17-01/17-02's context put this count at **111**. Phase 16 (16-03) re-categorized 5 `NonEmptyList`
-     * `compareTo`/`minBy`/... refusals from `@JvmInline value class` to `f-bounded method type parameter`,
-     * leaving the row at **106**. This plan must leave it at 106.
+     * This count was **111** before 5 `NonEmptyList` `compareTo`/`minBy`/... refusals were re-categorized
+     * from `@JvmInline value class` to `f-bounded method type parameter`, leaving the row at **106**. It
+     * must stay at 106.
      */
     @Test
     fun `the Arrow JvmInline value-class refusal count in the baseline stays unmoved`() {

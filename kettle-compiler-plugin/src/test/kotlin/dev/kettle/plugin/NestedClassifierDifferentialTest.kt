@@ -17,20 +17,19 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * The Phase-24 sibling of [DataEnumSealedDifferentialTest] / [DifferentialEquivalenceTest] (a NEW class,
- * never an edit of either -- those classes are frozen evidence and their own fixtures stay the ones they
- * measure). Compiles the `kettle.nested.*` fixture (a nested class, `Node.Impl`, used as a declared
- * supertype; a nested sealed-subclass hierarchy, `Tree.Leaf`/`Tree.Branch`, structurally identical to
- * Arrow's `Either.Left`/`Ior.Both`; a monomorphic typealias to a nested type) ONCE through the shipped
- * IR-plugin path (the oracle), points the metadata front-end at that SAME compile's `.class` output
- * directory, and diffs the two `kettle-model` trees per the v1.2 "differential test from construct one"
- * rule (`ROADMAP.md` § "Cross-cutting rules") -- proving 24-01-PLAN.md's own `classifierRef` dot-vs-`$` fix
- * structurally equivalent to the IR oracle for exactly the nested-classifier shapes Arrow forces
- * (24-RESEARCH.md §5).
+ * A sibling of [DataEnumSealedDifferentialTest] / [DifferentialEquivalenceTest] (a separate class, never an
+ * edit of either -- those classes are frozen evidence and their own fixtures stay the ones they measure).
+ * Compiles the `kettle.nested.*` fixture (a nested class, `Node.Impl`, used as a declared supertype; a
+ * nested sealed-subclass hierarchy, `Tree.Leaf`/`Tree.Branch`, structurally identical to Arrow's
+ * `Either.Left`/`Ior.Both`; a monomorphic typealias to a nested type) ONCE through the shipped IR-plugin
+ * path (the oracle), points the metadata front-end at that SAME compile's `.class` output directory, and
+ * diffs the two `kettle-model` trees, per the "differential test from construct one" rule -- proving the
+ * front end's `classifierRef` dot-vs-`$` fix structurally equivalent to the IR oracle for exactly the
+ * nested-classifier shapes Arrow forces.
  *
- * Per this plan's own instruction: any divergence is a FRONT-END bug by default (the IR path is the
- * oracle). None was found here that would need a `kettle-mapper`/`kettle-tasty-emitter` change (this file's
- * own tests all pass unmodified).
+ * Any divergence found here is treated as a FRONT-END bug by default (the IR path is the oracle). None was
+ * found that would need a `kettle-mapper`/`kettle-tasty-emitter` change (this file's own tests all pass
+ * unmodified).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NestedClassifierDifferentialTest {
@@ -42,7 +41,7 @@ class NestedClassifierDifferentialTest {
     )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
-    // same "borrow a real class's own jar" trick 20-02/20-04/21-02/DifferentialEquivalenceTest's tests use.
+    // same "borrow a real class's own jar" trick DifferentialEquivalenceTest's tests use.
     private val kotlinStdlibJar: Path = Path.of(
         Unit::class.java.protectionDomain.codeSource.location
             .toURI(),

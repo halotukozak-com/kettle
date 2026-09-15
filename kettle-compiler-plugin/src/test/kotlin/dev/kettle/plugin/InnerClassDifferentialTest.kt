@@ -17,11 +17,11 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Phase 24-06 sibling of [DataEnumSealedDifferentialTest] / [FidelityReachDifferentialTest] (a NEW class,
- * never an edit of either). Compiles the WHOLE `kettle.reach.*` fixture ONCE through the shipped IR-plugin
- * path (the Phase-13 inner-class oracle), points the metadata front-end at that SAME compile's `.class`
- * output directory, and diffs the two `kettle-model` trees for the inner-class slice per the v1.2
- * "differential test from construct one" rule.
+ * Sibling of [DataEnumSealedDifferentialTest] / [FidelityReachDifferentialTest] (a separate class, never an
+ * edit of either). Compiles the WHOLE `kettle.reach.*` fixture ONCE through the shipped IR-plugin path (the
+ * inner-class oracle), points the metadata front-end at that SAME compile's `.class` output directory, and
+ * diffs the two `kettle-model` trees for the inner-class slice, per the "differential test from construct
+ * one" rule.
  *
  * **The metadata front-end's `$outer`-parameter synthesis is exercised against a real fixture here for the
  * first time** (`MetadataClassExtractor.OUTER_BASE_NAME` / `isOuterGeneric`). The single-level inner class

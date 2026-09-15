@@ -25,7 +25,7 @@ data class KettleCompilationResult(val result: JvmCompilationResult, val extract
  *
  * kctfork 0.13.0 exposes the K2 names `compilerPluginRegistrars` / `commandLineProcessors`. The
  * `compilerPlugins` / `ComponentRegistrar` fields the public README shows are stale K1 API and do not
- * exist — verified by javap during Phase 3 planning (03-RESEARCH.md Open Question 3).
+ * exist — verified by javap.
  *
  * [KettlePluginRegistrar] takes `onModuleExtracted` as a constructor parameter rather than being
  * subclassed here — simpler than an anonymous `ExtensionStorage.registerExtensions` override, and it
@@ -50,12 +50,12 @@ object KettleCompilation {
      * Compiles real `.kt` FILES from disk, rather than inline source strings.
      *
      * kctfork 0.13.0 exposes the `fromPath` factory on [SourceFile]'s companion, taking `java.io.File` —
-     * javap-verified against the pinned jar during 08-01 planning (08-RESEARCH.md Open Question 3,
-     * resolved). Note the parameter type is `java.io.File`, not `java.nio.file.Path`.
+     * javap-verified against the pinned jar. Note the parameter type is `java.io.File`, not
+     * `java.nio.file.Path`.
      *
      * This is the only difference from [compile]: everything downstream (the registrar, the command-line
      * processor, `inheritClassPath`, the captured `KModule` list) is identical, so a real external library's
-     * source tree runs through exactly the same pipeline as every hand-written fixture since Phase 1.
+     * source tree runs through exactly the same pipeline as every hand-written fixture.
      */
     fun compileFiles(
         files: List<Path>,
@@ -68,8 +68,8 @@ object KettleCompilation {
         //    presence is itself a compile error while the checker is DISABLED (kotlinc's default).
         //  - `-Xmulti-platform` + `-Xcommon-sources=<paths>`: arrow-core's real Kotlin Multiplatform
         //    source tree has genuine `expect`/`actual` pairs (Atomic/AtomicInt/NonFatal/
-        //    RaiseCancellationException, measured during 08-01 Task 2's closure loop — the same shape
-        //    as the already-known ArrowCoreInternalException overlap). `SourceFile.fromPath` compiles
+        //    RaiseCancellationException — the same shape as the already-known ArrowCoreInternalException
+        //    overlap). `SourceFile.fromPath` compiles
         //    files from their ORIGINAL on-disk path unmodified (kctfork does not copy them), so files
         //    can be split into fragments by their own real paths. Every vendored file EXCEPT the small
         //    number of JVM `actual`-only files is, by upstream provenance, a `commonMain` file — so the

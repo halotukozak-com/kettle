@@ -1,6 +1,6 @@
 package dev.kettle.plugin
 
-// DEFARG-03, aux ctor route: methods-list; secondary ctor scope: refuse (14-DEFARG-VERDICT.md)
+// aux ctor route: methods-list; secondary ctor scope: refuse
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ScalaCompileResult
@@ -18,29 +18,25 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * DEFARG-03 (`.planning/REQUIREMENTS.md`): "A Kotlin constructor / secondary constructor with default
- * parameters is callable from Scala omitting the defaulted parameters (`new Foo(1)`)."
+ * "A Kotlin constructor / secondary constructor with default parameters is callable from Scala omitting the
+ * defaulted parameters (`new Foo(1)`)."
  *
  * Rung-3 proof: real kotlinc 2.4.0 -> real Kettle plugin -> real scalac -> real JVM EXECUTION, on the FAST
- * matrix leg (`-PscalaTestVersion=3.8.4` -- both legs are 14-05's/Phase-18's job, per `.planning/STATE.md`'s
- * v1.1 phases 14-17 fast-leg-only note), under `-Werror`, dual-channel
- * (`out.kettleWarnings.isEmpty()` AND `out.attribution.runtimeBacking.skipped.isEmpty()`), every positive
- * assertion routed through a real `ScalaOracle.invokeObjectMethod`.
+ * matrix leg (`-PscalaTestVersion=3.8.4` -- the slow leg is fast-leg-only for now), under `-Werror`,
+ * dual-channel (`out.kettleWarnings.isEmpty()` AND `out.attribution.runtimeBacking.skipped.isEmpty()`),
+ * every positive assertion routed through a real `ScalaOracle.invokeObjectMethod`.
  *
- * LOCKED design (`.planning/phases/14-default-argument-values-full/14-DEFARG-VERDICT.md`): `ctor default
- * abi: marker-mask`, `aux ctor route: methods-list`, `secondary ctor scope: refuse`. Kettle appends one
- * reduced-arity `Scala3DefDef(name = "<init>", ...)` per omittable defaulted PRIMARY-constructor parameter
- * set to `Scala3ClassDef.methods` -- an ORDINARY Scala overload through the pre-existing generic `defDef()`
- * pickler writer, so `Scala3TreePickler.kt` needed NO change (confirmed: this plan's `git status` on that
- * file prints nothing throughout). The overload's runtime backing (`CtorDefaultForwarderRuntimeBacking`)
- * `INVOKESPECIAL`s kotlinc's own real, already-compiled marker+mask `<init>` -- that is bytecode Kettle
- * authors, never TASTY Kettle emits.
+ * LOCKED design: `ctor default abi: marker-mask`, `aux ctor route: methods-list`, `secondary ctor scope:
+ * refuse`. Kettle appends one reduced-arity `Scala3DefDef(name = "<init>", ...)` per omittable defaulted
+ * PRIMARY-constructor parameter set to `Scala3ClassDef.methods` -- an ORDINARY Scala overload through the
+ * pre-existing generic `defDef()` pickler writer, so `Scala3TreePickler.kt` needed NO change. The overload's
+ * runtime backing (`CtorDefaultForwarderRuntimeBacking`) `INVOKESPECIAL`s kotlinc's own real,
+ * already-compiled marker+mask `<init>` -- that is bytecode Kettle authors, never TASTY Kettle emits.
  *
- * A Kotlin SECONDARY constructor is entirely invisible to Kettle's emitted model (Table C of the verdict):
- * representing/emitting one at all is beyond this phase's confinement rule. A secondary constructor
- * carrying a defaulted parameter (`Labeled`) is refused with a located `DEFAULT_ARGUMENT` diagnostic instead
- * of the previous silent, undiagnosed drop -- the module still compiles and its PRIMARY constructor stays
- * fully usable.
+ * A Kotlin SECONDARY constructor is entirely invisible to Kettle's emitted model: representing/emitting one
+ * at all is out of scope. A secondary constructor carrying a defaulted parameter (`Labeled`) is refused with
+ * a located `DEFAULT_ARGUMENT` diagnostic instead of the previous silent, undiagnosed drop -- the module
+ * still compiles and its PRIMARY constructor stays fully usable.
  *
  * Do NOT weaken an assertion, drop `-Werror`, or replace `invokeObjectMethod` with a typecheck-only
  * assertion -- a red test here is a production finding to triage.
@@ -246,12 +242,12 @@ class ConstructorDefaultAcceptanceTest {
         )
         assertEquals(3, viaNew, "expected new Point(1) then x + real default y(2) = 3; got: $viaNew")
 
-        // MEASURED, scoped finding (not part of DEFARG-03's shipped surface): the companion-apply form
+        // MEASURED, scoped finding (not part of this test's shipped surface): the companion-apply form
         // `Point(1)` does NOT compile. CaseClassSynthesis.companionMembers' `apply` is a SEPARATE synthesized
-        // member from the primary <init> this plan touches -- DEFARG-01 (14-03) already established that
-        // partial-argument omission for a Kettle-SYNTHESIZED member needs its own dedicated overload
-        // machinery (copyOverloads for `copy`); `apply` never got that treatment and stays full-arity-only.
-        // Asserted explicitly, with the real scalac output, per this plan's own instruction -- not silently
+        // member from the primary <init> this test touches -- partial-argument omission for a
+        // Kettle-SYNTHESIZED member needs its own dedicated overload machinery (copyOverloads for `copy`);
+        // `apply` never got that treatment and stays full-arity-only. Asserted explicitly, with the real
+        // scalac output -- not silently
         // dropped.
         val applyFailure = compileConsumer(
             tmp,
@@ -286,9 +282,8 @@ class ConstructorDefaultAcceptanceTest {
         val out = fixture(tmp)
         val inspector = TastyInspector.open(listOf(out.classesDir) + ScalaOracle.classpathEntries)
 
-        // ROADMAP.md Phase 14 success criterion 4: the emitted DEFDEF/constructor parameter lists contain
-        // no DefaultConstructorMarker and no int mask -- proven by a real TASTY read-back (tasty-query),
-        // never a binary grep.
+        // The emitted DEFDEF/constructor parameter lists must contain no DefaultConstructorMarker and no
+        // int mask -- proven by a real TASTY read-back (tasty-query), never a binary grep.
         listOf("kettle.sample.Sized" to 2, "kettle.sample.Middle" to 3).forEach { (fqn, primaryArity) ->
             val cls = inspector.topLevelClass(fqn)
             val ctors = cls

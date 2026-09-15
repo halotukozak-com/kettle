@@ -11,12 +11,13 @@ import java.nio.file.Path
 /**
  * **What this proves:** the pinned, vendored subset of REAL Arrow source (`ARROW-PIN.md`) is complete and
  * compiles under the pinned real kotlinc, from disk, through the same real-pipeline test harness
- * (`KettleCompilation`) every prior phase's acceptance tests already used — the load-bearing fixture asset
- * every other Phase 8 plan depends on existing.
+ * (`KettleCompilation`) every other acceptance test already uses — the load-bearing fixture asset every
+ * Arrow-based test depends on existing.
  *
  * **What this does NOT prove:** anything about Kettle's TASTY output being correct, complete, or
- * runtime-executable for Arrow's declarations — 08-08 through 08-11 cover that. This class only proves the
- * vendored source is real, pinned, and survives the real compiler-plus-plugin pipeline without aborting.
+ * runtime-executable for Arrow's declarations — other acceptance tests cover that. This class only proves
+ * the vendored source is real, pinned, and survives the real compiler-plus-plugin pipeline without
+ * aborting.
  */
 class ArrowSourceFixtureTest {
     @Test

@@ -48,12 +48,12 @@ class GenericSignatureAcceptanceTest {
 
         /**
          * The registry-refusal fixture. Kotlin has NO syntax for a genuinely higher-kinded reference
-         * (`F<A>` for an unconstrained `F`), and BOUNDS-01 (Phase 15) lifted the multiple-upper-bounds
-         * refusal this fixture used to exercise (`where A : Named, A : Aged` is now emitted as a Scala 3
-         * intersection bound `A <: Named & Aged`). Per this class's own instruction ("this fixture must be
-         * changed to a construct that is still genuinely out of v1 scope... do not simply delete the
-         * negative case"), the closest still-refused Kotlin-expressible construct is now a REIFIED type
-         * parameter — `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, tracked as `FUTURE-01`.
+         * (`F<A>` for an unconstrained `F`), and the multiple-upper-bounds refusal this fixture used to
+         * exercise has since been lifted (`where A : Named, A : Aged` is now emitted as a Scala 3
+         * intersection bound `A <: Named & Aged`). Since this fixture needs a construct that is still
+         * genuinely out of v1 scope (not simply deleted as a negative case), the closest still-refused
+         * Kotlin-expressible construct is now a REIFIED type parameter —
+         * `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, tracked as `FUTURE-01`.
          */
         //language=kotlin
         private val REFUSED_SOURCE = """

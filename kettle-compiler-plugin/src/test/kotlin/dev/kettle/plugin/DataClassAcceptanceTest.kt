@@ -13,25 +13,22 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * DATA-01, proven the way ROADMAP.md words it: from REAL Kotlin source, through the real Kettle compiler
- * plugin, into TASTY a real Scala 3 compiler resolves and typechecks — not from hand-built fixtures.
+ * Case-class representation, proven from REAL Kotlin source, through the real Kettle compiler plugin, into
+ * TASTY a real Scala 3 compiler resolves and typechecks — not from hand-built fixtures.
  *
- * 04-04's `CaseClassShapeAcceptanceTest` proved the same case-class shape from a hand-built
- * `Scala3SourceUnit`, exactly the pattern 03-VERIFICATION.md scored insufficient on its own for TYPE-04/05
- * in Phase 3. The difference here is the input: a real `data class` compiled by a real kotlinc with the
- * real `KettlePluginRegistrar` attached.
+ * `CaseClassShapeAcceptanceTest` proved the same case-class shape from a hand-built `Scala3SourceUnit`. The
+ * difference here is the input: a real `data class` compiled by a real kotlinc with the real
+ * `KettlePluginRegistrar` attached.
  *
- * **What this test proves:** DATA-01's TASTY-representation half — real Kotlin source, through the real
- * plugin, into TASTY a real scalac resolves and typechecks as a genuine Scala 3 case class, including the
+ * **What this test proves:** the TASTY-representation half — real Kotlin source, through the real plugin,
+ * into TASTY a real scalac resolves and typechecks as a genuine Scala 3 case class, including the
  * `Mirror.Product` surface.
  *
  * **What this test does NOT prove:** runtime behaviour. `Point.apply(1, 2)`, `Point.unapply(p)`, `p._1` and
  * `p.productArity` all TYPECHECK here but would throw `NoSuchMethodError` if actually EXECUTED, because
  * Kettle authors `Point$.class` as an empty carrier and Kotlin's own bytecode has none of the Scala
- * protocol members. 04-09 is the plan that gives the companion a real runtime backing and makes these calls
- * actually runnable.
- *
- * DATA-01 therefore stays `[ ]` Pending in REQUIREMENTS.md after this plan.
+ * protocol members. Runtime backing for the companion, which makes these calls actually runnable, is
+ * covered elsewhere.
  */
 class DataClassAcceptanceTest {
     private fun consumerResult(

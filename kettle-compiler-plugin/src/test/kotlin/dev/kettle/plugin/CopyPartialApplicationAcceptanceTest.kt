@@ -14,19 +14,18 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * DEFARG-01 (`.planning/REQUIREMENTS.md`): a Kettle-emitted data class's `copy()` is callable with a
- * PARTIAL argument list (`p.copy(name = "bob")`); every omitted field keeps the RECEIVER's CURRENT value.
+ * A Kettle-emitted data class's `copy()` is callable with a PARTIAL argument list
+ * (`p.copy(name = "bob")`); every omitted field keeps the RECEIVER's CURRENT value.
  *
  * Rung-3 proof: real kotlinc 2.4.0 -> real Kettle plugin -> real scalac -> real JVM EXECUTION, on BOTH
  * matrix legs, under `-Werror`, dual-channel (`out.kettleWarnings.isEmpty()` AND
  * `out.attribution.runtimeBacking.skipped.isEmpty()`), every positive assertion routed through a real
  * `ScalaOracle.invokeObjectMethod`.
  *
- * LOCKED design (`.planning/phases/14-default-argument-values-full/14-DEFARG-VERDICT.md`): Kettle
- * synthesizes REAL, separate, reduced-arity `copy` overloads whose omitted arguments are read via
- * `ALOAD 0; GETFIELD this.<field>`. It deliberately does NOT reproduce Scala's own
+ * LOCKED design: Kettle synthesizes REAL, separate, reduced-arity `copy` overloads whose omitted arguments
+ * are read via `ALOAD 0; GETFIELD this.<field>`. It deliberately does NOT reproduce Scala's own
  * `HASDEFAULT` / `DEFAULTGETTER` / `copy$default$N` mechanism, which would require `Scala3TreePickler`
- * name-table + modifier-flag work outside Phase 14's boundary.
+ * name-table + modifier-flag work outside this feature's current boundary.
  *
  * Documented limitation, asserted explicitly by test 6: where two candidate overloads erase to the same
  * JVM descriptor (`data class Point(val x: Int, val y: Int)` -- drop-x and drop-y both `(I)LPoint;`), the

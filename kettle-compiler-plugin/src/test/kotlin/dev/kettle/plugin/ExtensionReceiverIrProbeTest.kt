@@ -16,13 +16,11 @@ import org.junit.jupiter.api.Test
 
 /**
  * Measures the real Kotlin IR shape of an extension-receiver parameter against the pinned
- * `kotlin-compiler:2.4.0`, closing 06-RESEARCH.md's ONE MEDIUM-confidence, training-data-sourced claim
- * (Pitfall 2: the receiver's resolved `.name.asString()` is "very likely `<this>`, not independently
- * re-verified"). Mirrors `DataClassIrOriginTest`'s (04-03) "probe real IR facts through `onIrModule`,
- * freeze them as constants" template.
+ * `kotlin-compiler:2.4.0`, rather than assuming it from training data. Mirrors `DataClassIrOriginTest`'s
+ * "probe real IR facts through `onIrModule`, freeze them as constants" template.
  *
  * Zero production code is touched -- [dev.kettle.plugin.ir.IrModuleExtractor] still routes
- * `IrParameterKind.ExtensionReceiver` into `skippedParameterKinds` today (06-04's job to change).
+ * `IrParameterKind.ExtensionReceiver` into `skippedParameterKinds`.
  *
  * Measured 2026-08-26 against `kotlin-compiler:2.4.0`.
  */
@@ -82,18 +80,16 @@ class ExtensionReceiverIrProbeTest {
 
         /**
          * The real, resolved Kotlin IR name of an extension-receiver `IrValueParameter`, measured
-         * against `kotlin-compiler:2.4.0` (measured 2026-08-26) -- confirms 06-RESEARCH.md Pitfall 2's
-         * training-data guess (`<this>`) was correct this time, but this constant is what 06-04 must
-         * reference: MEASURED, not assumed.
+         * against `kotlin-compiler:2.4.0` (measured 2026-08-26): MEASURED, not assumed.
          */
         const val MEASURED_EXTENSION_RECEIVER_IR_NAME: String = "<this>"
 
         /**
          * Whether [MEASURED_EXTENSION_RECEIVER_IR_NAME] is a legal, plain Scala/Java identifier
-         * (`^[A-Za-z_][A-Za-z0-9_]*$`). `<this>` contains `<`/`>`, so this is `false`. Consequence for
-         * 06-04: the extractor must synthesize a deterministic legal name instead of reusing the raw IR
-         * name (e.g. `$this` or similar), and the chosen name is forward-visible to Phase 7 (body
-         * translation), which will need it to reference the receiver inside a translated method body.
+         * (`^[A-Za-z_][A-Za-z0-9_]*$`). `<this>` contains `<`/`>`, so this is `false`: the extractor must
+         * synthesize a deterministic legal name instead of reusing the raw IR name (e.g. `$this` or
+         * similar), and the chosen name needs to be usable later to reference the receiver inside a
+         * translated method body.
          */
         const val MEASURED_RECEIVER_NAME_IS_PLAIN_IDENTIFIER: Boolean = false
 
@@ -108,7 +104,7 @@ class ExtensionReceiverIrProbeTest {
          * Whether an object-member extension function (`Helpers.tripled`) carries a `DispatchReceiver`
          * parameter, measured directly rather than assumed. `IrModuleExtractor` already ignores
          * `DispatchReceiver` unconditionally regardless of this value, so no extra handling is needed
-         * either way (06-RESEARCH.md Pattern 4).
+         * either way.
          */
         const val MEASURED_OBJECT_MEMBER_HAS_DISPATCH_RECEIVER: Boolean = true
     }
