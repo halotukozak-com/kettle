@@ -163,7 +163,7 @@ internal object CaseClassRuntimeBacking {
 
     /**
      * `NEW root; DUP; <for each ctor param: load from a local slot if its index is in [suppliedIndices],
-     * else ALOAD 0 + GETFIELD this.<name>>; INVOKESPECIAL root.<init>; ARETURN` — DEFARG-01's partial-`copy`
+     * else ALOAD 0 + GETFIELD this.<name>>; INVOKESPECIAL root.<init>; ARETURN` — the partial-`copy`
      * body. Local slots advance by the REAL JVM size of each SUPPLIED parameter only (a `long`/`double`
      * occupies two); an omitted parameter reads no slot, only the receiver's own field.
      */
@@ -510,10 +510,9 @@ internal object CaseClassRuntimeBacking {
             )
         }
 
-        val realAccessors =
-            spec.accessors.mapIndexed { index, accessor ->
-                RuntimeBackingSpec.Accessor(accessor.name, realDescriptors[index])
-            }
+        val realAccessors = spec.accessors.mapIndexed { index, accessor ->
+            RuntimeBackingSpec.Accessor(accessor.name, realDescriptors[index])
+        }
         val rootDesc = "L$root;"
 
         val augmentedRoot = ClassFileEditor.augment(

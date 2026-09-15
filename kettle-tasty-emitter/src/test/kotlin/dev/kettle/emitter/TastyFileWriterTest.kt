@@ -105,7 +105,11 @@ class TastyFileWriterTest {
         val layout = TastyDump.parse(file)
         assertEquals(
             0x09,
-            layout.section("ASTs")!!.bytes.last().toInt() and 0xFF,
+            layout
+                .section("ASTs")!!
+                .bytes
+                .last()
+                .toInt() and 0xFF,
             "framing changed, ASTs content did not — the ABSTRACT tag is still the ASTs section's last byte",
         )
     }

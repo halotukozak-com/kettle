@@ -35,14 +35,13 @@ class InnerClassShapeAcceptanceTest {
     ) {
         val dep = EmittedDependency.write(listOf(OUTER_UNIT), tmp.resolve("dep"))
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C:
               def make(o: kettle.emitted.Outer): kettle.emitted.Outer.Inner =
                 new kettle.emitted.Outer.Inner(o, 5)
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out1"),
@@ -61,13 +60,12 @@ class InnerClassShapeAcceptanceTest {
     ) {
         val dep = EmittedDependency.write(listOf(OUTER_UNIT), tmp.resolve("dep"))
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object D:
               def bad(): kettle.emitted.Outer.Inner = new kettle.emitted.Outer.Inner(5)
-            """.trimIndent()
+        """.trimIndent()
         val bad = ScalaOracle.compile(
             mapOf("D.scala" to consumer),
             tmp.resolve("out2"),
@@ -85,13 +83,12 @@ class InnerClassShapeAcceptanceTest {
     ) {
         val dep = EmittedDependency.write(listOf(OUTER_UNIT), tmp.resolve("dep"))
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.bad
 
             object E:
               val x: kettle.emitted.Outer.NotDeclared = null
-            """.trimIndent()
+        """.trimIndent()
         val bad = ScalaOracle.compile(
             mapOf("E.scala" to consumer),
             tmp.resolve("out3"),

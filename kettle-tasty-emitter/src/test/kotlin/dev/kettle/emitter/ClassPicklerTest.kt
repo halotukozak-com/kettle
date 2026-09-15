@@ -186,22 +186,20 @@ class ClassPicklerTest {
     fun `more than one parent is rejected`() {
         val twoParents = BAR.copy(parents = listOf(QualifiedRef.OBJECT, QualifiedRef.PRODUCT))
         val resolved = twoParents.parents.map { stdlib.resolve(it) }
-        val error =
-            assertThrows(IllegalArgumentException::class.java) {
-                ClassPickler(NameTableWriter()).pickle(twoParents, resolved)
-            }
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            ClassPickler(NameTableWriter()).pickle(twoParents, resolved)
+        }
         assertTrue(error.message!!.contains("kettle.emitted.Bar"), "message was: " + error.message)
     }
 
     @Test
     fun `a trait parent is rejected`() {
-        val error =
-            assertThrows(IllegalArgumentException::class.java) {
-                ClassPickler(NameTableWriter()).pickle(
-                    BAR.copy(parents = listOf(QualifiedRef.PRODUCT)),
-                    listOf(stdlib.resolve(QualifiedRef.PRODUCT)),
-                )
-            }
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            ClassPickler(NameTableWriter()).pickle(
+                BAR.copy(parents = listOf(QualifiedRef.PRODUCT)),
+                listOf(stdlib.resolve(QualifiedRef.PRODUCT)),
+            )
+        }
         assertTrue(error.message!!.contains("trait"), "message was: " + error.message)
     }
 

@@ -15,24 +15,22 @@ import java.nio.file.Path
 class TastyGroundTruthTest {
     companion object {
         //language=Scala
-        val REFERENCE_SOURCE: String =
-            """
+        val REFERENCE_SOURCE: String = """
             package kettle.ref
 
             class Foo
 
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        val CONSUMER_SOURCE: String =
-            """
+        val CONSUMER_SOURCE: String = """
             package kettle.consumer
 
             object GroundTruthConsumer {
               def run(): String = { val f = new kettle.ref.Foo; "ok:" + f.getClass.getSimpleName }
             }
 
-            """.trimIndent()
+        """.trimIndent()
 
         private lateinit var referenceTasty: ByteArray
 
@@ -50,12 +48,11 @@ class TastyGroundTruthTest {
     fun `scalac stamps its own tasty minor version, which is why the emitter must hardcode its target`() {
         val layout = TastyDump.parse(referenceTasty)
         assertEquals(28, layout.majorVersion)
-        val expectedMinor =
-            when (ScalaOracle.scalaVersion) {
-                "3.3.8" -> 3
-                "3.9.0" -> 9
-                else -> error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
-            }
+        val expectedMinor = when (ScalaOracle.scalaVersion) {
+            "3.3.8" -> 3
+            "3.9.0" -> 9
+            else -> error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
+        }
         assertEquals(expectedMinor, layout.minorVersion, "tooling was " + layout.toolingVersion)
         assertEquals(0, layout.experimentalVersion)
         assertTrue(layout.toolingVersion.startsWith("Scala "), "tooling was " + layout.toolingVersion)
@@ -68,12 +65,11 @@ class TastyGroundTruthTest {
         // against real scalac 3.9.0 (the current matrix's "latest" leg, replacing 3.8.4): it too emits a
         // trailing "Attributes" section, identical to what 3.8.4 previously measured — confirmed by real
         // test execution, not inherited or assumed.
-        val expectedSections =
-            when (ScalaOracle.scalaVersion) {
-                "3.3.8" -> listOf("ASTs", "Positions", "Comments")
-                "3.9.0" -> listOf("ASTs", "Positions", "Comments", "Attributes")
-                else -> error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
-            }
+        val expectedSections = when (ScalaOracle.scalaVersion) {
+            "3.3.8" -> listOf("ASTs", "Positions", "Comments")
+            "3.9.0" -> listOf("ASTs", "Positions", "Comments", "Attributes")
+            else -> error("unexpected -PscalaTestVersion: " + ScalaOracle.scalaVersion)
+        }
         assertEquals(expectedSections, layout.sectionNames)
         assertEquals("ASTs", layout.names[0])
         assertEquals(0, layout.sections[0].nameRef)

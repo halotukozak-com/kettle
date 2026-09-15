@@ -43,14 +43,13 @@ class NestedClassShapeAcceptanceTest {
     ) {
         val dep = writeUnit(tmp)
         //language=Scala
-        val source =
-            """
+        val source = """
             package kettle.consumer
 
             object C {
               val r: kettle.emitted.Root = kettle.emitted.Root.Inner("x")
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to source),
             tmp.resolve("out1"),
@@ -69,8 +68,7 @@ class NestedClassShapeAcceptanceTest {
     ) {
         val dep = writeUnit(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -80,7 +78,7 @@ class NestedClassShapeAcceptanceTest {
                 case o: kettle.emitted.Root.Other => 1
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out2"),
@@ -102,8 +100,7 @@ class NestedClassShapeAcceptanceTest {
     ) {
         val dep = writeUnit(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object D {
@@ -112,7 +109,7 @@ class NestedClassShapeAcceptanceTest {
                 case i: kettle.emitted.Root.Inner => 0
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("D.scala" to consumer),
             tmp.resolve("out3"),
@@ -134,8 +131,7 @@ class NestedClassShapeAcceptanceTest {
     ) {
         val dep = writeUnit(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -145,7 +141,7 @@ class NestedClassShapeAcceptanceTest {
                 case _: kettle.emitted.Root.Other => -1
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out4"),

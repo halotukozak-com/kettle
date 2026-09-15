@@ -63,8 +63,7 @@ class A1ClassLevelFBoundShapeAcceptanceTest {
     ) {
         val dep = writeUnit(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             final class NumC extends java.lang.Comparable[NumC] {
@@ -74,7 +73,7 @@ class A1ClassLevelFBoundShapeAcceptanceTest {
             object UseSorter {
               def widen(s: kettle.a1fbound.Sorter[NumC]): kettle.a1fbound.Sorter[NumC] = s
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ScalaOracle.compile(
             mapOf("UseSorter.scala" to consumer),
             tmp.resolve("out"),

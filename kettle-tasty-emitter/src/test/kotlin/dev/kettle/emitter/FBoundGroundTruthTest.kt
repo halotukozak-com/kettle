@@ -142,20 +142,18 @@ class FBoundGroundTruthTest {
 
     private companion object {
         //language=Scala
-        const val NATIVE_SORTER_SOURCE =
-            "package kettle.ref\n\n" +
-                "class Sorter[T <: Comparable[T]](val value: T):\n" +
-                "  def pick(other: T): Int = value.compareTo(other)\n"
+        const val NATIVE_SORTER_SOURCE = "package kettle.ref\n\n" +
+            "class Sorter[T <: Comparable[T]](val value: T):\n" +
+            "  def pick(other: T): Int = value.compareTo(other)\n"
 
         //language=Scala
-        const val EXEC_PROBE_SOURCE =
-            "package kettle.ref\n\n" +
-                "class Sorter[T <: Comparable[T]](val value: T):\n" +
-                "  def pick(other: T): Int = value.compareTo(other)\n\n" +
-                "final class Num(val n: Int) extends Comparable[Num]:\n" +
-                "  def compareTo(o: Num): Int = n - o.n\n\n" +
-                "object SorterProbe:\n" +
-                "  def run: Int = new Sorter[Num](new Num(9)).pick(new Num(4))\n"
+        const val EXEC_PROBE_SOURCE = "package kettle.ref\n\n" +
+            "class Sorter[T <: Comparable[T]](val value: T):\n" +
+            "  def pick(other: T): Int = value.compareTo(other)\n\n" +
+            "final class Num(val n: Int) extends Comparable[Num]:\n" +
+            "  def compareTo(o: Num): Int = n - o.n\n\n" +
+            "object SorterProbe:\n" +
+            "  def run: Int = new Sorter[Num](new Num(9)).pick(new Num(4))\n"
 
         /**
          * Real scalac's native class-level `TYPEPARAM T` preorder tag sequence for

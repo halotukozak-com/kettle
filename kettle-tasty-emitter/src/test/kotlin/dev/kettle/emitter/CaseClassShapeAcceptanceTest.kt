@@ -63,8 +63,7 @@ class CaseClassShapeAcceptanceTest {
     ) {
         val dep = writeUnit(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -82,7 +81,7 @@ class CaseClassShapeAcceptanceTest {
               val j: Any = p.productElement(0)
               val k: Int = p._1
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out2"),
@@ -98,8 +97,7 @@ class CaseClassShapeAcceptanceTest {
     ) {
         val dep = writeUnit(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -109,7 +107,7 @@ class CaseClassShapeAcceptanceTest {
                 case kettle.emitted.Point(x, y) => x + y
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out3"),

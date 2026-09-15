@@ -116,8 +116,7 @@ class ExtensionGroundTruthTest {
 
     companion object {
         //language=Scala
-        private val EXT_SOURCE =
-            """
+        private val EXT_SOURCE = """
             package kettle.extref
 
             class Box(val value: Int)
@@ -126,11 +125,10 @@ class ExtensionGroundTruthTest {
               def double(): Int = b.value * 2
               def plus(n: Int): Int = b.value + n
               def triple: Int = b.value * 3
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val MEMBER_SOURCE =
-            """
+        private val MEMBER_SOURCE = """
             package kettle.extref
 
             class Bar(val z: String)
@@ -138,7 +136,7 @@ class ExtensionGroundTruthTest {
             class Holder(val prefix: String):
               extension (b: Bar)
                 def show(): String = prefix + b.z
-            """.trimIndent()
+        """.trimIndent()
 
         /** TASTY's `Modifier` byte for an extension method. Measured tag value: 36. */
         val EXTENSION_MODIFIER_TAG: Int = TastyFormat.EXTENSION()
@@ -150,8 +148,7 @@ class ExtensionGroundTruthTest {
          * `extension (b: Box) def double(): Int` — the byte-correct shape for a Kotlin `fun Box.double(): Int`,
          * because Kotlin functions are ALWAYS fully parenthesized (06-RESEARCH.md Pitfall 1).
          */
-        val EXTENSION_ZERO_OWN_PARAMS_CLAUSE_TAGS: List<Int> =
-            listOf(TastyFormat.PARAM(), TastyFormat.EMPTYCLAUSE())
+        val EXTENSION_ZERO_OWN_PARAMS_CLAUSE_TAGS: List<Int> = listOf(TastyFormat.PARAM(), TastyFormat.EMPTYCLAUSE())
 
         /** `extension (b: Box) def plus(n: Int): Int` — SPLITCLAUSE separates receiver from a NON-EMPTY own clause. */
         val EXTENSION_WITH_OWN_PARAMS_CLAUSE_TAGS: List<Int> =
@@ -164,8 +161,7 @@ class ExtensionGroundTruthTest {
         val PARENS_FREE_EXTENSION_CLAUSE_TAGS: List<Int> = listOf(TastyFormat.PARAM())
 
         //language=Scala
-        private val MULTI_SOURCE =
-            """
+        private val MULTI_SOURCE = """
             package kettle.extref
 
             class A(val x: Int)
@@ -181,11 +177,10 @@ class ExtensionGroundTruthTest {
               import AExt.*
               import BExt.*
               def run(): String = (new A(1)).show + (new B(2)).show
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val COLLIDING_SOURCE =
-            """
+        private val COLLIDING_SOURCE = """
             package kettle.extref2
 
             class A(val x: Int)
@@ -200,7 +195,7 @@ class ExtensionGroundTruthTest {
               import Ext1.*
               import Ext2.*
               def run(): String = (new A(1)).show
-            """.trimIndent()
+        """.trimIndent()
 
         /**
          * Real dotty commit `9464bf0086` ("Make SIP 54 (Multi-Source Extension Overloads) a standard
@@ -304,12 +299,11 @@ class ExtensionGroundTruthTest {
     @Test
     fun `a member extension function declared in a class body has the identical shape and no marker for the enclosing class`() {
         val roots = compileAll("Member.scala", MEMBER_SOURCE)
-        val holderTypeDef =
-            roots
-                .asSequence()
-                .flatMap { sequenceOf(it) + it.children.asSequence() }
-                .firstOrNull { it.tag == TastyFormat.TYPEDEF() && it.name == "Holder" }
-                ?: error("no TYPEDEF named Holder found")
+        val holderTypeDef = roots
+            .asSequence()
+            .flatMap { sequenceOf(it) + it.children.asSequence() }
+            .firstOrNull { it.tag == TastyFormat.TYPEDEF() && it.name == "Holder" }
+            ?: error("no TYPEDEF named Holder found")
         val template = holderTypeDef.child(TastyFormat.TEMPLATE()) ?: error("Holder TYPEDEF has no TEMPLATE child")
         val show = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "show" }
 

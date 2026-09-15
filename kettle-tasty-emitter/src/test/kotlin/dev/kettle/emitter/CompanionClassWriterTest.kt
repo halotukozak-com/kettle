@@ -80,10 +80,9 @@ class CompanionClassWriterTest {
             dev.kettle.emitter.support.TastyDump
                 .headerByteLength(tastyBytes),
         )
-        val found =
-            (0..classBytes.size - 16).any { i ->
-                classBytes.copyOfRange(i, i + 16).contentEquals(headerUuid)
-            }
+        val found = (0..classBytes.size - 16).any { i ->
+            classBytes.copyOfRange(i, i + 16).contentEquals(headerUuid)
+        }
         assertTrue(found, "the .tasty header UUID does not appear inside the companion .class")
     }
 }

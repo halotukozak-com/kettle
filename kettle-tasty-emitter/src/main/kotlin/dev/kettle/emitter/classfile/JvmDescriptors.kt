@@ -140,8 +140,8 @@ object JvmDescriptors {
     }
 
     /**
-     * Composes a JVM method descriptor from ordered [params] and [returnType]. [typeParamBounds] (FBOUND-01,
-     * Phase 37) is forwarded to every [descriptorOf] call, params and return type alike, defaulted to empty
+     * Composes a JVM method descriptor from ordered [params] and [returnType]. [typeParamBounds]
+     * is forwarded to every [descriptorOf] call, params and return type alike, defaulted to empty
      * for every existing caller.
      */
     fun methodDescriptor(

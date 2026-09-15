@@ -69,7 +69,7 @@ class NameTableWriter {
      * Interns the module-class name for an already-interned base name (TASTY `OBJECTCLASS`, tag 23).
      *
      * `objectClass(utf8("Solo"))` is the name rendered as `Solo$` — the name of the class that backs a
-     * Scala `object Solo`. Measured during Phase 3 planning against real scalac output for
+     * Scala `object Solo`. Measured against real scalac output for
      * `object Solo` on both matrix legs.
      */
     fun objectClass(baseNameRef: Int): Int =
@@ -83,8 +83,8 @@ class NameTableWriter {
      * overload. Both forms produce identical bytes for identical refs.
      *
      * Deliberate asymmetry: [signed] and [signedRef] use *different* [Key] variants, so calling both for
-     * the same logical name produces two entries. That is acceptable — the general pickler (03-03/03-05)
-     * uses [signedRef] exclusively; [signed] stays only for Phase 2's frozen `ClassPickler`.
+     * the same logical name produces two entries. That is acceptable — the general pickler
+     * uses [signedRef] exclusively; [signed] stays only for the frozen `ClassPickler`.
      */
     fun signedRef(
         originalRef: Int,
@@ -152,7 +152,7 @@ class NameTableWriter {
         const val ASTS_SECTION_NAME: String = "ASTs"
 
         /**
-         * Phase 30 / CORRUPT-01: the name of the zero-length trailing section every Kettle `.tasty`
+         * The name of the zero-length trailing section every Kettle `.tasty`
          * file carries after "ASTs" (see [dev.kettle.emitter.pickle.TastyFileWriter.assemble]).
          *
          * Deliberately NOT one of dotc's own four standard section names — "ASTs", "Positions",

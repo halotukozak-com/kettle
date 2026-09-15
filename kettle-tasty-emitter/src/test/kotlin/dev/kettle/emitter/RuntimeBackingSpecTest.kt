@@ -305,10 +305,9 @@ class RuntimeBackingSpecTest {
 
     @Test
     fun `parse rejects text whose first line is not the format header`() {
-        val ex =
-            assertThrows(IllegalArgumentException::class.java) {
-                RuntimeBackingSpec.parse("not-a-header\nkind case\n")
-            }
+        val ex = assertThrows(IllegalArgumentException::class.java) {
+            RuntimeBackingSpec.parse("not-a-header\nkind case\n")
+        }
         assertTrue(ex.message!!.contains("kettle-backing 1"), "message was: ${ex.message}")
     }
 
@@ -710,8 +709,7 @@ class RuntimeBackingSpecTest {
                 mask = 2,
             ),
         )
-        val objectDef =
-            Scala3ObjectDef(packageName = pkg, simpleName = "Foo", methods = listOf(primary, overload))
+        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Foo", methods = listOf(primary, overload))
         val unit = Scala3SourceUnit(pkg, "Foo", objectDef = objectDef)
 
         val spec = requireNotNull(RuntimeBackingSpec.of(unit))
@@ -821,8 +819,7 @@ class RuntimeBackingSpecTest {
             name = "atStartOfDayIn",
             descriptor = "(Lkettle/sample/LocalDate;Lkettle/sample/TimeZone;)Lkettle/sample/Instant;",
             hostInternalName = "kettle/sample/F",
-            defaultMethodDescriptor =
-                "(Lkettle/sample/LocalDate;Lkettle/sample/TimeZone;ILjava/lang/Object;)Lkettle/sample/Instant;",
+            defaultMethodDescriptor = "(Lkettle/sample/LocalDate;Lkettle/sample/TimeZone;ILjava/lang/Object;)Lkettle/sample/Instant;",
             receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
             mask = 1,
             droppedParamDescriptors = listOf("Lkettle/sample/TimeZone;"),

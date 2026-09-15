@@ -1,7 +1,5 @@
 package dev.kettle.emitter.classfile
 
-// DEFARG-03, ctor default abi: marker-mask (14-DEFARG-VERDICT.md)
-
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -49,16 +47,18 @@ object RuntimeBackingPass {
                 } else {
                     when (spec.kind) {
                         RuntimeBackingKind.CASE_CLASS -> {
-                            // FIDELITY-09: a hostClassBytes reader, exactly like MODULE_FACADE's own below,
+                            // A hostClassBytes reader, exactly like MODULE_FACADE's own below,
                             // so a companion's own extra methods (beyond synthesized apply/unapply) can be
                             // verified against their real host before being forwarded.
-                            val result =
-                                CaseClassRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile)) { host ->
-                                    rootDir
-                                        .resolve("$host.class")
-                                        .takeIf(Files::exists)
-                                        ?.let(Files::readAllBytes)
-                                }
+                            val result = CaseClassRuntimeBacking.apply(
+                                spec,
+                                Files.readAllBytes(rootClassFile),
+                            ) { host ->
+                                rootDir
+                                    .resolve("$host.class")
+                                    .takeIf(Files::exists)
+                                    ?.let(Files::readAllBytes)
+                            }
                             when (result) {
                                 is CaseClassRuntimeBacking.BackingResult.Backed -> {
                                     Files.write(rootClassFile, result.rootBytes)
@@ -87,7 +87,7 @@ object RuntimeBackingPass {
                         }
 
                         RuntimeBackingKind.DEFAULT_FORWARD -> {
-                            // FIDELITY-01 (default-value half): an ordinary Kotlin class member method's
+                            // An ordinary Kotlin class member method's (default-value half)
                             // trailing-default-suffix overload patches its own real root class directly --
                             // no facade indirection, unlike MODULE_FACADE/CASE_CLASS/ENUM's own
                             // defaultForwarders (which land on a Kettle-authored companion/module class and
@@ -107,7 +107,7 @@ object RuntimeBackingPass {
                         }
 
                         RuntimeBackingKind.OPERATOR_ALIAS -> {
-                            // FIDELITY-02: an ordinary Kotlin class member operator function's alias
+                            // An ordinary Kotlin class member operator function's alias
                             // patches its own real root class directly -- no facade indirection, unlike
                             // MODULE_FACADE/CASE_CLASS's own operatorAliases (which land on a
                             // Kettle-authored companion/module class and are applied inside THEIR OWN
@@ -127,13 +127,15 @@ object RuntimeBackingPass {
                         }
 
                         RuntimeBackingKind.CTOR_DEFAULT_FORWARD -> {
-                            // DEFARG-03: a reduced-arity constructor overload patches its own real root
+                            // A reduced-arity constructor overload patches its own real root
                             // class directly -- no facade indirection, exactly parallel to DEFAULT_FORWARD/
                             // OPERATOR_ALIAS above, except the body INVOKESPECIALs kotlinc's own real
                             // marker+mask <init> rather than INVOKESTATIC-ing a static $default (no such
                             // method ever exists for a constructor).
-                            val result =
-                                CtorDefaultForwarderRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                            val result = CtorDefaultForwarderRuntimeBacking.apply(
+                                spec,
+                                Files.readAllBytes(rootClassFile),
+                            )
                             when (result) {
                                 is CtorDefaultForwarderRuntimeBacking.BackingResult.Backed -> {
                                     Files.write(rootClassFile, result.rootBytes)
@@ -179,7 +181,7 @@ object RuntimeBackingPass {
                                     backedFiles.add(moduleClassFile)
                                     skippedReasons += result.skippedMembers
 
-                                    // FIDELITY-12: the facade class this branch just wrote EXTENDS
+                                    // The facade class this branch just wrote EXTENDS
                                     // spec.parentInternalName when the Kotlin `object` it backs is itself a
                                     // sealed subtype (e.g. `None$ : arrow/core/Option`). If that real parent
                                     // was compiled at JVM 17+, kotlinc's own PermittedSubclasses attribute on

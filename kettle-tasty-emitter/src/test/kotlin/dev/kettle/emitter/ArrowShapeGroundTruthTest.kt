@@ -243,8 +243,7 @@ class ArrowShapeGroundTruthTest {
 
     companion object {
         //language=Scala
-        private val APPLIED_SOURCE =
-            """
+        private val APPLIED_SOURCE = """
             package kettle.ref
 
             class Box[+A](val value: A)
@@ -253,11 +252,10 @@ class ArrowShapeGroundTruthTest {
               def unwrap(b: Box[String]): String = b.value
               def rewrap(b: Box[Int]): Box[Int] = b
               def nested(b: Box[Box[Int]]): Box[Int] = b.value
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val POLY_SOURCE =
-            """
+        private val POLY_SOURCE = """
             package kettle.ref
 
             class Box[+A](val value: A)
@@ -268,7 +266,7 @@ class ArrowShapeGroundTruthTest {
               def bounded[A <: CharSequence](a: A): A = a
 
             extension [A](a: A) def boxed: Box[A] = Box(a)
-            """.trimIndent()
+        """.trimIndent()
 
         /**
          * Deliberately deviates from the plan's originally-proposed `Outer.Inner[String]` cross-reference:
@@ -278,8 +276,7 @@ class ArrowShapeGroundTruthTest {
          * this class's own KDoc "Cross-file reference" section for the measured consequence.
          */
         //language=Scala
-        private val OUTER_SOURCE =
-            """
+        private val OUTER_SOURCE = """
             package kettle.ref
 
             sealed abstract class Outer[+A, +B]:
@@ -289,14 +286,13 @@ class ArrowShapeGroundTruthTest {
             class User:
               def take(o: Outer[String, Int]): Int = 0
               def takeInner(i: Outer[_, _]#Inner[String]): String = i.value
-            """.trimIndent()
+        """.trimIndent()
 
         /** Marks a `scala.annotation.internal.Child` annotation constructor selection, however it is referenced. */
         private const val CHILD_CTOR_MARKER: String = "scala.annotation.internal.Child"
 
         /** The literal measured head tag for a declared applied generic type. Assert against 04-01's own constant too. */
-        const val APPLIED_TPT_TAG: Int =
-            162 // TastyFormat.APPLIEDtpt() -- Scala3TreePickler.APPLIED_TYPE_TAG hardcodes 162
+        const val APPLIED_TPT_TAG: Int = 162 // TastyFormat.APPLIEDtpt() -- Scala3TreePickler.APPLIED_TYPE_TAG hardcodes 162
 
         /**
          * `unwrap(b: Box[String])`'s PARAM `b` type-tree subtree, preorder-flattened: `APPLIEDtpt` over an
@@ -389,8 +385,7 @@ class ArrowShapeGroundTruthTest {
          * and — because `boxed` is written parens-free (no `()`) — no EMPTYCLAUSE at all, matching
          * `ExtensionGroundTruthTest.PARENS_FREE_EXTENSION_CLAUSE_TAGS`'s own bare-PARAM shape.
          */
-        val EXTENSION_WITH_TYPEPARAM_DEFDEF_TAGS: List<Int> =
-            listOf(TastyFormat.TYPEPARAM(), TastyFormat.PARAM())
+        val EXTENSION_WITH_TYPEPARAM_DEFDEF_TAGS: List<Int> = listOf(TastyFormat.TYPEPARAM(), TastyFormat.PARAM())
 
         /**
          * The nested `Inner`/`Other` TYPEDEFs (plus their own companion VALDEF+TYPEDEF pairs) sit directly
@@ -511,7 +506,11 @@ class ArrowShapeGroundTruthTest {
         )
 
         val nested = defDefNamed(c.tree, "nested")
-        val nestedParamType = nested.childrenWith(TastyFormat.PARAM()).single { it.name == "b" }.children.single()
+        val nestedParamType = nested
+            .childrenWith(TastyFormat.PARAM())
+            .single { it.name == "b" }
+            .children
+            .single()
         assertEquals(
             APPLIED_NESTED_ARGUMENT_TAGS,
             flatTags(nestedParamType),
@@ -642,8 +641,7 @@ class ArrowShapeGroundTruthTest {
         val u = compile("Outer.scala", OUTER_SOURCE, "kettle/ref/User.tasty")
         val userTypeDef = findTypeDefNamed(u.tree, "User")
         val takeInner = userTypeDef.child(TastyFormat.TEMPLATE())!!.childrenWith(TastyFormat.DEFDEF()).single {
-            it.name ==
-                "takeInner"
+            it.name == "takeInner"
         }
         val paramI = takeInner.childrenWith(TastyFormat.PARAM()).single { it.name == "i" }
         val paramType = paramI.children.single()
@@ -664,10 +662,9 @@ class ArrowShapeGroundTruthTest {
     fun `a Child argument naming a nested class child`() {
         val c = compile("Outer.scala", OUTER_SOURCE, "kettle/ref/Outer.tasty")
         val outerTypeDef = c.root.child(TastyFormat.TYPEDEF())!!
-        val childAnnotations =
-            outerTypeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
-                collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
-            }
+        val childAnnotations = outerTypeDef.childrenWith(TastyFormat.ANNOTATION()).filter { ann ->
+            collectNames(ann).any { it.contains(CHILD_CTOR_MARKER) }
+        }
         assertEquals(
             2,
             childAnnotations.size,

@@ -165,11 +165,10 @@ class Scala3ShapeGroundTruthTest {
     @Test
     fun `a companion pair shares one tasty file and carries no explicit link node`() {
         val c = compile("Pair.scala", "package kettle.ref\n\nclass Pair\nobject Pair\n", "kettle/ref/Pair.tasty")
-        val order =
-            c.root.children
-                .filter {
-                    it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF()
-                }.map { it.tag to it.name }
+        val order = c.root.children
+            .filter {
+                it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF()
+            }.map { it.tag to it.name }
         assertEquals(
             listOf(
                 TastyFormat.TYPEDEF() to "Pair",

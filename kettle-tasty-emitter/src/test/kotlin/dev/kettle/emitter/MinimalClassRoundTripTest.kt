@@ -31,8 +31,7 @@ class MinimalClassRoundTripTest {
         const val EXPECTED_RESULT: String = "ok:Bar"
 
         //language=Scala
-        val CONSUMER_SOURCE: String =
-            """
+        val CONSUMER_SOURCE: String = """
             package kettle.consumer
 
             object EmittedConsumer {
@@ -42,18 +41,17 @@ class MinimalClassRoundTripTest {
               }
             }
 
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        val TYPE_ERROR_SOURCE: String =
-            """
+        val TYPE_ERROR_SOURCE: String = """
             package kettle.consumer.bad
 
             object WrongType {
               val wrong: Int = new kettle.emitted.Bar
             }
 
-            """.trimIndent()
+        """.trimIndent()
     }
 
     /**

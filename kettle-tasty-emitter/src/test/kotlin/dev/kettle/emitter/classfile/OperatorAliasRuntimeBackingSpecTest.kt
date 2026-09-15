@@ -30,17 +30,20 @@ import java.util.zip.ZipFile
  * plan's production code actually sees.
  *
  * FIX DESIGN (b), confirmed by this test: the extension-operator alias for `plus` is a real host, STATIC
- * `PointKt.plus(Point,Point)Point` reached by an ordinary [RuntimeBackingSpec.Forwarder] (`hostIsStatic =
- * true`, `hostName = "plus"`, `name = "$plus"`) -- structurally identical to the ALREADY-PROVEN-WORKING
+ * `PointKt.plus(Point,Point)Point` reached by an ordinary [RuntimeBackingSpec.Forwarder] (`hostIsStatic = * true`, `hostName = "plus"`, `name = "$plus"`) -- structurally identical to the ALREADY-PROVEN-WORKING
  * dot-syntax `Forwarder` this SAME function also gets (22-01's own rung-3 evidence:
  * `Point(1,1).plus(Point(2,2)).x == 3`) -- landing in `spec.forwarders`, NEVER `spec.operatorAliases`. Zero
  * new [DefaultReceiverSource] variant; [OperatorAliasRuntimeBacking]/[ModuleFacadeRuntimeBacking] carry no
  * production changes for this plan.
  */
 class OperatorAliasRuntimeBackingSpecTest {
-    private val extContextFixtureJar: Path =
-        Path.of(System.getProperty("kettle.extContextFixture.jar") ?: error("kettle.extContextFixture.jar is not set"))
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val extContextFixtureJar: Path = Path.of(
+        System.getProperty("kettle.extContextFixture.jar") ?: error("kettle.extContextFixture.jar is not set"),
+    )
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private fun entryBytes(jar: Path, name: String): ByteArray = ZipFile(jar.toFile()).use { zip ->
         val entry = requireNotNull(zip.getEntry(name)) { "$name not found in $jar" }
@@ -169,9 +172,7 @@ class OperatorAliasRuntimeBackingSpecTest {
         }
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            if (host ==
-                "kettle/extctx/PointKt"
-            ) {
+            if (host == "kettle/extctx/PointKt") {
                 pointKtBytes
             } else {
                 null
@@ -204,8 +205,7 @@ class OperatorAliasRuntimeBackingSpecTest {
     fun `ModuleFacadeRuntimeBacking skips a deliberately mismatched alias descriptor -- DESCRIPTOR SAFETY negative control`() {
         val pointKtBytes = entryBytes(extContextFixtureJar, "kettle/extctx/PointKt.class")
         val realSpec = RuntimeBackingSpec.allFor(mapPointPackageUnit()).single {
-            it.kind ==
-                RuntimeBackingKind.MODULE_FACADE
+            it.kind == RuntimeBackingKind.MODULE_FACADE
         }
         val realForwarder = realSpec.forwarders.single { it.name == "\$plus" }
 
@@ -216,9 +216,7 @@ class OperatorAliasRuntimeBackingSpecTest {
         val bogusSpec = realSpec.copy(forwarders = listOf(bogus))
 
         val result = ModuleFacadeRuntimeBacking.apply(bogusSpec) { host ->
-            if (host ==
-                "kettle/extctx/PointKt"
-            ) {
+            if (host == "kettle/extctx/PointKt") {
                 pointKtBytes
             } else {
                 null

@@ -72,18 +72,20 @@ internal object DefaultForwarderRuntimeBacking {
         }
         val key = $$"$${forwarder.name}$default$${forwarder.defaultMethodDescriptor}"
         when (readStaticMembers(hostClassBytes)[key]) {
-            null ->
+            null -> {
                 abort {
                     "kettle: expected ${forwarder.hostInternalName}.$key, but that host declares no such " +
                         $$"member (the real $default method genuinely does not exist -- most likely an " +
                         "abstract member); skipped"
                 }
+            }
 
-            false ->
+            false -> {
                 abort {
                     "kettle: expected ${forwarder.hostInternalName}.$key to be static (kotlinc's own " +
                         $$"$default convention); skipped"
                 }
+            }
 
             true -> {}
         }
@@ -210,12 +212,11 @@ internal object DefaultForwarderRuntimeBacking {
             "DefaultForwarderRuntimeBacking.apply called with kind=${spec.kind} -- not a DEFAULT_FORWARD spec"
         }
         val skipped = mutableListOf<String>()
-        val ok =
-            spec.defaultForwarders.filter { forwarder ->
-                val reason = verify(forwarder, rootClassBytes)
-                if (reason != null) skipped += reason
-                reason == null
-            }
+        val ok = spec.defaultForwarders.filter { forwarder ->
+            val reason = verify(forwarder, rootClassBytes)
+            if (reason != null) skipped += reason
+            reason == null
+        }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
                 skipped.firstOrNull()
@@ -223,14 +224,13 @@ internal object DefaultForwarderRuntimeBacking {
             )
         }
 
-        val augmentedRoot =
-            ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
-                ok.forEach { forwarder ->
-                    method(forwarder.name, forwarder.descriptor) {
-                        this.emitBody(forwarder)
-                    }
+        val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
+            ok.forEach { forwarder ->
+                method(forwarder.name, forwarder.descriptor) {
+                    this.emitBody(forwarder)
                 }
             }
+        }
         return BackingResult.Backed(Applied(augmentedRoot, skipped))
     }
 }

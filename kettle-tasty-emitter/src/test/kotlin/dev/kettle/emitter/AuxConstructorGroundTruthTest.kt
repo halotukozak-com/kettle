@@ -72,9 +72,14 @@ class AuxConstructorGroundTruthTest {
         val tastyFile = out.resolve(tastyRelPath)
         check(Files.exists(tastyFile)) {
             "expected tasty at $tastyRelPath but scalac wrote:\n" +
-                Files.walk(out)
+                Files
+                    .walk(out)
                     .use { p ->
-                        p.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.sorted().toList()
+                        p
+                            .filter { Files.isRegularFile(it) }
+                            .map { out.relativize(it).toString() }
+                            .sorted()
+                            .toList()
                     }.joinToString("\n")
         }
         val layout = TastyDump.parse(Files.readAllBytes(tastyFile))
@@ -145,27 +150,24 @@ class AuxConstructorGroundTruthTest {
 
     companion object {
         //language=Scala
-        val AUX_SOURCE =
-            """
+        val AUX_SOURCE = """
             package kettle.ref
 
             class Aux(val w: Int, val h: Int):
               def this(w: Int) = this(w, 5)
               def widen(w: Int): Aux = new Aux(w, h)
               def area: Int = w * h
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        val DEFAULTED_SOURCE =
-            """
+        val DEFAULTED_SOURCE = """
             package kettle.ref
 
             case class Defaulted(x: Int, y: Int = 2)
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        val PROBE_SOURCE =
-            """
+        val PROBE_SOURCE = """
             package kettle.ref
 
             class Aux(val w: Int, val h: Int):
@@ -177,7 +179,7 @@ class AuxConstructorGroundTruthTest {
 
             object AuxProbe:
               def run: Int = new Aux(3).area + Defaulted(1).copy(x = 10).x
-            """.trimIndent()
+        """.trimIndent()
 
         /**
          * MEASURED — the SIGNATURE tag sequence of the AUXILIARY constructor `def this(w: Int)`'s DEFDEF:
@@ -265,10 +267,9 @@ class AuxConstructorGroundTruthTest {
         val c = compile("Aux.scala", AUX_SOURCE, "kettle/ref/Aux.tasty")
         val template = auxTemplate(c)
         // The auxiliary <init> is the one-PARAM one (`w` only); the primary has `w` + `h`.
-        val aux =
-            template.childrenWith(TastyFormat.DEFDEF()).single {
-                it.name == "<init>" && it.childrenWith(TastyFormat.PARAM()).size == 1
-            }
+        val aux = template.childrenWith(TastyFormat.DEFDEF()).single {
+            it.name == "<init>" && it.childrenWith(TastyFormat.PARAM()).size == 1
+        }
         assertEquals(
             AUX_CONSTRUCTOR_DEFDEF_TAGS,
             signatureTags(aux),
@@ -276,8 +277,10 @@ class AuxConstructorGroundTruthTest {
         )
         // Explicit: the auxiliary constructor carries NO STABLE flag (unlike the PRIMARY, which does) and
         // NO other trailing modifier byte — nothing Kettle would need a new pickler flag for.
-        val trailingFlags =
-            aux.children.drop(returnTypeIndex(aux) + 1).filter { it.tag < TastyFormat.firstNatTreeTag() }
+        val trailingFlags = aux.children.drop(returnTypeIndex(aux) + 1).filter {
+            it.tag <
+                TastyFormat.firstNatTreeTag()
+        }
         assertTrue(
             trailingFlags.isEmpty(),
             "expected NO trailing modifier flags on the auxiliary <init>; measured: " +
@@ -300,10 +303,9 @@ class AuxConstructorGroundTruthTest {
     fun `the auxiliary constructor differs from an ordinary method by a recorded, enumerable delta`() {
         val c = compile("Aux.scala", AUX_SOURCE, "kettle/ref/Aux.tasty")
         val template = auxTemplate(c)
-        val aux =
-            template.childrenWith(TastyFormat.DEFDEF()).single {
-                it.name == "<init>" && it.childrenWith(TastyFormat.PARAM()).size == 1
-            }
+        val aux = template.childrenWith(TastyFormat.DEFDEF()).single {
+            it.name == "<init>" && it.childrenWith(TastyFormat.PARAM()).size == 1
+        }
         val widen = template.childrenWith(TastyFormat.DEFDEF()).single { it.name == "widen" }
 
         val auxModuloReturn = signatureTagsModuloReturn(aux)
@@ -363,12 +365,11 @@ class AuxConstructorGroundTruthTest {
         // Contrast: the ordinary method Aux.widen's parameter carries no HASDEFAULT — this modifier is
         // exactly the mechanism Kettle is deliberately NOT building.
         val aux = compile("Aux.scala", AUX_SOURCE, "kettle/ref/Aux.tasty")
-        val widenParam =
-            auxTemplate(aux)
-                .childrenWith(TastyFormat.DEFDEF())
-                .single { it.name == "widen" }
-                .childrenWith(TastyFormat.PARAM())
-                .single()
+        val widenParam = auxTemplate(aux)
+            .childrenWith(TastyFormat.DEFDEF())
+            .single { it.name == "widen" }
+            .childrenWith(TastyFormat.PARAM())
+            .single()
         assertFalse(
             widenParam.children.any { it.tag == HASDEFAULT_TAG },
             "an ordinary method parameter must NOT carry HASDEFAULT:\n" + render(widenParam),

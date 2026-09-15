@@ -65,8 +65,7 @@ class EnumShapeAcceptanceTest {
     ) {
         val dep = writeUnit(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -76,7 +75,7 @@ class EnumShapeAcceptanceTest {
               val f: kettle.emitted.Color = kettle.emitted.Color.fromOrdinal(0)
               val o: Int = c.ordinal
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out2"),
@@ -92,8 +91,7 @@ class EnumShapeAcceptanceTest {
     ) {
         val dep = writeUnit(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -104,7 +102,7 @@ class EnumShapeAcceptanceTest {
                 case kettle.emitted.Color.BLUE => 2
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out3"),
@@ -124,8 +122,7 @@ class EnumShapeAcceptanceTest {
     ) {
         val dep = writeUnit(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -135,7 +132,7 @@ class EnumShapeAcceptanceTest {
                 case kettle.emitted.Color.GREEN => 1
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out4"),
@@ -215,14 +212,13 @@ class EnumShapeAcceptanceTest {
             isEnum = true,
             isSealed = true,
             isAbstract = true,
-            annotations =
-                listOf("RED", "GREEN", "BLUE").map {
-                    Scala3Annotation(
-                        Scala3TypeRef.CHILD_ANNOTATION,
-                        termArgumentOwner = COLOR,
-                        termArgumentName = it,
-                    )
-                },
+            annotations = listOf("RED", "GREEN", "BLUE").map {
+                Scala3Annotation(
+                    Scala3TypeRef.CHILD_ANNOTATION,
+                    termArgumentOwner = COLOR,
+                    termArgumentName = it,
+                )
+            },
         )
 
         val OBJECT_DEF = Scala3ObjectDef(

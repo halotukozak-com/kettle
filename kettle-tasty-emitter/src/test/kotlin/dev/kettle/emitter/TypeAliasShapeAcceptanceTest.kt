@@ -33,13 +33,12 @@ class TypeAliasShapeAcceptanceTest {
     ) {
         val dep = EmittedDependency.write(listOf(TARGET, ALIASES_MONO), tmp.resolve("dep"))
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C:
               def take(n: kettle.emitted.Name): String = n.toString
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out"),
@@ -62,13 +61,12 @@ class TypeAliasShapeAcceptanceTest {
     ) {
         val dep = EmittedDependency.write(listOf(TARGET, ALIASES_WITH_HANDLER), tmp.resolve("dep"))
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C2:
               def use(h: kettle.emitted.Handler): String = "ok"
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C2.scala" to consumer),
             tmp.resolve("out"),
@@ -89,13 +87,12 @@ class TypeAliasShapeAcceptanceTest {
     ) {
         val dep = EmittedDependency.write(listOf(TARGET, ALIASES_MONO), tmp.resolve("dep"))
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer.bad
 
             object D:
               def take(n: kettle.emitted.NotDeclared): String = n.toString
-            """.trimIndent()
+        """.trimIndent()
         val bad = ScalaOracle.compile(
             mapOf("D.scala" to consumer),
             tmp.resolve("out"),

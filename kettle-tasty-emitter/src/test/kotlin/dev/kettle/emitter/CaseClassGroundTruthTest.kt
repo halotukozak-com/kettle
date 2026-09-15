@@ -74,22 +74,20 @@ class CaseClassGroundTruthTest {
 
     companion object {
         //language=Scala
-        private val POINT_SOURCE =
-            """
+        private val POINT_SOURCE = """
             package kettle.ref
 
             case class Point(x: Int, y: Int)
 
-            """.trimIndent()
+        """.trimIndent()
 
         //language=Scala
-        private val EMPTY_SOURCE =
-            """
+        private val EMPTY_SOURCE = """
             package kettle.ref
 
             case class Empty()
 
-            """.trimIndent()
+        """.trimIndent()
 
         /**
          * Measured flag tag list on the `x` case-accessor field of `case class Point(x: Int, y: Int)`.
@@ -135,8 +133,10 @@ class CaseClassGroundTruthTest {
         val template = typeDef.child(TastyFormat.TEMPLATE())!!
         // Measured: Product/Serializable are written as SELECTtpt (fully-qualified path selection), not
         // IDENTtpt (bare name) as originally assumed.
-        val parentNames =
-            template.children.filter { it.tag == TastyFormat.APPLY() || it.tag == TastyFormat.SELECTtpt() }
+        val parentNames = template.children.filter {
+            it.tag == TastyFormat.APPLY() ||
+                it.tag == TastyFormat.SELECTtpt()
+        }
         assertTrue(
             parentNames.isNotEmpty() && parentNames.first().tag == TastyFormat.APPLY(),
             "first parent must be the Object constructor APPLY:\n" + AstDecoder.render(c.asts, c.names),
@@ -200,8 +200,10 @@ class CaseClassGroundTruthTest {
             xParam.hasFlag(TastyFormat.CASEaccessor()),
             "case-accessor PARAM must carry CASEaccessor:\n" + AstDecoder.render(c.asts, c.names),
         )
-        val measuredFlags =
-            xParam.children.map { it.tag }.filter { it != TastyFormat.TYPEREF() && it != TastyFormat.SHAREDtype() }
+        val measuredFlags = xParam.children.map { it.tag }.filter {
+            it != TastyFormat.TYPEREF() &&
+                it != TastyFormat.SHAREDtype()
+        }
         assertEquals(
             CASE_ACCESSOR_FLAG_TAGS,
             measuredFlags,
@@ -216,12 +218,11 @@ class CaseClassGroundTruthTest {
         // Measured: two additional zero-arg DEFDEFs named `<tag11>` are also present (dotc's own
         // compiler-internal `@uncheckedVariance` cast support for `_1`/`_2`) — excluded by name pattern,
         // see COMPILER_INTERNAL_TAG_NAME kdoc.
-        val defDefNames =
-            template
-                .childrenWith(TastyFormat.DEFDEF())
-                .mapNotNull { it.name }
-                .filter { it != "<init>" && !COMPILER_INTERNAL_TAG_NAME.matches(it) }
-                .toSet()
+        val defDefNames = template
+            .childrenWith(TastyFormat.DEFDEF())
+            .mapNotNull { it.name }
+            .filter { it != "<init>" && !COMPILER_INTERNAL_TAG_NAME.matches(it) }
+            .toSet()
         val expected = setOf(
             "hashCode",
             "equals",

@@ -63,8 +63,7 @@ class ContextParameterGroundTruthTest {
 
     companion object {
         //language=Scala
-        private val REFERENCE_SOURCE =
-            """
+        private val REFERENCE_SOURCE = """
             package kettle.reference
 
             trait Logger:
@@ -72,22 +71,17 @@ class ContextParameterGroundTruthTest {
 
             class Box(val value: Int)
 
-            def greetUsing(using logger: Logger): String =
-              logger.log("using"); "hello-using"
+            def greetUsing(using logger: Logger): String = { logger.log("using"); "hello-using" }
 
-            def greetMixed(using logger: Logger)(name: String): String =
-              logger.log(name); "hello-" + name
+            def greetMixed(using logger: Logger)(name: String): String = { logger.log(name); "hello-" + name }
 
-            def greetUsingEmpty(using logger: Logger)(): String =
-              logger.log("empty"); "hello-empty"
+            def greetUsingEmpty(using logger: Logger)(): String = { logger.log("empty"); "hello-empty" }
 
-            def greetCF: Logger ?=> String =
-              summon[Logger].log("cf"); "hello-cf"
-            """.trimIndent()
+            def greetCF: Logger ?=> String = { summon[Logger].log("cf"); "hello-cf" }
+        """.trimIndent()
 
         //language=Scala
-        private val EXTENSION_WITH_USING_SOURCE =
-            """
+        private val EXTENSION_WITH_USING_SOURCE = """
             package kettle.reference2
 
             trait Logger:
@@ -97,7 +91,7 @@ class ContextParameterGroundTruthTest {
 
             extension (using logger: Logger)(b: Box)
               def described: Int = { logger.log("d"); b.value }
-            """.trimIndent()
+        """.trimIndent()
 
         /** `TastyFormat.GIVEN()` -- the ONE new flag byte the `using`-clause encoding needs (tag 37). */
         val GIVEN_FLAG_TAG: Int = TastyFormat.GIVEN()

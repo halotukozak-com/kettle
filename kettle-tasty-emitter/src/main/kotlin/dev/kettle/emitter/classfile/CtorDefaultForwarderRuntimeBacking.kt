@@ -75,18 +75,20 @@ internal object CtorDefaultForwarderRuntimeBacking {
             "kettle: a ctor-default forwarder targets a class with no compiled class file; skipped"
         }
         when (readInstanceInitDescriptors(rootClassBytes)[forwarder.defaultCtorDescriptor]) {
-            null ->
+            null -> {
                 abort {
                     "kettle: expected a real <init>${forwarder.defaultCtorDescriptor}, but the root class " +
                         "declares no such member (the real marker+mask constructor genuinely does not " +
                         "exist); skipped"
                 }
+            }
 
-            false ->
+            false -> {
                 abort {
                     "kettle: expected <init>${forwarder.defaultCtorDescriptor} to be a non-static " +
                         "constructor (a JVM <init> can never be static); skipped"
                 }
+            }
 
             true -> {}
         }
@@ -185,14 +187,13 @@ internal object CtorDefaultForwarderRuntimeBacking {
             )
         }
 
-        val augmentedRoot =
-            ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
-                ok.forEach { forwarder ->
-                    method("<init>", forwarder.descriptor) {
-                        emitBody(this, forwarder, spec.rootInternalName)
-                    }
+        val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
+            ok.forEach { forwarder ->
+                method("<init>", forwarder.descriptor) {
+                    emitBody(this, forwarder, spec.rootInternalName)
                 }
             }
+        }
         return BackingResult.Backed(augmentedRoot, skipped)
     }
 }

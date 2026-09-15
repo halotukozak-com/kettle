@@ -42,8 +42,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
     ) {
         val dep = writeHierarchy(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -52,7 +51,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 case o: kettle.emitted.OtherChild  => 1
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out1"),
@@ -72,8 +71,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
     ) {
         val dep = writeHierarchy(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -83,7 +81,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 case o: kettle.emitted.OtherChild => 2
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out2"),
@@ -110,8 +108,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
     ) {
         val dep = writeHierarchy(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -120,7 +117,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 case o: kettle.emitted.OtherChild => 2
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out3"),
@@ -173,8 +170,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
     ) {
         val dep = writeHierarchy(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -183,7 +179,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 case b: kettle.emitted.LeafB => 1
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out5"),
@@ -203,8 +199,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
     ) {
         val dep = writeHierarchy(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -212,7 +207,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 case a: kettle.emitted.LeafA => 0
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out6"),
@@ -244,8 +239,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
     ) {
         val dep = writeDeepHierarchy(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -255,7 +249,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 case z: kettle.emitted.deep.ZLeaf => 2
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out7"),
@@ -278,8 +272,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
     ) {
         val dep = writeDeepHierarchy(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object C {
@@ -288,7 +281,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
                 case y: kettle.emitted.deep.YLeaf => 1
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out8"),

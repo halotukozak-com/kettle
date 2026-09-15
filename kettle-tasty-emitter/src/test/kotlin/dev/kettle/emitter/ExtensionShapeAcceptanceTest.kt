@@ -43,8 +43,7 @@ class ExtensionShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.emitted.BoxExt.*
@@ -52,7 +51,7 @@ class ExtensionShapeAcceptanceTest {
             object C {
               def use(b: kettle.emitted.Box): Int = b.double()
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out1"),
@@ -68,8 +67,7 @@ class ExtensionShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.emitted.BoxExt.*
@@ -77,7 +75,7 @@ class ExtensionShapeAcceptanceTest {
             object C {
               def use(b: kettle.emitted.Box): Int = b.plus(3)
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("C.scala" to consumer),
             tmp.resolve("out2"),
@@ -94,8 +92,7 @@ class ExtensionShapeAcceptanceTest {
     @Test
     fun `the consumer never names the enclosing object`() {
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.emitted.BoxExt.*
@@ -103,7 +100,7 @@ class ExtensionShapeAcceptanceTest {
             object C {
               def use(b: kettle.emitted.Box): Int = b.double()
             }
-            """.trimIndent()
+        """.trimIndent()
         assertFalse(
             consumer.contains("BoxExt.double"),
             "the consumer must call double() via dot-syntax on the receiver, not a qualified static call " +
@@ -117,8 +114,7 @@ class ExtensionShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.emitted.BoxPlain.*
@@ -126,7 +122,7 @@ class ExtensionShapeAcceptanceTest {
             object D {
               def use(b: kettle.emitted.Box): Int = b.doubled()
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("D.scala" to consumer),
             tmp.resolve("out3"),
@@ -160,8 +156,7 @@ class ExtensionShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             import kettle.emitted.BoxExt.*
@@ -171,7 +166,7 @@ class ExtensionShapeAcceptanceTest {
               def a(b: kettle.emitted.Box): String = b.describe()
               def m(x: kettle.emitted.Money): String = x.describe()
             }
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("E.scala" to consumer),
             tmp.resolve("out4"),

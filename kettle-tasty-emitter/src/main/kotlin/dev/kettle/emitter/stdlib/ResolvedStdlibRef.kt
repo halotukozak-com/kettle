@@ -2,7 +2,7 @@ package dev.kettle.emitter.stdlib
 
 /**
  * A stdlib reference whose shape was confirmed by looking the symbol up in a real scala3-library,
- * rather than by typing a dotted name into the pickler (EMIT-02, ARCHITECTURE.md Pattern 3).
+ * rather than by typing a dotted name into the pickler.
  *
  * [packageName] and [simpleName] are the two halves TASTY needs separately: a package-owned type is
  * pickled as `TYPEREF(simpleName)` whose prefix is `TERMREFpkg(packageName)`.

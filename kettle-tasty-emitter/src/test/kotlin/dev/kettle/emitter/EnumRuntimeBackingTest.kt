@@ -108,8 +108,13 @@ class EnumRuntimeBackingTest {
         clinit.visitMaxs(0, 0)
         clinit.visitEnd()
 
-        val values =
-            cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "values", "()$arrayDescriptor", null, null)
+        val values = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+            "values",
+            "()$arrayDescriptor",
+            null,
+            null,
+        )
         values.visitCode()
         values.visitFieldInsn(Opcodes.GETSTATIC, internalName, "\$VALUES", arrayDescriptor)
         values.visitMethodInsn(Opcodes.INVOKEVIRTUAL, arrayDescriptor, "clone", "()Ljava/lang/Object;", false)
@@ -148,11 +153,10 @@ class EnumRuntimeBackingTest {
     }
 
     private fun classpathLoader(tmp: Path): URLClassLoader {
-        val urls =
-            (listOf(tmp) + listOf(ScalaOracle.scala3LibraryJar) + ScalaOracle.classpathEntries)
-                .distinct()
-                .map { it.toUri().toURL() }
-                .toTypedArray()
+        val urls = (listOf(tmp) + listOf(ScalaOracle.scala3LibraryJar) + ScalaOracle.classpathEntries)
+            .distinct()
+            .map { it.toUri().toURL() }
+            .toTypedArray()
         return URLClassLoader(urls, ClassLoader.getPlatformClassLoader())
     }
 
@@ -237,10 +241,9 @@ class EnumRuntimeBackingTest {
         val green = moduleClass.getMethod("valueOf", String::class.java).invoke(module, "GREEN")
         assertSame(moduleClass.getField("GREEN").get(module), green)
 
-        val ex =
-            assertThrows(InvocationTargetException::class.java) {
-                moduleClass.getMethod("valueOf", String::class.java).invoke(module, "nope")
-            }
+        val ex = assertThrows(InvocationTargetException::class.java) {
+            moduleClass.getMethod("valueOf", String::class.java).invoke(module, "nope")
+        }
         assertTrue(ex.cause is IllegalArgumentException, "cause was ${ex.cause}")
     }
 
@@ -258,10 +261,9 @@ class EnumRuntimeBackingTest {
         val green = moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType).invoke(module, 1)
         assertSame(moduleClass.getField("GREEN").get(module), green)
 
-        val ex =
-            assertThrows(InvocationTargetException::class.java) {
-                moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType).invoke(module, 9)
-            }
+        val ex = assertThrows(InvocationTargetException::class.java) {
+            moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType).invoke(module, 9)
+        }
         assertTrue(ex.cause is IndexOutOfBoundsException, "cause was ${ex.cause}")
     }
 
@@ -326,10 +328,9 @@ class EnumRuntimeBackingTest {
         assertEquals("RED", colorClass.getMethod("productPrefix").invoke(red))
         assertEquals(0, colorClass.getMethod("ordinal").invoke(red))
 
-        val ex =
-            assertThrows(InvocationTargetException::class.java) {
-                colorClass.getMethod("productElement", Int::class.javaPrimitiveType).invoke(red, 0)
-            }
+        val ex = assertThrows(InvocationTargetException::class.java) {
+            colorClass.getMethod("productElement", Int::class.javaPrimitiveType).invoke(red, 0)
+        }
         assertTrue(ex.cause is IndexOutOfBoundsException, "cause was ${ex.cause}")
     }
 

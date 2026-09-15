@@ -36,14 +36,13 @@ class ContextClauseShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object CtxGiven:
               given kettle.emitted.Logger = new kettle.emitted.Logger {}
               def use: String = kettle.emitted.Ctx.greet()
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("CtxGiven.scala" to consumer),
             tmp.resolve("out1"),
@@ -59,14 +58,13 @@ class ContextClauseShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object CtxExplicit:
               val l: kettle.emitted.Logger = new kettle.emitted.Logger {}
               def use: String = kettle.emitted.Ctx.greet(using l)()
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("CtxExplicit.scala" to consumer),
             tmp.resolve("out2"),
@@ -85,14 +83,13 @@ class ContextClauseShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object CtxMixed:
               given kettle.emitted.Logger = new kettle.emitted.Logger {}
               def use: String = kettle.emitted.Ctx.greetMixed("bob")
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("CtxMixed.scala" to consumer),
             tmp.resolve("out3"),
@@ -111,13 +108,12 @@ class ContextClauseShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object CtxMissingGiven:
               def use: String = kettle.emitted.Ctx.greet()
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("CtxMissingGiven.scala" to consumer),
             tmp.resolve("out4"),
@@ -140,15 +136,14 @@ class ContextClauseShapeAcceptanceTest {
     ) {
         val dep = writeUnits(tmp)
         //language=Scala
-        val consumer =
-            """
+        val consumer = """
             package kettle.consumer
 
             object CtxTwo:
               given kettle.emitted.Logger = new kettle.emitted.Logger {}
               given String = "extra"
               def use: String = kettle.emitted.Ctx.greetTwo()
-            """.trimIndent()
+        """.trimIndent()
         val ok = ScalaOracle.compile(
             mapOf("CtxTwo.scala" to consumer),
             tmp.resolve("out5"),
