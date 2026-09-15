@@ -47,7 +47,7 @@ class SkewFixtureHygieneTest {
             ClassReader(classBytes(jar, "kettle/skew/Pair2.class")).accept(it, ClassReader.SKIP_CODE)
         }
         val ann: AnnotationNode =
-            (node.visibleAnnotations ?: emptyList()).firstOrNull { it.desc == "Lkotlin/Metadata;" }
+            node.visibleAnnotations.orEmpty().firstOrNull { it.desc == "Lkotlin/Metadata;" }
                 ?: error("kettle/skew/Pair2.class in $jar carries no @kotlin.Metadata annotation")
         val values = ann.values ?: error("@Metadata on Pair2 has no values in $jar")
         for (i in 0 until values.size / 2) {

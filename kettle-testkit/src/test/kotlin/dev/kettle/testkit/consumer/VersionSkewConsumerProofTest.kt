@@ -92,7 +92,7 @@ class VersionSkewConsumerProofTest {
             }
         val node = ClassNode().also { ClassReader(bytes).accept(it, ClassReader.SKIP_CODE) }
         val ann: AnnotationNode =
-            (node.visibleAnnotations ?: emptyList()).firstOrNull { it.desc == "Lkotlin/Metadata;" }
+            node.visibleAnnotations.orEmpty().firstOrNull { it.desc == "Lkotlin/Metadata;" }
                 ?: error("Pair2.class in $jar carries no @kotlin.Metadata")
         val values = ann.values ?: error("@Metadata on Pair2 has no values in $jar")
         for (i in 0 until values.size / 2) if (values[i * 2] == "mv") return values[i * 2 + 1] as List<Int>

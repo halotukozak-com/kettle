@@ -369,7 +369,7 @@ class RequestBodyFixtureTest {
         val signature = missingTypeSignature(result.output)
 
         val allArraysTasty = DerivedTastyInspector.tastyEntries(d.jar)["kettle/requestbody/AllArrays.tasty"]
-        val nameRuns = allArraysTasty?.let { printableRuns(it) } ?: emptyList()
+        val nameRuns = allArraysTasty?.let { printableRuns(it) }.orEmpty()
         val arraySimpleNames = listOf(
             "ByteArray",
             "IntArray",

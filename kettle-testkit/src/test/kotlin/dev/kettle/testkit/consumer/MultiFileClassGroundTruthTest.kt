@@ -30,7 +30,7 @@ private fun classNodeOf(bytes: ByteArray): ClassNode =
 /** Full method bodies retained -- Method 3's `INVOKESTATIC` forwarding walk needs real instructions. */
 private fun classNodeWithCodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(bytes).accept(it, 0) }
 
-private fun ClassNode.metadataAnnotation(): AnnotationNode? = (visibleAnnotations ?: emptyList()).firstOrNull {
+private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
     it.desc ==
         METADATA_DESC
 }
@@ -190,7 +190,7 @@ class MultiFileClassGroundTruthTest {
         sb.appendLine()
         sb.appendLine("## CLASSFILE-LEVEL ANNOTATIONS")
         for (f in facades + parts) {
-            val descs = f.node.visibleAnnotations?.map { it.desc } ?: emptyList()
+            val descs = f.node.visibleAnnotations?.map { it.desc }.orEmpty()
             val hasMultifile = descs.contains("Lkotlin/jvm/JvmMultifileClass;")
             val hasJvmName = descs.contains("Lkotlin/jvm/JvmName;")
             sb.appendLine("${f.internalName}: visibleAnnotations=$descs")
@@ -274,7 +274,7 @@ class MultiFileClassGroundTruthTest {
         sb.appendLine("# 33-01 Method 2 -- LocalDate Shape B, measured")
         for (f in facts) {
             val decodedName = f.decoded?.let { it::class.simpleName } ?: "null"
-            val descs = f.node.visibleAnnotations?.map { it.desc } ?: emptyList()
+            val descs = f.node.visibleAnnotations?.map { it.desc }.orEmpty()
             sb.appendLine(
                 "${f.internalName} | k=${f.k ?: "-"} | xs=${f.xs ?: "-"} | SourceFile=${f.sourceFile} | decoded=$decodedName | visibleAnnotations=$descs",
             )
