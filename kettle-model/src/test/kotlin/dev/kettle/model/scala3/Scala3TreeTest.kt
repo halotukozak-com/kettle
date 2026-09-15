@@ -460,15 +460,14 @@ class Scala3TreeTest {
 
     @Test
     fun `a receiverParam whose name collides with an own param is rejected`() {
-        val exception =
-            assertThrows(IllegalArgumentException::class.java) {
-                Scala3DefDef(
-                    name = "bad2",
-                    returnType = Scala3TypeRef.INT,
-                    receiverParam = Scala3Param("self", colorRef),
-                    params = listOf(Scala3Param("self", Scala3TypeRef.INT)),
-                )
-            }
+        val exception = assertThrows(IllegalArgumentException::class.java) {
+            Scala3DefDef(
+                name = "bad2",
+                returnType = Scala3TypeRef.INT,
+                receiverParam = Scala3Param("self", colorRef),
+                params = listOf(Scala3Param("self", Scala3TypeRef.INT)),
+            )
+        }
         assertTrue(exception.message!!.contains("bad2"))
         assertTrue(exception.message!!.contains("self"))
     }
@@ -506,44 +505,41 @@ class Scala3TreeTest {
 
     @Test
     fun `a contextParams entry whose name collides with an own param is rejected`() {
-        val exception =
-            assertThrows(IllegalArgumentException::class.java) {
-                Scala3DefDef(
-                    name = "bad4",
-                    returnType = Scala3TypeRef.STRING,
-                    contextParams = listOf(Scala3Param("logger", colorRef)),
-                    params = listOf(Scala3Param("logger", Scala3TypeRef.STRING)),
-                )
-            }
+        val exception = assertThrows(IllegalArgumentException::class.java) {
+            Scala3DefDef(
+                name = "bad4",
+                returnType = Scala3TypeRef.STRING,
+                contextParams = listOf(Scala3Param("logger", colorRef)),
+                params = listOf(Scala3Param("logger", Scala3TypeRef.STRING)),
+            )
+        }
         assertTrue(exception.message!!.contains("bad4"))
         assertTrue(exception.message!!.contains("logger"))
     }
 
     @Test
     fun `a contextParams entry whose name collides with the receiverParam is rejected`() {
-        val exception =
-            assertThrows(IllegalArgumentException::class.java) {
-                Scala3DefDef(
-                    name = "bad5",
-                    returnType = Scala3TypeRef.STRING,
-                    receiverParam = Scala3Param("logger", colorRef),
-                    contextParams = listOf(Scala3Param("logger", colorRef)),
-                )
-            }
+        val exception = assertThrows(IllegalArgumentException::class.java) {
+            Scala3DefDef(
+                name = "bad5",
+                returnType = Scala3TypeRef.STRING,
+                receiverParam = Scala3Param("logger", colorRef),
+                contextParams = listOf(Scala3Param("logger", colorRef)),
+            )
+        }
         assertTrue(exception.message!!.contains("bad5"))
         assertTrue(exception.message!!.contains("logger"))
     }
 
     @Test
     fun `two contextParams entries sharing the same name are rejected`() {
-        val exception =
-            assertThrows(IllegalArgumentException::class.java) {
-                Scala3DefDef(
-                    name = "bad6",
-                    returnType = Scala3TypeRef.STRING,
-                    contextParams = listOf(Scala3Param("logger", colorRef), Scala3Param("logger", colorRef)),
-                )
-            }
+        val exception = assertThrows(IllegalArgumentException::class.java) {
+            Scala3DefDef(
+                name = "bad6",
+                returnType = Scala3TypeRef.STRING,
+                contextParams = listOf(Scala3Param("logger", colorRef), Scala3Param("logger", colorRef)),
+            )
+        }
         assertTrue(exception.message!!.contains("bad6"))
         assertTrue(exception.message!!.contains("logger"))
     }
