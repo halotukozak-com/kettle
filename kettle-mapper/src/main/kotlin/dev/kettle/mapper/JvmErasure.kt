@@ -75,22 +75,21 @@ internal object JvmErasure {
                 }
 
                 else -> {
-                    PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
-                        ?: if (ref.isApplied) {
-                            if (ref.simpleName == "Array") {
-                                require(ref.typeArguments.size == 1) {
-                                    "JvmErasure.descriptorOf: scala.Array must carry exactly one type argument, got " +
-                                        "${ref.typeArguments.size} for ${ref.dottedName}"
-                                }
-                                "[" + callRecursive(ref.typeArguments[0] to emptyMap())
-                            } else {
-                                callRecursive(ref.copy(typeArguments = emptyList()) to emptyMap())
+                    PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName] ?: if (ref.isApplied) {
+                        if (ref.simpleName == "Array") {
+                            require(ref.typeArguments.size == 1) {
+                                "JvmErasure.descriptorOf: scala.Array must carry exactly one type argument, got " +
+                                    "${ref.typeArguments.size} for ${ref.dottedName}"
                             }
+                            "[" + callRecursive(ref.typeArguments[0] to emptyMap())
                         } else {
-                            val internalPackage =
-                                if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
-                            "L$internalPackage${ref.simpleName};"
+                            callRecursive(ref.copy(typeArguments = emptyList()) to emptyMap())
                         }
+                    } else {
+                        val internalPackage =
+                            if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
+                        "L$internalPackage${ref.simpleName};"
+                    }
                 }
             }
         }
