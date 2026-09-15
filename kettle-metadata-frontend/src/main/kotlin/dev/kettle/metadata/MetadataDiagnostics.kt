@@ -20,8 +20,9 @@ class MetadataDiagnostics {
     private val items = mutableListOf<MetadataDiagnostic>()
 
     context(location: KSourceLocation)
-    fun skip(subject: String, reason: String) {
+    fun skip(subject: String, reason: String): Nothing? {
         items += MetadataDiagnostic(subject, reason, location)
+        return null
     }
 
     val all: List<MetadataDiagnostic> get() = items.toList()
