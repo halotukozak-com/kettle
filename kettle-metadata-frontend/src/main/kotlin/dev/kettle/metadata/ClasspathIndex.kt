@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
-import dev.kettle.util.ifTrue
+import dev.kettle.util.assumeNotNull
+import dev.kettle.util.nullable
 import org.objectweb.asm.Opcodes
 import java.io.File
 import java.nio.file.Files
@@ -67,16 +68,18 @@ class ClasspathIndex private constructor(
     fun bytesOf(internalName: String): ByteArray? = entries[internalName]?.let(::readBytes)
 
     /** Resolves [internalName] via [MetadataReader], memoized. Never throws — `null` means unresolved. */
-    fun resolve(internalName: String): ResolvedClassifier? = cache.computeIfAbsent(internalName) { name ->
-        Optional.ofNullable(resolveUncached(name))
-    }.orElse(null)
+    fun resolve(internalName: String): ResolvedClassifier? = cache
+        .computeIfAbsent(internalName) { name ->
+            Optional.ofNullable(resolveUncached(name))
+        }.orElse(null)
 
     /** Convenience over [resolve] for the common "I just need the `KmClass`" case. */
     fun kmClassOf(internalName: String): KmClass? =
         (resolve(internalName) as? ResolvedClassifier.KotlinAuthored)?.kmClass
 
-    private fun resolveUncached(internalName: String): ResolvedClassifier? {
-        val bytes = bytesOf(internalName) ?: bootstrapBytesOf(internalName) ?: return null
+    private fun resolveUncached(internalName: String): ResolvedClassifier? = nullable {
+        val bytes = bytesOf(internalName) ?: bootstrapBytesOf(internalName)
+        assumeNotNull(bytes)
         val classFile = MetadataReader.read(bytes)
         val metadata = classFile.metadata
         return if (metadata is KotlinClassMetadata.Class) {
@@ -101,8 +104,13 @@ class ClasspathIndex private constructor(
      * silently paper over a real classpath gap.
      */
     private fun bootstrapBytesOf(internalName: String): ByteArray? =
-        (internalName.startsWith("java/") || internalName.startsWith("javax/")).ifTrue {
-            ClassLoader.getPlatformClassLoader().getResourceAsStream("$internalName.class")?.use { it.readBytes() }
+        if (internalName.startsWith("java/") || internalName.startsWith("javax/")) {
+            ClassLoader
+                .getPlatformClassLoader()
+                .getResourceAsStream("$internalName.class")
+                ?.use { it.readBytes() }
+        } else {
+            null
         }
 
     companion object {
@@ -130,12 +138,13 @@ class ClasspathIndex private constructor(
                     .map { path ->
                         val entryName = root.relativize(path).toString().replace(File.separatorChar, '/')
                         entryName.removeSuffix(".class") to entryName
-                    }
-                    .collect(Collectors.toList())
+                    }.collect(Collectors.toList())
             }
         } else {
             ZipFile(root.toFile()).use { zip ->
-                zip.entries().asSequence()
+                zip
+                    .entries()
+                    .asSequence()
                     .filter { !it.isDirectory && it.name.endsWith(".class") }
                     .map { it.name.removeSuffix(".class") to it.name }
                     .toList()
