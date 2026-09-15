@@ -87,30 +87,29 @@ private fun factsOf(entry: Pair<String, ByteArray>): ClassFacts {
 }
 
 /**
- * **PERMANENT, MEASUREMENT ONLY -- carries no requirement ID.** ROADMAP Phase 33 SC1's own re-runnable
- * backing evidence for `33-GROUND-TRUTH.md`: reads only real, unmodified artifacts -- the resolved
- * `kotlinx-datetime-jvm:0.8.0` jar (`kotlinxDatetimeProbe`, 33-01 Task 1) and the plain-kotlinc `coreFixture`
- * jar (Phase 20's own `@JvmMultifileClass` fixture, `UtilsA.kt`/`UtilsB.kt`) -- and never modifies anything.
+ * **PERMANENT, MEASUREMENT ONLY.** Re-runnable backing evidence: reads only real, unmodified artifacts --
+ * the resolved `kotlinx-datetime-jvm:0.8.0` jar (`kotlinxDatetimeProbe`) and the plain-kotlinc
+ * `coreFixture` jar (a `@JvmMultifileClass` fixture, `UtilsA.kt`/`UtilsB.kt`) -- and never modifies
+ * anything.
  *
  * Every method RECORDS its full evidence via [MultiFileEvidence] BEFORE asserting, so a future re-run's raw
  * dump is always committed even if an assertion needs correcting against what the real jar actually says
  * (this project's own "the real jar always wins" discipline, mirroring `ContextReceiverTypesMeasurementTest`
  * and `MetadataVersionGroundTruthTest`'s own style).
  *
- * All four methods are GREEN by design -- this is a measurement test, not a RED-by-design regression guard
- * (that is 33-02's/33-03's job). Method 4's assertions are explicitly named `PRE-FIX PINNED` because they
- * pin TODAY'S (pre-33-04) behaviour so the eventual fix is provable by diff, not because anything here is
- * expected to fail.
+ * All four methods are GREEN by design -- this is a measurement test, not a RED-by-design regression guard.
+ * Method 4's assertions are explicitly named `PRE-FIX PINNED` because they pin the pre-fix behaviour so the
+ * eventual fix is provable by diff, not because anything here is expected to fail.
  */
 class MultiFileClassGroundTruthTest {
-    /** The resolved kotlinx-datetime-jvm file list (`kotlinxDatetimeProbe`, 33-01 Task 1): the real
+    /** The resolved kotlinx-datetime-jvm file list (`kotlinxDatetimeProbe`): the real
      * `kotlinx-datetime-jvm-0.8.0.jar` plus its real transitive `kotlin-stdlib-*.jar` (and that jar's own
      * transitive `org.jetbrains:annotations`). Read exactly the way `RequestBodyConsumerProofTest` reads
      * `okhttpProbe`. */
     private val datetimeFiles: List<Path> = (
         System.getProperty("kettle.kotlinxDatetimeJvm.files")
             ?: error(
-                "kettle.kotlinxDatetimeJvm.files is not set -- see tasks.test in kettle-testkit/build.gradle.kts (33-01 Task 1)",
+                "kettle.kotlinxDatetimeJvm.files is not set -- see tasks.test in kettle-testkit/build.gradle.kts",
             )
     ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
@@ -132,8 +131,8 @@ class MultiFileClassGroundTruthTest {
     )
 
     /**
-     * The real jar's full `@Metadata` shape (SC1's core measurement): kinds, `xs`/`d1`, `SourceFile`s,
-     * classfile-level annotations, per-part member lists, colliding names.
+     * The real jar's full `@Metadata` shape: kinds, `xs`/`d1`, `SourceFile`s, classfile-level annotations,
+     * per-part member lists, colliding names.
      */
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -294,8 +293,8 @@ class MultiFileClassGroundTruthTest {
         )
         sb.appendLine()
         sb.appendLine(
-            "Shape B is NOT MULTIFILE-01's bug and must NOT be 'fixed' -- 33-04 changes the MultiFileClassPart " +
-                "branch ONLY (33-RESEARCH.md Pitfall 3).",
+            "Shape B is a separate, unrelated shape and must NOT be 'fixed' -- the fix changes the " +
+                "MultiFileClassPart branch ONLY.",
         )
 
         val content = sb.toString()
@@ -358,14 +357,14 @@ class MultiFileClassGroundTruthTest {
     }
 
     /**
-     * Drives the REAL production `MetadataModuleExtractor` -- the POST-33-04 `KFileDecl` grouping (fixed
-     * to group `MultiFileClassPart` entries by `facadeClassName` instead of ASM `SourceFile`), against both
-     * the real jar and the Phase-20 `Utils` fixture. `POST-FIX PINNED` names below pin the FIXED behaviour;
-     * this test originally pinned the pre-fix (buggy) shape, inverted here once 33-04 landed the fix.
+     * Drives the REAL production `MetadataModuleExtractor` -- the fixed `KFileDecl` grouping (groups
+     * `MultiFileClassPart` entries by `facadeClassName` instead of ASM `SourceFile`), against both the
+     * real jar and the `Utils` fixture. `POST-FIX PINNED` names below pin the FIXED behaviour; this test
+     * originally pinned the pre-fix (buggy) shape, inverted here once the fix landed.
      */
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `the CURRENT pre-fix KFileDecl grouping over the real jar and the Phase-20 Utils fixture`() {
+    fun `the CURRENT KFileDecl grouping over the real jar and the Utils fixture`() {
         val real = MetadataModuleExtractor.extractFrom(datetimeJar, datetimeSiblingJars)
         val fixture = MetadataModuleExtractor.extractFrom(coreFixtureJar, listOf(kotlinStdlibJar))
 
@@ -421,14 +420,14 @@ class MultiFileClassGroundTruthTest {
 
         val content = buildString {
             appendLine(
-                "# 33-01 Method 4 -- POST-33-04-fix KFileDecl grouping, measured against the REAL production MetadataModuleExtractor",
+                "# Method 4 -- POST-fix KFileDecl grouping, measured against the REAL production MetadataModuleExtractor",
             )
             appendLine(
-                "POST-FIX PINNED (inverted from this test's original PRE-FIX PINNED shape once 33-04 landed the fix)",
+                "POST-FIX PINNED (inverted from this test's original PRE-FIX PINNED shape once the fix landed)",
             )
             appendLine()
             appendLine(renderFiles("REAL kotlinx-datetime-jvm:0.8.0", real))
-            appendLine(renderFiles("Phase-20 Utils fixture (coreFixture)", fixture))
+            appendLine(renderFiles("Utils fixture (coreFixture)", fixture))
         }
         MultiFileEvidence.record("33-04-postfix-grouping", content)
 

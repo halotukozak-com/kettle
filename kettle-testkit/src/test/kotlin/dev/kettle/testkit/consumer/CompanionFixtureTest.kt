@@ -256,7 +256,7 @@ class CompanionFixtureTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `COMPANION-01 - a Scala 3 consumer reads a JvmField-hoisted companion constant and executes on a real JVM`(
+    fun `a Scala 3 consumer reads a JvmField-hoisted companion constant and executes on a real JVM`(
         @TempDir tmp: Path,
     ) {
         val d = deriveRecording(tmp, "38-03-companion01-rung3")
@@ -339,7 +339,7 @@ class CompanionFixtureTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `COMPANION-02 - invoke-sugar and the real JvmName factory both compile and execute on a real JVM`(
+    fun `invoke-sugar and the real JvmName factory both compile and execute on a real JVM`(
         @TempDir tmp: Path,
     ) {
         val d = deriveRecording(tmp, "38-04-companion02-rung3")
@@ -414,7 +414,7 @@ class CompanionFixtureTest {
         assertTrue(
             containsNameCreate,
             "expected the derived Envelope.tasty raw bytes to contain the ASCII name 'create' " +
-                "(38-RESEARCH.md measured containsNameCreate=false pre-fix); tasty entries: $tastyKeys",
+                "(measured containsNameCreate=false pre-fix); tasty entries: $tastyKeys",
         )
 
         assertTrue(result.success, "expected -Werror compile to succeed\n\n${result.output}")

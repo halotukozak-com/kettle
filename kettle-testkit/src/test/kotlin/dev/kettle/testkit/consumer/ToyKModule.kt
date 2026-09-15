@@ -11,15 +11,15 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 
 /**
- * Phase 19 / CSPIKE-01 (Blocker A): a HAND-BUILT [KModule] for exactly the two classes kotlinc compiled
+ * A HAND-BUILT [KModule] for exactly the two classes kotlinc compiled
  * into the toy fixture jar (`kettle.sample.Point` / `kettle.sample.Box<T>`).
  *
- * Hand-built because Phase 19 has no `@Metadata` front-end — Phase 20's front-end must produce an
+ * Hand-built because there is no `@Metadata` front-end yet — a later front-end must produce an
  * equivalent `KModule` from the same jar; this file is the target shape.
  *
  * Every member below carries a real `jvmOwnerInternalName` pointing at kotlinc's OWN compiled class
  * (`kettle/sample/Point`, `kettle/sample/Box`) — an empty value makes `RuntimeBackingPass` skip rather
- * than guess (08-05), so the toy would otherwise silently show up as a skip instead of proving anything.
+ * than guess, so the toy would otherwise silently show up as a skip instead of proving anything.
  */
 object ToyKModule {
     private val INT: KTypeRef = KTypeRef(packageName = "kotlin", simpleName = "Int")

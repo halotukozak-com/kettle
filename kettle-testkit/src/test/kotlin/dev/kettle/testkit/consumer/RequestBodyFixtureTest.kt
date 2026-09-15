@@ -18,31 +18,29 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
- * Phase 32 / 32-01 (BYTEARRAY-01 + ABSTRACT-01), ROADMAP Phase 32 SC1 + SC2 + SC3 — the SYNTHETIC half
- * of Phase 32's regression bar (the real-`okhttp-jvm` half is `RequestBodyConsumerProofTest`, 32-02;
- * per 32-CONTEXT.md both are required, neither substitutes for the other). Drives the REAL production
- * [DerivedJarAssembler] over the plain-kotlinc `requestBodyFixture` jar and proves each shape with real
- * `scalac -Werror` (via [ConsumerJarOracle.compileAgainst]) plus real JVM EXECUTION (via
- * [ConsumerJarOracle.run]) — never `.success` alone (the rung-3 bar).
+ * The SYNTHETIC half of the ByteArray/abstract-member regression bar (the real-`okhttp-jvm` half is
+ * `RequestBodyConsumerProofTest`; both are required, neither substitutes for the other). Drives the REAL
+ * production [DerivedJarAssembler] over the plain-kotlinc `requestBodyFixture` jar and proves each shape
+ * with real `scalac -Werror` (via [ConsumerJarOracle.compileAgainst]) plus real JVM EXECUTION (via
+ * [ConsumerJarOracle.run]) — never `.success` alone.
  *
- * Root causes are established in `32-RESEARCH.md` with HIGH confidence (real dotc source citation +
- * real, reverted `kettle-mapper` / `kettle-tasty-emitter` patches + real scalac 3.3.8 compile/execute);
- * this file is the committed, re-runnable proof, NOT a re-investigation.
+ * Root causes are established with HIGH confidence (real dotc source citation + real, reverted
+ * `kettle-mapper` / `kettle-tasty-emitter` patches + real scalac 3.3.8 compile/execute); this file is the
+ * committed, re-runnable proof, NOT a re-investigation.
  *
- * **EXPECTED STATE UNTIL 32-03 AND 32-04 LAND: this class is RED.**
+ * **EXPECTED STATE UNTIL THE FIXES LAND: this class is RED.**
  * - `the requestBody fixture jar carries the measured primitive-array descriptors and abstract flags` —
  *   the fixture shape guard — is GREEN from the start (it guards the fixture itself, not Kettle).
- * - `a Scala subclass that omits a genuinely abstract member is still rejected` — the SC3 anti-vacuity
+ * - `a Scala subclass that omits a genuinely abstract member is still rejected` — the anti-vacuity
  *   guard — is GREEN both before and after the fix.
  * - `all three ByteBody create overloads resolve and execute` and
  *   `the clean String overload alone is poisoned today and clean after the fix` and
- *   `all eight primitive array types resolve and execute` go GREEN with **32-03**'s 8-entry
+ *   `all eight primitive array types resolve and execute` go GREEN with an 8-entry
  *   `Scala3TypeMapping` primitive-array table.
- * - `a Scala subclass implements only the genuinely abstract members` goes GREEN with **32-04**'s
- *   `isAbstract` threading + placeholder-rhs emission in `defDef()` / `valDef()`.
+ * - `a Scala subclass implements only the genuinely abstract members` goes GREEN with `isAbstract`
+ *   threading + placeholder-rhs emission in `defDef()` / `valDef()`.
  *
- * The two RED signatures (32-RESEARCH.md § Bug 1 step 4 and § Bug 2 step 2, both reproduced against
- * real scalac 3.3.8 during research — reproduced here, not assumed):
+ * The two RED signatures, both reproduced against real scalac 3.3.8:
  * ```
  *   Cannot resolve reference to type kotlin.type.<X>Array.
  *   The classfile defining the type might be missing from the classpath.
@@ -101,14 +99,13 @@ class RequestBodyFixtureTest {
     }
 
     /**
-     * The BYTEARRAY-01 root-caused signature, in any of the three forms real dotc 3.8.4 surfaces it:
-     *  - `Cannot resolve reference to type kotlin.type.<X>Array` (overload-group completion — 32-RESEARCH.md
-     *    § Bug 1 step 4, measured for the `ByteBody.create` overload cluster);
+     * The root-caused signature, in any of the three forms real dotc 3.8.4 surfaces it:
+     *  - `Cannot resolve reference to type kotlin.type.<X>Array` (overload-group completion, measured for
+     *    the `ByteBody.create` overload cluster);
      *  - `could not resolve reference kotlin.<X>Array` / `Required: kotlin.<X>Array` (a plain, non-overloaded
      *    call like `AllArrays.bytes(...)` gets far enough to report a parameter type mismatch instead — the
-     *    SAME missing `Scala3TypeMapping.BUILTINS` entry, a different dotc surface. Measured this session;
-     *    32-RESEARCH.md's own reproduction used the overloaded cluster, so this second wording is recorded
-     *    here explicitly per the plan's "confirm, do not assume" instruction).
+     *    SAME missing `Scala3TypeMapping.BUILTINS` entry, a different dotc surface. Recorded here
+     *    explicitly since the original reproduction used only the overloaded cluster).
      */
     private fun missingTypeSignature(output: String): String? =
         Regex("""Cannot resolve reference to type kotlin\.type\.(\w+)""")
@@ -137,7 +134,7 @@ class RequestBodyFixtureTest {
 
     // ---------------------------------------------------------------------------------------------
     // Method 1 — the fixture shape guard. GREEN from the start. Stops the whole bar going vacuous if
-    // a future kotlinc changes what it emits (32-RESEARCH.md Pitfall 2/3).
+    // a future kotlinc changes what it emits.
     // ---------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -202,9 +199,9 @@ class RequestBodyFixtureTest {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Method 2 — ROADMAP SC1 + SC2. All three overloads in ONE source; the CLEAN create(String) call
-    // is in the same source, so SC2 ("ALL overloads remain callable") is mechanically enforced.
-    // RED until 32-03 with `Cannot resolve reference to type kotlin.type.ByteArray`.
+    // Method 2 — all three overloads in ONE source; the CLEAN create(String) call is in the same
+    // source, so "ALL overloads remain callable" is mechanically enforced. RED until the primitive-array
+    // table fix, with `Cannot resolve reference to type kotlin.type.ByteArray`.
     // ---------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -255,7 +252,7 @@ class RequestBodyFixtureTest {
         assertTrue(
             result.success,
             "expected all three ByteBody.create overloads to compile -Werror on Scala ${ScalaOracle.scalaVersion}. " +
-                "Pre-32-03 this is the required Wave-0 RED with signature: ${signature ?: "<not matched>"}\n\n${result.output}",
+                "Before the primitive-array table fix this is the required RED with signature: ${signature ?: "<not matched>"}\n\n${result.output}",
         )
         assertEquals(
             "s:hello|b:3|i:4",
@@ -270,8 +267,8 @@ class RequestBodyFixtureTest {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Method 3 — the SC2 control: isolates the poisoning mechanism. ONLY create("hello") is called;
-    // it fails TODAY purely because its broken siblings exist (32-RESEARCH.md § Bug 1 step 4).
+    // Method 3 — the poisoning control: isolates the mechanism. ONLY create("hello") is called; it
+    // fails TODAY purely because its broken siblings exist.
     // ---------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -319,8 +316,9 @@ class RequestBodyFixtureTest {
         assertTrue(
             result.success,
             "expected the CLEAN create(String) call alone to compile -Werror on Scala ${ScalaOracle.scalaVersion}. " +
-                "Pre-32-03 this is the required Wave-0 RED -- the broken ByteArray/IntArray siblings poison the " +
-                "whole `create` overload group in dotc's own resolution. Signature: ${signature ?: "<not matched>"}\n\n" +
+                "Before the primitive-array table fix this is the required RED -- the broken ByteArray/IntArray " +
+                "siblings poison the whole `create` overload group in dotc's own resolution. Signature: " +
+                "${signature ?: "<not matched>"}\n\n" +
                 result.output,
         )
         assertEquals(
@@ -336,7 +334,7 @@ class RequestBodyFixtureTest {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Method 4 — 32-RESEARCH.md Pitfall 3: the WHOLE 8-row table, not just ByteArray. Distinct
+    // Method 4 — exercises the WHOLE 8-row primitive-array table, not just ByteArray. Distinct
     // ascending lengths so a wrong dispatch shows up in the VALUE, not just a boolean.
     // ---------------------------------------------------------------------------------------------
     @Test
@@ -413,8 +411,9 @@ class RequestBodyFixtureTest {
         }
         assertTrue(
             result.success,
-            "expected all eight AllArrays primitive-array methods to compile -Werror on Scala ${ScalaOracle.scalaVersion}. " +
-                "Pre-32-03 this is the required Wave-0 RED. Signature: ${signature ?: "<not matched>"}\n\n${result.output}",
+            "expected all eight AllArrays primitive-array methods to compile -Werror on Scala " +
+                "${ScalaOracle.scalaVersion}. Before the primitive-array table fix this is the required RED. " +
+                "Signature: ${signature ?: "<not matched>"}\n\n${result.output}",
         )
         assertEquals(
             "1|2|3|4|5|6|7|8",
@@ -428,14 +427,14 @@ class RequestBodyFixtureTest {
         )
         assertTrue(
             leakedArrayNames.isEmpty() && nameRuns.any { it.contains("Array") },
-            "post-32-03 the derived AllArrays.tasty name table must carry `Array` and NONE of the eight kotlin " +
-                "`<X>Array` simple names; leaked=$leakedArrayNames runs=$nameRuns",
+            "after the fix, the derived AllArrays.tasty name table must carry `Array` and NONE of the eight " +
+                "kotlin `<X>Array` simple names; leaked=$leakedArrayNames runs=$nameRuns",
         )
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Method 5 — ROADMAP SC3, the sharpest bar. A subclass overriding EXACTLY the three genuinely
-    // abstract members. RED until 32-04: dotc wrongly lists the six CONCRETE members as unimplemented.
+    // Method 5 — the sharpest bar: a subclass overriding EXACTLY the three genuinely abstract members.
+    // RED until the isAbstract fix: dotc wrongly lists the six CONCRETE members as unimplemented.
     // ---------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -503,7 +502,7 @@ class RequestBodyFixtureTest {
                 unimplementedLines.forEach { appendLine("  ${it.trim()}") }
                 appendLine()
                 appendLine(
-                    "CONCRETE members wrongly listed as unimplemented (must be empty post-32-04): $concreteWronglyUnimplemented",
+                    "CONCRETE members wrongly listed as unimplemented (must be empty after the fix): $concreteWronglyUnimplemented",
                 )
                 appendLine()
                 appendLine("FULL COMPILER OUTPUT:")
@@ -511,19 +510,19 @@ class RequestBodyFixtureTest {
             },
         )
 
-        // Unconditional, independent of result.success -- THIS is the assertion 32-04 turns green, and it
-        // is stated over the CONCRETE members specifically so an over-broad fix (making the genuinely
-        // abstract members concrete too) is still caught by method 6 below.
+        // Unconditional, independent of result.success -- THIS is the assertion the isAbstract fix turns
+        // green, and it is stated over the CONCRETE members specifically so an over-broad fix (making the
+        // genuinely abstract members concrete too) is still caught by method 6 below.
         assertTrue(
             concreteWronglyUnimplemented.isEmpty(),
             "dotc must NOT list any of $concreteMembers as unimplemented for a subclass that overrides only the " +
-                "three genuinely-abstract members. Pre-32-04 this is the required Wave-0 RED. " +
+                "three genuinely-abstract members. Before the fix this is the required RED. " +
                 "Wrongly listed: $concreteWronglyUnimplemented\n\n${result.output}",
         )
         assertTrue(
             result.success,
             "expected a Scala subclass overriding only contentTypeLike/writeToLike/kindLike to compile -Werror " +
-                "on Scala ${ScalaOracle.scalaVersion}. Pre-32-04 this is the required Wave-0 RED.\n\n${result.output}",
+                "on Scala ${ScalaOracle.scalaVersion}. Before the fix this is the required RED.\n\n${result.output}",
         )
         assertEquals(
             "text/plain|-1|false|false|sha256:t1|t1|label:t1|k",
@@ -538,8 +537,8 @@ class RequestBodyFixtureTest {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Method 6 — the SC3 anti-vacuity guard. A subclass that OMITS `kindLike` must STILL be rejected.
-    // GREEN both before and after the fix; if it ever compiles, 32-04 has made a genuinely-abstract
+    // Method 6 — the anti-vacuity guard. A subclass that OMITS `kindLike` must STILL be rejected.
+    // GREEN both before and after the fix; if it ever compiles, the fix has made a genuinely-abstract
     // member concrete and that is a hard failure.
     // ---------------------------------------------------------------------------------------------
     @Test
@@ -580,7 +579,7 @@ class RequestBodyFixtureTest {
         assertFalse(
             result.success,
             "a Scala subclass that omits the genuinely-abstract `kindLike` MUST be rejected, before AND after " +
-                "the fix. It compiled -- 32-04 has wrongly made a genuinely-abstract member concrete.\n\n${result.output}",
+                "the fix. It compiled -- the fix has wrongly made a genuinely-abstract member concrete.\n\n${result.output}",
         )
         assertTrue(
             result.output.contains("kindLike"),

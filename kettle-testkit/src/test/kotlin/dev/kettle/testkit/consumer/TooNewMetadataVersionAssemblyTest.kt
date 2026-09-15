@@ -36,13 +36,13 @@ import kotlin.io.path.outputStream
  * duplicated here (rather than reused) because `kettle-testkit`'s test scope does not see
  * `kettle-metadata-frontend`'s TEST sources.
  *
- * NOTE (deviation from 22-04-PLAN.md's literal task text): the plan named
+ * NOTE (location deviates from the originally planned package): the original plan named
  * `kettle-consumer/src/test/.../dev/kettle/consumer/TooNewMetadataVersionAssemblyTest.kt`, but
  * `ConsumerJarOracle` and the `-PscalaTestVersion` Scala-matrix wiring live ONLY in `kettle-testkit`, and
  * `kettle-consumer` deliberately must NOT depend on `kettle-testkit` (`kettle-consumer/build.gradle.kts`).
- * Every other Phase 20/21/22 rung-3 proof test (`DataEnumSealedProofTest`, `ExtensionContextParamProofTest`,
+ * Every other rung-3 proof test (`DataEnumSealedProofTest`, `ExtensionContextParamProofTest`,
  * `MirrorFormalValidationTest`) lives here for the same reason; this test follows that established pattern.
- * The plan's intent -- "proven end-to-end through the REAL kettle-consumer pipeline" -- is fully preserved:
+ * The intent -- "proven end-to-end through the REAL kettle-consumer pipeline" -- is fully preserved:
  * it drives the real `dev.kettle.consumer.DerivedJarAssembler`.
  */
 class TooNewMetadataVersionAssemblyTest {

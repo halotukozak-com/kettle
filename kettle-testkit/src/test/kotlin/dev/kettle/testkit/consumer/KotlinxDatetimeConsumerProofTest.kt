@@ -78,120 +78,114 @@ private fun factsOf(entry: Pair<String, ByteArray>): DatetimeClassFacts {
 }
 
 /**
- * Phase 33 / 33-03 (MULTIFILE-02), ROADMAP Phase 33 SC3+SC4 — the REAL-LIBRARY half of this phase's
- * regression bar (the synthetic half is [MultiFileFacadeFixtureTest], 33-02; per 33-CONTEXT.md both are
- * required and neither substitutes for the other). Drives the REAL production [DerivedJarAssembler] over
- * the REAL published, unmodified `org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0` resolved via
- * `kotlinxDatetimeProbe` (33-01, reused verbatim — no second probe configuration, no
- * `kettle-testkit/build.gradle.kts` edit).
+ * The real-library half of the multifile-facade regression bar (the synthetic half is
+ * [MultiFileFacadeFixtureTest]; both are required and neither substitutes for the other). Drives the real
+ * production [DerivedJarAssembler] over the real published, unmodified
+ * `org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0` resolved via `kotlinxDatetimeProbe` (reused verbatim
+ * -- no second probe configuration, no `kettle-testkit/build.gradle.kts` edit).
  *
  * It deliberately does NOT touch `OkHttpConsumerProofTest.kt`, `Http4kConsumerProofTest.kt` or
- * `RequestBodyConsumerProofTest.kt` — those files are CLOSED regression guards from Phases 30/31/32; their
- * frozen-since-close status is what lets this phase's gate attribute any regression unambiguously
- * (33-CONTEXT.md decides this explicitly: a SIBLING file, kept separate).
+ * `RequestBodyConsumerProofTest.kt` -- those files are closed regression guards for other libraries; their
+ * frozen-since-close status is what lets this file's own gate attribute any regression unambiguously (kept
+ * as a sibling file, deliberately separate).
  *
- * **EXPECTED STATE UNTIL 33-04 LANDS: methods 3, 4 and 6 are RED (or, for method 4, RED-or-GREEN as
- * measured — see Open Question 2); methods 1, 2 and 5 are GREEN.**
+ * **Expected state until the fix lands: methods 3, 4 and 6 are RED (or, for method 4, RED-or-GREEN as
+ * measured -- see the method's own KDoc); methods 1, 2 and 5 are GREEN.**
  *
  * Per-method roster:
- * - Method 1 (`the real jar still has the measured multifile facade/part shape`) — anti-vacuity surface
- *   guard, GREEN before AND after 33-04. Re-measures the REAL jar with ASM + `kotlin-metadata-jvm`: the
+ * - Method 1 (`the real jar still has the measured multifile facade/part shape`) -- anti-vacuity surface
+ *   guard, GREEN before AND after the fix. Re-measures the REAL jar with ASM + `kotlin-metadata-jvm`: the
  *   full `k=4` facade list with parts and `SourceFile`s; `LocalDateTimeKt` is a `MultiFileClassFacade` with
  *   >=2 parts whose `SourceFile`s differ; `LocalDateKt`/`LocalDateJvmKt` are ordinary `FileFacade`s
- *   (Shape B). If the published jar disagrees with `33-GROUND-TRUTH.md`, the JAR WINS — no disagreement was
- *   found (this plan's own fresh measurement matches 33-01's exactly).
- * - Method 2 (`the real jar derives and emits kotlinx/datetime tasty entries`) — derivation health, GREEN
+ *   (Shape B). If the published jar ever disagrees with the earlier ground-truth measurement, the jar
+ *   wins -- no disagreement was found (this measurement matches exactly).
+ * - Method 2 (`the real jar derives and emits kotlinx/datetime tasty entries`) -- derivation health, GREEN
  *   before AND after. Derives the whole jar, asserts `.tasty` entries under `kotlinx/datetime/` exist, and
  *   records the full report including an explicit count of `extension property (has a receiver type)`
- *   refusals (the `isoDayNumber` refusal, PRE-EXISTING and OUT OF SCOPE — 33-RESEARCH.md Pitfall 4 /
- *   `33-GROUND-TRUTH.md` § "Routed forward").
- * - Method 3 (`LocalDateTime compiles and executes, exercising both merged halves`) — RED until 33-04.
+ *   refusals (the `isoDayNumber` refusal, pre-existing and out of scope for this fix).
+ * - Method 3 (`LocalDateTime compiles and executes, exercising both merged halves`) -- RED until the fix.
  *   Compiles (via `compileAgainst`, never the round-trip-asserting helper) a consumer calling the top-level
- *   `LocalDateTime(...)` factory — present, under the SAME simple name, in BOTH the common part
+ *   `LocalDateTime(...)` factory -- present, under the SAME simple name, in BOTH the common part
  *   (`LocalDateTimeKt__LocalDateTimeKt`, the plain 7-int overload) and the JVM-specific part
  *   (`LocalDateTimeKt__LocalDateTimeJvmKt`, the `(Int, java.time.Month, Int, Int, Int, Int, Int)` overload)
- *   — the EXACT collision 33-RESEARCH.md's Pitfall 1 and this plan's own `<interfaces>` block reproduced
- *   end to end. Members and their owning parts taken directly from `33-GROUND-TRUTH.md` § "Per-part member
- *   inventory".
- * - Method 4 (`DayOfWeek — measured collision status on 0.8.0, then compiles and executes`) — RESOLVES
- *   33-RESEARCH.md Open Question 2 by fresh, real measurement (not reused from 33-01): whether
- *   `DayOfWeekKt`'s two parts still both declare a colliding member on the real jar, then compiles/executes
- *   a `DayOfWeek`-using expression, asserting the invariant that holds EITHER WAY.
- * - Method 5 (`LocalDate is not broken today and is not broken by the fix`) — the Shape-B control, GREEN
- *   before AND after. `LocalDate` is a DIFFERENT, already-working mechanism (two ordinary `k=2` `FileFacade`s
- *   that happen to share one `SourceFile`, `"LocalDate.kt"` — 33-GROUND-TRUTH.md § "Shape B") and must not
- *   be conflated with, or regressed by, the `MultiFileClassPart` change (33-RESEARCH.md Pitfall 3). Exercises
- *   one member from each of `LocalDateKt` (common) and `LocalDateJvmKt` (jvm) — the same `LocalDate(...)`
- *   factory-collision shape as method 3, which already works today because Shape B's grouping key
- *   (`SourceFile`) is untouched by 33-04.
- * - Method 6 (`kotlinx-datetime's broader public surface compiles and executes`) — ROADMAP SC4, RED until
- *   33-04. Exercises TWO additional `k=4` types beyond the three named ones: `Month` (factory collision,
- *   same shape as `DayOfWeek`/`LocalDateTime`) and `LocalTime` (the `atDate` collision — MEASURED, 33-01, the
- *   ONLY colliding member `LocalTimeKt`'s two parts share) — both real MULTIFILE-01-relevant collisions,
- *   both real-scalac-compiled and real-JVM-executed. The overall compile is RED pre-fix because of
- *   `Month`/`LocalTime`'s genuine collisions.
+ *   -- the exact collision this fix reproduces end to end. Members and their owning parts taken directly
+ *   from a real, measured per-part member inventory.
+ * - Method 4 (`DayOfWeek -- measured collision status on 0.8.0, then compiles and executes`) -- resolves an
+ *   open question by fresh, real measurement: whether `DayOfWeekKt`'s two parts still both declare a
+ *   colliding member on the real jar, then compiles/executes a `DayOfWeek`-using expression, asserting the
+ *   invariant that holds EITHER WAY.
+ * - Method 5 (`LocalDate is not broken today and is not broken by the fix`) -- the Shape-B control, GREEN
+ *   before AND after. `LocalDate` is a DIFFERENT, already-working mechanism (two ordinary `k=2`
+ *   `FileFacade`s that happen to share one `SourceFile`, `"LocalDate.kt"`) and must not be conflated with,
+ *   or regressed by, the `MultiFileClassPart` change. Exercises one member from each of `LocalDateKt`
+ *   (common) and `LocalDateJvmKt` (jvm) -- the same `LocalDate(...)` factory-collision shape as method 3,
+ *   which already works today because Shape B's grouping key (`SourceFile`) is untouched by the fix.
+ * - Method 6 (`kotlinx-datetime's broader public surface compiles and executes`) -- broader spot-check, RED
+ *   until the fix. Exercises TWO additional `k=4` types beyond the three named ones: `Month` (factory
+ *   collision, same shape as `DayOfWeek`/`LocalDateTime`) and `LocalTime` (the `atDate` collision --
+ *   measured, the ONLY colliding member `LocalTimeKt`'s two parts share) -- both real multifile-facade
+ *   collisions, both real-scalac-compiled and real-JVM-executed. The overall compile is RED pre-fix because
+ *   of `Month`/`LocalTime`'s genuine collisions.
  *
- *   **33-04 finding, NOT fixed by this phase, routed to v1.5 (three separate, unrelated defects):** a THIRD
- *   type, `TimeZone` (`TimeZoneKt`, MEASURED 33-01: its two parts declare NO colliding simple name — a real,
- *   library DISJOINT-name split, the same shape as the Phase-20 `Utils` fixture), was originally ALSO
+ *   **A separate finding, not fixed here, routed forward (three separate, unrelated defects):** a THIRD
+ *   type, `TimeZone` (`TimeZoneKt`, measured: its two parts declare NO colliding simple name -- a real,
+ *   library disjoint-name split, the same shape as an earlier `Utils` fixture), was originally ALSO
  *   included here to additionally prove that disjoint-name shape merges cleanly via live execution. That
  *   `TimeZoneKt`-specific sub-check was DROPPED: an exhaustive check of every real, externally-callable
  *   member of `TimeZoneKt` (both parts) found each one independently hits one of:
  *   1. **Cross-facade top-level name collision** (the broader class the original `offsetIn`/`offsetAt`
- *      swap-attempt to `toLocalDateTime` revealed) — `offsetAt`/`offsetIn` return `UtcOffset`, tripping a
+ *      swap-attempt to `toLocalDateTime` revealed) -- `offsetAt`/`offsetIn` return `UtcOffset`, tripping a
  *      real scalac "Toplevel definition UtcOffset is defined in ... and also in ..." between
  *      `UtcOffsetKt`/`UtcOffsetJvmKt` (two ordinary `k=2` `FileFacade`s, DIFFERENT `SourceFile`s, both
- *      declaring a top-level `UtcOffset` factory — confirmed already present, verbatim, in 33-03's own
+ *      declaring a top-level `UtcOffset` factory -- confirmed already present, verbatim, in this file's own
  *      committed pre-fix RED evidence). `toLocalDateTime` (either overload) independently ALSO collides,
  *      between `LocalDateTimeKt`/`TimeZoneKt` this time (two entirely UNRELATED facades that each declare a
- *      real, legitimately-overloaded top-level `toLocalDateTime`). Both are the SAME general class of defect:
- *      ANY two Kotlin files/facades that each independently declare a real public top-level function/val
- *      sharing one simple name collide once Kettle emits each as its own Scala `$package` object — DISTINCT
- *      from MULTIFILE-01 (ONE logical Kotlin declaration the compiler splits into parts sharing an explicit
- *      `@JvmMultifileClass`/`@JvmName`, which this phase's fix correctly groups by `facadeClassName`); this
- *      finding is TWO separate, unrelated Kotlin declarations that merely happen to share a name — real
- *      Kotlin scopes each to its own file with no conflict, but Kettle's one-package-object-per-file model
- *      doesn't replicate that scoping. Likely needs a real cross-file/cross-facade name-uniqueness check or
- *      merge strategy at a different layer than this phase's fix (`kettle-tasty-emitter`, frozen this phase).
- *   2. **Kotlin default-parameter bridge (`$default`/internal `OverloadMarker`) not exposed** —
+ *      real, legitimately-overloaded top-level `toLocalDateTime`). Both are the SAME general class of
+ *      defect: ANY two Kotlin files/facades that each independently declare a real public top-level
+ *      function/val sharing one simple name collide once Kettle emits each as its own Scala `$package`
+ *      object -- distinct from the multifile-facade case (ONE logical Kotlin declaration the compiler
+ *      splits into parts sharing an explicit `@JvmMultifileClass`/`@JvmName`, which this fix correctly
+ *      groups by `facadeClassName`); this finding is TWO separate, unrelated Kotlin declarations that
+ *      merely happen to share a name -- real Kotlin scopes each to its own file with no conflict, but
+ *      Kettle's one-package-object-per-file model doesn't replicate that scoping. Likely needs a real
+ *      cross-file/cross-facade name-uniqueness check or merge strategy at a different layer than this fix
+ *      (`kettle-tasty-emitter`, frozen here).
+ *   2. **Kotlin default-parameter bridge (`$default`/internal `OverloadMarker`) not exposed** --
  *      `toInstant`/`atStartOfDayIn`/`localDateTimeToInstant` are gated behind kotlinx-datetime's own
  *      `@PublishedApi internal OverloadMarker` default-parameter sentinel (confirmed via `javap`: its
  *      instance accessor is module-name-mangled, `getINSTANCE$kotlinx_datetime()`, Kotlin's own ABI marker
  *      for `internal` visibility). Not callable from Scala today: calling with 2 args fails
  *      ("missing argument for parameter youShallNotPass", no `$default`-bridge translation to a Scala default
  *      parameter); calling with the marker supplied explicitly fails on a type mismatch (`Found:
- *      OverloadMarker.type, Required: OverloadMarker` — Kettle derives the raw internal-marked signature
- *      instead of exposing the `$default` bridge or synthesizing a usable form). NOT already tracked in
- *      `.planning/research/unsupported-construct-triage.md` — a genuinely new finding.
+ *      OverloadMarker.type, Required: OverloadMarker` -- Kettle derives the raw internal-marked signature
+ *      instead of exposing the `$default` bridge or synthesizing a usable form).
  *
- *      **RESOLVED (Phase 39, DEFAULTBRIDGE-01, plans 39-01/39-02):** `KotlinToScala3Mapper`'s
- *      default-overload-synthesis gate (previously `receiverParam == null` only) now also covers a
- *      top-level extension function's own trailing `OverloadMarker`-typed default parameter (relaxed to
- *      `receiverParam == null || jvmOwnerIsStatic`), and `DefaultForwarderRuntimeBacking` gained a
- *      `LOAD_LEADING_PARAM` receiver source to correctly thread the extension receiver through the
- *      synthesized `$default` forwarder. `atStartOfDayIn`/`toInstant` are now callable from Scala via
- *      their reduced-arity form, real derive -> real `-Werror` scalac compile -> real JVM execution
- *      against the real, unmodified `kotlinx-datetime-jvm:0.8.0` jar, without ever constructing
- *      `OverloadMarker` -- see this class's own Method 7 (below) for the hard-asserted proof.
- *      `localDateTimeToInstant` carries the identical, now-fixed mechanism but is not separately
- *      exercised here (39-RESEARCH.md Open Question 3's own cheap-widening suggestion; named explicitly
- *      rather than silently skipped -- the fix is general and Method 7's own two targets already prove
- *      it end to end).
+ *      **Resolved:** `KotlinToScala3Mapper`'s default-overload-synthesis gate (previously
+ *      `receiverParam == null` only) now also covers a top-level extension function's own trailing
+ *      `OverloadMarker`-typed default parameter (relaxed to `receiverParam == null || jvmOwnerIsStatic`),
+ *      and `DefaultForwarderRuntimeBacking` gained a `LOAD_LEADING_PARAM` receiver source to correctly
+ *      thread the extension receiver through the synthesized `$default` forwarder. `atStartOfDayIn`/
+ *      `toInstant` are now callable from Scala via their reduced-arity form, real derive -> real `-Werror`
+ *      scalac compile -> real JVM execution against the real, unmodified `kotlinx-datetime-jvm:0.8.0` jar,
+ *      without ever constructing `OverloadMarker` -- see this class's own Method 7 (below) for the
+ *      hard-asserted proof. `localDateTimeToInstant` carries the identical, now-fixed mechanism but is not
+ *      separately exercised here (a cheap-widening suggestion, named explicitly rather than silently
+ *      skipped -- the fix is general and Method 7's own two targets already prove it end to end).
  *   3. `isFixedOffset` is `private` (confirmed via `javap`), not part of the derived public surface at all.
  *
- *   No clean real-execution proof through `TimeZoneKt` specifically is available in this jar version — NOT a
- *   gap in this plan's own evidence: the disjoint-name-merge claim is ALREADY proven via real execution by
- *   the Phase-20 `Utils` fixture (`UtilsA.kt`/`UtilsB.kt`, itself disjoint-name-shaped, not colliding-by-name)
+ *   No clean real-execution proof through `TimeZoneKt` specifically is available in this jar version -- not
+ *   a gap in this file's own evidence: the disjoint-name-merge claim is ALREADY proven via real execution by
+ *   an earlier `Utils` fixture (`UtilsA.kt`/`UtilsB.kt`, itself disjoint-name-shaped, not colliding-by-name)
  *   in `CoreSurfaceProofTest`, real derived jar + real scalac + real JVM, 9/9 passing.
  *
- * Every method also records two standing PRESENT/ABSENT marker lines for pre-existing, OUT-OF-PHASE-33-SCOPE
- * defects that must never be mistaken for, or conflated with, this phase's own bug (mirrors
+ * Every method also records two standing PRESENT/ABSENT marker lines for pre-existing, out-of-scope defects
+ * that must never be mistaken for, or conflated with, this file's own bug (mirrors
  * `RequestBodyConsumerProofTest`'s `preExistingDefectMarkers` convention): `scala.MatchError: 162`
- * (`APPLIEDtpt`, the A1 generics family, Phases 30-32, routed to v1.5) and `ENCLOSING_CLASS_TYPE_PARAM_BOUND`
- * (Phase 31, routed to v1.5).
+ * (`APPLIEDtpt`, the A1 generics family, routed forward) and `ENCLOSING_CLASS_TYPE_PARAM_BOUND` (routed
+ * forward).
  *
- * The real dotc diagnostic this file reproduces against the REAL, unmodified jar for the first time in this
- * project (33-02 only reproduced it synthetically):
+ * The real dotc diagnostic this file reproduces against the real, unmodified jar for the first time in this
+ * project (an earlier fixture test only reproduced it synthetically):
  * ```
  *   |Toplevel definition LocalDateTime is defined in
  *   |  .../kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/LocalDateTimeJvm$package.tasty)
@@ -202,10 +196,10 @@ private fun factsOf(entry: Pair<String, ByteArray>): DatetimeClassFacts {
  */
 class KotlinxDatetimeConsumerProofTest {
     /**
-     * The resolved kotlinx-datetime-jvm file list (`kotlinxDatetimeProbe`, 33-01 Task 1): the real
-     * `kotlinx-datetime-jvm-0.8.0.jar` plus its real transitive `kotlin-stdlib-*.jar` (and that jar's own
-     * transitive `org.jetbrains:annotations`). Read exactly the way `MultiFileClassGroundTruthTest` reads it
-     * — no new configuration, no `kettle-testkit/build.gradle.kts` edit.
+     * The resolved kotlinx-datetime-jvm file list: the real `kotlinx-datetime-jvm-0.8.0.jar` plus its real
+     * transitive `kotlin-stdlib-*.jar` (and that jar's own transitive `org.jetbrains:annotations`). Read
+     * exactly the way `MultiFileClassGroundTruthTest` reads it -- no new configuration, no
+     * `kettle-testkit/build.gradle.kts` edit.
      */
     private val datetimeFiles: List<Path> = (
         System.getProperty("kettle.kotlinxDatetimeJvm.files")
@@ -244,9 +238,9 @@ class KotlinxDatetimeConsumerProofTest {
     }
 
     /**
-     * The two standing PRESENT/ABSENT markers every method records, for pre-existing, OUT-OF-PHASE-33-SCOPE
-     * defects (`RequestBodyConsumerProofTest.preExistingDefectMarkers` precedent). Safe to call with no
-     * compiler output at all (methods 1/2 never invoke scalac) — both report ABSENT in that case.
+     * The two standing PRESENT/ABSENT markers every method records, for pre-existing, out-of-scope defects
+     * (`RequestBodyConsumerProofTest.preExistingDefectMarkers` precedent). Safe to call with no compiler
+     * output at all (methods 1/2 never invoke scalac) — both report ABSENT in that case.
      */
     private fun standingPreExistingMarkers(vararg outputs: String): String {
         val joined = outputs.joinToString("\n")
@@ -258,19 +252,19 @@ class KotlinxDatetimeConsumerProofTest {
             )
         return buildString {
             appendLine(
-                "MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family, Phases 30-32) -> " +
-                    "${if (applied162) "PRESENT" else "ABSENT"} -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5",
+                "MARKER: scala.MatchError: 162 (APPLIEDtpt, A1 generics family) -> " +
+                    "${if (applied162) "PRESENT" else "ABSENT"} -- pre-existing, out of scope here, routed forward",
             )
             appendLine(
-                "MARKER: ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>, Phase 31) -> " +
-                    "${if (enclosingBound) "PRESENT" else "ABSENT"} -- PRE-EXISTING, OUT OF PHASE-33 SCOPE, routed to v1.5",
+                "MARKER: ENCLOSING_CLASS_TYPE_PARAM_BOUND (fun <R : EnclosingClassTypeParam>) -> " +
+                    "${if (enclosingBound) "PRESENT" else "ABSENT"} -- pre-existing, out of scope here, routed forward",
             )
         }
     }
 
     // ---------------------------------------------------------------------------------------------------
-    // Method 1 -- anti-vacuity surface guard. GREEN before AND after 33-04. Re-measures the REAL jar's own
-    // @Metadata shape fresh (not reused from 33-01) via ASM + kotlin-metadata-jvm.
+    // Method 1 -- anti-vacuity surface guard. GREEN before AND after the fix. Re-measures the REAL jar's
+    // own @Metadata shape fresh via ASM + kotlin-metadata-jvm.
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -281,7 +275,7 @@ class KotlinxDatetimeConsumerProofTest {
         val partsByFacade = parts.groupBy { (it.decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName }
 
         val content = buildString {
-            appendLine("# 33-03 Method 1 -- real kotlinx-datetime-jvm:0.8.0 facade/part shape, fresh measurement")
+            appendLine("# Method 1 -- real kotlinx-datetime-jvm:0.8.0 facade/part shape, fresh measurement")
             appendLine("jar: $datetimeJar")
             appendLine()
             appendLine("## k=4 FACADES (${facades.size})")
@@ -336,7 +330,7 @@ class KotlinxDatetimeConsumerProofTest {
     }
 
     // ---------------------------------------------------------------------------------------------------
-    // Method 2 -- derivation health. GREEN before AND after 33-04.
+    // Method 2 -- derivation health. GREEN before AND after the fix.
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -352,7 +346,7 @@ class KotlinxDatetimeConsumerProofTest {
         }
 
         val content = buildString {
-            appendLine("# 33-03 Method 2 -- derivation health over the real kotlinx-datetime-jvm:0.8.0 jar")
+            appendLine("# Method 2 -- derivation health over the real kotlinx-datetime-jvm:0.8.0 jar")
             appendLine(deriveReport(d))
             appendLine("total .tasty entries in the derived jar = ${tastyEntries.size}")
             appendLine("kotlinx/datetime/ .tasty entries (${datetimeTastyEntries.size}):")
@@ -366,8 +360,8 @@ class KotlinxDatetimeConsumerProofTest {
             appendLine()
             appendLine(
                 "extension property (has a receiver type) is not representable here -- refusals " +
-                    "(${extensionPropertyRefusals.size}), PRE-EXISTING, OUT OF PHASE-33 SCOPE " +
-                    "(the isoDayNumber refusal, 33-RESEARCH.md Pitfall 4 / 33-GROUND-TRUTH.md \"Routed forward\"):",
+                    "(${extensionPropertyRefusals.size}), pre-existing and out of scope here " +
+                    "(the isoDayNumber refusal, routed forward):",
             )
             extensionPropertyRefusals.forEach { appendLine("  $it") }
             appendLine()
@@ -382,7 +376,7 @@ class KotlinxDatetimeConsumerProofTest {
     }
 
     // ---------------------------------------------------------------------------------------------------
-    // Method 3 -- RED until 33-04. LocalDateTime's own factory collision, common half + jvm half.
+    // Method 3 -- RED until the fix. LocalDateTime's own factory collision, common half + jvm half.
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -392,7 +386,7 @@ class KotlinxDatetimeConsumerProofTest {
         val d = derive(tmp)
         // common part (LocalDateTimeKt__LocalDateTimeKt): LocalDateTime(Int,Int,Int,Int,Int,Int,Int)
         // jvm part (LocalDateTimeKt__LocalDateTimeJvmKt): LocalDateTime(Int,java.time.Month,Int,Int,Int,Int,Int)
-        // Both real, measured (33-GROUND-TRUTH.md § "Per-part member inventory"; re-confirmed via javap this plan).
+        // Both real, measured (a per-part member inventory; re-confirmed via javap).
         val src = """
             package kettle.consumer.datetime
 
@@ -412,7 +406,7 @@ class KotlinxDatetimeConsumerProofTest {
         val toplevelPresent = result.output.contains("Toplevel definition LocalDateTime")
 
         val content = buildString {
-            appendLine("# 33-03 Method 3 -- LocalDateTime, real rung-3 round trip")
+            appendLine("# Method 3 -- LocalDateTime, real rung-3 round trip")
             appendLine(deriveReport(d))
             appendLine()
             appendLine(
@@ -441,7 +435,7 @@ class KotlinxDatetimeConsumerProofTest {
         assertTrue(
             result.success,
             "expected the LocalDateTime common+jvm consumer to compile -Werror on Scala ${ScalaOracle.scalaVersion}. " +
-                "Pre-33-04 this is the required RED with the real dotc \"Toplevel definition LocalDateTime\" " +
+                "Pre-fix this is the required RED with the real dotc \"Toplevel definition LocalDateTime\" " +
                 "diagnostic (present=$toplevelPresent).\n\n${result.output}",
         )
         assertEquals(
@@ -457,7 +451,7 @@ class KotlinxDatetimeConsumerProofTest {
     }
 
     // ---------------------------------------------------------------------------------------------------
-    // Method 4 -- RESOLVES 33-RESEARCH.md Open Question 2 by fresh, real measurement.
+    // Method 4 -- resolves an open collision question by fresh, real measurement.
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -465,7 +459,7 @@ class KotlinxDatetimeConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         // 1. RECORD FIRST: fresh ASM/@Metadata measurement of DayOfWeekKt's own facade/part shape and its
-        // colliding member set -- NOT reused from 33-01, this plan's own independent re-measurement.
+        // colliding member set -- an independent re-measurement, not reused from an earlier run.
         val facts = classEntriesOf(datetimeJar).map(::factsOf)
         val dowFacadeFact = facts.singleOrNull { it.internalName == "kotlinx/datetime/DayOfWeekKt" }
         val dowFacadeDecoded = dowFacadeFact?.decoded
@@ -506,7 +500,7 @@ class KotlinxDatetimeConsumerProofTest {
 
         val content = buildString {
             appendLine(
-                "# 33-03 Method 4 -- DayOfWeek, resolving 33-RESEARCH.md Open Question 2 by fresh measurement",
+                "# Method 4 -- DayOfWeek, resolving an open collision question by fresh measurement",
             )
             appendLine("DayOfWeekKt is k=4 with exactly two parts: $dowFacadeIsK4TwoPart")
             appendLine("DayOfWeekKt parts: ${dowParts.map { it.internalName }}")
@@ -532,10 +526,10 @@ class KotlinxDatetimeConsumerProofTest {
         }
         MultiFileEvidence.record("33-03-dayofweek", content)
 
-        // The invariant that holds EITHER WAY (per this plan's own <action> block): no Toplevel definition
-        // diagnostic naming DayOfWeek, and real-JVM execution of a DayOfWeek-using expression returns the
-        // exact expected value. If DayOfWeek collides pre-fix, the FIRST assertion fails here (RED, as
-        // measured) -- this is the expected, honestly-reported outcome, not a bug in this test.
+        // The invariant that holds EITHER WAY: no Toplevel definition diagnostic naming DayOfWeek, and
+        // real-JVM execution of a DayOfWeek-using expression returns the exact expected value. If DayOfWeek
+        // collides pre-fix, the FIRST assertion fails here (RED, as measured) -- this is the expected,
+        // honestly-reported outcome, not a bug in this test.
         assertFalse(
             toplevelPresent,
             "no \"Toplevel definition ... DayOfWeek ...\" diagnostic may be present for this invariant to hold. " +
@@ -554,7 +548,7 @@ class KotlinxDatetimeConsumerProofTest {
     }
 
     // ---------------------------------------------------------------------------------------------------
-    // Method 5 -- the Shape-B control. GREEN before AND after 33-04 (33-RESEARCH.md Pitfall 3's guard).
+    // Method 5 -- the Shape-B control. GREEN before AND after the fix (guards against Shape B regressing).
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -564,8 +558,8 @@ class KotlinxDatetimeConsumerProofTest {
         val d = derive(tmp)
         // LocalDateKt (common, k=2 FileFacade): LocalDate(Int,Int,Int)
         // LocalDateJvmKt (jvm, k=2 FileFacade): LocalDate(Int,java.time.Month,Int)
-        // Shape B (33-GROUND-TRUTH.md "Shape B") -- NOT part of the MultiFileClassPart mechanism 33-04
-        // touches; already merges today because both facades happen to share one SourceFile, "LocalDate.kt".
+        // Shape B -- NOT part of the MultiFileClassPart mechanism this fix touches; already merges today
+        // because both facades happen to share one SourceFile, "LocalDate.kt".
         val src = """
             package kettle.consumer.datetime
 
@@ -584,7 +578,7 @@ class KotlinxDatetimeConsumerProofTest {
         )
 
         val content = buildString {
-            appendLine("# 33-03 Method 5 -- LocalDate Shape-B control, GREEN before AND after 33-04")
+            appendLine("# Method 5 -- LocalDate Shape-B control, GREEN before AND after the fix")
             appendLine(deriveReport(d))
             appendLine()
             appendLine("member used from LocalDateKt (common): LocalDate(Int,Int,Int)")
@@ -597,9 +591,9 @@ class KotlinxDatetimeConsumerProofTest {
             appendLine("result.errorCount = ${result.errorCount}")
             appendLine()
             appendLine(
-                "33-RESEARCH.md Pitfall 3's guard: LocalDate is a DIFFERENT, already-working mechanism " +
-                    "(two ordinary k=2 FileFacades sharing one SourceFile) and must not be conflated " +
-                    "with, or regressed by, the MultiFileClassPart change 33-04 makes.",
+                "Guard: LocalDate is a DIFFERENT, already-working mechanism (two ordinary k=2 FileFacades " +
+                    "sharing one SourceFile) and must not be conflated with, or regressed by, the " +
+                    "MultiFileClassPart change this fix makes.",
             )
             appendLine()
             appendLine(standingPreExistingMarkers(result.output))
@@ -611,8 +605,8 @@ class KotlinxDatetimeConsumerProofTest {
         assertTrue(
             result.success,
             "expected the LocalDate Shape-B control to compile -Werror GREEN on Scala ${ScalaOracle.scalaVersion} " +
-                "BOTH before and after 33-04 -- if this fails, either today's baseline broke (STOP) or 33-04 " +
-                "regressed Shape B (STOP).\n\n${result.output}",
+                "BOTH before and after the fix -- if this fails, either today's baseline broke (STOP) or the " +
+                "fix regressed Shape B (STOP).\n\n${result.output}",
         )
         assertEquals(
             "2024-01-01|2024-01-01",
@@ -627,7 +621,7 @@ class KotlinxDatetimeConsumerProofTest {
     }
 
     // ---------------------------------------------------------------------------------------------------
-    // Method 6 -- ROADMAP SC4's broader spot-check. RED until 33-04 (Month/LocalTime's own collisions).
+    // Method 6 -- broader spot-check. RED until the fix (Month/LocalTime's own collisions).
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -636,18 +630,18 @@ class KotlinxDatetimeConsumerProofTest {
     ) {
         val d = derive(tmp)
         // Month: MonthKt, k=4, two parts, BOTH declaring Month(Int) -- same factory-collision shape as
-        // DayOfWeek/LocalDateTime (measured, 33-01 + this plan's own javap re-check).
+        // DayOfWeek/LocalDateTime (measured, plus a javap re-check here).
         // LocalTime: LocalTimeKt, k=4, two parts, BOTH declaring atDate -- the ONLY colliding member
-        // LocalTimeKt's two parts share (measured, 33-01 "COLLIDING SIMPLE NAMES").
-        // Both are real MULTIFILE-01-relevant collisions, both real-scalac-compiled and real-JVM-executed --
-        // the genuinely required SC4 proof.
+        // LocalTimeKt's two parts share (measured -- "COLLIDING SIMPLE NAMES").
+        // Both are real multifile-facade-relevant collisions, both real-scalac-compiled and real-JVM-executed
+        // -- the genuinely required broader-surface proof.
         //
-        // 33-04 finding (NOT fixed this phase, routed to v1.5): a THIRD, disjoint-name real k=4 facade
-        // (TimeZoneKt) was originally ALSO included here, to additionally prove a real-library DISJOINT-name
-        // split merges cleanly via live execution (the same shape as the Phase-20 Utils fixture, not just the
+        // A separate finding (not fixed here, routed forward): a THIRD, disjoint-name real k=4 facade
+        // (TimeZoneKt) was originally ALSO included here, to additionally prove a real-library disjoint-name
+        // split merges cleanly via live execution (the same shape as an earlier Utils fixture, not just the
         // synthetic MergeA/MergeB collision). That TimeZoneKt-specific live-execution sub-check was DROPPED:
         // an exhaustive check of every real, externally-callable member of TimeZoneKt (both parts) found each
-        // one independently hits one of three unrelated, pre-existing, out-of-Phase-33-scope issues --
+        // one independently hits one of three unrelated, pre-existing, out-of-scope issues --
         // `offsetAt`/`offsetIn`/`localDateTimeToInstant` return or take `UtcOffset` (Finding 1 below);
         // `toLocalDateTime` (both overloads) collides with `LocalDateTimeKt`'s OWN, unrelated, identically-
         // named top-level function (Finding 2 below); `toInstant`/`atStartOfDayIn`/`localDateTimeToInstant`
@@ -655,8 +649,8 @@ class KotlinxDatetimeConsumerProofTest {
         // sentinel, which Kettle does not expose a callable Scala form for (Finding 3 below); and
         // `isFixedOffset` is `private` (confirmed via `javap`, not part of the derived public surface at
         // all). No clean real-execution proof through TimeZoneKt specifically is available in this jar
-        // version -- NOT a gap in this plan's work or in SC4's evidence: the disjoint-name-merge claim is
-        // ALREADY proven via real execution by the Phase-20 `Utils` fixture (`UtilsA.kt`/`UtilsB.kt`, itself
+        // version -- not a gap in this file's own work or evidence: the disjoint-name-merge claim is
+        // ALREADY proven via real execution by an earlier `Utils` fixture (`UtilsA.kt`/`UtilsB.kt`, itself
         // disjoint-name-shaped, not colliding-by-name) in `CoreSurfaceProofTest`, real derived jar + real
         // scalac + real JVM, 9/9 passing -- cited here explicitly so the disjoint-name-real-execution bar is
         // not silently weakened.
@@ -685,7 +679,7 @@ class KotlinxDatetimeConsumerProofTest {
         val localTimePresent = result.output.contains("Toplevel definition atDate")
 
         val content = buildString {
-            appendLine("# 33-03 Method 6 -- ROADMAP SC4 broader spot-check, TWO additional k=4 types")
+            appendLine("# Method 6 -- broader spot-check, TWO additional k=4 types")
             appendLine(deriveReport(d))
             appendLine()
             appendLine("chosen types beyond LocalDate/LocalDateTime/DayOfWeek:")
@@ -693,11 +687,11 @@ class KotlinxDatetimeConsumerProofTest {
             appendLine("  LocalTime (LocalTimeKt, k=4, 2 parts, COLLIDES on `atDate` -- measured)")
             appendLine()
             appendLine(
-                "33-04 finding: TimeZoneKt (k=4, 2 parts, NO colliding simple name) was DROPPED from this " +
-                    "live-execution probe -- every real, externally-callable member independently hits one " +
-                    "of three unrelated, pre-existing, out-of-Phase-33-scope issues (see 33-04-SUMMARY.md " +
-                    "Findings 1-3). The disjoint-name-merge claim is instead proven via real execution by " +
-                    "the Phase-20 Utils fixture (CoreSurfaceProofTest, 9/9 passing).",
+                "TimeZoneKt (k=4, 2 parts, NO colliding simple name) was DROPPED from this live-execution " +
+                    "probe -- every real, externally-callable member independently hits one of three " +
+                    "unrelated, pre-existing, out-of-scope issues (see the class-level KDoc above, Findings " +
+                    "1-3). The disjoint-name-merge claim is instead proven via real execution by an earlier " +
+                    "Utils fixture (CoreSurfaceProofTest, 9/9 passing).",
             )
             appendLine()
             appendLine("compiled source:")
@@ -722,7 +716,7 @@ class KotlinxDatetimeConsumerProofTest {
         assertTrue(
             result.success,
             "expected the Month/LocalTime broader-surface consumer to compile -Werror on Scala " +
-                "${ScalaOracle.scalaVersion}. Pre-33-04 this is the required RED (Month present=$monthPresent, " +
+                "${ScalaOracle.scalaVersion}. Pre-fix this is the required RED (Month present=$monthPresent, " +
                 "LocalTime present=$localTimePresent).\n\n${result.output}",
         )
         assertEquals(
@@ -739,23 +733,22 @@ class KotlinxDatetimeConsumerProofTest {
     }
 
     // ---------------------------------------------------------------------------------------------------
-    // Method 7 -- DEFAULTBRIDGE-01 (Phase 39, plans 39-01/39-02). Closes Finding 2 of Method 6's own KDoc
-    // (above): real atStartOfDayIn/toInstant, reduced-arity, no OverloadMarker construction needed. Uses
-    // DefaultBridgeEvidence (39-02's own recorder), never MultiFileEvidence -- this method is Phase 39's
-    // evidence, not Phase 33's.
+    // Method 7 -- closes Finding 2 of the class-level KDoc above: real atStartOfDayIn/toInstant,
+    // reduced-arity, no OverloadMarker construction needed. Uses DefaultBridgeEvidence, never
+    // MultiFileEvidence -- this method proves the default-bridge fix, not the multifile-facade fix above.
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `DEFAULTBRIDGE-01 -- atStartOfDayIn and toInstant callable without constructing OverloadMarker`(
+    fun `atStartOfDayIn and toInstant callable without constructing OverloadMarker`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        // Real reduced-arity, receiver-only-plus-supplied form -- 39-RESEARCH.md's own javap measurement
-        // found NO plain 2-arg JVM method for either target at all pre-fix; only the mask/marker `$default`
-        // bridge plans 39-01/39-02 now expose a Scala-callable overload for. localDateTimeToInstant carries
-        // the identical, now-fixed mechanism but is not separately exercised here (39-RESEARCH.md Open
-        // Question 3's own cheap-widening suggestion, named explicitly rather than silently skipped -- the
-        // fix is general and this method's own two targets already prove it end to end).
+        // Real reduced-arity, receiver-only-plus-supplied form -- a javap measurement found NO plain 2-arg
+        // JVM method for either target at all pre-fix; only the mask/marker `$default` bridge fix now
+        // exposes a Scala-callable overload for it. localDateTimeToInstant carries the identical, now-fixed
+        // mechanism but is not separately exercised here (a cheap-widening suggestion, named explicitly
+        // rather than silently skipped -- the fix is general and this method's own two targets already
+        // prove it end to end).
         val src = """
             package kettle.consumer.datetime
 
@@ -813,7 +806,7 @@ class KotlinxDatetimeConsumerProofTest {
 
         // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
         val content = buildString {
-            appendLine("# 39-03 Method 7 -- DEFAULTBRIDGE-01, real atStartOfDayIn/toInstant reduced-arity proof")
+            appendLine("# Method 7 -- real atStartOfDayIn/toInstant reduced-arity proof")
             appendLine(deriveReport(d))
             appendLine()
             appendLine("compiled source:")
@@ -848,8 +841,7 @@ class KotlinxDatetimeConsumerProofTest {
         assertTrue(
             result.success,
             "expected the atStartOfDayIn/toInstant reduced-arity consumer to compile -Werror on Scala " +
-                "${ScalaOracle.scalaVersion} without constructing OverloadMarker (DEFAULTBRIDGE-01, Phase 39, " +
-                "plans 39-01/39-02).\n\n${result.output}",
+                "${ScalaOracle.scalaVersion} without constructing OverloadMarker.\n\n${result.output}",
         )
         assertFalse(
             overloadMarkerPresent,

@@ -11,24 +11,21 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * **CPARITY-04's rung-3 evidence, both legs.** Drives the REAL `kettle-consumer` production
- * [DerivedJarAssembler] (never a hand-built stand-in) over the plain, un-Kettle'd `extContextFixture` jar
- * (this plan's Task 1), and proves with [ConsumerJarOracle.assertRoundTrips] that a real Scala 3 consumer
- * compiles `-Werror` and a real JVM EXECUTES concrete values for:
- *  - a plain Kotlin extension function, called via Scala 3 dot-syntax (`point.doubled()`) — Pattern 2
- *    (22-RESEARCH.md), already-shipped Phase 6 mapping, proven here for the FIRST time against a
- *    metadata-sourced (not IR-sourced) `KFunctionDecl`;
- *  - a Kotlin `context(logger: Logger)` function, resolved via BOTH implicit `given` and explicit `using`
- *    — Pattern 1 (22-RESEARCH.md), already-shipped Phase 10 mapping.
+ * Drives the REAL `kettle-consumer` production [DerivedJarAssembler] (never a hand-built stand-in) over
+ * the plain, un-Kettle'd `extContextFixture` jar, and proves with [ConsumerJarOracle.assertRoundTrips]
+ * that a real Scala 3 consumer compiles `-Werror` and a real JVM EXECUTES concrete values for:
+ *  - a plain Kotlin extension function, called via Scala 3 dot-syntax (`point.doubled()`), proven here
+ *    for the FIRST time against a metadata-sourced (not IR-sourced) `KFunctionDecl`;
+ *  - a Kotlin `context(logger: Logger)` function, resolved via BOTH implicit `given` and explicit `using`.
  *
  * It ALSO proves the extension-operator's symbolic form: `p1.plus(p2)` (dot-syntax on the operator's plain
- * name) AND `p1 + p2` (symbolic operator syntax) both resolve and execute, both legs. 22-01 originally
- * recorded `p1 + p2` as a MEASURED GAP (`KotlinToScala3Mapper.mapFunction`'s line-1314 early-return made the
- * operator-alias block unreachable for any extension function) — 22-02 closed that gap (mapper relaxation +
- * an emitter-side `Forwarder` composition change), and this test's own last case was FLIPPED from a negative
- * control (a bare `ConsumerJarOracle.compile` call asserting failure) to a positive `assertRoundTrips`
- * assertion to match, so this class stays the single source of truth for both the "before" and "after"
- * state — never a stale negative assertion left uncorrected alongside a real fix.
+ * name) AND `p1 + p2` (symbolic operator syntax) both resolve and execute, both legs. `p1 + p2` used to be
+ * a MEASURED GAP (`KotlinToScala3Mapper.mapFunction`'s early-return made the operator-alias block
+ * unreachable for any extension function) — that gap was closed (mapper relaxation + an emitter-side
+ * `Forwarder` composition change), and this test's own last case was FLIPPED from a negative control (a
+ * bare `ConsumerJarOracle.compile` call asserting failure) to a positive `assertRoundTrips` assertion to
+ * match, so this class stays the single source of truth for both the "before" and "after" state — never a
+ * stale negative assertion left uncorrected alongside a real fix.
  *
  * **Two genuine measured findings, both real Scala 3 semantics rather than Kettle bugs, corrected in this
  * test's OWN call-site source rather than in any production code:**
@@ -37,8 +34,8 @@ import java.nio.file.Path
  *     (`point.doubled()`) needs the extension method itself in scope (`import kettle.extctx.doubled` /
  *     `import kettle.extctx.plus`), exactly as dotc's own "could be made available as an extension method"
  *     diagnostic suggests when the import is missing. This is standard Scala 3 extension-method resolution,
- *     not a representability gap — Phase 20's `CoreSurfaceProofTest.sum()` never exercised this path because
- *     that fixture's `sum()` is a genuine Kotlin class MEMBER, not an extension function.
+ *     not a representability gap — `CoreSurfaceProofTest.sum()` never exercised this path because that
+ *     fixture's `sum()` is a genuine Kotlin class MEMBER, not an extension function.
  *  2. Kotlin context parameters map to a LEADING Scala 3 `using` clause (`KotlinToScala3Mapper`'s own
  *     comment) — the real emitted signature is `def weight(using logger: Logger)(x: Int): Int`. The
  *     EXPLICIT call-site form must therefore match clause order: `weight(using myLogger)(5)`, not
@@ -102,8 +99,8 @@ class ExtensionContextParamProofTest {
     }
 
     /**
-     * The plain (non-operator) extension function, dot-syntax. Pattern 2 (22-RESEARCH.md): a real top-level
-     * Kotlin extension function's compiled bytecode is already a static method with the receiver as
+     * The plain (non-operator) extension function, dot-syntax. A real top-level Kotlin extension
+     * function's compiled bytecode is already a static method with the receiver as
      * parameter 0 -- the IDENTICAL shape Scala 3 uses for a compiled `extension` method -- so NO
      * runtime-backing forwarder is expected for this construct: `derived.skipped` (the whole assembly's
      * skip list) must be EMPTY.
@@ -141,7 +138,7 @@ class ExtensionContextParamProofTest {
     }
 
     /**
-     * The context-parameter function, resolved via IMPLICIT `given` resolution -- Pattern 1 (22-RESEARCH.md).
+     * The context-parameter function, resolved via IMPLICIT `given` resolution.
      */
     @Test
     fun `a context parameter function resolves via implicit given -- weight`(
@@ -264,19 +261,19 @@ class ExtensionContextParamProofTest {
     }
 
     /**
-     * **FLIPPED by 22-02 (was the load-bearing measured "gap" control in 22-01).** The symbolic operator
-     * form `p1 + p2` was EXPECTED to fail as of 22-01 -- `KotlinToScala3Mapper.mapFunction`'s (then) line-1314
-     * early-return (`receiverParam != null -> return listOf(primary)`) made the operator-alias-building block
+     * **FLIPPED (was the load-bearing measured "gap" control originally).** The symbolic operator form
+     * `p1 + p2` was EXPECTED to fail: `KotlinToScala3Mapper.mapFunction`'s early-return
+     * (`receiverParam != null -> return listOf(primary)`) made the operator-alias-building block
      * unreachable for any function carrying an extension receiver, byte-identically quoted on both legs:
-     * `value + is not a member of kettle.extctx.Point`. 22-02 relaxed that early-return (Task 1) and routed
-     * the extension operator's alias through an ordinary, real-descriptor-verified `Forwarder` (Task 2) --
-     * this test now asserts the POSITIVE outcome via `ConsumerJarOracle.assertRoundTrips` (never
+     * `value + is not a member of kettle.extctx.Point`. That early-return was relaxed and the extension
+     * operator's alias now routes through an ordinary, real-descriptor-verified `Forwarder` -- this test
+     * now asserts the POSITIVE outcome via `ConsumerJarOracle.assertRoundTrips` (never
      * `ConsumerJarOracle.compile` alone), both legs. A regression in EITHER direction -- a control that used
      * to correctly fail now failing to detect a real break -- must stay visible, which is why this edit
      * updates the SAME test rather than adding a new one alongside a stale negative assertion.
      */
     @Test
-    fun `the symbolic extension operator p1 + p2 now resolves and executes -- 22-02`(
+    fun `the symbolic extension operator p1 + p2 now resolves and executes`(
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)

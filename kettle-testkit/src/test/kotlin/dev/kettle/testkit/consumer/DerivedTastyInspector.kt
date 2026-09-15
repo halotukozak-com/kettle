@@ -6,13 +6,13 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 30 / CORRUPT-01: a deliberately NARROWER port of
+ * A deliberately NARROWER port of
  * `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/TastyDump.kt`'s `parse`/`decodeNames`.
  *
  * This inspector reads ONLY section framing (name, nameRef, byteLength, bytes) and UTF8 name-table
  * entries -- it does NOT decode `QUALIFIED`/`SIGNED`/`OBJECTCLASS` composite name-table entries the way
- * `TastyDump` does, because nothing in Phase 30 needs golden-byte assertions over those. If a future
- * phase needs both readers to share more, consolidate deliberately by porting THIS inspector's callers
+ * `TastyDump` does, because nothing here needs golden-byte assertions over those. If a future
+ * need arises for both readers to share more, consolidate deliberately by porting THIS inspector's callers
  * onto `TastyDump` (or vice versa) rather than letting the two drift apart by accident.
  */
 internal data class TastySectionFrame(
@@ -75,13 +75,14 @@ internal object DerivedTastyInspector {
         return frames
     }
 
-    /** [sections] mapped to names -- e.g. `["ASTs"]` before Phase 30's fix, `["ASTs", "KettlePadding"]` after. */
+    /** [sections] mapped to names -- e.g. `["ASTs"]` without padding, `["ASTs", "KettlePadding"]` with it. */
     fun sectionNames(tastyBytes: ByteArray): List<String> = sections(tastyBytes).map { it.name }
 
     /**
      * The LAST byte of the "ASTs" section, as an unsigned 0..255 Int. `0x09` is
-     * `dotty.tools.tasty.TastyFormat.ABSTRACT` -- the lookahead-sensitive terminal tag 30-RESEARCH.md
-     * root-caused. Throws if there is no "ASTs" section or it is empty.
+     * `dotty.tools.tasty.TastyFormat.ABSTRACT` -- a lookahead-sensitive terminal tag: the TASTY reader
+     * peeks one byte past the end of a section to disambiguate it, so a section that legitimately ends
+     * in this byte value is easy to misparse. Throws if there is no "ASTs" section or it is empty.
      */
     fun astsLastByte(tastyBytes: ByteArray): Int {
         val asts = sections(tastyBytes).firstOrNull { it.name == "ASTs" }

@@ -201,7 +201,7 @@ class DefaultBridgeFixtureTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `DEFAULTBRIDGE-01 - an extension function's reduced-arity default overload compiles and executes on a real JVM`(
+    fun `an extension function's reduced-arity default overload compiles and executes on a real JVM`(
         @TempDir tmp: Path,
     ) {
         val d = deriveRecording(tmp, "39-02-defaultbridge-rung3")

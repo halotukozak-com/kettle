@@ -12,10 +12,10 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * **Criterion 4's substitution proof, with the REAL `kettle-consumer` `DerivedJarAssembler` (21-03), both
- * matrix legs.** Re-confirms `19-SPIKE-VERDICT.md` §1's MEASURED "original jar first on the classpath"
- * control -- the justification for Phase 23's dependency SUBSTITUTION delivery mechanism -- against the
- * production assembler this phase promoted, not Phase 19's throwaway helper.
+ * **The substitution proof, with the REAL `kettle-consumer` `DerivedJarAssembler`, both
+ * matrix legs.** Re-confirms the MEASURED "original jar first on the classpath"
+ * control -- the justification for the dependency SUBSTITUTION delivery mechanism -- against the
+ * production assembler, not a throwaway helper.
  *
  * Four controls, all against the SAME source and the SAME two jars (the plain `dataEnumSealedFixture` jar
  * and its derived counterpart):
@@ -28,7 +28,7 @@ import java.nio.file.Path
  *    transitively present.
  *
  * Every control asserts the MEASURED compiler text; per-leg wording differences are recorded, not
- * normalized (`19-SPIKE-VERDICT.md`'s own documented pattern).
+ * normalized -- that mismatch is itself a documented, expected pattern in this compiler's output.
  */
 class DerivedJarSubstitutionTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
@@ -37,16 +37,16 @@ class DerivedJarSubstitutionTest {
     )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
-    // same "borrow a real class's own jar" trick 20-02/20-04/20-05/20-06/21-04's own tests already use.
+    // same "borrow a real class's own jar" trick other tests in this suite already use.
     private val kotlinStdlibJar: Path = Path.of(
         Unit::class.java.protectionDomain.codeSource.location
             .toURI(),
     )
 
     /**
-     * Drives the REAL `kettle-consumer` [DerivedJarAssembler] -- the production module promoted in 21-03,
+     * Drives the REAL `kettle-consumer` [DerivedJarAssembler] -- the production module,
      * never a throwaway helper -- over [dataEnumSealedFixtureJar], adapting its own `DerivedJar` result type
-     * to [ConsumerJarOracle]'s [DerivedJarResult]. Mirrors 21-04's `DataEnumSealedProofTest.derived(tmp)`.
+     * to [ConsumerJarOracle]'s [DerivedJarResult]. Mirrors `DataEnumSealedProofTest.derived(tmp)`.
      */
     private fun derived(tmp: Path): DerivedJarResult {
         val d = DerivedJarAssembler.assemble(

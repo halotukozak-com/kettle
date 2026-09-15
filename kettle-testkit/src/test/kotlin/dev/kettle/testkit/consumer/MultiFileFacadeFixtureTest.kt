@@ -63,40 +63,39 @@ private fun multifileClassEntries(jar: Path): List<Pair<String, ByteArray>> = Zi
 }
 
 /**
- * Phase 33 / 33-02 (MULTIFILE-01), ROADMAP Phase 33 SC2 — the SYNTHETIC half of this phase's regression
- * bar (the real-library half is [KotlinxDatetimeConsumerProofTest], 33-03; per 33-CONTEXT.md both are
- * required and neither substitutes for the other). Drives the REAL production [DerivedJarAssembler] over
- * the plain-kotlinc `multifileFixture` jar (`kettle.multifile.*`, `MergeA.kt`/`MergeB.kt`, 33-02 Task 1) —
- * a brand-new, genuinely colliding two-part `@JvmMultifileClass` pair (both parts declare a top-level
- * `render` of the SAME simple name, different arity), the exact shape the Phase-20 `UtilsA.kt`/`UtilsB.kt`
- * pair does NOT have (its `alpha`/`beta` names are disjoint) and the exact shape real kotlinx-datetime's
- * `LocalDateTime` top-level factory has.
+ * The SYNTHETIC half of this multifile-class-facade-merging regression bar (the real-library half is
+ * [KotlinxDatetimeConsumerProofTest]; both are required and neither substitutes for the other). Drives
+ * the REAL production [DerivedJarAssembler] over the plain-kotlinc `multifileFixture` jar
+ * (`kettle.multifile.*`, `MergeA.kt`/`MergeB.kt`) — a brand-new, genuinely colliding two-part
+ * `@JvmMultifileClass` pair (both parts declare a top-level `render` of the SAME simple name, different
+ * arity), the exact shape the `UtilsA.kt`/`UtilsB.kt` pair does NOT have (its `alpha`/`beta` names are
+ * disjoint) and the exact shape real kotlinx-datetime's `LocalDateTime` top-level factory has.
  *
- * **EXPECTED STATE UNTIL 33-04 LANDS: methods 2 and 3 are RED; methods 1 and 4 are GREEN.**
+ * **EXPECTED STATE UNTIL THE FIX LANDS: methods 2 and 3 are RED; methods 1 and 4 are GREEN.**
  *
  * Per-method roster:
  * - Method 1 (`the fixture jar really is one k=4 facade plus two k=5 parts declaring the same member
- *   name`) — the fixture-shape anti-vacuity guard. GREEN both before AND after 33-04; it guards the
+ *   name`) — the fixture-shape anti-vacuity guard. GREEN both before AND after the fix; it guards the
  *   FIXTURE's own shape, never Kettle's behaviour, so it cannot go vacuous if a future kotlinc changes
  *   what it emits.
- * - Method 2 (`the two parts extract into exactly ONE merged KFileDecl`) — RED until 33-04. Asserts the
- *   POST-FIX truth directly against the REAL production `MetadataModuleExtractor`: today this yields TWO
- *   `KFileDecl`s (`MergeA.kt`, `MergeB.kt`), both with `jvmFacadeInternalName == "kettle/multifile/Merged"`
- *   — the exact split 33-GROUND-TRUTH.md § "What Kettle does today" measured against the real jar and the
- *   Phase-20 `Utils` fixture. Post-33-04 this collapses into ONE `Merged.kt` `KFileDecl`.
+ * - Method 2 (`the two parts extract into exactly ONE merged KFileDecl`) — RED until the fix lands.
+ *   Asserts the POST-FIX truth directly against the REAL production `MetadataModuleExtractor`: today
+ *   this yields TWO `KFileDecl`s (`MergeA.kt`, `MergeB.kt`), both with
+ *   `jvmFacadeInternalName == "kettle/multifile/Merged"` — the split measured against the real jar and
+ *   the `Utils` fixture. Once fixed this collapses into ONE `Merged.kt` `KFileDecl`.
  * - Method 3 (`a Scala consumer calls both colliding overloads and both halves' members`) — RED until
- *   33-04. The rung-3 bar: real `DerivedJarAssembler.assemble` + real `scalac -Werror`
+ *   the fix lands. The rung-3 bar: real `DerivedJarAssembler.assemble` + real `scalac -Werror`
  *   (`ConsumerJarOracle.compileAgainst`, never the round-trip-asserting helper — the pre-fix run must CAPTURE the real
  *   dotc `Toplevel definition render is defined in ... and also in ...` diagnostic, not throw) + real JVM
  *   execution returning `"int:1|str:x|common|jvm"`.
  * - Method 4 (`derivation itself is healthy -- the fixture derives without throwing and emits both
- *   halves' backing`) — the derivation-health anti-vacuity guard. GREEN both before AND after 33-04;
- *   separates "the merge is wrong" (method 2/3's job) from "derivation itself is broken" for 33-04's own
- *   diagnosis, exactly the way `RequestBodyFixtureTest`'s own anti-vacuity guards do.
+ *   halves' backing`) — the derivation-health anti-vacuity guard. GREEN both before AND after the fix;
+ *   separates "the merge is wrong" (method 2/3's job) from "derivation itself is broken", exactly the
+ *   way `RequestBodyFixtureTest`'s own anti-vacuity guards do.
  *
- * The real dotc diagnostic this fixture reproduces synthetically (33-GROUND-TRUTH.md, quoting the real
- * kotlinx-datetime `LocalDateTime` collision; THIS fixture's own wording instead names `render` and its
- * own two `Merged__Merge{A,B}Kt$package` units):
+ * The real dotc diagnostic this fixture reproduces synthetically (quoting the real kotlinx-datetime
+ * `LocalDateTime` collision; THIS fixture's own wording instead names `render` and its own two
+ * `Merged__Merge{A,B}Kt$package` units):
  * ```
  *   |Toplevel definition LocalDateTime is defined in
  *   |  .../kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/LocalDateTimeJvm$package.tasty)
@@ -109,8 +108,7 @@ class MultiFileFacadeFixtureTest {
     private val fixtureJar: Path = Path.of(
         System.getProperty("kettle.multifileFixture.jar")
             ?: error(
-                "kettle.multifileFixture.jar is not set -- see tasks.test in kettle-testkit/build.gradle.kts " +
-                    "(33-02 Task 1)",
+                "kettle.multifileFixture.jar is not set -- see tasks.test in kettle-testkit/build.gradle.kts",
             ),
     )
 
@@ -123,7 +121,7 @@ class MultiFileFacadeFixtureTest {
 
     // ---------------------------------------------------------------------------------------------
     // Method 1 -- anti-vacuity guard over the FIXTURE's own compiled shape. GREEN before AND after
-    // 33-04; guards against a future kotlinc no longer reproducing the collision this fixture exists
+    // the fix; guards against a future kotlinc no longer reproducing the collision this fixture exists
     // to carry.
     // ---------------------------------------------------------------------------------------------
     @Test
@@ -216,9 +214,9 @@ class MultiFileFacadeFixtureTest {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Method 2 -- RED until 33-04. Drives the REAL production MetadataModuleExtractor and asserts the
-    // POST-FIX truth directly, so 33-04's success is falsifiable by this SAME test going GREEN, not by
-    // re-reading a description.
+    // Method 2 -- RED until the fix lands. Drives the REAL production MetadataModuleExtractor and
+    // asserts the POST-FIX truth directly, so the fix's success is falsifiable by this SAME test going
+    // GREEN, not by re-reading a description.
     // ---------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -259,8 +257,8 @@ class MultiFileFacadeFixtureTest {
         MultiFileEvidence.record("33-02-extraction", content)
 
         val failureContext =
-            "RED until 33-04's `MultiFileClassPart` grouping-key change; pre-fix this yields two KFileDecls " +
-                "(MergeA.kt, MergeB.kt) -- see 33-GROUND-TRUTH.md § 'What Kettle does today'."
+            "RED until the `MultiFileClassPart` grouping-key change lands; pre-fix this yields two KFileDecls " +
+                "(MergeA.kt, MergeB.kt)."
 
         assertEquals(
             1,
@@ -328,8 +326,9 @@ class MultiFileFacadeFixtureTest {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Method 3 -- RED until 33-04. The rung-3 bar: real assembler, real scalac (compileAgainst, NEVER the
-    // round-trip-asserting helper -- the pre-fix run must CAPTURE the diagnostic, not throw), real JVM execution.
+    // Method 3 -- RED until the fix lands. The rung-3 bar: real assembler, real scalac (compileAgainst,
+    // NEVER the round-trip-asserting helper -- the pre-fix run must CAPTURE the diagnostic, not throw),
+    // real JVM execution.
     // ---------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -394,8 +393,8 @@ class MultiFileFacadeFixtureTest {
 
         assertTrue(
             result.success,
-            "expected the Scala consumer to compile -Werror on Scala ${ScalaOracle.scalaVersion}. Pre-33-04 " +
-                "this is the required RED, with the real dotc `Toplevel definition render` diagnostic " +
+            "expected the Scala consumer to compile -Werror on Scala ${ScalaOracle.scalaVersion}. Before the " +
+                "fix this is the required RED, with the real dotc `Toplevel definition render` diagnostic " +
                 "(present=$toplevelPresent).\n\n${result.output}",
         )
         assertEquals(
@@ -411,8 +410,8 @@ class MultiFileFacadeFixtureTest {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Method 4 -- anti-vacuity guard over DERIVATION HEALTH. GREEN before AND after 33-04; separates
-    // "the merge is wrong" (methods 2/3) from "derivation itself is broken" for 33-04's own diagnosis.
+    // Method 4 -- anti-vacuity guard over DERIVATION HEALTH. GREEN before AND after the fix; separates
+    // "the merge is wrong" (methods 2/3) from "derivation itself is broken".
     // ---------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)

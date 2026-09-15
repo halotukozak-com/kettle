@@ -12,8 +12,8 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * **DJAR-04 (signed-jar half) rung-3 evidence, both legs.** Drives the REAL `kettle-consumer` production
- * [DerivedJarAssembler] over a real, `jarsigner`-produced self-signed dependency jar (this plan's Task 1,
+ * **The signed-jar half's rung-3 evidence, both legs.** Drives the REAL `kettle-consumer` production
+ * [DerivedJarAssembler] over a real, `jarsigner`-produced self-signed dependency jar (with
  * `META-INF/KETTLE-T.SF` + `META-INF/KETTLE-T.RSA` + `SHA-384-Digest` manifest attrs) and proves:
  *  - the assembly succeeds with zero front-end diagnostics and zero runtime-backing skips;
  *  - a real Scala 3 consumer compiles `-Werror` and a real JVM EXECUTES `Ticket(1, "gold").label.length`

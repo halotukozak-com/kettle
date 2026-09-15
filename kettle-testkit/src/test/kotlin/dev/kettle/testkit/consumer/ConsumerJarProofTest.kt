@@ -259,16 +259,16 @@ class ConsumerJarProofTest {
             "3.3.8" -> {
                 assertFalse(
                     fieldResult.success,
-                    "expected p.x to fail to COMPILE against a bare .tasty on 3.3.8 (matches 02-01 ground " +
-                        "truth) -- got:\n${fieldResult.output}",
+                    "expected p.x to fail to COMPILE against a bare .tasty on 3.3.8 (matches measured " +
+                        "ground truth) -- got:\n${fieldResult.output}",
                 )
             }
 
             "3.9.0" -> {
                 assertTrue(
                     fieldResult.success,
-                    "MEASURED 3.9.0 divergence from 3.3.8/19-RESEARCH.md, RE-CONFIRMED from 3.8.4 (Phase " +
-                        "35 / 2026-09-12): expected p.x to actually COMPILE against a bare .tasty (the " +
+                    "MEASURED 3.9.0 divergence from 3.3.8, RE-CONFIRMED from 3.8.4: expected p.x to " +
+                        "actually COMPILE against a bare .tasty (the " +
                         "standalone-.tasty COMPILE-time mode first measured on 3.8.4 survives into 3.9.0) -- " +
                         "got:\n${fieldResult.output}",
                 )
@@ -344,7 +344,7 @@ class ConsumerJarProofTest {
             "3.9.0" -> {
                 assertFalse(
                     javaShapeResult.success,
-                    "MEASURED 3.9.0 divergence, RE-CONFIRMED from 3.8.4 (Phase 35 / 2026-09-12): expected " +
+                    "MEASURED 3.9.0 divergence, RE-CONFIRMED from 3.8.4: expected " +
                         "p.getX() to FAIL to compile against a bare .tasty on 3.9.0 -- once the .tasty " +
                         "resolves, it eclipses the real .class's own Java-interop shape entirely (ToyKModule's " +
                         "own TASTY never declared getX) -- got:\n${javaShapeResult.output}",

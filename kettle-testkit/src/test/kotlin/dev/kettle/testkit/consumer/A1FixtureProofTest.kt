@@ -259,11 +259,11 @@ class A1FixtureProofTest {
             result.success,
             "expected referencing kettle.a1.Marker (applied trait-parent position, the SAME mechanism as " +
                 "org.http4k.core.Wildcard) to compile on Scala ${ScalaOracle.scalaVersion} after the A1 fix " +
-                "(RED by design pre-fix -- 34.1-02 flips this GREEN at compile level). Output:\n${result.output}",
+                "(RED by design pre-fix -- fixed to flip this GREEN at compile level). Output:\n${result.output}",
         )
         println(
             "[A1FixtureProofTest] Marker JVM execution on Scala ${ScalaOracle.scalaVersion}: $executionMarker " +
-                "(RECORDED, not hard-asserted -- see class KDoc / 34.1-CONTEXT.md item 3)",
+                "(RECORDED, not hard-asserted -- see class KDoc)",
         )
     }
 
