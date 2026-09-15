@@ -21,7 +21,7 @@ import kotlin.metadata.jvm.KotlinClassMetadata
  * only what the reader itself does when handed real (or ASM-patched) `@Metadata` bytes.
  */
 class MetadataVersionGroundTruthTest {
-    private val ceilling: List<Int>
+    private val ceiling: List<Int>
         get() = JvmMetadataVersion.LATEST_STABLE_SUPPORTED.let {
             listOf(it.major, it.minor, it.patch)
         }
@@ -29,13 +29,13 @@ class MetadataVersionGroundTruthTest {
     @Test
     fun `the reader ceiling of the pinned kotlin-metadata-jvm is 2,4,0`() {
         assertTrue(
-            ceilling.isNotEmpty(),
+            ceiling.isNotEmpty(),
             "MetadataReaderCeiling.LATEST_STABLE_SUPPORTED must not be empty",
         )
         assertEquals(
             listOf(2, 4, 0),
-            ceilling,
-            "the pinned kotlin-metadata-jvm's reader ceiling moved from [2, 4, 0] to $ceilling — " +
+            ceiling,
+            "the pinned kotlin-metadata-jvm's reader ceiling moved from [2, 4, 0] to $ceiling — " +
                 "re-run Phase 19's Blocker B matrix and update 19-SPIKE-VERDICT.md's skew policy before bumping",
         )
     }
@@ -64,7 +64,7 @@ class MetadataVersionGroundTruthTest {
         assertEquals(
             "kettle/sample/Point",
             kmClass.name,
-            "class name mismatch, mv=$mv, ceiling=$ceilling",
+            "class name mismatch, mv=$mv, ceiling=$ceiling",
         )
         val ctorParamNames = kmClass.constructors
             .first()
@@ -129,7 +129,7 @@ class MetadataVersionGroundTruthTest {
             onSuccess = { metadata ->
                 assertTrue(
                     metadata is KotlinClassMetadata.Class,
-                    "OBSERVED: readLenient on mv=$tooNewMv (ceiling=$ceilling) " +
+                    "OBSERVED: readLenient on mv=$tooNewMv (ceiling=$ceiling) " +
                         "returned $metadata instead of a usable KotlinClassMetadata.Class",
                 )
                 val kmClass = (metadata as KotlinClassMetadata.Class).kmClass
@@ -152,7 +152,7 @@ class MetadataVersionGroundTruthTest {
                 // front-end layer, Phase 20/22's job) — the point is that the observed behaviour is written
                 // down so a red run here is self-documenting.
                 println(
-                    "OBSERVED: readLenient THROWS on mv=$tooNewMv (ceiling=$ceilling): " +
+                    "OBSERVED: readLenient THROWS on mv=$tooNewMv (ceiling=$ceiling): " +
                         "${e::class.qualifiedName}: ${e.message}",
                 )
                 assertNotNull(e.message, "expected a non-null exception message for the too-new mv=$tooNewMv case")
@@ -169,7 +169,7 @@ class MetadataVersionGroundTruthTest {
         assertNotNull(
             strictEx,
             "OBSERVED: expected KotlinClassMetadata.readStrict to THROW on mv=$tooNewMv " +
-                "(ceiling=$ceilling), but it returned successfully — " +
+                "(ceiling=$ceiling), but it returned successfully — " +
                 "the measured justification for 'readLenient always' would be wrong",
         )
         println("OBSERVED: readStrict on mv=$tooNewMv throws ${strictEx!!::class.qualifiedName}: ${strictEx.message}")
