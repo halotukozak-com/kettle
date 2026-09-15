@@ -107,13 +107,12 @@ fun classBytesFromJar(jar: Path, entry: String): ByteArray = ZipFile(jar.toFile(
 }
 
 /** The pinned toy fixture jar (kotlinc matching Kettle's `kettleKotlinVersion` pin, `@Metadata` `mv` = 2.4.0's). */
-val PINNED_TOY_JAR: Path =
-    Path.of(
-        System.getProperty("kettle.toyFixture.jar")
-            ?: error(
-                "system property kettle.toyFixture.jar is not set — see kettle-metadata-frontend/build.gradle.kts",
-            ),
-    )
+val PINNED_TOY_JAR: Path = Path.of(
+    System.getProperty("kettle.toyFixture.jar")
+        ?: error(
+            "system property kettle.toyFixture.jar is not set — see kettle-metadata-frontend/build.gradle.kts",
+        ),
+)
 
 /**
  * The older-metadata toy fixture jar (same toy source, `@Metadata` `mv` = `[2, 0, 0]`, stamped via
