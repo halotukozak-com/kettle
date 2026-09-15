@@ -51,18 +51,6 @@ inline fun <T> nullable(op: context(BreakContext) () -> T): T? {
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun <T> catchNulls(op: () -> T): T? {
-    contract { callsInPlace(op, InvocationKind.AT_MOST_ONCE) }
-    return context(BreakContext()) {
-        try {
-            op()
-        } catch (_: NullPointerException) {
-            null
-        }
-    }
-}
-
-@OptIn(ExperimentalContracts::class)
 inline fun breakable(op: context(BreakContext) () -> Unit) {
     contract { callsInPlace(op, InvocationKind.AT_MOST_ONCE) }
     context(BreakContext()) {
