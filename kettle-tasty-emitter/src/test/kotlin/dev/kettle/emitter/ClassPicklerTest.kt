@@ -27,41 +27,40 @@ class ClassPicklerTest {
         }
 
         /** Golden ASTs bytes measured during planning for `package kettle.emitted; class Bar`. */
-        val GOLDEN_ASTS: ByteArray =
-            byteArrayOf(
-                0x80.toByte(),
-                0x9e.toByte(),
-                0x40,
-                0x83.toByte(),
-                0x83.toByte(),
-                0x9a.toByte(),
-                0x84.toByte(),
-                0x9c.toByte(),
-                0x97.toByte(),
-                0x88.toByte(),
-                0x8c.toByte(),
-                0xb0.toByte(),
-                0x8a.toByte(),
-                0x8b.toByte(),
-                0x5f,
-                0x75,
-                0x89.toByte(),
-                0x40,
-                0x88.toByte(),
-                0x75,
-                0x89.toByte(),
-                0x40,
-                0x88.toByte(),
-                0x82.toByte(),
-                0x87.toByte(),
-                0x85.toByte(),
-                0x2d,
-                0x75,
-                0x8c.toByte(),
-                0x40,
-                0x8d.toByte(),
-                0x20,
-            )
+        val GOLDEN_ASTS: ByteArray = byteArrayOf(
+            0x80.toByte(),
+            0x9e.toByte(),
+            0x40,
+            0x83.toByte(),
+            0x83.toByte(),
+            0x9a.toByte(),
+            0x84.toByte(),
+            0x9c.toByte(),
+            0x97.toByte(),
+            0x88.toByte(),
+            0x8c.toByte(),
+            0xb0.toByte(),
+            0x8a.toByte(),
+            0x8b.toByte(),
+            0x5f,
+            0x75,
+            0x89.toByte(),
+            0x40,
+            0x88.toByte(),
+            0x75,
+            0x89.toByte(),
+            0x40,
+            0x88.toByte(),
+            0x82.toByte(),
+            0x87.toByte(),
+            0x85.toByte(),
+            0x2d,
+            0x75,
+            0x8c.toByte(),
+            0x40,
+            0x8d.toByte(),
+            0x20,
+        )
 
         val BAR: MinimalClassDef = MinimalClassDef("kettle.emitted", "Bar")
     }
@@ -209,19 +208,17 @@ class ClassPicklerTest {
     @Test
     fun `Kettle's tag sequence matches real scalac's, modulo SHAREDtype and the SourceFile annotation`() {
         val out = Files.createTempDirectory("kettle-pickler-ref")
-        val result =
-            ScalaOracle.compile(
-                mapOf("Bar.scala" to "package kettle.emitted\n\nclass Bar\n"),
-                out,
-            )
+        val result = ScalaOracle.compile(
+            mapOf("Bar.scala" to "package kettle.emitted\n\nclass Bar\n"),
+            out,
+        )
         check(result.success) { "reference compile failed:\n" + result.output }
         val reference = TastyDump.parse(Files.readAllBytes(out.resolve("kettle/emitted/Bar.tasty")))
         val referenceTags = coreTagSequence(reference.section("ASTs")!!.bytes)
 
-        val kettleTags =
-            coreTagSequence(
-                ClassPickler(NameTableWriter()).pickle(BAR, listOf(stdlib.resolve(QualifiedRef.OBJECT))),
-            )
+        val kettleTags = coreTagSequence(
+            ClassPickler(NameTableWriter()).pickle(BAR, listOf(stdlib.resolve(QualifiedRef.OBJECT))),
+        )
 
         // coreTagSequence already normalises away the owner-type node (Kettle's duplicated
         // TYPEREF/TERMREFpkg pair vs. scalac's SHAREDtype back-reference) and any trailing content after

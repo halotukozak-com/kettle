@@ -132,13 +132,12 @@ class TypeAliasGroundTruthTest {
          * `type Name = Box`'s `TYPEDEF` subtree, preorder-flattened. Measured against real scalac —
          * a bare `TYPEDEF` with a type RHS and NO `TEMPLATE` (see [MONOMORPHIC_ALIAS_HAS_NO_TEMPLATE]).
          */
-        val MONOMORPHIC_ALIAS_TAGS: List<Int> =
-            listOf(
-                TastyFormat.TYPEDEF(),
-                TastyFormat.IDENTtpt(), // Box (the literally-written identifier sugar)
-                TastyFormat.TYPEREF(), // Box's semantic type ref
-                TastyFormat.SHAREDtype(), // Box's qualifier, interned earlier in the unit
-            )
+        val MONOMORPHIC_ALIAS_TAGS: List<Int> = listOf(
+            TastyFormat.TYPEDEF(),
+            TastyFormat.IDENTtpt(), // Box (the literally-written identifier sugar)
+            TastyFormat.TYPEREF(), // Box's semantic type ref
+            TastyFormat.SHAREDtype(), // Box's qualifier, interned earlier in the unit
+        )
 
         /** Measured: `type Name = Box` pickles with no `TEMPLATE` node anywhere in its subtree. */
         const val MONOMORPHIC_ALIAS_HAS_NO_TEMPLATE: Boolean = true
@@ -157,20 +156,19 @@ class TypeAliasGroundTruthTest {
          * an applied `scala.Function1`; Kettle will write `kotlin.jvm.functions.Function1` — only the
          * STRUCTURE is reused, see this class's KDoc.
          */
-        val FUNCTION_TYPE_ALIAS_TAGS: List<Int> =
-            listOf(
-                TastyFormat.TYPEDEF(),
-                TastyFormat.APPLIEDtpt(), // Function1[Int, String]
-                TastyFormat.TYPEREF(), // Function1 tycon (real scalac: scala.Function1)
-                TastyFormat.SHAREDtype(), // Function1's `scala` qualifier, interned earlier
-                TastyFormat.IDENTtpt(), // Int arg (written identifier sugar)
-                TastyFormat.TYPEREF(),
-                TastyFormat.TERMREFpkg(), // `scala`
-                TastyFormat.IDENTtpt(), // String arg
-                TastyFormat.TYPEREF(),
-                TastyFormat.TERMREF(), // Predef
-                TastyFormat.SHAREDtype(), // java.lang, interned earlier
-            )
+        val FUNCTION_TYPE_ALIAS_TAGS: List<Int> = listOf(
+            TastyFormat.TYPEDEF(),
+            TastyFormat.APPLIEDtpt(), // Function1[Int, String]
+            TastyFormat.TYPEREF(), // Function1 tycon (real scalac: scala.Function1)
+            TastyFormat.SHAREDtype(), // Function1's `scala` qualifier, interned earlier
+            TastyFormat.IDENTtpt(), // Int arg (written identifier sugar)
+            TastyFormat.TYPEREF(),
+            TastyFormat.TERMREFpkg(), // `scala`
+            TastyFormat.IDENTtpt(), // String arg
+            TastyFormat.TYPEREF(),
+            TastyFormat.TERMREF(), // Predef
+            TastyFormat.SHAREDtype(), // java.lang, interned earlier
+        )
     }
 
     @Test
@@ -247,30 +245,29 @@ class TypeAliasGroundTruthTest {
     @Test
     fun `a bare top-level type alias is transparent to Mirror derivation and to pattern matching`() {
         val out = Files.createTempDirectory("kettle-typealias-transparency")
-        val result =
-            ScalaOracle.compile(
-                mapOf(
-                    "Transparency.scala" to
-                        //language=Scala
-                        """
-                        package kettle.ref
+        val result = ScalaOracle.compile(
+            mapOf(
+                "Transparency.scala" to
+                    //language=Scala
+                    """
+                    package kettle.ref
 
-                        case class Box(x: Int)
+                    case class Box(x: Int)
 
-                        type B = Box
+                    type B = Box
 
-                        object AliasProbe:
-                          def run: String =
-                            val m = summon[scala.deriving.Mirror.ProductOf[B]]
-                            val built = m.fromProduct(Tuple1(9)).asInstanceOf[Box]
-                            val b: B = Box(7)
-                            val matched = b match { case Box(v) => v }
-                            matched.toString + "|" + built.x.toString
-                        """.trimIndent(),
-                ),
-                out,
-                options = listOf("-Werror"),
-            )
+                    object AliasProbe:
+                      def run: String =
+                        val m = summon[scala.deriving.Mirror.ProductOf[B]]
+                        val built = m.fromProduct(Tuple1(9)).asInstanceOf[Box]
+                        val b: B = Box(7)
+                        val matched = b match { case Box(v) => v }
+                        matched.toString + "|" + built.x.toString
+                    """.trimIndent(),
+            ),
+            out,
+            options = listOf("-Werror"),
+        )
         assertTrue(
             result.success,
             "real scalac rejected Mirror/match through a top-level type alias — the phase's whole " +

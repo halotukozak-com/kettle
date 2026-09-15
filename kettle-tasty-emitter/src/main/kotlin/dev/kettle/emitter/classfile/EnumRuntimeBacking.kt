@@ -213,40 +213,39 @@ internal object EnumRuntimeBacking {
             }
         }
 
-        val augmentedRoot =
-            ClassFileEditor.augment(
-                rootClassBytes,
-                addInterfaces = listOf(PRODUCT_INTERNAL_NAME, SCALA_ENUM_INTERNAL_NAME),
-            ) {
-                method("canEqual", "(Ljava/lang/Object;)Z") {
-                    visitVarInsn(Opcodes.ALOAD, 1)
-                    visitTypeInsn(Opcodes.INSTANCEOF, root)
-                    visitInsn(Opcodes.IRETURN)
-                }
-
-                method("productArity", "()I") {
-                    pushInt(0)
-                    visitInsn(Opcodes.IRETURN)
-                }
-
-                // Every call throws — arity is always 0 for the parameterless enums this covers (see file
-                // KDoc).
-                method("productElement", "(I)Ljava/lang/Object;") {
-                    throwIndexOutOfBounds(indexSlot = 1)
-                }
-
-                method("productPrefix", "()Ljava/lang/String;") {
-                    visitVarInsn(Opcodes.ALOAD, 0)
-                    visitMethodInsn(
-                        Opcodes.INVOKEVIRTUAL,
-                        JAVA_LANG_ENUM_INTERNAL_NAME,
-                        "name",
-                        "()Ljava/lang/String;",
-                        false,
-                    )
-                    visitInsn(Opcodes.ARETURN)
-                }
+        val augmentedRoot = ClassFileEditor.augment(
+            rootClassBytes,
+            addInterfaces = listOf(PRODUCT_INTERNAL_NAME, SCALA_ENUM_INTERNAL_NAME),
+        ) {
+            method("canEqual", "(Ljava/lang/Object;)Z") {
+                visitVarInsn(Opcodes.ALOAD, 1)
+                visitTypeInsn(Opcodes.INSTANCEOF, root)
+                visitInsn(Opcodes.IRETURN)
             }
+
+            method("productArity", "()I") {
+                pushInt(0)
+                visitInsn(Opcodes.IRETURN)
+            }
+
+            // Every call throws — arity is always 0 for the parameterless enums this covers (see file
+            // KDoc).
+            method("productElement", "(I)Ljava/lang/Object;") {
+                throwIndexOutOfBounds(indexSlot = 1)
+            }
+
+            method("productPrefix", "()Ljava/lang/String;") {
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(
+                    Opcodes.INVOKEVIRTUAL,
+                    JAVA_LANG_ENUM_INTERNAL_NAME,
+                    "name",
+                    "()Ljava/lang/String;",
+                    false,
+                )
+                visitInsn(Opcodes.ARETURN)
+            }
+        }
 
         val moduleBytes = moduleClass(spec, rootDescriptor)
         return EnumBackingResult.Backed(augmentedRoot, moduleBytes)

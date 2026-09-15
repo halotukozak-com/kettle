@@ -38,23 +38,22 @@ class CaseClassShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnit(tmp)
-        val ok =
-            ScalaOracle.compile(
-                mapOf(
-                    "C.scala" to
-                        //language=Scala
-                        """
-                        package kettle.consumer
+        val ok = ScalaOracle.compile(
+            mapOf(
+                "C.scala" to
+                    //language=Scala
+                    """
+                    package kettle.consumer
 
-                        object C {
-                          val p: kettle.emitted.Point = kettle.emitted.Point(1, 2)
-                        }
-                        """.trimIndent(),
-                ),
-                tmp.resolve("out1"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+                    object C {
+                      val p: kettle.emitted.Point = kettle.emitted.Point(1, 2)
+                    }
+                    """.trimIndent(),
+            ),
+            tmp.resolve("out1"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(ok.success, "scalac rejected the emitted case class:\n" + ok.output)
     }
 
@@ -84,13 +83,12 @@ class CaseClassShapeAcceptanceTest {
               val k: Int = p._1
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("C.scala" to consumer),
-                tmp.resolve("out2"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out2"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(ok.success, "scalac rejected a consumer calling every synthesized member:\n" + ok.output)
     }
 
@@ -112,13 +110,12 @@ class CaseClassShapeAcceptanceTest {
               }
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("C.scala" to consumer),
-                tmp.resolve("out3"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out3"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(ok.success, "scalac rejected destructuring the emitted case class:\n" + ok.output)
     }
 
@@ -127,23 +124,22 @@ class CaseClassShapeAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val dep = writeUnit(tmp)
-        val bad =
-            ScalaOracle.compile(
-                mapOf(
-                    "D.scala" to
-                        //language=Scala
-                        """
-                        package kettle.consumer.bad
+        val bad = ScalaOracle.compile(
+            mapOf(
+                "D.scala" to
+                    //language=Scala
+                    """
+                    package kettle.consumer.bad
 
-                        object D {
-                          val p: kettle.emitted.Point = kettle.emitted.Point(1, 2)
-                          val x = p.neverDeclared()
-                        }
-                        """.trimIndent(),
-                ),
-                tmp.resolve("out4"),
-                extraClasspath = listOf(dep),
-            )
+                    object D {
+                      val p: kettle.emitted.Point = kettle.emitted.Point(1, 2)
+                      val x = p.neverDeclared()
+                    }
+                    """.trimIndent(),
+            ),
+            tmp.resolve("out4"),
+            extraClasspath = listOf(dep),
+        )
         assertFalse(bad.success, "a member the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
     }
@@ -211,44 +207,40 @@ class CaseClassShapeAcceptanceTest {
         val BOOLEAN = Scala3TypeRef("scala", "Boolean")
         val STRING = Scala3TypeRef("java.lang", "String")
 
-        val CLASS_DEF =
-            Scala3ClassDef(
-                packageName = "kettle.emitted",
-                simpleName = "Point",
-                classParent = Scala3TypeRef.OBJECT,
-                traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE),
-                isCase = true,
-                ctorParams = listOf(Scala3Param("x", INT), Scala3Param("y", INT)),
-                caseAccessors = listOf(Scala3ValDef("x", INT), Scala3ValDef("y", INT)),
-                methods =
-                    listOf(
-                        Scala3DefDef("copy", POINT, params = listOf(Scala3Param("x", INT), Scala3Param("y", INT))),
-                        Scala3DefDef("equals", BOOLEAN, params = listOf(Scala3Param("that", ANY))),
-                        Scala3DefDef("hashCode", INT, hasParamClause = false),
-                        Scala3DefDef("toString", STRING, hasParamClause = false),
-                        Scala3DefDef("canEqual", BOOLEAN, params = listOf(Scala3Param("that", ANY))),
-                        Scala3DefDef("productArity", INT, hasParamClause = false),
-                        Scala3DefDef("productPrefix", STRING, hasParamClause = false),
-                        Scala3DefDef("productElement", ANY, params = listOf(Scala3Param("n", INT))),
-                        Scala3DefDef("productElementName", STRING, params = listOf(Scala3Param("n", INT))),
-                        Scala3DefDef("_1", INT, hasParamClause = false),
-                        Scala3DefDef("_2", INT, hasParamClause = false),
-                    ),
-            )
+        val CLASS_DEF = Scala3ClassDef(
+            packageName = "kettle.emitted",
+            simpleName = "Point",
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE),
+            isCase = true,
+            ctorParams = listOf(Scala3Param("x", INT), Scala3Param("y", INT)),
+            caseAccessors = listOf(Scala3ValDef("x", INT), Scala3ValDef("y", INT)),
+            methods = listOf(
+                Scala3DefDef("copy", POINT, params = listOf(Scala3Param("x", INT), Scala3Param("y", INT))),
+                Scala3DefDef("equals", BOOLEAN, params = listOf(Scala3Param("that", ANY))),
+                Scala3DefDef("hashCode", INT, hasParamClause = false),
+                Scala3DefDef("toString", STRING, hasParamClause = false),
+                Scala3DefDef("canEqual", BOOLEAN, params = listOf(Scala3Param("that", ANY))),
+                Scala3DefDef("productArity", INT, hasParamClause = false),
+                Scala3DefDef("productPrefix", STRING, hasParamClause = false),
+                Scala3DefDef("productElement", ANY, params = listOf(Scala3Param("n", INT))),
+                Scala3DefDef("productElementName", STRING, params = listOf(Scala3Param("n", INT))),
+                Scala3DefDef("_1", INT, hasParamClause = false),
+                Scala3DefDef("_2", INT, hasParamClause = false),
+            ),
+        )
 
-        val OBJECT_DEF =
-            Scala3ObjectDef(
-                packageName = "kettle.emitted",
-                simpleName = "Point",
-                methods =
-                    listOf(
-                        Scala3DefDef("apply", POINT, params = listOf(Scala3Param("x", INT), Scala3Param("y", INT))),
-                        // Scala 3's default case-class unapply is the identity function (T => T), relying
-                        // on the irrefutable product-match protocol — NOT Option[Point]. See the KDoc above
-                        // and the negative assertion in "the companion declares apply and unapply".
-                        Scala3DefDef("unapply", POINT, params = listOf(Scala3Param($$"x$1", POINT))),
-                    ),
-            )
+        val OBJECT_DEF = Scala3ObjectDef(
+            packageName = "kettle.emitted",
+            simpleName = "Point",
+            methods = listOf(
+                Scala3DefDef("apply", POINT, params = listOf(Scala3Param("x", INT), Scala3Param("y", INT))),
+                // Scala 3's default case-class unapply is the identity function (T => T), relying
+                // on the irrefutable product-match protocol — NOT Option[Point]. See the KDoc above
+                // and the negative assertion in "the companion declares apply and unapply".
+                Scala3DefDef("unapply", POINT, params = listOf(Scala3Param($$"x$1", POINT))),
+            ),
+        )
 
         val UNIT = Scala3SourceUnit("kettle.emitted", "Point", CLASS_DEF, OBJECT_DEF)
     }

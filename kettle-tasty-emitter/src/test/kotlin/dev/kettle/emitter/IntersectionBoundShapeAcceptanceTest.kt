@@ -48,13 +48,12 @@ class IntersectionBoundShapeAcceptanceTest {
               def go(x: AB): AB = kettle.emitted.Ops.pick(x)
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("Use.scala" to consumer),
-                tmp.resolve("out1"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("Use.scala" to consumer),
+            tmp.resolve("out1"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(ok.success, "scalac rejected a method-level `T <: A & B` bound:\n" + ok.output)
     }
 
@@ -74,13 +73,12 @@ class IntersectionBoundShapeAcceptanceTest {
               def widen(h: kettle.emitted.Holder[ABc]): kettle.emitted.Holder[ABc] = h
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("UseHolder.scala" to consumer),
-                tmp.resolve("out2"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("UseHolder.scala" to consumer),
+            tmp.resolve("out2"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(ok.success, "scalac rejected a class-level `T <: A & B` bound:\n" + ok.output)
     }
 
@@ -100,12 +98,11 @@ class IntersectionBoundShapeAcceptanceTest {
               def go(x: OnlyA): OnlyA = kettle.emitted.Ops.pick(x)
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("UseBad.scala" to consumer),
-                tmp.resolve("out3"),
-                extraClasspath = listOf(dep),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("UseBad.scala" to consumer),
+            tmp.resolve("out3"),
+            extraClasspath = listOf(dep),
+        )
         assertFalse(
             ok.success,
             "expected `pick(OnlyA)` to be rejected — OnlyA is not a `B` — but it compiled:\n" + ok.output,
@@ -132,12 +129,11 @@ class IntersectionBoundShapeAcceptanceTest {
               def bad(h: kettle.emitted.Holder[OnlyAh]): Unit = ()
             }
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("UseBadHolder.scala" to consumer),
-                tmp.resolve("out4"),
-                extraClasspath = listOf(dep),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("UseBadHolder.scala" to consumer),
+            tmp.resolve("out4"),
+            extraClasspath = listOf(dep),
+        )
         assertFalse(
             ok.success,
             "expected `Holder[OnlyAh]` to be rejected — OnlyAh is not a `B` — but it compiled:\n" + ok.output,
@@ -164,47 +160,41 @@ class IntersectionBoundShapeAcceptanceTest {
         val A_UNIT = trait("A")
         val B_UNIT = trait("B")
 
-        private val T_INTERSECTION =
-            Scala3TypeParam(
-                "T",
-                upperBound = Scala3TypeRef(PKG, "A"),
-                additionalUpperBounds = listOf(Scala3TypeRef(PKG, "B")),
-            )
+        private val T_INTERSECTION = Scala3TypeParam(
+            "T",
+            upperBound = Scala3TypeRef(PKG, "A"),
+            additionalUpperBounds = listOf(Scala3TypeRef(PKG, "B")),
+        )
 
         // object Ops { def pick[T <: A & B](x: T): T }
-        val OPS_UNIT =
-            Scala3SourceUnit(
-                PKG,
-                "Ops",
-                objectDef =
-                    Scala3ObjectDef(
-                        packageName = PKG,
-                        simpleName = "Ops",
-                        methods =
-                            listOf(
-                                Scala3DefDef(
-                                    "pick",
-                                    Scala3TypeRef.typeParam("T"),
-                                    typeParams = listOf(T_INTERSECTION),
-                                    params = listOf(Scala3Param("x", Scala3TypeRef.typeParam("T"))),
-                                ),
-                            ),
+        val OPS_UNIT = Scala3SourceUnit(
+            PKG,
+            "Ops",
+            objectDef = Scala3ObjectDef(
+                packageName = PKG,
+                simpleName = "Ops",
+                methods = listOf(
+                    Scala3DefDef(
+                        "pick",
+                        Scala3TypeRef.typeParam("T"),
+                        typeParams = listOf(T_INTERSECTION),
+                        params = listOf(Scala3Param("x", Scala3TypeRef.typeParam("T"))),
                     ),
-            )
+                ),
+            ),
+        )
 
         // class Holder[T <: A & B](value: T)
-        val HOLDER_UNIT =
-            Scala3SourceUnit(
-                PKG,
-                "Holder",
-                classDef =
-                    Scala3ClassDef(
-                        packageName = PKG,
-                        simpleName = "Holder",
-                        typeParams = listOf(T_INTERSECTION),
-                        classParent = Scala3TypeRef.OBJECT,
-                        ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("T"))),
-                    ),
-            )
+        val HOLDER_UNIT = Scala3SourceUnit(
+            PKG,
+            "Holder",
+            classDef = Scala3ClassDef(
+                packageName = PKG,
+                simpleName = "Holder",
+                typeParams = listOf(T_INTERSECTION),
+                classParent = Scala3TypeRef.OBJECT,
+                ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("T"))),
+            ),
+        )
     }
 }

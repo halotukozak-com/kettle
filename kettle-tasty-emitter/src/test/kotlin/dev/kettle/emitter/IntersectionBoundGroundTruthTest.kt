@@ -259,23 +259,22 @@ class IntersectionBoundGroundTruthTest {
          * (`&[A, B]`, the syntactic infix form). This overturns `15-RESEARCH.md` Open Question 1's hypothesis
          * for the method/ctor slot.
          */
-        val NATIVE_METHOD_INTERSECTION_TYPEPARAM_TAGS: List<Int> =
-            listOf(
-                TastyFormat.TYPEPARAM(), // 133
-                TastyFormat.TYPEBOUNDStpt(), // 164
-                TastyFormat.TYPEREF(), // 117  Nothing (lo)
-                TastyFormat.SHAREDtype(), // 61   Nothing's `scala` qualifier, interned earlier
-                TastyFormat.APPLIEDtpt(), // 162  &[A, B] — NOT ANDtype
-                TastyFormat.IDENTtpt(), // 111  the `&` tycon (written identifier)
-                TastyFormat.TYPEREF(), // 117
-                TastyFormat.TERMREFpkg(), // 64   scala
-                TastyFormat.IDENTtpt(), // 111  operand A
-                TastyFormat.TYPEREF(), // 117
-                TastyFormat.SHAREDtype(), // 61   kettle.ref, interned earlier
-                TastyFormat.IDENTtpt(), // 111  operand B
-                TastyFormat.TYPEREF(), // 117
-                TastyFormat.SHAREDtype(), // 61
-            )
+        val NATIVE_METHOD_INTERSECTION_TYPEPARAM_TAGS: List<Int> = listOf(
+            TastyFormat.TYPEPARAM(), // 133
+            TastyFormat.TYPEBOUNDStpt(), // 164
+            TastyFormat.TYPEREF(), // 117  Nothing (lo)
+            TastyFormat.SHAREDtype(), // 61   Nothing's `scala` qualifier, interned earlier
+            TastyFormat.APPLIEDtpt(), // 162  &[A, B] — NOT ANDtype
+            TastyFormat.IDENTtpt(), // 111  the `&` tycon (written identifier)
+            TastyFormat.TYPEREF(), // 117
+            TastyFormat.TERMREFpkg(), // 64   scala
+            TastyFormat.IDENTtpt(), // 111  operand A
+            TastyFormat.TYPEREF(), // 117
+            TastyFormat.SHAREDtype(), // 61   kettle.ref, interned earlier
+            TastyFormat.IDENTtpt(), // 111  operand B
+            TastyFormat.TYPEREF(), // 117
+            TastyFormat.SHAREDtype(), // 61
+        )
 
         /**
          * `Holder[T <: A & B]`'s CLASS-level `TYPEPARAM` subtree (the `TEMPLATE`'s own TYPEPARAM child, tag
@@ -283,62 +282,59 @@ class IntersectionBoundGroundTruthTest {
          * `TYPEREF` operands (no `IDENTtpt` wrapper — semantic types, not written trees). Trailing `PRIVATE`
          * `LOCAL` flags are the class-level type-param marker set a method-level TYPEPARAM does not carry.
          */
-        val NATIVE_CLASS_INTERSECTION_TYPEPARAM_TAGS: List<Int> =
-            listOf(
-                TastyFormat.TYPEPARAM(), // 133
-                TastyFormat.TYPEBOUNDS(), // 163  (not TYPEBOUNDStpt 164)
-                TastyFormat.TYPEREF(), // 117  Nothing (lo)
-                TastyFormat.TERMREFpkg(), // 64   scala
-                TastyFormat.ANDtype(), // 165  A & B — direct, unwrapped
-                TastyFormat.TYPEREF(), // 117  operand A (bare)
-                TastyFormat.TERMREFpkg(), // 64   kettle.ref
-                TastyFormat.TYPEREF(), // 117  operand B (bare)
-                TastyFormat.SHAREDtype(), // 61   kettle.ref, interned
-                TastyFormat.PRIVATE(), // 6
-                TastyFormat.LOCAL(), // 22
-            )
+        val NATIVE_CLASS_INTERSECTION_TYPEPARAM_TAGS: List<Int> = listOf(
+            TastyFormat.TYPEPARAM(), // 133
+            TastyFormat.TYPEBOUNDS(), // 163  (not TYPEBOUNDStpt 164)
+            TastyFormat.TYPEREF(), // 117  Nothing (lo)
+            TastyFormat.TERMREFpkg(), // 64   scala
+            TastyFormat.ANDtype(), // 165  A & B — direct, unwrapped
+            TastyFormat.TYPEREF(), // 117  operand A (bare)
+            TastyFormat.TERMREFpkg(), // 64   kettle.ref
+            TastyFormat.TYPEREF(), // 117  operand B (bare)
+            TastyFormat.SHAREDtype(), // 61   kettle.ref, interned
+            TastyFormat.PRIVATE(), // 6
+            TastyFormat.LOCAL(), // 22
+        )
 
         /**
          * `Bounds3.pick[T <: A & B & C]`'s hi-position subtree (starting AT the hi node), preorder-flattened.
          * Method slot → `APPLIEDtpt`. LEFT-associative: `&[ &[A, B], C ]` — the outer `&`'s 2nd argument is
          * the inner `APPLIEDtpt`, its 3rd argument is the bare operand `C`.
          */
-        val NATIVE_THREE_BOUND_HI_TAGS: List<Int> =
-            listOf(
-                TastyFormat.APPLIEDtpt(), // 162  &[ &[A,B], C ]
-                TastyFormat.IDENTtpt(), // 111  outer `&` tycon
-                TastyFormat.TYPEREF(), // 117
-                TastyFormat.TERMREFpkg(), // 64   scala
-                TastyFormat.APPLIEDtpt(), // 162  inner &[A, B]
-                TastyFormat.IDENTtpt(), // 111  inner `&` tycon
-                TastyFormat.SHAREDtype(), // 61   shared with the outer `&`
-                TastyFormat.IDENTtpt(), // 111  A
-                TastyFormat.TYPEREF(), // 117
-                TastyFormat.SHAREDtype(), // 61
-                TastyFormat.IDENTtpt(), // 111  B
-                TastyFormat.TYPEREF(), // 117
-                TastyFormat.SHAREDtype(), // 61
-                TastyFormat.IDENTtpt(), // 111  C
-                TastyFormat.TYPEREF(), // 117
-                TastyFormat.SHAREDtype(), // 61
-            )
+        val NATIVE_THREE_BOUND_HI_TAGS: List<Int> = listOf(
+            TastyFormat.APPLIEDtpt(), // 162  &[ &[A,B], C ]
+            TastyFormat.IDENTtpt(), // 111  outer `&` tycon
+            TastyFormat.TYPEREF(), // 117
+            TastyFormat.TERMREFpkg(), // 64   scala
+            TastyFormat.APPLIEDtpt(), // 162  inner &[A, B]
+            TastyFormat.IDENTtpt(), // 111  inner `&` tycon
+            TastyFormat.SHAREDtype(), // 61   shared with the outer `&`
+            TastyFormat.IDENTtpt(), // 111  A
+            TastyFormat.TYPEREF(), // 117
+            TastyFormat.SHAREDtype(), // 61
+            TastyFormat.IDENTtpt(), // 111  B
+            TastyFormat.TYPEREF(), // 117
+            TastyFormat.SHAREDtype(), // 61
+            TastyFormat.IDENTtpt(), // 111  C
+            TastyFormat.TYPEREF(), // 117
+            TastyFormat.SHAREDtype(), // 61
+        )
 
         /**
          * `Holder3[T <: A & B & C]`'s CLASS-level hi-position subtree (starting at the hi `ANDtype`),
          * preorder-flattened. LEFT-associative: `ANDtype(ANDtype(A, B), C)` — the outer `ANDtype`'s LEFT
          * child is the inner `ANDtype`, its RIGHT child is the bare operand `C`.
          */
-        val NATIVE_CLASS_THREE_BOUND_HI_TAGS: List<Int> =
-            listOf(
-                TastyFormat.ANDtype(), // 165  ANDtype( ANDtype(A,B), C )
-                TastyFormat.ANDtype(), // 165  inner ANDtype(A, B)
-                TastyFormat.TYPEREF(), // 117  A
-                TastyFormat.TERMREFpkg(), // 64   kettle.ref
-                TastyFormat.TYPEREF(), // 117  B
-                TastyFormat.SHAREDtype(), // 61
-                TastyFormat.TYPEREF(), // 117  C
-                TastyFormat.SHAREDtype(), // 61
-            )
+        val NATIVE_CLASS_THREE_BOUND_HI_TAGS: List<Int> = listOf(
+            TastyFormat.ANDtype(), // 165  ANDtype( ANDtype(A,B), C )
+            TastyFormat.ANDtype(), // 165  inner ANDtype(A, B)
+            TastyFormat.TYPEREF(), // 117  A
+            TastyFormat.TERMREFpkg(), // 64   kettle.ref
+            TastyFormat.TYPEREF(), // 117  B
+            TastyFormat.SHAREDtype(), // 61
+            TastyFormat.TYPEREF(), // 117  C
+            TastyFormat.SHAREDtype(), // 61
+        )
 
         /**
          * `true` iff real scalac wraps EVERY operand of a CLASS-level `ANDtype` (163→165) intersection bound
@@ -587,13 +583,12 @@ class IntersectionBoundGroundTruthTest {
         assertTrue(depResult.success, "dep compile failed:\n" + depResult.output)
 
         val okOut = Files.createTempDirectory("kettle-intersectionbound-consumer-ok")
-        val ok =
-            ScalaOracle.compile(
-                mapOf("Use.scala" to CONSUMER_OK_SOURCE),
-                okOut,
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("Use.scala" to CONSUMER_OK_SOURCE),
+            okOut,
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(
             ok.success,
             "a consumer module could not resolve `Bounds.pick` / `Holder` from the dumped TASTY — scalac " +
@@ -601,13 +596,12 @@ class IntersectionBoundGroundTruthTest {
         )
 
         val badOut = Files.createTempDirectory("kettle-intersectionbound-consumer-bad")
-        val bad =
-            ScalaOracle.compile(
-                mapOf("BadUse.scala" to CONSUMER_BAD_SOURCE),
-                badOut,
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val bad = ScalaOracle.compile(
+            mapOf("BadUse.scala" to CONSUMER_BAD_SOURCE),
+            badOut,
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertFalse(
             bad.success,
             "a type satisfying only bound `A` (not `B`) must be REJECTED at scalac compile time — the " +

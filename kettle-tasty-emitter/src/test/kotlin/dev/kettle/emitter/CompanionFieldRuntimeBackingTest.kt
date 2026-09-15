@@ -26,13 +26,12 @@ class CompanionFieldRuntimeBackingTest {
     private val signalInternalName = "kettle/companion/Signal"
     private val signalDescriptor = "L$signalInternalName;"
 
-    private val forwarder =
-        RuntimeBackingSpec.FieldForwarder(
-            name = "READY",
-            descriptor = "()Lkettle/companion/Signal;",
-            fieldOwnerInternalName = signalInternalName,
-            fieldName = "READY",
-        )
+    private val forwarder = RuntimeBackingSpec.FieldForwarder(
+        name = "READY",
+        descriptor = "()Lkettle/companion/Signal;",
+        fieldOwnerInternalName = signalInternalName,
+        fieldName = "READY",
+    )
 
     /** `kettle/companion/Signal`: declares one field, shape controlled by the arguments below. */
     private fun signalHostBytes(
@@ -165,14 +164,13 @@ class CompanionFieldRuntimeBackingTest {
 
     @Test
     fun `ModuleFacadeRuntimeBacking really emits a field-backed forwarder with no skips`() {
-        val spec =
-            RuntimeBackingSpec(
-                kind = RuntimeBackingKind.MODULE_FACADE,
-                rootInternalName = signalInternalName,
-                moduleInternalName = $$"kettle/companion/Signal$Companion$",
-                simpleName = "Signal",
-                fieldForwarders = listOf(forwarder),
-            )
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = signalInternalName,
+            moduleInternalName = $$"kettle/companion/Signal$Companion$",
+            simpleName = "Signal",
+            fieldForwarders = listOf(forwarder),
+        )
         val hostBytes = signalHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             if (host ==

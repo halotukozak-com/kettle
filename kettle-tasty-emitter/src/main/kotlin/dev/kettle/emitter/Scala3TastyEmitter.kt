@@ -81,27 +81,23 @@ class Scala3TastyEmitter {
 
         if (createRootClassFile) {
             // Attributed straight away: nothing else will ever write this file.
-            val bytes =
-                KettleClassFileWriter.emptyClass(
-                    KettleClassFileWriter.internalName(unit.packageName, unit.rootName),
-                )
+            val bytes = KettleClassFileWriter.emptyClass(
+                KettleClassFileWriter.internalName(unit.packageName, unit.rootName),
+            )
             val path = outDir.resolve(unit.classPath)
             Files.write(path, CompanionClassWriter.addTastyAttributes(bytes, emitted.uuid))
             written.add(path)
         }
 
-        // A module class file (`Solo$`, `Pair$`, `Tops$package$`) exists in real scalac output and no
-        // Kotlin compiler emits one. It is NOT attributed: measured that real scalac attributes TASTY/Scala
-        // onto ONLY the root class file for object, companion-pair and $package shapes —
-        // Solo$/Pair$/Tops$package$ carry neither attribute on either matrix leg.
+        // A module class file (`Solo$`, `Pair$`, `Tops$package$`) exists in real scalac output but no Kotlin
+        // compiler emits one, and it is left unattributed: real scalac attributes TASTY/Scala only onto the
+        // root class file for object, companion-pair and $package shapes.
         //
-        // `KettleClassFileWriter.emptyClass()` here is deliberately only a PRE-BACKING PLACEHOLDER, never
-        // the final bytecode: at `IrGenerationExtension` time no real Kotlin host class exists yet for a
-        // runtime-backing forwarder to target, so there is nothing genuine to build. The
-        // `RuntimeBackingSpec.of(unit)` sidecar written below drives `RuntimeBackingPass` ->
-        // `ModuleFacadeRuntimeBacking.apply` AFTER kotlinc has run, which OVERWRITES this placeholder with a
-        // real `MODULE$` plus forwarder bodies. Do not "fix" the placeholder itself — the class it augments
-        // does not exist yet.
+        // The empty class written here is only a placeholder: at `IrGenerationExtension` time no real
+        // Kotlin host class exists yet to back, so there's nothing genuine to build. The
+        // `RuntimeBackingSpec` sidecar written below drives `RuntimeBackingPass` ->
+        // `ModuleFacadeRuntimeBacking.apply` after kotlinc has run, which overwrites this placeholder with a
+        // real `MODULE$` plus forwarder bodies.
         unit.moduleClassPath?.let { relative ->
             val moduleName = requireNotNull(unit.objectDef).moduleClassName
             val path = outDir.resolve(relative)
@@ -114,21 +110,15 @@ class Scala3TastyEmitter {
             written.add(path)
         }
 
-        // One sidecar per RuntimeBackingSpec.allFor(unit) entry -- the unit's own spec (if any) PLUS one per
-        // nested case class (Either.Left). The filename includes `kind` (not just rootInternalName)
-        // deliberately: two DIFFERENT specs (different `kind`s) commonly target the SAME rootInternalName —
-        // e.g. a plain class with both constructor properties (PLAIN_ACCESSORS) and a defaulted or operator
-        // member method (DEFAULT_FORWARD/OPERATOR_ALIAS) and/or a companion (MODULE_FACADE) all share the
-        // outer class's own rootInternalName. Naming a sidecar after rootInternalName alone made
-        // `Files.writeString` silently overwrite, dropping every earlier spec's backing with no error at
-        // all (e.g. `class Box(val width: Int, val height: Int) { fun handle(n: Int, x: Int = 5) }` losing
-        // its PLAIN_ACCESSORS sidecar entirely). Folding `kind` into the filename costs nothing and
-        // guarantees every spec for a unit gets its own file, unconditionally.
+        // One sidecar per RuntimeBackingSpec.allFor(unit) entry: the unit's own spec (if any) plus one per
+        // nested case class. The filename includes `kind`, not just rootInternalName, because different
+        // specs (e.g. PLAIN_ACCESSORS vs DEFAULT_FORWARD vs MODULE_FACADE) commonly target the same outer
+        // class -- naming by rootInternalName alone let `Files.writeString` silently overwrite one spec's
+        // sidecar with another's.
         RuntimeBackingSpec.allFor(unit).forEach { spec ->
-            val path =
-                outDir.resolve(
-                    "${spec.rootInternalName}.${spec.kind.name.lowercase()}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
-                )
+            val path = outDir.resolve(
+                "${spec.rootInternalName}.${spec.kind.name.lowercase()}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
+            )
             Files.createDirectories(path.parent)
             Files.writeString(path, RuntimeBackingSpec.render(spec))
             written.add(path)

@@ -76,17 +76,15 @@ class AbstractFlagGroundTruthTest {
             packageName = PKG,
             simpleName = "AbstractFlagFixture",
             classParent = Scala3TypeRef.OBJECT,
-            methods =
-                listOf(
-                    Scala3DefDef(name = "abstractMethod", returnType = INT, isAbstract = true),
-                    Scala3DefDef(name = "concreteMethod", returnType = INT, isAbstract = false),
-                ),
-            values =
-                listOf(
-                    Scala3ValDef("abstractVal", INT, isAbstract = true),
-                    Scala3ValDef("concreteVal", INT, isAbstract = false),
-                    Scala3ValDef("mutableVar", INT, isAbstract = false, isMutable = true),
-                ),
+            methods = listOf(
+                Scala3DefDef(name = "abstractMethod", returnType = INT, isAbstract = true),
+                Scala3DefDef(name = "concreteMethod", returnType = INT, isAbstract = false),
+            ),
+            values = listOf(
+                Scala3ValDef("abstractVal", INT, isAbstract = true),
+                Scala3ValDef("concreteVal", INT, isAbstract = false),
+                Scala3ValDef("mutableVar", INT, isAbstract = false, isMutable = true),
+            ),
         )
     }
 
@@ -175,12 +173,11 @@ class AbstractFlagGroundTruthTest {
         val unit = Scala3SourceUnit(PKG, "AbstractFlagFixture", memberFixture())
         val (asts, names) = pickled(unit)
         val template = templateOf(asts, names)
-        val concreteMembers =
-            listOf(
-                template.childrenWith(TastyFormat.DEFDEF()).single { it.name == "concreteMethod" },
-                template.childrenWith(TastyFormat.VALDEF()).single { it.name == "concreteVal" },
-                template.childrenWith(TastyFormat.VALDEF()).single { it.name == "mutableVar" },
-            )
+        val concreteMembers = listOf(
+            template.childrenWith(TastyFormat.DEFDEF()).single { it.name == "concreteMethod" },
+            template.childrenWith(TastyFormat.VALDEF()).single { it.name == "concreteVal" },
+            template.childrenWith(TastyFormat.VALDEF()).single { it.name == "mutableVar" },
+        )
         concreteMembers.forEach { member ->
             val typeNodeIndex = member.children.indexOfFirst { it.tag == TastyFormat.TYPEREF() }
             assertTrue(typeNodeIndex >= 0) {
@@ -205,15 +202,14 @@ class AbstractFlagGroundTruthTest {
 
     @Test
     fun `primaryConstructor stays byte-unchanged -- clause, typeRef(Unit), STABLE, no UNITconst, no ABSTRACT`() {
-        val cls =
-            Scala3ClassDef(
-                packageName = PKG,
-                simpleName = "Point",
-                classParent = Scala3TypeRef.OBJECT,
-                isCase = true,
-                ctorParams = listOf(Scala3Param("x", INT)),
-                caseAccessors = listOf(Scala3ValDef("x", INT)),
-            )
+        val cls = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = "Point",
+            classParent = Scala3TypeRef.OBJECT,
+            isCase = true,
+            ctorParams = listOf(Scala3Param("x", INT)),
+            caseAccessors = listOf(Scala3ValDef("x", INT)),
+        )
         val unit = Scala3SourceUnit(PKG, "Point", cls)
         val (asts, names) = pickled(unit)
         val ctor = templateOf(asts, names).childrenWith(TastyFormat.DEFDEF()).single { it.name == CONSTRUCTOR_NAME }
@@ -224,15 +220,14 @@ class AbstractFlagGroundTruthTest {
 
     @Test
     fun `caseAccessor stays byte-unchanged -- a PARAM node carrying only CASEaccessor, no UNITconst, no ABSTRACT`() {
-        val cls =
-            Scala3ClassDef(
-                packageName = PKG,
-                simpleName = "Point2",
-                classParent = Scala3TypeRef.OBJECT,
-                isCase = true,
-                ctorParams = listOf(Scala3Param("x", INT)),
-                caseAccessors = listOf(Scala3ValDef("x", INT)),
-            )
+        val cls = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = "Point2",
+            classParent = Scala3TypeRef.OBJECT,
+            isCase = true,
+            ctorParams = listOf(Scala3Param("x", INT)),
+            caseAccessors = listOf(Scala3ValDef("x", INT)),
+        )
         val unit = Scala3SourceUnit(PKG, "Point2", cls)
         val (asts, names) = pickled(unit)
         val accessor = templateOf(asts, names).childrenWith(TastyFormat.PARAM()).single { it.name == "x" }
@@ -270,15 +265,13 @@ class AbstractFlagGroundTruthTest {
 
     @Test
     fun `enumCaseValDef stays byte-unchanged -- exactly CASE STATIC ENUM, no UNITconst, no isAbstract fact exists for it`() {
-        val obj =
-            Scala3ObjectDef(
-                packageName = PKG,
-                simpleName = "Color",
-                enumCases =
-                    listOf(
-                        Scala3EnumCase("Red", 0, Scala3TypeRef(PKG, "Color")),
-                    ),
-            )
+        val obj = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = "Color",
+            enumCases = listOf(
+                Scala3EnumCase("Red", 0, Scala3TypeRef(PKG, "Color")),
+            ),
+        )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = null, objectDef = obj)
         val (asts, names) = pickled(unit)
         val caseValDef = moduleClassTemplateOf(asts, names).childrenWith(TastyFormat.VALDEF()).single {

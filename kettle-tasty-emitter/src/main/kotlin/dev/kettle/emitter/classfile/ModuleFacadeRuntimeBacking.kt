@@ -176,205 +176,204 @@ internal object ModuleFacadeRuntimeBacking {
         val skippedMembers = mutableListOf<String>()
         val superInit = resolveSuperInit(spec.parentInternalName, hostClassBytes)
 
-        val moduleBytes =
-            ClassFileEditor.moduleClass(
-                spec.moduleInternalName,
-                interfaces = emptyList(),
-                superInternalName = superInit.internalName,
-                superInitDescriptor = superInit.descriptor,
-            ) {
-                for (forwarder in spec.forwarders) {
-                    val shape = shapeOf(forwarder.hostInternalName)
-                    if (shape == null) {
-                        skippedMembers +=
-                            "kettle: ${spec.moduleInternalName}.${forwarder.name} forwards to " +
-                            "${forwarder.hostInternalName}, which has no compiled class file; skipped"
-                        continue
-                    }
-                    // hostName (FIDELITY-10): the REAL Kotlin method name on the host -- equal to `name`
-                    // for a Kotlin `fun`, but a `get<Name>` getter for a `val` property, since kotlinc never
-                    // compiles a property to a bare-named method the way scalac's own VALDEF is called.
-                    // VALCLASS-01: for a value-class-erased `fun`, the real host method carries kotlinc's
-                    // undocumented `-<hash>` name-mangle -- resolve it by scanning the compiled host `.class`
-                    // for the single method whose name is `<name>-<hash>` and whose descriptor is exactly the
-                    // (already-erased) forwarder descriptor. 0 or >1 candidates => skip with a located reason.
-                    val effectiveHostName: String
-                    val actualIsStatic: Boolean
-                    when (forwarder.hostNameResolution) {
-                        RuntimeBackingSpec.HostNameResolution.EXACT -> {
-                            val key = "${forwarder.hostName}${forwarder.descriptor}"
-                            val resolvedStatic = shape.members[key]
-                            if (resolvedStatic == null) {
-                                skippedMembers +=
-                                    "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
-                                    "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor}, but that host " +
-                                    "declares under '${forwarder.hostName}': " +
-                                    shape.members.keys.filter { it.startsWith(forwarder.hostName) }
-                                continue
-                            }
-                            effectiveHostName = forwarder.hostName
-                            actualIsStatic = resolvedStatic
+        val moduleBytes = ClassFileEditor.moduleClass(
+            spec.moduleInternalName,
+            interfaces = emptyList(),
+            superInternalName = superInit.internalName,
+            superInitDescriptor = superInit.descriptor,
+        ) {
+            for (forwarder in spec.forwarders) {
+                val shape = shapeOf(forwarder.hostInternalName)
+                if (shape == null) {
+                    skippedMembers +=
+                        "kettle: ${spec.moduleInternalName}.${forwarder.name} forwards to " +
+                        "${forwarder.hostInternalName}, which has no compiled class file; skipped"
+                    continue
+                }
+                // hostName (FIDELITY-10): the REAL Kotlin method name on the host -- equal to `name`
+                // for a Kotlin `fun`, but a `get<Name>` getter for a `val` property, since kotlinc never
+                // compiles a property to a bare-named method the way scalac's own VALDEF is called.
+                // VALCLASS-01: for a value-class-erased `fun`, the real host method carries kotlinc's
+                // undocumented `-<hash>` name-mangle -- resolve it by scanning the compiled host `.class`
+                // for the single method whose name is `<name>-<hash>` and whose descriptor is exactly the
+                // (already-erased) forwarder descriptor. 0 or >1 candidates => skip with a located reason.
+                val effectiveHostName: String
+                val actualIsStatic: Boolean
+                when (forwarder.hostNameResolution) {
+                    RuntimeBackingSpec.HostNameResolution.EXACT -> {
+                        val key = "${forwarder.hostName}${forwarder.descriptor}"
+                        val resolvedStatic = shape.members[key]
+                        if (resolvedStatic == null) {
+                            skippedMembers +=
+                                "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
+                                "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.descriptor}, but that host " +
+                                "declares under '${forwarder.hostName}': " +
+                                shape.members.keys.filter { it.startsWith(forwarder.hostName) }
+                            continue
                         }
-
-                        RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED -> {
-                            val candidates =
-                                shape.members.keys.filter {
-                                    it.startsWith("${forwarder.name}-") && it.endsWith(forwarder.descriptor)
-                                }
-                            if (candidates.size != 1) {
-                                skippedMembers +=
-                                    "kettle: ${spec.moduleInternalName}.${forwarder.name} -> a name-mangled " +
-                                    "value-class method on ${forwarder.hostInternalName}: expected exactly one method " +
-                                    "matching '${forwarder.name}-*${forwarder.descriptor}', found ${candidates.size}: " +
-                                    "$candidates; skipped"
-                                continue
-                            }
-                            effectiveHostName = candidates.single().removeSuffix(forwarder.descriptor)
-                            actualIsStatic = shape.members.getValue(candidates.single())
-                        }
-                    }
-                    if (actualIsStatic != forwarder.hostIsStatic) {
-                        skippedMembers +=
-                            "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
-                            "${forwarder.hostInternalName}.$effectiveHostName${forwarder.descriptor} to be " +
-                            "${if (forwarder.hostIsStatic) "static" else "an instance method"}, but it is " +
-                            "${if (actualIsStatic) "static" else "an instance method"}; skipped"
-                        continue
+                        effectiveHostName = forwarder.hostName
+                        actualIsStatic = resolvedStatic
                     }
 
-                    val (paramDescriptors, returnDescriptor) = splitDescriptor(forwarder.descriptor)
-                    method(forwarder.name, forwarder.descriptor) {
-                        if (forwarder.hostIsStatic) {
-                            loadArgs(paramDescriptors, firstSlot = 1)
-                            visitMethodInsn(
-                                Opcodes.INVOKESTATIC,
-                                forwarder.hostInternalName,
-                                effectiveHostName,
-                                forwarder.descriptor,
-                                false,
+                    RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED -> {
+                        val candidates =
+                            shape.members.keys.filter {
+                                it.startsWith("${forwarder.name}-") && it.endsWith(forwarder.descriptor)
+                            }
+                        if (candidates.size != 1) {
+                            skippedMembers +=
+                                "kettle: ${spec.moduleInternalName}.${forwarder.name} -> a name-mangled " +
+                                "value-class method on ${forwarder.hostInternalName}: expected exactly one method " +
+                                "matching '${forwarder.name}-*${forwarder.descriptor}', found ${candidates.size}: " +
+                                "$candidates; skipped"
+                            continue
+                        }
+                        effectiveHostName = candidates.single().removeSuffix(forwarder.descriptor)
+                        actualIsStatic = shape.members.getValue(candidates.single())
+                    }
+                }
+                if (actualIsStatic != forwarder.hostIsStatic) {
+                    skippedMembers +=
+                        "kettle: ${spec.moduleInternalName}.${forwarder.name} expected " +
+                        "${forwarder.hostInternalName}.$effectiveHostName${forwarder.descriptor} to be " +
+                        "${if (forwarder.hostIsStatic) "static" else "an instance method"}, but it is " +
+                        "${if (actualIsStatic) "static" else "an instance method"}; skipped"
+                    continue
+                }
+
+                val (paramDescriptors, returnDescriptor) = splitDescriptor(forwarder.descriptor)
+                method(forwarder.name, forwarder.descriptor) {
+                    if (forwarder.hostIsStatic) {
+                        loadArgs(paramDescriptors, firstSlot = 1)
+                        visitMethodInsn(
+                            Opcodes.INVOKESTATIC,
+                            forwarder.hostInternalName,
+                            effectiveHostName,
+                            forwarder.descriptor,
+                            false,
+                        )
+                    } else {
+                        // FIDELITY-09/companion-facade gap (found 2026-08-29): a COMPANION's singleton
+                        // is a named static field on its OUTER class (`GETSTATIC outer.<CompanionName>`),
+                        // never an INSTANCE field on the companion class itself -- mirrors
+                        // CaseClassRuntimeBacking's own identical branch. Before this fix, a plain
+                        // class's own companion facade (now built by `allFor`'s `companionFacadeSpec`)
+                        // was the FIRST caller to ever reach this INSTANCE-only branch with a companion
+                        // host, producing bytecode that read a real, reproduced
+                        // `NoSuchFieldError: <Companion> INSTANCE` -- a companion class never declares
+                        // one.
+                        if (forwarder.companionOuterInternalName != null && forwarder.companionFieldName != null) {
+                            visitFieldInsn(
+                                Opcodes.GETSTATIC,
+                                forwarder.companionOuterInternalName,
+                                forwarder.companionFieldName,
+                                "L${forwarder.hostInternalName};",
                             )
                         } else {
-                            // FIDELITY-09/companion-facade gap (found 2026-08-29): a COMPANION's singleton
-                            // is a named static field on its OUTER class (`GETSTATIC outer.<CompanionName>`),
-                            // never an INSTANCE field on the companion class itself -- mirrors
-                            // CaseClassRuntimeBacking's own identical branch. Before this fix, a plain
-                            // class's own companion facade (now built by `allFor`'s `companionFacadeSpec`)
-                            // was the FIRST caller to ever reach this INSTANCE-only branch with a companion
-                            // host, producing bytecode that read a real, reproduced
-                            // `NoSuchFieldError: <Companion> INSTANCE` -- a companion class never declares
-                            // one.
-                            if (forwarder.companionOuterInternalName != null && forwarder.companionFieldName != null) {
-                                visitFieldInsn(
-                                    Opcodes.GETSTATIC,
-                                    forwarder.companionOuterInternalName,
-                                    forwarder.companionFieldName,
-                                    "L${forwarder.hostInternalName};",
-                                )
-                            } else {
-                                visitFieldInsn(
-                                    Opcodes.GETSTATIC,
-                                    forwarder.hostInternalName,
-                                    "INSTANCE",
-                                    "L${forwarder.hostInternalName};",
-                                )
-                            }
-                            loadArgs(paramDescriptors, firstSlot = 1)
-                            visitMethodInsn(
-                                Opcodes.INVOKEVIRTUAL,
+                            visitFieldInsn(
+                                Opcodes.GETSTATIC,
                                 forwarder.hostInternalName,
-                                effectiveHostName,
-                                forwarder.descriptor,
-                                false,
+                                "INSTANCE",
+                                "L${forwarder.hostInternalName};",
                             )
                         }
-                        emitReturn(returnDescriptor)
+                        loadArgs(paramDescriptors, firstSlot = 1)
+                        visitMethodInsn(
+                            Opcodes.INVOKEVIRTUAL,
+                            forwarder.hostInternalName,
+                            effectiveHostName,
+                            forwarder.descriptor,
+                            false,
+                        )
                     }
-                }
-
-                // FIDELITY-01 (default-value half): one new reduced-arity INSTANCE method per trailing-
-                // default-suffix overload -- identical body shape to CaseClassRuntimeBacking's own use of
-                // DefaultForwarderRuntimeBacking, just landing on THIS (facade/module/companion) class
-                // instead of a real root class. Verified against the real host's own compiled bytes before
-                // being emitted -- never bytecode that lies.
-                for (forwarder in spec.defaultForwarders) {
-                    val reason = DefaultForwarderRuntimeBacking.verify(
-                        forwarder,
-                        hostClassBytes(forwarder.hostInternalName),
-                    )
-                    if (reason != null) {
-                        skippedMembers += reason
-                        continue
-                    }
-                    method(forwarder.name, forwarder.descriptor) {
-                        DefaultForwarderRuntimeBacking.emitBody(this, forwarder)
-                    }
-                }
-
-                // FIDELITY-02: one new INSTANCE method per operator-alias forwarder -- identical shape to
-                // this object's own use of DefaultForwarderRuntimeBacking just above, just calling through
-                // to the real, unchanged, plain-named method (INVOKEVIRTUAL, no mask/dummy suffix) instead
-                // of bouncing through kotlinc's own `$default`. Verified against the real host's own
-                // compiled bytes before being emitted -- never bytecode that lies.
-                for (alias in spec.operatorAliases) {
-                    val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
-                    if (reason != null) {
-                        skippedMembers += reason
-                        continue
-                    }
-                    method(alias.name, alias.descriptor) {
-                        OperatorAliasRuntimeBacking.emitBody(this, alias)
-                    }
-                }
-
-                // COMPANION-01: one new method per getter-less, @JvmField-hoisted companion val -- identical
-                // verify-then-emit shape to spec.operatorAliases just above, targeting a real STATIC FIELD
-                // instead of a real method. Verified against the real field owner's own compiled bytes
-                // before being emitted -- never bytecode that lies.
-                for (forwarder in spec.fieldForwarders) {
-                    val reason = CompanionFieldRuntimeBacking.verify(
-                        forwarder,
-                        hostClassBytes(forwarder.fieldOwnerInternalName),
-                    )
-                    if (reason != null) {
-                        skippedMembers += reason
-                        continue
-                    }
-                    method(forwarder.name, forwarder.descriptor) {
-                        CompanionFieldRuntimeBacking.emitBody(this, forwarder)
-                    }
-                }
-
-                // FIDELITY-12/13 (.planning/REQUIREMENTS.md): this module class is a runtime identity
-                // PARALLEL to the real Kotlin singleton it fronts (spec.rootInternalName's own INSTANCE
-                // field), not the same object -- so a value REAL Kotlin code produced (e.g. a function
-                // returning a plain `object`) is never `eq` to this class's own MODULE$. javap-verified
-                // against real scalac 3.3.8: a Scala 3 stable-id pattern (`case Off =>`) compiles to
-                // `Off$.MODULE$.equals(scrutinee)` -- the FACADE is the equals() receiver, the real value is
-                // the argument -- so overriding equals() HERE (never touching the real class's own compiled
-                // bytecode) is sufficient to make that match succeed regardless of which side produced the
-                // value. Sound for any object-shaped facade: a singleton carries no state, so any instance
-                // of the real host class IS the same value by construction. Only added when a real host
-                // class actually exists (a `$package` facade's `rootInternalName` is Kettle's own synthetic
-                // name that kotlinc never writes -- nothing there to recognize as equal).
-                //
-                // Does NOT fix the reverse direction -- a Scala-constructed facade instance passed into real
-                // Kotlin code that does `is Off` (a hard JVM `instanceof`, unaffected by any equals()
-                // override) -- still open, see FIDELITY-13's own note in REQUIREMENTS.md.
-                if (hostClassBytes(spec.rootInternalName) != null) {
-                    method("equals", "(Ljava/lang/Object;)Z") {
-                        visitVarInsn(Opcodes.ALOAD, 0)
-                        visitVarInsn(Opcodes.ALOAD, 1)
-                        val notSameRef = Label()
-                        visitJumpInsn(Opcodes.IF_ACMPNE, notSameRef)
-                        visitInsn(Opcodes.ICONST_1)
-                        visitInsn(Opcodes.IRETURN)
-                        visitLabel(notSameRef)
-                        visitVarInsn(Opcodes.ALOAD, 1)
-                        visitTypeInsn(Opcodes.INSTANCEOF, spec.rootInternalName)
-                        visitInsn(Opcodes.IRETURN)
-                    }
+                    emitReturn(returnDescriptor)
                 }
             }
+
+            // FIDELITY-01 (default-value half): one new reduced-arity INSTANCE method per trailing-
+            // default-suffix overload -- identical body shape to CaseClassRuntimeBacking's own use of
+            // DefaultForwarderRuntimeBacking, just landing on THIS (facade/module/companion) class
+            // instead of a real root class. Verified against the real host's own compiled bytes before
+            // being emitted -- never bytecode that lies.
+            for (forwarder in spec.defaultForwarders) {
+                val reason = DefaultForwarderRuntimeBacking.verify(
+                    forwarder,
+                    hostClassBytes(forwarder.hostInternalName),
+                )
+                if (reason != null) {
+                    skippedMembers += reason
+                    continue
+                }
+                method(forwarder.name, forwarder.descriptor) {
+                    DefaultForwarderRuntimeBacking.emitBody(this, forwarder)
+                }
+            }
+
+            // FIDELITY-02: one new INSTANCE method per operator-alias forwarder -- identical shape to
+            // this object's own use of DefaultForwarderRuntimeBacking just above, just calling through
+            // to the real, unchanged, plain-named method (INVOKEVIRTUAL, no mask/dummy suffix) instead
+            // of bouncing through kotlinc's own `$default`. Verified against the real host's own
+            // compiled bytes before being emitted -- never bytecode that lies.
+            for (alias in spec.operatorAliases) {
+                val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
+                if (reason != null) {
+                    skippedMembers += reason
+                    continue
+                }
+                method(alias.name, alias.descriptor) {
+                    OperatorAliasRuntimeBacking.emitBody(this, alias)
+                }
+            }
+
+            // COMPANION-01: one new method per getter-less, @JvmField-hoisted companion val -- identical
+            // verify-then-emit shape to spec.operatorAliases just above, targeting a real STATIC FIELD
+            // instead of a real method. Verified against the real field owner's own compiled bytes
+            // before being emitted -- never bytecode that lies.
+            for (forwarder in spec.fieldForwarders) {
+                val reason = CompanionFieldRuntimeBacking.verify(
+                    forwarder,
+                    hostClassBytes(forwarder.fieldOwnerInternalName),
+                )
+                if (reason != null) {
+                    skippedMembers += reason
+                    continue
+                }
+                method(forwarder.name, forwarder.descriptor) {
+                    CompanionFieldRuntimeBacking.emitBody(this, forwarder)
+                }
+            }
+
+            // FIDELITY-12/13 (.planning/REQUIREMENTS.md): this module class is a runtime identity
+            // PARALLEL to the real Kotlin singleton it fronts (spec.rootInternalName's own INSTANCE
+            // field), not the same object -- so a value REAL Kotlin code produced (e.g. a function
+            // returning a plain `object`) is never `eq` to this class's own MODULE$. javap-verified
+            // against real scalac 3.3.8: a Scala 3 stable-id pattern (`case Off =>`) compiles to
+            // `Off$.MODULE$.equals(scrutinee)` -- the FACADE is the equals() receiver, the real value is
+            // the argument -- so overriding equals() HERE (never touching the real class's own compiled
+            // bytecode) is sufficient to make that match succeed regardless of which side produced the
+            // value. Sound for any object-shaped facade: a singleton carries no state, so any instance
+            // of the real host class IS the same value by construction. Only added when a real host
+            // class actually exists (a `$package` facade's `rootInternalName` is Kettle's own synthetic
+            // name that kotlinc never writes -- nothing there to recognize as equal).
+            //
+            // Does NOT fix the reverse direction -- a Scala-constructed facade instance passed into real
+            // Kotlin code that does `is Off` (a hard JVM `instanceof`, unaffected by any equals()
+            // override) -- still open, see FIDELITY-13's own note in REQUIREMENTS.md.
+            if (hostClassBytes(spec.rootInternalName) != null) {
+                method("equals", "(Ljava/lang/Object;)Z") {
+                    visitVarInsn(Opcodes.ALOAD, 0)
+                    visitVarInsn(Opcodes.ALOAD, 1)
+                    val notSameRef = Label()
+                    visitJumpInsn(Opcodes.IF_ACMPNE, notSameRef)
+                    visitInsn(Opcodes.ICONST_1)
+                    visitInsn(Opcodes.IRETURN)
+                    visitLabel(notSameRef)
+                    visitVarInsn(Opcodes.ALOAD, 1)
+                    visitTypeInsn(Opcodes.INSTANCEOF, spec.rootInternalName)
+                    visitInsn(Opcodes.IRETURN)
+                }
+            }
+        }
 
         return FacadeBackingResult.Backed(moduleBytes, skippedMembers)
     }

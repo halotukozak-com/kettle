@@ -43,13 +43,12 @@ class InnerClassShapeAcceptanceTest {
               def make(o: kettle.emitted.Outer): kettle.emitted.Outer.Inner =
                 new kettle.emitted.Outer.Inner(o, 5)
             """.trimIndent()
-        val ok =
-            ScalaOracle.compile(
-                mapOf("C.scala" to consumer),
-                tmp.resolve("out1"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val ok = ScalaOracle.compile(
+            mapOf("C.scala" to consumer),
+            tmp.resolve("out1"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(
             ok.success,
             "scalac rejected constructing the Kettle-emitted inner class, outer first:\n" + ok.output,
@@ -69,12 +68,11 @@ class InnerClassShapeAcceptanceTest {
             object D:
               def bad(): kettle.emitted.Outer.Inner = new kettle.emitted.Outer.Inner(5)
             """.trimIndent()
-        val bad =
-            ScalaOracle.compile(
-                mapOf("D.scala" to consumer),
-                tmp.resolve("out2"),
-                extraClasspath = listOf(dep),
-            )
+        val bad = ScalaOracle.compile(
+            mapOf("D.scala" to consumer),
+            tmp.resolve("out2"),
+            extraClasspath = listOf(dep),
+        )
         // The single most important assertion in this file: this is the compile-time replacement for the
         // silent wrong-arity NoSuchMethodError INNER-01 exists to close.
         assertFalse(bad.success, "omitting the outer argument must fail to compile:\n" + bad.output)
@@ -94,12 +92,11 @@ class InnerClassShapeAcceptanceTest {
             object E:
               val x: kettle.emitted.Outer.NotDeclared = null
             """.trimIndent()
-        val bad =
-            ScalaOracle.compile(
-                mapOf("E.scala" to consumer),
-                tmp.resolve("out3"),
-                extraClasspath = listOf(dep),
-            )
+        val bad = ScalaOracle.compile(
+            mapOf("E.scala" to consumer),
+            tmp.resolve("out3"),
+            extraClasspath = listOf(dep),
+        )
         assertFalse(bad.success, "a type the TASTY never declared must not resolve:\n" + bad.output)
         assertTrue(bad.errorCount >= 1)
 
@@ -118,30 +115,27 @@ class InnerClassShapeAcceptanceTest {
 
         val OUTER_REF = Scala3TypeRef(PKG, "Outer")
 
-        val OUTER_CLASS =
-            Scala3ClassDef(
-                packageName = PKG,
-                simpleName = "Outer",
-                classParent = Scala3TypeRef.OBJECT,
-                ctorParams = listOf(Scala3Param("label", STRING)),
-            )
+        val OUTER_CLASS = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = "Outer",
+            classParent = Scala3TypeRef.OBJECT,
+            ctorParams = listOf(Scala3Param("label", STRING)),
+        )
 
         // The leading-outer shape Task 1's extractor now produces: [outer: kettle.emitted.Outer, n: Int].
-        val INNER_CLASS =
-            Scala3ClassDef(
-                packageName = PKG,
-                simpleName = "Inner",
-                classParent = Scala3TypeRef.OBJECT,
-                ctorParams = listOf(Scala3Param("outer", OUTER_REF), Scala3Param("n", INT)),
-                owner = OUTER_REF,
-            )
+        val INNER_CLASS = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = "Inner",
+            classParent = Scala3TypeRef.OBJECT,
+            ctorParams = listOf(Scala3Param("outer", OUTER_REF), Scala3Param("n", INT)),
+            owner = OUTER_REF,
+        )
 
-        val OUTER_OBJECT =
-            Scala3ObjectDef(
-                packageName = PKG,
-                simpleName = "Outer",
-                nestedClasses = listOf(INNER_CLASS),
-            )
+        val OUTER_OBJECT = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = "Outer",
+            nestedClasses = listOf(INNER_CLASS),
+        )
 
         val OUTER_UNIT = Scala3SourceUnit(PKG, "Outer", classDef = OUTER_CLASS, objectDef = OUTER_OBJECT)
     }

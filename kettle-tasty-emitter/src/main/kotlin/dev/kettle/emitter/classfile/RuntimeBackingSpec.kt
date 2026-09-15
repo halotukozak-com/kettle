@@ -635,20 +635,19 @@ data class RuntimeBackingSpec(
                 val nestedRef = Scala3TypeRef("", nested.simpleName, owner = ownerRef)
                 val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
                 val facade = facadeForwarders(nested)
-                val ownSpec =
-                    RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.MODULE_FACADE,
-                        rootInternalName = nestedRootInternalName,
-                        moduleInternalName = "$nestedRootInternalName$",
-                        simpleName = nested.simpleName,
-                        forwarders = facade.forwarders,
-                        defaultForwarders = facade.defaultForwarders,
-                        operatorAliases = facade.operatorAliases,
-                        parentInternalName =
-                            nested.classParent
-                                .takeIf { it != Scala3TypeRef.OBJECT }
-                                ?.let { JvmDescriptors.internalNameOf(it) },
-                    )
+                val ownSpec = RuntimeBackingSpec(
+                    kind = RuntimeBackingKind.MODULE_FACADE,
+                    rootInternalName = nestedRootInternalName,
+                    moduleInternalName = "$nestedRootInternalName$",
+                    simpleName = nested.simpleName,
+                    forwarders = facade.forwarders,
+                    defaultForwarders = facade.defaultForwarders,
+                    operatorAliases = facade.operatorAliases,
+                    parentInternalName =
+                        nested.classParent
+                            .takeIf { it != Scala3TypeRef.OBJECT }
+                            ?.let { JvmDescriptors.internalNameOf(it) },
+                )
                 listOf(ownSpec) + nestedSpecsFor(nested)
             }
         }
@@ -663,21 +662,20 @@ data class RuntimeBackingSpec(
             objectDef.nestedClasses.filter { it.isCase }.flatMap { cls ->
                 val nestedRef = Scala3TypeRef("", cls.simpleName, owner = requireNotNull(cls.owner))
                 val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
-                val ownSpec =
-                    RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.CASE_CLASS,
-                        rootInternalName = nestedRootInternalName,
-                        moduleInternalName = "$nestedRootInternalName$",
-                        simpleName = cls.simpleName,
-                        accessors = cls.caseAccessors.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
-                        // DEFARG-01 partial `copy` is TOP-LEVEL-data-class only (see
-                        // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
-                        // class never carries a Scala3DefDef.copyOverload, so no entry is produced here.
-                        copyOverloads =
-                            cls.methods.mapNotNull { m ->
-                                m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
-                            },
-                    )
+                val ownSpec = RuntimeBackingSpec(
+                    kind = RuntimeBackingKind.CASE_CLASS,
+                    rootInternalName = nestedRootInternalName,
+                    moduleInternalName = "$nestedRootInternalName$",
+                    simpleName = cls.simpleName,
+                    accessors = cls.caseAccessors.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
+                    // DEFARG-01 partial `copy` is TOP-LEVEL-data-class only (see
+                    // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
+                    // class never carries a Scala3DefDef.copyOverload, so no entry is produced here.
+                    copyOverloads =
+                        cls.methods.mapNotNull { m ->
+                            m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
+                        },
+                )
                 val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
                 listOf(ownSpec) + (nestedCompanion?.let { nestedSpecsFor(it) } ?: emptyList())
             } + standaloneNestedModuleSpecsFor(objectDef)
@@ -959,11 +957,10 @@ data class RuntimeBackingSpec(
         ): DefaultForwarder? {
             val forward = def.defaultForward ?: return null
             return runCatching {
-                val descriptor =
-                    JvmDescriptors.methodDescriptor(
-                        listOfNotNull(def.receiverParam?.type) + def.params.map { it.type },
-                        def.returnType,
-                    )
+                val descriptor = JvmDescriptors.methodDescriptor(
+                    listOfNotNull(def.receiverParam?.type) + def.params.map { it.type },
+                    def.returnType,
+                )
                 val receiverDescriptor =
                     when (receiverSource) {
                         DefaultReceiverSource.NONE -> {
@@ -1078,27 +1075,26 @@ data class RuntimeBackingSpec(
          * encode PER-CHARACTER, leaving an alphanumeric/underscore prefix like `unary_` untouched --
          * `unary_-` -> `unary_$minus` -- exactly what this function does by mapping one [Char] at a time.
          */
-        private val OPERATOR_CHAR_ENCODINGS: Map<Char, String> =
-            mapOf(
-                '~' to "\$tilde",
-                '=' to "\$eq",
-                '<' to "\$less",
-                '>' to "\$greater",
-                '!' to "\$bang",
-                '#' to "\$hash",
-                '%' to "\$percent",
-                '^' to "\$up",
-                '&' to "\$amp",
-                '|' to "\$bar",
-                '+' to "\$plus",
-                '-' to "\$minus",
-                ':' to "\$colon",
-                '\\' to "\$bslash",
-                '/' to "\$div",
-                '*' to "\$times",
-                '?' to "\$qmark",
-                '@' to "\$at",
-            )
+        private val OPERATOR_CHAR_ENCODINGS: Map<Char, String> = mapOf(
+            '~' to "\$tilde",
+            '=' to "\$eq",
+            '<' to "\$less",
+            '>' to "\$greater",
+            '!' to "\$bang",
+            '#' to "\$hash",
+            '%' to "\$percent",
+            '^' to "\$up",
+            '&' to "\$amp",
+            '|' to "\$bar",
+            '+' to "\$plus",
+            '-' to "\$minus",
+            ':' to "\$colon",
+            '\\' to "\$bslash",
+            '/' to "\$div",
+            '*' to "\$times",
+            '?' to "\$qmark",
+            '@' to "\$at",
+        )
 
         /** Encodes [name] (a TASTY-visible Scala method name, e.g. `+` or `unary_-`) into the real JVM-legal
          *  method name real scalac itself would emit/expect for it -- see [OPERATOR_CHAR_ENCODINGS]'s own KDoc. */

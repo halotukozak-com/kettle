@@ -80,26 +80,24 @@ class ClassPickler(private val names: NameTableWriter) {
             }
         val parentApply = lengthFramed(TastyFormat.APPLY(), lengthFramed(TastyFormat.SELECTin(), selectInContent))
 
-        val constructor =
-            lengthFramed(
-                TastyFormat.DEFDEF(),
-                buffer {
-                    it.writeNat(initRef)
-                    it.writeByte(TastyFormat.EMPTYCLAUSE())
-                    it.writeByte(TastyFormat.TYPEREF())
-                    it.writeNat(unitRef)
-                    it.writeByte(TastyFormat.TERMREFpkg())
-                    it.writeNat(scalaPackageRef)
-                    it.writeByte(TastyFormat.STABLE())
-                },
-            )
+        val constructor = lengthFramed(
+            TastyFormat.DEFDEF(),
+            buffer {
+                it.writeNat(initRef)
+                it.writeByte(TastyFormat.EMPTYCLAUSE())
+                it.writeByte(TastyFormat.TYPEREF())
+                it.writeNat(unitRef)
+                it.writeByte(TastyFormat.TERMREFpkg())
+                it.writeNat(scalaPackageRef)
+                it.writeByte(TastyFormat.STABLE())
+            },
+        )
 
         val template = lengthFramed(TastyFormat.TEMPLATE(), parentApply + constructor)
-        val typeDef =
-            lengthFramed(
-                TastyFormat.TYPEDEF(),
-                buffer { it.writeNat(classNameRef) } + template,
-            )
+        val typeDef = lengthFramed(
+            TastyFormat.TYPEDEF(),
+            buffer { it.writeNat(classNameRef) } + template,
+        )
         val packageContent =
             buffer {
                 it.writeByte(TastyFormat.TERMREFpkg())

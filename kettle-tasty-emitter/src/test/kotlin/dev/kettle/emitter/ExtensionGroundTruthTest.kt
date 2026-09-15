@@ -357,20 +357,18 @@ class ExtensionGroundTruthTest {
     @Test
     fun `two same-named extension methods on DIFFERENT receiver types resolve per the measured per-version SIP-54 capability`() {
         val out = Files.createTempDirectory("kettle-extension-multi")
-        val result =
-            ScalaOracle.compile(
-                mapOf("Multi.scala" to MULTI_SOURCE),
-                out,
-                options = listOf("-Werror"),
-            )
+        val result = ScalaOracle.compile(
+            mapOf("Multi.scala" to MULTI_SOURCE),
+            out,
+            options = listOf("-Werror"),
+        )
         if (currentScalaHasSip54()) {
             assertTrue(result.success, "multi-source extension resolution failed to compile:\n" + result.output)
-            val value =
-                ScalaOracle.invokeObjectMethod(
-                    listOf(out),
-                    "kettle.extref.Usage",
-                    "run",
-                )
+            val value = ScalaOracle.invokeObjectMethod(
+                listOf(out),
+                "kettle.extref.Usage",
+                "run",
+            )
             assertEquals("12", value)
         } else {
             assertFalse(

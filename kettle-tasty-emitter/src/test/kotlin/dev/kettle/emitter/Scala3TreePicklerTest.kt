@@ -115,13 +115,12 @@ class Scala3TreePicklerTest {
         fun varianceUnit(name: String, variance: Scala3Variance) = Scala3SourceUnit(
             PKG,
             name,
-            classDef =
-                Scala3ClassDef(
-                    PKG,
-                    name,
-                    typeParams = listOf(Scala3TypeParam("A", variance)),
-                    classParent = Scala3TypeRef.OBJECT,
-                ),
+            classDef = Scala3ClassDef(
+                PKG,
+                name,
+                typeParams = listOf(Scala3TypeParam("A", variance)),
+                classParent = Scala3TypeRef.OBJECT,
+            ),
         )
 
         val (cov, _) = pickle(varianceUnit("Cov", Scala3Variance.COVARIANT))
@@ -166,12 +165,11 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a method with parameters emits one PARAM per parameter and no EMPTYCLAUSE`() {
-        val method =
-            Scala3DefDef(
-                "withParams",
-                Scala3TypeRef.UNIT,
-                params = listOf(Scala3Param("x", Scala3TypeRef.UNIT), Scala3Param("y", Scala3TypeRef.UNIT)),
-            )
+        val method = Scala3DefDef(
+            "withParams",
+            Scala3TypeRef.UNIT,
+            params = listOf(Scala3Param("x", Scala3TypeRef.UNIT), Scala3Param("y", Scala3TypeRef.UNIT)),
+        )
         val (asts, _) = pickle(unitWithMethod("WithParams", method))
         val childTags = methodDefDef(asts).children.map { it.tag }
         assertEquals(2, childTags.count { it == TastyFormat.PARAM() }) { AstDecoder.render(asts) }
@@ -197,13 +195,12 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a method-level TYPEPARAM matches ArrowShapeGroundTruthTest's measured shape and is the first DEFDEF child`() {
-        val method =
-            Scala3DefDef(
-                "identity",
-                Scala3TypeRef.typeParam("A"),
-                typeParams = listOf(Scala3TypeParam("A")),
-                params = listOf(Scala3Param("a", Scala3TypeRef.typeParam("A"))),
-            )
+        val method = Scala3DefDef(
+            "identity",
+            Scala3TypeRef.typeParam("A"),
+            typeParams = listOf(Scala3TypeParam("A")),
+            params = listOf(Scala3Param("a", Scala3TypeRef.typeParam("A"))),
+        )
         val (asts, _) = pickle(unitWithMethod("Poly", method))
         val defDef = methodDefDef(asts)
         val typeParam = defDef.child(TastyFormat.TYPEPARAM())!!
@@ -245,31 +242,28 @@ class Scala3TreePicklerTest {
      */
     @Test
     fun `two independent generic methods each keep their own type-parameter self-reference, no cross-contamination`() {
-        val identity =
-            Scala3DefDef(
-                "identity",
-                Scala3TypeRef.typeParam("A"),
-                typeParams = listOf(Scala3TypeParam("A")),
-                params = listOf(Scala3Param("a", Scala3TypeRef.typeParam("A"))),
-            )
-        val wrap =
-            Scala3DefDef(
-                "wrap",
-                Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.typeParam("A"))),
-                typeParams = listOf(Scala3TypeParam("A")),
-                params = listOf(Scala3Param("a", Scala3TypeRef.typeParam("A"))),
-            )
-        val unit =
-            Scala3SourceUnit(
+        val identity = Scala3DefDef(
+            "identity",
+            Scala3TypeRef.typeParam("A"),
+            typeParams = listOf(Scala3TypeParam("A")),
+            params = listOf(Scala3Param("a", Scala3TypeRef.typeParam("A"))),
+        )
+        val wrap = Scala3DefDef(
+            "wrap",
+            Scala3TypeRef("kettle.sample", "Box", typeArguments = listOf(Scala3TypeRef.typeParam("A"))),
+            typeParams = listOf(Scala3TypeParam("A")),
+            params = listOf(Scala3Param("a", Scala3TypeRef.typeParam("A"))),
+        )
+        val unit = Scala3SourceUnit(
+            PKG,
+            "Poly",
+            classDef = Scala3ClassDef(
                 PKG,
                 "Poly",
-                classDef = Scala3ClassDef(
-                    PKG,
-                    "Poly",
-                    classParent = Scala3TypeRef.OBJECT,
-                    methods = listOf(identity, wrap),
-                ),
-            )
+                classParent = Scala3TypeRef.OBJECT,
+                methods = listOf(identity, wrap),
+            ),
+        )
         val (asts, names) = pickled(unit)
         val decoded = AstDecoder.decode(asts, names) // throws on any declared-length/content mismatch
 
@@ -341,13 +335,12 @@ class Scala3TreePicklerTest {
     @Test
     fun `an extension with a receiver and one own param pickles PARAM SPLITCLAUSE PARAM with receiver first`() {
         val boxRef = Scala3TypeRef(PKG, "Box")
-        val method =
-            Scala3DefDef(
-                "plus",
-                INT,
-                receiverParam = Scala3Param("self", boxRef),
-                params = listOf(Scala3Param("n", INT)),
-            )
+        val method = Scala3DefDef(
+            "plus",
+            INT,
+            receiverParam = Scala3Param("self", boxRef),
+            params = listOf(Scala3Param("n", INT)),
+        )
         val (asts, names) = pickled(unitWithObjectMethods("PlusExt", listOf(method)))
         val template = soleModuleClassTemplateOf(asts, names)
         val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "plus" }
@@ -434,14 +427,13 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a using-only method pickles PARAM EMPTYCLAUSE with GIVEN on the sole PARAM`() {
-        val method =
-            Scala3DefDef(
-                "greetUsing",
-                STRING,
-                contextParams = listOf(Scala3Param("logger", COLOR_REF)),
-                params = emptyList(),
-                hasParamClause = true,
-            )
+        val method = Scala3DefDef(
+            "greetUsing",
+            STRING,
+            contextParams = listOf(Scala3Param("logger", COLOR_REF)),
+            params = emptyList(),
+            hasParamClause = true,
+        )
         val (asts, names) = pickled(unitWithObjectMethods("GreetUsing", listOf(method)))
         val template = soleModuleClassTemplateOf(asts, names)
         val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "greetUsing" }
@@ -460,13 +452,12 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a using clause plus a regular own param pickles PARAM SPLITCLAUSE PARAM with GIVEN only on the first`() {
-        val method =
-            Scala3DefDef(
-                "greetMixed",
-                STRING,
-                contextParams = listOf(Scala3Param("logger", COLOR_REF)),
-                params = listOf(Scala3Param("name", STRING)),
-            )
+        val method = Scala3DefDef(
+            "greetMixed",
+            STRING,
+            contextParams = listOf(Scala3Param("logger", COLOR_REF)),
+            params = listOf(Scala3Param("name", STRING)),
+        )
         val (asts, names) = pickled(unitWithObjectMethods("GreetMixed", listOf(method)))
         val template = soleModuleClassTemplateOf(asts, names)
         val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "greetMixed" }
@@ -486,13 +477,12 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `two context parameters pickle as two consecutive GIVEN-flagged PARAMs with no SPLITCLAUSE between them`() {
-        val method =
-            Scala3DefDef(
-                "greetTwo",
-                STRING,
-                contextParams = listOf(Scala3Param("logger", COLOR_REF), Scala3Param("extra", STRING)),
-                params = emptyList(),
-            )
+        val method = Scala3DefDef(
+            "greetTwo",
+            STRING,
+            contextParams = listOf(Scala3Param("logger", COLOR_REF), Scala3Param("extra", STRING)),
+            params = emptyList(),
+        )
         val (asts, names) = pickled(unitWithObjectMethods("GreetTwo", listOf(method)))
         val template = soleModuleClassTemplateOf(asts, names)
         val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "greetTwo" }
@@ -513,14 +503,13 @@ class Scala3TreePicklerTest {
     @Test
     fun `a context parameter plus an extension receiver plus own params pickles the measured combined shape`() {
         val boxRef = Scala3TypeRef(PKG, "Box")
-        val method =
-            Scala3DefDef(
-                "described",
-                INT,
-                contextParams = listOf(Scala3Param("logger", COLOR_REF)),
-                receiverParam = Scala3Param("b", boxRef),
-                params = listOf(Scala3Param("n", INT)),
-            )
+        val method = Scala3DefDef(
+            "described",
+            INT,
+            contextParams = listOf(Scala3Param("logger", COLOR_REF)),
+            receiverParam = Scala3Param("b", boxRef),
+            params = listOf(Scala3Param("n", INT)),
+        )
         val (asts, names) = pickled(unitWithObjectMethods("DescribedExt", listOf(method)))
         val template = soleModuleClassTemplateOf(asts, names)
         val defDefNode = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "described" }
@@ -592,16 +581,15 @@ class Scala3TreePicklerTest {
         ctorParams: List<Scala3Param> = listOf(Scala3Param("x", INT), Scala3Param("y", INT)),
         caseAccessors: List<Scala3ValDef> = listOf(Scala3ValDef("x", INT), Scala3ValDef("y", INT)),
     ): Scala3SourceUnit {
-        val cls =
-            Scala3ClassDef(
-                PKG,
-                "Point",
-                classParent = Scala3TypeRef.OBJECT,
-                traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE),
-                isCase = isCase,
-                ctorParams = ctorParams,
-                caseAccessors = if (isCase) caseAccessors else emptyList(),
-            )
+        val cls = Scala3ClassDef(
+            PKG,
+            "Point",
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = listOf(Scala3TypeRef.PRODUCT, Scala3TypeRef.SERIALIZABLE),
+            isCase = isCase,
+            ctorParams = ctorParams,
+            caseAccessors = if (isCase) caseAccessors else emptyList(),
+        )
         return Scala3SourceUnit(PKG, "Point", classDef = cls)
     }
 
@@ -641,11 +629,10 @@ class Scala3TreePicklerTest {
     @Test
     fun `the parent sequence is APPLY then two IDENTtpt naming Product and Serializable`() {
         val (asts, names) = pickled(pointCaseClass())
-        val parentNodes =
-            namedTemplateOf(
-                asts,
-                names,
-            ).children.filter { it.tag == TastyFormat.APPLY() || it.tag == TastyFormat.IDENTtpt() }
+        val parentNodes = namedTemplateOf(
+            asts,
+            names,
+        ).children.filter { it.tag == TastyFormat.APPLY() || it.tag == TastyFormat.IDENTtpt() }
         assertEquals(TastyFormat.APPLY(), parentNodes.first().tag) { AstDecoder.render(asts, names) }
         val identNames = parentNodes.filter { it.tag == TastyFormat.IDENTtpt() }.map { it.name }
         assertEquals(listOf("Product", "Serializable"), identNames) { AstDecoder.render(asts, names) }
@@ -661,13 +648,12 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a class with ctorParams but isCase false produces PARAM nodes and no CASE flag`() {
-        val cls =
-            Scala3ClassDef(
-                PKG,
-                "PlainCtor",
-                classParent = Scala3TypeRef.OBJECT,
-                ctorParams = listOf(Scala3Param("a", INT)),
-            )
+        val cls = Scala3ClassDef(
+            PKG,
+            "PlainCtor",
+            classParent = Scala3TypeRef.OBJECT,
+            ctorParams = listOf(Scala3Param("a", INT)),
+        )
         val unit = Scala3SourceUnit(PKG, "PlainCtor", classDef = cls)
         val (asts, names) = pickled(unit)
         assertFalse(namedTypedefOf(asts, names).hasFlag(TastyFormat.CASE())) { AstDecoder.render(asts, names) }
@@ -681,16 +667,15 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `an enum root pickles exactly the measured ENUM SEALED ABSTRACT flag set`() {
-        val cls =
-            Scala3ClassDef(
-                PKG,
-                "Color",
-                classParent = Scala3TypeRef.OBJECT,
-                traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
-                isEnum = true,
-                isSealed = true,
-                isAbstract = true,
-            )
+        val cls = Scala3ClassDef(
+            PKG,
+            "Color",
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
+            isEnum = true,
+            isSealed = true,
+            isAbstract = true,
+        )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
         val (asts, names) = pickled(unit)
         assertEquals(
@@ -701,16 +686,15 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `an enum root's TEMPLATE parents include an IDENTtpt naming Enum resolved under scala reflect`() {
-        val cls =
-            Scala3ClassDef(
-                PKG,
-                "Color",
-                classParent = Scala3TypeRef.OBJECT,
-                traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
-                isEnum = true,
-                isSealed = true,
-                isAbstract = true,
-            )
+        val cls = Scala3ClassDef(
+            PKG,
+            "Color",
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
+            isEnum = true,
+            isSealed = true,
+            isAbstract = true,
+        )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
         val (asts, names) = pickled(unit)
         val template = namedTemplateOf(asts, names)
@@ -724,24 +708,23 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `three Child annotations pickle in order each naming Child and carrying a by-name term reference`() {
-        val cls =
-            Scala3ClassDef(
-                PKG,
-                "Color",
-                classParent = Scala3TypeRef.OBJECT,
-                traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
-                isEnum = true,
-                isSealed = true,
-                isAbstract = true,
-                annotations =
-                    listOf("RED", "GREEN", "BLUE").map {
-                        Scala3Annotation(
-                            Scala3TypeRef.CHILD_ANNOTATION,
-                            termArgumentOwner = COLOR_REF,
-                            termArgumentName = it,
-                        )
-                    },
-            )
+        val cls = Scala3ClassDef(
+            PKG,
+            "Color",
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
+            isEnum = true,
+            isSealed = true,
+            isAbstract = true,
+            annotations =
+                listOf("RED", "GREEN", "BLUE").map {
+                    Scala3Annotation(
+                        Scala3TypeRef.CHILD_ANNOTATION,
+                        termArgumentOwner = COLOR_REF,
+                        termArgumentName = it,
+                    )
+                },
+        )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
         val (asts, names) = pickled(unit)
         val typeDef = namedTypedefOf(asts, names)
@@ -763,13 +746,12 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a class with isEnum false writes no ENUM SEALED ABSTRACT flag and no annotation node`() {
-        val cls =
-            Scala3ClassDef(
-                PKG,
-                "Plain",
-                classParent = Scala3TypeRef.OBJECT,
-                isEnum = false,
-            )
+        val cls = Scala3ClassDef(
+            PKG,
+            "Plain",
+            classParent = Scala3TypeRef.OBJECT,
+            isEnum = false,
+        )
         val unit = Scala3SourceUnit(PKG, "Plain", classDef = cls)
         val (asts, names) = pickled(unit)
         val typeDef = namedTypedefOf(asts, names)
@@ -801,15 +783,14 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a sealed abstract class root's flag order matches SealedGroundTruthTest's measured order`() {
-        val cls =
-            Scala3ClassDef(
-                PKG,
-                "Expr",
-                isTrait = false,
-                classParent = Scala3TypeRef.OBJECT,
-                isSealed = true,
-                isAbstract = true,
-            )
+        val cls = Scala3ClassDef(
+            PKG,
+            "Expr",
+            isTrait = false,
+            classParent = Scala3TypeRef.OBJECT,
+            isSealed = true,
+            isAbstract = true,
+        )
         val unit = Scala3SourceUnit(PKG, "Expr", classDef = cls)
         val (asts, names) = pickled(unit)
         assertEquals(
@@ -820,16 +801,15 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `an enum root's flag order still matches EnumGroundTruthTest's measured order after the reorder`() {
-        val cls =
-            Scala3ClassDef(
-                PKG,
-                "Color",
-                classParent = Scala3TypeRef.OBJECT,
-                traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
-                isEnum = true,
-                isSealed = true,
-                isAbstract = true,
-            )
+        val cls = Scala3ClassDef(
+            PKG,
+            "Color",
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
+            isEnum = true,
+            isSealed = true,
+            isAbstract = true,
+        )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
         val (asts, names) = pickled(unit)
         assertEquals(
@@ -841,14 +821,13 @@ class Scala3TreePicklerTest {
     @Test
     fun `a class-shaped Child argument pickles TYPEREF then TERMREFpkg, never TERMREF`() {
         val circleRef = Scala3TypeRef(PKG, "Circle")
-        val cls =
-            Scala3ClassDef(
-                PKG,
-                "Shape",
-                isTrait = true,
-                isSealed = true,
-                annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = circleRef)),
-            )
+        val cls = Scala3ClassDef(
+            PKG,
+            "Shape",
+            isTrait = true,
+            isSealed = true,
+            annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = circleRef)),
+        )
         val unit = Scala3SourceUnit(PKG, "Shape", classDef = cls)
         val (asts, names) = pickled(unit)
         val typeDef = namedTypedefOf(asts, names)
@@ -865,21 +844,19 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a top-level term-shaped Child argument pickles TERMREF then TERMREFpkg`() {
-        val cls =
-            Scala3ClassDef(
-                PKG,
-                "Result",
-                isTrait = true,
-                isSealed = true,
-                annotations =
-                    listOf(
-                        Scala3Annotation(
-                            Scala3TypeRef.CHILD_ANNOTATION,
-                            termArgumentPackage = PKG,
-                            termArgumentName = "Loading",
-                        ),
-                    ),
-            )
+        val cls = Scala3ClassDef(
+            PKG,
+            "Result",
+            isTrait = true,
+            isSealed = true,
+            annotations = listOf(
+                Scala3Annotation(
+                    Scala3TypeRef.CHILD_ANNOTATION,
+                    termArgumentPackage = PKG,
+                    termArgumentName = "Loading",
+                ),
+            ),
+        )
         val unit = Scala3SourceUnit(PKG, "Result", classDef = cls)
         val (asts, names) = pickled(unit)
         val typeDef = namedTypedefOf(asts, names)
@@ -896,24 +873,22 @@ class Scala3TreePicklerTest {
     @Test
     fun `the Phase 4 companion-owned Child argument pickles byte-identically to before 05-03`() {
         val colorRef = Scala3TypeRef(PKG, "Color")
-        val cls =
-            Scala3ClassDef(
-                PKG,
-                "Color",
-                classParent = Scala3TypeRef.OBJECT,
-                traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
-                isEnum = true,
-                isSealed = true,
-                isAbstract = true,
-                annotations =
-                    listOf(
-                        Scala3Annotation(
-                            Scala3TypeRef.CHILD_ANNOTATION,
-                            termArgumentOwner = colorRef,
-                            termArgumentName = "RED",
-                        ),
-                    ),
-            )
+        val cls = Scala3ClassDef(
+            PKG,
+            "Color",
+            classParent = Scala3TypeRef.OBJECT,
+            traitParents = listOf(Scala3TypeRef.REFLECT_ENUM),
+            isEnum = true,
+            isSealed = true,
+            isAbstract = true,
+            annotations = listOf(
+                Scala3Annotation(
+                    Scala3TypeRef.CHILD_ANNOTATION,
+                    termArgumentOwner = colorRef,
+                    termArgumentName = "RED",
+                ),
+            ),
+        )
         val unit = Scala3SourceUnit(PKG, "Color", classDef = cls)
         val (asts, _) = pickle(unit)
         assertArrayEquals(ENUM_CHILD_PRE_05_03_ASTS, asts) {
@@ -930,15 +905,14 @@ class Scala3TreePicklerTest {
         typeAliases: List<Scala3TypeAlias> = emptyList(),
         methods: List<Scala3DefDef> = emptyList(),
     ): Scala3SourceUnit {
-        val obj =
-            Scala3ObjectDef(
-                PKG,
-                "Color",
-                traitParents = listOf(Scala3TypeRef.MIRROR_SUM),
-                methods = methods,
-                enumCases = enumCases,
-                typeAliases = typeAliases,
-            )
+        val obj = Scala3ObjectDef(
+            PKG,
+            "Color",
+            traitParents = listOf(Scala3TypeRef.MIRROR_SUM),
+            methods = methods,
+            enumCases = enumCases,
+            typeAliases = typeAliases,
+        )
         return Scala3SourceUnit(PKG, "Color", objectDef = obj)
     }
 
@@ -971,18 +945,16 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `a MirroredMonoType type alias pickles a TYPEDEF whose body is a bare type reference, not a TEMPLATE`() {
-        val (asts, names) =
-            pickled(
-                colorEnumObject(
-                    typeAliases =
-                        listOf(
-                            Scala3TypeAlias(
-                                "MirroredMonoType",
-                                COLOR_REF,
-                            ),
-                        ),
+        val (asts, names) = pickled(
+            colorEnumObject(
+                typeAliases = listOf(
+                    Scala3TypeAlias(
+                        "MirroredMonoType",
+                        COLOR_REF,
+                    ),
                 ),
-            )
+            ),
+        )
         val template = moduleClassTemplateOf(asts, names, $$"Color$")
         val alias = template.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "MirroredMonoType" }
         assertNull(alias.child(TastyFormat.TEMPLATE())) { AstDecoder.render(asts, names) }
@@ -1224,12 +1196,11 @@ class Scala3TreePicklerTest {
 
     @Test
     fun `pickling an object with a member typed as a type parameter throws naming the parameter`() {
-        val obj =
-            Scala3ObjectDef(
-                PKG,
-                "NoTypeParam",
-                methods = listOf(Scala3DefDef("get", Scala3TypeRef.typeParam("T"))),
-            )
+        val obj = Scala3ObjectDef(
+            PKG,
+            "NoTypeParam",
+            methods = listOf(Scala3DefDef("get", Scala3TypeRef.typeParam("T"))),
+        )
         val unit = Scala3SourceUnit(PKG, "NoTypeParam", objectDef = obj)
         val error =
             assertThrows(IllegalArgumentException::class.java) {
@@ -1243,13 +1214,12 @@ class Scala3TreePicklerTest {
     @Test
     fun `pickling a unit with an applied generic type argument no longer throws — it pickles APPLIEDtpt`() {
         val appliedRef = Scala3TypeRef(PKG, "Box", typeArguments = listOf(Scala3TypeRef.ANY))
-        val cls =
-            Scala3ClassDef(
-                PKG,
-                "Generic",
-                classParent = Scala3TypeRef.OBJECT,
-                methods = listOf(Scala3DefDef("get", appliedRef)),
-            )
+        val cls = Scala3ClassDef(
+            PKG,
+            "Generic",
+            classParent = Scala3TypeRef.OBJECT,
+            methods = listOf(Scala3DefDef("get", appliedRef)),
+        )
         val unit = Scala3SourceUnit(PKG, "Generic", classDef = cls)
         val asts = Scala3TreePickler(NameTableWriter()).pickle(unit)
         assertTrue(AstDecoder.tags(asts).contains(TastyFormat.APPLIEDtpt())) { AstDecoder.render(asts) }
@@ -1264,25 +1234,23 @@ class Scala3TreePicklerTest {
      */
     private fun nestedEitherUnit(): Scala3SourceUnit {
         val eitherOwner = Scala3TypeRef(PKG, "Either")
-        val leftClass =
-            Scala3ClassDef(
-                packageName = PKG,
-                simpleName = "Left",
-                classParent = Scala3TypeRef.OBJECT,
-                typeParams = listOf(Scala3TypeParam("A", Scala3Variance.COVARIANT)),
-                isCase = true,
-                ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("A"))),
-                caseAccessors = listOf(Scala3ValDef("value", Scala3TypeRef.typeParam("A"))),
-                owner = eitherOwner,
-            )
+        val leftClass = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = "Left",
+            classParent = Scala3TypeRef.OBJECT,
+            typeParams = listOf(Scala3TypeParam("A", Scala3Variance.COVARIANT)),
+            isCase = true,
+            ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("A"))),
+            caseAccessors = listOf(Scala3ValDef("value", Scala3TypeRef.typeParam("A"))),
+            owner = eitherOwner,
+        )
         val leftCompanion = Scala3ObjectDef(packageName = PKG, simpleName = "Left")
-        val eitherObject =
-            Scala3ObjectDef(
-                packageName = PKG,
-                simpleName = "Either",
-                nestedClasses = listOf(leftClass),
-                nestedObjects = listOf(leftCompanion),
-            )
+        val eitherObject = Scala3ObjectDef(
+            packageName = PKG,
+            simpleName = "Either",
+            nestedClasses = listOf(leftClass),
+            nestedObjects = listOf(leftCompanion),
+        )
         return Scala3SourceUnit(PKG, "Either", objectDef = eitherObject)
     }
 
@@ -1418,20 +1386,18 @@ class Scala3TreePicklerTest {
     companion object {
         private const val PKG = "kettle.emitted"
 
-        private val BOX_UNIT =
-            Scala3SourceUnit(
+        private val BOX_UNIT = Scala3SourceUnit(
+            PKG,
+            "Box",
+            classDef = Scala3ClassDef(
                 PKG,
                 "Box",
-                classDef =
-                    Scala3ClassDef(
-                        PKG,
-                        "Box",
-                        typeParams = listOf(Scala3TypeParam("A", Scala3Variance.COVARIANT)),
-                        classParent = Scala3TypeRef.OBJECT,
-                        methods = listOf(Scala3DefDef("get", Scala3TypeRef.typeParam("A"))),
-                        values = listOf(Scala3ValDef("stored", Scala3TypeRef.typeParam("A"))),
-                    ),
-            )
+                typeParams = listOf(Scala3TypeParam("A", Scala3Variance.COVARIANT)),
+                classParent = Scala3TypeRef.OBJECT,
+                methods = listOf(Scala3DefDef("get", Scala3TypeRef.typeParam("A"))),
+                values = listOf(Scala3ValDef("stored", Scala3TypeRef.typeParam("A"))),
+            ),
+        )
 
         /**
          * The measured 86-byte ASTs section for [BOX_UNIT] (03-03-PLAN.md `<ground_truth>`).
@@ -1448,44 +1414,39 @@ class Scala3TreePicklerTest {
          * inserted `UNITconst(2)` bytes, one on `get()`'s DEFDEF and one on `stored`'s VALDEF, each
          * immediately following that member's own type node -- see `32-GOLDEN-MOVEMENT.md`.
          */
-        private val GOLDEN_BOX_ASTS: ByteArray =
-            hexToBytes(
-                "80 d6 40 83 83 d2 84 9c cf 85 8e 85 a3 88 75 86 40 87 75 88 40 87 06 16 1c 88 8c b0 8a 8f 5f 75 8d " +
-                    "40 8c 75 8d 40 8c 82 94 89 85 8b 85 a4 88 75 86 40 87 75 88 40 87 2d 75 90 40 87 20 82 8c 91 2d 6f " +
-                    "85 75 85 5a 75 84 40 83 02 81 8b 92 6f 85 75 85 5a 75 84 40 83 02",
-            )
+        private val GOLDEN_BOX_ASTS: ByteArray = hexToBytes(
+            "80 d6 40 83 83 d2 84 9c cf 85 8e 85 a3 88 75 86 40 87 75 88 40 87 06 16 1c 88 8c b0 8a 8f 5f 75 8d " +
+                "40 8c 75 8d 40 8c 82 94 89 85 8b 85 a4 88 75 86 40 87 75 88 40 87 2d 75 90 40 87 20 82 8c 91 2d 6f " +
+                "85 75 85 5a 75 84 40 83 02 81 8b 92 6f 85 75 85 5a 75 84 40 83 02",
+        )
 
         // ---- Phase 16 (GENINFER-02): generic primary-constructor value-parameter self-reference -----
 
         /** `class GBox<T>(val item: T)` — generic, ONE type parameter, ONE T-typed constructor value
          *  parameter (a shape [BOX_UNIT] does NOT cover — its `ctorParams` is empty). */
-        private val GBOX_UNIT =
-            Scala3SourceUnit(
+        private val GBOX_UNIT = Scala3SourceUnit(
+            PKG,
+            "GBox",
+            classDef = Scala3ClassDef(
                 PKG,
                 "GBox",
-                classDef =
-                    Scala3ClassDef(
-                        PKG,
-                        "GBox",
-                        typeParams = listOf(Scala3TypeParam("T")),
-                        classParent = Scala3TypeRef.OBJECT,
-                        ctorParams = listOf(Scala3Param("item", Scala3TypeRef.typeParam("T"))),
-                    ),
-            )
+                typeParams = listOf(Scala3TypeParam("T")),
+                classParent = Scala3TypeRef.OBJECT,
+                ctorParams = listOf(Scala3Param("item", Scala3TypeRef.typeParam("T"))),
+            ),
+        )
 
         /** `class Plain(val n: Int)` — a non-generic control for the same [GOLDEN_GENERIC_CTOR_ASTS] guard. */
-        private val PLAIN_CTOR_UNIT =
-            Scala3SourceUnit(
+        private val PLAIN_CTOR_UNIT = Scala3SourceUnit(
+            PKG,
+            "Plain",
+            classDef = Scala3ClassDef(
                 PKG,
                 "Plain",
-                classDef =
-                    Scala3ClassDef(
-                        PKG,
-                        "Plain",
-                        classParent = Scala3TypeRef.OBJECT,
-                        ctorParams = listOf(Scala3Param("n", Scala3TypeRef("scala", "Int"))),
-                    ),
-            )
+                classParent = Scala3TypeRef.OBJECT,
+                ctorParams = listOf(Scala3Param("n", Scala3TypeRef("scala", "Int"))),
+            ),
+        )
 
         /**
          * The measured ASTs section for [GBOX_UNIT], captured the same way the frozen `Box` golden byte
@@ -1493,12 +1454,11 @@ class Scala3TreePicklerTest {
          * the one shape no existing golden covers (a generic class with a `T`-typed constructor value
          * parameter). ADDED, not edited into the existing `Box` golden.
          */
-        private val GOLDEN_GENERIC_CTOR_ASTS: ByteArray =
-            hexToBytes(
-                "80 c3 40 83 83 bf 84 9c bc 85 8d 85 a3 88 75 86 40 87 75 88 40 87 06 16 88 8c b0 8a 8f 5f 75 8d " +
-                    "40 8c 75 8d 40 8c 82 9d 89 85 8b 85 a4 88 75 86 40 87 75 88 40 87 86 88 90 6f 85 3f 00 00 00 a9 " +
-                    "75 91 40 87 20",
-            )
+        private val GOLDEN_GENERIC_CTOR_ASTS: ByteArray = hexToBytes(
+            "80 c3 40 83 83 bf 84 9c bc 85 8d 85 a3 88 75 86 40 87 75 88 40 87 06 16 88 8c b0 8a 8f 5f 75 8d " +
+                "40 8c 75 8d 40 8c 82 9d 89 85 8b 85 a4 88 75 86 40 87 75 88 40 87 86 88 90 6f 85 3f 00 00 00 a9 " +
+                "75 91 40 87 20",
+        )
 
         // ---- object / companion / $package fixtures (03-05) ----------------------------------
 
@@ -1506,44 +1466,38 @@ class Scala3TreePicklerTest {
         private val INT = Scala3TypeRef("scala", "Int")
         private val COLOR_REF = Scala3TypeRef(PKG, "Color")
 
-        private val SOLO =
-            Scala3SourceUnit(
+        private val SOLO = Scala3SourceUnit(
+            packageName = PKG,
+            rootName = "Solo",
+            objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                rootName = "Solo",
-                objectDef =
-                    Scala3ObjectDef(
-                        packageName = PKG,
-                        simpleName = "Solo",
-                        methods = listOf(Scala3DefDef("greet", STRING)),
+                simpleName = "Solo",
+                methods = listOf(Scala3DefDef("greet", STRING)),
+            ),
+        )
+        private val PAIR = Scala3SourceUnit(
+            packageName = PKG,
+            rootName = "Pair",
+            classDef = Scala3ClassDef(PKG, "Pair", classParent = Scala3TypeRef.OBJECT),
+            objectDef = Scala3ObjectDef(PKG, "Pair"),
+        )
+        private val TOPS = Scala3SourceUnit(
+            packageName = PKG,
+            rootName = $$"Tops$package",
+            objectDef = Scala3ObjectDef(
+                packageName = PKG,
+                simpleName = $$"Tops$package",
+                isSynthetic = true,
+                methods = listOf(
+                    Scala3DefDef(
+                        "topFun",
+                        INT,
+                        params = listOf(Scala3Param("x", INT)),
                     ),
-            )
-        private val PAIR =
-            Scala3SourceUnit(
-                packageName = PKG,
-                rootName = "Pair",
-                classDef = Scala3ClassDef(PKG, "Pair", classParent = Scala3TypeRef.OBJECT),
-                objectDef = Scala3ObjectDef(PKG, "Pair"),
-            )
-        private val TOPS =
-            Scala3SourceUnit(
-                packageName = PKG,
-                rootName = $$"Tops$package",
-                objectDef =
-                    Scala3ObjectDef(
-                        packageName = PKG,
-                        simpleName = $$"Tops$package",
-                        isSynthetic = true,
-                        methods =
-                            listOf(
-                                Scala3DefDef(
-                                    "topFun",
-                                    INT,
-                                    params = listOf(Scala3Param("x", INT)),
-                                ),
-                            ),
-                        values = listOf(Scala3ValDef("topVal", INT)),
-                    ),
-            )
+                ),
+                values = listOf(Scala3ValDef("topVal", INT)),
+            ),
+        )
 
         /**
          * The [SOLO] ASTs section as pickled immediately before 04-06 Task 2 (enum companion support)
@@ -1559,24 +1513,22 @@ class Scala3TreePicklerTest {
          * the prior 72-byte array is one inserted `UNITconst(2)` byte on `greet()`'s own DEFDEF — see
          * `32-GOLDEN-MOVEMENT.md`. Kettle-self-measured golden, not a real-scalac ground-truth constant.
          */
-        private val SOLO_PRE_ENUM_ASTS: ByteArray =
-            hexToBytes(
-                "80 c7 40 83 81 96 84 6f 85 75 85 40 83 88 8c b0 8a 89 5f 75 85 40 83 75 85 40 83 13 83 ab 85 9c " +
-                    "a7 88 8c b0 8a 8f 5f 75 8d 40 8c 75 8d 40 8c 76 90 65 73 84 40 83 82 87 86 2d 75 91 40 92 20 82 " +
-                    "87 93 2d 75 94 40 8c 02 13",
-            )
+        private val SOLO_PRE_ENUM_ASTS: ByteArray = hexToBytes(
+            "80 c7 40 83 81 96 84 6f 85 75 85 40 83 88 8c b0 8a 89 5f 75 85 40 83 75 85 40 83 13 83 ab 85 9c " +
+                "a7 88 8c b0 8a 8f 5f 75 8d 40 8c 75 8d 40 8c 76 90 65 73 84 40 83 82 87 86 2d 75 91 40 92 20 82 " +
+                "87 93 2d 75 94 40 8c 02 13",
+        )
 
         /**
          * The ASTs bytes for a `Color` enum root carrying exactly one companion-owned `@Child` annotation
          * (`termArgumentOwner`/`termArgumentName`), captured immediately BEFORE 05-03's `childArgument()`
          * refactor touched `annotation()` -- proves the Phase 4 term-argument path is untouched byte-for-byte.
          */
-        private val ENUM_CHILD_PRE_05_03_ASTS: ByteArray =
-            hexToBytes(
-                "80 c4 40 83 83 c0 84 9c 9d 88 8c b0 8a 8b 5f 75 89 40 88 75 89 40 88 6f 8c 75 8c 40 8f 82 87 85 " +
-                    "2d 75 90 40 8d 20 15 0b 09 ad 9b 75 91 40 95 88 95 89 93 b0 8a 97 5f 75 91 40 95 75 91 40 95 73 " +
-                    "98 5a 75 99 40 83",
-            )
+        private val ENUM_CHILD_PRE_05_03_ASTS: ByteArray = hexToBytes(
+            "80 c4 40 83 83 c0 84 9c 9d 88 8c b0 8a 8b 5f 75 89 40 88 75 89 40 88 6f 8c 75 8c 40 8f 82 87 85 " +
+                "2d 75 90 40 8d 20 15 0b 09 ad 9b 75 91 40 95 88 95 89 93 b0 8a 97 5f 75 91 40 95 75 91 40 95 73 " +
+                "98 5a 75 99 40 83",
+        )
 
         private fun hexToBytes(hex: String): ByteArray = hex
             .trim()

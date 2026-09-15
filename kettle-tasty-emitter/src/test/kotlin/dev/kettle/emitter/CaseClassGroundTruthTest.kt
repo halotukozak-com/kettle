@@ -100,10 +100,9 @@ class CaseClassGroundTruthTest {
          * javap-verified) — `CASEaccessor` is the whole set, hardcoded so a future compiler change breaks
          * this test rather than silently drifting.
          */
-        val CASE_ACCESSOR_FLAG_TAGS: List<Int> =
-            listOf(
-                TastyFormat.CASEaccessor(),
-            )
+        val CASE_ACCESSOR_FLAG_TAGS: List<Int> = listOf(
+            TastyFormat.CASEaccessor(),
+        )
 
         /**
          * Exact package+simple name the decoder reports for the `Serializable` parent. 04-RESEARCH.md
@@ -223,20 +222,19 @@ class CaseClassGroundTruthTest {
                 .mapNotNull { it.name }
                 .filter { it != "<init>" && !COMPILER_INTERNAL_TAG_NAME.matches(it) }
                 .toSet()
-        val expected =
-            setOf(
-                "hashCode",
-                "equals",
-                "toString",
-                "canEqual",
-                "productArity",
-                "productPrefix",
-                "productElement",
-                "productElementName",
-                "copy",
-                "_1",
-                "_2",
-            )
+        val expected = setOf(
+            "hashCode",
+            "equals",
+            "toString",
+            "canEqual",
+            "productArity",
+            "productPrefix",
+            "productElement",
+            "productElementName",
+            "copy",
+            "_1",
+            "_2",
+        )
         assertEquals(
             expected,
             defDefNames,

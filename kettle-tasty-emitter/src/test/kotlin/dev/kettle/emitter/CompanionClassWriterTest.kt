@@ -74,13 +74,12 @@ class CompanionClassWriterTest {
         val tastyBytes = Files.readAllBytes(out.resolve("kettle/ref/Foo.tasty"))
 
         assertTrue(findAttribute(classBytes, "TASTY") >= 0, "scalac output has no TASTY attribute")
-        val headerUuid =
-            tastyBytes.copyOfRange(
-                dev.kettle.emitter.support.TastyDump
-                    .headerByteLength(tastyBytes) - 16,
-                dev.kettle.emitter.support.TastyDump
-                    .headerByteLength(tastyBytes),
-            )
+        val headerUuid = tastyBytes.copyOfRange(
+            dev.kettle.emitter.support.TastyDump
+                .headerByteLength(tastyBytes) - 16,
+            dev.kettle.emitter.support.TastyDump
+                .headerByteLength(tastyBytes),
+        )
         val found =
             (0..classBytes.size - 16).any { i ->
                 classBytes.copyOfRange(i, i + 16).contentEquals(headerUuid)

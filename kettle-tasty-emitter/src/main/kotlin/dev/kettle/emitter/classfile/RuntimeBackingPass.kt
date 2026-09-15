@@ -186,11 +186,10 @@ object RuntimeBackingPass {
                                     spec.parentInternalName?.let { parent ->
                                         val parentClassFile = rootDir.resolve("$parent.class")
                                         if (Files.exists(parentClassFile)) {
-                                            val patch =
-                                                ClassFileEditor.addPermittedSubclass(
-                                                    Files.readAllBytes(parentClassFile),
-                                                    spec.moduleInternalName,
-                                                )
+                                            val patch = ClassFileEditor.addPermittedSubclass(
+                                                Files.readAllBytes(parentClassFile),
+                                                spec.moduleInternalName,
+                                            )
                                             if (patch is ClassFileEditor.PermittedSubclassPatch.Patched) {
                                                 Files.write(parentClassFile, patch.classBytes)
                                                 backedFiles.add(parentClassFile)

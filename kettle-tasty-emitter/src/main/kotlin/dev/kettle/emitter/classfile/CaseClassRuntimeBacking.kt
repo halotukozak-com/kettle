@@ -509,92 +509,91 @@ internal object CaseClassRuntimeBacking {
             }
         val rootDesc = "L$root;"
 
-        val augmentedRoot =
-            ClassFileEditor.augment(
-                rootClassBytes,
-                addInterfaces = listOf(PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME),
-            ) {
-                realAccessors.forEach { accessor ->
-                    method(accessor.name, "()${accessor.descriptor}") {
-                        visitVarInsn(Opcodes.ALOAD, 0)
-                        visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
-                        visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
-                    }
-                }
-
-                realAccessors.forEachIndexed { index, accessor ->
-                    method("_${index + 1}", "()${accessor.descriptor}") {
-                        visitVarInsn(Opcodes.ALOAD, 0)
-                        visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
-                        visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
-                    }
-                }
-
-                method("copy", "(" + realAccessors.joinToString("") { it.descriptor } + ")$rootDesc") {
-                    constructAndReturn(root, ctorDescriptor, realAccessors.map { it.descriptor })
-                }
-
-                // One real reduced-arity `copy` overload per spec.copyOverloads entry. Its omitted
-                // arguments are read from the receiver's OWN current field (ALOAD 0; GETFIELD), which is
-                // Scala's semantics for an omitted `copy` argument -- there is no kotlinc `copy$default$N`
-                // to forward to. ClassFileEditor.Emitter.method silently skips an already-declared
-                // name+descriptor, so a candidate colliding with the full-arity `copy` is a no-op (the
-                // mapper's erasure filter should have prevented it upstream).
-                spec.copyOverloads.forEach { overload ->
-                    val supplied = overload.suppliedIndices.joinToString("") { realAccessors[it].descriptor }
-                    method("copy", "($supplied)$rootDesc") {
-                        constructFromSuppliedAndFields(root, ctorDescriptor, realAccessors, overload.suppliedIndices)
-                    }
-                }
-
-                method("canEqual", "(Ljava/lang/Object;)Z") {
-                    visitVarInsn(Opcodes.ALOAD, 1)
-                    visitTypeInsn(Opcodes.INSTANCEOF, root)
-                    visitInsn(Opcodes.IRETURN)
-                }
-
-                method("productArity", "()I") {
-                    pushInt(realAccessors.size)
-                    visitInsn(Opcodes.IRETURN)
-                }
-
-                method("productPrefix", "()Ljava/lang/String;") {
-                    visitLdcInsn(spec.simpleName)
-                    visitInsn(Opcodes.ARETURN)
-                }
-
-                method("productElement", "(I)Ljava/lang/Object;") {
-                    emitProductElementSwitch(root, realAccessors)
-                }
-
-                method("productElementName", "(I)Ljava/lang/String;") {
-                    emitProductElementNameSwitch(realAccessors)
-                }
-
-                method("productIterator", "()Lscala/collection/Iterator;") {
+        val augmentedRoot = ClassFileEditor.augment(
+            rootClassBytes,
+            addInterfaces = listOf(PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME),
+        ) {
+            realAccessors.forEach { accessor ->
+                method(accessor.name, "()${accessor.descriptor}") {
                     visitVarInsn(Opcodes.ALOAD, 0)
-                    visitMethodInsn(
-                        Opcodes.INVOKESTATIC,
-                        PRODUCT_INTERNAL_NAME,
-                        "productIterator\$",
-                        "(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;",
-                        true,
-                    )
-                    visitInsn(Opcodes.ARETURN)
-                }
-
-                method("productElementNames", "()Lscala/collection/Iterator;") {
-                    visitVarInsn(Opcodes.ALOAD, 0)
-                    visitMethodInsn(
-                        Opcodes.INVOKESTATIC,
-                        PRODUCT_INTERNAL_NAME,
-                        "productElementNames\$",
-                        "(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;",
-                        true,
-                    )
-                    visitInsn(Opcodes.ARETURN)
+                    visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
+                    visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
                 }
             }
+
+            realAccessors.forEachIndexed { index, accessor ->
+                method("_${index + 1}", "()${accessor.descriptor}") {
+                    visitVarInsn(Opcodes.ALOAD, 0)
+                    visitFieldInsn(Opcodes.GETFIELD, root, accessor.name, accessor.descriptor)
+                    visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
+                }
+            }
+
+            method("copy", "(" + realAccessors.joinToString("") { it.descriptor } + ")$rootDesc") {
+                constructAndReturn(root, ctorDescriptor, realAccessors.map { it.descriptor })
+            }
+
+            // One real reduced-arity `copy` overload per spec.copyOverloads entry. Its omitted
+            // arguments are read from the receiver's OWN current field (ALOAD 0; GETFIELD), which is
+            // Scala's semantics for an omitted `copy` argument -- there is no kotlinc `copy$default$N`
+            // to forward to. ClassFileEditor.Emitter.method silently skips an already-declared
+            // name+descriptor, so a candidate colliding with the full-arity `copy` is a no-op (the
+            // mapper's erasure filter should have prevented it upstream).
+            spec.copyOverloads.forEach { overload ->
+                val supplied = overload.suppliedIndices.joinToString("") { realAccessors[it].descriptor }
+                method("copy", "($supplied)$rootDesc") {
+                    constructFromSuppliedAndFields(root, ctorDescriptor, realAccessors, overload.suppliedIndices)
+                }
+            }
+
+            method("canEqual", "(Ljava/lang/Object;)Z") {
+                visitVarInsn(Opcodes.ALOAD, 1)
+                visitTypeInsn(Opcodes.INSTANCEOF, root)
+                visitInsn(Opcodes.IRETURN)
+            }
+
+            method("productArity", "()I") {
+                pushInt(realAccessors.size)
+                visitInsn(Opcodes.IRETURN)
+            }
+
+            method("productPrefix", "()Ljava/lang/String;") {
+                visitLdcInsn(spec.simpleName)
+                visitInsn(Opcodes.ARETURN)
+            }
+
+            method("productElement", "(I)Ljava/lang/Object;") {
+                emitProductElementSwitch(root, realAccessors)
+            }
+
+            method("productElementName", "(I)Ljava/lang/String;") {
+                emitProductElementNameSwitch(realAccessors)
+            }
+
+            method("productIterator", "()Lscala/collection/Iterator;") {
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(
+                    Opcodes.INVOKESTATIC,
+                    PRODUCT_INTERNAL_NAME,
+                    "productIterator\$",
+                    "(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;",
+                    true,
+                )
+                visitInsn(Opcodes.ARETURN)
+            }
+
+            method("productElementNames", "()Lscala/collection/Iterator;") {
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitMethodInsn(
+                    Opcodes.INVOKESTATIC,
+                    PRODUCT_INTERNAL_NAME,
+                    "productElementNames\$",
+                    "(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;",
+                    true,
+                )
+                visitInsn(Opcodes.ARETURN)
+            }
+        }
 
         val skippedForwarders = mutableListOf<String>()
         val moduleBytes = moduleClass(spec, ctorDescriptor, hostClassBytes, skippedForwarders)

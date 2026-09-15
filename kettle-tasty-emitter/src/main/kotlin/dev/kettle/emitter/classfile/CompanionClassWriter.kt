@@ -20,25 +20,24 @@ object CompanionClassWriter {
     private const val CONSTANT_DOUBLE = 6
 
     /** Constant-pool tag -> fixed payload size in bytes (UTF8 is variable and handled separately). */
-    private val FIXED_SIZE =
-        mapOf(
-            3 to 4,
-            4 to 4,
-            5 to 8,
-            6 to 8,
-            7 to 2,
-            8 to 2,
-            9 to 4,
-            10 to 4,
-            11 to 4,
-            12 to 4,
-            15 to 3,
-            16 to 2,
-            17 to 4,
-            18 to 4,
-            19 to 2,
-            20 to 2,
-        )
+    private val FIXED_SIZE = mapOf(
+        3 to 4,
+        4 to 4,
+        5 to 8,
+        6 to 8,
+        7 to 2,
+        8 to 2,
+        9 to 4,
+        10 to 4,
+        11 to 4,
+        12 to 4,
+        15 to 3,
+        16 to 2,
+        17 to 4,
+        18 to 4,
+        19 to 2,
+        20 to 2,
+    )
 
     /**
      * Returns [classBytes] with `TASTY` (payload [uuid16]) and `Scala` (empty) class attributes added.

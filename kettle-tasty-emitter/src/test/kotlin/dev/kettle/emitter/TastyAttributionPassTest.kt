@@ -132,31 +132,28 @@ class TastyAttributionPassTest {
         val report = TastyAttributionPass.run(dep)
         assertEquals(1, report.patched.size, "report was: $report")
 
-        val result =
-            ScalaOracle.compile(
-                mapOf(
-                    "C.scala" to
-                        "package kettle.consumer\n\nobject C {\n" +
-                        "  val s: String = kettle.emitted.Solo.greet()\n}\n",
-                ),
-                tmp.resolve("out"),
-                extraClasspath = listOf(dep),
-                options = listOf("-Werror"),
-            )
+        val result = ScalaOracle.compile(
+            mapOf(
+                "C.scala" to
+                    "package kettle.consumer\n\nobject C {\n" +
+                    "  val s: String = kettle.emitted.Solo.greet()\n}\n",
+            ),
+            tmp.resolve("out"),
+            extraClasspath = listOf(dep),
+            options = listOf("-Werror"),
+        )
         assertTrue(result.success, "scalac rejected the attributed, production-emitted Solo:\n" + result.output)
     }
 
     private companion object {
-        val SOLO =
-            Scala3SourceUnit(
+        val SOLO = Scala3SourceUnit(
+            packageName = "kettle.emitted",
+            rootName = "Solo",
+            objectDef = Scala3ObjectDef(
                 packageName = "kettle.emitted",
-                rootName = "Solo",
-                objectDef =
-                    Scala3ObjectDef(
-                        packageName = "kettle.emitted",
-                        simpleName = "Solo",
-                        methods = listOf(Scala3DefDef("greet", Scala3TypeRef("java.lang", "String"))),
-                    ),
-            )
+                simpleName = "Solo",
+                methods = listOf(Scala3DefDef("greet", Scala3TypeRef("java.lang", "String"))),
+            ),
+        )
     }
 }

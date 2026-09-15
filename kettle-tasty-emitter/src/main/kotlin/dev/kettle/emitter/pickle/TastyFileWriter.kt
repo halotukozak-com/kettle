@@ -97,12 +97,11 @@ object TastyFileWriter {
                 "${sections.first().name}@${sections.first().nameRef}"
         }
         val astsIndex = sections.indexOfFirst { it.name == NameTableWriter.ASTS_SECTION_NAME }
-        val uuid =
-            uuidBytes(
-                nameTable = nameTable,
-                asts = sections[astsIndex].bytes,
-                otherSections = sections.filterIndexed { i, _ -> i != astsIndex }.map { it.bytes },
-            )
+        val uuid = uuidBytes(
+            nameTable = nameTable,
+            asts = sections[astsIndex].bytes,
+            otherSections = sections.filterIndexed { i, _ -> i != astsIndex }.map { it.bytes },
+        )
 
         val out = TastyBuffer(nameTable.size + sections.sumOf { it.bytes.size } + 128)
         MAGIC.forEach { out.writeByte(it) }
