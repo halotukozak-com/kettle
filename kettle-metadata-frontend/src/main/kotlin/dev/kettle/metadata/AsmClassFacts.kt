@@ -1,6 +1,6 @@
 package dev.kettle.metadata
 
-import dev.kettle.util.assumeNotNull
+import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
@@ -30,8 +30,8 @@ object AsmClassFacts {
      * class (no matching entry) or a local/anonymous class (a matching entry with a `null` `.outerName`,
      * which this front-end does not model as nesting). */
     fun nestingOf(node: ClassNode): Nesting? = nullable {
-        val entry = assumeNotNull(node.innerClasses.orEmpty().firstOrNull { it.name == node.name })
-        val outerName = assumeNotNull(entry.outerName)
+        val entry = node.innerClasses?.firstOrNull { it.name == node.name }.nn()
+        val outerName = entry.outerName.nn()
         Nesting(outerName, entry.innerName, (entry.access and Opcodes.ACC_STATIC) != 0)
     }
 

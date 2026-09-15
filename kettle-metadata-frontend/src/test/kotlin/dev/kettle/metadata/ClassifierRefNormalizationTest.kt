@@ -23,8 +23,10 @@ class ClassifierRefNormalizationTest {
     private fun extract(): MetadataExtractionResult =
         MetadataModuleExtractor.extractFrom(nestedClassifierFixtureJar, listOf(kotlinStdlibJar))
 
-    private fun classNamed(result: MetadataExtractionResult, simpleName: String) =
-        result.module.files.flatMap { it.classes }.let { top ->
+    private fun classNamed(result: MetadataExtractionResult, simpleName: String) = result.module.files
+        .flatMap {
+            it.classes
+        }.let { top ->
             fun search(
                 classes: List<dev.kettle.model.intermediate.KClassDecl>,
             ): dev.kettle.model.intermediate.KClassDecl? {

@@ -187,7 +187,10 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
      * equivalent (see [RECEIVER_BASE_NAME]'s own KDoc).
      */
     private fun receiverName(takenNames: List<String>): String =
-        generateSequence(RECEIVER_BASE_NAME) { it + "_" }.first { it !in takenNames }
+        generateSequence(RECEIVER_BASE_NAME) { it + "_" }.first {
+            it !in
+                takenNames
+        }
 
     /**
      * Filter decision: kind-based. A data class's own `copy`/`componentN`/`equals`/`hashCode`/`toString`

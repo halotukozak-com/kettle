@@ -43,14 +43,12 @@ class MetadataTypeMappingTest {
         val crate = index.kmClassOf("kettle/core/Crate")!!
         val sink = index.kmClassOf("kettle/core/Sink")!!
 
-        val crateT =
-            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-                mapper.run { crate.typeParameters.single().toKotlin() }
-            }
-        val sinkT =
-            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-                mapper.run { sink.typeParameters.single().toKotlin() }
-            }
+        val crateT = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            mapper.run { crate.typeParameters.single().toKotlin() }
+        }
+        val sinkT = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            mapper.run { sink.typeParameters.single().toKotlin() }
+        }
 
         assertEquals("T", crateT.name)
         assertEquals(KVariance.OUT, crateT.variance)
@@ -87,10 +85,9 @@ class MetadataTypeMappingTest {
 
     @Test
     fun `a nested class name splits on the last slash, dot-nested simple name preserved`() {
-        val type =
-            KmType().apply {
-                classifier = KmClassifier.Class("kettle/core/Widget.Companion")
-            }
+        val type = KmType().apply {
+            classifier = KmClassifier.Class("kettle/core/Widget.Companion")
+        }
 
         val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { type.toKotlin() } }
 

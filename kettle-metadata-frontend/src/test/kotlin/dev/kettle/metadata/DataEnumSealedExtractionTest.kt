@@ -83,34 +83,30 @@ class DataEnumSealedExtractionTest {
         val types = MetadataTypeMapper(index, diagnostics)
         val extractor = MetadataMemberExtractor(types, diagnostics)
         val intType = KmType().apply { classifier = KmClassifier.Class("kotlin/Int") }
-        val copy =
-            KmFunction("copy").apply {
-                returnType = intType
-                kind = MemberKind.SYNTHESIZED
-            }
-        val values =
-            KmFunction("values").apply {
-                returnType = intType
-                kind = MemberKind.SYNTHESIZED
-            }
+        val copy = KmFunction("copy").apply {
+            returnType = intType
+            kind = MemberKind.SYNTHESIZED
+        }
+        val values = KmFunction("values").apply {
+            returnType = intType
+            kind = MemberKind.SYNTHESIZED
+        }
         val nonDataOwner = OwnerFacts(isData = false, kind = KDeclKind.CLASS)
 
-        val copyDecl =
-            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-                extractor.extractFunction(
-                    copy,
-                    "kettle/dataenum/NotAData",
-                    owner = nonDataOwner,
-                )
-            }
-        val valuesDecl =
-            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-                extractor.extractFunction(
-                    values,
-                    "kettle/dataenum/NotAData",
-                    owner = nonDataOwner,
-                )
-            }
+        val copyDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            extractor.extractFunction(
+                copy,
+                "kettle/dataenum/NotAData",
+                owner = nonDataOwner,
+            )
+        }
+        val valuesDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            extractor.extractFunction(
+                values,
+                "kettle/dataenum/NotAData",
+                owner = nonDataOwner,
+            )
+        }
 
         assertNotNull(copyDecl, "a non-data owner's own 'copy' member must survive the filter")
         assertNotNull(valuesDecl, "a non-data owner's own 'values' member must survive the filter")

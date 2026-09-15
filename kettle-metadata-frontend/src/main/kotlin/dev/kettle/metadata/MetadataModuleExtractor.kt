@@ -21,10 +21,10 @@ data class MetadataExtractionResult(val module: KModule, val diagnostics: List<M
 
 /**
  * The `@Metadata` + ASM sibling of `IrModuleExtractor` (kettle-compiler-plugin). Mirrors that file's shape
- * function for function; every field's source is `19-SPIKE-VERDICT.md` §4's per-field table. NO kotlinc is
- * involved anywhere in this class -- `checkFrontendPurity` enforces that.
+ * function for function. NO kotlinc is involved anywhere in this class -- `checkFrontendPurity` enforces
+ * that.
  *
- * Implements the LOCKED four-step extraction order (`19-SPIKE-VERDICT.md` §8): (1) enumerate every `.class`
+ * Implements the LOCKED four-step extraction order: (1) enumerate every `.class`
  * entry under [extract]'s `target` root and bucket it by its own `KotlinClassMetadata` subtype, each entry
  * read exactly ONCE through [MetadataReader.read] (the same read gives both the ASM `ClassNode` and the
  * `KotlinClassMetadata`); (2) the classifier resolver ([index]) already exists, built by the CALLER before
@@ -39,7 +39,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
         val members = MetadataMemberExtractor(types, diagnostics)
         val classExtractor = MetadataClassExtractor(index, types, members, diagnostics)
 
-        // EXTRACT-04 (`19-SPIKE-VERDICT.md` §2): a `@Metadata` version newer than Kettle's pinned reader
+        // A `@Metadata` version newer than Kettle's pinned reader
         // reads leniently (the ONE `readMetadataLenient` call site in `MetadataReader.kt` already produced a
         // usable model) and emits EXACTLY ONE module-level diagnostic per extract() call -- never one per
         // class, never an abort. Global to this call, like `groups`/`groupFor` below.
@@ -47,8 +47,9 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
 
         val groups = LinkedHashMap<Pair<String, String>, FileGroup>()
 
-        fun groupFor(packageName: String, fileName: String): FileGroup =
-            groups.getOrPut(packageName to fileName) { FileGroup(packageName, fileName) }
+        fun groupFor(packageName: String, fileName: String): FileGroup = groups.getOrPut(packageName to fileName) {
+            FileGroup(packageName, fileName)
+        }
 
         // Step 1: enumerate + bucket. Every entry under `target` (never a classpath-only root) is read
         // EXACTLY ONCE through MetadataReader.read -- the SAME read gives both the ClassNode (AsmClassFacts
@@ -64,7 +65,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
             val bytes = index.bytesOf(internalName) ?: return processEntries(rest)
             val classFile = MetadataReader.read(bytes)
 
-            // EXTRACT-04: too-new `mv` -> exactly one module-level diagnostic, then fall through to the
+            // Too-new `mv` -> exactly one module-level diagnostic, then fall through to the
             // normal dispatch UNCHANGED (never skip the class for this reason alone -- the lenient read
             // already produced a usable model). `JvmMetadataVersion` is `Comparable`, so no int-array
             // comparison is re-derived here.
@@ -87,16 +88,16 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // through its owner's `nestedClasses` recursion (MetadataClassExtractor) -- skip it here
                     // so it is never ALSO surfaced as a spurious top-level file member.
                     if (AsmClassFacts.nestingOf(classFile.node) != null) return processEntries(rest)
-                    // Phase 24 / 24-02 (CVALID-01, forced by real Arrow's inline `Sequence.kt` zip/etc.
-                    // helpers): a LOCAL class or anonymous object (`KmClass.name` starting with '.' --
-                    // `ClassName.isLocalClassName()`, kotlin-metadata-jvm's own documented convention "used
-                    // by the Kotlin compiler to prevent lookup of this name in resolution") has an
-                    // EnclosingMethod-style JVM nesting shape `AsmClassFacts.nestingOf` does not recognize as
-                    // a member-class owner link, so it falls through the guard above -- but it is not a
-                    // reachable top-level declaration either (it has no qualifiable name at all) and must be
-                    // skipped here the same way a SyntheticClass already is below, never fed to
-                    // `splitClassName` (which would otherwise treat the leading '.' as a real path segment
-                    // and mis-derive a malformed, `.`-prefixed package name -- see `24-02-SUMMARY.md`).
+                    // Forced by real Arrow's inline `Sequence.kt` zip/etc. helpers: a LOCAL class or
+                    // anonymous object (`KmClass.name` starting with '.' -- `ClassName.isLocalClassName()`,
+                    // kotlin-metadata-jvm's own documented convention "used by the Kotlin compiler to
+                    // prevent lookup of this name in resolution") has an EnclosingMethod-style JVM nesting
+                    // shape `AsmClassFacts.nestingOf` does not recognize as a member-class owner link, so it
+                    // falls through the guard above -- but it is not a reachable top-level declaration
+                    // either (it has no qualifiable name at all) and must be skipped here the same way a
+                    // SyntheticClass already is below, never fed to `splitClassName` (which would otherwise
+                    // treat the leading '.' as a real path segment and mis-derive a malformed,
+                    // `.`-prefixed package name).
                     if (metadata.kmClass.name.isLocalClassName()) return processEntries(rest)
                     val decl = classExtractor.extractClass(classFile, metadata.kmClass) ?: return processEntries(rest)
                     val fileName = AsmClassFacts.sourceFileOf(classFile.node)
@@ -136,13 +137,13 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     }
                     context(KSourceLocation(fileName, 0), TypeParameterScope.EMPTY) {
                         val facadeInternalName = metadata.facadeClassName
-                        // MULTIFILE-01 (Phase 33): real Kotlin merges every `@file:JvmMultifileClass` part sharing
-                        // one `@file:JvmName` facade into ONE logical file at compile time; the parts' own
-                        // `SourceFile`s deliberately DIFFER (one per multiplatform source set, e.g.
-                        // `LocalDateTime.kt` vs `LocalDateTimeJvm.kt`), so keying on `SourceFile` split one Kotlin
-                        // facade into two Scala `$package` objects, and dotc reported `Toplevel definition X is
-                        // defined in ... and also in ...` whenever both halves declared the same simple name
-                        // (measured verbatim against real `kotlinx-datetime-jvm:0.8.0`, `33-GROUND-TRUTH.md`).
+                        // Real Kotlin merges every `@file:JvmMultifileClass` part sharing one `@file:JvmName`
+                        // facade into ONE logical file at compile time; the parts' own `SourceFile`s
+                        // deliberately DIFFER (one per multiplatform source set, e.g. `LocalDateTime.kt` vs
+                        // `LocalDateTimeJvm.kt`), so keying on `SourceFile` split one Kotlin facade into two
+                        // Scala `$package` objects, and dotc reported `Toplevel definition X is defined in
+                        // ... and also in ...` whenever both halves declared the same simple name (measured
+                        // verbatim against real `kotlinx-datetime-jvm:0.8.0`).
                         // The key is `@Metadata`'s own `xs` field
                         // (`KotlinClassMetadata.MultiFileClassPart.facadeClassName`), which this branch ALREADY
                         // read and simply never used as the grouping key -- the authoritative signal. A
@@ -150,7 +151,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                         // explicit `@file:JvmName` can rename either half arbitrarily (`kettle/core/Utils` is this
                         // repo's own example).
                         // The merge is UNCONDITIONAL rather than collision-triggered: real Kotlin always merges
-                        // same-facade parts; the Phase-20 `Utils` pair has disjoint names and must still merge.
+                        // same-facade parts; this repo's own `Utils` pair has disjoint names and must still merge.
                         // The resulting `KFileDecl.fileName` is a synthetic string, and that is safe: the ONLY
                         // consumer of its shape is `KFileDecl.facadeBaseName`
                         // (`kettle-model/.../KotlinDecls.kt:499`), which uppercases the stem to name the emitted
@@ -160,8 +161,8 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                         // The empty-`facadeInternalName` fallback keeps today's `SourceFile` behaviour for
                         // malformed/obfuscated metadata rather than collapsing into one bogus group; no new
                         // diagnostic type is introduced.
-                        // The `FileFacade` branch above is deliberately NOT changed (33-RESEARCH.md Pitfall 3:
-                        // `LocalDate`'s two ordinary `k=2` facades are a different, already-working mechanism).
+                        // The `FileFacade` branch above is deliberately NOT changed: `LocalDate`'s two ordinary
+                        // `k=2` facades are a different, already-working mechanism.
                         val groupKey = if (facadeInternalName.isEmpty()) {
                             fileName
                         } else {
@@ -196,8 +197,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 }
 
                 null -> {
-                    // Per §2 clause 4: no jar-level Java-vs-stripped heuristic is attempted here -- that is
-                    // explicitly Phase 22 / DJAR-04's job.
+                    // No jar-level Java-vs-stripped heuristic is attempted here -- that is a separate job.
                     diagnostics.skip(internalName, "no @kotlin.Metadata -- stripped, obfuscated or not Kotlin")
                 }
             }
@@ -208,18 +208,21 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
 
         // Step 4: merge + KFileDecl's own contract (jvmFacadeInternalName = "" when the file declares no
         // top-level function/property) + deterministic ordering.
-        val files = groups.values.asSequence().map { group ->
-            val hasTopLevelMembers = group.functions.isNotEmpty() || group.properties.isNotEmpty()
-            KFileDecl(
-                packageName = group.packageName,
-                fileName = group.fileName,
-                classes = group.classes.toList(),
-                topLevelFunctions = group.functions.toList(),
-                topLevelProperties = group.properties.toList(),
-                jvmFacadeInternalName = if (hasTopLevelMembers) group.facadeInternalName else "",
-                topLevelTypeAliases = group.typeAliases.toList(),
-            )
-        }.sortedWith(compareBy({ it.packageName }, { it.fileName })).toList()
+        val files = groups.values
+            .asSequence()
+            .map { group ->
+                val hasTopLevelMembers = group.functions.isNotEmpty() || group.properties.isNotEmpty()
+                KFileDecl(
+                    packageName = group.packageName,
+                    fileName = group.fileName,
+                    classes = group.classes.toList(),
+                    topLevelFunctions = group.functions.toList(),
+                    topLevelProperties = group.properties.toList(),
+                    jvmFacadeInternalName = if (hasTopLevelMembers) group.facadeInternalName else "",
+                    topLevelTypeAliases = group.typeAliases.toList(),
+                )
+            }.sortedWith(compareBy({ it.packageName }, { it.fileName }))
+            .toList()
 
         return MetadataExtractionResult(KModule(files = files), diagnostics.all)
     }
@@ -230,7 +233,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
     }
 
     /** One reconstructed `KFileDecl`-in-progress, keyed by (packageName, fileName) -- accumulated across
-     * possibly-several separate `.class` entries. Two real keying rules apply (MULTIFILE-01, Phase 33):
+     * possibly-several separate `.class` entries. Two real keying rules apply:
      * ordinary classes and `k=2` file facades key on their own ASM `SourceFile` attribute (e.g. several
      * top-level classes compiled from the same `.kt` file); `k=5` multi-file-class parts key on their SHARED
      * `facadeClassName`'s simple name + `".kt"`, so every part of one `@file:JvmMultifileClass` facade lands
@@ -252,12 +255,10 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
     }
 }
 
-/** Public top-level `typealias` declarations only (TYPEALIAS-01/02's own visibility filter, mirroring
- * `IrModuleExtractor`'s `decl.visibility.toKVisibility() == KVisibility.PUBLIC` guard) -- Phase 20's own
- * fixture set declares none (20-CONTEXT.md), so this path was implemented fully general but UNEXERCISED
- * there. Phase 24 / 24-02 (CVALID-01, forced by real Arrow's OWN generic `typealias EitherNel<A, B> =
- * Either<NonEmptyList<A>, B>` / `typealias IorNel<A, B> = Ior<NonEmptyList<A>, B>`) is the first fixture to
- * exercise a GENERIC top-level typealias here, and it surfaced a genuine, previously-unexercised bug: a
+/** Public top-level `typealias` declarations only, mirroring `IrModuleExtractor`'s
+ * `decl.visibility.toKVisibility() == KVisibility.PUBLIC` guard. Forced by real Arrow's OWN generic
+ * `typealias EitherNel<A, B> = Either<NonEmptyList<A>, B>` / `typealias IorNel<A, B> = Ior<NonEmptyList<A>, B>`,
+ * the first fixture to exercise a GENERIC top-level typealias here, and it surfaced a genuine, previously-unexercised bug: a
  * generic alias's own `expandedType` references ITS OWN declared type parameters by numeric id (exactly
  * like a class's or function's own type parameters, `TypeParameterScope`'s whole reason for existing), but
  * this call mapped it against `TypeParameterScope.EMPTY` regardless -- spuriously diagnosing "no enclosing
@@ -285,6 +286,5 @@ private fun publicTypeAliases(
                     location = location,
                 )
             }
-        }
-        .toList()
+        }.toList()
 }

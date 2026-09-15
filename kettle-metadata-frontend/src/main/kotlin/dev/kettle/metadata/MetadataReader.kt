@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
 import dev.kettle.util.assumeNotNull
+import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.tree.AnnotationNode
@@ -47,7 +48,7 @@ object MetadataReader {
      * refusal.
      */
     fun readMetadataLenient(node: ClassNode): KotlinClassMetadata? = nullable {
-        val metadata = assumeNotNull(node.metadataAnnotation()?.toKotlinMetadata())
+        val metadata = node.metadataAnnotation()?.toKotlinMetadata().nn()
         try {
             KotlinClassMetadata.readLenient(metadata)
         } catch (_: Exception) {
@@ -62,8 +63,8 @@ private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations
 
 @Suppress("UNCHECKED_CAST")
 private fun <T> AnnotationNode.annotationValue(key: String): T? = nullable {
-    val vs = assumeNotNull(values)
-    val index = assumeNotNull((0 until vs.size / 2).firstOrNull { vs[it * 2] == key })
+    val vs = values.nn()
+    val index = (0 until vs.size / 2).firstOrNull { vs[it * 2] == key }.nn()
     vs[index * 2 + 1] as T?
 }
 

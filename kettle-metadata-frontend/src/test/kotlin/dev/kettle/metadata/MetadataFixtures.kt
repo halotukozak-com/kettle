@@ -26,8 +26,7 @@ fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also { ClassReader(by
 
 /** The `@kotlin.Metadata` annotation node on this class, or `null` if the class carries none (stripped/not Kotlin). */
 fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
-    it.desc ==
-        METADATA_DESC
+    it.desc == METADATA_DESC
 }
 
 /** Looks up a single flat key/value pair (Java-annotation-node encoding: `[key, value, key, value, ...]`). */
@@ -78,9 +77,8 @@ fun patchMetadataVersion(classBytes: ByteArray, newMv: List<Int>): ByteArray {
     val node = classNodeOf(classBytes)
     val ann = node.metadataAnnotation() ?: error("no @Metadata annotation to patch")
     val values = ann.values ?: error("@Metadata annotation on ${node.name} has no values")
-    val mvIndex =
-        (0 until values.size / 2).firstOrNull { values[it * 2] == "mv" }
-            ?: error("@Metadata annotation on ${node.name} has no 'mv' entry")
+    val mvIndex = (0 until values.size / 2).firstOrNull { values[it * 2] == "mv" }
+        ?: error("@Metadata annotation on ${node.name} has no 'mv' entry")
     values[mvIndex * 2 + 1] = newMv
     val writer = ClassWriter(0)
     node.accept(writer)
@@ -120,5 +118,4 @@ val PINNED_TOY_JAR: Path = Path.of(
  * `toyFixtureOld` source set). `null` only if the Task-1 ASM-patch-down fallback route was taken instead
  * (not the case here — the decisive check confirmed `-Xmetadata-version=2.0.0` stamps `mv` correctly).
  */
-val OLDER_TOY_JAR: Path? =
-    System.getProperty("kettle.toyFixtureOld.jar")?.let(Path::of)?.takeIf(Files::exists)
+val OLDER_TOY_JAR: Path? = System.getProperty("kettle.toyFixtureOld.jar")?.let(Path::of)?.takeIf(Files::exists)

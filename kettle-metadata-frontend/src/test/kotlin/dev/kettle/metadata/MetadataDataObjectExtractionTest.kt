@@ -37,9 +37,8 @@ class MetadataDataObjectExtractionTest {
     fun `kotlin-metadata reads a data object's isData and ClassKind`() {
         for (entry in listOf("kettle/dataobj/BareSingleton.class", "kettle/dataobj/Body2\$Mem.class")) {
             val file = MetadataReader.read(dataObjectEntry(entry))
-            val metadata =
-                file.metadata as? KotlinClassMetadata.Class
-                    ?: error("$entry has no KotlinClassMetadata.Class, got ${file.metadata}")
+            val metadata = file.metadata as? KotlinClassMetadata.Class
+                ?: error("$entry has no KotlinClassMetadata.Class, got ${file.metadata}")
             val kmClass = metadata.kmClass
 
             assertTrue(kmClass.isData, "expected $entry to read kmClass.isData == true, got ${kmClass.isData}")
