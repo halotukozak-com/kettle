@@ -54,7 +54,7 @@ class ExtensionRuntimeRoundTripTest {
         /**
          * Test-harness-only classpath addition: `ScalaOracle`'s own invocation classpath is Scala-only, but
          * a real consumer of a Kettle-built Kotlin library gets `kotlin-stdlib` transitively
-         * (07-RESEARCH.md Pitfall 2 / `MethodBodyAcceptanceTest`'s own idiom).
+         * (`MethodBodyAcceptanceTest`'s own idiom).
          */
         private val kotlinStdlibJar: Path by lazy {
             Paths.get(

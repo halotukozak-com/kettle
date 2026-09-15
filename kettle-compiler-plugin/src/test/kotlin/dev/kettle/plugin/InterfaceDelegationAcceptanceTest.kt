@@ -12,44 +12,42 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * DELEG-01 (`.planning/REQUIREMENTS.md`): a Kotlin class using interface delegation
- * (`class Store : Repo by backing`) exposes `Repo`'s full surface to a Scala consumer and every delegated
- * member executes correctly. Rung-3 proof — real kotlinc → real Kettle plugin → real scalac → real JVM
- * execution, on both matrix legs, under `-Werror`.
+ * Interface delegation (`class Store : Repo by backing`): a Kotlin class using interface delegation
+ * exposes `Repo`'s full surface to a Scala consumer and every delegated member executes correctly.
+ * Rung-3 proof — real kotlinc → real Kettle plugin → real scalac → real JVM execution, on both matrix
+ * legs, under `-Werror`.
  *
- * **Interface delegation required ZERO Kettle production code** — 12-01's measured verdict
- * (`12-DELEGATION-PROBE.md`, `delegation zero-code: yes`). kotlinc's `DELEGATED_MEMBER` forwarders
- * (`find` / `getCount` / `getCursor` / `setCursor` on `class Store : Repo by b`) are ordinary
- * `IrSimpleFunction`s / `IrProperty`s with real forwarding bodies carrying neither `ACC_SYNTHETIC` nor
- * `ACC_BRIDGE`; they pass `IrModuleExtractor.isEligibleMember()` unchanged, so Kettle sees them as it sees
- * any other member. The synthetic `$$delegate_0` field (holding the backing `Backing` instance) is an
- * `IrField`, dropped by the extractor's `else -> Unit` arm and absent from every emitted `.tasty` (raw
- * ASCII-byte scan, `InterfaceDelegationProbeTest`).
+ * **Interface delegation required ZERO Kettle production code** — measured directly
+ * (`delegation zero-code: yes`). kotlinc's `DELEGATED_MEMBER` forwarders (`find` / `getCount` /
+ * `getCursor` / `setCursor` on `class Store : Repo by b`) are ordinary `IrSimpleFunction`s / `IrProperty`s
+ * with real forwarding bodies carrying neither `ACC_SYNTHETIC` nor `ACC_BRIDGE`; they pass
+ * `IrModuleExtractor.isEligibleMember()` unchanged, so Kettle sees them as it sees any other member. The
+ * synthetic `$$delegate_0` field (holding the backing `Backing` instance) is an `IrField`, dropped by the
+ * extractor's `else -> Unit` arm and absent from every emitted `.tasty` (raw ASCII-byte scan,
+ * `InterfaceDelegationProbeTest`).
  *
- * "Full surface" (DELEG-01's literal text) is why a delegated method AND a delegated `val` AND a delegated
- * read/write `var` are all exercised, each forwarding to the backing instance and executing to its asserted
- * concrete value; plus `Store` used where a `Repo` is expected (ROADMAP Phase 12 Success Criterion 3).
+ * "Full surface" is why a delegated method AND a delegated `val` AND a delegated read/write `var` are all
+ * exercised, each forwarding to the backing instance and executing to its asserted concrete value; plus
+ * `Store` used where a `Repo` is expected.
  *
- * ### Generic-supertype delegation is DEFERRED (finding, 12-03)
+ * ### Generic-supertype delegation is DEFERRED
  *
- * `12-DELEGATION-PROBE.md` measured `generic-supertype delegation: resolved` — but that verdict was
- * extraction-level only (`InterfaceDelegationProbeTest` checked the extracted `GStore.pick` return type is
- * `kotlin.Int`, and ASM forwarder descriptors; it never round-tripped the generic-supertype TASTY through
- * real scalac). This rung-3 test added `class GBacking : GRepo<Int>` / `class GStore : GRepo<Int> by b`
+ * Extraction-level checks (`InterfaceDelegationProbeTest`: the extracted `GStore.pick` return type is
+ * `kotlin.Int`, and ASM forwarder descriptors) never round-tripped the generic-supertype TASTY through
+ * real scalac. This rung-3 test added `class GBacking : GRepo<Int>` / `class GStore : GRepo<Int> by b`
  * and found real scalac CANNOT read the emitted TASTY: `scala.MatchError: 162` (`APPLIEDtpt`) while
  * unpickling `GStore` / `GBacking` — Kettle's `Scala3TreePickler` emits an APPLIED *class-path mixin
  * parent* (`: GRepo<Int>`) inside-out (`IDENTtpt name APPLIEDtpt(...)` rather than the measured
  * `APPLIEDtpt(IDENTtpt name, args)`). This affects ANY `class X : SomeInterface<Concrete>`, not just
- * delegation — a latent pre-existing pickler gap, NOT introduced by Phase 12, exposed here for the first
- * time. Per `12-CONTEXT.md` ("if it needs real work, refuse the generic-supertype case") and the phase's
- * premise of not touching the risky pickler surface, the generic-supertype case is deferred out of Phase 12
- * (see `deferred-items.md`); DELEG-01's literal requirement — the monomorphic `class Store : Repo by
- * backing` exposing `Repo`'s full surface — is fully proven by the four tests below.
+ * delegation — a latent pre-existing pickler gap, exposed here for the first time. It is out of scope to
+ * fix now (refuse the generic-supertype case rather than touch the risky pickler surface); the
+ * monomorphic `class Store : Repo by backing` exposing `Repo`'s full surface is fully proven by the four
+ * tests below.
  *
  * The dual-channel assertion pair (`kettleWarnings.isEmpty()` AND `runtimeBacking.skipped.isEmpty()`) at
- * every fixture-emission site is the Phase 11 discipline (`11-01-PLAN.md`). Do not weaken an assertion,
- * drop `-Werror`, or replace `invokeObjectMethod` with a typecheck-only assertion — a red test is a
- * production finding to triage.
+ * every fixture-emission site is a deliberate discipline. Do not weaken an assertion, drop `-Werror`, or
+ * replace `invokeObjectMethod` with a typecheck-only assertion — a red test is a production finding to
+ * triage.
  */
 class InterfaceDelegationAcceptanceTest {
     private companion object {

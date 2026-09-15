@@ -13,16 +13,16 @@ import java.nio.file.Paths
 
 /**
  * Rung 3, real pipeline (real kotlinc + `KettlePluginRegistrar`, into TASTY a real scalac resolves,
- * typechecks under `-Werror`, and EXECUTES), for the three runtime-backing gaps `examples/arrow-showcase`
- * surfaced building a real example project end-to-end (2026-08-28) — each one typechecked cleanly but
- * crashed at runtime BEFORE this fix, with no automated test anywhere in this repository having exercised
+ * typechecks under `-Werror`, and EXECUTES), for three runtime-backing gaps `examples/arrow-showcase`
+ * surfaced building a real example project end-to-end — each one typechecked cleanly but
+ * crashed at runtime before this fix, with no automated test anywhere in this repository having exercised
  * the exact shape needed to catch it:
  *
- * - FIDELITY-09: a data class's own companion method beyond the synthesized `apply`/`unapply`.
- * - FIDELITY-10: a top-level Kotlin `val` property (as opposed to a `fun`).
- * - FIDELITY-11: a plain (non-data, non-enum) class's own constructor property accessor.
+ * - a data class's own companion method beyond the synthesized `apply`/`unapply`.
+ * - a top-level Kotlin `val` property (as opposed to a `fun`).
+ * - a plain (non-data, non-enum) class's own constructor property accessor.
  *
- * See `RuntimeBackingSpecTest`'s own `FIDELITY-09`/`FIDELITY-10`/`FIDELITY-11` tests for the unit-level
+ * See `RuntimeBackingSpecTest`'s matching tests for the unit-level
  * proof of the [dev.kettle.emitter.classfile.RuntimeBackingSpec]/bytecode-generation mechanism; this class
  * is the real-pipeline rung that proves the whole chain, not just the isolated mechanism.
  */
@@ -32,17 +32,17 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
         private val FIXTURE_SOURCE = """
             package kettle.sample
 
-            // FIDELITY-10: a top-level val, not just a fun.
+            // a top-level val, not just a fun.
             val greeting: String = "hello from kettle"
 
-            // FIDELITY-09: a data class whose companion declares a method beyond apply/unapply.
+            // a data class whose companion declares a method beyond apply/unapply.
             data class Point(val x: Int, val y: Int) {
                 companion object {
                     fun origin(): Point = Point(0, 0)
                 }
             }
 
-            // FIDELITY-11: a plain (non-data) class's own constructor property.
+            // a plain (non-data) class's own constructor property.
             class Box<out A>(val value: A)
         """.trimIndent()
 
@@ -95,7 +95,7 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
         assertEquals(
             "hello from kettle",
             result,
-            "if this fails with NoSuchMethodError rather than returning the real value, FIDELITY-10's " +
+            "if this fails with NoSuchMethodError rather than returning the real value, the " +
                 "getter-forwarder fix regressed",
         )
     }
@@ -140,7 +140,7 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
         assertEquals(
             "0,0",
             result,
-            "if this fails with NoSuchMethodError rather than returning the real value, FIDELITY-09's " +
+            "if this fails with NoSuchMethodError rather than returning the real value, the " +
                 "CASE_CLASS companion forwarder fix regressed",
         )
     }
@@ -180,7 +180,7 @@ class PropertyAndAccessorRuntimeBackingAcceptanceTest {
         assertEquals(
             "hi",
             result,
-            "if this fails with NoSuchMethodError rather than returning the real value, FIDELITY-11's " +
+            "if this fails with NoSuchMethodError rather than returning the real value, the " +
                 "PLAIN_ACCESSORS fix regressed",
         )
     }

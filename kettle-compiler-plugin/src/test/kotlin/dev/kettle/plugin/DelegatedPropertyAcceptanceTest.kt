@@ -12,18 +12,18 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * FIDELITY-04 (`.planning/FEATURE-PARITY.md`): a Kotlin delegated property (`val x by lazy { ... }`, a
- * custom delegate) is usable from Scala 3.
+ * Requirement: a Kotlin delegated property (`val x by lazy { ... }`, a custom delegate) is usable from
+ * Scala 3.
  *
- * Verification-first probe (the MIRROR-01/FIDELITY-03/06/FUTURE-07/10/11 precedent): Kotlin compiles a
- * delegated property's accessor methods (`getX()`, and `setX(...)` for a `var`) to ORDINARY real methods
- * whose BODY internally calls into the delegate's own `getValue`/`setValue` -- the delegation mechanism is
- * entirely hidden inside the already-compiled method body, invisible at the JVM signature level (measured
- * by javap below in the class KDoc's own investigation). Kettle already forwards to a class's real
+ * Verification-first probe, following the same precedent as earlier acceptance tests in this style: Kotlin
+ * compiles a delegated property's accessor methods (`getX()`, and `setX(...)` for a `var`) to ORDINARY real
+ * methods whose BODY internally calls into the delegate's own `getValue`/`setValue` -- the delegation
+ * mechanism is entirely hidden inside the already-compiled method body, invisible at the JVM signature level
+ * (measured by javap below in the class KDoc's own investigation). Kettle already forwards to a class's real
  * `getX()`/`setX(...)` methods for EVERY property uniformly (`RuntimeBackingKind.PLAIN_ACCESSORS`, module
  * facade value forwarders) without ever needing to understand what is INSIDE that method body -- exactly
- * the same "body-less DEFDEF, dispatch to kotlinc's own real bytecode" principle BODY-01 established for
- * ordinary method bodies.
+ * the same "body-less DEFDEF, dispatch to kotlinc's own real bytecode" principle established for ordinary
+ * method bodies.
  *
  * **Measured, not assumed**: the FIRST version of this test found a real gap, not a free win --
  * `PlainAccessorRuntimeBacking` assumed a body property's backing field is always named exactly the
@@ -31,12 +31,11 @@ import java.nio.file.Paths
  * compiles a field literally named `x$delegate`, holding the WRAPPED `Lazy<T>` instance). Fixed by falling
  * back to `INVOKEVIRTUAL`ing the real JavaBean-style getter method when no same-named field exists.
  *
- * **Scope**: this class proves BOTH halves of FIDELITY-04's literal text — a `val` delegated property is
- * readable from Scala (standard `by lazy` and a custom read-only delegate), and a `var` delegated property
- * is BOTH readable AND writable from Scala through the real getter/setter, with the write mutating the real
- * instance. FIDELITY-04 is therefore self-contained here. `MutablePropertyAcceptanceTest` (FIDELITY-14) is
- * the counterpart for a NON-delegated class-body `var` property — a different pickled shape, not this
- * class's missing proof. Row 26 in `.planning/FEATURE-PARITY.md`.
+ * **Scope**: this class proves BOTH halves of the requirement — a `val` delegated property is readable from
+ * Scala (standard `by lazy` and a custom read-only delegate), and a `var` delegated property is BOTH
+ * readable AND writable from Scala through the real getter/setter, with the write mutating the real
+ * instance. It is therefore self-contained here. `MutablePropertyAcceptanceTest` is the counterpart for a
+ * NON-delegated class-body `var` property — a different pickled shape, not this class's missing proof.
  */
 class DelegatedPropertyAcceptanceTest {
     private companion object {

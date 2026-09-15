@@ -17,16 +17,16 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * EXTRACT-05: compile the Phase-20 core fixture ONCE through the shipped IR-plugin path (the oracle), point
+ * Compile the core fixture ONCE through the shipped IR-plugin path (the oracle), point
  * the metadata front-end at that SAME compile's `.class` output directory, and diff the two `kettle-model`
  * trees with any divergence attributed to a named construct. Lives in `kettle-compiler-plugin/src/test`
  * (never inside `kettle-metadata-frontend`) -- `checkFrontendPurity` forbids kctfork/kotlin-compiler on any
- * `kettle-metadata-frontend` classpath, `20-RESEARCH.md` § "Open Questions" #2.
+ * `kettle-metadata-frontend` classpath.
  *
- * `19-SPIKE-VERDICT.md` §4's per-field table is the pre-built checklist for what may legitimately diverge (a
+ * A per-field support table is the pre-built checklist for what may legitimately diverge (a
  * `partial` row) versus what is a genuine bug (any `full` row that diverges): after [KModuleNormalizer]
  * removes the ONE expected-divergent field (`KSourceLocation.line`), plain `data class` equality is the
- * whole mechanic (`20-RESEARCH.md` "Don't Hand-Roll" row 3) -- no diff library.
+ * whole mechanic -- no diff library.
  *
  * Compiled once for the whole class (`@TestInstance(PER_CLASS)` + `@BeforeAll`) since a real kotlinc
  * in-process compile is the expensive part and all four tests examine the SAME one compile from two
@@ -40,7 +40,7 @@ class DifferentialEquivalenceTest {
     )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it,
-    // exactly the same "borrow a real class's own jar" trick 20-02/20-04's tests already use.
+    // exactly the same "borrow a real class's own jar" trick other tests in this suite already use.
     private val kotlinStdlibJar: Path = Path.of(
         Unit::class.java.protectionDomain.codeSource.location
             .toURI(),
@@ -65,15 +65,15 @@ class DifferentialEquivalenceTest {
     }
 
     /**
-     * MULTIFILE-01 (Phase 33) merges multi-file-class parts by their shared facade on the METADATA path only
-     * -- `kettle-compiler-plugin/src/main`'s `IrModuleExtractor` (the ORACLE here) is FROZEN this phase and
+     * Multi-file-class parts are merged by their shared facade on the METADATA path only
+     * -- `kettle-compiler-plugin/src/main`'s `IrModuleExtractor` (the ORACLE here) is frozen and
      * still groups per source file. This test's own equality check therefore folds the oracle's own
      * split-per-part `KFileDecl`s the SAME way the metadata front-end now groups them BEFORE comparing, so
      * the two front ends can still be compared field-for-field on everything else. The divergence this
      * compensates for is REAL, DELIBERATE and PINNED by
      * `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file`
-     * below -- routed to v1.5, not fixed here (kettle-compiler-plugin/src/main is frozen this phase; ROADMAP
-     * Phase 33 unfreezes kettle-metadata-frontend/src/main only).
+     * below -- routed to v1.5, not fixed here (kettle-compiler-plugin/src/main stays frozen;
+     * kettle-metadata-frontend/src/main is the only side that unfreezes to merge facades).
      */
     @Test
     fun `the IR oracle and the metadata front-end produce structurally equal KModules for the same compile`() {
@@ -112,7 +112,7 @@ class DifferentialEquivalenceTest {
         assertClassesEqual("Registry")
         assertClassesEqual("Widget")
 
-        // 5. multifile facade (Utils.kt) -- MULTIFILE-01 (Phase 33): the parts are now compared as ONE merged
+        // 5. multifile facade (Utils.kt) -- the parts are now compared as ONE merged
         // facade, folding the oracle's own still-per-source-file UtilsA.kt/UtilsB.kt split the same way the
         // metadata front-end now groups them, since the facade's identity IS file-level
         // (jvmFacadeInternalName + topLevelFunctions/topLevelProperties).
@@ -120,8 +120,8 @@ class DifferentialEquivalenceTest {
     }
 
     /**
-     * MEASURED, PRE-EXISTING-IR-behaviour divergence created by Phase 33's metadata-front-end fix:
-     * `kettle-compiler-plugin/src/main` is frozen this phase, so the IR path keeps its per-source-file
+     * MEASURED, PRE-EXISTING-IR-behaviour divergence created by the metadata-front-end fix:
+     * `kettle-compiler-plugin/src/main` stays frozen, so the IR path keeps its per-source-file
      * grouping. The practical consequence is that the LIBRARY-SIDE plugin path still emits two `$package`
      * objects for a multifile facade while the CONSUMER-SIDE metadata path now emits one. Routed to v1.5 by
      * name. If this test ever fails because the oracle side merged too, the IR path was fixed and this test
@@ -169,7 +169,7 @@ class DifferentialEquivalenceTest {
         assertEquals(expected, actual, "class $simpleName diverges between the IR oracle and the metadata path")
     }
 
-    /** Always folds the oracle's own multifile parts (MULTIFILE-01, Phase 33) before comparing --
+    /** Always folds the oracle's own multifile parts before comparing --
      * `mergeMultifileFacades` is a no-op for every file with an empty `jvmFacadeInternalName`, so this is
      * safe for both non-multifile and multifile file-level comparisons alike. */
     private fun assertFilesEqual(fileName: String) {
@@ -240,14 +240,14 @@ class DifferentialEquivalenceTest {
 }
 
 /**
- * MULTIFILE-01 (Phase 33): folds every `KFileDecl` sharing one non-empty `jvmFacadeInternalName` into a
+ * Folds every `KFileDecl` sharing one non-empty `jvmFacadeInternalName` into a
  * single group keyed exactly the way `MetadataModuleExtractor`'s `MultiFileClassPart` branch now keys them
  * (`facade.substringAfterLast('/') + ".kt"`), concatenating members in stable order. Applied to the IR
  * ORACLE side only, so the two front ends can still be compared field-for-field on everything else. The
  * divergence this compensates for is REAL, DELIBERATE and PINNED by
  * `the IR oracle still groups multifile parts per source file` below -- routed to v1.5, not fixed here
- * (kettle-compiler-plugin/src/main is frozen this phase; ROADMAP Phase 33 unfreezes
- * kettle-metadata-frontend/src/main only).
+ * (kettle-compiler-plugin/src/main stays frozen; kettle-metadata-frontend/src/main is the only side that
+ * unfreezes to merge facades).
  */
 private fun mergeMultifileFacades(module: KModule): KModule {
     val (multifile, rest) = module.files.partition { it.jvmFacadeInternalName.isNotEmpty() }

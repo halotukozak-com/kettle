@@ -11,16 +11,16 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * FIDELITY-01 (`.planning/FEATURE-PARITY.md`), the NAMED-arguments half only: verification-first probe (the
- * MIRROR-01 precedent) into whether Scala 3's named-argument calling convention already works against
- * Kettle-emitted TASTY with ZERO new Kettle code, since Scala's `f(y = 2, x = 1)` syntax is purely a
- * caller-side mechanism that reads the callee's real parameter names out of TASTY -- and Kettle already emits
- * real Kotlin parameter names (every other acceptance test's `def f(x: Int, y: Int)`-shaped signatures are
- * only callable positionally at all because the names are already right).
+ * The NAMED-arguments half of parameter-name fidelity only: verification-first probe into whether Scala 3's
+ * named-argument calling convention already works against Kettle-emitted TASTY with ZERO new Kettle code,
+ * since Scala's `f(y = 2, x = 1)` syntax is purely a caller-side mechanism that reads the callee's real
+ * parameter names out of TASTY -- and Kettle already emits real Kotlin parameter names (every other
+ * acceptance test's `def f(x: Int, y: Int)`-shaped signatures are only callable positionally at all because
+ * the names are already right).
  *
- * Does NOT touch the other half of FIDELITY-01 (default parameter VALUES, `fun f(x: Int, y: Int = 2)`) --
- * that needs real bytecode for a `$default$N` accessor evaluating an arbitrary Kotlin expression, a
- * materially different and larger problem, tracked separately.
+ * Does NOT touch the other half (default parameter VALUES, `fun f(x: Int, y: Int = 2)`) -- that needs real
+ * bytecode for a `$default$N` accessor evaluating an arbitrary Kotlin expression, a materially different and
+ * larger problem, tracked separately.
  */
 class NamedArgumentAcceptanceTest {
     private companion object {

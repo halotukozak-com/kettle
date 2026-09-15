@@ -12,27 +12,27 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * VALCLASS-01 (`.planning/FEATURE-PARITY.md`, `17-VALUE-CLASS-VERDICT.md` — `valclass-01 route: ship`):
- * the TABLE-STAKES slice of `@JvmInline value class` support now SHIPS (17-02). A Kotlin TOP-LEVEL function
- * taking or returning a single-field value class over a primitive or `String`, at a DIRECT non-nullable
+ * `@JvmInline value class` support: the TABLE-STAKES slice now ships. A Kotlin TOP-LEVEL function taking
+ * or returning a single-field value class over a primitive or `String`, at a DIRECT non-nullable
  * parameter/return position, is callable from a Scala 3 consumer and executes correctly — the value class
  * is ERASED to its underlying type in the emitted TASTY (`erase-everywhere`; the value-class name never
  * reaches emitted TASTY, `Scala3TreePickler.kt` is byte-identical) and a runtime-backing forwarder resolves
  * kotlinc's real `-<hash>` name-mangled host method by scanning the compiled host `.class`.
  *
- * **Still refused** (criterion 4, covered by a green assertion here or in `ValueClassIrProbeTest`): a value
- * class at a GENERIC position (`List<Meters>`), a NULLABLE position (`Meters?`), an `Any`/type-parameter
- * position, a NON-PRIMITIVE underlying (`value class Names(val all: List<String>)`), a NESTED value class,
- * an INTERFACE-implementing value class (17-03), `kotlin.Result` (17-03), and class-member/property/
- * constructor-parameter value-class positions (`valclass scope: functions`). `kotlin.UInt`/`ULong`/`UByte`/
- * `UShort` ride the same mechanism (17-03).
+ * **Still refused** (covered by a green assertion here or in `ValueClassIrProbeTest`): a value class at a
+ * GENERIC position (`List<Meters>`), a NULLABLE position (`Meters?`), an `Any`/type-parameter position, a
+ * NON-PRIMITIVE underlying (`value class Names(val all: List<String>)`), a NESTED value class, an
+ * INTERFACE-implementing value class, `kotlin.Result`, and class-member/property/constructor-parameter
+ * value-class positions (`valclass scope: functions`). `kotlin.UInt`/`ULong`/`UByte`/`UShort` ride the same
+ * mechanism.
  *
- * **Pre-2026-08-29 history** (why this test used to assert refusal): a value-class-typed function was mapped
- * as if the value class were an ordinary reference type — TYPECHECKED fine from a real Scala 3 consumer,
- * then genuinely THREW `InvocationTargetException` at runtime the moment it was called, because a value
- * class's real `<init>` is PRIVATE+SYNTHETIC and any function taking one as a parameter gets kotlinc's own
- * undocumented name-mangling hash suffix. 17-02 handles both: the erase means the pickled signature carries
- * only the underlying primitive/`String`, and the forwarder resolves the real mangled host method name.
+ * **History** (why this test used to assert refusal): a value-class-typed function was mapped as if the
+ * value class were an ordinary reference type — TYPECHECKED fine from a real Scala 3 consumer, then
+ * genuinely THREW `InvocationTargetException` at runtime the moment it was called, because a value class's
+ * real `<init>` is PRIVATE+SYNTHETIC and any function taking one as a parameter gets kotlinc's own
+ * undocumented name-mangling hash suffix. The fix handles both: the erase means the pickled signature
+ * carries only the underlying primitive/`String`, and the forwarder resolves the real mangled host method
+ * name.
  */
 class ValueClassAcceptanceTest {
     private companion object {
@@ -76,9 +76,9 @@ class ValueClassAcceptanceTest {
             fun unrelated(x: Int): Int = x + 1
             """
 
-        // 17-03 deep-cut refusal fixtures. Each carries a trivial `sanity` sibling so
+        // Deep-cut refusal fixtures. Each carries a trivial `sanity` sibling so
         // KettleEmittedClasspath.from's `attribution.total > 0` guard does not abort when every value-class
-        // declaration in the file is (correctly) refused -- the 17-01 precedent.
+        // declaration in the file is (correctly) refused.
 
         //language=kotlin
         const val NULLABLE_VC_FIXTURE = """
@@ -318,8 +318,8 @@ class ValueClassAcceptanceTest {
     }
 
     // ------------------------------------------------------------------------------------------------------
-    // 17-03: the still-refused deep-cut sub-cases (ROADMAP success criterion 4), each proven with a REAL
-    // fixture reaching a REAL function -- located FUTURE-05 diagnostic AND genuine absence from emitted TASTY.
+    // The still-refused deep-cut sub-cases, each proven with a REAL fixture reaching a REAL function --
+    // located FUTURE-05 diagnostic AND genuine absence from emitted TASTY.
     // ------------------------------------------------------------------------------------------------------
 
     private fun assertRefusedAndAbsentFromTasty(

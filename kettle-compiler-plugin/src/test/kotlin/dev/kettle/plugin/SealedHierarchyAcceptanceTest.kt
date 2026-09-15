@@ -13,12 +13,12 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * SEALED-01, proven the way ROADMAP.md words it: from REAL Kotlin source, through the real Kettle compiler
+ * Proven the way a requirement like this should be: from REAL Kotlin source, through the real Kettle compiler
  * plugin, into TASTY a real Scala 3 compiler resolves, typechecks, and genuinely exhaustiveness-checks — not
  * from hand-built fixtures.
  *
- * 05-03's `SealedShapeAcceptanceTest` and 05-05's `NestedSealedExhaustivenessAcceptanceTest` already proved
- * the same TASTY shapes from hand-built `Scala3SourceUnit`s, exactly the pattern 03-VERIFICATION.md scored
+ * `SealedShapeAcceptanceTest` and `NestedSealedExhaustivenessAcceptanceTest` already proved
+ * the same TASTY shapes from hand-built `Scala3SourceUnit`s, a pattern scored
  * insufficient on its own for a requirement whose wording says "generated TASTY represents Kotlin X". The
  * difference here is the input: a real `sealed interface` / `sealed class` compiled by a real kotlinc with
  * the real `KettlePluginRegistrar` attached.
@@ -28,13 +28,10 @@ import java.nio.file.Path
  * through the real pipeline, against real scalac, on both matrix legs.
  *
  * **What this class does NOT prove:**
- *  - multi-file subclass discovery (SEALED-02) — see `MultiFileSealedHierarchyAcceptanceTest`
- *  - multi-level (nested-hierarchy) exhaustiveness (SEALED-03) — see `NestedSealedHierarchyAcceptanceTest`
- *  - runtime behaviour of any sealed subtype — out of this phase's scope (05-RESEARCH.md Pattern 4: scalac's
- *    exhaustiveness checking is driven purely by compile-time TASTY flags/annotations, no JVM-level marker)
- *
- * Task 3 of 05-06-PLAN.md is the only place SEALED-01 (together with SEALED-02/03) may be ticked in
- * `.planning/REQUIREMENTS.md`.
+ *  - multi-file subclass discovery — see `MultiFileSealedHierarchyAcceptanceTest`
+ *  - multi-level (nested-hierarchy) exhaustiveness — see `NestedSealedHierarchyAcceptanceTest`
+ *  - runtime behaviour of any sealed subtype — out of scope here: scalac's
+ *    exhaustiveness checking is driven purely by compile-time TASTY flags/annotations, no JVM-level marker
  */
 class SealedHierarchyAcceptanceTest {
     private fun consumerResult(
@@ -98,7 +95,7 @@ class SealedHierarchyAcceptanceTest {
             """.trimIndent(),
     )
 
-    // 08-07: a PUBLIC nested (non-inner) case class is now representable -- it becomes a member of the
+    // A PUBLIC nested (non-inner) case class is now representable -- it becomes a member of the
     // outer's companion object (see NestedSubtypeAcceptanceTest, which proves exactly that shape sealing
     // and executing successfully). This fixture's own point survives by switching to a genuinely
     // STILL-unemittable nested child: Leaf is `private`, so KotlinToScala3Mapper's own nested-class filter
@@ -279,7 +276,8 @@ class SealedHierarchyAcceptanceTest {
 
         // This leg is TYPECHECKING only -- a Kotlin `object` compiles to a JVM class with an `INSTANCE`
         // field, not Scala's `MODULE$`, and giving object subtypes a runtime backing is explicitly out of
-        // this phase's scope (SEALED-01/02/03 are compile-time requirements; 05-RESEARCH.md Pattern 4).
+        // scope here (these are compile-time-only requirements; scalac's exhaustiveness checking never
+        // touches runtime representation).
         val exhaustive = consumerResult(
             out,
             tmp,
@@ -332,7 +330,7 @@ class SealedHierarchyAcceptanceTest {
     ) {
         val out = treeFixture(tmp)
 
-        // The exact refuse-to-seal diagnostic text, per 05-04-SUMMARY.md:
+        // The exact refuse-to-seal diagnostic text:
         // "sealed class kettle.sample.Tree: its subclass(es) kettle.sample.Tree.Leaf are declared inside
         // another class body, which Kettle does not emit; it is emitted as an ordinary open type instead,
         // so Scala 3 exhaustiveness checking will not apply to it"

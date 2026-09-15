@@ -13,39 +13,37 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * INNER-01 (`.planning/REQUIREMENTS.md`): a single-level Kotlin `inner class` is constructible from Scala
+ * A single-level Kotlin `inner class` is constructible from Scala
  * with a correctly-wired outer-instance reference, and executes correctly. Rung-3 proof — real kotlinc →
  * real Kettle plugin → real scalac → real JVM execution, on both matrix legs, under `-Werror`.
  *
- * **Option B shipped** (`.planning/phases/13-inner-classes/13-INNER-VERDICT.md`, `inner option: B`): every
+ * **Option B shipped** (`inner option: B`): every
  * row of the decision table measured `yes` against real kotlinc 2.4.0 / scala3-compiler_3 — the outer-first
  * `Outer$Inner.<init>` descriptor, `Solo$Bare`'s clean outer-only isolation, exactly one pre-lowering
  * `IrParameterKind.DispatchReceiver` constructor parameter reachable at the extractor's own vantage point,
  * a resolved non-generic outer type for the monomorphic fixture, a JVM- and extraction-level-distinguishable
- * static-nested control, and no dependency on any unwritten `SELECTtpt` pickler node. 13-02
- * (`IrModuleExtractor`) folds that `DispatchReceiver` parameter into `primaryConstructorParams` as a
+ * static-nested control, and no dependency on any unwritten `SELECTtpt` pickler node.
+ * `IrModuleExtractor` folds that `DispatchReceiver` parameter into `primaryConstructorParams` as a
  * collision-safe leading value parameter (`OUTER_BASE_NAME = "outer"`), instead of silently dropping it —
  * `Scala3TreePickler.kt` needed ZERO changes, since the outer instance now rides the SAME
  * companion-hosted-nested-class / ordinary-constructor-parameter pickler paths every other nested class and
  * constructor parameter already uses.
  *
- * This is deliberately NOT Scala's own native path-dependent `outer.Inner` model (`InnerClassGroundTruthTest`,
- * 13-01) — that shape needs `SELECTtpt`, never written by this pickler, and stays deferred to v2. Instead the
+ * This is deliberately NOT Scala's own native path-dependent `outer.Inner` model (`InnerClassGroundTruthTest`)
+ * — that shape needs `SELECTtpt`, never written by this pickler, and stays deferred to v2. Instead the
  * outer instance is an ordinary LEADING constructor argument: `new Outer.Inner(o, 5)`, the exact shape
- * `InnerClassShapeAcceptanceTest` (13-02, tasty-emitter module) already proved real scalac resolves over a
+ * `InnerClassShapeAcceptanceTest` (tasty-emitter module) already proved real scalac resolves over a
  * hand-built `Scala3SourceUnit`. THIS test drives the real end-to-end pipeline instead: real kotlinc IR
  * extraction, the real mapper's refusal branch, real TASTY emission, and real JVM execution.
  *
- * **Sub-cases 13-02 refuses** (located `INNER_CLASS` diagnostic, never silently dropped, never aborting the
- * module — tracked as deferred v2+ scope in `.planning/REQUIREMENTS.md`'s own "Deferred (v2+)" note for
- * INNER-01): `inner class` of a generic outer with captured outer type parameters
+ * **Sub-cases refused** (located `INNER_CLASS` diagnostic, never silently dropped, never aborting the
+ * module — tracked as deferred v2+ scope): `inner class` of a generic outer with captured outer type parameters
  * (`(irClass.parent as? IrClass)?.typeParameters?.isNotEmpty()`), `inner data class`, multi-level nested
  * `inner` (`Outer.Middle.Inner`), and `inner` declared inside a companion/`object`. None of those sub-cases
- * are exercised here — this file proves the single-level Option-B happy path INNER-01's literal text
- * requires.
+ * are exercised here — this file proves only the single-level Option-B happy path.
  *
  * The dual-channel assertion pair (`kettleWarnings.isEmpty()` AND `runtimeBacking.skipped.isEmpty()`) at
- * every fixture-emission site is the Phase 11 discipline (`11-01-PLAN.md`), inherited via
+ * every fixture-emission site follows the same discipline as
  * `InterfaceDelegationAcceptanceTest`'s own `run()` helper structure. Do not weaken an assertion, drop
  * `-Werror`, or replace `invokeObjectMethod` with a typecheck-only assertion — a red test here is a
  * production finding to triage, not a test to adjust.
