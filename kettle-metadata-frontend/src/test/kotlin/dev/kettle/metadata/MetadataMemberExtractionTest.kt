@@ -14,9 +14,9 @@ import kotlin.metadata.KmType
 import kotlin.metadata.KmValueParameter
 
 /**
- * Proves `MetadataMemberExtractor` against the real Phase-20 core fixture jar — functions and properties
- * map onto `kettle-model` with IR-parity eligibility, correct `jvmOwnerInternalName`, and a legal, degraded
- * (line-0) `KSourceLocation`.
+ * Proves `MetadataMemberExtractor` against the real core fixture jar — functions and properties map onto
+ * `kettle-model` with IR-parity eligibility, correct `jvmOwnerInternalName`, and a legal, degraded (line-0)
+ * `KSourceLocation`.
  */
 class MetadataMemberExtractionTest {
     private val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
@@ -91,7 +91,7 @@ class MetadataMemberExtractionTest {
         assertEquals("kettle/core/Point", decl.jvmOwnerInternalName)
 
         // Registry.size is also a `val` (KmProperty.isVar == false) — the mutable (`var`) case is not in
-        // Phase 20's fixture set; it is covered by the differential test's IR-oracle comparison in plan 20-05.
+        // this fixture set; it is covered by the differential test's IR-oracle comparison instead.
         val registry = index.kmClassOf("kettle/core/Registry")!!
         val size = registry.properties.single { it.name == "size" }
         val sizeDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {

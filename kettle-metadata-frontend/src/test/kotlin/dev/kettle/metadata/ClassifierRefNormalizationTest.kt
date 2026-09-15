@@ -9,15 +9,14 @@ import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
 
 /**
- * Proves the Phase 24 / 24-01 `MetadataTypeMapper.classifierRef` dot-vs-`$` fix (24-RESEARCH.md §5): a
- * dot-joined nested classifier that IS on the classpath (a nested sealed subclass, or a nested class used
- * as a declared supertype) now resolves with ZERO spurious "unresolved classifier" diagnostic, while a
- * genuinely-absent classifier still diagnoses exactly once -- the fix narrows false positives only, never
- * suppresses a real miss. Drives the REAL `MetadataModuleExtractor.extractFrom` over the
- * `nestedClassifierFixture` jar (`kettle.nested.*`, 24-01-PLAN.md Task 1), never a hand-built `KmClass`,
- * except for the one isolating real-miss control below (no real fixture class references a classifier that
- * is genuinely absent from its own classpath -- mirrors `DataEnumSealedExtractionTest`'s own precedent for a
- * case no real fixture carries).
+ * Proves `MetadataTypeMapper.classifierRef`'s dot-vs-`$` fix: a dot-joined nested classifier that IS on the
+ * classpath (a nested sealed subclass, or a nested class used as a declared supertype) now resolves with
+ * ZERO spurious "unresolved classifier" diagnostic, while a genuinely-absent classifier still diagnoses
+ * exactly once -- the fix narrows false positives only, never suppresses a real miss. Drives the REAL
+ * `MetadataModuleExtractor.extractFrom` over the `nestedClassifierFixture` jar (`kettle.nested.*`), never a
+ * hand-built `KmClass`, except for the one isolating real-miss control below (no real fixture class
+ * references a classifier that is genuinely absent from its own classpath -- mirrors
+ * `DataEnumSealedExtractionTest`'s own precedent for a case no real fixture carries).
  */
 class ClassifierRefNormalizationTest {
     private fun extract(): MetadataExtractionResult =

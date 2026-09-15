@@ -15,9 +15,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Proves `MetadataClassExtractor` against the real Phase-20 core fixture jar -- a `KmClass` maps to a
- * `KClassDecl` with correct kind/supertype-partition/companion-nested-recursion/type-parameter-variance, and
- * an unresolved supertype degrades to a located diagnostic rather than a crash.
+ * Proves `MetadataClassExtractor` against the real core fixture jar -- a `KmClass` maps to a `KClassDecl`
+ * with correct kind/supertype-partition/companion-nested-recursion/type-parameter-variance, and an
+ * unresolved supertype degrades to a located diagnostic rather than a crash.
  */
 class MetadataClassExtractionTest {
     private val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
@@ -84,9 +84,9 @@ class MetadataClassExtractionTest {
         val companion = decl.nested.single()
         assertTrue(companion.isCompanion)
         // A DECLARATION's own simpleName is the BARE relative name ("Companion"), matching
-        // IrModuleExtractor's own `irClass.name.asString()` convention -- confirmed by EXTRACT-05's
-        // differential test (20-05-PLAN.md), which caught the pre-fix dot-qualified "Widget.Companion" value
-        // as a genuine divergence from the IR oracle.
+        // IrModuleExtractor's own `irClass.name.asString()` convention -- confirmed by the differential
+        // test, which caught the pre-fix dot-qualified "Widget.Companion" value as a genuine divergence
+        // from the IR oracle.
         assertEquals("Companion", companion.simpleName)
         assertEquals(KDeclKind.OBJECT, companion.kind)
         val create = companion.functions.single { it.name == "create" }
@@ -112,9 +112,9 @@ class MetadataClassExtractionTest {
         val crateDecl = extractor.extractClass(crateFile, crateKm)!!
         val sinkDecl = extractor.extractClass(sinkFile, sinkKm)!!
 
-        // Kotlin's own default upper bound for an unbounded type parameter is `Any?` -- EXTRACT-05's
-        // differential test caught the pre-fix EMPTY `upperBounds` as a genuine divergence from the IR
-        // oracle (`IrTypeParameter.superTypes` always carries this bound explicitly).
+        // Kotlin's own default upper bound for an unbounded type parameter is `Any?` -- the differential
+        // test caught the pre-fix EMPTY `upperBounds` as a genuine divergence from the IR oracle
+        // (`IrTypeParameter.superTypes` always carries this bound explicitly).
         val implicitAny = listOf(KTypeRef(packageName = "kotlin", simpleName = "Any", isNullable = true))
         assertEquals(
             listOf(KTypeParam("T", variance = KVariance.OUT, upperBounds = implicitAny)),
