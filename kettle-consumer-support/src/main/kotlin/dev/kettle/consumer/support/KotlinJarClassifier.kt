@@ -68,14 +68,12 @@ object KotlinJarClassifier {
         }
     )
 
-    private fun indexOfBytes(haystack: ByteArray, needle: ByteArray): Int {
-        if (needle.isEmpty() || haystack.size < needle.size) return -1
-        outer@ for (i in 0..haystack.size - needle.size) {
-            for (j in needle.indices) {
-                if (haystack[i + j] != needle[j]) continue@outer
-            }
-            return i
+    private fun indexOfBytes(haystack: ByteArray, needle: ByteArray): Int =
+        if (needle.isEmpty() || haystack.size < needle.size) {
+            -1
+        } else {
+            (0..haystack.size - needle.size).firstOrNull { i ->
+                needle.indices.all { j -> haystack[i + j] == needle[j] }
+            } ?: -1
         }
-        return -1
-    }
 }
