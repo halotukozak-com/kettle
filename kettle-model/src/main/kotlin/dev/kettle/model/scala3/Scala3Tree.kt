@@ -49,9 +49,8 @@ data class Scala3TypeRef(
     }
 
     val dottedName: String
-        get() =
-            owner?.let { "${it.dottedName}.$simpleName" }
-                ?: (if (packageName.isEmpty()) simpleName else "$packageName.$simpleName")
+        get() = owner?.let { "${it.dottedName}.$simpleName" }
+            ?: (if (packageName.isEmpty()) simpleName else "$packageName.$simpleName")
 
     /** True when this ref is owner-qualified — a member type of another type, not a top-level type. */
     val isNested: Boolean get() = owner != null
