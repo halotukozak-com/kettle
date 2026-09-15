@@ -34,7 +34,9 @@ object LocalMavenRepoFixture {
         checksumSourceJar: Path? = null,
     ): Path {
         val artifactDir = Files.createDirectories(
-            group.split(".").fold(repoRoot) { acc, segment -> acc.resolve(segment) }
+            group
+                .split(".")
+                .fold(repoRoot) { acc, segment -> acc.resolve(segment) }
                 .resolve(artifact)
                 .resolve(version),
         )
@@ -42,8 +44,7 @@ object LocalMavenRepoFixture {
         Files.copy(jar, jarTarget, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
 
         val pomTarget = artifactDir.resolve("$artifact-$version.pom")
-        val pomText =
-            """
+        val pomText = """
             <?xml version="1.0" encoding="UTF-8"?>
             <project xmlns="http://maven.apache.org/POM/4.0.0">
               <modelVersion>4.0.0</modelVersion>
@@ -52,26 +53,25 @@ object LocalMavenRepoFixture {
               <version>$version</version>
               <packaging>jar</packaging>
             </project>
-            """.trimIndent() + "\n"
+        """.trimIndent() + "\n"
         Files.writeString(pomTarget, pomText)
 
         if (checksumMode != ChecksumMode.NONE) {
-            val digestSource =
-                when (checksumMode) {
-                    ChecksumMode.MATCHING -> {
-                        jar
-                    }
+            val digestSource = when (checksumMode) {
+                ChecksumMode.MATCHING -> {
+                    jar
+                }
 
-                    ChecksumMode.MISMATCHED -> {
-                        requireNotNull(checksumSourceJar) {
-                            "checksumSourceJar is required when checksumMode == MISMATCHED"
-                        }
-                    }
-
-                    ChecksumMode.NONE -> {
-                        error("unreachable")
+                ChecksumMode.MISMATCHED -> {
+                    requireNotNull(checksumSourceJar) {
+                        "checksumSourceJar is required when checksumMode == MISMATCHED"
                     }
                 }
+
+                ChecksumMode.NONE -> {
+                    error("unreachable")
+                }
+            }
             writeChecksums(jarTarget, digestSource)
             writeChecksums(pomTarget, pomTarget)
         }
@@ -90,9 +90,8 @@ object LocalMavenRepoFixture {
      * give byte-divergent jars at the SAME FQN -- the shadow-vs-original pair TSPIKE-02 resolves between.
      */
     fun buildMarkerJar(workDir: Path, marker: String,): Path {
-        val compiler =
-            ToolProvider.getSystemJavaCompiler()
-                ?: error("no system Java compiler -- the spike must run on a JDK, not a JRE")
+        val compiler = ToolProvider.getSystemJavaCompiler()
+            ?: error("no system Java compiler -- the spike must run on a JDK, not a JRE")
 
         val sourceDir = Files.createDirectories(workDir.resolve("src-$marker/com/example"))
         val javaSource = sourceDir.resolve("Foo.java")

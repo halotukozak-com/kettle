@@ -36,8 +36,7 @@ class ScalaCliExportSbtTest {
         // Step 3: the real scala-cli project -- Java-interop level ON PURPOSE (getAmount(), no copy/unapply):
         // scala-cli itself has no Kettle, so the pre-export source must be compilable by plain scalac.
         val scalaCliSrc = Files.createDirectories(temp.resolve("scalacli-src"))
-        val baseSource =
-            """
+        val baseSource = """
             //> using scala "$scalaVersion"
             //> using repository "${fixtureRepo.toUri()}"
             //> using dep "com.example:kettle-dataenum-fixture:1.0"
@@ -48,22 +47,23 @@ class ScalaCliExportSbtTest {
             @main def run(): Unit =
               val m = Money(5, "USD")
               println("KETTLE-SCALACLI-EXPORT-BASE=" + m.getAmount())
-            """.trimIndent()
+        """.trimIndent()
         Files.writeString(scalaCliSrc.resolve("Main.scala"), baseSource.trimEnd() + "\n")
 
         // Step 4: one real scala-cli invocation -- exportDir must NOT be pre-created, scala-cli creates it.
         val exportDir = temp.resolve("exported-sbt")
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
-        val exportResult = ExternalLauncher.runScalaCli(
-            projectDir = scalaCliSrc,
-            isolation = isolation,
-            // --power: scala-cli's own `export` sub-command is gated behind "power mode"; the isolated,
-            // per-run SCALA_CLI_HOME set by runScalaCli does not inherit any global `power` config, so
-            // the flag must be passed explicitly on every invocation (measured this session -- not
-            // documented in 29-RESEARCH.md, whose manual run used a warmed, non-isolated SCALA_CLI_HOME).
-            args = listOf("export", "--power", "--sbt", "-o", exportDir.toString(), scalaCliSrc.toString()),
-            timeoutMinutes = 15,
-        ).requireSuccess("scala-cli export --sbt")
+        val exportResult = ExternalLauncher
+            .runScalaCli(
+                projectDir = scalaCliSrc,
+                isolation = isolation,
+                // --power: scala-cli's own `export` sub-command is gated behind "power mode"; the isolated,
+                // per-run SCALA_CLI_HOME set by runScalaCli does not inherit any global `power` config, so
+                // the flag must be passed explicitly on every invocation (measured this session -- not
+                // documented in 29-RESEARCH.md, whose manual run used a warmed, non-isolated SCALA_CLI_HOME).
+                args = listOf("export", "--power", "--sbt", "-o", exportDir.toString(), scalaCliSrc.toString()),
+                timeoutMinutes = 15,
+            ).requireSuccess("scala-cli export --sbt")
 
         // Step 5: assert + record the measured export shape.
         assertTrue(Files.exists(exportDir.resolve("build.sbt")), "exported build.sbt missing")
@@ -81,21 +81,21 @@ class ScalaCliExportSbtTest {
                 "'create it from scratch' step must be revisited",
         )
 
-        val exportedTree =
-            Files.walk(exportDir).use { stream ->
-                stream.filter { Files.isRegularFile(it) }
-                    .map { exportDir.relativize(it).toString() }
-                    .sorted()
-                    .toList()
-            }
+        val exportedTree = Files.walk(exportDir).use { stream ->
+            stream
+                .filter { Files.isRegularFile(it) }
+                .map { exportDir.relativize(it).toString() }
+                .sorted()
+                .toList()
+        }
         val exportedBuildSbtText = Files.readString(exportDir.resolve("build.sbt"))
         val exportedBuildProperties = Files.readString(exportDir.resolve("project/build.properties"))
-        val exportedSbtVersion =
-            exportedBuildProperties.lineSequence()
-                .firstOrNull { it.startsWith("sbt.version=") }
-                ?.substringAfter("sbt.version=")
-                ?.trim()
-                ?: error("no sbt.version= line in exported project/build.properties:\n$exportedBuildProperties")
+        val exportedSbtVersion = exportedBuildProperties
+            .lineSequence()
+            .firstOrNull { it.startsWith("sbt.version=") }
+            ?.substringAfter("sbt.version=")
+            ?.trim()
+            ?: error("no sbt.version= line in exported project/build.properties:\n$exportedBuildProperties")
         assertFalse(
             exportedSbtVersion.startsWith("1."),
             "scala-cli now exports sbt $exportedSbtVersion (sbt 1.x) -- the documented sbt-major-mismatch " +
@@ -104,8 +104,7 @@ class ScalaCliExportSbtTest {
 
         // Step 6: rewrite the exported source to the TASTY-only construct (unreachable via Java interop --
         // a green compile is direct evidence the derived TASTY jar was used).
-        val transformSource =
-            """
+        val transformSource = """
             package kettle.consumer.transform
 
             import kettle.dataenum.Money
@@ -118,7 +117,7 @@ class ScalaCliExportSbtTest {
 
             object TransformMain:
               def main(args: Array[String]): Unit = println("KETTLE-SCALACLI-RUN=" + TransformConsumer.run)
-            """.trimIndent()
+        """.trimIndent()
         Files.writeString(exportDir.resolve("src/main/scala/Main.scala"), transformSource.trimEnd() + "\n")
 
         // Step 7: patch the sbt major -- required before ANY sbt invocation, so the negative control and
@@ -149,10 +148,9 @@ class ScalaCliExportSbtTest {
         // Step 9: apply the plugin -- the two documented edits. project/plugins.sbt is EXACTLY the two
         // lines SbtPluginFixture.writeConsumer itself produces; build.sbt is APPENDED to, never rewritten,
         // so the export's own scalaVersion/resolvers/libraryDependencies lines survive untouched.
-        val pluginsSbtText =
-            """resolvers += "kettle-plugin-repo" at "${pluginRepo.toUri()}"""" + "\n" +
-                """addSbtPlugin("${SbtPluginFixture.ORG}" % "${SbtPluginFixture.NAME}" % "${SbtPluginFixture.VERSION}")""" +
-                "\n"
+        val pluginsSbtText = """resolvers += "kettle-plugin-repo" at "${pluginRepo.toUri()}"""" + "\n" +
+            """addSbtPlugin("${SbtPluginFixture.ORG}" % "${SbtPluginFixture.NAME}" % "${SbtPluginFixture.VERSION}")""" +
+            "\n"
         Files.writeString(exportDir.resolve("project/plugins.sbt"), pluginsSbtText)
         Files.writeString(
             exportDir.resolve("build.sbt"),
@@ -162,27 +160,30 @@ class ScalaCliExportSbtTest {
         val finalBuildSbtText = Files.readString(exportDir.resolve("build.sbt"))
 
         // Step 10: three real, SEQUENTIAL sbt invocations against exportDir, same isolation, same extraEnv.
-        val compileResult = ExternalLauncher.runSbt(
-            exportDir,
-            isolation,
-            listOf("compile"),
-            timeoutMinutes = 25,
-            extraEnv = extraEnv,
-        ).requireSuccess("sbt compile (exported + retrofitted project)")
-        val runtimeCpResult = ExternalLauncher.runSbt(
-            exportDir,
-            isolation,
-            listOf("export Runtime / fullClasspath"),
-            timeoutMinutes = 25,
-            extraEnv = extraEnv,
-        ).requireSuccess("sbt export Runtime / fullClasspath (exported + retrofitted project)")
-        val runResult = ExternalLauncher.runSbt(
-            exportDir,
-            isolation,
-            listOf("run"),
-            timeoutMinutes = 25,
-            extraEnv = extraEnv,
-        ).requireSuccess("sbt run (exported + retrofitted project)")
+        val compileResult = ExternalLauncher
+            .runSbt(
+                exportDir,
+                isolation,
+                listOf("compile"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt compile (exported + retrofitted project)")
+        val runtimeCpResult = ExternalLauncher
+            .runSbt(
+                exportDir,
+                isolation,
+                listOf("export Runtime / fullClasspath"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt export Runtime / fullClasspath (exported + retrofitted project)")
+        val runResult = ExternalLauncher
+            .runSbt(
+                exportDir,
+                isolation,
+                listOf("run"),
+                timeoutMinutes = 25,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt run (exported + retrofitted project)")
 
         // Step 11: classpath assertions.
         val runtimeCp = extractClasspathLine(runtimeCpResult.output)
@@ -190,16 +191,16 @@ class ScalaCliExportSbtTest {
             runtimeCp.none { it.endsWith("kettle-dataenum-fixture-1.0.jar") },
             "the ORIGINAL plain fixture jar is still on the Runtime classpath: $runtimeCp",
         )
-        val derivedCandidates =
-            runtimeCp.filter { it.endsWith(".jar") }
-                .map { File(it) }
-                .filter { f ->
-                    f.isFile &&
-                        ZipFile(f).use { zip ->
-                            val names = zip.stream().map { it.name }.toList()
-                            names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
-                        }
-                }
+        val derivedCandidates = runtimeCp
+            .filter { it.endsWith(".jar") }
+            .map { File(it) }
+            .filter { f ->
+                f.isFile &&
+                    ZipFile(f).use { zip ->
+                        val names = zip.stream().map { it.name }.toList()
+                        names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
+                    }
+            }
         assertEquals(
             1,
             derivedCandidates.size,
@@ -266,34 +267,33 @@ class ScalaCliExportSbtTest {
         )
 
         val derivedJarEntries = ZipFile(derivedJar).use { zip -> zip.stream().map { it.name }.toList() }
-        val runOutputEvidence =
-            buildString {
-                append(header)
-                appendLine("--- project/plugins.sbt (final) ---")
-                append(finalPluginsSbtText)
-                appendLine("--- build.sbt (final) ---")
-                append(finalBuildSbtText)
-                appendLine()
-                appendLine("--- src/main/scala/Main.scala (rewritten) ---")
-                appendLine(transformSource)
-                appendLine()
-                appendLine("--- derived jar zip entries (sorted) ---")
-                derivedJarEntries.sorted().forEach { appendLine(it) }
-                appendLine()
-                appendLine("--- Runtime / fullClasspath entries ---")
-                runtimeCp.forEach { appendLine(it) }
-                appendLine()
-                appendLine("--- sbt compile output ---")
-                appendLine(compileResult.output)
-                appendLine("--- sbt export Runtime / fullClasspath output ---")
-                appendLine(runtimeCpResult.output)
-                appendLine("--- sbt run output ---")
-                appendLine(runResult.output)
-                appendLine(
-                    "SCALACLI-01 sbt redirect (real scala-cli export --sbt -> kettle-sbt-plugin applied -> " +
-                        "real forked-JVM run): PASS",
-                )
-            }
+        val runOutputEvidence = buildString {
+            append(header)
+            appendLine("--- project/plugins.sbt (final) ---")
+            append(finalPluginsSbtText)
+            appendLine("--- build.sbt (final) ---")
+            append(finalBuildSbtText)
+            appendLine()
+            appendLine("--- src/main/scala/Main.scala (rewritten) ---")
+            appendLine(transformSource)
+            appendLine()
+            appendLine("--- derived jar zip entries (sorted) ---")
+            derivedJarEntries.sorted().forEach { appendLine(it) }
+            appendLine()
+            appendLine("--- Runtime / fullClasspath entries ---")
+            runtimeCp.forEach { appendLine(it) }
+            appendLine()
+            appendLine("--- sbt compile output ---")
+            appendLine(compileResult.output)
+            appendLine("--- sbt export Runtime / fullClasspath output ---")
+            appendLine(runtimeCpResult.output)
+            appendLine("--- sbt run output ---")
+            appendLine(runResult.output)
+            appendLine(
+                "SCALACLI-01 sbt redirect (real scala-cli export --sbt -> kettle-sbt-plugin applied -> " +
+                    "real forked-JVM run): PASS",
+            )
+        }
         ExternalLauncher.recordScalaCliEvidence("29-01-export-sbt-run-output.txt", runOutputEvidence)
     }
 }

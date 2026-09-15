@@ -59,13 +59,12 @@ class SbtPluginHostileNeighborTest {
         // -Dsbt.global.base=<gb> override is <gb>/plugins/, NOT <gb>/1.0/plugins/.
         val hostileSbt = isolation.resolve("gb/plugins/hostile.sbt")
         Files.createDirectories(hostileSbt.parent)
-        val hostileSbtContent =
-            """
+        val hostileSbtContent = """
             // Phase 27 / SBT-03 hostile neighbour: an OLD ASM deliberately forced onto sbt's parent-first plugin
             // classloader (PITFALLS #2). kettle-consumer needs a much newer ASM; if the derivation is a genuine
             // fork, this is invisible to it.
             libraryDependencies += "org.ow2.asm" % "asm" % "7.0"
-            """.trimIndent() + "\n"
+        """.trimIndent() + "\n"
         Files.writeString(hostileSbt, hostileSbtContent)
         assertTrue(Files.exists(hostileSbt), "hostile.sbt was not written to $hostileSbt")
 
@@ -73,13 +72,12 @@ class SbtPluginHostileNeighborTest {
         nameResult.requireSuccess("sbt show name (with the hostile global plugin present)")
 
         val hostileArtifact = findArtifactUnder(isolation.resolve("csr"), "asm-7.0")
-        val loadProof =
-            if (hostileArtifact != null) {
-                "hostile asm-7.0 artifact resolved and cached at: $hostileArtifact"
-            } else {
-                "no asm-7.0 artifact file found under ${isolation.resolve("csr")} -- see hostile.sbt's own " +
-                    "libraryDependencies line above and the raw 'show name' output below as the declared-loaded evidence"
-            }
+        val loadProof = if (hostileArtifact != null) {
+            "hostile asm-7.0 artifact resolved and cached at: $hostileArtifact"
+        } else {
+            "no asm-7.0 artifact file found under ${isolation.resolve("csr")} -- see hostile.sbt's own " +
+                "libraryDependencies line above and the raw 'show name' output below as the declared-loaded evidence"
+        }
         assertTrue(
             hostileArtifact != null || nameResult.output.contains("asm", ignoreCase = true),
             "no evidence the hostile global plugin was actually loaded by sbt (no resolved asm-7.0 artifact " +
@@ -87,18 +85,26 @@ class SbtPluginHostileNeighborTest {
                 "that did not actually install a hostile neighbour proves nothing. output:\n${nameResult.output}",
         )
 
-        val compileCpResult =
-            ExternalLauncher.runSbt(projectDir, isolation, listOf("export Compile / fullClasspath"), extraEnv = env)
-                .requireSuccess("sbt export Compile / fullClasspath (hostile neighbour present)")
-        val runtimeCpResult =
-            ExternalLauncher.runSbt(projectDir, isolation, listOf("export Runtime / fullClasspath"), extraEnv = env)
-                .requireSuccess("sbt export Runtime / fullClasspath (hostile neighbour present)")
-        val compileResult =
-            ExternalLauncher.runSbt(projectDir, isolation, listOf("compile"), extraEnv = env)
-                .requireSuccess("sbt compile (hostile neighbour present)")
-        val runResult =
-            ExternalLauncher.runSbt(projectDir, isolation, listOf("run"), extraEnv = env)
-                .requireSuccess("sbt run (hostile neighbour present)")
+        val compileCpResult = ExternalLauncher
+            .runSbt(
+                projectDir,
+                isolation,
+                listOf("export Compile / fullClasspath"),
+                extraEnv = env,
+            ).requireSuccess("sbt export Compile / fullClasspath (hostile neighbour present)")
+        val runtimeCpResult = ExternalLauncher
+            .runSbt(
+                projectDir,
+                isolation,
+                listOf("export Runtime / fullClasspath"),
+                extraEnv = env,
+            ).requireSuccess("sbt export Runtime / fullClasspath (hostile neighbour present)")
+        val compileResult = ExternalLauncher
+            .runSbt(projectDir, isolation, listOf("compile"), extraEnv = env)
+            .requireSuccess("sbt compile (hostile neighbour present)")
+        val runResult = ExternalLauncher
+            .runSbt(projectDir, isolation, listOf("run"), extraEnv = env)
+            .requireSuccess("sbt run (hostile neighbour present)")
 
         val compileCp = extractClasspathLine(compileCpResult.output)
         val runtimeCp = extractClasspathLine(runtimeCpResult.output)
@@ -141,16 +147,16 @@ class SbtPluginHostileNeighborTest {
             if (cp.any { it.endsWith("kettle-dataenum-fixture-1.0.jar") }) {
                 failPurity("[$scopeName] the ORIGINAL plain fixture jar is still on the classpath: $cp")
             }
-            val derivedCandidates =
-                cp.filter { it.endsWith(".jar") }
-                    .map { File(it) }
-                    .filter { f ->
-                        f.isFile &&
-                            ZipFile(f).use { zip ->
-                                val names = zip.stream().map { it.name }.toList()
-                                names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
-                            }
-                    }
+            val derivedCandidates = cp
+                .filter { it.endsWith(".jar") }
+                .map { File(it) }
+                .filter { f ->
+                    f.isFile &&
+                        ZipFile(f).use { zip ->
+                            val names = zip.stream().map { it.name }.toList()
+                            names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
+                        }
+                }
             if (derivedCandidates.size != 1) {
                 failPurity(
                     "[$scopeName] expected exactly one derived (TASTY-carrying) jar on the classpath, found " +
@@ -242,8 +248,7 @@ class SbtPluginHostileNeighborTest {
 
         // A TEST-FIXTURE task only (not plugin code) -- the bare-build.sbt bar is already covered elsewhere,
         // this test deliberately does not re-assert it.
-        val forkProofTask =
-            """
+        val forkProofTask = """
 
             lazy val kettleForkProof = taskKey[Unit]("report which kettle tool classes sbt's own classloader can see")
             kettleForkProof := {
@@ -254,26 +259,34 @@ class SbtPluginHostileNeighborTest {
                       " asm=" + probe("org.objectweb.asm.ClassWriter") +
                       " consumerSupport=" + probe("dev.kettle.consumer.support.KotlinJarClassifier"))
             }
-            """.trimIndent() + "\n"
+        """.trimIndent() + "\n"
         Files.write(projectDir.resolve("build.sbt"), forkProofTask.toByteArray(), StandardOpenOption.APPEND)
 
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
         val env = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
-        val compileResult =
-            ExternalLauncher.runSbt(projectDir, isolation, listOf("compile"), timeoutMinutes = 25, extraEnv = env)
-                .requireSuccess("sbt compile (Test B, triggers substitution + a real derivation)")
-        val forkProofResult = ExternalLauncher.runSbt(
-            projectDir,
-            isolation,
-            listOf("kettleForkProof"),
-            timeoutMinutes = 25,
-            extraEnv = env,
-        )
-            .requireSuccess("sbt kettleForkProof")
+        val compileResult = ExternalLauncher
+            .runSbt(
+                projectDir,
+                isolation,
+                listOf("compile"),
+                timeoutMinutes = 25,
+                extraEnv = env,
+            ).requireSuccess("sbt compile (Test B, triggers substitution + a real derivation)")
+        val forkProofResult = ExternalLauncher
+            .runSbt(
+                projectDir,
+                isolation,
+                listOf("kettleForkProof"),
+                timeoutMinutes = 25,
+                extraEnv = env,
+            ).requireSuccess("sbt kettleForkProof")
 
         val forkProofLine =
-            forkProofResult.output.lines().map { it.trim() }.firstOrNull { it.startsWith("KETTLE-FORK-PROOF:") }
+            forkProofResult.output
+                .lines()
+                .map { it.trim() }
+                .firstOrNull { it.startsWith("KETTLE-FORK-PROOF:") }
                 ?: error(
                     "no 'KETTLE-FORK-PROOF:' line found in kettleForkProof output -- the probe task itself may " +
                         "not have run:\n${forkProofResult.output}",
@@ -319,10 +332,9 @@ class SbtPluginHostileNeighborTest {
         val scalaFileTexts = scalaFiles.associateWith { Files.readString(it) }
         val containsForkJava = scalaFileTexts.values.any { it.contains("Fork.java") }
         val forbiddenPatterns = listOf("runMain", "Compile / run :=", "sys.process", "Runtime.getRuntime")
-        val forbiddenHits =
-            scalaFileTexts.flatMap { (path, text) ->
-                forbiddenPatterns.filter { text.contains(it) }.map { pattern -> "'$pattern' found in $path" }
-            }
+        val forbiddenHits = scalaFileTexts.flatMap { (path, text) ->
+            forbiddenPatterns.filter { text.contains(it) }.map { pattern -> "'$pattern' found in $path" }
+        }
         if (!containsForkJava) {
             fail("static guard: no 'Fork.java' found under $pluginSrcRoot -- the plugin may no longer fork")
         }
@@ -331,41 +343,39 @@ class SbtPluginHostileNeighborTest {
         }
 
         val evidenceFile = deliveryEvidenceFile("27-03-sbt03-hostile-neighbor.txt")
-        val existing =
-            if (Files.exists(evidenceFile)) {
-                Files.readString(evidenceFile)
-            } else {
-                "(Test A evidence not found -- Test A may not have run first)\n"
-            }
+        val existing = if (Files.exists(evidenceFile)) {
+            Files.readString(evidenceFile)
+        } else {
+            "(Test A evidence not found -- Test A may not have run first)\n"
+        }
 
-        val section =
-            buildString {
-                appendLine()
-                appendLine("--- Test B: out-of-process fork proof ---")
-                appendLine("verbatim KETTLE-FORK-PROOF line:")
-                appendLine(forkProofLine)
-                appendLine()
-                appendLine(
-                    "'Kettle: derived ' banner present in compile output: " +
-                        compileResult.output.contains("Kettle: derived "),
-                )
-                appendLine()
-                appendLine(
-                    "static source guard -- kettle-sbt-plugin/src/main/scala/** files inspected: " +
-                        scalaFiles.joinToString(", ") { it.fileName.toString() },
-                )
-                appendLine("contains 'Fork.java': $containsForkJava")
-                appendLine(
-                    "forbidden in-process shortcuts found: " +
-                        if (forbiddenHits.isEmpty()) "(none)" else forbiddenHits.joinToString("; "),
-                )
-                appendLine()
-                if (!verdictYes) {
-                    appendLine("failure detail:")
-                    appendLine(failures.toString())
-                }
-                appendLine("SBT-03 derivation is a genuine out-of-process fork: " + if (verdictYes) "PASS" else "FAIL")
+        val section = buildString {
+            appendLine()
+            appendLine("--- Test B: out-of-process fork proof ---")
+            appendLine("verbatim KETTLE-FORK-PROOF line:")
+            appendLine(forkProofLine)
+            appendLine()
+            appendLine(
+                "'Kettle: derived ' banner present in compile output: " +
+                    compileResult.output.contains("Kettle: derived "),
+            )
+            appendLine()
+            appendLine(
+                "static source guard -- kettle-sbt-plugin/src/main/scala/** files inspected: " +
+                    scalaFiles.joinToString(", ") { it.fileName.toString() },
+            )
+            appendLine("contains 'Fork.java': $containsForkJava")
+            appendLine(
+                "forbidden in-process shortcuts found: " +
+                    if (forbiddenHits.isEmpty()) "(none)" else forbiddenHits.joinToString("; "),
+            )
+            appendLine()
+            if (!verdictYes) {
+                appendLine("failure detail:")
+                appendLine(failures.toString())
             }
+            appendLine("SBT-03 derivation is a genuine out-of-process fork: " + if (verdictYes) "PASS" else "FAIL")
+        }
 
         ExternalLauncher.recordDeliveryEvidence(
             "27-03-sbt03-hostile-neighbor.txt",

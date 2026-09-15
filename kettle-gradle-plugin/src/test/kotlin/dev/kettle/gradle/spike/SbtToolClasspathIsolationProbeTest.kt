@@ -98,8 +98,7 @@ class SbtToolClasspathIsolationProbeTest {
             "show kettleToolClasspath did not list kotlin-metadata -- the isolated scope may not have genuinely resolved. output:\n$toolCpOutput",
         )
 
-        val header =
-            "sbt=${SbtScratchProject.DEFAULT_SBT_1X} scala=$scalaVersion usedFallback=${toolCpResolution.usedFallback}\n\n"
+        val header = "sbt=${SbtScratchProject.DEFAULT_SBT_1X} scala=$scalaVersion usedFallback=${toolCpResolution.usedFallback}\n\n"
 
         ExternalLauncher.recordEvidence(
             "26-02-fc11-compile-fullclasspath.txt",
@@ -163,12 +162,11 @@ class SbtToolClasspathIsolationProbeTest {
 
         val derivedJarDir = projectDir.resolve("target/kettle-derived")
         val derivedJar = derivedJarDir.resolve("kettle-dataenum-fixture-1.0-kettle-derived.jar")
-        val derivedJarDirListing =
-            if (Files.exists(derivedJarDir)) {
-                Files.list(derivedJarDir).use { it.toList().joinToString("\n") }
-            } else {
-                "(directory does not exist: $derivedJarDir)"
-            }
+        val derivedJarDirListing = if (Files.exists(derivedJarDir)) {
+            Files.list(derivedJarDir).use { it.toList().joinToString("\n") }
+        } else {
+            "(directory does not exist: $derivedJarDir)"
+        }
         assertTrue(
             Files.exists(derivedJar),
             "derived jar not found at $derivedJar. directory listing:\n$derivedJarDirListing",
@@ -189,24 +187,23 @@ class SbtToolClasspathIsolationProbeTest {
         val skipLines = deriveResult.output.lines().filter { it.contains("Kettle: skipped ") }
 
         val sha256 = LocalMavenRepoFixture.sha256(derivedJar)
-        val evidence =
-            buildString {
-                appendLine("derived jar: $derivedJar")
-                appendLine("sha256: $sha256")
-                appendLine()
-                appendLine(
-                    "fork mechanism used: Fork.java (sbt.Fork, a genuine subprocess -- see SbtScratchProject.writeIsolationProbe's kettleDerive task)",
-                )
-                appendLine()
-                appendLine("zip entries (sorted):")
-                entries.sorted().forEach { appendLine(it) }
-                appendLine()
-                appendLine("skip lines recorded (data, not a failure, at this stage):")
-                if (skipLines.isEmpty()) appendLine("(none)") else skipLines.forEach { appendLine(it) }
-                appendLine()
-                appendLine("--- sbt kettleDerive output ---")
-                appendLine(deriveResult.output)
-            }
+        val evidence = buildString {
+            appendLine("derived jar: $derivedJar")
+            appendLine("sha256: $sha256")
+            appendLine()
+            appendLine(
+                "fork mechanism used: Fork.java (sbt.Fork, a genuine subprocess -- see SbtScratchProject.writeIsolationProbe's kettleDerive task)",
+            )
+            appendLine()
+            appendLine("zip entries (sorted):")
+            entries.sorted().forEach { appendLine(it) }
+            appendLine()
+            appendLine("skip lines recorded (data, not a failure, at this stage):")
+            if (skipLines.isEmpty()) appendLine("(none)") else skipLines.forEach { appendLine(it) }
+            appendLine()
+            appendLine("--- sbt kettleDerive output ---")
+            appendLine(deriveResult.output)
+        }
         ExternalLauncher.recordEvidence("26-02-fc13-derived-jar-entries.txt", evidence)
     }
 }
@@ -294,8 +291,7 @@ internal fun resolveToolClasspath(
  * [ExternalLauncher.runSbt] call here is single-purpose and unambiguous.
  */
 internal fun extractClasspathLine(output: String): List<String> {
-    val classpathLinePattern =
-        Regex("""^/.*\.jar(${Regex.escape(File.pathSeparator)}/.*\.jar)*$""")
+    val classpathLinePattern = Regex("""^/.*\.jar(${Regex.escape(File.pathSeparator)}/.*\.jar)*$""")
     val matches = output.lines().map { it.trim() }.filter { classpathLinePattern.matches(it) }
     check(matches.isNotEmpty()) {
         "no classpath-shaped line (a single ${File.pathSeparator}-joined absolute .jar list) found in sbt output:\n$output"

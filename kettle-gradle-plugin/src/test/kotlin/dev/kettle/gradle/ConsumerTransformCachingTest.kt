@@ -42,7 +42,8 @@ class ConsumerTransformCachingTest {
         projectDir: Path,
         gradleUserHome: Path,
         vararg args: String,
-    ): GradleRunner = GradleRunner.create()
+    ): GradleRunner = GradleRunner
+        .create()
         .withProjectDir(projectDir.toFile())
         .withTestKitDir(gradleUserHome.toFile())
         .withArguments(*args, "--stacktrace")

@@ -26,9 +26,9 @@ class SbtMajorVersionSplitProbeTest {
         val shell1x = temp.resolve("shell-1x")
         val isolation1x = ExternalLauncher.isolationRoot(temp.resolve("isolation-1x"))
         SbtScratchProject.writePluginShell(shell1x, SbtScratchProject.DEFAULT_SBT_1X)
-        val result1x =
-            ExternalLauncher.runSbt(shell1x, isolation1x, listOf("show scalaVersion", "compile"))
-                .requireSuccess("sbt 1.x plugin shell (pin=${SbtScratchProject.DEFAULT_SBT_1X})")
+        val result1x = ExternalLauncher
+            .runSbt(shell1x, isolation1x, listOf("show scalaVersion", "compile"))
+            .requireSuccess("sbt 1.x plugin shell (pin=${SbtScratchProject.DEFAULT_SBT_1X})")
 
         val scala1x = extractLastVersionLine(result1x.output)
         assertTrue(
@@ -112,18 +112,18 @@ class SbtMajorVersionSplitProbeTest {
         val shell1xPublish = temp.resolve("shell-1x-publish")
         val isolation1xPublish = ExternalLauncher.isolationRoot(temp.resolve("isolation-1x-publish"))
         SbtScratchProject.writePluginShell(shell1xPublish, SbtScratchProject.DEFAULT_SBT_1X, publishRepo = pluginRepo)
-        ExternalLauncher.runSbt(shell1xPublish, isolation1xPublish, listOf("publish"))
+        ExternalLauncher
+            .runSbt(shell1xPublish, isolation1xPublish, listOf("publish"))
             .requireSuccess("publish sbt 1.x probe plugin")
 
         // --- measure the cross-suffix from the real artifact path (first-hand, not cited from docs) -------
-        val jarPaths =
-            Files.walk(pluginRepo).use { stream ->
-                stream
-                    .filter { Files.isRegularFile(it) && it.toString().endsWith(".jar") }
-                    .map { pluginRepo.relativize(it).toString() }
-                    .sorted()
-                    .toList()
-            }
+        val jarPaths = Files.walk(pluginRepo).use { stream ->
+            stream
+                .filter { Files.isRegularFile(it) && it.toString().endsWith(".jar") }
+                .map { pluginRepo.relativize(it).toString() }
+                .sorted()
+                .toList()
+        }
         evidence.appendLine("PUBLISHED BY sbt 1.x (cross-suffix measured from the real artifact layout):")
         jarPaths.forEach { evidence.appendLine(it) }
         evidence.appendLine()
@@ -145,10 +145,9 @@ class SbtMajorVersionSplitProbeTest {
         }
 
         // --- attempt the cross-major resolution: the failure IS the measurement, so no requireSuccess ----
-        val scalaVersion =
-            requireNotNull(System.getProperty("kettle.scalaOracle.version")) {
-                "kettle.scalaOracle.version system property is not set"
-            }
+        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version")) {
+            "kettle.scalaOracle.version system property is not set"
+        }
         val consumer2x = temp.resolve("consumer-2x")
         // Same forced correction as the first test method above: sbt 2.x's thin-client server socket path
         // must stay short, so this leg's isolation root lives under /tmp rather than the deep JUnit temp path.
@@ -170,35 +169,34 @@ class SbtMajorVersionSplitProbeTest {
             evidence.appendLine(consumerResult.output)
             evidence.appendLine()
 
-            outcomeLine =
-                when {
-                    consumerResult.succeeded -> {
-                        // UNEXPECTED: this REFUTES the mutual-incompatibility claim. Do not force a red --
-                        // record it loudly, it is the single most important result this plan can produce.
-                        "FC-1.5b: addSbtPlugin of a 1.x-suffixed artifact on an sbt 2.x build: " +
-                            "RESOLVED — INCOMPATIBILITY CLAIM REFUTED"
-                    }
-
-                    !consumerResult.output.contains("welcome to sbt", ignoreCase = true) -> {
-                        // sbt 2.x itself never printed its own launcher banner -- the ENGINE bootstrap failed
-                        // (mirrors the first test method's environment-blocked classification), not plugin resolution.
-                        "FC-1.5b: addSbtPlugin of a 1.x-suffixed artifact on an sbt 2.x build: " +
-                            "ENVIRONMENT-BLOCKED (sbt 2.x bootstrap)"
-                    }
-
-                    else -> {
-                        val resolutionMarkers = listOf("not found", "unresolved", "error downloading", "could not find")
-                        val matched = resolutionMarkers.any { consumerResult.output.contains(it, ignoreCase = true) }
-                        assertTrue(
-                            matched,
-                            "sbt 2.x consumer build failed (the sbt 2.x engine itself bootstrapped fine -- a welcome " +
-                                "banner was observed) but the output matches NONE of the recognised plugin-resolution " +
-                                "-failure markers ($resolutionMarkers) -- an unclassified failure is not an acceptable " +
-                                "outcome.\n--- full output ---\n${consumerResult.output}",
-                        )
-                        "FC-1.5b: addSbtPlugin of a 1.x-suffixed artifact on an sbt 2.x build: FAILED-AS-EXPECTED"
-                    }
+            outcomeLine = when {
+                consumerResult.succeeded -> {
+                    // UNEXPECTED: this REFUTES the mutual-incompatibility claim. Do not force a red --
+                    // record it loudly, it is the single most important result this plan can produce.
+                    "FC-1.5b: addSbtPlugin of a 1.x-suffixed artifact on an sbt 2.x build: " +
+                        "RESOLVED — INCOMPATIBILITY CLAIM REFUTED"
                 }
+
+                !consumerResult.output.contains("welcome to sbt", ignoreCase = true) -> {
+                    // sbt 2.x itself never printed its own launcher banner -- the ENGINE bootstrap failed
+                    // (mirrors the first test method's environment-blocked classification), not plugin resolution.
+                    "FC-1.5b: addSbtPlugin of a 1.x-suffixed artifact on an sbt 2.x build: " +
+                        "ENVIRONMENT-BLOCKED (sbt 2.x bootstrap)"
+                }
+
+                else -> {
+                    val resolutionMarkers = listOf("not found", "unresolved", "error downloading", "could not find")
+                    val matched = resolutionMarkers.any { consumerResult.output.contains(it, ignoreCase = true) }
+                    assertTrue(
+                        matched,
+                        "sbt 2.x consumer build failed (the sbt 2.x engine itself bootstrapped fine -- a welcome " +
+                            "banner was observed) but the output matches NONE of the recognised plugin-resolution " +
+                            "-failure markers ($resolutionMarkers) -- an unclassified failure is not an acceptable " +
+                            "outcome.\n--- full output ---\n${consumerResult.output}",
+                    )
+                    "FC-1.5b: addSbtPlugin of a 1.x-suffixed artifact on an sbt 2.x build: FAILED-AS-EXPECTED"
+                }
+            }
         } finally {
             deleteRecursively(isolation2xRoot)
         }
@@ -215,7 +213,11 @@ class SbtMajorVersionSplitProbeTest {
  */
 private fun extractLastVersionLine(output: String): String? {
     val regex = Regex("""\[info]\s+(\d+\.\d+\.\d+\S*)\s*$""", RegexOption.MULTILINE)
-    return regex.findAll(output).lastOrNull()?.groupValues?.get(1)
+    return regex
+        .findAll(output)
+        .lastOrNull()
+        ?.groupValues
+        ?.get(1)
 }
 
 /** The launcher's own self-reported version line, e.g. `[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)`. */

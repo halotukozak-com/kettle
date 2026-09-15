@@ -35,9 +35,10 @@ object MillPluginFixture {
     )
 
     /** `build/` -- the parent of `kettle.testRepo` (`build/kettle-test-repo`). */
-    fun buildDir(): Path = Path.of(
-        requireNotNull(System.getProperty("kettle.testRepo")) { "kettle.testRepo is not set" },
-    ).parent
+    fun buildDir(): Path = Path
+        .of(
+            requireNotNull(System.getProperty("kettle.testRepo")) { "kettle.testRepo is not set" },
+        ).parent
 
     @Volatile
     private var cachedLauncher: Path? = null
@@ -60,16 +61,19 @@ object MillPluginFixture {
         }
         val url = "https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/$MILL_VERSION/mill-dist-$MILL_VERSION-mill.sh"
         val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build()
-        val request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(2)).GET().build()
-        val response =
-            try {
-                client.send(request, HttpResponse.BodyHandlers.ofByteArray())
-            } catch (e: Exception) {
-                throw IllegalStateException(
-                    "failed to download mill-dist $MILL_VERSION launcher from $url: ${e.message}",
-                    e,
-                )
-            }
+        val request = HttpRequest
+            .newBuilder(URI.create(url))
+            .timeout(Duration.ofMinutes(2))
+            .GET()
+            .build()
+        val response = try {
+            client.send(request, HttpResponse.BodyHandlers.ofByteArray())
+        } catch (e: Exception) {
+            throw IllegalStateException(
+                "failed to download mill-dist $MILL_VERSION launcher from $url: ${e.message}",
+                e,
+            )
+        }
         check(response.statusCode() == 200 && response.body().isNotEmpty()) {
             "failed to download mill-dist $MILL_VERSION launcher from $url: HTTP ${response.statusCode()}"
         }
@@ -216,18 +220,16 @@ object MillPluginFixture {
      */
     private fun discoverArtifactName(devKettleDir: Path): String? {
         if (!Files.isDirectory(devKettleDir)) return null
-        val candidates =
-            Files.list(devKettleDir).use { s ->
-                s.filter { Files.isDirectory(it) && it.name.startsWith(NAME) }.map { it.name }.toList()
-            }
+        val candidates = Files.list(devKettleDir).use { s ->
+            s.filter { Files.isDirectory(it) && it.name.startsWith(NAME) }.map { it.name }.toList()
+        }
         return candidates.singleOrNull()
     }
 
     /** `mill show <singleValueTask>` prints one JSON-quoted string (no bracket block) -- unwrap it. */
     private fun parseShowSingleString(output: String): String {
-        val match =
-            Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").find(output)
-                ?: error("no quoted string found in mill show output:\n$output")
+        val match = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").find(output)
+            ?: error("no quoted string found in mill show output:\n$output")
         return match.groupValues[1]
     }
 
@@ -248,19 +250,18 @@ object MillPluginFixture {
         extraSourceFiles: Map<String, String> = emptyMap(),
     ): Path {
         write(projectDir.resolve(".mill-version"), "1.0.6-jvm\n")
-        val buildMill =
-            buildString {
-                appendLine("""//| repositories: ["${pluginRepo.toUri()}"]""")
-                appendLine("""//| mvnDeps: ["$publishedCoordinate"]""")
-                extraHeaderLines.forEach { appendLine(it) }
-                appendLine("package build")
-                appendLine()
-                appendLine("import mill.*")
-                appendLine("import mill.scalalib.*")
-                appendLine("import dev.kettle.mill.KettleModule")
-                appendLine()
-                appendLine(moduleBody.trimEnd())
-            }
+        val buildMill = buildString {
+            appendLine("""//| repositories: ["${pluginRepo.toUri()}"]""")
+            appendLine("""//| mvnDeps: ["$publishedCoordinate"]""")
+            extraHeaderLines.forEach { appendLine(it) }
+            appendLine("package build")
+            appendLine()
+            appendLine("import mill.*")
+            appendLine("import mill.scalalib.*")
+            appendLine("import dev.kettle.mill.KettleModule")
+            appendLine()
+            appendLine(moduleBody.trimEnd())
+        }
         write(projectDir.resolve("build.mill"), buildMill)
         extraSourceFiles.forEach { (relativePath, content) ->
             write(projectDir.resolve(relativePath), content.trimEnd() + "\n")
@@ -289,8 +290,7 @@ object MillPluginFixture {
         kotlinVersion: String,
         extraModules: String = "",
     ): Path {
-        val transformSource =
-            """
+        val transformSource = """
             package kettle.consumer.transform
 
             import kettle.dataenum.Money
@@ -303,24 +303,23 @@ object MillPluginFixture {
 
             object TransformMain:
               def main(args: Array[String]): Unit = println("KETTLE-MILL-RUN=" + TransformConsumer.run)
-            """.trimIndent()
+        """.trimIndent()
 
-        val moduleBody =
-            buildString {
-                appendLine("object probe extends ScalaModule, KettleModule {")
-                appendLine("""  def scalaVersion = "$scalaVersion"""")
-                appendLine("""  override def repositories = super.repositories() ++ Seq("${fixtureRepo.toUri()}")""")
-                appendLine("  def mvnDeps = Seq(")
-                appendLine("""    mvn"com.example:kettle-dataenum-fixture:1.0",""")
-                appendLine("""    mvn"org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion",""")
-                appendLine("  )")
-                appendLine("""  def mainClass = Some("kettle.consumer.transform.TransformMain")""")
-                appendLine("}")
-                if (extraModules.isNotBlank()) {
-                    appendLine()
-                    appendLine(extraModules.trimEnd())
-                }
+        val moduleBody = buildString {
+            appendLine("object probe extends ScalaModule, KettleModule {")
+            appendLine("""  def scalaVersion = "$scalaVersion"""")
+            appendLine("""  override def repositories = super.repositories() ++ Seq("${fixtureRepo.toUri()}")""")
+            appendLine("  def mvnDeps = Seq(")
+            appendLine("""    mvn"com.example:kettle-dataenum-fixture:1.0",""")
+            appendLine("""    mvn"org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion",""")
+            appendLine("  )")
+            appendLine("""  def mainClass = Some("kettle.consumer.transform.TransformMain")""")
+            appendLine("}")
+            if (extraModules.isNotBlank()) {
+                appendLine()
+                appendLine(extraModules.trimEnd())
             }
+        }
 
         return writeConsumer(
             projectDir = projectDir,
@@ -354,8 +353,7 @@ object MillPluginFixture {
         scalaVersion: String,
         kotlinVersion: String,
     ): Path {
-        val transformSource =
-            """
+        val transformSource = """
             package kettle.consumer.transform
 
             import kettle.dataenum.Money
@@ -368,63 +366,62 @@ object MillPluginFixture {
 
             object TransformMain:
               def main(args: Array[String]): Unit = println("KETTLE-MILL-RUN=" + TransformConsumer.run)
-            """.trimIndent()
+        """.trimIndent()
 
-        val moduleBody =
-            buildString {
-                appendLine(
-                    "// hostile is a real, unrelated sibling module in the SAME build graph,",
-                )
-                appendLine(
-                    "// declaring an OLD, conflicting ASM version as a plain compile dependency -- proving Mill's persistent",
-                )
-                appendLine(
-                    "// daemon evaluating BOTH modules' tasks does not leak hostile's classpath into probe's, and does not",
-                )
-                appendLine(
-                    "// leak Kettle's OWN tool classpath (ASM 9.x / kotlin-metadata-jvm) into hostile's either.",
-                )
-                appendLine("object hostile extends ScalaModule {")
-                appendLine("""  def scalaVersion = "$scalaVersion"""")
-                appendLine("""  def mvnDeps = Seq(mvn"org.ow2.asm:asm:7.0")""")
-                appendLine("}")
-                appendLine()
-                appendLine("object probe extends ScalaModule, KettleModule {")
-                appendLine("""  def scalaVersion = "$scalaVersion"""")
-                appendLine("""  override def repositories = super.repositories() ++ Seq("${fixtureRepo.toUri()}")""")
-                appendLine("  def mvnDeps = Seq(")
-                appendLine("""    mvn"com.example:kettle-dataenum-fixture:1.0",""")
-                appendLine("""    mvn"org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion",""")
-                appendLine("  )")
-                appendLine("""  def mainClass = Some("kettle.consumer.transform.TransformMain")""")
-                appendLine()
-                appendLine(
-                    "  // Persistent-daemon fork-proof: Class.forName probes run FROM INSIDE this Mill Task's",
-                )
-                appendLine(
-                    "  // own execution -- i.e. from whichever JVM (daemon or otherwise) is currently evaluating this build.",
-                )
-                appendLine("  def kettleForkProof: T[String] = Task {")
-                appendLine("    def probeClass(fqn: String): String =")
-                appendLine("""      try { Class.forName(fqn, false, getClass.getClassLoader); "present" }""")
-                appendLine("""      catch { case _: Throwable => "absent" }""")
-                appendLine(
-                    """    val line = "KETTLE-MILL-FORK-PROOF: consumerMain=" + probeClass("dev.kettle.consumer.ConsumerMain") +""",
-                )
-                appendLine(
-                    """      " kotlinMetadata=" + probeClass("kotlin.metadata.jvm.KotlinClassMetadata") +""",
-                )
-                appendLine(
-                    """      " asm=" + probeClass("org.objectweb.asm.ClassWriter") +""",
-                )
-                appendLine(
-                    """      " consumerSupport=" + probeClass("dev.kettle.consumer.support.KotlinJarClassifier")""",
-                )
-                appendLine("    println(line)")
-                appendLine("    line")
-                appendLine("  }")
-                appendLine("}")
-            }
+        val moduleBody = buildString {
+            appendLine(
+                "// hostile is a real, unrelated sibling module in the SAME build graph,",
+            )
+            appendLine(
+                "// declaring an OLD, conflicting ASM version as a plain compile dependency -- proving Mill's persistent",
+            )
+            appendLine(
+                "// daemon evaluating BOTH modules' tasks does not leak hostile's classpath into probe's, and does not",
+            )
+            appendLine(
+                "// leak Kettle's OWN tool classpath (ASM 9.x / kotlin-metadata-jvm) into hostile's either.",
+            )
+            appendLine("object hostile extends ScalaModule {")
+            appendLine("""  def scalaVersion = "$scalaVersion"""")
+            appendLine("""  def mvnDeps = Seq(mvn"org.ow2.asm:asm:7.0")""")
+            appendLine("}")
+            appendLine()
+            appendLine("object probe extends ScalaModule, KettleModule {")
+            appendLine("""  def scalaVersion = "$scalaVersion"""")
+            appendLine("""  override def repositories = super.repositories() ++ Seq("${fixtureRepo.toUri()}")""")
+            appendLine("  def mvnDeps = Seq(")
+            appendLine("""    mvn"com.example:kettle-dataenum-fixture:1.0",""")
+            appendLine("""    mvn"org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion",""")
+            appendLine("  )")
+            appendLine("""  def mainClass = Some("kettle.consumer.transform.TransformMain")""")
+            appendLine()
+            appendLine(
+                "  // Persistent-daemon fork-proof: Class.forName probes run FROM INSIDE this Mill Task's",
+            )
+            appendLine(
+                "  // own execution -- i.e. from whichever JVM (daemon or otherwise) is currently evaluating this build.",
+            )
+            appendLine("  def kettleForkProof: T[String] = Task {")
+            appendLine("    def probeClass(fqn: String): String =")
+            appendLine("""      try { Class.forName(fqn, false, getClass.getClassLoader); "present" }""")
+            appendLine("""      catch { case _: Throwable => "absent" }""")
+            appendLine(
+                """    val line = "KETTLE-MILL-FORK-PROOF: consumerMain=" + probeClass("dev.kettle.consumer.ConsumerMain") +""",
+            )
+            appendLine(
+                """      " kotlinMetadata=" + probeClass("kotlin.metadata.jvm.KotlinClassMetadata") +""",
+            )
+            appendLine(
+                """      " asm=" + probeClass("org.objectweb.asm.ClassWriter") +""",
+            )
+            appendLine(
+                """      " consumerSupport=" + probeClass("dev.kettle.consumer.support.KotlinJarClassifier")""",
+            )
+            appendLine("    println(line)")
+            appendLine("    line")
+            appendLine("  }")
+            appendLine("}")
+        }
 
         return writeConsumer(
             projectDir = projectDir,
@@ -462,47 +459,45 @@ object MillPluginFixture {
         scalaVersion: String,
         arrowCoreCoordinate: String = KettleConsumerSampleProject.ARROW_CORE_JVM_COORDINATE,
     ): Path {
-        val arrowMillMainSource =
-            """
+        val arrowMillMainSource = """
             package kettle.consumer.arrow
 
             object ArrowMillMain:
               def main(args: Array[String]): Unit =
                 println("KETTLE-MILL-ARROW=" + ArrowTransformConsumer.run())
-            """.trimIndent()
+        """.trimIndent()
 
-        val moduleBody =
-            buildString {
-                appendLine("object probe extends ScalaModule, KettleModule {")
-                appendLine("""  def scalaVersion = "$scalaVersion"""")
-                appendLine("""  override def repositories = super.repositories() ++ Seq("${glueRepo.toUri()}")""")
-                appendLine(
-                    "  // Real published Arrow, straight from Maven Central. coursier (Mill's own resolver) has no Gradle",
-                )
-                appendLine(
-                    "  // variant selection, so the JVM artifact Gradle itself variant-selects to is named directly -- the",
-                )
-                appendLine("  // SAME published artifact, zero Kettle involvement in Arrow's own build.")
-                appendLine("  def mvnDeps = Seq(")
-                appendLine("""    mvn"$arrowCoreCoordinate",""")
-                appendLine(
-                    """    mvn"${KettleConsumerSampleProject.FIXTURE_GROUP}:${KettleConsumerSampleProject.ARROW_GLUE_NAME}:${KettleConsumerSampleProject.ARROW_GLUE_VERSION}",""",
-                )
-                appendLine(
-                    "    // Arrow declares kotlin-stdlib as a runtime-only dependency, so it may be absent from Mill's",
-                )
-                appendLine(
-                    "    // resolved compile-scope classpath on its own -- but Arrow's derived TASTY references",
-                )
-                appendLine(
-                    "    // kotlin.jvm.functions.FunctionN, which scalac must see as a Java-interop class.",
-                )
-                appendLine("    // KotlinJarClassifier passes this jar through byte-unchanged, it does not derive it.")
-                appendLine("""    mvn"${KettleConsumerSampleProject.ARROW_STDLIB_COORDINATE}",""")
-                appendLine("  )")
-                appendLine("""  def mainClass = Some("kettle.consumer.arrow.ArrowMillMain")""")
-                appendLine("}")
-            }
+        val moduleBody = buildString {
+            appendLine("object probe extends ScalaModule, KettleModule {")
+            appendLine("""  def scalaVersion = "$scalaVersion"""")
+            appendLine("""  override def repositories = super.repositories() ++ Seq("${glueRepo.toUri()}")""")
+            appendLine(
+                "  // Real published Arrow, straight from Maven Central. coursier (Mill's own resolver) has no Gradle",
+            )
+            appendLine(
+                "  // variant selection, so the JVM artifact Gradle itself variant-selects to is named directly -- the",
+            )
+            appendLine("  // SAME published artifact, zero Kettle involvement in Arrow's own build.")
+            appendLine("  def mvnDeps = Seq(")
+            appendLine("""    mvn"$arrowCoreCoordinate",""")
+            appendLine(
+                """    mvn"${KettleConsumerSampleProject.FIXTURE_GROUP}:${KettleConsumerSampleProject.ARROW_GLUE_NAME}:${KettleConsumerSampleProject.ARROW_GLUE_VERSION}",""",
+            )
+            appendLine(
+                "    // Arrow declares kotlin-stdlib as a runtime-only dependency, so it may be absent from Mill's",
+            )
+            appendLine(
+                "    // resolved compile-scope classpath on its own -- but Arrow's derived TASTY references",
+            )
+            appendLine(
+                "    // kotlin.jvm.functions.FunctionN, which scalac must see as a Java-interop class.",
+            )
+            appendLine("    // KotlinJarClassifier passes this jar through byte-unchanged, it does not derive it.")
+            appendLine("""    mvn"${KettleConsumerSampleProject.ARROW_STDLIB_COORDINATE}",""")
+            appendLine("  )")
+            appendLine("""  def mainClass = Some("kettle.consumer.arrow.ArrowMillMain")""")
+            appendLine("}")
+        }
 
         return writeConsumer(
             projectDir = projectDir,
@@ -562,8 +557,10 @@ object MillPluginFixture {
      * un-resolved ref-string, which otherwise silently hides the derived entry from a naive filename-based
      * filter.
      */
-    fun resolveClasspathPaths(output: String): List<String> =
-        showJsonEntries(output).map { entry -> PATH_REF_ENTRY.find(entry)?.groupValues?.get(1) ?: entry }
+    fun resolveClasspathPaths(output: String): List<String> = showJsonEntries(output).map { entry ->
+        PATH_REF_ENTRY.find(entry)?.groupValues?.get(1)
+            ?: entry
+    }
 
     private fun write(file: Path, content: String,) {
         Files.createDirectories(file.parent)

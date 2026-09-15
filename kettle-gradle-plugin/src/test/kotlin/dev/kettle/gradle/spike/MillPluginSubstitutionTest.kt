@@ -145,20 +145,19 @@ class MillPluginSubstitutionTest {
         )
 
         val compileDerivedEntries = ZipFile(compileDerived).use { zip -> zip.stream().map { it.name }.toList() }
-        val runOutputEvidence =
-            buildString {
-                appendLine("--- build.mill ---")
-                append(buildMillText)
-                appendLine()
-                appendLine("--- compileClasspath derived jar zip entries (sorted) ---")
-                compileDerivedEntries.sorted().forEach { appendLine(it) }
-                appendLine()
-                appendLine("--- mill probe.compile output ---")
-                appendLine(compileResult.output)
-                appendLine("--- mill probe.run output ---")
-                appendLine(runResult.output)
-                appendLine("MILL-01 both-target substitution + rung-3 execution: PASS")
-            }
+        val runOutputEvidence = buildString {
+            appendLine("--- build.mill ---")
+            append(buildMillText)
+            appendLine()
+            appendLine("--- compileClasspath derived jar zip entries (sorted) ---")
+            compileDerivedEntries.sorted().forEach { appendLine(it) }
+            appendLine()
+            appendLine("--- mill probe.compile output ---")
+            appendLine(compileResult.output)
+            appendLine("--- mill probe.run output ---")
+            appendLine(runResult.output)
+            appendLine("MILL-01 both-target substitution + rung-3 execution: PASS")
+        }
         ExternalLauncher.recordMillEvidence("28-02-mill01-run-output.txt", runOutputEvidence)
     }
 }
@@ -182,16 +181,16 @@ private fun assertSubstitutedClasspath(
         "[$targetName] the ORIGINAL plain fixture jar is still on the classpath: $cp",
     )
 
-    val derivedCandidates =
-        cp.filter { it.endsWith(".jar") }
-            .map { File(it) }
-            .filter { f ->
-                f.isFile &&
-                    ZipFile(f).use { zip ->
-                        val names = zip.stream().map { it.name }.toList()
-                        names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
-                    }
-            }
+    val derivedCandidates = cp
+        .filter { it.endsWith(".jar") }
+        .map { File(it) }
+        .filter { f ->
+            f.isFile &&
+                ZipFile(f).use { zip ->
+                    val names = zip.stream().map { it.name }.toList()
+                    names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
+                }
+        }
     assertEquals(
         1,
         derivedCandidates.size,
@@ -206,12 +205,11 @@ private fun assertSubstitutedClasspath(
     )
 
     for (denied in TOOL_LEAK_DENYLIST) {
-        val hits =
-            if (denied == "kettle-consumer") {
-                cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
-            } else {
-                cp.filter { it.contains(denied) }
-            }
+        val hits = if (denied == "kettle-consumer") {
+            cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
+        } else {
+            cp.filter { it.contains(denied) }
+        }
         assertEquals(
             0,
             hits.size,
@@ -230,9 +228,7 @@ private fun assertSubstitutedClasspath(
 private fun toolLeakSummary(cp: List<String>, kettleConsumerNotSupport: Regex,): String {
     val findings = StringBuilder()
     for (denied in TOOL_LEAK_DENYLIST) {
-        val hits = if (denied ==
-            "kettle-consumer"
-        ) {
+        val hits = if (denied == "kettle-consumer") {
             cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
         } else {
             cp.filter { it.contains(denied) }

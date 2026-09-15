@@ -41,8 +41,7 @@ class ScalaCliExportMillTest {
         // itself has no Kettle, so the pre-export source must be compilable by plain scalac. EXACTLY the shape
         // ScalaCliExportSbtTest uses -- do not invent a second variant.
         val scalaCliSrc = Files.createDirectories(temp.resolve("scalacli-src"))
-        val baseSource =
-            """
+        val baseSource = """
             //> using scala "$scalaVersion"
             //> using repository "${fixtureRepo.toUri()}"
             //> using dep "com.example:kettle-dataenum-fixture:1.0"
@@ -53,7 +52,7 @@ class ScalaCliExportMillTest {
             @main def run(): Unit =
               val m = Money(5, "USD")
               println("KETTLE-SCALACLI-EXPORT-BASE=" + m.getAmount())
-            """.trimIndent()
+        """.trimIndent()
         Files.writeString(scalaCliSrc.resolve("Main.scala"), baseSource.trimEnd() + "\n")
 
         // One real scala-cli invocation -- exportDir must NOT be pre-created, scala-cli creates it.
@@ -62,12 +61,13 @@ class ScalaCliExportMillTest {
         // here). This invocation additionally downloads the generic mill/mill.bat launcher pair from GitHub.
         val exportDir = temp.resolve("exported-mill")
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
-        val exportResult = ExternalLauncher.runScalaCli(
-            projectDir = scalaCliSrc,
-            isolation = isolation,
-            args = listOf("export", "--power", "--mill", "-o", exportDir.toString(), scalaCliSrc.toString()),
-            timeoutMinutes = 15,
-        ).requireSuccess("scala-cli export --mill")
+        val exportResult = ExternalLauncher
+            .runScalaCli(
+                projectDir = scalaCliSrc,
+                isolation = isolation,
+                args = listOf("export", "--power", "--mill", "-o", exportDir.toString(), scalaCliSrc.toString()),
+                timeoutMinutes = 15,
+            ).requireSuccess("scala-cli export --mill")
 
         // Assert + record the measured export shape.
         assertTrue(Files.exists(exportDir.resolve(".mill-version")), "exported .mill-version missing")
@@ -78,13 +78,13 @@ class ScalaCliExportMillTest {
             "exported project/src/Main.scala missing",
         )
 
-        val exportedTree =
-            Files.walk(exportDir).use { stream ->
-                stream.filter { Files.isRegularFile(it) }
-                    .map { exportDir.relativize(it).toString() }
-                    .sorted()
-                    .toList()
-            }
+        val exportedTree = Files.walk(exportDir).use { stream ->
+            stream
+                .filter { Files.isRegularFile(it) }
+                .map { exportDir.relativize(it).toString() }
+                .sorted()
+                .toList()
+        }
         // Capture the exported artifacts VERBATIM before any of the two edits overwrite them.
         val exportedMillVersion = Files.readString(exportDir.resolve(".mill-version")).trim()
         val exportedBuildMill = Files.readString(exportDir.resolve("build.mill"))
@@ -108,8 +108,7 @@ class ScalaCliExportMillTest {
         // 1.0.6; `super.repositories()` (function-call form, plain URI strings) is the measured-working idiom
         // MillPluginFixture uses everywhere. The module MUST stay named `project` -- scala-cli's own exported
         // module name, with sources at project/src/.
-        val rewrittenBuildMill =
-            """
+        val rewrittenBuildMill = """
             //| repositories: ["${publish.repo.toUri()}"]
             //| mvnDeps: ["${publish.coordinate}"]
             package build
@@ -127,14 +126,13 @@ class ScalaCliExportMillTest {
               )
               def mainClass = Some("kettle.consumer.transform.TransformMain")
             }
-            """.trimIndent()
+        """.trimIndent()
         Files.writeString(exportDir.resolve("build.mill"), rewrittenBuildMill.trimEnd() + "\n")
 
         // Replace the exported entry point -- scala-cli's @main top-level function has no Mill mainClass
         // wiring (29-RESEARCH Pitfall 3).
         Files.delete(exportDir.resolve("project/src/Main.scala"))
-        val transformSource =
-            """
+        val transformSource = """
             package kettle.consumer.transform
 
             import kettle.dataenum.Money
@@ -147,7 +145,7 @@ class ScalaCliExportMillTest {
 
             object TransformMain:
               def main(args: Array[String]): Unit = println("KETTLE-SCALACLI-MILL-RUN=" + TransformConsumer.run)
-            """.trimIndent()
+        """.trimIndent()
         val transformFile = exportDir.resolve("project/src/kettle/consumer/transform/TransformConsumer.scala")
         Files.createDirectories(transformFile.parent)
         Files.writeString(transformFile, transformSource.trimEnd() + "\n")
@@ -157,15 +155,16 @@ class ScalaCliExportMillTest {
         // (Edit 1 set that to 1.0.6-jvm). `--no-daemon` on BOTH, always.
         val extraEnv = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
-        fun mill(args: List<String>, ctx: String,) = ExternalLauncher.runMill(
-            projectDir = exportDir,
-            isolation = isolation,
-            args = args,
-            extraFlags = listOf("--no-daemon"),
-            timeoutMinutes = 30,
-            launcher = exportedMill,
-            extraEnv = extraEnv,
-        ).requireSuccess(ctx)
+        fun mill(args: List<String>, ctx: String,) = ExternalLauncher
+            .runMill(
+                projectDir = exportDir,
+                isolation = isolation,
+                args = args,
+                extraFlags = listOf("--no-daemon"),
+                timeoutMinutes = 30,
+                launcher = exportedMill,
+                extraEnv = extraEnv,
+            ).requireSuccess(ctx)
 
         val cpResult = mill(listOf("show", "project.runClasspath"), "mill show project.runClasspath")
         val runResult = mill(listOf("project.run"), "mill project.run")
@@ -178,16 +177,16 @@ class ScalaCliExportMillTest {
             runCp.none { it.endsWith("kettle-dataenum-fixture-1.0.jar") },
             "the ORIGINAL plain fixture jar is still on project.runClasspath: $runCp",
         )
-        val derivedCandidates =
-            runCp.filter { it.endsWith(".jar") }
-                .map { File(it) }
-                .filter { f ->
-                    f.isFile &&
-                        ZipFile(f).use { zip ->
-                            val names = zip.stream().map { it.name }.toList()
-                            names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
-                        }
-                }
+        val derivedCandidates = runCp
+            .filter { it.endsWith(".jar") }
+            .map { File(it) }
+            .filter { f ->
+                f.isFile &&
+                    ZipFile(f).use { zip ->
+                        val names = zip.stream().map { it.name }.toList()
+                        names.contains("kettle/dataenum/Money.class") && names.any { it.endsWith(".tasty") }
+                    }
+            }
         assertEquals(
             1,
             derivedCandidates.size,
@@ -229,9 +228,8 @@ class ScalaCliExportMillTest {
                 "cp output:\n${cpResult.output}\n\nrun output:\n${runResult.output}",
         )
 
-        val header =
-            "scala-cli export --mill; mill=1.0.6-jvm (exported launcher) scala=$scalaVersion " +
-                "kettle=$kettleVersion coordinate=${publish.coordinate}\n\n"
+        val header = "scala-cli export --mill; mill=1.0.6-jvm (exported launcher) scala=$scalaVersion " +
+            "kettle=$kettleVersion coordinate=${publish.coordinate}\n\n"
 
         ExternalLauncher.recordScalaCliEvidence(
             "29-02-export-mill-tree.txt",

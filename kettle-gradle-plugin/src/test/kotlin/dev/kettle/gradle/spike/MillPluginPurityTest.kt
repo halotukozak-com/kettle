@@ -34,23 +34,21 @@ class MillPluginPurityTest {
     fun `the published kettle-mill-plugin carries kettle-consumer-support but never kettle-consumer or its tool transitives`(
         @TempDir temp: Path,
     ) {
-        val launcher =
-            runCatching { MillPluginFixture.millLauncher() }
-                .getOrElse { e ->
-                    Assumptions.assumeTrue(false, "mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
-                    error("unreachable")
-                }
+        val launcher = runCatching { MillPluginFixture.millLauncher() }
+            .getOrElse { e ->
+                Assumptions.assumeTrue(false, "mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
+                error("unreachable")
+            }
 
         val publish = MillPluginFixture.publishOnce()
 
         // 3. the published jar exists at the measured coordinate.
         val artifactDir = publish.repo.resolve("dev/kettle/${publish.artifactName}/${MillPluginFixture.VERSION}")
-        val jars =
-            if (Files.isDirectory(artifactDir)) {
-                Files.list(artifactDir).use { s -> s.filter { it.name.endsWith(".jar") }.toList() }
-            } else {
-                emptyList()
-            }
+        val jars = if (Files.isDirectory(artifactDir)) {
+            Files.list(artifactDir).use { s -> s.filter { it.name.endsWith(".jar") }.toList() }
+        } else {
+            emptyList()
+        }
         assertTrue(
             jars.isNotEmpty(),
             "no *.jar at the measured coordinate ${publish.coordinate} (expected under $artifactDir)\n" +
@@ -63,33 +61,32 @@ class MillPluginPurityTest {
         val pomText = Files.readString(pom)
 
         val supportPresent = pomText.contains("kettle-consumer-support")
-        val consumerLines =
-            pomText.lines().withIndex().filter { (_, l) -> kettleConsumerNotSupport.containsMatchIn(l) }
-        val descriptorHits =
-            descriptorDenylist.associateWith { token ->
+        val consumerLines = pomText.lines().withIndex().filter { (_, l) -> kettleConsumerNotSupport.containsMatchIn(l) }
+        val descriptorHits = descriptorDenylist
+            .associateWith { token ->
                 pomText.lines().withIndex().filter { (_, l) -> l.contains(token) }
             }.filterValues { it.isNotEmpty() }
 
         // 5. the plugin's OWN compileClasspath.
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
-        val cpResult = ExternalLauncher.runMill(
-            MillPluginFixture.pluginDir(),
-            isolation,
-            listOf("show", "compileClasspath"),
-            extraFlags = listOf("--no-daemon"),
-            timeoutMinutes = 25,
-            launcher = launcher,
-        ).requireSuccess("mill show compileClasspath of the real kettle-mill-plugin module")
+        val cpResult = ExternalLauncher
+            .runMill(
+                MillPluginFixture.pluginDir(),
+                isolation,
+                listOf("show", "compileClasspath"),
+                extraFlags = listOf("--no-daemon"),
+                timeoutMinutes = 25,
+                launcher = launcher,
+            ).requireSuccess("mill show compileClasspath of the real kettle-mill-plugin module")
         val cp = MillPluginFixture.showJsonEntries(cpResult.output)
 
         val leakFindings = StringBuilder()
         for (denied in TOOL_LEAK_DENYLIST) {
-            val hits =
-                if (denied == "kettle-consumer") {
-                    cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
-                } else {
-                    cp.filter { it.contains(denied) }
-                }
+            val hits = if (denied == "kettle-consumer") {
+                cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
+            } else {
+                cp.filter { it.contains(denied) }
+            }
             if (hits.isNotEmpty()) leakFindings.appendLine("$denied -> $hits")
         }
         val tastyCoreHits = cp.filter { it.contains("tasty-core") }
@@ -97,15 +94,13 @@ class MillPluginPurityTest {
         val supportOnCp = cp.any { it.contains("kettle-consumer-support") }
         val millLibsOnCp = cp.any { it.contains("mill-libs") || it.contains("mill-") }
 
-        val confirmed =
-            leakFindings.isEmpty() && descriptorHits.isEmpty() && consumerLines.isEmpty() &&
-                supportPresent && supportOnCp && millLibsOnCp
-        val verdict =
-            if (confirmed) {
-                "28-RESEARCH Open Question 3 (plugin's own classpath safe by construction): CONFIRMED"
-            } else {
-                "28-RESEARCH Open Question 3 (plugin's own classpath safe by construction): REFUTED"
-            }
+        val confirmed = leakFindings.isEmpty() && descriptorHits.isEmpty() && consumerLines.isEmpty() &&
+            supportPresent && supportOnCp && millLibsOnCp
+        val verdict = if (confirmed) {
+            "28-RESEARCH Open Question 3 (plugin's own classpath safe by construction): CONFIRMED"
+        } else {
+            "28-RESEARCH Open Question 3 (plugin's own classpath safe by construction): REFUTED"
+        }
 
         ExternalLauncher.recordMillEvidence(
             "28-01-plugin-own-classpath.txt",
@@ -197,12 +192,11 @@ class MillPluginPurityTest {
     fun `a bare KettleModule consumer resolves the isolated kettle tool classpath with no other Kettle setting in its build mill`(
         @TempDir temp: Path,
     ) {
-        val launcher =
-            runCatching { MillPluginFixture.millLauncher() }
-                .getOrElse { e ->
-                    Assumptions.assumeTrue(false, "mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
-                    error("unreachable")
-                }
+        val launcher = runCatching { MillPluginFixture.millLauncher() }
+            .getOrElse { e ->
+                Assumptions.assumeTrue(false, "mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
+                error("unreachable")
+            }
 
         val publish = MillPluginFixture.publishOnce()
 
@@ -218,8 +212,7 @@ class MillPluginPurityTest {
         // because the plugin is published to a local file:// repo for testing -- the direct analogue of
         // SbtPluginFixture's `resolvers +=` line in project/plugins.sbt -- and would be unnecessary against
         // a real public repository.
-        val moduleBody =
-            """
+        val moduleBody = """
             object probe extends ScalaModule, KettleModule {
               def scalaVersion = "$scalaVersion"
               override def repositories = super.repositories() ++ Seq("${fixtureRepo.toUri()}")
@@ -228,7 +221,7 @@ class MillPluginPurityTest {
                 mvn"org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion",
               )
             }
-            """.trimIndent()
+        """.trimIndent()
 
         MillPluginFixture.writeConsumer(
             projectDir = projectDir,
@@ -259,12 +252,11 @@ class MillPluginPurityTest {
         val hasKotlinMetadata = toolCpOutput.contains("kotlin-metadata")
         val hasKettleConsumer = kettleConsumerNotSupport.containsMatchIn(toolCpOutput)
 
-        val mill01 =
-            if (showResult.succeeded && hasAsm && hasKotlinMetadata && hasKettleConsumer) {
-                "MILL-01 bare header-import + mixin resolves the isolated tool classpath: CLOSED"
-            } else {
-                "MILL-01 bare header-import + mixin resolves the isolated tool classpath: OPEN"
-            }
+        val mill01 = if (showResult.succeeded && hasAsm && hasKotlinMetadata && hasKettleConsumer) {
+            "MILL-01 bare header-import + mixin resolves the isolated tool classpath: CLOSED"
+        } else {
+            "MILL-01 bare header-import + mixin resolves the isolated tool classpath: OPEN"
+        }
 
         ExternalLauncher.recordMillEvidence(
             "28-01-header-import.txt",
@@ -320,10 +312,9 @@ class MillPluginPurityTest {
         )
 
         val expectedKettleLines = (mvnDepsLines + repositoriesLines + importLines).toSet()
-        val kettleModuleTokenLines =
-            buildMillOnDisk.lines().withIndex().filter { (_, l) ->
-                l.contains("KettleModule") && l !in expectedKettleLines
-            }
+        val kettleModuleTokenLines = buildMillOnDisk.lines().withIndex().filter { (_, l) ->
+            l.contains("KettleModule") && l !in expectedKettleLines
+        }
         assertEquals(
             1,
             kettleModuleTokenLines.size,
@@ -337,11 +328,12 @@ class MillPluginPurityTest {
         // -- excluded deliberately, the exact same carve-out `SbtToolClasspathIsolationProbeTest`'s sister
         // assertion makes for sbt's `addSbtPlugin` consumer.
         val fixtureCoordinateLine = """    mvn"com.example:kettle-dataenum-fixture:1.0",""".trim()
-        val kettleLines =
-            buildMillOnDisk.lines().withIndex().filter { (_, l) -> l.lowercase().contains("kettle") }
+        val kettleLines = buildMillOnDisk.lines().withIndex().filter { (_, l) -> l.lowercase().contains("kettle") }
         val allowedLines = expectedKettleLines + kettleModuleTokenLines.map { it.value }
-        val offenders =
-            kettleLines.filter { (_, l) -> l !in allowedLines && l.trim() != fixtureCoordinateLine }
+        val offenders = kettleLines.filter { (_, l) ->
+            l !in allowedLines &&
+                l.trim() != fixtureCoordinateLine
+        }
         assertEquals(
             0,
             offenders.size,
@@ -362,6 +354,12 @@ class MillPluginPurityTest {
     private fun devKettleListing(repo: Path): String {
         val devKettle = repo.resolve("dev/kettle")
         if (!Files.isDirectory(devKettle)) return "(no dev/kettle dir under $repo)"
-        return Files.walk(devKettle).use { s -> s.map { it.toString() }.sorted().toList().joinToString("\n") }
+        return Files.walk(devKettle).use { s ->
+            s
+                .map { it.toString() }
+                .sorted()
+                .toList()
+                .joinToString("\n")
+        }
     }
 }

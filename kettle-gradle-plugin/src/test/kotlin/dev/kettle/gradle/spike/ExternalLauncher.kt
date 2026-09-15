@@ -104,10 +104,9 @@ object ExternalLauncher {
             "-Dsbt.ivy.home=${isolation.resolve("ivy")}",
             "-batch",
         ) + commands
-        val builder =
-            ProcessBuilder(command)
-                .directory(projectDir.toFile())
-                .redirectErrorStream(true)
+        val builder = ProcessBuilder(command)
+            .directory(projectDir.toFile())
+            .redirectErrorStream(true)
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment().remove("SBT_OPTS")
         builder.environment().remove("JAVA_OPTS")
@@ -134,10 +133,9 @@ object ExternalLauncher {
     ): LaunchResult {
         val resolved = launcher ?: assumeLauncherPresent(MILL_LAUNCHER_PROPERTY)
         val command = listOf(resolved.toString()) + extraFlags + args
-        val builder =
-            ProcessBuilder(command)
-                .directory(projectDir.toFile())
-                .redirectErrorStream(true)
+        val builder = ProcessBuilder(command)
+            .directory(projectDir.toFile())
+            .redirectErrorStream(true)
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment()["MILL_HOME"] = isolation.resolve("millhome").toString()
         builder.environment()["XDG_CACHE_HOME"] = isolation.resolve("xdg").toString()
@@ -162,10 +160,9 @@ object ExternalLauncher {
     ): LaunchResult {
         val launcher = assumeLauncherPresent(SCALA_CLI_LAUNCHER_PROPERTY)
         val command = listOf(launcher.toString()) + args
-        val builder =
-            ProcessBuilder(command)
-                .directory(projectDir.toFile())
-                .redirectErrorStream(true)
+        val builder = ProcessBuilder(command)
+            .directory(projectDir.toFile())
+            .redirectErrorStream(true)
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment()["SCALA_CLI_HOME"] = isolation.resolve("scalacli").toString()
         builder.environment().remove("JAVA_OPTS")
@@ -192,10 +189,9 @@ object ExternalLauncher {
 
     /** Writes [content] to `<kettle.spikeEvidence.dir>/<fileName>`; errors loudly if the property is unset. */
     fun recordEvidence(fileName: String, content: String,): Path {
-        val dirProperty =
-            requireNotNull(System.getProperty(EVIDENCE_DIR_PROPERTY)) {
-                "$EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            }
+        val dirProperty = requireNotNull(System.getProperty(EVIDENCE_DIR_PROPERTY)) {
+            "$EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)
         val file = dir.resolve(fileName)
@@ -206,10 +202,9 @@ object ExternalLauncher {
     /** Twin of [recordEvidence] that writes to `<kettle.deliveryEvidence.dir>/<fileName>` instead --
      *  keeps sbt delivery's evidence out of the verdict-cited `kettle.spikeEvidence.dir`. */
     fun recordDeliveryEvidence(fileName: String, content: String,): Path {
-        val dirProperty =
-            requireNotNull(System.getProperty(DELIVERY_EVIDENCE_DIR_PROPERTY)) {
-                "$DELIVERY_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            }
+        val dirProperty = requireNotNull(System.getProperty(DELIVERY_EVIDENCE_DIR_PROPERTY)) {
+            "$DELIVERY_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)
         val file = dir.resolve(fileName)
@@ -220,10 +215,9 @@ object ExternalLauncher {
     /** Twin of [recordEvidence] that writes to `<kettle.millEvidence.dir>/<fileName>` instead -- keeps
      *  Mill's evidence out of the other verdict-cited evidence dirs. */
     fun recordMillEvidence(fileName: String, content: String,): Path {
-        val dirProperty =
-            requireNotNull(System.getProperty(MILL_EVIDENCE_DIR_PROPERTY)) {
-                "$MILL_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            }
+        val dirProperty = requireNotNull(System.getProperty(MILL_EVIDENCE_DIR_PROPERTY)) {
+            "$MILL_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)
         val file = dir.resolve(fileName)
@@ -234,10 +228,9 @@ object ExternalLauncher {
     /** Twin of [recordEvidence] that writes to `<kettle.scalaCliEvidence.dir>/<fileName>` instead -- keeps
      *  scala-cli's evidence out of the other verdict-cited evidence dirs. */
     fun recordScalaCliEvidence(fileName: String, content: String,): Path {
-        val dirProperty =
-            requireNotNull(System.getProperty(SCALA_CLI_EVIDENCE_DIR_PROPERTY)) {
-                "$SCALA_CLI_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            }
+        val dirProperty = requireNotNull(System.getProperty(SCALA_CLI_EVIDENCE_DIR_PROPERTY)) {
+            "$SCALA_CLI_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)
         val file = dir.resolve(fileName)
@@ -247,10 +240,9 @@ object ExternalLauncher {
 
     /** Ground-truth `dev.kettle:kettle-consumer` tool jars resolved by Gradle (`-Dkettle.consumerTool.classpath`). */
     fun consumerToolClasspath(): List<Path> {
-        val raw =
-            requireNotNull(System.getProperty(CONSUMER_TOOL_CLASSPATH_PROPERTY)) {
-                "$CONSUMER_TOOL_CLASSPATH_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            }
+        val raw = requireNotNull(System.getProperty(CONSUMER_TOOL_CLASSPATH_PROPERTY)) {
+            "$CONSUMER_TOOL_CLASSPATH_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        }
         return raw.split(File.pathSeparatorChar).filter { it.isNotBlank() }.map { Path.of(it) }
     }
 }

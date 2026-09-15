@@ -42,10 +42,9 @@ class StdlibPassThroughTest {
          *  SHA-256 comparison is meaningful (never the ambient classloader's own, possibly-different-version
          *  kotlin-stdlib). */
         private val realKotlinStdlibJar: Path by lazy {
-            val raw =
-                requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar")) {
-                    "kettle.kotlinStdlibProbe.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-                }
+            val raw = requireNotNull(System.getProperty("kettle.kotlinStdlibProbe.jar")) {
+                "kettle.kotlinStdlibProbe.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            }
             Path.of(raw.split(java.io.File.pathSeparator).first { it.isNotBlank() })
         }
 
@@ -200,22 +199,20 @@ class StdlibPassThroughTest {
     fun `transform on a real kotlin-stdlib jar in a real nested build passes it through byte-identical and compileScala still succeeds`(
         @TempDir projectDir: Path,
     ) {
-        val kotlinVersion =
-            requireNotNull(System.getProperty("kettle.kotlinVersion")) {
-                "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-            }
+        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion")) {
+            "kettle.kotlinVersion is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        }
         KettleConsumerSampleProject.write(
             projectDir,
             extraImplementationCoordinates = listOf("org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"),
         )
 
-        val result =
-            GradleRunner
-                .create()
-                .withProjectDir(projectDir.toFile())
-                .withArguments("compileScala", "kettleResolveRuntimeClasspath", "--stacktrace")
-                .forwardOutput()
-                .build()
+        val result = GradleRunner
+            .create()
+            .withProjectDir(projectDir.toFile())
+            .withArguments("compileScala", "kettleResolveRuntimeClasspath", "--stacktrace")
+            .forwardOutput()
+            .build()
 
         assertEquals(
             TaskOutcome.SUCCESS,
@@ -236,11 +233,10 @@ class StdlibPassThroughTest {
                 "must pass it through unchanged), found: $derivedStdlibJars\nall resolved files: $files",
         )
 
-        val stdlibJars =
-            files.filter {
-                it.fileName.toString().startsWith("kotlin-stdlib-") &&
-                    !it.fileName.toString().startsWith("kotlin-stdlib-jdk")
-            }
+        val stdlibJars = files.filter {
+            it.fileName.toString().startsWith("kotlin-stdlib-") &&
+                !it.fileName.toString().startsWith("kotlin-stdlib-jdk")
+        }
         assertEquals(
             1,
             stdlibJars.size,

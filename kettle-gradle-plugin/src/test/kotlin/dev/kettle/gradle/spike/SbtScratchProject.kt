@@ -56,25 +56,22 @@ object SbtScratchProject {
         val fixtureRepoUri = fixtureRepo.toUri().toString()
         val kettleTestRepoUri = kettleTestRepo.toUri().toString()
 
-        val toolClasspathLines =
-            if (fallbackToolJars.isEmpty()) {
-                """
+        val toolClasspathLines = if (fallbackToolJars.isEmpty()) {
+            """
                 libraryDependencies += "dev.kettle" % "kettle-consumer" % "$kettleVersion" % KettleTool.name,
                 kettleToolClasspath := Classpaths.managedJars(KettleTool, classpathTypes.value, update.value).map(_.data),
-                """.trimIndent()
-            } else {
-                val fallbackFiles =
-                    fallbackToolJars.joinToString(", ") { "file(\"${it.toAbsolutePath()}\")" }
-                """
+            """.trimIndent()
+        } else {
+            val fallbackFiles = fallbackToolJars.joinToString(", ") { "file(\"${it.toAbsolutePath()}\")" }
+            """
                 // FALLBACK: sbt could not resolve dev.kettle:kettle-consumer's unique-versioned Gradle
                 // snapshot from a file:// repo -- pinned to Gradle's own resolved kettleConsumerTool jars
                 // instead (26-02's recorded Phase-27 finding).
                 kettleToolClasspath := Seq($fallbackFiles),
-                """.trimIndent()
-            }
+            """.trimIndent()
+        }
 
-        val buildSbt =
-            """
+        val buildSbt = """
             // Phase 26 / TSPIKE-01: the sbt analogue of KettleConsumerGradlePlugin's detachedConfiguration --
             // kettle-consumer resolves ONLY into a hidden Ivy configuration nothing on Compile/Runtime extends.
             lazy val KettleTool = config("kettle-tool").hide
@@ -111,18 +108,17 @@ object SbtScratchProject {
                   out
                 }
               )
-            """.trimIndent() + "\n"
+        """.trimIndent() + "\n"
         write(projectDir.resolve("build.sbt"), buildSbt)
 
-        val probeScala =
-            """
+        val probeScala = """
             package probe
 
             /** Java-interop shape only: the fixture jar on this classpath is the PLAIN Kotlin jar (no TASTY), so a
              *  successful compile here proves the fixture resolved -- it is NOT a TASTY claim. */
             object Probe:
               def run(): Int = new kettle.dataenum.Money(5, "USD").$MONEY_INTEROP_ACCESSOR
-            """.trimIndent() + "\n"
+        """.trimIndent() + "\n"
         write(projectDir.resolve("src/main/scala/probe/Probe.scala"), probeScala)
 
         return projectDir
@@ -141,22 +137,20 @@ object SbtScratchProject {
     ): Path {
         writeCommon(projectDir, sbtVersion, pluginsSbt = "")
 
-        val publishToLine =
-            if (publishRepo != null) {
-                """publishTo := Some("probe-repo" at "${publishRepo.toUri()}")"""
-            } else {
-                ""
-            }
+        val publishToLine = if (publishRepo != null) {
+            """publishTo := Some("probe-repo" at "${publishRepo.toUri()}")"""
+        } else {
+            ""
+        }
 
-        val buildSbt =
-            """
+        val buildSbt = """
             ThisBuild / organization := "$PROBE_PLUGIN_ORG"
             ThisBuild / version := "$PROBE_PLUGIN_VERSION"
 
             sbtPlugin := true
             name := "$PROBE_PLUGIN_NAME"
             $publishToLine
-            """.trimIndent() + "\n"
+        """.trimIndent() + "\n"
         write(projectDir.resolve("build.sbt"), buildSbt)
 
         // FORCED CORRECTION (26-03 / FC-1.5a, real sbt error): the original `Compile / externalDependencyClasspath
@@ -172,8 +166,7 @@ object SbtScratchProject {
         // caching pitfall entirely while still exercising a real `AutoPlugin` / `projectSettings` task-value
         // reference, which is all FC-1.5a needs (major-split compile target, not classpath plumbing -- that is
         // 26-02's FC-1.1/1.2 concern).
-        val pluginScala =
-            """
+        val pluginScala = """
             import sbt._
             import sbt.Keys._
 
@@ -183,7 +176,7 @@ object SbtScratchProject {
                 name := name.value
               )
             }
-            """.trimIndent() + "\n"
+        """.trimIndent() + "\n"
         write(projectDir.resolve("src/main/scala/KettleProbePlugin.scala"), pluginScala)
 
         return projectDir
@@ -200,18 +193,16 @@ object SbtScratchProject {
         writeCommon(
             projectDir,
             sbtVersion,
-            pluginsSbt =
-                """
+            pluginsSbt = """
                 resolvers += "probe-repo" at "$pluginRepoUri"
                 addSbtPlugin("$PROBE_PLUGIN_ORG" % "$PROBE_PLUGIN_NAME" % "$PROBE_PLUGIN_VERSION")
-                """.trimIndent() + "\n",
+            """.trimIndent() + "\n",
         )
 
-        val buildSbt =
-            """
+        val buildSbt = """
             ThisBuild / scalaVersion := "$scalaVersion"
             name := "kettle-sbt-plugin-consumer-probe"
-            """.trimIndent() + "\n"
+        """.trimIndent() + "\n"
         write(projectDir.resolve("build.sbt"), buildSbt)
 
         return projectDir
@@ -244,16 +235,14 @@ object SbtScratchProject {
         writeCommon(projectDir, sbtVersion)
 
         val originalUri = originalRepo.toUri().toString()
-        val localResolvers =
-            if (shadowRepo != null) {
-                val shadowUri = shadowRepo.toUri().toString()
-                """"shadow" at "$shadowUri", "original" at "$originalUri""""
-            } else {
-                """"original" at "$originalUri""""
-            }
+        val localResolvers = if (shadowRepo != null) {
+            val shadowUri = shadowRepo.toUri().toString()
+            """"shadow" at "$shadowUri", "original" at "$originalUri""""
+        } else {
+            """"original" at "$originalUri""""
+        }
 
-        val buildSbt =
-            """
+        val buildSbt = """
             ThisBuild / scalaVersion := "$scalaVersion"
 
             lazy val root = (project in file("."))
@@ -267,7 +256,7 @@ object SbtScratchProject {
                 csrCacheDirectory := file("${coursierCache.toAbsolutePath()}"),
                 libraryDependencies += "com.example" % "foo" % "1.0"
               )
-            """.trimIndent() + "\n"
+        """.trimIndent() + "\n"
         write(projectDir.resolve("build.sbt"), buildSbt)
 
         return projectDir

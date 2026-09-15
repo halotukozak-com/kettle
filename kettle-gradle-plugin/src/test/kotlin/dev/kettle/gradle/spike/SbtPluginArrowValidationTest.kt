@@ -71,36 +71,40 @@ class SbtPluginArrowValidationTest {
                 scalaVersion,
                 arrowCoreCoordinate = arrowCoordinateUsed,
             )
-            exportCompileResult = ExternalLauncher.runSbt(
-                projectDir,
-                isolation,
-                listOf("export Compile / fullClasspath"),
-                timeoutMinutes = 35,
-                extraEnv = extraEnv,
-            ).requireSuccess("sbt export Compile / fullClasspath (fallback coordinate $arrowCoordinateUsed)")
+            exportCompileResult = ExternalLauncher
+                .runSbt(
+                    projectDir,
+                    isolation,
+                    listOf("export Compile / fullClasspath"),
+                    timeoutMinutes = 35,
+                    extraEnv = extraEnv,
+                ).requireSuccess("sbt export Compile / fullClasspath (fallback coordinate $arrowCoordinateUsed)")
         }
 
-        val exportRuntimeResult = ExternalLauncher.runSbt(
-            projectDir,
-            isolation,
-            listOf("export Runtime / fullClasspath"),
-            timeoutMinutes = 35,
-            extraEnv = extraEnv,
-        ).requireSuccess("sbt export Runtime / fullClasspath")
-        val compileResult = ExternalLauncher.runSbt(
-            projectDir,
-            isolation,
-            listOf("compile"),
-            timeoutMinutes = 35,
-            extraEnv = extraEnv,
-        ).requireSuccess("sbt compile")
-        val runResult = ExternalLauncher.runSbt(
-            projectDir,
-            isolation,
-            listOf("run"),
-            timeoutMinutes = 35,
-            extraEnv = extraEnv,
-        ).requireSuccess("sbt run")
+        val exportRuntimeResult = ExternalLauncher
+            .runSbt(
+                projectDir,
+                isolation,
+                listOf("export Runtime / fullClasspath"),
+                timeoutMinutes = 35,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt export Runtime / fullClasspath")
+        val compileResult = ExternalLauncher
+            .runSbt(
+                projectDir,
+                isolation,
+                listOf("compile"),
+                timeoutMinutes = 35,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt compile")
+        val runResult = ExternalLauncher
+            .runSbt(
+                projectDir,
+                isolation,
+                listOf("run"),
+                timeoutMinutes = 35,
+                extraEnv = extraEnv,
+            ).requireSuccess("sbt run")
 
         val compileCp = extractClasspathLine(exportCompileResult.output)
         val runtimeCp = extractClasspathLine(exportRuntimeResult.output)
@@ -130,84 +134,81 @@ class SbtPluginArrowValidationTest {
             compileResult.output,
             runResult.output,
         )
-        val skipLines =
-            allOutputs.flatMap { it.lines() }.filter { it.contains("Kettle: skipped ") }.distinct()
+        val skipLines = allOutputs.flatMap { it.lines() }.filter { it.contains("Kettle: skipped ") }.distinct()
 
-        val sbt04MainVerdict =
-            compileFindings.tastyCarrying && runtimeFindings.tastyCarrying &&
-                compileFindings.originalAbsent && runtimeFindings.originalAbsent &&
-                compileFindings.toolLeakFree && runtimeFindings.toolLeakFree &&
-                compileFindings.kotlinStdlibMatch && runtimeFindings.kotlinStdlibMatch
-        val sbt04OutputVerdict =
-            runResult.output.contains("KETTLE-SBT-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT)
+        val sbt04MainVerdict = compileFindings.tastyCarrying && runtimeFindings.tastyCarrying &&
+            compileFindings.originalAbsent && runtimeFindings.originalAbsent &&
+            compileFindings.toolLeakFree && runtimeFindings.toolLeakFree &&
+            compileFindings.kotlinStdlibMatch && runtimeFindings.kotlinStdlibMatch
+        val sbt04OutputVerdict = runResult.output.contains(
+            "KETTLE-SBT-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT,
+        )
 
-        val header =
-            "sbt=${SbtPluginFixture.SBT_1X} scala=$scalaVersion kettle=$kettleVersion " +
-                "arrowCoordinate=$arrowCoordinateUsed\n\n"
+        val header = "sbt=${SbtPluginFixture.SBT_1X} scala=$scalaVersion kettle=$kettleVersion " +
+            "arrowCoordinate=$arrowCoordinateUsed\n\n"
         val buildSbtText = Files.readString(projectDir.resolve("build.sbt"))
         val pluginsSbtText = Files.readString(projectDir.resolve("project/plugins.sbt"))
 
-        val evidence =
-            buildString {
-                append(header)
-                appendLine("--- build.sbt ---")
-                append(buildSbtText)
-                appendLine("--- project/plugins.sbt ---")
-                append(pluginsSbtText)
-                appendLine()
-                appendLine("COMPILE FULLCLASSPATH")
-                compileCp.forEach { appendLine(it) }
-                appendLine("COMPILE FULLCLASSPATH END")
-                appendLine()
-                appendLine("RUNTIME FULLCLASSPATH")
-                runtimeCp.forEach { appendLine(it) }
-                appendLine("RUNTIME FULLCLASSPATH END")
-                appendLine()
-                appendLine("--- Compile-scope derived Arrow entry ---")
-                appendLine("path: ${compileFindings.derivedEntryPath}")
-                appendLine("sha256: ${compileFindings.derivedEntrySha256}")
-                appendLine(
-                    "arrow/core/Either.class carries TASTY: ${if (compileFindings.tastyCarrying) "yes" else "no"}",
-                )
-                appendLine()
-                appendLine("--- Runtime-scope derived Arrow entry ---")
-                appendLine("path: ${runtimeFindings.derivedEntryPath}")
-                appendLine("sha256: ${runtimeFindings.derivedEntrySha256}")
-                appendLine(
-                    "arrow/core/Either.class carries TASTY: ${if (runtimeFindings.tastyCarrying) "yes" else "no"}",
-                )
-                appendLine()
-                appendLine("--- Arrow sibling derive-vs-passthrough map (RECORDED, not asserted) ---")
-                appendLine("Compile: ${compileFindings.siblingOutcome}")
-                appendLine("Runtime: ${runtimeFindings.siblingOutcome}")
-                appendLine()
-                appendLine("--- kotlin-stdlib pass-through ---")
-                appendLine("probe jar sha256: $kotlinStdlibSha256")
-                appendLine(
-                    "kotlin-stdlib sha256 match: " +
-                        "${if (compileFindings.kotlinStdlibMatch && runtimeFindings.kotlinStdlibMatch) "yes" else "no"}",
-                )
-                appendLine()
-                appendLine("--- Kettle: skipped lines (data, not a failure by itself) ---")
-                if (skipLines.isEmpty()) appendLine("(none)") else skipLines.forEach { appendLine(it) }
-                appendLine()
-                appendLine("--- sbt export Compile / fullClasspath output ---")
-                appendLine(exportCompileResult.output)
-                appendLine("--- sbt export Runtime / fullClasspath output ---")
-                appendLine(exportRuntimeResult.output)
-                appendLine("--- sbt compile output ---")
-                appendLine(compileResult.output)
-                appendLine("--- sbt run output ---")
-                appendLine(runResult.output)
-                appendLine(
-                    "SBT-04 real published Arrow via only addSbtPlugin: " +
-                        if (sbt04MainVerdict) "PASS" else "FAIL",
-                )
-                appendLine(
-                    "SBT-04 executed output matches the v1.2 Gradle precedent byte-for-byte: " +
-                        if (sbt04OutputVerdict) "PASS" else "FAIL",
-                )
-            }
+        val evidence = buildString {
+            append(header)
+            appendLine("--- build.sbt ---")
+            append(buildSbtText)
+            appendLine("--- project/plugins.sbt ---")
+            append(pluginsSbtText)
+            appendLine()
+            appendLine("COMPILE FULLCLASSPATH")
+            compileCp.forEach { appendLine(it) }
+            appendLine("COMPILE FULLCLASSPATH END")
+            appendLine()
+            appendLine("RUNTIME FULLCLASSPATH")
+            runtimeCp.forEach { appendLine(it) }
+            appendLine("RUNTIME FULLCLASSPATH END")
+            appendLine()
+            appendLine("--- Compile-scope derived Arrow entry ---")
+            appendLine("path: ${compileFindings.derivedEntryPath}")
+            appendLine("sha256: ${compileFindings.derivedEntrySha256}")
+            appendLine(
+                "arrow/core/Either.class carries TASTY: ${if (compileFindings.tastyCarrying) "yes" else "no"}",
+            )
+            appendLine()
+            appendLine("--- Runtime-scope derived Arrow entry ---")
+            appendLine("path: ${runtimeFindings.derivedEntryPath}")
+            appendLine("sha256: ${runtimeFindings.derivedEntrySha256}")
+            appendLine(
+                "arrow/core/Either.class carries TASTY: ${if (runtimeFindings.tastyCarrying) "yes" else "no"}",
+            )
+            appendLine()
+            appendLine("--- Arrow sibling derive-vs-passthrough map (RECORDED, not asserted) ---")
+            appendLine("Compile: ${compileFindings.siblingOutcome}")
+            appendLine("Runtime: ${runtimeFindings.siblingOutcome}")
+            appendLine()
+            appendLine("--- kotlin-stdlib pass-through ---")
+            appendLine("probe jar sha256: $kotlinStdlibSha256")
+            appendLine(
+                "kotlin-stdlib sha256 match: " +
+                    "${if (compileFindings.kotlinStdlibMatch && runtimeFindings.kotlinStdlibMatch) "yes" else "no"}",
+            )
+            appendLine()
+            appendLine("--- Kettle: skipped lines (data, not a failure by itself) ---")
+            if (skipLines.isEmpty()) appendLine("(none)") else skipLines.forEach { appendLine(it) }
+            appendLine()
+            appendLine("--- sbt export Compile / fullClasspath output ---")
+            appendLine(exportCompileResult.output)
+            appendLine("--- sbt export Runtime / fullClasspath output ---")
+            appendLine(exportRuntimeResult.output)
+            appendLine("--- sbt compile output ---")
+            appendLine(compileResult.output)
+            appendLine("--- sbt run output ---")
+            appendLine(runResult.output)
+            appendLine(
+                "SBT-04 real published Arrow via only addSbtPlugin: " +
+                    if (sbt04MainVerdict) "PASS" else "FAIL",
+            )
+            appendLine(
+                "SBT-04 executed output matches the v1.2 Gradle precedent byte-for-byte: " +
+                    if (sbt04OutputVerdict) "PASS" else "FAIL",
+            )
+        }
         ExternalLauncher.recordDeliveryEvidence("27-04-sbt04-arrow.txt", evidence)
 
         assertTrue(sbt04MainVerdict, "SBT-04 classpath-content bar failed -- see committed evidence for detail")
@@ -266,11 +267,10 @@ private fun assertArrowClasspath(
 ): ArrowScopeFindings {
     val jarPaths = cp.filter { it.endsWith(".jar") }.map { File(it) }
 
-    val arrowCoreCandidates =
-        jarPaths.filter { f ->
-            f.isFile &&
-                ZipFile(f).use { zip -> zip.getEntry("arrow/core/Either.class") != null }
-        }
+    val arrowCoreCandidates = jarPaths.filter { f ->
+        f.isFile &&
+            ZipFile(f).use { zip -> zip.getEntry("arrow/core/Either.class") != null }
+    }
     assertEquals(
         1,
         arrowCoreCandidates.size,
@@ -279,12 +279,11 @@ private fun assertArrowClasspath(
     )
     val derivedArrowCore = arrowCoreCandidates.single()
 
-    val eitherClassBytes =
-        ZipFile(derivedArrowCore).use { zip ->
-            val entry =
-                zip.getEntry("arrow/core/Either.class") ?: error("no arrow/core/Either.class in $derivedArrowCore")
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
+    val eitherClassBytes = ZipFile(derivedArrowCore).use { zip ->
+        val entry =
+            zip.getEntry("arrow/core/Either.class") ?: error("no arrow/core/Either.class in $derivedArrowCore")
+        zip.getInputStream(entry).use { it.readBytes() }
+    }
     val tastyCarrying = String(eitherClassBytes, StandardCharsets.ISO_8859_1).contains("TASTY")
     assertTrue(
         tastyCarrying,

@@ -42,12 +42,11 @@ class SbtPluginPurityTest {
         val artifactDir = repo.resolve(
             "dev/kettle/${SbtPluginFixture.NAME}${SbtPluginFixture.CROSS_SUFFIX}/${SbtPluginFixture.VERSION}",
         )
-        val jars =
-            if (Files.isDirectory(artifactDir)) {
-                Files.list(artifactDir).use { s -> s.filter { it.name.endsWith(".jar") }.toList() }
-            } else {
-                emptyList()
-            }
+        val jars = if (Files.isDirectory(artifactDir)) {
+            Files.list(artifactDir).use { s -> s.filter { it.name.endsWith(".jar") }.toList() }
+        } else {
+            emptyList()
+        }
         assertTrue(
             jars.isNotEmpty(),
             "no *.jar at the cross-versioned coordinate ${SbtPluginFixture.publishedCoordinate} " +
@@ -64,9 +63,10 @@ class SbtPluginPurityTest {
             descriptorText.contains("kettle-consumer-support"),
             "published $descriptorKind ($descriptor) does not declare kettle-consumer-support:\n$descriptorText",
         )
-        val consumerLines =
-            descriptorText.lines().withIndex()
-                .filter { (_, l) -> kettleConsumerNotSupport.containsMatchIn(l) }
+        val consumerLines = descriptorText
+            .lines()
+            .withIndex()
+            .filter { (_, l) -> kettleConsumerNotSupport.containsMatchIn(l) }
         assertEquals(
             0,
             consumerLines.size,
@@ -74,8 +74,7 @@ class SbtPluginPurityTest {
                 consumerLines.joinToString("\n") { (i, l) -> "  ${i + 1}: ${l.trim()}" },
         )
         for (token in descriptorDenylist) {
-            val hits =
-                descriptorText.lines().withIndex().filter { (_, l) -> l.contains(token) }
+            val hits = descriptorText.lines().withIndex().filter { (_, l) -> l.contains(token) }
             assertEquals(
                 0,
                 hits.size,
@@ -86,33 +85,32 @@ class SbtPluginPurityTest {
 
         // 5. the plugin's OWN Compile / dependencyClasspath -- 27-RESEARCH Open Question 1, measured
         val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
-        val exportResult = ExternalLauncher.runSbt(
-            projectDir = SbtPluginFixture.pluginDir(),
-            isolation = isolation,
-            commands = listOf("export Compile / dependencyClasspath"),
-            timeoutMinutes = 20,
-        ).requireSuccess("sbt export Compile / dependencyClasspath of the real kettle-sbt-plugin module")
+        val exportResult = ExternalLauncher
+            .runSbt(
+                projectDir = SbtPluginFixture.pluginDir(),
+                isolation = isolation,
+                commands = listOf("export Compile / dependencyClasspath"),
+                timeoutMinutes = 20,
+            ).requireSuccess("sbt export Compile / dependencyClasspath of the real kettle-sbt-plugin module")
         val cp = extractClasspathLine(exportResult.output)
 
         val leakFindings = StringBuilder()
         for (denied in TOOL_LEAK_DENYLIST) {
-            val hits =
-                if (denied == "kettle-consumer") {
-                    cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
-                } else {
-                    cp.filter { it.contains(denied) }
-                }
+            val hits = if (denied == "kettle-consumer") {
+                cp.filter { kettleConsumerNotSupport.containsMatchIn(it) }
+            } else {
+                cp.filter { it.contains(denied) }
+            }
             if (hits.isNotEmpty()) leakFindings.appendLine("$denied -> $hits")
         }
         val supportOnCp = cp.any { it.contains("kettle-consumer-support") }
 
         val confirmed = leakFindings.isEmpty() && supportOnCp && consumerLines.isEmpty()
-        val verdict =
-            if (confirmed) {
-                "27-RESEARCH Open Question 1 (plugin's own classpath safe by construction): CONFIRMED"
-            } else {
-                "27-RESEARCH Open Question 1 (plugin's own classpath safe by construction): REFUTED"
-            }
+        val verdict = if (confirmed) {
+            "27-RESEARCH Open Question 1 (plugin's own classpath safe by construction): CONFIRMED"
+        } else {
+            "27-RESEARCH Open Question 1 (plugin's own classpath safe by construction): REFUTED"
+        }
 
         ExternalLauncher.recordDeliveryEvidence(
             "27-01-plugin-own-classpath.txt",
@@ -180,14 +178,13 @@ class SbtPluginPurityTest {
         val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
         val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
 
-        val buildSbtBody =
-            """
+        val buildSbtBody = """
             ThisBuild / scalaVersion := "$scalaVersion"
             name := "sbt-plugin-resolver-probe"
             resolvers += "fixture-repo" at "${fixtureRepo.toUri()}"
             libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0"
             libraryDependencies += "org.jetbrains.kotlin" % "kotlin-stdlib" % "$kotlinVersion"
-            """.trimIndent()
+        """.trimIndent()
 
         SbtPluginFixture.writeConsumer(
             projectDir = projectDir,
@@ -211,11 +208,11 @@ class SbtPluginPurityTest {
 
         // The URL KettlePlugin.projectSettings' `resolvers ++=` actually injected, read straight out of
         // `show kettleToolRepo` (an sbt `[info] file:/...` line) rather than reconstructed.
-        val injectedResolver =
-            showResult.output.lines()
-                .map { it.substringAfter("[info]").trim() }
-                .firstOrNull { it.startsWith("file:") || it.startsWith("http") }
-                ?: "(not printed -- see full output below)"
+        val injectedResolver = showResult.output
+            .lines()
+            .map { it.substringAfter("[info]").trim() }
+            .firstOrNull { it.startsWith("file:") || it.startsWith("http") }
+            ?: "(not printed -- see full output below)"
         val overrideInEffect =
             (System.getenv("KETTLE_TOOL_REPO") ?: System.getProperty("kettle.tool.repo"))?.let { "yes ($it)" } ?: "no"
 
@@ -224,12 +221,11 @@ class SbtPluginPurityTest {
         val hasAsm = toolCpOutput.contains("asm")
         val hasKotlinMetadata = toolCpOutput.contains("kotlin-metadata")
 
-        val pitfallA =
-            if (resolved && hasAsm && hasKotlinMetadata) {
-                "27-RESEARCH Pitfall A (bare addSbtPlugin resolves the tool config): CLOSED"
-            } else {
-                "27-RESEARCH Pitfall A (bare addSbtPlugin resolves the tool config): OPEN"
-            }
+        val pitfallA = if (resolved && hasAsm && hasKotlinMetadata) {
+            "27-RESEARCH Pitfall A (bare addSbtPlugin resolves the tool config): CLOSED"
+        } else {
+            "27-RESEARCH Pitfall A (bare addSbtPlugin resolves the tool config): OPEN"
+        }
 
         ExternalLauncher.recordDeliveryEvidence(
             "27-01-resolver-injection.txt",
@@ -270,8 +266,7 @@ class SbtPluginPurityTest {
 
         // SBT-01: the consumer's own build.sbt has NO Kettle-plugin-specific setting. The only
         // case-insensitive "kettle" line is the plain-Kotlin fixture coordinate kettle-dataenum-fixture.
-        val kettleLines =
-            buildSbtOnDisk.lines().withIndex().filter { (_, l) -> l.lowercase().contains("kettle") }
+        val kettleLines = buildSbtOnDisk.lines().withIndex().filter { (_, l) -> l.lowercase().contains("kettle") }
         assertEquals(
             listOf("""libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0""""),
             kettleLines.map { (_, l) -> l.trim() },

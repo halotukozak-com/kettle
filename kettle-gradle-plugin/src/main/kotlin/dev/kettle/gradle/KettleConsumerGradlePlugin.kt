@@ -25,9 +25,7 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val kettleDerived = Attribute.of(KETTLE_DERIVED_ATTRIBUTE_NAME, Boolean::class.javaObjectType)
         val toolClasspath = project.configurations.detachedConfiguration(
-            project.dependencies.create(
-                "${KettlePluginCoordinates.GROUP_ID}:kettle-consumer:$KETTLE_VERSION",
-            ),
+            project.dependencies.create("${KettlePluginCoordinates.GROUP_ID}:kettle-consumer:$KETTLE_VERSION"),
         )
 
         // An always-on kotlin-stdlib classifier-resolution root for KettleDerivedJarTransform.
@@ -54,8 +52,10 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
                 params.kettleVersion.set(KETTLE_VERSION)
                 params.scalaVersion.set(
                     project.provider {
-                        project.extensions.findByType(ScalaPluginExtension::class.java)
-                            ?.scalaVersion?.orNull ?: "unknown"
+                        project.extensions
+                            .findByType(ScalaPluginExtension::class.java)
+                            ?.scalaVersion
+                            ?.orNull ?: "unknown"
                     },
                 )
                 params.toolClasspath.from(toolClasspath)
@@ -94,12 +94,11 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
 
         private val versionProperties: Properties by lazy {
             val properties = Properties()
-            val stream =
-                KettleConsumerGradlePlugin::class.java.getResourceAsStream(VERSION_RESOURCE)
-                    ?: error(
-                        "Kettle: $VERSION_RESOURCE is missing from the plugin jar — the kettleVersionResource " +
-                            "task did not run before processResources",
-                    )
+            val stream = KettleConsumerGradlePlugin::class.java.getResourceAsStream(VERSION_RESOURCE)
+                ?: error(
+                    "Kettle: $VERSION_RESOURCE is missing from the plugin jar — the kettleVersionResource " +
+                        "task did not run before processResources",
+                )
             stream.use { properties.load(it) }
             properties
         }

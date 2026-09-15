@@ -19,8 +19,7 @@ object KettleConsumerSampleProject {
     const val FIXTURE_NAME: String = "kettle-dataenum-fixture"
     const val FIXTURE_VERSION: String = "1.0"
 
-    private val transformConsumerSource =
-        """
+    private val transformConsumerSource = """
         package kettle.consumer.transform
 
         import kettle.dataenum.Money
@@ -30,7 +29,7 @@ object KettleConsumerSampleProject {
             val bumped = Money(5, "USD").copy(amount = 8)
             bumped match
               case Money(amount, _) => amount
-        """.trimIndent() + "\n"
+    """.trimIndent() + "\n"
 
     fun write(
         projectDir: Path,
@@ -76,21 +75,19 @@ object KettleConsumerSampleProject {
             """.trimIndent(),
         )
 
-        val runtimeOverride =
-            if (overrideRuntimeClasspathAttribute) {
-                """
+        val runtimeOverride = if (overrideRuntimeClasspathAttribute) {
+            """
                 run {
                     val kettleDerivedOverride = Attribute.of("dev.kettle.derived", Boolean::class.javaObjectType)
                     configurations.named("runtimeClasspath") { attributes { attribute(kettleDerivedOverride, false) } }
                 }
-                """.trimIndent()
-            } else {
-                ""
-            }
+            """.trimIndent()
+        } else {
+            ""
+        }
 
         val dependencyCoordinate = "$FIXTURE_GROUP:$FIXTURE_NAME:$FIXTURE_VERSION"
-        val extraDependencyLines =
-            extraImplementationCoordinates.joinToString("\n") { "    implementation(\"$it\")" }
+        val extraDependencyLines = extraImplementationCoordinates.joinToString("\n") { "    implementation(\"$it\")" }
         write(
             projectDir.resolve("build.gradle.kts"),
             //language=kotlin
@@ -160,8 +157,7 @@ object KettleConsumerSampleProject {
     const val ARROW_CORE_JVM_COORDINATE: String = "io.arrow-kt:arrow-core-jvm:2.2.3"
 
     /** Shared with Phase 27's sbt delivery test (SbtPluginArrowValidationTest) — one definition, never two. */
-    val ARROW_CONSUMER_SOURCE =
-        """
+    val ARROW_CONSUMER_SOURCE = """
         package kettle.consumer.arrow
 
         import com.example.arrowglue.{parsePositive, lookupGreeting, noScores, oneScore, bothScores}
@@ -197,18 +193,17 @@ object KettleConsumerSampleProject {
               case Either.Right(_) => -1
             eitherResult + ";" + optionResult + ";" + iorResult + ";" +
               varianceResult.toString + ";" + swapResult.toString
-        """.trimIndent() + "\n"
+    """.trimIndent() + "\n"
 
     private val arrowTransformConsumerSource = ARROW_CONSUMER_SOURCE
 
     /** The exact string [arrowTransformConsumerSource]'s `run()` returns when executed against a correctly
      *  derived real Arrow surface -- asserted verbatim by [dev.kettle.gradle.ArrowTransformAcceptanceTest]. */
-    const val ARROW_EXPECTED_RUN_OUTPUT: String =
-        "Right(42),Left(negative: -7);" +
-            "Some(Hello from Kettle!),None;" +
-            "Left(no scores provided),Right(5),Both(both scores provided, summing,7);" +
-            "1;" +
-            "99"
+    const val ARROW_EXPECTED_RUN_OUTPUT: String = "Right(42),Left(negative: -7);" +
+        "Some(Hello from Kettle!),None;" +
+        "Left(no scores provided),Right(5),Both(both scores provided, summing,7);" +
+        "1;" +
+        "99"
 
     /**
      * 24-03 / ArrowTransformAcceptanceTest: a Scala 3 consumer project applying `dev.kettle.consumer` +
