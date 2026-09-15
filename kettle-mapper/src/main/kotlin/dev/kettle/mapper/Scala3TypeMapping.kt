@@ -7,7 +7,6 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.util.assume
-import dev.kettle.util.assumeNotNull
 import dev.kettle.util.nn
 import dev.kettle.util.nullable
 
