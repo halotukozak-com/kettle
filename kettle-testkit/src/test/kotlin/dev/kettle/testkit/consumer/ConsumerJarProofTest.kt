@@ -62,14 +62,13 @@ class ConsumerJarProofTest {
         replacements: Map<String, ByteArray>,
         out: Path,
     ) {
-        val original =
-            ZipFile(source.toFile()).use { zip ->
-                zip
-                    .entries()
-                    .asSequence()
-                    .filterNot { it.isDirectory }
-                    .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
-            }
+        val original = ZipFile(source.toFile()).use { zip ->
+            zip
+                .entries()
+                .asSequence()
+                .filterNot { it.isDirectory }
+                .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
+        }
         writeJar(out, original + replacements)
     }
 
@@ -80,10 +79,9 @@ class ConsumerJarProofTest {
         replacement: ByteArray,
     ): ByteArray {
         require(needle.size == replacement.size)
-        val start =
-            (0..haystack.size - needle.size).firstOrNull { i ->
-                (0 until needle.size).all { j -> haystack[i + j] == needle[j] }
-            } ?: error("needle not found in haystack (${needle.size} bytes)")
+        val start = (0..haystack.size - needle.size).firstOrNull { i ->
+            (0 until needle.size).all { j -> haystack[i + j] == needle[j] }
+        } ?: error("needle not found in haystack (${needle.size} bytes)")
         return haystack.copyOf().also { out ->
             replacement.copyInto(out, destinationOffset = start)
         }
@@ -94,8 +92,7 @@ class ConsumerJarProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derivedJar(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.sample.Point
             import kettle.sample.Box
@@ -106,23 +103,22 @@ class ConsumerJarProofTest {
                 p.x + p.sum() + b.value
               }
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("Consumer.scala" to src),
-                    tmp.resolve("out"),
-                    derived,
-                    "kettle.consumer.Consumer",
-                    "run",
-                    44,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "Blocker A rung-3 proof FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("Consumer.scala" to src),
+                tmp.resolve("out"),
+                derived,
+                "kettle.consumer.Consumer",
+                "run",
+                44,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "Blocker A rung-3 proof FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(44, value, "expected 1 + 3 + 40 == 44 on Scala ${ScalaOracle.scalaVersion}")
     }
 
@@ -141,8 +137,7 @@ class ConsumerJarProofTest {
         val derived = derivedJar(tmp)
         // Against the erased Java shape (getValue(): Object), this would not typecheck at all -- a
         // genuine discriminator that the consumer read real Scala 3 TASTY, not Java interop.
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.sample.Box
             object TastyShapeConsumer {
@@ -152,7 +147,7 @@ class ConsumerJarProofTest {
                 v
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val value = ConsumerJarOracle.assertRoundTrips(
             mapOf("TastyShapeConsumer.scala" to src),
             tmp.resolve("out"),
@@ -164,8 +159,7 @@ class ConsumerJarProofTest {
         assertEquals(7, value)
     }
 
-    private val fieldShapeSrc =
-        """
+    private val fieldShapeSrc = """
         package kettle.consumer
         import kettle.sample.Point
         object FieldShapeConsumer {
@@ -174,7 +168,7 @@ class ConsumerJarProofTest {
             p.x
           }
         }
-        """.trimIndent()
+    """.trimIndent()
 
     @Test
     fun `a mismatched TASTY UUID produces the loud dotty error`(
@@ -288,14 +282,13 @@ class ConsumerJarProofTest {
         // Regardless of the compile-time leg divergence above: if it compiled, RUNG-3 EXECUTION must still
         // fail -- no PlainAccessorRuntimeBacking-added x() accessor exists on the untouched .class.
         if (fieldResult.success) {
-            val thrown =
-                runCatching {
-                    ScalaOracle.invokeObjectMethod(
-                        listOf(fieldResult.outDir, bareJar),
-                        "kettle.consumer.FieldShapeConsumer",
-                        "run",
-                    )
-                }
+            val thrown = runCatching {
+                ScalaOracle.invokeObjectMethod(
+                    listOf(fieldResult.outDir, bareJar),
+                    "kettle.consumer.FieldShapeConsumer",
+                    "run",
+                )
+            }
             assertTrue(
                 thrown.isFailure,
                 "expected RUNG-3 EXECUTION to fail against a bare .tasty with an unattributed, unbacked " +
@@ -314,8 +307,7 @@ class ConsumerJarProofTest {
         // Java. On 3.8.4/3.9.0, once the .tasty resolves, it eclipses the class's real Java-interop shape
         // entirely at compile time -- `getX` is no longer visible either, because ToyKModule's own TASTY
         // never declared it.
-        val javaShapeSrc =
-            """
+        val javaShapeSrc = """
             package kettle.consumer
             import kettle.sample.Point
             object JavaShapeConsumer {
@@ -324,7 +316,7 @@ class ConsumerJarProofTest {
                 p.getX() + p.sum()
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val javaShapeResult = ConsumerJarOracle.compileAgainst(
             mapOf("JavaShapeConsumer.scala" to javaShapeSrc),
             tmp.resolve("out-getter"),
@@ -382,7 +374,11 @@ class ConsumerJarProofTest {
                 )
             } else {
                 val flagRegex = Regex("-Y?from-tasty|-Ytasty-(classpath|reader)")
-                val matches = flagRegex.findAll(helpResult.output).map { it.value }.distinct().toList()
+                val matches = flagRegex
+                    .findAll(helpResult.output)
+                    .map { it.value }
+                    .distinct()
+                    .toList()
                 val classpathModeFlags = matches.filterNot { it == "-from-tasty" }
                 assertTrue(
                     classpathModeFlags.isEmpty(),

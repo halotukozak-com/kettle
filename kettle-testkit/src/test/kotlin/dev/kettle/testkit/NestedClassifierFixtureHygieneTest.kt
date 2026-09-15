@@ -18,11 +18,10 @@ import java.util.zip.ZipFile
  */
 class NestedClassifierFixtureHygieneTest {
     private val nestedClassifierFixtureJarPath: Path by lazy {
-        val raw =
-            System.getProperty("kettle.nestedClassifierFixture.jar")
-                ?: error(
-                    "kettle.nestedClassifierFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
-                )
+        val raw = System.getProperty("kettle.nestedClassifierFixture.jar")
+            ?: error(
+                "kettle.nestedClassifierFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
+            )
         Path.of(raw)
     }
 
@@ -34,7 +33,11 @@ class NestedClassifierFixtureHygieneTest {
             "nested-classifier fixture jar does not exist: $nestedClassifierFixtureJarPath",
         )
         ZipFile(nestedClassifierFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             assertTrue(names.none { it.contains("dev/kettle") }, "found a dev/kettle entry: $names")
         }
     }
@@ -42,7 +45,11 @@ class NestedClassifierFixtureHygieneTest {
     @Test
     fun `no class in the fixture jar was produced by Kettle`() {
         ZipFile(nestedClassifierFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             val classEntries = names.filter { it.endsWith(".class") }
             assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar: $names")
             classEntries.forEach { entryName ->
@@ -58,7 +65,11 @@ class NestedClassifierFixtureHygieneTest {
     @Test
     fun `the fixture jar is genuinely unsigned and single-release`() {
         ZipFile(nestedClassifierFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
             assertTrue(signatureEntries.isEmpty(), "found signing entries, jar must be unsigned: $signatureEntries")
             val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
@@ -72,7 +83,11 @@ class NestedClassifierFixtureHygieneTest {
     @Test
     fun `the nested-classifier class entries -- Node, Node's own Impl, Tree, and both sealed leaves -- are present`() {
         ZipFile(nestedClassifierFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toSet()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toSet()
             val expected = listOf(
                 "kettle/nested/Node.class",
                 "kettle/nested/Node\$Impl.class",

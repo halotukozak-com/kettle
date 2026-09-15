@@ -84,16 +84,17 @@ internal object DerivedTastyInspector {
      * root-caused. Throws if there is no "ASTs" section or it is empty.
      */
     fun astsLastByte(tastyBytes: ByteArray): Int {
-        val asts =
-            sections(tastyBytes).firstOrNull { it.name == "ASTs" }
-                ?: error("no \"ASTs\" section found in this .tasty file")
+        val asts = sections(tastyBytes).firstOrNull { it.name == "ASTs" }
+            ?: error("no \"ASTs\" section found in this .tasty file")
         check(asts.bytes.isNotEmpty()) { "the \"ASTs\" section is empty -- cannot read its last byte" }
         return asts.bytes.last().toInt() and 0xFF
     }
 
     /** Every `*.tasty` entry inside [jar], keyed by its zip entry name (e.g. `okhttp3/WebSocketListener.tasty`). */
     fun tastyEntries(jar: Path): Map<String, ByteArray> = ZipFile(jar.toFile()).use { zip ->
-        zip.entries().asSequence()
+        zip
+            .entries()
+            .asSequence()
             .filter { !it.isDirectory && it.name.endsWith(".tasty") }
             .associate { entry -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
     }
@@ -107,13 +108,12 @@ internal object DerivedTastyInspector {
         while (!reader.isAtEnd) {
             val tag = reader.readByte()
             val len = reader.readNat()
-            val name =
-                if (tag == UTF8_TAG) {
-                    String(reader.readBytes(len), StandardCharsets.UTF_8)
-                } else {
-                    reader.readBytes(len)
-                    "<tag$tag>"
-                }
+            val name = if (tag == UTF8_TAG) {
+                String(reader.readBytes(len), StandardCharsets.UTF_8)
+            } else {
+                reader.readBytes(len)
+                "<tag$tag>"
+            }
             names += name
         }
         return names

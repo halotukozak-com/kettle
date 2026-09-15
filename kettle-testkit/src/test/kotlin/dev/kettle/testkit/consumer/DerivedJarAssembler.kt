@@ -92,14 +92,13 @@ object DerivedJarAssembler {
 
     private fun writeJarDeterministically(work: Path, outJar: Path) {
         Files.createDirectories(outJar.parent)
-        val entries =
-            Files.walk(work).use { stream ->
-                stream
-                    .filter { Files.isRegularFile(it) }
-                    .map { work.relativize(it).toString().replace('\\', '/') }
-                    .sorted()
-                    .toList()
-            }
+        val entries = Files.walk(work).use { stream ->
+            stream
+                .filter { Files.isRegularFile(it) }
+                .map { work.relativize(it).toString().replace('\\', '/') }
+                .sorted()
+                .toList()
+        }
         ZipOutputStream(BufferedOutputStream(outJar.outputStream())).use { zos ->
             for (name in entries) {
                 val entry = ZipEntry(name)

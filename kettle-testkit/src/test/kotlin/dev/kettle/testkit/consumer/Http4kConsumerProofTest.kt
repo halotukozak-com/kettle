@@ -42,11 +42,10 @@ class Http4kConsumerProofTest {
      * `kotlin-stdlib-2.4.0.jar`, and `kotlin-stdlib`'s own transitive `org.jetbrains:annotations` jar.
      * Split exactly the way `OkHttpConsumerProofTest` splits `kettle.okhttpJvm.files`.
      */
-    private val http4kFiles: List<Path> =
-        (
-            System.getProperty("kettle.http4kJvm.files")
-                ?: error("kettle.http4kJvm.files is not set -- the test task must inject the resolved http4k file list")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val http4kFiles: List<Path> = (
+        System.getProperty("kettle.http4kJvm.files")
+            ?: error("kettle.http4kJvm.files is not set -- the test task must inject the resolved http4k file list")
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val http4kCoreJar: Path =
         http4kFiles.singleOrNull { it.fileName.toString().startsWith("http4k-core") }
@@ -86,38 +85,37 @@ class Http4kConsumerProofTest {
      */
     private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
         val outcome = runCatching { derive(tmp) }
-        val report =
-            buildString {
-                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine("resolved kettle.http4kJvm.files:")
-                http4kFiles.forEach { appendLine("  $it") }
-                appendLine()
-                outcome.fold(
-                    onSuccess = { d ->
-                        appendLine("RESULT: derivation SUCCEEDED")
-                        appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
-                        d.frontEndDiagnostics.forEach { appendLine("  $it") }
-                        appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-                        appendLine(
-                            "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
-                                "alreadyAttributed=${d.report.alreadyAttributed.size} " +
-                                "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
-                                "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
-                        )
-                        appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
-                        d.mapperUnsupported.forEach { appendLine("  ${it.render()}") }
-                        appendLine(
-                            "total .tasty entries in the derived jar = " +
-                                "${DerivedTastyInspector.tastyEntries(d.jar).size}",
-                        )
-                    },
-                    onFailure = { e ->
-                        appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
-                        appendLine()
-                        appendLine(e.stackTraceToString())
-                    },
-                )
-            }
+        val report = buildString {
+            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+            appendLine("resolved kettle.http4kJvm.files:")
+            http4kFiles.forEach { appendLine("  $it") }
+            appendLine()
+            outcome.fold(
+                onSuccess = { d ->
+                    appendLine("RESULT: derivation SUCCEEDED")
+                    appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
+                    d.frontEndDiagnostics.forEach { appendLine("  $it") }
+                    appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+                    appendLine(
+                        "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
+                            "alreadyAttributed=${d.report.alreadyAttributed.size} " +
+                            "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
+                            "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
+                    )
+                    appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
+                    d.mapperUnsupported.forEach { appendLine("  ${it.render()}") }
+                    appendLine(
+                        "total .tasty entries in the derived jar = " +
+                            "${DerivedTastyInspector.tastyEntries(d.jar).size}",
+                    )
+                },
+                onFailure = { e ->
+                    appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
+                    appendLine()
+                    appendLine(e.stackTraceToString())
+                },
+            )
+        }
         DataObjectEvidence.record(baseName, report)
         return outcome.getOrThrow()
     }
@@ -166,18 +164,17 @@ class Http4kConsumerProofTest {
 
         // (a) the jar deriving is NOT the same as the hierarchy surviving (Pitfall 1) -- no NESTED_CLASS /
         // SEALED_HIERARCHY_NOT_EMITTABLE refusal may name http4k's own data-object sealed hierarchies.
-        val namedHierarchyRefusals =
-            d.mapperUnsupported.filter { feature ->
+        val namedHierarchyRefusals = d.mapperUnsupported.filter { feature ->
+            (
+                feature.construct == UnsupportedConstruct.NESTED_CLASS ||
+                    feature.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
+            ) &&
                 (
-                    feature.construct == UnsupportedConstruct.NESTED_CLASS ||
-                        feature.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
-                ) &&
-                    (
-                        feature.declarationName.startsWith("org.http4k.core.BodyMode") ||
-                            feature.declarationName.startsWith("org.http4k.lens.ParamMeta") ||
-                            feature.declarationName.startsWith("org.http4k.server.ServerConfig")
-                    )
-            }
+                    feature.declarationName.startsWith("org.http4k.core.BodyMode") ||
+                        feature.declarationName.startsWith("org.http4k.lens.ParamMeta") ||
+                        feature.declarationName.startsWith("org.http4k.server.ServerConfig")
+                )
+        }
         assertTrue(
             namedHierarchyRefusals.isEmpty(),
             "the http4k data-object sealed hierarchies (BodyMode/ParamMeta/ServerConfig) must survive " +
@@ -188,14 +185,13 @@ class Http4kConsumerProofTest {
         // (b) LENS-01 (Phase 37, plan 37-03): the fun <R : OUT> refusal that used to bound EXACTLY these
         // three named types is now GONE entirely -- the mapper no longer refuses this shape at all, so the
         // refusal set must be empty.
-        val actualEnclosingBoundRefusals =
-            d.mapperUnsupported
-                .filter {
-                    it.reason.contains("enclosing class", ignoreCase = true) &&
-                        it.reason.contains("type parameter", ignoreCase = true)
-                    // declarationName is "<Class>.<method>.<param>" -- reduce to the declaring class.
-                }.map { it.declarationName.substringBeforeLast('.').substringBeforeLast('.') }
-                .toSet()
+        val actualEnclosingBoundRefusals = d.mapperUnsupported
+            .filter {
+                it.reason.contains("enclosing class", ignoreCase = true) &&
+                    it.reason.contains("type parameter", ignoreCase = true)
+                // declarationName is "<Class>.<method>.<param>" -- reduce to the declaring class.
+            }.map { it.declarationName.substringBeforeLast('.').substringBeforeLast('.') }
+            .toSet()
         assertEquals(
             emptySet<String>(),
             actualEnclosingBoundRefusals,
@@ -227,8 +223,7 @@ class Http4kConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = deriveRecording(tmp, "31-02-http4k-dataobject-probe")
-        val src =
-            """
+        val src = """
             package kettle.consumer.http4k
 
             import org.http4k.core.BodyMode
@@ -240,7 +235,7 @@ class Http4kConsumerProofTest {
               }
               def run(): String = describe(BodyMode.Memory) + "|" + describe(BodyMode.Stream)
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("Http4kDataObjectConsumer.scala" to src),
             tmp.resolve("out-dataobj"),
@@ -272,14 +267,13 @@ class Http4kConsumerProofTest {
         // why execution below is RECORDED, not hard-asserted -- the exact `OkHttpConsumerProofTest`
         // "referencing OkHttpClient Builder no longer crashes the classfile reader" precedent for the
         // pre-existing okhttp3/Handshake `scala.MatchError: 162` (30-02).
-        val wildcardSrc =
-            """
+        val wildcardSrc = """
             package kettle.consumer.http4k
 
             object Http4kWildcardProbe {
               def run(): String = org.http4k.core.Wildcard.toString
             }
-            """.trimIndent()
+        """.trimIndent()
         val wildcardResult = ConsumerJarOracle.compileAgainst(
             mapOf("Http4kWildcardProbe.scala" to wildcardSrc),
             tmp.resolve("out-wildcard"),
@@ -289,25 +283,22 @@ class Http4kConsumerProofTest {
         // which forces dotc to fully resolve Wildcard's base classes; a plain `.toString` reference instead
         // degrades to dotc's implicit-extension-method fallback (measured, this session) -- both are the
         // SAME underlying tag-confusion crash reached two different ways, so both patterns are checked.
-        val hasMatchError162 =
-            wildcardResult.output.contains("scala.MatchError: 162") ||
-                wildcardResult.output.contains("Required: ?{ toString: ? }")
+        val hasMatchError162 = wildcardResult.output.contains("scala.MatchError: 162") ||
+            wildcardResult.output.contains("Required: ?{ toString: ? }")
 
         // The compile half is FIXED (A1FIX-01); if it now succeeds, attempt real JVM execution too, but
         // RECORD it (not hard-assert it) -- the separate, out-of-scope JVM-execution defect above means the
         // returned value is a stale default toString, not the real "Wildcard" singleton name.
-        val wildcardExec =
-            runCatching {
-                ConsumerJarOracle.run(
-                    DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = http4kSiblingJars),
-                    tmp.resolve("out-wildcard"),
-                    "kettle.consumer.http4k.Http4kWildcardProbe",
-                    "run",
-                )
-            }
-        val wildcardExecMarker =
-            "MARKER: Wildcard JVM execution -> " +
-                wildcardExec.fold({ "OK: $it" }, { "THREW ${it::class.java.name}: ${it.message}" })
+        val wildcardExec = runCatching {
+            ConsumerJarOracle.run(
+                DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = http4kSiblingJars),
+                tmp.resolve("out-wildcard"),
+                "kettle.consumer.http4k.Http4kWildcardProbe",
+                "run",
+            )
+        }
+        val wildcardExecMarker = "MARKER: Wildcard JVM execution -> " +
+            wildcardExec.fold({ "OK: $it" }, { "THREW ${it::class.java.name}: ${it.message}" })
         println("[Http4kConsumerProofTest] $wildcardExecMarker")
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
@@ -461,8 +452,7 @@ class Http4kConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = deriveRecording(tmp, "37-04-lens-rung3")
-        val src =
-            """
+        val src = """
             package kettle.consumer.http4k
 
             object LensRung3Probe {
@@ -482,7 +472,7 @@ class Http4kConsumerProofTest {
               def buildPathLens(): org.http4k.lens.BiDiPathLens[String] =
                 org.http4k.lens.Path.of("id", "", java.util.Collections.emptyMap())
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("LensRung3Probe.scala" to src),
             tmp.resolve("out-lens-rung3"),
@@ -549,10 +539,12 @@ class Http4kConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = deriveRecording(tmp, "38-05-companion01-status-rung3")
-        val statusGetterSkips = d.skipped.asSequence().filter { it.contains("Status\$Companion.get") }.toList()
+        val statusGetterSkips = d.skipped
+            .asSequence()
+            .filter { it.contains("Status\$Companion.get") }
+            .toList()
 
-        val src =
-            """
+        val src = """
             package kettle.consumer.http4k
 
             object Companion01StatusProbe {
@@ -560,7 +552,7 @@ class Http4kConsumerProofTest {
               def createdCode(): Int = org.http4k.core.Status.CREATED.code
               def okDescription(): String = org.http4k.core.Status.OK.description
             }
-            """.trimIndent()
+        """.trimIndent()
         val outDir = tmp.resolve("out-companion01-status")
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("Companion01StatusProbe.scala" to src),
@@ -569,16 +561,15 @@ class Http4kConsumerProofTest {
         )
 
         val derived = DerivedJarResult(d.jar, d.skipped, http4kSiblingJars)
-        val executionOutcomes =
-            if (result.success) {
-                listOf("okCode", "createdCode", "okDescription").associateWith { method ->
-                    runCatching {
-                        ConsumerJarOracle.run(derived, outDir, "kettle.consumer.http4k.Companion01StatusProbe", method)
-                    }
+        val executionOutcomes = if (result.success) {
+            listOf("okCode", "createdCode", "okDescription").associateWith { method ->
+                runCatching {
+                    ConsumerJarOracle.run(derived, outDir, "kettle.consumer.http4k.Companion01StatusProbe", method)
                 }
-            } else {
-                emptyMap()
             }
+        } else {
+            emptyMap()
+        }
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
         DataObjectEvidence.record(
@@ -658,19 +649,16 @@ class Http4kConsumerProofTest {
         // Phase-39 gap (the real $default bridge for Response/Request's own defaulted-parameter overloads
         // genuinely does not exist as a real method; a blanket "no skip mentions invoke" check would
         // wrongly fail this test on a residual this plan never claimed to fix).
-        val invokeSkips =
-            d.skipped
-                .asSequence()
-                .filter { it.contains("Response\$Companion.invoke(") || it.contains("Request\$Companion.invoke(") }
-                .toList()
+        val invokeSkips = d.skipped
+            .asSequence()
+            .filter { it.contains("Response\$Companion.invoke(") || it.contains("Request\$Companion.invoke(") }
+            .toList()
 
-        val responseTastyBytes =
-            DerivedTastyInspector.tastyEntries(d.jar)["org/http4k/core/Response.tasty"]
-                ?: error("expected org/http4k/core/Response.tasty among derived entries")
+        val responseTastyBytes = DerivedTastyInspector.tastyEntries(d.jar)["org/http4k/core/Response.tasty"]
+            ?: error("expected org/http4k/core/Response.tasty among derived entries")
         val tastyHasCreate = String(responseTastyBytes, Charsets.ISO_8859_1).contains("create")
 
-        val src =
-            """
+        val src = """
             package kettle.consumer.http4k
 
             object Companion02ResponseProbe {
@@ -679,7 +667,7 @@ class Http4kConsumerProofTest {
               def viaRealJvmName(): Int =
                 org.http4k.core.Response.create(org.http4k.core.Status.CREATED, "HTTP/1.1").status.code
             }
-            """.trimIndent()
+        """.trimIndent()
         val outDir = tmp.resolve("out-companion02-response")
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("Companion02ResponseProbe.scala" to src),
@@ -688,21 +676,20 @@ class Http4kConsumerProofTest {
         )
 
         val derived = DerivedJarResult(d.jar, d.skipped, http4kSiblingJars)
-        val executionOutcomes =
-            if (result.success) {
-                listOf("viaInvokeSugar", "viaRealJvmName").associateWith { method ->
-                    runCatching {
-                        ConsumerJarOracle.run(
-                            derived,
-                            outDir,
-                            "kettle.consumer.http4k.Companion02ResponseProbe",
-                            method,
-                        )
-                    }
+        val executionOutcomes = if (result.success) {
+            listOf("viaInvokeSugar", "viaRealJvmName").associateWith { method ->
+                runCatching {
+                    ConsumerJarOracle.run(
+                        derived,
+                        outDir,
+                        "kettle.consumer.http4k.Companion02ResponseProbe",
+                        method,
+                    )
                 }
-            } else {
-                emptyMap()
             }
+        } else {
+            emptyMap()
+        }
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
         DataObjectEvidence.record(
@@ -769,22 +756,20 @@ class Http4kConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = deriveRecording(tmp, "34.1-http4k-routinghandler-probe")
-        val src =
-            """
+        val src = """
             package kettle.consumer.http4k
 
             object RoutingHttpHandlerProbe {
               def run(h: org.http4k.routing.RoutingHttpHandler): org.http4k.routing.RoutingHttpHandler = h
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("RoutingHttpHandlerProbe.scala" to src),
             tmp.resolve("out-routing"),
             listOf(d.jar) + http4kSiblingJars,
         )
-        val hasMatchError162 =
-            result.output.contains("scala.MatchError: 162") &&
-                result.output.contains("org/http4k/routing/RoutingHttpHandler")
+        val hasMatchError162 = result.output.contains("scala.MatchError: 162") &&
+            result.output.contains("org/http4k/routing/RoutingHttpHandler")
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
         DataObjectEvidence.record(
@@ -862,12 +847,11 @@ class Http4kConsumerProofTest {
     ) {
         val d = deriveRecording(tmp, "34.1-05-http4k-routing-classdef-probe")
         val entries = DerivedTastyInspector.tastyEntries(d.jar)
-        val routingHttpHandlerTasty =
-            entries["org/http4k/routing/RoutingHttpHandler.tasty"]
-                ?: error(
-                    "expected org/http4k/routing/RoutingHttpHandler.tasty among derived entries; keys: " +
-                        entries.keys,
-                )
+        val routingHttpHandlerTasty = entries["org/http4k/routing/RoutingHttpHandler.tasty"]
+            ?: error(
+                "expected org/http4k/routing/RoutingHttpHandler.tasty among derived entries; keys: " +
+                    entries.keys,
+            )
         val asts = DerivedTastyInspector.sections(routingHttpHandlerTasty).first { it.name == "ASTs" }.bytes
 
         // The 17-byte suffix immediately following classParentApply's own tag byte, in BOTH doubled-typeTree
@@ -947,8 +931,7 @@ class Http4kConsumerProofTest {
         // by the separate, already-routed kotlin.Array<T> generic gap on routes(RoutingHttpHandler...)'s
         // own vararg overload (see this method's own KDoc) -- so it is recorded for 34.1-06's own
         // real end-to-end attempt to compare against, not hard-asserted here.
-        val dslSrc =
-            """
+        val dslSrc = """
             package kettle.consumer.http4k
 
             import org.http4k.routing.{bind, routes}
@@ -959,15 +942,14 @@ class Http4kConsumerProofTest {
                 "/probe".bind(Method.GET).to((req: Request) => Response(org.http4k.core.Status.fromCode(200))),
               )
             }
-            """.trimIndent()
+        """.trimIndent()
         val dslResult = ConsumerJarOracle.compileAgainst(
             mapOf("RoutingDslClassDefProbe.scala" to dslSrc),
             tmp.resolve("out-routing-dsl-classdef"),
             listOf(d.jar) + http4kSiblingJars,
         )
-        val dslHasMatchError162 =
-            dslResult.output.contains("scala.MatchError: 162") &&
-                dslResult.output.contains("org/http4k/routing/RoutingHttpHandler")
+        val dslHasMatchError162 = dslResult.output.contains("scala.MatchError: 162") &&
+            dslResult.output.contains("org/http4k/routing/RoutingHttpHandler")
         val dslHasArrayGap = dslResult.output.contains("Cannot resolve reference to type kotlin.type.Array")
         DataObjectEvidence.record(
             "34.1-05-http4k-routing-classdef-probe-dsl-compile",

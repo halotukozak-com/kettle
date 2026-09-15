@@ -38,7 +38,10 @@ class DerivedJarSubstitutionTest {
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
     // same "borrow a real class's own jar" trick 20-02/20-04/20-05/20-06/21-04's own tests already use.
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     /**
      * Drives the REAL `kettle-consumer` [DerivedJarAssembler] -- the production module promoted in 21-03,
@@ -57,14 +60,13 @@ class DerivedJarSubstitutionTest {
         return DerivedJarResult(d.jar, d.skipped)
     }
 
-    private val moneySrc =
-        """
+    private val moneySrc = """
         package kettle.consumer
         import kettle.dataenum.Money
         object MoneySubstitutionConsumer {
           def run(): Int = Money(3, "EUR").copy(amount = 5).amount
         }
-        """.trimIndent()
+    """.trimIndent()
 
     @Test
     fun `Control A -- the flip -- original jar alone fails to compile, no Scala apply-copy surface`(
@@ -90,22 +92,21 @@ class DerivedJarSubstitutionTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("MoneySubstitutionConsumer.scala" to moneySrc),
-                    tmp.resolve("out-control-b"),
-                    derived,
-                    "kettle.consumer.MoneySubstitutionConsumer",
-                    "run",
-                    5,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "Control B (substitution) FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("MoneySubstitutionConsumer.scala" to moneySrc),
+                tmp.resolve("out-control-b"),
+                derived,
+                "kettle.consumer.MoneySubstitutionConsumer",
+                "run",
+                5,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "Control B (substitution) FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             5,
             value,

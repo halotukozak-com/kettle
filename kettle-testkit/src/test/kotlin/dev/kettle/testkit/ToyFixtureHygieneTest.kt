@@ -15,9 +15,8 @@ import java.util.zip.ZipFile
  */
 class ToyFixtureHygieneTest {
     private val toyFixtureJarPath: Path by lazy {
-        val raw =
-            System.getProperty("kettle.toyFixture.jar")
-                ?: error("kettle.toyFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test")
+        val raw = System.getProperty("kettle.toyFixture.jar")
+            ?: error("kettle.toyFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test")
         Path.of(raw)
     }
 
@@ -26,7 +25,11 @@ class ToyFixtureHygieneTest {
         assertNotNull(System.getProperty("kettle.toyFixture.jar"))
         assertTrue(Files.exists(toyFixtureJarPath), "toy fixture jar does not exist: $toyFixtureJarPath")
         ZipFile(toyFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toSet()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toSet()
             assertTrue("kettle/sample/Point.class" in names, "missing kettle/sample/Point.class: $names")
             assertTrue("kettle/sample/Box.class" in names, "missing kettle/sample/Box.class: $names")
         }
@@ -35,7 +38,11 @@ class ToyFixtureHygieneTest {
     @Test
     fun `no class in the toy fixture jar was produced by Kettle`() {
         ZipFile(toyFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             assertTrue(names.none { it.contains("dev/kettle") }, "found a dev/kettle entry: $names")
 
             val pointEntry = zip.getEntry("kettle/sample/Point.class") ?: error("Point.class not found in jar")
@@ -50,18 +57,16 @@ class ToyFixtureHygieneTest {
     fun `the toy fixture source set declares no dev-kettle dependency`() {
         var dir = Path.of(System.getProperty("user.dir")).toAbsolutePath()
         while (!Files.exists(dir.resolve("settings.gradle.kts"))) {
-            dir =
-                dir.parent
-                    ?: error(
-                        "could not locate settings.gradle.kts by walking up from ${System.getProperty("user.dir")}",
-                    )
+            dir = dir.parent
+                ?: error(
+                    "could not locate settings.gradle.kts by walking up from ${System.getProperty("user.dir")}",
+                )
         }
         val buildFile = dir.resolve("kettle-testkit").resolve("build.gradle.kts")
         assertTrue(Files.exists(buildFile), "build file not found: $buildFile")
-        val toyFixtureDevKettleLines =
-            Files.readAllLines(buildFile).filter { line ->
-                Regex("""toyFixture.*dev\.kettle""").containsMatchIn(line)
-            }
+        val toyFixtureDevKettleLines = Files.readAllLines(buildFile).filter { line ->
+            Regex("""toyFixture.*dev\.kettle""").containsMatchIn(line)
+        }
         assertTrue(
             toyFixtureDevKettleLines.isEmpty(),
             "found a toyFixture line referencing dev.kettle: $toyFixtureDevKettleLines",

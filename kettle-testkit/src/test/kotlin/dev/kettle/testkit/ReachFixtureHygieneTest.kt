@@ -16,9 +16,8 @@ import java.util.zip.ZipFile
  */
 class ReachFixtureHygieneTest {
     private val reachFixtureJarPath: Path by lazy {
-        val raw =
-            System.getProperty("kettle.reachFixture.jar")
-                ?: error("kettle.reachFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test")
+        val raw = System.getProperty("kettle.reachFixture.jar")
+            ?: error("kettle.reachFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test")
         Path.of(raw)
     }
 
@@ -27,7 +26,11 @@ class ReachFixtureHygieneTest {
         assertNotNull(System.getProperty("kettle.reachFixture.jar"))
         assertTrue(Files.exists(reachFixtureJarPath), "reach fixture jar does not exist: $reachFixtureJarPath")
         ZipFile(reachFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             assertTrue(names.none { it.contains("dev/kettle") }, "found a dev/kettle entry: $names")
         }
     }
@@ -35,7 +38,11 @@ class ReachFixtureHygieneTest {
     @Test
     fun `no class in the fixture jar was produced by Kettle`() {
         ZipFile(reachFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             val classEntries = names.filter { it.endsWith(".class") }
             assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar: $names")
             classEntries.forEach { entryName ->
@@ -51,7 +58,11 @@ class ReachFixtureHygieneTest {
     @Test
     fun `the fixture jar is genuinely unsigned and single-release`() {
         ZipFile(reachFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
             assertTrue(signatureEntries.isEmpty(), "found signing entries, jar must be unsigned: $signatureEntries")
             val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
@@ -65,7 +76,11 @@ class ReachFixtureHygieneTest {
     @Test
     fun `the reach construct class entries are present`() {
         ZipFile(reachFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toSet()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toSet()
             val expected = listOf(
                 "kettle/reach/NullableHolder.class",
                 "kettle/reach/Tree.class",

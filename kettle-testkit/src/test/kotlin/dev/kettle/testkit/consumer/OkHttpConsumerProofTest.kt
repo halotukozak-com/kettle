@@ -39,15 +39,13 @@ class OkHttpConsumerProofTest {
      * `org.jetbrains:annotations` jar. Split exactly the way `ArrowConsumerProofTest` splits
      * `kettle.arrowCore.files`. Recorded verbatim for the SUMMARY.
      */
-    private val okhttpFiles: List<Path> =
-        (
-            System.getProperty("kettle.okhttpJvm.files")
-                ?: error("kettle.okhttpJvm.files is not set -- the test task must inject the resolved OkHttp file list")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val okhttpFiles: List<Path> = (
+        System.getProperty("kettle.okhttpJvm.files")
+            ?: error("kettle.okhttpJvm.files is not set -- the test task must inject the resolved OkHttp file list")
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val okhttpJvmJar: Path =
-        okhttpFiles.singleOrNull { it.fileName.toString().startsWith("okhttp-jvm") }
-            ?: error("expected exactly one okhttp-jvm-*.jar in the resolved OkHttp file list: $okhttpFiles")
+    private val okhttpJvmJar: Path = okhttpFiles.singleOrNull { it.fileName.toString().startsWith("okhttp-jvm") }
+        ?: error("expected exactly one okhttp-jvm-*.jar in the resolved OkHttp file list: $okhttpFiles")
 
     /** okio-jvm, kotlin-stdlib and stdlib's own annotations jar -- resolve-only classpath, NEVER a plainJar
      *  under test (only okhttp-jvm is derived, mirroring `ArrowConsumerProofTest`'s own arrow-core-only rule). */
@@ -94,24 +92,23 @@ class OkHttpConsumerProofTest {
         val d = derive(tmp)
         val entries = DerivedTastyInspector.tastyEntries(d.jar)
 
-        val report =
-            buildString {
-                appendLine("Scala ${ScalaOracle.scalaVersion}")
-                appendLine("resolved kettle.okhttpJvm.files:")
-                okhttpFiles.forEach { appendLine("  $it") }
-                appendLine("derived plainJar: $okhttpJvmJar")
-                appendLine("frontEndDiagnostics.size = ${d.frontEndDiagnostics.size}")
-                d.frontEndDiagnostics.forEach { appendLine("  $it") }
-                appendLine("skipped.size = ${d.skipped.size}")
-                d.skipped.forEach { appendLine("  $it") }
-                appendLine("report.patched.size = ${d.report.patched.size}")
-                appendLine("report.created.size = ${d.report.created.size}")
-                appendLine("report.alreadyAttributed.size = ${d.report.alreadyAttributed.size}")
-                appendLine("report.runtimeBacking.backed.size = ${d.report.runtimeBacking.backed.size}")
-                appendLine("report.runtimeBacking.skipped.size = ${d.report.runtimeBacking.skipped.size}")
-                appendLine("mapperUnsupported = ${d.mapperUnsupported}")
-                appendLine("total .tasty entries in the derived jar = ${entries.size}")
-            }
+        val report = buildString {
+            appendLine("Scala ${ScalaOracle.scalaVersion}")
+            appendLine("resolved kettle.okhttpJvm.files:")
+            okhttpFiles.forEach { appendLine("  $it") }
+            appendLine("derived plainJar: $okhttpJvmJar")
+            appendLine("frontEndDiagnostics.size = ${d.frontEndDiagnostics.size}")
+            d.frontEndDiagnostics.forEach { appendLine("  $it") }
+            appendLine("skipped.size = ${d.skipped.size}")
+            d.skipped.forEach { appendLine("  $it") }
+            appendLine("report.patched.size = ${d.report.patched.size}")
+            appendLine("report.created.size = ${d.report.created.size}")
+            appendLine("report.alreadyAttributed.size = ${d.report.alreadyAttributed.size}")
+            appendLine("report.runtimeBacking.backed.size = ${d.report.runtimeBacking.backed.size}")
+            appendLine("report.runtimeBacking.skipped.size = ${d.report.runtimeBacking.skipped.size}")
+            appendLine("mapperUnsupported = ${d.mapperUnsupported}")
+            appendLine("total .tasty entries in the derived jar = ${entries.size}")
+        }
         println("[OkHttpConsumerProofTest] real okhttp-jvm derivation report:\n$report")
         CorruptEvidence.record("30-02-okhttp-derivation", report)
 
@@ -133,16 +130,15 @@ class OkHttpConsumerProofTest {
         val entries = DerivedTastyInspector.tastyEntries(derive(tmp).jar)
 
         val abstractTerminated = entries.filterValues { DerivedTastyInspector.astsLastByte(it) == 0x09 }
-        val abstractTerminatedReport =
-            buildString {
-                appendLine("Scala ${ScalaOracle.scalaVersion}")
-                appendLine("total derived .tasty entries (SC4 denominator) = ${entries.size}")
-                appendLine("ABSTRACT-terminated (.tasty whose ASTs section ends on 0x09 == TastyFormat.ABSTRACT):")
-                appendLine("count = ${abstractTerminated.size}")
-                abstractTerminated.keys.sorted().forEach { key ->
-                    appendLine("  $key -- ${abstractTerminated.getValue(key).size} bytes")
-                }
+        val abstractTerminatedReport = buildString {
+            appendLine("Scala ${ScalaOracle.scalaVersion}")
+            appendLine("total derived .tasty entries (SC4 denominator) = ${entries.size}")
+            appendLine("ABSTRACT-terminated (.tasty whose ASTs section ends on 0x09 == TastyFormat.ABSTRACT):")
+            appendLine("count = ${abstractTerminated.size}")
+            abstractTerminated.keys.sorted().forEach { key ->
+                appendLine("  $key -- ${abstractTerminated.getValue(key).size} bytes")
             }
+        }
         println("[OkHttpConsumerProofTest] SC4 whole-jar sweep:\n$abstractTerminatedReport")
         CorruptEvidence.record("30-02-okhttp-abstract-terminated", abstractTerminatedReport)
 
@@ -160,18 +156,17 @@ class OkHttpConsumerProofTest {
             )
         }
 
-        val sectionViolations =
-            entries.entries
-                .mapNotNull { (name, bytes) ->
-                    val frames = DerivedTastyInspector.sections(bytes)
-                    val names = frames.map { it.name }
-                    val trailingLen = frames.lastOrNull()?.byteLength
-                    if (names != listOf("ASTs", "KettlePadding") || trailingLen != 0) {
-                        "$name -> sections=$names trailingByteLength=$trailingLen"
-                    } else {
-                        null
-                    }
-                }.sorted()
+        val sectionViolations = entries.entries
+            .mapNotNull { (name, bytes) ->
+                val frames = DerivedTastyInspector.sections(bytes)
+                val names = frames.map { it.name }
+                val trailingLen = frames.lastOrNull()?.byteLength
+                if (names != listOf("ASTs", "KettlePadding") || trailingLen != 0) {
+                    "$name -> sections=$names trailingByteLength=$trailingLen"
+                } else {
+                    null
+                }
+            }.sorted()
         assertTrue(
             sectionViolations.isEmpty(),
             "30-03's fix must give EVERY derived .tasty exactly [ASTs, KettlePadding] with a zero-length " +
@@ -179,8 +174,7 @@ class OkHttpConsumerProofTest {
                 sectionViolations.joinToString("\n"),
         )
 
-        val stillAbstractTerminated =
-            entries.filterValues { (it.last().toInt() and 0xFF) == 0x09 }.keys.sorted()
+        val stillAbstractTerminated = entries.filterValues { (it.last().toInt() and 0xFF) == 0x09 }.keys.sorted()
         assertTrue(
             stillAbstractTerminated.isEmpty(),
             "no derived .tasty file's FINAL byte may be 0x09 (the physical-EOF-on-ABSTRACT hazard " +
@@ -195,8 +189,7 @@ class OkHttpConsumerProofTest {
     ) {
         val d = derive(tmp)
         val derived = DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = okhttpSiblingJars)
-        val src =
-            """
+        val src = """
             package kettle.consumer.okhttp
 
             object OkHttpAbstractTerminatedConsumer {
@@ -207,7 +200,7 @@ class OkHttpConsumerProofTest {
                 // type arguments. `.getName` still returns the erased binary name.
                 classOf[okhttp3.internal.dns.MemoryCache[?, ?]].getName
             }
-            """.trimIndent()
+        """.trimIndent()
 
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("OkHttpAbstractTerminatedConsumer.scala" to src),
@@ -284,8 +277,7 @@ class OkHttpConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.okhttp
 
             object OkHttpBuilderConsumer {
@@ -294,7 +286,7 @@ class OkHttpConsumerProofTest {
                 if (client eq null) "null" else "ok"
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("OkHttpBuilderConsumer.scala" to src),
             tmp.resolve("out-builder"),
@@ -304,9 +296,8 @@ class OkHttpConsumerProofTest {
         val hasAioobe = result.output.contains("ArrayIndexOutOfBoundsException")
         val namesWebSocketListener = result.output.contains("WebSocketListener")
         val hasIsBroken = result.output.contains("is broken")
-        val hasMatchError162 =
-            result.output.contains("scala.MatchError: 162") ||
-                result.output.contains("MatchError") || result.output.contains("Handshake")
+        val hasMatchError162 = result.output.contains("scala.MatchError: 162") ||
+            result.output.contains("MatchError") || result.output.contains("Handshake")
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
         CorruptEvidence.record(

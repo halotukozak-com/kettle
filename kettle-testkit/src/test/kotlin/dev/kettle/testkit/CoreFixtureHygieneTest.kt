@@ -18,9 +18,8 @@ import java.util.zip.ZipFile
  */
 class CoreFixtureHygieneTest {
     private val coreFixtureJarPath: Path by lazy {
-        val raw =
-            System.getProperty("kettle.coreFixture.jar")
-                ?: error("kettle.coreFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test")
+        val raw = System.getProperty("kettle.coreFixture.jar")
+            ?: error("kettle.coreFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test")
         Path.of(raw)
     }
 
@@ -29,7 +28,11 @@ class CoreFixtureHygieneTest {
         assertNotNull(System.getProperty("kettle.coreFixture.jar"))
         assertTrue(Files.exists(coreFixtureJarPath), "core fixture jar does not exist: $coreFixtureJarPath")
         ZipFile(coreFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             assertTrue(names.none { it.contains("dev/kettle") }, "found a dev/kettle entry: $names")
         }
     }
@@ -37,7 +40,11 @@ class CoreFixtureHygieneTest {
     @Test
     fun `no class in the core fixture jar was produced by Kettle`() {
         ZipFile(coreFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             val classEntries = names.filter { it.endsWith(".class") }
             assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar: $names")
             classEntries.forEach { entryName ->
@@ -53,7 +60,11 @@ class CoreFixtureHygieneTest {
     @Test
     fun `the four locked rung-3 constructs are structurally present`() {
         ZipFile(coreFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toSet()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toSet()
             assertTrue("kettle/core/Point.class" in names, "missing kettle/core/Point.class: $names")
             assertTrue("kettle/core/Crate.class" in names, "missing kettle/core/Crate.class: $names")
             assertTrue("kettle/core/Sink.class" in names, "missing kettle/core/Sink.class: $names")
@@ -68,7 +79,11 @@ class CoreFixtureHygieneTest {
     @Test
     fun `the multifile facade shape is real, not simulated`() {
         ZipFile(coreFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toSet()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toSet()
             assertTrue("kettle/core/Utils.class" in names, "missing kettle/core/Utils.class: $names")
             val partNames = names.filter { Regex("""^kettle/core/Utils__.+\.class$""").matches(it) }
             assertTrue(

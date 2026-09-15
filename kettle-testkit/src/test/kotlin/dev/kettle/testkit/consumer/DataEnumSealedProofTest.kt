@@ -27,7 +27,10 @@ class DataEnumSealedProofTest {
     )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it.
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     /**
      * Drives the real `kettle-consumer` [DerivedJarAssembler] -- never the `kettle-testkit`-local
@@ -78,8 +81,7 @@ class DataEnumSealedProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.Money
             object MoneyConsumer {
@@ -89,23 +91,22 @@ class DataEnumSealedProofTest {
                 n match { case Money(a, c) => a + c.length }
               }
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("MoneyConsumer.scala" to src),
-                    tmp.resolve("out-money"),
-                    derived,
-                    "kettle.consumer.MoneyConsumer",
-                    "run",
-                    8,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "DataEnumSealedProofTest Money apply/unapply/copy FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("MoneyConsumer.scala" to src),
+                tmp.resolve("out-money"),
+                derived,
+                "kettle.consumer.MoneyConsumer",
+                "run",
+                8,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "DataEnumSealedProofTest Money apply/unapply/copy FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(8, value, "expected 5 + \"EUR\".length == 8 on Scala ${ScalaOracle.scalaVersion}")
     }
 
@@ -114,31 +115,29 @@ class DataEnumSealedProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.Money
             object MoneyEqualityConsumer {
               def run(): Int =
                 if (Money(3, "EUR") == Money(3, "EUR")) Money(3, "EUR").productArity else -1
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("MoneyEqualityConsumer.scala" to src),
-                    tmp.resolve("out-money-eq"),
-                    derived,
-                    "kettle.consumer.MoneyEqualityConsumer",
-                    "run",
-                    2,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "DataEnumSealedProofTest Money equality/productArity FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("MoneyEqualityConsumer.scala" to src),
+                tmp.resolve("out-money-eq"),
+                derived,
+                "kettle.consumer.MoneyEqualityConsumer",
+                "run",
+                2,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "DataEnumSealedProofTest Money equality/productArity FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(2, value, "expected Money(...).productArity == 2 on Scala ${ScalaOracle.scalaVersion}")
     }
 
@@ -147,30 +146,28 @@ class DataEnumSealedProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.Suit
             object SuitConsumer {
               def run(): Int = Suit.values.length + Suit.fromOrdinal(2).ordinal
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("SuitConsumer.scala" to src),
-                    tmp.resolve("out-suit"),
-                    derived,
-                    "kettle.consumer.SuitConsumer",
-                    "run",
-                    5,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "DataEnumSealedProofTest Suit values/fromOrdinal FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("SuitConsumer.scala" to src),
+                tmp.resolve("out-suit"),
+                derived,
+                "kettle.consumer.SuitConsumer",
+                "run",
+                5,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "DataEnumSealedProofTest Suit values/fromOrdinal FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             5,
             value,
@@ -191,30 +188,28 @@ class DataEnumSealedProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.Palette
             object PaletteConsumer {
               def run(): Int = Palette.values.length + Palette.valueOf("GREEN").ordinal
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("PaletteConsumer.scala" to src),
-                    tmp.resolve("out-palette"),
-                    derived,
-                    "kettle.consumer.PaletteConsumer",
-                    "run",
-                    4,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "DataEnumSealedProofTest Palette values/valueOf FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("PaletteConsumer.scala" to src),
+                tmp.resolve("out-palette"),
+                derived,
+                "kettle.consumer.PaletteConsumer",
+                "run",
+                4,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "DataEnumSealedProofTest Palette values/valueOf FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             4,
             value,
@@ -232,8 +227,7 @@ class DataEnumSealedProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.{Circle, Polygon, Shape, Square}
             object Level1ShapeConsumer {
@@ -244,23 +238,22 @@ class DataEnumSealedProofTest {
               }
               def run(): Int = area(Circle(5)) + area(Square(9))
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("Level1ShapeConsumer.scala" to src),
-                    tmp.resolve("out-level1"),
-                    derived,
-                    "kettle.consumer.Level1ShapeConsumer",
-                    "run",
-                    5,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "DataEnumSealedProofTest level-1 exhaustiveness FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("Level1ShapeConsumer.scala" to src),
+                tmp.resolve("out-level1"),
+                derived,
+                "kettle.consumer.Level1ShapeConsumer",
+                "run",
+                5,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "DataEnumSealedProofTest level-1 exhaustiveness FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             5,
             value,
@@ -278,8 +271,7 @@ class DataEnumSealedProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.{Circle, Polygon, Shape, Square, Triangle}
             object ShapeConsumer {
@@ -293,23 +285,22 @@ class DataEnumSealedProofTest {
               }
               def run(): Int = area(Circle(1)) + area(Square(2)) + area(Triangle(3, 4))
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("ShapeConsumer.scala" to src),
-                    tmp.resolve("out-level2"),
-                    derived,
-                    "kettle.consumer.ShapeConsumer",
-                    "run",
-                    33,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "DataEnumSealedProofTest level-2 exhaustiveness FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("ShapeConsumer.scala" to src),
+                tmp.resolve("out-level2"),
+                derived,
+                "kettle.consumer.ShapeConsumer",
+                "run",
+                33,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "DataEnumSealedProofTest level-2 exhaustiveness FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             33,
             value,
@@ -331,8 +322,7 @@ class DataEnumSealedProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.{Polygon, Square}
             object IncompletePolyConsumer {
@@ -341,7 +331,7 @@ class DataEnumSealedProofTest {
               }
               def run(): Int = poly(Square(1))
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compile(
             mapOf("IncompletePolyConsumer.scala" to src),
             tmp.resolve("out-incomplete"),
@@ -372,31 +362,29 @@ class DataEnumSealedProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.Money
             object MirrorProductConsumer {
               def run(): Int =
                 summon[scala.deriving.Mirror.ProductOf[Money]].fromProduct((7, "GBP")).asInstanceOf[Money].amount
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("MirrorProductConsumer.scala" to src),
-                    tmp.resolve("out-mirror-product"),
-                    derived,
-                    "kettle.consumer.MirrorProductConsumer",
-                    "run",
-                    7,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "DataEnumSealedProofTest Mirror.ProductOf[Money] FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("MirrorProductConsumer.scala" to src),
+                tmp.resolve("out-mirror-product"),
+                derived,
+                "kettle.consumer.MirrorProductConsumer",
+                "run",
+                7,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "DataEnumSealedProofTest Mirror.ProductOf[Money] FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             7,
             value,
@@ -414,14 +402,13 @@ class DataEnumSealedProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.{Circle, Shape}
             object MirrorSumConsumer {
               def run(): Int = summon[scala.deriving.Mirror.SumOf[Shape]].ordinal(Circle(1))
             }
-            """.trimIndent()
+        """.trimIndent()
         val outDir = tmp.resolve("out-mirror-sum")
         val compiled = ConsumerJarOracle.compile(mapOf("MirrorSumConsumer.scala" to src), outDir, derived)
         assertTrue(compiled.success, "Mirror.SumOf[Shape] consumer must compile -Werror:\n${compiled.output}")

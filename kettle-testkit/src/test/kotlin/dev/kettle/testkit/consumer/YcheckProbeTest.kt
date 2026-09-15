@@ -37,7 +37,10 @@ class YcheckProbeTest {
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
     // same "borrow a real class's own jar" trick DataEnumSealedProofTest's own tests use.
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     /** Verbatim copy of `DataEnumSealedProofTest.derived(tmp)` -- drives the REAL `kettle-consumer`
      * [DerivedJarAssembler], never a hand-built stand-in. */
@@ -57,8 +60,7 @@ class YcheckProbeTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.dataenum.Money
             object MoneyYcheckConsumer {
@@ -68,25 +70,24 @@ class YcheckProbeTest {
                 n match { case Money(a, c) => a + c.length }
               }
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("MoneyYcheckConsumer.scala" to src),
-                    tmp.resolve("out-money-ycheck"),
-                    derived,
-                    "kettle.consumer.MoneyYcheckConsumer",
-                    "run",
-                    8,
-                    options = listOf("-Werror", "-Ycheck:all"),
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "YcheckProbeTest -Ycheck:all FAILED on Scala ${ScalaOracle.scalaVersion} -- record this " +
-                        "verbatim in 24-01-SUMMARY.md as the measured finding: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("MoneyYcheckConsumer.scala" to src),
+                tmp.resolve("out-money-ycheck"),
+                derived,
+                "kettle.consumer.MoneyYcheckConsumer",
+                "run",
+                8,
+                options = listOf("-Werror", "-Ycheck:all"),
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "YcheckProbeTest -Ycheck:all FAILED on Scala ${ScalaOracle.scalaVersion} -- record this " +
+                    "verbatim in 24-01-SUMMARY.md as the measured finding: ${e.message}",
+                e,
+            )
+        }
         assertEquals(
             8,
             value,

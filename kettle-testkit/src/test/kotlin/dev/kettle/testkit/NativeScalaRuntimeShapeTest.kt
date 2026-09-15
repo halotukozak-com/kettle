@@ -16,19 +16,17 @@ import java.nio.file.Path
 class NativeScalaRuntimeShapeTest {
     companion object {
         //language=Scala
-        private val SHAPES_SOURCE =
-            """
+        private val SHAPES_SOURCE = """
             package kettle.gt
 
             case class Point(x: Int, y: Int)
 
             enum Color:
               case Red, Green, Blue
-            """.trimIndent() + "\n"
+        """.trimIndent() + "\n"
 
         //language=Scala
-        private val CONSUMER_SOURCE =
-            """
+        private val CONSUMER_SOURCE = """
             package kettle.gt.consumer
             import kettle.gt.*
 
@@ -56,7 +54,7 @@ class NativeScalaRuntimeShapeTest {
                 val mp = summon[scala.deriving.Mirror.ProductOf[Point]]
                 val fp = mp.fromProduct(Tuple2(7, 8))
                 s"${'$'}q ${'$'}r ${'$'}eq ${'$'}h ${'$'}s ${'$'}a ${'$'}arity ${'$'}pe ${'$'}pen ${'$'}pp ${'$'}ce ${'$'}d ${'$'}c ${'$'}cs ${'$'}cv ${'$'}co ${'$'}cf ${'$'}m ${'$'}fp"
-            """.trimIndent() + "\n"
+        """.trimIndent() + "\n"
 
         /** 24 rows, Red/Green/Blue expanded to 3 refs. */
         private val FROZEN_CONSUMER_REFS: Set<MemberRef> = setOf(

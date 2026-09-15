@@ -36,7 +36,10 @@ class MultiReleaseJarAssemblerProofTest {
             ?: error("kettle.mrjarFixture.jar is not set -- the test task must inject the MRJAR fixture jar"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private val baseEntry = "kettle/mrjar/Coupon.class"
     private val versionedEntry = "META-INF/versions/9/kettle/mrjar/Coupon.class"
@@ -57,8 +60,9 @@ class MultiReleaseJarAssemblerProofTest {
         zip.getInputStream(entry).use { it.readBytes() }
     }
 
-    private fun uuidIn(haystack: ByteArray, needle: List<Byte>): Boolean =
-        (0..haystack.size - needle.size).any { s -> haystack.toList().subList(s, s + needle.size) == needle }
+    private fun uuidIn(haystack: ByteArray, needle: List<Byte>): Boolean = (0..haystack.size - needle.size).any { s ->
+        haystack.toList().subList(s, s + needle.size) == needle
+    }
 
     @Test
     fun `the derived MRJAR assembles with zero front-end diagnostics and zero runtime-backing skips`(
@@ -89,30 +93,28 @@ class MultiReleaseJarAssemblerProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.mrjar.Coupon
             object CouponConsumer {
               def run(): Int = Coupon("SAVE10").codeLength()
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("CouponConsumer.scala" to src),
-                    tmp.resolve("out-coupon"),
-                    derived,
-                    "kettle.consumer.CouponConsumer",
-                    "run",
-                    6,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "MultiReleaseJarAssemblerProofTest Coupon round-trip FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("CouponConsumer.scala" to src),
+                tmp.resolve("out-coupon"),
+                derived,
+                "kettle.consumer.CouponConsumer",
+                "run",
+                6,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "MultiReleaseJarAssemblerProofTest Coupon round-trip FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(6, value, "expected Coupon(\"SAVE10\").codeLength() == 6 on Scala ${ScalaOracle.scalaVersion}")
     }
 
@@ -123,7 +125,13 @@ class MultiReleaseJarAssemblerProofTest {
         val derived = derived(tmp)
         val jar = derived.derivedJar
 
-        val names = ZipFile(jar.toFile()).use { zip -> zip.entries().asSequence().map { it.name }.toSet() }
+        val names = ZipFile(jar.toFile()).use { zip ->
+            zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toSet()
+        }
         assertTrue(baseEntry in names, "missing $baseEntry in the derived jar: $names")
         assertTrue(versionedEntry in names, "missing $versionedEntry in the derived jar: $names")
 
@@ -143,10 +151,9 @@ class MultiReleaseJarAssemblerProofTest {
         assertTrue(uuidIn(baseClass, wantUuid), "base Coupon.class does not carry the .tasty UUID bytes")
         assertTrue(uuidIn(versionedClass, wantUuid), "versioned Coupon.class does not carry the SAME .tasty UUID bytes")
 
-        val manifest =
-            ZipFile(jar.toFile()).use { zip ->
-                zip.getInputStream(zip.getEntry("META-INF/MANIFEST.MF")).use { String(it.readBytes(), Charsets.UTF_8) }
-            }
+        val manifest = ZipFile(jar.toFile()).use { zip ->
+            zip.getInputStream(zip.getEntry("META-INF/MANIFEST.MF")).use { String(it.readBytes(), Charsets.UTF_8) }
+        }
         assertTrue(
             Regex("""(?im)^Multi-Release:\s*true\s*$""").containsMatchIn(manifest),
             "expected Multi-Release: true to survive assembly:\n$manifest",

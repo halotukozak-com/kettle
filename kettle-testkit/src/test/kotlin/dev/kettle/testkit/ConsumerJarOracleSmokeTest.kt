@@ -21,8 +21,7 @@ class ConsumerJarOracleSmokeTest {
         @TempDir out: Path,
     ) {
         val derived = DerivedJarResult(ConsumerJarOracle.toyFixtureJar)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.sample.Point
             object JavaShapeConsumer {
@@ -31,7 +30,7 @@ class ConsumerJarOracleSmokeTest {
                 p.getX() + p.sum()
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val value = ConsumerJarOracle.assertRoundTrips(
             mapOf("JavaShapeConsumer.scala" to src),
             out,
@@ -50,8 +49,7 @@ class ConsumerJarOracleSmokeTest {
         // Once the derived jar carries a real TASTY attribute, `p.x` resolves as a native Scala 3 field
         // access. Against the un-derived toy jar, it must fail to compile.
         val derived = DerivedJarResult(ConsumerJarOracle.toyFixtureJar)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.sample.Point
             object FieldShapeConsumer {
@@ -60,7 +58,7 @@ class ConsumerJarOracleSmokeTest {
                 p.x
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compile(mapOf("FieldShapeConsumer.scala" to src), out, derived)
         assertFalse(result.success, "expected compile failure (no TASTY, no `.x` field), got success")
         assertTrue(result.output.contains("x"), "expected the compiler error to mention `x`:\n${result.output}")

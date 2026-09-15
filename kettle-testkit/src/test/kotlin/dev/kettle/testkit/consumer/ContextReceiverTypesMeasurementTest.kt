@@ -20,8 +20,7 @@ private fun classNodeOf(bytes: ByteArray): ClassNode =
 
 /** The `@kotlin.Metadata` annotation node on this class, or `null` if the class carries none. */
 private fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations.orEmpty().firstOrNull {
-    it.desc ==
-        METADATA_DESC
+    it.desc == METADATA_DESC
 }
 
 /** Looks up a single flat key/value pair (Java-annotation-node encoding: `[key, value, key, value, ...]`). */
@@ -126,9 +125,8 @@ class ContextReceiverTypesMeasurementTest {
     fun `the real compiled weight function shows contextParameters populated and contextReceiverTypes empty`() {
         val bytes = classBytesFromJar(extContextFixtureJar, "kettle/extctx/WeighingKt.class")
         val node = classNodeOf(bytes)
-        val metadataAnn =
-            node.reconstructMetadataAnnotation()
-                ?: error("kettle/extctx/WeighingKt.class carries no @Metadata annotation")
+        val metadataAnn = node.reconstructMetadataAnnotation()
+            ?: error("kettle/extctx/WeighingKt.class carries no @Metadata annotation")
         val metadata = KotlinClassMetadata.readLenient(metadataAnn)
         assertTrue(
             metadata is KotlinClassMetadata.FileFacade,
@@ -136,9 +134,8 @@ class ContextReceiverTypesMeasurementTest {
                 "declarations), observed=$metadata",
         )
         val kmPackage = (metadata as KotlinClassMetadata.FileFacade).kmPackage
-        val weight =
-            kmPackage.functions.firstOrNull { it.name == "weight" }
-                ?: error("no 'weight' function found in kmPackage.functions: ${kmPackage.functions.map { it.name }}")
+        val weight = kmPackage.functions.firstOrNull { it.name == "weight" }
+            ?: error("no 'weight' function found in kmPackage.functions: ${kmPackage.functions.map { it.name }}")
 
         val contextParamNames = weight.contextParameters.map { it.name }
         println("[ContextReceiverTypesMeasurementTest] MEASURED weight.contextParameters=$contextParamNames")

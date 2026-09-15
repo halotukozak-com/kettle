@@ -51,37 +51,36 @@ class DataObjectFixtureTest {
      */
     private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
         val outcome = runCatching { derive(tmp) }
-        val report =
-            buildString {
-                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine("fixture jar: $dataObjectFixtureJar")
-                appendLine()
-                outcome.fold(
-                    onSuccess = { d ->
-                        appendLine("RESULT: derivation SUCCEEDED")
-                        appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
-                        d.frontEndDiagnostics.forEach { appendLine("  $it") }
-                        appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-                        appendLine(
-                            "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
-                                "alreadyAttributed=${d.report.alreadyAttributed.size} " +
-                                "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
-                                "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
-                        )
-                        appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
-                        d.mapperUnsupported.forEach { appendLine("  $it") }
-                        appendLine(
-                            "derived .tasty entries: " +
-                                DerivedTastyInspector.tastyEntries(d.jar).keys.sorted(),
-                        )
-                    },
-                    onFailure = { e ->
-                        appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
-                        appendLine()
-                        appendLine(e.stackTraceToString())
-                    },
-                )
-            }
+        val report = buildString {
+            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+            appendLine("fixture jar: $dataObjectFixtureJar")
+            appendLine()
+            outcome.fold(
+                onSuccess = { d ->
+                    appendLine("RESULT: derivation SUCCEEDED")
+                    appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
+                    d.frontEndDiagnostics.forEach { appendLine("  $it") }
+                    appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+                    appendLine(
+                        "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
+                            "alreadyAttributed=${d.report.alreadyAttributed.size} " +
+                            "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
+                            "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
+                    )
+                    appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
+                    d.mapperUnsupported.forEach { appendLine("  $it") }
+                    appendLine(
+                        "derived .tasty entries: " +
+                            DerivedTastyInspector.tastyEntries(d.jar).keys.sorted(),
+                    )
+                },
+                onFailure = { e ->
+                    appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
+                    appendLine()
+                    appendLine(e.stackTraceToString())
+                },
+            )
+        }
         DataObjectEvidence.record(baseName, report)
         return outcome.getOrThrow()
     }
@@ -115,11 +114,10 @@ class DataObjectFixtureTest {
             },
         )
 
-        val instance =
-            node.fields.singleOrNull { it.name == "INSTANCE" }
-                ?: throw AssertionError(
-                    "kettle/dataobj/Body2\$Mem.class must declare a single INSTANCE field; fields=$fieldSummary",
-                )
+        val instance = node.fields.singleOrNull { it.name == "INSTANCE" }
+            ?: throw AssertionError(
+                "kettle/dataobj/Body2\$Mem.class must declare a single INSTANCE field; fields=$fieldSummary",
+            )
         assertTrue(
             (instance.access and Opcodes.ACC_STATIC) != 0 && (instance.access and Opcodes.ACC_FINAL) != 0,
             "the INSTANCE field must be static final (access=0x%04x); fields=$fieldSummary".format(instance.access),
@@ -152,14 +150,13 @@ class DataObjectFixtureTest {
             "expected kettle/dataobj/BareSingleton.tasty among derived entries; actual: ${tastyKeys.sorted()}",
         )
 
-        val src =
-            """
+        val src = """
             package kettle.consumer.dataobj
 
             object BareSingletonConsumer {
               def run(): String = kettle.dataobj.BareSingleton.greet()
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("BareSingletonConsumer.scala" to src),
             tmp.resolve("out-bare"),
@@ -197,8 +194,7 @@ class DataObjectFixtureTest {
             "expected Shape2/Dot/Line .tasty among derived entries; actual: ${tastyKeys.sorted()}",
         )
 
-        val src =
-            """
+        val src = """
             package kettle.consumer.dataobj
 
             import kettle.dataobj.{Shape2, Dot, Line}
@@ -210,7 +206,7 @@ class DataObjectFixtureTest {
               }
               def run(): String = describe(Dot) + "|" + describe(Line(3))
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("Shape2Consumer.scala" to src),
             tmp.resolve("out-sealed-sibling"),
@@ -256,8 +252,7 @@ class DataObjectFixtureTest {
                 "mapperUnsupported: ${kettleDataobjRefusals.map { it.render() }}",
         )
 
-        val src =
-            """
+        val src = """
             package kettle.consumer.dataobj
 
             import kettle.dataobj.Body2
@@ -269,7 +264,7 @@ class DataObjectFixtureTest {
               }
               def run(): String = describe(Body2.Mem) + "|" + describe(Body2.Str)
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("Body2Consumer.scala" to src),
             tmp.resolve("out-nested"),

@@ -102,15 +102,13 @@ class RequestBodyConsumerProofTest {
      * `org.jetbrains:annotations` jar. Read EXACTLY the way `OkHttpConsumerProofTest` reads it -- no new
      * configuration, no `kettle-testkit/build.gradle.kts` edit.
      */
-    private val okhttpFiles: List<Path> =
-        (
-            System.getProperty("kettle.okhttpJvm.files")
-                ?: error("kettle.okhttpJvm.files is not set -- the test task must inject the resolved OkHttp file list")
-        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+    private val okhttpFiles: List<Path> = (
+        System.getProperty("kettle.okhttpJvm.files")
+            ?: error("kettle.okhttpJvm.files is not set -- the test task must inject the resolved OkHttp file list")
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
-    private val okhttpJvmJar: Path =
-        okhttpFiles.singleOrNull { it.fileName.toString().startsWith("okhttp-jvm") }
-            ?: error("expected exactly one okhttp-jvm-*.jar in the resolved OkHttp file list: $okhttpFiles")
+    private val okhttpJvmJar: Path = okhttpFiles.singleOrNull { it.fileName.toString().startsWith("okhttp-jvm") }
+        ?: error("expected exactly one okhttp-jvm-*.jar in the resolved OkHttp file list: $okhttpFiles")
 
     private val okhttpSiblingJars: List<Path> = okhttpFiles.filterNot { it == okhttpJvmJar }
 
@@ -131,11 +129,10 @@ class RequestBodyConsumerProofTest {
             ?: Regex("""Cannot resolve reference to type (kotlin\.type\.\S+)""").find(output)?.groupValues?.get(1)
 
     private fun classNodeFromJar(jar: Path, entry: String): ClassNode {
-        val bytes =
-            ZipFile(jar.toFile()).use { zip ->
-                val e = zip.getEntry(entry) ?: error("no $entry entry in $jar")
-                zip.getInputStream(e).use { it.readBytes() }
-            }
+        val bytes = ZipFile(jar.toFile()).use { zip ->
+            val e = zip.getEntry(entry) ?: error("no $entry entry in $jar")
+            zip.getInputStream(e).use { it.readBytes() }
+        }
         val node = ClassNode()
         ClassReader(bytes).accept(node, ClassReader.SKIP_CODE)
         return node
@@ -152,21 +149,21 @@ class RequestBodyConsumerProofTest {
 
     private fun preExistingDefectMarkers(vararg outputs: String): String {
         val joined = outputs.joinToString("\n")
-        val handshake162 =
-            joined.contains("Handshake", ignoreCase = true) &&
-                (joined.contains("scala.MatchError: 162") || joined.contains("APPLIEDtpt"))
+        val handshake162 = joined.contains("Handshake", ignoreCase = true) &&
+            (joined.contains("scala.MatchError: 162") || joined.contains("APPLIEDtpt"))
         // The SAME APPLIEDtpt/162 family (30-RESEARCH.md Open Question 2 / the A1 generics family routed to
         // v1.5), but surfacing on a DIFFERENT okhttp class than Phase 30's Handshake -- record the class name.
         val other162Classes =
             Regex("""Could not read definition class (\w+) in [\s\S]*?scala\.MatchError: 162""")
-                .findAll(joined).map { it.groupValues[1] }.toSet() -
+                .findAll(joined)
+                .map { it.groupValues[1] }
+                .toSet() -
                 setOf("Handshake")
-        val enclosingBound =
-            joined.contains("ENCLOSING_CLASS_TYPE_PARAM_BOUND") ||
-                (
-                    joined.contains("enclosing class", ignoreCase = true) &&
-                        joined.contains("type parameter", ignoreCase = true)
-                )
+        val enclosingBound = joined.contains("ENCLOSING_CLASS_TYPE_PARAM_BOUND") ||
+            (
+                joined.contains("enclosing class", ignoreCase = true) &&
+                    joined.contains("type parameter", ignoreCase = true)
+            )
         return buildString {
             appendLine(
                 "MARKER: Phase 30 okhttp3/Handshake scala.MatchError: 162 (APPLIEDtpt) -> " +
@@ -207,7 +204,10 @@ class RequestBodyConsumerProofTest {
             appendLine("mapperUnsupported.size = ${d.mapperUnsupported.size}")
             appendLine("total .tasty entries in the derived jar = ${entries.size}")
             appendLine("RequestBody tasty entries present:")
-            entries.keys.filter { it.contains("RequestBody") }.sorted().forEach { appendLine("  $it") }
+            entries.keys
+                .filter { it.contains("RequestBody") }
+                .sorted()
+                .forEach { appendLine("  $it") }
         }
     }
 
@@ -224,59 +224,60 @@ class RequestBodyConsumerProofTest {
 
         val creates = companion.methods.filter { it.name == "create" }
         val createDefaults = companion.methods.filter { it.name == "create\$default" }
-        val bytesTakingCreates =
-            creates.filter { m -> Type.getArgumentTypes(m.desc).any { it.descriptor == "[B" } }
-
-        val rbMethods =
-            requestBody.methods.filter {
-                it.name != "<init>" &&
-                    (it.access and Opcodes.ACC_SYNTHETIC) == 0 &&
-                    (it.access and Opcodes.ACC_BRIDGE) == 0 &&
-                    (it.access and Opcodes.ACC_STATIC) == 0
+        val bytesTakingCreates = creates.filter { m ->
+            Type.getArgumentTypes(m.desc).any {
+                it.descriptor ==
+                    "[B"
             }
+        }
+
+        val rbMethods = requestBody.methods.filter {
+            it.name != "<init>" &&
+                (it.access and Opcodes.ACC_SYNTHETIC) == 0 &&
+                (it.access and Opcodes.ACC_BRIDGE) == 0 &&
+                (it.access and Opcodes.ACC_STATIC) == 0
+        }
 
         fun flagsOf(name: String): String {
             val m = rbMethods.single { it.name == name }
             return "abstract=${(m.access and Opcodes.ACC_ABSTRACT) != 0} final=${(m.access and Opcodes.ACC_FINAL) != 0}"
         }
 
-        val rbInstanceFields =
-            requestBody.fields.filter {
-                (it.access and Opcodes.ACC_STATIC) == 0 && (it.access and Opcodes.ACC_SYNTHETIC) == 0
-            }
+        val rbInstanceFields = requestBody.fields.filter {
+            (it.access and Opcodes.ACC_STATIC) == 0 && (it.access and Opcodes.ACC_SYNTHETIC) == 0
+        }
 
-        val measured =
-            buildString {
-                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine("source jar: $okhttpJvmJar")
-                appendLine()
-                appendLine("=== okhttp3.RequestBody\$Companion `create` cluster (re-measured from the real jar) ===")
+        val measured = buildString {
+            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+            appendLine("source jar: $okhttpJvmJar")
+            appendLine()
+            appendLine("=== okhttp3.RequestBody\$Companion `create` cluster (re-measured from the real jar) ===")
+            appendLine(
+                "32-RESEARCH.md transcription: 15 create overloads, 7 taking byte[], 6 create\$default bridges",
+            )
+            appendLine("MEASURED create overloads = ${creates.size}")
+            appendLine("MEASURED create overloads taking byte[] ([B) = ${bytesTakingCreates.size}")
+            appendLine("MEASURED create\$default bridges = ${createDefaults.size}")
+            appendLine("create descriptors:")
+            creates.map { it.desc }.sorted().forEach { appendLine("  $it") }
+            appendLine("create\$default descriptors:")
+            createDefaults.map { it.desc }.sorted().forEach { appendLine("  $it") }
+            appendLine()
+            appendLine("=== okhttp3.RequestBody 6-method abstract/concrete/final split (ABSTRACT-02 table) ===")
+            appendLine(
+                "32-RESEARCH.md: contentType/writeTo genuinely abstract; contentLength/isDuplex/isOneShot open-with-body; sha256 final",
+            )
+            rbMethods.sortedBy { it.name }.forEach {
                 appendLine(
-                    "32-RESEARCH.md transcription: 15 create overloads, 7 taking byte[], 6 create\$default bridges",
-                )
-                appendLine("MEASURED create overloads = ${creates.size}")
-                appendLine("MEASURED create overloads taking byte[] ([B) = ${bytesTakingCreates.size}")
-                appendLine("MEASURED create\$default bridges = ${createDefaults.size}")
-                appendLine("create descriptors:")
-                creates.map { it.desc }.sorted().forEach { appendLine("  $it") }
-                appendLine("create\$default descriptors:")
-                createDefaults.map { it.desc }.sorted().forEach { appendLine("  $it") }
-                appendLine()
-                appendLine("=== okhttp3.RequestBody 6-method abstract/concrete/final split (ABSTRACT-02 table) ===")
-                appendLine(
-                    "32-RESEARCH.md: contentType/writeTo genuinely abstract; contentLength/isDuplex/isOneShot open-with-body; sha256 final",
-                )
-                rbMethods.sortedBy { it.name }.forEach {
-                    appendLine(
-                        "  ${it.name}${it.desc}  abstract=${(it.access and Opcodes.ACC_ABSTRACT) != 0} " +
-                            "final=${(it.access and Opcodes.ACC_FINAL) != 0}",
-                    )
-                }
-                appendLine(
-                    "RequestBody non-static non-synthetic instance fields (expected NONE -- zero properties): " +
-                        rbInstanceFields.map { "${it.name}:${it.desc}" },
+                    "  ${it.name}${it.desc}  abstract=${(it.access and Opcodes.ACC_ABSTRACT) != 0} " +
+                        "final=${(it.access and Opcodes.ACC_FINAL) != 0}",
                 )
             }
+            appendLine(
+                "RequestBody non-static non-synthetic instance fields (expected NONE -- zero properties): " +
+                    rbInstanceFields.map { "${it.name}:${it.desc}" },
+            )
+        }
         RequestBodyEvidence.record("32-02-okhttp-surface-measurement", measured)
         println("[RequestBodyConsumerProofTest] real RequestBody surface re-measurement:\n$measured")
 
@@ -410,8 +411,7 @@ class RequestBodyConsumerProofTest {
         // A1-family crash -- see the markers recorded below). Every call's contentLength() is 5: "hello" == 5
         // bytes, encodeUtf8("world") == 5, the 5-element byte array with offset=0 byteCount=5 (byteCount
         // defaulted to content.size for the 3-arg call). Expected = "5|5|5|5|5".
-        val src =
-            """
+        val src = """
             package kettle.consumer.requestbody
 
             object RequestBodyCreateConsumer {
@@ -426,7 +426,7 @@ class RequestBodyConsumerProofTest {
                   e.contentLength() + "|" + f.contentLength()
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("RequestBodyCreateConsumer.scala" to src),
             tmp.resolve("out-create"),
@@ -487,14 +487,13 @@ class RequestBodyConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.requestbody
 
             object RequestBodyRefConsumer {
               def run(): String = classOf[okhttp3.RequestBody].getName
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("RequestBodyRefConsumer.scala" to src),
             tmp.resolve("out-ref"),
@@ -577,8 +576,7 @@ class RequestBodyConsumerProofTest {
     ) {
         val d = derive(tmp)
         val entries = DerivedTastyInspector.tastyEntries(d.jar)
-        val src =
-            """
+        val src = """
             package kettle.consumer.requestbody
 
             // Overrides BOTH genuinely-abstract members (contentType/writeTo). 34.1-04 auto-fix: the
@@ -594,7 +592,7 @@ class RequestBodyConsumerProofTest {
             object MyRequestBodyOnlyWriteToRunner {
               def run(): String = new MyRequestBodyOnlyWriteTo().isDuplex().toString
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("MyRequestBodyOnlyWriteTo.scala" to src),
             tmp.resolve("out-subclass"),
@@ -603,24 +601,21 @@ class RequestBodyConsumerProofTest {
         // Real dotc's own diagnostic wording for the same underlying failure differs across matrix legs --
         // 3.8.4 names the entry "okhttp3/MediaType.tasty", 3.3.8 names it "okhttp3/MediaType.class" (same
         // phenomenon as Phase 30's own Handshake finding routing across legs) -- accept either.
-        val mediaType162 =
-            result.output.contains("scala.MatchError: 162") &&
-                (result.output.contains("okhttp3/MediaType.tasty") || result.output.contains("okhttp3/MediaType.class"))
+        val mediaType162 = result.output.contains("scala.MatchError: 162") &&
+            (result.output.contains("okhttp3/MediaType.tasty") || result.output.contains("okhttp3/MediaType.class"))
         // Real JVM execution, RECORDED not hard-asserted (this bar's own required proof is the COMPILE
         // succeeding; a boxing/bridge defect on the executed value would be a SEPARATE, newly-found finding
         // per this plan's own record-not-assert precedent, routed to 34.1-06 rather than fixed here).
-        val subclassExec =
-            runCatching {
-                ConsumerJarOracle.run(
-                    DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = okhttpSiblingJars),
-                    tmp.resolve("out-subclass"),
-                    "kettle.consumer.requestbody.MyRequestBodyOnlyWriteToRunner",
-                    "run",
-                )
-            }
-        val subclassExecMarker =
-            "MARKER: real okhttp3.RequestBody subclass JVM execution -> " +
-                subclassExec.fold({ "$it" }, { "THREW ${it::class.java.name}: ${it.message}" })
+        val subclassExec = runCatching {
+            ConsumerJarOracle.run(
+                DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = okhttpSiblingJars),
+                tmp.resolve("out-subclass"),
+                "kettle.consumer.requestbody.MyRequestBodyOnlyWriteToRunner",
+                "run",
+            )
+        }
+        val subclassExecMarker = "MARKER: real okhttp3.RequestBody subclass JVM execution -> " +
+            subclassExec.fold({ "$it" }, { "THREW ${it::class.java.name}: ${it.message}" })
         println("[RequestBodyConsumerProofTest] $subclassExecMarker")
         RequestBodyEvidence.record(
             "32-02-okhttp-abstract-subclass",
@@ -715,12 +710,11 @@ class RequestBodyConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.requestbody
 
             class BareRequestBodySubclass extends okhttp3.RequestBody
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("BareRequestBodySubclass.scala" to src),
             tmp.resolve("out-subclass-bare"),

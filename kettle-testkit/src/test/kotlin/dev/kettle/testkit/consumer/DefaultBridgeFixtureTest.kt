@@ -44,37 +44,36 @@ class DefaultBridgeFixtureTest {
      */
     private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
         val outcome = runCatching { derive(tmp) }
-        val report =
-            buildString {
-                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine("fixture jar: $defaultBridgeFixtureJar")
-                appendLine()
-                outcome.fold(
-                    onSuccess = { d ->
-                        appendLine("RESULT: derivation SUCCEEDED")
-                        appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
-                        d.frontEndDiagnostics.forEach { appendLine("  $it") }
-                        appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-                        appendLine(
-                            "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
-                                "alreadyAttributed=${d.report.alreadyAttributed.size} " +
-                                "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
-                                "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
-                        )
-                        appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
-                        d.mapperUnsupported.forEach { appendLine("  $it") }
-                        appendLine(
-                            "derived .tasty entries: " +
-                                DerivedTastyInspector.tastyEntries(d.jar).keys.sorted(),
-                        )
-                    },
-                    onFailure = { e ->
-                        appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
-                        appendLine()
-                        appendLine(e.stackTraceToString())
-                    },
-                )
-            }
+        val report = buildString {
+            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+            appendLine("fixture jar: $defaultBridgeFixtureJar")
+            appendLine()
+            outcome.fold(
+                onSuccess = { d ->
+                    appendLine("RESULT: derivation SUCCEEDED")
+                    appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
+                    d.frontEndDiagnostics.forEach { appendLine("  $it") }
+                    appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+                    appendLine(
+                        "report: patched=${d.report.patched.size} created=${d.report.created.size} " +
+                            "alreadyAttributed=${d.report.alreadyAttributed.size} " +
+                            "runtimeBacking.backed=${d.report.runtimeBacking.backed.size} " +
+                            "runtimeBacking.skipped=${d.report.runtimeBacking.skipped.size}",
+                    )
+                    appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
+                    d.mapperUnsupported.forEach { appendLine("  $it") }
+                    appendLine(
+                        "derived .tasty entries: " +
+                            DerivedTastyInspector.tastyEntries(d.jar).keys.sorted(),
+                    )
+                },
+                onFailure = { e ->
+                    appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
+                    appendLine()
+                    appendLine(e.stackTraceToString())
+                },
+            )
+        }
         DefaultBridgeEvidence.record(baseName, report)
         return outcome.getOrThrow()
     }
@@ -88,61 +87,57 @@ class DefaultBridgeFixtureTest {
         // Negative control: an ordinary, non-extension function with a trailing default, already callable
         // via the unchanged default-argument mechanism -- compiled and run on its own so a failing
         // reduced-arity extension call (below) can never drag it down inside the same compilation unit.
-        val plainSrc =
-            """
+        val plainSrc = """
             package kettle.consumer.defaultbridge
             object PlainProbe {
               def plain(): String = kettle.defaultbridge.describePlain("a")
             }
-            """.trimIndent()
+        """.trimIndent()
         val plainOutDir = tmp.resolve("out-plain")
         val plainResult = ConsumerJarOracle.compileAgainst(
             mapOf("PlainProbe.scala" to plainSrc),
             plainOutDir,
             listOf(d.jar),
         )
-        val plainOutcome =
-            if (plainResult.success) {
-                runCatching {
-                    ConsumerJarOracle.run(
-                        DerivedJarResult(d.jar, d.skipped),
-                        plainOutDir,
-                        "kettle.consumer.defaultbridge.PlainProbe",
-                        "plain",
-                    )
-                }
-            } else {
-                null
+        val plainOutcome = if (plainResult.success) {
+            runCatching {
+                ConsumerJarOracle.run(
+                    DerivedJarResult(d.jar, d.skipped),
+                    plainOutDir,
+                    "kettle.consumer.defaultbridge.PlainProbe",
+                    "plain",
+                )
             }
+        } else {
+            null
+        }
 
         // The trigger under test: an extension function's reduced-arity default call, compiled in its own,
         // separate compilation unit so a failure here never masks the negative control above.
-        val reducedSrc =
-            """
+        val reducedSrc = """
             package kettle.consumer.defaultbridge
             object ReducedProbe {
               def reduced(): String = kettle.defaultbridge.Zone("z").describe("p")
             }
-            """.trimIndent()
+        """.trimIndent()
         val reducedOutDir = tmp.resolve("out-reduced")
         val reducedResult = ConsumerJarOracle.compileAgainst(
             mapOf("ReducedProbe.scala" to reducedSrc),
             reducedOutDir,
             listOf(d.jar),
         )
-        val reducedOutcome =
-            if (reducedResult.success) {
-                runCatching {
-                    ConsumerJarOracle.run(
-                        DerivedJarResult(d.jar, d.skipped),
-                        reducedOutDir,
-                        "kettle.consumer.defaultbridge.ReducedProbe",
-                        "reduced",
-                    )
-                }
-            } else {
-                null
+        val reducedOutcome = if (reducedResult.success) {
+            runCatching {
+                ConsumerJarOracle.run(
+                    DerivedJarResult(d.jar, d.skipped),
+                    reducedOutDir,
+                    "kettle.consumer.defaultbridge.ReducedProbe",
+                    "reduced",
+                )
             }
+        } else {
+            null
+        }
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
 
@@ -217,33 +212,31 @@ class DefaultBridgeFixtureTest {
         // dot-syntax (`Zone("z").describe("p")`) needs the extension method itself in scope via an
         // explicit `import kettle.defaultbridge.describe`, exactly as dotc's own "could be made available
         // as an extension method" diagnostic suggests when the import is missing.
-        val src =
-            """
+        val src = """
             package kettle.consumer.defaultbridge
             import kettle.defaultbridge.describe
             object DefaultBridgeProbe {
               def reduced(): String = kettle.defaultbridge.Zone("z").describe("p")
               def plain(): String = kettle.defaultbridge.describePlain("a")
             }
-            """.trimIndent()
+        """.trimIndent()
         val outDir = tmp.resolve("out-rung3")
         val result = ConsumerJarOracle.compileAgainst(mapOf("DefaultBridgeProbe.scala" to src), outDir, listOf(d.jar))
 
-        val executionOutcomes =
-            if (result.success) {
-                listOf("reduced", "plain").associateWith { method ->
-                    runCatching {
-                        ConsumerJarOracle.run(
-                            DerivedJarResult(d.jar, d.skipped),
-                            outDir,
-                            "kettle.consumer.defaultbridge.DefaultBridgeProbe",
-                            method,
-                        )
-                    }
+        val executionOutcomes = if (result.success) {
+            listOf("reduced", "plain").associateWith { method ->
+                runCatching {
+                    ConsumerJarOracle.run(
+                        DerivedJarResult(d.jar, d.skipped),
+                        outDir,
+                        "kettle.consumer.defaultbridge.DefaultBridgeProbe",
+                        method,
+                    )
                 }
-            } else {
-                emptyMap()
             }
+        } else {
+            emptyMap()
+        }
 
         val tastyEntries = DerivedTastyInspector.tastyEntries(d.jar)
         val tastyKeys = tastyEntries.keys.sorted()

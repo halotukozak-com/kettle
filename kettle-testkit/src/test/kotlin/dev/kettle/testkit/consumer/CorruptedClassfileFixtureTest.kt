@@ -129,8 +129,7 @@ class CorruptedClassfileFixtureTest {
     ) {
         val d = deriveWellFormed(tmp)
         val derived = DerivedJarResult(d.jar, d.skipped)
-        val src =
-            """
+        val src = """
             package kettle.consumer.corrupt
             import kettle.corrupt.{AbstractNoCompanion, ConcreteImpl}
 
@@ -138,33 +137,31 @@ class CorruptedClassfileFixtureTest {
               def describe(a: AbstractNoCompanion): String = a.describe()
               def run(): String = describe(new ConcreteImpl("concrete-impl"))
             }
-            """.trimIndent()
+        """.trimIndent()
 
-        val outcome =
-            runCatching {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("CorruptFixtureConsumer.scala" to src),
-                    tmp.resolve("out-corrupt-consumer"),
-                    derived,
-                    "kettle.consumer.corrupt.CorruptFixtureConsumer",
-                    "run",
-                    "concrete-impl",
-                )
-            }
+        val outcome = runCatching {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("CorruptFixtureConsumer.scala" to src),
+                tmp.resolve("out-corrupt-consumer"),
+                derived,
+                "kettle.consumer.corrupt.CorruptFixtureConsumer",
+                "run",
+                "concrete-impl",
+            )
+        }
 
         val tasty = abstractNoCompanionTasty(d)
         val sectionNames = DerivedTastyInspector.sectionNames(tasty)
         // dotc renders the AIOOBE across two lines ("...ArrayIndexOutOfBoundsException\n  Index N out of
         // bounds for length N"); normalise it back to a single-line canonical form so the evidence and
         // this test's own failure message both carry the exact signature verbatim.
-        val rootCausedSignature: String? =
-            outcome.exceptionOrNull()?.message?.let { msg ->
-                Regex("""ArrayIndexOutOfBoundsException\s*:?\s*Index (\d+) out of bounds for length (\d+)""")
-                    .find(msg)
-                    ?.let { m ->
-                        "ArrayIndexOutOfBoundsException: Index ${m.groupValues[1]} out of bounds for length ${m.groupValues[2]}"
-                    }
-            }
+        val rootCausedSignature: String? = outcome.exceptionOrNull()?.message?.let { msg ->
+            Regex("""ArrayIndexOutOfBoundsException\s*:?\s*Index (\d+) out of bounds for length (\d+)""")
+                .find(msg)
+                ?.let { m ->
+                    "ArrayIndexOutOfBoundsException: Index ${m.groupValues[1]} out of bounds for length ${m.groupValues[2]}"
+                }
+        }
         CorruptEvidence.record(
             "30-01-fixture-consumer",
             buildString {
@@ -183,17 +180,16 @@ class CorruptedClassfileFixtureTest {
             },
         )
 
-        val value =
-            outcome.getOrElse { e ->
-                if (e is IllegalStateException) {
-                    throw AssertionError(
-                        "CorruptedClassfileFixtureTest FAILED on Scala ${ScalaOracle.scalaVersion} -- " +
-                            "root-caused signature: ${rootCausedSignature ?: "<not matched>"}\n${e.message}",
-                        e,
-                    )
-                }
-                throw e
+        val value = outcome.getOrElse { e ->
+            if (e is IllegalStateException) {
+                throw AssertionError(
+                    "CorruptedClassfileFixtureTest FAILED on Scala ${ScalaOracle.scalaVersion} -- " +
+                        "root-caused signature: ${rootCausedSignature ?: "<not matched>"}\n${e.message}",
+                    e,
+                )
             }
+            throw e
+        }
         assertEquals(
             "concrete-impl",
             value,

@@ -29,12 +29,16 @@ object ScalaOracle {
     const val VERSION_PROPERTY: String = "kettle.scalaOracle.version"
 
     val classpathEntries: List<Path> by lazy {
-        val raw =
-            System.getProperty(CLASSPATH_PROPERTY)
-                ?: error(
-                    "System property $CLASSPATH_PROPERTY is not set. Run via Gradle: ./gradlew :kettle-testkit:test",
-                )
-        raw.split(File.pathSeparator).asSequence().filter { it.isNotBlank() }.map(Path::of).toList()
+        val raw = System.getProperty(CLASSPATH_PROPERTY)
+            ?: error(
+                "System property $CLASSPATH_PROPERTY is not set. Run via Gradle: ./gradlew :kettle-testkit:test",
+            )
+        raw
+            .split(File.pathSeparator)
+            .asSequence()
+            .filter { it.isNotBlank() }
+            .map(Path::of)
+            .toList()
     }
 
     val scalaVersion: String by lazy {
@@ -70,27 +74,24 @@ object ScalaOracle {
     ): ScalaCompileResult {
         Files.createDirectories(outDir)
         val srcDir = Files.createTempDirectory("kettle-scala-src")
-        val sourceFiles =
-            sources.map { (name, text) ->
-                val file = srcDir.resolve(name)
-                Files.createDirectories(file.parent)
-                Files.writeString(file, text)
-                file.toAbsolutePath().toString()
-            }
-        val classpath =
-            (classpathEntries + extraClasspath)
-                .joinToString(File.pathSeparator) { it.toAbsolutePath().toString() }
-        val args =
-            (
-                sourceFiles +
-                    listOf(
-                        "-d",
-                        outDir.toAbsolutePath().toString(),
-                        "-classpath",
-                        classpath,
-                        "-color:never",
-                    ) + options
-            ).toTypedArray()
+        val sourceFiles = sources.map { (name, text) ->
+            val file = srcDir.resolve(name)
+            Files.createDirectories(file.parent)
+            Files.writeString(file, text)
+            file.toAbsolutePath().toString()
+        }
+        val classpath = (classpathEntries + extraClasspath)
+            .joinToString(File.pathSeparator) { it.toAbsolutePath().toString() }
+        val args = (
+            sourceFiles +
+                listOf(
+                    "-d",
+                    outDir.toAbsolutePath().toString(),
+                    "-classpath",
+                    classpath,
+                    "-color:never",
+                ) + options
+        ).toTypedArray()
 
         val driverClass = loader.loadClass("dotty.tools.dotc.Driver")
         val driver = driverClass.getDeclaredConstructor().newInstance()
@@ -103,42 +104,38 @@ object ScalaOracle {
         // any redirect below takes effect). That makes the resulting ScalaCompileResult.output
         // permanently empty regardless of System.setOut/setErr. Passing our own ConsoleReporter,
         // built with an explicit PrintWriter over `captured`, sidesteps Console entirely.
-        val processMethod =
-            driverClass.methods.first { m ->
-                m.name == "process" &&
-                    m.parameterCount == 3 &&
-                    m.parameterTypes[0] == Array<String>::class.java &&
-                    m.parameterTypes[1].name == "dotty.tools.dotc.reporting.Reporter"
-            }
+        val processMethod = driverClass.methods.first { m ->
+            m.name == "process" &&
+                m.parameterCount == 3 &&
+                m.parameterTypes[0] == Array<String>::class.java &&
+                m.parameterTypes[1].name == "dotty.tools.dotc.reporting.Reporter"
+        }
 
         val consoleReporterClass = loader.loadClass("dotty.tools.dotc.reporting.ConsoleReporter")
-        val consoleReporterModule =
-            loader
-                .loadClass("dotty.tools.dotc.reporting.ConsoleReporter$")
-                .getField("MODULE$")
-                .get(null)
+        val consoleReporterModule = loader
+            .loadClass("dotty.tools.dotc.reporting.ConsoleReporter$")
+            .getField("MODULE$")
+            .get(null)
         val defaultReaderMethod = consoleReporterModule.javaClass.getMethod($$"$lessinit$greater$default$1")
         val defaultReader = defaultReaderMethod.invoke(consoleReporterModule)
 
         val captured = ByteArrayOutputStream()
         val originalContextLoader = Thread.currentThread().contextClassLoader
-        val reporter: Any =
-            try {
-                PrintStream(captured, true, StandardCharsets.UTF_8).use { stream ->
-                    val writer = PrintWriter(stream, true)
-                    val ourReporter =
-                        consoleReporterClass
-                            .getDeclaredConstructor(
-                                java.io.BufferedReader::class.java,
-                                PrintWriter::class.java,
-                                PrintWriter::class.java,
-                            ).newInstance(defaultReader, writer, writer)
-                    Thread.currentThread().contextClassLoader = loader
-                    processMethod.invoke(driver, args, ourReporter, null)
-                } ?: error("dotc Driver.process returned null")
-            } finally {
-                Thread.currentThread().contextClassLoader = originalContextLoader
-            }
+        val reporter: Any = try {
+            PrintStream(captured, true, StandardCharsets.UTF_8).use { stream ->
+                val writer = PrintWriter(stream, true)
+                val ourReporter = consoleReporterClass
+                    .getDeclaredConstructor(
+                        java.io.BufferedReader::class.java,
+                        PrintWriter::class.java,
+                        PrintWriter::class.java,
+                    ).newInstance(defaultReader, writer, writer)
+                Thread.currentThread().contextClassLoader = loader
+                processMethod.invoke(driver, args, ourReporter, null)
+            } ?: error("dotc Driver.process returned null")
+        } finally {
+            Thread.currentThread().contextClassLoader = originalContextLoader
+        }
 
         val hasErrors = reporter.javaClass.getMethod("hasErrors").invoke(reporter) as Boolean
         val errorCount = reporter.javaClass.getMethod("errorCount").invoke(reporter) as Int

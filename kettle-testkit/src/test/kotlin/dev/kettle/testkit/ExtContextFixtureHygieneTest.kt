@@ -16,11 +16,10 @@ import java.util.zip.ZipFile
  */
 class ExtContextFixtureHygieneTest {
     private val extContextFixtureJarPath: Path by lazy {
-        val raw =
-            System.getProperty("kettle.extContextFixture.jar")
-                ?: error(
-                    "kettle.extContextFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
-                )
+        val raw = System.getProperty("kettle.extContextFixture.jar")
+            ?: error(
+                "kettle.extContextFixture.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
+            )
         Path.of(raw)
     }
 
@@ -32,7 +31,11 @@ class ExtContextFixtureHygieneTest {
             "ext-context fixture jar does not exist: $extContextFixtureJarPath",
         )
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             assertTrue(names.none { it.contains("dev/kettle") }, "found a dev/kettle entry: $names")
         }
     }
@@ -40,7 +43,11 @@ class ExtContextFixtureHygieneTest {
     @Test
     fun `no class in the fixture jar was produced by Kettle`() {
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             val classEntries = names.filter { it.endsWith(".class") }
             assertTrue(classEntries.isNotEmpty(), "no .class entries found in the jar: $names")
             classEntries.forEach { entryName ->
@@ -56,7 +63,11 @@ class ExtContextFixtureHygieneTest {
     @Test
     fun `the fixture jar is genuinely unsigned and single-release`() {
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.toList()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
             val signatureEntries = names.filter { Regex("""^META-INF/.+\.(SF|RSA|DSA|EC)$""").matches(it) }
             assertTrue(signatureEntries.isEmpty(), "found signing entries, jar must be unsigned: $signatureEntries")
             val mrjarEntries = names.filter { it.startsWith("META-INF/versions/") }
@@ -70,7 +81,12 @@ class ExtContextFixtureHygieneTest {
     @Test
     fun `the exact class-entry set is present -- Point, PointKt, WeighingKt, Logger, no companion`() {
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
-            val names = zip.entries().asSequence().map { it.name }.filter { it.endsWith(".class") }.toSet()
+            val names = zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .filter { it.endsWith(".class") }
+                .toSet()
             val expected = setOf(
                 "kettle/extctx/Point.class",
                 "kettle/extctx/PointKt.class",

@@ -19,8 +19,10 @@ class DerivedJarAssemblyTest {
         zip.getInputStream(entry).use { it.readBytes() }
     }
 
-    private fun entryExists(jar: Path, name: String): Boolean =
-        ZipFile(jar.toFile()).use { zip -> zip.getEntry(name) != null }
+    private fun entryExists(jar: Path, name: String): Boolean = ZipFile(jar.toFile()).use { zip ->
+        zip.getEntry(name) !=
+            null
+    }
 
     @Test
     fun `the derived jar patches kotlincs own Point class at its real package path`(
@@ -74,10 +76,9 @@ class DerivedJarAssemblyTest {
 
         val classAscii = classBytes.toList()
         val uuidList = uuid.toList()
-        val found =
-            (0..classAscii.size - uuidList.size).any { start ->
-                classAscii.subList(start, start + uuidList.size) == uuidList
-            }
+        val found = (0..classAscii.size - uuidList.size).any { start ->
+            classAscii.subList(start, start + uuidList.size) == uuidList
+        }
         assertTrue(found, "expected Point.tasty's 16 UUID bytes to appear verbatim in Point.class")
     }
 
@@ -105,7 +106,11 @@ class DerivedJarAssemblyTest {
             tmp.resolve("toy-derived.jar"),
         )
         ZipFile(result.derivedJar.toFile()).use { zip ->
-            val leaked = zip.entries().asSequence().filter { it.name.endsWith(".kettle-backing") }.toList()
+            val leaked = zip
+                .entries()
+                .asSequence()
+                .filter { it.name.endsWith(".kettle-backing") }
+                .toList()
             assertTrue(leaked.isEmpty(), "expected no leaked .kettle-backing sidecars, got: ${leaked.map { it.name }}")
         }
     }

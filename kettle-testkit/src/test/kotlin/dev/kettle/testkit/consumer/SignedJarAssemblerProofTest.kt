@@ -33,7 +33,10 @@ class SignedJarAssemblerProofTest {
             ),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private val signatureEntry = Regex("""^META-INF/[^/]+\.(SF|RSA|DSA|EC)$""")
 
@@ -76,8 +79,7 @@ class SignedJarAssemblerProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer
             import kettle.signed.Ticket
             object TicketConsumer {
@@ -87,23 +89,22 @@ class SignedJarAssemblerProofTest {
                 t.label.length
               }
             }
-            """.trimIndent()
-        val value =
-            try {
-                ConsumerJarOracle.assertRoundTrips(
-                    mapOf("TicketConsumer.scala" to src),
-                    tmp.resolve("out-ticket"),
-                    derived,
-                    "kettle.consumer.TicketConsumer",
-                    "run",
-                    4,
-                )
-            } catch (e: IllegalStateException) {
-                throw AssertionError(
-                    "SignedJarAssemblerProofTest Ticket round-trip FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
-                    e,
-                )
-            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTrips(
+                mapOf("TicketConsumer.scala" to src),
+                tmp.resolve("out-ticket"),
+                derived,
+                "kettle.consumer.TicketConsumer",
+                "run",
+                4,
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "SignedJarAssemblerProofTest Ticket round-trip FAILED on Scala ${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
         assertEquals(4, value, "expected Ticket(1, \"gold\").label.length == 4 on Scala ${ScalaOracle.scalaVersion}")
     }
 
@@ -112,10 +113,13 @@ class SignedJarAssemblerProofTest {
         @TempDir tmp: Path,
     ) {
         val derived = derived(tmp)
-        val entries =
-            ZipFile(derived.derivedJar.toFile()).use { zip ->
-                zip.entries().asSequence().map { it.name }.toList()
-            }
+        val entries = ZipFile(derived.derivedJar.toFile()).use { zip ->
+            zip
+                .entries()
+                .asSequence()
+                .map { it.name }
+                .toList()
+        }
         val survivors = entries.filter { signatureEntry.matches(it) }
         // Recorded verbatim for the SUMMARY, per leg.
         println("[SignedJarAssemblerProofTest] derived jar entries on Scala ${ScalaOracle.scalaVersion}: $entries")

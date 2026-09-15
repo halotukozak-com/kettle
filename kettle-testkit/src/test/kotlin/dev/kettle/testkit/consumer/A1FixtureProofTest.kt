@@ -46,7 +46,10 @@ class A1FixtureProofTest {
             ?: error("kettle.a1Fixture.jar is not set -- the test task must inject the fixture jar"),
     )
 
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     /**
      * Derives the `a1Fixture` jar through the real production [DerivedJarAssembler], recording via
@@ -54,39 +57,37 @@ class A1FixtureProofTest {
      * `Throwable` or the full derivation report.
      */
     private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
-        val outcome =
-            runCatching {
-                DerivedJarAssembler.assemble(
-                    plainJar = a1FixtureJar,
-                    classpath = listOf(kotlinStdlibJar),
-                    workRoot = tmp.resolve("work"),
-                    outJar = tmp.resolve("a1-fixture-derived.jar"),
-                )
-            }
-        val report =
-            buildString {
-                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine("a1Fixture.jar = $a1FixtureJar")
-                outcome.fold(
-                    onSuccess = { d ->
-                        appendLine("RESULT: derivation SUCCEEDED")
-                        appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
-                        d.frontEndDiagnostics.forEach { appendLine("  $it") }
-                        appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
-                        d.mapperUnsupported.forEach { appendLine("  ${it.render()}") }
-                        appendLine("skipped (${d.skipped.size}): ${d.skipped}")
-                        appendLine(
-                            "total .tasty entries in the derived jar = " +
-                                "${DerivedTastyInspector.tastyEntries(d.jar).size}",
-                        )
-                    },
-                    onFailure = { e ->
-                        appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
-                        appendLine()
-                        appendLine(e.stackTraceToString())
-                    },
-                )
-            }
+        val outcome = runCatching {
+            DerivedJarAssembler.assemble(
+                plainJar = a1FixtureJar,
+                classpath = listOf(kotlinStdlibJar),
+                workRoot = tmp.resolve("work"),
+                outJar = tmp.resolve("a1-fixture-derived.jar"),
+            )
+        }
+        val report = buildString {
+            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+            appendLine("a1Fixture.jar = $a1FixtureJar")
+            outcome.fold(
+                onSuccess = { d ->
+                    appendLine("RESULT: derivation SUCCEEDED")
+                    appendLine("frontEndDiagnostics (${d.frontEndDiagnostics.size}):")
+                    d.frontEndDiagnostics.forEach { appendLine("  $it") }
+                    appendLine("mapperUnsupported (${d.mapperUnsupported.size}):")
+                    d.mapperUnsupported.forEach { appendLine("  ${it.render()}") }
+                    appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+                    appendLine(
+                        "total .tasty entries in the derived jar = " +
+                            "${DerivedTastyInspector.tastyEntries(d.jar).size}",
+                    )
+                },
+                onFailure = { e ->
+                    appendLine("RESULT: derivation THREW ${e::class.qualifiedName}: ${e.message}")
+                    appendLine()
+                    appendLine(e.stackTraceToString())
+                },
+            )
+        }
         A1Evidence.record(baseName, report)
         return outcome.getOrThrow()
     }
@@ -111,11 +112,10 @@ class A1FixtureProofTest {
             "expected kettle/a1/Concrete.tasty among derived entries; kettle/a1/ entries present: " +
                 "${entries.keys.filter { it.startsWith("kettle/a1/") }.sorted()}",
         )
-        val badRefusals =
-            d.mapperUnsupported.filter {
-                it.declarationName.contains("Marker") ||
-                    it.declarationName.contains("Concrete")
-            }
+        val badRefusals = d.mapperUnsupported.filter {
+            it.declarationName.contains("Marker") ||
+                it.declarationName.contains("Concrete")
+        }
         assertTrue(
             badRefusals.isEmpty(),
             "the A1 bug is malformed EMISSION, not a mapper refusal -- expected NO mapperUnsupported entry " +
@@ -137,14 +137,13 @@ class A1FixtureProofTest {
         @TempDir tmp: Path,
     ) {
         val d = deriveRecording(tmp, "34.1-01-a1fixture-concrete-ctor-param")
-        val src =
-            """
+        val src = """
             package kettle.consumer.a1
 
             object ConcreteConsumer {
               def run(): Int = new kettle.a1.Concrete(java.util.List.of("a", "b", "c")).count()
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("ConcreteConsumer.scala" to src),
             tmp.resolve("out-concrete"),
@@ -204,14 +203,13 @@ class A1FixtureProofTest {
         // method fallback without forcing full base-class resolution -- it never reaches the literal
         // `scala.MatchError: 162`. An explicit upcast to AnyRef forces dotc to fully resolve Marker's own
         // base classes, which is what triggers the crash.
-        val src =
-            """
+        val src = """
             package kettle.consumer.a1
 
             object MarkerConsumer {
               def run(): String = (kettle.a1.Marker: AnyRef).toString
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("MarkerConsumer.scala" to src),
             tmp.resolve("out-marker"),
@@ -222,15 +220,14 @@ class A1FixtureProofTest {
         // Real JVM execution is recorded, not hard-asserted -- org.http4k.core.Wildcard's own JVM-execution
         // IncompatibleClassChangeError is out of scope here, and the synthetic Marker (the same
         // identTpt-applied-trait-parent mechanism) may reproduce it.
-        val executionOutcome =
-            runCatching {
-                ConsumerJarOracle.run(
-                    DerivedJarResult(d.jar, d.skipped),
-                    tmp.resolve("out-marker"),
-                    "kettle.consumer.a1.MarkerConsumer",
-                    "run",
-                )
-            }
+        val executionOutcome = runCatching {
+            ConsumerJarOracle.run(
+                DerivedJarResult(d.jar, d.skipped),
+                tmp.resolve("out-marker"),
+                "kettle.consumer.a1.MarkerConsumer",
+                "run",
+            )
+        }
         val executionMarker = executionOutcome.fold(
             onSuccess = { v -> "OK $v" },
             onFailure = { e -> "THREW ${e::class.qualifiedName}: ${e.message}" },
@@ -273,26 +270,28 @@ class A1FixtureProofTest {
     // Anti-vacuity guard for methods 2/3's own probe sources plus the plain-jar Java-interop fallback.
     @Test
     fun `the a1 fixture probes are not vacuous`() {
-        val concreteProbeSrc =
-            """
+        val concreteProbeSrc = """
             package kettle.consumer.a1
 
             object ConcreteConsumer {
               def run(): Int = new kettle.a1.Concrete(java.util.List.of("a", "b", "c")).count()
             }
-            """.trimIndent()
-        val markerProbeSrc =
-            """
+        """.trimIndent()
+        val markerProbeSrc = """
             package kettle.consumer.a1
 
             object MarkerConsumer {
               def run(): String = (kettle.a1.Marker: AnyRef).toString
             }
-            """.trimIndent()
-        val plainJarHasMarker =
-            ZipFile(a1FixtureJar.toFile()).use { it.getEntry("kettle/a1/Marker.class") != null }
-        val plainJarHasConcrete =
-            ZipFile(a1FixtureJar.toFile()).use { it.getEntry("kettle/a1/Concrete.class") != null }
+        """.trimIndent()
+        val plainJarHasMarker = ZipFile(a1FixtureJar.toFile()).use {
+            it.getEntry("kettle/a1/Marker.class") !=
+                null
+        }
+        val plainJarHasConcrete = ZipFile(a1FixtureJar.toFile()).use {
+            it.getEntry("kettle/a1/Concrete.class") !=
+                null
+        }
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
         A1Evidence.record(

@@ -111,9 +111,11 @@ class RequestBodyFixtureTest {
      *    here explicitly per the plan's "confirm, do not assume" instruction).
      */
     private fun missingTypeSignature(output: String): String? =
-        Regex("""Cannot resolve reference to type kotlin\.type\.(\w+)""").find(output)
+        Regex("""Cannot resolve reference to type kotlin\.type\.(\w+)""")
+            .find(output)
             ?.let { "Cannot resolve reference to type kotlin.type.${it.groupValues[1]}" }
-            ?: Regex("""(?:could not resolve reference|Required:)\s+kotlin\.(\w*Array)""").find(output)
+            ?: Regex("""(?:could not resolve reference|Required:)\s+kotlin\.(\w*Array)""")
+                .find(output)
                 ?.let { "unresolvable reference kotlin.${it.groupValues[1]}" }
 
     /** Every printable-ASCII run of length >= [min] in [bytes] — a `strings`-style scan of a name table. */
@@ -146,11 +148,10 @@ class RequestBodyFixtureTest {
 
         val allArrayDescriptors = allArrays.methods.map { "${it.name}${it.desc}" }
         val companionCreate = companion.methods.filter { it.name == "create" }.map { it.desc }
-        val abstractBodyMethods =
-            abstractBody.methods.map {
-                "${it.name}${it.desc} abstract=${(it.access and Opcodes.ACC_ABSTRACT) != 0} " +
-                    "final=${(it.access and Opcodes.ACC_FINAL) != 0}"
-            }
+        val abstractBodyMethods = abstractBody.methods.map {
+            "${it.name}${it.desc} abstract=${(it.access and Opcodes.ACC_ABSTRACT) != 0} " +
+                "final=${(it.access and Opcodes.ACC_FINAL) != 0}"
+        }
         RequestBodyEvidence.record(
             "32-01-fixture-shape-guard",
             buildString {
@@ -176,8 +177,11 @@ class RequestBodyFixtureTest {
             "ByteBody\$Companion must carry exactly three `create` methods; actual create descriptors=$companionCreate",
         )
 
-        val abstractMethodNames =
-            abstractBody.methods.filter { (it.access and Opcodes.ACC_ABSTRACT) != 0 }.map { it.name }.toSet()
+        val abstractMethodNames = abstractBody.methods
+            .filter {
+                (it.access and Opcodes.ACC_ABSTRACT) != 0
+            }.map { it.name }
+            .toSet()
         listOf("contentTypeLike", "writeToLike", "getKindLike").forEach { m ->
             assertTrue(
                 m in abstractMethodNames,
@@ -208,8 +212,7 @@ class RequestBodyFixtureTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.requestbody
 
             object ByteBodyConsumer {
@@ -218,7 +221,7 @@ class RequestBodyFixtureTest {
                 kettle.requestbody.ByteBody.create(Array[Byte](1, 2, 3)).describe() + "|" +
                 kettle.requestbody.ByteBody.create(Array[Int](1, 2, 3, 4)).describe()
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("ByteBodyConsumer.scala" to src),
             tmp.resolve("out-bytebody"),
@@ -276,14 +279,13 @@ class RequestBodyFixtureTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.requestbody
 
             object ByteBodyCleanConsumer {
               def run(): String = kettle.requestbody.ByteBody.create("hello").describe()
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("ByteBodyCleanConsumer.scala" to src),
             tmp.resolve("out-bytebody-clean"),
@@ -343,8 +345,7 @@ class RequestBodyFixtureTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.requestbody
 
             object AllArraysConsumer {
@@ -360,7 +361,7 @@ class RequestBodyFixtureTest {
                 o.chars(Array[Char]('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h')).toString
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("AllArraysConsumer.scala" to src),
             tmp.resolve("out-allarrays"),
@@ -442,8 +443,7 @@ class RequestBodyFixtureTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.requestbody
 
             class MyBody extends kettle.requestbody.AbstractBody("t1") {
@@ -459,28 +459,31 @@ class RequestBodyFixtureTest {
                   b.isOneShotLike() + "|" + b.sha256Like() + "|" + b.tag + "|" + b.derivedLabel + "|" + b.kindLike
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("AbstractBodyConsumer.scala" to src),
             tmp.resolve("out-abstractbody"),
             listOf(d.jar),
         )
 
-        val needsToBeAbstractBlock =
-            Regex("""(?s)(needs to be abstract.*?)(\n\s*\n|\Z)""").find(result.output)?.groupValues?.get(1)
+        val needsToBeAbstractBlock = Regex(
+            """(?s)(needs to be abstract.*?)(\n\s*\n|\Z)""",
+        ).find(result.output)?.groupValues?.get(1)
         // dotc renders the stub list as `      |       def <name>(): <T> = ???` / `val <name>: <T> = ???`
         // (a leading `|` gutter from the console renderer) -- match on the `def`/`val <name> ... = ???`
         // shape anywhere in the line, not a `startsWith`.
-        val unimplementedLines =
-            result.output.lines().filter { Regex("""\b(def|val)\s+\w+.*=\s*\?\?\?""").containsMatchIn(it) }
+        val unimplementedLines = result.output.lines().filter {
+            Regex(
+                """\b(def|val)\s+\w+.*=\s*\?\?\?""",
+            ).containsMatchIn(it)
+        }
         val concreteMembers =
             listOf("contentLengthLike", "isDuplexLike", "isOneShotLike", "sha256Like", "tag", "derivedLabel")
-        val concreteWronglyUnimplemented =
-            concreteMembers.filter { m ->
-                result.output.lines().any {
-                    Regex("""\b(def|val)\s+""" + Regex.escape(m) + """\b.*=\s*\?\?\?""").containsMatchIn(it)
-                }
+        val concreteWronglyUnimplemented = concreteMembers.filter { m ->
+            result.output.lines().any {
+                Regex("""\b(def|val)\s+""" + Regex.escape(m) + """\b.*=\s*\?\?\?""").containsMatchIn(it)
             }
+        }
 
         RequestBodyEvidence.record(
             "32-01-fixture-abstract-subclass",
@@ -545,15 +548,14 @@ class RequestBodyFixtureTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.requestbody
 
             class MyBodyMissingKind extends kettle.requestbody.AbstractBody("t2") {
               override def contentTypeLike(): String = "text/plain"
               override def writeToLike(sink: java.lang.StringBuilder): Unit = { sink.append("w"); () }
             }
-            """.trimIndent()
+        """.trimIndent()
         val result = ConsumerJarOracle.compileAgainst(
             mapOf("MyBodyMissingKind.scala" to src),
             tmp.resolve("out-abstractbody-missing"),

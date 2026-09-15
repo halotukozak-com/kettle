@@ -37,7 +37,10 @@ class FidelityReachProofTest {
 
     // "Borrow a real class's own jar": kotlin.Unit's class file lives inside the real kotlin-stdlib jar
     // already on this module's runtime classpath (every Phase 20-24 rung-3 test uses this trick).
-    private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
+    private val kotlinStdlibJar: Path = Path.of(
+        Unit::class.java.protectionDomain.codeSource.location
+            .toURI(),
+    )
 
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
         plainJar = reachFixtureJar,
@@ -46,8 +49,10 @@ class FidelityReachProofTest {
         outJar = tmp.resolve("reach-derived.jar"),
     )
 
-    private fun plainJarHasClass(internalName: String): Boolean =
-        ZipFile(reachFixtureJar.toFile()).use { it.getEntry("$internalName.class") != null }
+    private fun plainJarHasClass(internalName: String): Boolean = ZipFile(reachFixtureJar.toFile()).use {
+        it.getEntry("$internalName.class") !=
+            null
+    }
 
     /**
      * SHIPPED-or-LOCATED-SKIP in one call. [subjectMarkers] are the substrings that identify diagnostics /
@@ -140,8 +145,7 @@ class FidelityReachProofTest {
     fun `nullable ref T-question used as Scala T, nullable Int-question boxed -- NullableHolder`(
         @TempDir tmp: Path,
     ) {
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.NullableHolder
             object NullableConsumer {
@@ -151,7 +155,7 @@ class FidelityReachProofTest {
                 h.name.length + c
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         proveShipsOrLocatedSkip(
             "NullableConsumer",
             listOf("NullableHolder"),
@@ -167,8 +171,7 @@ class FidelityReachProofTest {
     fun `a top-level function with a nullable ref parameter and nullable return -- firstNonBlank`(
         @TempDir tmp: Path,
     ) {
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.firstNonBlank
             object FirstNonBlankConsumer {
@@ -177,7 +180,7 @@ class FidelityReachProofTest {
                 if (r == null) "<null>" else r
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         proveShipsOrLocatedSkip(
             "FirstNonBlankConsumer",
             listOf("firstNonBlank"),
@@ -195,8 +198,7 @@ class FidelityReachProofTest {
     fun `a monomorphic typealias resolves transparently where String is expected -- Name`(
         @TempDir tmp: Path,
     ) {
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.greetByName
             object NameAliasConsumer {
@@ -205,7 +207,7 @@ class FidelityReachProofTest {
                 s.length
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         proveShipsOrLocatedSkip(
             "NameAliasConsumer",
             listOf("greetByName", "Name"),
@@ -221,8 +223,7 @@ class FidelityReachProofTest {
     fun `an alias to a nested type resolves and pattern-matches as Tree_Leaf -- LeafAlias`(
         @TempDir tmp: Path,
     ) {
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.{Tree, LeafAlias}
             object LeafAliasConsumer {
@@ -236,7 +237,7 @@ class FidelityReachProofTest {
                 classify(leaf) + classify(branch) * 10
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         proveShipsOrLocatedSkip(
             "LeafAliasConsumer",
             listOf("LeafAlias", "Tree"),
@@ -285,8 +286,7 @@ class FidelityReachProofTest {
             "[FidelityReachProofTest] CachingRepo DELEGATION-member diagnostics (benign, located): $delegationMemberDiag",
         )
 
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.{Repo, CachingRepo}
             object DelegConsumer {
@@ -295,7 +295,7 @@ class FidelityReachProofTest {
               }
               def run(): Int = new CachingRepo(new InMemory).get("hello")
             }
-            """.trimIndent()
+        """.trimIndent()
         val derived = DerivedJarResult(d.jar)
         val out = tmp.resolve("deleg-out")
         val res = ConsumerJarOracle.compile(mapOf("DelegConsumer.scala" to src), out, derived)
@@ -337,12 +337,13 @@ class FidelityReachProofTest {
         val d = derive(tmp)
         val located =
             d.frontEndDiagnostics.filter { it.subject.contains("IntRepo") || it.subject.contains("GRepo") } +
-                d.mapperUnsupported.filter {
-                    it.declarationName.contains("IntRepo") ||
-                        it.declarationName.contains("GRepo")
-                }.map {
-                    dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location)
-                }
+                d.mapperUnsupported
+                    .filter {
+                        it.declarationName.contains("IntRepo") ||
+                            it.declarationName.contains("GRepo")
+                    }.map {
+                        dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location)
+                    }
         if (located.isNotEmpty()) {
             assertTrue(
                 located.all { it.location.fileName != "<unknown>" },
@@ -359,8 +360,7 @@ class FidelityReachProofTest {
         }
         // No derive-time diagnostic on the metadata path: prove the consumer compile now SUCCEEDS, the
         // pre-existing APPLIEDtpt/162 pickler gap FIXED by 34.1-02.
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.{GRepo, IntRepo}
             object GenericDelegConsumer {
@@ -369,7 +369,7 @@ class FidelityReachProofTest {
               }
               def run(): Int = new IntRepo(new G).of()
             }
-            """.trimIndent()
+        """.trimIndent()
         val out = tmp.resolve("gdeleg-out")
         val res = ConsumerJarOracle.compile(mapOf("GenericDelegConsumer.scala" to src), out, DerivedJarResult(d.jar))
         assertTrue(
@@ -392,10 +392,9 @@ class FidelityReachProofTest {
         // Real JVM execution, RECORDED not hard-asserted (mirrors ValueClassConsumerProofTest's AppliedIntRepo
         // treatment): expected value 7 (new IntRepo(new G).of()), but a generic-bridge boxing mismatch is a
         // real, live risk for this exact applied-parent-plus-delegation shape.
-        val jvmResult =
-            runCatching {
-                ConsumerJarOracle.run(DerivedJarResult(d.jar), out, "kettle.consumer.reach.GenericDelegConsumer", "run")
-            }
+        val jvmResult = runCatching {
+            ConsumerJarOracle.run(DerivedJarResult(d.jar), out, "kettle.consumer.reach.GenericDelegConsumer", "run")
+        }
         val marker = jvmResult.fold(
             onSuccess = { "$it" },
             onFailure = { t ->
@@ -412,14 +411,13 @@ class FidelityReachProofTest {
     fun `a class-member operator resolves symbolically and executes -- Vec plus`(
         @TempDir tmp: Path,
     ) {
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.Vec
             object VecOpConsumer {
               def run(): Int = (Vec(1, 1) + Vec(2, 2)).x
             }
-            """.trimIndent()
+        """.trimIndent()
         proveShipsOrLocatedSkip(
             "VecOpConsumer",
             listOf("Vec"),
@@ -437,8 +435,7 @@ class FidelityReachProofTest {
     fun `a delegated val and a mutable var round-trip getter and setter -- Config`(
         @TempDir tmp: Path,
     ) {
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.Config
             object ConfigConsumer {
@@ -449,7 +446,7 @@ class FidelityReachProofTest {
                 before + "|" + c.level
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         proveShipsOrLocatedSkip(
             "ConfigConsumer",
             listOf("Config", "level", "label"),
@@ -467,14 +464,13 @@ class FidelityReachProofTest {
     fun `a companion operator-invoke factory and a plain companion factory execute -- Widget`(
         @TempDir tmp: Path,
     ) {
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.Widget
             object WidgetConsumer {
               def run(): Int = Widget(5).id + Widget.blank().id
             }
-            """.trimIndent()
+        """.trimIndent()
         proveShipsOrLocatedSkip(
             "WidgetConsumer",
             listOf("Widget"),
@@ -498,8 +494,7 @@ class FidelityReachProofTest {
         // `Prefs(fontSize = 20)` stays a located REFUSED case, asserted separately below). `new Prefs()`,
         // `new Prefs("light")`, `new Prefs("light", 20)` are each in scope; every omitted field takes its
         // Kotlin default.
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.Prefs
             object PrefsCtorConsumer {
@@ -512,7 +507,7 @@ class FidelityReachProofTest {
                   twoSet.theme + "/" + twoSet.fontSize + "/" + twoSet.compact
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         proveShipsOrLocatedSkip(
             "PrefsCtorConsumer",
             listOf("Prefs"),
@@ -536,14 +531,13 @@ class FidelityReachProofTest {
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.Prefs
             object PrefsApplyConsumer {
               def run(): String = { val p = Prefs(fontSize = 20); p.theme }
             }
-            """.trimIndent()
+        """.trimIndent()
         val out = tmp.resolve("prefs-apply-out")
         val res = ConsumerJarOracle.compile(mapOf("PrefsApplyConsumer.scala" to src), out, DerivedJarResult(d.jar))
         assertFalse(
@@ -568,8 +562,7 @@ class FidelityReachProofTest {
         // `a three-field data class supports every shipped omission shape`): full arity, every trailing-suffix
         // drop, and every SINGLE non-final-parameter drop. `copy(theme = "light")` = trailing-suffix drop of
         // {fontSize, compact}; `copy(fontSize = 99, compact = true)` = single drop of the leading `theme`.
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.Prefs
             object PrefsCopyConsumer {
@@ -581,7 +574,7 @@ class FidelityReachProofTest {
                   b.theme + "/" + b.fontSize + "/" + b.compact
               }
             }
-            """.trimIndent()
+        """.trimIndent()
         proveShipsOrLocatedSkip(
             "PrefsCopyConsumer",
             listOf("Prefs"),
@@ -600,14 +593,13 @@ class FidelityReachProofTest {
         // `greet(name, loud = false, greeting = "Hello")`: `greet("K", loud = true)` keeps `[name, loud]` and
         // drops the trailing `greeting` -- a trailing-suffix drop, in Kettle's shipped set. `greet("K")` drops
         // both trailing defaults.
-        val src =
-            """
+        val src = """
             package kettle.consumer.reach
             import kettle.reach.greet
             object GreetConsumer {
               def run(): String = greet("K") + "|" + greet("K", loud = true)
             }
-            """.trimIndent()
+        """.trimIndent()
         proveShipsOrLocatedSkip(
             "GreetConsumer",
             listOf("greet"),
@@ -636,8 +628,7 @@ class FidelityReachProofTest {
         val derived = DerivedJarResult(d.jar)
 
         // Full-arity construction of the nested class still works and executes.
-        val fullSrc =
-            """
+        val fullSrc = """
             package kettle.consumer.reach
             import kettle.reach.DefaultsOuter
             object NestedFullConsumer {
@@ -646,7 +637,7 @@ class FidelityReachProofTest {
               // only exercises construction, not field reads.
               def run(): String = { val n = new DefaultsOuter.Nested(5, 7); n.getClass.getName }
             }
-            """.trimIndent()
+        """.trimIndent()
         val fullOut = tmp.resolve("nested-full-out")
         val fullRes = ConsumerJarOracle.compile(mapOf("NestedFullConsumer.scala" to fullSrc), fullOut, derived)
         assertTrue(fullRes.success, "full-arity new DefaultsOuter.Nested(5, 7) must compile:\n${fullRes.output}")
@@ -656,14 +647,13 @@ class FidelityReachProofTest {
         )
 
         // Omitting the defaulted `w` is REFUSED -- no reduced-arity overload was synthesized for the nested class.
-        val omitSrc =
-            """
+        val omitSrc = """
             package kettle.consumer.reach
             import kettle.reach.DefaultsOuter
             object NestedOmitConsumer {
               def run(): String = { val n = new DefaultsOuter.Nested(5); n.getClass.getName }
             }
-            """.trimIndent()
+        """.trimIndent()
         val omitOut = tmp.resolve("nested-omit-out")
         val omitRes = ConsumerJarOracle.compile(mapOf("NestedOmitConsumer.scala" to omitSrc), omitOut, derived)
         assertFalse(
