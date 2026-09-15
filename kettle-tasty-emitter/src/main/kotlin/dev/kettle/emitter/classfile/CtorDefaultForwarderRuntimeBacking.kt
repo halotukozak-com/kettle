@@ -24,10 +24,10 @@ internal object CtorDefaultForwarderRuntimeBacking {
     /** What [apply] produced (patches a real root class directly, exactly like [DefaultForwarderRuntimeBacking]). */
     sealed interface BackingResult {
         /** [rootBytes] is the augmented root class. */
-        data class Backed(val rootBytes: ByteArray, val skipped: List<String>) : BackingResult
+        class Backed(val rootBytes: ByteArray, val skipped: List<String>) : BackingResult
 
         /** [reason] is a human-readable explanation, safe to print in a build log. */
-        data class Skipped(val reason: String) : BackingResult
+        class Skipped(val reason: String) : BackingResult
     }
 
     /** `<init>` descriptor -> true when declared NON-static (an `<init>` is never static; kept for symmetry
@@ -169,12 +169,11 @@ internal object CtorDefaultForwarderRuntimeBacking {
             "CtorDefaultForwarderRuntimeBacking.apply called with kind=${spec.kind} -- not a CTOR_DEFAULT_FORWARD spec"
         }
         val skipped = mutableListOf<String>()
-        val ok =
-            spec.ctorDefaultForwarders.filter { forwarder ->
-                val reason = verify(forwarder, rootClassBytes)
-                if (reason != null) skipped += reason
-                reason == null
-            }
+        val ok = spec.ctorDefaultForwarders.filter { forwarder ->
+            val reason = verify(forwarder, rootClassBytes)
+            if (reason != null) skipped += reason
+            reason == null
+        }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
                 skipped.firstOrNull()
