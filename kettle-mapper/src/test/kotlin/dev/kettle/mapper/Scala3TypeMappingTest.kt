@@ -493,8 +493,11 @@ class Scala3TypeMappingTest {
         // kotlin.Byte is the SCALAR, distinct from kotlin.ByteArray.
         assertEquals(Scala3TypeRef("scala", "Byte"), KTypeRef("kotlin", "Byte").toScala3())
         assertEquals(Scala3TypeRef("java.lang", "String"), KTypeRef("kotlin", "String").toScala3())
-        val listOfString =
-            KTypeRef("kotlin.collections", "List", typeArguments = listOf(KTypeRef("kotlin", "String"))).toScala3()
+        val listOfString = KTypeRef(
+            "kotlin.collections",
+            "List",
+            typeArguments = listOf(KTypeRef("kotlin", "String")),
+        ).toScala3()
         assertEquals("java.util.List", listOfString.dottedName)
         assertEquals(listOf(Scala3TypeRef("java.lang", "String")), listOfString.typeArguments)
         assertEquals(
@@ -520,10 +523,9 @@ class Scala3TypeMappingTest {
     @Test
     fun `generic kotlin Array is deliberately NOT primitive-array-mapped -- pinned, routed to v1_5`() {
         val ref = KTypeRef("kotlin", "Array", typeArguments = listOf(KTypeRef("kotlin", "String")))
-        val threeReasons =
-            "kotlin.Array<T> is out of Phase 32 scope: (1) not named by BYTEARRAY-01/02; " +
-                "(2) ROADMAP v1.4 'no speculative gap-hunting' -> v1.5 candidate; " +
-                "(3) generic element carries an UNMEASURED nullability/variance/erasure design question."
+        val threeReasons = "kotlin.Array<T> is out of Phase 32 scope: (1) not named by BYTEARRAY-01/02; " +
+            "(2) ROADMAP v1.4 'no speculative gap-hunting' -> v1.5 candidate; " +
+            "(3) generic element carries an UNMEASURED nullability/variance/erasure design question."
         // kotlin.Array is not in PRIMITIVE_ARRAY_ELEMENTS and not in BUILTINS, so it falls through
         // toScala3's generic tail to an identity-shaped reference with its argument mapped recursively.
         assertNull(Scala3TypeMapping.unrepresentableReason(ref), threeReasons)

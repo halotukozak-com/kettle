@@ -14,7 +14,6 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
-import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.intermediate.UnsupportedConstruct
@@ -34,8 +33,8 @@ import dev.kettle.model.scala3.Scala3Variance
 import dev.kettle.util.BreakContext
 import dev.kettle.util.abort
 import dev.kettle.util.assume
-import dev.kettle.util.assumeNotNull
 import dev.kettle.util.breakable
+import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.reason
 import dev.kettle.util.success
@@ -157,20 +156,18 @@ class KotlinToScala3Mapper {
             if (file.hasTopLevelDeclarations) {
                 // File-facade members are JVM STATICS on the real Kotlin host class (08-02 measured fact) --
                 // ModuleFacadeRuntimeBacking's forwarder must therefore INVOKESTATIC, never GETSTATIC INSTANCE.
-                val methods =
-                    file.topLevelFunctions
-                        .asSequence()
-                        .filter { it.visibility == KVisibility.PUBLIC }
-                        .flatMap { mapFunction(file.facadeBaseName, it, jvmOwnerIsStatic = true) }
-                        .toList()
-                        .let { resolveOperatorAliasCollisions(it, file.facadeBaseName) }
-                        .let { resolveDefaultOverloadCollisions(it, file.facadeBaseName) }
-                val values =
-                    file.topLevelProperties
-                        .asSequence()
-                        .filter { it.visibility == KVisibility.PUBLIC }
-                        .mapNotNull { mapProperty(file.facadeBaseName, it, jvmOwnerIsStatic = true) }
-                        .toList()
+                val methods = file.topLevelFunctions
+                    .asSequence()
+                    .filter { it.visibility == KVisibility.PUBLIC }
+                    .flatMap { mapFunction(file.facadeBaseName, it, jvmOwnerIsStatic = true) }
+                    .toList()
+                    .let { resolveOperatorAliasCollisions(it, file.facadeBaseName) }
+                    .let { resolveDefaultOverloadCollisions(it, file.facadeBaseName) }
+                val values = file.topLevelProperties
+                    .asSequence()
+                    .filter { it.visibility == KVisibility.PUBLIC }
+                    .mapNotNull { mapProperty(file.facadeBaseName, it, jvmOwnerIsStatic = true) }
+                    .toList()
                 val typeAliases = file.topLevelTypeAliases.mapNotNull { mapTypeAlias(file.packageName, it) }
                 if (methods.isNotEmpty() || values.isNotEmpty() || typeAliases.isNotEmpty()) {
                     val facadeName = $$"$${file.facadeBaseName}$package"
@@ -260,10 +257,10 @@ class KotlinToScala3Mapper {
         pkg: String,
         decl: KClassDecl,
         units: MutableList<MappedUnit>,
-    ) {
+    ) = breakable {
         when (decl.kind) {
             KDeclKind.OBJECT -> {
-                val objectDef = mapObjectDef(pkg, decl.simpleName, decl, isSynthetic = false) ?: return
+                val objectDef = mapObjectDef(pkg, decl.simpleName, decl, isSynthetic = false).nn()
                 val unit = Scala3SourceUnit(packageName = pkg, rootName = decl.simpleName, objectDef = objectDef)
                 units += MappedUnit(unit, kettleMustCreateRootClassFile = false)
             }
@@ -354,21 +351,20 @@ class KotlinToScala3Mapper {
                 // performs for a nested Scala3TypeRef. A null result (an unrepresentable super-interface, say) is simply
                 // left out of the emittable set, so `childIsEmittable` below correctly returns false and the hierarchy
                 // degrades gracefully -- SealedHierarchySynthesis' entire reason to exist.
-                val nestedSealedChildMapped =
-                    nestedSealedChildObjects.mapNotNull { childDecl ->
-                        mapObjectDef(pkg, childDecl.simpleName, childDecl, isSynthetic = false)?.let { mapped ->
-                            val ownerRef = Scala3TypeRef(pkg, decl.simpleName)
-                            mapped.copy(
-                                jvmFacadeInternalName = JvmErasure.internalNameOf(
-                                    Scala3TypeRef(
-                                        "",
-                                        childDecl.simpleName,
-                                        owner = ownerRef,
-                                    ),
+                val nestedSealedChildMapped = nestedSealedChildObjects.mapNotNull { childDecl ->
+                    mapObjectDef(pkg, childDecl.simpleName, childDecl, isSynthetic = false)?.let { mapped ->
+                        val ownerRef = Scala3TypeRef(pkg, decl.simpleName)
+                        mapped.copy(
+                            jvmFacadeInternalName = JvmErasure.internalNameOf(
+                                Scala3TypeRef(
+                                    "",
+                                    childDecl.simpleName,
+                                    owner = ownerRef,
                                 ),
-                            )
-                        }
+                            ),
+                        )
                     }
+                }
                 val nestedSimpleNames = nestedClasses.map { it.simpleName }.toSet()
                 val nestedSealedChildNames = nestedSealedChildMapped.map { it.simpleName }.toSet()
                 val childIsEmittable: (KSealedSubclass) -> Boolean = { sub ->
@@ -381,11 +377,11 @@ class KotlinToScala3Mapper {
                         )
                 }
 
-                val classDef = mapClassDef(pkg, decl, childIsEmittable) ?: return
+                val classDef = mapClassDef(pkg, decl, childIsEmittable).nn()
                 val companion = decl.companion
                 var objectDef = when {
                     decl.isData -> {
-                        mapDataClassCompanion(pkg, decl, classDef, companion) ?: return
+                        mapDataClassCompanion(pkg, decl, classDef, companion).nn()
                     }
 
                     companion != null -> {
@@ -394,7 +390,7 @@ class KotlinToScala3Mapper {
                             decl.simpleName,
                             companion,
                             isSynthetic = false,
-                        ) ?: return
+                        ).nn()
                     }
 
                     else -> {
@@ -445,23 +441,16 @@ class KotlinToScala3Mapper {
             if (decl.enumEntries.isEmpty()) {
                 refuseAndAbort(UnsupportedConstruct.OTHER, "enum class", decl.fullName, "has no entries")
             }
-            val typeParams = mutableListOf<Scala3TypeParam>()
-            for (param in decl.typeParameters) {
-                val mapped = mapTypeParam(decl.fullName, param, ownerIsClass = true)
-                assumeNotNull(mapped)
-                typeParams += mapped
-            }
+            val typeParams = decl.typeParameters.map { mapTypeParam(decl.fullName, it, ownerIsClass = true).nn() }
 
-            val mappedCtorParams = mutableListOf<Scala3Param>()
-            for ((name, type) in decl.primaryConstructorParams) {
+            val mappedCtorParams = decl.primaryConstructorParams.map { (name, type) ->
                 type.refuseAndAbortIfUnrepresentable("enum class", decl.fullName)
-                mappedCtorParams += Scala3Param(name, type.toScala3())
+                Scala3Param(name, type.toScala3())
             }
 
-            val mappedInterfaces = mutableListOf<Scala3TypeRef>()
-            for (ref in decl.superInterfaces) {
+            val mappedInterfaces = decl.superInterfaces.map { ref ->
                 ref.refuseAndAbortIfUnrepresentable("enum class", decl.fullName)
-                mappedInterfaces += ref.toScala3()
+                ref.toScala3()
             }
 
             // An enum root's own methods get no module-class forwarder -- CASE_CLASS/ENUM already own real
@@ -597,8 +586,7 @@ class KotlinToScala3Mapper {
                     typeAliases = mirrorTypeAliases,
                 )
             }
-            val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false)
-            assumeNotNull(mapped)
+            val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false).nn()
             val existingNames = mapped.methods.map { it.name }.toSet()
             val toAppend = synthesized.filter { member ->
                 val collision = member.name in existingNames
@@ -687,12 +675,7 @@ class KotlinToScala3Mapper {
                 )
             }
 
-            val typeParams = mutableListOf<Scala3TypeParam>()
-            for (param in decl.typeParameters) {
-                val mapped = mapTypeParam(decl.fullName, param, ownerIsClass = true)
-                assumeNotNull(mapped)
-                typeParams += mapped
-            }
+            val typeParams = decl.typeParameters.map { mapTypeParam(decl.fullName, it, ownerIsClass = true).nn() }
 
             val isTrait = decl.kind == KDeclKind.INTERFACE
 
@@ -711,10 +694,9 @@ class KotlinToScala3Mapper {
                 }
             }
 
-            val mappedInterfaces = mutableListOf<Scala3TypeRef>()
-            for (ref in decl.superInterfaces) {
+            val mappedInterfaces = decl.superInterfaces.map { ref ->
                 ref.refuseAndAbortIfUnrepresentable("class", decl.fullName)
-                mappedInterfaces += ref.toScala3()
+                ref.toScala3()
             }
 
             // Measured against a real scalac (03-08): a trait that itself extends another trait needs
@@ -727,10 +709,9 @@ class KotlinToScala3Mapper {
                 mappedInterfaces
             }
 
-            val mappedCtorParams = mutableListOf<Scala3Param>()
-            for ((name, type) in decl.primaryConstructorParams) {
+            val mappedCtorParams = decl.primaryConstructorParams.map { (name, type) ->
                 type.refuseAndAbortIfUnrepresentable("class", decl.fullName)
-                mappedCtorParams += Scala3Param(name, type.toScala3())
+                Scala3Param(name, type.toScala3())
             }
 
             // 08-06: applied when the class is generic (e.g. Arrow's own `data class Some<out T>(val value: T)`)
@@ -777,10 +758,10 @@ class KotlinToScala3Mapper {
             // parameter. A documented limitation, not a regression: nested classes never had this before either.
             val ctorOverloads = mutableListOf<Scala3DefDef>()
             if (!nested && decl.primaryConstructorParams.any { it.hasDefault }) {
-                tailrec fun loop(acc: Int, remaining: List<KValueParam>): Int =
-                    if (remaining.isEmpty() || !remaining.first().hasDefault) acc else loop(acc + 1, remaining.tail())
-
-                val trailingDefaultRun = loop(0, decl.primaryConstructorParams.asReversed())
+                val trailingDefaultRun = decl.primaryConstructorParams
+                    .asReversed()
+                    .takeWhile { it.hasDefault }
+                    .size
                 // ABSTRACT-01 (Phase 32): `isAbstract` stays at its default `false` here, deliberately --
                 // constructors are structurally exempt from dotc's `Deferred` inference
                 // (`!name.isConstructorName` in `TreeUnpickler.normalizeFlags`), and 32-RESEARCH.md's own probe
@@ -798,11 +779,10 @@ class KotlinToScala3Mapper {
                     val keepCount = mappedCtorParams.size - dropCount
                     ctorOverloads += ctorTemplate.copy(
                         params = mappedCtorParams.subList(0, keepCount).toList(),
-                        defaultForward =
-                            Scala3DefaultForward(
-                                droppedParams = mappedCtorParams.subList(keepCount, mappedCtorParams.size).toList(),
-                                mask = (keepCount until mappedCtorParams.size).sumOf { 1 shl it },
-                            ),
+                        defaultForward = Scala3DefaultForward(
+                            droppedParams = mappedCtorParams.subList(keepCount, mappedCtorParams.size).toList(),
+                            mask = (keepCount until mappedCtorParams.size).sumOf { 1 shl it },
+                        ),
                     )
                 }
                 val trailingRunStart = mappedCtorParams.size - trailingDefaultRun
@@ -810,11 +790,10 @@ class KotlinToScala3Mapper {
                     if (decl.primaryConstructorParams[index].hasDefault) {
                         ctorOverloads += ctorTemplate.copy(
                             params = mappedCtorParams.filterIndexed { i, _ -> i != index },
-                            defaultForward =
-                                Scala3DefaultForward(
-                                    droppedParams = listOf(mappedCtorParams[index]),
-                                    mask = 1 shl index,
-                                ),
+                            defaultForward = Scala3DefaultForward(
+                                droppedParams = listOf(mappedCtorParams[index]),
+                                mask = 1 shl index,
+                            ),
                         )
                     }
                 }
@@ -930,29 +909,27 @@ class KotlinToScala3Mapper {
      * [mapClassDef]/[mapObjectDef] themselves apply, rather than by a recursive trial mapping — this
      * cannot loop even through a chain of intermediate sealed nodes.
      */
-    private fun sealedChildMappingFailureReason(sub: KSealedSubclass): String? {
+    private fun sealedChildMappingFailureReason(sub: KSealedSubclass): String? = reason {
         // 08-07: a NESTED child's own representability is already checked by childIsEmittable -- it only
         // appears in the outer's nestedClasses (and so only passes childIsEmittable) once mapClassDef has
         // ALREADY mapped it successfully. topLevelDeclsByFullName is keyed by TOP-LEVEL declarations only
         // (map()'s own module.files.flatMap { it.classes }), so looking a nested child up there would
         // always miss and wrongly refuse to seal every hierarchy with a genuinely-mappable nested child.
-        return reason {
-            if (!sub.isTopLevel) success()
-            val childDecl = topLevelDeclsByFullName[sub.type.dottedName]
-            assume(childDecl != null) {
-                "no public top-level declaration named ${sub.type.dottedName} was found in this module"
-            }
-            assume(childDecl.visibility == KVisibility.PUBLIC) { "${sub.type.dottedName} is not public" }
-            val typeRefs = buildList {
-                childDecl.superClass?.let { add(it) }
-                addAll(childDecl.superInterfaces)
-                addAll(childDecl.primaryConstructorParams.map { it.type })
-            }
-            val badRefReason = typeRefs.firstNotNullOfOrNull { Scala3TypeMapping.unrepresentableReason(it) }
-            assume(badRefReason == null) { badRefReason.orEmpty() }
-            assume(childDecl.typeParameters.all { typeParamIsMappable(it) }) {
-                "one of ${sub.type.dottedName}'s type parameters is not representable"
-            }
+        if (!sub.isTopLevel) success()
+        val childDecl = topLevelDeclsByFullName[sub.type.dottedName]
+        assume(childDecl != null) {
+            "no public top-level declaration named ${sub.type.dottedName} was found in this module"
+        }
+        assume(childDecl.visibility == KVisibility.PUBLIC) { "${sub.type.dottedName} is not public" }
+        val typeRefs = buildList {
+            childDecl.superClass?.let { add(it) }
+            addAll(childDecl.superInterfaces)
+            addAll(childDecl.primaryConstructorParams.map { it.type })
+        }
+        val badRefReason = typeRefs.firstNotNullOfOrNull { Scala3TypeMapping.unrepresentableReason(it) }
+        assume(badRefReason == null) { badRefReason.orEmpty() }
+        assume(childDecl.typeParameters.all { typeParamIsMappable(it) }) {
+            "one of ${sub.type.dottedName}'s type parameters is not representable"
         }
     }
 
@@ -964,8 +941,10 @@ class KotlinToScala3Mapper {
      * bounds is now emitted as a Scala 3 intersection bound, not refused. The only real failure mode left
      * is an individually-unrepresentable bound, handled by the check below.
      */
-    private fun typeParamIsMappable(param: KTypeParam): Boolean =
-        !param.upperBounds.any { Scala3TypeMapping.unrepresentableReason(it) != null }
+    private fun typeParamIsMappable(param: KTypeParam): Boolean = !param.upperBounds.any {
+        Scala3TypeMapping.unrepresentableReason(it) !=
+            null
+    }
 
     /**
      * [simpleName] is taken separately from [decl] so a companion can be renamed to its owner: the Kotlin
@@ -979,10 +958,9 @@ class KotlinToScala3Mapper {
         isSynthetic: Boolean,
     ): Scala3ObjectDef? = nullable {
         context(decl.location) {
-            val mappedInterfaces = mutableListOf<Scala3TypeRef>()
-            for (ref in decl.superInterfaces) {
+            val mappedInterfaces = decl.superInterfaces.map { ref ->
                 ref.refuseAndAbortIfUnrepresentable("object", decl.fullName)
-                mappedInterfaces += ref.toScala3()
+                ref.toScala3()
             }
 
             // A Kotlin `object` can be a sealed subtype of a sealed CLASS, not only of a sealed interface
@@ -1090,11 +1068,12 @@ class KotlinToScala3Mapper {
             remaining: List<Scala3DefDef>,
             seen: Set<String>,
             kept: List<Scala3DefDef>,
-        ): List<Scala3DefDef> {
-            if (remaining.isEmpty()) return kept
+        ): List<Scala3DefDef> = if (remaining.isEmpty()) {
+            kept
+        } else {
             val def = remaining.first()
             val key = JvmErasure.overloadKey(def)
-            return when {
+            when {
                 key !in seen -> {
                     loop(remaining.tail(), seen + key, kept + def)
                 }
@@ -1201,8 +1180,7 @@ class KotlinToScala3Mapper {
             // registry. Kotlin method type parameters are always KVariance.INVARIANT (declaration-site variance
             // is a class-level construct in Kotlin), so mapVariance needs no special-casing here.
             val mappedTypeParams = fn.typeParameters.map { param ->
-                val mapped = mapTypeParam(fullName, param, ownerIsMethod = true)
-                assumeNotNull(mapped)
+                mapTypeParam(fullName, param, ownerIsMethod = true).nn()
             }
             if (fn.isOutOfScope) {
                 refuseAndAbort(
@@ -1365,22 +1343,20 @@ class KotlinToScala3Mapper {
             if (receiverParam == null || jvmOwnerIsStatic) {
                 // FIDELITY-01 (default-value half): a strict TRAILING run of Kotlin default-valued value
                 // parameters gets one extra Scala-callable overload per dropped suffix length.
-                var trailingDefaultRun = 0
-                for ((_, _, hasDefault) in fn.valueParameters.asReversed()) {
-                    if (!hasDefault) break
-                    trailingDefaultRun++
-                }
+                val trailingDefaultRun = fn.valueParameters
+                    .asReversed()
+                    .takeWhile { it.hasDefault }
+                    .size
                 if (trailingDefaultRun > 0) {
-                    forwarders +=
-                        (1..trailingDefaultRun).map { dropCount ->
-                            val keepCount = params.size - dropCount
-                            val droppedParams = params.subList(keepCount, params.size).toList()
-                            val mask = (keepCount until params.size).sumOf { 1 shl it }
-                            primary.copy(
-                                params = params.subList(0, keepCount).toList(),
-                                defaultForward = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
-                            )
-                        }
+                    forwarders += (1..trailingDefaultRun).map { dropCount ->
+                        val keepCount = params.size - dropCount
+                        val droppedParams = params.subList(keepCount, params.size).toList()
+                        val mask = (keepCount until params.size).sumOf { 1 shl it }
+                        primary.copy(
+                            params = params.subList(0, keepCount).toList(),
+                            defaultForward = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
+                        )
+                    }
                 }
 
                 // DEFARG-02: a single defaulted parameter that is NOT part of the trailing default run gets one
@@ -1393,15 +1369,13 @@ class KotlinToScala3Mapper {
                 // c = 100)`: drop-b and drop-c both erase to `(II)I`).
                 val trailingRunStart = params.size - trailingDefaultRun
                 (0 until trailingRunStart).filter { fn.valueParameters[it].hasDefault }.forEach { index ->
-                    forwarders +=
-                        primary.copy(
-                            params = params.filterIndexed { i, _ -> i != index },
-                            defaultForward =
-                                Scala3DefaultForward(
-                                    droppedParams = listOf(params[index]),
-                                    mask = 1 shl index,
-                                ),
-                        )
+                    forwarders += primary.copy(
+                        params = params.filterIndexed { i, _ -> i != index },
+                        defaultForward = Scala3DefaultForward(
+                            droppedParams = listOf(params[index]),
+                            mask = 1 shl index,
+                        ),
+                    )
                 }
             }
 
@@ -1486,11 +1460,10 @@ class KotlinToScala3Mapper {
     ): Scala3TypeParam? = nullable {
         val variance = param.variance.toScala3()
 
-        val remainingBounds =
-            param.upperBounds.filter { bound ->
-                bound.refuseAndAbortIfUnrepresentable("type parameter", "$ownerFullName.${param.name}")
-                bound.toScala3().dottedName != "java.lang.Object"
-            }
+        val remainingBounds = param.upperBounds.filter { bound ->
+            bound.refuseAndAbortIfUnrepresentable("type parameter", "$ownerFullName.${param.name}")
+            bound.toScala3().dottedName != "java.lang.Object"
+        }
 
         // BOUNDS-01 (Phase 15): a type parameter with 2+ representable upper bounds becomes a Scala 3
         // intersection bound (`T <: A & B`) -- the first bound in `upperBound`, bounds 2..n in

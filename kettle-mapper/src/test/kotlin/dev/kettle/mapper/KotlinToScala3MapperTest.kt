@@ -260,7 +260,13 @@ class KotlinToScala3MapperTest {
         val result = mapModule(fileWith(decl))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         assertEquals(1, result.units.size)
-        assertTrue(result.units.single().unit.objectDef!!.nestedClasses.any { it.simpleName == "Inner" })
+        assertTrue(
+            result.units
+                .single()
+                .unit.objectDef!!
+                .nestedClasses
+                .any { it.simpleName == "Inner" },
+        )
         assertTrue(result.units.none { it.unit.rootName == "Inner" })
     }
 
@@ -377,12 +383,11 @@ class KotlinToScala3MapperTest {
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
         val result = mapModule(fileWith(decl))
         assertTrue(result.diagnostics.isEmpty(), "diagnostics: ${result.diagnostics}")
-        val method =
-            result.units
-                .single()
-                .unit.classDef!!
-                .methods
-                .single { it.name == "render" }
+        val method = result.units
+            .single()
+            .unit.classDef!!
+            .methods
+            .single { it.name == "render" }
         assertEquals(listOf("T"), method.typeParams.map { it.name })
     }
 
@@ -406,12 +411,11 @@ class KotlinToScala3MapperTest {
         val decl = KClassDecl(PKG, "Widget", KDeclKind.CLASS, superClass = ANY_REF, functions = listOf(fn))
         val result = mapModule(fileWith(decl))
         assertTrue(result.diagnostics.isEmpty(), "diagnostics: ${result.diagnostics}")
-        val method =
-            result.units
-                .single()
-                .unit.classDef!!
-                .methods
-                .single { it.name == "things" }
+        val method = result.units
+            .single()
+            .unit.classDef!!
+            .methods
+            .single { it.name == "things" }
         assertEquals(listOf(Scala3TypeRef("scala", "Int")), method.returnType.typeArguments)
     }
 

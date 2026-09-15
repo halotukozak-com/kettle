@@ -40,8 +40,10 @@ class FBoundedMethodTypeParamNarrowingTest {
 
     private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
 
-    private fun fboundRefusals(result: dev.kettle.mapper.MappedModule) =
-        result.unsupported.filter { it.construct == UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER }
+    private fun fboundRefusals(result: dev.kettle.mapper.MappedModule) = result.unsupported.filter {
+        it.construct ==
+            UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER
+    }
 
     @Test
     fun `a SINGLE-bound self-referencing method type parameter is SUPPORTED (FBOUND-01, Phase 37)`() {
@@ -61,7 +63,9 @@ class FBoundedMethodTypeParamNarrowingTest {
             fboundRefusals(result).isEmpty(),
             "a single-bound self-referencing type parameter must not be refused: ${result.unsupported}",
         )
-        val classDef = result.units.single().unit.classDef
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         val method = classDef.methods.single { it.name == "maxOf" }
         val typeParam = method.typeParams.single()
@@ -90,7 +94,9 @@ class FBoundedMethodTypeParamNarrowingTest {
             "exactly one FBOUNDED_METHOD_TYPE_PARAMETER refusal expected: ${result.unsupported}",
         )
         assertEquals("$PKG.Holder.pick.T", refusals.single().declarationName)
-        val classDef = result.units.single().unit.classDef
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         assertTrue(
             classDef.methods.none {
@@ -118,7 +124,9 @@ class FBoundedMethodTypeParamNarrowingTest {
             fboundRefusals(result).isEmpty(),
             "an ordinary non-self-referencing bound must not be refused: ${result.unsupported}",
         )
-        val classDef = result.units.single().unit.classDef
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         assertTrue(classDef.methods.any { it.name == "greet" }, "the ordinary-bounded method must survive")
     }
@@ -144,7 +152,9 @@ class FBoundedMethodTypeParamNarrowingTest {
             fboundRefusals(result).isEmpty(),
             "Arrow's sibling-bound shape must not be refused: ${result.unsupported}",
         )
-        val classDef = result.units.single().unit.classDef
+        val classDef = result.units
+            .single()
+            .unit.classDef
         requireNotNull(classDef)
         assertTrue(classDef.methods.any { it.name == "update" }, "Atomic.update must survive")
     }

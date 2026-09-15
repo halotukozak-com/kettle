@@ -51,7 +51,11 @@ class InnerClassMappingTest {
         val result = mapModule(fileWith(outer))
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
 
-        val nestedInner = result.units.single().unit.objectDef!!.nestedClasses.single { it.simpleName == "Inner" }
+        val nestedInner = result.units
+            .single()
+            .unit.objectDef!!
+            .nestedClasses
+            .single { it.simpleName == "Inner" }
         val outerParam = nestedInner.ctorParams.first()
         assertEquals("outer", outerParam.name)
         assertEquals("Outer", outerParam.type.simpleName)
@@ -69,7 +73,9 @@ class InnerClassMappingTest {
         assertEquals("kettle.sample.GInner", refusal.declarationName)
         assertEquals(loc, refusal.location)
         assertTrue(refusal.reason.contains("type parameter"), "reason: ${refusal.reason}")
-        val objectDef = result.units.single().unit.objectDef
+        val objectDef = result.units
+            .single()
+            .unit.objectDef
         assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == "GInner" })
     }
 
@@ -94,7 +100,9 @@ class InnerClassMappingTest {
         assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
         assertEquals("kettle.sample.InnerData", refusal.declarationName)
         assertTrue(refusal.reason.contains("copy") || refusal.reason.contains("component"), "reason: ${refusal.reason}")
-        val objectDef = result.units.single().unit.objectDef
+        val objectDef = result.units
+            .single()
+            .unit.objectDef
         assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == "InnerData" })
     }
 
@@ -123,7 +131,9 @@ class InnerClassMappingTest {
         assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
         assertEquals("kettle.sample.Middle", refusal.declarationName)
         assertTrue(refusal.reason.contains("multi-level"), "reason: ${refusal.reason}")
-        val objectDef = result.units.single().unit.objectDef
+        val objectDef = result.units
+            .single()
+            .unit.objectDef
         assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == "Middle" })
     }
 
@@ -134,7 +144,13 @@ class InnerClassMappingTest {
 
         val result = mapModule(fileWith(holder))
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
-        assertTrue(result.units.single().unit.objectDef!!.nestedClasses.any { it.simpleName == "Plain" })
+        assertTrue(
+            result.units
+                .single()
+                .unit.objectDef!!
+                .nestedClasses
+                .any { it.simpleName == "Plain" },
+        )
     }
 
     @Test
@@ -152,7 +168,9 @@ class InnerClassMappingTest {
             result.units.size,
             "the outer class must still emit its own unit -- skip with warning, never abort",
         )
-        val objectDef = result.units.single().unit.objectDef!!
+        val objectDef = result.units
+            .single()
+            .unit.objectDef!!
         assertTrue(objectDef.nestedClasses.any { it.simpleName == "SiblingPlain" })
         assertTrue(objectDef.nestedClasses.none { it.simpleName == "BadInner" })
     }

@@ -34,20 +34,29 @@ class ValueClassMappingTest {
         valueParameters = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
     )
 
-    private fun mapTopLevel(vararg fns: KFunctionDecl) =
-        KotlinToScala3Mapper().map(KModule(listOf(KFileDecl(PKG, "VC.kt", topLevelFunctions = fns.toList() + sanity))))
+    private fun mapTopLevel(vararg fns: KFunctionDecl) = KotlinToScala3Mapper().map(
+        KModule(
+            listOf(
+                KFileDecl(
+                    PKG,
+                    "VC.kt",
+                    topLevelFunctions =
+                        fns.toList() + sanity,
+                ),
+            ),
+        ),
+    )
 
     @Test
     fun `stretch(Meters) Meters erases both param and return to Double and flags the mangled host`() {
         val result =
             mapTopLevel(KFunctionDecl("stretch", metersRef, valueParameters = listOf(KValueParam("m", metersRef))))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val method =
-            result.units
-                .single()
-                .unit.objectDef!!
-                .methods
-                .single { it.name == "stretch" }
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single { it.name == "stretch" }
         assertEquals(listOf(Scala3TypeRef("scala", "Double")), method.params.map { it.type })
         assertEquals(Scala3TypeRef("scala", "Double"), method.returnType)
         assertTrue(method.valueClassMangledHost, "stretch must flag valueClassMangledHost")
@@ -62,12 +71,11 @@ class ValueClassMappingTest {
                 valueParameters = listOf(KValueParam("m", metersRef)),
             ),
         )
-        val method =
-            result.units
-                .single()
-                .unit.objectDef!!
-                .methods
-                .single { it.name == "raw" }
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single { it.name == "raw" }
         assertEquals(listOf(Scala3TypeRef("scala", "Double")), method.params.map { it.type })
         assertEquals(Scala3TypeRef("scala", "Double"), method.returnType)
         assertTrue(method.valueClassMangledHost)
@@ -77,12 +85,11 @@ class ValueClassMappingTest {
     fun `a String-underlying value class round-trips through the mapper`() {
         val result = mapTopLevel(KFunctionDecl("greet", nameRef, valueParameters = listOf(KValueParam("n", nameRef))))
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val method =
-            result.units
-                .single()
-                .unit.objectDef!!
-                .methods
-                .single { it.name == "greet" }
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single { it.name == "greet" }
         val stringRef = KTypeRef("kotlin", "String").toScala3()
         assertEquals(listOf(stringRef), method.params.map { it.type })
         assertEquals(stringRef, method.returnType)
@@ -101,12 +108,11 @@ class ValueClassMappingTest {
                 ),
             ),
         )
-        val method =
-            result.units
-                .single()
-                .unit.objectDef!!
-                .methods
-                .single { it.name == "plainAdd" }
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single { it.name == "plainAdd" }
         assertFalse(method.valueClassMangledHost)
     }
 

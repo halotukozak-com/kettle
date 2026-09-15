@@ -79,12 +79,11 @@ class AppliedGenericMappingTest {
         val result = mapModule(module)
 
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
-        val method =
-            result.units
-                .single()
-                .unit.objectDef!!
-                .methods
-                .single { it.name == "take" }
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single { it.name == "take" }
         assertTrue(method.params[0].type.isApplied)
         assertEquals(listOf(Scala3TypeRef("java.lang", "String")), method.params[0].type.typeArguments)
     }
@@ -96,12 +95,11 @@ class AppliedGenericMappingTest {
         val result = mapModule(module)
 
         assertTrue(result.unsupported.isEmpty(), "unsupported: ${result.unsupported}")
-        val method =
-            result.units
-                .single()
-                .unit.objectDef!!
-                .methods
-                .single { it.name == "identity" }
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single { it.name == "identity" }
         assertEquals(listOf("A"), method.typeParams.map { it.name })
     }
 

@@ -37,7 +37,10 @@ class OperatorAliasMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.classDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.classDef!!
+            .methods
         assertEquals(listOf("plus", "+"), methods.map { it.name })
         val alias = methods.single { it.name == "+" }
         assertEquals("plus", alias.operatorAlias)
@@ -57,7 +60,10 @@ class OperatorAliasMappingTest {
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.classDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.classDef!!
+            .methods
         assertEquals(listOf("unaryMinus", "unary_-"), methods.map { it.name })
         val alias = methods.single { it.name == "unary_-" }
         assertTrue(!alias.hasParamClause, "a prefix-unary alias must carry NO parameter clause at all")
@@ -70,8 +76,7 @@ class OperatorAliasMappingTest {
 
     @Test
     fun `get and invoke each alias to apply on their own owner`() {
-        val get =
-            KFunctionDecl("get", INT_REF, valueParameters = listOf(KValueParam("i", INT_REF)), isOperator = true)
+        val get = KFunctionDecl("get", INT_REF, valueParameters = listOf(KValueParam("i", INT_REF)), isOperator = true)
         val boxHolder = KClassDecl(PKG, "Box", KDeclKind.CLASS, functions = listOf(get))
         val invoke =
             KFunctionDecl("invoke", INT_REF, valueParameters = listOf(KValueParam("x", INT_REF)), isOperator = true)
@@ -81,27 +86,42 @@ class OperatorAliasMappingTest {
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         val units = result.units.associateBy { it.unit.rootName }
-        assertEquals(listOf("get", "apply"), units.getValue("Box").unit.classDef!!.methods.map { it.name })
-        assertEquals(listOf("invoke", "apply"), units.getValue("Fn").unit.classDef!!.methods.map { it.name })
+        assertEquals(
+            listOf("get", "apply"),
+            units
+                .getValue("Box")
+                .unit.classDef!!
+                .methods
+                .map { it.name },
+        )
+        assertEquals(
+            listOf("invoke", "apply"),
+            units
+                .getValue("Fn")
+                .unit.classDef!!
+                .methods
+                .map { it.name },
+        )
     }
 
     @Test
     fun `a non-operator function coincidentally named get gets no apply alias`() {
-        val get =
-            KFunctionDecl("get", INT_REF, valueParameters = listOf(KValueParam("i", INT_REF)), isOperator = false)
+        val get = KFunctionDecl("get", INT_REF, valueParameters = listOf(KValueParam("i", INT_REF)), isOperator = false)
         val holder = KClassDecl(PKG, "Box", KDeclKind.CLASS, functions = listOf(get))
         val file = KFileDecl(PKG, "Box.kt", classes = listOf(holder))
         val result = mapModule(KModule(listOf(file)))
 
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
-        val methods = result.units.single().unit.classDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.classDef!!
+            .methods
         assertEquals(listOf("get"), methods.map { it.name })
     }
 
     @Test
     fun `get and invoke on the SAME owner with the same param type collide -- the later alias is dropped as MEMBER_NAME_COLLISION, the earlier kept, module still maps every other declaration`() {
-        val get =
-            KFunctionDecl("get", INT_REF, valueParameters = listOf(KValueParam("i", INT_REF)), isOperator = true)
+        val get = KFunctionDecl("get", INT_REF, valueParameters = listOf(KValueParam("i", INT_REF)), isOperator = true)
         val invoke =
             KFunctionDecl("invoke", INT_REF, valueParameters = listOf(KValueParam("i", INT_REF)), isOperator = true)
         val plain = KFunctionDecl("plain", INT_REF)
@@ -117,7 +137,10 @@ class OperatorAliasMappingTest {
         // methods (get/invoke themselves are unaffected) and the unrelated `plain` method; only the LATER
         // (invoke's) alias is dropped. mapFunction emits [primary, alias?] per Kotlin function in
         // declaration order, so "apply" (get's own alias) lands right after "get", ahead of "invoke".
-        val methods = result.units.single().unit.classDef!!.methods
+        val methods = result.units
+            .single()
+            .unit.classDef!!
+            .methods
         assertEquals(listOf("get", "apply", "invoke", "plain"), methods.map { it.name })
         val alias = methods.single { it.name == "apply" }
         assertEquals("get", alias.operatorAlias, "the EARLIER (get's) alias must survive, not invoke's")

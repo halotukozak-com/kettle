@@ -92,15 +92,17 @@ internal object SealedHierarchySynthesis {
     ): String? {
         val notEmittable = decl.sealedSubclasses.filterNot(childIsEmittable)
         return when {
-            decl.sealedSubclasses.isEmpty() ->
+            decl.sealedSubclasses.isEmpty() -> {
                 "it declares no subclasses in this module, so a Scala 3 sealed type would have no cases"
+            }
 
-            notEmittable.isNotEmpty() ->
+            notEmittable.isNotEmpty() -> {
                 "its subclass(es) ${notEmittable.joinToString { it.type.dottedName }} are declared inside " +
                     "another class body, which Kettle does not emit; it is emitted as an ordinary open type " +
                     "instead, so Scala 3 exhaustiveness checking will not apply to it"
+            }
 
-            else ->
+            else -> {
                 decl.sealedSubclasses.firstNotNullOfOrNull { sub ->
                     childMappingFailureReason(sub)?.let { reason ->
                         "its subclass ${sub.type.dottedName} cannot itself be mapped to Scala 3 ($reason); a " +
@@ -108,6 +110,7 @@ internal object SealedHierarchySynthesis {
                             "declaration Kettle does not emit, so it is emitted as an ordinary open type instead"
                     }
                 }
+            }
         }
     }
 }

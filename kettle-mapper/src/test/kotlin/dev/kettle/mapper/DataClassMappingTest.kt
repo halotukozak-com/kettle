@@ -131,8 +131,10 @@ class DataClassMappingTest {
             "Person",
             KDeclKind.CLASS,
             isData = true,
-            primaryConstructorParams =
-                listOf(KValueParam("name", KTypeRef("kotlin", "String")), KValueParam("age", INT_REF)),
+            primaryConstructorParams = listOf(
+                KValueParam("name", KTypeRef("kotlin", "String")),
+                KValueParam("age", INT_REF),
+            ),
         )
         val unit = mapOne(personDecl)
         val copies = unit.classDef!!.methods.filter { it.name == "copy" }
