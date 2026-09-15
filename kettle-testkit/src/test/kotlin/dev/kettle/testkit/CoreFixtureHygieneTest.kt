@@ -12,10 +12,9 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 20 / EXTRACT-01..03 + CPARITY-01: grep-hard proof that the core-surface fixture jar
- * (`kettle.core.*`) is a genuinely un-Kettled, plain-kotlinc-built jar that structurally carries every
- * locked rung-3 construct this phase needs — the classifier resolver, extractor, and differential test all
- * depend on this fixture being exactly what it claims to be.
+ * Grep-hard proof that the core-surface fixture jar (`kettle.core.*`) is a genuinely un-Kettled,
+ * plain-kotlinc-built jar that structurally carries every construct the classifier resolver, extractor,
+ * and differential tests depend on it having.
  */
 class CoreFixtureHygieneTest {
     private val coreFixtureJarPath: Path by lazy {

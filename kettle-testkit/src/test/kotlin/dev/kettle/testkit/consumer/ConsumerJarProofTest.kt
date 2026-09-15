@@ -17,23 +17,17 @@ import java.util.zip.ZipOutputStream
 import kotlin.io.path.outputStream
 
 /**
- * **Blocker A (CSPIKE-01(a)) — the single most load-bearing measurement of the entire v1.2 milestone.**
+ * Proves that a hand-built derived jar -- the plain-kotlinc toy's own `.class` files patched with a
+ * matching `TASTY` attribute, plus generated `.tasty`, plus runtime-backing classes -- resolves in real
+ * scalac and a `-Werror` Scala 3 consumer executes a concrete value against it.
  *
- * Proves that a hand-built derived jar — the plain-kotlinc toy's own `.class` files patched with a
- * matching `TASTY` attribute, plus generated `.tasty`, plus runtime-backing classes — resolves in real
- * scalac and a `-Werror` Scala 3 consumer EXECUTES a concrete value against it.
+ * Must be run on both Scala 3 matrix legs (3.3.8 and 3.9.0) independently. A per-leg divergence is a
+ * finding to record, never something to paper over or work around here.
  *
- * Must be run on BOTH Scala 3 matrix legs (3.3.8 and, as of Phase 35, 3.9.0) INDEPENDENTLY. A per-leg
- * divergence is a reportable ADJUST-SCOPE finding for 19-04 (or, on the current matrix, 35-05) to write
- * into the verdict — never something to paper over or work around here.
- *
- * Also carries the three negative controls that make Blocker A falsifiable rather than merely
- * demonstrated: a mismatched TASTY UUID produces a loud dotty failure under `-Werror`; a bare `.tasty`
- * with no attributed sibling `.class` never RUNG-3-EXECUTES on either leg, though — a genuine, MEASURED
- * per-leg divergence from the research assumption — it does actually COMPILE on 3.8.4 (and, re-measured
- * and confirmed identical on 3.9.0, Phase 35 / 2026-09-12), just not on 3.3.8; and the original toy jar
- * must NOT be present ahead of the derived jar on the classpath (delivery is substitution, never
- * prepending).
+ * Also carries three negative controls: a mismatched TASTY UUID produces a loud dotty failure under
+ * `-Werror`; a bare `.tasty` with no attributed sibling `.class` never rung-3-executes on either leg,
+ * though it does actually compile on 3.8.4/3.9.0, just not on 3.3.8; and the original toy jar must not be
+ * present ahead of the derived jar on the classpath (delivery is substitution, never prepending).
  */
 class ConsumerJarProofTest {
     private fun derivedJar(tmp: Path) = DerivedJarAssembler.assemble(
@@ -146,7 +140,7 @@ class ConsumerJarProofTest {
     ) {
         val derived = derivedJar(tmp)
         // Against the erased Java shape (getValue(): Object), this would not typecheck at all -- a
-        // genuine discriminator that the CONSUMER read real Scala 3 TASTY, not Java interop.
+        // genuine discriminator that the consumer read real Scala 3 TASTY, not Java interop.
         val src =
             """
             package kettle.consumer
@@ -159,15 +153,14 @@ class ConsumerJarProofTest {
               }
             }
             """.trimIndent()
-        val value =
-            ConsumerJarOracle.assertRoundTrips(
-                mapOf("TastyShapeConsumer.scala" to src),
-                tmp.resolve("out"),
-                derived,
-                "kettle.consumer.TastyShapeConsumer",
-                "run",
-                7,
-            )
+        val value = ConsumerJarOracle.assertRoundTrips(
+            mapOf("TastyShapeConsumer.scala" to src),
+            tmp.resolve("out"),
+            derived,
+            "kettle.consumer.TastyShapeConsumer",
+            "run",
+            7,
+        )
         assertEquals(7, value)
     }
 
@@ -197,50 +190,45 @@ class ConsumerJarProofTest {
         val corruptedJar = tmp.resolve("toy-derived-corrupted.jar")
         rewriteJar(derived.derivedJar, mapOf("kettle/sample/Point.class" to corruptedClassBytes), corruptedJar)
 
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
-                tmp.resolve("out"),
-                classpath = listOf(corruptedJar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
+            tmp.resolve("out"),
+            classpath = listOf(corruptedJar),
+        )
         assertFalse(result.success, "expected a mismatched TASTY UUID to fail compilation under -Werror")
 
-        // MEASURED (not the wording 19-RESEARCH.md assumed): real dotty does not say "UUID ... does not
-        // match" -- it reports the class/tasty pair as "out of sync" as a WARNING ("Loaded TASTy file. Try
-        // cleaning the project to fix this issue"), promoted to a hard failure only because
-        // ConsumerJarOracle's default options include -Werror. Without -Werror this would silently load the
-        // stale/mismatched .tasty anyway -- exactly why -Werror is this harness's default, not a cosmetic
-        // choice. Per-leg-tolerant regex, not an exact string (dotty's wording is not pinned across every
-        // 3.x point release).
+        // Real dotty does not say "UUID ... does not match" -- it reports the class/tasty pair as "out of
+        // sync" as a warning ("Loaded TASTy file. Try cleaning the project to fix this issue"), promoted to
+        // a hard failure only because ConsumerJarOracle's default options include -Werror. Without -Werror
+        // this would silently load the stale/mismatched .tasty anyway -- exactly why -Werror is this
+        // harness's default, not a cosmetic choice. Per-leg-tolerant regex, not an exact string (dotty's
+        // wording is not pinned across every 3.x point release).
         val uuidMismatchRegex = Regex("(?i)out of sync with its tasty file|tasty.*uuid|uuid.*(does not match|mismatch)")
         assertTrue(
             uuidMismatchRegex.containsMatchIn(result.output),
             "expected the observed error to mention the class/tasty pair being out of sync on Scala " +
                 "${ScalaOracle.scalaVersion}, got:\n${result.output}",
         )
-        // Recorded verbatim (per 19-02-PLAN.md's <output> instructions) for 19-04's verdict.
         println("[CSPIKE-01] UUID-mismatch error on ${ScalaOracle.scalaVersion}:\n${result.output}")
     }
 
     /**
-     * A bare `.tasty` with no TASTY-attributed sibling `.class` — no runtime backing, no forwarders.
+     * A bare `.tasty` with no TASTY-attributed sibling `.class` -- no runtime backing, no forwarders.
      *
-     * **MEASURED per-leg divergence from 19-RESEARCH.md's assumed rule (Pitfall 3), recorded verbatim for
-     * 19-04's verdict, not papered over:**
-     * - **3.3.8**: matches the original 02-01 ground truth exactly — a bare `.tasty` (with or without an
-     *   unattributed sibling `.class`) is silently ignored at COMPILE time; `p.x` fails to typecheck at all.
-     * - **3.8.4**: does NOT match that assumption — `p.x` actually COMPILES against a bare `.tasty`, with
-     *   or even WITHOUT any sibling `.class` present at all. Real dotty 3.8.4 has some form of
-     *   standalone-`.tasty` COMPILE-time classpath resolution that 3.3.8 and 19-RESEARCH.md's citation of
-     *   `ClassfileParser.scala` did not anticipate.
+     * Per-leg divergence:
+     * - 3.3.8: a bare `.tasty` (with or without an unattributed sibling `.class`) is silently ignored at
+     *   compile time; `p.x` fails to typecheck at all.
+     * - 3.8.4/3.9.0: `p.x` actually compiles against a bare `.tasty`, with or even without any sibling
+     *   `.class` present at all -- real dotty has some form of standalone-`.tasty` compile-time classpath
+     *   resolution that 3.3.8 lacks.
      *
-     * **What holds on BOTH legs regardless — the reason a derived jar is still mandatory:** RUNG-3
-     * EXECUTION always fails against a bare `.tasty`. On 3.3.8 it never even compiles. On 3.8.4, where it
-     * DOES compile, real JVM execution throws `NoSuchMethodError: kettle.sample.Point.x()` (no
-     * `PlainAccessorRuntimeBacking`-added accessor exists on the untouched `.class`) — exactly the class of
-     * gap this project's rung-3 discipline exists to catch, since typecheck-only success would have hidden
-     * it completely. This is the real, falsifiable answer to "is a derived jar required": yes, for
-     * execution, unconditionally — even though the compile-time-only question turns out to be leg-specific.
+     * What holds on both legs regardless -- the reason a derived jar is still mandatory: rung-3 execution
+     * always fails against a bare `.tasty`. On 3.3.8 it never even compiles. On 3.8.4/3.9.0, where it does
+     * compile, real JVM execution throws `NoSuchMethodError: kettle.sample.Point.x()` (no
+     * `PlainAccessorRuntimeBacking`-added accessor exists on the untouched `.class`) -- exactly the class
+     * of gap rung-3 discipline exists to catch, since typecheck-only success would have hidden it
+     * completely. A derived jar is required for execution unconditionally, even though the compile-time
+     * question turns out to be leg-specific.
      */
     @Test
     fun `a bare tasty with no TASTY attribute on its sibling class never rung-3-executes`(
@@ -264,12 +252,11 @@ class ConsumerJarProofTest {
             ),
         )
 
-        val fieldResult =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
-                tmp.resolve("out-field"),
-                classpath = listOf(bareJar),
-            )
+        val fieldResult = ConsumerJarOracle.compileAgainst(
+            mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
+            tmp.resolve("out-field"),
+            classpath = listOf(bareJar),
+        )
         println(
             "[CSPIKE-01] bare .tasty (unattributed sibling .class present) COMPILE-time result on " +
                 "${ScalaOracle.scalaVersion}: success=${fieldResult.success}\n${fieldResult.output}",
@@ -322,12 +309,11 @@ class ConsumerJarProofTest {
             )
         }
 
-        // MEASURED (a SECOND, larger divergence found by this same test): the Java-interop shape (getX(),
-        // real on the unpatched .class) compiles and executes on 3.3.8 -- exactly as expected, since 3.3.8
-        // ignores the bare .tasty entirely and parses the class as plain Java. On 3.8.4, once the .tasty is
-        // resolved (measured above), it ECLIPSES the class's real Java-interop shape ENTIRELY at compile
-        // time -- `getX` is no longer visible either, because ToyKModule's own TASTY never declared it.
-        // Recorded verbatim; not forced to agree with 3.3.8.
+        // A second divergence: the Java-interop shape (getX(), real on the unpatched .class) compiles and
+        // executes on 3.3.8, since 3.3.8 ignores the bare .tasty entirely and parses the class as plain
+        // Java. On 3.8.4/3.9.0, once the .tasty resolves, it eclipses the class's real Java-interop shape
+        // entirely at compile time -- `getX` is no longer visible either, because ToyKModule's own TASTY
+        // never declared it.
         val javaShapeSrc =
             """
             package kettle.consumer
@@ -339,12 +325,11 @@ class ConsumerJarProofTest {
               }
             }
             """.trimIndent()
-        val javaShapeResult =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("JavaShapeConsumer.scala" to javaShapeSrc),
-                tmp.resolve("out-getter"),
-                classpath = listOf(bareJar),
-            )
+        val javaShapeResult = ConsumerJarOracle.compileAgainst(
+            mapOf("JavaShapeConsumer.scala" to javaShapeSrc),
+            tmp.resolve("out-getter"),
+            classpath = listOf(bareJar),
+        )
         println(
             "[CSPIKE-01] bare .tasty Java-interop-shape (getX()) COMPILE-time result on " +
                 "${ScalaOracle.scalaVersion}: success=${javaShapeResult.success}\n${javaShapeResult.output}",
@@ -356,12 +341,11 @@ class ConsumerJarProofTest {
                     "expected p.getX() to COMPILE against a bare .tasty on 3.3.8 (the .tasty is fully " +
                         "ignored, so the class is plain Java) -- got:\n${javaShapeResult.output}",
                 )
-                val getterValue =
-                    ScalaOracle.invokeObjectMethod(
-                        listOf(javaShapeResult.outDir, bareJar),
-                        "kettle.consumer.JavaShapeConsumer",
-                        "run",
-                    )
+                val getterValue = ScalaOracle.invokeObjectMethod(
+                    listOf(javaShapeResult.outDir, bareJar),
+                    "kettle.consumer.JavaShapeConsumer",
+                    "run",
+                )
                 assertEquals(4, getterValue)
             }
 
@@ -380,18 +364,15 @@ class ConsumerJarProofTest {
             }
         }
 
-        // Newest-leg-only EXPLICIT-flag scan (per 19-02-PLAN.md's <output> instructions): this is a
-        // DIFFERENT, narrower question than the implicit default-resolution behaviour measured above -- does
-        // 3.9.0 advertise a NAMED CLI flag for classpath-level tasty resolution (distinct from the known
-        // single-file `-from-tasty` COMPILE mode)? Implemented WITHOUT new infrastructure, reusing
-        // ScalaOracle.compile's own -help pass-through.
+        // A narrower question than the implicit default-resolution behaviour above: does 3.9.0 advertise a
+        // named CLI flag for classpath-level tasty resolution (distinct from the known single-file
+        // `-from-tasty` compile mode)? Reuses ScalaOracle.compile's own -help pass-through.
         if (ScalaOracle.scalaVersion == "3.9.0") {
-            val helpResult =
-                ScalaOracle.compile(
-                    mapOf("Nothing0.scala" to "object Nothing0"),
-                    tmp.resolve("help-out"),
-                    options = listOf("-help"),
-                )
+            val helpResult = ScalaOracle.compile(
+                mapOf("Nothing0.scala" to "object Nothing0"),
+                tmp.resolve("help-out"),
+                options = listOf("-help"),
+            )
             if (helpResult.output.isBlank()) {
                 println(
                     "[CSPIKE-01] 3.9.0: -help produced no captured compiler output through ScalaOracle; " +
@@ -420,28 +401,26 @@ class ConsumerJarProofTest {
     fun `with the original jar first the derived jar loses — delivery must be substitution`(
         @TempDir tmp: Path,
     ) {
-        // The measured justification for Phase 23's dependency SUBSTITUTION (not prepending): first-wins
-        // classpath resolution means an un-attributed original .class always beats an attributed derived one.
+        // Justification for delivering by dependency substitution, not prepending: first-wins classpath
+        // resolution means an un-attributed original .class always beats an attributed derived one.
         val derived = derivedJar(tmp)
 
-        val withOriginalFirst =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
-                tmp.resolve("out-original-first"),
-                classpath = listOf(ConsumerJarOracle.toyFixtureJar, derived.derivedJar),
-            )
+        val withOriginalFirst = ConsumerJarOracle.compileAgainst(
+            mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
+            tmp.resolve("out-original-first"),
+            classpath = listOf(ConsumerJarOracle.toyFixtureJar, derived.derivedJar),
+        )
         assertFalse(
             withOriginalFirst.success,
             "expected the derived jar to LOSE when the original toy jar precedes it on the classpath -- " +
                 "got:\n${withOriginalFirst.output}",
         )
 
-        val derivedOnly =
-            ConsumerJarOracle.compile(
-                mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
-                tmp.resolve("out-derived-only"),
-                derived,
-            )
+        val derivedOnly = ConsumerJarOracle.compile(
+            mapOf("FieldShapeConsumer.scala" to fieldShapeSrc),
+            tmp.resolve("out-derived-only"),
+            derived,
+        )
         assertTrue(
             derivedOnly.success,
             "expected p.x to compile with ONLY the derived jar on the classpath -- got:\n${derivedOnly.output}",

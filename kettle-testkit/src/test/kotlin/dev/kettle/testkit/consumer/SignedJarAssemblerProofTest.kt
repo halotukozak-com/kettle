@@ -26,26 +26,24 @@ import java.util.zip.ZipFile
  * here, and `kettle-consumer` must not depend on `kettle-testkit`.
  */
 class SignedJarAssemblerProofTest {
-    private val signedFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.signedFixture.signedJar.jar")
-                ?: error(
-                    "kettle.signedFixture.signedJar.jar is not set -- the test task must inject the signed fixture jar",
-                ),
-        )
+    private val signedFixtureJar: Path = Path.of(
+        System.getProperty("kettle.signedFixture.signedJar.jar")
+            ?: error(
+                "kettle.signedFixture.signedJar.jar is not set -- the test task must inject the signed fixture jar",
+            ),
+    )
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 
     private val signatureEntry = Regex("""^META-INF/[^/]+\.(SF|RSA|DSA|EC)$""")
 
     private fun derived(tmp: Path): DerivedJarResult {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = signedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("signed-derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = signedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("signed-derived.jar"),
+        )
         check(d.frontEndDiagnostics.isEmpty()) { "front-end diagnostics: ${d.frontEndDiagnostics}" }
         return DerivedJarResult(d.jar, d.skipped)
     }
@@ -54,13 +52,12 @@ class SignedJarAssemblerProofTest {
     fun `a real signed dependency jar assembles with zero front-end diagnostics and zero runtime-backing skips`(
         @TempDir tmp: Path,
     ) {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = signedFixtureJar,
-                classpath = listOf(kotlinStdlibJar),
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = signedFixtureJar,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
         assertTrue(
             d.frontEndDiagnostics.isEmpty(),
             "expected zero front-end diagnostics on the signed fixture, got: ${d.frontEndDiagnostics}",

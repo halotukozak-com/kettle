@@ -13,46 +13,38 @@ import java.io.File
 import java.nio.file.Path
 
 /**
- * **MEASURED MILESTONE FINDING (this plan), surfaced honestly, not papered over:** deriving the WHOLE real,
- * unmodified `arrow-core-jvm-2.2.3.jar` is NOT literally diagnostic/skip-free, even after this plan's own
- * front-end fixes (the local/anonymous-class skip, `kotlin/FunctionN` + the `kotlin.collections`
- * builtin-classifier recognition, the JDK platform-classloader `ClasspathIndex` fallback, and the
- * generic-typealias type-parameter-scope fix — all `kettle-metadata-frontend/src/main`, see
- * `24-02-SUMMARY.md`). Arrow's real surface is far larger than CVALID-01's own required
- * `Either`/`Option`/`Ior`/extension-function/generics-with-variance scope, and the REMAINING diagnostics/
- * skips are a heterogeneous mix this plan does NOT enumerate exhaustively (an ever-growing allowlist would
- * be brittle busywork, not a meaningful guard): `@JvmInline value class`/annotation-class declarations
- * (`NonEmptyList`, `NonEmptySet`, `DelicateRaiseApi`, ...) pre-blessed out of scope for CPARITY-06's own
- * value-class boundary; Raise-DSL interface-delegation forwarders scheduled for this SAME phase's own plan
- * 24-05 (DELEG-01); and a genuine, FROZEN-code (`kettle-tasty-emitter`/`kettle-mapper` `src/main`, no
- * pre-blessed exception this phase) overload-disambiguation limitation for members taking a Kotlin
- * function-typed parameter (`Comparison.kt`'s `sort` family, `Option.catch`/`toOption`, the entire Raise-DSL
- * surface) plus a few Arrow-internal metadata-tooling stress-test marker properties (`NicheAPI`,
- * `RedundantAPI`, ...). None of it is fixable within this plan's own scope (front-end changes cannot fix a
- * `kettle-tasty-emitter` overload-disambiguation limit or un-defer a v1.1 reach item early).
+ * Deriving the whole real, unmodified `arrow-core-jvm-2.2.3.jar` is not diagnostic/skip-free: Arrow's real
+ * surface is far larger than the required `Either`/`Option`/`Ior`/extension-function/generics-with-variance
+ * scope these tests cover, and the remaining diagnostics/skips are a heterogeneous mix not worth
+ * exhaustively enumerating (an ever-growing allowlist would be brittle busywork, not a meaningful guard):
+ * `@JvmInline value class`/annotation-class declarations (`NonEmptyList`, `NonEmptySet`,
+ * `DelicateRaiseApi`, ...) are out of scope for the value-class boundary; Raise-DSL interface-delegation
+ * forwarders are a known future item; and there's a genuine overload-disambiguation limitation in the
+ * emitter/mapper for members taking a Kotlin function-typed parameter (`Comparison.kt`'s `sort` family,
+ * `Option.catch`/`toOption`, the entire Raise-DSL surface) plus a few Arrow-internal metadata-tooling
+ * stress-test marker properties (`NicheAPI`, `RedundantAPI`, ...).
  *
- * What DOES matter for CVALID-01, and what this file's own `derived()` helper and its dedicated front-end
- * health test both assert PRECISELY (not by exhaustively allowlisting the rest): **zero** diagnostics touch
- * `Either.kt`/`Option.kt`/`Ior.kt`, and **zero** runtime-backing skips touch the SPECIFIC declarations this
- * plan's own tests exercise (`Either.Left`/`Right`/`swap()`, the `right()`/`left()`/`merge()` extension
- * functions, `Option`'s `Some`/`None`, `Ior.Left`/`Right`/`Both`). Both are MEASURED true — the required
- * surface below compiles `-Werror` and EXECUTES real values on both matrix legs.
+ * What matters, and what this file's own `derived()` helper and its dedicated front-end health test both
+ * assert precisely (not by exhaustively allowlisting the rest): zero diagnostics touch
+ * `Either.kt`/`Option.kt`/`Ior.kt`, and zero runtime-backing skips touch the specific declarations these
+ * tests exercise (`Either.Left`/`Right`/`swap()`, the `right()`/`left()`/`merge()` extension functions,
+ * `Option`'s `Some`/`None`, `Ior.Left`/`Right`/`Both`). The required surface below compiles `-Werror` and
+ * executes real values on both matrix legs.
  */
 private val REQUIRED_SURFACE_FILES: Set<String> = setOf("Either.kt", "Option.kt", "Ior.kt")
 
-private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> =
-    listOf(
-        "Either\$package\$.right",
-        "Either\$package\$.left",
-        "Either\$package\$.merge",
-        "Either.swap",
-        "Either\$.Left",
-        "Either\$.Right",
-        "Option\$.some",
-        "Ior\$.Left",
-        "Ior\$.Right",
-        "Ior\$.Both",
-    )
+private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> = listOf(
+    "Either\$package\$.right",
+    "Either\$package\$.left",
+    "Either\$package\$.merge",
+    "Either.swap",
+    "Either\$.Left",
+    "Either\$.Right",
+    "Option\$.some",
+    "Ior\$.Left",
+    "Ior\$.Right",
+    "Ior\$.Both",
+)
 
 private fun diagnosticsTouchingRequiredSurface(diagnostics: List<MetadataDiagnostic>): List<MetadataDiagnostic> =
     diagnostics.filter { it.location.fileName in REQUIRED_SURFACE_FILES }
@@ -61,29 +53,26 @@ private fun skipsTouchingRequiredSurface(skips: List<String>): List<String> =
     skips.filter { skip -> REQUIRED_SURFACE_SKIP_MARKERS.any { skip.contains(it) } }
 
 /**
- * **CVALID-01's core, non-negotiable surface -- the v1.2 milestone's falsifiable gate, both legs.** Drives
- * the REAL `kettle-consumer` production [DerivedJarAssembler] (never a hand-built stand-in) over the REAL
- * published `io.arrow-kt:arrow-core-jvm:2.2.3` jar resolved from Maven Central (`arrowCoreProbe`, this
- * plan's Task 1) -- nothing in this project builds Arrow -- with the three Arrow sibling jars +
- * `kotlin-stdlib` as resolve-only classpath, and separately over the `arrowGlueFixture` jar (also this
- * plan's Task 1, a plain-kotlinc glue library over the same real Arrow jar, mirroring
- * `examples/arrow-showcase/scala-consumer/Main.scala`'s own Arrow section). Both derived jars are combined
- * into ONE [DerivedJarResult] via [ConsumerJarOracle.assertRoundTripsAgainst] (this plan's Task 2's new
- * multi-jar path), and a real Scala 3 consumer compiles `-Werror` (plus `-Ycheck:all` on at least one leg,
- * the flag `24-01` measured clean on both) and a real JVM EXECUTES concrete `Either`/`Option`/`Ior`/
- * extension-function/generics-with-variance values -- never typecheck-only success.
+ * Drives the real `kettle-consumer` production [DerivedJarAssembler] (never a hand-built stand-in) over the
+ * real published `io.arrow-kt:arrow-core-jvm:2.2.3` jar resolved from Maven Central -- nothing in this
+ * project builds Arrow -- with the three Arrow sibling jars + `kotlin-stdlib` as resolve-only classpath,
+ * and separately over the `arrowGlueFixture` jar (a plain-kotlinc glue library over the same real Arrow
+ * jar, mirroring `examples/arrow-showcase/scala-consumer/Main.scala`'s own Arrow section). Both derived
+ * jars are combined into one [DerivedJarResult] via [ConsumerJarOracle.assertRoundTripsAgainst], and a real
+ * Scala 3 consumer compiles `-Werror` (plus `-Ycheck:all` on at least one leg) and a real JVM executes
+ * concrete `Either`/`Option`/`Ior`/extension-function/generics-with-variance values -- never
+ * typecheck-only success.
  *
- * Per `24-CONTEXT.md`'s falsifiable framing: this surface is NOT subject to "refuse more, ship less". If it
- * genuinely could not compile `-Werror` and execute, that would be a milestone finding to surface honestly,
- * not something to relax `-Werror` or weaken assertions to paper over. It did clear the bar -- every test
- * below is a positive, executing assertion, on both matrix legs, run strictly sequentially.
+ * This surface is not subject to "refuse more, ship less" -- if it genuinely could not compile `-Werror`
+ * and execute, that would be a finding to surface honestly, not something to relax `-Werror` or weaken
+ * assertions to paper over. It clears the bar: every test below is a positive, executing assertion, on
+ * both matrix legs, run strictly sequentially.
  */
 class ArrowConsumerProofTest {
     /**
-     * The resolved Arrow file list (`arrowCoreProbe`, this plan's Task 1): `arrow-core-jvm-2.2.3.jar`, its
-     * three siblings (`arrow-atomic-jvm`, `arrow-annotations-jvm`, `arrow-exception-utils-jvm`),
-     * `kotlin-stdlib-2.4.0.jar`, and `kotlin-stdlib`'s own transitive `org.jetbrains:annotations` jar.
-     * Recorded verbatim for the SUMMARY.
+     * The resolved Arrow file list: `arrow-core-jvm-2.2.3.jar`, its three siblings (`arrow-atomic-jvm`,
+     * `arrow-annotations-jvm`, `arrow-exception-utils-jvm`), `kotlin-stdlib-2.4.0.jar`, and
+     * `kotlin-stdlib`'s own transitive `org.jetbrains:annotations` jar.
      */
     private val arrowCoreFiles: List<Path> =
         (
@@ -96,36 +85,32 @@ class ArrowConsumerProofTest {
             ?: error("expected exactly one arrow-core-jvm-*.jar in the resolved Arrow file list: $arrowCoreFiles")
 
     /** Everything else in [arrowCoreFiles] -- the three Arrow siblings, kotlin-stdlib, and
-     *  org.jetbrains:annotations -- resolve-only classpath, NEVER a `plainJar` under test (24-RESEARCH.md
-     *  "Common Pitfalls" A: only `arrow-core-jvm` is derived). */
+     *  org.jetbrains:annotations -- resolve-only classpath, never a `plainJar` under test: only
+     *  `arrow-core-jvm` is derived. */
     private val arrowSiblingJars: List<Path> = arrowCoreFiles.filterNot { it == arrowCoreJvmJar }
 
-    private val arrowGlueFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.arrowGlueFixture.jar")
-                ?: error("kettle.arrowGlueFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val arrowGlueFixtureJar: Path = Path.of(
+        System.getProperty("kettle.arrowGlueFixture.jar")
+            ?: error("kettle.arrowGlueFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     /**
-     * Derives BOTH the real `arrow-core-jvm` jar and the `arrowGlueFixture` jar (over the DERIVED
-     * `arrow-core-jvm` jar, per 24-RESEARCH.md's "Architecture Patterns" > "The Arrow gate") through the
-     * REAL production [DerivedJarAssembler]. The returned [DerivedJarResult]'s own `derivedJar` is the
-     * derived GLUE jar -- the consumer's own entry point (`import com.example.arrowglue.*`, mirroring
-     * `Main.scala`'s `import com.example.showcase.*`) -- and `extraRuntimeJars` carries the derived
-     * `arrow-core-jvm` jar plus the (never-derived) siblings: everything a Scala consumer of
-     * `Either`/`Option`/`Ior` needs at BOTH compile and execution time (this plan's Task 2,
-     * `assertRoundTripsAgainst`).
+     * Derives both the real `arrow-core-jvm` jar and the `arrowGlueFixture` jar (over the derived
+     * `arrow-core-jvm` jar) through the real production [DerivedJarAssembler]. The returned
+     * [DerivedJarResult]'s own `derivedJar` is the derived glue jar -- the consumer's own entry point
+     * (`import com.example.arrowglue.*`, mirroring `Main.scala`'s `import com.example.showcase.*`) -- and
+     * `extraRuntimeJars` carries the derived `arrow-core-jvm` jar plus the (never-derived) siblings:
+     * everything a Scala consumer of `Either`/`Option`/`Ior` needs at both compile and execution time.
      */
     private fun derived(tmp: Path): DerivedJarResult {
-        val arrowDerived =
-            DerivedJarAssembler.assemble(
-                plainJar = arrowCoreJvmJar,
-                classpath = arrowSiblingJars,
-                workRoot = tmp.resolve("arrow-work"),
-                outJar = tmp.resolve("arrow-core-jvm-derived.jar"),
-            )
-        // See this file's own top-level KDoc (the measured milestone finding): the WHOLE arrow-core-jvm jar
-        // is not diagnostic/skip-free, but NOTHING may touch CVALID-01's own required surface.
+        val arrowDerived = DerivedJarAssembler.assemble(
+            plainJar = arrowCoreJvmJar,
+            classpath = arrowSiblingJars,
+            workRoot = tmp.resolve("arrow-work"),
+            outJar = tmp.resolve("arrow-core-jvm-derived.jar"),
+        )
+        // See this file's own top-level KDoc: the whole arrow-core-jvm jar is not diagnostic/skip-free,
+        // but nothing may touch the required surface.
         val requiredSurfaceDiagnostics = diagnosticsTouchingRequiredSurface(arrowDerived.frontEndDiagnostics)
         check(requiredSurfaceDiagnostics.isEmpty()) {
             "front-end diagnostics touching Either.kt/Option.kt/Ior.kt (CVALID-01's own required surface): $requiredSurfaceDiagnostics"
@@ -134,13 +119,12 @@ class ArrowConsumerProofTest {
         check(requiredSurfaceSkips.isEmpty()) {
             "runtime-backing skips touching CVALID-01's own required declarations: $requiredSurfaceSkips"
         }
-        val glueDerived =
-            DerivedJarAssembler.assemble(
-                plainJar = arrowGlueFixtureJar,
-                classpath = listOf(arrowDerived.jar) + arrowSiblingJars,
-                workRoot = tmp.resolve("glue-work"),
-                outJar = tmp.resolve("arrow-glue-derived.jar"),
-            )
+        val glueDerived = DerivedJarAssembler.assemble(
+            plainJar = arrowGlueFixtureJar,
+            classpath = listOf(arrowDerived.jar) + arrowSiblingJars,
+            workRoot = tmp.resolve("glue-work"),
+            outJar = tmp.resolve("arrow-glue-derived.jar"),
+        )
         check(glueDerived.frontEndDiagnostics.isEmpty()) {
             "front-end diagnostics deriving the Arrow glue fixture: ${glueDerived.frontEndDiagnostics}"
         }
@@ -157,26 +141,23 @@ class ArrowConsumerProofTest {
     /**
      * Front-end health, for the real `arrow-core-jvm-2.2.3.jar` derivation alone (never the glue).
      *
-     * See this file's own top-level KDoc for the measured milestone finding (deriving the WHOLE real
-     * `arrow-core-jvm` jar is NOT literally diagnostic/skip-free — a large, heterogeneous, non-exhaustively-
-     * enumerated mix of value-class/annotation-class refusals, Raise-DSL delegation forwarders, and a
-     * genuine frozen-code (`kettle-tasty-emitter`/`kettle-mapper`) overload-disambiguation limitation for
-     * Kotlin function-typed-parameter members, none of it fixable within this plan). What this test asserts
-     * PRECISELY: **zero** diagnostics touch `Either.kt`/`Option.kt`/`Ior.kt`, and **zero** runtime-backing
-     * skips touch the SPECIFIC declarations this plan's own tests exercise. It also prints every diagnostic,
-     * every skip, the `TastyAttributionPass.Report`, and `mapperUnsupported` verbatim for the SUMMARY.
+     * See this file's own top-level KDoc: deriving the whole real `arrow-core-jvm` jar is not literally
+     * diagnostic/skip-free -- a large, heterogeneous mix of value-class/annotation-class refusals,
+     * Raise-DSL delegation forwarders, and a genuine emitter/mapper overload-disambiguation limitation for
+     * Kotlin function-typed-parameter members. What this test asserts precisely: zero diagnostics touch
+     * `Either.kt`/`Option.kt`/`Ior.kt`, and zero runtime-backing skips touch the specific declarations
+     * these tests exercise.
      */
     @Test
     fun `the real arrow-core-jvm jar derives with zero front-end diagnostics or runtime-backing skips touching its required surface`(
         @TempDir tmp: Path,
     ) {
-        val d =
-            DerivedJarAssembler.assemble(
-                plainJar = arrowCoreJvmJar,
-                classpath = arrowSiblingJars,
-                workRoot = tmp,
-                outJar = tmp.resolve("derived.jar"),
-            )
+        val d = DerivedJarAssembler.assemble(
+            plainJar = arrowCoreJvmJar,
+            classpath = arrowSiblingJars,
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
         println("[ArrowConsumerProofTest] resolved arrow-core-jvm files: $arrowCoreFiles")
         println(
             "[ArrowConsumerProofTest] ALL front-end diagnostics deriving real arrow-core-jvm (${d.frontEndDiagnostics.size}): ${d.frontEndDiagnostics}",
@@ -479,10 +460,10 @@ class ArrowConsumerProofTest {
     }
 
     /**
-     * **`-Ycheck:all`, the flag `24-01`'s Wave-0 probe measured PASSING on both matrix legs.** Reuses the
-     * `Either` parsePositive scenario, with `-Ycheck:all` added to `-Werror` -- exercises dotty's full
-     * tree-consistency checker after every phase of the consumer compile, against the Arrow-derived TASTY
-     * (Either's own sealed hierarchy AND the glue's module-forwarder facade at once).
+     * `-Ycheck:all` passes on both matrix legs. Reuses the `Either` parsePositive scenario, with
+     * `-Ycheck:all` added to `-Werror` -- exercises dotty's full tree-consistency checker after every
+     * phase of the consumer compile, against the Arrow-derived TASTY (Either's own sealed hierarchy and
+     * the glue's module-forwarder facade at once).
      */
     @Test
     fun `-Ycheck-all passes on the Arrow-derived TASTY`(

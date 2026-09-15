@@ -8,25 +8,23 @@ import java.nio.file.Path
 
 /**
  * Proves `ClassFileFacts` reads declared members/interfaces and outgoing member references from real
- * scalac-compiled `.class` files — the ASM-backed instrument 04-11..04-13 reuse to measure the runtime gap.
+ * scalac-compiled `.class` files.
  */
 class ClassFileFactsTest {
     private fun compileFixture(outDir: Path): Path {
-        val result =
-            ScalaOracle.compile(
-                sources =
-                    mapOf(
-                        "Point.scala" to
-                            //language=Scala
-                            """
-                            package kettle.factsfixture
+        val result = ScalaOracle.compile(
+            sources = mapOf(
+                "Point.scala" to
+                    //language=Scala
+                    """
+                    package kettle.factsfixture
 
-                            case class Point(x: Int, y: Int)
-                            object Use { val p = Point(1, 2); val a = p.x + p._1 }
-                            """.trimIndent() + "\n",
-                    ),
-                outDir = outDir,
-            )
+                    case class Point(x: Int, y: Int)
+                    object Use { val p = Point(1, 2); val a = p.x + p._1 }
+                    """.trimIndent() + "\n",
+            ),
+            outDir = outDir,
+        )
         check(result.success) { "fixture compilation failed:\n" + result.output }
         return outDir
     }
@@ -113,24 +111,22 @@ class ClassFileFactsTest {
 
     private fun tempDirWithMirrorConsumer(tmp: Path): Path {
         val outDir = tmp.resolve("mirror-consumer")
-        val result =
-            ScalaOracle.compile(
-                sources =
-                    mapOf(
-                        "MirrorConsumer.scala" to
-                            //language=Scala
-                            """
-                            package kettle.factsfixture
+        val result = ScalaOracle.compile(
+            sources = mapOf(
+                "MirrorConsumer.scala" to
+                    //language=Scala
+                    """
+                    package kettle.factsfixture
 
-                            case class Point(x: Int, y: Int)
-                            object MirrorUse {
-                              val mp = summon[scala.deriving.Mirror.ProductOf[Point]]
-                              val fp = mp.fromProduct(Tuple2(7, 8))
-                            }
-                            """.trimIndent() + "\n",
-                    ),
-                outDir = outDir,
-            )
+                    case class Point(x: Int, y: Int)
+                    object MirrorUse {
+                      val mp = summon[scala.deriving.Mirror.ProductOf[Point]]
+                      val fp = mp.fromProduct(Tuple2(7, 8))
+                    }
+                    """.trimIndent() + "\n",
+            ),
+            outDir = outDir,
+        )
         check(result.success) { "mirror-consumer fixture compilation failed:\n" + result.output }
         return outDir
     }

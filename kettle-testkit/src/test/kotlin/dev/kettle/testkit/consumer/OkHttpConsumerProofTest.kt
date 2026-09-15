@@ -53,12 +53,11 @@ class OkHttpConsumerProofTest {
      *  under test (only okhttp-jvm is derived, mirroring `ArrowConsumerProofTest`'s own arrow-core-only rule). */
     private val okhttpSiblingJars: List<Path> = okhttpFiles.filterNot { it == okhttpJvmJar }
 
-    private val abstractTerminatedEntries: List<String> =
-        listOf(
-            "okhttp3/WebSocketListener.tasty",
-            "okhttp3/internal/concurrent/Task.tasty",
-            "okhttp3/internal/dns/MemoryCache.tasty",
-        )
+    private val abstractTerminatedEntries: List<String> = listOf(
+        "okhttp3/WebSocketListener.tasty",
+        "okhttp3/internal/concurrent/Task.tasty",
+        "okhttp3/internal/dns/MemoryCache.tasty",
+    )
 
     /**
      * Derives the real, unmodified `okhttp-jvm` jar through the REAL production [DerivedJarAssembler].
@@ -210,12 +209,11 @@ class OkHttpConsumerProofTest {
             }
             """.trimIndent()
 
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("OkHttpAbstractTerminatedConsumer.scala" to src),
-                tmp.resolve("out-three"),
-                listOf(d.jar) + okhttpSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("OkHttpAbstractTerminatedConsumer.scala" to src),
+            tmp.resolve("out-three"),
+            listOf(d.jar) + okhttpSiblingJars,
+        )
         val signature = rootCausedSignature(result.output)
         CorruptEvidence.record(
             "30-02-okhttp-three-class-probe",
@@ -297,12 +295,11 @@ class OkHttpConsumerProofTest {
               }
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("OkHttpBuilderConsumer.scala" to src),
-                tmp.resolve("out-builder"),
-                listOf(d.jar) + okhttpSiblingJars,
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("OkHttpBuilderConsumer.scala" to src),
+            tmp.resolve("out-builder"),
+            listOf(d.jar) + okhttpSiblingJars,
+        )
 
         val hasAioobe = result.output.contains("ArrayIndexOutOfBoundsException")
         val namesWebSocketListener = result.output.contains("WebSocketListener")

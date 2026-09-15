@@ -15,27 +15,21 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 24 / 24-04 (CVALID-02): grep-hard proof that the version-skew fixture (`kettle.skew.*`) is a
- * genuinely un-Kettled, plain-kotlinc jar — built TWICE — AND that the two builds carry GENUINELY DIFFERENT
- * `@Metadata` format versions: `mv` from the pinned KGP kotlinc 2.4.0 vs `mv` from a real
- * `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` 1.9.25 `JavaExec`. This `mv`-differs assertion is the
- * "two genuinely different kotlinc majors" proof CVALID-02 rests on; both arrays are recorded verbatim.
- *
- * PERMANENT — ships in CI as a regression guard, like `DataEnumSealedFixtureHygieneTest`. Ticks no
- * requirement ID.
+ * Grep-hard proof that the version-skew fixture (`kettle.skew.*`) is a genuinely un-Kettled, plain-kotlinc
+ * jar -- built twice -- and that the two builds carry genuinely different `@Metadata` format versions:
+ * `mv` from the pinned KGP kotlinc 2.4.0 vs `mv` from a real `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler`
+ * 1.9.25 `JavaExec`. Ships in CI as a regression guard.
  */
 class SkewFixtureHygieneTest {
-    private val kt24JarPath: Path =
-        Path.of(
-            System.getProperty("kettle.skewFixture.kt24.jar")
-                ?: error("kettle.skewFixture.kt24.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test"),
-        )
+    private val kt24JarPath: Path = Path.of(
+        System.getProperty("kettle.skewFixture.kt24.jar")
+            ?: error("kettle.skewFixture.kt24.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test"),
+    )
 
-    private val kt19JarPath: Path =
-        Path.of(
-            System.getProperty("kettle.skewFixture.kt19.jar")
-                ?: error("kettle.skewFixture.kt19.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test"),
-        )
+    private val kt19JarPath: Path = Path.of(
+        System.getProperty("kettle.skewFixture.kt19.jar")
+            ?: error("kettle.skewFixture.kt19.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test"),
+    )
 
     private fun entryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
         zip.entries().asSequence().map { it.name }.toList()
@@ -112,9 +106,8 @@ class SkewFixtureHygieneTest {
     }
 
     /**
-     * The load-bearing CVALID-02 proof: the SAME `kettle/skew/Pair2` source compiled by two kotlinc majors
-     * carries two GENUINELY DIFFERENT `@Metadata` format versions. Both arrays are printed verbatim for the
-     * SUMMARY.
+     * The same `kettle/skew/Pair2` source compiled by two kotlinc majors carries two genuinely different
+     * `@Metadata` format versions.
      */
     @Test
     fun `the two builds carry genuinely different @Metadata mv arrays`() {

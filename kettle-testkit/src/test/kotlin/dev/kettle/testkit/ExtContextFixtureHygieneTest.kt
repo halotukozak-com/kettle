@@ -10,12 +10,9 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 22 / CPARITY-04: grep-hard proof that the extension-function/context-parameter fixture jar
- * (`kettle.extctx.*`) is a genuinely un-Kettled, plain-kotlinc-built, UNSIGNED, single-release jar that
- * structurally carries every locked construct this phase needs.
- *
- * PERMANENT — ships in CI as a regression guard, like `DataEnumSealedFixtureHygieneTest`. Ticks no
- * requirement ID.
+ * Grep-hard proof that the extension-function/context-parameter fixture jar (`kettle.extctx.*`) is a
+ * genuinely un-Kettled, plain-kotlinc-built, unsigned, single-release jar that structurally carries every
+ * construct these tests need. Ships in CI as a regression guard.
  */
 class ExtContextFixtureHygieneTest {
     private val extContextFixtureJarPath: Path by lazy {
@@ -74,13 +71,12 @@ class ExtContextFixtureHygieneTest {
     fun `the exact class-entry set is present -- Point, PointKt, WeighingKt, Logger, no companion`() {
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
             val names = zip.entries().asSequence().map { it.name }.filter { it.endsWith(".class") }.toSet()
-            val expected =
-                setOf(
-                    "kettle/extctx/Point.class",
-                    "kettle/extctx/PointKt.class",
-                    "kettle/extctx/WeighingKt.class",
-                    "kettle/extctx/Logger.class",
-                )
+            val expected = setOf(
+                "kettle/extctx/Point.class",
+                "kettle/extctx/PointKt.class",
+                "kettle/extctx/WeighingKt.class",
+                "kettle/extctx/Logger.class",
+            )
             expected.forEach { assertTrue(it in names, "missing $it: $names") }
             assertFalse(
                 "kettle/extctx/Point\$Companion.class" in names,

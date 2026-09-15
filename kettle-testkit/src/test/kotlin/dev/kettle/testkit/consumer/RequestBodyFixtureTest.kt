@@ -54,11 +54,10 @@ import java.util.zip.ZipFile
  * ```
  */
 class RequestBodyFixtureTest {
-    private val requestBodyFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.requestBodyFixture.jar")
-                ?: error("kettle.requestBodyFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val requestBodyFixtureJar: Path = Path.of(
+        System.getProperty("kettle.requestBodyFixture.jar")
+            ?: error("kettle.requestBodyFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     /** Drives the fixture jar through the REAL production assembler. */
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
@@ -220,12 +219,11 @@ class RequestBodyFixtureTest {
                 kettle.requestbody.ByteBody.create(Array[Int](1, 2, 3, 4)).describe()
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("ByteBodyConsumer.scala" to src),
-                tmp.resolve("out-bytebody"),
-                listOf(d.jar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("ByteBodyConsumer.scala" to src),
+            tmp.resolve("out-bytebody"),
+            listOf(d.jar),
+        )
         val signature = missingTypeSignature(result.output)
         RequestBodyEvidence.record(
             "32-01-fixture-bytebody-overloads",
@@ -286,12 +284,11 @@ class RequestBodyFixtureTest {
               def run(): String = kettle.requestbody.ByteBody.create("hello").describe()
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("ByteBodyCleanConsumer.scala" to src),
-                tmp.resolve("out-bytebody-clean"),
-                listOf(d.jar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("ByteBodyCleanConsumer.scala" to src),
+            tmp.resolve("out-bytebody-clean"),
+            listOf(d.jar),
+        )
         val signature = missingTypeSignature(result.output)
         RequestBodyEvidence.record(
             "32-01-fixture-bytebody-clean-control",
@@ -364,27 +361,25 @@ class RequestBodyFixtureTest {
               }
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("AllArraysConsumer.scala" to src),
-                tmp.resolve("out-allarrays"),
-                listOf(d.jar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("AllArraysConsumer.scala" to src),
+            tmp.resolve("out-allarrays"),
+            listOf(d.jar),
+        )
         val signature = missingTypeSignature(result.output)
 
         val allArraysTasty = DerivedTastyInspector.tastyEntries(d.jar)["kettle/requestbody/AllArrays.tasty"]
         val nameRuns = allArraysTasty?.let { printableRuns(it) } ?: emptyList()
-        val arraySimpleNames =
-            listOf(
-                "ByteArray",
-                "IntArray",
-                "LongArray",
-                "ShortArray",
-                "FloatArray",
-                "DoubleArray",
-                "BooleanArray",
-                "CharArray",
-            )
+        val arraySimpleNames = listOf(
+            "ByteArray",
+            "IntArray",
+            "LongArray",
+            "ShortArray",
+            "FloatArray",
+            "DoubleArray",
+            "BooleanArray",
+            "CharArray",
+        )
         val leakedArrayNames = arraySimpleNames.filter { name -> nameRuns.any { it.contains(name) } }
 
         RequestBodyEvidence.record(
@@ -465,12 +460,11 @@ class RequestBodyFixtureTest {
               }
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("AbstractBodyConsumer.scala" to src),
-                tmp.resolve("out-abstractbody"),
-                listOf(d.jar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("AbstractBodyConsumer.scala" to src),
+            tmp.resolve("out-abstractbody"),
+            listOf(d.jar),
+        )
 
         val needsToBeAbstractBlock =
             Regex("""(?s)(needs to be abstract.*?)(\n\s*\n|\Z)""").find(result.output)?.groupValues?.get(1)
@@ -560,12 +554,11 @@ class RequestBodyFixtureTest {
               override def writeToLike(sink: java.lang.StringBuilder): Unit = { sink.append("w"); () }
             }
             """.trimIndent()
-        val result =
-            ConsumerJarOracle.compileAgainst(
-                mapOf("MyBodyMissingKind.scala" to src),
-                tmp.resolve("out-abstractbody-missing"),
-                listOf(d.jar),
-            )
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("MyBodyMissingKind.scala" to src),
+            tmp.resolve("out-abstractbody-missing"),
+            listOf(d.jar),
+        )
         RequestBodyEvidence.record(
             "32-01-fixture-abstract-subclass-anti-vacuity",
             buildString {

@@ -35,7 +35,7 @@ private fun <T> AnnotationNode.value(key: String): T? {
 /**
  * Reconstructs a [Metadata] annotation instance from this class's `@kotlin.Metadata` ASM annotation node --
  * the same recipe `kettle-metadata-frontend`'s own test-scope `MetadataFixtures.kt` uses (not directly
- * reusable here: that file is test-scope in a DIFFERENT module). Returns `null` if the class carries none.
+ * reusable here: that file is test-scope in a different module). Returns `null` if the class carries none.
  */
 private fun ClassNode.reconstructMetadataAnnotation(): Metadata? {
     val ann = metadataAnnotation() ?: return null
@@ -57,50 +57,41 @@ private fun classBytesFromJar(jar: Path, entry: String): ByteArray = ZipFile(jar
 }
 
 /**
- * **PERMANENT, MEASUREMENT ONLY — carries no requirement ID.** Ships and runs in CI, like
- * `MetadataVersionGroundTruthTest` (the same style this class follows). Pins 22-RESEARCH.md's Finding 1
- * (the `contextReceiverTypes` vacuous-satisfaction finding) as a falsifiable, permanent regression test, so a
- * future kotlinc/`kotlin-metadata-jvm` bump that actually starts populating the legacy field again fails
- * loudly HERE rather than silently invalidating this project's documented rationale for never implementing a
- * `contextReceiverTypes` fallback (`MetadataMemberExtractor.kt`'s own comment).
+ * Ships and runs in CI as a permanent regression test, like `MetadataVersionGroundTruthTest`. Pins the
+ * `contextReceiverTypes` vacuous-satisfaction finding: a future kotlinc/`kotlin-metadata-jvm` bump that
+ * actually starts populating the legacy field again fails loudly here rather than silently invalidating
+ * this project's documented rationale for never implementing a `contextReceiverTypes` fallback
+ * (`MetadataMemberExtractor.kt`'s own comment).
  *
- * **Approach taken for the CLI-rejection half (test 1), and why:** 22-RESEARCH.md's own measurement already
- * directly and reproducibly invoked the pinned `kotlin-compiler-embeddable:2.4.0` with `-Xcontext-receivers`
- * and captured the CLI's exact rejection text (quoted verbatim below). Re-doing that invocation from THIS
- * test would require adding a NEW `kotlin-compiler-embeddable`/K2JVMCompiler dependency to `kettle-testkit`
- * — grepped and confirmed absent from every module this test could live in (`kettle-testkit` has no compiler
- * dependency at all; `kctfork`, which wraps the embeddable compiler, is scoped to `kettle-compiler-plugin`
- * only, a module this fixture-jar-consuming test does not belong in). Per this plan's own documented
- * fallback, test 1 is therefore a QUOTED, DATED citation of 22-RESEARCH.md's own reproducible measurement
- * (below), not a live re-invocation — no new Gradle dependency was added for it. Test 2 (the load-bearing
- * regression pin) IS a live measurement: it reads the REAL compiled `@Metadata` off this plan's own
- * `extContextFixtureJar` (Task 1), added no new dependency beyond `kotlin-metadata-jvm`
- * (`kettle-testkit`'s own build file), which this project already pins and uses elsewhere.
+ * Test 1 (the CLI-rejection half) is a quoted, dated citation of a previous reproducible measurement
+ * rather than a live re-invocation: re-invoking `kotlin-compiler-embeddable` with `-Xcontext-receivers`
+ * would require adding a new compiler dependency to `kettle-testkit`, which has none (`kctfork`, which
+ * wraps the embeddable compiler, is scoped to `kettle-compiler-plugin` only). Test 2 (the load-bearing
+ * regression pin) is a live measurement: it reads the real compiled `@Metadata` off `extContextFixtureJar`,
+ * using only `kotlin-metadata-jvm`, which this project already pins and uses elsewhere.
  *
- * **QUOTED (dated 2026-09-05, 22-RESEARCH.md "Code Examples" section, pinned kotlinc 2.4.0, reproduced
- * verbatim from that research pass's own live measurement):**
+ * Quoted, pinned kotlinc 2.4.0:
  * ```
  * $ java -cp kotlin-compiler-embeddable-2.4.0.jar:... org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
  *     -Xcontext-receivers -d out src/Probe.kt
  * error: experimental context receivers are superseded by context parameters.
  * Remove the '-Xcontext-receivers' compiler argument and migrate to the new syntax.
  * ```
- * This is a hard CLI-level rejection of the `-Xcontext-receivers` flag itself -- there is no toolchain trick
- * (older/newer `-Xmetadata-version`, etc.) that reaches the legacy `contextReceiverTypes`-populating shape on
- * this project's pinned kotlinc, because the rejection happens before any source is even parsed.
+ * This is a hard CLI-level rejection of the `-Xcontext-receivers` flag itself -- there is no toolchain
+ * trick (older/newer `-Xmetadata-version`, etc.) that reaches the legacy `contextReceiverTypes`-populating
+ * shape on this project's pinned kotlinc, because the rejection happens before any source is even parsed.
  */
 class ContextReceiverTypesMeasurementTest {
-    private val extContextFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.extContextFixture.jar")
-                ?: error("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val extContextFixtureJar: Path = Path.of(
+        System.getProperty("kettle.extContextFixture.jar")
+            ?: error("kettle.extContextFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     /**
-     * Test 1 -- the CLI-rejection half, pinned as a QUOTED citation (see class KDoc for why this is not a
-     * live re-invocation). This test asserts against the citation TEXT itself, so it is still falsifiable:
-     * if a future edit to this file's own KDoc citation drops the load-bearing substrings, this test catches
-     * it, even though it does not re-run the compiler.
+     * The CLI-rejection half, pinned as a quoted citation (see class KDoc for why this is not a live
+     * re-invocation). Asserts against the citation text itself, so it is still falsifiable: if a future
+     * edit to this file's own KDoc citation drops the load-bearing substrings, this test catches it, even
+     * though it does not re-run the compiler.
      */
     @Test
     fun `the -Xcontext-receivers CLI rejection is pinned as a dated, quoted citation of 22-RESEARCH,md's own measurement`() {
@@ -120,14 +111,14 @@ class ContextReceiverTypesMeasurementTest {
     }
 
     /**
-     * Test 2 -- the load-bearing, LIVE measurement. Reads the REAL compiled `@Metadata` off
-     * `kettle/extctx/WeighingKt.class` (this plan's own `extContextFixtureJar`, Task 1's `weight` fixture
-     * function) and asserts `KmFunction.contextParameters == ["logger"]` (populated, Kotlin 2.2+ named shape)
-     * while `KmFunction.contextReceiverTypes` is EMPTY -- even though a context parameter genuinely exists.
-     * The front-end's decision not to implement a `contextReceiverTypes` fallback (`MetadataMemberExtractor`'s
-     * own comment) is therefore VACUOUSLY correct on this toolchain: there is no artifact this project's
-     * pinned kotlinc can ever produce that populates the legacy field, so reading it always finds nothing to
-     * read regardless of whether the front-end bothers to look.
+     * The load-bearing live measurement. Reads the real compiled `@Metadata` off
+     * `kettle/extctx/WeighingKt.class`'s `weight` fixture function and asserts
+     * `KmFunction.contextParameters == ["logger"]` (populated, Kotlin 2.2+ named shape) while
+     * `KmFunction.contextReceiverTypes` is empty -- even though a context parameter genuinely exists. The
+     * front-end's decision not to implement a `contextReceiverTypes` fallback is therefore vacuously
+     * correct on this toolchain: there is no artifact this project's pinned kotlinc can ever produce that
+     * populates the legacy field, so reading it always finds nothing regardless of whether the front-end
+     * bothers to look.
      */
     @OptIn(ExperimentalContextParameters::class, ExperimentalContextReceivers::class)
     @Suppress("DEPRECATION", "DEPRECATION_ERROR")

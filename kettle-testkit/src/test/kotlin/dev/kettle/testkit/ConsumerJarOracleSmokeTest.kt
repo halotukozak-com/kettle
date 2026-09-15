@@ -8,13 +8,12 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Phase 19 / CSPIKE-01: proves [ConsumerJarOracle] works — a real Scala 3 consumer compiles `-Werror`
- * and EXECUTES against a jar on both matrix legs.
+ * Proves [ConsumerJarOracle] works — a real Scala 3 consumer compiles `-Werror` and executes against a
+ * jar on both matrix legs.
  *
- * This is also the **falsifiable "before" control for Blocker A**: the toy jar is passed as a
- * [DerivedJarResult] even though it carries NO `TASTY` attribute (it was built by plain kotlinc, never
- * touched by Kettle), so scalac must see only the Java-interop shape (`getX()` compiles, `.x` does not).
- * 19-02 flips the second assertion once a real derived jar exists.
+ * Also serves as the "before" control: the toy jar is passed as a [DerivedJarResult] even though it
+ * carries no `TASTY` attribute (it was built by plain kotlinc, never touched by Kettle), so scalac must
+ * see only the Java-interop shape (`getX()` compiles, `.x` does not).
  */
 class ConsumerJarOracleSmokeTest {
     @Test
@@ -33,15 +32,14 @@ class ConsumerJarOracleSmokeTest {
               }
             }
             """.trimIndent()
-        val value =
-            ConsumerJarOracle.assertRoundTrips(
-                mapOf("JavaShapeConsumer.scala" to src),
-                out,
-                derived,
-                "kettle.consumer.JavaShapeConsumer",
-                "run",
-                4,
-            )
+        val value = ConsumerJarOracle.assertRoundTrips(
+            mapOf("JavaShapeConsumer.scala" to src),
+            out,
+            derived,
+            "kettle.consumer.JavaShapeConsumer",
+            "run",
+            4,
+        )
         assertEquals(4, value)
     }
 
@@ -49,8 +47,8 @@ class ConsumerJarOracleSmokeTest {
     fun `without a TASTY attribute the Kotlin property is NOT visible as a Scala field`(
         @TempDir out: Path,
     ) {
-        // The control 19-02 inverts: once the derived jar carries a real TASTY attribute, `p.x` resolves
-        // as a native Scala 3 field access. Today, against the un-derived toy jar, it must fail to compile.
+        // Once the derived jar carries a real TASTY attribute, `p.x` resolves as a native Scala 3 field
+        // access. Against the un-derived toy jar, it must fail to compile.
         val derived = DerivedJarResult(ConsumerJarOracle.toyFixtureJar)
         val src =
             """

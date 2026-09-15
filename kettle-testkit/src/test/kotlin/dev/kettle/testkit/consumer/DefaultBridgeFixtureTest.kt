@@ -14,21 +14,19 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /**
- * Phase 39 / DEFAULTBRIDGE-01 -- the `defaultBridgeFixture` jar's own honest pre-fix (RED) derivation/
- * compile/execute baseline (plan 39-02 Task 1), plus (once landed) the rung-3 hard-asserted proof against
- * the relaxed mapper gate (Task 3). Mirrors `CompanionFixtureTest`'s own derive/deriveRecording/
+ * The `defaultBridgeFixture` jar's own derivation/compile/execute baseline, plus the hard-asserted proof
+ * against the relaxed mapper gate. Mirrors `CompanionFixtureTest`'s own derive/deriveRecording/
  * record-before-assert shape verbatim.
  *
- * This test class touches ZERO production code. It only drives the REAL production
+ * This test class touches zero production code. It only drives the real production
  * [DerivedJarAssembler.assemble] over the plain-kotlinc `defaultBridgeFixture` jar and inspects real,
  * ASM/tasty-read bytecode/derivation output.
  */
 class DefaultBridgeFixtureTest {
-    private val defaultBridgeFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.defaultBridgeFixture.jar")
-                ?: error("kettle.defaultBridgeFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val defaultBridgeFixtureJar: Path = Path.of(
+        System.getProperty("kettle.defaultBridgeFixture.jar")
+            ?: error("kettle.defaultBridgeFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     /** Drives the fixture jar through the REAL production assembler. */
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
@@ -39,10 +37,10 @@ class DefaultBridgeFixtureTest {
     )
 
     /**
-     * Wraps [derive] in `runCatching`, records -- via [DefaultBridgeEvidence], BEFORE rethrowing -- the
-     * Scala matrix leg, the fixture jar path, and either the full stack trace of the thrown `Throwable` or
-     * the full derivation report. Recording ALWAYS happens before any assertion or rethrow so a red run
-     * never destroys its own evidence.
+     * Wraps [derive] in `runCatching`, records via [DefaultBridgeEvidence] before rethrowing -- the Scala
+     * matrix leg, the fixture jar path, and either the full stack trace of the thrown `Throwable` or the
+     * full derivation report. Recording always happens before any assertion or rethrow so a red run never
+     * destroys its own evidence.
      */
     private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
         val outcome = runCatching { derive(tmp) }
@@ -87,9 +85,9 @@ class DefaultBridgeFixtureTest {
     ) {
         val d = deriveRecording(tmp, "39-02-red-baseline")
 
-        // The negative control: an ordinary, non-extension function with a trailing default, already
-        // callable today via the unchanged DEFARG-01/02/03 mechanism -- compiled and run on its own so a
-        // RED reduced-arity extension call (below) can never drag it down inside the SAME compilation unit.
+        // Negative control: an ordinary, non-extension function with a trailing default, already callable
+        // via the unchanged default-argument mechanism -- compiled and run on its own so a failing
+        // reduced-arity extension call (below) can never drag it down inside the same compilation unit.
         val plainSrc =
             """
             package kettle.consumer.defaultbridge
@@ -117,9 +115,8 @@ class DefaultBridgeFixtureTest {
                 null
             }
 
-        // The RED trigger: an extension function's reduced-arity default call. TODAY (pre-fix) this fails
-        // either to compile or to execute -- compiled in its OWN, separate compilation unit so its honest
-        // pre-fix failure never masks the negative control above.
+        // The trigger under test: an extension function's reduced-arity default call, compiled in its own,
+        // separate compilation unit so a failure here never masks the negative control above.
         val reducedSrc =
             """
             package kettle.consumer.defaultbridge
@@ -187,19 +184,17 @@ class DefaultBridgeFixtureTest {
             "anti-vacuity: expected a Zones-facade .tasty entry among derived entries; actual: $tastyKeys",
         )
 
-        // Negative control: must succeed regardless of this phase's own fix -- describePlain is an
-        // ordinary non-extension function, already callable today via the unchanged DEFARG-01/02/03
-        // mechanism.
+        // Negative control: must succeed regardless -- describePlain is an ordinary non-extension
+        // function, already callable via the unchanged default-argument mechanism.
         assertTrue(plainResult.success, "expected describePlain to compile today\n\n${plainResult.output}")
         assertEquals("a!", plainOutcome?.getOrThrow(), "describePlain -- negative control")
 
-        // The RED assertion, recorded honestly and permissively: IF the reduced-arity extension call
-        // happens to compile and run (the fixed, post-39-02 state), it must return the correct value; if it
-        // does not compile/execute (today's pre-fix state, the genuine RED this task captures), that is
-        // expected and this assertion is vacuously satisfied. This lets the SAME test method stay green both
-        // before and after Task 2's fix lands, mirroring CompanionFixtureTest's own permissive RED-baseline
-        // shape -- the real, hard RED pin for this plan lives in DefaultArgumentMappingTest's mapper-level
-        // unit test instead.
+        // Permissive assertion: if the reduced-arity extension call happens to compile and run, it must
+        // return the correct value; if it does not compile/execute, that is expected and this assertion is
+        // vacuously satisfied. This lets the same test method stay green regardless of whether the
+        // reduced-arity overload has landed yet, mirroring CompanionFixtureTest's own permissive
+        // baseline shape -- the hard pin lives in DefaultArgumentMappingTest's mapper-level unit test
+        // instead.
         if (reducedResult.success) {
             assertEquals(
                 "p:z",
@@ -216,11 +211,11 @@ class DefaultBridgeFixtureTest {
     ) {
         val d = deriveRecording(tmp, "39-02-defaultbridge-rung3")
 
-        // MEASURED (real Scala 3 semantics, not a Kettle gap -- ExtensionContextParamProofTest's own KDoc
-        // already documents this exact fact for `kettle.extctx.doubled`): a real top-level Kotlin extension
-        // function maps to a genuine Scala 3 top-level `extension` member, not a member of the receiver's
-        // own type -- dot-syntax (`Zone("z").describe("p")`) needs the extension method itself in scope via
-        // an explicit `import kettle.defaultbridge.describe`, exactly as dotc's own "could be made available
+        // Real Scala 3 semantics, not a Kettle gap (see ExtensionContextParamProofTest for the same fact
+        // documented against `kettle.extctx.doubled`): a real top-level Kotlin extension function maps to
+        // a genuine Scala 3 top-level `extension` member, not a member of the receiver's own type --
+        // dot-syntax (`Zone("z").describe("p")`) needs the extension method itself in scope via an
+        // explicit `import kettle.defaultbridge.describe`, exactly as dotc's own "could be made available
         // as an extension method" diagnostic suggests when the import is missing.
         val src =
             """
@@ -252,10 +247,9 @@ class DefaultBridgeFixtureTest {
 
         val tastyEntries = DerivedTastyInspector.tastyEntries(d.jar)
         val tastyKeys = tastyEntries.keys.sorted()
-        // Every skip mentioning `describe`/`Zone` is targeted -- this is the exact fact DEFAULTBRIDGE-01's
-        // own rung-3 bar turns on (mirrors CompanionFixtureTest's own targeted-skip-assertion fallback,
-        // since deriveRecording is deliberately not gated on d.skipped.isEmpty() -- the fixture jar may
-        // legitimately carry other, unrelated skips).
+        // Every skip mentioning `describe`/`Zone` is targeted, mirroring CompanionFixtureTest's own
+        // targeted-skip-assertion fallback, since deriveRecording is deliberately not gated on
+        // d.skipped.isEmpty() -- the fixture jar may legitimately carry other, unrelated skips.
         val targetedSkips = d.skipped.filter { it.contains("describe") || it.contains("Zone") }
 
         // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.

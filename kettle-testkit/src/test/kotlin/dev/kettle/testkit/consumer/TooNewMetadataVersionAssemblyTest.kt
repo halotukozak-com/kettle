@@ -46,11 +46,10 @@ import kotlin.io.path.outputStream
  * it drives the real `dev.kettle.consumer.DerivedJarAssembler`.
  */
 class TooNewMetadataVersionAssemblyTest {
-    private val dataEnumSealedFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.dataEnumSealedFixture.jar")
-                ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val dataEnumSealedFixtureJar: Path = Path.of(
+        System.getProperty("kettle.dataEnumSealedFixture.jar")
+            ?: error("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 

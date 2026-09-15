@@ -10,9 +10,8 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 19 / CSPIKE-01: mechanical proof that the toy fixture jar (`kettle.sample.*`) is a genuinely
- * un-Kettled, plain-kotlinc-built jar — the falsifiable baseline every derived-jar proof (19-02) is
- * measured against.
+ * Mechanical proof that the toy fixture jar (`kettle.sample.*`) is a genuinely un-Kettled, plain-kotlinc-
+ * built jar -- the baseline every derived-jar proof is measured against.
  */
 class ToyFixtureHygieneTest {
     private val toyFixtureJarPath: Path by lazy {

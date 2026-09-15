@@ -28,11 +28,10 @@ import java.util.zip.ZipFile
  * the IR path's own `13-INNER-VERDICT.md` refusal.
  */
 class InnerClassConsumerProofTest {
-    private val reachFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.reachFixture.jar")
-                ?: error("kettle.reachFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val reachFixtureJar: Path = Path.of(
+        System.getProperty("kettle.reachFixture.jar")
+            ?: error("kettle.reachFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     private val kotlinStdlibJar: Path = Path.of(Unit::class.java.protectionDomain.codeSource.location.toURI())
 

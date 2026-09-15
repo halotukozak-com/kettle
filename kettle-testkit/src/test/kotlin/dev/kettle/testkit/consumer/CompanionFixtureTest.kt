@@ -17,20 +17,17 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
 
 /**
- * Phase 38 / COMPANION-01+02, plan 38-01 — the companionFixture jar's own bytecode-shape pin plus the
- * honest pre-fix (RED) derivation/compile/execute baseline. Plans 38-03 and 38-04 land the actual fixes;
- * this file establishes the substrate both cite and measures where things stand before either lands.
+ * The companionFixture jar's own bytecode-shape pin plus a derivation/compile/execute baseline.
  *
- * This test class touches ZERO production code. It only drives the REAL production
+ * This test class touches zero production code. It only drives the real production
  * [DerivedJarAssembler.assemble] over the plain-kotlinc `companionFixture` jar and inspects real,
  * ASM-read bytecode.
  */
 class CompanionFixtureTest {
-    private val companionFixtureJar: Path =
-        Path.of(
-            System.getProperty("kettle.companionFixture.jar")
-                ?: error("kettle.companionFixture.jar is not set -- the test task must inject the fixture jar"),
-        )
+    private val companionFixtureJar: Path = Path.of(
+        System.getProperty("kettle.companionFixture.jar")
+            ?: error("kettle.companionFixture.jar is not set -- the test task must inject the fixture jar"),
+    )
 
     /** Drives the fixture jar through the REAL production assembler. */
     private fun derive(tmp: Path): DerivedJarAssembler.DerivedJar = DerivedJarAssembler.assemble(
@@ -41,9 +38,9 @@ class CompanionFixtureTest {
     )
 
     /**
-     * Wraps [derive] in `runCatching`, records — via [CompanionEvidence], BEFORE rethrowing — the Scala
+     * Wraps [derive] in `runCatching`, records via [CompanionEvidence] before rethrowing -- the Scala
      * matrix leg, the fixture jar path, and either the full stack trace of the thrown `Throwable` or the
-     * full derivation report. Recording ALWAYS happens before any assertion or rethrow so a red run never
+     * full derivation report. Recording always happens before any assertion or rethrow so a red run never
      * destroys its own evidence.
      */
     private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar {
@@ -136,8 +133,7 @@ class CompanionFixtureTest {
             )
         }
 
-        // 2. Signal$Companion.class must declare NO getter for either @JvmField-hoisted constant --
-        //    the exact fact COMPANION-01's root cause turns on.
+        // 2. Signal$Companion.class must declare no getter for either @JvmField-hoisted constant.
         listOf("getREADY", "getDONE").forEach { getter ->
             assertTrue(
                 signalCompanion.methods.none { it.name == getter },
@@ -155,8 +151,7 @@ class CompanionFixtureTest {
                 "(negative control); methods=$signalCompanionMethods",
         )
 
-        // 4. Envelope$Companion.class's only real compiled member is `create`, never `invoke` -- the exact
-        //    fact COMPANION-02's root cause turns on.
+        // 4. Envelope$Companion.class's only real compiled member is `create`, never `invoke`.
         assertTrue(
             envelopeCompanion.methods.any {
                 it.name == "create" && it.desc == "(Ljava/lang/String;I)Lkettle/companion/Envelope;"
@@ -266,11 +261,10 @@ class CompanionFixtureTest {
     ) {
         val d = deriveRecording(tmp, "38-03-companion01-rung3")
 
-        // 38-04's own scope (COMPANION-02, Envelope's `invoke`) is not fixed by this plan -- the fixture
-        // jar's derivation may still carry an UNRELATED skip for it, so this test deliberately does NOT use
-        // ConsumerJarOracle.assertRoundTrips (which hard-requires an empty skip list). The one fact THIS
-        // plan owns is asserted directly below: no skip may mention getREADY/getDONE, the exact pre-fix
-        // skip shape 38-01's own baseline recorded.
+        // Envelope's `invoke` is a separate concern not covered here -- the fixture jar's derivation may
+        // still carry an unrelated skip for it, so this test deliberately does not use
+        // ConsumerJarOracle.assertRoundTrips (which hard-requires an empty skip list). The one fact
+        // asserted directly below: no skip may mention getREADY/getDONE.
         val src =
             """
             package kettle.consumer.companion

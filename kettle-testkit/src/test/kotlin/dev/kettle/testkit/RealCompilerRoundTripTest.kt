@@ -30,20 +30,18 @@ class RealCompilerRoundTripTest {
         @TempDir tmp: Path,
     ) {
         val consumerOut = tmp.resolve("consumer")
-        val compiled =
-            ScalaOracle.compile(
-                sources = mapOf(ConsumerFixtures.CONSUMER_FILE_NAME to ConsumerFixtures.CONSUMER_SOURCE),
-                outDir = consumerOut,
-                extraClasspath = listOf(fixtureOut),
-            )
+        val compiled = ScalaOracle.compile(
+            sources = mapOf(ConsumerFixtures.CONSUMER_FILE_NAME to ConsumerFixtures.CONSUMER_SOURCE),
+            outDir = consumerOut,
+            extraClasspath = listOf(fixtureOut),
+        )
         assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
 
-        val value =
-            ScalaOracle.invokeObjectMethod(
-                classpath = listOf(consumerOut, fixtureOut),
-                objectFqn = ConsumerFixtures.CONSUMER_OBJECT,
-                methodName = ConsumerFixtures.CONSUMER_METHOD,
-            )
+        val value = ScalaOracle.invokeObjectMethod(
+            classpath = listOf(consumerOut, fixtureOut),
+            objectFqn = ConsumerFixtures.CONSUMER_OBJECT,
+            methodName = ConsumerFixtures.CONSUMER_METHOD,
+        )
         assertEquals(ConsumerFixtures.EXPECTED_RESULT, value)
     }
 
@@ -51,22 +49,20 @@ class RealCompilerRoundTripTest {
     fun `exhaustive match compiles under -Werror but a non-exhaustive one does not`(
         @TempDir tmp: Path,
     ) {
-        val control =
-            ScalaOracle.compile(
-                sources = mapOf(ConsumerFixtures.CONSUMER_FILE_NAME to ConsumerFixtures.CONSUMER_SOURCE),
-                outDir = tmp.resolve("control"),
-                extraClasspath = listOf(fixtureOut),
-                options = listOf("-Werror"),
-            )
+        val control = ScalaOracle.compile(
+            sources = mapOf(ConsumerFixtures.CONSUMER_FILE_NAME to ConsumerFixtures.CONSUMER_SOURCE),
+            outDir = tmp.resolve("control"),
+            extraClasspath = listOf(fixtureOut),
+            options = listOf("-Werror"),
+        )
         assertTrue(control.success, "exhaustive consumer must compile warning-free:\n" + control.output)
 
-        val nonExhaustive =
-            ScalaOracle.compile(
-                sources = mapOf("NonExhaustive.scala" to ConsumerFixtures.NON_EXHAUSTIVE_SOURCE),
-                outDir = tmp.resolve("non-exhaustive"),
-                extraClasspath = listOf(fixtureOut),
-                options = listOf("-Werror"),
-            )
+        val nonExhaustive = ScalaOracle.compile(
+            sources = mapOf("NonExhaustive.scala" to ConsumerFixtures.NON_EXHAUSTIVE_SOURCE),
+            outDir = tmp.resolve("non-exhaustive"),
+            extraClasspath = listOf(fixtureOut),
+            options = listOf("-Werror"),
+        )
         assertFalse(nonExhaustive.success, "non-exhaustive match must be rejected:\n" + nonExhaustive.output)
     }
 
@@ -74,12 +70,11 @@ class RealCompilerRoundTripTest {
     fun `consumer with a type error against the emitted API is rejected`(
         @TempDir tmp: Path,
     ) {
-        val result =
-            ScalaOracle.compile(
-                sources = mapOf("TypeError.scala" to ConsumerFixtures.TYPE_ERROR_SOURCE),
-                outDir = tmp.resolve("type-error"),
-                extraClasspath = listOf(fixtureOut),
-            )
+        val result = ScalaOracle.compile(
+            sources = mapOf("TypeError.scala" to ConsumerFixtures.TYPE_ERROR_SOURCE),
+            outDir = tmp.resolve("type-error"),
+            extraClasspath = listOf(fixtureOut),
+        )
         assertFalse(result.success, "type error must be rejected:\n" + result.output)
         assertTrue(result.errorCount >= 1, "expected at least one error, got " + result.errorCount)
     }

@@ -10,14 +10,9 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * Phase 24 / 24-02 (CVALID-01 headless Arrow gate): grep-hard proof that the Arrow glue fixture jar
- * (`com.example.arrowglue.*`) is a genuinely un-Kettled, plain-kotlinc-built, UNSIGNED, single-release jar
- * providing the `Main.scala`-mirroring helper surface (`parsePositive`/`lookupGreeting`/`noScores`/
- * `oneScore`/`bothScores`) over the REAL published `io.arrow-kt:arrow-core` jar -- never a jar Kettle itself
- * touched.
- *
- * PERMANENT -- ships in CI as a regression guard, like `NestedClassifierFixtureHygieneTest`. Ticks no
- * requirement ID (`requirements: []` per this plan's own frontmatter).
+ * Grep-hard proof that the Arrow glue fixture jar (`com.example.arrowglue.*`) is a genuinely un-Kettled,
+ * plain-kotlinc-built, unsigned, single-release jar providing helper functions over the real published
+ * `io.arrow-kt:arrow-core` jar -- never a jar Kettle itself touched. Ships in CI as a regression guard.
  */
 class ArrowGlueFixtureHygieneTest {
     private val arrowGlueFixtureJarPath: Path by lazy {
