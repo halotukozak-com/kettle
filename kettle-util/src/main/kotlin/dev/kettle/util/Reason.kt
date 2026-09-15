@@ -41,7 +41,7 @@ inline fun abort(diagnostic: () -> String): Nothing {
  */
 @OptIn(ExperimentalContracts::class)
 inline fun reason(op: context(ReasonContext) () -> Unit): String? {
-    contract { callsInPlace(op, InvocationKind.EXACTLY_ONCE) }
+    contract { callsInPlace(op, InvocationKind.AT_MOST_ONCE) }
     return context(ReasonContext()) {
         try {
             op()
