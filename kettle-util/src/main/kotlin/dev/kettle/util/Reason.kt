@@ -6,7 +6,7 @@ import kotlin.contracts.contract
 import kotlin.coroutines.cancellation.CancellationException
 
 @PublishedApi
-internal class ReasonBreak(val text: String) : CancellationException() {
+internal class ReasonBreak(val text: String?) : CancellationException() {
     override fun fillInStackTrace(): Throwable? = null
 }
 
@@ -34,6 +34,9 @@ inline fun abort(diagnostic: () -> String): Nothing {
     contract { callsInPlace(diagnostic, InvocationKind.EXACTLY_ONCE) }
     throw ReasonBreak(diagnostic())
 }
+
+context(_: ReasonContext)
+fun success(): Nothing = throw ReasonBreak(null)
 
 /**
  * Runs [op], returning the first [assume] failure's diagnostic string, or null when every [assume] in [op]
