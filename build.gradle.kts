@@ -23,6 +23,11 @@ val kettleTestRepoDir = layout.buildDirectory.dir("kettle-test-repo")
 val publishableModules =
     setOf(
         "kettle-model",
+        // Load-bearing transitive dependency: kettle-mapper/kettle-metadata-frontend/kettle-tasty-emitter
+        // each have implementation(project(":kettle-util")), which becomes a real Maven <dependency> in
+        // their published POMs -- unpublished, that dependency fails to resolve the first time a consumer
+        // (e.g. kettle-gradle-plugin's functional tests) resolves the full graph by Maven coordinate.
+        "kettle-util",
         "kettle-mapper",
         "kettle-tasty-emitter",
         "kettle-compiler-plugin",
