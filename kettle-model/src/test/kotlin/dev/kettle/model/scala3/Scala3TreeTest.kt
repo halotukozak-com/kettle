@@ -22,7 +22,7 @@ class Scala3TreeTest {
         simpleName = name,
     )
 
-    // --- Scala3SourceUnit path derivation (Task 2 behavior bullet 1) ---
+    // --- Scala3SourceUnit path derivation ---
 
     @Test
     fun `tastyPath classPath and moduleClassPath for a companion pair`() {
@@ -159,7 +159,7 @@ class Scala3TreeTest {
         assertEquals($$"Solo$", obj.moduleClassName)
     }
 
-    // --- File layout table rows (interfaces section), one test per row ---
+    // --- file layout, one test per row ---
 
     @Test
     fun `layout row - class Foo yields Foo tasty and Foo class only`() {
@@ -193,7 +193,7 @@ class Scala3TreeTest {
         assertEquals($$"kettle/emitted/Tops$package$.class", unit.moduleClassPath)
     }
 
-    // --- Phase 4 (04-02): nested/applied Scala3TypeRef ---
+    // --- nested/applied Scala3TypeRef ---
 
     private val colorRef = Scala3TypeRef("kettle.sample", "Color")
 
@@ -219,19 +219,18 @@ class Scala3TreeTest {
         }
     }
 
-    // --- Phase 4 (04-02): Scala3ClassDef case-class shape ---
+    // --- Scala3ClassDef case-class shape ---
 
     @Test
     fun `a case class with matching ctorParams and caseAccessors constructs and reports its arity`() {
-        val cls =
-            Scala3ClassDef(
-                packageName = pkg,
-                simpleName = "Point",
-                classParent = Scala3TypeRef.OBJECT,
-                isCase = true,
-                ctorParams = listOf(Scala3Param("x", Scala3TypeRef.INT)),
-                caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT)),
-            )
+        val cls = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "Point",
+            classParent = Scala3TypeRef.OBJECT,
+            isCase = true,
+            ctorParams = listOf(Scala3Param("x", Scala3TypeRef.INT)),
+            caseAccessors = listOf(Scala3ValDef("x", Scala3TypeRef.INT)),
+        )
         assertEquals(1, cls.arity)
     }
 
@@ -262,35 +261,33 @@ class Scala3TreeTest {
         }
     }
 
-    // --- Phase 4 (04-02): Scala3ClassDef enum-root shape ---
+    // --- Scala3ClassDef enum-root shape ---
 
     @Test
     fun `an enum root carries ENUM SEALED ABSTRACT flags and the scala-reflect-Enum parent`() {
-        val root =
-            Scala3ClassDef(
-                packageName = pkg,
-                simpleName = "Color",
-                classParent = Scala3TypeRef.REFLECT_ENUM,
-                isEnum = true,
-                isSealed = true,
-                isAbstract = true,
-            )
+        val root = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "Color",
+            classParent = Scala3TypeRef.REFLECT_ENUM,
+            isEnum = true,
+            isSealed = true,
+            isAbstract = true,
+        )
         assertTrue(root.isEnum)
         assertTrue(root.isSealed)
         assertTrue(root.isAbstract)
         assertEquals(Scala3TypeRef.REFLECT_ENUM, root.classParent)
     }
 
-    // --- Phase 4 (04-02): Scala3ObjectDef enum-case companion ---
+    // --- Scala3ObjectDef enum-case companion ---
 
     @Test
     fun `an object with distinct contiguous enum case ordinals constructs`() {
-        val obj =
-            Scala3ObjectDef(
-                packageName = pkg,
-                simpleName = "Color",
-                enumCases = listOf(Scala3EnumCase("Red", 0, colorRef), Scala3EnumCase("Green", 1, colorRef)),
-            )
+        val obj = Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = "Color",
+            enumCases = listOf(Scala3EnumCase("Red", 0, colorRef), Scala3EnumCase("Green", 1, colorRef)),
+        )
         assertEquals(2, obj.enumCases.size)
     }
 
@@ -316,29 +313,27 @@ class Scala3TreeTest {
         }
     }
 
-    // --- Phase 4 (04-02): Scala3Annotation ---
+    // --- Scala3Annotation ---
 
     @Test
     fun `an annotation with a term argument is attachable to an enum root`() {
-        val annotation =
-            Scala3Annotation(
-                type = Scala3TypeRef.CHILD_ANNOTATION,
-                termArgumentOwner = colorRef,
-                termArgumentName = "Red",
-            )
-        val root =
-            Scala3ClassDef(
-                packageName = pkg,
-                simpleName = "Color",
-                classParent = Scala3TypeRef.REFLECT_ENUM,
-                isEnum = true,
-                isSealed = true,
-                annotations = listOf(annotation),
-            )
+        val annotation = Scala3Annotation(
+            type = Scala3TypeRef.CHILD_ANNOTATION,
+            termArgumentOwner = colorRef,
+            termArgumentName = "Red",
+        )
+        val root = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "Color",
+            classParent = Scala3TypeRef.REFLECT_ENUM,
+            isEnum = true,
+            isSealed = true,
+            annotations = listOf(annotation),
+        )
         assertEquals(listOf(annotation), root.annotations)
     }
 
-    // --- Phase 5 (05-03): sealed @Child argument shapes ---
+    // --- sealed @Child argument shapes ---
 
     private val circleRef = Scala3TypeRef("kettle.emitted", "Circle")
 
@@ -351,12 +346,11 @@ class Scala3TreeTest {
 
     @Test
     fun `an annotation with a top-level term argument constructs`() {
-        val annotation =
-            Scala3Annotation(
-                Scala3TypeRef.CHILD_ANNOTATION,
-                termArgumentPackage = "kettle.emitted",
-                termArgumentName = "Loading",
-            )
+        val annotation = Scala3Annotation(
+            Scala3TypeRef.CHILD_ANNOTATION,
+            termArgumentPackage = "kettle.emitted",
+            termArgumentName = "Loading",
+        )
         assertEquals("kettle.emitted", annotation.termArgumentPackage)
         assertEquals("Loading", annotation.termArgumentName)
         assertFalse(annotation.hasTypeArgument)
@@ -411,19 +405,18 @@ class Scala3TreeTest {
 
     @Test
     fun `a sealed trait root carries a class-shaped child annotation`() {
-        val root =
-            Scala3ClassDef(
-                packageName = pkg,
-                simpleName = "Shape",
-                isTrait = true,
-                isSealed = true,
-                annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = circleRef)),
-            )
+        val root = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "Shape",
+            isTrait = true,
+            isSealed = true,
+            annotations = listOf(Scala3Annotation(Scala3TypeRef.CHILD_ANNOTATION, typeArgument = circleRef)),
+        )
         assertTrue(root.isSealed)
         assertEquals(1, root.annotations.size)
     }
 
-    // --- Phase 4 (04-02) regression: existing construction is unaffected ---
+    // --- regression: existing construction is unaffected ---
 
     @Test
     fun `plain Scala3ClassDef has all-default Phase 4 fields`() {
@@ -434,16 +427,15 @@ class Scala3TreeTest {
         assertTrue(cls.annotations.isEmpty())
     }
 
-    // --- Phase 6 (06-02): Scala3DefDef.receiverParam ---
+    // --- Scala3DefDef.receiverParam ---
 
     @Test
     fun `a Scala3DefDef with a receiverParam constructs and reports isExtension true`() {
-        val defDef =
-            Scala3DefDef(
-                name = "double",
-                returnType = Scala3TypeRef.INT,
-                receiverParam = Scala3Param("self", colorRef),
-            )
+        val defDef = Scala3DefDef(
+            name = "double",
+            returnType = Scala3TypeRef.INT,
+            receiverParam = Scala3Param("self", colorRef),
+        )
         assertTrue(defDef.isExtension)
         assertTrue(defDef.hasParamClause)
     }
@@ -481,16 +473,15 @@ class Scala3TreeTest {
         assertTrue(exception.message!!.contains("self"))
     }
 
-    // --- Phase 10 (10-03): Scala3DefDef.contextParams ---
+    // --- Scala3DefDef.contextParams ---
 
     @Test
     fun `a Scala3DefDef with a contextParams entry constructs and reports isContextual true`() {
-        val defDef =
-            Scala3DefDef(
-                name = "greet",
-                returnType = Scala3TypeRef.STRING,
-                contextParams = listOf(Scala3Param("logger", colorRef)),
-            )
+        val defDef = Scala3DefDef(
+            name = "greet",
+            returnType = Scala3TypeRef.STRING,
+            contextParams = listOf(Scala3Param("logger", colorRef)),
+        )
         assertTrue(defDef.isContextual)
         assertTrue(defDef.hasParamClause)
     }
@@ -557,7 +548,7 @@ class Scala3TreeTest {
         assertTrue(exception.message!!.contains("logger"))
     }
 
-    // --- Phase 8 (08-07): Scala3ObjectDef.nestedClasses/nestedObjects and Scala3ClassDef.owner ---
+    // --- Scala3ObjectDef.nestedClasses/nestedObjects and Scala3ClassDef.owner ---
 
     private fun nestedClassDef(name: String, owner: Scala3TypeRef) = Scala3ClassDef(
         packageName = pkg,
@@ -594,10 +585,9 @@ class Scala3TreeTest {
 
     @Test
     fun `a nestedObjects entry with no matching nestedClasses entry but no apply method is a standalone singleton and constructs`() {
-        // Phase 31 / DATAOBJ-01: the pre-31 blanket rejection is narrowed to an explicit partition -- a
-        // standalone nested singleton (no nestedClasses sibling, no synthesised `apply`) is now a legal
-        // shape: a Kotlin `object`/`data object` that is a sealed-hierarchy child declared in its parent's
-        // class body (see 31-NESTED-OBJECT-VERDICT.md).
+        // A standalone nested singleton (no nestedClasses sibling, no synthesised `apply`) is a legal shape:
+        // a Kotlin `object`/`data object` that is a sealed-hierarchy child declared in its parent's class
+        // body.
         val obj = objectDef("Either").copy(nestedObjects = listOf(objectDef("Left")))
         assertEquals(1, obj.nestedObjects.size)
         assertTrue(obj.nestedClasses.isEmpty())
@@ -605,10 +595,9 @@ class Scala3TreeTest {
 
     @Test
     fun `a nestedObjects entry with no matching nestedClasses entry that DOES carry an apply method is still rejected as an orphaned companion`() {
-        // The narrowed invariant's discriminator is [Scala3ObjectDef.methods] carrying a synthesised
-        // `apply` -- a nested case-class companion ALWAYS carries one (CaseClassSynthesis.companionMembers),
-        // so an unpaired entry with `apply` is a real bug (an orphaned companion), not DATAOBJ-01's new
-        // standalone-singleton shape.
+        // The discriminator is [Scala3ObjectDef.methods] carrying a synthesised `apply` -- a nested
+        // case-class companion ALWAYS carries one (CaseClassSynthesis.companionMembers), so an unpaired
+        // entry with `apply` is a real bug: an orphaned companion, not a standalone singleton.
         val applyMethod = Scala3DefDef(name = "apply", returnType = Scala3TypeRef(pkg, "Left"))
         assertThrows(IllegalArgumentException::class.java) {
             objectDef("Either").copy(nestedObjects = listOf(objectDef("Left").copy(methods = listOf(applyMethod))))
@@ -617,12 +606,10 @@ class Scala3TreeTest {
 
     @Test
     fun `a nestedObjects entry with an operator-alias apply forwarder is a legitimate standalone singleton, not an orphaned companion`() {
-        // Measured false-positive (DATAOBJ-01, found deriving real org.http4k:http4k-core:6.58.0.0):
-        // BodyMode.Memory/.Stream each declare a real `operator fun invoke(InputStream): Body`, which
-        // FIDELITY-02's operator-alias mechanism forwards to a Scala method literally named "apply" --
-        // a genuine business method, not CaseClassSynthesis output. The discriminator must key off
-        // `operatorAlias == null`, not mere method name, or every such real-world singleton would be
-        // wrongly rejected as an "orphaned companion".
+        // A real Kotlin `operator fun invoke(...)` forwards through the operator-alias mechanism to a
+        // Scala method literally named "apply" -- a genuine business method, not CaseClassSynthesis output.
+        // The discriminator must key off `operatorAlias == null`, not mere method name, or every such
+        // singleton would be wrongly rejected as an "orphaned companion".
         val aliasedApply =
             Scala3DefDef(name = "apply", returnType = Scala3TypeRef(pkg, "Body"), operatorAlias = "invoke")
         val obj = objectDef(
@@ -657,11 +644,10 @@ class Scala3TreeTest {
     @Test
     fun `a nestedClasses entry with a matching nestedObjects companion constructs`() {
         val ownerRef = Scala3TypeRef(pkg, "Either")
-        val obj =
-            objectDef("Either").copy(
-                nestedClasses = listOf(nestedClassDef("Left", ownerRef)),
-                nestedObjects = listOf(objectDef("Left")),
-            )
+        val obj = objectDef("Either").copy(
+            nestedClasses = listOf(nestedClassDef("Left", ownerRef)),
+            nestedObjects = listOf(objectDef("Left")),
+        )
         assertEquals(1, obj.nestedObjects.size)
     }
 
@@ -683,7 +669,7 @@ class Scala3TreeTest {
         assertNull(cls.owner)
     }
 
-    // --- ABSTRACT-01 (Phase 32, 32-04): Scala3DefDef.isAbstract / Scala3ValDef.isAbstract ---
+    // --- Scala3DefDef.isAbstract / Scala3ValDef.isAbstract ---
 
     @Test
     fun `Scala3DefDef without isAbstract defaults to false, preserving every existing construction site`() {

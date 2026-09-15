@@ -207,7 +207,7 @@ data class KFunctionDecl(
 /**
  * A property declaration — type only, no initialiser.
  *
- * Kotlin extension PROPERTIES are a distinct construct with no measured TASTY shape and remain
+ * Kotlin extension PROPERTIES are a distinct construct with no supported TASTY shape and remain
  * unrepresented and out of scope. Do not conflate them with [KFunctionDecl.extensionReceiver].
  */
 data class KPropertyDecl(
@@ -304,8 +304,8 @@ data class KSecondaryConstructor(
  * with no guaranteed ordering.
  *
  * A companion object appears as a [nested] entry of its owner with `kind == OBJECT` and
- * [isCompanion] == true. There is no back-pointer: containment IS the companion relationship, matching the
- * measured TASTY layout.
+ * [isCompanion] == true. There is no back-pointer: containment IS the companion relationship, matching
+ * Scala 3's own TASTY layout.
  */
 data class KClassDecl(
     val packageName: String,
@@ -405,9 +405,9 @@ data class KClassDecl(
  * every USE site, so downstream type mapping never sees an alias reference.
  *
  * [typeParameterNames] is non-empty only for a GENERIC alias (`typealias N<T> = ...`), which is
- * deliberately not supported — a Scala 3 generic alias needs a type lambda (`LAMBDAtpt`), whose TASTY
- * shape is unmeasured. It is carried here rather than filtered out in the extractor because the extractor
- * has no diagnostic channel: only `KotlinToScala3Mapper` can refuse it with a located, categorized
+ * deliberately not supported — a Scala 3 generic alias needs a type lambda (`LAMBDAtpt`) that Kettle does
+ * not yet emit. It is carried here rather than filtered out in the extractor because the extractor has no
+ * diagnostic channel: only `KotlinToScala3Mapper` can refuse it with a located, categorized
  * `UnsupportedFeature`.
  */
 data class KTypeAliasDecl(
@@ -446,7 +446,7 @@ data class KFileDecl(
      * Base name of the Scala 3 `$package` module that will hold this file's top-level declarations.
      *
      * `Tops.kt` -> `Tops`, so the emitted module is `Tops$package` and the file is `Tops$package.tasty`.
-     * Measured: Scala 3 materialises this module INTO TASTY — it is not a bytecode-only artefact.
+     * Scala 3 materialises this module into TASTY — it is not a bytecode-only artefact.
      */
     val facadeBaseName: String
         get() = fileName

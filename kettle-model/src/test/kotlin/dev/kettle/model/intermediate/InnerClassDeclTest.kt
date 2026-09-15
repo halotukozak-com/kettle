@@ -7,10 +7,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * 13-02 Task 1: [KClassDecl.isInner] / [KClassDecl.isOuterGeneric] and the [UnsupportedConstruct.INNER_CLASS]
- * registry row — model-level only. Extraction-level assertions live in
- * `dev.kettle.plugin.InnerClassExtractionTest`; mapper-level refusal assertions live in
- * `dev.kettle.mapper.InnerClassMappingTest`.
+ * [KClassDecl.isInner] / [KClassDecl.isOuterGeneric] and the [UnsupportedConstruct.INNER_CLASS] registry
+ * row — model-level only. Extraction-level assertions live in `dev.kettle.plugin.InnerClassExtractionTest`;
+ * mapper-level refusal assertions live in `dev.kettle.mapper.InnerClassMappingTest`.
  */
 class InnerClassDeclTest {
     @Test
@@ -26,14 +25,13 @@ class InnerClassDeclTest {
     fun `isInner is the LAST constructor parameter, after isValueClass`() {
         // A purely positional smoke test: construct with every earlier default left alone and only the
         // trailing two flags supplied by name, proving no positional call site before isValueClass shifted.
-        val decl =
-            KClassDecl(
-                packageName = "kettle.sample",
-                simpleName = "Inner",
-                kind = KDeclKind.CLASS,
-                isValueClass = false,
-                isInner = true,
-            )
+        val decl = KClassDecl(
+            packageName = "kettle.sample",
+            simpleName = "Inner",
+            kind = KDeclKind.CLASS,
+            isValueClass = false,
+            isInner = true,
+        )
         assertTrue(decl.isInner)
         assertFalse(decl.isValueClass)
     }
@@ -47,13 +45,12 @@ class InnerClassDeclTest {
 
     @Test
     fun `UnsupportedFeature render contains the INNER_CLASS category and its INNER-01 tracker`() {
-        val feature =
-            UnsupportedFeature(
-                UnsupportedConstruct.INNER_CLASS,
-                "inner class",
-                "kettle.sample.Outer.Inner",
-                "an inner class of a generic outer captures the outer's type parameters, which Kettle does not represent",
-            )
+        val feature = UnsupportedFeature(
+            UnsupportedConstruct.INNER_CLASS,
+            "inner class",
+            "kettle.sample.Outer.Inner",
+            "an inner class of a generic outer captures the outer's type parameters, which Kettle does not represent",
+        )
         assertTrue(feature.render().contains("[inner class; tracked as INNER-01]"), feature.render())
         assertEquals("inner class", UnsupportedConstruct.INNER_CLASS.label)
     }

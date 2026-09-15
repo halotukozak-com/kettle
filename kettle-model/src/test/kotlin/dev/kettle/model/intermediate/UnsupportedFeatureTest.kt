@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test
 /**
  * Proves the reusable, NOT-Arrow-specific unsupported-feature registry: [KSourceLocation]'s rendering and
  * validation, every [UnsupportedConstruct] entry carrying a non-blank label and tracking id, and
- * [UnsupportedFeature.render]'s backward-compatible prefix — the guarantee that every pre-08-04 diagnostic
- * string assertion keeps passing unchanged.
+ * [UnsupportedFeature.render]'s backward-compatible prefix — the guarantee that existing diagnostic string
+ * assertions keep passing unchanged.
  */
 class UnsupportedFeatureTest {
     @Test
@@ -43,38 +43,35 @@ class UnsupportedFeatureTest {
 
     @Test
     fun `render starts with the pre-08-04 backward-compatible prefix`() {
-        val feature =
-            UnsupportedFeature(
-                construct = UnsupportedConstruct.METHOD_TYPE_PARAMETER,
-                declarationKind = "function",
-                declarationName = "kettle.sample.foo",
-                reason = "some reason",
-            )
+        val feature = UnsupportedFeature(
+            construct = UnsupportedConstruct.METHOD_TYPE_PARAMETER,
+            declarationKind = "function",
+            declarationName = "kettle.sample.foo",
+            reason = "some reason",
+        )
         assertTrue(feature.render().startsWith("function kettle.sample.foo: some reason"))
     }
 
     @Test
     fun `render with a real location includes the at-location suffix`() {
-        val feature =
-            UnsupportedFeature(
-                construct = UnsupportedConstruct.METHOD_TYPE_PARAMETER,
-                declarationKind = "function",
-                declarationName = "kettle.sample.foo",
-                reason = "some reason",
-                location = KSourceLocation("Either.kt", 488),
-            )
+        val feature = UnsupportedFeature(
+            construct = UnsupportedConstruct.METHOD_TYPE_PARAMETER,
+            declarationKind = "function",
+            declarationName = "kettle.sample.foo",
+            reason = "some reason",
+            location = KSourceLocation("Either.kt", 488),
+        )
         assertTrue(feature.render().contains("[at Either.kt:488]"))
     }
 
     @Test
     fun `render with UNKNOWN location omits the at-location suffix`() {
-        val feature =
-            UnsupportedFeature(
-                construct = UnsupportedConstruct.OTHER,
-                declarationKind = "function",
-                declarationName = "kettle.sample.foo",
-                reason = "some reason",
-            )
+        val feature = UnsupportedFeature(
+            construct = UnsupportedConstruct.OTHER,
+            declarationKind = "function",
+            declarationName = "kettle.sample.foo",
+            reason = "some reason",
+        )
         assertFalse(feature.render().contains("[at "))
     }
 

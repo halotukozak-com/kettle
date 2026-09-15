@@ -9,11 +9,11 @@ package dev.kettle.model.scala3
  *
  * A Kotlin class nested inside another class's body (Arrow's `Either.Left`, `Ior.Both`) is not nested
  * inside another `Scala3ClassDef`'s own members — a cross-file reference to a class-body-nested type would
- * need a `SELECTtpt` type-projection shape that is unmeasured. Instead a nested (non-`inner`) Kotlin class
- * is modelled as a member of the outer class's COMPANION OBJECT ([Scala3ObjectDef.nestedClasses]), the
+ * need a `SELECTtpt` type-projection shape Kettle does not implement. Instead a nested (non-`inner`) Kotlin
+ * class is modelled as a member of the outer class's COMPANION OBJECT ([Scala3ObjectDef.nestedClasses]), the
  * semantically correct translation of a Kotlin static nested class, letting every reference to it reuse the
  * already-proven `TYPEREF <name> -> THIS -> TYPEREF <owner>$ -> TERMREFpkg <pkg>` chain ([Scala3TypeRef.owner],
- * `Scala3TreePickler.ownerReference`/`ownerModuleTypeRef`) instead of a never-measured type projection.
+ * `Scala3TreePickler.ownerReference`/`ownerModuleTypeRef`) instead of that unsupported type projection.
  */
 
 /** Scala 3 declaration-site variance. Encoded as a COVARIANT/CONTRAVARIANT flag, or no flag at all. */
@@ -90,7 +90,7 @@ data class Scala3TypeRef(
  * A declaration-site type parameter: `TYPEPARAM <name> TYPEBOUNDS(<lower>, <upper>) [PRIVATE LOCAL]
  * [COVARIANT|CONTRAVARIANT]`.
  *
- * Defaults match every measured shape: unbounded parameters pickle `scala.Nothing` .. `scala.Any`.
+ * Defaults match Scala 3's own convention: unbounded parameters pickle `scala.Nothing` .. `scala.Any`.
  *
  * [additionalUpperBounds] holds bounds 2..n of a Kotlin type parameter with multiple upper bounds
  * (`where T : A, T : B`); [upperBound] stays the FIRST bound. An EMPTY list runs the pickler's exact
@@ -120,31 +120,29 @@ data class Scala3Param(val name: String, val type: Scala3TypeRef) {
 /**
  * A method: `DEFDEF <name> <typeParams> (<params> | EMPTYCLAUSE | nothing) <returnType>`.
  *
- * Measured distinction, and the reason [hasParamClause] exists as a separate flag:
+ * [hasParamClause] exists as a separate flag because the two zero-param shapes pickle differently:
  *  - `def greet(): String`  -> one EMPTY parameter clause  -> `EMPTYCLAUSE` byte
  *  - `def name: String`     -> NO parameter clause at all  -> no byte
  * Collapsing the two would change the emitted signature.
  *
- * No body field — deliberately, and permanently. A body-less `DEFDEF` was measured, with a real kotlinc +
- * real Kettle plugin + real scalac compile-and-execute round trip, to already satisfy method-body fidelity
- * in full for ordinary instance/companion methods: TASTY drives the CALLER's typechecking, while at
+ * No body field — deliberately, and permanently. A body-less `DEFDEF` already satisfies method-body
+ * fidelity for ordinary instance/companion methods: TASTY drives the CALLER's typechecking, while at
  * runtime the JVM resolves the call by descriptor against kotlinc's own real, already-correct `.class`
  * bytecode, which Kettle ships untouched alongside its TASTY sidecar. `match` exhaustiveness for a Scala 3
  * consumer is a property of the SEALED/`@Child` TYPE declaration, checked when scalac typechecks the
  * consumer's OWN source — not of the producing method's body tree, which no non-inline consumer ever
- * re-typechecks. See `MethodBodyAcceptanceTest` and `WhenOverSealedAcceptanceTest` (kettle-compiler-plugin),
- * which pin this on both CI matrix legs.
+ * re-typechecks.
  *
- * Two boundary conditions, both measured, neither in scope: `inline` members ARE re-typechecked at the
- * call site, so a body-less `DEFDEF` would NOT suffice if inline support is ever picked up. And the
- * body-less-suffices finding covers classes carrying kotlinc's own real bytecode — it does NOT extend to
- * Kettle's own synthesized module/facade stubs (`KettleClassFileWriter.emptyClass()`), where a top-level or
- * extension function called through `Ext$package$` would otherwise throw `NoSuchFieldError: ... MODULE$`
- * at runtime; `dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking` closes that by building a real
- * `MODULE$` plus one thin `INVOKESTATIC`/`INVOKEVIRTUAL` forwarder per member into [jvmOwnerInternalName] /
+ * Two boundary conditions stay out of scope: `inline` members ARE re-typechecked at the call site, so a
+ * body-less `DEFDEF` would NOT suffice if inline support is ever picked up. And this only covers classes
+ * carrying kotlinc's own real bytecode — it does NOT extend to Kettle's own synthesized module/facade stubs
+ * (`KettleClassFileWriter.emptyClass()`), where a top-level or extension function called through
+ * `Ext$package$` would otherwise throw `NoSuchFieldError: ... MODULE$` at runtime;
+ * `dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking` closes that by building a real `MODULE$` plus
+ * one thin `INVOKESTATIC`/`INVOKEVIRTUAL` forwarder per member into [jvmOwnerInternalName] /
  * [jvmOwnerIsStatic] below.
  *
- * [receiverParam] is parameter clause 1 of a Scala 3 extension method. Measured shape:
+ * [receiverParam] is parameter clause 1 of a Scala 3 extension method:
  *   receiver + zero own params -> PARAM(receiver), EMPTYCLAUSE, <returnType>, EXTENSION
  *   receiver + N own params    -> PARAM(receiver), SPLITCLAUSE, PARAM x N, <returnType>, EXTENSION
  * SPLITCLAUSE appears ONLY between the receiver clause and a NON-EMPTY own clause; EMPTYCLAUSE is already an
@@ -223,9 +221,8 @@ data class Scala3DefDef(
      *
      * This targets a `using`-clause shape (one `GIVEN` flag byte on an ordinary `PARAM`), NOT the literal
      * `Foo ?=> R` context-function-VALUE shape (`scala.ContextFunction1` + a synthesized `LAMBDA`/nested-
-     * `DEFDEF` + a `ContextResultCount` annotation). Both were measured to erase to the identical JVM
-     * descriptor and to support identical caller syntax — implicit `given` auto-supply AND explicit
-     * `f(using x)`.
+     * `DEFDEF` + a `ContextResultCount` annotation). Both erase to the identical JVM descriptor and support
+     * identical caller syntax — implicit `given` auto-supply AND explicit `f(using x)`.
      */
     val contextParams: List<Scala3Param> = emptyList(),
     val params: List<Scala3Param> = emptyList(),
@@ -379,8 +376,8 @@ data class Scala3ValDef(
     /**
      * True for a Kotlin `var` property — a class-body one only; a primary-constructor `var` is a distinct
      * shape ([Scala3ClassDef.values]' own PARAM/CASEaccessor encoding, not this VALDEF one) not affected by
-     * this field. Ground-truth measured: real scalac pickles a class-body `var x: T` as a `MUTABLE`-flagged
-     * VALDEF (this flag) PLUS a SEPARATE sibling `DEFDEF x_= (x$1: T): Unit`, flagged both `MUTABLE` and
+     * this field. Real scalac pickles a class-body `var x: T` as a `MUTABLE`-flagged VALDEF (this flag)
+     * PLUS a SEPARATE sibling `DEFDEF x_= (x$1: T): Unit`, flagged both `MUTABLE` and
      * `FIELDaccessor` — [Scala3TreePickler.classDef] emits that second DEFDEF only when this is true.
      */
     val isMutable: Boolean = false,
@@ -468,7 +465,7 @@ data class Scala3Annotation(
 /**
  * A class or trait: `TYPEDEF <name> TEMPLATE(<typeParams>, <parents>, <members>) [TRAIT]`.
  *
- * Measured parent encoding:
+ * Parent encoding:
  *  - a class writes [classParent] as an `APPLY` constructor call, then each [traitParents] entry as an
  *    `IDENTtpt`
  *  - a trait writes its single parent as a BARE type and has no [classParent] at all
@@ -548,8 +545,7 @@ data class Scala3TypeAlias(val name: String, val target: Scala3TypeRef) {
 }
 
 /**
- * An object / module: the measured `VALDEF <name> ... OBJECT` + `TYPEDEF <name>$ TEMPLATE(...) OBJECT`
- * pair.
+ * An object / module: the `VALDEF <name> ... OBJECT` + `TYPEDEF <name>$ TEMPLATE(...) OBJECT` pair.
  *
  * [isSynthetic] is true for the `<File>$package` facade that holds a Kotlin file's top-level declarations;
  * scalac flags that module `SYNTHETIC` and resolves its members as package members.
@@ -576,7 +572,7 @@ data class Scala3ObjectDef(
      * TYPEDEF members of THIS object's module-class TEMPLATE — chosen over literal class-body nesting
      * because a reference to an object member reuses the already-proven
      * `TYPEREF <name> -> THIS -> TYPEREF <owner>$ -> TERMREFpkg` shape, while a reference to a
-     * class-body-nested type would need an unmeasured `SELECTtpt` type projection.
+     * class-body-nested type would need a `SELECTtpt` type projection Kettle does not implement.
      *
      * A nested class's own `packageName` is its ENCLOSING PACKAGE and its `simpleName` is the bare inner
      * name (`Left`, never `Either.Left`); its [Scala3ClassDef.owner] names this object.
@@ -584,8 +580,8 @@ data class Scala3ObjectDef(
     val nestedClasses: List<Scala3ClassDef> = emptyList(),
     /**
      * Each [nestedClasses] entry's OWN companion, carrying its `apply`/`unapply`/`copy` surface, PLUS
-     * `Mirror.Product` only when that nested class has zero type params (the generic-Mirror TASTY shape is
-     * unmeasured). Emitted as the `VALDEF <Inner>` + `TYPEDEF <Inner>$` half of the triple
+     * `Mirror.Product` only when that nested class has zero type params (Kettle does not yet emit the
+     * generic-Mirror TASTY shape). Emitted as the `VALDEF <Inner>` + `TYPEDEF <Inner>$` half of the triple
      * `TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)`.
      *
      * An entry may ALSO be a standalone nested SINGLETON with no `nestedClasses` sibling — a Kotlin
@@ -599,20 +595,16 @@ data class Scala3ObjectDef(
      * `CaseClassSynthesis.companionMembers`, unconditionally, with [Scala3DefDef.operatorAlias] left `null`
      * (it is a real entity, not a forwarder).
      *
-     * **Measured false-positive, found deriving real `org.http4k:http4k-core:6.58.0.0` against this exact
-     * check:** a standalone nested singleton CAN legitimately carry a method NAMED `"apply"` without being
-     * an orphaned companion — `org.http4k.core.BodyMode.Memory`/`.Stream` each declare a real
-     * `operator fun invoke(InputStream): Body`, which the operator-alias mechanism
-     * (`KotlinToScala3Mapper.OPERATOR_ALIAS_MAP["invoke"] = "apply"`) forwards to a Scala method literally
-     * named `"apply"` — a genuine business method, not case-class synthesis. The discriminator therefore
-     * checks [Scala3DefDef.operatorAlias] is `null` on the `"apply"` method, not merely its name:
+     * A standalone nested singleton CAN legitimately carry a method NAMED `"apply"` without being an
+     * orphaned companion — e.g. a Kotlin `operator fun invoke(...)` forwarded through the operator-alias
+     * mechanism (`KotlinToScala3Mapper.OPERATOR_ALIAS_MAP["invoke"] = "apply"`) to a Scala method literally
+     * named `"apply"`, which is a genuine business method, not case-class synthesis. The discriminator
+     * therefore checks [Scala3DefDef.operatorAlias] is `null` on the `"apply"` method, not merely its name:
      * `CaseClassSynthesis`'s own `apply` NEVER sets `operatorAlias`, while an operator-alias forwarder
-     * ALWAYS does (`operatorAlias = fn.name`, i.e. `"invoke"` or `"get"`) — `"unapply"` is never a valid
-     * [KotlinToScala3Mapper.OPERATOR_ALIAS_MAP] target, so a genuine orphaned companion's `apply` is the
-     * only shape this check can still catch. A `classParent`-based check was considered and rejected: it
-     * would misclassify a legitimate standalone singleton whose sealed parent is a `sealed interface` (no
-     * `classParent`, only a `traitParents` entry — `ServerConfig.StopMode.Immediate`'s real shape) as if it
-     * were a malformed/mismatched entry. See the `init` block below for the exact check.
+     * ALWAYS does (`operatorAlias = fn.name`, i.e. `"invoke"` or `"get"`). A `classParent`-based check was
+     * considered and rejected: it would misclassify a legitimate standalone singleton whose sealed parent
+     * is a `sealed interface` (no `classParent`, only a `traitParents` entry) as a malformed/mismatched
+     * entry. See the `init` block below for the exact check.
      */
     val nestedObjects: List<Scala3ObjectDef> = emptyList(),
 ) {
@@ -670,9 +662,9 @@ data class Scala3ObjectDef(
 /**
  * Exactly one emitted `.tasty` file and the class files that must sit beside it.
  *
- * Measured file layout: a class and its companion object share ONE `.tasty`, so a source unit carries an
- * optional [classDef] and an optional [objectDef] under a shared [rootName]. Companionship in TASTY is
- * same-package + same-name + same file; there is no link node.
+ * A class and its companion object share ONE `.tasty`, so a source unit carries an optional [classDef] and
+ * an optional [objectDef] under a shared [rootName]. Companionship in TASTY is same-package + same-name +
+ * same file; there is no link node.
  *
  * For a Kotlin file's top-level declarations, [rootName] is `<FileBase>$package` and [objectDef] is the
  * synthetic facade module, with no [classDef].
