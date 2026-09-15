@@ -11,17 +11,17 @@ import java.io.File
 import java.nio.file.Files
 
 /**
- * Real-filesystem round-trip coverage of [DerivedJarCache] -- the falsifiable SHARE-02 bar. Every test
- * runs against a genuine JUnit `@TempDir` directory as the cache root -- a real directory on disk, never
- * a test double. Tests 3/4/5 each prove one of the three key axes (`scalaVersion`, `kettleVersion`,
- * `jarContentHash`) genuinely participates in the hit/miss decision.
+ * Real-filesystem round-trip coverage of [DerivedJarCache]. Every test runs against a genuine JUnit
+ * `@TempDir` directory as the cache root -- a real directory on disk, never a test double. Tests 3/4/5
+ * each prove one of the three key axes (`scalaVersion`, `kettleVersion`, `jarContentHash`) genuinely
+ * participates in the hit/miss decision.
  */
 class DerivedJarCacheTest {
     private val kettleVersion = "0.1.0"
     private val scalaVersion = "3.3.8"
     private val hash = "a".repeat(64)
 
-    // --- 1: the SHARE-02 round-trip -------------------------------------------------------------------
+    // --- 1: the basic round-trip -------------------------------------------------------------------
 
     @Test
     fun `store then lookup returns the same path with identical bytes`(
