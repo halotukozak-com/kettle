@@ -90,23 +90,24 @@ internal object SealedHierarchySynthesis {
         childMappingFailureReason: (KSealedSubclass) -> String? = { null },
         childIsEmittable: (KSealedSubclass) -> Boolean = { it.isTopLevel },
     ): String? {
-        if (decl.sealedSubclasses.isEmpty()) {
-            return "it declares no subclasses in this module, so a Scala 3 sealed type would have no cases"
-        }
         val notEmittable = decl.sealedSubclasses.filterNot(childIsEmittable)
-        if (notEmittable.isNotEmpty()) {
-            return "its subclass(es) ${notEmittable.joinToString { it.type.dottedName }} are declared inside " +
-                "another class body, which Kettle does not emit; it is emitted as an ordinary open type " +
-                "instead, so Scala 3 exhaustiveness checking will not apply to it"
+        return when {
+            decl.sealedSubclasses.isEmpty() ->
+                "it declares no subclasses in this module, so a Scala 3 sealed type would have no cases"
+
+            notEmittable.isNotEmpty() ->
+                "its subclass(es) ${notEmittable.joinToString { it.type.dottedName }} are declared inside " +
+                    "another class body, which Kettle does not emit; it is emitted as an ordinary open type " +
+                    "instead, so Scala 3 exhaustiveness checking will not apply to it"
+
+            else ->
+                decl.sealedSubclasses.firstNotNullOfOrNull { sub ->
+                    childMappingFailureReason(sub)?.let { reason ->
+                        "its subclass ${sub.type.dottedName} cannot itself be mapped to Scala 3 ($reason); a " +
+                            "Scala 3 consumer must never see a sealed hierarchy whose @Child points at a " +
+                            "declaration Kettle does not emit, so it is emitted as an ordinary open type instead"
+                    }
+                }
         }
-        for (sub in decl.sealedSubclasses) {
-            val reason = childMappingFailureReason(sub)
-            if (reason != null) {
-                return "its subclass ${sub.type.dottedName} cannot itself be mapped to Scala 3 ($reason); a " +
-                    "Scala 3 consumer must never see a sealed hierarchy whose @Child points at a declaration " +
-                    "Kettle does not emit, so it is emitted as an ordinary open type instead"
-            }
-        }
-        return null
     }
 }
