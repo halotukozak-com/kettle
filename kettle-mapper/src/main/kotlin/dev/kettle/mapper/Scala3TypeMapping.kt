@@ -195,7 +195,7 @@ object Scala3TypeMapping {
     private val KOTLIN_FUNCTION_TYPE_NAME: Regex = Regex("^Function[0-9]+$")
 
     /**
-     * True when [ref] is a Kotlin function type (`(A) -> B`, `() -> R`, or an extension function type
+     * True when [this@isKotlinFunctionType] is a Kotlin function type (`(A) -> B`, `() -> R`, or an extension function type
      * `Recv.(A) -> B`, which Kotlin's own IR represents identically as `kotlin.FunctionN<..., R>` with the
      * receiver folded into the leading type argument slot). Measured against real vendored `arrow.core.Option`
      * source: `IrModuleExtractor.toKTypeRef` reads such a reference's `ClassId` literally as `packageName =     * "kotlin"`, `simpleName = "FunctionN"` — Kotlin's SOURCE-level marker interface, which is NOT what the
@@ -219,8 +219,8 @@ object Scala3TypeMapping {
      * never a primitive `int`), and Scala's own generic erasure boxes a bare `Int` type argument identically,
      * so the erased JVM shapes already line up.
      */
-    private fun isKotlinFunctionType(ref: KTypeRef): Boolean =
-        ref.packageName == "kotlin" && KOTLIN_FUNCTION_TYPE_NAME.matches(ref.simpleName)
+    private fun KTypeRef.isKotlinFunctionType(): Boolean =
+        packageName == "kotlin" && KOTLIN_FUNCTION_TYPE_NAME.matches(simpleName)
 
     /** The real, `.class`-backed package [isKotlinFunctionType] renames a Kotlin function type reference into. */
     private const val KOTLIN_REAL_FUNCTION_PACKAGE: String = "kotlin.jvm.functions"
@@ -273,9 +273,7 @@ object Scala3TypeMapping {
 
         // An ORDINARY dotted nested-class reference (`Either.Left`) is representable via ownerQualified;
         // only a dot chain with a non-identifier segment stays refused.
-        ref.simpleName.contains(
-            '.',
-        ) && !isPlainDotChain(ref.simpleName) -> UnsupportedConstruct.NESTED_TYPE_REFERENCE
+        ref.simpleName.contains('.') && !isPlainDotChain(ref.simpleName) -> UnsupportedConstruct.NESTED_TYPE_REFERENCE
 
         // A type argument is itself a type reference and is subject to every rule above.
         else -> ref.typeArguments.firstNotNullOfOrNull { unrepresentableConstruct(it) }
@@ -410,32 +408,39 @@ object Scala3TypeMapping {
         val reason = unrepresentableReason(this)
         require(reason == null) { reason.orEmpty() }
         val mappedArguments = typeArguments.map { it.toScala3() }
-        // A type-parameter ref reaching here has already been proven argument-free by unrepresentableReason.
-        if (isTypeParameterRef) return Scala3TypeRef.typeParam(simpleName)
-        if (simpleName.contains('.')) return ownerQualified(packageName, simpleName, mappedArguments)
-        // kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
-        if (isKotlinFunctionType(this)) {
-            return Scala3TypeRef(
+        // A nullable Kotlin primitive (Int?, Boolean?, ...) boxes to a real, distinct java.lang.* class --
+        // checked BEFORE the ordinary BUILTINS lookup so the ordinary (non-nullable) path below is
+        // completely unchanged.
+        val nullableBox = if (isNullable) NULLABLE_PRIMITIVE_BOXES[dottedName] else null
+        val builtin = BUILTINS[dottedName]
+        // One of Kotlin's 8 JVM-primitive-array types -> scala.Array[<element>], via the already-proven
+        // Scala3TypeRef.array factory. Kept a SEPARATE lookup, not a BUILTINS row: the array target
+        // already carries its element as its own single type argument (see PRIMITIVE_ARRAY_ELEMENTS).
+        val primitiveArrayElement = PRIMITIVE_ARRAY_ELEMENTS[dottedName]
+        return when {
+            // A type-parameter ref reaching here has already been proven argument-free by unrepresentableReason.
+            isTypeParameterRef -> Scala3TypeRef.typeParam(simpleName)
+
+            simpleName.contains('.') -> ownerQualified(packageName, simpleName, mappedArguments)
+
+            // kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
+            this.isKotlinFunctionType() -> Scala3TypeRef(
                 packageName = KOTLIN_REAL_FUNCTION_PACKAGE,
                 simpleName = simpleName,
                 typeArguments = mappedArguments,
             )
+
+            nullableBox != null -> nullableBox.copy(typeArguments = mappedArguments)
+
+            builtin != null -> builtin.copy(typeArguments = mappedArguments)
+
+            primitiveArrayElement != null -> Scala3TypeRef.array(primitiveArrayElement)
+
+            else -> Scala3TypeRef(
+                packageName = packageName,
+                simpleName = simpleName,
+                typeArguments = mappedArguments,
+            )
         }
-        // A nullable Kotlin primitive (Int?, Boolean?, ...) boxes to a real, distinct java.lang.* class --
-        // checked BEFORE the ordinary BUILTINS lookup so the ordinary (non-nullable) path below is
-        // completely unchanged.
-        if (isNullable) {
-            NULLABLE_PRIMITIVE_BOXES[dottedName]?.let { return it.copy(typeArguments = mappedArguments) }
-        }
-        BUILTINS[dottedName]?.let { return it.copy(typeArguments = mappedArguments) }
-        // One of Kotlin's 8 JVM-primitive-array types -> scala.Array[<element>], via the already-proven
-        // Scala3TypeRef.array factory. Kept a SEPARATE lookup, not a BUILTINS row: the array target
-        // already carries its element as its own single type argument (see PRIMITIVE_ARRAY_ELEMENTS).
-        PRIMITIVE_ARRAY_ELEMENTS[dottedName]?.let { return Scala3TypeRef.array(it) }
-        return Scala3TypeRef(
-            packageName = packageName,
-            simpleName = simpleName,
-            typeArguments = mappedArguments,
-        )
     }
 }
