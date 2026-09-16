@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 39 (Default-Parameter Bridge Exposure) CLOSED 2026-09-16 — DEFAULTBRIDGE-01 Validated.
-stopped_at: Phase 40 context gathered
-last_updated: "2026-09-16T12:18:28.264Z"
-last_activity: "2026-09-16 — Executed plan 39-04 (Phase 39's closing plan): frozen-boundary proof +"
+status: Phase 40 (Generic-Array Vararg Support) plan 40-01 COMPLETE — VERDICT C, re-scope needed for 40-02..40-07.
+stopped_at: Plan 40-01 complete; 40-02..40-07 need re-planning before execution continues
+last_updated: "2026-09-16T13:00:00.000Z"
+last_activity: "2026-09-16 — Executed plan 40-01 (spike + fixture infrastructure): VERDICT C, re-scope note logged"
 progress:
   total_phases: 6
   completed_phases: 4
-  total_plans: 19
-  completed_plans: 19
+  total_plans: 20
+  completed_plans: 20
   percent: 67
 ---
 
@@ -22,24 +22,36 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure), not yet planned
+**Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure), plan 40-01 complete;
+  plans 40-02..40-07 need re-planning against `VERDICT: C` before execution continues
 
 ## Current Position
 
 Phase: 40 of 41 (Generic-Array Vararg Support)
-Plan: 0 of TBD in current phase
+Plan: 1 of 7 in current phase (plans 40-02..40-07 need re-planning — see Blockers/Concerns)
 Status: Phase 39 (Default-Parameter Bridge Exposure) CLOSED 2026-09-16 — DEFAULTBRIDGE-01 Validated.
-  Phase 40 not yet planned.
-Last activity: 2026-09-16 — Executed plan 39-04 (Phase 39's closing plan): frozen-boundary proof +
-  `39-GATE-EVIDENCE.md` written with four PASS verdicts (SC1-SC4), each citing plans 39-01/39-02/39-03's own
-  already-committed task-level evidence (real `kotlinx-datetime-jvm:0.8.0`, both Scala 3 matrix legs). The
-  plan's own originally-specified full blanket-gate re-sweep was explicitly deferred to a milestone-end v1.5
-  full rerun per direct user instruction mid-session (logged in `deferred-items.md`), NOT run this closing
-  plan — a departure from Phase 36/37/38's own closing-plan precedent, explicitly disclosed rather than
-  fabricated. DEFAULTBRIDGE-01 ticked `[x]`/Validated in REQUIREMENTS.md. NEXT STEP: `/gsd:plan-phase 40`.
+  Phase 40 plan 40-01 (foundational spike + permanent varargFixture infrastructure) COMPLETE 2026-09-16.
+Last activity: 2026-09-16 — Executed plan 40-01 (Phase 40's own foundational spike): Task 1 built the
+  permanent `varargFixture` source set (`kettle.vararg.echo/echoPairs/countArray/plain/leadingVararg`) +
+  Gradle wiring + `VarargEvidence`. Task 2 recorded the pre-fix RED baseline: today's engine cannot even
+  resolve `kotlin.Array[String]` as a TASTY type (real dotc `-Werror` compile failure, measured). Task 3
+  measured 40-RESEARCH.md's Open Question 1 via a throwaway, fully-reverted three-file production patch —
+  real `DerivedJarAssembler.assemble` + real `-Werror` scalac + real JVM execution across four arms.
+  `VERDICT: C`: dotc erases a `scala.<repeated>[T]` parameter learned only from Kettle-written `.tasty` to
+  `scala.collection.immutable.Seq`, never a raw JVM array; Kettle's own forwarder classfile carrying
+  `ACC_VARARGS` makes zero difference (Arm D, answering Open Question 2 too). The naive
+  `<repeated>`-pickling approach plans 40-02..40-07 were written against does NOT work.
+  `40-SPIKE-FINDINGS.md` names PLAN B (keep TASTY-side `<repeated>[T]` pickling for `T*` call-site syntax,
+  move the array/Seq ABI bridging into Kettle's own already-controlled forwarder body) as the re-scope
+  recommendation. Re-scope note appended to this file's own Blockers/Concerns section per the plan's own
+  VERDICT-C instruction. VARARG-01 NOT ticked (this plan only covers the foundational spike, not the fix
+  itself — matches this project's own multi-plan-requirement discipline). NEXT STEP: re-plan 40-02..40-07
+  against PLAN B (likely via `/gsd:plan-phase 40` re-run or a manual plan-file rewrite) before resuming
+  Phase 40 execution.
 
 Progress: [███████░░░] 67% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 4 of 6 v1.5 phases
-  fully done — Phase 36, Phase 37, Phase 38, and Phase 39 all COMPLETE — Phase 40 not yet planned)
+  fully done — Phase 36, Phase 37, Phase 38, and Phase 39 all COMPLETE — Phase 40 now IN PROGRESS, 1/7
+  plans complete, re-scope needed before continuing)
 
 ## Performance Metrics
 
@@ -429,8 +441,39 @@ Last session: 2026-09-16T12:18:28.254Z
   with outcomes, v1.5 milestone-summary paragraph updated to "4/6 phases, 19 plans complete"), and this file
   — all hand-edited per this project's own discipline, no `gsd-tools` state-mutating subcommand invoked,
   frontmatter re-read to confirm it still parses as valid YAML before committing.
-Stopped at: Phase 40 context gathered
-  Validated. See .planning/phases/39-default-parameter-bridge-exposure/39-04-SUMMARY.md.
-  Next: `/gsd:plan-phase 40` (Generic-Array Vararg Support — VARARG-01, independent root-cause
-  investigation).
-Resume file: .planning/phases/40-generic-array-vararg-support/40-CONTEXT.md
+Last session: 2026-09-16T13:00:00.000Z
+  Executed plan 40-01 (Phase 40's own foundational spike, autonomous, 3 tasks) top to bottom. Task 1
+  (`a3f33a4d`) built the permanent `varargFixture` source set + Gradle wiring + `VarargEvidence`, verified
+  against real `javap`-measured `ACC_VARARGS` descriptors. Task 2 (`d15b5019`) recorded the pre-fix RED
+  baseline via `VarargFixtureTest`: the negative control (`kettle.vararg.plain`) compiles/executes today;
+  both trigger attempts (bare qualified `T*` call, and an import+bare-call fallback per plan 39-02's own
+  prior finding) fail to compile today with a real, measured `kotlin.Array[String]` unresolved-reference
+  dotc diagnostic. Task 3 ran the plan's own decisive spike: a throwaway, fully-reverted three-file
+  production patch (`Scala3TypeMapping.kt`/`Scala3Tree.kt`/`Scala3TreePickler.kt`) plus a temporary,
+  deleted-before-commit `VarargSpikeScratchTest.kt` drove Arms A/B/C/D through real
+  `DerivedJarAssembler.assemble` + real `-Werror` scalac + real JVM execution. `VERDICT: C` — dotc erases
+  a `scala.<repeated>[T]` parameter learned only from Kettle-written `.tasty` to
+  `scala.collection.immutable.Seq`, never a raw array, and Kettle's own forwarder classfile carrying
+  `ACC_VARARGS` (Arm D, a fourth throwaway patch to `ModuleFacadeRuntimeBacking.kt`, also reverted) makes
+  zero difference — both produce the identical `NoSuchMethodError`. Committed (`17cd6296`)
+  `40-SPIKE-FINDINGS.md` with the full per-arm table, evidence-file links, and the PLAN B re-scope
+  recommendation for downstream plans; frozen boundary re-confirmed clean via `git diff --name-only`
+  against every Kettle engine `src/main` tree across all three of this plan's own commits (empty). Since
+  the verdict is C, appended the re-scope note to this file's own Blockers/Concerns section, per the
+  plan's own explicit VERDICT-C instruction to do so and stop — this plan's own Task 3 is the plan's last
+  task, so no separate "stop" action was needed beyond normal plan completion. `REQUIREMENTS.md`
+  deliberately NOT touched: VARARG-01 stays Pending (this plan covers only the foundational spike +
+  fixture infrastructure, not the actual fix — matches this project's own carried-forward discipline
+  around multi-plan requirements, see `project_kettle_requirements_bug` in memory). `ROADMAP.md` hand-edited
+  (Phase 40's own Plans list, Progress row 1/7 In Progress, v1.5 milestone-summary paragraph updated to
+  "4/6 phases, 20 plans complete" plus a new Phase-40-in-progress paragraph naming the re-scope), and this
+  file — all hand-edited per this project's own discipline (this repo's `STATE.md` format does not parse
+  under `gsd-tools state advance-plan`, confirmed by a direct invocation attempt this session), frontmatter
+  re-read to confirm it still parses as valid YAML before committing.
+Stopped at: Plan 40-01 complete — VERDICT C; plans 40-02..40-07 need re-planning before Phase 40 execution
+  continues. See .planning/phases/40-generic-array-vararg-support/40-01-SUMMARY.md and
+  .planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md.
+  Next: re-plan 40-02..40-07 against PLAN B (the forwarder-side Seq->Array conversion), then resume
+  execution — NOT a straight `/gsd:execute-phase 40` continuation, since the existing 40-02..40-07 plan
+  files were written against the now-falsified VERDICT-A assumption.
+Resume file: .planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md

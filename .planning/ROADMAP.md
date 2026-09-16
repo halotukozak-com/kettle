@@ -466,11 +466,31 @@ array handling, per its own Open Question 1)
 — `kettle-model`, both extraction frontends and `kettle-tasty-emitter` are structurally required (the
 `$package` MODULE_FACADE forwarder is the real call target for a top-level Kotlin function). Sanctioned by
 40-CONTEXT.md's locked "Frozen-boundary flexibility" decision; the real boundary is named in `40-GATE-EVIDENCE.md`.
-**Plans**: 7 plans
+**Plans**: 7 plans (40-02..40-07 need re-planning against `VERDICT: C` before execution continues — see
+40-01's own finding below and `.planning/STATE.md`'s Blockers/Concerns section)
 Plans:
-- [ ] 40-01-PLAN.md — SPIKE (wave 1): synthetic vararg fixture + Gradle wiring + RED baseline, then measure
+- [x] 40-01-PLAN.md — SPIKE (wave 1): synthetic vararg fixture + Gradle wiring + RED baseline, then measure
       whether dotc erases a `T*` call against a TASTY-only `scala.<repeated>[T]` to a raw array or a Seq;
-      writes `40-SPIKE-FINDINGS.md` with the VERDICT later plans branch on
+      writes `40-SPIKE-FINDINGS.md` with the VERDICT later plans branch on — **COMPLETE**: built the
+      permanent `varargFixture` source set (`kettle.vararg.echo/echoPairs/countArray/plain/leadingVararg`)
+      + Gradle wiring + `VarargEvidence`, recorded the pre-fix RED baseline (today's engine cannot even
+      resolve `kotlin.Array[String]` as a TASTY type, confirmed by real dotc `-Werror` compile failure),
+      then measured Open Question 1 via a throwaway, fully-reverted three-file production patch driving
+      real `DerivedJarAssembler.assemble` + real `-Werror` scalac + real JVM execution across four arms.
+      **VERDICT: C** — dotc erases a `scala.<repeated>[T]` parameter learned only from Kettle-written
+      `.tasty` to `scala.collection.immutable.Seq`, never a raw JVM array, on every arm that reached a
+      valid call site (Arms A/B), and Kettle's own forwarder classfile carrying `ACC_VARARGS` makes zero
+      difference (Arm D, real `NoSuchMethodError` both times, byte-identical Seq-shaped descriptor) —
+      answering Open Question 2 too. Arm C (parametrized element) is confounded by an unrelated,
+      pre-existing `kotlin.Pair`-unmapped gap. The naive `<repeated>`-pickling approach this phase's plans
+      were written against does NOT work; `40-SPIKE-FINDINGS.md` names PLAN B (keep TASTY-side
+      `<repeated>[T]` pickling for `T*` call-site syntax, but move the array/Seq ABI bridging into
+      Kettle's own already-controlled forwarder body — convert `Seq -> Array[T]` there before
+      `INVOKESTATIC`-ing kotlinc's real, unmodified array-typed method) as the re-scope recommendation for
+      plans 40-02..40-07. Frozen boundary proven clean across all three of this plan's own commits (`git
+      diff --name-only` against every `src/main` tree empty). See
+      `.planning/phases/40-generic-array-vararg-support/40-01-SUMMARY.md` and
+      `.planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md`.
 - [ ] 40-02-PLAN.md — (wave 2) generalized `kotlin.Array<T>` representability in `Scala3TypeMapping`
 - [ ] 40-03-PLAN.md — (wave 2) `KValueParam.varargElementType` plumbed from both extraction frontends
 - [ ] 40-04-PLAN.md — (wave 3) `scala.<repeated>[T]` pickling + mapper last-param marking + non-last refusal
@@ -549,7 +569,7 @@ ROADMAP CREATED 2026-09-12).
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 40. Generic-Array Vararg Support                  | v1.5      | 0/TBD          | Not started | -          |
+| 40. Generic-Array Vararg Support                  | v1.5      | 1/7            | In Progress | -          |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -732,7 +752,7 @@ requirements Validated across 3 independent sources, 7/7 phases independently go
 critical gaps, zero orphaned requirements, zero broken E2E flows. Archived to
 `.planning/milestones/v1.4-ROADMAP.md` / `v1.4-REQUIREMENTS.md`.
 
-**v1.5: 4/6 phases, 19 plans complete — IN PROGRESS.** Phase 36 (Per-Unit Derivation Robustness) CLOSED
+**v1.5: 4/6 phases, 20 plans complete — IN PROGRESS.** Phase 36 (Per-Unit Derivation Robustness) CLOSED
 2026-09-12: ROBUST-01 Validated, full blanket gate green (`:kettle-consumer:check` 24/24 fresh,
 `:kettle-testkit:test` 223/223, 0 failures), frozen boundary honored (only `kettle-consumer`
 `DerivedJarAssembler.kt` changed) — see `36-GATE-EVIDENCE.md`. Phase 37 (Lens & F-Bound Erasure Fixes)
@@ -771,7 +791,15 @@ landing during this phase's own execution window — already disclosed by 39-02/
 Two carried-forward findings named and routed to Phase 41/future (the class/object-member
 extension-function-with-default shape; the `invoke$default`/`jvmMethodName` bonus fix). **Validated: 6/8
 requirements (ROBUST-01, LENS-01, FBOUND-01, COMPANION-01, COMPANION-02, DEFAULTBRIDGE-01); Pending:
-VARARG-01 (Phase 40), EXAMPLE-02 (Phase 41).**
+VARARG-01 (Phase 40), EXAMPLE-02 (Phase 41).** Phase 40 (Generic-Array Vararg Support) is now IN PROGRESS
+(1/7 plans complete, 2026-09-16): plan 40-01 (foundational spike + permanent `varargFixture`
+infrastructure) measured 40-RESEARCH.md's Open Question 1 by real compile + real JVM execution and
+returned `VERDICT: C` — the naive `scala.<repeated>[T]`-pickling approach this phase's own plans 40-02
+through 40-07 were originally written against does NOT produce a working call site (dotc erases it to
+`scala.collection.immutable.Seq`, not a raw array, and the callee classfile's own `ACC_VARARGS` bit makes
+no difference). Plans 40-02..40-07 need re-planning against the PLAN B re-scope recommendation
+(`.planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md`) before Phase 40 execution
+continues — logged in `.planning/STATE.md`'s Blockers/Concerns section.
 
 "Engine Gap Closure" — 8/8 requirements
 mapped across Phases 36-41 (ROBUST-01 → 36; LENS-01 + FBOUND-01 → 37; COMPANION-01 + COMPANION-02 → 38;
