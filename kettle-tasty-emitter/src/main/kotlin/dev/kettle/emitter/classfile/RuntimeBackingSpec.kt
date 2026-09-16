@@ -743,13 +743,15 @@ data class RuntimeBackingSpec(
         )
 
         /**
-         * Seq-shaping COLLAPSES descriptor distinctions: two same-named vararg overloads on one facade whose
-         * real host array descriptors differ can both Seq-shape to the SAME facade descriptor. Emitting both
-         * is impossible ([ClassFileEditor.Emitter.method] silently declines a duplicate name+descriptor),
-         * and emitting one silently would mean a consumer's call to the other lands on the WRONG method --
-         * the worst outcome. BOTH revert to their array-shaped descriptors instead, reproducing exactly
-         * today's already-working behaviour, at the cost of `T*` syntax not linking for them -- never a
-         * silent guess.
+         * The residual safety net: [VarargOverloadDisambiguation.targetNames] already renamed every
+         * collision it could safely disambiguate (the ordinary, common case now), so by the time this runs
+         * a colliding GROUP only remains when the disambiguation itself DECLINED to name it (two elements
+         * with the same simple name, or a generated name that would clash with an existing member). Emitting
+         * both under the same name+descriptor is impossible
+         * ([ClassFileEditor.Emitter.method] silently declines a duplicate), and emitting one silently would
+         * mean a consumer's call to the other lands on the WRONG method -- the worst outcome. BOTH revert to
+         * their array-shaped descriptors instead, reproducing exactly today's already-working behaviour, at
+         * the cost of `T*` syntax not linking for them -- never a silent guess.
          */
         private fun resolveVarargDescriptorCollisions(
             forwarders: List<Forwarder>,
@@ -769,9 +771,10 @@ data class RuntimeBackingSpec(
             }
             val diagnostics = collidingGroups.map { (key, group) ->
                 val (name, facadeDescriptor) = key
-                "kettle: $facadeName.$name has ${group.size} overloads whose repeated parameters both erase " +
-                    "to $facadeDescriptor (${group.joinToString(", ") { it.hostDescriptor }}) -- all reverted " +
-                    "to their array descriptors; Scala T* call syntax will not link for them"
+                "kettle: $facadeName.$name has ${group.size} overloads whose repeated parameters both erase to " +
+                    "$facadeDescriptor (${group.joinToString(", ") { it.hostDescriptor }}) and could not be given " +
+                    "distinct JVM names -- all reverted to their array descriptors; Scala T* call syntax will " +
+                    "not link for them"
             }
             return FacadeForwarders(resolved, emptyList(), varargCollisionDiagnostics = diagnostics)
         }
@@ -785,6 +788,11 @@ data class RuntimeBackingSpec(
             // field name holding it — Kotlin's own, measured convention.
             fun companionFieldNameFor(hostInternalName: String): String? =
                 companionOuterInternalName?.let { hostInternalName.substringAfterLast('$') }
+
+            // Computed ONCE from the full, unfiltered member list -- Scala3TreePickler's own
+            // pickleObject makes the identical call over the identical list, so the two sides can never
+            // disagree about which colliding vararg overload gets which real JVM name.
+            val varargTargetNames = VarargOverloadDisambiguation.targetNames(objectDef.methods)
 
             val methodForwarders = objectDef.methods.mapNotNull { def ->
                 nullable {
@@ -827,7 +835,7 @@ data class RuntimeBackingSpec(
                         runCatching { VarargOverloadDisambiguation.descriptorsOf(def) }.getOrAbort(),
                     )
                     Forwarder(
-                        name = def.name,
+                        name = varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name,
                         descriptor = descriptors.facade,
                         hostDescriptor = descriptors.host,
                         varargElementInternalName = descriptors.varargElementInternalName,
