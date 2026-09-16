@@ -3,6 +3,7 @@ package dev.kettle.consumer
 import dev.kettle.emitter.Scala3TastyEmitter
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.mapper.KotlinToScala3Mapper
+import dev.kettle.mapper.map
 import dev.kettle.metadata.MetadataDiagnostic
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.KModule
@@ -110,7 +111,7 @@ object DerivedJarAssembler {
         // degrades gracefully past a non-fatal refusal and keeps mapping everything else, so a production
         // caller over a real, arbitrary published jar must surface -- not abort on -- whatever it could
         // not represent.
-        val mapped = KotlinToScala3Mapper().map(module)
+        val mapped = module.map()
 
         // One try per unit, never around the whole loop: a single unit whose emission throws becomes a
         // located skip, not an aborted whole-jar derivation, since a real published jar will legitimately
