@@ -1,8 +1,14 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.pickle.NameTableWriter
+import dev.kettle.emitter.pickle.Scala3TreePickler
 import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
+import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
+import dotty.tools.tasty.TastyFormat
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -10,7 +16,8 @@ import org.junit.jupiter.api.Test
 /**
  * Pins [VarargOverloadDisambiguation] -- the single shared, deterministic decision both
  * [dev.kettle.emitter.classfile.RuntimeBackingSpec] and [dev.kettle.emitter.pickle.Scala3TreePickler]
- * consult to decide which same-named vararg overloads on a facade need a distinct real JVM name.
+ * consult to decide which same-named vararg overloads on a facade need a distinct real JVM name -- plus
+ * [dev.kettle.emitter.pickle.Scala3TreePickler]'s own byte-level `@targetName` pickling driven by it.
  */
 class VarargOverloadDisambiguationTest {
     private val pkg = "kettle.sample"
@@ -236,5 +243,79 @@ class VarargOverloadDisambiguationTest {
         )
         assertEquals(VarargOverloadDisambiguation.keyOf(byString), VarargOverloadDisambiguation.keyOf(byStringAgain))
         assertTrue(VarargOverloadDisambiguation.keyOf(byString) != VarargOverloadDisambiguation.keyOf(byInteger))
+    }
+
+    private fun facadeUnit(methods: List<Scala3DefDef>): Scala3SourceUnit {
+        val objectDef = Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = $$"Target$package",
+            isSynthetic = true,
+            methods = methods,
+            jvmFacadeInternalName = "kettle/sample/TargetKt",
+        )
+        return Scala3SourceUnit(pkg, $$"Target$package", objectDef = objectDef)
+    }
+
+    /** Byte occurrences of [tag] in [bytes] -- a coarse structural signal, not a full TASTY decode; the
+     *  authoritative round-trip proof is [TargetNameAcceptanceTest] against a real `dotc`. */
+    private fun tagOccurrences(bytes: ByteArray, tag: Int): Int = bytes.count { (it.toInt() and 0xFF) == tag }
+
+    @Test
+    fun `a facade with no colliding vararg overloads pickles no targetName ANNOTATION at all -- Scala3TreePickler`() {
+        val echo = ownerStatic(
+            Scala3DefDef(
+                name = "echo",
+                returnType = Scala3TypeRef.INT,
+                params = listOf(Scala3Param("parts", Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true)),
+            ),
+        )
+        val unit = facadeUnit(listOf(echo))
+        assertTrue(VarargOverloadDisambiguation.targetNames(unit.objectDef!!.methods).isEmpty())
+
+        // Pickling is a pure function of the unit -- two independent runs must agree byte-for-byte.
+        // Structurally, defDef's own `annotations` slot is `plain(ByteArray(0))` whenever the shared
+        // decision assigns this def no target name (the case here), so it contributes zero extra bytes --
+        // the mechanism this task adds is a true no-op for a facade with no vararg collision.
+        val first = Scala3TreePickler(NameTableWriter()).pickle(unit)
+        val second = Scala3TreePickler(NameTableWriter()).pickle(unit)
+        assertArrayEquals(first, second, "pickling must be deterministic")
+        assertEquals(0, tagOccurrences(first, TastyFormat.ANNOTATION()), "no ANNOTATION tag expected at all")
+    }
+
+    @Test
+    fun `two colliding vararg overloads pickle a real targetName ANNOTATION carrying each disambiguated name`() {
+        val stringType = Scala3TypeRef("java.lang", "String")
+        val integerType = Scala3TypeRef("java.lang", "Integer")
+        val byString = ownerStatic(
+            Scala3DefDef(
+                name = "merge",
+                returnType = Scala3TypeRef.INT,
+                params = listOf(Scala3Param("xs", Scala3TypeRef.array(stringType), isVararg = true)),
+            ),
+        )
+        val byInteger = ownerStatic(
+            Scala3DefDef(
+                name = "merge",
+                returnType = Scala3TypeRef.INT,
+                params = listOf(Scala3Param("ys", Scala3TypeRef.array(integerType), isVararg = true)),
+            ),
+        )
+        val unit = facadeUnit(listOf(byString, byInteger))
+        val targets = VarargOverloadDisambiguation.targetNames(unit.objectDef!!.methods)
+        assertEquals(2, targets.size, "targets was: $targets")
+
+        val names = NameTableWriter()
+        val asts = Scala3TreePickler(names).pickle(unit)
+
+        assertTrue(tagOccurrences(asts, TastyFormat.ANNOTATION()) >= 2, "expected one ANNOTATION per overload")
+        assertTrue(tagOccurrences(asts, TastyFormat.STRINGconst()) >= 2, "expected one STRINGconst per overload")
+
+        // Every disambiguated name must already be interned by pickling itself -- re-requesting it now must
+        // not grow the table.
+        for (expectedName in targets.values) {
+            val sizeBefore = names.size
+            names.utf8(expectedName)
+            assertEquals(sizeBefore, names.size, "'$expectedName' should already be interned by pickling")
+        }
     }
 }
