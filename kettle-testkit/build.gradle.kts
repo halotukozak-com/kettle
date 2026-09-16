@@ -852,6 +852,10 @@ tasks.test {
                     rootProject.layout.projectDirectory
                         .dir(".planning/phases/40-generic-array-vararg-support/evidence")
                         .asFile.absolutePath,
+                "-Dkettle.queryFacadeEvidence.dir=" +
+                    rootProject.layout.projectDirectory
+                        .dir(".planning/phases/40.1-query-facade-supertype-fix/evidence")
+                        .asFile.absolutePath,
             )
         },
     )

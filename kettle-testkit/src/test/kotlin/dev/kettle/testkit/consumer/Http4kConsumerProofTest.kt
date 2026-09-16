@@ -465,8 +465,11 @@ class Http4kConsumerProofTest {
      *    now fixed and proven at rung 3 against real `org.http4k.core.Response` (this class's own "a Scala
      *    3 consumer constructs real http4k Responses via invoke-sugar and via the real create name" test
      *    method, below; `Request` itself was not separately re-measured, but shares the identical
-     *    mapper/emitter fix path). This test still does NOT assert Rung D -- the `Query$` blocker named
-     *    above remains open and alone is still sufficient to block it.
+     *    mapper/emitter fix path). The `Query$` supertype blocker named above is now CLOSED -- see this
+     *    class's own `` `the derived http4k Query facade really extends BiDiLensSpec and executes on a
+     *    real JVM` `` test, below, this phase's own permanent rung-3 proof that real JVM execution of
+     *    exactly this Rung-C shape now succeeds. This test itself still does NOT assert Rung D -- it
+     *    stays scoped to the compile-time rung it has always measured.
      *
      * This test asserts the highest rung measured as cleanly, unconditionally achievable -- Rung C's compile
      * -- plus an anti-vacuity guard. It deliberately does NOT assert Rung D: doing so would either fabricate
@@ -543,6 +546,186 @@ class Http4kConsumerProofTest {
         assertFalse(
             hasEnclosingClassDiagnostic,
             "the enclosing-class-type-parameter-bound diagnostic must be ABSENT.\n\n${result.output}",
+        )
+    }
+
+    /**
+     * QUERYFACADE-01's own permanent real-http4k rung-3 acceptance test. Two falsifiable observables:
+     *
+     * 1. Structural -- the derived `org/http4k/lens/Query$.class`'s real `super_class` is
+     *    `org/http4k/lens/BiDiLensSpec`. 37-04's own evidence recorded it as `java/lang/Object`
+     *    (`evidence/37-04-lens-rung3-scala-3.8.4.txt`) -- that is the pre-fix baseline this test inverts.
+     * 2. Behavioural -- a Scala 3 consumer calls `org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)`,
+     *    the exact call that produced the measured `VerifyError: Type 'org/http4k/lens/Query$' ... is not
+     *    assignable to 'org/http4k/lens/BiDiLensSpec'`, builds a required lens from it, and reads the
+     *    lens's own meta LOCATION, which must be `"query"` -- the real `location` string real kotlinc
+     *    baked into `Query`'s own private constructor (`ldc "query"` immediately before its own
+     *    `BiDiLensSpec.<init>` call). A facade built from fabricated constructor arguments could never
+     *    produce this value: `null` would already have thrown `NullPointerException` from
+     *    `Intrinsics.checkNotNullParameter` inside `Query$`'s own `<clinit>`, and an empty string would
+     *    return `""`. So this single assertion proves both that the `VerifyError` is gone AND that the
+     *    facade's inherited state is genuinely copied from the real singleton, not invented.
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the derived http4k Query facade really extends BiDiLensSpec and executes on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val d = deriveRecording(tmp, "40.1-03-queryfacade")
+
+        val queryFacadeEntryName = "org/http4k/lens/Query\$.class"
+        val facadeBytes = ZipFile(d.jar.toFile()).use { zip ->
+            val entry = zip.getEntry(queryFacadeEntryName)
+                ?: error(
+                    "no $queryFacadeEntryName found in ${d.jar}; org/http4k/lens/ entries present were: " +
+                        zip.entries().asSequence()
+                            .filter { it.name.startsWith("org/http4k/lens/") }
+                            .map { it.name }.toList(),
+                )
+            zip.getInputStream(entry).use { it.readBytes() }
+        }
+        val facts = ClassFileFacts.read(facadeBytes)
+        val queryMentioningSkips = d.skipped.filter { it.contains("Query") }
+
+        val probeSrcGetterSpelling = """
+            package kettle.consumer.http4k
+
+            object QueryFacadeProbe {
+              def go(): String = {
+                val spec = org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)
+                val lens = spec.required("name", "", java.util.Collections.emptyMap())
+                lens.getMeta().getLocation()
+              }
+            }
+        """.trimIndent()
+        val outDirGetterSpelling = tmp.resolve("out-queryfacade-getter")
+        val resultGetterSpelling = ConsumerJarOracle.compileAgainst(
+            mapOf("QueryFacadeProbe.scala" to probeSrcGetterSpelling),
+            outDirGetterSpelling,
+            listOf(d.jar) + http4kSiblingJars,
+        )
+
+        // Member-spelling contingency: Kettle derives a Kotlin `val meta` as the idiomatic Scala property
+        // `meta`, so the JVM-getter spelling above may not resolve. Retry ONCE with `lens.meta.location` if
+        // the first attempt failed to compile; both attempts' full output are always recorded below.
+        val useIdiomaticSpelling = !resultGetterSpelling.success
+        val probeSrc = if (useIdiomaticSpelling) {
+            """
+                package kettle.consumer.http4k
+
+                object QueryFacadeProbe {
+                  def go(): String = {
+                    val spec = org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)
+                    val lens = spec.required("name", "", java.util.Collections.emptyMap())
+                    lens.meta.location
+                  }
+                }
+            """.trimIndent()
+        } else {
+            probeSrcGetterSpelling
+        }
+        val outDir = if (useIdiomaticSpelling) tmp.resolve("out-queryfacade-idiomatic") else outDirGetterSpelling
+        val result = if (useIdiomaticSpelling) {
+            ConsumerJarOracle.compileAgainst(
+                mapOf("QueryFacadeProbe.scala" to probeSrc),
+                outDir,
+                listOf(d.jar) + http4kSiblingJars,
+            )
+        } else {
+            resultGetterSpelling
+        }
+
+        val executionOutcome = if (result.success) {
+            runCatching {
+                ConsumerJarOracle.run(
+                    DerivedJarResult(d.jar, d.skipped, http4kSiblingJars),
+                    outDir,
+                    "kettle.consumer.http4k.QueryFacadeProbe",
+                    "go",
+                )
+            }
+        } else {
+            null
+        }
+
+        // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
+        QueryFacadeEvidence.record(
+            "40.1-03-queryfacade-rung3",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine()
+                appendLine("derived facade class: org/http4k/lens/Query\$")
+                appendLine(
+                    "measured superName (must be org/http4k/lens/BiDiLensSpec; 37-04's own pre-fix " +
+                        "baseline was java/lang/Object): ${facts.superName}",
+                )
+                appendLine("derived facade's own declared methods:")
+                facts.methods.forEach { appendLine("  ${it.name}${it.descriptor} access=${it.access}") }
+                appendLine()
+                appendLine("d.skipped entries mentioning 'Query' (decline-detector, must be empty): $queryMentioningSkips")
+                appendLine()
+                appendLine("=== COMPILE ATTEMPT 1 -- JVM-getter spelling (lens.getMeta().getLocation()) ===")
+                appendLine(probeSrcGetterSpelling)
+                appendLine("compile.success=${resultGetterSpelling.success} errorCount=${resultGetterSpelling.errorCount}")
+                appendLine(resultGetterSpelling.output)
+                appendLine()
+                if (useIdiomaticSpelling) {
+                    appendLine("=== COMPILE ATTEMPT 2 -- idiomatic Scala property spelling (lens.meta.location) ===")
+                    appendLine(probeSrc)
+                    appendLine("compile.success=${result.success} errorCount=${result.errorCount}")
+                    appendLine(result.output)
+                    appendLine()
+                }
+                appendLine(
+                    "member spelling that resolved: " +
+                        if (useIdiomaticSpelling) "lens.meta.location" else "lens.getMeta().getLocation()",
+                )
+                appendLine()
+                appendLine("=== EXECUTION ATTEMPT (hard-asserted below) ===")
+                appendLine(
+                    executionOutcome?.fold(
+                        { value -> "SUCCEEDED: $value" },
+                        { e ->
+                            "THREW ${e.cause?.javaClass?.name ?: e.javaClass.name}: " +
+                                "${e.cause?.message ?: e.message}\n" +
+                                (e.cause?.stackTraceToString() ?: e.stackTraceToString())
+                        },
+                    ) ?: "not attempted (compile failed)",
+                )
+            },
+        )
+
+        // ---- Hard assertions, in order. ----
+        assertEquals(
+            "org/http4k/lens/BiDiLensSpec",
+            facts.superName,
+            "expected the derived org/http4k/lens/Query\$.class to declare super_class " +
+                "org/http4k/lens/BiDiLensSpec (37-04's own pre-fix baseline recorded java/lang/Object -- " +
+                "see evidence/37-04-lens-rung3-scala-3.8.4.txt); measured: ${facts.superName}",
+        )
+        assertTrue(
+            result.success,
+            "expected the QueryFacadeProbe consumer to compile -Werror on Scala " +
+                "${ScalaOracle.scalaVersion}\n\n${result.output}",
+        )
+        val executedValue = executionOutcome?.getOrNull()
+        assertEquals(
+            "query",
+            executedValue,
+            "expected real JVM execution of LensSpecKt.string(Query).required(...) to return the real, " +
+                "kotlinc-baked location \"query\"; outcome: $executionOutcome",
+        )
+
+        val executionFailureMessage = executionOutcome?.exceptionOrNull()?.let { e -> e.cause?.message ?: e.message }
+        assertFalse(
+            executionFailureMessage?.contains("VerifyError") == true,
+            "the VerifyError this test disproves ('Type org/http4k/lens/Query\$ ... is not assignable to " +
+                "org/http4k/lens/BiDiLensSpec') must be ABSENT from execution; outcome: $executionOutcome",
+        )
+        assertTrue(
+            probeSrc.contains("LensSpecKt.string") && probeSrc.contains("org.http4k.lens.Query"),
+            "anti-vacuity: compiled probe source must textually reference LensSpecKt.string and " +
+                "org.http4k.lens.Query",
         )
     }
 
