@@ -1,0 +1,14 @@
+Scala matrix leg: 3.9.0
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-vararg-fixture.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-7169187399529334956/vararg-fixture-derived-spike.jar
+skipped (0): []
+mapperUnsupported (0):
+
+=== ARM B: spread call ===
+package kettle.consumer.vararg
+object SpreadProbe { def go(): Int = { val xs = Array("a", "b"); kettle.vararg.echo(xs*) } }
+compile.success=true
+compile output:
+
+referencesFrom=[MemberRef(kind=FIELD, ownerInternalName=kettle/vararg/Echo$package$, name=MODULE$, descriptor=Lkettle/vararg/Echo$package$;), MemberRef(kind=METHOD, ownerInternalName=kettle/vararg/Echo$package$, name=echo, descriptor=(Lscala/collection/immutable/Seq;)I)]
+run outcome: Failure(java.lang.reflect.InvocationTargetException)

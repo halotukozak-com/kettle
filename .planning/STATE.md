@@ -257,8 +257,28 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
 
 ### Blockers/Concerns
 
-No active blockers. Phase 39 is CLOSED (4/4 plans complete); Phase 40 (Generic-Array Vararg Support) is
-next, not yet planned.
+**RE-SCOPE NEEDED (40-01, 2026-09-16):** Phase 40's own foundational spike (plan 40-01 Task 3) measured
+`40-RESEARCH.md`'s Open Question 1 by REAL compile + REAL JVM execution against the real, plain-kotlinc
+`varargFixture` jar, using a throwaway (fully reverted, never committed) three-file production patch:
+`VERDICT: C` — the naive `<repeated>[T]`-pickling approach does NOT work. dotc erases a Scala `T*` call
+site against a symbol whose parameter type it learned ONLY from Kettle-written `.tasty` as
+`scala.<repeated>[T]` into a `scala.collection.immutable.Seq`, NEVER a raw JVM array, on every arm
+measured (direct args, spread call, and even with Kettle's own forwarder classfile additionally carrying
+`ACC_VARARGS` — Arm D, which answers Open Question 2 too: the callee classfile's own `ACC_VARARGS` bit has
+ZERO effect on dotc's own erasure decision). Every arm that reached a valid call site produced the
+identical `NoSuchMethodError: 'int kettle.vararg.Echo$package$.echo(scala.collection.immutable.Seq)'` at
+real JVM execution. Full measured detail, per-arm table, and the PLAN B re-scope recommendation (keep the
+TASTY-side `<repeated>[T]` pickling for `T*` call-site SYNTAX, but change the FORWARDER-EMISSION side to
+accept the real Seq-shaped descriptor dotc actually calls with and convert `Seq -> Array[T]` inside the
+forwarder's own body before `INVOKESTATIC`-ing kotlinc's real, unmodified array-typed method) in
+`.planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md`. Plans 40-02 through 40-07 must be
+RE-PLANNED against PLAN B before any of them proceed — they were written against the now-falsified
+VERDICT-A assumption. Not fixed by 40-01 itself (out of its own scope; 40-01's own frozen boundary confirms
+zero surviving production-code changes).
+
+Phase 39 is CLOSED (4/4 plans complete); Phase 40 (Generic-Array Vararg Support) plan 40-01 (spike +
+fixture infrastructure) is now complete, but plans 40-02..40-07 need re-planning per the re-scope note
+above before execution continues.
 
 **LOAD-BEARING INVARIANT (confirmed at Phase 37's own close, 37-07, 2026-09-13; reconfirmed untouched at
 Phase 38's own close, 38-06, 2026-09-14; reconfirmed untouched at Phase 39's own close, 39-04, 2026-09-16 —
