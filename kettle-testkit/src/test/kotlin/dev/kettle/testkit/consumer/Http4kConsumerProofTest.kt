@@ -2,9 +2,12 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ConsumerJarOracle
 import dev.kettle.testkit.DerivedJarResult
+import dev.kettle.testkit.MemberRef
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.ScalaVersions
 import dotty.tools.tasty.TastyFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -13,8 +16,10 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
+import java.util.zip.ZipFile
 
 /**
  * Drives the real production `DerivedJarAssembler` over the real published, unmodified
@@ -114,6 +119,45 @@ class Http4kConsumerProofTest {
         }
         DataObjectEvidence.record(baseName, report)
         return outcome.getOrThrow()
+    }
+
+    /**
+     * Locates the derived MODULE FACADE for `org/http4k/routing/Http.kt`'s top-level functions (`routes`,
+     * `bind`, ...) -- measured, not assumed, to be `org/http4k/routing/Http$package$` (Kettle's own
+     * `$package$` file-facade convention, the same shape `kettle/vararg/Echo$package$` uses in the
+     * synthetic fixture), NEVER the real, untouched `org/http4k/routing/HttpKt` classfile itself (`HttpKt`
+     * carries zero `.tasty`; dotc never resolves a Scala 3 consumer's `routes` call through it directly).
+     * Found by scanning for a `*$package$.class` entry under `org/http4k/routing/` that actually declares a
+     * `routes` method, rather than hardcoding the file-facade's own base name.
+     */
+    private fun http4kRoutingFacadeClassBytes(jar: Path): Pair<String, ByteArray> = ZipFile(jar.toFile()).use { zip ->
+        val candidates = zip.entries().asSequence()
+            .filter { !it.isDirectory && it.name.startsWith("org/http4k/routing/") && it.name.endsWith("\$package\$.class") }
+            .toList()
+        val match = candidates.firstOrNull { entry ->
+            val bytes = zip.getInputStream(entry).use { it.readBytes() }
+            ClassFileFacts.read(bytes).methods.any { it.name == "routes" }
+        } ?: error(
+            "no org/http4k/routing/*\$package\$.class facade declaring 'routes' found in $jar; candidates " +
+                "were: ${candidates.map { it.name }}",
+        )
+        val bytes = zip.getInputStream(match).use { it.readBytes() }
+        match.name.removeSuffix(".class") to bytes
+    }
+
+    /** The derived module facade's own OUTGOING member references (its own INVOKESTATIC targets), read via
+     *  [ClassFileFacts.referencesFrom] over a one-class extraction directory -- the FACADE hop half of the
+     *  bridge, as opposed to the CONSUMER hop (`ClassFileFacts.referencesFrom` over a compiled consumer's
+     *  own `outDir`). */
+    private fun http4kRoutingFacadeOutgoingRefs(
+        facadeInternalName: String,
+        facadeBytes: ByteArray,
+        extractDir: Path,
+    ): Set<MemberRef> {
+        val classFile = extractDir.resolve("$facadeInternalName.class")
+        Files.createDirectories(classFile.parent)
+        Files.write(classFile, facadeBytes)
+        return ClassFileFacts.referencesFrom(extractDir, "org/http4k/routing/")
     }
 
     @Test
@@ -803,12 +847,20 @@ class Http4kConsumerProofTest {
      * without ever needing to fully unpickle `RoutingHttpHandler.tasty`'s own `Template`/parents for a mere
      * USE of the class, unlike `classLevelTypeParam`'s self-referencing `TYPEBOUNDS` (pinned elsewhere by a
      * Sorter test), which genuinely IS forced open by a bare reference. Additionally, merely importing
-     * `routes` ALONE (regardless of `classParentApply`'s fix state) immediately surfaces a separate,
-     * already-known, already-routed generic `kotlin.Array<T>` gap (`Scala3TypeMapping.kt`'s own
-     * `PRIMITIVE_ARRAY_ELEMENTS` KDoc, "Open Question 1") on `routes(RoutingHttpHandler...)`'s vararg
-     * overload, identically on both fix states -- this is why an earlier narrative ("merely importing
-     * bind/routes ... crashes with the same scala.MatchError: 162") could not be reproduced verbatim here;
-     * the DSL-import route is recorded below (not hard-asserted) as honest, separate evidence, not as this
+     * `routes` ALONE (regardless of `classParentApply`'s fix state) used to immediately surface a separate,
+     * already-known, already-routed generic `kotlin.Array<T>` gap -- CURRENT STATE (plan 40-06, measured):
+     * that gap is closed (`kotlin.Array<T>` is representable, plan 40-02), but real http4k's `routes`
+     * carries its OWN distinct, VARARG-01-owned blocker instead -- `routes(vararg RoutingHttpHandler)` and
+     * `routes(vararg Pair<Method, HttpHandler>)` are same-named, same-return-typed overloads that both
+     * Seq-shape to the identical facade descriptor, so plan 40-05's overload-collision fallback reverts both
+     * to their real array descriptors; a Scala `T*` call still COMPILES (dotc trusts the `.tasty`
+     * `<repeated>[T]` signature) but throws `NoSuchMethodError` at real JVM execution, since the collision
+     * revert leaves the derived facade's own real method array-shaped. See
+     * `` `a Scala 3 consumer calls real http4k routes with real Scala varargs syntax` `` and
+     * `` `a Scala 3 consumer calls real http4k routes over Method-to-handler pairs with real Scala varargs syntax` ``
+     * (this file, added by plan 40-06) for the full measured proof, and `deferred-items.md` for the routed
+     * follow-up (`@targetName`-based JVM-name disambiguation of same-erasure repeated-parameter overloads);
+     * the DSL-import route below is recorded (not hard-asserted) as honest, separate evidence, not as this
      * test's own pass/fail criterion.
      *
      * **What this test actually, reliably proves instead**: `classParentApply`'s own emitted bytes for the
@@ -963,5 +1015,251 @@ class Http4kConsumerProofTest {
                 appendLine(dslResult.output)
             },
         )
+    }
+
+    /**
+     * SC1/SC2's own real-http4k STEP 0 measurement, `javap`-captured verbatim against the resolved
+     * `http4k-core-6.58.0.0.jar` before any assertion (per this plan's own mandate). Confirms both real
+     * `routes` overloads exist, share the same declaring class and return type, and both carry
+     * `ACC_VARARGS` -- the exact shape that Seq-shapes to a single collapsed facade descriptor.
+     */
+    private val http4kRoutesJavap = """
+        public final class org.http4k.routing.HttpKt {
+          public static final org.http4k.routing.RoutingHttpHandler routes(kotlin.Pair<? extends org.http4k.core.Method, ? extends kotlin.jvm.functions.Function1<? super org.http4k.core.Request, ? extends org.http4k.core.Response>>...);
+            descriptor: ([Lkotlin/Pair;)Lorg/http4k/routing/RoutingHttpHandler;
+            flags: (0x0099) ACC_PUBLIC, ACC_STATIC, ACC_FINAL, ACC_VARARGS
+          public static final org.http4k.routing.RoutingHttpHandler routes(org.http4k.routing.RoutingHttpHandler...);
+            descriptor: ([Lorg/http4k/routing/RoutingHttpHandler;)Lorg/http4k/routing/RoutingHttpHandler;
+            flags: (0x0099) ACC_PUBLIC, ACC_STATIC, ACC_FINAL, ACC_VARARGS
+          public static final org.http4k.routing.RoutingHttpHandler routes(java.util.List<org.http4k.routing.RoutingHttpHandler>);
+            descriptor: (Ljava/util/List;)Lorg/http4k/routing/RoutingHttpHandler;
+            flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+        (captured 2026-09-16 via: javap -classpath http4k-core-6.58.0.0.jar -p -s -v org.http4k.routing.HttpKt)
+    """.trimIndent()
+
+    /**
+     * Step 0 (measure the routes-overload collision BEFORE any assertion) + SC1 (`routes(vararg
+     * RoutingHttpHandler)` via real Scala `T*` syntax against real, unmodified http4k-core).
+     *
+     * **STEP 0 MEASUREMENT (full detail in `evidence/40-06-sc1-routes-vararg-scala-<version>.txt`):**
+     * `javap` (above) confirms real http4k's `org/http4k/routing/HttpKt` declares BOTH
+     * `routes(RoutingHttpHandler...)` (`([Lorg/http4k/routing/RoutingHttpHandler;)L...;`) and
+     * `routes(Pair<Method,HttpHandler>...)` (`([Lkotlin/Pair;)L...;`) -- same name, same declaring class,
+     * same return type, both `ACC_VARARGS`. Both Seq-shape to the IDENTICAL facade descriptor
+     * `(Lscala/collection/immutable/Seq;)Lorg/http4k/routing/RoutingHttpHandler;`, so plan 40-05's
+     * `resolveVarargDescriptorCollisions` fires for real. The derived module facade for `Http.kt`'s
+     * top-level functions is `org/http4k/routing/Http$package$` (measured via
+     * [http4kRoutingFacadeClassBytes], never assumed to be the real, untouched `HttpKt` classfile itself --
+     * `HttpKt` carries zero `.tasty` and is never the type dotc resolves a Scala consumer's `routes` call
+     * through). `d.skipped` carries the located collision diagnostic quoted in evidence.
+     * **OUTCOME: (b) -- the collision fallback fires.**
+     *
+     * **Consequence, also measured, not assumed:** plan 40-04's mapper marks both Kotlin `vararg`
+     * parameters `isVararg = true` from the SOURCE shape alone, independent of the emitter's LATER
+     * collision decision -- so both `routes` overloads still pickle `scala.<repeated>[T]` in TASTY. A Scala
+     * 3 consumer's `T*` call therefore still COMPILES (dotc trusts the `.tasty` signature, never the real
+     * classfile), erasing the call site to `Lscala/collection/immutable/Seq;` exactly as `VERDICT: C`
+     * measured -- but the facade's own REAL bytecode `routes` method is array-shaped (the collision
+     * revert), so real JVM execution throws `NoSuchMethodError:
+     * 'org.http4k.routing.RoutingHttpHandler org.http4k.routing.Http$package$.routes
+     * (scala.collection.immutable.Seq)'`. This is a genuine, VARARG-01-owned blocker -- the TASTY pickler
+     * and the emitter's collision fallback are not coordinated -- routed to `deferred-items.md`
+     * (`@targetName`-based JVM-name disambiguation of same-erasure repeated-parameter overloads). Rendered
+     * PARTIAL in the SUMMARY, never papered over: the compile-time/call-site-shape assertions below are
+     * hard-asserted (all measured TRUE); real JVM execution is recorded, not hard-asserted.
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `a Scala 3 consumer calls real http4k routes with real Scala varargs syntax`(
+        @TempDir tmp: Path,
+    ) {
+        val d = deriveRecording(tmp, "40-06-sc1-routes-vararg")
+
+        // Step 0 -- measure BEFORE any assertion.
+        val (facadeInternalName, facadeBytes) = http4kRoutingFacadeClassBytes(d.jar)
+        val facadeFacts = ClassFileFacts.read(facadeBytes)
+        val facadeRoutesMembers = facadeFacts.methods.filter { it.name == "routes" }
+        val collisionDiagnostics = d.skipped.filter { it.contains("repeated parameters") && it.contains("routes") }
+        val otherRoutesSkips = d.skipped.filter { it.contains("routes") } - collisionDiagnostics.toSet()
+        val routesMapperUnsupported = d.mapperUnsupported.filter {
+            it.declarationName.contains("routes") || it.render().contains("routes")
+        }
+        val step0Outcome = if (collisionDiagnostics.isNotEmpty()) {
+            "(b) -- the overload-collision fallback fired for real http4k routes"
+        } else {
+            "NOT (b) -- see raw Step 0 data in this evidence file; re-derive the SUMMARY verdict from it"
+        }
+
+        val src = """
+            package kettle.consumer.http4k
+
+            import org.http4k.routing.{bind, routes}
+            import org.http4k.core.{Method, Request, Response, Status}
+
+            object Sc1RoutesVarargProbe {
+              def go(): org.http4k.routing.RoutingHttpHandler = {
+                val h1 = "/r1".bind(Method.GET).to((req: Request) => Response(Status.OK, "HTTP/1.1"))
+                val h2 = "/r2".bind(Method.GET).to((req: Request) => Response(Status.OK, "HTTP/1.1"))
+                routes(h1, h2)
+              }
+            }
+        """.trimIndent()
+        val outDir = tmp.resolve("out-sc1-direct")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("Sc1RoutesVarargProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + http4kSiblingJars,
+        )
+
+        val spreadCall = if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 4)) "routes(hs*)" else "routes(hs: _*)"
+        val spreadSrc = """
+            package kettle.consumer.http4k
+
+            import org.http4k.routing.{bind, routes, RoutingHttpHandler}
+            import org.http4k.core.{Method, Request, Response, Status}
+
+            object Sc1RoutesVarargSpreadProbe {
+              def go(): org.http4k.routing.RoutingHttpHandler = {
+                val h1 = "/r1".bind(Method.GET).to((req: Request) => Response(Status.OK, "HTTP/1.1"))
+                val h2 = "/r2".bind(Method.GET).to((req: Request) => Response(Status.OK, "HTTP/1.1"))
+                val hs = Array[RoutingHttpHandler](h1, h2)
+                $spreadCall
+              }
+            }
+        """.trimIndent()
+        val spreadOutDir = tmp.resolve("out-sc1-spread")
+        val spreadResult = ConsumerJarOracle.compileAgainst(
+            mapOf("Sc1RoutesVarargSpreadProbe.scala" to spreadSrc),
+            spreadOutDir,
+            listOf(d.jar) + http4kSiblingJars,
+        )
+
+        val consumerRefs = if (result.success) {
+            ClassFileFacts.referencesFrom(outDir, "org/http4k/routing/")
+        } else {
+            emptySet()
+        }
+        val consumerSeqRefs = consumerRefs.filter {
+            it.name == "routes" &&
+                it.descriptor == "(Lscala/collection/immutable/Seq;)Lorg/http4k/routing/RoutingHttpHandler;"
+        }
+        val consumerHttpKtRefs = consumerRefs.filter { it.ownerInternalName == "org/http4k/routing/HttpKt" }
+
+        val facadeOutgoingRefs = http4kRoutingFacadeOutgoingRefs(
+            facadeInternalName,
+            facadeBytes,
+            tmp.resolve("extract-sc1-facade"),
+        )
+        val facadeArrayRefs = facadeOutgoingRefs.filter {
+            it.ownerInternalName == "org/http4k/routing/HttpKt" && it.name == "routes" &&
+                it.descriptor.startsWith("([Lorg/http4k/routing/RoutingHttpHandler;)")
+        }
+
+        val executionOutcome = if (result.success) {
+            runCatching {
+                ConsumerJarOracle.run(
+                    DerivedJarResult(d.jar, d.skipped, http4kSiblingJars),
+                    outDir,
+                    "kettle.consumer.http4k.Sc1RoutesVarargProbe",
+                    "go",
+                )
+            }
+        } else {
+            null
+        }
+
+        // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
+        VarargEvidence.record(
+            "40-06-sc1-routes-vararg",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine()
+                appendLine("=== STEP 0 -- javap, real http4k-core-6.58.0.0.jar, org/http4k/routing/HttpKt ===")
+                appendLine(http4kRoutesJavap)
+                appendLine()
+                appendLine("derived facade class (measured, not assumed): $facadeInternalName")
+                appendLine("derived facade's own declared 'routes' methods:")
+                facadeRoutesMembers.forEach { appendLine("  ${it.name}${it.descriptor} access=${it.access}") }
+                appendLine("d.skipped collision diagnostics mentioning 'routes': $collisionDiagnostics")
+                appendLine("d.skipped OTHER entries mentioning 'routes' (must be empty): $otherRoutesSkips")
+                appendLine(
+                    "d.mapperUnsupported mentioning 'routes' (must be empty): " +
+                        routesMapperUnsupported.map { it.render() },
+                )
+                appendLine()
+                appendLine("STEP 0 OUTCOME: $step0Outcome")
+                appendLine()
+                appendLine("=== DIRECT T* CALL PROBE ===")
+                appendLine(src)
+                appendLine("compile.success=${result.success} errorCount=${result.errorCount}")
+                appendLine(result.output)
+                appendLine("consumer outgoing 'routes' refs under org/http4k/routing/: $consumerRefs")
+                appendLine("consumer Seq-shaped call-site refs (dotc's own erasure): $consumerSeqRefs")
+                appendLine("consumer refs directly to HttpKt (must be empty): $consumerHttpKtRefs")
+                appendLine()
+                appendLine("=== SPREAD CALL PROBE ($spreadCall) ===")
+                appendLine(spreadSrc)
+                appendLine("compile.success=${spreadResult.success} errorCount=${spreadResult.errorCount}")
+                appendLine(spreadResult.output)
+                appendLine()
+                appendLine("=== FACADE HOP -- $facadeInternalName's own outgoing 'routes' refs to HttpKt ===")
+                facadeOutgoingRefs.filter { it.name == "routes" }.forEach { appendLine("  $it") }
+                appendLine()
+                appendLine("=== EXECUTION ATTEMPT (PARTIAL under Step 0 outcome (b) -- recorded, not hard-asserted) ===")
+                appendLine(
+                    executionOutcome?.fold(
+                        { value -> "SUCCEEDED: $value" },
+                        { e ->
+                            "THREW ${e.cause?.javaClass?.name ?: e.javaClass.name}: " +
+                                "${e.cause?.message ?: e.message}"
+                        },
+                    ) ?: "not attempted (compile failed)",
+                )
+            },
+        )
+
+        // ---- Hard assertions: every one of these is TRUE regardless of Step 0's outcome (a)/(b)/(c). ----
+        assertTrue(
+            facadeRoutesMembers.isNotEmpty(),
+            "expected the derived facade $facadeInternalName to declare 'routes'; methods: " +
+                facadeFacts.methodSignatures,
+        )
+        assertTrue(otherRoutesSkips.isEmpty(), "unexpected non-collision 'routes' skip(s): $otherRoutesSkips")
+        assertTrue(
+            routesMapperUnsupported.isEmpty(),
+            "unexpected mapperUnsupported naming 'routes': ${routesMapperUnsupported.map { it.render() }}",
+        )
+        assertTrue(
+            result.success,
+            "expected the direct T* routes(h1, h2) call to COMPILE (dotc trusts the .tasty <repeated>[T] " +
+                "signature regardless of the collision revert)\n\n${result.output}",
+        )
+        assertTrue(
+            spreadResult.success,
+            "expected the spread $spreadCall call to COMPILE\n\n${spreadResult.output}",
+        )
+        assertTrue(
+            consumerSeqRefs.isNotEmpty(),
+            "expected the consumer's own compiled call site to reach " +
+                "$facadeInternalName.routes(Lscala/collection/immutable/Seq;)Lorg/http4k/routing/" +
+                "RoutingHttpHandler; -- dotc's own measured erasure; refs were: $consumerRefs",
+        )
+        assertTrue(
+            consumerHttpKtRefs.isEmpty(),
+            "the consumer must never reference HttpKt directly; found: $consumerHttpKtRefs",
+        )
+        assertTrue(
+            facadeArrayRefs.isNotEmpty(),
+            "expected the derived facade's own INVOKESTATIC to real HttpKt's own " +
+                "routes([Lorg/http4k/routing/RoutingHttpHandler;)...; outgoing refs were: " +
+                facadeOutgoingRefs,
+        )
+
+        // The overload-collision fallback firing (Step 0 outcome (b)) is NOT hard-asserted here as a pass
+        // or a failure -- it is the measured reality for real http4k `routes`, recorded above and rendered
+        // as SC1's own PARTIAL verdict in the SUMMARY, per this plan's own honesty constraint. A hard
+        // assertion either way would either fabricate a PASS (asserting execution succeeds, which it does
+        // not) or make a future real fix for this collision fail this permanent regression test (asserting
+        // the collision keeps firing forever).
     }
 }
