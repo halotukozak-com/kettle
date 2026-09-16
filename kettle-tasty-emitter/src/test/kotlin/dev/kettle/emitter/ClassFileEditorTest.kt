@@ -255,7 +255,7 @@ class ClassFileEditorTest {
      *  its classpath) plus a `kettle/fixture/MarkerBase` whose ONLY constructor takes one -- the exact
      *  shape [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC] names. Returns marker bytes to base bytes. */
     private fun markerFixtureBytes(): Pair<ByteArray, ByteArray> {
-        val markerWriter = ClassWriter(0)
+        val markerWriter = ClassWriter(ClassWriter.COMPUTE_MAXS)
         markerWriter.visit(
             Opcodes.V1_8,
             Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
@@ -273,7 +273,7 @@ class ClassFileEditorTest {
         markerInit.visitEnd()
         markerWriter.visitEnd()
 
-        val baseWriter = ClassWriter(0)
+        val baseWriter = ClassWriter(ClassWriter.COMPUTE_MAXS)
         baseWriter.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/fixture/MarkerBase", null, "java/lang/Object", null)
         val baseInit = baseWriter.visitMethod(
             Opcodes.ACC_PUBLIC,
