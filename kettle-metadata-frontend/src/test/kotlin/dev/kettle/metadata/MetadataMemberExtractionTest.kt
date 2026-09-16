@@ -11,7 +11,9 @@ import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmProperty
 import kotlin.metadata.KmType
+import kotlin.metadata.KmTypeProjection
 import kotlin.metadata.KmValueParameter
+import kotlin.metadata.KmVariance
 
 /**
  * Proves `MetadataMemberExtractor` against the real core fixture jar — functions and properties map onto
@@ -137,5 +139,34 @@ class MetadataMemberExtractionTest {
 
         assertEquals("Shapes.kt", decl.location.fileName)
         assertEquals(0, decl.location.line)
+    }
+
+    @Test
+    fun `a vararg value parameter carries its element type`() {
+        val stringType = KmType().apply { classifier = KmClassifier.Class("kotlin/String") }
+        val param = KmValueParameter("parts").apply {
+            type = KmType().apply {
+                classifier = KmClassifier.Class("kotlin/Array")
+                arguments += KmTypeProjection(KmVariance.OUT, stringType)
+            }
+            varargElementType = stringType
+        }
+
+        val mapped = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            types.run { param.toKotlin() }
+        }
+
+        assertEquals(KTypeRef(packageName = "kotlin", simpleName = "String"), mapped.varargElementType)
+    }
+
+    @Test
+    fun `a non-vararg value parameter carries no element type`() {
+        val param = KmValueParameter("name").apply { type = intType() }
+
+        val mapped = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            types.run { param.toKotlin() }
+        }
+
+        assertNull(mapped.varargElementType)
     }
 }
