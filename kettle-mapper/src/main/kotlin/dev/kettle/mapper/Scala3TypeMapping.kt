@@ -171,6 +171,13 @@ object Scala3TypeMapping {
         "kotlin.BooleanArray" to Scala3TypeRef("scala", "Boolean"),
     )
 
+    /**
+     * Generic `kotlin.Array<T>`'s dotted name. Unlike [PRIMITIVE_ARRAY_ELEMENTS], its Scala target's
+     * element is computed by mapping [KTypeRef.typeArguments]`.single()` recursively, not looked up in a
+     * fixed table -- see [KTypeRef.toScala3]'s own `GENERIC_ARRAY` branch.
+     */
+    private const val GENERIC_ARRAY: String = "kotlin.Array"
+
     /** Exposed for the test that pins every row of the table. */
     internal val builtinNames: Set<String> get() = BUILTINS.keys
 
@@ -268,6 +275,10 @@ object Scala3TypeMapping {
         // (`Box<String>`) ARE representable and fall through to the argument-recursion case below.
         ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> UnsupportedConstruct.HIGHER_KINDED_TYPE
 
+        // kotlin.Array<T> must carry exactly one type argument to map to scala.Array[T] -- see toScala3's
+        // GENERIC_ARRAY branch, which requires this arity to call typeArguments.single() safely.
+        ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 -> UnsupportedConstruct.APPLIED_GENERIC_TYPE
+
         // An ORDINARY dotted nested-class reference (`Either.Left`) is representable via ownerQualified;
         // only a dot chain with a non-identifier segment stays refused.
         ref.simpleName.contains('.') && !isPlainDotChain(ref.simpleName) -> UnsupportedConstruct.NESTED_TYPE_REFERENCE
@@ -319,6 +330,11 @@ object Scala3TypeMapping {
         ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> {
             "higher-kinded type ${ref.dottedName} is not representable; an applied type-parameter " +
                 "reference has no measured TASTY form"
+        }
+
+        ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 -> {
+            "kotlin.Array must carry exactly one type argument to map to scala.Array; got " +
+                "${ref.typeArguments.size}"
         }
 
         ref.simpleName.contains('.') && !isPlainDotChain(ref.simpleName) -> {
@@ -432,6 +448,11 @@ object Scala3TypeMapping {
             builtin != null -> builtin.copy(typeArguments = mappedArguments)
 
             primitiveArrayElement != null -> Scala3TypeRef.array(primitiveArrayElement)
+
+            // Generic kotlin.Array<T> -> scala.Array[T], element mapped recursively. `single()` is safe:
+            // unrepresentableReason already refuses every non-arity-1 shape before toScala3 can be reached
+            // (see the `require` at the top of this function).
+            dottedName == GENERIC_ARRAY -> Scala3TypeRef.array(mappedArguments.single())
 
             else -> Scala3TypeRef(
                 packageName = packageName,
