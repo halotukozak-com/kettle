@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 40 (Generic-Array Vararg Support) plan 40-03 COMPLETE — KValueParam.varargElementType plumbed from both extraction frontends; 40-04..40-07 still need re-planning against VERDICT C.
-stopped_at: Plan 40-03 complete; 40-04..40-07 need re-planning before execution continues
+status: Phase 40 (Generic-Array Vararg Support) plans 40-01..40-03 COMPLETE; 40-04..40-07 already re-planned against VERDICT C (commit 810f7dbf, Plan B — Seq->Array bridge in the forwarder) and ready to execute.
+stopped_at: Plan 40-03 complete; 40-04..40-07 re-planned and ready — resume with wave 3 (40-04)
 last_updated: "2026-09-16T15:46:00.000Z"
 last_activity: "2026-09-16 — Executed plan 40-03 (vararg element-type extraction plumbing): KValueParam.varargElementType, both frontends symmetric, zero downstream consumption"
 progress:
@@ -23,12 +23,13 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
 **Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure), plans 40-01/40-02/
-  40-03 complete; plans 40-04..40-07 need re-planning against `VERDICT: C` before execution continues
+  40-03 complete; plans 40-04..40-07 re-planned against `VERDICT: C` (Plan B, commit 810f7dbf) and ready
+  to execute, starting with wave 3 (40-04)
 
 ## Current Position
 
 Phase: 40 of 41 (Generic-Array Vararg Support)
-Plan: 3 of 7 in current phase (plans 40-04..40-07 need re-planning — see Blockers/Concerns)
+Plan: 3 of 7 in current phase (plans 40-04..40-07 re-planned and ready — wave 3/40-04 next)
 Status: Phase 39 (Default-Parameter Bridge Exposure) CLOSED 2026-09-16 — DEFAULTBRIDGE-01 Validated.
   Phase 40 plan 40-01 (foundational spike + permanent varargFixture infrastructure) COMPLETE 2026-09-16.
   Phase 40 plan 40-02 (generic kotlin.Array<T> representability) COMPLETE 2026-09-16.
