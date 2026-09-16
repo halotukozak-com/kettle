@@ -1,0 +1,84 @@
+package dev.kettle.emitter
+
+import dev.kettle.emitter.classfile.JvmDescriptors
+import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3TypeRef
+
+/**
+ * The one place BOTH the pickler and the runtime-backing forwarder consult to decide which same-named
+ * vararg overloads on a facade need a distinct real JVM name. A pure function of a
+ * [dev.kettle.model.scala3.Scala3ObjectDef]'s own methods, computed from real JVM descriptors, so both
+ * consumers always agree with no threading and no ordering requirement between them.
+ */
+internal object VarargOverloadDisambiguation {
+    /** The facade's own Seq-shaped descriptor (when [def]'s last parameter is a vararg) alongside the real
+     *  host's array-shaped descriptor -- identical for every ordinary, non-vararg def. */
+    data class ForwarderDescriptors(
+        val facade: String,
+        val host: String,
+        val varargElementInternalName: String?,
+    )
+
+    /**
+     * Computes [def]'s own facade descriptor and its real host descriptor. They diverge ONLY when [def]'s
+     * last parameter is a vararg -- dotc's own measured erasure of a `scala.<repeated>[T]` parameter is
+     * [Scala3TypeRef.SCALA_IMMUTABLE_SEQ], never a raw array, so the FACADE must declare the Seq shape
+     * while the REAL kotlinc host keeps its array shape. Returns null when the vararg's own array
+     * descriptor is not a reference array (`^\[L.+;$`) -- `ANEWARRAY`, the instruction the forwarder body
+     * adapter needs to rebuild the array from a `Seq`, only builds reference arrays, so no forwarder can be
+     * emitted for it at all. `typeParamBounds` is computed internally, so no caller has to supply it.
+     */
+    fun descriptorsOf(def: Scala3DefDef): ForwarderDescriptors? {
+        val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
+        val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
+        val own = def.params.map { it.type }
+        val host = JvmDescriptors.methodDescriptor(leading + own, def.returnType, typeParamBounds)
+        val varargParam = def.params.lastOrNull()?.takeIf { it.isVararg }
+            ?: return ForwarderDescriptors(host, host, null)
+        val arrayDescriptor = JvmDescriptors.descriptorOf(varargParam.type, typeParamBounds)
+        if (!(arrayDescriptor.startsWith("[L") && arrayDescriptor.endsWith(";"))) return null
+        val facade = JvmDescriptors.methodDescriptor(
+            leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ,
+            def.returnType,
+            typeParamBounds,
+        )
+        return ForwarderDescriptors(facade, host, arrayDescriptor.removePrefix("[L").removeSuffix(";"))
+    }
+
+    /** A key stable across two structurally identical [def]s, and distinct for two overloads that differ
+     *  only in their vararg element type -- name plus the real host descriptor already captures that. */
+    fun keyOf(def: Scala3DefDef): String = def.name + "|" + (descriptorsOf(def)?.host ?: "")
+
+    /**
+     * The collision decision: [methods] whose real facade descriptors collide (same name, same Seq-shaped
+     * facade descriptor, at least one of them a vararg) each need a distinct real JVM name so both can keep
+     * `T*` call-site syntax. Declines (returns no entry for that group) when the proposed names would
+     * themselves collide -- with each other, or with any other method already named that -- leaving plan
+     * 40-05's array-revert fallback to handle it. Independent of input order: no positional information
+     * (declaration index) ever enters the decision or the generated name.
+     */
+    fun targetNames(methods: List<Scala3DefDef>): Map<String, String> {
+        val withDescriptors = methods.mapNotNull { def -> descriptorsOf(def)?.let { def to it } }
+        val existingNames = methods.map { it.name }.toSet()
+        val result = mutableMapOf<String, String>()
+        withDescriptors
+            .groupBy { (def, d) -> def.name to d.facade }
+            .values
+            .filter { group -> group.size > 1 && group.any { it.second.varargElementInternalName != null } }
+            .forEach { group ->
+                val varargs = group.filter { it.second.varargElementInternalName != null }
+                val proposed = varargs.associate { (def, d) ->
+                    keyOf(def) to "${def.name}\$vararg\$${simpleElementName(d.varargElementInternalName!!)}"
+                }
+                val values = proposed.values.toList()
+                val safe = values.size == values.toSet().size &&
+                    values.none { it in existingNames } &&
+                    proposed.size == varargs.size
+                if (safe) result += proposed
+            }
+        return result
+    }
+
+    private fun simpleElementName(internalName: String): String =
+        internalName.substringAfterLast('/').substringAfterLast('$')
+}

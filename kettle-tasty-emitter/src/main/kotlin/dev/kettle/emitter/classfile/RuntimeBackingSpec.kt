@@ -1,5 +1,6 @@
 package dev.kettle.emitter.classfile
 
+import dev.kettle.emitter.VarargOverloadDisambiguation
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.OPERATOR_CHAR_ENCODINGS
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.buildDefaultForwarder
 import dev.kettle.emitter.classfile.RuntimeBackingSpec.Companion.buildOperatorAlias
@@ -741,43 +742,6 @@ data class RuntimeBackingSpec(
             val varargCollisionDiagnostics: List<String> = emptyList(),
         )
 
-        /** [forwarderDescriptors]'s payload: the facade's own Seq-shaped descriptor (when the def carries a
-         *  trailing vararg) alongside the real host's array-shaped descriptor -- identical for every
-         *  ordinary, non-vararg def. */
-        private data class ForwarderDescriptors(
-            val facade: String,
-            val host: String,
-            val varargElementInternalName: String?,
-        )
-
-        /**
-         * Computes [def]'s own facade descriptor and its real host descriptor. They diverge ONLY when
-         * [def]'s last parameter [Scala3Param.isVararg] -- dotc's own measured erasure of a
-         * `scala.<repeated>[T]` parameter is [Scala3TypeRef.SCALA_IMMUTABLE_SEQ], never a raw array, so the
-         * FACADE must declare the Seq shape while the REAL kotlinc host keeps its array shape. Returns null
-         * when the vararg's own array descriptor is not a reference array (`^\[L.+;$`) -- `ANEWARRAY`, the
-         * instruction the forwarder body adapter needs to rebuild the array from a `Seq`, only builds
-         * reference arrays, so no forwarder can be emitted for it at all.
-         */
-        private fun forwarderDescriptors(
-            def: Scala3DefDef,
-            typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
-        ): ForwarderDescriptors? {
-            val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
-            val own = def.params.map { it.type }
-            val host = JvmDescriptors.methodDescriptor(leading + own, def.returnType, typeParamBounds)
-            val varargParam = def.params.lastOrNull()?.takeIf { it.isVararg }
-                ?: return ForwarderDescriptors(host, host, null)
-            val arrayDescriptor = JvmDescriptors.descriptorOf(varargParam.type, typeParamBounds)
-            if (!(arrayDescriptor.startsWith("[L") && arrayDescriptor.endsWith(";"))) return null
-            val facade = JvmDescriptors.methodDescriptor(
-                leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ,
-                def.returnType,
-                typeParamBounds,
-            )
-            return ForwarderDescriptors(facade, host, arrayDescriptor.removePrefix("[L").removeSuffix(";"))
-        }
-
         /**
          * Seq-shaping COLLAPSES descriptor distinctions: two same-named vararg overloads on one facade whose
          * real host array descriptors differ can both Seq-shape to the SAME facade descriptor. Emitting both
@@ -858,9 +822,9 @@ data class RuntimeBackingSpec(
                     // [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]").
                     // FIRST bound only -- the multi-bound self-referencing erasedGlb divergence stays
                     // refused by KotlinToScala3Mapper's narrowed FBOUNDED_METHOD_TYPE_PARAMETER guard.
-                    val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
+                    // VarargOverloadDisambiguation.descriptorsOf computes typeParamBounds itself.
                     val descriptors = assumeNotNull(
-                        runCatching { forwarderDescriptors(def, typeParamBounds) }.getOrAbort(),
+                        runCatching { VarargOverloadDisambiguation.descriptorsOf(def) }.getOrAbort(),
                     )
                     Forwarder(
                         name = def.name,
@@ -1000,7 +964,9 @@ data class RuntimeBackingSpec(
                     assumeNotNull(def.receiverParam)
                     val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     assume(host.isNotEmpty())
-                    val descriptors = assumeNotNull(runCatching { forwarderDescriptors(def) }.getOrAbort())
+                    val descriptors = assumeNotNull(
+                        runCatching { VarargOverloadDisambiguation.descriptorsOf(def) }.getOrAbort(),
+                    )
                     Forwarder(
                         name = scalaJvmOperatorName(def.name),
                         descriptor = descriptors.facade,
