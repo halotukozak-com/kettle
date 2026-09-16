@@ -545,6 +545,27 @@ val defaultBridgeFixtureElements =
     }
 artifacts.add(defaultBridgeFixtureElements.name, defaultBridgeFixtureJar)
 
+// Phase 40 / VARARG-01: the generic-array vararg fixture (`kettle.vararg.*`) -- a real, kotlinc-compiled
+// top-level ACC_VARARGS function over a concrete element type, one over a parametrized element type, a
+// non-vararg Array<String> negative control, an array-free negative control, and a non-last vararg that
+// must stay refused. Same non-purity-scanned, plain-kotlinc shape as every fixture above.
+val varargFixture: SourceSet = sourceSets.create("varargFixture")
+
+val varargFixtureJar =
+    tasks.register<Jar>("varargFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc generic-array vararg fixture (kettle.vararg.*) Phase 40 consumes."
+        archiveClassifier.set("vararg-fixture")
+        from(varargFixture.output)
+    }
+
+val varargFixtureElements =
+    configurations.create("varargFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(varargFixtureElements.name, varargFixtureJar)
+
 // Phase 32 / 32-01 (BYTEARRAY-01, ABSTRACT-01): a THIRTEENTH, PARALLEL plain-kotlinc fixture (package
 // kettle.requestbody, distinct from every prior fixture package) carrying BOTH of this phase's bugs'
 // real triggering shapes: an overloaded String/ByteArray/IntArray `create(...)` cluster mirroring
@@ -697,6 +718,7 @@ dependencies {
     "dataObjectFixtureImplementation"(kotlin("stdlib"))
     "companionFixtureImplementation"(kotlin("stdlib"))
     "defaultBridgeFixtureImplementation"(kotlin("stdlib"))
+    "varargFixtureImplementation"(kotlin("stdlib"))
     "requestBodyFixtureImplementation"(kotlin("stdlib"))
     "multifileFixtureImplementation"(kotlin("stdlib"))
     "a1FixtureImplementation"(kotlin("stdlib"))
@@ -745,6 +767,7 @@ tasks.test {
     inputs.files(dataObjectFixtureJar).withPropertyName("dataObjectFixtureJar")
     inputs.files(companionFixtureJar).withPropertyName("companionFixtureJar")
     inputs.files(defaultBridgeFixtureJar).withPropertyName("defaultBridgeFixtureJar")
+    inputs.files(varargFixtureJar).withPropertyName("varargFixtureJar")
     inputs.files(http4kProbe).withPropertyName("http4kProbeFiles")
     inputs.files(requestBodyFixtureJar).withPropertyName("requestBodyFixtureJar")
     inputs.files(kotlinxDatetimeProbe).withPropertyName("kotlinxDatetimeProbeFiles")
@@ -822,6 +845,12 @@ tasks.test {
                 "-Dkettle.defaultBridgeEvidence.dir=" +
                     rootProject.layout.projectDirectory
                         .dir(".planning/phases/39-default-parameter-bridge-exposure/evidence")
+                        .asFile.absolutePath,
+                "-Dkettle.varargFixture.jar=" +
+                    varargFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                "-Dkettle.varargEvidence.dir=" +
+                    rootProject.layout.projectDirectory
+                        .dir(".planning/phases/40-generic-array-vararg-support/evidence")
                         .asFile.absolutePath,
             )
         },
