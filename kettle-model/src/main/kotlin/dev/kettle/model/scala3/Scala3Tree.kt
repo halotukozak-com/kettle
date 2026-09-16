@@ -80,6 +80,16 @@ data class Scala3TypeRef(
         fun array(element: Scala3TypeRef): Scala3TypeRef =
             Scala3TypeRef("scala", "Array", typeArguments = listOf(element))
 
+        /** Scala 3's repeated-parameter type, `scala.<repeated>[T]` — the ONE type `T*` call syntax is
+         *  gated on. Signature-only: it must never reach a JVM descriptor. */
+        fun repeated(element: Scala3TypeRef): Scala3TypeRef =
+            Scala3TypeRef("scala", "<repeated>", typeArguments = listOf(element))
+
+        /** What dotc's own erasure turns a `scala.<repeated>[T]` parameter into at a call site — measured,
+         *  not assumed. The module-facade forwarder's own descriptor must use this at the repeated
+         *  position. */
+        val SCALA_IMMUTABLE_SEQ: Scala3TypeRef = Scala3TypeRef("scala.collection.immutable", "Seq")
+
         fun typeParam(name: String): Scala3TypeRef =
             Scala3TypeRef(packageName = "", simpleName = name, isTypeParamRef = true)
     }
@@ -110,7 +120,14 @@ data class Scala3TypeParam(
 }
 
 /** One value parameter: `PARAM <name> <type tpt>`. */
-data class Scala3Param(val name: String, val type: Scala3TypeRef) {
+data class Scala3Param(
+    val name: String,
+    val type: Scala3TypeRef,
+    /** True when this is a Kotlin `vararg` / Scala repeated parameter. [type] stays the ARRAY shape the
+     *  real kotlinc host method's descriptor is computed from; only the PICKLED type tree becomes
+     *  `scala.<repeated>[T]`, and only the module-facade forwarder's OWN descriptor becomes Seq-shaped. */
+    val isVararg: Boolean = false,
+) {
     init {
         require(name.isNotBlank()) { "Scala3Param needs a name" }
     }
