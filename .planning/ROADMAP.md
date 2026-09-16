@@ -884,7 +884,33 @@ touched, matching v1.4 Phase 34's own real-library milestone-acceptance preceden
   5. `examples/consumer-showcase` uses the real typed `Lens` API (`Query.string()`, `Path.of()`, `Body.auto()`)
      directly, zero Lens-avoidance route-around remaining — all five verified via real derive → real scalac
      compile → real JVM execution on both Scala 3 matrix legs.
-**Plans**: TBD
+**Plans**: 5 plans in 5 waves (planned 2026-09-16)
+
+Plans:
+- [ ] 41-01-PLAN.md — Wave 0: full `Main.scala`/`Describe.scala` workaround sweep (`41-WORKAROUND-SWEEP.md`)
+      plus three independent measurement spikes writing `41-SPIKE.md` — VERDICT A (SC4's literal
+      `Clock.System.now().toLocalDateTime(zone)` against the real derived `kotlinx-datetime-jvm:0.8.0`),
+      VERDICT B (SC5's `Body.auto()`: really add `http4k-format-jackson:6.58.0.0`, really derive it, really
+      call it, then keep or revert the dependency on the measured result), VERDICT C (SC5's
+      never-before-exercised Lens EXTRACTION direction). Every throwaway probe deleted; zero `Main.scala`
+      changes.
+- [ ] 41-02-PLAN.md — SC1 + SC2 + SC3: real `Status.OK`/`.CREATED`/`.BAD_REQUEST`/`.NOT_FOUND`, real
+      `Response.create(...)`, and a direct `routes(h1, h2, h3, h4)` `T*` vararg call replacing
+      `HttpKt.routes(java.util.List.of(...))`; proven by one real `./run.sh` transcript. All three call
+      shapes copied verbatim from committed acceptance tests, not re-derived.
+- [ ] 41-03-PLAN.md — SC4 + SC5, each branching on `41-SPIKE.md`'s measured verdict: `DateTimeSection`'s
+      manual `java.time` bridge replaced by the real kotlinx-datetime path VERDICT A licenses, and
+      `EventApi`'s `req.query("status")`/`req.path("id")` replaced by real typed
+      `LensSpecKt.string(Query)`/`Path.of(...)` lenses; `Body.auto()`'s disposition follows VERDICT B with
+      no fabricated demonstration.
+- [ ] 41-04-PLAN.md — `verify.sh` extended with a literal proof fragment per success criterion and made
+      matrix-leg-selectable, run green on BOTH Scala 3 legs (3.3.8 and 3.9.0) with each transcript committed;
+      `README.md` rewritten to describe the post-Phase-41 state truthfully, including any measured PARTIAL.
+- [ ] 41-05-PLAN.md — CLOSING: the v1.5 milestone-end FULL BLANKET both-legs engine gate (discharging the
+      deferral Phases 39 and 40 both recorded), `41-GATE-EVIDENCE.md` with a PASS/PARTIAL verdict per
+      success criterion backed by verbatim transcript quotes, the commit-anchored examples-only
+      frozen-boundary proof, the EXAMPLE-02 bookkeeping call gated on the measured outcome, and
+      `ROADMAP.md`/`STATE.md` bookkeeping naming v1.5 milestone completion/audit as the next step.
 
 ## Progress
 
@@ -937,7 +963,7 @@ ROADMAP CREATED 2026-09-12).
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
 | 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
+| 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/5            | Planned     | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
