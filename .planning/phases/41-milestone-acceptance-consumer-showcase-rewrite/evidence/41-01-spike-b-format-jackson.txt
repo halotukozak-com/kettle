@@ -1,0 +1,148 @@
+Phase 41 Wave-0 spike, Arm B -- SC5 Body.auto() / http4k-format-jackson
+Real `./run.sh` (Step B1) and real `sbt "runMain kettle.consumer.showcase.BodyAutoSpike"` (Steps B2/B3/B4)
+runs, captured 2026-09-16. `build.sbt` addition and `BodyAutoSpike.scala` both reverted/deleted at the end of
+this task -- this transcript and 41-SPIKE.md's own VERDICT B are what persist.
+
+=== STEP B1 -- derivation, with nothing referencing the new jars ===
+
+Added exactly one coordinate to build.sbt's libraryDependencies, immediately after the kotlinx-datetime-jvm
+line:
+    "org.http4k" % "http4k-format-jackson" % "6.58.0.0",
+
+Ran `./run.sh` with Main.scala UNCHANGED (nothing references the new jars yet). Result: SUCCEEDED end to
+end -- real derive -> real scalac -> real forked JVM, full pre-existing output unchanged (Arrow/date-time/
+BodyMode/EventApi/HttpSection all printed their normal proof lines; see /tmp/41-01-spike-b1.txt for the full
+transcript).
+
+New jars Kettle derived (verbatim `Kettle: derived .../<hash>-0.1.0-SNAPSHOT-3.3.8.jar` lines):
+    http4k-format-jackson-6.58.0.0.jar -> patched=2 created=0 backed=6 skipped=0
+    http4k-format-core-6.58.0.0.jar    -> patched=8 created=0 backed=10 skipped=2
+    http4k-realtime-core-6.58.0.0.jar  -> patched=45 created=0 backed=104 skipped=7
+    jackson-module-kotlin-2.22.2.jar   -> patched=5 created=0 backed=10 skipped=0
+(jackson-databind itself is plain Java, not Kotlin -- resolved normally, never derived, as expected.)
+
+Skip/diagnostic entries naming org.http4k.format.*/com.fasterxml.* (verbatim):
+    Kettle: skipped kettle: expected org/http4k/format/AutoMarshallingJsonKt.httpBodyLens$default(Lorg/http4k/lens/ContentNegotiation;Lorg/http4k/core/ContentType;Ljava/lang/String;ILjava/lang/Object;)Lorg/http4k/lens/BiDiBodyLensSpec;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+    Kettle: skipped kettle: expected org/http4k/format/AutoMarshallingJsonKt.httpBodyLens$default(Ljava/lang/String;Lorg/http4k/core/ContentType;Lorg/http4k/lens/ContentNegotiation;ILjava/lang/Object;)Lorg/http4k/lens/BiDiBodyLensSpec;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+(these name a DIFFERENT overload family, `httpBodyLens`, not `auto`/`json` -- the same benign "$default
+method genuinely does not exist" pattern already seen throughout http4k-core's own derivation; no
+skip/diagnostic anywhere in the full transcript names `auto` or `json` by member name -- see "Interpretation"
+below for why.)
+    Kettle: MetadataDiagnostic(subject=io/cloudevents/core/builder/CloudEventBuilder, reason=unresolved classifier on the classpath, location=ConfigurableJackson.kt)  [x4]
+(an unrelated, optional `withData(CloudEventBuilder, T)` integration method -- io.cloudevents is not on this
+project's classpath at all, expected and irrelevant to auto()/json().)
+
+=== STEP B2/B3 -- Body.auto[Probe](...) ===
+
+Probe source (final form; two earlier member-spelling attempts are recorded below):
+    package kettle.consumer.showcase
+
+    object BodyAutoSpike {
+      final case class Probe(id: Int, name: String)
+
+      def main(args: Array[String]): Unit = {
+        val autoOutcome =
+          try {
+            val spec = org.http4k.format.Jackson.auto[Probe](
+              org.http4k.core.Body,
+              "",
+              org.http4k.lens.ContentNegotiation.None,
+              org.http4k.core.ContentType.APPLICATION_JSON,
+            )
+            "auto() RETURNED: " + String.valueOf(spec)
+          } catch { case t: Throwable => "auto() THREW: " + t }
+        println("B3 auto() execution -> " + autoOutcome)
+        ...
+      }
+    }
+
+Attempt 1 (`org.http4k.format.Jackson.INSTANCE.auto[Probe](...)` -- the Java-interop-style companion-field
+spelling, by analogy with javap's own `public static final org.http4k.format.Jackson INSTANCE;`):
+    [error] -- [E008] Not Found Error: BodyAutoSpike.scala:13:45
+    [error] 13 |        val spec = org.http4k.format.Jackson.INSTANCE.auto[Probe](
+    [error]    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    [error]    |      value INSTANCE is not a member of object org.http4k.format.Jackson
+
+Attempt 2 (`org.http4k.format.Jackson.auto[Probe](...)` -- the idiomatic Scala-object spelling, matching how
+`org.http4k.lens.Query`/`org.http4k.lens.Path` are already referenced directly, no `.INSTANCE`, throughout
+this milestone's own committed acceptance tests):
+    [error] -- [E008] Not Found Error: BodyAutoSpike.scala:13:45
+    [error] 13 |        val spec = org.http4k.format.Jackson.auto[Probe](
+    [error]    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    [error]    |          value auto is not a member of object org.http4k.format.Jackson
+
+Resolving spelling: NEITHER -- `auto` is not a member of the derived `Jackson` facade under any spelling
+tried. See "Interpretation" below: this is Kettle's own EXISTING, already-shipped `REIFIED_TYPE_PARAMETER`
+mapper refusal (FUTURE-01), not a member-spelling contingency.
+
+B3 auto() execution -> SKIPPED (does not compile under either spelling)
+
+=== STEP B4 -- Jackson.json(Body, "", ContentNegotiation, ContentType) (the NON-inline alternative) ===
+
+Attempt 1 (bare `org.http4k.format.Jackson.json(...)`):
+    [error] -- Error: BodyAutoSpike.scala:27:45
+    [error] 27 |        val spec = org.http4k.format.Jackson.json(
+    [error]    |                                             ^
+    [error]    |Cannot resolve reference to type (org.http4k.websocket.WsMessage : org.http4k.websocket.WsMessage.type).Companion.
+    [error]    |The classfile defining the type might be missing from the classpath
+    [error]    |or the self type of (org.http4k.websocket.WsMessage : org.http4k.websocket.WsMessage.type) might not contain all transitive dependencies.
+
+Attempt 2 (receiver narrowed to `org.http4k.format.AutoMarshallingJson[com.fasterxml.jackson.databind.JsonNode]`
+-- the class that actually declares the wanted 4-arg overload, to try to reduce the overload-resolution
+candidate set):
+    [error] -- Error: BodyAutoSpike.scala:32:21
+    [error] 32 |        val spec = j.json(
+    [error]    |                     ^
+    [error]    |Cannot resolve reference to type (org.http4k.websocket.WsMessage : org.http4k.websocket.WsMessage.type).Companion.
+    [error]    |The classfile defining the type might be missing from the classpath
+    [error]    |or the self type of (org.http4k.websocket.WsMessage : org.http4k.websocket.WsMessage.type) might not contain all transitive dependencies.
+
+Identical failure both attempts -- narrowing the static receiver type did not change the outcome, confirming
+the crash is not about which overload dotc ultimately picks but about dotc needing to COMPLETE every
+candidate `json`-named member's own signature before overload resolution can even begin (see
+"Interpretation"). Per this task's own cap (three distinct spelling attempts per call, then record as-is),
+no third attempt was made -- the mechanism was already clear from two attempts, not a spelling issue.
+
+B4 json() execution -> SKIPPED (does not compile under either receiver-typing attempt)
+
+=== Interpretation ===
+
+B3 (`auto()`): javap against the real jar confirms `auto` genuinely exists on `ConfigurableJackson` with a
+normal, non-generic-erased signature (`public final <T> BiDiBodyLensSpec<T> auto(Body$Companion, String,
+ContentNegotiation, ContentType)`), and this plan's own `<interfaces>` block predicted it would COMPILE but
+THROW at execution from `Intrinsics.needClassReification()`. The REAL measured outcome diverges from that
+prediction: `auto` never becomes a callable Scala member at all, because Kettle's mapper ALREADY, explicitly,
+by design, refuses any function with a `reified` type parameter before any other mapping step
+(`KotlinToScala3Mapper.kt`'s own `KFunctionDecl.map`, `UnsupportedConstruct.REIFIED_TYPE_PARAMETER` ->
+`FUTURE-01`, cross-referenced in `docs/FEATURE_PARITY.md`'s own "Reified generics ... No representable
+Scala 3 shape exists ... reclassified out of scope" line). The mapper's own inline KDoc names the exact
+mechanism this plan's prediction was based on ("the compiled fallback method has no representable runtime
+shape ... calling it directly ... throws at runtime (measured: a real InvocationTargetException)") as the
+REASON the refusal exists -- i.e. Kettle already closed this exact trap by refusing the member outright,
+stronger protection than a bare runtime throw. This is a REFINEMENT of the plan's own prediction (same root
+conclusion -- a permanent Kotlin inline/reified language boundary, not a Kettle engine gap -- different
+concrete mechanism: compile-time absence, not a runtime throw), recorded here per this plan's own "the
+measurement wins" instruction.
+
+B4 (`json()`): a genuinely different, but already-documented-in-category, finding. `AutoMarshallingJson`
+declares json as FOUR overloads (`json(BiDiLensSpec)`, `json(Body$Companion,...)`, `json(WsMessage$Companion)`
+plus `ConfigurableJackson`'s own two more `json(R,T)`/`json(HttpMessage)`). Referencing ANY of them forces
+dotc to complete every candidate's own signature before overload resolution can proceed -- the EXACT
+mechanism already disclosed and tracked for `okhttp3.RequestBody.create(...)`/`okio.ByteString` in this same
+`build.sbt` (see the file's own `okio.ByteString` comment block: "merely RESOLVING ... ANY overload ...
+forces dotc to complete every candidate overload's parameter types"). Here the poisoning sibling is
+`json(WsMessage$Companion)`, whose own derived signature references `org.http4k.websocket.WsMessage`'s
+companion type -- `http4k-realtime-core`'s own websocket/SSE surface carries MANY pre-existing "unresolved
+supertype classifier"/"unresolved classifier on the classpath" `MetadataDiagnostic` entries throughout this
+same B1 derivation (Function1-supertype and Security-classifier issues across `ws.kt`/`sse.kt`/`WsResponse.kt`
+etc.), so `WsMessage$Companion`'s own type is plausibly among the incompletely-derived surface this crash is
+rooted in. This is the SAME already-known dotc/Kettle interaction category (any-candidate-forces-completion),
+newly manifesting on a different type pair -- named explicitly here, not silently absorbed, per this plan's
+own instruction that a genuinely new finding must be stated plainly.
+
+Given BOTH B3 and B4 are blocked -- B3 by an existing, deliberate Kettle design decision (not a bug), B4 by
+the same already-tracked any-overload-completion mechanism as the `okio.ByteString` finding -- no real
+JSON-body-lens demonstration via `http4k-format-jackson` is available to 41-03 at all. Per this task's own
+mandatory disposition rule, the `http4k-format-jackson` coordinate was REVERTED from `build.sbt`
+(`git diff --stat examples/consumer-showcase/build.sbt` confirmed empty after the revert) and the throwaway
+`BodyAutoSpike.scala` deleted (`git status --porcelain examples/consumer-showcase/src/` confirmed empty).
