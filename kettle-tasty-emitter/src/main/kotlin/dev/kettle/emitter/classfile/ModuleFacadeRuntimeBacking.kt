@@ -77,7 +77,11 @@ internal object ModuleFacadeRuntimeBacking {
     private data class HostShape(val members: Map<String, Boolean>)
 
     /** A real, accessible superclass `<init>` [ClassFileEditor.moduleClass] can safely delegate to. */
-    private data class SuperInit(val internalName: String, val descriptor: String)
+    private data class SuperInit(
+        val internalName: String,
+        val descriptor: String,
+        val args: List<ClassFileEditor.SuperCtorArg> = emptyList(),
+    )
 
     private const val OBJECT_INTERNAL_NAME = "java/lang/Object"
     private const val PLAIN_NO_ARG_INIT_DESC = "()V"
@@ -122,7 +126,11 @@ internal object ModuleFacadeRuntimeBacking {
             ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
         return when {
-            hasMarkerCtor -> SuperInit(parentInternalName, ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC)
+            hasMarkerCtor -> SuperInit(
+                parentInternalName,
+                ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC,
+                listOf(ClassFileEditor.SuperCtorArg.ConstNull("Lkotlin/jvm/internal/DefaultConstructorMarker;")),
+            )
             hasPlainCtor -> SuperInit(parentInternalName, PLAIN_NO_ARG_INIT_DESC)
             else -> fallback
         }
@@ -204,6 +212,7 @@ internal object ModuleFacadeRuntimeBacking {
             interfaces = emptyList(),
             superInternalName = superInit.internalName,
             superInitDescriptor = superInit.descriptor,
+            superInitArgs = superInit.args,
         ) {
             for (forwarder in spec.forwarders) {
                 val name = forwarder.name

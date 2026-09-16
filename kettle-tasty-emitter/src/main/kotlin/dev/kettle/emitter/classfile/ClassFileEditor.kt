@@ -6,6 +6,7 @@ import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
 
 /**
  * ASM primitives: augment an existing class file with new interfaces/methods without disturbing
@@ -186,31 +187,63 @@ object ClassFileEditor {
     /** The exact synthetic-constructor-overload descriptor Kotlin generates for an externally-callable no-value-arg constructor on an otherwise-private-constructor sealed/abstract class ([moduleClass]'s [superInitDescriptor]). */
     const val DEFAULT_CONSTRUCTOR_MARKER_DESC: String = "(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
 
+    /** How [moduleClass] loads ONE real argument value for its `super(...)` call. [descriptor] is the JVM
+     *  type the loaded value has, and must equal the matching super-constructor parameter descriptor. */
+    sealed interface SuperCtorArg {
+        val descriptor: String
+
+        /** `ACONST_NULL` — the [DEFAULT_CONSTRUCTOR_MARKER_DESC] shape. */
+        data class ConstNull(override val descriptor: String) : SuperCtorArg
+
+        /** `GETSTATIC host.INSTANCE Lhost;; INVOKEVIRTUAL host.getterName ()descriptor` — a real,
+         *  accessible zero-arg getter on the real singleton, possibly inherited. */
+        data class HostGetter(
+            val hostInternalName: String,
+            val getterName: String,
+            override val descriptor: String,
+        ) : SuperCtorArg
+
+        /** `GETSTATIC host.INSTANCE Lhost;; INVOKESTATIC owner.accessorName (LparamInternalName;)descriptor`
+         *  — Kotlin's own `access$get<X>$p` private-field bridge, declared on an ancestor and taking that
+         *  ancestor's type. */
+        data class HostStaticAccessor(
+            val hostInternalName: String,
+            val ownerInternalName: String,
+            val accessorName: String,
+            val paramInternalName: String,
+            override val descriptor: String,
+        ) : SuperCtorArg
+    }
+
     /**
      * Builds a `public final` module class extending [superInternalName] (`java.lang.Object` by default)
      * from scratch: a public static final `MODULE$` field, a private `<init>` that delegates to
-     * [superInternalName]'s own constructor (chosen by [superInitDescriptor]; only `()V` and
-     * [DEFAULT_CONSTRUCTOR_MARKER_DESC] — the two real shapes measured on real Kotlin sealed-class
-     * hierarchies — are supported, since those are the only two shapes any caller ever selects), a
+     * [superInternalName]'s own constructor with [superInitArgs] loaded as its real argument values, a
      * `<clinit>` assigning `MODULE$`, then [build] for the caller's own members.
+     *
+     * [superInitArgs] must produce exactly the descriptors [superInitDescriptor]'s parameter types name,
+     * element for element — this is checked eagerly, refusing to emit a `super()` call that cannot link.
      *
      * [superInternalName] is not always `java.lang.Object`: a Kotlin `object` that is itself a subtype of a
      * real class (e.g. `arrow.core.None : arrow.core.Option()`) needs its Kettle-synthesized module class
      * to be JVM-assignable to that real parent too — any consumer bytecode that stores or passes
      * `None$.MODULE$` where `Option` is expected fails JVM bytecode verification unless `None$` genuinely
      * extends `Option`. See `ModuleFacadeRuntimeBacking`'s own KDoc for how the caller determines a safe
-     * [superInternalName]/[superInitDescriptor] pair from the real parent `.class` file, degrading to plain
-     * `Object` whenever no accessible constructor shape can be confirmed.
+     * [superInternalName]/[superInitDescriptor]/[superInitArgs] triple from the real parent `.class` file,
+     * degrading to plain `Object` whenever no accessible constructor shape can be confirmed.
      */
     fun moduleClass(
         internalName: String,
         interfaces: List<String>,
         superInternalName: String = OBJECT_INTERNAL_NAME,
         superInitDescriptor: String = "()V",
+        superInitArgs: List<SuperCtorArg> = emptyList(),
         build: Emitter.() -> Unit,
     ): ByteArray {
-        require(superInitDescriptor == "()V" || superInitDescriptor == DEFAULT_CONSTRUCTOR_MARKER_DESC) {
-            "moduleClass only supports a superclass constructor shaped ()V or $DEFAULT_CONSTRUCTOR_MARKER_DESC, got $superInitDescriptor"
+        val superInitParams = Type.getMethodType(superInitDescriptor).argumentTypes.map { it.descriptor }
+        require(superInitParams == superInitArgs.map { it.descriptor }) {
+            "moduleClass's super-init argument plan must match $superInternalName.<init>$superInitDescriptor " +
+                "exactly: expected $superInitParams, got ${superInitArgs.map { it.descriptor }}"
         }
         val selfDescriptor = "L$internalName;"
         val writer = NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
@@ -234,8 +267,27 @@ object ClassFileEditor {
         val init = writer.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "()V", null, null)
         init.visitCode()
         init.visitVarInsn(Opcodes.ALOAD, 0)
-        if (superInitDescriptor == DEFAULT_CONSTRUCTOR_MARKER_DESC) {
-            init.visitInsn(Opcodes.ACONST_NULL)
+        for (arg in superInitArgs) {
+            when (arg) {
+                is SuperCtorArg.ConstNull -> init.visitInsn(Opcodes.ACONST_NULL)
+                is SuperCtorArg.HostGetter -> {
+                    init.visitFieldInsn(
+                        Opcodes.GETSTATIC, arg.hostInternalName, "INSTANCE", "L${arg.hostInternalName};",
+                    )
+                    init.visitMethodInsn(
+                        Opcodes.INVOKEVIRTUAL, arg.hostInternalName, arg.getterName, "()${arg.descriptor}", false,
+                    )
+                }
+                is SuperCtorArg.HostStaticAccessor -> {
+                    init.visitFieldInsn(
+                        Opcodes.GETSTATIC, arg.hostInternalName, "INSTANCE", "L${arg.hostInternalName};",
+                    )
+                    init.visitMethodInsn(
+                        Opcodes.INVOKESTATIC, arg.ownerInternalName, arg.accessorName,
+                        "(L${arg.paramInternalName};)${arg.descriptor}", false,
+                    )
+                }
+            }
         }
         init.visitMethodInsn(Opcodes.INVOKESPECIAL, superInternalName, "<init>", superInitDescriptor, false)
         init.visitInsn(Opcodes.RETURN)
