@@ -822,9 +822,22 @@ Plans:
       in this phase's own new `deferred-items.md`, not chased. `QUERYFACADE-01` deliberately NOT ticked —
       plan 04 (CLOSING) makes that call, gated on this plan's own measured outcome (PASS, not forced). See
       `.planning/phases/40.1-query-facade-supertype-fix/40.1-03-SUMMARY.md`.
-- [ ] 40.1-04-PLAN.md — (wave 4, CLOSING) gate evidence with a verdict per success criterion,
+- [x] 40.1-04-PLAN.md — (wave 4, CLOSING) gate evidence with a verdict per success criterion,
       commit-attributed frozen-boundary disclosure of the two-file expansion, the QUERYFACADE-01 bookkeeping
       call gated on plan 03's measured SC2 outcome (never forced), and ROADMAP/STATE bookkeeping.
+      **COMPLETE**: `40.1-GATE-EVIDENCE.md` renders all three ROADMAP success criteria `PASS` — no `PARTIAL`
+      to gate against, so QUERYFACADE-01's tick is ungated. Frozen boundary computed from `git diff
+      --name-only` against the pre-phase commit (`10531879`): exactly TWO `src/main` files
+      (`ClassFileEditor.kt`, `ModuleFacadeRuntimeBacking.kt`) — one beyond this entry's own one-file
+      planning-time expectation, named explicitly with its reason (`ClassFileEditor.moduleClass`'s
+      `require(...)` guard and zero-or-one-argument `<init>` emission structurally could not call a
+      multi-argument `super(...)`, exactly as `40.1-RESEARCH.md` predicted). `QUERYFACADE-01` is now ticked
+      `[x]`/Validated in `REQUIREMENTS.md`. Phase 41's own SC5 Lens-API dependency on this specific `Query$`
+      supertype defect is discharged — see Phase 41's own "Phase 40.1 dependency status" note below. See
+      `.planning/phases/40.1-query-facade-supertype-fix/40.1-GATE-EVIDENCE.md` and
+      `.planning/phases/40.1-query-facade-supertype-fix/40.1-04-SUMMARY.md`.
+
+**Phase 40.1 CLOSED 2026-09-16, all 4 plans, QUERYFACADE-01 Validated.**
 
 ### Phase 41: Milestone Acceptance — Consumer-Showcase Rewrite
 **Goal**: `examples/consumer-showcase` uses the real, idiomatic Kotlin API for all five original gaps once
@@ -845,6 +858,17 @@ status, that path is still blocked and Phase 41 must either route around it (e.g
 over a started server, matching the pre-existing `EventApi`/`SunHttp` pattern already used elsewhere in
 `examples/consumer-showcase`, which does not hit this generic-`invoke()` accessor at all) or scope it out
 explicitly at Phase 41 planning time.
+**Phase 40.1 dependency status (updated 2026-09-16, Phase 40.1 closed):** UNBLOCKED for the specific `Query$`
+module-facade supertype defect this phase fixed. QUERYFACADE-01 is now Validated
+(`40.1-GATE-EVIDENCE.md`'s three PASS verdicts) — the derived `org/http4k/lens/Query$` facade's real
+`super_class` is `org/http4k/lens/BiDiLensSpec`, not `java.lang.Object`, and `LensSpecKt.string(Query)`
+executes on a real JVM without `VerifyError`, both matrix legs. Phase 41's own SC5 names three Lens-API call
+sites: `Query.string()` is now unblocked; `Path.of(...)` was already independently reachable per 37-04's own
+Rung C measurement (compiles and would execute cleanly, modulo DEFAULTBRIDGE-01's own already-closed
+default-parameter scope requiring all three arguments supplied explicitly); `Body.auto()` was never measured
+by this phase or Phase 37 — it ships in a separate `http4k-format-{jackson,moshi,...}` artifact never
+resolved onto either phase's own probe classpath, an artifact-availability question Phase 41 planning must
+resolve itself, not a Kettle engine gap this phase could have fixed.
 **Requirements**: EXAMPLE-02
 **Frozen-boundary expectation**: `examples/consumer-showcase` only; zero Kettle engine `src/main` files
 touched, matching v1.4 Phase 34's own real-library milestone-acceptance precedent.
@@ -912,7 +936,7 @@ ROADMAP CREATED 2026-09-12).
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
-| 40.1. Query$ Facade Supertype Fix                 | v1.5      | 3/4            | In Progress | -          |
+| 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -1095,7 +1119,11 @@ requirements Validated across 3 independent sources, 7/7 phases independently go
 critical gaps, zero orphaned requirements, zero broken E2E flows. Archived to
 `.planning/milestones/v1.4-ROADMAP.md` / `v1.4-REQUIREMENTS.md`.
 
-**v1.5: 5/6 phases, 30 plans complete — IN PROGRESS.** Phase 36 (Per-Unit Derivation Robustness) CLOSED
+**v1.5: 6/7 phases, 34/34 known plans complete (Phase 41's own plan count still TBD) — IN PROGRESS.**
+(Staleness fix, 2026-09-16: this line previously read "5/6 phases, 30 plans complete", stale since before
+Phase 40's gap-closure wave and Phase 40.1's insertion both landed — corrected here per this closing plan's
+own Rule-1 staleness-check instruction, matching plan 37-07's own precedent for fixing a contradicting
+summary line rather than treating it as scope creep.) Phase 36 (Per-Unit Derivation Robustness) CLOSED
 2026-09-12: ROBUST-01 Validated, full blanket gate green (`:kettle-consumer:check` 24/24 fresh,
 `:kettle-testkit:test` 223/223, 0 failures), frozen boundary honored (only `kettle-consumer`
 `DerivedJarAssembler.kt` changed) — see `36-GATE-EVIDENCE.md`. Phase 37 (Lens & F-Bound Erasure Fixes)
@@ -1203,18 +1231,43 @@ isolation or when either module runs alone). Phase 41's own SC3 dependency is no
 `routes(vararg ...)` shape specifically — see Phase 41's own "Phase 40 dependency status" note above. See
 `.planning/phases/40-generic-array-vararg-support/40-11-SUMMARY.md`.
 
-"Engine Gap Closure" — 8/8 requirements
+**Phase 40.1 (Query$ Facade Supertype Fix, INSERTED) CLOSED 2026-09-16, all 4 plans, same continuous session
+as Phase 40's own close.** Plan 40.1-01 (mechanism half, TDD) added `ClassFileEditor.SuperCtorArg` and
+`moduleClass`'s `superInitArgs` parameter — real N-argument `super(...)` emission, every argument read off
+the real host singleton via `GETSTATIC INSTANCE` plus a real getter or `access$get*$p` bridge, proven against
+a synthetic fixture reproducing `Query`/`BiDiLensSpec`'s exact shape. Plan 40.1-02 (decision half, TDD) added
+`resolveSuperInit`'s third, getter-sourced tier (precedence marker > plain `()V` > getter-sourced >
+`java.lang.Object`), all-or-nothing per constructor — an ambiguous or unmatched parameter declines the whole
+tier rather than fabricating a value. Plan 40.1-03 (real acceptance) measured the derived
+`org/http4k/lens/Query$.class` against the real, unmodified `http4k-core:6.58.0.0` jar: `super_class` is now
+`org/http4k/lens/BiDiLensSpec` (37-04's own pre-fix baseline was `java/lang/Object`), and a real Scala 3
+consumer's `LensSpecKt.string(Query).required(...).meta.location` executes on a real JVM returning the real,
+kotlinc-baked `"query"` string — both matrix legs — with zero regression to the real Arrow `None`/`Option`
+marker-ctor path or the COMPANION-01/02 real-http4k pins. Plan 40.1-04 (closing) rendered all three ROADMAP
+success criteria `PASS` (no `PARTIAL` to gate against) in `40.1-GATE-EVIDENCE.md`, commit-attributed the
+frozen boundary to exactly TWO `src/main` files (`ClassFileEditor.kt`, `ModuleFacadeRuntimeBacking.kt` — one
+beyond this phase's own one-file planning-time expectation, matching `40.1-RESEARCH.md`'s own prediction),
+and ticked **`QUERYFACADE-01` Validated** in `REQUIREMENTS.md`. Phase 41's own SC5 dependency on this
+specific `Query$` defect is now discharged — see Phase 41's own "Phase 40.1 dependency status" note above.
+See `.planning/phases/40.1-query-facade-supertype-fix/40.1-GATE-EVIDENCE.md` and
+`.planning/phases/40.1-query-facade-supertype-fix/40.1-04-SUMMARY.md`.
+
+"Engine Gap Closure" — 9/9 requirements
 mapped across Phases 36-41 (ROBUST-01 → 36; LENS-01 + FBOUND-01 → 37; COMPANION-01 + COMPANION-02 → 38;
-DEFAULTBRIDGE-01 → 39; VARARG-01 → 40; EXAMPLE-02 → 41), zero orphaned requirements. Sequencing follows the
-user's own pre-discussed grouping: Phase 36 (small, robustness-only) lands first to de-risk every phase below
-by turning a throwing unit into a graceful skip instead of an aborted whole-jar derivation; Phase 37 batches
-the two generics/erasure findings sharing `Scala3TreePickler`/`JvmErasure`-adjacent territory (per
-`unsupported-construct-triage.md` buckets A6/A7); Phase 38 batches the two companion-surface backing gaps
-suspected to share one root cause (bucket A5); Phases 39 and 40 are each their own independent root-cause
-investigation (kotlinx-datetime-adjacent Thread 6b; http4k-routing-adjacent Open Question 1); Phase 41 is the
-milestone's closing acceptance phase, depending on all four fix phases, matching v1.4 Phase 34's own
-real-library milestone-acceptance precedent. No requirement mapped to more than one phase; A8 (`Wildcard`
-stale `toString`), A9 (`Sorter` cyclic-reference), A10 (`AppliedIntRepo` `NoSuchMethodError`), `METALS-01`,
-`kettle-runtime`, and comment de-slop remain explicitly deferred, tracked in PROJECT.md and
-`.planning/research/post-v1.4-candidates.md` / `unsupported-construct-triage.md`.
+DEFAULTBRIDGE-01 → 39; VARARG-01 → 40; QUERYFACADE-01 → 40.1 (inserted after Phase 40 planning, per 37-04's
+own finding that Phase 41's own frozen boundary could not fix an engine defect itself); EXAMPLE-02 → 41),
+zero orphaned requirements. Sequencing follows the user's own pre-discussed grouping: Phase 36 (small,
+robustness-only) lands first to de-risk every phase below by turning a throwing unit into a graceful skip
+instead of an aborted whole-jar derivation; Phase 37 batches the two generics/erasure findings sharing
+`Scala3TreePickler`/`JvmErasure`-adjacent territory (per `unsupported-construct-triage.md` buckets A6/A7);
+Phase 38 batches the two companion-surface backing gaps suspected to share one root cause (bucket A5);
+Phases 39 and 40 are each their own independent root-cause investigation (kotlinx-datetime-adjacent Thread
+6b; http4k-routing-adjacent Open Question 1); Phase 40.1 is a single urgent root-cause investigation inserted
+ahead of Phase 41 specifically because Phase 41's own frozen boundary (examples-only) could not fix the
+engine defect it depends on; Phase 41 is the milestone's closing acceptance phase, depending on all five fix
+phases (37, 38, 39, 40, 40.1), matching v1.4 Phase 34's own real-library milestone-acceptance precedent. No
+requirement mapped to more than one phase; A8 (`Wildcard` stale `toString`), A9 (`Sorter` cyclic-reference),
+A10 (`AppliedIntRepo` `NoSuchMethodError`), `METALS-01`, `kettle-runtime`, and comment de-slop remain
+explicitly deferred, tracked in PROJECT.md and `.planning/research/post-v1.4-candidates.md` /
+`unsupported-construct-triage.md`.
 </content>

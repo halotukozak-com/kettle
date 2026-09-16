@@ -70,11 +70,16 @@ this is fix-and-regression-test work, not exploratory feature work, matching v1.
 
 ### Module-Facade Supertype Backing
 
-- [ ] **QUERYFACADE-01**: A Kettle-derived module-facade for a plain Kotlin `object X : SomeGenericSuperclass(...)`
+- [x] **QUERYFACADE-01**: A Kettle-derived module-facade for a plain Kotlin `object X : SomeGenericSuperclass(...)`
   (not a companion object) propagates that object's real supertype onto the emitted facade class, so a value
   typed via that object is JVM-assignable wherever its declared supertype is statically required — confirmed
   fixed against real `org.http4k.lens.Query` (currently throws `VerifyError` on real JVM execution). Newly
-  minted for Phase 40.1 (37-04's finding, previously untracked by any requirement ID).
+  minted for Phase 40.1 (37-04's finding, previously untracked by any requirement ID). Validated:
+  `.planning/phases/40.1-query-facade-supertype-fix/40.1-GATE-EVIDENCE.md` (SC1/SC2/SC3 all PASS) — the
+  derived `org/http4k/lens/Query$` declares `super_class org/http4k/lens/BiDiLensSpec` (not
+  `java.lang.Object`), and a real Scala 3 consumer executes `LensSpecKt.string(Query).required(...).meta.
+  location` on a real JVM, returning the real, kotlinc-baked `"query"` string, both Scala 3 matrix legs, zero
+  regression to COMPANION-01/COMPANION-02 or the Arrow marker-ctor path.
 
 ### Milestone Acceptance
 
@@ -128,7 +133,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 | COMPANION-02 | Phase 38 | Validated |
 | DEFAULTBRIDGE-01 | Phase 39 | Validated |
 | VARARG-01 | Phase 40 | Validated |
-| QUERYFACADE-01 | Phase 40.1 | Pending |
+| QUERYFACADE-01 | Phase 40.1 | Validated |
 | EXAMPLE-02 | Phase 41 | Pending |
 
 **Coverage:**
@@ -138,7 +143,21 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 ---
 *Requirements defined: 2026-09-12*
-*Last updated: 2026-09-16 — Phase 40's gap-closure wave (plan 40-11, CLOSING) ticked VARARG-01 Validated.
+*Last updated: 2026-09-16 — Phase 40.1 closed (40.1-04, CLOSING): QUERYFACADE-01 ticked Validated, evidence
+`.planning/phases/40.1-query-facade-supertype-fix/40.1-GATE-EVIDENCE.md` (three PASS verdicts, one per
+ROADMAP Phase 40.1 success criterion — no PARTIAL to gate against). The derived `org/http4k/lens/Query$`
+module facade now carries `super_class org/http4k/lens/BiDiLensSpec` (37-04's own pre-fix baseline was
+`java/lang/Object`), and a real Scala 3 consumer's `LensSpecKt.string(Query).required(...).meta.location`
+executes on a real JVM returning the real, kotlinc-baked `"query"` string, both Scala 3 matrix legs, zero
+regression to COMPANION-01/COMPANION-02 or the real Arrow `None`/`Option` marker-ctor path. Frozen boundary:
+exactly TWO `src/main` files (`ClassFileEditor.kt`, `ModuleFacadeRuntimeBacking.kt`) — one beyond ROADMAP's
+own one-file planning-time expectation, named explicitly with its reason (`ClassFileEditor.moduleClass`
+structurally could not emit a multi-argument `super(...)` call; `40.1-RESEARCH.md` predicted this correction
+before any code was written). This is the requirement Phase 40.1 was inserted specifically to close — Phase
+41's own SC5 Lens-API dependency on the `Query$` supertype defect is now discharged (`Body.auto()` remains
+untested, out of this phase's own artifact scope; `Path.of()` was already reachable per 37-04). 8/9
+requirements Validated, 1 Pending (EXAMPLE-02, Phase 41, not yet planned).*
+*Prior: 2026-09-16 — Phase 40's gap-closure wave (plan 40-11, CLOSING) ticked VARARG-01 Validated.
 Real re-measurement (`.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md`'s Gap closure
 section) against real, unmodified `http4k-core:6.58.0.0` shows both `routes(vararg RoutingHttpHandler)` and
 `routes(vararg Pair<Method, HttpHandler>)` now LINK and EXECUTE with real Scala `T*` syntax, both Scala 3

@@ -2,15 +2,45 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 40.1 (Query$ Facade Supertype Fix) plan 03 of 4 (real http4k rung-3 proof) COMPLETE 2026-09-16
-  — real, unmodified `org.http4k:http4k-core:6.58.0.0`'s derived `Query$.class` measures `super_class:
-  org/http4k/lens/BiDiLensSpec` (not `java/lang/Object`), and `LensSpecKt.string(Query)` executes on a real
-  JVM returning `"query"`, both matrix legs; zero regression to the Arrow marker-ctor path or COMPANION-01/02.
-  QUERYFACADE-01 measured PASS but still Pending in REQUIREMENTS.md — plan 04 (CLOSING) makes that
-  bookkeeping call.
-stopped_at: Plan 40.1-03 (wave 3, real http4k rung-3 proof) complete; next step is plan 40.1-04 (CLOSING)
-last_updated: "2026-09-16T21:53:35+02:00"
-last_activity: 2026-09-16 — Executed plan 40.1-03 (wave 3, autonomous, 2 tasks) top to bottom, after plan
+status: Phase 40.1 (Query$ Facade Supertype Fix) CLOSED 2026-09-16, all 4 plans — QUERYFACADE-01 Validated.
+  `40.1-GATE-EVIDENCE.md` renders all three ROADMAP success criteria PASS (no PARTIAL to gate against): the
+  derived `org/http4k/lens/Query$.class` carries `super_class org/http4k/lens/BiDiLensSpec` (not
+  `java/lang/Object`), and `LensSpecKt.string(Query)` executes on a real JVM returning `"query"`, both matrix
+  legs; zero regression to the Arrow marker-ctor path or COMPANION-01/02. Frozen boundary: exactly TWO
+  `src/main` files (`ClassFileEditor.kt`, `ModuleFacadeRuntimeBacking.kt`), one beyond ROADMAP's own one-file
+  planning-time expectation, disclosed with its reason. NEXT STEP: Phase 41 (Milestone Acceptance —
+  Consumer-Showcase Rewrite), not yet planned.
+stopped_at: Plan 40.1-04 (wave 4, CLOSING) complete; Phase 40.1 fully closed; next step is Phase 41 planning
+last_updated: "2026-09-16T22:15:00+02:00"
+last_activity: 2026-09-16 — Executed plan 40.1-04 (wave 4, CLOSING, autonomous, 2 tasks) top to bottom, after
+  plan 40.1-03's own measured PASS landed. Task 1 (`80524786`, docs) wrote `40.1-GATE-EVIDENCE.md`: three
+  `## Verdict: PASS` sections (SC1 quoting 37-04's own pre-fix `super_class: java/lang/Object` baseline
+  alongside 40.1-03's post-fix `org/http4k/lens/BiDiLensSpec` measurement; SC2 quoting the pre-fix
+  `VerifyError` alongside the post-fix `SUCCEEDED: query` real-JVM execution result, both matrix legs; SC3
+  quoting the COMPANION-01/02 and Arrow marker-ctor non-regression sweep), a commit-computed `## Frozen
+  boundary` section (`git diff --name-only` against the pre-phase commit `10531879` confirms exactly two
+  `src/main` files, `ClassFileEditor.kt` and `ModuleFacadeRuntimeBacking.kt` — the TWO-file expansion beyond
+  ROADMAP's own one-file expectation, named with its reason: `ClassFileEditor.moduleClass`'s `require(...)`
+  guard structurally could not emit a multi-argument `super(...)`, exactly as `40.1-RESEARCH.md` predicted),
+  and a `## Bookkeeping call` section. Task 2 (docs) made the gated QUERYFACADE-01 tick in `REQUIREMENTS.md`
+  (`[x]` Validated, traceability row flipped, a Validated sentence naming the gate document and measured
+  observable — 8/9 requirements now Validated, only EXAMPLE-02/Phase 41 Pending; re-confirmed no OTHER
+  requirement's checkbox changed, `[x]` count 7→8), updated `ROADMAP.md` (40.1-04-PLAN.md ticked with its own
+  outcome summary; a new "Phase 40.1 dependency status" paragraph added to Phase 41's own Depends-on block,
+  stating truthfully that `Query.string()` is unblocked, `Path.of()` was already reachable per 37-04, and
+  `Body.auto()` remains untested — a separate artifact-availability question, not a Kettle gap; the Progress
+  table's Phase 40.1 row flipped to 4/4 Complete; a Rule-1 staleness fix to the milestone-summary paragraph's
+  stale "5/6 phases, 30 plans complete" header, corrected to "6/7 phases, 34/34 known plans complete", and its
+  "8/8 requirements mapped" line corrected to "9/9", adding `QUERYFACADE-01 → 40.1` — both contradicted the
+  phase's own already-rendered Phase Details section, matching plan 37-07's own precedent for treating this
+  as a bug fix, not scope creep). Two decisions locked this phase, recorded below: (a) the frozen boundary is
+  two files, not ROADMAP's one, because `moduleClass` structurally could not emit a multi-argument
+  `super(...)`; (b) the getter-sourced tier is type-matched, all-or-nothing, single-level by design. See
+  `.planning/phases/40.1-query-facade-supertype-fix/40.1-GATE-EVIDENCE.md` and
+  `.planning/phases/40.1-query-facade-supertype-fix/40.1-04-SUMMARY.md`. NEXT STEP: Phase 41 (Milestone
+  Acceptance — Consumer-Showcase Rewrite), not yet planned.
+
+  Executed plan 40.1-03 (wave 3, autonomous, 2 tasks) top to bottom, after plan
   40.1-02's own decision half landed. Task 1 (`3af57d11`, feat) added a new permanent
   `Http4kConsumerProofTest` case: derives the real http4k-core jar, pulls `org/http4k/lens/Query$.class` out
   of it via `ZipFile`+`ClassFileFacts`, and measures its `superName` as `org/http4k/lens/BiDiLensSpec` --
@@ -67,10 +97,10 @@ last_activity: 2026-09-16 — Executed plan 40.1-03 (wave 3, autonomous, 2 tasks
   (real http4k execution proof).
 progress:
   total_phases: 7
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 34
-  completed_plans: 33
-  percent: 97
+  completed_plans: 34
+  percent: 100
 ---
 
 # Project State
@@ -82,24 +112,26 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
 **Current focus:** Phase 40.1 — Query$ Facade Supertype Fix (v1.5 Engine Gap Closure, INSERTED after Phase
-  40): wave 3 of 4 (plan 40.1-03, real http4k rung-3 proof) COMPLETE 2026-09-16 — real, unmodified
-  `org.http4k:http4k-core:6.58.0.0`'s derived `Query$.class` measures `super_class:
-  org/http4k/lens/BiDiLensSpec` (not `java/lang/Object`), and a Scala 3 consumer's `LensSpecKt.string(Query)`
-  executes on a real JVM returning `"query"`, both matrix legs — QUERYFACADE-01 MEASURED PASS. Zero
-  regression to the real Arrow `None`/`Option` marker-ctor path or the COMPANION-01/02 real-http4k pins.
-  QUERYFACADE-01 stays Pending in `REQUIREMENTS.md`: plan 40.1-04 (CLOSING) makes that bookkeeping call.
-  Phase 40 — Generic-Array Vararg Support: FULLY CLOSED 2026-09-16, all 11 plans complete (7 original plus
-  the 4-plan gap-closure wave 40-08..40-11), VARARG-01 Validated. Phase 41 (Milestone Acceptance —
-  Consumer-Showcase Rewrite) depends on 40.1 closing first (Phase 41's own SC5 needs a working `Query$`
-  facade).
+  40): CLOSED 2026-09-16, all 4 plans — QUERYFACADE-01 Validated. `40.1-GATE-EVIDENCE.md` renders all three
+  ROADMAP success criteria PASS: real, unmodified `org.http4k:http4k-core:6.58.0.0`'s derived `Query$.class`
+  measures `super_class: org/http4k/lens/BiDiLensSpec` (not `java/lang/Object`), and a Scala 3 consumer's
+  `LensSpecKt.string(Query)` executes on a real JVM returning `"query"`, both matrix legs. Zero regression to
+  the real Arrow `None`/`Option` marker-ctor path or the COMPANION-01/02 real-http4k pins. Frozen boundary:
+  exactly TWO `src/main` files (`ClassFileEditor.kt`, `ModuleFacadeRuntimeBacking.kt`), one beyond ROADMAP's
+  own one-file planning-time expectation, disclosed with its reason. Phase 40 — Generic-Array Vararg Support:
+  FULLY CLOSED 2026-09-16, all 11 plans complete (7 original plus the 4-plan gap-closure wave 40-08..40-11),
+  VARARG-01 Validated. **NEXT STEP: Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite), not yet
+  planned** — its own SC5 dependency on the `Query$` supertype defect is now discharged.
 
 ## Current Position
 
-Phase: 40.1 of 41 (Query$ Facade Supertype Fix) — wave 3 of 4 COMPLETE (3/4 plans)
-Plan: 40.1-03 of 40.1-04 — COMPLETE. NEXT STEP: plan 40.1-04 (CLOSING).
-Status: Plan 40.1-03 (real http4k rung-3 proof) COMPLETE 2026-09-16 — see the "Current focus" paragraph
-  above for the measured outcome; full detail in
-  `.planning/phases/40.1-query-facade-supertype-fix/40.1-03-SUMMARY.md`.
+Phase: 40.1 of 41 (Query$ Facade Supertype Fix) — CLOSED, all 4/4 plans complete
+Plan: 40.1-04 of 40.1-04 — COMPLETE. NEXT STEP: Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite),
+  not yet planned.
+Status: Plan 40.1-04 (CLOSING) COMPLETE 2026-09-16 — see the "Current focus" paragraph above for the
+  measured outcome; full detail in
+  `.planning/phases/40.1-query-facade-supertype-fix/40.1-GATE-EVIDENCE.md` and
+  `.planning/phases/40.1-query-facade-supertype-fix/40.1-04-SUMMARY.md`.
   Phase 40 (prior phase, now closed) history retained below for continuity.
 
 Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 left Pending, SC1/SC2 measured PARTIAL).
@@ -407,20 +439,19 @@ Executed plan 40.1-03 (wave 3 of 4, real http4k rung-3 proof, autonomous, 2 task
   plans, and the QUERYFACADE-01 bookkeeping call). See
   `.planning/phases/40.1-query-facade-supertype-fix/40.1-03-SUMMARY.md`.
 
-Progress: [███████░░░] 75% of v1.5's Phase 40.1 (3/4 plans; v1.5 overall; v1.0-v1.4 all previously shipped,
-  see MILESTONES.md; Phase 36, 37, 38, 39, 40 all CLOSED; Phase 40.1 wave 3 of 4 (plan 40.1-03, real http4k
-  rung-3 proof) COMPLETE 2026-09-16 — QUERYFACADE-01 MEASURED PASS, both real observables (derived
-  `super_class`, real JVM execution returning `"query"`), both matrix legs, zero regression; plan 40.1-04
-  (CLOSING) is next — Phase 41 (Milestone Acceptance) not yet planned)
+Progress: [██████████] 100% of v1.5's Phase 40.1 (4/4 plans, CLOSED; v1.5 overall; v1.0-v1.4 all previously
+  shipped, see MILESTONES.md; Phase 36, 37, 38, 39, 40, 40.1 all CLOSED — QUERYFACADE-01 Validated, both real
+  observables (derived `super_class`, real JVM execution returning `"query"`), both matrix legs, zero
+  regression; Phase 41 (Milestone Acceptance) is next, not yet planned)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 33 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
-  39-04, 40-01 through 40-11, 40.1-01, 40.1-02, 40.1-03) — Phase 39 and Phase 40 both CLOSED (Phase 40 FULLY
-  closed, all 11 plans including its 4-plan gap-closure wave); Phase 40.1 (inserted, gates Phase 41's own
-  SC5) wave 3 of 4 complete, QUERYFACADE-01 measured PASS; Phase 41 not yet planned
+- v1.5: 34 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
+  39-04, 40-01 through 40-11, 40.1-01 through 40.1-04) — Phase 39, Phase 40, and Phase 40.1 all CLOSED
+  (Phase 40 FULLY closed, all 11 plans including its 4-plan gap-closure wave; Phase 40.1, inserted, gates
+  Phase 41's own SC5, all 4 plans, QUERYFACADE-01 Validated); Phase 41 not yet planned
 
 **By Milestone:**
 
@@ -431,7 +462,7 @@ Progress: [███████░░░] 75% of v1.5's Phase 40.1 (3/4 plans; 
 | v1.2 | 6 | 36 | Shipped 2026-09-06 |
 | v1.3 | 5 | 22 | Shipped 2026-09-09 |
 | v1.4 | 7 | 41 | Shipped 2026-09-12 |
-| v1.5 | 7 | 34 | In progress (5/7 phases closed, 33/34 plans complete) |
+| v1.5 | 7 | 34 | In progress (6/7 phases closed, 34/34 known plans complete, Phase 41 not yet planned) |
 
 **Recent Trend:**
 - v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12, same
@@ -472,7 +503,11 @@ Progress: [███████░░░] 75% of v1.5's Phase 40.1 (3/4 plans; 
   plan 02 (wave 2, decision half: `resolveSuperInit`'s third, getter-sourced tier, TDD) completed
   2026-09-16, ~15 min, 2 tasks. Phase 40.1 plan 03 (wave 3, real http4k rung-3 proof: derived `Query$`
   `super_class` measured `BiDiLensSpec`, real JVM execution returning `"query"`, both matrix legs, plus a
-  non-regression sweep) completed 2026-09-16, ~30 min, 2 tasks.
+  non-regression sweep) completed 2026-09-16, ~30 min, 2 tasks. Phase 40.1 plan 04 (CLOSING: gate evidence
+  with three PASS verdicts, commit-attributed two-file frozen-boundary disclosure, QUERYFACADE-01
+  bookkeeping call, ROADMAP/STATE bookkeeping plus a Rule-1 staleness fix to the v1.5 milestone-summary
+  paragraph) completed 2026-09-16, ~15 min, 2 tasks — Phase 40.1 closed same-day as it started, all 4 plans
+  in a single continuous session.
 
 *Updated after each plan completion*
 | Phase 40 P05 | 25min | 3 tasks | 10 files |
@@ -482,6 +517,7 @@ Progress: [███████░░░] 75% of v1.5's Phase 40.1 (3/4 plans; 
 | Phase 40.1 P01 | 20min | 2 tasks | 3 files |
 | Phase 40.1 P02 | 15min | 2 tasks | 2 files |
 | Phase 40.1 P03 | 30min | 2 tasks | 5 files |
+| Phase 40.1 P04 | 15min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -790,6 +826,17 @@ Recent decisions affecting current work:
   both precedence tests didn't hold — they were already GREEN at HEAD, since marker/plain resolution is
   unconditional and independent of the third tier; recorded honestly rather than forced, per the plan's own
   explicit permission to do so.
+- Plan 40.1-04 (2026-09-16, wave 4, CLOSING) locked two decisions for this phase's own gate: (a) the frozen
+  boundary is TWO `src/main` files, not ROADMAP's planning-time one, because `ClassFileEditor.moduleClass`'s
+  own `require(...)` guard and zero-or-one-argument `<init>` emission structurally could not call a
+  multi-argument `super(...)` — the mechanism half HAD to land in `ClassFileEditor.kt` alongside
+  `resolveSuperInit`'s decision half in `ModuleFacadeRuntimeBacking.kt`, exactly as `40.1-RESEARCH.md`
+  predicted before any code was written; (b) `getterSourcedSuperInit`'s own third tier is deliberately
+  type-matched, all-or-nothing, and single-level by design — a parameter that is ambiguous or unmatched
+  declines the WHOLE tier back to `java.lang.Object` rather than fabricating a value, because `LensSpec`'s
+  own `Intrinsics.checkNotNullParameter` would turn a fabricated `null` into an NPE inside the facade's own
+  `<clinit>` rather than a safe, silent fallback. Both decisions are load-bearing for any future phase that
+  touches either file.
 
 ### Pending Todos
 
@@ -885,6 +932,14 @@ section:**
    parent class has no accessible no-arg/`DefaultConstructorMarker` constructor. Confirmed untouched this
    phase too (zero `resolveSuperInit` matches in any Phase 39 commit). Routed to Phase 41 / a future
    milestone. Still has no requirement ID.
+   **RESOLVED (Phase 40.1, 2026-09-16):** minted `QUERYFACADE-01`, planned and closed as its own inserted
+   4-plan phase rather than left for Phase 41 (whose own examples-only frozen boundary could never have
+   fixed an engine defect). `resolveSuperInit` gained a third, getter-sourced tier
+   (`ModuleFacadeRuntimeBacking.kt`) backed by `ClassFileEditor.moduleClass`'s new N-argument `super(...)`
+   emission mechanism (`ClassFileEditor.kt`) — the derived `org/http4k/lens/Query$` now carries
+   `super_class org/http4k/lens/BiDiLensSpec`, and real JVM execution of `LensSpecKt.string(Query)` succeeds,
+   both matrix legs, zero regression. See
+   `.planning/phases/40.1-query-facade-supertype-fix/40.1-GATE-EVIDENCE.md`.
 4. **The metadata-invisible 1-arg `create(Status)` `@JvmOverloads` overload**: `Response$Companion`'s real
    compiled bytecode declares a genuinely separate, non-`$default` 1-arg `create(Status)` overload,
    invisible at the `kotlin-metadata-jvm` level entirely. Phase 38 routed this to Phase 39, but
