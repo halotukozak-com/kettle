@@ -1,6 +1,6 @@
 package com.example.features
 
-// Extended Fidelity table: FIDELITY-06, `internal` visibility. `KotlinToScala3Mapper` filters every
+// `internal` visibility. `KotlinToScala3Mapper` filters every
 // declaration list to `PUBLIC` only -- an `internal` member is absent from Kettle-emitted TASTY entirely
 // (cleaner than raw Kotlin bytecode, which compiles `internal` to a public-with-mangled-name method visible
 // to any JVM caller). Widget's `internalMethod()` genuinely cannot be referenced from Main.scala; only

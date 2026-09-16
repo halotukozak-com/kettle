@@ -1,9 +1,9 @@
 package com.example.features
 
-// Extended Fidelity table: VALCLASS-01 (`@JvmInline value class` over a primitive AND over String --
-// erase-everywhere, the value-class name never reaches emitted TASTY) and VALCLASS-02 (`UInt`/`ULong`/
-// `UByte`/`UShort` ride the same erase + mangled-name-forwarder mechanism unchanged -- the RAW round-trip
-// value only, not unsigned-correct arithmetic semantics).
+// `@JvmInline value class` over a primitive AND over String -- erase-everywhere, the value-class name
+// never reaches emitted TASTY. `UInt`/`ULong`/`UByte`/`UShort` ride the same erase +
+// mangled-name-forwarder mechanism unchanged -- the RAW round-trip value only, not unsigned-correct
+// arithmetic semantics.
 
 @JvmInline value class Meters(val v: Double)
 
