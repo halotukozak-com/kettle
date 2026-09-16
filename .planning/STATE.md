@@ -2,289 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: "Phase 39 (Default-Parameter Bridge Exposure) COMPLETE 2026-09-16 -- DEFAULTBRIDGE-01 Validated, 4
-  plans, four PASS verdicts (SC1-SC4) each citing plans 39-01/39-02/39-03's own already-committed
-  task-level evidence (real kotlinx-datetime-jvm:0.8.0 atStartOfDayIn/toInstant callable without
-  constructing OverloadMarker, both Scala 3 matrix legs -- default resolved 3.9.0, LTS floor 3.3.8 --
-  identical execution values 2024-01-01T00:00:00Z/2024-01-01T12:00:00Z on both legs; zero regression to the
-  v1.1 DEFARG-01/02/03 mechanism, confirmed via kettle-mapper's own golden-byte-movement audit, UNEXPECTED:
-  0). UNLIKE every prior v1.5 closing plan (36-02/37-07/38-06), this closing plan's own originally-specified
-  full blanket-gate re-sweep (six commands, --rerun-tasks, both matrix legs) was explicitly NOT re-run -- a
-  prior execution attempt was interrupted mid-flight by direct user instruction (\"skipnijmy te testy.
-  zrobimy full rerun na koniec milestone\" -- let's skip these tests, we'll do a full rerun at the end of
-  the milestone), deferred to a milestone-end v1.5 full rerun covering Phases 39/40/41 together, logged as
-  deferred-items.md's own named third entry. DEFAULTBRIDGE-01's own acceptance bar instead stands entirely
-  on already-committed, independently-green task-level evidence: plan 39-01's kettle-tasty-emitter
-  golden-byte-movement audit (461->465 tests, 0 failures, UNEXPECTED: 0), plan 39-02's kettle-mapper
-  golden-byte-movement audit (246 tests, 0 failures, DEFARG-01/02/03 exclusion guard unchanged) plus its
-  synthetic defaultBridgeFixture rung-3 proof (both legs), plan 39-03's real kotlinx-datetime-jvm rung-3
-  proof (both legs), and a fresh, independently-confirmed full :kettle-compiler-plugin:test --rerun-tasks
-  run this session (452 tests, BUILD SUCCESSFUL, 0 failures -- verifying an unrelated
-  InnerClassDifferentialTest fix, commit 504c9b4d, cited only to establish that module's current health).
-  Frozen boundary: FOUR src/main files carry DEFAULTBRIDGE-01's own semantic logic --
-  KotlinToScala3Mapper.kt/RuntimeBackingSpec.kt/DefaultForwarderRuntimeBacking.kt (the plan's own
-  three-file expectation) plus OperatorAliasRuntimeBacking.kt (an exhaustiveness-only Rule-3 auto-fix from
-  plan 39-01, forced by the compiler once DefaultReceiverSource grew LOAD_LEADING_PARAM as a new enum case)
-  -- attributed via commit-level inspection (exactly two commits, bbbc0e7c and bdd27331, carry the real
-  semantic diff) rather than a literal git diff --name-only emptiness, since a large, unrelated, concurrent,
-  user-authorized repo-wide cleanup wave (ktlint reformatting, a new kettle-util shared module,
-  GSD-process-comment stripping, if/else-to-when control-flow refactors, two small unrelated bugfixes)
-  landed roughly 70 additional src/main commits across every kettle-* module during this phase's own
-  execution window (2026-09-14 through 2026-09-16) -- already disclosed by 39-02-SUMMARY.md and
-  39-03-SUMMARY.md at the time, re-confirmed at this closing plan. Two carried-forward findings named and
-  routed to Phase 41/future: the class/object-member extension-function-with-default-parameter shape
-  (receiverParam != null && !jvmOwnerIsStatic still produces only the uncallable full-arity form, a real
-  but narrower gap than DEFAULTBRIDGE-01's own literal scope), and the invoke$default/jvmMethodName bonus
-  fix (DefaultForwarderRuntimeBacking still hardcodes \"${forwarder.name}$default\" instead of consulting
-  def.jvmMethodName, so Response$Companion/Request$Companion's own residual invoke$default(...) skips from
-  38-05-SUMMARY.md stay unfixed -- a deliberate PLANNER DECISION from plan 39-02's own planning stage).
-  REQUIREMENTS.md: DEFAULTBRIDGE-01 ticked [x]/Validated, confirmed as the ONLY plan across the whole phase
-  to touch that file (git log --oneline 4c7d161b..HEAD~1 -- .planning/REQUIREMENTS.md empty before this
-  plan's own commit). ROADMAP.md: Phase 39 [x] complete, Progress row 4/4 Complete 2026-09-16, v1.5
-  milestone-summary paragraph updated to '4/6 phases, 19 plans complete'. All three files hand-edited (this
-  project's own discipline -- no gsd-tools state-mutating subcommand invoked), re-read to confirm
-  frontmatter still parses as valid YAML before committing. Commits: 500cb90d (Task 2, frozen-boundary
-  proof + gate evidence + deferred-items.md), plus Task 3's own closing commit. See
-  .planning/phases/39-default-parameter-bridge-exposure/39-04-SUMMARY.md. NEXT STEP: /gsd:plan-phase 40
-  (Generic-Array Vararg Support -- VARARG-01, independent root-cause investigation).
-  // PRIOR: Phase 38 (Companion-Surface Backing) COMPLETE 2026-09-14 -- COMPANION-01 + COMPANION-02 Validated,
-  6 plans, full blanket gate green on both Scala 3 matrix legs (default leg, resolved 3.9.0, 8 commands --
-  kettle-model/kettle-metadata-frontend/kettle-mapper/kettle-tasty-emitter/kettle-compiler-plugin/
-  kettle-consumer/kettle-testkit plus the root `check` whole-build sweep across all nine subprojects:
-  260 classes/1724 tests/0 failures; LTS 3.3.8 floor, the same 8 commands: 260 classes/1724 tests/0
-  failures/3 pre-existing version-gated skips, the identical `ExtensionAmbiguityAcceptanceTest` trio Phase
-  37 already recorded), frozen boundary honored (SEVEN src/main files -- `KotlinToScala3Mapper.kt`/
-  `RuntimeBackingSpec.kt`/`ModuleFacadeRuntimeBacking.kt` per ROADMAP's own two-module expectation PLUS
-  `CompanionFieldRuntimeBacking.kt` (new sibling, 38-03's own plan-authorized addition) and
-  `MetadataMemberExtractor.kt`/`KotlinDecls.kt`/`Scala3Tree.kt` (38-02's own plan-authorized addition,
-  beyond ROADMAP's own narrower two-module expectation), named explicitly rather than silently folded in,
-  identical to this closing plan's own pre-stated expected shape). `38-GATE-EVIDENCE.md` renders FOUR PASS
-  verdicts (SC1 Status constants reachable without NoSuchMethodError, SC2 Response invoke-sugar executes,
-  SC3 Response.create(...) callable under its real name, SC4 both fixes confirmed against real http4k
-  Status/Response on both matrix legs) -- no PARTIAL this time, unlike Phase 37's own SC2. REQUIREMENTS.md:
-  COMPANION-01 and COMPANION-02 both ticked `[x]`/Validated, confirmed as the ONLY plan across the whole
-  phase to touch that file (`git log --oneline <base>..HEAD -- .planning/REQUIREMENTS.md` empty before this
-  plan's own commit). ROADMAP.md: Phase 38 `[x]` complete, Progress row 6/6 Complete 2026-09-14, v1.5
-  milestone-summary paragraph updated to '3/6 phases, 15 plans complete'. All three files hand-edited (this
-  project's own discipline -- no gsd-tools state-mutating subcommand invoked), re-read to confirm
-  frontmatter still parses as valid YAML before committing. Discharges one of Phase 37's own two named SC2
-  Rung-D blockers (COMPANION-02); the other (an unnamed `Query$` module-facade supertype-backing defect)
-  remains open, still routed to Phase 41 -- `37-GATE-EVIDENCE.md` itself left untouched (a past gate
-  document is evidence, not a living document), the discharge recorded in Phase 38's own gate document and
-  in plan 38-05's own LENS-01 test KDoc instead. Along the way, Task 1's own full blanket gate run
-  regenerated five earlier plans' own committed evidence files with fresh non-deterministic temp-dir paths
-  (the same already-logged `kettle.companionEvidence.dir`/`kettle.dataObjectEvidence.dir` regeneration bug
-  class every Phase 38 plan from 38-02 onward hit) -- reverted from HEAD before staging anything, two
-  brand-new stray untracked 38-01 evidence files deleted, both logged as `deferred-items.md`'s own fourth
-  (and final) entry, neither fixed (out of this closing plan's own scope). Four carried-forward findings
-  named and routed: the `Query$` defect (Phase 41), the metadata-invisible 1-arg `create(Status)`
-  `@JvmOverloads` overload (Phase 39/DEFAULTBRIDGE-01), the IR-path jvmGetterName/jvmFieldName/jvmMethodName
-  asymmetry (deliberate, metadata-path-only), and the stale evidence-dir regeneration hazard (unscoped
-  future work). Commits: `d750684` (Task 1, blanket gate), `17899ce` (Task 2, gate evidence + frozen
-  boundary), plus Task 3's own closing commit. See
-  `.planning/phases/38-companion-surface-backing/38-06-SUMMARY.md`. NEXT STEP: `/gsd:plan-phase 39`
-  (Default-Parameter Bridge Exposure -- DEFAULTBRIDGE-01, independent root-cause investigation).
-  // PRIOR: Phase 37 (Lens & F-Bound Erasure Fixes) COMPLETE 2026-09-13 -- LENS-01 + FBOUND-01 Validated,
-  7 plans, full blanket gate green on both Scala 3 matrix legs (default leg, nominal '3.8.4' label,
-  5 module-scoped commands + the root `check` whole-build sweep across all nine subprojects:
-  255 classes/1690 tests/0 failures; LTS 3.3.8 floor, the same 5 commands: 204 classes/1396 tests/0
-  failures/3 pre-existing version-gated skips), frozen boundary honored (SIX src/main files -- the five
-  expected `Scala3TreePickler.kt`/`JvmDescriptors.kt`/`RuntimeBackingSpec.kt`/`KotlinToScala3Mapper.kt`/
-  `JvmErasure.kt` PLUS 37-06's own plan-authorized `Scala3TypeMapping.kt` BUILTINS-row prerequisite fix,
-  named explicitly rather than silently folded in). `37-GATE-EVIDENCE.md` renders four PASS verdicts (SC1
-  enclosing-class-type-param-bound support, SC3 forwarder descriptor no longer erased to Object, SC4
-  bounded-method call executes at runtime, SC5 both matrix legs green) and one honest `PARTIAL` (SC2: the
-  compile-time rung -- including SC2's own named `Query.string()`/`Path.of()` DSL construction -- is fully
-  proven on both matrix legs; real JVM execution is blocked by two named, non-LENS-01/FBOUND-01 gaps: an
-  unnamed `Query$` module-facade supertype-backing defect (no existing requirement ID; new finding, handed
-  to Phase 38/41) and COMPANION-02 (already Phase 38's own scope) -- carried forward explicitly, never
-  silently absorbed into Phase 37's own scope). REQUIREMENTS.md: LENS-01 and FBOUND-01 both ticked
-  `[x]`/Validated, confirmed as the ONLY plan across the whole phase to touch that file (`git log --oneline
-  <base>..HEAD -- .planning/REQUIREMENTS.md` shows exactly one commit, this plan's own). ROADMAP.md: Phase
-  37 `[x]` complete, Progress row 7/7 Complete 2026-09-13; also corrected a pre-existing Progress-table
-  staleness for Phase 36 (was showing 1/2 In Progress despite Phase 36 having closed 2026-09-12 via its own
-  36-02 plan -- fixed to 2/2 Complete) and the stale v1.5 milestone-summary paragraph (was still '0/6
-  phases, 0 plans complete' after Phase 36 had already closed -- updated to '2/6 phases, 9 plans complete').
-  All three files hand-edited (this project's own discipline -- no gsd-tools state-mutating subcommand
-  invoked), re-read to confirm frontmatter still parses as valid YAML before committing. Along the way,
-  Task 1's own full blanket gate run surfaced and reverted a two-file, in-place, uncommitted `src/main`
-  mutation of unexplained origin (most plausibly cross-contamination from a concurrent parallel-agent
-  worktree, `.claude/worktrees/agent-a11cad7520f52a5f4/`) BEFORE anything was staged, and gitignored seven
-  more stale pre-archival `*Evidence.dir`-regenerated directories (the same bug class 37-03 first found,
-  now confirmed wider) -- both logged in `deferred-items.md`, neither fixed (out of this closing plan's own
-  scope). Commits: `7369760` (Task 1, blanket gate), `49074b5` (Task 2, gate evidence + frozen boundary),
-  plus Task 3's own closing commit. See
-  `.planning/phases/37-lens-f-bound-erasure-fixes/37-07-SUMMARY.md`. NEXT STEP: `/gsd:plan-phase 38`
-  (Companion-Surface Backing -- COMPANION-01/02, the natural convergence point for SC2's own two named
-  Rung-D blockers).
-  // PRIOR: Phase 37 plan 37-06 (FBOUND-01 mapper half) COMPLETE 2026-09-13 -- narrowed
-  KotlinToScala3Mapper.mapTypeParam's FBOUNDED_METHOD_TYPE_PARAMETER refuse by adding
-  remainingBounds.size > 1 to its condition: a SINGLE-bound self-referencing method type parameter
-  (fun <T : Comparable<T>> maxOf) is now representable; a MULTI-bound one (where T : Comparable<T>,
-  T : Serializable) stays refused (Kotlin's first-bound erasure vs Scala's lexicographic
-  TypeErasure.erasedGlb tie-break, 15-02-SUMMARY.md 'Problem A', v2). Landed a dedicated
-  FBoundedMethodTypeParamNarrowingTest (4 cases) test-first: the single-bound case RED before the fix,
-  the multi-bound-still-refused case green throughout (the pin that makes this a narrowing, not a
-  deletion). Also resolved 37-05's flagged Scala3TypeMapping.BUILTINS gap as a plan-authorized
-  prerequisite fix: added kotlin.Comparable -> java.lang.Comparable (same shape as the existing
-  kotlin.CharSequence/kotlin.collections.* rows), its own separate commit. Flipped
-  FBoundAcceptanceTest's MaxOf test from 'refused and uncompilable' to a real rung-3 proof: zero MaxOf
-  warnings, MaxOf.tasty emitted, no runtime-backing skip, a real Scala 3 consumer compiles
-  (maxOf[java.lang.Integer](3, 7) -- see below for why Integer not Int) and executes on a real JVM
-  returning 7, on both matrix legs (3.8.4, 3.3.8 via explicit -PscalaTestVersion overrides, since
-  kettleScalaLatestVersion was bumped to 3.9.0 in Phase 35). javap-confirmed the real emitted forwarder
-  descriptor: (Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;, matching kotlinc's
-  own descriptor exactly. FOUND (Kettle-unrelated, worked around, not a gap): scala.Int is never itself
-  a subtype of java.lang.Comparable[Int] -- only boxed java.lang.Integer is -- confirmed with a
-  standalone dotc probe (even Collections.max(List(1,2,3).asJava) fails identically); the plan's
-  illustrative maxOf[Int](3, 7) literal was changed to maxOf[java.lang.Integer](3, 7) accordingly, with
-  the reasoning documented in the test's own KDoc and both evidence files. Full verification
-  (:kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test --rerun-tasks) BUILD
-  SUCCESSFUL: 20/237/0/0/0, 55/446/0/0/0, 77/452/0/0/0 respectively (classes/tests/failures/errors/
-  skipped), all green. FBOUND-01 is NOT ticked in REQUIREMENTS.md by this plan -- only plan 37-07 (the
-  phase's closing plan) does that. Commits: b786bfc (Task 1 RED test), 8f76052 (Task 2 the narrowing),
-  bd60b5f (the BUILTINS prerequisite fix), e775015 (Task 3 rung-3 proof, both matrix legs). See
-  .planning/phases/37-lens-f-bound-erasure-fixes/37-06-SUMMARY.md. NEXT STEP: plan 37-07 (CLOSING: full
-  blanket gate on both Scala 3 matrix legs, frozen-boundary proof, 37-GATE-EVIDENCE.md with five SC
-  verdicts, and the LENS-01 + FBOUND-01 tick in REQUIREMENTS.md).
-  // PRIOR: Phase 37 plan 37-05 (FBOUND-01 engine fix) COMPLETE 2026-09-13 -- re-measured kotlinc 2.0.21 +
-  javap ground truth this session for a self-referencing F-bound (T : Comparable<T> -> descriptor
-  (Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;), an unbounded control (Object), and
-  an ordinary non-self-referencing bound control (T : Named -> (LNamed;)LNamed;), all confirming
-  37-RESEARCH.md's prior claim verbatim. Threaded a defaulted typeParamBounds: Map<String, Scala3TypeRef>
-  parameter through the documented duplicate pair JvmDescriptors.descriptorOf/methodDescriptor and
-  JvmErasure.descriptorOf (mirrored byte-for-byte in both files), with a non-recursion rule
-  (descriptorOf(bound, emptyMap()) on the inner recursive call) making self-referential-bound recursion
-  structurally impossible. RuntimeBackingSpec's module-facade method-forwarder call site (the ONE call site
-  in scope) now supplies this map via def.typeParams.associate { it.name to it.upperBound }; the three
-  ctor-descriptor call sites and JvmErasure.overloadKey (the DEFARG-02 collision guard) deliberately keep
-  the empty-map default (grep -c typeParamBounds RuntimeBackingSpec.kt == 2, no speculative widening). 5 new
-  RED-then-GREEN unit tests in JvmDescriptorsTest pin the target behavior. Golden-byte-movement audit:
-  55/446/0/0/0 post-fix vs. 55/441/0/0/0 pre-fix (37-01's own post-fix baseline), only this plan's own 5 new
-  tests accounting for the delta, UNEXPECTED: 0. FOUND, NOT FIXED (flagged for plan 37-06): kettle-mapper's
-  Scala3TypeMapping.BUILTINS table has no kotlin.Comparable -> java.lang.Comparable entry (unlike
-  kotlin.CharSequence/Iterable/List/etc., which ARE present) -- the real KotlinToScala3Mapper-produced bound
-  for T : Comparable<T> is Scala3TypeRef(\"kotlin\", \"Comparable\", ...), which this plan's own descriptorOf
-  correctly erases (by dropping type arguments, an unchanged pre-existing branch) to Lkotlin/Comparable;,
-  NOT the kotlinc-measured Ljava/lang/Comparable; -- a real descriptor mismatch that would still make
-  RuntimeBackingSpec skip the forwarder for the actual self-referencing Comparable shape until 37-06
-  resolves it. Not fixed here: outside this plan's frozen files_modified boundary (JvmDescriptors.kt/
-  JvmErasure.kt/RuntimeBackingSpec.kt/the test file/two evidence files only, not Scala3TypeMapping.kt).
-  FBOUND-01 is NOT ticked in REQUIREMENTS.md by this plan -- only plan 37-07 (the phase's closing plan)
-  does that. Commits: e56b1b1 (Task 1 RED tests + kotlinc/javap measurement), 3dafc81 (Task 2 the fix),
-  41757b8 (Task 3 golden-byte-movement audit). See
-  .planning/phases/37-lens-f-bound-erasure-fixes/37-05-SUMMARY.md. NEXT STEP: plan 37-06 (FBOUND-01 mapper
-  half: narrow, not delete, FBOUNDED_METHOD_TYPE_PARAMETER to the single-bound case, add the Wave-0
-  narrowing-boundary regression test, resolve the kotlin.Comparable BUILTINS gap found above, and flip
-  FBoundAcceptanceTest's MaxOf test to a real compile+execute proof).
-  // PRIOR: Phase 37 plan 37-04 (LENS-01 rung-3 consumer-surface measurement) COMPLETE 2026-09-13 -- measured
-  rungs A (bare BiDiLens[Request,String] reference), B (the literal LENS-01 fun <R : OUT> inject(...)
-  acceptance surface), C (SC2's literal Query.string()/Path.of() DSL construction, via LensSpecKt.string(Query)
-  -- a top-level Kotlin extension function maps to a plain leading parameter, never a Scala 3 extension
-  clause), and D (real JVM execution) against real, unmodified org.http4k:http4k-core:6.58.0.0. Rungs A/B/C
-  all compile -Werror clean with zero enclosing-class diagnostics -- LENS-01 itself is proven at compile
-  time, including SC2's own named construction examples. Rung D is honestly BLOCKED on both attempted paths
-  by two gaps that are NOT LENS-01: (1) an as-yet-UNNAMED finding -- the derived org/http4k/lens/Query$.class
-  module-facade's real super_class is java/lang/Object, not BiDiLensSpec, so the JVM verifier rejects passing
-  Query where BiDiLensSpec is statically required despite clean compile-time typechecking (no existing v1.5
-  requirement ID covers this; root-caused via javap on the actual derived jar, not guessed); (2) COMPANION-02
-  (Phase 38, still open) -- Request.create(...) (the exact shape REQUIREMENTS.md's own Response.create(...)
-  example names) is absent from the derived Request$ module facade, which only forwards invoke/apply.
-  Body.auto() (SC2's third named example) was not attempted -- it belongs to a separate http4k-format-*
-  artifact never resolved into this plan's classpath, not a Kettle gap. Landed one permanent,
-  anti-vacuity-guarded regression test asserting Rung C, green on both Scala 3 matrix legs (3.9.0 default:
-  7/7 tests 0 failures/errors; 3.3.8 LTS floor: 7/7 tests 0 failures/errors). Zero production code touched
-  (git diff --name-only HEAD~1 -- '*/src/main/*' empty). LENS-01 is NOT ticked in REQUIREMENTS.md by this
-  plan -- only plan 37-07 (the phase's closing plan) does that; it should render SC2 SATISFIED for the
-  compile-time surface with both Rung-D blockers carried forward by name, not silently dropped. Commits:
-  af36072 (Task 1 measurement), 14e3fe2 (Task 2 permanent test, both matrix legs). See
-  .planning/phases/37-lens-f-bound-erasure-fixes/37-04-SUMMARY.md. NEXT STEP: plan 37-05 (FBOUND-01 engine
-  fix: thread typeParamBounds through JvmDescriptors/JvmErasure and RuntimeBackingSpec's method-forwarder
-  call site, backed by fresh kotlinc+javap ground truth and a second golden-byte-movement audit).
-  // PRIOR: Phase 37 plan 37-03 (LENS-01 mapper half) COMPLETE 2026-09-13 -- flipped the four POSITIVE
-  EnclosingClassTypeParamBoundRefusalTest cases RED-first (assert survival with a concrete upperBound
-  instead of refusal), then deleted the obsolete ENCLOSING_CLASS_TYPE_PARAM_BOUND refuse block in
-  KotlinToScala3Mapper.kt's mapTypeParam (all 10 tests green). Removed the entire now-dead
-  enclosingClassTypeParamNames threading mechanism (mapTypeParam/mapFunction/mapObjectDef parameters, the
-  referencedEnclosingClassTypeParam helper, every per-owner local and call-site argument) -- zero surviving
-  readers confirmed by grep + compile-guided removal; :kettle-mapper:test, :kettle-tasty-emitter:test,
-  :kettle-compiler-plugin:test all green, confined to KotlinToScala3Mapper.kt. Flipped
-  Http4kConsumerProofTest's real-http4k assertEquals (previously pinning exactly three refused types) to an
-  empty-set assertion plus a new anti-vacuity check that LensExtractor/LensInjector/BiDiLens still emit real
-  .tasty; all 6 tests green against real, unmodified org.http4k:http4k-core:6.58.0.0. LENS-01 is now closed
-  end-to-end (37-01 pickler fix + 37-02 fixture re-point + 37-03 mapper refuse removal) but NOT yet ticked in
-  REQUIREMENTS.md -- only plan 37-07 (the phase's closing plan) does that, per this project's own
-  multi-plan-requirements bookkeeping discipline. Commits: d90833e (RED flip), d43e628 (refuse removal),
-  3bc0d67 (dead-code removal), 532b0a7 (real-http4k assertion flip). See
-  .planning/phases/37-lens-f-bound-erasure-fixes/37-03-SUMMARY.md. Also logged one unrelated, pre-existing
-  discovery (deferred-items.md): kettle-testkit's kettle.dataObjectEvidence.dir Gradle property still points
-  at the pre-archival .planning/phases/31-data-object-derivation/evidence path; gitignored the stray
-  regenerated directory, did not fix the underlying Gradle wiring (out of scope). NEXT STEP: plan 37-04
-  (LENS-01 rung-3: measure the reachable real-http4k Lens consumer surface rung by rung, then land the
-  highest achievable rung as a permanent test on both Scala 3 matrix legs).
-  // PRIOR: Phase 37 plan 37-02 (LENS-01 robustness-fixture addendum) COMPLETE 2026-09-13 -- measured the
-  predicted staleness for real (PerUnitEmissionRobustnessTest's METHOD-level trigger stopped throwing
-  after 37-01, skipped went empty), spiked a CLASS-level replacement against the real pipeline (raw stack
-  trace confirmed primaryConstructor -> selfAwareConstructorLevelTypeParam(owner = null) ->
-  upperBoundTreePicked -> selfAwareTypeRef -> typeRef, Scala3TreePickler.kt:1161), then re-pointed the real
-  fixture onto LensInjector's own CLASS type parameter IN (injectDanglingClassTypeParameterBound replacing
-  the now-deleted, unreferenced method-scoped helper). All four PerUnitEmissionRobustnessTest cases green
-  again (skipped.size == 1 intact, zero assertions weakened), whole :kettle-consumer:test suite green (37
-  tests, 0 failures/0 errors across 7 classes), zero production code touched. Commits: fc423a5 (spike
-  evidence), cbc5315 (re-point). See
-  .planning/phases/37-lens-f-bound-erasure-fixes/37-02-SUMMARY.md.
-  // PRIOR: Phase 37 plan 37-01 (LENS-01 engine fix) COMPLETE 2026-09-13 -- threaded the real enclosing
-  owner through Scala3TreePickler.defDef's type-parameter-bound chain
-  (selfAwareConstructorLevelTypeParam/upperBoundTreePicked/andTypePicked); a method type parameter bounded
-  by an enclosing class's own type parameter (http4k's LensInjector<IN, OUT> shape) now emits real,
-  scalac-accepted TASTY. primaryConstructor's own call site deliberately keeps owner = null so a
-  class-level dangling bound still throws. Golden-byte audit: 55/441/0/0/0 post-fix vs. 54/438/0/0/0
-  pre-fix, delta fully accounted for by this plan's own 3 new tests, UNEXPECTED: 0. Commits: 18a7df6 (RED
-  test + baseline), 7ded714 (the fix), df811ea (golden-movement audit). See
-  .planning/phases/37-lens-f-bound-erasure-fixes/37-01-SUMMARY.md.
-  // PRIOR: Phase 36 (Per-Unit Derivation Robustness) COMPLETE 2026-09-12 -- ROBUST-01 Validated, 2 plans,
-  full blanket gate green (:kettle-consumer:check + :kettle-testkit:test), frozen boundary honored (only
-  kettle-consumer/src/main/kotlin/dev/kettle/consumer/DerivedJarAssembler.kt changed).
-  // PRIOR: v1.5 Engine Gap Closure ROADMAP CREATED 2026-09-12. 6 phases (36-41), 8 requirements
-  (ROBUST-01, LENS-01, FBOUND-01, COMPANION-01, COMPANION-02, DEFAULTBRIDGE-01, VARARG-01, EXAMPLE-02),
-  100% coverage, zero orphaned requirements. Phase 36 (Per-Unit Derivation Robustness) is next, lands
-  first by explicit user decision to de-risk every phase below (turns a throwing derivation unit into a
-  graceful located skip instead of an aborted whole-jar derivation). Sequencing: 36 (robustness) -> 37
-  (Lens owner=null + FBOUNDED_METHOD_TYPE_PARAMETER erasure, batched -- same pickler/erasure territory
-  per unsupported-construct-triage.md buckets A6/A7) -> 38 (Status/Response companion-surface backing,
-  batched -- suspected one root cause per bucket A5) -> 39 (kotlinx-datetime $default/OverloadMarker
-  bridge exposure, independent) -> 40 (kotlin.Array<T> vararg support for http4k routes(vararg ...),
-  independent) -> 41 (milestone acceptance -- examples/consumer-showcase rewritten to use the real,
-  idiomatic API for all five original gaps, zero workarounds remaining, matching v1.4 Phase 34's own
-  real-library milestone-acceptance precedent; zero Kettle engine src/main expected to be touched this
-  phase). Frozen-boundary expectation for the milestone: kettle-model/kettle-mapper/kettle-tasty-emitter/
-  kettle-metadata-frontend src/main (the modules v1.4 touched for similar engine-fix work), plus
-  kettle-consumer specifically for Phase 36's DerivedJarAssembler fix. Files written this session:
-  ROADMAP.md (Phase Details for 36-41 + Progress table rows + v1.5 milestone summary paragraph),
-  REQUIREMENTS.md (Traceability table filled, Coverage 8/8 mapped), STATE.md (this file) -- all
-  hand-edited per this project's own multi-plan-requirements bookkeeping discipline (no gsd-tools
-  state-mutating subcommand invoked).
-  // UPDATE 2026-09-12 (36-01 execution, COMPLETE): Task 1 done/committed (db00993, kctfork wired into
-  kettle-consumer + working in-process fixture-jar harness). Task 2 was initially BLOCKED (docs commit
-  10feb48): measured FOUR LensInjector trigger shapes against the real DerivedJarAssembler.assemble()
-  pipeline, all four refused upstream by kettle-mapper's own Phase-31 ENCLOSING_CLASS_TYPE_PARAM_BOUND
-  guard (KotlinToScala3Mapper.kt:1620-1644) before reaching the emitter -- LENS-01 is no longer reachable
-  at DerivedJarAssembler's emission-time catch site. Further research confirmed every OTHER currently-open
-  v1.5 gap (FBOUND-01, COMPANION-01/02, DEFAULTBRIDGE-01, VARARG-01) is likewise mapper-refused or
-  non-crashing -- no natural trigger exists today. RE-SCOPED (commit f0ee759, per 36-CONTEXT.md's own
-  sanctioned synthetic-fault-injection fallback) to a forged @kotlin.Metadata dangling type-parameter-id
-  bound, reaching the identical real Scala3TreePickler.typeRef throw site/IllegalArgumentException shape
-  LENS-01 itself exercises. Task 3 (commit 5c4b0c6) implemented the per-unit try/catch(RuntimeException)
-  fix exactly as originally specified in DerivedJarAssembler.kt. Full kettle-consumer + kettle-testkit
-  suites green, zero regressions, frozen boundary honored (only kettle-consumer touched).
-  See .planning/phases/36-per-unit-derivation-robustness/36-01-SUMMARY.md. NEXT STEP: plan 36-02 (full
-  blanket gate, 36-GATE-EVIDENCE.md, ROBUST-01 tick in REQUIREMENTS.md).
-  // PRIOR: v1.4 Engine Hardening MILESTONE COMPLETE 2026-09-12 -- all 7 phases (30, 31, 32, 33, 34,
-  34.1, 35) done, 15/15 requirements Validated. Milestone audit PASSED
-  (.planning/v1.4-MILESTONE-AUDIT.md): 15/15 requirements Validated across 3 independent sources, 7/7
-  phases independently goal-backward verified, zero critical gaps, zero orphaned requirements, zero
-  broken E2E flows. Full v1.4 phase-by-phase history archived in ROADMAP.md's v1.4 Progress-section
-  narrative and .planning/milestones/v1.4-ROADMAP.md / v1.4-REQUIREMENTS.md."
+status: Phase 39 (Default-Parameter Bridge Exposure) CLOSED 2026-09-16 — DEFAULTBRIDGE-01 Validated.
+stopped_at: Phase 40 context gathered
+last_updated: "2026-09-16T12:18:28.264Z"
+last_activity: "2026-09-16 — Executed plan 39-04 (Phase 39's closing plan): frozen-boundary proof +"
+progress:
+  total_phases: 6
+  completed_phases: 4
+  total_plans: 19
+  completed_plans: 19
+  percent: 67
 ---
 
 # Project State
@@ -659,7 +386,7 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 
 ## Session Continuity
 
-Last session: 2026-09-16 — Executed 39-04-PLAN.md (Phase 39's fourth and CLOSING plan), WITH A USER-DIRECTED
+Last session: 2026-09-16T12:18:28.254Z
   SCOPE CHANGE: a PRIOR execution attempt of this same plan was mid-flight through Task 1's own full
   blanket-gate sweep when the user directly interrupted it ("skipnijmy te testy. zrobimy full rerun na
   koniec milestone" — let's skip these tests, we'll do a full rerun at the end of the milestone), redirecting
@@ -682,8 +409,8 @@ Last session: 2026-09-16 — Executed 39-04-PLAN.md (Phase 39's fourth and CLOSI
   with outcomes, v1.5 milestone-summary paragraph updated to "4/6 phases, 19 plans complete"), and this file
   — all hand-edited per this project's own discipline, no `gsd-tools` state-mutating subcommand invoked,
   frontmatter re-read to confirm it still parses as valid YAML before committing.
-Stopped at: Plan 39-04 COMPLETE — Phase 39 (Default-Parameter Bridge Exposure) CLOSED, DEFAULTBRIDGE-01
+Stopped at: Phase 40 context gathered
   Validated. See .planning/phases/39-default-parameter-bridge-exposure/39-04-SUMMARY.md.
   Next: `/gsd:plan-phase 40` (Generic-Array Vararg Support — VARARG-01, independent root-cause
   investigation).
-Resume file: .planning/phases/39-default-parameter-bridge-exposure/39-04-SUMMARY.md
+Resume file: .planning/phases/40-generic-array-vararg-support/40-CONTEXT.md
