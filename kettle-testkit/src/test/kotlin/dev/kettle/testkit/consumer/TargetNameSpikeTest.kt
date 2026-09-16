@@ -208,4 +208,55 @@ class TargetNameSpikeTest {
 
         assertEquals(12, arm3Outcome.getOrThrow(), "expected correct per-overload dispatch (2 from String* + 10 from Integer*)")
     }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the TASTY shape of a targetName annotation on a DEFDEF is captured verbatim`(@TempDir tmp: Path) {
+        val stage1Dir = tmp.resolve("stage1")
+        val arm1 = compileStage1(stage1Dir)
+        require(arm1.success && arm1.errorCount == 0) { "stage1 compile failed:\n${arm1.output}" }
+
+        val tastyFile = stage1Dir.resolve("kettle/spike/Lib.tasty")
+        assertTrue(Files.exists(tastyFile), "expected kettle/spike/Lib.tasty to exist under $stage1Dir")
+
+        val printedOutcome = runCatching { DerivedTastyLoadSweep.readTasty(tastyFile) }
+        val printed = printedOutcome.getOrElse { t ->
+            "TastyPrinter invocation FAILED: ${t::class.qualifiedName}: ${t.message}\n${t.stackTraceToString()}"
+        }
+
+        val hasAnnotation = printed.contains("ANNOTATION")
+        val hasTargetName = printed.contains("targetName")
+        val hasStringConst = printed.contains("STRINGconst")
+        val hasPickString = printed.contains("pick\$vararg\$String")
+
+        val addressBackReferences = listOf("SHAREDtype", "TYPEREFsymbol", "TERMREFdirect")
+            .filter { printed.contains(it) }
+
+        val report = buildString {
+            appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+            appendLine("stage1 dir: $stage1Dir")
+            appendLine("tasty file: $tastyFile")
+            appendLine("TastyPrinter reader: ${DerivedTastyLoadSweep.readerDescription}")
+            appendLine()
+            appendLine(printed)
+            appendLine()
+            appendLine("REFERENCE SHAPE FOR PLAN 40-09")
+            appendLine(
+                "Annotation node nesting (tag order, as printed): ANNOTATION -> annotation type -> APPLY -> " +
+                    "constructor select -> STRINGconst",
+            )
+            appendLine(
+                "Address back-reference sites present in the printed dump that Kettle must instead re-write " +
+                    "by name (Scala3TreePickler invariant 1): $addressBackReferences",
+            )
+        }
+        // Record BEFORE any assertion -- a red run must never destroy its own evidence.
+        VarargEvidence.record("40-08-targetname-tasty-shape", report)
+
+        assertTrue(printedOutcome.isSuccess, "TastyPrinter invocation failed:\n$printed")
+        assertTrue(hasAnnotation, "expected printed TASTY to contain ANNOTATION:\n$printed")
+        assertTrue(hasTargetName, "expected printed TASTY to contain targetName:\n$printed")
+        assertTrue(hasStringConst, "expected printed TASTY to contain STRINGconst:\n$printed")
+        assertTrue(hasPickString, "expected printed TASTY to contain pick\$vararg\$String as a string constant:\n$printed")
+    }
 }
