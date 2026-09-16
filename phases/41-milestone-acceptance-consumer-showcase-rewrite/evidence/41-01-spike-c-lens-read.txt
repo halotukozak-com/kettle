@@ -1,0 +1,92 @@
+Phase 41 Wave-0 spike, Arm C -- SC5 lens extraction (read direction)
+Real, throwaway `:kettle-testkit:test --tests "dev.kettle.testkit.consumer.scratch.Phase41Spike"` run,
+captured 2026-09-16 (second run, after splitting the probe into two independent objects -- see
+"Methodology note" below). Source file deleted at the end of plan 41-01's Task 2 -- this transcript and
+41-SPIKE.md's own VERDICT C are what persist.
+
+=== ARM C: http4k-core derive ===
+resolved kettle.http4kJvm.files:
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.http4k/http4k-core/6.58.0.0/d28cb98bd54ead126f8a8ffe7227e5ec2fd3bae9/http4k-core-6.58.0.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar
+report: patched=154 created=0 alreadyAttributed=52 runtimeBacking.backed=301 runtimeBacking.skipped=31
+
+=== Methodology note (first attempt superseded) ===
+The plan's own `<action>` block originally specified ONE object (`LensReadSpike`) carrying both `statusLens`
+(built from `Query`) and `idLens` (built from `Path.of(...)`) as private vals. The FIRST run used that shape;
+`.extract(...)` compiled, but ALL THREE methods (`queryPresent`, `queryAbsent`, `pathCompilesOnly`) threw the
+identical `NoSuchMethodError` at execution -- because a single Scala object's private vals are all
+constructed eagerly in its own `<clinit>` the moment ANY method on it is invoked, so `idLens`'s own
+construction failure (see below) was masking whatever `statusLens`'s independent extraction result would
+have been. The probe was split into two independent objects (`QueryReadSpike` carrying only `statusLens`,
+`PathReadSpike` carrying only `idLens`) to isolate the two genuinely separate findings; the transcript below
+is from that corrected, isolated run. This divergence from the plan's literal probe shape is a Rule
+1/3-class in-task fix (the probe design itself was blocking an accurate measurement), not a scope change.
+
+=== ARM C / .extract(...) attempt source (first spelling tried; not retried since it compiled) ===
+package kettle.consumer.http4k.spike
+
+object QueryReadSpike {
+  private val statusLens =
+    org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)
+      .optional("status", "", java.util.Collections.emptyMap())
+
+  private def req(uri: String): org.http4k.core.Request =
+    org.http4k.core.Request.create(org.http4k.core.Method.GET, uri, "HTTP/1.1")
+
+  // Present-value extraction: expect "Upcoming".
+  def queryPresent(): String = String.valueOf(statusLens.extract(req("/events?status=Upcoming")))
+
+  // Absent-value extraction on an `optional` lens: expect "null" (NOT a LensFailure).
+  def queryAbsent(): String = String.valueOf(statusLens.extract(req("/events")))
+}
+
+object PathReadSpike {
+  private val idLens =
+    org.http4k.lens.Path.of("id", "", java.util.Collections.emptyMap())
+
+  private def req(uri: String): org.http4k.core.Request =
+    org.http4k.core.Request.create(org.http4k.core.Method.GET, uri, "HTTP/1.1")
+
+  // COMPILE-relevance only for the path direction -- real path EXTRACTION needs a RoutedRequest,
+  // proven by 41-04's real HTTP round-trip, not here.
+  def pathCompilesOnly(): String = String.valueOf(idLens.extract(req("/events/1")))
+}
+
+.extract(...) success=true errorCount=0
+.extract(...) full compiler output: (empty -- clean compile; no `.invoke(...)` retry was needed)
+
+ARM C resolving spelling: extract (compiles=true)
+
+=== Real JVM execution ===
+ARM C execution of QueryReadSpike.queryPresent -> SUCCEEDED: Upcoming
+ARM C execution of QueryReadSpike.queryAbsent -> SUCCEEDED: null
+ARM C execution of PathReadSpike.pathCompilesOnly (isolated from QueryReadSpike; a failure here is recorded,
+not assumed "expected no routed request", since Path.of(...)'s own CONSTRUCTION -- not just extraction --
+may independently throw; see the diagnostic itself to distinguish the two) -> THREW:
+java.lang.NoSuchMethodError: java.lang.NoSuchMethodError: 'org.http4k.lens.BiDiPathLens
+org.http4k.lens.Path$.of(java.lang.String, java.lang.String, java.util.Map)'
+
+=== Interpretation ===
+`.extract(...)` is the resolving spelling -- it compiled cleanly on the first attempt, so no `.invoke(...)`
+retry was performed (per the plan's own instruction, the retry only fires if the first spelling fails to
+compile).
+
+QUERY extraction (the risk this arm was designed to measure -- Lens EXTRACTION, the never-exercised read
+direction) is FULLY GREEN: `statusLens.extract(req)` on an `optional(...)`-built lens returns the real string
+value when present (`"Upcoming"`) and the real `null` (not a thrown `LensFailure`) when absent -- exactly the
+semantic the existing `Option(req.query("status"))` call site relies on, confirmed by real measurement, not
+assumption.
+
+PATH construction -- NOT extraction -- independently THROWS. `org.http4k.lens.Path.of("id", "", ...)`
+itself, before any `.extract(...)`/`.invoke(...)` call is even reached, throws
+`java.lang.NoSuchMethodError: 'org.http4k.lens.BiDiPathLens org.http4k.lens.Path$.of(java.lang.String,
+java.lang.String, java.util.Map)'` at real JVM execution. This is a NEW finding, not the extraction-spelling
+risk this arm was designed to measure, and not the same defect QUERYFACADE-01 (Phase 40.1) fixed (that was
+`Query$`'s own super_class/`VerifyError`; `Path$.of` fails with a DIFFERENT diagnostic, `NoSuchMethodError`,
+the same symptom family as COMPANION-01/02's `Status.fromCode`/`Response.create` companion-backing gaps, but
+on http4k's `Path` companion object's own `of` factory method). `37-04-lens-rung3-scala-3.8.4.txt` and
+`40.1-GATE-EVIDENCE.md` both previously stated `Path.of(...)` was "already independently reachable" --
+but that claim was based SOLELY on 37-04's own Rung C (COMPILE-time only); no committed test before this
+spike had ever executed `Path.of(...)` on a real JVM. This spike is therefore the first real measurement of
+`Path.of(...)`'s own execution-time behaviour, and it is RED.

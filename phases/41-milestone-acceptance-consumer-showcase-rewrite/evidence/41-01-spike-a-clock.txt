@@ -1,0 +1,109 @@
+Phase 41 Wave-0 spike, Arm A -- SC4 (Clock.System.now().toLocalDateTime(zone))
+Real, throwaway `:kettle-testkit:test --tests "dev.kettle.testkit.consumer.scratch.Phase41Spike"` run,
+captured 2026-09-16. Source file deleted at the end of plan 41-01's Task 2 -- this transcript and
+41-SPIKE.md's own VERDICT A are what persist.
+
+=== ARM A: kotlinx-datetime derive ===
+resolved kettle.kotlinxDatetimeJvm.files:
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-datetime-jvm/0.8.0/316346a7d44778581ff91154f72dfa576bce4ee2/kotlinx-datetime-jvm-0.8.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar
+report: patched=56 created=0 alreadyAttributed=22 runtimeBacking.backed=94 runtimeBacking.skipped=6
+skipped entries mentioning toLocalDateTime/TimeZone/LocalDateTime: (all are the pre-existing, unrelated
+LocalTimeKt$package$.atDate `$default`/OverloadMarker skip family -- none name `toLocalDateTime` or
+`TimeZoneKt` itself; this arm's own failure below is a COMPILE-time collision, not a derivation-time skip)
+
+=== ARM A / A1 source (ROADMAP SC4's literal, idiomatic shape) ===
+package kettle.consumer.datetime.spike
+
+import kotlinx.datetime.toLocalDateTime
+
+object ClockSpikeA1 {
+  def go(): String = {
+    val zone = kotlinx.datetime.TimeZone.of("UTC")
+    val now = kotlin.time.Clock.System.INSTANCE.now()
+    now.toLocalDateTime(zone).toString
+  }
+}
+
+A1 success=false errorCount=2
+A1 full compiler output:
+-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15595155809257343224/ClockSpikeA1.scala:3:7
+3 |import kotlinx.datetime.toLocalDateTime
+  |       ^
+  |Toplevel definition toLocalDateTime is defined in
+  |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-16812543415408568724/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/LocalDateTimeKt$package.tasty)
+  |and also in
+  |  /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-16812543415408568724/kotlinx-datetime-jvm-derived.jar(kotlinx/datetime/TimeZoneKt$package.tasty)
+  |One of these files should be removed from the classpath.
+-- [E008] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15595155809257343224/ClockSpikeA1.scala:9:8
+9 |    now.toLocalDateTime(zone).toString
+  |    ^^^^^^^^^^^^^^^^^^^
+  |    value toLocalDateTime is not a member of kotlin.time.Instant
+2 errors found
+
+A1 did not compile -- execution skipped
+
+=== ARM A / A2 source (DIAGNOSTIC ONLY -- fully-qualified Java-interop escape hatch, itself a workaround,
+never to be used in the rewrite; measured only to pin down WHERE the failure lives) ===
+package kettle.consumer.datetime.spike
+
+object ClockSpikeA2 {
+  def go(): String = {
+    val zone = kotlinx.datetime.TimeZone.of("UTC")
+    val now = kotlin.time.Clock.System.INSTANCE.now()
+    kotlinx.datetime.TimeZoneKt.toLocalDateTime(now, zone).toString
+  }
+}
+
+A2 success=true errorCount=0
+A2 full compiler output: (empty -- clean compile)
+
+A2 execution of kettle.consumer.datetime.spike.ClockSpikeA2.go -> SUCCEEDED: 2026-09-16T20:55:04.788912
+
+=== ARM A / A3 source (CONTROL -- the already-proven DEFAULTBRIDGE-01 shape, verbatim from
+KotlinxDatetimeConsumerProofTest.kt:752-769) ===
+package kettle.consumer.datetime.spike
+
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toInstant
+
+object ClockSpikeA3 {
+  def zoned(): String = {
+    val date = kotlinx.datetime.LocalDate(2024, 1, 1)
+    val zone = kotlinx.datetime.TimeZone.of("UTC")
+    date.atStartOfDayIn(zone).toString
+  }
+  def instant(): String = {
+    val dt = kotlinx.datetime.LocalDateTime(2024, 1, 1, 12, 0, 0, 0)
+    val zone = kotlinx.datetime.TimeZone.of("UTC")
+    dt.toInstant(zone).toString
+  }
+}
+
+A3 success=true errorCount=0
+A3 full compiler output: (empty -- clean compile)
+
+A3 execution of kettle.consumer.datetime.spike.ClockSpikeA3.zoned -> SUCCEEDED: 2024-01-01T00:00:00Z
+A3 execution of kettle.consumer.datetime.spike.ClockSpikeA3.instant -> SUCCEEDED: 2024-01-01T12:00:00Z
+
+=== Interpretation ===
+The A3 CONTROL compiled AND executed successfully with the expected ISO instant strings, confirming the
+harness itself is sound -- the A1 failure below is attributable to `toLocalDateTime` specifically, not a
+harness defect.
+
+A1 (ROADMAP SC4's literal `now.toLocalDateTime(zone)` shape, referenced via a bare `import
+kotlinx.datetime.toLocalDateTime`) fails to compile with EXACTLY the diagnostic shape 41-RESEARCH.md Pitfall
+1 predicted: dotc's real "Toplevel definition toLocalDateTime is defined in ... and also in ..." error,
+naming the two real derived facades `kotlinx/datetime/LocalDateTimeKt$package.tasty` and
+`kotlinx/datetime/TimeZoneKt$package.tasty` -- the exact cross-facade collision shape
+`post-v1.4-candidates.md` Thread 6a documents, confirmed STILL PRESENT, not a new finding. A second,
+consequential [E008] error follows because the ambiguous import resolves to nothing usable, so
+`toLocalDateTime` is genuinely "not a member" from the call site's own perspective.
+
+A2 (the fully-qualified `kotlinx.datetime.TimeZoneKt.toLocalDateTime(now, zone)` escape hatch, which sidesteps
+the ambiguous unqualified import entirely by naming ONE specific host class directly) compiles AND executes
+cleanly, proving the underlying derived member itself is not broken -- only the unqualified/imported
+reference to the ambiguous simple name is. This is itself a workaround (a Java-interop-style fully-qualified
+reference), not a use of ROADMAP SC4's own literal, idiomatic call shape, and is NOT proposed for the
+rewrite -- recorded for diagnostic purposes only, per this plan's own instruction.
