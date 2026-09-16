@@ -746,7 +746,31 @@ itself. This phase closes that gap first.
      both Scala 3 matrix legs.
   3. No regression to COMPANION-01/COMPANION-02's own already-passing acceptance evidence (structurally
      different root cause per 38-RESEARCH.md, but same emitter file family).
-**Plans**: TBD (run `/gsd:plan-phase 40.1` to break down)
+**Plans**: 4 plans in 4 sequential waves (planned 2026-09-16; each wave depends on the previous one's
+output, so there is no parallelism to claim). Research (`40.1-RESEARCH.md`) corrected the frozen-boundary
+expectation above from one file to TWO: `ClassFileEditor.moduleClass` carries a `require(...)` guard and a
+zero-or-one-argument `<init>` emission that structurally cannot call a multi-argument `super(...)`, so the
+mechanism half must land there alongside `resolveSuperInit`'s decision half.
+Plans:
+- [ ] 40.1-01-PLAN.md — (wave 1, TDD) mechanism half: `ClassFileEditor.SuperCtorArg` +
+      `moduleClass(..., superInitArgs)` emitting a real N-argument `super(...)` whose every argument is read
+      off the real host singleton (`GETSTATIC INSTANCE` + real getter / Kotlin `access$get*$p` bridge). The
+      two-shape `require` is re-expressed as a plan-vs-descriptor agreement check, not deleted. Real-ASM,
+      real-JVM proof that the facade's inherited state EQUALS the real singleton's.
+- [ ] 40.1-02-PLAN.md — (wave 2, TDD) decision half: `resolveSuperInit`'s third, getter-sourced tier
+      (precedence marker > plain `()V` > getter-sourced > `java.lang.Object`), matching each super-ctor
+      parameter type to exactly one accessible getter found by walking the real host's superclass chain.
+      All-or-nothing: an ambiguous or unmatched parameter declines the whole tier to `java.lang.Object`
+      rather than fabricating a value. Adds this repo's FIRST unit coverage of any supertype-resolution
+      tier, including a marker-precedence pin for the real Arrow `None`/`Option` path.
+- [ ] 40.1-03-PLAN.md — (wave 3) real acceptance: derived `org/http4k/lens/Query$.class` must declare
+      `super_class org/http4k/lens/BiDiLensSpec` (37-04 measured `java/lang/Object`), and a real Scala 3
+      consumer must execute `LensSpecKt.string(Query)` on a real JVM returning the real `"query"` location —
+      a value no fabricated-argument facade could produce — both matrix legs. Plus a non-regression sweep
+      naming `ArrowConsumerProofTest` and both COMPANION-01/02 acceptance tests as pins.
+- [ ] 40.1-04-PLAN.md — (wave 4, CLOSING) gate evidence with a verdict per success criterion,
+      commit-attributed frozen-boundary disclosure of the two-file expansion, the QUERYFACADE-01 bookkeeping
+      call gated on plan 03's measured SC2 outcome (never forced), and ROADMAP/STATE bookkeeping.
 
 ### Phase 41: Milestone Acceptance — Consumer-Showcase Rewrite
 **Goal**: `examples/consumer-showcase` uses the real, idiomatic Kotlin API for all five original gaps once
