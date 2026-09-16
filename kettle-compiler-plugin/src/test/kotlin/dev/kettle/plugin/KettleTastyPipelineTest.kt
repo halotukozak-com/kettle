@@ -259,7 +259,7 @@ class KettleTastyPipelineTest {
         tmp: Path,
         vararg sources: Pair<String, String>,
     ): Pair<dev.kettle.plugin.support.KettleCompilationResult, List<String>> {
-        val out = resolveOutDir(tmp).also { Files.createDirectories(it) }
+        val out = resolveOutDir(tmp).also(Files::createDirectories)
         val result = KettleCompilation.compile(*sources, workingDir = tmp.toFile(), outputDir = out.toFile())
         check(result.success) { "compilation failed:\n" + result.messages }
         val listing = Files.walk(out).use { s ->
