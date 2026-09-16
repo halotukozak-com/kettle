@@ -2,7 +2,9 @@ Scala matrix leg: 3.9.0
 fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-vararg-fixture.jar
 
 RESULT: derivation SUCCEEDED
-frontEndDiagnostics (2):
+frontEndDiagnostics (4):
+  MetadataDiagnostic(subject=kotlin/Pair, reason=unresolved classifier on the classpath, location=Echo.kt)
+  MetadataDiagnostic(subject=kotlin/Pair, reason=unresolved classifier on the classpath, location=Echo.kt)
   MetadataDiagnostic(subject=kotlin/Pair, reason=unresolved classifier on the classpath, location=Echo.kt)
   MetadataDiagnostic(subject=kotlin/Pair, reason=unresolved classifier on the classpath, location=Echo.kt)
 skipped (0): []

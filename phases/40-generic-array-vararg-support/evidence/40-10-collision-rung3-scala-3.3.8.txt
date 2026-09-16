@@ -1,0 +1,38 @@
+Scala matrix leg: 3.3.8
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-vararg-fixture.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-14054856085553442418/vararg-fixture-derived.jar
+RESULT: derivation SUCCEEDED
+skipped (0): []
+mergeSkips: []
+declinedDisambiguation: []
+
+facade internal name: kettle/vararg/Echo$package$
+facade declared methods: [<clinit>()V, <init>()V, countArray([Ljava/lang/String;)I, echo(Lscala/collection/immutable/Seq;)I, echoPairs(Lscala/collection/immutable/Seq;)I, equals(Ljava/lang/Object;)Z, merge$vararg$Pair(Lscala/collection/immutable/Seq;)I, merge$vararg$String(Lscala/collection/immutable/Seq;)I, plain(Ljava/lang/String;)I]
+merge$vararg$String member: DeclaredMember(name=merge$vararg$String, descriptor=(Lscala/collection/immutable/Seq;)I, access=1)
+merge$vararg$Pair member: DeclaredMember(name=merge$vararg$Pair, descriptor=(Lscala/collection/immutable/Seq;)I, access=1)
+bare 'merge' members: []
+
+=== MERGE STRING PROBE ===
+package kettle.consumer.vararg
+object MergeStringProbe { def go(): Int = kettle.vararg.merge("a", "b", "c") }
+compile.success = true
+
+run outcome: Success(3)
+referencesFrom(mergeStringOutDir, "kettle/vararg/") = [MemberRef(kind=FIELD, ownerInternalName=kettle/vararg/Echo$package$, name=MODULE$, descriptor=Lkettle/vararg/Echo$package$;), MemberRef(kind=METHOD, ownerInternalName=kettle/vararg/Echo$package$, name=merge$vararg$String, descriptor=(Lscala/collection/immutable/Seq;)I)]
+
+=== MERGE PAIR PROBE ===
+package kettle.consumer.vararg
+object MergePairProbe {
+  def go(): Int = kettle.vararg.merge(new kotlin.Pair[String, Int]("a", 1))
+}
+compile.success = true
+
+run outcome: Success(10)
+referencesFrom(mergePairOutDir, "kettle/vararg/") = [MemberRef(kind=FIELD, ownerInternalName=kettle/vararg/Echo$package$, name=MODULE$, descriptor=Lkettle/vararg/Echo$package$;), MemberRef(kind=METHOD, ownerInternalName=kettle/vararg/Echo$package$, name=merge$vararg$Pair, descriptor=(Lscala/collection/immutable/Seq;)I)]
+
+=== MERGE SPREAD PROBE ===
+package kettle.consumer.vararg
+object MergeSpreadProbe { def go(): Int = { val xs = Array("a", "b", "c"); kettle.vararg.merge(xs: _*) } }
+compile.success = true
+
+run outcome: Success(3)
