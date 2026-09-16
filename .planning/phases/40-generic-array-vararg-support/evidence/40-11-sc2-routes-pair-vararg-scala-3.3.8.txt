@@ -1,0 +1,79 @@
+Scala matrix leg: 3.3.8
+
+=== STEP 0 -- javap, real http4k-core-6.58.0.0.jar, org/http4k/routing/HttpKt ===
+public final class org.http4k.routing.HttpKt {
+  public static final org.http4k.routing.RoutingHttpHandler routes(kotlin.Pair<? extends org.http4k.core.Method, ? extends kotlin.jvm.functions.Function1<? super org.http4k.core.Request, ? extends org.http4k.core.Response>>...);
+    descriptor: ([Lkotlin/Pair;)Lorg/http4k/routing/RoutingHttpHandler;
+    flags: (0x0099) ACC_PUBLIC, ACC_STATIC, ACC_FINAL, ACC_VARARGS
+  public static final org.http4k.routing.RoutingHttpHandler routes(org.http4k.routing.RoutingHttpHandler...);
+    descriptor: ([Lorg/http4k/routing/RoutingHttpHandler;)Lorg/http4k/routing/RoutingHttpHandler;
+    flags: (0x0099) ACC_PUBLIC, ACC_STATIC, ACC_FINAL, ACC_VARARGS
+  public static final org.http4k.routing.RoutingHttpHandler routes(java.util.List<org.http4k.routing.RoutingHttpHandler>);
+    descriptor: (Ljava/util/List;)Lorg/http4k/routing/RoutingHttpHandler;
+    flags: (0x0019) ACC_PUBLIC, ACC_STATIC, ACC_FINAL
+(captured 2026-09-16 via: javap -classpath http4k-core-6.58.0.0.jar -p -s -v org.http4k.routing.HttpKt)
+
+derived facade class (measured, not assumed): org/http4k/routing/Http$package$
+derived facade's own declared 'routes'-prefixed methods:
+  routes(Ljava/util/List;)Lorg/http4k/routing/RoutingHttpHandler; access=1
+  routes$vararg$Pair(Lscala/collection/immutable/Seq;)Lorg/http4k/routing/RoutingHttpHandler; access=1
+  routes$vararg$RoutingHttpHandler(Lscala/collection/immutable/Seq;)Lorg/http4k/routing/RoutingHttpHandler; access=1
+Seq-shaped 'routes'-prefixed members (the @targetName-disambiguated pair): [routes$vararg$Pair, routes$vararg$RoutingHttpHandler]
+d.skipped collision diagnostics mentioning 'routes' (must be empty): []
+d.skipped OTHER entries mentioning 'routes' (must be empty): []
+d.mapperUnsupported mentioning 'routes' (must be empty): []
+
+STEP 0 OUTCOME: @targetName disambiguation succeeded -- distinct real names: [routes$vararg$Pair, routes$vararg$RoutingHttpHandler]
+
+=== DIRECT T* CALL PROBE ===
+package kettle.consumer.http4k
+
+import org.http4k.routing.routes
+import org.http4k.core.{Method, Request, Response, Status}
+
+object Sc2RoutesPairVarargProbe {
+  def go(): Int = {
+    val getHandler: kotlin.jvm.functions.Function1[Request, Response] =
+      (req: Request) => Response(Status.CREATED, "HTTP/1.1")
+    val postHandler: kotlin.jvm.functions.Function1[Request, Response] =
+      (req: Request) => Response(Status.OK, "HTTP/1.1")
+    val putHandler: kotlin.jvm.functions.Function1[Request, Response] =
+      (req: Request) => Response(Status.OK, "HTTP/1.1")
+    val p1 = new kotlin.Pair(Method.GET, getHandler)
+    val p2 = new kotlin.Pair(Method.POST, postHandler)
+    val p3 = new kotlin.Pair(Method.PUT, putHandler)
+    routes(p1, p2, p3).getRoutes().size()
+  }
+}
+compile.success=true errorCount=0
+
+consumer outgoing 'routes' refs under org/http4k/routing/: [MemberRef(kind=FIELD, ownerInternalName=org/http4k/routing/Http$package$, name=MODULE$, descriptor=Lorg/http4k/routing/Http$package$;), MemberRef(kind=METHOD, ownerInternalName=org/http4k/routing/Http$package$, name=routes$vararg$Pair, descriptor=(Lscala/collection/immutable/Seq;)Lorg/http4k/routing/RoutingHttpHandler;), MemberRef(kind=METHOD, ownerInternalName=org/http4k/routing/RoutingHttpHandler, name=getRoutes, descriptor=()Ljava/util/List;)]
+consumer Seq-shaped call-site refs (dotc's own erasure): [MemberRef(kind=METHOD, ownerInternalName=org/http4k/routing/Http$package$, name=routes$vararg$Pair, descriptor=(Lscala/collection/immutable/Seq;)Lorg/http4k/routing/RoutingHttpHandler;)]
+consumer refs directly to HttpKt (must be empty): []
+
+=== SPREAD CALL PROBE (routes(ps: _*)) ===
+package kettle.consumer.http4k
+
+import org.http4k.routing.routes
+import org.http4k.core.{Method, Request, Response, Status}
+
+object Sc2RoutesPairVarargSpreadProbe {
+  def go(): org.http4k.routing.RoutingHttpHandler = {
+    val handler: kotlin.jvm.functions.Function1[Request, Response] =
+      (req: Request) => Response(Status.OK, "HTTP/1.1")
+    val p1 = new kotlin.Pair(Method.GET, handler)
+    val p2 = new kotlin.Pair(Method.POST, handler)
+    val ps = Array[kotlin.Pair[Method, kotlin.jvm.functions.Function1[Request, Response]]](p1, p2)
+    routes(ps: _*)
+  }
+}
+compile.success=true errorCount=0
+
+
+=== FACADE HOP -- org/http4k/routing/Http$package$'s own outgoing 'routes' refs to HttpKt ===
+  MemberRef(kind=METHOD, ownerInternalName=org/http4k/routing/HttpKt, name=routes, descriptor=([Lkotlin/Pair;)Lorg/http4k/routing/RoutingHttpHandler;)
+  MemberRef(kind=METHOD, ownerInternalName=org/http4k/routing/HttpKt, name=routes, descriptor=([Lorg/http4k/routing/RoutingHttpHandler;)Lorg/http4k/routing/RoutingHttpHandler;)
+  MemberRef(kind=METHOD, ownerInternalName=org/http4k/routing/HttpKt, name=routes, descriptor=(Ljava/util/List;)Lorg/http4k/routing/RoutingHttpHandler;)
+
+=== EXECUTION ATTEMPT (hard-asserted below) ===
+SUCCEEDED: 3
