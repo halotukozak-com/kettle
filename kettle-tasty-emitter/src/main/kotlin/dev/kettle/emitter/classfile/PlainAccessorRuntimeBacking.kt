@@ -40,15 +40,6 @@ import org.objectweb.asm.Type
  * class with a companion").
  */
 internal object PlainAccessorRuntimeBacking {
-    /** What [apply] produced. */
-    sealed interface BackingResult {
-        /** [rootBytes] is the augmented root class. */
-        data class Backed(val rootBytes: ByteArray) : BackingResult
-
-        /** [reason] is a human-readable explanation, safe to print in a build log. */
-        data class Skipped(val reason: String) : BackingResult
-    }
-
     /** name -> descriptor for declared fields, gathered without visiting any code. */
     private fun readFieldDescriptors(rootClassBytes: ByteArray): Map<String, String> {
         val fields = mutableMapOf<String, String>()
@@ -149,7 +140,7 @@ internal object PlainAccessorRuntimeBacking {
      * cleanly are backed — a single unrepresentable property does not sacrifice every other property on the
      * same class.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult {
+    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<ByteArray> {
         require(spec.kind == RuntimeBackingKind.PLAIN_ACCESSORS) {
             "PlainAccessorRuntimeBacking.apply called with kind=${spec.kind} -- not a PLAIN_ACCESSORS spec"
         }
@@ -190,7 +181,7 @@ internal object PlainAccessorRuntimeBacking {
         }
 
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
-            realAccessors.forEach { accessor ->
+            for (accessor in realAccessors) {
                 method(accessor.name, "()${accessor.descriptor}") {
                     visitVarInsn(Opcodes.ALOAD, 0)
                     when (accessor) {
@@ -211,7 +202,7 @@ internal object PlainAccessorRuntimeBacking {
                     visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcodes.IRETURN))
                 }
             }
-            realSetters.forEach { setter ->
+            for (setter in realSetters) {
                 // NameTransformer encoding: TASTY's own
                 // setter name stays the bare `x_=` (Scala3TreePickler.mutableSetterDefDef's own name,
                 // matching real dotc's own TASTY spelling, measured by MutablePropertyGroundTruthTest),

@@ -46,22 +46,16 @@ internal object CaseClassRuntimeBacking {
     private const val SERIALIZABLE_INTERNAL_NAME = "java/io/Serializable"
     private const val BOXES_RUNTIME_INTERNAL_NAME = "scala/runtime/BoxesRunTime"
 
-    /** What [apply] produced. */
-    sealed interface BackingResult {
-        /**
-         * [rootBytes] is the augmented root class; [moduleBytes] is the freshly built module class.
-         * [skippedForwarders] names every companion-method forwarder that was NOT emitted — empty for a
-         * case class with no companion, or one declaring nothing beyond the synthesized `apply`/`unapply`.
-         */
-        class Backed(
-            val rootBytes: ByteArray,
-            val moduleBytes: ByteArray,
-            val skippedForwarders: List<String> = emptyList(),
-        ) : BackingResult
-
-        /** [reason] is a human-readable explanation, safe to print in a build log. */
-        class Skipped(val reason: String) : BackingResult
-    }
+    /**
+     * [apply]'s payload. [rootBytes] is the augmented root class; [moduleBytes] is the freshly built module
+     * class. [skippedForwarders] names every companion-method forwarder that was NOT emitted — empty for a
+     * case class with no companion, or one declaring nothing beyond the synthesized `apply`/`unapply`.
+     */
+    class Applied(
+        val rootBytes: ByteArray,
+        val moduleBytes: ByteArray,
+        val skippedForwarders: List<String> = emptyList(),
+    )
 
     /** name+descriptor -> true when declared `ACC_STATIC`, gathered without visiting any code. Mirrors
      *  [ModuleFacadeRuntimeBacking]'s own private copy of this idiom — see that object's KDoc for why the
@@ -492,7 +486,7 @@ internal object CaseClassRuntimeBacking {
         spec: RuntimeBackingSpec,
         rootClassBytes: ByteArray,
         hostClassBytes: (String) -> ByteArray? = { null },
-    ): BackingResult {
+    ): BackingResult<Applied> {
         val shape = readRootShape(rootClassBytes)
         val root = spec.rootInternalName
 
@@ -603,6 +597,6 @@ internal object CaseClassRuntimeBacking {
 
         val skippedForwarders = mutableListOf<String>()
         val moduleBytes = moduleClass(spec, ctorDescriptor, hostClassBytes, skippedForwarders)
-        return BackingResult.Backed(augmentedRoot, moduleBytes, skippedForwarders)
+        return BackingResult.Backed(Applied(augmentedRoot, moduleBytes, skippedForwarders))
     }
 }

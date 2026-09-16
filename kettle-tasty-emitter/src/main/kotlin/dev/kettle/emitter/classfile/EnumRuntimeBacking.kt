@@ -52,14 +52,9 @@ internal object EnumRuntimeBacking {
     private const val SCALA_ENUM_INTERNAL_NAME = "scala/reflect/Enum"
     private const val JAVA_LANG_ENUM_INTERNAL_NAME = "java/lang/Enum"
 
-    /** What [apply] produced. */
-    sealed interface EnumBackingResult {
-        /** [rootBytes] is the augmented root class; [moduleBytes] is the freshly built module class. */
-        class Backed(val rootBytes: ByteArray, val moduleBytes: ByteArray) : EnumBackingResult
-
-        /** [reason] is a human-readable explanation, safe to print in a build log. */
-        class Skipped(val reason: String) : EnumBackingResult
-    }
+    /** [apply]'s payload. [rootBytes] is the augmented root class; [moduleBytes] is the freshly built
+     *  module class. */
+    class Applied(val rootBytes: ByteArray, val moduleBytes: ByteArray)
 
     // ---- shared bytecode-shape helpers, duplicated from CaseClassRuntimeBacking — see file KDoc ----
 
@@ -198,16 +193,16 @@ internal object EnumRuntimeBacking {
      *
      * Resolves each `spec.entryNames[i]` to a real declared static field of the root's own descriptor
      * (`"L" + spec.rootInternalName + ";"`) — mirrors [CaseClassRuntimeBacking.apply]'s descriptor safety
-     * rule: never trusts the sidecar blindly. Missing -> [EnumBackingResult.Skipped].
+     * rule: never trusts the sidecar blindly. Missing -> [BackingResult.Skipped].
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): EnumBackingResult {
+    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<Applied> {
         val root = spec.rootInternalName
         val rootDescriptor = "L$root;"
         val declaredEntryFields = readEntryFieldNames(rootClassBytes, rootDescriptor)
 
         for (name in spec.entryNames) {
             if (name !in declaredEntryFields) {
-                return EnumBackingResult.Skipped(
+                return BackingResult.Skipped(
                     "kettle: $root has no enum constant '$name'; runtime backing skipped",
                 )
             }
@@ -248,6 +243,6 @@ internal object EnumRuntimeBacking {
         }
 
         val moduleBytes = moduleClass(spec, rootDescriptor)
-        return EnumBackingResult.Backed(augmentedRoot, moduleBytes)
+        return BackingResult.Backed(Applied(augmentedRoot, moduleBytes))
     }
 }

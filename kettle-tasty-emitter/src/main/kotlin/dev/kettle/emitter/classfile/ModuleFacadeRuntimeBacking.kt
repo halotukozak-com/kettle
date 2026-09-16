@@ -32,24 +32,17 @@ import org.objectweb.asm.Type
  * makes `long`/`double` parameters land in the right slots).
  */
 internal object ModuleFacadeRuntimeBacking {
-    /** What [apply] produced. */
-    sealed interface FacadeBackingResult {
-        /** [moduleBytes] is the freshly built module class; [skippedMembers] names every forwarder that was NOT emitted. */
-        class Backed(val moduleBytes: ByteArray, val skippedMembers: List<String>) : FacadeBackingResult
-
-        /** [reason] is a human-readable explanation, safe to print in a build log. */
-        class Skipped(val reason: String) : FacadeBackingResult
-    }
+    /** [apply]'s payload. [moduleBytes] is the freshly built module class; [skippedMembers] names every
+     *  forwarder that was NOT emitted. */
+    data class Applied(val moduleBytes: ByteArray, val skippedMembers: List<String>)
 
     /** Loads [descriptors] onto the stack starting at [firstSlot], advancing by each type's real slot width. */
-    private fun MethodVisitor.loadArgs(descriptors: List<String>, firstSlot: Int) {
-        var slot = firstSlot
-        for (descriptor in descriptors) {
+    private fun MethodVisitor.loadArgs(descriptors: List<String>, firstSlot: Int) =
+        descriptors.fold(firstSlot) { slot, descriptor ->
             val type = Type.getType(descriptor)
             visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
-            slot += type.size
+            slot + type.size
         }
-    }
 
     /** name+descriptor -> true when declared `ACC_STATIC`, gathered without visiting any code. */
     private data class HostShape(val members: Map<String, Boolean>)
@@ -160,9 +153,9 @@ internal object ModuleFacadeRuntimeBacking {
      *   name+descriptor is not declared on that host with the expected staticness, is SKIPPED with a
      *   reason — never forwarded blind.
      */
-    fun apply(spec: RuntimeBackingSpec, hostClassBytes: (String) -> ByteArray?): FacadeBackingResult {
+    fun apply(spec: RuntimeBackingSpec, hostClassBytes: (String) -> ByteArray?): BackingResult<Applied> {
         if (spec.kind != RuntimeBackingKind.MODULE_FACADE || spec.moduleInternalName.isBlank()) {
-            return FacadeBackingResult.Skipped(
+            return BackingResult.Skipped(
                 "kettle: ModuleFacadeRuntimeBacking.apply called with kind=${spec.kind}, " +
                     "moduleInternalName='${spec.moduleInternalName}' -- not a MODULE_FACADE spec",
             )
@@ -366,6 +359,6 @@ internal object ModuleFacadeRuntimeBacking {
             }
         }
 
-        return FacadeBackingResult.Backed(moduleBytes, skippedMembers)
+        return BackingResult.Backed(Applied(moduleBytes, skippedMembers))
     }
 }
