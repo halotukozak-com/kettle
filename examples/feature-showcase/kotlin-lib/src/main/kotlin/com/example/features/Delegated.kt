@@ -1,10 +1,9 @@
 package com.example.features
 
-// Extended Fidelity table: FIDELITY-04, delegated properties -- `val` AND `var`. Kotlin compiles a
-// delegated property's accessor(s) to ordinary `getX()`/`setX(...)` methods regardless of what's inside;
-// the delegation itself is hidden in the method BODY, invisible at the JVM signature level. `var` delegated
-// properties needed row 26's own mutability fix (`Basics.kt`'s `Counter`) to become writable too -- fixed
-// the same day it was found, see FEATURE-PARITY.md rows 12/26.
+// Delegated properties -- `val` AND `var`. Kotlin compiles a delegated property's accessor(s) to ordinary
+// `getX()`/`setX(...)` methods regardless of what's inside; the delegation itself is hidden in the method
+// BODY, invisible at the JVM signature level. `var` delegated properties needed the same mutability fix
+// as `Basics.kt`'s `Counter` to become writable too.
 
 class LazyHolder {
     val value: String by lazy { "computed-once" }

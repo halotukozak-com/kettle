@@ -1,7 +1,7 @@
 package com.example.features
 
-// Extended Fidelity table: FIDELITY-02, operator overloading. `operator` never changes the compiled JVM
-// method name (kotlinc keeps `plus`/`get`/`invoke` as plain names) -- Kettle synthesizes a real, executable
+// Operator overloading. `operator` never changes the compiled JVM method name (kotlinc keeps
+// `plus`/`get`/`invoke` as plain names) -- Kettle synthesizes a real, executable
 // alias under the Scala-conventional symbolic name (`+`, `apply`, ...) alongside the always-unchanged
 // plain-named method. Shape mirrors `OperatorOverloadAcceptanceTest`'s proven fixture.
 

@@ -9,9 +9,8 @@ package com.example.showcase
  * object, so `Point.origin()` reads from Scala exactly like calling a companion method on a native case
  * class. This exact call ONCE crashed at runtime with `NoSuchMethodError` (a case class's companion only
  * got runtime-backed `apply`/`unapply` forwarders, never one for the Kotlin companion's own extra methods)
- * — building this very example is what found that gap, tracked and FIXED as FIDELITY-09 in
- * `.planning/REQUIREMENTS.md`. [defaultOrigin] below had its own sibling gap (FIDELITY-10, also fixed): no
- * Kotlin `val` property had a runtime forwarder at all.
+ * — building this very example is what found and fixed that gap. [defaultOrigin] below had its own sibling
+ * gap (also fixed): no Kotlin `val` property had a runtime forwarder at all.
  */
 data class Point(val x: Int, val y: Int) {
     companion object {
