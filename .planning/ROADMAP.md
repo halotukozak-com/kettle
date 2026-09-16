@@ -614,12 +614,28 @@ RoutingHttpHandler)`/`routes(vararg Pair<Method, HttpHandler>)` Seq-descriptor c
 `T*` call syntax on BOTH overloads. Option (b) (mapper-time fallback to plain `Array[T]`) is deliberately
 rejected — it links but loses `T*`, which SC1/SC2's own wording ("not a fully-qualified non-vararg overload
 workaround") forbids.
-- [ ] 40-08-PLAN.md — SPIKE (gap wave 1): measure `@targetName` against real scalac and a real JVM before
+- [x] 40-08-PLAN.md — SPIKE (gap wave 1): measure `@targetName` against real scalac and a real JVM before
       committing to it — negative control (same-erasure overloads without it must FAIL to compile), the real
       JVM names emitted for the annotated methods, a consumer compiled in a SEPARATE scalac invocation
       (TASTY-only visibility) resolving both overloads and emitting both distinct names, real JVM execution,
       and a verbatim capture of the TASTY byte shape real scalac writes for `@targetName` on a `DEFDEF`.
-      Zero `src/main` changes; writes a `VERDICT:` line per matrix leg that plans 40-09/40-10 branch on.
+      Zero `src/main` changes; writes a `VERDICT:` line per matrix leg that plans 40-09/40-10 branch on —
+      **COMPLETE, VERDICT POSITIVE**: real dotc accepts two same-source-named vararg overloads erasing to an
+      identical `Seq` descriptor when annotated with distinct `@targetName` values, emits those literal
+      strings as the real JVM method names (`pick$vararg$String`/`pick$vararg$Integer`, both
+      `(Lscala/collection/immutable/Seq;)I`, read via ASM from a real classfile), a consumer compiled in a
+      SEPARATE scalac invocation (stage-1 sources excluded from its own source list) resolves both by
+      argument type and references both distinct real names, and real JVM execution returns 12 — a value
+      only correct per-overload dispatch produces. `VERDICT: @targetName WORKS across separate compilation`
+      on both Scala 3 matrix legs (3.9.0, 3.3.8). The real TASTY byte shape of `@targetName` on a `DEFDEF`
+      was also captured verbatim via the real `dotty.tools.dotc.core.tasty.TastyPrinter` (reused via a newly
+      lifted `DerivedTastyLoadSweep.readTasty` internal helper, not a second reflection copy):
+      `ANNOTATION -> TYPEREF(targetName) -> APPLY -> SELECTin(<init>) -> STRINGconst`, with every ADDRESS
+      back-reference site (`SHAREDtype`, `TYPEREFsymbol`, `TERMREFdirect`) named under a `REFERENCE SHAPE
+      FOR PLAN 40-09` heading. Zero `src/main` changes confirmed throughout. `VARARG-01` deliberately NOT
+      ticked — this plan gates plans 40-09/40-10, it is not the requirement's own closing plan (that is plan
+      40-11's job, and only if real http4k execution then actually passes). See
+      `.planning/phases/40-generic-array-vararg-support/40-08-SUMMARY.md`.
 - [ ] 40-09-PLAN.md — (gap wave 2) the TASTY half: a new `VarargOverloadDisambiguation` in
       `kettle-tasty-emitter` owning ONE deterministic, order-independent collision decision computed from
       real JVM descriptors (and owning the facade/host descriptor-pair computation, moved out of
@@ -744,7 +760,7 @@ ROADMAP CREATED 2026-09-12).
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 40. Generic-Array Vararg Support                  | v1.5      | 7/11           | Gap closure | 2026-09-16 |
+| 40. Generic-Array Vararg Support                  | v1.5      | 8/11           | Gap closure | 2026-09-16 |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
