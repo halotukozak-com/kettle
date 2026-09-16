@@ -1,0 +1,56 @@
+Scala matrix leg: 3.9.0
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-vararg-fixture.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-3780275650426167775/vararg-fixture-derived.jar
+skipped (0): []
+mapperUnsupported (0):
+
+=== NEGATIVE CONTROL (kettle.vararg.plain) ===
+package kettle.consumer.vararg
+object PlainProbe { def plain(): Int = kettle.vararg.plain("abcd") }
+compile.success = true
+compile output:
+
+run outcome: Success(4)
+
+=== TRIGGER attempt 1 (bare qualified T* call) ===
+package kettle.consumer.vararg
+object EchoProbeQualified { def echo(): Int = kettle.vararg.echo("a", "b", "c") }
+compile.success = false
+compile output:
+-- [E007] Type Mismatch Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src16756163210107599927/EchoProbeQualified.scala:2:65 
+2 |object EchoProbeQualified { def echo(): Int = kettle.vararg.echo("a", "b", "c") }
+  |                                                                 ^^^^^^^^^^^^^
+  |       Found:    (String, String, String)
+  |       Required: kotlin.Array[String]
+  |
+  |       Note that I could not resolve reference kotlin.Array.
+  |       The classfile defining the type might be missing from the classpath
+  |                        
+  |
+  | longer explanation available when compiling with `-explain`
+1 error found
+
+referencesFrom(qualifiedOutDir, "kettle/vararg/") = []
+
+=== TRIGGER attempt 2 (import + bare T* call) ===
+package kettle.consumer.vararg
+import kettle.vararg.echo
+object EchoProbeImported { def echo2(): Int = echo("a", "b", "c") }
+compile.success = false
+compile output:
+-- [E007] Type Mismatch Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src8364842686585506231/EchoProbeImported.scala:3:51 
+3 |object EchoProbeImported { def echo2(): Int = echo("a", "b", "c") }
+  |                                                   ^^^^^^^^^^^^^
+  |       Found:    (String, String, String)
+  |       Required: kotlin.Array[String]
+  |
+  |       Note that I could not resolve reference kotlin.Array.
+  |       The classfile defining the type might be missing from the classpath
+  |                        
+  |
+  | longer explanation available when compiling with `-explain`
+1 error found
+
+referencesFrom(importedOutDir, "kettle/vararg/") = []
+
+triggerProducedRawArrayCallSite (expected raw array MemberRef MemberRef(kind=METHOD, ownerInternalName=kettle/vararg/EchoKt, name=echo, descriptor=([Ljava/lang/String;)I) present in either attempt's referencesFrom) = false
