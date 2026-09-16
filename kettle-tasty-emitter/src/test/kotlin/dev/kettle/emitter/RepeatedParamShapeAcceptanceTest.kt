@@ -1,11 +1,12 @@
 package dev.kettle.emitter
 
+import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
-import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.testkit.ScalaOracle
+import dev.kettle.testkit.ScalaVersions
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -23,10 +24,11 @@ import java.nio.file.Path
  * 40-05's own job. Executing any of these consumers here would fail for a reason this plan is not
  * responsible for.
  *
- * The spread-call consumer (C2) uses `xs: _*`, not the newer `xs*` postfix syntax — `xs: _*` parses
- * identically across both matrix legs (`kettleScalaLtsVersion`/`kettleScalaLatestVersion`), so no
- * `ScalaVersions.atLeast` gate is needed to answer this plan's own question (whether a spread call
- * typechecks against the pickled repeated-parameter shape at all).
+ * The spread-call consumer (C2) picks its own splice syntax via `ScalaVersions.atLeast` — measured, not
+ * assumed: on this session's resolved 3.9.0 leg, the older `xs: _*` syntax is REJECTED under `-Werror`
+ * ("The syntax `x: _*` is no longer supported for vararg splices; use `x*` instead", a deprecation
+ * warning promoted to an error), so the newer bare `xs*` postfix form is required at and above 3.4; below
+ * that floor `xs: _*` is the only form that parses at all.
  *
  * The negative control (C4, `countArray` built with `isVararg = false`) is the discriminator that makes
  * this test meaningful: without it, a pickler that marked EVERY param repeated would still pass every
@@ -56,16 +58,21 @@ class RepeatedParamShapeAcceptanceTest {
     }
 
     @Test
-    fun `echo accepts a spread call via xs colon underscore-star and typechecks under -Werror`(
+    fun `echo accepts a spread call and typechecks under -Werror`(
         @TempDir tmp: Path,
     ) {
         val dep = writeUnits(tmp)
+        val spliceCall = if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 4)) {
+            "kettle.emitted.Echo.echo(xs*)"
+        } else {
+            "kettle.emitted.Echo.echo(xs: _*)"
+        }
         //language=Scala
         val consumer = """
             package kettle.consumer
 
             object C2 {
-              def go(xs: Array[String]): Int = kettle.emitted.Echo.echo(xs: _*)
+              def go(xs: Array[String]): Int = $spliceCall
             }
         """.trimIndent()
         val ok = ScalaOracle.compile(
@@ -74,7 +81,7 @@ class RepeatedParamShapeAcceptanceTest {
             extraClasspath = listOf(dep),
             options = listOf("-Werror"),
         )
-        assertTrue(ok.success, "scalac rejected echo(xs: _*):\n" + ok.output)
+        assertTrue(ok.success, "scalac rejected $spliceCall:\n" + ok.output)
     }
 
     @Test

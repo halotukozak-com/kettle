@@ -423,10 +423,29 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             def.params.isNotEmpty() -> {
                 concatPicked(
                     def.params.map { param ->
+                        require(
+                            !param.isVararg ||
+                                (
+                                    param.type.packageName == "scala" && param.type.simpleName == "Array" &&
+                                        param.type.typeArguments.size == 1
+                                    ),
+                        ) {
+                            "a repeated parameter's own type must be the scala.Array[T] mapping; got " +
+                                "${param.type} for '${param.name}'"
+                        }
+                        require(!param.isVararg || param === def.params.last()) {
+                            "a repeated parameter must be the last parameter of its clause; got '${param.name}' " +
+                                "in ${def.name}"
+                        }
+                        val paramType = if (param.isVararg) {
+                            Scala3TypeRef.repeated(param.type.typeArguments.single())
+                        } else {
+                            param.type
+                        }
                         val inner = concatPicked(
                             listOf(
                                 plain(buffer { it.writeNat(names.utf8(param.name)) }),
-                                selfAwareTpt(param.type, owner, methodTypeParamLabels),
+                                selfAwareTpt(paramType, owner, methodTypeParamLabels),
                             ),
                         )
                         lengthFramedPicked(TastyFormat.PARAM(), inner)
