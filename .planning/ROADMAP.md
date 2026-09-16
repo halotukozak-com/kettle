@@ -557,7 +557,29 @@ Plans:
       `VARARG-01` NOT ticked — per `40-04-SUMMARY.md`'s own explicit note, the requirement's acceptance bar
       is the real `org.http4k.routing.routes(vararg ...)` shape, plan 40-06's job. See
       `.planning/phases/40-generic-array-vararg-support/40-05-SUMMARY.md`.
-- [ ] 40-06-PLAN.md — (wave 5) real http4k `routes(vararg ...)` SC1/SC2/SC3 + SC4 regression, both legs
+- [x] 40-06-PLAN.md — (wave 5) real http4k `routes(vararg ...)` SC1/SC2/SC3 + SC4 regression, both legs —
+      **COMPLETE, SC1/SC2 rendered PARTIAL (measured, not fabricated)**: Step 0 measured, via `javap` +
+      real derive + a throwaway scratch spike, that real http4k's `routes(vararg RoutingHttpHandler)` and
+      `routes(vararg Pair<Method, HttpHandler>)` are same-named, same-return-typed overloads that both
+      Seq-shape to the IDENTICAL facade descriptor on the derived `org/http4k/routing/Http$package$` module
+      facade — NOT the real, untouched `HttpKt` classfile itself, which carries zero `.tasty`. Plan 40-05's
+      `resolveVarargDescriptorCollisions` fires for real, reverting both to their array descriptors. A
+      previously-unmeasured consequence: plan 40-04's mapper marks both parameters `isVararg = true` from
+      the Kotlin source shape alone, independent of the emitter's later collision decision, so the TASTY
+      pickler still emits `scala.<repeated>[T]` for both — a real Scala 3 `T*`/spread call therefore still
+      COMPILES `-Werror` (dotc trusts `.tasty`, never the real classfile) but throws `NoSuchMethodError` at
+      real JVM execution, since the collision revert leaves the facade's own real bytecode array-shaped.
+      Two new permanent tests hard-assert everything measured TRUE regardless of the collision (consumer
+      Seq-shaped call site, zero direct `HttpKt` references, the facade's own correct `INVOKESTATIC` to the
+      real host) and RECORD (never hard-assert) the execution outcome — SC1/SC2 PARTIAL with the blocker
+      quoted verbatim, SC3 (both matrix legs green, confirmed via fresh `--rerun-tasks` runs) and SC4 (zero
+      pre-existing assertions weakened — `git diff` shows exactly one KDoc sentence changed in the whole
+      967-line file) both PASS. The routes-overload collision blocker is named and routed in the new
+      `deferred-items.md` (`@targetName`-based JVM-name disambiguation of same-erasure repeated-parameter
+      overloads). `VARARG-01` stays Pending — its own literal acceptance bar ("confirmed fixed against real
+      `routes(vararg ...)`") is not yet met; plan 40-07 owns the final bookkeeping call. See
+      `.planning/phases/40-generic-array-vararg-support/40-06-SUMMARY.md` and
+      `.planning/phases/40-generic-array-vararg-support/deferred-items.md`.
 - [ ] 40-07-PLAN.md — (wave 6) CLOSING: gate evidence, frozen-boundary attribution, VARARG-01 tick
 
 ### Phase 40.1: Query$ Facade Supertype Fix (INSERTED)
@@ -660,7 +682,7 @@ ROADMAP CREATED 2026-09-12).
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 40. Generic-Array Vararg Support                  | v1.5      | 5/7            | In Progress | -          |
+| 40. Generic-Array Vararg Support                  | v1.5      | 6/7            | In Progress | -          |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -883,7 +905,7 @@ Two carried-forward findings named and routed to Phase 41/future (the class/obje
 extension-function-with-default shape; the `invoke$default`/`jvmMethodName` bonus fix). **Validated: 6/8
 requirements (ROBUST-01, LENS-01, FBOUND-01, COMPANION-01, COMPANION-02, DEFAULTBRIDGE-01); Pending:
 VARARG-01 (Phase 40), EXAMPLE-02 (Phase 41).** Phase 40 (Generic-Array Vararg Support) is now IN PROGRESS
-(5/7 plans complete, 2026-09-16): plan 40-01 (foundational spike + permanent `varargFixture`
+(6/7 plans complete, 2026-09-16): plan 40-01 (foundational spike + permanent `varargFixture`
 infrastructure) measured 40-RESEARCH.md's Open Question 1 by real compile + real JVM execution and
 returned `VERDICT: C` — the naive `scala.<repeated>[T]`-pickling approach this phase's own plans 40-04
 through 40-07 were originally written against does NOT produce a working call site (dotc erases it to
@@ -904,9 +926,15 @@ real array inside its own body before invoking kotlinc's unchanged method, prove
 `-Werror` `T*` compile, real JVM execution returning 3/2/2/4) on both Scala 3 matrix legs; an
 overload-collision fallback reverts both forwarders to their array descriptors when Seq-shaping would
 collapse two same-named vararg overloads (the exact `RoutingHttpHandler`/`Pair` shape SC1/SC2 target) onto
-one descriptor. Plans 40-06..40-07 still remain — 40-06 owns the real http4k
-`routes(vararg ...)` proof itself, per
-`.planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md`.
+one descriptor. Plan 40-06 (real http4k `routes(vararg ...)` proof) measured that collision fires for
+real: SC1/SC2 rendered PARTIAL — real `T*`/spread syntax COMPILES against real, unmodified
+`http4k-core:6.58.0.0` (dotc trusts the `.tasty` `<repeated>[T]` signature) but real JVM execution throws
+`NoSuchMethodError`, because the TASTY pickler (40-04) is not coordinated with the emitter's later
+collision decision (40-05) — a genuine, previously-unmeasured, VARARG-01-owned residual, named and routed
+in `.planning/phases/40-generic-array-vararg-support/deferred-items.md`. SC3 (both matrix legs green) and
+SC4 (zero pre-existing assertion weakened) both PASS. Plan 40-07 (closing) still remains — it owns the
+final gate-evidence rendering and the `VARARG-01` `REQUIREMENTS.md` bookkeeping call given this measured
+PARTIAL. See `.planning/phases/40-generic-array-vararg-support/40-06-SUMMARY.md`.
 
 "Engine Gap Closure" — 8/8 requirements
 mapped across Phases 36-41 (ROBUST-01 → 36; LENS-01 + FBOUND-01 → 37; COMPANION-01 + COMPANION-02 → 38;
