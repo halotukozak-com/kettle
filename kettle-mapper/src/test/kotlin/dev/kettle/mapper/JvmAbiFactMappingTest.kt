@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -21,7 +22,7 @@ private val SIGNAL_REF = KTypeRef(PKG, "Signal")
  * operator-alias `primary.copy`.
  */
 class JvmAbiFactMappingTest {
-    private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
+    private fun mapModule(module: KModule) = module.map()
 
     @Test
     fun `a JvmField-hoisted property keeps its null getter and its real field name through mapProperty`() {

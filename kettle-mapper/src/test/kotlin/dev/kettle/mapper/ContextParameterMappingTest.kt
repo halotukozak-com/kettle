@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -30,7 +31,7 @@ private val BOX_REF = KTypeRef(PKG, "Box")
  * assert on the resulting [dev.kettle.model.scala3.Scala3SourceUnit] and on `result.unsupported`.
  */
 class ContextParameterMappingTest {
-    private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
+    private fun mapModule(module: KModule) = module.map()
 
     @Test
     fun `a function with one representable context parameter maps into contextParams`() {

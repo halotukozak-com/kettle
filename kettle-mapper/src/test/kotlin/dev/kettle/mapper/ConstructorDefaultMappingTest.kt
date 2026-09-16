@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -28,7 +29,7 @@ private val INT_REF = KTypeRef("kotlin", "Int")
 class ConstructorDefaultMappingTest {
     private fun mapModule(decl: KClassDecl): MappedModule {
         val file = KFileDecl(PKG, "${decl.simpleName}.kt", classes = listOf(decl))
-        return KotlinToScala3Mapper().map(KModule(listOf(file)))
+        return KModule(listOf(file)).map()
     }
 
     private fun MappedModule.classDef(): Scala3ClassDef = units.single().unit.classDef!!
