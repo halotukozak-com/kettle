@@ -657,14 +657,34 @@ workaround") forbids.
       `VARARG-01` deliberately NOT ticked — this plan closes only the TASTY-emission half; plan 40-10 owns
       the runtime-backing half, and only plan 40-11 (closing) makes the bookkeeping call. See
       `.planning/phases/40-generic-array-vararg-support/40-09-SUMMARY.md`.
-- [ ] 40-10-PLAN.md — (gap wave 3) the bytecode half: `RuntimeBackingSpec.facadeForwarders` names each
+- [x] 40-10-PLAN.md — (gap wave 3) the bytecode half: `RuntimeBackingSpec.facadeForwarders` names each
       colliding vararg forwarder from the SAME shared decision (`Forwarder.name` only — `hostName`/
       `hostDescriptor` untouched, reusing 38-04's own name-split), so both overloads keep their Seq-shaped
       descriptor and their Seq→Array bridge instead of reverting. `resolveVarargDescriptorCollisions`
       survives as the residual safety net for collisions the disambiguation declines. Proven by a new
       synthetic `varargFixture` pair (`merge(vararg String)`/`merge(vararg Pair<String, Int>)` — the http4k
       `routes` shape with no external jar): real derive → real `-Werror` `T*` compile → real JVM execution,
-      both matrix legs.
+      both matrix legs. **COMPLETE**: `facadeForwarders`' ordinary-forwarder construction site now sources
+      `Forwarder.name` from `VarargOverloadDisambiguation.targetNames(objectDef.methods)` (computed once,
+      from the FULL unfiltered member list) looked up via `VarargOverloadDisambiguation.keyOf(def)`;
+      `hostName` is untouched. `resolveVarargDescriptorCollisions` survives unchanged in mechanism as the
+      residual safety net (its diagnostic reworded for that now-residual case). Found and fixed inline
+      (Rule 1/3): the new eager, whole-object `targetNames` call needed its own `runCatching` around each
+      `descriptorsOf(def)` to preserve the pre-existing never-throw contract a per-forwarder negative-control
+      test already relied on. `RuntimeBackingSpecTest` gained a renamed/no-diagnostic case, a
+      same-simple-name decline+revert case, an `@JvmName`-renamed vararg case, and an operator-alias immunity
+      case (defaultForwarders/operatorAliases/valueForwarders/fieldForwarders never consult the rename map —
+      asserted, not just commented); `ModuleFacadeRuntimeBackingTest` gained a real-ASM two-overload
+      `merge(...)` host proving both disambiguated forwarders really emit and bridge correctly. The synthetic
+      `varargFixture` gained the exact http4k `routes(...)` collision shape (`merge(vararg String)`/
+      `merge(vararg Pair<String, Int>)`); a new permanent `VarargFixtureTest` case derives it for real,
+      confirms the disambiguation succeeded (no skip/decline mentioning `merge`), confirms the derived facade
+      declares BOTH `merge$vararg$String`/`merge$vararg$Pair` (Seq-shaped, no bare `merge`), and compiles +
+      executes three real-`dotc` `-Werror` consumer probes on a real JVM — `3`/`10`/`3`, both matrix legs,
+      evidence committed. Frozen boundary holds — only `VarargOverloadDisambiguation.kt`/
+      `RuntimeBackingSpec.kt` under `src/main` changed. `VARARG-01` deliberately NOT ticked — only plan
+      40-11 (closing) makes that bookkeeping call, gated on real http4k execution actually passing. See
+      `.planning/phases/40-generic-array-vararg-support/40-10-SUMMARY.md`.
 - [ ] 40-11-PLAN.md — (gap wave 4) CLOSING: flip plan 40-06's two real-http4k SC1/SC2 tests from
       record-only execution outcome to HARD-asserted real JVM execution, both matrix legs, against
       unmodified `http4k-core:6.58.0.0`; non-regression sweep of both touched modules with commit-level
@@ -773,7 +793,7 @@ ROADMAP CREATED 2026-09-12).
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 40. Generic-Array Vararg Support                  | v1.5      | 9/11           | Gap closure | 2026-09-16 |
+| 40. Generic-Array Vararg Support                  | v1.5      | 10/11          | Gap closure | 2026-09-16 |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**

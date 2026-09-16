@@ -2,44 +2,42 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 40 (Generic-Array Vararg Support) gap-closure wave 2 of 4 (plan 40-09) COMPLETE 2026-09-16 —
-  VarargOverloadDisambiguation (the shared collision decision) plus Scala3TreePickler's own real
-  @scala.annotation.targetName TASTY annotation, proven end to end against real dotc on both matrix legs;
-  VARARG-01 still stays Pending, gated on gap waves 3-4 (40-10..40-11).
-stopped_at: Plan 40-09 (gap-closure wave 2, TASTY-emission half) complete; next step is plan 40-10
-  (gap-closure wave 3 — the runtime-backing half: making the facade's real forwarder method(s) actually be
-  compiled under the names this TASTY now declares)
-last_updated: "2026-09-16T19:05:00Z"
-last_activity: 2026-09-16 — Executed plan 40-09 (gap-closure wave 2, autonomous, 3 tasks, 2 TDD) top to
-  bottom. Task 1 (`a4034972`) added VarargOverloadDisambiguation (dev.kettle.emitter module root):
-  descriptorsOf/keyOf/targetNames -- the descriptor-pair computation MOVED out of RuntimeBackingSpec's own
-  private forwarderDescriptors (now exists exactly once in the repository, both of RuntimeBackingSpec's own
-  call sites re-pointed), plus a deterministic, order-independent collision decision that declines when a
-  proposed disambiguated name would itself collide with a sibling. Task 2 (`dd6611a9`) added
-  Scala3TreePickler.targetNameAnnotation (mirroring plan 40-08's own captured reference TASTY byte shape:
-  ANNOTATION -> TYPEREF(targetName) -> APPLY -> SELECTin(<init>) -> STRINGconst) plus a defaulted
-  defDef(..., targetName: String? = null) parameter, written after the flags block (mirroring pickleClass's
-  own flags-then-annotations order) -- a true no-op (zero extra bytes) when no target name applies;
-  pickleObject computes VarargOverloadDisambiguation.targetNames(obj.methods) exactly once per object. Task
-  3 (`639533b1`) proved it end to end: a hand-built $package facade carrying merge(String*)/merge(Integer*)
-  (both Seq-shaped-facade-descriptor colliding) compiles clean under real dotc -Werror on BOTH matrix legs
-  (3.9.0, 3.3.8), with a separately-written consumer's T* calls to both overloads resolving to the two
-  distinct real names (merge$vararg$String / merge$vararg$Integer) in its own compiled bytecode, never the
-  bare, ambiguous merge -- execution deliberately not asserted (no real kotlinc host class exists for a
-  hand-built unit), plan 40-10 named as the owner of that rung. Zero ground-truth test edits anywhere in
-  kettle-tasty-emitter/src/test (confirmed via git diff --stat), full module suite green throughout, and the
-  frozen boundary holds: git diff --name-only against the pre-plan commit touches ONLY kettle-tasty-emitter/
-  (kettle-model/kettle-mapper/kettle-metadata-frontend/kettle-compiler-plugin/kettle-testkit all empty-diff
-  confirmed). :kettle-testkit:test --tests "*VarargFixtureTest*" (no colliding overload) stayed green,
-  confirming the decision function returns an empty map for it as expected. VARARG-01 deliberately NOT
-  ticked -- this plan closes only the TASTY-emission half (no emitted bytecode changes yet); plan 40-10 owns
-  the runtime-backing half, and only plan 40-11 (closing) makes the VARARG-01 bookkeeping call, gated on
-  real http4k execution actually passing.
+status: Phase 40 (Generic-Array Vararg Support) gap-closure wave 3 of 4 (plan 40-10) COMPLETE 2026-09-16 —
+  a colliding vararg overload pair is now emitted under two distinct, disambiguated facade names (instead
+  of being reverted to array descriptors) and proven to LINK and EXECUTE with real Scala T* syntax on a
+  permanent synthetic fixture, both matrix legs; VARARG-01 still stays Pending, gated on gap wave 4 (40-11,
+  real http4k re-measurement).
+stopped_at: Plan 40-10 (gap-closure wave 3, runtime-backing half) complete; next step is plan 40-11
+  (gap-closure wave 4, CLOSING — real http4k re-measurement + the VARARG-01 bookkeeping call)
+last_updated: "2026-09-16T19:25:00Z"
+last_activity: 2026-09-16 — Executed plan 40-10 (gap-closure wave 3, autonomous, 2 tasks, 1 TDD) top to
+  bottom. Task 1 (`99d2dd65`) re-pointed facadeForwarders' ordinary-forwarder construction site at
+  VarargOverloadDisambiguation.targetNames(objectDef.methods), computed ONCE from the full, unfiltered
+  member list and looked up per-def via VarargOverloadDisambiguation.keyOf(def) -- defaultForwarders/
+  operatorAliases/valueForwarders/fieldForwarders are structurally immune (none of those four
+  forwarder-building paths ever reads the map), confirmed by a dedicated operator-alias test.
+  resolveVarargDescriptorCollisions stays unchanged in mechanism (now the residual safety net for a
+  collision the disambiguation declines to name), only its diagnostic string reworded. Found and fixed
+  inline (Rule 1/3): the eager targetNames computation reintroduced an unguarded descriptorsOf call that
+  broke a pre-existing deliberately-throwing negative-control test -- targetNames now wraps each
+  descriptorsOf(def) call in its own runCatching, restoring the pre-existing never-throw contract.
+  RuntimeBackingSpecTest gained four cases (renamed/no-diagnostic, same-simple-name decline+revert,
+  @JvmName-renamed vararg, operator-alias immunity); ModuleFacadeRuntimeBackingTest gained a real-ASM
+  two-overload merge(...) host proving both disambiguated forwarders really emit and bridge correctly.
+  Task 2 (`4a5c377c`) appended the exact http4k routes(...) collision shape to varargFixture's own Echo.kt
+  (merge(vararg String) / merge(vararg Pair<String, Int>)) and a new permanent VarargFixtureTest case
+  drove the real DerivedJarAssembler, asserted the disambiguation succeeded (no skip/decline mentioning
+  merge), asserted the derived facade declares BOTH merge$vararg$String and merge$vararg$Pair (Seq-shaped,
+  no bare merge), and compiled+executed three real-dotc -Werror consumer probes on a real JVM -- 3/10/3,
+  both matrix legs, evidence committed. Frozen boundary holds: git diff --name-only against the pre-plan
+  commit (9500569b) touches ONLY VarargOverloadDisambiguation.kt/RuntimeBackingSpec.kt under src/main.
+  VARARG-01 deliberately NOT ticked -- only plan 40-11 (closing) makes that bookkeeping call, gated on real
+  http4k execution actually passing. NEXT STEP: plan 40-11 (gap wave 4, CLOSING).
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 30
-  completed_plans: 27
+  completed_plans: 28
   percent: 97
 ---
 
@@ -54,16 +52,19 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 **Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure): 7 original plans
   CLOSED 2026-09-16, now in a 4-plan gap-closure wave (40-08..40-11) targeting VARARG-01's own residual
   routes-overload Seq-descriptor collision via `@targetName`-based disambiguation. Gap wave 1 (40-08, SPIKE)
-  COMPLETE 2026-09-16 — VERDICT positive, GO signal for wave 2 (40-09). VARARG-01 still stays Pending until
-  the gap-closure wave finishes (40-11). Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) remains
-  next after the gap-closure wave, not yet planned.
+  COMPLETE 2026-09-16 — VERDICT positive, GO signal for wave 2 (40-09). Gap wave 2 (40-09, TASTY-emission
+  half) and gap wave 3 (40-10, runtime-backing half) both COMPLETE 2026-09-16 — a colliding vararg overload
+  pair now links and executes with real T* syntax on a permanent synthetic fixture, both matrix legs.
+  VARARG-01 still stays Pending until the gap-closure wave finishes (40-11, real http4k re-measurement).
+  Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) remains next after the gap-closure wave, not
+  yet planned.
 
 ## Current Position
 
 Phase: 40 of 41 (Generic-Array Vararg Support) — gap-closure wave in progress (7 original plans complete,
-  gap waves 1-2 of 4 complete)
-Plan: 40-09 of 40-11 in current gap-closure wave (next step: plan 40-10, gap wave 3 — the runtime-backing
-  half of @targetName disambiguation)
+  gap waves 1-3 of 4 complete)
+Plan: 40-10 of 40-11 in current gap-closure wave (next step: plan 40-11, gap wave 4 — CLOSING: real http4k
+  re-measurement + the VARARG-01 bookkeeping call)
 Status: Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 left Pending, SC1/SC2 measured PARTIAL).
   A 4-plan gap-closure wave (40-08..40-11) was then planned against `40-VERIFICATION.md` to close the
   residual routes-overload Seq-descriptor collision via `@targetName`-based JVM-name disambiguation. Gap
@@ -72,9 +73,14 @@ Status: Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 left Pending, S
   TASTY-emission half) COMPLETE 2026-09-16 — `VarargOverloadDisambiguation` (the one shared, deterministic
   collision decision) plus `Scala3TreePickler`'s own real `@scala.annotation.targetName` TASTY annotation,
   proven end to end against real `dotc` on both matrix legs (a hand-built two-overload facade compiles
-  clean under `-Werror`, resolving `T*` on both to two distinct real JVM names). See
+  clean under `-Werror`, resolving `T*` on both to two distinct real JVM names). Gap wave 3 (40-10,
+  runtime-backing half) COMPLETE 2026-09-16 — `facadeForwarders` now emits a colliding vararg overload
+  under its `VarargOverloadDisambiguation`-decided name instead of reverting it, with the pre-existing
+  array-descriptor revert kept as the residual safety net; a permanent synthetic `merge(...)` fixture pair
+  proves both overloads LINK and EXECUTE with real `T*` syntax on a real JVM, both matrix legs. See
   `.planning/phases/40-generic-array-vararg-support/40-08-SUMMARY.md`,
-  `.planning/phases/40-generic-array-vararg-support/40-09-SUMMARY.md`, and
+  `.planning/phases/40-generic-array-vararg-support/40-09-SUMMARY.md`,
+  `.planning/phases/40-generic-array-vararg-support/40-10-SUMMARY.md`, and
   `.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md` (original 7-plan close).
   Phase 40 plan 40-01 (foundational spike + permanent varargFixture infrastructure) COMPLETE 2026-09-16.
   Phase 40 plan 40-02 (generic kotlin.Array<T> representability) COMPLETE 2026-09-16.
@@ -206,16 +212,58 @@ Executed plan 40-09 (gap-closure wave 2 of 4, autonomous, 3 tasks, 2 TDD) top to
   green, confirming the decision function returns an empty map for it, exactly as expected -- no emitted
   bytecode behaviour changed by this plan. VARARG-01 deliberately NOT ticked -- this plan closes only the
   TASTY-emission half; plan 40-10 owns the runtime-backing half, and only plan 40-11 (closing) makes the
-  VARARG-01 bookkeeping call, gated on real http4k execution actually passing. NEXT STEP: plan 40-10 (gap
-  wave 3 — the runtime-backing half: making the facade's real forwarder method(s) actually be compiled
-  under the names this TASTY now declares, reusing `VarargOverloadDisambiguation.targetNames`/`keyOf` as the
-  single source of truth for which forwarder(s) need renaming).
+  VARARG-01 bookkeeping call, gated on real http4k execution actually passing.
+
+Executed plan 40-10 (gap-closure wave 3 of 4, autonomous, 2 tasks, 1 TDD) top to bottom, after plan 40-09's
+  own TASTY-emission half landed. Task 1 (`99d2dd65`) re-pointed `facadeForwarders`' ordinary-forwarder
+  construction site (`methodForwarders`) at `VarargOverloadDisambiguation.targetNames(objectDef.methods)`,
+  computed ONCE from the FULL, unfiltered member list and looked up per-def via
+  `VarargOverloadDisambiguation.keyOf(def)` -- `defaultForwarders`/`operatorAliases`/`valueForwarders`/
+  `fieldForwarders` are structurally immune (none of those four forwarder-building code paths ever reads the
+  map), confirmed by a dedicated operator-alias test rather than left to a comment.
+  `resolveVarargDescriptorCollisions` stays completely unchanged in mechanism (it now simply finds nothing
+  to revert for an already-renamed pair) with only its diagnostic string reworded for the now-residual case
+  ("...and could not be given distinct JVM names..."). Found and fixed inline (Rule 1/3, blocking): eagerly
+  computing `targetNames` over every method reintroduced an unguarded `VarargOverloadDisambiguation
+  .descriptorsOf` call that broke a PRE-EXISTING, deliberately-throwing negative-control test
+  ("a context parameter whose type has no JVM descriptor makes the forwarder SKIPPED, not wrongly emitted")
+  -- `targetNames` now wraps each `descriptorsOf(def)` call in its own `runCatching`, restoring the
+  pre-existing never-throw contract now that the computation runs once per object instead of once per
+  forwarder. `RuntimeBackingSpecTest` gained four cases: the pre-existing collision test re-pointed onto a
+  renamed/no-diagnostic assertion (distinct element simple names, e.g. `RoutingHttpHandler` vs `Pair`), a NEW
+  same-simple-name (`a.Box`/`b.Box`) decline-and-revert test preserving the original assertion shape, an
+  `@JvmName`-renamed vararg test confirming `hostName` never changes, and the operator-alias immunity test.
+  `ModuleFacadeRuntimeBackingTest` gained a real-ASM-emitted two-overload `merge(...)` host proving both
+  disambiguated forwarders really emit under their own names, both Seq-shaped, both bridging via
+  `size`/`ANEWARRAY`/`copyToArray` to the real, SINGLE-named host method's own two real array descriptors.
+  Task 2 (`4a5c377c`) appended the exact http4k `routes(...)` collision shape, reproduced synthetically and
+  permanently, to `varargFixture`'s own `Echo.kt`: `merge(vararg String)` / `merge(vararg Pair<String, Int>)`
+  (the `* 10` on the second is load-bearing -- it makes a wrong-overload dispatch produce a different number,
+  never an accidentally-equal one). A new permanent `VarargFixtureTest` case drives the REAL
+  `DerivedJarAssembler`, asserts the disambiguation actually succeeded (no skip mentioning `merge`, no
+  decline diagnostic), asserts the derived facade declares BOTH `merge$vararg$String` and `merge$vararg$Pair`
+  (both Seq-shaped) and no bare, ambiguous `merge`, then compiles and executes THREE separate real-`dotc`
+  `-Werror` consumer probes (direct `String*`, direct `Pair*`, and a version-gated spread call) against a
+  real JVM -- `3`/`10`/`3`, all correct per-overload dispatch. The pre-existing rung-3 test is untouched and
+  stays green unchanged; its own `frontEndDiagnostics` count grows from 2 to 4 purely because the new
+  `merge(Pair)` overload contributes two more of the SAME pre-existing, harmless "`kotlin/Pair` unresolved
+  classifier" `MetadataDiagnostic` already emitted for `echoPairs` -- not a regression, and outside that
+  test's own concerning-name filter (`echo`/`echoPairs`/`countArray`/`plain`) by construction, so no
+  assertion needed changing. `build.gradle.kts` needed zero new wiring (confirmed via empty `git diff`).
+  Evidence committed for both Scala matrix legs (3.9.0, 3.3.8). Frozen boundary holds: `git diff --name-only`
+  against the pre-plan commit (`9500569b`) touches ONLY the two `kettle-tasty-emitter/src/main` files the
+  plan's own `<interfaces>` block named (`VarargOverloadDisambiguation.kt`, `RuntimeBackingSpec.kt`) plus
+  test/fixture/evidence files. VARARG-01 deliberately NOT ticked -- this plan closes only the runtime-backing
+  half; only plan 40-11 (closing) makes the VARARG-01 bookkeeping call, gated on real http4k execution
+  actually passing. NEXT STEP: plan 40-11 (gap wave 4, CLOSING — real http4k re-measurement against the now
+  fully-landed `@targetName` disambiguation mechanism, gate evidence, and the VARARG-01 bookkeeping call).
 
 Progress: [█████████▓] 97% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; Phase 36, 37, 38, 39
   all CLOSED; Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 stays Pending, SC1/SC2 measured
-  PARTIAL against real http4k, honestly rendered not forced), now 2 of 4 gap-closure plans complete
-  (40-08 SPIKE VERDICT positive, 40-09 TASTY-emission half proven against real dotc) — Phase 41 (Milestone
-  Acceptance) not yet planned)
+  PARTIAL against real http4k, honestly rendered not forced), now 3 of 4 gap-closure plans complete
+  (40-08 SPIKE VERDICT positive, 40-09 TASTY-emission half proven against real dotc, 40-10 runtime-backing
+  half proven end to end on a synthetic fixture, both matrix legs) — Phase 41 (Milestone Acceptance) not yet
+  planned)
 
 ## Performance Metrics
 
@@ -262,7 +310,10 @@ Progress: [█████████▓] 97% (v1.5; v1.0-v1.4 all previously s
   frozen-boundary attribution -- 11 engine `src/main` files, exactly matching this phase's own post-re-scope
   expectation -- and the VARARG-01 bookkeeping call, left Pending per the measured SC1/SC2 PARTIAL) completed
   2026-09-16, ~35 min, 3 tasks — Phase 40 closed same-day as plan 40-06, all 7 plans across a single
-  continuous multi-session execution spanning 2026-09-16.
+  continuous multi-session execution spanning 2026-09-16. Phase 40 gap-closure plan 08 (SPIKE, VERDICT
+  positive) completed 2026-09-16. Phase 40 gap-closure plan 09 (TASTY-emission half) completed 2026-09-16.
+  Phase 40 gap-closure plan 10 (runtime-backing half: disambiguated facade renaming + a permanent synthetic
+  `merge(...)` rung-3 GREEN proof, both matrix legs) completed 2026-09-16, ~40 min, 2 tasks.
 
 *Updated after each plan completion*
 | Phase 40 P05 | 25min | 3 tasks | 10 files |
@@ -520,6 +571,20 @@ Recent decisions affecting current work:
   pre-plan commit) — every change lives inside `kettle-tasty-emitter`. VARARG-01 deliberately NOT ticked
   (this plan closes only the TASTY-emission half; plan 40-10 owns the runtime-backing half, and only plan
   40-11, closing, makes the VARARG-01 bookkeeping call).
+- Plan 40-10 (2026-09-16, gap-closure wave 3, runtime-backing half): the rename decision is wired into
+  ONLY `facadeForwarders`' ordinary-forwarder construction site (`methodForwarders`) — `defaultForwarders`/
+  `operatorAliases`/`valueForwarders`/`fieldForwarders` never consult `VarargOverloadDisambiguation
+  .targetNames` at all, a structural (not merely tested) guarantee confirmed by a dedicated operator-alias
+  test rather than left as a code comment, per the plan's own explicit instruction. Computing
+  `targetNames` EAGERLY, once per object from the full unfiltered member list (required so the pickler and
+  this forwarder never disagree), surfaced a real, pre-existing latent bug: `VarargOverloadDisambiguation
+  .descriptorsOf` can throw for a method whose type is not descriptor-representable, and unlike the
+  per-forwarder `runCatching` sites that already tolerated this, the new eager, whole-object call had no
+  such guard — broke a pre-existing negative-control test, fixed inline (Rule 1/3) by wrapping each
+  `descriptorsOf(def)` call inside `targetNames` in its own `runCatching`. This same latent gap already
+  existed, unexercised, in `Scala3TreePickler.pickleObject`'s own identical eager call (added by 40-09) —
+  not fixed there in this plan (out of this plan's own file scope), named here for a future plan to pick up
+  if a colliding-vararg-adjacent unrepresentable-type method is ever measured against it.
 
 ### Pending Todos
 
