@@ -67,7 +67,7 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
      * classes directory, which is the directory the `.tasty` must sit in, whereas `OUTPUT_DIRECTORY` is
      * whatever the invocation happened to set.
      */
-    internal fun resolveOutputDir(): Path? = configuration[KettleConfigurationKeys.OUTPUT_DIR]?.let { Path.of(it) }
+    internal fun resolveOutputDir(): Path? = configuration[KettleConfigurationKeys.OUTPUT_DIR]?.let(Path::of)
         ?: configuration[JVMConfigurationKeys.OUTPUT_DIRECTORY]?.toPath()
 
     private fun warn(message: String) {
