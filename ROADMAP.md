@@ -523,7 +523,22 @@ Plans:
       is genuinely symmetric. `kettle-mapper`/`kettle-tasty-emitter` remain fully untouched (empty
       `git diff`/grep). `VARARG-01` NOT ticked — plumbing only, plans 40-04..40-07 still own the mapping/
       pickling/forwarder work. See `.planning/phases/40-generic-array-vararg-support/40-03-SUMMARY.md`.
-- [ ] 40-04-PLAN.md — (wave 3) `scala.<repeated>[T]` pickling + mapper last-param marking + non-last refusal
+- [x] 40-04-PLAN.md — (wave 3) `scala.<repeated>[T]` pickling + mapper last-param marking + non-last refusal
+      — **COMPLETE**: `Scala3TypeRef.repeated`/`SCALA_IMMUTABLE_SEQ` + `Scala3Param.isVararg` added to
+      `kettle-model`; `JvmDescriptors.descriptorOf` hard-guards against `scala.<repeated>` ever reaching a
+      descriptor; `Scala3TreePickler.defDef` swaps a repeated parameter's PICKLED tpt to
+      `scala.<repeated>[T]` while its own `Scala3Param.type` (the real `scala.Array[T]` host-descriptor
+      mapping) stays untouched, guarded by two `require`s (own-type shape, last-parameter position). A real
+      scalac (`RepeatedParamShapeAcceptanceTest`, compile-only per `VERDICT: C`) TYPECHECKS direct `T*`
+      calls, a version-gated spread call (`xs*`/`xs: _*` via `ScalaVersions.atLeast(_, 3, 4)`), and an
+      applied-element repeated parameter under `-Werror`, with a negative control proving the assertion is
+      not vacuous. `KotlinToScala3Mapper.mapFunction` marks the last vararg parameter and refuses a
+      non-last vararg, a value-class-erased vararg, and a primitive-element vararg (reusing
+      `UnsupportedConstruct.OTHER`, no new enum row). Frozen boundary clean (`RuntimeBackingSpec.kt`/
+      `ModuleFacadeRuntimeBacking.kt` untouched — plan 40-05's own job), zero `*GroundTruthTest` expectation
+      changes. `VARARG-01` NOT ticked — this plan proves only the TASTY/signature-side typecheck; the
+      requirement's own real-http4k execution bar is plans 40-05/40-06's job. See
+      `.planning/phases/40-generic-array-vararg-support/40-04-SUMMARY.md`.
 - [ ] 40-05-PLAN.md — (wave 4) forwarder `ACC_VARARGS` + synthetic rung-3 GREEN proof, both matrix legs
 - [ ] 40-06-PLAN.md — (wave 5) real http4k `routes(vararg ...)` SC1/SC2/SC3 + SC4 regression, both legs
 - [ ] 40-07-PLAN.md — (wave 6) CLOSING: gate evidence, frozen-boundary attribution, VARARG-01 tick
@@ -628,7 +643,7 @@ ROADMAP CREATED 2026-09-12).
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 40. Generic-Array Vararg Support                  | v1.5      | 2/7            | In Progress | -          |
+| 40. Generic-Array Vararg Support                  | v1.5      | 4/7            | In Progress | -          |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -851,7 +866,7 @@ Two carried-forward findings named and routed to Phase 41/future (the class/obje
 extension-function-with-default shape; the `invoke$default`/`jvmMethodName` bonus fix). **Validated: 6/8
 requirements (ROBUST-01, LENS-01, FBOUND-01, COMPANION-01, COMPANION-02, DEFAULTBRIDGE-01); Pending:
 VARARG-01 (Phase 40), EXAMPLE-02 (Phase 41).** Phase 40 (Generic-Array Vararg Support) is now IN PROGRESS
-(3/7 plans complete, 2026-09-16): plan 40-01 (foundational spike + permanent `varargFixture`
+(4/7 plans complete, 2026-09-16): plan 40-01 (foundational spike + permanent `varargFixture`
 infrastructure) measured 40-RESEARCH.md's Open Question 1 by real compile + real JVM execution and
 returned `VERDICT: C` — the naive `scala.<repeated>[T]`-pickling approach this phase's own plans 40-04
 through 40-07 were originally written against does NOT produce a working call site (dotc erases it to
@@ -861,10 +876,13 @@ proceeded as originally written, unaffected by `VERDICT: C` — 40-SPIKE-FINDING
 this mapping fix is real and independently useful regardless of the vararg-pickling approach's own
 re-scope. Plan 40-03 (`KValueParam.varargElementType` extraction plumbing, orthogonal to `VERDICT: C`'s
 downstream TASTY-erasure question) landed both frontends' symmetric fact-plumbing with zero
-`kettle-mapper`/`kettle-tasty-emitter` change. Plans 40-04..40-07 still need re-planning against the
-PLAN B re-scope recommendation
-(`.planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md`) before Phase 40 execution
-continues — logged in `.planning/STATE.md`'s Blockers/Concerns section.
+`kettle-mapper`/`kettle-tasty-emitter` change. Plan 40-04 (`scala.<repeated>[T]` pickling + mapper
+last-parameter marking, re-planned against `VERDICT: C`/PLAN B — see 810f7dbf) landed the TASTY-side half
+of PLAN B: the pickled type and the real host descriptor type now deliberately diverge for a repeated
+parameter, proven to TYPECHECK Scala 3's `T*` call syntax through a real scalac (compile-only, per
+`VERDICT: C` — execution is plan 40-05's own proof bar). Plans 40-05..40-07 still remain — 40-05 owns the
+forwarder-side `Seq -> Array[T]` bridge PLAN B calls for, per
+`.planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md`.
 
 "Engine Gap Closure" — 8/8 requirements
 mapped across Phases 36-41 (ROBUST-01 → 36; LENS-01 + FBOUND-01 → 37; COMPANION-01 + COMPANION-02 → 38;
