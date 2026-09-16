@@ -562,6 +562,7 @@ class IrModuleExtractor {
         // this flag just records which parameters carry a Kotlin default so KotlinToScala3Mapper can find
         // a function's trailing default run.
         hasDefault = this.defaultValue != null,
+        varargElementType = this.varargElementType?.toKotlin(),
     )
 
     @OptIn(UnsafeDuringIrConstructionAPI::class)

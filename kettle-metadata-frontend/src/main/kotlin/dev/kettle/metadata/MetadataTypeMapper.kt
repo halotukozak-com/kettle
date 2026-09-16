@@ -274,6 +274,7 @@ class MetadataTypeMapper(private val index: ClasspathIndex, private val diagnost
         name = name,
         type = type.toKotlin(),
         hasDefault = declaresDefaultValue,
+        varargElementType = varargElementType?.toKotlin(),
     )
 
     /** Mirrors `IrModuleExtractor.toKVisibility`'s own defensive `else -> KVisibility.PUBLIC` catch-all

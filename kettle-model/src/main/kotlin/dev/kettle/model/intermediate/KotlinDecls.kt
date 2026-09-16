@@ -117,10 +117,16 @@ data class KValueParam(
     val name: String,
     val type: KTypeRef,
     val hasDefault: Boolean = false,
+    /** The ELEMENT type of a Kotlin `vararg` parameter; null for every ordinary parameter. [type] itself
+     *  stays the ARRAY shape (`Array<out X>`/`IntArray`) the JVM descriptor is computed from. */
+    val varargElementType: KTypeRef? = null,
 ) {
     init {
         require(name.isNotBlank()) { "KValueParam needs a name" }
     }
+
+    /** True exactly when this parameter is declared `vararg`. */
+    val isVararg: Boolean get() = varargElementType != null
 }
 
 /**
