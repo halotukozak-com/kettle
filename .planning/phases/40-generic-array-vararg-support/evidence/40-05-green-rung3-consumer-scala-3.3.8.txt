@@ -1,0 +1,48 @@
+Scala matrix leg: 3.3.8
+fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-vararg-fixture.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-16235540702753601106/vararg-fixture-derived.jar
+skipped (0): []
+mapperUnsupported (1):
+  UnsupportedFeature(construct=OTHER, declarationKind=function, declarationName=Echo.leadingVararg, reason=its vararg parameter 'parts' is not the last parameter; Scala 3 requires a repeated parameter to be last in its clause, location=Echo.kt)
+unexpectedSkips (mentioning echo/echoPairs/countArray/plain): []
+unexpectedMapperUnsupported: []
+leadingVarargRefused: true
+collisionDiagnostics: []
+
+facade internal name: kettle/vararg/Echo$package$
+facade declared methods: [<clinit>()V, <init>()V, countArray([Ljava/lang/String;)I, echo(Lscala/collection/immutable/Seq;)I, echoPairs(Lscala/collection/immutable/Seq;)I, equals(Ljava/lang/Object;)Z, plain(Ljava/lang/String;)I]
+facade methods with the varargs access flag set: []
+echo member: DeclaredMember(name=echo, descriptor=(Lscala/collection/immutable/Seq;)I, access=1)
+echoPairs member: DeclaredMember(name=echoPairs, descriptor=(Lscala/collection/immutable/Seq;)I, access=1)
+countArray member: DeclaredMember(name=countArray, descriptor=([Ljava/lang/String;)I, access=1)
+
+=== DIRECT PROBE ===
+package kettle.consumer.vararg
+object DirectProbe { def go(): Int = kettle.vararg.echo("a", "b", "c") }
+compile.success = true
+
+run outcome: Success(3)
+referencesFrom(directOutDir, "kettle/vararg/") = [MemberRef(kind=FIELD, ownerInternalName=kettle/vararg/Echo$package$, name=MODULE$, descriptor=Lkettle/vararg/Echo$package$;), MemberRef(kind=METHOD, ownerInternalName=kettle/vararg/Echo$package$, name=echo, descriptor=(Lscala/collection/immutable/Seq;)I)]
+
+=== SPREAD PROBE ===
+package kettle.consumer.vararg
+object SpreadProbe { def go(): Int = { val xs = Array("a", "b"); kettle.vararg.echo(xs: _*) } }
+compile.success = true
+
+run outcome: Success(2)
+
+=== PAIR PROBE ===
+package kettle.consumer.vararg
+object PairProbe {
+  def go(): Int = kettle.vararg.echoPairs(new kotlin.Pair("a", 1), new kotlin.Pair("b", 2))
+}
+compile.success = true
+
+run outcome: Success(2)
+
+=== CONTROL PROBE ===
+package kettle.consumer.vararg
+object ControlProbe { def go(): Int = kettle.vararg.plain("abcd") }
+compile.success = true
+
+run outcome: Success(4)
