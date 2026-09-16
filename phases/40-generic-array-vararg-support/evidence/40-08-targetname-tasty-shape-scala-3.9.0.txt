@@ -1,0 +1,268 @@
+Scala matrix leg: 3.9.0
+stage1 dir: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15453147212090999945/stage1
+tasty file: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15453147212090999945/stage1/kettle/spike/Lib.tasty
+TastyPrinter reader: dotty.tools.dotc.core.tasty.TastyPrinter.main(String[]) [static forwarder] on scala 3.9.0
+
+--------------------------------------------------------------------------------
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-15453147212090999945/stage1/kettle/spike/Lib.tasty
+--------------------------------------------------------------------------------
+Header:
+  version: 28.9.0
+  tooling: Scala 3.9.0
+     UUID: 00612f70-db8f-15c8-00d3-fe8c4acbb23b
+
+Names (543 bytes, starting from 35):
+[35m     0[0m: ASTs
+[35m     1[0m: kettle
+[35m     2[0m: spike
+[35m     3[0m: kettle[Qualified . spike]
+[35m     4[0m: annotation
+[35m     5[0m: scala
+[35m     6[0m: targetName
+[35m     7[0m: Lib
+[35m     8[0m: Lib[ModuleClass]
+[35m     9[0m: <init>
+[35m    10[0m: kettle[Qualified . spike][Qualified . Lib]
+[35m    11[0m: kettle[Qualified . spike][Qualified . Lib][ModuleClass]
+[35m    12[0m: <init>[Signed Signature(List(),kettle.spike.Lib$) @<init>]
+[35m    13[0m: java
+[35m    14[0m: lang
+[35m    15[0m: java[Qualified . lang]
+[35m    16[0m: Object
+[35m    17[0m: java[Qualified . lang][Qualified . Object]
+[35m    18[0m: <init>[Signed Signature(List(),java.lang.Object) @<init>]
+[35m    19[0m: _
+[35m    20[0m: Unit
+[35m    21[0m: writeReplace
+[35m    22[0m: AnyRef
+[35m    23[0m: runtime
+[35m    24[0m: scala[Qualified . runtime]
+[35m    25[0m: ModuleSerializationProxy
+[35m    26[0m: scala[Qualified . runtime][Qualified . ModuleSerializationProxy]
+[35m    27[0m: Class
+[35m    28[0m: java[Qualified . lang][Qualified . Class]
+[35m    29[0m: <init>[Signed Signature(List(java.lang.Class),scala.runtime.ModuleSerializationProxy) @<init>]
+[35m    30[0m: pick
+[35m    31[0m: xs
+[35m    32[0m: Seq
+[35m    33[0m: collection
+[35m    34[0m: scala[Qualified . collection]
+[35m    35[0m: immutable
+[35m    36[0m: scala[Qualified . collection][Qualified . immutable]
+[35m    37[0m: String
+[35m    38[0m: Predef
+[35m    39[0m: scala[Qualified . annotation]
+[35m    40[0m: internal
+[35m    41[0m: scala[Qualified . annotation][Qualified . internal]
+[35m    42[0m: Repeated
+[35m    43[0m: scala[Qualified . annotation][Qualified . internal][Qualified . Repeated]
+[35m    44[0m: <init>[Signed Signature(List(),scala.annotation.internal.Repeated) @<init>]
+[35m    45[0m: Int
+[35m    46[0m: length
+[35m    47[0m: scala[Qualified . annotation][Qualified . targetName]
+[35m    48[0m: java[Qualified . lang][Qualified . String]
+[35m    49[0m: <init>[Signed Signature(List(java.lang.String),scala.annotation.targetName) @<init>]
+[35m    50[0m: pick$vararg$String
+[35m    51[0m: Integer
+[35m    52[0m: *
+[35m    53[0m: scala[Qualified . Int]
+[35m    54[0m: *[Signed Signature(List(scala.Int),scala.Int) @*]
+[35m    55[0m: pick$vararg$Integer
+[35m    56[0m: SourceFile
+[35m    57[0m: scala[Qualified . annotation][Qualified . internal][Qualified . SourceFile]
+[35m    58[0m: <init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]
+[35m    59[0m: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src2391704586949936805/Lib.scala
+[35m    60[0m: Positions
+[35m    61[0m: Comments
+[35m    62[0m: Attributes
+
+Trees (251 bytes, starting from 581):
+[33m     0[0m: PACKAGE([36m248[0m)
+[33m     3[0m:   TERMREFpkg[35m 3 [kettle[Qualified . spike]][0m
+[33m     5[0m:   IMPORT([36m6[0m)
+[33m     7[0m:     SELECT[35m 4 [annotation][0m
+[33m     9[0m:       TERMREFpkg[35m 5 [scala][0m
+[33m    11[0m:     IMPORTED[35m 6 [targetName][0m
+[33m    13[0m:   VALDEF([36m18[0m)[35m 7 [Lib][0m
+[33m    16[0m:     IDENTtpt[35m 8 [Lib[ModuleClass]][0m
+[33m    18[0m:       TYPEREFsymbol[33m 33[0m
+[33m    20[0m:         TERMREFpkg[35m 3 [kettle[Qualified . spike]][0m
+[33m    22[0m:     APPLY([36m8[0m)
+[33m    24[0m:       SELECTin([36m6[0m)[35m 12 [<init>[Signed Signature(List(),kettle.spike.Lib$) @<init>]][0m
+[33m    27[0m:         NEW
+[33m    28[0m:           SHAREDterm[33m 16[0m
+[33m    30[0m:         SHAREDtype[33m 18[0m
+[33m    32[0m:     OBJECT
+[33m    33[0m:   TYPEDEF([36m215[0m)[35m 8 [Lib[ModuleClass]][0m
+[33m    37[0m:     TEMPLATE([36m190[0m)
+[33m    40[0m:       APPLY([36m10[0m)
+[33m    42[0m:         SELECTin([36m8[0m)[35m 18 [<init>[Signed Signature(List(),java.lang.Object) @<init>]][0m
+[33m    45[0m:           NEW
+[33m    46[0m:             TYPEREF[35m 16 [Object][0m
+[33m    48[0m:               TERMREFpkg[35m 15 [java[Qualified . lang]][0m
+[33m    50[0m:           SHAREDtype[33m 46[0m
+[33m    52[0m:       SELFDEF[35m 19 [_][0m
+[33m    54[0m:         SINGLETONtpt
+[33m    55[0m:           TERMREFsymbol[33m 13[0m
+[33m    57[0m:             SHAREDtype[33m 20[0m
+[33m    59[0m:       DEFDEF([36m7[0m)[35m 9 [<init>][0m
+[33m    62[0m:         EMPTYCLAUSE
+[33m    63[0m:         TYPEREF[35m 20 [Unit][0m
+[33m    65[0m:           TERMREFpkg[35m 5 [scala][0m
+[33m    67[0m:         STABLE
+[33m    68[0m:       DEFDEF([36m23[0m)[35m 21 [writeReplace][0m
+[33m    71[0m:         EMPTYCLAUSE
+[33m    72[0m:         TYPEREF[35m 22 [AnyRef][0m
+[33m    74[0m:           SHAREDtype[33m 65[0m
+[33m    76[0m:         APPLY([36m13[0m)
+[33m    78[0m:           SELECTin([36m8[0m)[35m 29 [<init>[Signed Signature(List(java.lang.Class),scala.runtime.ModuleSerializationProxy) @<init>]][0m
+[33m    81[0m:             NEW
+[33m    82[0m:               TYPEREF[35m 25 [ModuleSerializationProxy][0m
+[33m    84[0m:                 TERMREFpkg[35m 24 [scala[Qualified . runtime]][0m
+[33m    86[0m:             SHAREDtype[33m 82[0m
+[33m    88[0m:           CLASSconst
+[33m    89[0m:             SHAREDtype[33m 55[0m
+[33m    91[0m:         PRIVATE
+[33m    92[0m:         SYNTHETIC
+[33m    93[0m:       DEFDEF([36m65[0m)[35m 30 [pick][0m
+[33m    96[0m:         PARAM([36m29[0m)[35m 31 [xs][0m
+[33m    99[0m:           ANNOTATEDtpt([36m26[0m)
+[33m   101[0m:             APPLIEDtpt([36m12[0m)
+[33m   103[0m:               TYPEREF[35m 32 [Seq][0m
+[33m   105[0m:                 TERMREFpkg[35m 36 [scala[Qualified . collection][Qualified . immutable]][0m
+[33m   107[0m:               IDENTtpt[35m 37 [String][0m
+[33m   109[0m:                 TYPEREF[35m 37 [String][0m
+[33m   111[0m:                   TERMREF[35m 38 [Predef][0m
+[33m   113[0m:                     SHAREDtype[33m 65[0m
+[33m   115[0m:             APPLY([36m10[0m)
+[33m   117[0m:               SELECTin([36m8[0m)[35m 44 [<init>[Signed Signature(List(),scala.annotation.internal.Repeated) @<init>]][0m
+[33m   120[0m:                 NEW
+[33m   121[0m:                   TYPEREF[35m 42 [Repeated][0m
+[33m   123[0m:                     TERMREFpkg[35m 41 [scala[Qualified . annotation][Qualified . internal]][0m
+[33m   125[0m:                 SHAREDtype[33m 121[0m
+[33m   127[0m:         IDENTtpt[35m 45 [Int][0m
+[33m   129[0m:           TYPEREF[35m 45 [Int][0m
+[33m   131[0m:             SHAREDtype[33m 9[0m
+[33m   133[0m:         SELECT[35m 46 [length][0m
+[33m   135[0m:           TERMREFdirect[33m 96[0m
+[33m   137[0m:         ANNOTATION([36m21[0m)
+[33m   139[0m:           TYPEREF[35m 6 [targetName][0m
+[33m   141[0m:             TERMREFpkg[35m 39 [scala[Qualified . annotation]][0m
+[33m   143[0m:           APPLY([36m15[0m)
+[33m   145[0m:             SELECTin([36m11[0m)[35m 49 [<init>[Signed Signature(List(java.lang.String),scala.annotation.targetName) @<init>]][0m
+[33m   148[0m:               NEW
+[33m   149[0m:                 IDENTtpt[35m 6 [targetName][0m
+[33m   151[0m:                   TYPEREF[35m 6 [targetName][0m
+[33m   153[0m:                     TERMREFpkg[35m 39 [scala[Qualified . annotation]][0m
+[33m   155[0m:               SHAREDtype[33m 139[0m
+[33m   158[0m:             STRINGconst[35m 50 [pick$vararg$String][0m
+[33m   160[0m:       DEFDEF([36m68[0m)[35m 30 [pick][0m
+[33m   163[0m:         PARAM([36m23[0m)[35m 31 [xs][0m
+[33m   166[0m:           ANNOTATEDtpt([36m20[0m)
+[33m   168[0m:             APPLIEDtpt([36m8[0m)
+[33m   170[0m:               SHAREDtype[33m 103[0m
+[33m   172[0m:               IDENTtpt[35m 51 [Integer][0m
+[33m   174[0m:                 TYPEREF[35m 51 [Integer][0m
+[33m   176[0m:                   TERMREFpkg[35m 15 [java[Qualified . lang]][0m
+[33m   178[0m:             APPLY([36m8[0m)
+[33m   180[0m:               SELECTin([36m6[0m)[35m 44 [<init>[Signed Signature(List(),scala.annotation.internal.Repeated) @<init>]][0m
+[33m   183[0m:                 NEW
+[33m   184[0m:                   SHAREDtype[33m 121[0m
+[33m   186[0m:                 SHAREDtype[33m 121[0m
+[33m   188[0m:         IDENTtpt[35m 45 [Int][0m
+[33m   190[0m:           SHAREDtype[33m 129[0m
+[33m   193[0m:         APPLY([36m14[0m)
+[33m   195[0m:           SELECTin([36m10[0m)[35m 54 [*[Signed Signature(List(scala.Int),scala.Int) @*]][0m
+[33m   198[0m:             SELECT[35m 46 [length][0m
+[33m   200[0m:               TERMREFdirect[33m 163[0m
+[33m   203[0m:             TYPEREF[35m 45 [Int][0m
+[33m   205[0m:               SHAREDtype[33m 65[0m
+[33m   207[0m:           INTconst[33m 10[0m
+[33m   209[0m:         ANNOTATION([36m19[0m)
+[33m   211[0m:           SHAREDtype[33m 139[0m
+[33m   214[0m:           APPLY([36m14[0m)
+[33m   216[0m:             SELECTin([36m10[0m)[35m 49 [<init>[Signed Signature(List(java.lang.String),scala.annotation.targetName) @<init>]][0m
+[33m   219[0m:               NEW
+[33m   220[0m:                 IDENTtpt[35m 6 [targetName][0m
+[33m   222[0m:                   SHAREDtype[33m 151[0m
+[33m   225[0m:               SHAREDtype[33m 139[0m
+[33m   228[0m:             STRINGconst[35m 55 [pick$vararg$Integer][0m
+[33m   230[0m:     OBJECT
+[33m   231[0m:     ANNOTATION([36m18[0m)
+[33m   233[0m:       TYPEREF[35m 56 [SourceFile][0m
+[33m   235[0m:         SHAREDtype[33m 123[0m
+[33m   237[0m:       APPLY([36m12[0m)
+[33m   239[0m:         SELECTin([36m8[0m)[35m 58 [<init>[Signed Signature(List(java.lang.String),scala.annotation.internal.SourceFile) @<init>]][0m
+[33m   242[0m:           NEW
+[33m   243[0m:             SHAREDtype[33m 233[0m
+[33m   246[0m:           SHAREDtype[33m 233[0m
+[33m   249[0m:         STRINGconst[35m 59 [/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src2391704586949936805/Lib.scala][0m
+[33m   251[0m:
+
+Positions (176 bytes, starting from 835):
+  lines: 11
+  line sizes:
+     20, 0, 34, 0, 12, 35, 40, 0, 36, 46, 1
+  positions:
+[33m     0[0m: 0 .. 234
+[33m     5[0m: 22 .. 56
+[33m     7[0m: 29 .. 45
+[33m     9[0m: 29 .. 34
+[33m    11[0m: 46 .. 56
+[33m    13[0m: 58 .. 58
+[33m    16[0m: 58 .. 58
+[33m    33[0m: 58 .. 234
+[33m    37[0m: 73 .. 232
+[33m    46[0m: 65 .. 65
+[33m    55[0m: 73 .. 73
+[33m    59[0m: 73 .. 73
+[33m    63[0m: 73 .. 73
+[33m    68[0m: 65 .. 65
+[33m    72[0m: 65 .. 65
+[33m    82[0m: 65 .. 65
+[33m    88[0m: 65 .. 65
+[33m    93[0m: 73 .. 147
+[33m    96[0m: 118 .. 129
+[33m    99[0m: 122 .. 129
+[33m   103[0m: 122 .. 122
+[33m   107[0m: 122 .. 128
+[33m   121[0m: 128 .. 128
+[33m   127[0m: 132 .. 135
+[33m   133[0m: 138 .. 147
+[33m   135[0m: 138 .. 140
+[33m   143[0m: 73 .. 106
+[33m   148[0m: 73 .. 84
+[33m   149[0m: 74 .. 84
+[33m   158[0m: 85 .. 105
+[33m   160[0m: 151 .. 232
+[33m   163[0m: 197 .. 209
+[33m   166[0m: 201 .. 209
+[33m   170[0m: 201 .. 201
+[33m   172[0m: 201 .. 208
+[33m   184[0m: 208 .. 208
+[33m   188[0m: 212 .. 215
+[33m   195[0m: 218 .. 229
+[33m   198[0m: 218 .. 227
+[33m   200[0m: 218 .. 220
+[33m   207[0m: 230 .. 232
+[33m   214[0m: 151 .. 185
+[33m   219[0m: 151 .. 162
+[33m   220[0m: 152 .. 162
+[33m   228[0m: 163 .. 184
+[33m   237[0m: 58 .. 234
+[33m   243[0m: 58 .. 58
+[33m   249[0m: 58 .. 58
+
+  source paths:
+[33m     0[0m: [35m59 [/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src2391704586949936805/Lib.scala][0m
+
+Attributes (2 bytes, starting from 1015):
+  SOURCEFILEattr[35m 59 [/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src2391704586949936805/Lib.scala][0m
+
+
+--------------------------------------------------------------------------------
+
+
+REFERENCE SHAPE FOR PLAN 40-09
+Annotation node nesting (tag order, as printed): ANNOTATION -> annotation type -> APPLY -> constructor select -> STRINGconst
+Address back-reference sites present in the printed dump that Kettle must instead re-write by name (Scala3TreePickler invariant 1): [SHAREDtype, TYPEREFsymbol, TERMREFdirect]
