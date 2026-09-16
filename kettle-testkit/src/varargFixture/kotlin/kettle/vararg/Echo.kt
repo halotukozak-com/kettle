@@ -18,3 +18,10 @@ fun plain(name: String): Int = name.length
 /** A NON-LAST vararg (Kotlin permits it; Scala 3 does not). Plan 40-04 must REFUSE this shape with a
  *  located diagnostic rather than mis-emit it. */
 fun leadingVararg(vararg parts: String, tail: Int): Int = parts.size + tail
+
+/** The real http4k `routes(...)` collision shape: two same-named vararg overloads whose Seq-shaped
+ *  facade descriptors collapse onto one. Compiles to `EchoKt.merge([Ljava/lang/String;)I` and
+ *  `EchoKt.merge([Lkotlin/Pair;)I`. */
+fun merge(vararg parts: String): Int = parts.size
+
+fun merge(vararg pairs: Pair<String, Int>): Int = pairs.size * 10

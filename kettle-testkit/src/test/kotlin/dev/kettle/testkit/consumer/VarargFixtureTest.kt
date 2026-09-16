@@ -269,4 +269,181 @@ class VarargFixtureTest {
                 "refs to EchoKt were: $directRefsToEchoKt",
         )
     }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `two colliding merge vararg overloads both link and execute with real T-star syntax`(
+        @TempDir tmp: Path,
+    ) {
+        val d = deriveRecording(tmp, "40-10-collision-rung3")
+
+        // (b) the disambiguation succeeded -- neither a skip nor a decline for `merge`.
+        val mergeSkips = d.skipped.filter { it.contains("merge") }
+        val declinedDisambiguation = d.skipped.filter { it.contains("could not be given distinct JVM names") }
+
+        // (c) the derived facade's own declared shape: two distinct, disambiguated names, no bare `merge`.
+        val (facadeInternalName, facadeBytes) = facadeClassBytes(d.jar)
+        val facts = ClassFileFacts.read(facadeBytes)
+        val mergeStringMember = facts.methods.singleOrNull { it.name == "merge\$vararg\$String" }
+        val mergePairMember = facts.methods.singleOrNull { it.name == "merge\$vararg\$Pair" }
+        val bareMergeMembers = facts.methods.filter { it.name == "merge" }
+
+        // (d) three consumer probes, each its own compilation unit / out-dir.
+        val classpath = listOf(d.jar, ConsumerJarOracle.kotlinStdlibJar)
+
+        val mergeStringSrc = """
+            package kettle.consumer.vararg
+            object MergeStringProbe { def go(): Int = kettle.vararg.merge("a", "b", "c") }
+        """.trimIndent()
+        val mergeStringOutDir = tmp.resolve("out-merge-string")
+        val mergeStringResult =
+            ConsumerJarOracle.compileAgainst(mapOf("MergeStringProbe.scala" to mergeStringSrc), mergeStringOutDir, classpath)
+
+        val mergePairSrc = """
+            package kettle.consumer.vararg
+            object MergePairProbe {
+              def go(): Int = kettle.vararg.merge(new kotlin.Pair[String, Int]("a", 1))
+            }
+        """.trimIndent()
+        val mergePairOutDir = tmp.resolve("out-merge-pair")
+        val mergePairResult =
+            ConsumerJarOracle.compileAgainst(mapOf("MergePairProbe.scala" to mergePairSrc), mergePairOutDir, classpath)
+
+        val mergeSpreadCall = if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 4)) {
+            "kettle.vararg.merge(xs*)"
+        } else {
+            "kettle.vararg.merge(xs: _*)"
+        }
+        val mergeSpreadSrc = """
+            package kettle.consumer.vararg
+            object MergeSpreadProbe { def go(): Int = { val xs = Array("a", "b", "c"); $mergeSpreadCall } }
+        """.trimIndent()
+        val mergeSpreadOutDir = tmp.resolve("out-merge-spread")
+        val mergeSpreadResult =
+            ConsumerJarOracle.compileAgainst(mapOf("MergeSpreadProbe.scala" to mergeSpreadSrc), mergeSpreadOutDir, classpath)
+
+        fun runProbe(outDir: Path, objectFqn: String) = runCatching {
+            ConsumerJarOracle.run(DerivedJarResult(d.jar, d.skipped), outDir, objectFqn, "go")
+        }
+
+        val mergeStringOutcome =
+            if (mergeStringResult.success) runProbe(mergeStringOutDir, "kettle.consumer.vararg.MergeStringProbe") else null
+        val mergePairOutcome =
+            if (mergePairResult.success) runProbe(mergePairOutDir, "kettle.consumer.vararg.MergePairProbe") else null
+        val mergeSpreadOutcome =
+            if (mergeSpreadResult.success) runProbe(mergeSpreadOutDir, "kettle.consumer.vararg.MergeSpreadProbe") else null
+
+        // (e) the call-site shape: each probe reaches its OWN disambiguated facade name, never EchoKt.
+        val mergeStringRefs =
+            if (mergeStringResult.success) ClassFileFacts.referencesFrom(mergeStringOutDir, "kettle/vararg/") else emptySet()
+        val mergePairRefs =
+            if (mergePairResult.success) ClassFileFacts.referencesFrom(mergePairOutDir, "kettle/vararg/") else emptySet()
+        val mergeStringRefsToEchoKt = mergeStringRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
+        val mergePairRefsToEchoKt = mergePairRefs.filter { it.ownerInternalName == "kettle/vararg/EchoKt" }
+        val mergeStringRefsToFacade = mergeStringRefs.filter {
+            it.ownerInternalName == facadeInternalName && it.name == "merge\$vararg\$String" &&
+                it.descriptor == "(Lscala/collection/immutable/Seq;)I"
+        }
+        val mergePairRefsToFacade = mergePairRefs.filter {
+            it.ownerInternalName == facadeInternalName && it.name == "merge\$vararg\$Pair" &&
+                it.descriptor == "(Lscala/collection/immutable/Seq;)I"
+        }
+
+        // (f) record EVERYTHING before any assertion -- this SAME base name overwrites deriveRecording's
+        // own earlier write, so the derivation result line is repeated here rather than lost (reaching
+        // this point at all already proves it, since deriveRecording's own getOrThrow() would have thrown
+        // otherwise).
+        VarargEvidence.record(
+            "40-10-collision-rung3",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("fixture jar: $varargFixtureJar")
+                appendLine("derived jar: ${d.jar}")
+                appendLine("RESULT: derivation SUCCEEDED")
+                appendLine("skipped (${d.skipped.size}): ${d.skipped}")
+                appendLine("mergeSkips: $mergeSkips")
+                appendLine("declinedDisambiguation: $declinedDisambiguation")
+                appendLine()
+                appendLine("facade internal name: $facadeInternalName")
+                appendLine("facade declared methods: ${facts.methodSignatures}")
+                appendLine("merge\$vararg\$String member: $mergeStringMember")
+                appendLine("merge\$vararg\$Pair member: $mergePairMember")
+                appendLine("bare 'merge' members: $bareMergeMembers")
+                appendLine()
+                appendLine("=== MERGE STRING PROBE ===")
+                appendLine(mergeStringSrc)
+                appendLine("compile.success = ${mergeStringResult.success}")
+                appendLine(mergeStringResult.output)
+                appendLine("run outcome: $mergeStringOutcome")
+                appendLine("referencesFrom(mergeStringOutDir, \"kettle/vararg/\") = $mergeStringRefs")
+                appendLine()
+                appendLine("=== MERGE PAIR PROBE ===")
+                appendLine(mergePairSrc)
+                appendLine("compile.success = ${mergePairResult.success}")
+                appendLine(mergePairResult.output)
+                appendLine("run outcome: $mergePairOutcome")
+                appendLine("referencesFrom(mergePairOutDir, \"kettle/vararg/\") = $mergePairRefs")
+                appendLine()
+                appendLine("=== MERGE SPREAD PROBE ===")
+                appendLine(mergeSpreadSrc)
+                appendLine("compile.success = ${mergeSpreadResult.success}")
+                appendLine(mergeSpreadResult.output)
+                appendLine("run outcome: $mergeSpreadOutcome")
+            },
+        )
+
+        // ---- Hard assertions: this is the GREEN proof, not a permissive baseline. ----
+
+        assertTrue(mergeSkips.isEmpty(), "expected no skip mentioning merge -- skipped: ${d.skipped}")
+        assertTrue(
+            declinedDisambiguation.isEmpty(),
+            "expected the disambiguation to SUCCEED for merge, not decline -- skipped: ${d.skipped}",
+        )
+
+        requireNotNull(mergeStringMember) {
+            "expected the facade to declare merge\$vararg\$String; methods were: ${facts.methodSignatures}"
+        }
+        requireNotNull(mergePairMember) {
+            "expected the facade to declare merge\$vararg\$Pair; methods were: ${facts.methodSignatures}"
+        }
+        assertEquals("(Lscala/collection/immutable/Seq;)I", mergeStringMember.descriptor)
+        assertEquals("(Lscala/collection/immutable/Seq;)I", mergePairMember.descriptor)
+        assertTrue(
+            bareMergeMembers.isEmpty(),
+            "the facade must never declare a bare, ambiguous 'merge' -- members were: $bareMergeMembers",
+        )
+
+        assertTrue(mergeStringResult.success, "expected merge(String*) T* call to compile\n\n${mergeStringResult.output}")
+        assertEquals(3, mergeStringOutcome?.getOrThrow(), "merge(\"a\", \"b\", \"c\")")
+
+        assertTrue(mergePairResult.success, "expected merge(Pair*) T* call to compile\n\n${mergePairResult.output}")
+        assertEquals(10, mergePairOutcome?.getOrThrow(), "merge(Pair(\"a\", 1))")
+
+        assertTrue(
+            mergeSpreadResult.success,
+            "expected the spread call ($mergeSpreadCall) to compile\n\n${mergeSpreadResult.output}",
+        )
+        assertEquals(3, mergeSpreadOutcome?.getOrThrow(), "$mergeSpreadCall over a 3-element array")
+
+        assertTrue(
+            mergeStringRefsToFacade.isNotEmpty(),
+            "expected the MergeString probe's own call site to reach $facadeInternalName.merge\$vararg\$String" +
+                "(Lscala/collection/immutable/Seq;)I -- refs were: $mergeStringRefs",
+        )
+        assertTrue(
+            mergePairRefsToFacade.isNotEmpty(),
+            "expected the MergePair probe's own call site to reach $facadeInternalName.merge\$vararg\$Pair" +
+                "(Lscala/collection/immutable/Seq;)I -- refs were: $mergePairRefs",
+        )
+        assertTrue(
+            mergeStringRefsToEchoKt.isEmpty(),
+            "the MergeString consumer must reach the real method only through Kettle's own facade, never EchoKt " +
+                "directly; refs to EchoKt were: $mergeStringRefsToEchoKt",
+        )
+        assertTrue(
+            mergePairRefsToEchoKt.isEmpty(),
+            "the MergePair consumer must reach the real method only through Kettle's own facade, never EchoKt " +
+                "directly; refs to EchoKt were: $mergePairRefsToEchoKt",
+        )
+    }
 }
