@@ -49,10 +49,14 @@ this is fix-and-regression-test work, not exploratory feature work, matching v1.
 
 ### Default-Parameter Bridging
 
-- [ ] **DEFAULTBRIDGE-01**: A Kotlin function using the compiler's internal `$default`/`OverloadMarker`
+- [x] **DEFAULTBRIDGE-01**: A Kotlin function using the compiler's internal `$default`/`OverloadMarker`
   default-parameter overload-bridging convention derives a Scala-callable form (a real default value, or a
   synthesized no-marker overload) instead of requiring an uncallable internal sentinel parameter — confirmed
-  fixed against real `kotlinx.datetime.TimeZoneKt.atStartOfDayIn`/`toInstant`
+  fixed against real `kotlinx.datetime.TimeZoneKt.atStartOfDayIn`/`toInstant`. Validated:
+  `.planning/phases/39-default-parameter-bridge-exposure/39-GATE-EVIDENCE.md` (SC1-SC4, all PASS). Note: the
+  phase's own full blanket gate was deferred to a milestone-end v1.5 full rerun per explicit user direction —
+  DEFAULTBRIDGE-01's own acceptance bar (real kotlinx-datetime-jvm, both Scala 3 matrix legs) is independently
+  proven via plans 39-02/39-03's own already-committed rung-3 evidence, cited in full in the gate document.
 
 ### Generic Arrays
 
@@ -110,7 +114,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 | FBOUND-01 | Phase 37 | Validated |
 | COMPANION-01 | Phase 38 | Validated |
 | COMPANION-02 | Phase 38 | Validated |
-| DEFAULTBRIDGE-01 | Phase 39 | Pending |
+| DEFAULTBRIDGE-01 | Phase 39 | Validated |
 | VARARG-01 | Phase 40 | Pending |
 | EXAMPLE-02 | Phase 41 | Pending |
 
@@ -121,7 +125,21 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 ---
 *Requirements defined: 2026-09-12*
-*Last updated: 2026-09-14 — Phase 38 closed (38-06): COMPANION-01 / COMPANION-02 ticked Validated, evidence
+*Last updated: 2026-09-16 — Phase 39 closed (39-04): DEFAULTBRIDGE-01 ticked Validated, evidence
+`.planning/phases/39-default-parameter-bridge-exposure/39-GATE-EVIDENCE.md` (four PASS verdicts, one for
+each ROADMAP Phase 39 success criterion, citing plans 39-01/39-02/39-03's own already-committed task-level
+evidence — a fresh full blanket-gate sweep was explicitly deferred to a milestone-end v1.5 full rerun per
+user direction, logged in `.planning/phases/39-default-parameter-bridge-exposure/deferred-items.md`). Frozen
+boundary: FOUR `src/main` files carry DEFAULTBRIDGE-01's own semantic logic
+(`KotlinToScala3Mapper.kt`/`RuntimeBackingSpec.kt`/`DefaultForwarderRuntimeBacking.kt`, the plan's own
+three-file expectation, plus `OperatorAliasRuntimeBacking.kt`, an exhaustiveness-only auto-fix beyond it) —
+attributed via commit-level inspection rather than a literal `git diff --name-only` emptiness, since a large,
+unrelated, concurrent repo-wide cleanup wave landed dozens of other `src/main` commits during this phase's
+own execution window (already disclosed by 39-02/39-03-SUMMARY.md at the time, re-confirmed at this closing
+plan). Two carried-forward findings named and routed to Phase 41/future (the class/object-member
+extension-function-with-default shape; the `invoke$default`/`jvmMethodName` bonus fix). 6/8 requirements
+Validated, 2 Pending.*
+*Prior: 2026-09-14 — Phase 38 closed (38-06): COMPANION-01 / COMPANION-02 ticked Validated, evidence
 `.planning/phases/38-companion-surface-backing/38-GATE-EVIDENCE.md` (four PASS verdicts, one for each
 ROADMAP Phase 38 success criterion; full blanket gate green on both Scala 3 matrix legs — default leg
 resolved 3.9.0: 260 classes/1724 tests/0 failures; LTS floor 3.3.8: 260 classes/1724 tests/0 failures/3

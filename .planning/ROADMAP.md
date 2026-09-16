@@ -154,7 +154,7 @@ modules v1.4 touched for similar fix work — `kettle-model`, `kettle-mapper`, `
   the bounded-method-type-parameter forwarder-erasure mismatch, batched (same pickler/erasure territory).
 - [x] **Phase 38: Companion-Surface Backing** - `Status`'s hoisted static constants and `Response`'s
   invoke-style/`create(...)` companion factories get real, reachable classfile backing.
-- [ ] **Phase 39: Default-Parameter Bridge Exposure** - Kotlin's internal `$default`/`OverloadMarker`
+- [x] **Phase 39: Default-Parameter Bridge Exposure** - Kotlin's internal `$default`/`OverloadMarker`
   default-parameter convention derives a Scala-callable form instead of an uncallable internal sentinel.
 - [ ] **Phase 40: Generic-Array Vararg Support** - a `vararg` parameter of a generic array type
   (`kotlin.Array<T>`) is consumable from Scala using real varargs call syntax.
@@ -420,16 +420,33 @@ sentinel parameter.
   4. No regression to functions already correctly deriving default arguments via the existing v1.1
      DEFARG-01/02/03 mechanism.
 **Plans**: 4 plans
-- [ ] 39-01-PLAN.md — emitter generalization: DefaultReceiverSource.LOAD_LEADING_PARAM, receiver-aware
+- [x] 39-01-PLAN.md — emitter generalization: DefaultReceiverSource.LOAD_LEADING_PARAM, receiver-aware
   buildDefaultForwarder + emitBody slot alignment + sidecar plumbing (kettle-tasty-emitter only, unit-level
-  proof, no mapper change)
-- [ ] 39-02-PLAN.md — mapper gate relaxation (receiverParam == null || jvmOwnerIsStatic) + a new synthetic
-  defaultBridgeFixture + its own rung-3 proof, both matrix legs
-- [ ] 39-03-PLAN.md — the milestone's own hard acceptance bar: extends the already-committed
+  proof, no mapper change) — **COMPLETE**: `DefaultReceiverSource` gained a fourth case, `LOAD_LEADING_PARAM`;
+  correct local-slot alignment proven at the unit level against hand-built fixtures mirroring the real
+  kotlinx-datetime `atStartOfDayIn$default` shape. See
+  `.planning/phases/39-default-parameter-bridge-exposure/39-01-SUMMARY.md`.
+- [x] 39-02-PLAN.md — mapper gate relaxation (receiverParam == null || jvmOwnerIsStatic) + a new synthetic
+  defaultBridgeFixture + its own rung-3 proof, both matrix legs — **COMPLETE**: the gate relaxed to admit a
+  top-level/file-facade extension function with a trailing default parameter, proven end-to-end against a new
+  synthetic `defaultBridgeFixture`, zero regression to the class-member-extension-function exclusion guard.
+  See `.planning/phases/39-default-parameter-bridge-exposure/39-02-SUMMARY.md`.
+- [x] 39-03-PLAN.md — the milestone's own hard acceptance bar: extends the already-committed
   KotlinxDatetimeConsumerProofTest.kt with a seventh, hard-asserted method against real
-  kotlinx-datetime-jvm:0.8.0, both matrix legs
-- [ ] 39-04-PLAN.md — CLOSING: full blanket gate, frozen-boundary proof, 39-GATE-EVIDENCE.md, DEFAULTBRIDGE-01
-  tick
+  kotlinx-datetime-jvm:0.8.0, both matrix legs — **COMPLETE**: real `atStartOfDayIn`/`toInstant` proven
+  callable without constructing `OverloadMarker`, real derive → real `-Werror` compile → real JVM execution,
+  both Scala 3 matrix legs green. See
+  `.planning/phases/39-default-parameter-bridge-exposure/39-03-SUMMARY.md`.
+- [x] 39-04-PLAN.md — CLOSING: frozen-boundary proof, 39-GATE-EVIDENCE.md, DEFAULTBRIDGE-01
+  tick — **COMPLETE**: four PASS verdicts (SC1-SC4) citing plans 39-01/39-02/39-03's own already-committed
+  evidence; the originally-planned full blanket-gate re-sweep was explicitly deferred to a milestone-end
+  v1.5 full rerun (covering Phases 39/40/41 together) per direct user instruction mid-session, logged in
+  `.planning/phases/39-default-parameter-bridge-exposure/deferred-items.md`. Frozen boundary: FOUR `src/main`
+  files carry DEFAULTBRIDGE-01's own semantic logic, commit-level attributed against a much wider raw diff
+  caused by an unrelated, concurrent, user-authorized repo-wide cleanup wave. DEFAULTBRIDGE-01 ticked
+  `[x]`/Validated in `REQUIREMENTS.md`. See
+  `.planning/phases/39-default-parameter-bridge-exposure/39-GATE-EVIDENCE.md` and
+  `.planning/phases/39-default-parameter-bridge-exposure/39-04-SUMMARY.md`.
 
 ### Phase 40: Generic-Array Vararg Support
 **Goal**: A Kotlin `vararg` parameter of a generic array type (`kotlin.Array<T>`) is consumable from Scala
@@ -517,7 +534,7 @@ ROADMAP CREATED 2026-09-12).
 | 36. Per-Unit Derivation Robustness                | v1.5      | 2/2            | Complete    | 2026-09-12 |
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
-| 39. Default-Parameter Bridge Exposure             | v1.5      | 0/4            | Not started | -          |
+| 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 40. Generic-Array Vararg Support                  | v1.5      | 0/TBD          | Not started | -          |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
@@ -701,7 +718,7 @@ requirements Validated across 3 independent sources, 7/7 phases independently go
 critical gaps, zero orphaned requirements, zero broken E2E flows. Archived to
 `.planning/milestones/v1.4-ROADMAP.md` / `v1.4-REQUIREMENTS.md`.
 
-**v1.5: 3/6 phases, 15 plans complete — IN PROGRESS.** Phase 36 (Per-Unit Derivation Robustness) CLOSED
+**v1.5: 4/6 phases, 19 plans complete — IN PROGRESS.** Phase 36 (Per-Unit Derivation Robustness) CLOSED
 2026-09-12: ROBUST-01 Validated, full blanket gate green (`:kettle-consumer:check` 24/24 fresh,
 `:kettle-testkit:test` 223/223, 0 failures), frozen boundary honored (only `kettle-consumer`
 `DerivedJarAssembler.kt` changed) — see `36-GATE-EVIDENCE.md`. Phase 37 (Lens & F-Bound Erasure Fixes)
@@ -723,9 +740,24 @@ narrower two-module expectation, named explicitly) — see `38-GATE-EVIDENCE.md`
 success criteria PASS outright (no PARTIAL this time); one of Phase 37's own two named SC2 Rung-D blockers
 (COMPANION-02) is now discharged, the other (`Query$`) remains open, routed to Phase 41 —
 `37-GATE-EVIDENCE.md` itself left untouched, the discharge recorded in Phase 38's own gate document and in
-plan 38-05's test KDoc instead. **Validated: 5/8 requirements (ROBUST-01, LENS-01, FBOUND-01,
-COMPANION-01, COMPANION-02); Pending: DEFAULTBRIDGE-01 (Phase 39), VARARG-01 (Phase 40), EXAMPLE-02
-(Phase 41).**
+plan 38-05's test KDoc instead. Phase 39 (Default-Parameter Bridge Exposure) CLOSED 2026-09-16 via its own
+39-04 closing plan: DEFAULTBRIDGE-01 Validated, four PASS verdicts (SC1-SC4) citing plans 39-01/39-02/39-03's
+own already-committed task-level evidence — real `kotlinx-datetime-jvm:0.8.0` `atStartOfDayIn`/`toInstant`
+callable without constructing `OverloadMarker`, both Scala 3 matrix legs, zero regression to the v1.1
+DEFARG-01/02/03 mechanism — see `39-GATE-EVIDENCE.md`. Unlike every prior v1.5 closing plan, Phase 39's own
+full blanket-gate re-sweep was explicitly DEFERRED to a milestone-end v1.5 full rerun (covering Phases
+39/40/41 together) per direct user instruction mid-session, logged in `deferred-items.md`'s own third entry
+— DEFAULTBRIDGE-01's own acceptance bar stands on already-committed, independently-green task-level evidence
+instead. Frozen boundary: FOUR `src/main` files carry DEFAULTBRIDGE-01's own semantic logic
+(`KotlinToScala3Mapper.kt`/`RuntimeBackingSpec.kt`/`DefaultForwarderRuntimeBacking.kt`, the plan's own
+three-file expectation, plus `OperatorAliasRuntimeBacking.kt`, an exhaustiveness-only auto-fix beyond it),
+commit-level attributed against a much wider raw `git diff` caused by an unrelated, concurrent,
+user-authorized repo-wide cleanup wave (ktlint reformatting, a new `kettle-util` module, comment stripping)
+landing during this phase's own execution window — already disclosed by 39-02/39-03-SUMMARY.md at the time.
+Two carried-forward findings named and routed to Phase 41/future (the class/object-member
+extension-function-with-default shape; the `invoke$default`/`jvmMethodName` bonus fix). **Validated: 6/8
+requirements (ROBUST-01, LENS-01, FBOUND-01, COMPANION-01, COMPANION-02, DEFAULTBRIDGE-01); Pending:
+VARARG-01 (Phase 40), EXAMPLE-02 (Phase 41).**
 
 "Engine Gap Closure" — 8/8 requirements
 mapped across Phases 36-41 (ROBUST-01 → 36; LENS-01 + FBOUND-01 → 37; COMPANION-01 + COMPANION-02 → 38;
