@@ -1,0 +1,56 @@
+Scala matrix leg: 3.9.0
+
+=== ARM 0: negative control (no @targetName) ===
+package kettle.spike
+
+object Lib {
+  def pick(xs: String*): Int = xs.length
+  def pick(xs: Integer*): Int = xs.length * 10
+}
+compile.success = false, errorCount = 1
+-- [E120] Naming Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src15616892915536106698/Lib.scala:5:6 
+5 |  def pick(xs: Integer*): Int = xs.length * 10
+  |      ^
+  |Conflicting definitions:
+  |def pick(xs: String*): Int in object Lib at line 4 and
+  |def pick(xs: Integer*): Int in object Lib at line 5
+  |have the same type (xs: Seq): Int after erasure.
+  |
+  |Consider adding a @targetName annotation to one of the conflicting definitions
+  |for disambiguation.
+  |
+  | longer explanation available when compiling with `-explain`
+1 error found
+
+
+=== ARM 1: real JVM names (stage1) ===
+package kettle.spike
+
+import scala.annotation.targetName
+
+object Lib {
+  @targetName("pick$vararg$String")
+  def pick(xs: String*): Int = xs.length
+
+  @targetName("pick$vararg$Integer")
+  def pick(xs: Integer*): Int = xs.length * 10
+}
+compile.success = true, errorCount = 0
+
+Lib$.class exists: true
+measured member list: [<clinit>()V, <init>()V, pick$vararg$Integer(Lscala/collection/immutable/Seq;)I, pick$vararg$String(Lscala/collection/immutable/Seq;)I, writeReplace()Ljava/lang/Object;]
+
+=== ARM 2: separate compilation (stage2, extraClasspath = stage1 only) ===
+package kettle.spike.consumer
+
+object C {
+  def go(): Int = kettle.spike.Lib.pick("a", "b") + kettle.spike.Lib.pick(Integer.valueOf(1))
+}
+compile.success = true, errorCount = 0
+
+measured references (owner prefix kettle/spike/): [MemberRef(kind=METHOD, ownerInternalName=kettle/spike/consumer/C$, name=<init>, descriptor=()V), MemberRef(kind=FIELD, ownerInternalName=kettle/spike/consumer/C$, name=MODULE$, descriptor=Lkettle/spike/consumer/C$;), MemberRef(kind=FIELD, ownerInternalName=kettle/spike/Lib$, name=MODULE$, descriptor=Lkettle/spike/Lib$;), MemberRef(kind=METHOD, ownerInternalName=kettle/spike/Lib$, name=pick$vararg$String, descriptor=(Lscala/collection/immutable/Seq;)I), MemberRef(kind=METHOD, ownerInternalName=kettle/spike/Lib$, name=pick$vararg$Integer, descriptor=(Lscala/collection/immutable/Seq;)I), MemberRef(kind=METHOD, ownerInternalName=kettle/spike/consumer/C$, name=go, descriptor=()I)]
+
+=== ARM 3: real JVM execution ===
+returned: 12
+
+VERDICT: @targetName WORKS across separate compilation
