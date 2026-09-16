@@ -115,6 +115,16 @@ class KotlinToScala3Mapper {
             "invoke" to "apply",
             "set" to "update",
         )
+
+        /**
+         * A repeated parameter's forwarder adapter (plan 40-05) rebuilds a real JVM array from a `Seq` via
+         * `ANEWARRAY`, which only builds REFERENCE arrays. A primitive-element vararg (`vararg xs: Int`,
+         * erasing through `kotlin.IntArray` to `scala.Array[scala.Int]`) is refused rather than mis-emitted
+         * -- it would need `NEWARRAY` plus unmeasured primitive-aware `copyToArray` behaviour, out of this
+         * phase's own locked concrete/parametrized-REFERENCE-element scope.
+         */
+        val SCALA_PRIMITIVE_NAMES: Set<String> =
+            setOf("Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit")
     }
 
     private val unsupported = mutableListOf<UnsupportedFeature>()
@@ -1217,12 +1227,51 @@ class KotlinToScala3Mapper {
                 }
 
                 var valueClassMangledHost = erasedReturn != null
-                val params = valueParameters.map { (name, type) ->
+                val params = valueParameters.mapIndexed { index, vp ->
                     // Same direct-position erase as the return type above.
-                    val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(type)
-                    if (erased == null) type.refuseAndAbortIfUnrepresentable("function", fullName)
+                    val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(vp.type)
+                    if (erased == null) vp.type.refuseAndAbortIfUnrepresentable("function", fullName)
                     if (erased != null) valueClassMangledHost = true
-                    Scala3Param(name, erased ?: type.toScala3())
+
+                    if (vp.isVararg && index != valueParameters.lastIndex) {
+                        refuseAndAbort(
+                            UnsupportedConstruct.OTHER,
+                            "function",
+                            fullName,
+                            "its vararg parameter '${vp.name}' is not the last parameter; Scala 3 requires a " +
+                                "repeated parameter to be last in its clause",
+                        )
+                    }
+
+                    // A value-class-erased repeated parameter is unmeasured and outside this phase's locked
+                    // scope -- refuse rather than pickle a shape nothing has proven.
+                    if (erased != null && vp.isVararg) {
+                        refuseAndAbort(
+                            UnsupportedConstruct.VALUE_CLASS,
+                            "function",
+                            fullName,
+                            "its vararg parameter '${vp.name}' erases to a @JvmInline value class underlying " +
+                                "type; a value-class-erased repeated parameter is not yet representable",
+                        )
+                    }
+
+                    val mapped = erased ?: vp.type.toScala3()
+                    if (vp.isVararg &&
+                        mapped.simpleName == "Array" &&
+                        mapped.typeArguments.singleOrNull()?.let {
+                            it.packageName == "scala" && it.simpleName in SCALA_PRIMITIVE_NAMES
+                        } == true
+                    ) {
+                        refuseAndAbort(
+                            UnsupportedConstruct.OTHER,
+                            "function",
+                            fullName,
+                            "its vararg parameter '${vp.name}' has a JVM-primitive element type; only " +
+                                "reference element types are supported",
+                        )
+                    }
+
+                    Scala3Param(vp.name, mapped, isVararg = vp.isVararg)
                 }
 
                 // A value-class-mangled function with a Kotlin default parameter is a documented narrow
