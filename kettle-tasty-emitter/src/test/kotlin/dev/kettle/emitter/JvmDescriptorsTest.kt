@@ -110,6 +110,30 @@ class JvmDescriptorsTest {
         assertEquals("Lkettle/sample/Box;", JvmDescriptors.descriptorOf(boxOfA))
     }
 
+    // The exact javap-measured erasure of a generic kotlin.Array<T> element (real http4k-core's
+    // `routes(vararg Pair<Method, HttpHandler>)`) -- proves scala.Array[T]'s descriptor keeps working when T
+    // is itself a non-primitive, applied type, not just the reference-type shape the earlier test above
+    // already covers.
+    @Test
+    fun `generic kotlin Array erases to a JVM array descriptor`() {
+        assertEquals(
+            "[Ljava/lang/String;",
+            JvmDescriptors.descriptorOf(Scala3TypeRef.array(Scala3TypeRef("java.lang", "String"))),
+        )
+        assertEquals(
+            "[Lkotlin/Pair;",
+            JvmDescriptors.descriptorOf(
+                Scala3TypeRef.array(
+                    Scala3TypeRef(
+                        "kotlin",
+                        "Pair",
+                        typeArguments = listOf(Scala3TypeRef("java.lang", "String"), Scala3TypeRef("scala", "Int")),
+                    ),
+                ),
+            ),
+        )
+    }
+
     @Test
     fun `an array with other-than-one type argument throws`() {
         val badArray = Scala3TypeRef("scala", "Array", typeArguments = listOf(Scala3TypeRef.INT, Scala3TypeRef.INT))
