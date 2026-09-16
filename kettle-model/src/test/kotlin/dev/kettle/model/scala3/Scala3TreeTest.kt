@@ -219,6 +219,31 @@ class Scala3TreeTest {
         }
     }
 
+    // --- Scala3TypeRef.repeated / SCALA_IMMUTABLE_SEQ / Scala3Param.isVararg ---
+
+    @Test
+    fun `repeated builds scala repeated of the given element`() {
+        val element = Scala3TypeRef("java.lang", "String")
+        assertEquals(Scala3TypeRef("scala", "<repeated>", listOf(element)), Scala3TypeRef.repeated(element))
+    }
+
+    @Test
+    fun `SCALA_IMMUTABLE_SEQ is scala collection immutable Seq`() {
+        assertEquals(Scala3TypeRef("scala.collection.immutable", "Seq"), Scala3TypeRef.SCALA_IMMUTABLE_SEQ)
+    }
+
+    @Test
+    fun `Scala3Param isVararg defaults to false`() {
+        val param = Scala3Param("parts", Scala3TypeRef.array(colorRef))
+        assertFalse(param.isVararg)
+    }
+
+    @Test
+    fun `Scala3Param isVararg true when explicitly marked`() {
+        val param = Scala3Param("parts", Scala3TypeRef.array(colorRef), isVararg = true)
+        assertTrue(param.isVararg)
+    }
+
     // --- Scala3ClassDef case-class shape ---
 
     @Test
