@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 40 (Generic-Array Vararg Support) plan 40-02 COMPLETE — generic kotlin.Array<T> representability fixed; 40-03..40-07 still need re-planning against VERDICT C.
-stopped_at: Plan 40-02 complete; 40-03..40-07 need re-planning before execution continues
-last_updated: "2026-09-16T15:13:11.000Z"
-last_activity: "2026-09-16 — Executed plan 40-02 (generic kotlin.Array<T> representability): GENERIC_ARRAY branch + arity guard, both module suites green"
+status: Phase 40 (Generic-Array Vararg Support) plan 40-03 COMPLETE — KValueParam.varargElementType plumbed from both extraction frontends; 40-04..40-07 still need re-planning against VERDICT C.
+stopped_at: Plan 40-03 complete; 40-04..40-07 need re-planning before execution continues
+last_updated: "2026-09-16T15:46:00.000Z"
+last_activity: "2026-09-16 — Executed plan 40-03 (vararg element-type extraction plumbing): KValueParam.varargElementType, both frontends symmetric, zero downstream consumption"
 progress:
   total_phases: 6
   completed_phases: 4
-  total_plans: 21
-  completed_plans: 21
+  total_plans: 22
+  completed_plans: 22
   percent: 67
 ---
 
@@ -22,16 +22,17 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure), plans 40-01/40-02
-  complete; plans 40-03..40-07 need re-planning against `VERDICT: C` before execution continues
+**Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure), plans 40-01/40-02/
+  40-03 complete; plans 40-04..40-07 need re-planning against `VERDICT: C` before execution continues
 
 ## Current Position
 
 Phase: 40 of 41 (Generic-Array Vararg Support)
-Plan: 2 of 7 in current phase (plans 40-03..40-07 need re-planning — see Blockers/Concerns)
+Plan: 3 of 7 in current phase (plans 40-04..40-07 need re-planning — see Blockers/Concerns)
 Status: Phase 39 (Default-Parameter Bridge Exposure) CLOSED 2026-09-16 — DEFAULTBRIDGE-01 Validated.
   Phase 40 plan 40-01 (foundational spike + permanent varargFixture infrastructure) COMPLETE 2026-09-16.
   Phase 40 plan 40-02 (generic kotlin.Array<T> representability) COMPLETE 2026-09-16.
+  Phase 40 plan 40-03 (KValueParam.varargElementType extraction plumbing) COMPLETE 2026-09-16.
 Last activity: 2026-09-16 — Executed plan 40-02 (autonomous, 2 tasks) top to bottom. Task 1 (`556c524d`,
   RED) deleted the obsolete negative pinning test (`generic kotlin Array is deliberately NOT
   primitive-array-mapped`) and its now-false `PRIMITIVE_ARRAY_ELEMENTS` KDoc justification, replacing it
@@ -58,19 +59,45 @@ Last activity: 2026-09-16 — Executed plan 40-02 (autonomous, 2 tasks) top to b
   (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/VarargIrProbeTest.kt`) appeared mid-session
   with no corresponding work from this plan — left untouched, not committed, consistent with this project's
   own prior cross-contamination handling precedent (37-07's own finding) given `"parallelization": true`.
-  NEXT STEP: re-plan 40-03..40-07 against PLAN B (likely via `/gsd:plan-phase 40` re-run or a manual
-  plan-file rewrite) before resuming Phase 40 execution.
+  NEXT STEP (as of 40-02): re-plan 40-03..40-07 against PLAN B (likely via `/gsd:plan-phase 40` re-run or
+  a manual plan-file rewrite) before resuming Phase 40 execution.
+
+  Executed plan 40-03 (autonomous, 2 tasks, TDD) top to bottom, concurrently with 40-02 per this project's
+  own `"parallelization": true` config (zero file overlap by design — 40-03's own `important_context`
+  explicitly named this). Task 1 (`b926564b`, RED) added `VarargIrProbeTest.kt` (cloning
+  `ContextParameterIrProbeTest`'s capture-and-freeze template) measuring real `IrValueParameter
+  .varargElementType` facts against the pinned `kotlin-compiler:2.4.0` — `kotlin.String`/`kotlin.Pair`/
+  `kotlin.Int` element types for `echo`/`echoPairs`/`echoInts` (all three MEASURED, matching
+  40-RESEARCH.md's own HIGH-confidence claim exactly, no divergence), null for both negative controls —
+  plus a final probe driving the real `IrModuleExtractor` pipeline that fails to COMPILE until Task 2 (the
+  RED signal). `MetadataMemberExtractionTest.kt` gained two tests for the metadata path's own symmetric
+  mapping. Confirmed RED: both modules failed with `Unresolved reference 'varargElementType'`, zero
+  `src/main` changes. Task 2 (`9e04e3b3`, GREEN) added `KValueParam.varargElementType: KTypeRef?` (null
+  default) plus a derived `isVararg`, appended AFTER `hasDefault` so `KotlinToScala3Mapper`'s three
+  existing `{ (name, type) -> ... }` positional destructurings stay untouched; both
+  `MetadataTypeMapper.KmValueParameter.toKotlin()` and `IrModuleExtractor.IrValueParameter.toKotlin()`
+  populate it. The two OTHER `KValueParam(...)` construction sites in `IrModuleExtractor` (outer-instance
+  ctor param, extension receiver) deliberately left untouched — neither is ever built from a parameter that
+  can be `vararg`. No `KModuleNormalizer.kt` tolerance needed — `DifferentialEquivalenceTest` stayed green
+  with zero changes, confirming the field is genuinely symmetric (unlike Phase 38's metadata-only JVM-ABI
+  fields). `kettle-mapper`/`kettle-tasty-emitter` fully untouched (empty `git diff`/grep, confirmed). Full
+  verification green (`kettle-model`/`kettle-metadata-frontend`/`kettle-compiler-plugin`, cross-checked
+  directly against JUnit XML reports after three of my own overlapping Gradle invocations produced
+  infra-level collisions — `java.io.EOFException`/`NoSuchFileException` on the shared
+  `test-results/.../binary` files — a solo re-run confirmed `BUILD SUCCESSFUL`, zero failures). VARARG-01
+  NOT ticked (plumbing only; plans 40-04..40-07 still own the mapping/pickling/forwarder work). NEXT STEP:
+  re-plan 40-04..40-07 against PLAN B before resuming Phase 40 execution.
 
 Progress: [███████░░░] 67% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 4 of 6 v1.5 phases
-  fully done — Phase 36, Phase 37, Phase 38, and Phase 39 all COMPLETE — Phase 40 now IN PROGRESS, 2/7
-  plans complete, re-scope still needed for 40-03..40-07 before continuing)
+  fully done — Phase 36, Phase 37, Phase 38, and Phase 39 all COMPLETE — Phase 40 now IN PROGRESS, 3/7
+  plans complete, re-scope still needed for 40-04..40-07 before continuing)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 21 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
-  39-04, 40-01, 40-02) — Phase 39 now CLOSED; Phase 40 in progress (2/7)
+- v1.5: 22 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
+  39-04, 40-01, 40-02, 40-03) — Phase 39 now CLOSED; Phase 40 in progress (3/7)
 
 **By Milestone:**
 
@@ -81,7 +108,7 @@ Progress: [███████░░░] 67% (v1.5; v1.0-v1.4 all previously s
 | v1.2 | 6 | 36 | Shipped 2026-09-06 |
 | v1.3 | 5 | 22 | Shipped 2026-09-09 |
 | v1.4 | 7 | 41 | Shipped 2026-09-12 |
-| v1.5 | 6 | 21 | In progress (4/6 phases closed) |
+| v1.5 | 6 | 22 | In progress (4/6 phases closed) |
 
 **Recent Trend:**
 - v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12, same
@@ -99,7 +126,9 @@ Progress: [███████░░░] 67% (v1.5; v1.0-v1.4 all previously s
   DEFAULTBRIDGE-01 tick, full blanket-gate re-sweep explicitly deferred to milestone-end per user direction)
   completed 2026-09-16 — Phase 39 closed across three sessions spanning 2026-09-14 through 2026-09-16. Phase
   40 plan 01 (foundational spike + permanent `varargFixture` infrastructure) completed 2026-09-16. Phase 40
-  plan 02 (generic `kotlin.Array<T>` representability) completed 2026-09-16, ~6 min.
+  plan 02 (generic `kotlin.Array<T>` representability) completed 2026-09-16, ~6 min. Phase 40 plan 03
+  (`KValueParam.varargElementType` extraction plumbing, executed concurrently with 40-02, zero file
+  overlap) completed 2026-09-16, ~45 min.
 
 *Updated after each plan completion*
 
@@ -314,14 +343,18 @@ zero surviving production-code changes). **UPDATE (40-02, 2026-09-16):** plan 40
 EXECUTED AS ORIGINALLY WRITTEN, per `40-SPIKE-FINDINGS.md`'s own explicit statement that this mapping fix
 "is a real, independently-useful fix" regardless of the vararg-pickling approach's own re-scope — this plan
 only makes `kotlin.Array<T>` a representable TYPE, a prerequisite PLAN B's own forwarder-side `Seq ->
-Array[T]` conversion needs regardless of which pickling approach plans 40-04..40-07 eventually take. Only
-plans 40-03 (vararg element-type plumbing), 40-04 (`<repeated>[T]` pickling + marking), 40-05 (forwarder
-`ACC_VARARGS` + synthetic proof), 40-06 (real http4k proof), and 40-07 (closing) still need re-planning
-against PLAN B.
+Array[T]` conversion needs regardless of which pickling approach plans 40-04..40-07 eventually take.
+**UPDATE (40-03, 2026-09-16):** plan 40-03 (`KValueParam.varargElementType` extraction plumbing) is
+likewise UNAFFECTED by `VERDICT: C` — carrying "this parameter is a Kotlin `vararg`, and its element type
+is X" from both extraction frontends into `kettle-model` is orthogonal to `VERDICT: C`'s downstream
+TASTY-erasure question, and has been EXECUTED AS ORIGINALLY WRITTEN. Only plans 40-04 (`<repeated>[T]`
+pickling + marking), 40-05 (forwarder `ACC_VARARGS` + synthetic proof), 40-06 (real http4k proof), and
+40-07 (closing) still need re-planning against PLAN B.
 
 Phase 39 is CLOSED (4/4 plans complete); Phase 40 (Generic-Array Vararg Support) plans 40-01 (spike +
-fixture infrastructure) and 40-02 (generic `kotlin.Array<T>` representability) are now complete, but plans
-40-03..40-07 need re-planning per the re-scope note above before execution continues.
+fixture infrastructure), 40-02 (generic `kotlin.Array<T>` representability), and 40-03
+(`KValueParam.varargElementType` extraction plumbing) are now complete, but plans 40-04..40-07 need
+re-planning per the re-scope note above before execution continues.
 
 **LOAD-BEARING INVARIANT (confirmed at Phase 37's own close, 37-07, 2026-09-13; reconfirmed untouched at
 Phase 38's own close, 38-06, 2026-09-14; reconfirmed untouched at Phase 39's own close, 39-04, 2026-09-16 —
@@ -525,10 +558,53 @@ Last session: 2026-09-16T15:13:11.000Z
   (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/VarargIrProbeTest.kt`) appeared mid-session with
   no relation to this plan's own two files — left untouched and uncommitted, per this project's own prior
   cross-contamination handling precedent (37-07) given `"parallelization": true`.
-Stopped at: Plan 40-02 complete; plans 40-03..40-07 still need re-planning before Phase 40 execution
-  continues. See .planning/phases/40-generic-array-vararg-support/40-02-SUMMARY.md and
+Last session: 2026-09-16T15:46:00.000Z
+  Executed plan 40-03 (`KValueParam.varargElementType` extraction plumbing, autonomous, 2 tasks, TDD) top
+  to bottom, concurrently with plan 40-02 per this project's own `"parallelization": true` config (zero
+  file overlap by design, confirmed in this plan's own `important_context`). Task 1 (`b926564b`, RED) added
+  `VarargIrProbeTest.kt` (cloning `ContextParameterIrProbeTest`'s capture-and-freeze template) — measured,
+  not assumed: `echo(vararg parts: String)` -> element `kotlin.String`; `echoPairs(vararg pairs:
+  Pair<String,Int>)` -> element `kotlin.Pair` (generics erased at this layer); `echoInts(vararg ns: Int)`
+  -> element `kotlin.Int`, param `type` the JVM-specialized `kotlin.IntArray`; both `countArray(parts:
+  Array<String>)` and `plain(name: String)` carry null (negative controls) — all confirmed against the
+  pinned `kotlin-compiler:2.4.0`, matching 40-RESEARCH.md's own HIGH-confidence Pattern 1 claim exactly,
+  zero divergence. A final probe driving the real `IrModuleExtractor` pipeline failed to COMPILE (the RED
+  signal) until Task 2. `MetadataMemberExtractionTest.kt` gained two tests for the metadata path's own
+  symmetric mapping (directly-constructed `KmValueParameter`, vararg and non-vararg). Confirmed RED: both
+  modules failed with `Unresolved reference 'varargElementType'`, zero `src/main` changes. Task 2
+  (`9e04e3b3`, GREEN) added `KValueParam.varargElementType: KTypeRef?` (null default) plus a derived
+  `isVararg`, appended AFTER `hasDefault` so `KotlinToScala3Mapper`'s three existing `{ (name, type) -> ...
+  }` positional destructurings stay untouched; both `MetadataTypeMapper.KmValueParameter.toKotlin()` and
+  `IrModuleExtractor.IrValueParameter.toKotlin()` populate it symmetrically. The two OTHER
+  `KValueParam(...)` construction sites in `IrModuleExtractor` (outer-instance ctor param, extension
+  receiver) deliberately left untouched — neither is ever built from a parameter that can be `vararg`. No
+  `KModuleNormalizer.kt` tolerance needed — `DifferentialEquivalenceTest` stayed green with zero changes,
+  confirming the field is genuinely symmetric (unlike Phase 38's metadata-only JVM-ABI fields).
+  `kettle-mapper`/`kettle-tasty-emitter` fully untouched (empty `git diff --name-only`, and a repo-wide
+  `grep -rn "varargElementType"` across both returns nothing). Full verification green across
+  `kettle-model`/`kettle-metadata-frontend`/`kettle-compiler-plugin` — three of my own overlapping Gradle
+  invocations (launched while waiting on a slow background command) collided with each other, producing
+  infra-level failures (`java.io.EOFException`, then `java.nio.file.NoSuchFileException` on the shared
+  `test-results/.../binary` files) at the very end of the `kettle-compiler-plugin:test` task, even though
+  every individual test (including all six `VarargIrProbeTest` cases) had already reported PASSED in each
+  overlapping run before the collision; a clean solo `--rerun-tasks` re-run confirmed `BUILD SUCCESSFUL`,
+  cross-checked directly against the JUnit XML reports (`failures="0" errors="0"` everywhere, including
+  `DifferentialEquivalenceTest` and `MetadataMemberExtractionTest tests="8"`) — not a real regression, an
+  artifact of my own concurrent invocations. `REQUIREMENTS.md` deliberately NOT touched: VARARG-01 stays
+  Pending (plumbing only; plans 40-04..40-07 still own the mapping/pickling/forwarder work — matches this
+  project's own carried-forward multi-plan-requirement discipline). `ROADMAP.md` hand-edited (Phase 40's
+  own Plans list, Progress row 3/7 In Progress, v1.5 milestone-summary paragraph updated to "4/6 phases, 22
+  plans complete" plus an explicit note that 40-03 proceeded unaffected by `VERDICT: C`), and this file
+  (Blockers/Concerns UPDATE note added distinguishing plan 40-03 from the still-blocked 40-04..40-07) — all
+  hand-edited per this project's own discipline (this repo's `STATE.md` format does not parse under
+  `gsd-tools state advance-plan`, per 40-01's own prior confirmed finding), frontmatter re-read to confirm
+  it still parses as valid YAML before committing. The stray `VarargIrProbeTest.kt` file the concurrent
+  40-02 session noted as "appeared mid-session, unrelated" was in fact MY OWN Task 1 file, created before I
+  committed it — resolved by that commit (`b926564b`), no actual cross-contamination.
+Stopped at: Plan 40-03 complete; plans 40-04..40-07 still need re-planning before Phase 40 execution
+  continues. See .planning/phases/40-generic-array-vararg-support/40-03-SUMMARY.md and
   .planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md.
-  Next: re-plan 40-03..40-07 against PLAN B (the forwarder-side Seq->Array conversion), then resume
-  execution — NOT a straight `/gsd:execute-phase 40` continuation, since the existing 40-03..40-07 plan
+  Next: re-plan 40-04..40-07 against PLAN B (the forwarder-side Seq->Array conversion), then resume
+  execution — NOT a straight `/gsd:execute-phase 40` continuation, since the existing 40-04..40-07 plan
   files were written against the now-falsified VERDICT-A assumption.
 Resume file: .planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md
