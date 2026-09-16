@@ -302,7 +302,7 @@ class MirrorAcceptanceTest {
      * A Mirror-driven typeclass derivation for a Kettle-emitted PRODUCT type, executed. The SECOND half of the
      * asserted output is the load-bearing CONTROL: `NativePoint derives Show` is genuinely `derives`-clause-
      * native Scala 3, compiled in the SAME run as the Kettle-emitted `Point`'s `given Show[Point] =
-       * Show.derived` -- proving `given ... = Typeclass.derived` invokes the EXACT SAME `Mirror`-based `derived`
+     * Show.derived` -- proving `given ... = Typeclass.derived` invokes the EXACT SAME `Mirror`-based `derived`
      * machinery a real `derives` clause would trigger internally, not a lesser or different proof. A literal
      * `derives` clause is impossible for a Kotlin-sourced type by construction (10-RESEARCH.md Pattern 4) --
      * `given Show[T] = Show.derived` is the only achievable equivalent.
