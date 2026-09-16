@@ -2,46 +2,47 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 40.1 (Query$ Facade Supertype Fix) plan 01 of 4 (mechanism half) COMPLETE 2026-09-16 —
-  `ClassFileEditor.SuperCtorArg` + `moduleClass(..., superInitArgs)` can now emit a real N-argument
-  `super(...)` call whose every argument is a real value read off the real host singleton, real-ASM/real-JVM
-  proven. QUERYFACADE-01 stays Pending, gated on plan 02 (the getter-matching decision tier) and plan 03
-  (real http4k execution).
-stopped_at: Plan 40.1-01 (wave 1, mechanism half) complete; next step is plan 40.1-02 (wave 2 — the decision
-  half: `resolveSuperInit`'s third, getter-sourced tier)
-last_updated: "2026-09-16T19:05:00Z"
-last_activity: 2026-09-16 — Executed plan 40.1-01 (wave 1, TDD, autonomous, 2 tasks) top to bottom. Task 1
-  (`c50faed5`, RED) added a synthetic `Base`/`Host` ASM fixture in `ClassFileEditorTest.kt` reproducing
-  `Query`/`BiDiLensSpec`'s exact measured real shape (one real 2-arg-only constructor, an inherited instance
-  getter, a public static `access$getN$p` bridge taking the parent type -- mirroring
-  `BiDiLensSpec.access$getSet$p(BiDiLensSpec)` exactly), plus four new tests: a real multi-arg super-init
-  load+state-copy proof, two `IllegalArgumentException` refusal negative controls (arity, type mismatch),
-  and a DefaultConstructorMarker-still-works regression. RED confirmed: compile failure with "Unresolved
-  reference 'SuperCtorArg'" / "No parameter with name 'superInitArgs' found", zero `src/main` changes. Task
-  2 (`def9442b`, GREEN) added `ClassFileEditor.SuperCtorArg` (`ConstNull`/`HostGetter`/`HostStaticAccessor`)
-  and `moduleClass`'s `superInitArgs` parameter, replacing the old two-hardcoded-shapes `require` with a
-  real descriptor-agreement check (`Type.getMethodType(superInitDescriptor).argumentTypes` vs.
-  `superInitArgs.map { it.descriptor }`) and a uniform per-argument `<init>` emission loop (one fresh
-  `GETSTATIC host.INSTANCE` per argument, no `DUP`/`SWAP` juggling). `ModuleFacadeRuntimeBacking`'s marker
-  branch now supplies its `ACONST_NULL` through the same mechanism
-  (`SuperCtorArg.ConstNull("Lkotlin/jvm/internal/DefaultConstructorMarker;")`); its resolution LOGIC is
-  otherwise untouched. Found and fixed inline (Rule 1, blocking): Task 1's own `MarkerBase`/
-  `DefaultConstructorMarker` fixture used `ClassWriter(0)` (no `COMPUTE_MAXS`), producing a real
-  `ClassFormatError: Arguments can't fit into locals` on load -- fixed to
-  `ClassWriter(ClassWriter.COMPUTE_MAXS)`. Full `:kettle-tasty-emitter:test` green (499 tests). Frozen
-  boundary confirmed via `git diff --name-only` against the pre-plan commit (`c422e62c`): exactly
-  `ClassFileEditor.kt`/`ModuleFacadeRuntimeBacking.kt` under `src/main`, matching this plan's own
-  `<interfaces>` block exactly (`CaseClassRuntimeBacking.kt`/`EnumRuntimeBacking.kt` diff confirmed empty).
-  QUERYFACADE-01 deliberately NOT ticked -- this plan is the mechanism half only; plan 04 (CLOSING) makes
-  that bookkeeping call, gated on plan 03's real http4k execution actually passing. See
-  `.planning/phases/40.1-query-facade-supertype-fix/40.1-01-SUMMARY.md`. NEXT STEP: plan 40.1-02 (wave 2,
-  TDD -- the decision half).
+status: Phase 40.1 (Query$ Facade Supertype Fix) plan 02 of 4 (decision half) COMPLETE 2026-09-16 —
+  `resolveSuperInit`'s third, getter-sourced tier resolves a real parent whose only accessible constructor
+  takes arguments by matching every argument to a real getter/`access$get` bridge on the real host's own
+  superclass chain, never fabricating a value. QUERYFACADE-01 stays Pending, gated on plan 03 (real http4k
+  execution).
+stopped_at: Plan 40.1-02 (wave 2, decision half) complete; next step is plan 40.1-03 (real http4k execution
+  proof)
+last_updated: "2026-09-16T21:21:12+02:00"
+last_activity: 2026-09-16 — Executed plan 40.1-02 (wave 2, TDD, autonomous, 2 tasks) top to bottom, after
+  plan 40.1-01's own mechanism half landed. Task 1 (`c63829f1`, RED) added a synthetic three-level ASM
+  hierarchy (`SpecRoot`/`SpecBase`/`Meta`/`Fn`/`Q`) to `ModuleFacadeRuntimeBackingTest.kt` mirroring the real
+  measured `Query`/`BiDiLensSpec`/`LensSpec` shape (an inherited PROTECTED getter, a public getter, and a
+  static `access$getFn$p` bridge on the middle class taking the middle class's own type), plus eight new
+  tests: the happy path (real state-copy proof, asserted against the real singleton's own value), two
+  precedence pins (marker-still-first, plain-still-second), and five decline paths (ambiguity, no candidate,
+  abstract parent, no singleton, >1 candidate constructor). Measured RED (differs slightly from the plan's
+  own prediction, recorded honestly per the plan's own instruction): only the happy-path test was actually
+  RED (`expected: <kettle/sample/SpecBase> but was: <java/lang/Object>`) -- both precedence tests and all
+  five decline tests were already GREEN at HEAD, since the pre-existing marker/plain branches are
+  unconditional and structurally independent of the not-yet-implemented third tier. Zero `src/main` changes
+  confirmed. Task 2 (`98a2bffe`, GREEN) added `getterSourcedSuperInit`: declines an abstract parent, a parent
+  without exactly one accessible arguments-taking ctor, a host with no real class file or no `INSTANCE`
+  singleton field, or any ctor parameter with zero or >1 matching candidate -- never a partial or fabricated
+  `super()` call. The candidate pool walks `rootInternalName`'s own superclass chain (root first,
+  `java.lang.Object` excluded, capped at 16 hops), collecting accessible non-static `get*()` instance getters
+  (`ACC_BRIDGE`/`ACC_SYNTHETIC` excluded -- the real `BiDiLensSpec.getMulti()` bridge hazard) plus public
+  static `access$get*$p` bridges whose single parameter type is itself in the walked chain.
+  `resolveSuperInit` gained a `rootInternalName` parameter (threaded from `apply`'s existing
+  `spec.rootInternalName`); marker/plain precedence (marker > plain > getter-sourced > Object) is completely
+  untouched -- only the `else` arm changed. All eight new unit tests pass; full `:kettle-tasty-emitter:test`
+  green (506 tests). Frozen boundary confirmed: exactly `ModuleFacadeRuntimeBacking.kt` under `src/main`
+  (`RuntimeBackingSpec.kt` diff empty). QUERYFACADE-01 deliberately NOT ticked -- this plan is the decision
+  half only; plan 04 (CLOSING) makes that bookkeeping call, gated on plan 03's real http4k execution actually
+  passing. See `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`. NEXT STEP: plan 40.1-03
+  (real http4k execution proof).
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 34
-  completed_plans: 31
-  percent: 91
+  completed_plans: 32
+  percent: 94
 ---
 
 # Project State
@@ -53,22 +54,22 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
 **Current focus:** Phase 40.1 — Query$ Facade Supertype Fix (v1.5 Engine Gap Closure, INSERTED after Phase
-  40): wave 1 of 4 (plan 40.1-01, the mechanism half) COMPLETE 2026-09-16 — `ClassFileEditor.moduleClass`
-  can now emit a real N-argument `super(...)` call sourced from a real host singleton's own getters, closing
-  the structural gap 40.1-RESEARCH.md found (the old `require` only ever supported `()V` or
-  `DefaultConstructorMarker`). QUERYFACADE-01 stays Pending: plan 40.1-02 (the getter-matching decision
-  tier) and plan 40.1-03 (real http4k execution) still gate it. Phase 40 — Generic-Array Vararg Support:
-  FULLY CLOSED 2026-09-16, all 11 plans complete (7 original plus the 4-plan gap-closure wave 40-08..40-11),
-  VARARG-01 Validated. Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) depends on 40.1 closing
-  first (Phase 41's own SC5 needs a working `Query$` facade).
+  40): wave 2 of 4 (plan 40.1-02, the decision half) COMPLETE 2026-09-16 — `resolveSuperInit`'s new
+  getter-sourced tier resolves a real parent whose only accessible constructor takes arguments (the real
+  `Query`/`BiDiLensSpec` shape) by matching every argument to a real getter/`access$get` bridge on the real
+  host's own superclass chain, closing the decision-side half of the gap 40.1-RESEARCH.md found. Both the
+  mechanism half (40.1-01) and the decision half (40.1-02) are now complete and unit-proven; QUERYFACADE-01
+  stays Pending: plan 40.1-03 (real http4k execution) still gates it. Phase 40 — Generic-Array Vararg
+  Support: FULLY CLOSED 2026-09-16, all 11 plans complete (7 original plus the 4-plan gap-closure wave
+  40-08..40-11), VARARG-01 Validated. Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) depends on
+  40.1 closing first (Phase 41's own SC5 needs a working `Query$` facade).
 
 ## Current Position
 
-Phase: 40.1 of 41 (Query$ Facade Supertype Fix) — wave 1 of 4 COMPLETE (1/4 plans)
-Plan: 40.1-01 of 40.1-04 — COMPLETE. NEXT STEP: plan 40.1-02 (wave 2, TDD — the decision half:
-  `resolveSuperInit`'s third, getter-sourced tier).
-Status: Plan 40.1-01 (mechanism half) COMPLETE 2026-09-16 — see the "Current focus" paragraph above for the
-  measured outcome; full detail in `.planning/phases/40.1-query-facade-supertype-fix/40.1-01-SUMMARY.md`.
+Phase: 40.1 of 41 (Query$ Facade Supertype Fix) — wave 2 of 4 COMPLETE (2/4 plans)
+Plan: 40.1-02 of 40.1-04 — COMPLETE. NEXT STEP: plan 40.1-03 (real http4k execution proof).
+Status: Plan 40.1-02 (decision half) COMPLETE 2026-09-16 — see the "Current focus" paragraph above for the
+  measured outcome; full detail in `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`.
   Phase 40 (prior phase, now closed) history retained below for continuity.
 
 Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 left Pending, SC1/SC2 measured PARTIAL).
@@ -322,18 +323,38 @@ Executed plan 40.1-01 (wave 1 of 4, mechanism half, TDD, autonomous, 2 tasks) to
   NEXT STEP: plan 40.1-02 (wave 2, TDD — the decision half: `resolveSuperInit`'s third, getter-sourced
   tier). See `.planning/phases/40.1-query-facade-supertype-fix/40.1-01-SUMMARY.md`.
 
-Progress: [██▓░░░░░░░] 25% of v1.5's Phase 40.1 (1/4 plans; v1.5 overall; v1.0-v1.4 all previously shipped,
-  see MILESTONES.md; Phase 36, 37, 38, 39, 40 all CLOSED; Phase 40.1 wave 1 of 4 (plan 40.1-01, mechanism
-  half) COMPLETE 2026-09-16 — the `ClassFileEditor.moduleClass` gap 40.1-RESEARCH.md found is closed; the
-  decision half (plan 40.1-02) and real acceptance (plan 40.1-03) are next — Phase 41 (Milestone Acceptance)
-  not yet planned)
+Executed plan 40.1-02 (wave 2 of 4, decision half, TDD, autonomous, 2 tasks) top to bottom, after plan
+  40.1-01's own mechanism half landed. Task 1 (RED, `c63829f1`) pinned all three `resolveSuperInit` tiers and
+  five decline paths against a synthetic three-level ASM hierarchy (`SpecRoot`/`SpecBase`/`Meta`/`Fn`/`Q`)
+  mirroring `Query`/`BiDiLensSpec`/`LensSpec`'s exact measured real shape. Measured RED (recorded honestly,
+  differing slightly from the plan's own prediction): only the happy-path test was actually RED
+  (`expected: <kettle/sample/SpecBase> but was: <java/lang/Object>`) — both precedence tests and all five
+  decline tests were already GREEN at HEAD, since the pre-existing marker/plain branches are unconditional
+  and independent of the not-yet-implemented third tier. Task 2 (GREEN, `98a2bffe`) added
+  `getterSourcedSuperInit`: declines an abstract parent, a parent without exactly one accessible
+  arguments-taking ctor, a host with no real class file or no `INSTANCE` singleton field, or any ctor
+  parameter with zero or >1 matching candidate. The candidate pool walks `rootInternalName`'s own superclass
+  chain (root first, `java.lang.Object` excluded, capped at 16 hops), collecting accessible non-static
+  `get*()` instance getters (`ACC_BRIDGE`/`ACC_SYNTHETIC` excluded) plus public static `access$get*$p`
+  bridges whose single parameter type is itself in the walked chain. `resolveSuperInit` gained a
+  `rootInternalName` parameter; marker/plain precedence completely untouched. Frozen boundary: exactly
+  `ModuleFacadeRuntimeBacking.kt`, matching the plan's own `<interfaces>` block (`RuntimeBackingSpec.kt` diff
+  empty). QUERYFACADE-01 deliberately NOT ticked — plan 04 (CLOSING) makes that call, gated on plan 03's real
+  http4k execution. NEXT STEP: plan 40.1-03 (real http4k execution proof). See
+  `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`.
+
+Progress: [█████░░░░░] 50% of v1.5's Phase 40.1 (2/4 plans; v1.5 overall; v1.0-v1.4 all previously shipped,
+  see MILESTONES.md; Phase 36, 37, 38, 39, 40 all CLOSED; Phase 40.1 wave 2 of 4 (plan 40.1-02, decision
+  half) COMPLETE 2026-09-16 — both the mechanism half (40.1-01) and the decision half (40.1-02) of the
+  `Query$` supertype fix are complete and unit-proven; real acceptance (plan 40.1-03) is next — Phase 41
+  (Milestone Acceptance) not yet planned)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 31 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
-  39-04, 40-01 through 40-11, 40.1-01) — Phase 39 and Phase 40 both CLOSED (Phase 40 FULLY closed, all 11
+- v1.5: 32 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
+  39-04, 40-01 through 40-11, 40.1-01, 40.1-02) — Phase 39 and Phase 40 both CLOSED (Phase 40 FULLY closed, all 11
   plans including its 4-plan gap-closure wave); Phase 40.1 (inserted, gates Phase 41's own SC5) wave 1 of 4
   complete; Phase 41 not yet planned
 
@@ -383,7 +404,9 @@ Progress: [██▓░░░░░░░] 25% of v1.5's Phase 40.1 (1/4 plans; 
   matrix legs; non-regression sweep; VARARG-01 bookkeeping call) completed 2026-09-16, ~50 min, 3 tasks —
   Phase 40 now FULLY closed, all 11 plans (7 original + 4 gap-closure) across a single continuous
   multi-session execution spanning 2026-09-16. Phase 40.1 plan 01 (wave 1, mechanism half: `SuperCtorArg` +
-  `moduleClass`'s N-argument super-init emission, TDD) completed 2026-09-16, ~20 min, 2 tasks.
+  `moduleClass`'s N-argument super-init emission, TDD) completed 2026-09-16, ~20 min, 2 tasks. Phase 40.1
+  plan 02 (wave 2, decision half: `resolveSuperInit`'s third, getter-sourced tier, TDD) completed
+  2026-09-16, ~15 min, 2 tasks.
 
 *Updated after each plan completion*
 | Phase 40 P05 | 25min | 3 tasks | 10 files |
@@ -391,6 +414,7 @@ Progress: [██▓░░░░░░░] 25% of v1.5's Phase 40.1 (1/4 plans; 
 | Phase 40 P07 | 35min | 3 tasks | 6 files |
 | Phase 40 P11 | 50min | 3 tasks | 8 files |
 | Phase 40.1 P01 | 20min | 2 tasks | 3 files |
+| Phase 40.1 P02 | 15min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -684,6 +708,21 @@ Recent decisions affecting current work:
   Arrow `Option`/`None` test staying green with zero changes. Getter-matching / host-scanning (deciding
   WHICH `SuperCtorArg` plan to build for a given real parent) deliberately stayed out of this plan —
   `ClassFileEditor` remains the one ASM-only, policy-free file; plan 40.1-02 owns that decision.
+- Plan 40.1-02 (2026-09-16, wave 2, decision half): `resolveSuperInit` gained a `rootInternalName` parameter
+  rather than widening `readHostShape`/`HostShape`'s existing single-class, no-inheritance-walk contract —
+  the new tier's superclass-chain walk is a genuinely different, root-relative, multi-class traversal.
+  `getterSourcedSuperInit` is all-or-nothing per constructor: any one unmatched or ambiguous parameter
+  declines the WHOLE tier back to `java.lang.Object`, mirroring this file's own pre-existing VALCLASS-01
+  "0 or >1 candidates => decline" idiom, reused for BOTH the parent's own ctor-candidate count and each
+  argument's own getter-candidate count. The candidate pool is built in two passes (collect the full ordered
+  chain of class NAMES first, then scan every visited class's MEMBERS against that already-complete set) so
+  a static `access$get*$p` bridge's own single parameter type can validate against the FULL chain, not just
+  classes visited earlier in a single interleaved pass — matches the real
+  `BiDiLensSpec.access$getSet$p(BiDiLensSpec)` shape where the accessor's declaring class and its own
+  parameter's class are the same class. Measured (not merely assumed) that the plan's own RED prediction for
+  both precedence tests didn't hold — they were already GREEN at HEAD, since marker/plain resolution is
+  unconditional and independent of the third tier; recorded honestly rather than forced, per the plan's own
+  explicit permission to do so.
 
 ### Pending Todos
 

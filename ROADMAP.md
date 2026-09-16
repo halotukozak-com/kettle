@@ -775,12 +775,31 @@ Plans:
       `src/main`, confirmed via `git diff --name-only` against the pre-plan commit. `QUERYFACADE-01`
       deliberately NOT ticked — plan 04 (CLOSING) makes that call, gated on plan 03's real http4k execution.
       See `.planning/phases/40.1-query-facade-supertype-fix/40.1-01-SUMMARY.md`.
-- [ ] 40.1-02-PLAN.md — (wave 2, TDD) decision half: `resolveSuperInit`'s third, getter-sourced tier
+- [x] 40.1-02-PLAN.md — (wave 2, TDD) decision half: `resolveSuperInit`'s third, getter-sourced tier
       (precedence marker > plain `()V` > getter-sourced > `java.lang.Object`), matching each super-ctor
       parameter type to exactly one accessible getter found by walking the real host's superclass chain.
       All-or-nothing: an ambiguous or unmatched parameter declines the whole tier to `java.lang.Object`
       rather than fabricating a value. Adds this repo's FIRST unit coverage of any supertype-resolution
-      tier, including a marker-precedence pin for the real Arrow `None`/`Option` path.
+      tier, including a marker-precedence pin for the real Arrow `None`/`Option` path. **COMPLETE**:
+      `getterSourcedSuperInit` declines an abstract parent, a parent without exactly one accessible
+      arguments-taking ctor, a host with no real class file or no `INSTANCE` singleton field, or any ctor
+      parameter with zero or >1 matching candidate — never a partial or fabricated `super()` call. The
+      candidate pool walks `rootInternalName`'s own superclass chain (root first, `java.lang.Object`
+      excluded, capped at 16 hops), collecting accessible non-static `get*()` instance getters
+      (`ACC_BRIDGE`/`ACC_SYNTHETIC` excluded — the real `BiDiLensSpec.getMulti()` bridge hazard) plus public
+      static `access$get*$p` bridges whose single parameter type is itself in the walked chain.
+      `resolveSuperInit` gained a `rootInternalName` parameter; marker/plain precedence is completely
+      untouched — only the `else` arm changed. Eight new unit cases against a synthetic three-level ASM
+      hierarchy (`SpecRoot`/`SpecBase`/`Meta`/`Fn`/`Q`) mirroring the real measured `Query`/`BiDiLensSpec`/
+      `LensSpec` shape: the happy path (real state-copy proof, asserted against the real singleton's own
+      value), marker-still-first/plain-still-second precedence pins, and five decline paths. Measured (not
+      assumed) that only the happy-path test was actually RED at HEAD — both precedence tests and all five
+      decline tests were already GREEN, since the pre-existing marker/plain branches are unconditional and
+      independent of the third tier; recorded honestly rather than forced. Frozen boundary: exactly
+      `ModuleFacadeRuntimeBacking.kt` under `src/main` (`RuntimeBackingSpec.kt` diff empty). Full
+      `:kettle-tasty-emitter:test` green (506 tests). `QUERYFACADE-01` deliberately NOT ticked — plan 04
+      (CLOSING) makes that call, gated on plan 03's real http4k execution. See
+      `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`.
 - [ ] 40.1-03-PLAN.md — (wave 3) real acceptance: derived `org/http4k/lens/Query$.class` must declare
       `super_class org/http4k/lens/BiDiLensSpec` (37-04 measured `java/lang/Object`), and a real Scala 3
       consumer must execute `LensSpecKt.string(Query)` on a real JVM returning the real `"query"` location —
@@ -876,7 +895,7 @@ ROADMAP CREATED 2026-09-12).
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
-| 40.1. Query$ Facade Supertype Fix                 | v1.5      | 1/4            | In Progress | -          |
+| 40.1. Query$ Facade Supertype Fix                 | v1.5      | 2/4            | In Progress | -          |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
