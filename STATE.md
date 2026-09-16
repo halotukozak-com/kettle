@@ -2,7 +2,52 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: "Phase 38 (Companion-Surface Backing) COMPLETE 2026-09-14 -- COMPANION-01 + COMPANION-02 Validated,
+status: "Phase 39 (Default-Parameter Bridge Exposure) COMPLETE 2026-09-16 -- DEFAULTBRIDGE-01 Validated, 4
+  plans, four PASS verdicts (SC1-SC4) each citing plans 39-01/39-02/39-03's own already-committed
+  task-level evidence (real kotlinx-datetime-jvm:0.8.0 atStartOfDayIn/toInstant callable without
+  constructing OverloadMarker, both Scala 3 matrix legs -- default resolved 3.9.0, LTS floor 3.3.8 --
+  identical execution values 2024-01-01T00:00:00Z/2024-01-01T12:00:00Z on both legs; zero regression to the
+  v1.1 DEFARG-01/02/03 mechanism, confirmed via kettle-mapper's own golden-byte-movement audit, UNEXPECTED:
+  0). UNLIKE every prior v1.5 closing plan (36-02/37-07/38-06), this closing plan's own originally-specified
+  full blanket-gate re-sweep (six commands, --rerun-tasks, both matrix legs) was explicitly NOT re-run -- a
+  prior execution attempt was interrupted mid-flight by direct user instruction (\"skipnijmy te testy.
+  zrobimy full rerun na koniec milestone\" -- let's skip these tests, we'll do a full rerun at the end of
+  the milestone), deferred to a milestone-end v1.5 full rerun covering Phases 39/40/41 together, logged as
+  deferred-items.md's own named third entry. DEFAULTBRIDGE-01's own acceptance bar instead stands entirely
+  on already-committed, independently-green task-level evidence: plan 39-01's kettle-tasty-emitter
+  golden-byte-movement audit (461->465 tests, 0 failures, UNEXPECTED: 0), plan 39-02's kettle-mapper
+  golden-byte-movement audit (246 tests, 0 failures, DEFARG-01/02/03 exclusion guard unchanged) plus its
+  synthetic defaultBridgeFixture rung-3 proof (both legs), plan 39-03's real kotlinx-datetime-jvm rung-3
+  proof (both legs), and a fresh, independently-confirmed full :kettle-compiler-plugin:test --rerun-tasks
+  run this session (452 tests, BUILD SUCCESSFUL, 0 failures -- verifying an unrelated
+  InnerClassDifferentialTest fix, commit 504c9b4d, cited only to establish that module's current health).
+  Frozen boundary: FOUR src/main files carry DEFAULTBRIDGE-01's own semantic logic --
+  KotlinToScala3Mapper.kt/RuntimeBackingSpec.kt/DefaultForwarderRuntimeBacking.kt (the plan's own
+  three-file expectation) plus OperatorAliasRuntimeBacking.kt (an exhaustiveness-only Rule-3 auto-fix from
+  plan 39-01, forced by the compiler once DefaultReceiverSource grew LOAD_LEADING_PARAM as a new enum case)
+  -- attributed via commit-level inspection (exactly two commits, bbbc0e7c and bdd27331, carry the real
+  semantic diff) rather than a literal git diff --name-only emptiness, since a large, unrelated, concurrent,
+  user-authorized repo-wide cleanup wave (ktlint reformatting, a new kettle-util shared module,
+  GSD-process-comment stripping, if/else-to-when control-flow refactors, two small unrelated bugfixes)
+  landed roughly 70 additional src/main commits across every kettle-* module during this phase's own
+  execution window (2026-09-14 through 2026-09-16) -- already disclosed by 39-02-SUMMARY.md and
+  39-03-SUMMARY.md at the time, re-confirmed at this closing plan. Two carried-forward findings named and
+  routed to Phase 41/future: the class/object-member extension-function-with-default-parameter shape
+  (receiverParam != null && !jvmOwnerIsStatic still produces only the uncallable full-arity form, a real
+  but narrower gap than DEFAULTBRIDGE-01's own literal scope), and the invoke$default/jvmMethodName bonus
+  fix (DefaultForwarderRuntimeBacking still hardcodes \"${forwarder.name}$default\" instead of consulting
+  def.jvmMethodName, so Response$Companion/Request$Companion's own residual invoke$default(...) skips from
+  38-05-SUMMARY.md stay unfixed -- a deliberate PLANNER DECISION from plan 39-02's own planning stage).
+  REQUIREMENTS.md: DEFAULTBRIDGE-01 ticked [x]/Validated, confirmed as the ONLY plan across the whole phase
+  to touch that file (git log --oneline 4c7d161b..HEAD~1 -- .planning/REQUIREMENTS.md empty before this
+  plan's own commit). ROADMAP.md: Phase 39 [x] complete, Progress row 4/4 Complete 2026-09-16, v1.5
+  milestone-summary paragraph updated to '4/6 phases, 19 plans complete'. All three files hand-edited (this
+  project's own discipline -- no gsd-tools state-mutating subcommand invoked), re-read to confirm
+  frontmatter still parses as valid YAML before committing. Commits: 500cb90d (Task 2, frozen-boundary
+  proof + gate evidence + deferred-items.md), plus Task 3's own closing commit. See
+  .planning/phases/39-default-parameter-bridge-exposure/39-04-SUMMARY.md. NEXT STEP: /gsd:plan-phase 40
+  (Generic-Array Vararg Support -- VARARG-01, independent root-cause investigation).
+  // PRIOR: Phase 38 (Companion-Surface Backing) COMPLETE 2026-09-14 -- COMPANION-01 + COMPANION-02 Validated,
   6 plans, full blanket gate green on both Scala 3 matrix legs (default leg, resolved 3.9.0, 8 commands --
   kettle-model/kettle-metadata-frontend/kettle-mapper/kettle-tasty-emitter/kettle-compiler-plugin/
   kettle-consumer/kettle-testkit plus the root `check` whole-build sweep across all nine subprojects:
@@ -250,30 +295,31 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** Phase 39 — Default-Parameter Bridge Exposure (v1.5 Engine Gap Closure), not yet planned
+**Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure), not yet planned
 
 ## Current Position
 
-Phase: 39 of 41 (Default-Parameter Bridge Exposure)
+Phase: 40 of 41 (Generic-Array Vararg Support)
 Plan: 0 of TBD in current phase
-Status: Phase 38 (Companion-Surface Backing) CLOSED 2026-09-14 — COMPANION-01 + COMPANION-02 Validated.
-  Phase 39 not yet planned.
-Last activity: 2026-09-14 — Executed plan 38-06 (Phase 38's closing plan): full blanket gate green on both
-  Scala 3 matrix legs (default leg resolved 3.9.0, 260c/1724t/0f across 8 commands including the root
-  `check` whole-build sweep; LTS 3.3.8 260c/1724t/0f/3 pre-existing skips, matching Phase 37's own recorded
-  baseline exactly), frozen boundary proven (seven `src/main` files, identical to the plan's own pre-stated
-  expected shape), `38-GATE-EVIDENCE.md` written with four PASS verdicts (no PARTIAL), COMPANION-01 +
-  COMPANION-02 both ticked `[x]`/Validated in REQUIREMENTS.md. NEXT STEP: `/gsd:plan-phase 39`.
+Status: Phase 39 (Default-Parameter Bridge Exposure) CLOSED 2026-09-16 — DEFAULTBRIDGE-01 Validated.
+  Phase 40 not yet planned.
+Last activity: 2026-09-16 — Executed plan 39-04 (Phase 39's closing plan): frozen-boundary proof +
+  `39-GATE-EVIDENCE.md` written with four PASS verdicts (SC1-SC4), each citing plans 39-01/39-02/39-03's own
+  already-committed task-level evidence (real `kotlinx-datetime-jvm:0.8.0`, both Scala 3 matrix legs). The
+  plan's own originally-specified full blanket-gate re-sweep was explicitly deferred to a milestone-end v1.5
+  full rerun per direct user instruction mid-session (logged in `deferred-items.md`), NOT run this closing
+  plan — a departure from Phase 36/37/38's own closing-plan precedent, explicitly disclosed rather than
+  fabricated. DEFAULTBRIDGE-01 ticked `[x]`/Validated in REQUIREMENTS.md. NEXT STEP: `/gsd:plan-phase 40`.
 
-Progress: [████████░░] 50% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 3 of 6 v1.5 phases
-  fully done — Phase 36, Phase 37, and Phase 38 all COMPLETE — Phase 39 not yet planned)
+Progress: [███████░░░] 67% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 4 of 6 v1.5 phases
+  fully done — Phase 36, Phase 37, Phase 38, and Phase 39 all COMPLETE — Phase 40 not yet planned)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 15 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06) — Phase 38
-  now CLOSED
+- v1.5: 19 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
+  39-04) — Phase 39 now CLOSED
 
 **By Milestone:**
 
@@ -284,7 +330,7 @@ Progress: [████████░░] 50% (v1.5; v1.0-v1.4 all previously s
 | v1.2 | 6 | 36 | Shipped 2026-09-06 |
 | v1.3 | 5 | 22 | Shipped 2026-09-09 |
 | v1.4 | 7 | 41 | Shipped 2026-09-12 |
-| v1.5 | 6 | 15 | In progress (3/6 phases closed) |
+| v1.5 | 6 | 19 | In progress (4/6 phases closed) |
 
 **Recent Trend:**
 - v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12, same
@@ -295,7 +341,12 @@ Progress: [████████░░] 50% (v1.5; v1.0-v1.4 all previously s
   alternate-name member) completed 2026-09-14, ~70 min. Phase 38 plan 05 (real-http4k rung-3 convergence)
   completed 2026-09-14, ~90 min. Phase 38 plan 06 (CLOSING: full blanket gate on both matrix legs + gate
   evidence + COMPANION-01/02 tick) completed 2026-09-14 — Phase 38 closed two days after it started, all 6
-  plans across two sessions.
+  plans across two sessions. Phase 39 plan 01 (emitter generalization) completed 2026-09-14, ~35 min. Phase
+  39 plan 02 (mapper gate relaxation + synthetic fixture rung-3) completed 2026-09-14, ~80 min. Phase 39
+  plan 03 (real kotlinx-datetime rung-3, both legs) completed 2026-09-15, ~4 min of active execution
+  (resuming an already-diagnosed plan). Phase 39 plan 04 (CLOSING: frozen-boundary proof + gate evidence +
+  DEFAULTBRIDGE-01 tick, full blanket-gate re-sweep explicitly deferred to milestone-end per user direction)
+  completed 2026-09-16 — Phase 39 closed across three sessions spanning 2026-09-14 through 2026-09-16.
 
 *Updated after each plan completion*
 
@@ -423,6 +474,55 @@ Recent decisions affecting current work:
   38-04) gained a fourth entry (the stale `kettle.companionEvidence.dir`/`kettle.dataObjectEvidence.dir`
   regeneration hazard, recurring on every plan from 38-02 onward) plus a closing line marking the file
   complete as of Phase 38's close.
+- Phase 39 planner-level decision (locked 2026-09-14, executed 2026-09-14/15): the mapper's default-overload-
+  synthesis gate (`KotlinToScala3Mapper.mapFunction`) is relaxed from `receiverParam == null` to
+  `receiverParam == null || jvmOwnerIsStatic` — NOT to `|| true` unconditionally. `jvmOwnerIsStatic` is
+  hardcoded `true` at exactly one call site (`mapFile`'s own top-level-function walk) and `false` at the
+  other four (class/enum/companion member functions), so the relaxed gate admits exactly the measured target
+  shape (a top-level/file-facade extension function with a trailing default parameter, the real
+  `kotlinx-datetime` `atStartOfDayIn`/`toInstant` shape) while deliberately continuing to exclude the
+  unmeasured class/object/companion-member-extension-function shape. The emitter-side half needed its own
+  generalization first (plan 39-01, `DefaultReceiverSource.LOAD_LEADING_PARAM`) — the mapper gate alone would
+  have synthesized a reduced-arity overload the emitter then mis-shaped (loading `this`/`GETSTATIC` instead
+  of the extension receiver's own leading parameter), per 39-RESEARCH.md's own root-cause analysis.
+- Plan 39-01 (2026-09-14): `OperatorAliasRuntimeBacking.emitBody`'s own receiver `when` also switches on the
+  shared `DefaultReceiverSource` enum and is compiler-enforced exhaustive; adding `LOAD_LEADING_PARAM` broke
+  its compilation even though the plan's own interfaces block only called out `RuntimeBackingSpec.kt`'s
+  sidecar `when`-expressions. Fixed inline (Rule 3, blocking issue): a documented `error(...)` branch, since
+  an `OperatorAlias` can never actually carry `LOAD_LEADING_PARAM` in practice (22-02's own
+  `extensionOperatorAliasForwarders` already routes extension operators through the ordinary `Forwarder`
+  shape instead).
+- Plan 39-02 (2026-09-14): a real Scala 3 dot-syntax call to a top-level Kotlin extension function needs an
+  explicit `import <pkg>.<methodName>` in scope — standard Scala 3 extension-method resolution (an extension
+  member outside the receiver's own companion object is never found via bare dot-syntax without an import),
+  re-confirmed here for `kettle.defaultbridge.describe`, matching this project's own prior
+  `ExtensionContextParamProofTest` finding for an unrelated fixture (`kettle.extctx.doubled`) — not a Kettle
+  representability gap. Large, unrelated, concurrent, user-authorized commits (a comment de-slop pass, and a
+  bigger if/else-to-when control-flow refactor spanning `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/
+  `kettle-metadata-frontend`) landed on `master` during this plan's own execution window, widening the raw
+  `git diff --name-only` frozen-boundary check well beyond this plan's own three-file scope — confirmed
+  neither commit touches production logic this plan is responsible for beyond restyling files 39-01/39-02
+  themselves already legitimately modified, every one of this plan's own tests (including the rung-3 E2E
+  proof) re-run AFTER the refactor landed and stayed green.
+- Plan 39-03 (2026-09-15): deliberately did NOT add a dedicated `localDateTimeToInstant` exercise
+  (39-RESEARCH.md's own Open Question 3 cheap-widening suggestion) — out of scope per this plan's own literal
+  Task 1 action (which names only `atStartOfDayIn`/`toInstant`), named explicitly rather than silently
+  skipped, since the fix mechanism is general and the two exercised targets already prove it. The same
+  concurrent-commit widening 39-02 found continued into this plan's own execution window; re-confirmed as
+  NOT caused by this plan's own two commits (`38f3a344`/`2f45cc69`), which touch zero `src/main` files.
+- Plan 39-04 (2026-09-16, CLOSING): a PRIOR execution attempt of this plan was mid-flight through Task 1's
+  own full blanket-gate sweep when the user directly interrupted it ("skipnijmy te testy. zrobimy full rerun
+  na koniec milestone" — let's skip these tests, we'll do a full rerun at the end of the milestone),
+  explicitly redirecting this closing plan to DEFER the full blanket-gate re-sweep to a milestone-end v1.5
+  full rerun covering Phases 39/40/41 together, rather than re-running it now — the first v1.5 closing plan
+  to depart from Phase 36/37/38's own "always re-run the full gate at closing time" precedent, done openly
+  (deferred-items.md's own third entry) rather than silently. The frozen-boundary proof could not reproduce a
+  literal narrow `git diff --name-only` emptiness on the three ROADMAP-named conditional modules (already
+  widened by 39-02/39-03's own concurrent-commit finding, now further widened by ~70 additional commits from
+  an independent repo-wide cleanup initiative spanning this whole phase's execution window) — resolved by
+  commit-level attribution instead: exactly two commits (`bbbc0e7c`, `bdd27331`) carry DEFAULTBRIDGE-01's own
+  semantic fix logic, confirmed by per-commit `git show --stat` plus a fresh `grep -n` re-confirmation that
+  the gate line and `LOAD_LEADING_PARAM`'s wiring are both still present verbatim in `HEAD`.
 
 ### Pending Todos
 
@@ -430,46 +530,63 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
 
 ### Blockers/Concerns
 
-No active blockers. Phase 38 is CLOSED (6/6 plans complete); Phase 39 (Default-Parameter Bridge Exposure) is
+No active blockers. Phase 39 is CLOSED (4/4 plans complete); Phase 40 (Generic-Array Vararg Support) is
 next, not yet planned.
 
 **LOAD-BEARING INVARIANT (confirmed at Phase 37's own close, 37-07, 2026-09-13; reconfirmed untouched at
-Phase 38's own close, 38-06, 2026-09-14):**
+Phase 38's own close, 38-06, 2026-09-14; reconfirmed untouched at Phase 39's own close, 39-04, 2026-09-16 —
+`Scala3TreePickler.kt` DID change this phase, but a hand-inspected, formatting-only diff, `owner = null`
+confirmed still present verbatim at every one of its pre-existing call sites):**
 `Scala3TreePickler.primaryConstructor`'s call site must keep `owner = null` — do NOT thread a real
 enclosing owner into it in a future phase without first re-pointing
 `PerUnitEmissionRobustnessTest`'s (ROBUST-01's own) regression trigger, or that fixture's `skipped`
 assertions go vacuous (the exact staleness mode 37-02 already measured and fixed once for the METHOD-level
 path 37-01 closed). The refreshed STALENESS MARKER in `PerUnitEmissionRobustnessTest.kt`'s own class KDoc
-documents this explicitly. Phase 38 touched none of `Scala3TreePickler.kt` — confirmed by the frozen-
-boundary diff in `.planning/phases/38-companion-surface-backing/evidence/38-06-frozen-boundary.txt`.
+documents this explicitly.
 
-**Carried forward (38-06, 2026-09-14), four items, none fixed this phase, all named and routed — full
-detail in `.planning/phases/38-companion-surface-backing/deferred-items.md` (now marked complete) and
-`.planning/phases/38-companion-surface-backing/38-GATE-EVIDENCE.md`'s own "Carried forward, not fixed"
+**Carried forward (39-04, 2026-09-16), five items, none fixed this phase, all named and routed — full
+detail in `.planning/phases/39-default-parameter-bridge-exposure/deferred-items.md` (now marked complete)
+and `.planning/phases/39-default-parameter-bridge-exposure/39-GATE-EVIDENCE.md`'s own "Scope Held"
 section:**
-1. **The `Query$` module-facade `super_class` defect** (Phase 37's own 37-04 finding, re-confirmed this
-   phase as a structurally DIFFERENT root cause from COMPANION-01/02 by `38-RESEARCH.md`'s own Open
-   Question 4): `ModuleFacadeRuntimeBacking.resolveSuperInit`'s silent `java.lang.Object` fallback fires
-   when the real parent class has no accessible no-arg/`DefaultConstructorMarker` constructor —
-   `BiDiLensSpec`'s real, only constructor takes 4 required arguments. Confirmed untouched by a zero-match
-   `resolveSuperInit` grep on every Phase 38 commit that changed `ModuleFacadeRuntimeBacking.kt`. Routed to
-   Phase 41 / a future milestone. Still has no requirement ID.
-2. **The metadata-invisible 1-arg `create(Status)` `@JvmOverloads` overload**: `Response$Companion`'s real
+1. **The class/object-member extension-function-with-default-parameter shape** (this phase's own PLANNER
+   DECISION, plan 39-02's objective): `receiverParam != null && !jvmOwnerIsStatic` still produces only the
+   uncallable full-arity form, unmeasured and unfixed, confirmed unchanged by
+   `DefaultArgumentMappingTest.kt`'s own pre-existing test. No regression (it already didn't work before
+   this phase), but a real, narrower gap than DEFAULTBRIDGE-01's own literal scope. No requirement ID; not
+   previously tracked anywhere. Routed to Phase 41/future.
+2. **The `invoke$default`/`jvmMethodName` bonus fix** (39-RESEARCH.md Pitfall 5 / Open Question 1) —
+   `DefaultForwarderRuntimeBacking.verify`/`emitBody` still hardcode `"${forwarder.name}$default"` as the
+   target `$default` method name (never `def.jvmMethodName`), so `Response$Companion`/`Request$Companion`'s
+   own residual `invoke$default(...)` skips (38-05-SUMMARY.md finding) are NOT fixed by this phase —
+   deliberately deferred, a PLANNER DECISION from plan 39-02's own planning stage. Still has no dedicated
+   requirement ID. Routed to Phase 41/future.
+3. **The `Query$` module-facade `super_class` defect** (Phase 37's own 37-04 finding, re-confirmed a
+   structurally DIFFERENT root cause from COMPANION-01/02 by `38-RESEARCH.md`'s own Open Question 4):
+   `ModuleFacadeRuntimeBacking.resolveSuperInit`'s silent `java.lang.Object` fallback fires when the real
+   parent class has no accessible no-arg/`DefaultConstructorMarker` constructor. Confirmed untouched this
+   phase too (zero `resolveSuperInit` matches in any Phase 39 commit). Routed to Phase 41 / a future
+   milestone. Still has no requirement ID.
+4. **The metadata-invisible 1-arg `create(Status)` `@JvmOverloads` overload**: `Response$Companion`'s real
    compiled bytecode declares a genuinely separate, non-`$default` 1-arg `create(Status)` overload,
-   invisible at the `kotlin-metadata-jvm` level entirely. Routed to Phase 39 (DEFAULTBRIDGE-01) — needs
-   bytecode-level `@JvmOverloads` detection, structurally outside Phase 38's `JvmSignatureFacts`-wiring
-   mechanism.
-3. **The IR-path asymmetry**: `IrModuleExtractor` does not compute `jvmGetterName`/`jvmFieldName`/
-   `jvmMethodName` at all — null on that path by construction. Deliberate
-   (`38-RESEARCH.md` Open Question 2) — COMPANION-01/02's own acceptance criteria are explicitly
-   jar-derivation (metadata-path) scenarios.
-4. **The stale `kettle.dataObjectEvidence.dir`/`kettle.companionEvidence.dir` Gradle-property evidence
-   regeneration hazard** (pre-existing, first logged by 37-03 below; recurred on every single Phase 38 plan
-   from 38-02 through this closing plan) — a module test-suite run regenerates OTHER, already-committed
-   evidence `.txt` files with fresh non-deterministic temp-dir paths, worked around each time by reverting
-   drifted files and deleting stray regenerated ones. Still not fixed — a future plan could point both
-   properties at a build-output path copied into the committed `evidence/` directory only by an explicit,
-   deliberate step.
+   invisible at the `kotlin-metadata-jvm` level entirely. Phase 38 routed this to Phase 39, but
+   `39-RESEARCH.md`'s own Pitfall 4 explicitly excluded it from this phase's own scope (`@JvmOverloads`
+   generates multiple, genuinely separate real JVM methods per defaulted-parameter suffix — a
+   STRUCTURALLY DIFFERENT mechanism from the `$default`/`OverloadMarker` mask/marker bridge DEFAULTBRIDGE-01
+   actually targets, confirmed by direct `KmClass.functions` inspection: `create(Status)` is invisible at
+   the metadata level entirely). RE-ROUTED to Phase 41 / a future milestone — still needs bytecode-level
+   `@JvmOverloads` detection (ASM-level, not `kotlin-metadata-jvm`-level).
+5. **The stale `kettle.dataObjectEvidence.dir`/`kettle.companionEvidence.dir`-class Gradle-property evidence
+   regeneration hazard** (pre-existing, first logged by 37-03 below; recurred again this phase — a prior,
+   user-interrupted attempt at plan 39-04's own Task 1 regenerated six evidence files elsewhere in this repo
+   with non-deterministic temp-dir paths, reverted via `git checkout --` before this plan's own resumed
+   execution). Still not fixed — a future plan could point every one of these properties at a build-output
+   path copied into the committed `evidence/` directory only by an explicit, deliberate step.
+6. **The IR-path asymmetry** (Phase 38's own Open Question 2, unchanged this phase): `IrModuleExtractor`
+   still does not compute `jvmGetterName`/`jvmFieldName`/`jvmMethodName` at all — null on that path by
+   construction. Deliberate, not a bug — COMPANION-01/02's/DEFAULTBRIDGE-01's own acceptance criteria are
+   all explicitly jar-derivation (metadata-path) scenarios; the IR path inherits Phase 39's fix with zero
+   IR-extractor change for the same reason, confirmed by the frozen-boundary's own negative proof on
+   `kettle-compiler-plugin/src/main`.
 
 **Non-blocking (37-07, 2026-09-13):** Task 1's own full blanket gate run (the first Phase 37 invocation to
 exercise `kettle-gradle-plugin`'s FULL test suite via the root `check` sweep, not just 34.1-08's own
@@ -542,27 +659,31 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 
 ## Session Continuity
 
-Last session: 2026-09-14 — Executed 38-06-PLAN.md (Phase 38's sixth and CLOSING plan): Task 1 (`d750684`)
-  ran the full blanket gate strictly sequentially on both Scala 3 matrix legs — default leg (resolved
-  3.9.0): 8 commands (`kettle-model`/`kettle-metadata-frontend`/`kettle-mapper`/`kettle-tasty-emitter`/
-  `kettle-compiler-plugin`/`kettle-consumer`/`kettle-testkit` plus the root `check` whole-build sweep),
-  BUILD SUCCESSFUL throughout, 260 classes/1724 tests/0 failures/0 errors; LTS 3.3.8 floor: the same 8
-  commands, BUILD SUCCESSFUL, 260 classes/1724 tests/0 failures/3 pre-existing version-gated skips
-  (the identical `ExtensionAmbiguityAcceptanceTest` trio Phase 37 already recorded). Along the way, reverted
-  five earlier plans' own committed evidence files that the stale `kettle.companionEvidence.dir` property
-  regenerated with non-deterministic temp-dir paths, and deleted two stray untracked 38-01 files (see
-  Blockers/Concerns). Task 2 (`17899ce`) proved the frozen boundary (SEVEN `src/main` files, identical to
-  this plan's own pre-stated expected shape) and wrote `38-GATE-EVIDENCE.md`: four PASS verdicts (SC1-SC4,
-  no PARTIAL), all four carried-forward findings named and routed, `37-GATE-EVIDENCE.md` itself confirmed
-  untouched. Task 3 hand-edited `REQUIREMENTS.md` (COMPANION-01 + COMPANION-02 both ticked `[x]`/Validated,
-  confirmed the ONLY commit across the whole phase touching that file), `ROADMAP.md` (Phase 38 `[x]`
-  complete, Progress row 6/6 Complete 2026-09-14, all six plans listed with outcomes, v1.5 milestone-summary
-  paragraph updated to "3/6 phases, 15 plans complete"), and this file — all hand-edited per this project's
-  own discipline, no `gsd-tools` state-mutating subcommand invoked, frontmatter re-read to confirm it still
-  parses as valid YAML before committing. `MetadataModuleExtractor.kt`'s user-owned uncommitted edit
-  verified unchanged (`git status --porcelain`) before and after this entire plan's execution.
-Stopped at: Plan 38-06 COMPLETE — Phase 38 (Companion-Surface Backing) CLOSED, COMPANION-01 + COMPANION-02
-  Validated. See .planning/phases/38-companion-surface-backing/38-06-SUMMARY.md.
-  Next: `/gsd:plan-phase 39` (Default-Parameter Bridge Exposure — DEFAULTBRIDGE-01, independent root-cause
+Last session: 2026-09-16 — Executed 39-04-PLAN.md (Phase 39's fourth and CLOSING plan), WITH A USER-DIRECTED
+  SCOPE CHANGE: a PRIOR execution attempt of this same plan was mid-flight through Task 1's own full
+  blanket-gate sweep when the user directly interrupted it ("skipnijmy te testy. zrobimy full rerun na
+  koniec milestone" — let's skip these tests, we'll do a full rerun at the end of the milestone), redirecting
+  this closing plan to DEFER the full blanket-gate re-sweep to a milestone-end v1.5 full rerun covering
+  Phases 39/40/41 together, rather than re-running it now. That prior attempt was killed cleanly (no
+  orphaned Gradle processes); its one side effect (six evidence files elsewhere in this repo regenerated
+  with non-deterministic temp-dir paths by the known stale-property bug) was reverted via `git checkout --`
+  before this session resumed; `git status --porcelain` confirmed clean both before and after. Task 1 was
+  therefore SKIPPED per the scope change (not run, not fabricated). Task 2 (`500cb90d`) proved the frozen
+  boundary — commit-level attribution (exactly two commits, `bbbc0e7c`/`bdd27331`, carry DEFAULTBRIDGE-01's
+  own semantic logic across FOUR `src/main` files) against a much wider raw `git diff` caused by an
+  unrelated, concurrent, user-authorized repo-wide cleanup wave (already disclosed by 39-02/39-03-SUMMARY.md)
+  — and wrote `39-GATE-EVIDENCE.md`: four PASS verdicts (SC1-SC4), each citing plans 39-01/39-02/39-03's own
+  already-committed task-level evidence instead of a fresh sweep, honestly documenting the blanket-gate
+  deferral rather than fabricating one. `deferred-items.md` created (Phase 39's first plan to touch it) with
+  three named entries: the blanket-gate deferral, the class/object-member extension-function-with-default
+  shape, and the `invoke$default`/`jvmMethodName` bonus fix. Task 3 hand-edited `REQUIREMENTS.md`
+  (DEFAULTBRIDGE-01 ticked `[x]`/Validated, confirmed the ONLY commit across the whole phase touching that
+  file), `ROADMAP.md` (Phase 39 `[x]` complete, Progress row 4/4 Complete 2026-09-16, all four plans listed
+  with outcomes, v1.5 milestone-summary paragraph updated to "4/6 phases, 19 plans complete"), and this file
+  — all hand-edited per this project's own discipline, no `gsd-tools` state-mutating subcommand invoked,
+  frontmatter re-read to confirm it still parses as valid YAML before committing.
+Stopped at: Plan 39-04 COMPLETE — Phase 39 (Default-Parameter Bridge Exposure) CLOSED, DEFAULTBRIDGE-01
+  Validated. See .planning/phases/39-default-parameter-bridge-exposure/39-04-SUMMARY.md.
+  Next: `/gsd:plan-phase 40` (Generic-Array Vararg Support — VARARG-01, independent root-cause
   investigation).
-Resume file: .planning/phases/38-companion-surface-backing/38-06-SUMMARY.md
+Resume file: .planning/phases/39-default-parameter-bridge-exposure/39-04-SUMMARY.md
