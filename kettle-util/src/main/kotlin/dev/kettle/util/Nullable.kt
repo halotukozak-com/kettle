@@ -50,6 +50,9 @@ inline fun <T> nullable(op: context(BreakContext) () -> T): T? {
     }
 }
 
+context(_: BreakContext)
+fun <R, T : R> Result<T>.getOrAbort(): R = getOrElse { abort() }
+
 @OptIn(ExperimentalContracts::class)
 inline fun breakable(op: context(BreakContext) () -> Unit) {
     contract { callsInPlace(op, InvocationKind.AT_MOST_ONCE) }

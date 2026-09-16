@@ -225,7 +225,7 @@ internal object DefaultForwarderRuntimeBacking {
         }
 
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
-            ok.forEach { forwarder ->
+            for (forwarder in ok) {
                 method(forwarder.name, forwarder.descriptor) {
                     this.emitBody(forwarder)
                 }

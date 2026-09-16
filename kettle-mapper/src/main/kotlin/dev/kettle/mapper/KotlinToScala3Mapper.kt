@@ -35,7 +35,6 @@ import dev.kettle.util.nn
 import dev.kettle.util.nullable
 import dev.kettle.util.reason
 import dev.kettle.util.success
-import dev.kettle.util.takeIf
 
 /**
  * One Scala 3 source unit plus what the emitter needs to know about its class files.
@@ -259,7 +258,7 @@ class KotlinToScala3Mapper {
         }
     }
 
-    private fun KClassDecl.mapTopLevelClass(pkg: String,): List<MappedUnit> = nullable {
+    private fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullable {
         when (kind) {
             KDeclKind.OBJECT -> {
                 val objectDef = mapObjectDef(pkg, simpleName, this, isSynthetic = false).nn()
@@ -275,8 +274,10 @@ class KotlinToScala3Mapper {
                 // which nested children actually mapped. A nested OBJECT/ENUM_CLASS stays out of
                 // scope here and is refused as NESTED_CLASS.
                 val nestedDecls = nested
+                    .asSequence()
                     .filterNot { it.isCompanion }
                     .filter { it.visibility == KVisibility.PUBLIC }
+                    .toList()
                 // An `inner class` is routed through the SAME companion-hosted
                 // nested-class mechanism as a static nested class — with its outer instance
                 // folded into primaryConstructorParams as a leading value parameter by IrModuleExtractor
@@ -291,7 +292,7 @@ class KotlinToScala3Mapper {
                 // populated exclusively by `refuse` here), so it threads flags through instead — the same
                 // pattern mapTypeAlias uses for a generic alias.
                 val refusedInner = nestedDecls.filter { it.isInner && innerRefusalReason(this, it) != null }
-                refusedInner.forEach { bad ->
+                for (bad in refusedInner) {
                     context(bad.location) {
                         refuse(
                             UnsupportedConstruct.INNER_CLASS,
@@ -357,11 +358,7 @@ class KotlinToScala3Mapper {
                         val ownerRef = Scala3TypeRef(pkg, simpleName)
                         mapped.copy(
                             jvmFacadeInternalName = JvmErasure.internalNameOf(
-                                Scala3TypeRef(
-                                    "",
-                                    childDecl.simpleName,
-                                    owner = ownerRef,
-                                ),
+                                Scala3TypeRef("", childDecl.simpleName, owner = ownerRef),
                             ),
                         )
                     }
@@ -381,17 +378,9 @@ class KotlinToScala3Mapper {
                 val classDef = mapClassDef(pkg, childIsEmittable).nn()
                 val companion = companion
                 var objectDef = when {
-                    isData -> {
-                        mapDataClassCompanion(pkg, this, classDef, companion).nn()
-                    }
-
-                    companion != null -> {
-                        mapObjectDef(pkg, simpleName, companion, isSynthetic = false).nn()
-                    }
-
-                    else -> {
-                        null
-                    }
+                    isData -> mapDataClassCompanion(pkg, this, classDef, companion).nn()
+                    companion != null -> mapObjectDef(pkg, simpleName, companion, isSynthetic = false).nn()
+                    else -> null
                 }
                 if (nestedClasses.isNotEmpty() || nestedSealedChildMapped.isNotEmpty()) {
                     // A plain `sealed class` with no Kotlin companion at all still needs somewhere to host
@@ -428,7 +417,7 @@ class KotlinToScala3Mapper {
      * Maps a Kotlin `enum class` to a Scala 3 enum root plus its companion. [EnumSynthesis] holds the
      * synthesis rules themselves and the exact member table they produce.
      */
-    private fun KClassDecl.mapEnumClass(pkg: String,): MappedUnit? = nullable {
+    private fun KClassDecl.mapEnumClass(pkg: String): MappedUnit? = nullable {
         context(location) {
             if (enumEntries.isEmpty()) {
                 refuseAndAbort(UnsupportedConstruct.OTHER, "enum class", fullName, "has no entries")
@@ -670,7 +659,7 @@ class KotlinToScala3Mapper {
 
             val isTrait = kind == KDeclKind.INTERFACE
 
-            val classParent: Scala3TypeRef? = takeIf(!isTrait) {
+            val classParent: Scala3TypeRef? = if (!isTrait) {
                 when (val superRef = superClass) {
                     null -> {
                         Scala3TypeRef.OBJECT
@@ -681,6 +670,8 @@ class KotlinToScala3Mapper {
                         superRef.toScala3()
                     }
                 }
+            } else {
+                null
             }
             val mappedInterfaces = superInterfaces.map { ref ->
                 ref.refuseAndAbortIfUnrepresentable("class", fullName)
@@ -779,7 +770,8 @@ class KotlinToScala3Mapper {
                             params = mappedCtorParams.filterIndexed { i, _ -> i != index },
                             defaultForward = Scala3DefaultForward(
                                 droppedParams = listOf(mappedCtorParams[index]),
-                                mask = 1 shl index,
+                                mask =
+                                    1 shl index,
                             ),
                         )
                     }
@@ -828,13 +820,11 @@ class KotlinToScala3Mapper {
                     synthesizePartialCopy = !nested,
                 )
             }
-            val caseAccessors = (
-                if (isData) {
-                    mappedCtorParams.map { Scala3ValDef(it.name, it.type) }
-                } else {
-                    null
-                }
-            ).orEmpty()
+            val caseAccessors = if (isData) {
+                mappedCtorParams.map { Scala3ValDef(it.name, it.type) }
+            } else {
+                emptyList()
+            }
 
             // The child list comes from Kotlin's own whole-module frontend analysis
             // (IrClass.sealedSubclasses, read by IrModuleExtractor) — Kettle runs no discovery pass
@@ -873,9 +863,11 @@ class KotlinToScala3Mapper {
                 caseAccessors = caseAccessors,
                 isSealed = emitSealed,
                 isAbstract = isAbstract && !isTrait,
-                annotations = takeIf(emitSealed) {
+                annotations = if (emitSealed) {
                     SealedHierarchySynthesis.childAnnotations(sealedSubclasses)
-                }.orEmpty(),
+                } else {
+                    emptyList()
+                },
             )
         }
     }

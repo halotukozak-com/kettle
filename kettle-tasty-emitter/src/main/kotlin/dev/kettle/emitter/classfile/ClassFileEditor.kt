@@ -245,7 +245,7 @@ object ClassFileEditor {
         // build() runs BEFORE <clinit> is written (not after, as a first read of the old code might
         // suggest) so any Emitter.appendToClinit registrations are known before <clinit>'s RETURN is
         // emitted — see the object KDoc.
-        val declared = mutableSetOf("<init>()V", "<clinit>()V", "MODULE\$" + selfDescriptor)
+        val declared = mutableSetOf("<init>()V", "<clinit>()V", $$"MODULE$$$selfDescriptor")
         val emitter = Emitter(writer, declared)
         emitter.build()
 
