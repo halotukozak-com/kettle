@@ -2,24 +2,30 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 39 (Default-Parameter Bridge Exposure) CLOSED 2026-09-16 — DEFAULTBRIDGE-01 Validated.
-stopped_at: Plan 40-06 complete; plan 40-07 (CLOSING) remains (wave 6/40-07 -- gate evidence, frozen-boundary
-  attribution, VARARG-01 bookkeeping call -- next)
-last_updated: "2026-09-16T17:40:00Z"
-last_activity: 2026-09-16 — Executed plan 40-06 (autonomous, 2 tasks) top to bottom. Measured, via javap plus
-  a throwaway scratch spike against the real http4k-core-6.58.0.0 jar, that routes(vararg RoutingHttpHandler)
-  and routes(vararg Pair<Method, HttpHandler>) collide on an identical Seq-shaped facade descriptor on the
-  derived org/http4k/routing/Http$package$ module facade (not HttpKt itself); plan 40-05's collision
-  fallback fires for real, and the TASTY pickler (40-04) is not coordinated with that later emitter-side
-  decision, so a real Scala T*/spread call COMPILES but throws NoSuchMethodError at real JVM execution.
-  Two new permanent tests render SC1/SC2 PARTIAL with the measured blocker quoted verbatim; SC3 (both
-  matrix legs green) and SC4 (zero pre-existing assertion weakened) both PASS.
+status: Phase 40 (Generic-Array Vararg Support) CLOSED 2026-09-16 — VARARG-01 stays Pending (SC1/SC2 measured
+  PARTIAL, not forced to a false tick).
+stopped_at: Phase 40 closed (40-07); Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) not yet
+  planned -- next step is /gsd:plan-phase 41
+last_updated: "2026-09-16T18:30:00Z"
+last_activity: 2026-09-16 — Executed plan 40-07 (CLOSING, autonomous, 3 tasks) top to bottom. Task 1 wrote
+  40-GATE-EVIDENCE.md -- SC1/SC2 PARTIAL (real http4k routes(vararg RoutingHttpHandler)/routes(vararg
+  Pair<Method, HttpHandler>) collide on an identical Seq-shaped facade descriptor; T* COMPILES but throws
+  NoSuchMethodError at real JVM execution, quoted verbatim from committed evidence), SC3/SC4 PASS; the
+  mid-phase VERDICT-C re-scope recorded as a first-class finding; frozen boundary commit-attributed to 11
+  src/main files, exactly matching this phase's own post-re-scope expectation with zero unexplained
+  divergence. Task 2 routed eight more deferred-items.md entries and made the bookkeeping call -- VARARG-01
+  LEFT [ ]/Pending in REQUIREMENTS.md (SC1/SC2's own measured PARTIAL defeats the requirement's own literal
+  acceptance bar) -- the first v1.5 closing plan to leave its own requirement open by design given a
+  measured PARTIAL, per this plan's own explicit instruction not to force a tick. Task 3 closed out
+  ROADMAP.md (Phase 40 [x], 7/7 Complete, v1.5 milestone-summary corrected to "5/6 phases, 26 plans
+  complete" -- a pre-existing staleness bug, the table already having drifted to "22 plans complete" before
+  this session) and this file.
 progress:
   total_phases: 7
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 26
   completed_plans: 26
-  percent: 96
+  percent: 97
 ---
 
 # Project State
@@ -30,15 +36,21 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure), plans 40-01..40-06
-  complete (40-06's own SC1/SC2 rendered PARTIAL against real http4k, measured not fabricated); plan 40-07
-  (closing) remains
+**Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure) CLOSED 2026-09-16, all
+  7 plans complete; VARARG-01 stays Pending (SC1/SC2 measured PARTIAL against real http4k, honestly
+  rendered, not forced). Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) is next, not yet
+  planned.
 
 ## Current Position
 
-Phase: 40 of 41 (Generic-Array Vararg Support)
-Plan: 6 of 7 in current phase (plan 40-07 remains — wave 6/40-07, CLOSING, next)
-Status: Phase 39 (Default-Parameter Bridge Exposure) CLOSED 2026-09-16 — DEFAULTBRIDGE-01 Validated.
+Phase: 41 of 41 (Milestone Acceptance — Consumer-Showcase Rewrite) — NOT YET PLANNED
+Plan: 0 of TBD in current phase (next step: /gsd:plan-phase 41)
+Status: Phase 40 (Generic-Array Vararg Support) CLOSED 2026-09-16 — all 7 plans complete. VARARG-01 stays
+  Pending in REQUIREMENTS.md: SC1/SC2 measured PARTIAL (real http4k `routes(vararg RoutingHttpHandler)`/
+  `routes(vararg Pair<Method, HttpHandler>)` collide on an identical Seq-shaped facade descriptor; a real
+  Scala T* call COMPILES but throws NoSuchMethodError at real JVM execution), SC3/SC4 PASS. See
+  `.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md` and
+  `.planning/phases/40-generic-array-vararg-support/40-07-SUMMARY.md`.
   Phase 40 plan 40-01 (foundational spike + permanent varargFixture infrastructure) COMPLETE 2026-09-16.
   Phase 40 plan 40-02 (generic kotlin.Array<T> representability) COMPLETE 2026-09-16.
   Phase 40 plan 40-03 (KValueParam.varargElementType extraction plumbing) COMPLETE 2026-09-16.
@@ -46,6 +58,8 @@ Status: Phase 39 (Default-Parameter Bridge Exposure) CLOSED 2026-09-16 — DEFAU
   Phase 40 plan 40-05 (forwarder Seq->Array bridge + synthetic rung-3 GREEN proof) COMPLETE 2026-09-16.
   Phase 40 plan 40-06 (real http4k routes(vararg ...) proof -- SC1/SC2 PARTIAL, SC3/SC4 PASS) COMPLETE
   2026-09-16.
+  Phase 40 plan 40-07 (CLOSING: gate evidence, frozen-boundary attribution, VARARG-01 bookkeeping call)
+  COMPLETE 2026-09-16 — VARARG-01 LEFT PENDING (measured, not forced).
 Last activity: 2026-09-16 — Executed plan 40-02 (autonomous, 2 tasks) top to bottom. Task 1 (`556c524d`,
   RED) deleted the obsolete negative pinning test (`generic kotlin Array is deliberately NOT
   primitive-array-mapped`) and its now-false `PRIMITIVE_ARRAY_ELEMENTS` KDoc justification, replacing it
@@ -101,17 +115,17 @@ Last activity: 2026-09-16 — Executed plan 40-02 (autonomous, 2 tasks) top to b
   NOT ticked (plumbing only; plans 40-04..40-07 still own the mapping/pickling/forwarder work). NEXT STEP:
   re-plan 40-04..40-07 against PLAN B before resuming Phase 40 execution.
 
-Progress: [█████████░] 96% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 4 of 6 v1.5 phases
-  fully done — Phase 36, Phase 37, Phase 38, and Phase 39 all COMPLETE — Phase 40 now IN PROGRESS, 6/7
-  plans complete; SC1/SC2 rendered PARTIAL against real http4k (40-06, measured not fabricated); 40-07
-  (closing) remains)
+Progress: [█████████▓] 97% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 5 of 6 v1.5 phases
+  fully done — Phase 36, Phase 37, Phase 38, Phase 39, and Phase 40 all COMPLETE (7/7 plans; VARARG-01
+  stays Pending, SC1/SC2 measured PARTIAL against real http4k, honestly rendered not forced) — Phase 41
+  (Milestone Acceptance) not yet planned)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 25 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
-  39-04, 40-01, 40-02, 40-03, 40-04, 40-05, 40-06) — Phase 39 now CLOSED; Phase 40 in progress (6/7)
+- v1.5: 26 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
+  39-04, 40-01 through 40-07) — Phase 39 and Phase 40 both CLOSED; Phase 41 not yet planned
 
 **By Milestone:**
 
@@ -122,7 +136,7 @@ Progress: [█████████░] 96% (v1.5; v1.0-v1.4 all previously s
 | v1.2 | 6 | 36 | Shipped 2026-09-06 |
 | v1.3 | 5 | 22 | Shipped 2026-09-09 |
 | v1.4 | 7 | 41 | Shipped 2026-09-12 |
-| v1.5 | 6 | 25 | In progress (4/6 phases closed) |
+| v1.5 | 6 | 26 | In progress (5/6 phases closed) |
 
 **Recent Trend:**
 - v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12, same
@@ -147,11 +161,16 @@ Progress: [█████████░] 96% (v1.5; v1.0-v1.4 all previously s
   tasks (RED then GREEN each). Phase 40 plan 05 (forwarder Seq->Array bridge + synthetic rung-3 GREEN
   proof, re-planned against `VERDICT: C`/Plan B) completed 2026-09-16, ~25 min, 3 tasks. Phase 40 plan 06
   (real http4k `routes(vararg ...)` proof, SC1/SC2 rendered PARTIAL against the measured overload-collision
-  blocker, SC3/SC4 PASS) completed 2026-09-16, ~75 min, 2 tasks.
+  blocker, SC3/SC4 PASS) completed 2026-09-16, ~75 min, 2 tasks. Phase 40 plan 07 (CLOSING: gate evidence,
+  frozen-boundary attribution -- 11 engine `src/main` files, exactly matching this phase's own post-re-scope
+  expectation -- and the VARARG-01 bookkeeping call, left Pending per the measured SC1/SC2 PARTIAL) completed
+  2026-09-16, ~35 min, 3 tasks — Phase 40 closed same-day as plan 40-06, all 7 plans across a single
+  continuous multi-session execution spanning 2026-09-16.
 
 *Updated after each plan completion*
 | Phase 40 P05 | 25min | 3 tasks | 10 files |
 | Phase 40 P06 | 75min | 2 tasks | 4 files |
+| Phase 40 P07 | 35min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -335,6 +354,40 @@ Recent decisions affecting current work:
   commit-level attribution instead: exactly two commits (`bbbc0e7c`, `bdd27331`) carry DEFAULTBRIDGE-01's own
   semantic fix logic, confirmed by per-commit `git show --stat` plus a fresh `grep -n` re-confirmation that
   the gate line and `LOAD_LEADING_PARAM`'s wiring are both still present verbatim in `HEAD`.
+- Phase 40 planner-level decision (spike-driven, locked 2026-09-16 mid-phase): plan 40-01's own foundational
+  spike settled `VERDICT: C` — dotc erases a `scala.<repeated>[T]` parameter learned ONLY from
+  Kettle-written `.tasty` to `scala.collection.immutable.Seq`, never a raw JVM array, on every arm that
+  reached a valid call site, and Kettle's own forwarder classfile carrying `ACC_VARARGS` makes ZERO
+  difference to that erasure decision (Arm D, byte-identical `NoSuchMethodError` with or without the flag —
+  `ACC_VARARGS` is deliberately never set anywhere in `kettle-tasty-emitter/src/main`, confirmed by an empty
+  `grep -rn`). This forced plans 40-04 through 40-07 to be RE-PLANNED against PLAN B before execution
+  continued (commit `810f7dbf`): keep the TASTY-side `<repeated>[T]` pickling for `T*` call-site SYNTAX, but
+  move the array/Seq ABI bridging into Kettle's own already-controlled module-facade forwarder body instead
+  of relying on any classfile-level flag or a raw-array call site dotc was never going to produce.
+- Plan 40-02 (2026-09-16): `kotlin.Array<T> -> Scala3TypeRef.array(element)` is generalized in
+  `Scala3TypeMapping.toScala3` at ANY position (parameter, return, field, type argument) — not gated to the
+  vararg position specifically — since PLAN B's own forwarder-side `Seq -> Array[T]` conversion needs
+  `kotlin.Array<T>` to be a representable TYPE regardless of which pickling approach the downstream
+  vararg-specific plans eventually took, and a plain (non-vararg) `Array<T>`-typed parameter/return is
+  equally real Kotlin surface with no reason to stay unrepresentable.
+- Plan 40-04 (2026-09-16): the PICKLED type (`scala.<repeated>[T]`, what dotc's own `T*` call-site
+  typechecking sees) and the DESCRIPTOR-bearing host type (`scala.Array[T]`, what
+  `RuntimeBackingSpec`/`JvmDescriptors` still use for the real, unmodified kotlinc method's own descriptor)
+  are DELIBERATELY split at `Scala3TreePickler.defDef` — only the pickled tpt is swapped, `Scala3Param.type`
+  itself stays the `scala.Array[T]` mapping. A non-last vararg, a value-class-erased vararg, and a
+  primitive-element vararg (`kotlin.IntArray` etc.) are all refused via the existing, previously
+  one-off-only `UnsupportedConstruct.OTHER` category rather than minting three new enum rows.
+- Plan 40-05 (2026-09-16): the module-facade forwarder for a vararg method DECLARES the Seq-shaped
+  descriptor dotc's own erasure actually calls with (`Forwarder.descriptor`), while separately carrying the
+  real host's own array-shaped descriptor (`Forwarder.hostDescriptor`) for the `INVOKESTATIC`/`INVOKEVIRTUAL`
+  to kotlinc's real, unmodified method — the two fields are guarded by an `init` invariant so they can never
+  fall out of sync. The forwarder body converts `Seq -> Array[T]` itself (`size`/`ANEWARRAY`/`copyToArray`),
+  javap-confirmed against the real `scala-library` jar. `resolveVarargDescriptorCollisions` reverts BOTH
+  forwarders to their array descriptors when Seq-shaping would collapse two same-named vararg overloads onto
+  one identical descriptor (the exact shape SC1/SC2 later measured firing for real against http4k) — a
+  correctness-preserving fallback (no silently-broken bytecode ships) whose own DOWNSTREAM consequence
+  (plan 40-04's mapper is not aware of this later, emitter-time collision decision) plan 40-06 then measured
+  as VARARG-01's own residual PARTIAL, not a flaw in the fallback rule itself.
 
 ### Pending Todos
 
@@ -342,72 +395,33 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
 
 ### Blockers/Concerns
 
-**RE-SCOPE NEEDED (40-01, 2026-09-16):** Phase 40's own foundational spike (plan 40-01 Task 3) measured
-`40-RESEARCH.md`'s Open Question 1 by REAL compile + REAL JVM execution against the real, plain-kotlinc
-`varargFixture` jar, using a throwaway (fully reverted, never committed) three-file production patch:
-`VERDICT: C` — the naive `<repeated>[T]`-pickling approach does NOT work. dotc erases a Scala `T*` call
-site against a symbol whose parameter type it learned ONLY from Kettle-written `.tasty` as
-`scala.<repeated>[T]` into a `scala.collection.immutable.Seq`, NEVER a raw JVM array, on every arm
-measured (direct args, spread call, and even with Kettle's own forwarder classfile additionally carrying
-`ACC_VARARGS` — Arm D, which answers Open Question 2 too: the callee classfile's own `ACC_VARARGS` bit has
-ZERO effect on dotc's own erasure decision). Every arm that reached a valid call site produced the
-identical `NoSuchMethodError: 'int kettle.vararg.Echo$package$.echo(scala.collection.immutable.Seq)'` at
-real JVM execution. Full measured detail, per-arm table, and the PLAN B re-scope recommendation (keep the
-TASTY-side `<repeated>[T]` pickling for `T*` call-site SYNTAX, but change the FORWARDER-EMISSION side to
-accept the real Seq-shaped descriptor dotc actually calls with and convert `Seq -> Array[T]` inside the
-forwarder's own body before `INVOKESTATIC`-ing kotlinc's real, unmodified array-typed method) in
-`.planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md`. Plans 40-03 through 40-07 must be
-RE-PLANNED against PLAN B before any of them proceed — they were written against the now-falsified
-VERDICT-A assumption. Not fixed by 40-01 itself (out of its own scope; 40-01's own frozen boundary confirms
-zero surviving production-code changes). **UPDATE (40-02, 2026-09-16):** plan 40-02 (generalized
-`kotlin.Array<T>` representability in `Scala3TypeMapping`) is UNAFFECTED by `VERDICT: C` and has been
-EXECUTED AS ORIGINALLY WRITTEN, per `40-SPIKE-FINDINGS.md`'s own explicit statement that this mapping fix
-"is a real, independently-useful fix" regardless of the vararg-pickling approach's own re-scope — this plan
-only makes `kotlin.Array<T>` a representable TYPE, a prerequisite PLAN B's own forwarder-side `Seq ->
-Array[T]` conversion needs regardless of which pickling approach plans 40-04..40-07 eventually take.
-**UPDATE (40-03, 2026-09-16):** plan 40-03 (`KValueParam.varargElementType` extraction plumbing) is
-likewise UNAFFECTED by `VERDICT: C` — carrying "this parameter is a Kotlin `vararg`, and its element type
-is X" from both extraction frontends into `kettle-model` is orthogonal to `VERDICT: C`'s downstream
-TASTY-erasure question, and has been EXECUTED AS ORIGINALLY WRITTEN. Only plans 40-04 (`<repeated>[T]`
-pickling + marking), 40-05 (forwarder `ACC_VARARGS` + synthetic proof), 40-06 (real http4k proof), and
-40-07 (closing) still need re-planning against PLAN B.
-**UPDATE (40-04, 2026-09-16):** plan 40-04 (`scala.<repeated>[T]` pickling + mapper last-parameter
-marking + non-last/primitive-element refusals), already re-planned against `VERDICT: C`/PLAN B (commit
-810f7dbf), is now COMPLETE — the TASTY-side half of PLAN B (keep `<repeated>[T]` pickling for `T*`
-call-site SYNTAX) landed exactly as re-scoped, with a real-scalac compile-only typecheck proof. Only plans
-40-05 (forwarder `ACC_VARARGS` + the Seq->Array bridge itself + synthetic rung-3 GREEN proof), 40-06 (real
-http4k proof), and 40-07 (closing) remain.
-**UPDATE (40-05, 2026-09-16):** plan 40-05 (`Forwarder.hostDescriptor`/`varargElementInternalName` + the
-overload-collision fallback, the Seq->Array adapter in `ModuleFacadeRuntimeBacking`'s forwarder body, the
-`CaseClassRuntimeBacking` vararg skip, and the synthetic rung-3 GREEN proof on both matrix legs) is now
-COMPLETE. `ACC_VARARGS` is deliberately NOT set anywhere (confirmed: `grep -rn "ACC_VARARGS"
-kettle-tasty-emitter/src/main` is empty) — spike Arm D already measured the flag is not load-bearing for
-dotc's own erasure decision, and the facade's last parameter is a `Seq`, not an array. Only plans 40-06
-(real http4k proof against `org.http4k.routing.routes(vararg ...)`, the exact SC1/SC2 collision shape this
-plan's fallback was built and tested against) and 40-07 (closing) remain.
-**UPDATE (40-06, 2026-09-16):** plan 40-06 (the real http4k proof) is now COMPLETE, and it measured exactly
-the risk 40-05's own "Next Phase Readiness" note flagged: the overload-collision fallback DOES fire against
-real `org.http4k.routing.routes(vararg RoutingHttpHandler)`/`routes(vararg Pair<Method, HttpHandler>)` (Step
-0, `javap` + a throwaway scratch spike against real `http4k-core:6.58.0.0`). A previously-unmeasured
-consequence surfaced: plan 40-04's mapper marks both parameters `isVararg = true` from the Kotlin SOURCE
-shape alone, independent of the emitter's LATER collision decision, so the TASTY pickler still emits
-`scala.<repeated>[T]` for both regardless of the revert — a real Scala `T*`/spread call COMPILES (dotc
-trusts `.tasty`) but throws `NoSuchMethodError` at real JVM execution (the collision revert leaves the
-derived `org/http4k/routing/Http$package$` facade's own real bytecode array-shaped). SC1/SC2 rendered
-PARTIAL with the measured blocker quoted verbatim (not a fabricated PASS); SC3 (both matrix legs green,
-fresh `--rerun-tasks` runs) and SC4 (zero pre-existing assertion weakened, confirmed via `git diff`) both
-PASS. The blocker is named and routed in the new
-`.planning/phases/40-generic-array-vararg-support/deferred-items.md`
-(`@targetName`-based JVM-name disambiguation of same-erasure repeated-parameter overloads). `VARARG-01`
-stays Pending — its own literal `REQUIREMENTS.md` acceptance bar ("confirmed fixed against real
-`routes(vararg ...)`") is not yet met; only plan 40-07 (closing) remains, to render the final gate evidence
-and make the bookkeeping call given this measured PARTIAL.
+**RESOLVED (40-01..40-07, 2026-09-16):** Phase 40's own foundational spike (plan 40-01 Task 3) measured
+`40-RESEARCH.md`'s Open Question 1 by REAL compile + REAL JVM execution: `VERDICT: C` — dotc erases a Scala
+`T*` call site against a `scala.<repeated>[T]` parameter learned ONLY from Kettle-written `.tasty` into a
+`scala.collection.immutable.Seq`, NEVER a raw JVM array, and the callee classfile's own `ACC_VARARGS` bit
+has ZERO effect on that decision (Arm D). This forced plans 40-04 through 40-07 to be RE-PLANNED against
+PLAN B (keep the TASTY-side `<repeated>[T]` pickling for `T*` call-site SYNTAX, but move the array/Seq ABI
+bridging into Kettle's own already-controlled module-facade forwarder body — commit `810f7dbf`) before any
+of them proceeded; plans 40-02/40-03 were unaffected and executed as originally written. **Resolution, as of
+plan 40-07's close:** PLAN B landed and works end-to-end for the non-colliding case (plan 40-05's synthetic
+rung-3 GREEN proof, both matrix legs) — but plan 40-06's real http4k measurement then found a genuinely NEW,
+previously-unmeasured residual: http4k's own `routes(vararg RoutingHttpHandler)`/`routes(vararg
+Pair<Method, HttpHandler>)` collide on an identical Seq-shaped facade descriptor, so plan 40-05's own
+correctness-preserving collision fallback reverts both to array descriptors while plan 40-04's TASTY pickler
+(unaware of that later, emitter-time decision) still marks both `isVararg` — SC1/SC2 render PARTIAL, not
+PASS. Plan 40-07 (closing) rendered the full gate evidence, attributed the 11-file frozen boundary
+commit-by-commit (exactly matching this phase's own post-re-scope expectation, zero divergence), and made
+the honest bookkeeping call: `VARARG-01` is LEFT `[ ]`/Pending in `REQUIREMENTS.md`, NOT ticked — its own
+literal acceptance bar is not met. The follow-up (`@targetName`-based disambiguation of same-erasure
+repeated-parameter overloads) is named and routed in
+`.planning/phases/40-generic-array-vararg-support/deferred-items.md`, with a direct, disclosed consequence
+for Phase 41: Phase 41's own SC3 needs real `routes(vararg ...)` working with zero workarounds, which cannot
+close until this follow-up lands (or Phase 41's own scope is explicitly renegotiated).
 
-Phase 39 is CLOSED (4/4 plans complete); Phase 40 (Generic-Array Vararg Support) plans 40-01 (spike +
-fixture infrastructure), 40-02 (generic `kotlin.Array<T>` representability), 40-03
-(`KValueParam.varargElementType` extraction plumbing), 40-04 (`scala.<repeated>[T]` pickling + mapper
-marking), 40-05 (forwarder Seq->Array bridge + synthetic rung-3 GREEN proof), and 40-06 (real http4k proof,
-SC1/SC2 PARTIAL) are now complete; plan 40-07 (closing) remains.
+Phase 40 (Generic-Array Vararg Support) is CLOSED (7/7 plans complete, 2026-09-16) — see
+`.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md` and
+`.planning/phases/40-generic-array-vararg-support/40-07-SUMMARY.md`. Phase 41 (Milestone Acceptance —
+Consumer-Showcase Rewrite) is next, not yet planned.
 
 **LOAD-BEARING INVARIANT (confirmed at Phase 37's own close, 37-07, 2026-09-13; reconfirmed untouched at
 Phase 38's own close, 38-06, 2026-09-14; reconfirmed untouched at Phase 39's own close, 39-04, 2026-09-16 —
@@ -463,6 +477,19 @@ section:**
    all explicitly jar-derivation (metadata-path) scenarios; the IR path inherits Phase 39's fix with zero
    IR-extractor change for the same reason, confirmed by the frozen-boundary's own negative proof on
    `kettle-compiler-plugin/src/main`.
+
+**Carried forward (40-07, 2026-09-16), nine items, none fixed this phase, all named and routed — full
+detail in `.planning/phases/40-generic-array-vararg-support/deferred-items.md` (now marked complete) and
+`.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md`'s own "Scope Held" section:** the
+`routes`-overload Seq-descriptor collision (VARARG-01-owned, the SC1/SC2 PARTIAL blocker itself —
+`@targetName`-based disambiguation routed as the follow-up, with a direct, disclosed consequence for Phase
+41's own SC3); the `kettle.dataObjectEvidence.dir` stale-property hazard worked around (not fixed) again via
+`VarargEvidence`, same mitigation as 37/38/39; fully type-parameter-erased generic varargs (no requirement
+ID, 40-CONTEXT.md's own locked deferral); JVM-primitive-element varargs; vararg forwarding on a case-class
+runtime backing; constructor vararg parameters; vararg on a reduced-arity `$default` overload/operator
+alias; the `ACC_VARARGS`-never-set note (not a gap, a recorded non-load-bearing fact); and a recurrence
+check confirming the stale `*Evidence.dir`-regeneration hazard (item 5 above) did NOT itself recur this
+phase (unlike Phase 39).
 
 **Non-blocking (37-07, 2026-09-13):** Task 1's own full blanket gate run (the first Phase 37 invocation to
 exercise `kettle-gradle-plugin`'s FULL test suite via the root `check` sweep, not just 34.1-08's own
@@ -779,8 +806,51 @@ Last session: 2026-09-16T17:40:00.000Z
   substituted STALE content from elsewhere in the file into `stopped_at`/`last_activity` -- caught via
   `git diff` before committing, reverted with `git checkout --`, then hand-edited instead). Frontmatter
   re-read to confirm it still parses as valid YAML before committing.
-Stopped at: Plan 40-06 complete; plan 40-07 (closing -- gate evidence, frozen-boundary attribution,
-  VARARG-01 bookkeeping call given the measured SC1/SC2 PARTIAL) remains, ready to execute. See
-  .planning/phases/40-generic-array-vararg-support/40-06-SUMMARY.md and
+Last session: 2026-09-16T18:30:00.000Z
+  Executed plan 40-07 (CLOSING, autonomous, 3 tasks) top to bottom. Task 1 attributed this phase's own 24
+  commits (all dated 2026-09-16, filtered by date from a phase-NUMBER-reused git history -- an unrelated,
+  much-earlier "TASTY driver harness" Phase 40 also used `(40-0X)` commit tags) via `git show --stat` on
+  every `feat`/`test` commit, confirmed each of the 11 real engine `src/main` files still carries its own
+  semantic change verbatim in `HEAD` by a fresh `grep -n` re-confirmation, and wrote `40-GATE-EVIDENCE.md`:
+  SC1 and SC2 both rendered PARTIAL (real http4k `routes(vararg RoutingHttpHandler)`/`routes(vararg
+  Pair<Method, HttpHandler>)` collide on an identical Seq-shaped facade descriptor on the derived
+  `org/http4k/routing/Http$package$` facade; plan 40-05's collision fallback correctly reverts both to array
+  descriptors, but plan 40-04's TASTY pickler marks `isVararg` from Kotlin source shape alone, independent
+  of that later emitter decision, so a real Scala `T*` call COMPILES `-Werror` but throws
+  `NoSuchMethodError` at real JVM execution -- quoted verbatim from `evidence/40-06-sc{1,2}-*.txt`, not
+  paraphrased), SC3 and SC4 both PASS. The mid-phase `VERDICT: C` re-scope (40-01) is recorded as its own
+  section citing all four spike-arm evidence files. The 11-file engine frozen boundary matches this phase's
+  own post-re-scope `<interfaces>`-block expectation EXACTLY, with zero unexplained divergence (a first for
+  this phase -- every other v1.5 closing plan found at least one unplanned extra file); one
+  `kettle-testkit/.../ConsumerJarOracle.kt` test-infrastructure file (the `kotlinStdlibJar` visibility
+  widening) disclosed separately, per this project's own convention. `git status --porcelain --ignored`
+  confirmed the stale `*Evidence.dir`-regeneration hazard (STATE.md carried-forward item 5) did NOT recur
+  this phase, unlike 39-04. Task 2 added eight more `deferred-items.md` entries beyond plan 40-06's original
+  two (fully type-erased generic varargs, primitive-element varargs, case-class vararg forwarding,
+  constructor vararg parameters, vararg-on-default-overload combination, the `ACC_VARARGS`
+  non-load-bearing note, and the recurrence-check entry itself), then made the closing bookkeeping call:
+  re-reading `40-GATE-EVIDENCE.md`'s own SC1/SC2 PARTIAL verdicts, `VARARG-01` is LEFT `[ ]`/Pending in
+  `REQUIREMENTS.md` (checkbox and mapping-table row both unchanged), with a new trailing "Last updated" note
+  explaining exactly why, per this plan's own explicit instruction not to force a tick that is not true.
+  Confirmed this closing plan's own commit is the ONLY Phase-40 commit touching `REQUIREMENTS.md`
+  (`git log --oneline -- .planning/REQUIREMENTS.md` showed zero prior Phase-40 commits). Task 3 closed
+  `ROADMAP.md` (Phase 40 `[x]`, Progress row `7/7 Complete 2026-09-16`, the stale "need re-planning" mid-phase
+  warning removed, the Phase 40 Plans-list entry for 40-07 filled in, the long Phase-40 narrative paragraph
+  rewritten from "IN PROGRESS (6/7 plans complete)" to "CLOSED 2026-09-16", and the v1.5 milestone-summary
+  paragraph corrected from "4/6 phases, 22 plans complete" to "5/6 phases, 26 plans complete" -- a Rule-1 bug
+  fix: the "22 plans complete" figure had already drifted stale by plan 40-06's own close, since 36+37+38+39
+  alone already summed to 19 and 40-01..40-06 added 6 more = 25, not 22; recomputed here as 36(2)+37(7)+
+  38(6)+39(4)+40(7)=26) and this file (frontmatter `completed_phases: 5`, `stopped_at`/`last_activity`
+  rewritten for Phase 40's close, Current Position repointed to Phase 41/plan-phase-41, Performance Metrics
+  Recent Trend/table row updated, Blockers/Concerns' `RE-SCOPE NEEDED` chain resolved and every other
+  carried-forward item preserved verbatim, Session Continuity rewritten) -- all hand-edited per this
+  project's own discipline (`gsd-tools state advance-plan`/`state update-progress` both still mis-parse this
+  repo's own `STATE.md` format, per every prior Phase 40 plan's own confirmed finding), frontmatter re-read
+  to confirm it still parses as valid YAML before committing. No `gsd-tools` state-mutating subcommand was
+  invoked for the `REQUIREMENTS.md` edit itself, per the plan's own explicit instruction.
+Stopped at: Phase 40 CLOSED 2026-09-16 (VARARG-01 stays Pending, measured not forced); Phase 41 (Milestone
+  Acceptance -- Consumer-Showcase Rewrite) is next, not yet planned. See
+  .planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md,
+  .planning/phases/40-generic-array-vararg-support/40-07-SUMMARY.md, and
   .planning/phases/40-generic-array-vararg-support/deferred-items.md.
-Resume file: .planning/phases/40-generic-array-vararg-support/40-07-PLAN.md
+Resume file: none -- run /gsd:plan-phase 41 to plan the next phase.
