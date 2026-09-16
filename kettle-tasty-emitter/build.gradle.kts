@@ -41,6 +41,7 @@ dependencies {
     testImplementation(project(":kettle-mapper"))
     testImplementation(project(":kettle-metadata-frontend"))
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.asm.util) // CheckClassAdapter -- verifies a vararg forwarder's Seq->Array adapter
     testRuntimeOnly(libs.junit.platform.launcher)
 
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")

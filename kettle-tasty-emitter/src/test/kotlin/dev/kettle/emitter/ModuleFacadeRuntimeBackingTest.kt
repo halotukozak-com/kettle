@@ -4,14 +4,21 @@ import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.testkit.ClassFileFacts
+import dev.kettle.testkit.RefKind
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.util.CheckClassAdapter
+import java.io.PrintWriter
+import java.io.StringWriter
 import java.net.URLClassLoader
 import java.nio.file.Files
 import java.nio.file.Path
@@ -817,5 +824,134 @@ class ModuleFacadeRuntimeBackingTest {
         assertThrows(NoSuchMethodException::class.java) {
             moduleClass.getDeclaredMethod("equals", Any::class.java)
         }
+    }
+
+    // ---- Plan 40-05: the Seq-to-array adapter in a vararg forwarder's body ----
+
+    /**
+     * `kettle/sample/VarargKt`: `public static int echo(String[])` and `public static int
+     * countArray(String[])`, both returning `arg.length` -- a real host declaring BOTH the vararg target
+     * and a non-vararg sibling, exactly the same facade shape `echo`/`countArray` share on the real
+     * `varargFixture`.
+     */
+    private fun stubVarargKtBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            "kettle/sample/VarargKt",
+            null,
+            "java/lang/Object",
+            null,
+        )
+        for (methodName in listOf("echo", "countArray")) {
+            val mv = cw.visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_VARARGS,
+                methodName,
+                "([Ljava/lang/String;)I",
+                null,
+                null,
+            )
+            mv.visitCode()
+            mv.visitVarInsn(Opcodes.ALOAD, 0)
+            mv.visitInsn(Opcodes.ARRAYLENGTH)
+            mv.visitInsn(Opcodes.IRETURN)
+            mv.visitMaxs(0, 0)
+            mv.visitEnd()
+        }
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    private fun varargEchoForwarder(): RuntimeBackingSpec.Forwarder = RuntimeBackingSpec.Forwarder(
+        name = "echo",
+        descriptor = "(Lscala/collection/immutable/Seq;)I",
+        hostInternalName = "kettle/sample/VarargKt",
+        hostIsStatic = true,
+        hostDescriptor = "([Ljava/lang/String;)I",
+        varargElementInternalName = "java/lang/String",
+    )
+
+    private fun countArrayForwarder(): RuntimeBackingSpec.Forwarder = RuntimeBackingSpec.Forwarder(
+        name = "countArray",
+        descriptor = "([Ljava/lang/String;)I",
+        hostInternalName = "kettle/sample/VarargKt",
+        hostIsStatic = true,
+    )
+
+    @Test
+    fun `a vararg forwarder declares the Seq-shaped descriptor, never ACC_VARARGS, and bridges to the real array host`(
+        @TempDir tmp: Path,
+    ) {
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = $$"kettle/sample/Vararg$package",
+            moduleInternalName = $$"kettle/sample/Vararg$package$",
+            simpleName = "Vararg",
+            forwarders = listOf(varargEchoForwarder(), countArrayForwarder()),
+        )
+        val hostBytes = stubVarargKtBytes()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host == "kettle/sample/VarargKt") hostBytes else null
+        }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+
+        val facts = ClassFileFacts.read(result.value.moduleBytes)
+        val echo = facts.methods.single { it.name == "echo" }
+        assertEquals("(Lscala/collection/immutable/Seq;)I", echo.descriptor)
+        assertEquals(0, echo.access and Opcodes.ACC_VARARGS, "ACC_VARARGS must never be set on the facade forwarder")
+
+        val countArray = facts.methods.single { it.name == "countArray" }
+        assertEquals("([Ljava/lang/String;)I", countArray.descriptor, "the non-vararg sibling is unchanged")
+        assertEquals(0, countArray.access and Opcodes.ACC_VARARGS)
+
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val refs = ClassFileFacts.referencesFrom(tmp, "")
+        assertTrue(
+            refs.any {
+                it.kind == RefKind.METHOD && it.ownerInternalName == "kettle/sample/VarargKt" &&
+                    it.name == "echo" && it.descriptor == "([Ljava/lang/String;)I"
+            },
+            "refs was: $refs",
+        )
+        assertTrue(
+            refs.any {
+                it.kind == RefKind.INTERFACE_METHOD && it.ownerInternalName == "scala/collection/immutable/Seq" &&
+                    it.name == "copyToArray" && it.descriptor == "(Ljava/lang/Object;)I"
+            },
+            "refs was: $refs",
+        )
+
+        val verifyOutput = StringWriter()
+        CheckClassAdapter.verify(ClassReader(result.value.moduleBytes), false, PrintWriter(verifyOutput))
+        assertTrue(verifyOutput.toString().isBlank(), "CheckClassAdapter output was: $verifyOutput")
+    }
+
+    @Test
+    fun `a vararg forwarder is SKIPPED with a reason quoting the host array descriptor when the real host declares no such method`(
+        @TempDir tmp: Path,
+    ) {
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = $$"kettle/sample/Vararg$package",
+            moduleInternalName = $$"kettle/sample/Vararg$package$",
+            simpleName = "Vararg",
+            forwarders = listOf(varargEchoForwarder()),
+        )
+        // A host that declares NO method named echo at all -- the negative control proving verification
+        // moved to hostDescriptor, never the facade's own Seq-shaped descriptor.
+        val hostBytes = stubTopsKtBytes()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host == "kettle/sample/VarargKt") hostBytes else null
+        }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        val reason = result.value.skippedMembers.singleOrNull { it.contains("echo") }
+        assertNotNull(reason, "skips were: ${result.value.skippedMembers}")
+        assertTrue(reason!!.contains("[Ljava/lang/String;"), "reason was: $reason")
+        assertFalse(
+            reason.contains("Lscala/collection/immutable/Seq;"),
+            "the skip reason must name the HOST descriptor, not the facade's Seq-shaped one -- reason was: $reason",
+        )
     }
 }

@@ -44,6 +44,35 @@ internal object ModuleFacadeRuntimeBacking {
             slot + type.size
         }
 
+    private const val SCALA_SEQ_INTERNAL_NAME = "scala/collection/immutable/Seq"
+
+    /**
+     * Loads the leading args, then converts the trailing `scala.collection.immutable.Seq` argument into the
+     * real `[L<element>;` array kotlinc's method expects. Branch-free -- javap-measured against real
+     * `scala-library-2.13.x`, `size()I`/`copyToArray(Ljava/lang/Object;)I` both resolve through ordinary
+     * superinterface lookup ([scala.collection.IterableOnceOps]'s own `default` methods).
+     */
+    private fun MethodVisitor.loadArgsBridgingTrailingSeq(
+        facadeParamDescriptors: List<String>,
+        elementInternalName: String,
+        firstSlot: Int,
+    ) {
+        val seqSlot = loadArgs(facadeParamDescriptors.dropLast(1), firstSlot)
+        visitVarInsn(Opcodes.ALOAD, seqSlot) // seq
+        visitInsn(Opcodes.DUP) // seq, seq
+        visitMethodInsn(Opcodes.INVOKEINTERFACE, SCALA_SEQ_INTERNAL_NAME, "size", "()I", true)
+        visitTypeInsn(Opcodes.ANEWARRAY, elementInternalName) // seq, arr
+        visitInsn(Opcodes.DUP_X1) // arr, seq, arr
+        visitMethodInsn(
+            Opcodes.INVOKEINTERFACE,
+            SCALA_SEQ_INTERNAL_NAME,
+            "copyToArray",
+            "(Ljava/lang/Object;)I",
+            true,
+        ) // arr, count
+        visitInsn(Opcodes.POP) // arr
+    }
+
     /** name+descriptor -> true when declared `ACC_STATIC`, gathered without visiting any code. */
     private data class HostShape(val members: Map<String, Boolean>)
 
@@ -176,7 +205,16 @@ internal object ModuleFacadeRuntimeBacking {
             superInternalName = superInit.internalName,
             superInitDescriptor = superInit.descriptor,
         ) {
-            for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, hostNameResolution) in spec.forwarders) {
+            for (forwarder in spec.forwarders) {
+                val name = forwarder.name
+                val descriptor = forwarder.descriptor
+                val hostDescriptor = forwarder.hostDescriptor
+                val hostInternalName = forwarder.hostInternalName
+                val hostIsStatic = forwarder.hostIsStatic
+                val hostName = forwarder.hostName
+                val companionOuterInternalName = forwarder.companionOuterInternalName
+                val companionFieldName = forwarder.companionFieldName
+                val varargElementInternalName = forwarder.varargElementInternalName
                 val shape = shapeOf(hostInternalName)
                 if (shape == null) {
                     skippedMembers += "kettle: ${spec.moduleInternalName}.$name forwards to " +
@@ -190,16 +228,18 @@ internal object ModuleFacadeRuntimeBacking {
                 // undocumented `-<hash>` name-mangle -- resolve it by scanning the compiled host `.class`
                 // for the single method whose name is `<name>-<hash>` and whose descriptor is exactly the
                 // (already-erased) forwarder descriptor. 0 or >1 candidates => skip with a located reason.
+                // Every lookup below is keyed on hostDescriptor -- the REAL host method's own descriptor,
+                // which for a vararg forwarder is the array shape, not this facade's own Seq-shaped one.
                 val effectiveHostName: String
                 val actualIsStatic: Boolean
-                when (hostNameResolution) {
+                when (forwarder.hostNameResolution) {
                     RuntimeBackingSpec.HostNameResolution.EXACT -> {
-                        val key = "$hostName$descriptor"
+                        val key = "$hostName$hostDescriptor"
                         val resolvedStatic = shape.members[key]
                         if (resolvedStatic == null) {
                             skippedMembers +=
                                 "kettle: ${spec.moduleInternalName}.$name expected " +
-                                "$hostInternalName.$hostName$descriptor, but that host " +
+                                "$hostInternalName.$hostName$hostDescriptor, but that host " +
                                 "declares under '$hostName': " +
                                 shape.members.keys.filter { it.startsWith(hostName) }
                             continue
@@ -210,37 +250,44 @@ internal object ModuleFacadeRuntimeBacking {
 
                     RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED -> {
                         val candidates = shape.members.keys.filter {
-                            it.startsWith("$name-") && it.endsWith(descriptor)
+                            it.startsWith("$name-") && it.endsWith(hostDescriptor)
                         }
                         if (candidates.size != 1) {
                             skippedMembers +=
                                 "kettle: ${spec.moduleInternalName}.$name -> a name-mangled " +
                                 "value-class method on $hostInternalName: expected exactly one method " +
-                                "matching '$name-*$descriptor', found ${candidates.size}: " +
+                                "matching '$name-*$hostDescriptor', found ${candidates.size}: " +
                                 "$candidates; skipped"
                             continue
                         }
-                        effectiveHostName = candidates.single().removeSuffix(descriptor)
+                        effectiveHostName = candidates.single().removeSuffix(hostDescriptor)
                         actualIsStatic = shape.members.getValue(candidates.single())
                     }
                 }
                 if (actualIsStatic != hostIsStatic) {
                     skippedMembers += "kettle: ${spec.moduleInternalName}.$name expected " +
-                        "$hostInternalName.$effectiveHostName$descriptor to be " +
+                        "$hostInternalName.$effectiveHostName$hostDescriptor to be " +
                         "${if (hostIsStatic) "static" else "an instance method"}, but it is " +
                         "${if (actualIsStatic) "static" else "an instance method"}; skipped"
                     continue
                 }
 
-                val (paramDescriptors, returnDescriptor) = splitDescriptor(descriptor)
+                val (facadeParamDescriptors, returnDescriptor) = splitDescriptor(descriptor)
+                // The varargs access flag is deliberately never set here: under this Seq-shaped facade the
+                // last parameter is a scala.collection.immutable.Seq, not an array, so the flag would
+                // misdescribe the method's own real shape -- and dotc's own call-site erasure never reads it.
                 method(name, descriptor) {
                     if (hostIsStatic) {
-                        loadArgs(paramDescriptors, firstSlot = 1)
+                        if (varargElementInternalName != null) {
+                            loadArgsBridgingTrailingSeq(facadeParamDescriptors, varargElementInternalName, firstSlot = 1)
+                        } else {
+                            loadArgs(facadeParamDescriptors, firstSlot = 1)
+                        }
                         visitMethodInsn(
                             Opcodes.INVOKESTATIC,
                             hostInternalName,
                             effectiveHostName,
-                            descriptor,
+                            hostDescriptor,
                             false,
                         )
                     } else {
@@ -268,12 +315,16 @@ internal object ModuleFacadeRuntimeBacking {
                                 "L$hostInternalName;",
                             )
                         }
-                        loadArgs(paramDescriptors, firstSlot = 1)
+                        if (varargElementInternalName != null) {
+                            loadArgsBridgingTrailingSeq(facadeParamDescriptors, varargElementInternalName, firstSlot = 1)
+                        } else {
+                            loadArgs(facadeParamDescriptors, firstSlot = 1)
+                        }
                         visitMethodInsn(
                             Opcodes.INVOKEVIRTUAL,
                             hostInternalName,
                             effectiveHostName,
-                            descriptor,
+                            hostDescriptor,
                             false,
                         )
                     }
@@ -359,6 +410,6 @@ internal object ModuleFacadeRuntimeBacking {
             }
         }
 
-        return BackingResult.Backed(Applied(moduleBytes, skippedMembers))
+        return BackingResult.Backed(Applied(moduleBytes, skippedMembers + spec.varargCollisionDiagnostics))
     }
 }

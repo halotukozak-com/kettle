@@ -293,7 +293,17 @@ internal object CaseClassRuntimeBacking {
                 visitInsn(Opcodes.ARETURN)
             }
 
-            for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName) in spec.forwarders) {
+            for (forwarder in spec.forwarders) {
+                val (name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName) = forwarder
+                if (forwarder.varargElementInternalName != null) {
+                    // Seq-to-array forwarding is implemented for module facades only -- without this, the
+                    // Seq-shaped facade descriptor would simply fail the shape.members lookup below and
+                    // produce a confusing "expected ... but that host declares under ..." message for a
+                    // shape that is deliberately unsupported here.
+                    skippedForwarders += "kettle: $module.${forwarder.name} has a repeated (vararg) parameter; " +
+                        "Seq-to-array forwarding is implemented for module facades only; skipped"
+                    continue
+                }
                 when (val shape = shapeOf(hostInternalName)) {
                     null -> {
                         skippedForwarders +=

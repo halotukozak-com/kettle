@@ -55,3 +55,4 @@ kctfork-core = { module = "dev.zacsweers.kctfork:core", version.ref = "kctfork" 
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlinMetadataJvm" }
 asm-tree = { module = "org.ow2.asm:asm-tree", version.ref = "asm" }
+asm-util = { module = "org.ow2.asm:asm-util", version.ref = "asm" }
