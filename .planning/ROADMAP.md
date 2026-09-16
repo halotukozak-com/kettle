@@ -636,14 +636,27 @@ workaround") forbids.
       ticked — this plan gates plans 40-09/40-10, it is not the requirement's own closing plan (that is plan
       40-11's job, and only if real http4k execution then actually passes). See
       `.planning/phases/40-generic-array-vararg-support/40-08-SUMMARY.md`.
-- [ ] 40-09-PLAN.md — (gap wave 2) the TASTY half: a new `VarargOverloadDisambiguation` in
+- [x] 40-09-PLAN.md — (gap wave 2) the TASTY half: a new `VarargOverloadDisambiguation` in
       `kettle-tasty-emitter` owning ONE deterministic, order-independent collision decision computed from
       real JVM descriptors (and owning the facade/host descriptor-pair computation, moved out of
       `RuntimeBackingSpec` so it exists once), plus `Scala3TreePickler` emitting a real
       `@scala.annotation.targetName("...")` `ANNOTATION` on a `DEFDEF`. Proven by a real-dotc round trip over
       Kettle-written TASTY: two same-erasure vararg overloads, `T*` on both under `-Werror`, two distinct
       call-site names. `kettle-model`/`kettle-mapper` deliberately untouched — the decision needs `JvmDescriptors`,
-      which `kettle-mapper` has no dependency on.
+      which `kettle-mapper` has no dependency on. **COMPLETE**: `VarargOverloadDisambiguation`
+      (`descriptorsOf`/`keyOf`/`targetNames`) lives at the `kettle-tasty-emitter` module root; the
+      descriptor-pair computation was moved out of `RuntimeBackingSpec`'s own private
+      `forwarderDescriptors` (both of its call sites re-pointed) so it exists exactly once.
+      `Scala3TreePickler.targetNameAnnotation` writes the real `ANNOTATION -> TYPEREF(targetName) -> APPLY ->
+      SELECTin(<init>) -> STRINGconst` shape plan 40-08 captured, after the flags block; `pickleObject`
+      computes the shared decision once per object. A hand-built `$package` facade carrying
+      `merge(String*)`/`merge(Integer*)` (both Seq-shaped-facade-descriptor colliding) compiled clean under
+      real `dotc -Werror` on BOTH matrix legs, with the consumer's own compiled bytecode referencing the two
+      distinct real names (`merge$vararg$String`/`merge$vararg$Integer`), never the bare, ambiguous `merge`.
+      Zero ground-truth test edits; frozen boundary confirmed — only `kettle-tasty-emitter/` touched.
+      `VARARG-01` deliberately NOT ticked — this plan closes only the TASTY-emission half; plan 40-10 owns
+      the runtime-backing half, and only plan 40-11 (closing) makes the bookkeeping call. See
+      `.planning/phases/40-generic-array-vararg-support/40-09-SUMMARY.md`.
 - [ ] 40-10-PLAN.md — (gap wave 3) the bytecode half: `RuntimeBackingSpec.facadeForwarders` names each
       colliding vararg forwarder from the SAME shared decision (`Forwarder.name` only — `hostName`/
       `hostDescriptor` untouched, reusing 38-04's own name-split), so both overloads keep their Seq-shaped
@@ -760,7 +773,7 @@ ROADMAP CREATED 2026-09-12).
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 40. Generic-Array Vararg Support                  | v1.5      | 8/11           | Gap closure | 2026-09-16 |
+| 40. Generic-Array Vararg Support                  | v1.5      | 9/11           | Gap closure | 2026-09-16 |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
