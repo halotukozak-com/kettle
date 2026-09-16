@@ -108,36 +108,44 @@ object JvmDescriptors {
      * unbounded-bound recursion structurally impossible (a bare-type-param bound falls straight through to
      * [OBJECT_DESCRIPTOR]) -- do NOT pass [typeParamBounds] through that inner recursive call.
      */
-    fun descriptorOf(ref: Scala3TypeRef, typeParamBounds: Map<String, Scala3TypeRef> = emptyMap()): String = when {
-        ref.isTypeParamRef -> {
-            typeParamBounds[ref.simpleName]?.let { descriptorOf(it, emptyMap()) } ?: OBJECT_DESCRIPTOR
+    fun descriptorOf(ref: Scala3TypeRef, typeParamBounds: Map<String, Scala3TypeRef> = emptyMap()): String {
+        require(!(ref.packageName == "scala" && ref.simpleName == "<repeated>")) {
+            "JvmDescriptors.descriptorOf: scala.<repeated> is a signature-only type and has no JVM descriptor; " +
+                "use the parameter's own scala.Array mapping (real host) or Scala3TypeRef.SCALA_IMMUTABLE_SEQ " +
+                "(facade forwarder) instead, got $ref"
         }
+        return when {
+            ref.isTypeParamRef -> {
+                typeParamBounds[ref.simpleName]?.let { descriptorOf(it, emptyMap()) } ?: OBJECT_DESCRIPTOR
+            }
 
-        // 08-07: a nested ref reaches a real descriptor position now -- runtime backing for a Kotlin
-        // nested case class (Either$Left) needs it. `internalNameOf` already recurses the owner chain.
-        ref.isNested -> {
-            "L${internalNameOf(ref)};"
-        }
+            // 08-07: a nested ref reaches a real descriptor position now -- runtime backing for a Kotlin
+            // nested case class (Either$Left) needs it. `internalNameOf` already recurses the owner chain.
+            ref.isNested -> {
+                "L${internalNameOf(ref)};"
+            }
 
-        else -> {
-            PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName] ?: if (ref.isApplied) {
-                if (ref.simpleName == "Array") {
-                    require(ref.typeArguments.size == 1) {
-                        "JvmDescriptors.descriptorOf: scala.Array must carry exactly one type argument, got " +
-                            "${ref.typeArguments.size} for ${ref.dottedName}"
+            else -> {
+                PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName] ?: if (ref.isApplied) {
+                    if (ref.simpleName == "Array") {
+                        require(ref.typeArguments.size == 1) {
+                            "JvmDescriptors.descriptorOf: scala.Array must carry exactly one type argument, got " +
+                                "${ref.typeArguments.size} for ${ref.dottedName}"
+                        }
+                        "[" + descriptorOf(ref.typeArguments[0])
+                    } else {
+                        // 08-06: an ordinary applied type (Box<String>, Either<A, B>) is now representable
+                        // (Scala3TypeMapping maps type arguments recursively). The JVM erases an ordinary
+                        // generic type by dropping its type arguments entirely -- unlike Array, whose element
+                        // type is part of its own descriptor -- so the erased descriptor is just the raw
+                        // (unapplied) head's.
+                        descriptorOf(ref.copy(typeArguments = emptyList()))
                     }
-                    "[" + descriptorOf(ref.typeArguments[0])
                 } else {
-                    // 08-06: an ordinary applied type (Box<String>, Either<A, B>) is now representable
-                    // (Scala3TypeMapping maps type arguments recursively). The JVM erases an ordinary generic
-                    // type by dropping its type arguments entirely -- unlike Array, whose element type is part
-                    // of its own descriptor -- so the erased descriptor is just the raw (unapplied) head's.
-                    descriptorOf(ref.copy(typeArguments = emptyList()))
+                    val internalPackage =
+                        if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
+                    "L$internalPackage${ref.simpleName};"
                 }
-            } else {
-                val internalPackage =
-                    if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
-                "L$internalPackage${ref.simpleName};"
             }
         }
     }
