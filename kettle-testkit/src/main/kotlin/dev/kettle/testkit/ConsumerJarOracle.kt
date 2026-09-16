@@ -58,8 +58,10 @@ object ConsumerJarOracle {
     // everything through TASTY at compile time and never itself references kotlin-stdlib -- so the runtime
     // classpath needs a real kotlin-stdlib jar. Borrow a real class's own jar rather than resolve one:
     // kotlin.Unit's own class file already lives inside the real kotlin-stdlib jar on this module's own
-    // runtime classpath.
-    private val kotlinStdlibJar: Path by lazy {
+    // runtime classpath. Also needed at COMPILE time whenever a derived signature references a real
+    // kotlin-stdlib class such as `kotlin.Pair` -- [compileAgainst]'s own classpath contract stays
+    // caller-supplied-only, so a caller that needs it adds this explicitly.
+    val kotlinStdlibJar: Path by lazy {
         Path.of(
             Unit::class.java.protectionDomain.codeSource.location
                 .toURI(),
