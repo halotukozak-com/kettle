@@ -87,6 +87,316 @@ class ClassFileEditorTest {
         assertNotNull(moduleField.get(null))
     }
 
+    /** Writes every entry of [classes] under [tmp], then loads [targetInternalName] through a single
+     *  shared [URLClassLoader] -- lets a multi-class fixture (a real parent plus a real singleton plus
+     *  the emitted facade) resolve each other by ordinary lazy classloading. */
+    private fun loadAll(tmp: Path, classes: Map<String, ByteArray>, targetInternalName: String): Class<*> {
+        classes.forEach { (internalName, bytes) ->
+            val classFile = tmp.resolve("$internalName.class")
+            Files.createDirectories(classFile.parent)
+            Files.write(classFile, bytes)
+        }
+        val loader = URLClassLoader(arrayOf(tmp.toUri().toURL()), ClassLoader.getPlatformClassLoader())
+        return Class.forName(targetInternalName.replace('/', '.'), true, loader)
+    }
+
+    /** `kettle/fixture/Base` -- real `java/lang/Object` parent with a real 2-arg-only `<init>`, mirroring
+     *  `BiDiLensSpec`'s own real shape: a `describe()` reading both fields, and a public static
+     *  `access$getN$p` bridge onto its own private `n` field, mirroring
+     *  `BiDiLensSpec.access$getSet$p(BiDiLensSpec)` exactly (a parent-typed static bridge, callable with a
+     *  subclass instance). `tag` is left package-visible rather than private, the simpler of the two
+     *  options this plan allows, since `Host.getTag()` reads it directly. */
+    private fun baseFixtureBytes(): ByteArray {
+        val writer = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/fixture/Base", null, "java/lang/Object", null)
+        writer.visitField(Opcodes.ACC_FINAL, "tag", "Ljava/lang/String;", null, null)
+        writer.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "n", "I", null, null)
+
+        val init = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;I)V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitVarInsn(Opcodes.ALOAD, 1)
+        init.visitFieldInsn(Opcodes.PUTFIELD, "kettle/fixture/Base", "tag", "Ljava/lang/String;")
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitVarInsn(Opcodes.ILOAD, 2)
+        init.visitFieldInsn(Opcodes.PUTFIELD, "kettle/fixture/Base", "n", "I")
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+
+        val describe = writer.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "describe",
+            "()Ljava/lang/String;",
+            null,
+            null,
+        )
+        describe.visitCode()
+        describe.visitTypeInsn(Opcodes.NEW, "java/lang/StringBuilder")
+        describe.visitInsn(Opcodes.DUP)
+        describe.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/StringBuilder", "<init>", "()V", false)
+        describe.visitVarInsn(Opcodes.ALOAD, 0)
+        describe.visitFieldInsn(Opcodes.GETFIELD, "kettle/fixture/Base", "tag", "Ljava/lang/String;")
+        describe.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "append",
+            "(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            false,
+        )
+        describe.visitLdcInsn("/")
+        describe.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "append",
+            "(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            false,
+        )
+        describe.visitVarInsn(Opcodes.ALOAD, 0)
+        describe.visitFieldInsn(Opcodes.GETFIELD, "kettle/fixture/Base", "n", "I")
+        describe.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "append",
+            "(I)Ljava/lang/StringBuilder;",
+            false,
+        )
+        describe.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "toString",
+            "()Ljava/lang/String;",
+            false,
+        )
+        describe.visitInsn(Opcodes.ARETURN)
+        describe.visitMaxs(0, 0)
+        describe.visitEnd()
+
+        val accessor = writer.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+            "access\$getN\$p",
+            "(Lkettle/fixture/Base;)I",
+            null,
+            null,
+        )
+        accessor.visitCode()
+        accessor.visitVarInsn(Opcodes.ALOAD, 0)
+        accessor.visitFieldInsn(Opcodes.GETFIELD, "kettle/fixture/Base", "n", "I")
+        accessor.visitInsn(Opcodes.IRETURN)
+        accessor.visitMaxs(0, 0)
+        accessor.visitEnd()
+
+        writer.visitEnd()
+        return writer.toByteArray()
+    }
+
+    /** `kettle/fixture/Host` -- the real singleton fronting [baseFixtureBytes]'s parent, mirroring
+     *  `Query.INSTANCE`: a private no-arg `<init>` that calls the real 2-arg `super(...)`, a `<clinit>`
+     *  assigning `INSTANCE`, and a real, accessible `getTag()` reading the inherited field. */
+    private fun hostFixtureBytes(): ByteArray {
+        val writer = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        writer.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/fixture/Host",
+            null,
+            "kettle/fixture/Base",
+            null,
+        )
+        writer.visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/fixture/Host;",
+            null,
+            null,
+        )
+
+        val init = writer.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "()V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitLdcInsn("real-tag")
+        init.visitIntInsn(Opcodes.BIPUSH, 7)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/fixture/Base", "<init>", "(Ljava/lang/String;I)V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+
+        val getTag = writer.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "getTag",
+            "()Ljava/lang/String;",
+            null,
+            null,
+        )
+        getTag.visitCode()
+        getTag.visitVarInsn(Opcodes.ALOAD, 0)
+        getTag.visitFieldInsn(Opcodes.GETFIELD, "kettle/fixture/Base", "tag", "Ljava/lang/String;")
+        getTag.visitInsn(Opcodes.ARETURN)
+        getTag.visitMaxs(0, 0)
+        getTag.visitEnd()
+
+        val clinit = writer.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)
+        clinit.visitCode()
+        clinit.visitTypeInsn(Opcodes.NEW, "kettle/fixture/Host")
+        clinit.visitInsn(Opcodes.DUP)
+        clinit.visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/fixture/Host", "<init>", "()V", false)
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, "kettle/fixture/Host", "INSTANCE", "Lkettle/fixture/Host;")
+        clinit.visitInsn(Opcodes.RETURN)
+        clinit.visitMaxs(0, 0)
+        clinit.visitEnd()
+
+        writer.visitEnd()
+        return writer.toByteArray()
+    }
+
+    /** A synthetic `kotlin/jvm/internal/DefaultConstructorMarker` (so this test needs no kotlin-stdlib on
+     *  its classpath) plus a `kettle/fixture/MarkerBase` whose ONLY constructor takes one -- the exact
+     *  shape [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC] names. Returns marker bytes to base bytes. */
+    private fun markerFixtureBytes(): Pair<ByteArray, ByteArray> {
+        val markerWriter = ClassWriter(0)
+        markerWriter.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kotlin/jvm/internal/DefaultConstructorMarker",
+            null,
+            "java/lang/Object",
+            null,
+        )
+        val markerInit = markerWriter.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+        markerInit.visitCode()
+        markerInit.visitVarInsn(Opcodes.ALOAD, 0)
+        markerInit.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        markerInit.visitInsn(Opcodes.RETURN)
+        markerInit.visitMaxs(0, 0)
+        markerInit.visitEnd()
+        markerWriter.visitEnd()
+
+        val baseWriter = ClassWriter(0)
+        baseWriter.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/fixture/MarkerBase", null, "java/lang/Object", null)
+        val baseInit = baseWriter.visitMethod(
+            Opcodes.ACC_PUBLIC,
+            "<init>",
+            "(Lkotlin/jvm/internal/DefaultConstructorMarker;)V",
+            null,
+            null,
+        )
+        baseInit.visitCode()
+        baseInit.visitVarInsn(Opcodes.ALOAD, 0)
+        baseInit.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        baseInit.visitInsn(Opcodes.RETURN)
+        baseInit.visitMaxs(0, 0)
+        baseInit.visitEnd()
+        baseWriter.visitEnd()
+
+        return markerWriter.toByteArray() to baseWriter.toByteArray()
+    }
+
+    @Test
+    fun `a module class can extend a parent whose only constructor takes real arguments`(
+        @TempDir tmp: Path,
+    ) {
+        val bytes = ClassFileEditor.moduleClass(
+            "kettle/fixture/Host\$",
+            interfaces = emptyList(),
+            superInternalName = "kettle/fixture/Base",
+            superInitDescriptor = "(Ljava/lang/String;I)V",
+            superInitArgs = listOf(
+                ClassFileEditor.SuperCtorArg.HostGetter("kettle/fixture/Host", "getTag", "Ljava/lang/String;"),
+                ClassFileEditor.SuperCtorArg.HostStaticAccessor(
+                    hostInternalName = "kettle/fixture/Host",
+                    ownerInternalName = "kettle/fixture/Base",
+                    accessorName = "access\$getN\$p",
+                    paramInternalName = "kettle/fixture/Base",
+                    descriptor = "I",
+                ),
+            ),
+        ) {}
+
+        assertEquals("kettle/fixture/Base", ClassFileFacts.read(bytes).superName)
+
+        val loaded = loadAll(
+            tmp,
+            mapOf(
+                "kettle/fixture/Base" to baseFixtureBytes(),
+                "kettle/fixture/Host" to hostFixtureBytes(),
+                "kettle/fixture/Host\$" to bytes,
+            ),
+            "kettle/fixture/Host\$",
+        )
+        val module = loaded.getField("MODULE\$").get(null)
+        assertNotNull(module)
+
+        val hostClass = Class.forName("kettle.fixture.Host", true, loaded.classLoader)
+        val hostInstance = hostClass.getField("INSTANCE").get(null)
+
+        val describeOnHost = hostClass.getMethod("describe").invoke(hostInstance)
+        val describeOnModule = loaded.getMethod("describe").invoke(module)
+        assertEquals("real-tag/7", describeOnHost)
+        assertEquals(describeOnHost, describeOnModule, "the facade's inherited state must be a real copy of the host's, not a fabricated value")
+    }
+
+    @Test
+    fun `a super-init argument plan that does not match the super constructor descriptor is refused, never emitted`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ClassFileEditor.moduleClass(
+                "kettle/fixture/Host\$",
+                interfaces = emptyList(),
+                superInternalName = "kettle/fixture/Base",
+                superInitDescriptor = "(Ljava/lang/String;I)V",
+                superInitArgs = listOf(
+                    ClassFileEditor.SuperCtorArg.HostGetter("kettle/fixture/Host", "getTag", "Ljava/lang/String;"),
+                ),
+            ) {}
+        }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            ClassFileEditor.moduleClass(
+                "kettle/fixture/Host\$",
+                interfaces = emptyList(),
+                superInternalName = "kettle/fixture/Base",
+                superInitDescriptor = "(Ljava/lang/String;I)V",
+                superInitArgs = listOf(
+                    ClassFileEditor.SuperCtorArg.HostGetter("kettle/fixture/Host", "getTag", "Ljava/lang/String;"),
+                    ClassFileEditor.SuperCtorArg.HostGetter("kettle/fixture/Host", "getTag", "Ljava/lang/String;"),
+                ),
+            ) {}
+        }
+    }
+
+    @Test
+    fun `the DefaultConstructorMarker super-init shape still emits and loads`(
+        @TempDir tmp: Path,
+    ) {
+        val (markerBytes, markerBaseBytes) = markerFixtureBytes()
+
+        val bytes = ClassFileEditor.moduleClass(
+            "kettle/fixture/MarkerHost\$",
+            interfaces = emptyList(),
+            superInternalName = "kettle/fixture/MarkerBase",
+            superInitDescriptor = ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC,
+            superInitArgs = listOf(
+                ClassFileEditor.SuperCtorArg.ConstNull(
+                    ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC.removePrefix("(").removeSuffix(")V"),
+                ),
+            ),
+        ) {}
+
+        assertEquals("kettle/fixture/MarkerBase", ClassFileFacts.read(bytes).superName)
+
+        val loaded = loadAll(
+            tmp,
+            mapOf(
+                "kotlin/jvm/internal/DefaultConstructorMarker" to markerBytes,
+                "kettle/fixture/MarkerBase" to markerBaseBytes,
+                "kettle/fixture/MarkerHost\$" to bytes,
+            ),
+            "kettle/fixture/MarkerHost\$",
+        )
+        assertNotNull(loaded.getField("MODULE\$").get(null))
+    }
+
     @Test
     fun `a branching method body verifies and executes`(
         @TempDir tmp: Path,
