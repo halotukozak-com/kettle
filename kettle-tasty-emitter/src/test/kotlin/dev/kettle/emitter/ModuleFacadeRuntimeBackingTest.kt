@@ -14,7 +14,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.util.CheckClassAdapter
 import java.io.PrintWriter
@@ -1066,5 +1068,761 @@ class ModuleFacadeRuntimeBackingTest {
         val verifyOutput = StringWriter()
         CheckClassAdapter.verify(ClassReader(result.value.moduleBytes), false, PrintWriter(verifyOutput))
         assertTrue(verifyOutput.toString().isBlank(), "CheckClassAdapter output was: $verifyOutput")
+    }
+
+    // -- resolveSuperInit's third, getter-sourced tier: the emitted facade's own `superName` resolves to a
+    // real parent whose only accessible constructor takes arguments, IF every argument is sourced from a
+    // real, accessible getter (or `access$get` bridge) reachable on the real host's own superclass chain --
+    // never fabricated. Marker/plain precedence and five distinct decline paths are pinned alongside it.
+
+    private enum class ExtraCtor { NONE, MARKER, PLAIN }
+
+    /** `kettle/sample/Meta` -- trivial public class, public no-arg ctor. */
+    private fun specMetaBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/Meta", null, "java/lang/Object", null)
+        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `kettle/sample/Fn` -- public class, public no-arg ctor, `public tag()Ljava/lang/String;`. */
+    private fun specFnBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/Fn", null, "java/lang/Object", null)
+        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+        val tag = cw.visitMethod(Opcodes.ACC_PUBLIC, "tag", "()Ljava/lang/String;", null, null)
+        tag.visitCode()
+        tag.visitLdcInsn("fn-tag")
+        tag.visitInsn(Opcodes.ARETURN)
+        tag.visitMaxs(0, 0)
+        tag.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `kettle/sample/SpecRoot` -- real `java/lang/Object` grandparent: `<init>(String, Meta)V`, a public
+     *  `getLocation()` and a PROTECTED `getParamMeta()` -- mirrors real `LensSpec`'s own mix of access
+     *  levels, both reachable via INHERITED resolution off a subclass's own singleton. */
+    private fun specRootBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/SpecRoot", null, "java/lang/Object", null)
+        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "location", "Ljava/lang/String;", null, null)
+        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "meta", "Lkettle/sample/Meta;", null, null)
+
+        val init = cw.visitMethod(
+            Opcodes.ACC_PUBLIC,
+            "<init>",
+            "(Ljava/lang/String;Lkettle/sample/Meta;)V",
+            null,
+            null,
+        )
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitVarInsn(Opcodes.ALOAD, 1)
+        init.visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/SpecRoot", "location", "Ljava/lang/String;")
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitVarInsn(Opcodes.ALOAD, 2)
+        init.visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/SpecRoot", "meta", "Lkettle/sample/Meta;")
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+
+        val getLocation = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "getLocation",
+            "()Ljava/lang/String;",
+            null,
+            null,
+        )
+        getLocation.visitCode()
+        getLocation.visitVarInsn(Opcodes.ALOAD, 0)
+        getLocation.visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/SpecRoot", "location", "Ljava/lang/String;")
+        getLocation.visitInsn(Opcodes.ARETURN)
+        getLocation.visitMaxs(0, 0)
+        getLocation.visitEnd()
+
+        val getParamMeta = cw.visitMethod(
+            Opcodes.ACC_PROTECTED or Opcodes.ACC_FINAL,
+            "getParamMeta",
+            "()Lkettle/sample/Meta;",
+            null,
+            null,
+        )
+        getParamMeta.visitCode()
+        getParamMeta.visitVarInsn(Opcodes.ALOAD, 0)
+        getParamMeta.visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/SpecRoot", "meta", "Lkettle/sample/Meta;")
+        getParamMeta.visitInsn(Opcodes.ARETURN)
+        getParamMeta.visitMaxs(0, 0)
+        getParamMeta.visitEnd()
+
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `kettle/sample/SpecBase` extends `SpecRoot` -- the ONE accessible arguments-taking parent ctor the
+     *  getter-sourced tier must resolve for the emitted facade's own `superName` to become this class:
+     *  `(String, Meta, Fn)V`, calling `super(location, meta)` and storing `fn` into a private field read
+     *  back only by a public static `access$getFn$p` bridge (Kotlin's own private-field cross-file accessor
+     *  shape) and by `describe()`. [extraCtor] optionally adds a marker or plain `()V` overload alongside
+     *  the real one, for the precedence pins -- neither overload's own body is ever executed by these
+     *  tests, only its declared shape is read back. */
+    private fun specBaseBytes(extraCtor: ExtraCtor = ExtraCtor.NONE): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/SpecBase", null, "kettle/sample/SpecRoot", null)
+        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "fn", "Lkettle/sample/Fn;", null, null)
+
+        val init = cw.visitMethod(
+            Opcodes.ACC_PUBLIC,
+            "<init>",
+            "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V",
+            null,
+            null,
+        )
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitVarInsn(Opcodes.ALOAD, 1)
+        init.visitVarInsn(Opcodes.ALOAD, 2)
+        init.visitMethodInsn(
+            Opcodes.INVOKESPECIAL,
+            "kettle/sample/SpecRoot",
+            "<init>",
+            "(Ljava/lang/String;Lkettle/sample/Meta;)V",
+            false,
+        )
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitVarInsn(Opcodes.ALOAD, 3)
+        init.visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/SpecBase", "fn", "Lkettle/sample/Fn;")
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+
+        if (extraCtor == ExtraCtor.MARKER) {
+            val markerInit = cw.visitMethod(
+                Opcodes.ACC_PUBLIC,
+                "<init>",
+                "(Lkotlin/jvm/internal/DefaultConstructorMarker;)V",
+                null,
+                null,
+            )
+            markerInit.visitCode()
+            markerInit.visitVarInsn(Opcodes.ALOAD, 0)
+            markerInit.visitInsn(Opcodes.RETURN)
+            markerInit.visitMaxs(0, 0)
+            markerInit.visitEnd()
+        }
+        if (extraCtor == ExtraCtor.PLAIN) {
+            val plainInit = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+            plainInit.visitCode()
+            plainInit.visitVarInsn(Opcodes.ALOAD, 0)
+            plainInit.visitInsn(Opcodes.RETURN)
+            plainInit.visitMaxs(0, 0)
+            plainInit.visitEnd()
+        }
+
+        val accessor = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+            "access\$getFn\$p",
+            "(Lkettle/sample/SpecBase;)Lkettle/sample/Fn;",
+            null,
+            null,
+        )
+        accessor.visitCode()
+        accessor.visitVarInsn(Opcodes.ALOAD, 0)
+        accessor.visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/SpecBase", "fn", "Lkettle/sample/Fn;")
+        accessor.visitInsn(Opcodes.ARETURN)
+        accessor.visitMaxs(0, 0)
+        accessor.visitEnd()
+
+        val describe = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "describe",
+            "()Ljava/lang/String;",
+            null,
+            null,
+        )
+        describe.visitCode()
+        describe.visitTypeInsn(Opcodes.NEW, "java/lang/StringBuilder")
+        describe.visitInsn(Opcodes.DUP)
+        describe.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/StringBuilder", "<init>", "()V", false)
+        describe.visitVarInsn(Opcodes.ALOAD, 0)
+        describe.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "kettle/sample/SpecRoot",
+            "getLocation",
+            "()Ljava/lang/String;",
+            false,
+        )
+        describe.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "append",
+            "(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            false,
+        )
+        describe.visitLdcInsn("/")
+        describe.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "append",
+            "(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            false,
+        )
+        describe.visitVarInsn(Opcodes.ALOAD, 0)
+        describe.visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/SpecBase", "fn", "Lkettle/sample/Fn;")
+        describe.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "kettle/sample/Fn", "tag", "()Ljava/lang/String;", false)
+        describe.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "append",
+            "(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            false,
+        )
+        describe.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "toString",
+            "()Ljava/lang/String;",
+            false,
+        )
+        describe.visitInsn(Opcodes.ARETURN)
+        describe.visitMaxs(0, 0)
+        describe.visitEnd()
+
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `kettle/sample/Q` -- the real singleton fronting [specBaseBytes]'s parent, mirroring `Query.INSTANCE`:
+     *  a private no-arg `<init>` calling the real 3-arg `super(...)`, a `<clinit>` assigning `INSTANCE`. */
+    private fun specQBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/Q",
+            null,
+            "kettle/sample/SpecBase",
+            null,
+        )
+        cw.visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/Q;",
+            null,
+            null,
+        )
+
+        val init = cw.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "()V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitLdcInsn("query")
+        init.visitTypeInsn(Opcodes.NEW, "kettle/sample/Meta")
+        init.visitInsn(Opcodes.DUP)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/sample/Meta", "<init>", "()V", false)
+        init.visitTypeInsn(Opcodes.NEW, "kettle/sample/Fn")
+        init.visitInsn(Opcodes.DUP)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/sample/Fn", "<init>", "()V", false)
+        init.visitMethodInsn(
+            Opcodes.INVOKESPECIAL,
+            "kettle/sample/SpecBase",
+            "<init>",
+            "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V",
+            false,
+        )
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+
+        val clinit = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)
+        clinit.visitCode()
+        clinit.visitTypeInsn(Opcodes.NEW, "kettle/sample/Q")
+        clinit.visitInsn(Opcodes.DUP)
+        clinit.visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/sample/Q", "<init>", "()V", false)
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, "kettle/sample/Q", "INSTANCE", "Lkettle/sample/Q;")
+        clinit.visitInsn(Opcodes.RETURN)
+        clinit.visitMaxs(0, 0)
+        clinit.visitEnd()
+
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** Every real class the getter-sourced tier's happy path needs, keyed by internal name -- once resolved,
+     *  the emitted facade's own `superName` becomes `kettle/sample/SpecBase`. */
+    private fun specFixtureBytes(): Map<String, ByteArray> = mapOf(
+        "kettle/sample/Meta" to specMetaBytes(),
+        "kettle/sample/Fn" to specFnBytes(),
+        "kettle/sample/SpecRoot" to specRootBytes(),
+        "kettle/sample/SpecBase" to specBaseBytes(),
+        "kettle/sample/Q" to specQBytes(),
+    )
+
+    private fun specQSpec() = RuntimeBackingSpec(
+        kind = RuntimeBackingKind.MODULE_FACADE,
+        rootInternalName = "kettle/sample/Q",
+        moduleInternalName = "kettle/sample/Q\$",
+        simpleName = "Q",
+        parentInternalName = "kettle/sample/SpecBase",
+    )
+
+    /** Reads the real `INVOKESPECIAL <init>` target [owner]/descriptor this class's own `<init>` calls --
+     *  the emitted evidence for which super-constructor shape [ModuleFacadeRuntimeBacking] actually chose,
+     *  read from the real bytecode rather than inferred from the spec alone. */
+    private fun superInitCallOf(classBytes: ByteArray): Pair<String, String> {
+        var owner = ""
+        var descriptor = ""
+        ClassReader(classBytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    desc: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? {
+                    if (name != "<init>") return null
+                    return object : MethodVisitor(Opcodes.ASM9) {
+                        override fun visitMethodInsn(
+                            opcode: Int,
+                            insnOwner: String,
+                            insnName: String,
+                            insnDescriptor: String,
+                            isInterface: Boolean,
+                        ) {
+                            if (opcode == Opcodes.INVOKESPECIAL && insnName == "<init>") {
+                                owner = insnOwner
+                                descriptor = insnDescriptor
+                            }
+                        }
+                    }
+                }
+            },
+            0,
+        )
+        return owner to descriptor
+    }
+
+    @Test
+    fun `GETTERSOURCED -- a real parent whose only ctor takes args resolves via matching getters and copies real inherited state`(
+        @TempDir tmp: Path,
+    ) {
+        val fixtures = specFixtureBytes()
+        val spec = specQSpec()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+
+        assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
+
+        fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Q\$")
+        val module = moduleClass.getField("MODULE\$").get(null)
+
+        val hostClass = loader.loadClass("kettle.sample.Q")
+        val hostInstance = hostClass.getField("INSTANCE").get(null)
+        val describeOnHost = hostClass.getMethod("describe").invoke(hostInstance)
+        val describeOnModule = moduleClass.getMethod("describe").invoke(module)
+        assertEquals(
+            describeOnHost,
+            describeOnModule,
+            "the facade's inherited state must be a real copy of the real singleton's, not a fabricated value",
+        )
+    }
+
+    @Test
+    fun `PRECEDENCE -- the DefaultConstructorMarker tier still wins over a genuinely getter-satisfiable ctor`() {
+        val fixtures = mapOf("kettle/sample/SpecBase" to specBaseBytes(ExtraCtor.MARKER))
+        val result = ModuleFacadeRuntimeBacking.apply(specQSpec()) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+
+        val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
+        assertEquals("kettle/sample/SpecBase", owner)
+        assertEquals("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V", descriptor)
+    }
+
+    @Test
+    fun `PRECEDENCE -- the plain no-arg tier still wins second over a genuinely getter-satisfiable ctor`() {
+        val fixtures = mapOf("kettle/sample/SpecBase" to specBaseBytes(ExtraCtor.PLAIN))
+        val result = ModuleFacadeRuntimeBacking.apply(specQSpec()) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+
+        val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
+        assertEquals("kettle/sample/SpecBase", owner)
+        assertEquals("()V", descriptor)
+    }
+
+    /** `kettle/sample/AmbigParent` -- ONE accessible arguments-taking ctor, `(Ljava/lang/String;)V`. */
+    private fun ambigParentBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/AmbigParent", null, "java/lang/Object", null)
+        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `kettle/sample/AmbigHost` -- INSTANCE-bearing singleton declaring TWO accessible
+     *  `get*()Ljava/lang/String;` methods -- makes the `(String)V` parameter ambiguous, so the emitted
+     *  facade's own `superName` must fall back to `java/lang/Object`. */
+    private fun ambigHostBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/AmbigHost",
+            null,
+            "kettle/sample/AmbigParent",
+            null,
+        )
+        cw.visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/AmbigHost;",
+            null,
+            null,
+        )
+        for (name in listOf("getA", "getB")) {
+            val getter = cw.visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+                name,
+                "()Ljava/lang/String;",
+                null,
+                null,
+            )
+            getter.visitCode()
+            getter.visitLdcInsn(name)
+            getter.visitInsn(Opcodes.ARETURN)
+            getter.visitMaxs(0, 0)
+            getter.visitEnd()
+        }
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    @Test
+    fun `DECLINE -- ambiguous getter candidates fall back to java lang Object`(
+        @TempDir tmp: Path,
+    ) {
+        val fixtures = mapOf(
+            "kettle/sample/AmbigParent" to ambigParentBytes(),
+            "kettle/sample/AmbigHost" to ambigHostBytes(),
+        )
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = "kettle/sample/AmbigHost",
+            moduleInternalName = "kettle/sample/AmbigHost\$",
+            simpleName = "AmbigHost",
+            parentInternalName = "kettle/sample/AmbigParent",
+        )
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.AmbigHost\$")
+        assertNotNull(moduleClass.getField("MODULE\$").get(null))
+    }
+
+    /** `kettle/sample/LonelyParent` -- ONE accessible arguments-taking ctor whose param type has no
+     *  matching getter or `access$get` bridge anywhere on the host's chain. */
+    private fun lonelyParentBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/LonelyParent", null, "java/lang/Object", null)
+        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Lkettle/sample/Unmatched;)V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `kettle/sample/LonelyHost` -- INSTANCE-bearing singleton whose only getter (`getLocation`) returns
+     *  an UNRELATED type, never matching [lonelyParentBytes]'s own ctor parameter -- the emitted facade's
+     *  own `superName` must fall back to `java/lang/Object`. */
+    private fun lonelyHostBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/LonelyHost",
+            null,
+            "kettle/sample/LonelyParent",
+            null,
+        )
+        cw.visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/LonelyHost;",
+            null,
+            null,
+        )
+        val getLocation = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "getLocation",
+            "()Ljava/lang/String;",
+            null,
+            null,
+        )
+        getLocation.visitCode()
+        getLocation.visitLdcInsn("lonely")
+        getLocation.visitInsn(Opcodes.ARETURN)
+        getLocation.visitMaxs(0, 0)
+        getLocation.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    @Test
+    fun `DECLINE -- zero matching getter candidates fall back to java lang Object`(
+        @TempDir tmp: Path,
+    ) {
+        val fixtures = mapOf(
+            "kettle/sample/LonelyParent" to lonelyParentBytes(),
+            "kettle/sample/LonelyHost" to lonelyHostBytes(),
+        )
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = "kettle/sample/LonelyHost",
+            moduleInternalName = "kettle/sample/LonelyHost\$",
+            simpleName = "LonelyHost",
+            parentInternalName = "kettle/sample/LonelyParent",
+        )
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.LonelyHost\$")
+        assertNotNull(moduleClass.getField("MODULE\$").get(null))
+    }
+
+    /** `kettle/sample/AbstractParent` -- `ACC_ABSTRACT`, with an otherwise fully satisfiable ctor shape --
+     *  the abstract check must decline the emitted facade's own `superName` BEFORE any getter matching is
+     *  even attempted. */
+    private fun abstractParentBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT,
+            "kettle/sample/AbstractParent",
+            null,
+            "java/lang/Object",
+            null,
+        )
+        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `kettle/sample/AbstractHost` -- would otherwise satisfy [abstractParentBytes]'s ctor exactly. */
+    private fun abstractHostBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/AbstractHost",
+            null,
+            "kettle/sample/AbstractParent",
+            null,
+        )
+        cw.visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/AbstractHost;",
+            null,
+            null,
+        )
+        val getLocation = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "getLocation",
+            "()Ljava/lang/String;",
+            null,
+            null,
+        )
+        getLocation.visitCode()
+        getLocation.visitLdcInsn("abstract-host")
+        getLocation.visitInsn(Opcodes.ARETURN)
+        getLocation.visitMaxs(0, 0)
+        getLocation.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    @Test
+    fun `DECLINE -- an abstract parent falls back to java lang Object`(
+        @TempDir tmp: Path,
+    ) {
+        val fixtures = mapOf(
+            "kettle/sample/AbstractParent" to abstractParentBytes(),
+            "kettle/sample/AbstractHost" to abstractHostBytes(),
+        )
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = "kettle/sample/AbstractHost",
+            moduleInternalName = "kettle/sample/AbstractHost\$",
+            simpleName = "AbstractHost",
+            parentInternalName = "kettle/sample/AbstractParent",
+        )
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.AbstractHost\$")
+        assertNotNull(moduleClass.getField("MODULE\$").get(null))
+    }
+
+    /** `kettle/sample/SoloParent` -- a real, otherwise fully satisfiable single-ctor parent, used to isolate
+     *  ONE fact: a `$package` facade's own synthetic `rootInternalName` is never compiled by kotlinc, so
+     *  `hostClassBytes(rootInternalName)` is null -- no real singleton to source real values from. */
+    private fun soloParentBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/SoloParent", null, "java/lang/Object", null)
+        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    @Test
+    fun `DECLINE -- a host with no real class file falls back to java lang Object`(
+        @TempDir tmp: Path,
+    ) {
+        val fixtures = mapOf("kettle/sample/SoloParent" to soloParentBytes())
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = $$"kettle/sample/NoSingleton$package",
+            moduleInternalName = $$"kettle/sample/NoSingleton$package$",
+            simpleName = "NoSingleton",
+            parentInternalName = "kettle/sample/SoloParent",
+        )
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.NoSingleton\$package\$")
+        assertNotNull(moduleClass.getField("MODULE\$").get(null))
+    }
+
+    /** `kettle/sample/MultiCtorParent` -- TWO accessible arguments-taking ctors -- the 0-or->1-candidates
+     *  rule must decline regardless of whether either shape is individually getter-satisfiable. */
+    private fun multiCtorParentBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/MultiCtorParent", null, "java/lang/Object", null)
+        val stringInit = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/lang/String;)V", null, null)
+        stringInit.visitCode()
+        stringInit.visitVarInsn(Opcodes.ALOAD, 0)
+        stringInit.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        stringInit.visitInsn(Opcodes.RETURN)
+        stringInit.visitMaxs(0, 0)
+        stringInit.visitEnd()
+
+        val intInit = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)
+        intInit.visitCode()
+        intInit.visitVarInsn(Opcodes.ALOAD, 0)
+        intInit.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        intInit.visitInsn(Opcodes.RETURN)
+        intInit.visitMaxs(0, 0)
+        intInit.visitEnd()
+
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `kettle/sample/MultiCtorHost` -- has a real `getLocation()` that would satisfy the `(String)V` shape
+     *  if it were ever reached; it never is, since [multiCtorParentBytes] fails the 0-or->1 ctor-count rule
+     *  first, and the emitted facade's own `superName` must fall back to `java/lang/Object`. */
+    private fun multiCtorHostBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/MultiCtorHost",
+            null,
+            "kettle/sample/MultiCtorParent",
+            null,
+        )
+        cw.visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/MultiCtorHost;",
+            null,
+            null,
+        )
+        val getLocation = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "getLocation",
+            "()Ljava/lang/String;",
+            null,
+            null,
+        )
+        getLocation.visitCode()
+        getLocation.visitLdcInsn("multi")
+        getLocation.visitInsn(Opcodes.ARETURN)
+        getLocation.visitMaxs(0, 0)
+        getLocation.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    @Test
+    fun `DECLINE -- more than one accessible arguments-taking parent ctor falls back to java lang Object`(
+        @TempDir tmp: Path,
+    ) {
+        val fixtures = mapOf(
+            "kettle/sample/MultiCtorParent" to multiCtorParentBytes(),
+            "kettle/sample/MultiCtorHost" to multiCtorHostBytes(),
+        )
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = "kettle/sample/MultiCtorHost",
+            moduleInternalName = "kettle/sample/MultiCtorHost\$",
+            simpleName = "MultiCtorHost",
+            parentInternalName = "kettle/sample/MultiCtorParent",
+        )
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.MultiCtorHost\$")
+        assertNotNull(moduleClass.getField("MODULE\$").get(null))
     }
 }
