@@ -1,7 +1,7 @@
 ---
 phase: 40
 slug: generic-array-vararg-support
-status: draft
+status: planned
 nyquist_compliant: true
 wave_0_complete: false
 created: 2026-09-16
@@ -38,16 +38,21 @@ created: 2026-09-16
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 40-00-spike | TBD | 0 | VARARG-01 (Open Question 1) | e2e (synthetic spike) | new minimal vararg fixture: derive → compile → `javap` caller → execute | ❌ W0 | ⬜ pending |
-| 40-XX | TBD | TBD | VARARG-01 | unit | `./gradlew :kettle-mapper:test --tests "*Scala3TypeMappingTest*"` | ❌ W0 — existing pinning test must flip from negative to positive assertion | ⬜ pending |
-| 40-XX | TBD | TBD | VARARG-01 (SC1) | e2e (real library) | new test method on `Http4kConsumerProofTest.kt` — real `routes(vararg RoutingHttpHandler)` via real Scala `T*` syntax | ❌ new method, existing file | ⬜ pending |
-| 40-XX | TBD | TBD | VARARG-01 (SC2) | e2e (real library) | new test method on `Http4kConsumerProofTest.kt` — real `routes(vararg Pair<Method, HttpHandler>)` via real Scala `T*` syntax | ❌ new method, existing file | ⬜ pending |
-| 40-XX | TBD | TBD | VARARG-01 (SC3) | e2e (real library, both matrix legs) | same tests as SC1/SC2, run on both Scala 3 matrix legs | ❌ | ⬜ pending |
-| 40-XX | TBD | TBD | VARARG-01 (SC4) | regression | `Http4kConsumerProofTest`'s existing assertions (`previouslyEnclosingBoundRefused` set, prior passing probes) re-run green | ✅ existing test, must stay green | ⬜ pending |
+| 40-01 T1 | 40-01 | 1 | VARARG-01 | fixture build | `./gradlew :kettle-testkit:varargFixtureJar` | ❌ W0 | ⬜ pending |
+| 40-01 T2 | 40-01 | 1 | VARARG-01 | e2e (RED baseline) | `./gradlew :kettle-testkit:test --tests "*VarargFixtureTest*"` | ❌ W0 | ⬜ pending |
+| 40-01 T3 | 40-01 | 1 | VARARG-01 (Open Question 1) | e2e (synthetic spike) | provisional patch → derive → scalac → `ClassFileFacts.referencesFrom` → execute; verdict in `40-SPIKE-FINDINGS.md` | ❌ W0 | ⬜ pending |
+| 40-02 T1/T2 | 40-02 | 2 | VARARG-01 | unit | `./gradlew :kettle-mapper:test --tests "*Scala3TypeMappingTest*"` | ❌ existing pinning test flips negative → positive | ⬜ pending |
+| 40-03 T1/T2 | 40-03 | 2 | VARARG-01 | unit + IR probe | `./gradlew :kettle-metadata-frontend:test :kettle-compiler-plugin:test` | ❌ new `VarargIrProbeTest.kt` | ⬜ pending |
+| 40-04 T1/T2/T3 | 40-04 | 3 | VARARG-01 | unit + real-scalac shape acceptance | `./gradlew :kettle-mapper:test :kettle-tasty-emitter:test` | ❌ new `RepeatedParamShapeAcceptanceTest.kt`, `VarargMappingTest.kt` | ⬜ pending |
+| 40-05 T1 | 40-05 | 4 | VARARG-01 | unit (ASM access flags) | `./gradlew :kettle-tasty-emitter:test --tests "*ModuleFacadeRuntimeBackingTest*"` | ✅ existing file, new methods | ⬜ pending |
+| 40-05 T2 | 40-05 | 4 | VARARG-01 (SC3 rehearsal) | e2e (synthetic, both legs) | `./gradlew :kettle-testkit:test --tests "*VarargFixtureTest*"` (default + `-PscalaTestVersion=<LTS>`) | ❌ W0 | ⬜ pending |
+| 40-06 T1 | 40-06 | 5 | VARARG-01 (SC1) | e2e (real library) | `./gradlew :kettle-testkit:test --tests "*Http4kConsumerProofTest*"` | ❌ new method, existing file | ⬜ pending |
+| 40-06 T2 | 40-06 | 5 | VARARG-01 (SC2, SC3, SC4) | e2e (real library, both legs) + regression | same command on default + `-PscalaTestVersion=<LTS>` | ❌/✅ new method + existing assertions must stay green | ⬜ pending |
+| 40-07 T1-T3 | 40-07 | 6 | VARARG-01 | doc/bookkeeping | `grep`-verified gate evidence, REQUIREMENTS/ROADMAP/STATE consistency | ❌ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-*Task IDs are TBD until the planner assigns real plan/task numbers — this table's rows are the requirement→test mapping the planner must preserve, not final IDs.*
+*Task IDs assigned by `/gsd:plan-phase` on 2026-09-16 (7 plans, 6 waves). Wave 0 work is carried by plan 40-01, which is its own isolated wave-1 spike gating the rest of the phase.*
 
 ---
 

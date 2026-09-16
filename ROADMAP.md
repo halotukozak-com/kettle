@@ -462,7 +462,21 @@ array handling, per its own Open Question 1)
   3. Confirmed against real `http4k-core`'s routing package, real derive → real scalac compile → real JVM
      execution, both Scala 3 matrix legs.
   4. No regression to non-generic-array vararg support or other routing-DSL call sites already working.
-**Plans**: TBD
+**Frozen-boundary note (planning, 2026-09-16)**: 40-RESEARCH.md confirms the expectation above is too narrow
+— `kettle-model`, both extraction frontends and `kettle-tasty-emitter` are structurally required (the
+`$package` MODULE_FACADE forwarder is the real call target for a top-level Kotlin function). Sanctioned by
+40-CONTEXT.md's locked "Frozen-boundary flexibility" decision; the real boundary is named in `40-GATE-EVIDENCE.md`.
+**Plans**: 7 plans
+Plans:
+- [ ] 40-01-PLAN.md — SPIKE (wave 1): synthetic vararg fixture + Gradle wiring + RED baseline, then measure
+      whether dotc erases a `T*` call against a TASTY-only `scala.<repeated>[T]` to a raw array or a Seq;
+      writes `40-SPIKE-FINDINGS.md` with the VERDICT later plans branch on
+- [ ] 40-02-PLAN.md — (wave 2) generalized `kotlin.Array<T>` representability in `Scala3TypeMapping`
+- [ ] 40-03-PLAN.md — (wave 2) `KValueParam.varargElementType` plumbed from both extraction frontends
+- [ ] 40-04-PLAN.md — (wave 3) `scala.<repeated>[T]` pickling + mapper last-param marking + non-last refusal
+- [ ] 40-05-PLAN.md — (wave 4) forwarder `ACC_VARARGS` + synthetic rung-3 GREEN proof, both matrix legs
+- [ ] 40-06-PLAN.md — (wave 5) real http4k `routes(vararg ...)` SC1/SC2/SC3 + SC4 regression, both legs
+- [ ] 40-07-PLAN.md — (wave 6) CLOSING: gate evidence, frozen-boundary attribution, VARARG-01 tick
 
 ### Phase 41: Milestone Acceptance — Consumer-Showcase Rewrite
 **Goal**: `examples/consumer-showcase` uses the real, idiomatic Kotlin API for all five original gaps once
