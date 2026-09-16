@@ -1,6 +1,6 @@
 Scala matrix leg: 3.3.8
 fixture jar: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/libs/kettle-testkit-0.1.0-SNAPSHOT-vararg-fixture.jar
-derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-16235540702753601106/vararg-fixture-derived.jar
+derived jar: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-8254607462189331401/vararg-fixture-derived.jar
 skipped (0): []
 mapperUnsupported (1):
   UnsupportedFeature(construct=OTHER, declarationKind=function, declarationName=Echo.leadingVararg, reason=its vararg parameter 'parts' is not the last parameter; Scala 3 requires a repeated parameter to be last in its clause, location=Echo.kt)
@@ -10,7 +10,7 @@ leadingVarargRefused: true
 collisionDiagnostics: []
 
 facade internal name: kettle/vararg/Echo$package$
-facade declared methods: [<clinit>()V, <init>()V, countArray([Ljava/lang/String;)I, echo(Lscala/collection/immutable/Seq;)I, echoPairs(Lscala/collection/immutable/Seq;)I, equals(Ljava/lang/Object;)Z, plain(Ljava/lang/String;)I]
+facade declared methods: [<clinit>()V, <init>()V, countArray([Ljava/lang/String;)I, echo(Lscala/collection/immutable/Seq;)I, echoPairs(Lscala/collection/immutable/Seq;)I, equals(Ljava/lang/Object;)Z, merge$vararg$Pair(Lscala/collection/immutable/Seq;)I, merge$vararg$String(Lscala/collection/immutable/Seq;)I, plain(Ljava/lang/String;)I]
 facade methods with the varargs access flag set: []
 echo member: DeclaredMember(name=echo, descriptor=(Lscala/collection/immutable/Seq;)I, access=1)
 echoPairs member: DeclaredMember(name=echoPairs, descriptor=(Lscala/collection/immutable/Seq;)I, access=1)
