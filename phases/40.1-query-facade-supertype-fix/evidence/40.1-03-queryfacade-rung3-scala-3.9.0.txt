@@ -1,0 +1,47 @@
+Scala matrix leg: 3.9.0
+
+derived facade class: org/http4k/lens/Query$
+measured superName (must be org/http4k/lens/BiDiLensSpec; 37-04's own pre-fix baseline was java/lang/Object): org/http4k/lens/BiDiLensSpec
+derived facade's own declared methods:
+  <clinit>()V access=8
+  <init>()V access=2
+  equals(Ljava/lang/Object;)Z access=1
+  noValue()Lorg/http4k/lens/BiDiLensSpec; access=1
+
+d.skipped entries mentioning 'Query' (decline-detector, must be empty): []
+
+=== COMPILE ATTEMPT 1 -- JVM-getter spelling (lens.getMeta().getLocation()) ===
+package kettle.consumer.http4k
+
+object QueryFacadeProbe {
+  def go(): String = {
+    val spec = org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)
+    val lens = spec.required("name", "", java.util.Collections.emptyMap())
+    lens.getMeta().getLocation()
+  }
+}
+compile.success=false errorCount=1
+-- [E008] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src14613303222231005492/QueryFacadeProbe.scala:7:9 
+7 |    lens.getMeta().getLocation()
+  |    ^^^^^^^^^^^^
+  |value getMeta is not a member of org.http4k.lens.BiDiLens[org.http4k.core.Request, String]
+1 error found
+
+
+=== COMPILE ATTEMPT 2 -- idiomatic Scala property spelling (lens.meta.location) ===
+package kettle.consumer.http4k
+
+object QueryFacadeProbe {
+  def go(): String = {
+    val spec = org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)
+    val lens = spec.required("name", "", java.util.Collections.emptyMap())
+    lens.meta.location
+  }
+}
+compile.success=true errorCount=0
+
+
+member spelling that resolved: lens.meta.location
+
+=== EXECUTION ATTEMPT (hard-asserted below) ===
+SUCCEEDED: query
