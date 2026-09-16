@@ -466,7 +466,8 @@ array handling, per its own Open Question 1)
 — `kettle-model`, both extraction frontends and `kettle-tasty-emitter` are structurally required (the
 `$package` MODULE_FACADE forwarder is the real call target for a top-level Kotlin function). Sanctioned by
 40-CONTEXT.md's locked "Frozen-boundary flexibility" decision; the real boundary is named in `40-GATE-EVIDENCE.md`.
-**Plans**: 7 plans (40-02 and 40-03 executed as originally written — 40-SPIKE-FINDINGS.md explicitly
+**Plans**: 11 plans — 7 original (all complete) plus 4 gap-closure plans (40-08..40-11, planned
+2026-09-16 against `40-VERIFICATION.md`; see the Gap closure note below). (40-02 and 40-03 executed as originally written — 40-SPIKE-FINDINGS.md explicitly
 confirms 40-02's `kotlin.Array<T> -> scala.Array[element]` mapping fix is real and independently useful
 regardless of `VERDICT: C`, and 40-03's extraction plumbing is orthogonal to `VERDICT: C`'s downstream
 TASTY-erasure question; 40-04..40-07 were re-planned against `VERDICT: C`/PLAN B — see 40-01's own finding
@@ -605,6 +606,44 @@ Plans:
       `.planning/phases/40-generic-array-vararg-support/deferred-items.md`, and
       `.planning/phases/40-generic-array-vararg-support/40-07-SUMMARY.md`.
 
+**Gap closure (planned 2026-09-16, `/gsd:plan-phase 40 --gaps`)**: `40-VERIFICATION.md` renders SC1/SC2
+PARTIAL and VARARG-01 unmet against its own literal acceptance bar — the real `routes(vararg
+RoutingHttpHandler)`/`routes(vararg Pair<Method, HttpHandler>)` Seq-descriptor collision. Four more plans
+(gap waves 1-4) close it via option (a) of the two directions `40-VERIFICATION.md` itself named:
+`@targetName`-based JVM-name disambiguation of same-erasure repeated-parameter overloads, which keeps real
+`T*` call syntax on BOTH overloads. Option (b) (mapper-time fallback to plain `Array[T]`) is deliberately
+rejected — it links but loses `T*`, which SC1/SC2's own wording ("not a fully-qualified non-vararg overload
+workaround") forbids.
+- [ ] 40-08-PLAN.md — SPIKE (gap wave 1): measure `@targetName` against real scalac and a real JVM before
+      committing to it — negative control (same-erasure overloads without it must FAIL to compile), the real
+      JVM names emitted for the annotated methods, a consumer compiled in a SEPARATE scalac invocation
+      (TASTY-only visibility) resolving both overloads and emitting both distinct names, real JVM execution,
+      and a verbatim capture of the TASTY byte shape real scalac writes for `@targetName` on a `DEFDEF`.
+      Zero `src/main` changes; writes a `VERDICT:` line per matrix leg that plans 40-09/40-10 branch on.
+- [ ] 40-09-PLAN.md — (gap wave 2) the TASTY half: a new `VarargOverloadDisambiguation` in
+      `kettle-tasty-emitter` owning ONE deterministic, order-independent collision decision computed from
+      real JVM descriptors (and owning the facade/host descriptor-pair computation, moved out of
+      `RuntimeBackingSpec` so it exists once), plus `Scala3TreePickler` emitting a real
+      `@scala.annotation.targetName("...")` `ANNOTATION` on a `DEFDEF`. Proven by a real-dotc round trip over
+      Kettle-written TASTY: two same-erasure vararg overloads, `T*` on both under `-Werror`, two distinct
+      call-site names. `kettle-model`/`kettle-mapper` deliberately untouched — the decision needs `JvmDescriptors`,
+      which `kettle-mapper` has no dependency on.
+- [ ] 40-10-PLAN.md — (gap wave 3) the bytecode half: `RuntimeBackingSpec.facadeForwarders` names each
+      colliding vararg forwarder from the SAME shared decision (`Forwarder.name` only — `hostName`/
+      `hostDescriptor` untouched, reusing 38-04's own name-split), so both overloads keep their Seq-shaped
+      descriptor and their Seq→Array bridge instead of reverting. `resolveVarargDescriptorCollisions`
+      survives as the residual safety net for collisions the disambiguation declines. Proven by a new
+      synthetic `varargFixture` pair (`merge(vararg String)`/`merge(vararg Pair<String, Int>)` — the http4k
+      `routes` shape with no external jar): real derive → real `-Werror` `T*` compile → real JVM execution,
+      both matrix legs.
+- [ ] 40-11-PLAN.md — (gap wave 4) CLOSING: flip plan 40-06's two real-http4k SC1/SC2 tests from
+      record-only execution outcome to HARD-asserted real JVM execution, both matrix legs, against
+      unmodified `http4k-core:6.58.0.0`; non-regression sweep of both touched modules with commit-level
+      frozen-boundary attribution; then record the measured outcome everywhere (`REQUIREMENTS.md`'s
+      VARARG-01 ticked only if it really executes, a gap-closure section appended to `40-GATE-EVIDENCE.md`
+      without rewriting the honest original PARTIAL rendering, `deferred-items.md`'s first entry resolved or
+      updated, and Phase 41's own SC3 dependency line answered truthfully).
+
 ### Phase 40.1: Query$ Facade Supertype Fix (INSERTED)
 **Goal**: A Kettle-derived module-facade for a plain Kotlin `object X : SomeGenericSuperclass(...)` (not a
 companion object) propagates that object's real supertype onto the emitted facade class, so a value typed
@@ -705,7 +744,7 @@ ROADMAP CREATED 2026-09-12).
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 40. Generic-Array Vararg Support                  | v1.5      | 7/7            | Complete    | 2026-09-16 |
+| 40. Generic-Array Vararg Support                  | v1.5      | 7/11           | Gap closure | 2026-09-16 |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
