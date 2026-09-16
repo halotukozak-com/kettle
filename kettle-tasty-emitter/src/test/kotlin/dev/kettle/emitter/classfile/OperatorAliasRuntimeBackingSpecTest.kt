@@ -179,18 +179,18 @@ class OperatorAliasRuntimeBackingSpecTest {
                 null
             }
         }
-        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(
-            result.skippedMembers.none { it.contains("\$plus") },
-            "the alias forwarder must verify cleanly against the real host -- skips were: ${result.skippedMembers}",
+            result.value.skippedMembers.none { it.contains("\$plus") },
+            "the alias forwarder must verify cleanly against the real host -- skips were: ${result.value.skippedMembers}",
         )
 
         // Bytecode-level proof (not just "it didn't throw"): ALOAD 1 (receiver); ALOAD 2 (other);
         // INVOKESTATIC PointKt.plus(...); ARETURN -- byte-for-byte the SAME shape the pre-existing,
         // proven-working dot-syntax "plus" forwarder on this SAME class already uses.
         val realDescriptor = realPlusDescriptor()
-        val aliasInsns = instructionsOf(result.moduleBytes, "\$plus", realDescriptor)
-        val dotSyntaxInsns = instructionsOf(result.moduleBytes, "plus", realDescriptor)
+        val aliasInsns = instructionsOf(result.value.moduleBytes, "\$plus", realDescriptor)
+        val dotSyntaxInsns = instructionsOf(result.value.moduleBytes, "plus", realDescriptor)
         assertEquals(
             listOf("ALOAD 1", "ALOAD 2", "INVOKESTATIC kettle/extctx/PointKt.plus$realDescriptor", "ARETURN"),
             aliasInsns,
@@ -223,10 +223,10 @@ class OperatorAliasRuntimeBackingSpecTest {
                 null
             }
         }
-        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) {
+        check(result is BackingResult.Backed) {
             "expected Backed (never aborts), got $result"
         }
-        val reason = result.skippedMembers.singleOrNull { it.contains("\$plus") }
+        val reason = result.value.skippedMembers.singleOrNull { it.contains("\$plus") }
         assertNotNull(reason, "a mismatched descriptor must be SKIPPED, never emitted as bytecode that lies")
         assertTrue(reason!!.contains("declares under"), "reason was: $reason")
     }

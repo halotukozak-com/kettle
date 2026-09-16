@@ -50,39 +50,45 @@ object RuntimeBackingPass {
                             // A hostClassBytes reader, exactly like MODULE_FACADE's own below,
                             // so a companion's own extra methods (beyond synthesized apply/unapply) can be
                             // verified against their real host before being forwarded.
-                            val result = CaseClassRuntimeBacking.apply(
-                                spec,
-                                Files.readAllBytes(rootClassFile),
-                            ) { host ->
-                                rootDir
-                                    .resolve("$host.class")
-                                    .takeIf(Files::exists)
-                                    ?.let(Files::readAllBytes)
-                            }
-                            when (result) {
-                                is CaseClassRuntimeBacking.BackingResult.Backed -> {
-                                    Files.write(rootClassFile, result.rootBytes)
+                            when (
+                                val result = CaseClassRuntimeBacking.apply(
+                                    spec,
+                                    Files.readAllBytes(rootClassFile),
+                                ) { host ->
+                                    rootDir
+                                        .resolve("$host.class")
+                                        .takeIf(Files::exists)
+                                        ?.let(Files::readAllBytes)
+                                }
+                            ) {
+                                is BackingResult.Backed -> {
+                                    Files.write(rootClassFile, result.value.rootBytes)
                                     val moduleClassFile = rootDir.resolve(spec.moduleInternalName + ".class")
                                     Files.createDirectories(moduleClassFile.parent)
-                                    Files.write(moduleClassFile, result.moduleBytes)
+                                    Files.write(moduleClassFile, result.value.moduleBytes)
                                     backedFiles.add(rootClassFile)
                                     backedFiles.add(moduleClassFile)
-                                    skippedReasons += result.skippedForwarders
+                                    skippedReasons += result.value.skippedForwarders
                                 }
 
-                                is CaseClassRuntimeBacking.BackingResult.Skipped -> {
+                                is BackingResult.Skipped -> {
                                     skippedReasons += result.reason
                                 }
                             }
                         }
 
                         RuntimeBackingKind.PLAIN_ACCESSORS -> {
-                            val result = PlainAccessorRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
-                            if (result is PlainAccessorRuntimeBacking.BackingResult.Backed) {
-                                Files.write(rootClassFile, result.rootBytes)
-                                backedFiles.add(rootClassFile)
-                            } else if (result is PlainAccessorRuntimeBacking.BackingResult.Skipped) {
-                                skippedReasons += result.reason
+                            when (
+                                val result = PlainAccessorRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                            ) {
+                                is BackingResult.Backed -> {
+                                    Files.write(rootClassFile, result.value)
+                                    backedFiles.add(rootClassFile)
+                                }
+
+                                is BackingResult.Skipped -> {
+                                    skippedReasons += result.reason
+                                }
                             }
                         }
 
@@ -92,8 +98,10 @@ object RuntimeBackingPass {
                             // no facade indirection, unlike MODULE_FACADE/CASE_CLASS/ENUM's own
                             // defaultForwarders (which land on a Kettle-authored companion/module class and
                             // are applied inside THEIR OWN branches above, not here).
-                            val result = DefaultForwarderRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
-                            when (result) {
+                            when (
+                                val result =
+                                    DefaultForwarderRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                            ) {
                                 is BackingResult.Backed -> {
                                     Files.write(rootClassFile, result.value.rootBytes)
                                     backedFiles.add(rootClassFile)
@@ -112,15 +120,17 @@ object RuntimeBackingPass {
                             // MODULE_FACADE/CASE_CLASS's own operatorAliases (which land on a
                             // Kettle-authored companion/module class and are applied inside THEIR OWN
                             // branches above, not here). Exactly parallel to DEFAULT_FORWARD above.
-                            val result = OperatorAliasRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
-                            when (result) {
-                                is OperatorAliasRuntimeBacking.BackingResult.Backed -> {
-                                    Files.write(rootClassFile, result.rootBytes)
+                            when (
+                                val result =
+                                    OperatorAliasRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                            ) {
+                                is BackingResult.Backed -> {
+                                    Files.write(rootClassFile, result.value.rootBytes)
                                     backedFiles.add(rootClassFile)
-                                    skippedReasons += result.skipped
+                                    skippedReasons += result.value.skipped
                                 }
 
-                                is OperatorAliasRuntimeBacking.BackingResult.Skipped -> {
+                                is BackingResult.Skipped -> {
                                     skippedReasons += result.reason
                                 }
                             }
@@ -132,18 +142,19 @@ object RuntimeBackingPass {
                             // OPERATOR_ALIAS above, except the body INVOKESPECIALs kotlinc's own real
                             // marker+mask <init> rather than INVOKESTATIC-ing a static $default (no such
                             // method ever exists for a constructor).
-                            val result = CtorDefaultForwarderRuntimeBacking.apply(
-                                spec,
-                                Files.readAllBytes(rootClassFile),
-                            )
-                            when (result) {
-                                is CtorDefaultForwarderRuntimeBacking.BackingResult.Backed -> {
-                                    Files.write(rootClassFile, result.rootBytes)
+                            when (
+                                val result = CtorDefaultForwarderRuntimeBacking.apply(
+                                    spec,
+                                    Files.readAllBytes(rootClassFile),
+                                )
+                            ) {
+                                is BackingResult.Backed -> {
+                                    Files.write(rootClassFile, result.value.rootBytes)
                                     backedFiles.add(rootClassFile)
-                                    skippedReasons += result.skipped
+                                    skippedReasons += result.value.skipped
                                 }
 
-                                is CtorDefaultForwarderRuntimeBacking.BackingResult.Skipped -> {
+                                is BackingResult.Skipped -> {
                                     skippedReasons += result.reason
                                 }
                             }
@@ -151,35 +162,36 @@ object RuntimeBackingPass {
 
                         RuntimeBackingKind.ENUM -> {
                             when (val result = EnumRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))) {
-                                is EnumRuntimeBacking.EnumBackingResult.Backed -> {
-                                    Files.write(rootClassFile, result.rootBytes)
+                                is BackingResult.Backed -> {
+                                    Files.write(rootClassFile, result.value.rootBytes)
                                     val moduleClassFile = rootDir.resolve(spec.moduleInternalName + ".class")
                                     Files.createDirectories(moduleClassFile.parent)
-                                    Files.write(moduleClassFile, result.moduleBytes)
+                                    Files.write(moduleClassFile, result.value.moduleBytes)
                                     backedFiles.add(rootClassFile)
                                     backedFiles.add(moduleClassFile)
                                 }
 
-                                is EnumRuntimeBacking.EnumBackingResult.Skipped -> {
+                                is BackingResult.Skipped -> {
                                     skippedReasons += result.reason
                                 }
                             }
                         }
 
                         RuntimeBackingKind.MODULE_FACADE -> {
-                            val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-                                rootDir
-                                    .resolve("$host.class")
-                                    .takeIf(Files::exists)
-                                    ?.let(Files::readAllBytes)
-                            }
-                            when (result) {
-                                is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed -> {
+                            when (
+                                val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+                                    rootDir
+                                        .resolve("$host.class")
+                                        .takeIf(Files::exists)
+                                        ?.let(Files::readAllBytes)
+                                }
+                            ) {
+                                is BackingResult.Backed -> {
                                     val moduleClassFile = rootDir.resolve(spec.moduleInternalName + ".class")
                                     Files.createDirectories(moduleClassFile.parent)
-                                    Files.write(moduleClassFile, result.moduleBytes)
+                                    Files.write(moduleClassFile, result.value.moduleBytes)
                                     backedFiles.add(moduleClassFile)
-                                    skippedReasons += result.skippedMembers
+                                    skippedReasons += result.value.skippedMembers
 
                                     // The facade class this branch just wrote EXTENDS
                                     // spec.parentInternalName when the Kotlin `object` it backs is itself a
@@ -203,7 +215,7 @@ object RuntimeBackingPass {
                                     }
                                 }
 
-                                is ModuleFacadeRuntimeBacking.FacadeBackingResult.Skipped -> {
+                                is BackingResult.Skipped -> {
                                     skippedReasons += result.reason
                                 }
                             }

@@ -25,14 +25,9 @@ import org.objectweb.asm.Type
  * crash, never emit a call to a method that doesn't exist.
  */
 internal object OperatorAliasRuntimeBacking {
-    /** What [apply] produced, for [RuntimeBackingKind.OPERATOR_ALIAS] (patches a real root class directly). */
-    sealed interface BackingResult {
-        /** [rootBytes] is the augmented root class. */
-        class Backed(val rootBytes: ByteArray, val skipped: List<String>) : BackingResult
-
-        /** [reason] is a human-readable explanation, safe to print in a build log. */
-        class Skipped(val reason: String) : BackingResult
-    }
+    /** [apply]'s payload, for [RuntimeBackingKind.OPERATOR_ALIAS] (patches a real root class directly).
+     *  [rootBytes] is the augmented root class. */
+    class Applied(val rootBytes: ByteArray, val skipped: List<String>)
 
     /** name+descriptor -> true when declared `ACC_STATIC`, read without visiting any code — the same
      *  deliberate duplicate idiom [DefaultForwarderRuntimeBacking]/[ModuleFacadeRuntimeBacking] already use. */
@@ -166,7 +161,7 @@ internal object OperatorAliasRuntimeBacking {
      * being emitted; a failing one is SKIPPED with a reason, never emitted as bytecode that lies, and never
      * aborts the others.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult {
+    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<Applied> {
         require(spec.kind == RuntimeBackingKind.OPERATOR_ALIAS) {
             "OperatorAliasRuntimeBacking.apply called with kind=${spec.kind} -- not an OPERATOR_ALIAS spec"
         }
@@ -190,6 +185,6 @@ internal object OperatorAliasRuntimeBacking {
                 }
             }
         }
-        return BackingResult.Backed(augmentedRoot, skipped)
+        return BackingResult.Backed(Applied(augmentedRoot, skipped))
     }
 }

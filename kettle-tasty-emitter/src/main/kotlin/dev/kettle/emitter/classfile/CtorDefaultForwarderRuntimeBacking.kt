@@ -24,14 +24,9 @@ import org.objectweb.asm.Type
  * different final invoke.
  */
 internal object CtorDefaultForwarderRuntimeBacking {
-    /** What [apply] produced (patches a real root class directly, exactly like [DefaultForwarderRuntimeBacking]). */
-    sealed interface BackingResult {
-        /** [rootBytes] is the augmented root class. */
-        class Backed(val rootBytes: ByteArray, val skipped: List<String>) : BackingResult
-
-        /** [reason] is a human-readable explanation, safe to print in a build log. */
-        class Skipped(val reason: String) : BackingResult
-    }
+    /** [apply]'s payload (patches a real root class directly, exactly like [DefaultForwarderRuntimeBacking]).
+     *  [rootBytes] is the augmented root class. */
+    class Applied(val rootBytes: ByteArray, val skipped: List<String>)
 
     /** `<init>` descriptor -> true when declared NON-static (an `<init>` is never static; kept for symmetry
      *  with [DefaultForwarderRuntimeBacking.readStaticMembers]'s own idiom), read without visiting any code.
@@ -170,7 +165,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
      * before being emitted; a failing one is SKIPPED with a reason, never emitted as bytecode that lies,
      * and never aborts the others.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult {
+    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<Applied> {
         require(spec.kind == RuntimeBackingKind.CTOR_DEFAULT_FORWARD) {
             "CtorDefaultForwarderRuntimeBacking.apply called with kind=${spec.kind} -- not a CTOR_DEFAULT_FORWARD spec"
         }
@@ -194,6 +189,6 @@ internal object CtorDefaultForwarderRuntimeBacking {
                 }
             }
         }
-        return BackingResult.Backed(augmentedRoot, skipped)
+        return BackingResult.Backed(Applied(augmentedRoot, skipped))
     }
 }

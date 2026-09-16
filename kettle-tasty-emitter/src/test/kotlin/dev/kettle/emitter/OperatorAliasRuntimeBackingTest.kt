@@ -1,5 +1,6 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.ClassFileEditor
 import dev.kettle.emitter.classfile.DefaultReceiverSource
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
@@ -181,10 +182,10 @@ class OperatorAliasRuntimeBackingTest {
         )
         val hostBytes = stubBoxBytes()
         val result = OperatorAliasRuntimeBacking.apply(spec, hostBytes)
-        check(result is OperatorAliasRuntimeBacking.BackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.skipped.isEmpty(), "unexpected skips: ${result.skipped}")
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
 
-        write(tmp, "kettle/sample/Box", result.rootBytes)
+        write(tmp, "kettle/sample/Box", result.value.rootBytes)
         val loader = classpathLoader(tmp)
         val boxClass = loader.loadClass("kettle.sample.Box")
         val instance = boxClass.getDeclaredConstructor().newInstance()
@@ -213,7 +214,7 @@ class OperatorAliasRuntimeBackingTest {
             operatorAliases = listOf(alias),
         )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
-        check(result is OperatorAliasRuntimeBacking.BackingResult.Skipped) { "expected Skipped, got $result" }
+        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
         assertTrue(result.reason.contains("invoke"), "reason was: ${result.reason}")
     }
 
@@ -237,11 +238,15 @@ class OperatorAliasRuntimeBackingTest {
             operatorAliases = listOf(good, bad),
         )
         val result = OperatorAliasRuntimeBacking.apply(spec, stubBoxBytes())
-        check(result is OperatorAliasRuntimeBacking.BackingResult.Backed) { "expected Backed, got $result" }
-        assertEquals(1, result.skipped.size, "skips were: ${result.skipped}")
-        assertTrue(result.skipped.single().contains("doesNotExist"))
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals(1, result.value.skipped.size, "skips were: ${result.value.skipped}")
+        assertTrue(
+            result.value.skipped
+                .single()
+                .contains("doesNotExist"),
+        )
 
-        write(tmp, "kettle/sample/Box", result.rootBytes)
+        write(tmp, "kettle/sample/Box", result.value.rootBytes)
         val loader = classpathLoader(tmp)
         val boxClass = loader.loadClass("kettle.sample.Box")
         val instance = boxClass.getDeclaredConstructor().newInstance()
@@ -302,7 +307,7 @@ class OperatorAliasRuntimeBackingTest {
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
             rootInternalName = "kettle/sample/OpsHost",
-            moduleInternalName = "kettle/sample/OpsHost\$",
+            moduleInternalName = "kettle/sample/OpsHost$",
             simpleName = "OpsHost",
             operatorAliases = listOf(
                 RuntimeBackingSpec.OperatorAlias(
@@ -322,14 +327,14 @@ class OperatorAliasRuntimeBackingTest {
                 null
             }
         }
-        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
 
         write(tmp, "kettle/sample/OpsHost", hostBytes)
-        write(tmp, spec.moduleInternalName, result.moduleBytes)
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
         val loader = classpathLoader(tmp)
-        val moduleClass = loader.loadClass("kettle.sample.OpsHost\$")
-        val module = moduleClass.getField("MODULE\$").get(null)
+        val moduleClass = loader.loadClass("kettle.sample.OpsHost$")
+        val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(module, 5)
         assertEquals(105, returned, "expected apply(5) to call through to the real invoke(5) = 5 + 100")
@@ -355,7 +360,7 @@ class OperatorAliasRuntimeBackingTest {
         // A hand-built moduleClass ("Point$") holding just the one alias method -- proves emitBody's own
         // GETSTATIC_COMPANION_FIELD branch, without needing the full case-class companion scaffolding
         // CaseClassRuntimeBacking's own apply() builds around it.
-        val aliasHolderBytes = ClassFileEditor.moduleClass($$"kettle/sample/Point$", interfaces = emptyList()) {
+        val aliasHolderBytes = ClassFileEditor.moduleClass("kettle/sample/Point$", interfaces = emptyList()) {
             method(alias.name, alias.descriptor) {
                 OperatorAliasRuntimeBacking.emitBody(this, alias)
             }
@@ -363,10 +368,10 @@ class OperatorAliasRuntimeBackingTest {
 
         write(tmp, "kettle/sample/Point", pointOuterWithCompanionFieldBytes())
         write(tmp, $$"kettle/sample/Point$Companion", stubCompanionBytes())
-        write(tmp, $$"kettle/sample/Point$", aliasHolderBytes)
+        write(tmp, "kettle/sample/Point$", aliasHolderBytes)
         val loader = classpathLoader(tmp)
-        val holderClass = loader.loadClass("kettle.sample.Point\$")
-        val holder = holderClass.getField("MODULE\$").get(null)
+        val holderClass = loader.loadClass("kettle.sample.Point$")
+        val holder = holderClass.getField("MODULE$").get(null)
 
         val returned = holderClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(holder, 5)
         assertEquals(105, returned, "expected apply(5) to call through Point.Companion.invoke(5) = 5 + 100")

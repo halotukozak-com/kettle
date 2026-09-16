@@ -1,5 +1,6 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.EnumRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
@@ -288,9 +289,9 @@ class EnumRuntimeBackingTest {
 
     private fun backedFixture(tmp: Path): Triple<URLClassLoader, Class<*>, Class<*>> {
         val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes())
-        check(result is EnumRuntimeBacking.EnumBackingResult.Backed) { "expected Backed, got $result" }
-        write(tmp, "kettle/sample/Color", result.rootBytes)
-        write(tmp, "kettle/sample/Color\$", result.moduleBytes)
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        write(tmp, "kettle/sample/Color", result.value.rootBytes)
+        write(tmp, "kettle/sample/Color\$", result.value.moduleBytes)
         val loader = classpathLoader(tmp)
         val colorClass = loader.loadClass("kettle.sample.Color")
         val moduleClass = loader.loadClass("kettle.sample.Color\$")
@@ -339,14 +340,14 @@ class EnumRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val first = EnumRuntimeBacking.apply(colorSpec, stubColorBytes())
-        check(first is EnumRuntimeBacking.EnumBackingResult.Backed)
+        check(first is BackingResult.Backed)
 
-        val second = EnumRuntimeBacking.apply(colorSpec, first.rootBytes)
-        check(second is EnumRuntimeBacking.EnumBackingResult.Backed)
+        val second = EnumRuntimeBacking.apply(colorSpec, first.value.rootBytes)
+        check(second is BackingResult.Backed)
 
         assertEquals(
-            ClassFileFacts.read(first.rootBytes).methodSignatures,
-            ClassFileFacts.read(second.rootBytes).methodSignatures,
+            ClassFileFacts.read(first.value.rootBytes).methodSignatures,
+            ClassFileFacts.read(second.value.rootBytes).methodSignatures,
         )
     }
 
@@ -355,7 +356,7 @@ class EnumRuntimeBackingTest {
         // stub Color missing the BLUE constant entirely.
         val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes(entryNames = listOf("RED", "GREEN")))
 
-        check(result is EnumRuntimeBacking.EnumBackingResult.Skipped) { "expected Skipped, got $result" }
+        check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
         assertTrue(result.reason.contains("has no enum constant 'BLUE'"), "reason was: ${result.reason}")
         assertFalse(result.reason.isBlank())
     }

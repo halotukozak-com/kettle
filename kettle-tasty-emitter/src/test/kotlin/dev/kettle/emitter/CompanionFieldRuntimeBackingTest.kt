@@ -1,5 +1,6 @@
 package dev.kettle.emitter
 
+import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CompanionFieldRuntimeBacking
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingKind
@@ -179,10 +180,10 @@ class CompanionFieldRuntimeBackingTest {
                 null
             }
         }
-        check(result is ModuleFacadeRuntimeBacking.FacadeBackingResult.Backed) { "expected Backed, got $result" }
-        assertTrue(result.skippedMembers.isEmpty(), "unexpected skips: ${result.skippedMembers}")
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
         assertTrue(
-            declaresMethod(result.moduleBytes, "READY", "()Lkettle/companion/Signal;"),
+            declaresMethod(result.value.moduleBytes, "READY", "()Lkettle/companion/Signal;"),
             "module class did not declare READY()Lkettle/companion/Signal;",
         )
     }

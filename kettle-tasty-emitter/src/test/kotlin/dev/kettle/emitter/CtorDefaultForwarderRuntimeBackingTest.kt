@@ -2,6 +2,7 @@ package dev.kettle.emitter
 
 // Constructor default ABI: marker-mask
 
+import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking
 import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
@@ -162,7 +163,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
         )
         val result = CtorDefaultForwarderRuntimeBacking.apply(spec, rootBytes)
         assertTrue(
-            result is CtorDefaultForwarderRuntimeBacking.BackingResult.Skipped,
+            result is BackingResult.Skipped,
             "apply must report the missing target as skipped, never throw; got: $result",
         )
     }
