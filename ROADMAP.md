@@ -539,7 +539,24 @@ Plans:
       changes. `VARARG-01` NOT ticked — this plan proves only the TASTY/signature-side typecheck; the
       requirement's own real-http4k execution bar is plans 40-05/40-06's job. See
       `.planning/phases/40-generic-array-vararg-support/40-04-SUMMARY.md`.
-- [ ] 40-05-PLAN.md — (wave 4) forwarder `ACC_VARARGS` + synthetic rung-3 GREEN proof, both matrix legs
+- [x] 40-05-PLAN.md — (wave 4) forwarder Seq->Array bridge (PLAN B, re-scoped against `VERDICT: C`) +
+      synthetic rung-3 GREEN proof, both matrix legs — **COMPLETE**: `RuntimeBackingSpec.Forwarder` gained
+      `hostDescriptor`/`varargElementInternalName` (guarded by an `init` invariant) so the module-facade
+      forwarder DECLARES the Seq-shaped descriptor dotc's own erasure calls with while invoking kotlinc's
+      real, unmodified array-typed method under its own `hostDescriptor`; a new `resolveVarargDescriptorCollisions`
+      reverts BOTH overloads to their array descriptors when Seq-shaping collapses two same-named vararg
+      overloads onto one signature (the exact `RoutingHttpHandler`/`Pair` shape SC1/SC2 target), with a
+      located diagnostic. `ModuleFacadeRuntimeBacking`'s forwarder body converts the trailing `Seq` argument
+      to the real array via `size`/`ANEWARRAY`/`copyToArray` (javap-confirmed against real
+      `scala-library-2.13.18.jar`), and `ACC_VARARGS` is deliberately never set anywhere (confirmed empty
+      via `grep -rn "ACC_VARARGS" kettle-tasty-emitter/src/main`) — spike Arm D already measured the flag
+      is not load-bearing. `CaseClassRuntimeBacking` explicitly skips any vararg forwarder (module facades
+      only). The synthetic `varargFixture` now derives, compiles four real Scala 3 `T*`/spread/
+      parametrized-element/negative-control probes under `-Werror`, and executes all four on a real JVM
+      (3/2/2/4), on BOTH matrix legs — the permanent GREEN inversion of plan 40-01's own RED baseline.
+      `VARARG-01` NOT ticked — per `40-04-SUMMARY.md`'s own explicit note, the requirement's acceptance bar
+      is the real `org.http4k.routing.routes(vararg ...)` shape, plan 40-06's job. See
+      `.planning/phases/40-generic-array-vararg-support/40-05-SUMMARY.md`.
 - [ ] 40-06-PLAN.md — (wave 5) real http4k `routes(vararg ...)` SC1/SC2/SC3 + SC4 regression, both legs
 - [ ] 40-07-PLAN.md — (wave 6) CLOSING: gate evidence, frozen-boundary attribution, VARARG-01 tick
 
@@ -643,7 +660,7 @@ ROADMAP CREATED 2026-09-12).
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 40. Generic-Array Vararg Support                  | v1.5      | 4/7            | In Progress | -          |
+| 40. Generic-Array Vararg Support                  | v1.5      | 5/7            | In Progress | -          |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -866,7 +883,7 @@ Two carried-forward findings named and routed to Phase 41/future (the class/obje
 extension-function-with-default shape; the `invoke$default`/`jvmMethodName` bonus fix). **Validated: 6/8
 requirements (ROBUST-01, LENS-01, FBOUND-01, COMPANION-01, COMPANION-02, DEFAULTBRIDGE-01); Pending:
 VARARG-01 (Phase 40), EXAMPLE-02 (Phase 41).** Phase 40 (Generic-Array Vararg Support) is now IN PROGRESS
-(4/7 plans complete, 2026-09-16): plan 40-01 (foundational spike + permanent `varargFixture`
+(5/7 plans complete, 2026-09-16): plan 40-01 (foundational spike + permanent `varargFixture`
 infrastructure) measured 40-RESEARCH.md's Open Question 1 by real compile + real JVM execution and
 returned `VERDICT: C` — the naive `scala.<repeated>[T]`-pickling approach this phase's own plans 40-04
 through 40-07 were originally written against does NOT produce a working call site (dotc erases it to
@@ -880,8 +897,15 @@ downstream TASTY-erasure question) landed both frontends' symmetric fact-plumbin
 last-parameter marking, re-planned against `VERDICT: C`/PLAN B — see 810f7dbf) landed the TASTY-side half
 of PLAN B: the pickled type and the real host descriptor type now deliberately diverge for a repeated
 parameter, proven to TYPECHECK Scala 3's `T*` call syntax through a real scalac (compile-only, per
-`VERDICT: C` — execution is plan 40-05's own proof bar). Plans 40-05..40-07 still remain — 40-05 owns the
-forwarder-side `Seq -> Array[T]` bridge PLAN B calls for, per
+`VERDICT: C` — execution is plan 40-05's own proof bar). Plan 40-05 (forwarder Seq->Array bridge +
+synthetic rung-3 GREEN proof, re-planned against `VERDICT: C`/PLAN B) landed the runtime half: the
+module-facade forwarder DECLARES the Seq-shaped descriptor dotc actually calls with and converts it to the
+real array inside its own body before invoking kotlinc's unchanged method, proven end to end (derive, real
+`-Werror` `T*` compile, real JVM execution returning 3/2/2/4) on both Scala 3 matrix legs; an
+overload-collision fallback reverts both forwarders to their array descriptors when Seq-shaping would
+collapse two same-named vararg overloads (the exact `RoutingHttpHandler`/`Pair` shape SC1/SC2 target) onto
+one descriptor. Plans 40-06..40-07 still remain — 40-06 owns the real http4k
+`routes(vararg ...)` proof itself, per
 `.planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md`.
 
 "Engine Gap Closure" — 8/8 requirements
