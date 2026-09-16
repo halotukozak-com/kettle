@@ -58,7 +58,13 @@ internal object VarargOverloadDisambiguation {
      * (declaration index) ever enters the decision or the generated name.
      */
     fun targetNames(methods: List<Scala3DefDef>): Map<String, String> {
-        val withDescriptors = methods.mapNotNull { def -> descriptorsOf(def)?.let { def to it } }
+        // A method whose own type is not descriptor-representable (e.g. an unrepresentable context
+        // parameter) must drop out of collision consideration exactly the way every OTHER descriptorsOf
+        // consumer already tolerates it (RuntimeBackingSpec's own per-forwarder runCatching contract) --
+        // never propagate the exception into a caller that computes this for a WHOLE object's members.
+        val withDescriptors = methods.mapNotNull { def ->
+            runCatching { descriptorsOf(def) }.getOrNull()?.let { def to it }
+        }
         val existingNames = methods.map { it.name }.toSet()
         val result = mutableMapOf<String, String>()
         withDescriptors

@@ -1390,9 +1390,11 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `two same-named vararg overloads whose Seq-shaped descriptors collide both revert to their array descriptors, with a diagnostic`() {
+    fun `two same-named vararg overloads whose Seq-shaped descriptors collide, but whose elements differ, get renamed to distinct JVM names with no diagnostic`() {
         // Mirrors http4k's real routes(vararg RoutingHttpHandler) / routes(vararg Pair) shape -- both
         // Seq-shape to the SAME facade descriptor since only the repeated-parameter position differs.
+        // VarargOverloadDisambiguation.targetNames can safely tell them apart (distinct element simple
+        // names), so both keep T*-callable Seq descriptors under distinct real JVM names.
         val handlerType = Scala3TypeRef(pkg, "RoutingHttpHandler")
         val pairType = Scala3TypeRef("kotlin", "Pair")
         val routesByHandler = Scala3DefDef(
@@ -1411,7 +1413,55 @@ class RuntimeBackingSpecTest {
         )
         val spec = requireNotNull(RuntimeBackingSpec.of(facadeUnitForAll(listOf(routesByHandler, routesByPair))))
         assertEquals(2, spec.forwarders.size, "forwarders was: ${spec.forwarders}")
+        assertEquals(
+            setOf("routes\$vararg\$RoutingHttpHandler", "routes\$vararg\$Pair"),
+            spec.forwarders.map { it.name }.toSet(),
+        )
         for (forwarder in spec.forwarders) {
+            assertEquals(
+                "(Lscala/collection/immutable/Seq;)Lkettle/sample/RoutingHttpHandler;",
+                forwarder.descriptor,
+                "a disambiguated overload keeps its Seq-shaped facade descriptor -- forwarder was: $forwarder",
+            )
+            assertTrue(forwarder.varargElementInternalName != null, "forwarder was: $forwarder")
+        }
+        assertEquals(
+            setOf("([Lkettle/sample/RoutingHttpHandler;)Lkettle/sample/RoutingHttpHandler;", "([Lkotlin/Pair;)Lkettle/sample/RoutingHttpHandler;"),
+            spec.forwarders.map { it.hostDescriptor }.toSet(),
+        )
+        assertTrue(spec.varargCollisionDiagnostics.isEmpty(), "varargCollisionDiagnostics was: ${spec.varargCollisionDiagnostics}")
+    }
+
+    @Test
+    fun `two same-named vararg overloads whose elements share a simple name decline disambiguation and both revert to their array descriptors, with a diagnostic`() {
+        // a.Box and b.Box collapse to the same proposed name ("routes$vararg$Box") -- the disambiguation
+        // declines rather than emit a genuinely ambiguous pair, leaving the pre-existing revert fallback
+        // to fire, exactly as it did for every colliding pair before this plan.
+        val handlerType = Scala3TypeRef(pkg, "RoutingHttpHandler")
+        val boxA = Scala3TypeRef("a", "Box")
+        val boxB = Scala3TypeRef("b", "Box")
+        val routesByBoxA = Scala3DefDef(
+            name = "routes",
+            returnType = handlerType,
+            params = listOf(Scala3Param("boxesA", Scala3TypeRef.array(boxA), isVararg = true)),
+            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            jvmOwnerIsStatic = true,
+        )
+        val routesByBoxB = Scala3DefDef(
+            name = "routes",
+            returnType = handlerType,
+            params = listOf(Scala3Param("boxesB", Scala3TypeRef.array(boxB), isVararg = true)),
+            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            jvmOwnerIsStatic = true,
+        )
+        val spec = requireNotNull(RuntimeBackingSpec.of(facadeUnitForAll(listOf(routesByBoxA, routesByBoxB))))
+        assertEquals(2, spec.forwarders.size, "forwarders was: ${spec.forwarders}")
+        for (forwarder in spec.forwarders) {
+            assertEquals(
+                "routes",
+                forwarder.name,
+                "disambiguation declined -- the facade-visible name must stay unchanged -- forwarder was: $forwarder",
+            )
             assertEquals(
                 forwarder.hostDescriptor,
                 forwarder.descriptor,
@@ -1420,16 +1470,68 @@ class RuntimeBackingSpecTest {
             assertNull(forwarder.varargElementInternalName, "forwarder was: $forwarder")
         }
         assertEquals(
-            setOf("([Lkettle/sample/RoutingHttpHandler;)Lkettle/sample/RoutingHttpHandler;", "([Lkotlin/Pair;)Lkettle/sample/RoutingHttpHandler;"),
+            setOf("([La/Box;)Lkettle/sample/RoutingHttpHandler;", "([Lb/Box;)Lkettle/sample/RoutingHttpHandler;"),
             spec.forwarders.map { it.hostDescriptor }.toSet(),
         )
         val diagnostic = spec.varargCollisionDiagnostics.singleOrNull()
         assertNotNull(diagnostic, "varargCollisionDiagnostics was: ${spec.varargCollisionDiagnostics}")
         assertTrue(diagnostic!!.contains("routes"), "diagnostic was: $diagnostic")
-        assertTrue(
-            diagnostic.contains("[Lkettle/sample/RoutingHttpHandler;") && diagnostic.contains("[Lkotlin/Pair;"),
-            "diagnostic was: $diagnostic",
+        assertTrue(diagnostic.contains("could not be given"), "diagnostic was: $diagnostic")
+    }
+
+    @Test
+    fun `an @JvmName-renamed vararg forwarder gets a disambiguated facade name while hostName still targets the real @JvmName host method`() {
+        val stringType = Scala3TypeRef.STRING
+        val pairType = Scala3TypeRef("kotlin", "Pair")
+        fun mergeDef(elementType: Scala3TypeRef) = Scala3DefDef(
+            name = "merge",
+            returnType = Scala3TypeRef.INT,
+            params = listOf(Scala3Param("xs", Scala3TypeRef.array(elementType), isVararg = true)),
+            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            jvmOwnerIsStatic = true,
+            jvmMethodName = "mergeImpl",
         )
+        val spec = requireNotNull(
+            RuntimeBackingSpec.of(facadeUnitForAll(listOf(mergeDef(stringType), mergeDef(pairType)))),
+        )
+        assertEquals(2, spec.forwarders.size, "forwarders was: ${spec.forwarders}")
+        assertEquals(
+            setOf("merge\$vararg\$String", "merge\$vararg\$Pair"),
+            spec.forwarders.map { it.name }.toSet(),
+        )
+        for (forwarder in spec.forwarders) {
+            assertEquals(
+                "mergeImpl",
+                forwarder.hostName,
+                "disambiguation renames only the facade-visible name, never hostName -- forwarder was: $forwarder",
+            )
+        }
+        assertTrue(spec.varargCollisionDiagnostics.isEmpty(), "varargCollisionDiagnostics was: ${spec.varargCollisionDiagnostics}")
+    }
+
+    @Test
+    fun `vararg-collision renaming applies only to ordinary forwarders, never to an operator-alias's own name`() {
+        val stringType = Scala3TypeRef.STRING
+        val pairType = Scala3TypeRef("kotlin", "Pair")
+        fun aliasDef(elementType: Scala3TypeRef) = Scala3DefDef(
+            name = "+",
+            returnType = Scala3TypeRef.INT,
+            params = listOf(Scala3Param("xs", Scala3TypeRef.array(elementType), isVararg = true)),
+            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            jvmOwnerIsStatic = true,
+            operatorAlias = "plus",
+        )
+        val spec = requireNotNull(
+            RuntimeBackingSpec.of(facadeUnitForAll(listOf(aliasDef(stringType), aliasDef(pairType)))),
+        )
+        assertEquals(2, spec.operatorAliases.size, "operatorAliases was: ${spec.operatorAliases}")
+        for (alias in spec.operatorAliases) {
+            assertEquals(
+                "\$plus",
+                alias.name,
+                "an operator alias's own name is never rewritten by vararg disambiguation -- alias was: $alias",
+            )
+        }
     }
 
     @Test

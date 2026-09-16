@@ -954,4 +954,117 @@ class ModuleFacadeRuntimeBackingTest {
             "the skip reason must name the HOST descriptor, not the facade's Seq-shaped one -- reason was: $reason",
         )
     }
+
+    // ---- Plan 40-10: a disambiguated colliding vararg pair is emitted under two distinct facade names ----
+
+    /**
+     * `kettle/sample/MergeKt`: two overloads sharing the plain name `merge`, distinguished only by their
+     * own array-shaped descriptors -- the real, unmodified kotlinc method pair a disambiguated forwarder
+     * pair must both still invoke, under the SAME real name, never a renamed host method.
+     */
+    private fun stubMergeKtBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            "kettle/sample/MergeKt",
+            null,
+            "java/lang/Object",
+            null,
+        )
+        for (descriptor in listOf("([Ljava/lang/String;)I", "([Lkotlin/Pair;)I")) {
+            val mv = cw.visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL or Opcodes.ACC_VARARGS,
+                "merge",
+                descriptor,
+                null,
+                null,
+            )
+            mv.visitCode()
+            mv.visitVarInsn(Opcodes.ALOAD, 0)
+            mv.visitInsn(Opcodes.ARRAYLENGTH)
+            mv.visitInsn(Opcodes.IRETURN)
+            mv.visitMaxs(0, 0)
+            mv.visitEnd()
+        }
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    private fun mergeStringForwarder(): RuntimeBackingSpec.Forwarder = RuntimeBackingSpec.Forwarder(
+        name = "merge\$vararg\$String",
+        descriptor = "(Lscala/collection/immutable/Seq;)I",
+        hostInternalName = "kettle/sample/MergeKt",
+        hostIsStatic = true,
+        hostName = "merge",
+        hostDescriptor = "([Ljava/lang/String;)I",
+        varargElementInternalName = "java/lang/String",
+    )
+
+    private fun mergePairForwarder(): RuntimeBackingSpec.Forwarder = RuntimeBackingSpec.Forwarder(
+        name = "merge\$vararg\$Pair",
+        descriptor = "(Lscala/collection/immutable/Seq;)I",
+        hostInternalName = "kettle/sample/MergeKt",
+        hostIsStatic = true,
+        hostName = "merge",
+        hostDescriptor = "([Lkotlin/Pair;)I",
+        varargElementInternalName = "kotlin/Pair",
+    )
+
+    @Test
+    fun `two disambiguated vararg forwarders are both emitted under their distinct facade names, both Seq-shaped, both bridging to the real single-named host method`(
+        @TempDir tmp: Path,
+    ) {
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = $$"kettle/sample/Merge$package",
+            moduleInternalName = $$"kettle/sample/Merge$package$",
+            simpleName = "Merge",
+            forwarders = listOf(mergeStringForwarder(), mergePairForwarder()),
+        )
+        val hostBytes = stubMergeKtBytes()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host == "kettle/sample/MergeKt") hostBytes else null
+        }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+
+        val facts = ClassFileFacts.read(result.value.moduleBytes)
+        assertTrue(
+            facts.methods.none { it.name == "merge" },
+            "the facade must never declare a bare, ambiguous 'merge' -- methods were: ${facts.methods.map { it.name }}",
+        )
+        val mergeString = facts.methods.single { it.name == "merge\$vararg\$String" }
+        assertEquals("(Lscala/collection/immutable/Seq;)I", mergeString.descriptor)
+        val mergePair = facts.methods.single { it.name == "merge\$vararg\$Pair" }
+        assertEquals("(Lscala/collection/immutable/Seq;)I", mergePair.descriptor)
+
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val refs = ClassFileFacts.referencesFrom(tmp, "")
+        assertTrue(
+            refs.any {
+                it.kind == RefKind.METHOD && it.ownerInternalName == "kettle/sample/MergeKt" &&
+                    it.name == "merge" && it.descriptor == "([Ljava/lang/String;)I"
+            },
+            "refs was: $refs",
+        )
+        assertTrue(
+            refs.any {
+                it.kind == RefKind.METHOD && it.ownerInternalName == "kettle/sample/MergeKt" &&
+                    it.name == "merge" && it.descriptor == "([Lkotlin/Pair;)I"
+            },
+            "refs was: $refs",
+        )
+        assertTrue(
+            refs.any {
+                it.kind == RefKind.INTERFACE_METHOD && it.ownerInternalName == "scala/collection/immutable/Seq" &&
+                    it.name == "copyToArray" && it.descriptor == "(Ljava/lang/Object;)I"
+            },
+            "both forwarders must bridge Seq -> Array themselves -- refs was: $refs",
+        )
+
+        val verifyOutput = StringWriter()
+        CheckClassAdapter.verify(ClassReader(result.value.moduleBytes), false, PrintWriter(verifyOutput))
+        assertTrue(verifyOutput.toString().isBlank(), "CheckClassAdapter output was: $verifyOutput")
+    }
 }
