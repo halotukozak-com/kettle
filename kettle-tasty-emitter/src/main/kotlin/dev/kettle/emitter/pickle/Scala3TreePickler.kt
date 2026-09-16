@@ -1,5 +1,6 @@
 package dev.kettle.emitter.pickle
 
+import dev.kettle.emitter.VarargOverloadDisambiguation
 import dev.kettle.model.scala3.Scala3Annotation
 import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.model.scala3.Scala3DefDef
@@ -169,6 +170,35 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             lengthFramed(TastyFormat.APPLY(), typeApply)
         }
         return lengthFramed(TastyFormat.ANNOTATION(), typeTree + body)
+    }
+
+    /**
+     * `@scala.annotation.targetName("...")` on a DEFDEF -- the real JVM name
+     * [dev.kettle.emitter.VarargOverloadDisambiguation.targetNames] chose for a same-erasure vararg
+     * overload, in the byte shape plan 40-08 measured from real scalac
+     * (`evidence/40-08-targetname-tasty-shape-scala-*.txt`'s own REFERENCE SHAPE block): `ANNOTATION ->
+     * TYPEREF(targetName) -> APPLY -> SELECTin(<init>) -> STRINGconst`. Unlike [annotation] (which has no
+     * constructor argument at all, or a type argument in TYPEAPPLY position), this constructor takes a
+     * single `java.lang.String` value argument -- no `TYPEAPPLY`, a `STRINGconst` directly inside `APPLY`.
+     */
+    private fun targetNameAnnotation(targetName: String): ByteArray {
+        val tpe = Scala3TypeRef("scala.annotation", "targetName")
+        val typeTree = typeRef(tpe, owner = null)
+        val ctorRef = names.signedRef(
+            names.utf8(CONSTRUCTOR_NAME),
+            names.qualified(tpe.dottedName),
+            listOf(names.qualified(Scala3TypeRef.STRING.dottedName)),
+        )
+        val selectIn = buffer {
+            it.writeNat(ctorRef)
+            it.writeByte(TastyFormat.NEW())
+        } + typeTree + typeTree
+        val ctorSelect = lengthFramed(TastyFormat.SELECTin(), selectIn)
+        val arg = buffer {
+            it.writeByte(TastyFormat.STRINGconst())
+            it.writeNat(names.utf8(targetName))
+        }
+        return lengthFramed(TastyFormat.ANNOTATION(), typeTree + lengthFramed(TastyFormat.APPLY(), ctorSelect + arg))
     }
 
     /**
@@ -353,7 +383,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * [Scala3DefDef] with no `typeParams` produces byte-for-byte the same output as before
      * (`selfAwareTpt`/`selfAwareTypeRef` degrade to a no-op wrapper around [tpt]/[typeRef]).
      */
-    private fun defDef(def: Scala3DefDef, owner: Scala3ClassDef?): Picked {
+    private fun defDef(def: Scala3DefDef, owner: Scala3ClassDef?, targetName: String? = null): Picked {
         // Labels are keyed by a STRING unique to this one defDef() call, not by the bare type-parameter
         // name: two independent generic methods sharing the SAME owner (e.g. two sibling members of one
         // object, both declaring their own "A") would otherwise collide once concatPicked merges every
@@ -521,6 +551,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             picked.copy(labels = picked.labels + (methodTypeParamLabels.getValue(param.name) to 0))
         }
 
+        // Built LAST, immediately before content is assembled -- this DEFDEF's own name/params/tpt must
+        // intern first, matching real scalac's own flags-then-annotations order (mirroring pickleClass).
+        val annotations = plain(targetName?.let { targetNameAnnotation(it) } ?: ByteArray(0))
+
         val content = concatPicked(
             listOf(plain(buffer { it.writeNat(names.utf8(def.name)) })) +
                 typeParams +
@@ -533,6 +567,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                     selfAwareTpt(def.returnType, owner, methodTypeParamLabels),
                     rhs,
                     flags,
+                    annotations,
                 ),
         )
         // Deliberately NOT resolved here: this DEFDEF's own byte-0 is not yet "the start of the ASTs
@@ -701,8 +736,11 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val standaloneNested = standaloneNestedObjects.flatMap {
             listOf(plain(moduleValue(it, owner = standaloneOwner)), moduleClass(it, owner = standaloneOwner))
         }
+        // The shared collision decision, computed ONCE per object -- both this pickler and
+        // RuntimeBackingSpec's own forwarder consult VarargOverloadDisambiguation so they always agree.
+        val varargTargetNames = VarargOverloadDisambiguation.targetNames(obj.methods)
         val members = obj.enumCases.map { plain(enumCaseValDef(it)) } +
-            obj.methods.map { defDef(it, owner = null) } +
+            obj.methods.map { defDef(it, owner = null, targetName = varargTargetNames[VarargOverloadDisambiguation.keyOf(it)]) } +
             obj.values.map { plain(valDef(it, owner = null)) } +
             obj.typeAliases.map { plain(typeAlias(it)) } +
             nested +
