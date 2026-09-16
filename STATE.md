@@ -2,27 +2,39 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 40 (Generic-Array Vararg Support) gap-closure wave 1 of 4 (plan 40-08) COMPLETE 2026-09-16 —
-  VERDICT positive (@targetName WORKS across separate compilation, both matrix legs); VARARG-01 still stays
-  Pending, gated on gap waves 2-4 (40-09..40-11).
-stopped_at: Plan 40-08 (gap-closure wave 1, SPIKE) complete; next step is plan 40-09 (gap-closure wave 2 —
-  the TASTY-emission half of @targetName disambiguation)
-last_updated: "2026-09-16T18:40:00Z"
-last_activity: 2026-09-16 — Executed plan 40-08 (gap-closure wave 1, SPIKE, autonomous, 2 tasks) top to
-  bottom. Task 1 (`4bfafb12`) measured @targetName end to end against real scalac and a real JVM: a negative
-  control confirming the same-erasure vararg collision is real without @targetName, the real JVM names dotc
-  emits for two @targetName-annotated same-erasure vararg overloads (read from a real compiled classfile), a
-  consumer compiled in a SEPARATE scalac invocation (TASTY-only visibility) resolving both overloads by
-  argument type and calling both distinct real names, and real JVM execution returning 12 -- a value only
-  correct per-overload dispatch can produce. VERDICT: @targetName WORKS across separate compilation, on both
-  Scala 3 matrix legs (3.9.0, 3.3.8) -- a GO signal for plan 40-09. Task 2 (`fe181d27`) captured the verbatim
-  real TASTY byte shape of @targetName on a DEFDEF via the real dotty.tools.dotc.core.tasty.TastyPrinter
-  (reused via a newly lifted DerivedTastyLoadSweep.readTasty internal helper, not a second reflection copy),
-  recording a REFERENCE SHAPE FOR PLAN 40-09 block naming every ADDRESS back-reference site (SHAREDtype,
-  TYPEREFsymbol, TERMREFdirect) the pickler must instead re-write by name. Zero src/main changes throughout
-  (confirmed empty `git status --porcelain -- '*/src/main/*'`). VARARG-01 deliberately NOT ticked -- this is
-  a measurement spike gating plans 40-09/40-10, not the requirement's own closing plan (that is 40-11's job
-  per ROADMAP.md's own gap-closure wave sequencing).
+status: Phase 40 (Generic-Array Vararg Support) gap-closure wave 2 of 4 (plan 40-09) COMPLETE 2026-09-16 —
+  VarargOverloadDisambiguation (the shared collision decision) plus Scala3TreePickler's own real
+  @scala.annotation.targetName TASTY annotation, proven end to end against real dotc on both matrix legs;
+  VARARG-01 still stays Pending, gated on gap waves 3-4 (40-10..40-11).
+stopped_at: Plan 40-09 (gap-closure wave 2, TASTY-emission half) complete; next step is plan 40-10
+  (gap-closure wave 3 — the runtime-backing half: making the facade's real forwarder method(s) actually be
+  compiled under the names this TASTY now declares)
+last_updated: "2026-09-16T19:05:00Z"
+last_activity: 2026-09-16 — Executed plan 40-09 (gap-closure wave 2, autonomous, 3 tasks, 2 TDD) top to
+  bottom. Task 1 (`a4034972`) added VarargOverloadDisambiguation (dev.kettle.emitter module root):
+  descriptorsOf/keyOf/targetNames -- the descriptor-pair computation MOVED out of RuntimeBackingSpec's own
+  private forwarderDescriptors (now exists exactly once in the repository, both of RuntimeBackingSpec's own
+  call sites re-pointed), plus a deterministic, order-independent collision decision that declines when a
+  proposed disambiguated name would itself collide with a sibling. Task 2 (`dd6611a9`) added
+  Scala3TreePickler.targetNameAnnotation (mirroring plan 40-08's own captured reference TASTY byte shape:
+  ANNOTATION -> TYPEREF(targetName) -> APPLY -> SELECTin(<init>) -> STRINGconst) plus a defaulted
+  defDef(..., targetName: String? = null) parameter, written after the flags block (mirroring pickleClass's
+  own flags-then-annotations order) -- a true no-op (zero extra bytes) when no target name applies;
+  pickleObject computes VarargOverloadDisambiguation.targetNames(obj.methods) exactly once per object. Task
+  3 (`639533b1`) proved it end to end: a hand-built $package facade carrying merge(String*)/merge(Integer*)
+  (both Seq-shaped-facade-descriptor colliding) compiles clean under real dotc -Werror on BOTH matrix legs
+  (3.9.0, 3.3.8), with a separately-written consumer's T* calls to both overloads resolving to the two
+  distinct real names (merge$vararg$String / merge$vararg$Integer) in its own compiled bytecode, never the
+  bare, ambiguous merge -- execution deliberately not asserted (no real kotlinc host class exists for a
+  hand-built unit), plan 40-10 named as the owner of that rung. Zero ground-truth test edits anywhere in
+  kettle-tasty-emitter/src/test (confirmed via git diff --stat), full module suite green throughout, and the
+  frozen boundary holds: git diff --name-only against the pre-plan commit touches ONLY kettle-tasty-emitter/
+  (kettle-model/kettle-mapper/kettle-metadata-frontend/kettle-compiler-plugin/kettle-testkit all empty-diff
+  confirmed). :kettle-testkit:test --tests "*VarargFixtureTest*" (no colliding overload) stayed green,
+  confirming the decision function returns an empty map for it as expected. VARARG-01 deliberately NOT
+  ticked -- this plan closes only the TASTY-emission half (no emitted bytecode changes yet); plan 40-10 owns
+  the runtime-backing half, and only plan 40-11 (closing) makes the VARARG-01 bookkeeping call, gated on
+  real http4k execution actually passing.
 progress:
   total_phases: 7
   completed_phases: 5
@@ -49,15 +61,20 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 Phase: 40 of 41 (Generic-Array Vararg Support) — gap-closure wave in progress (7 original plans complete,
-  gap wave 1 of 4 complete)
-Plan: 40-08 of 40-11 in current gap-closure wave (next step: plan 40-09, gap wave 2 — the TASTY-emission
+  gap waves 1-2 of 4 complete)
+Plan: 40-09 of 40-11 in current gap-closure wave (next step: plan 40-10, gap wave 3 — the runtime-backing
   half of @targetName disambiguation)
 Status: Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 left Pending, SC1/SC2 measured PARTIAL).
   A 4-plan gap-closure wave (40-08..40-11) was then planned against `40-VERIFICATION.md` to close the
   residual routes-overload Seq-descriptor collision via `@targetName`-based JVM-name disambiguation. Gap
   wave 1 (40-08, SPIKE) COMPLETE 2026-09-16 — measured `@targetName` end to end against real scalac and a
-  real JVM on both matrix legs: VERDICT: @targetName WORKS across separate compilation. See
-  `.planning/phases/40-generic-array-vararg-support/40-08-SUMMARY.md` and
+  real JVM on both matrix legs: VERDICT: @targetName WORKS across separate compilation. Gap wave 2 (40-09,
+  TASTY-emission half) COMPLETE 2026-09-16 — `VarargOverloadDisambiguation` (the one shared, deterministic
+  collision decision) plus `Scala3TreePickler`'s own real `@scala.annotation.targetName` TASTY annotation,
+  proven end to end against real `dotc` on both matrix legs (a hand-built two-overload facade compiles
+  clean under `-Werror`, resolving `T*` on both to two distinct real JVM names). See
+  `.planning/phases/40-generic-array-vararg-support/40-08-SUMMARY.md`,
+  `.planning/phases/40-generic-array-vararg-support/40-09-SUMMARY.md`, and
   `.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md` (original 7-plan close).
   Phase 40 plan 40-01 (foundational spike + permanent varargFixture infrastructure) COMPLETE 2026-09-16.
   Phase 40 plan 40-02 (generic kotlin.Array<T> representability) COMPLETE 2026-09-16.
@@ -148,13 +165,57 @@ Executed plan 40-08 (gap-closure wave 1 of 4, SPIKE, autonomous, 2 tasks) top to
   `git status --porcelain -- '*/src/main/*'` after every commit). VARARG-01 deliberately NOT ticked — this
   plan is a measurement spike gating plans 40-09/40-10, not VARARG-01's own closing plan (per
   `40-VERIFICATION.md`'s own gap-closure wave sequencing, that is plan 40-11's job, and only if the real
-  http4k execution then actually passes). NEXT STEP: plan 40-09 (gap wave 2 — the TASTY-emission half:
-  `VarargOverloadDisambiguation` + `Scala3TreePickler` emitting a real `@targetName` `ANNOTATION`).
+  http4k execution then actually passes). NEXT STEP (as of 40-08): plan 40-09 (gap wave 2 — the
+  TASTY-emission half: `VarargOverloadDisambiguation` + `Scala3TreePickler` emitting a real `@targetName`
+  `ANNOTATION`).
+
+Executed plan 40-09 (gap-closure wave 2 of 4, autonomous, 3 tasks, 2 TDD) top to bottom, after plan 40-08's
+  own positive VERDICT gated it. Task 1 (`a4034972`) added `VarargOverloadDisambiguation`
+  (`dev.kettle.emitter` module root, importable by both `dev.kettle.emitter.pickle` and
+  `dev.kettle.emitter.classfile` with neither depending on the other): `descriptorsOf`/`keyOf`/`targetNames`
+  -- the facade/host descriptor-pair computation MOVED verbatim out of `RuntimeBackingSpec`'s own private
+  `forwarderDescriptors`/`ForwarderDescriptors` (deleted; both of `RuntimeBackingSpec`'s own call sites
+  re-pointed, including a second, previously-unlisted `extensionOperatorAliasForwarders` call site found by
+  grep, not just the one the plan's own `<interfaces>` block quoted) so the computation exists exactly once
+  in the repository, plus a deterministic, order-independent (shuffle/reverse-tested) collision decision
+  that names a group `"<name>$vararg$<elementSimpleName>"` only when doing so is genuinely safe -- declining
+  (empty map for that group) when the proposed name would collide with a sibling's, with another proposed
+  name in the same group, or with any pre-existing method name. Task 2 (`dd6611a9`) added
+  `Scala3TreePickler.targetNameAnnotation`, mirroring plan 40-08's own captured reference TASTY byte shape
+  (`ANNOTATION -> TYPEREF(targetName) -> APPLY -> SELECTin(<init>) -> STRINGconst`) using the SAME literal
+  non-address-sharing convention the pre-existing `annotation`/`constructorApply` pair already uses
+  successfully (invariant 1: a back-reference is written out again by name, never as `SHAREDtype` --
+  confirmed sufficient by Task 3's own real-`dotc` acceptance, so no adjustment from the plan's own sketch
+  was needed); `defDef` gained a defaulted `targetName: String? = null` parameter, appended to `content`
+  AFTER `flags` (mirroring `pickleClass`'s own flags-then-annotations order) as `plain(ByteArray(0))` when
+  null -- a true byte-for-byte no-op for every non-colliding def; `pickleObject` computes
+  `VarargOverloadDisambiguation.targetNames(obj.methods)` exactly ONCE per object, looking each method's own
+  entry up by `keyOf`; the class-member `DEFDEF` path (`cls.methods.map { defDef(it, cls) }`) is untouched.
+  Task 3 (`639533b1`) proved the whole mechanism end to end: a hand-built `$package` facade carrying
+  `merge(String*)`/`merge(Integer*)` (both Seq-shaped-facade-descriptor colliding, mirroring http4k's own
+  real `routes(vararg ...)` shape) compiles clean under real `dotc -Werror` on BOTH matrix legs (3.9.0,
+  3.3.8), with a separately-written consumer's `T*` calls to both overloads resolving, in its OWN compiled
+  bytecode, to the two distinct real names (`merge$vararg$String` / `merge$vararg$Integer`), never the bare,
+  ambiguous `merge` -- execution deliberately NOT asserted (no real kotlinc host class exists for a
+  hand-built unit; the test's own KDoc names plan 40-10 as the owner of that rung). Zero ground-truth test
+  edits anywhere in `kettle-tasty-emitter/src/test` (confirmed via `git diff --stat`), the full module suite
+  green throughout, and the frozen boundary holds: `git diff --name-only` against the pre-plan commit
+  (`70049916`) touches ONLY `kettle-tasty-emitter/` (`kettle-model`/`kettle-mapper`/
+  `kettle-metadata-frontend`/`kettle-compiler-plugin`/`kettle-testkit` all empty-diff confirmed).
+  `:kettle-testkit:test --tests "*VarargFixtureTest*"` (the fixture with no colliding overload) stayed
+  green, confirming the decision function returns an empty map for it, exactly as expected -- no emitted
+  bytecode behaviour changed by this plan. VARARG-01 deliberately NOT ticked -- this plan closes only the
+  TASTY-emission half; plan 40-10 owns the runtime-backing half, and only plan 40-11 (closing) makes the
+  VARARG-01 bookkeeping call, gated on real http4k execution actually passing. NEXT STEP: plan 40-10 (gap
+  wave 3 — the runtime-backing half: making the facade's real forwarder method(s) actually be compiled
+  under the names this TASTY now declares, reusing `VarargOverloadDisambiguation.targetNames`/`keyOf` as the
+  single source of truth for which forwarder(s) need renaming).
 
 Progress: [█████████▓] 97% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; Phase 36, 37, 38, 39
   all CLOSED; Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 stays Pending, SC1/SC2 measured
-  PARTIAL against real http4k, honestly rendered not forced), now 1 of 4 gap-closure plans complete
-  (40-08 SPIKE, VERDICT positive) — Phase 41 (Milestone Acceptance) not yet planned)
+  PARTIAL against real http4k, honestly rendered not forced), now 2 of 4 gap-closure plans complete
+  (40-08 SPIKE VERDICT positive, 40-09 TASTY-emission half proven against real dotc) — Phase 41 (Milestone
+  Acceptance) not yet planned)
 
 ## Performance Metrics
 
@@ -442,6 +503,23 @@ Recent decisions affecting current work:
   mechanism rather than a second copy — the only file besides the new test class this plan touched, and it
   is a `kettle-testkit` test-infrastructure file, not `src/main`. VARARG-01 deliberately NOT ticked (this
   plan gates 40-09/40-10, it is not VARARG-01's own closing plan).
+- Plan 40-09 (2026-09-16, gap-closure wave 2, TASTY-emission half): `VarargOverloadDisambiguation` lives at
+  the `kettle-tasty-emitter` module ROOT (`dev.kettle.emitter`), not inside `dev.kettle.emitter.pickle` or
+  `dev.kettle.emitter.classfile`, specifically so neither of those two packages has to depend on the other
+  to share the one decision both need — resolves the plan's own stated design constraint with no new
+  inter-package dependency edge. The pickled `@targetName` annotation shape needed NO adjustment from the
+  plan's own sketch (modeled on the pre-existing `annotation`/`constructorApply` pair): the one difference
+  visible in plan 40-08's own captured reference dump — real scalac's OWN printer showing an `IDENTtpt`
+  wrapper on the ctor's first NEW-target occurrence and a `SHAREDtype` address back-reference on the second
+  — is real dotc's own address-compression choice on ITS OWN output, not a TASTY grammar requirement; Kettle
+  never writes `SHAREDtype`/`TYPEREFsymbol`/`TERMREFdirect` back-references at all (this pickler's own
+  invariant 1), so the existing "write the referenced node out again by name" convention already produces
+  bytes a real `dotc` reader accepts unchanged — confirmed directly by Task 3's own real-`dotc` round trip,
+  not merely assumed. `kettle-model`/`kettle-mapper`/`kettle-metadata-frontend`/`kettle-compiler-plugin`/
+  `kettle-testkit` are all untouched (frozen boundary confirmed via `git diff --name-only` against the
+  pre-plan commit) — every change lives inside `kettle-tasty-emitter`. VARARG-01 deliberately NOT ticked
+  (this plan closes only the TASTY-emission half; plan 40-10 owns the runtime-backing half, and only plan
+  40-11, closing, makes the VARARG-01 bookkeeping call).
 
 ### Pending Todos
 
