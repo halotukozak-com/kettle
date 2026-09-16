@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -26,7 +27,7 @@ private val MARKER_REF = KTypeRef(PKG, "Marker")
  * mandatory erased-signature collision refusal (test 5).
  */
 class DefaultArgumentMappingTest {
-    private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
+    private fun mapModule(module: KModule) = module.map()
 
     private fun mapHolder(fn: KFunctionDecl, holderName: String = "Holder"): MappedModule {
         val holder = KClassDecl(PKG, holderName, KDeclKind.CLASS, functions = listOf(fn))

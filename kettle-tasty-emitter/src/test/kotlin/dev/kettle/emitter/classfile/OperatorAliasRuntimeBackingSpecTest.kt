@@ -1,6 +1,7 @@
 package dev.kettle.emitter.classfile
 
 import dev.kettle.mapper.KotlinToScala3Mapper
+import dev.kettle.mapper.map
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
@@ -74,7 +75,7 @@ class OperatorAliasRuntimeBackingSpecTest {
 
     private fun mapPointPackageUnit(): dev.kettle.model.scala3.Scala3SourceUnit {
         val extracted = MetadataModuleExtractor.extractFrom(extContextFixtureJar, listOf(kotlinStdlibJar))
-        val mapped = KotlinToScala3Mapper().map(extracted.module)
+        val mapped = extracted.module.map()
         return mapped.units.map { it.unit }.single { it.objectDef?.simpleName == "Point\$package" }
     }
 
@@ -243,7 +244,7 @@ class OperatorAliasRuntimeBackingSpecTest {
             KFunctionDecl("plus", plusInt, valueParameters = listOf(KValueParam("other", plusInt)), isOperator = true)
         val origin = KClassDecl("kettle.sample", "Origin", KDeclKind.OBJECT, functions = listOf(plus))
         val file = KFileDecl("kettle.sample", "Origin.kt", classes = listOf(origin))
-        val mapped = KotlinToScala3Mapper().map(KModule(listOf(file)))
+        val mapped = KModule(listOf(file)).map()
         val unit = mapped.units.single().unit
 
         val spec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.MODULE_FACADE }

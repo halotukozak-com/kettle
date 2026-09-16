@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
@@ -62,7 +63,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         ),
     )
 
-    private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
+    private fun mapModule(module: KModule) = module.map()
 
     private fun encRefusals(result: MappedModule) = result.unsupported.filter {
         it.construct ==

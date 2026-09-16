@@ -1,6 +1,7 @@
 package dev.kettle.mapper
 
 import dev.kettle.mapper.Scala3TypeMapping.toScala3
+import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -29,7 +30,7 @@ private val INT_REF = KTypeRef("kotlin", "Int")
  * [GenericSignatureAcceptanceTest][dev.kettle.plugin.GenericSignatureAcceptanceTest] cover that.
  */
 class AppliedGenericMappingTest {
-    private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
+    private fun mapModule(module: KModule) = module.map()
 
     @Test
     fun `an applied type maps with its arguments intact`() {

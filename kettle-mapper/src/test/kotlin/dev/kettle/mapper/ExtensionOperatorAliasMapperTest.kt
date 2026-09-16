@@ -1,5 +1,6 @@
 package dev.kettle.mapper
 
+import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -59,7 +60,7 @@ private val LOGGER_REF = KTypeRef(PKG, "Logger")
  * enum/data-class surface than design (a), per 22-RESEARCH.md Open Question 1's own explicit permission.
  */
 class ExtensionOperatorAliasMapperTest {
-    private fun mapModule(module: KModule) = KotlinToScala3Mapper().map(module)
+    private fun mapModule(module: KModule) = module.map()
 
     @Test
     fun `a top-level extension operator function gets an operatorAlias Scala3DefDef with its receiver clause intact`() {

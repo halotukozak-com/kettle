@@ -1,6 +1,7 @@
 package dev.kettle.mapper
 
 import dev.kettle.mapper.Scala3TypeMapping.toScala3
+import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
@@ -34,18 +35,16 @@ class ValueClassMappingTest {
         valueParameters = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
     )
 
-    private fun mapTopLevel(vararg fns: KFunctionDecl) = KotlinToScala3Mapper().map(
-        KModule(
-            listOf(
-                KFileDecl(
-                    PKG,
-                    "VC.kt",
-                    topLevelFunctions =
-                        fns.toList() + sanity,
-                ),
+    private fun mapTopLevel(vararg fns: KFunctionDecl) = KModule(
+        listOf(
+            KFileDecl(
+                PKG,
+                "VC.kt",
+                topLevelFunctions =
+                    fns.toList() + sanity,
             ),
         ),
-    )
+    ).map()
 
     @Test
     fun `stretch(Meters) Meters erases both param and return to Double and flags the mangled host`() {
