@@ -68,6 +68,14 @@ this is fix-and-regression-test work, not exploratory feature work, matching v1.
   (plans 40-08..40-11) via `@targetName`-based JVM-name disambiguation of same-erasure repeated-parameter
   overloads.
 
+### Module-Facade Supertype Backing
+
+- [ ] **QUERYFACADE-01**: A Kettle-derived module-facade for a plain Kotlin `object X : SomeGenericSuperclass(...)`
+  (not a companion object) propagates that object's real supertype onto the emitted facade class, so a value
+  typed via that object is JVM-assignable wherever its declared supertype is statically required — confirmed
+  fixed against real `org.http4k.lens.Query` (currently throws `VerifyError` on real JVM execution). Newly
+  minted for Phase 40.1 (37-04's finding, previously untracked by any requirement ID).
+
 ### Milestone Acceptance
 
 - [ ] **EXAMPLE-02**: `examples/consumer-showcase` is rewritten to use the real, idiomatic Kotlin API for all
@@ -120,11 +128,12 @@ Which phases cover which requirements. Filled during roadmap creation.
 | COMPANION-02 | Phase 38 | Validated |
 | DEFAULTBRIDGE-01 | Phase 39 | Validated |
 | VARARG-01 | Phase 40 | Validated |
+| QUERYFACADE-01 | Phase 40.1 | Pending |
 | EXAMPLE-02 | Phase 41 | Pending |
 
 **Coverage:**
-- v1 requirements: 8 total
-- Mapped to phases: 8/8 ✓
+- v1 requirements: 9 total (8 original + QUERYFACADE-01, minted 2026-09-16 for inserted Phase 40.1)
+- Mapped to phases: 9/9 ✓
 - Unmapped: 0 ✓
 
 ---

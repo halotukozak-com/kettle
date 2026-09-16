@@ -726,8 +726,7 @@ workaround") forbids.
 companion object) propagates that object's real supertype onto the emitted facade class, so a value typed
 via that object is JVM-assignable wherever its declared supertype is statically required.
 **Depends on**: Phase 37 (37-04's own finding — real, measured `VerifyError`)
-**Requirements**: TBD — no existing requirement ID covers this defect (37-04/38-RESEARCH.md's Open Question
-4 both confirm it's structurally different from COMPANION-01/02); plan-phase should mint one.
+**Requirements**: QUERYFACADE-01 (new — no prior requirement ID covers this defect; 37-04/38-RESEARCH.md's Open Question 4 both confirm it's structurally different from COMPANION-01/02)
 **Frozen-boundary expectation**: `kettle-tasty-emitter` (`ModuleFacadeRuntimeBacking.kt`'s
 `resolveSuperInit`, whose silent `java.lang.Object` fallback fires when the real parent class has no
 accessible no-arg/`DefaultConstructorMarker` constructor — the confirmed root cause per
