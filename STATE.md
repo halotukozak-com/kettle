@@ -105,6 +105,15 @@ Progress: [███████░░░] 67% (v1.5; v1.0-v1.4 all previously s
 
 ## Accumulated Context
 
+### Roadmap Evolution
+
+- Phase 40.1 inserted after Phase 40 (2026-09-16): Query$ Facade Supertype Fix (URGENT). Phase 37-04's own
+  finding (a real, measured JVM `VerifyError` on the derived `org/http4k/lens/Query$` module-facade, routed
+  to Phase 41 "for scoping" with no owning fix) blocks Phase 41's own SC5 Lens-API acceptance target
+  (`Query.string()`) — Phase 41 is examples-only/zero-engine-changes by its own frozen boundary, so it
+  cannot fix an engine defect itself. 40.1 closes that gap first; Phase 41's "Depends on" line updated to
+  include it.
+
 ### Decisions
 
 Decisions are logged in PROJECT.md Key Decisions table.
