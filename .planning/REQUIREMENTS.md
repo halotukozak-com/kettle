@@ -60,9 +60,13 @@ this is fix-and-regression-test work, not exploratory feature work, matching v1.
 
 ### Generic Arrays
 
-- [ ] **VARARG-01**: A Kotlin `vararg` parameter of a generic type (`kotlin.Array<T>`) is consumable from
+- [x] **VARARG-01**: A Kotlin `vararg` parameter of a generic type (`kotlin.Array<T>`) is consumable from
   Scala — confirmed fixed against real `org.http4k.routing.routes(vararg RoutingHttpHandler)` and
-  `routes(vararg Pair<Method, HttpHandler>)`
+  `routes(vararg Pair<Method, HttpHandler>)`. Validated:
+  `.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md` (Gap closure section, SC1/SC2 both
+  PASS). Measured PARTIAL at Phase 40's first close (plans 40-01..40-07); closed by the gap-closure wave
+  (plans 40-08..40-11) via `@targetName`-based JVM-name disambiguation of same-erasure repeated-parameter
+  overloads.
 
 ### Milestone Acceptance
 
@@ -115,7 +119,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 | COMPANION-01 | Phase 38 | Validated |
 | COMPANION-02 | Phase 38 | Validated |
 | DEFAULTBRIDGE-01 | Phase 39 | Validated |
-| VARARG-01 | Phase 40 | Pending |
+| VARARG-01 | Phase 40 | Validated |
 | EXAMPLE-02 | Phase 41 | Pending |
 
 **Coverage:**
@@ -125,7 +129,18 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 ---
 *Requirements defined: 2026-09-12*
-*Last updated: 2026-09-16 — Phase 40 closed (40-07): VARARG-01 stays `[ ]` Pending, NOT ticked. Real
+*Last updated: 2026-09-16 — Phase 40's gap-closure wave (plan 40-11, CLOSING) ticked VARARG-01 Validated.
+Real re-measurement (`.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md`'s Gap closure
+section) against real, unmodified `http4k-core:6.58.0.0` shows both `routes(vararg RoutingHttpHandler)` and
+`routes(vararg Pair<Method, HttpHandler>)` now LINK and EXECUTE with real Scala `T*` syntax, both Scala 3
+matrix legs — the derived `org/http4k/routing/Http$package$` facade now declares the two colliding
+overloads under distinct, `@targetName`-disambiguated real JVM names (`routes$vararg$RoutingHttpHandler`/
+`routes$vararg$Pair`) instead of reverting both to array descriptors, closing the collision plan 40-06/40-07
+measured and left Pending. History preserved, not erased: SC1/SC2 were measured PARTIAL at Phase 40's first
+close (plans 40-01..40-07, evidence unchanged) and closed by the four-plan gap-closure wave (40-08 SPIKE,
+40-09 TASTY-emission half, 40-10 runtime-backing half, 40-11 real-http4k re-measurement + this bookkeeping
+call). 7/8 requirements Validated, 1 Pending.*
+*Prior: 2026-09-16 — Phase 40 closed (40-07): VARARG-01 stays `[ ]` Pending, NOT ticked. Real
 measurement (`.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md`, SC1/SC2 both PARTIAL)
 shows real `org.http4k.routing.routes(vararg RoutingHttpHandler)` and `routes(vararg Pair<Method,
 HttpHandler>)` collide on an identical Seq-shaped facade descriptor — plan 40-05's collision fallback

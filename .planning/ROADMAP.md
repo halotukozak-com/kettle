@@ -462,11 +462,17 @@ array handling, per its own Open Question 1)
   3. Confirmed against real `http4k-core`'s routing package, real derive → real scalac compile → real JVM
      execution, both Scala 3 matrix legs.
   4. No regression to non-generic-array vararg support or other routing-DSL call sites already working.
+**Status (updated 2026-09-16, gap-closure wave complete):** all four success criteria now PASS. SC1/SC2 were
+measured PARTIAL at first close (plans 40-01..40-07) — real `T*` syntax compiled but threw `NoSuchMethodError`
+at execution due to a same-erasure overload collision — and are now PASS per the gap-closure wave (plans
+40-08..40-11): `@targetName`-based JVM-name disambiguation lets both `routes(vararg RoutingHttpHandler)` and
+`routes(vararg Pair<Method, HttpHandler>)` LINK and EXECUTE with real Scala `T*` syntax, both matrix legs.
+See `40-GATE-EVIDENCE.md`'s "Gap closure" section.
 **Frozen-boundary note (planning, 2026-09-16)**: 40-RESEARCH.md confirms the expectation above is too narrow
 — `kettle-model`, both extraction frontends and `kettle-tasty-emitter` are structurally required (the
 `$package` MODULE_FACADE forwarder is the real call target for a top-level Kotlin function). Sanctioned by
 40-CONTEXT.md's locked "Frozen-boundary flexibility" decision; the real boundary is named in `40-GATE-EVIDENCE.md`.
-**Plans**: 11 plans — 7 original (all complete) plus 4 gap-closure plans (40-08..40-11, planned
+**Plans**: 11 plans — 7 original plus 4 gap-closure plans (40-08..40-11), ALL COMPLETE (planned
 2026-09-16 against `40-VERIFICATION.md`; see the Gap closure note below). (40-02 and 40-03 executed as originally written — 40-SPIKE-FINDINGS.md explicitly
 confirms 40-02's `kotlin.Array<T> -> scala.Array[element]` mapping fix is real and independently useful
 regardless of `VERDICT: C`, and 40-03's extraction plumbing is orthogonal to `VERDICT: C`'s downstream
@@ -685,13 +691,35 @@ workaround") forbids.
       `RuntimeBackingSpec.kt` under `src/main` changed. `VARARG-01` deliberately NOT ticked — only plan
       40-11 (closing) makes that bookkeeping call, gated on real http4k execution actually passing. See
       `.planning/phases/40-generic-array-vararg-support/40-10-SUMMARY.md`.
-- [ ] 40-11-PLAN.md — (gap wave 4) CLOSING: flip plan 40-06's two real-http4k SC1/SC2 tests from
+- [x] 40-11-PLAN.md — (gap wave 4) CLOSING: flip plan 40-06's two real-http4k SC1/SC2 tests from
       record-only execution outcome to HARD-asserted real JVM execution, both matrix legs, against
       unmodified `http4k-core:6.58.0.0`; non-regression sweep of both touched modules with commit-level
-      frozen-boundary attribution; then record the measured outcome everywhere (`REQUIREMENTS.md`'s
-      VARARG-01 ticked only if it really executes, a gap-closure section appended to `40-GATE-EVIDENCE.md`
-      without rewriting the honest original PARTIAL rendering, `deferred-items.md`'s first entry resolved or
-      updated, and Phase 41's own SC3 dependency line answered truthfully).
+      frozen-boundary attribution; then record the measured outcome everywhere -- **COMPLETE, VARARG-01
+      NOW VALIDATED (measured, not forced)**: the derived `org/http4k/routing/Http$package$` facade now
+      declares exactly two Seq-shaped `routes`-prefixed members (`routes$vararg$RoutingHttpHandler`/
+      `routes$vararg$Pair`, resolved from the derived jar, never hardcoded), the routes-overload collision
+      diagnostic is confirmed ABSENT from `d.skipped`, and real JVM execution of both real http4k overloads
+      returns the correctly Seq-to-array-bridged route-list size (`2`/`3`) with zero `NoSuchMethodError`,
+      both Scala 3 matrix legs -- new evidence committed under `evidence/40-11-sc{1,2}-*-scala-*.txt`
+      alongside plan 40-06's untouched pre-fix evidence. A separate, non-VARARG-01 gap was found and
+      sidestepped rather than fixed: reading `.status` off a value returned through
+      `RoutingHandler<R,F,Self>.invoke(Request): R`'s own generic return type throws
+      `IncompatibleClassChangeError` (a `RoutingHandler` generics-substitution issue, unrelated to
+      `@targetName` disambiguation) -- named in `deferred-items.md`, not chased here. The non-regression
+      sweep (Task 2) found both touched modules green on both matrix legs when run independently; one
+      PRE-EXISTING, unrelated flake (`TargetNameSpikeTest`, added by plan 40-08, untouched by this plan)
+      surfaces only when `:kettle-tasty-emitter:test` and `:kettle-testkit:test` run in the SAME Gradle
+      invocation (a `DerivedTastyLoadSweep` lazy-singleton cross-task JVM-sharing hazard) -- reproduced,
+      isolated, confirmed unrelated to this plan's own changes, and logged rather than fixed (Rule 4, out of
+      this plan's own task scope). Frozen boundary for the whole gap-closure wave (40-08..40-11): exactly
+      THREE `src/main` files (`VarargOverloadDisambiguation.kt` new, `Scala3TreePickler.kt`,
+      `RuntimeBackingSpec.kt`), commit-attributed and re-confirmed present in `HEAD` verbatim. `REQUIREMENTS.md`'s
+      VARARG-01 ticked `[x]` Validated; `40-GATE-EVIDENCE.md` gained a "Gap closure" section re-rendering
+      SC1/SC2 as PASS without rewriting the original honest PARTIAL rendering; `deferred-items.md`'s first
+      entry marked RESOLVED with the resolving mechanism, plus two new entries for the two findings above.
+      See `.planning/phases/40-generic-array-vararg-support/40-11-SUMMARY.md`,
+      `.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md`, and
+      `.planning/phases/40-generic-array-vararg-support/deferred-items.md`.
 
 ### Phase 40.1: Query$ Facade Supertype Fix (INSERTED)
 **Goal**: A Kettle-derived module-facade for a plain Kotlin `object X : SomeGenericSuperclass(...)` (not a
@@ -727,6 +755,19 @@ fixed, with zero workarounds remaining — the milestone's own falsifiable accep
 34's precedent.
 **Depends on**: Phases 37, 38, 39, 40, 40.1 (every fix this milestone makes must land first — 40.1 is the
 Query$ facade supertype fix SC5 needs)
+**Phase 40 dependency status (updated 2026-09-16, gap-closure wave complete):** UNBLOCKED for its own named
+shape. VARARG-01 is now Validated (`40-GATE-EVIDENCE.md`'s "Gap closure" section) — real
+`routes(vararg RoutingHttpHandler)` and `routes(vararg Pair<Method, HttpHandler>)` both LINK and EXECUTE with
+real Scala `T*` syntax, both matrix legs, so Phase 41's own SC3 (`routes(vararg ...)` with zero workarounds)
+can be planned and closed honestly against real `T*` call syntax. One SEPARATE, non-VARARG-01 gap remains
+open and is NOT covered by this unblock: `RoutingHandler<R,F,Self>.invoke(Request): R`'s own generic return
+type throws `IncompatibleClassChangeError` reading `.status` off the result (named in
+`.planning/phases/40-generic-array-vararg-support/deferred-items.md`) — if `examples/consumer-showcase`'s
+own SC3 rewrite needs to dispatch a request through a constructed `RoutingHttpHandler` and read its response
+status, that path is still blocked and Phase 41 must either route around it (e.g. via a real HTTP round-trip
+over a started server, matching the pre-existing `EventApi`/`SunHttp` pattern already used elsewhere in
+`examples/consumer-showcase`, which does not hit this generic-`invoke()` accessor at all) or scope it out
+explicitly at Phase 41 planning time.
 **Requirements**: EXAMPLE-02
 **Frozen-boundary expectation**: `examples/consumer-showcase` only; zero Kettle engine `src/main` files
 touched, matching v1.4 Phase 34's own real-library milestone-acceptance precedent.
@@ -793,7 +834,7 @@ ROADMAP CREATED 2026-09-12).
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 40. Generic-Array Vararg Support                  | v1.5      | 10/11          | Gap closure | 2026-09-16 |
+| 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -976,7 +1017,7 @@ requirements Validated across 3 independent sources, 7/7 phases independently go
 critical gaps, zero orphaned requirements, zero broken E2E flows. Archived to
 `.planning/milestones/v1.4-ROADMAP.md` / `v1.4-REQUIREMENTS.md`.
 
-**v1.5: 5/6 phases, 26 plans complete — IN PROGRESS.** Phase 36 (Per-Unit Derivation Robustness) CLOSED
+**v1.5: 5/6 phases, 30 plans complete — IN PROGRESS.** Phase 36 (Per-Unit Derivation Robustness) CLOSED
 2026-09-12: ROBUST-01 Validated, full blanket gate green (`:kettle-consumer:check` 24/24 fresh,
 `:kettle-testkit:test` 223/223, 0 failures), frozen boundary honored (only `kettle-consumer`
 `DerivedJarAssembler.kt` changed) — see `36-GATE-EVIDENCE.md`. Phase 37 (Lens & F-Bound Erasure Fixes)
@@ -1015,7 +1056,7 @@ landing during this phase's own execution window — already disclosed by 39-02/
 Two carried-forward findings named and routed to Phase 41/future (the class/object-member
 extension-function-with-default shape; the `invoke$default`/`jvmMethodName` bonus fix). **Validated: 6/8
 requirements (ROBUST-01, LENS-01, FBOUND-01, COMPANION-01, COMPANION-02, DEFAULTBRIDGE-01); Pending:
-VARARG-01 (Phase 40), EXAMPLE-02 (Phase 41).** Phase 40 (Generic-Array Vararg Support) CLOSED 2026-09-16 via
+EXAMPLE-02 (Phase 41) — VARARG-01 now Validated too, see below.** Phase 40 (Generic-Array Vararg Support) CLOSED 2026-09-16 via
 its own 40-07 closing plan: plan 40-01 (foundational spike + permanent `varargFixture` infrastructure)
 measured 40-RESEARCH.md's Open Question 1 by real compile + real JVM execution and returned `VERDICT: C` —
 the naive `scala.<repeated>[T]`-pickling approach this phase's own plans 40-04 through 40-07 were originally
@@ -1056,6 +1097,33 @@ for Phase 41: Phase 41's own SC3 needs real `routes(vararg ...)` working with ze
 close until this follow-up lands (or Phase 41's own scope is explicitly renegotiated). See
 `.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md` and
 `.planning/phases/40-generic-array-vararg-support/40-07-SUMMARY.md`.
+
+**Gap-closure wave (plans 40-08..40-11) CLOSED 2026-09-16, VARARG-01 now Validated.** The follow-up named
+above was built and proven in four plans: 40-08 (SPIKE) measured `@targetName`-based JVM-name
+disambiguation works across separate compilation, real scalac, real JVM, both matrix legs; 40-09 built the
+TASTY-emission half (`VarargOverloadDisambiguation` + `Scala3TreePickler`'s real
+`@scala.annotation.targetName` annotation); 40-10 built the runtime-backing half
+(`RuntimeBackingSpec.facadeForwarders` naming a colliding forwarder from that same shared decision instead
+of reverting it), proven end to end on a permanent synthetic fixture; 40-11 (closing) re-ran plan 40-06's
+own real-http4k SC1/SC2 tests, flipped from record-only to hard-asserted execution: the derived
+`org/http4k/routing/Http$package$` facade now declares `routes$vararg$RoutingHttpHandler`/
+`routes$vararg$Pair` (both Seq-shaped, collision diagnostic absent), and real JVM execution of both real
+http4k overloads returns the correctly Seq-to-array-bridged route-list size (`2`/`3`), zero
+`NoSuchMethodError`, both Scala 3 matrix legs. **`VARARG-01` is now ticked `[x]`/Validated** in
+`REQUIREMENTS.md` — `40-GATE-EVIDENCE.md` gained a "Gap closure" section re-rendering SC1/SC2 as PASS
+without rewriting the original honest PARTIAL rendering. Frozen boundary for the whole gap-closure wave:
+exactly THREE `src/main` files (`VarargOverloadDisambiguation.kt` new, `Scala3TreePickler.kt`,
+`RuntimeBackingSpec.kt`), commit-attributed and re-confirmed present in `HEAD` verbatim. Two new findings
+were surfaced and deliberately NOT fixed (out of this wave's own scope, both named in `deferred-items.md`):
+a separate, non-VARARG-01 `IncompatibleClassChangeError` reading `.status` off a value returned through
+`RoutingHandler<R,F,Self>.invoke(Request): R`'s own generic return type (a `RoutingHandler` generics
+question, unrelated to `@targetName` disambiguation), and a pre-existing `TargetNameSpikeTest` flake
+(added by plan 40-08, untouched by 40-11) that surfaces only when `:kettle-tasty-emitter:test` and
+`:kettle-testkit:test` run in the SAME Gradle invocation — a `DerivedTastyLoadSweep` lazy-singleton
+cross-task JVM-sharing hazard, confirmed unrelated to the vararg mechanism (passes 100% of the time in
+isolation or when either module runs alone). Phase 41's own SC3 dependency is now UNBLOCKED for the
+`routes(vararg ...)` shape specifically — see Phase 41's own "Phase 40 dependency status" note above. See
+`.planning/phases/40-generic-array-vararg-support/40-11-SUMMARY.md`.
 
 "Engine Gap Closure" — 8/8 requirements
 mapped across Phases 36-41 (ROBUST-01 → 36; LENS-01 + FBOUND-01 → 37; COMPANION-01 + COMPANION-02 → 38;
