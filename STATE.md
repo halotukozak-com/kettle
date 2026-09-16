@@ -2,37 +2,46 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 40 (Generic-Array Vararg Support) FULLY CLOSED 2026-09-16 — the gap-closure wave (plans
-  40-08..40-11) completed with plan 40-11 -- real http4k's `routes(vararg RoutingHttpHandler)` and
-  `routes(vararg Pair<Method, HttpHandler>)` now LINK and EXECUTE with real Scala T* syntax, both matrix
-  legs, via @targetName-based JVM-name disambiguation. VARARG-01 is now Validated in REQUIREMENTS.md (7/8
-  requirements Validated, 1 Pending -- EXAMPLE-02).
-stopped_at: Plan 40-11 (gap-closure wave 4, CLOSING) complete; Phase 40 fully closed (11/11 plans); next
-  step is Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite), not yet planned
-last_updated: "2026-09-16T20:10:00Z"
-last_activity: 2026-09-16 — Executed plan 40-11 (gap-closure wave 4, CLOSING, autonomous, 3 tasks) top to
-  bottom. Task 1 (`42c302cd`) flipped plan 40-06's own SC1/SC2 real-http4k tests from record-only to
-  hard-asserted execution -- the facade-declaration assertion resolves the derived facade's own two
-  Seq-shaped `routes`-prefixed member names dynamically (`routes$vararg$RoutingHttpHandler`/
-  `routes$vararg$Pair`), asserts the collision diagnostic is ABSENT, and hard-asserts real JVM execution.
-  Sidestepped a separate, non-VARARG-01 gap found along the way
-  (`IncompatibleClassChangeError` reading `.status` off a value returned through
-  `RoutingHandler<R,F,Self>.invoke(Request)`'s own generic return type R) by asserting
-  `RoutingHttpHandler.getRoutes().size()` instead (`2`/`3`, both matrix legs, zero `NoSuchMethodError`).
-  Task 2 (non-regression sweep) found both touched modules green independently on both legs; one
-  PRE-EXISTING, unrelated flake (`TargetNameSpikeTest`, plan 40-08's own test, untouched here) surfaces
-  only when both modules' `Test` tasks run in the SAME Gradle invocation (a `DerivedTastyLoadSweep`
-  lazy-singleton cross-task hazard) -- confirmed unrelated via five verification runs, logged not fixed.
-  Task 3 recorded the outcome everywhere -- REQUIREMENTS.md's VARARG-01 ticked Validated,
-  40-GATE-EVIDENCE.md gained a "Gap closure" section (original PARTIAL preserved), deferred-items.md's
-  first entry marked RESOLVED plus two new entries added, ROADMAP.md/STATE.md updated. NEXT STEP -- Phase 41
-  (Milestone Acceptance -- Consumer-Showcase Rewrite), not yet planned.
+status: Phase 40.1 (Query$ Facade Supertype Fix) plan 01 of 4 (mechanism half) COMPLETE 2026-09-16 —
+  `ClassFileEditor.SuperCtorArg` + `moduleClass(..., superInitArgs)` can now emit a real N-argument
+  `super(...)` call whose every argument is a real value read off the real host singleton, real-ASM/real-JVM
+  proven. QUERYFACADE-01 stays Pending, gated on plan 02 (the getter-matching decision tier) and plan 03
+  (real http4k execution).
+stopped_at: Plan 40.1-01 (wave 1, mechanism half) complete; next step is plan 40.1-02 (wave 2 — the decision
+  half: `resolveSuperInit`'s third, getter-sourced tier)
+last_updated: "2026-09-16T19:05:00Z"
+last_activity: 2026-09-16 — Executed plan 40.1-01 (wave 1, TDD, autonomous, 2 tasks) top to bottom. Task 1
+  (`c50faed5`, RED) added a synthetic `Base`/`Host` ASM fixture in `ClassFileEditorTest.kt` reproducing
+  `Query`/`BiDiLensSpec`'s exact measured real shape (one real 2-arg-only constructor, an inherited instance
+  getter, a public static `access$getN$p` bridge taking the parent type -- mirroring
+  `BiDiLensSpec.access$getSet$p(BiDiLensSpec)` exactly), plus four new tests: a real multi-arg super-init
+  load+state-copy proof, two `IllegalArgumentException` refusal negative controls (arity, type mismatch),
+  and a DefaultConstructorMarker-still-works regression. RED confirmed: compile failure with "Unresolved
+  reference 'SuperCtorArg'" / "No parameter with name 'superInitArgs' found", zero `src/main` changes. Task
+  2 (`def9442b`, GREEN) added `ClassFileEditor.SuperCtorArg` (`ConstNull`/`HostGetter`/`HostStaticAccessor`)
+  and `moduleClass`'s `superInitArgs` parameter, replacing the old two-hardcoded-shapes `require` with a
+  real descriptor-agreement check (`Type.getMethodType(superInitDescriptor).argumentTypes` vs.
+  `superInitArgs.map { it.descriptor }`) and a uniform per-argument `<init>` emission loop (one fresh
+  `GETSTATIC host.INSTANCE` per argument, no `DUP`/`SWAP` juggling). `ModuleFacadeRuntimeBacking`'s marker
+  branch now supplies its `ACONST_NULL` through the same mechanism
+  (`SuperCtorArg.ConstNull("Lkotlin/jvm/internal/DefaultConstructorMarker;")`); its resolution LOGIC is
+  otherwise untouched. Found and fixed inline (Rule 1, blocking): Task 1's own `MarkerBase`/
+  `DefaultConstructorMarker` fixture used `ClassWriter(0)` (no `COMPUTE_MAXS`), producing a real
+  `ClassFormatError: Arguments can't fit into locals` on load -- fixed to
+  `ClassWriter(ClassWriter.COMPUTE_MAXS)`. Full `:kettle-tasty-emitter:test` green (499 tests). Frozen
+  boundary confirmed via `git diff --name-only` against the pre-plan commit (`c422e62c`): exactly
+  `ClassFileEditor.kt`/`ModuleFacadeRuntimeBacking.kt` under `src/main`, matching this plan's own
+  `<interfaces>` block exactly (`CaseClassRuntimeBacking.kt`/`EnumRuntimeBacking.kt` diff confirmed empty).
+  QUERYFACADE-01 deliberately NOT ticked -- this plan is the mechanism half only; plan 04 (CLOSING) makes
+  that bookkeeping call, gated on plan 03's real http4k execution actually passing. See
+  `.planning/phases/40.1-query-facade-supertype-fix/40.1-01-SUMMARY.md`. NEXT STEP: plan 40.1-02 (wave 2,
+  TDD -- the decision half).
 progress:
   total_phases: 7
   completed_phases: 5
-  total_plans: 30
-  completed_plans: 30
-  percent: 100
+  total_plans: 34
+  completed_plans: 31
+  percent: 91
 ---
 
 # Project State
@@ -43,22 +52,26 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure): FULLY CLOSED
-  2026-09-16, all 11 plans complete (7 original plus the 4-plan gap-closure wave 40-08..40-11). The
-  gap-closure wave closed VARARG-01's own residual routes-overload Seq-descriptor collision via
-  `@targetName`-based disambiguation: gap wave 1 (40-08, SPIKE) measured the mechanism works; gap waves 2-3
-  (40-09/40-10) built the TASTY-emission and runtime-backing halves, proven on a permanent synthetic
-  fixture; gap wave 4 (40-11, CLOSING) re-ran plan 40-06's own real-http4k SC1/SC2 tests hard-asserted and
-  both now PASS — real `routes(vararg RoutingHttpHandler)`/`routes(vararg Pair<Method, HttpHandler>)` LINK
-  and EXECUTE with real Scala `T*` syntax, both matrix legs. **VARARG-01 is now Validated.** Phase 41
-  (Milestone Acceptance — Consumer-Showcase Rewrite) is next, not yet planned.
+**Current focus:** Phase 40.1 — Query$ Facade Supertype Fix (v1.5 Engine Gap Closure, INSERTED after Phase
+  40): wave 1 of 4 (plan 40.1-01, the mechanism half) COMPLETE 2026-09-16 — `ClassFileEditor.moduleClass`
+  can now emit a real N-argument `super(...)` call sourced from a real host singleton's own getters, closing
+  the structural gap 40.1-RESEARCH.md found (the old `require` only ever supported `()V` or
+  `DefaultConstructorMarker`). QUERYFACADE-01 stays Pending: plan 40.1-02 (the getter-matching decision
+  tier) and plan 40.1-03 (real http4k execution) still gate it. Phase 40 — Generic-Array Vararg Support:
+  FULLY CLOSED 2026-09-16, all 11 plans complete (7 original plus the 4-plan gap-closure wave 40-08..40-11),
+  VARARG-01 Validated. Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) depends on 40.1 closing
+  first (Phase 41's own SC5 needs a working `Query$` facade).
 
 ## Current Position
 
-Phase: 40 of 41 (Generic-Array Vararg Support) — CLOSED (11/11 plans complete, gap-closure wave done)
-Plan: 40-11 of 40-11 in the gap-closure wave — COMPLETE. NEXT STEP: Phase 41 (Milestone Acceptance —
-  Consumer-Showcase Rewrite), not yet planned.
-Status: Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 left Pending, SC1/SC2 measured PARTIAL).
+Phase: 40.1 of 41 (Query$ Facade Supertype Fix) — wave 1 of 4 COMPLETE (1/4 plans)
+Plan: 40.1-01 of 40.1-04 — COMPLETE. NEXT STEP: plan 40.1-02 (wave 2, TDD — the decision half:
+  `resolveSuperInit`'s third, getter-sourced tier).
+Status: Plan 40.1-01 (mechanism half) COMPLETE 2026-09-16 — see the "Current focus" paragraph above for the
+  measured outcome; full detail in `.planning/phases/40.1-query-facade-supertype-fix/40.1-01-SUMMARY.md`.
+  Phase 40 (prior phase, now closed) history retained below for continuity.
+
+Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 left Pending, SC1/SC2 measured PARTIAL).
   A 4-plan gap-closure wave (40-08..40-11) was then planned against `40-VERIFICATION.md` to close the
   residual routes-overload Seq-descriptor collision via `@targetName`-based JVM-name disambiguation. Gap
   wave 1 (40-08, SPIKE) COMPLETE 2026-09-16 — measured `@targetName` end to end against real scalac and a
@@ -295,19 +308,34 @@ Executed plan 40-11 (gap-closure wave 4 of 4, CLOSING, autonomous, 3 tasks) top 
   named as still open). NEXT STEP: Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite), not yet
   planned.
 
-Progress: [██████████] 100% of v1.5's Phase 40 (v1.5 overall; v1.0-v1.4 all previously shipped, see
-  MILESTONES.md; Phase 36, 37, 38, 39 all CLOSED; Phase 40 now FULLY CLOSED 2026-09-16 — VARARG-01
-  Validated, all 11 plans (7 original + 4 gap-closure) complete, both SC1/SC2 now PASS against real http4k,
-  both matrix legs — Phase 41 (Milestone Acceptance) not yet
-  planned)
+Executed plan 40.1-01 (wave 1 of 4, mechanism half, TDD, autonomous, 2 tasks) top to bottom, after Phase 40
+  fully closed and 40.1-RESEARCH.md/40.1-01..04-PLAN.md were minted. Task 1 (RED, `c50faed5`) pinned the
+  full multi-arg super-init contract against a synthetic `Base`/`Host` ASM fixture reproducing
+  `Query`/`BiDiLensSpec`'s exact measured real shape. Task 2 (GREEN, `def9442b`) added
+  `ClassFileEditor.SuperCtorArg` and `moduleClass`'s `superInitArgs` parameter, re-expressing the old
+  two-hardcoded-shapes `require` as a real descriptor-agreement check rather than weakening it; one fresh
+  `GETSTATIC host.INSTANCE` per argument, no stack juggling. `ModuleFacadeRuntimeBacking`'s marker branch
+  now rides the same uniform mechanism (`SuperCtorArg.ConstNull(...)`), proving no regression to the
+  already-shipped Arrow `Option`/`None` facade path. Frozen boundary: exactly `ClassFileEditor.kt`/
+  `ModuleFacadeRuntimeBacking.kt`, matching the plan's own `<interfaces>` block. QUERYFACADE-01
+  deliberately NOT ticked — plan 04 (CLOSING) makes that call, gated on plan 03's real http4k execution.
+  NEXT STEP: plan 40.1-02 (wave 2, TDD — the decision half: `resolveSuperInit`'s third, getter-sourced
+  tier). See `.planning/phases/40.1-query-facade-supertype-fix/40.1-01-SUMMARY.md`.
+
+Progress: [██▓░░░░░░░] 25% of v1.5's Phase 40.1 (1/4 plans; v1.5 overall; v1.0-v1.4 all previously shipped,
+  see MILESTONES.md; Phase 36, 37, 38, 39, 40 all CLOSED; Phase 40.1 wave 1 of 4 (plan 40.1-01, mechanism
+  half) COMPLETE 2026-09-16 — the `ClassFileEditor.moduleClass` gap 40.1-RESEARCH.md found is closed; the
+  decision half (plan 40.1-02) and real acceptance (plan 40.1-03) are next — Phase 41 (Milestone Acceptance)
+  not yet planned)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 30 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
-  39-04, 40-01 through 40-11) — Phase 39 and Phase 40 both CLOSED (Phase 40 FULLY closed, all 11 plans
-  including its 4-plan gap-closure wave); Phase 41 not yet planned
+- v1.5: 31 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
+  39-04, 40-01 through 40-11, 40.1-01) — Phase 39 and Phase 40 both CLOSED (Phase 40 FULLY closed, all 11
+  plans including its 4-plan gap-closure wave); Phase 40.1 (inserted, gates Phase 41's own SC5) wave 1 of 4
+  complete; Phase 41 not yet planned
 
 **By Milestone:**
 
@@ -318,7 +346,7 @@ Progress: [██████████] 100% of v1.5's Phase 40 (v1.5 overall
 | v1.2 | 6 | 36 | Shipped 2026-09-06 |
 | v1.3 | 5 | 22 | Shipped 2026-09-09 |
 | v1.4 | 7 | 41 | Shipped 2026-09-12 |
-| v1.5 | 6 | 30 | In progress (5/6 phases closed) |
+| v1.5 | 7 | 34 | In progress (5/7 phases closed) |
 
 **Recent Trend:**
 - v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12, same
@@ -354,13 +382,15 @@ Progress: [██████████] 100% of v1.5's Phase 40 (v1.5 overall
   gap-closure plan 11 (CLOSING: real http4k SC1/SC2 re-measurement, now hard-asserted and PASSING both
   matrix legs; non-regression sweep; VARARG-01 bookkeeping call) completed 2026-09-16, ~50 min, 3 tasks —
   Phase 40 now FULLY closed, all 11 plans (7 original + 4 gap-closure) across a single continuous
-  multi-session execution spanning 2026-09-16.
+  multi-session execution spanning 2026-09-16. Phase 40.1 plan 01 (wave 1, mechanism half: `SuperCtorArg` +
+  `moduleClass`'s N-argument super-init emission, TDD) completed 2026-09-16, ~20 min, 2 tasks.
 
 *Updated after each plan completion*
 | Phase 40 P05 | 25min | 3 tasks | 10 files |
 | Phase 40 P06 | 75min | 2 tasks | 4 files |
 | Phase 40 P07 | 35min | 3 tasks | 6 files |
 | Phase 40 P11 | 50min | 3 tasks | 8 files |
+| Phase 40.1 P01 | 20min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -641,6 +671,19 @@ Recent decisions affecting current work:
   through the generic `invoke()` return type at all. The new gap and a separate, confirmed-unrelated
   `TargetNameSpikeTest` cross-module Gradle-parallelism flake (found during the non-regression sweep) are
   both named in `deferred-items.md` rather than chased further.
+- Plan 40.1-01 (2026-09-16, wave 1, mechanism half): `ClassFileEditor.moduleClass`'s old
+  `require(superInitDescriptor == "()V" || superInitDescriptor == DEFAULT_CONSTRUCTOR_MARKER_DESC)` guard is
+  RE-EXPRESSED as a structural descriptor-agreement check (`superInitArgs.map { it.descriptor }` must equal
+  `Type.getMethodType(superInitDescriptor).argumentTypes.map { it.descriptor }`), never weakened — this is
+  what lets the pre-existing marker/plain-`()V` shapes and the new arbitrary-arity shape share one mechanism
+  without losing the original "never emit a `super()` call that cannot link" guarantee. One fresh
+  `GETSTATIC host.INSTANCE` per argument (not a single load plus `DUP`/`SWAP`), per 40.1-RESEARCH.md's own
+  explicit recommendation. `resolveSuperInit`'s marker branch now builds an explicit
+  `SuperCtorArg.ConstNull(...)` rather than special-casing `ACONST_NULL` at the `moduleClass` call site —
+  its resolution LOGIC (which branch fires, in what precedence) is untouched, confirmed by the pre-existing
+  Arrow `Option`/`None` test staying green with zero changes. Getter-matching / host-scanning (deciding
+  WHICH `SuperCtorArg` plan to build for a given real parent) deliberately stayed out of this plan —
+  `ClassFileEditor` remains the one ASM-only, policy-free file; plan 40.1-02 owns that decision.
 
 ### Pending Todos
 

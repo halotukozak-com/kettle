@@ -752,11 +752,29 @@ expectation above from one file to TWO: `ClassFileEditor.moduleClass` carries a 
 zero-or-one-argument `<init>` emission that structurally cannot call a multi-argument `super(...)`, so the
 mechanism half must land there alongside `resolveSuperInit`'s decision half.
 Plans:
-- [ ] 40.1-01-PLAN.md — (wave 1, TDD) mechanism half: `ClassFileEditor.SuperCtorArg` +
+- [x] 40.1-01-PLAN.md — (wave 1, TDD) mechanism half: `ClassFileEditor.SuperCtorArg` +
       `moduleClass(..., superInitArgs)` emitting a real N-argument `super(...)` whose every argument is read
       off the real host singleton (`GETSTATIC INSTANCE` + real getter / Kotlin `access$get*$p` bridge). The
       two-shape `require` is re-expressed as a plan-vs-descriptor agreement check, not deleted. Real-ASM,
-      real-JVM proof that the facade's inherited state EQUALS the real singleton's.
+      real-JVM proof that the facade's inherited state EQUALS the real singleton's. **COMPLETE**:
+      `SuperCtorArg` (`ConstNull`/`HostGetter`/`HostStaticAccessor`) and `moduleClass`'s `superInitArgs`
+      parameter land exactly as scoped; the `require` guard now compares `Type.getMethodType(...)
+      .argumentTypes` against `superInitArgs.map { it.descriptor }` element for element, refusing any
+      mismatched plan with `IllegalArgumentException`. `resolveSuperInit`'s existing marker branch now
+      supplies its `ACONST_NULL` through the same uniform mechanism (`SuperCtorArg.ConstNull(...)`), proving
+      backward compatibility with the already-shipped Arrow `Option`/`None` path without touching its
+      resolution LOGIC. Real-ASM, real-JVM proof: a synthetic `Host`/`Base` fixture reproducing
+      `Query`/`BiDiLensSpec`'s exact measured shape (one real 2-arg-only constructor, an inherited instance
+      getter, a static `access$getN$p` bridge taking the parent type) — the emitted facade's `describe()`
+      equals the real singleton's own `describe()`, both read reflectively, proving genuinely copied state.
+      Two `IllegalArgumentException` refusal controls (arity, type) and the pre-existing `()V` test are
+      unmodified/green. Found and fixed inline (Rule 1): Task 1's own `MarkerBase`/
+      `DefaultConstructorMarker` fixture used `ClassWriter(0)` (no `COMPUTE_MAXS`), producing a real
+      `ClassFormatError` on load — fixed to `ClassWriter(ClassWriter.COMPUTE_MAXS)`, matching this file's own
+      other fixtures. Frozen boundary: exactly `ClassFileEditor.kt`/`ModuleFacadeRuntimeBacking.kt` under
+      `src/main`, confirmed via `git diff --name-only` against the pre-plan commit. `QUERYFACADE-01`
+      deliberately NOT ticked — plan 04 (CLOSING) makes that call, gated on plan 03's real http4k execution.
+      See `.planning/phases/40.1-query-facade-supertype-fix/40.1-01-SUMMARY.md`.
 - [ ] 40.1-02-PLAN.md — (wave 2, TDD) decision half: `resolveSuperInit`'s third, getter-sourced tier
       (precedence marker > plain `()V` > getter-sourced > `java.lang.Object`), matching each super-ctor
       parameter type to exactly one accessible getter found by walking the real host's superclass chain.
@@ -858,6 +876,7 @@ ROADMAP CREATED 2026-09-12).
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
+| 40.1. Query$ Facade Supertype Fix                 | v1.5      | 1/4            | In Progress | -          |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
