@@ -61,6 +61,13 @@ internal object DerivedTastyLoadSweep {
         get() = reader.description
 
     /**
+     * Runs the resolved real dotc TASTY reader over a single `.tasty` file, returning the printed output
+     * verbatim. Lifted to internal (not private) so other consumer tests (e.g. `TargetNameSpikeTest`) reuse
+     * this same reflective invocation mechanism rather than writing a second copy.
+     */
+    internal fun readTasty(file: Path): String = reader.read(file)
+
+    /**
      * Feeds every `.tasty` entry of [jar] to the REAL dotc TASTY reader, one at a time, writing each into
      * `[tmp]/sweep/<entry>` first. Returns an empty list when every entry loads.
      *
