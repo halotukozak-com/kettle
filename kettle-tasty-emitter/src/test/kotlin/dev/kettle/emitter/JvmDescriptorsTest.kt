@@ -135,6 +135,26 @@ class JvmDescriptorsTest {
     }
 
     @Test
+    fun `SCALA_IMMUTABLE_SEQ erases to the exact descriptor dotc's own repeated-parameter erasure produces`() {
+        assertEquals(
+            "Lscala/collection/immutable/Seq;",
+            JvmDescriptors.descriptorOf(Scala3TypeRef.SCALA_IMMUTABLE_SEQ),
+        )
+    }
+
+    @Test
+    fun `scala repeated is a signature-only type -- descriptorOf refuses to erase it`() {
+        val repeated = Scala3TypeRef.repeated(Scala3TypeRef("java.lang", "String"))
+        val ex = assertThrows(IllegalArgumentException::class.java) {
+            JvmDescriptors.descriptorOf(repeated)
+        }
+        assertTrue(
+            ex.message.orEmpty().contains("scala.<repeated>"),
+            "expected the failure to name scala.<repeated>, got: ${ex.message}",
+        )
+    }
+
+    @Test
     fun `an array with other-than-one type argument throws`() {
         val badArray = Scala3TypeRef("scala", "Array", typeArguments = listOf(Scala3TypeRef.INT, Scala3TypeRef.INT))
         assertThrows(IllegalArgumentException::class.java) {
