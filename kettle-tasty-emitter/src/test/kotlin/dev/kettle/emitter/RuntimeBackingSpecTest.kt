@@ -14,6 +14,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
 import dev.kettle.model.scala3.Scala3ValDef
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -1309,5 +1310,181 @@ class RuntimeBackingSpecTest {
         val spec = requireNotNull(RuntimeBackingSpec.of(unit))
         val forwarder = spec.forwarders.single { it.name == "plainFactory" }
         assertEquals("plainFactory", forwarder.hostName, "the pre-Phase-38 default -- unchanged")
+    }
+
+    // ---- Plan 40-05: the Seq-shaped facade descriptor vs. the real array-shaped host descriptor ----
+
+    private fun facadeUnitForAll(methods: List<Scala3DefDef>): Scala3SourceUnit {
+        val objectDef = Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = $$"Vararg$package",
+            isSynthetic = true,
+            methods = methods,
+            jvmFacadeInternalName = "kettle/sample/VarargKt",
+        )
+        return Scala3SourceUnit(pkg, $$"Vararg$package", objectDef = objectDef)
+    }
+
+    @Test
+    fun `a trailing vararg forwarder gets a Seq-shaped facade descriptor and the real array-shaped hostDescriptor`() {
+        val echo = Scala3DefDef(
+            name = "echo",
+            returnType = Scala3TypeRef.INT,
+            params = listOf(
+                Scala3Param("parts", Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true),
+            ),
+            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            jvmOwnerIsStatic = true,
+        )
+        val spec = requireNotNull(RuntimeBackingSpec.of(facadeUnitForAll(listOf(echo))))
+        val forwarder = spec.forwarders.single()
+        assertEquals(
+            "(Lscala/collection/immutable/Seq;)I",
+            forwarder.descriptor,
+            "the FACADE must declare the Seq shape dotc's own erasure calls with",
+        )
+        assertEquals(
+            "([Ljava/lang/String;)I",
+            forwarder.hostDescriptor,
+            "the REAL kotlinc host keeps its array shape",
+        )
+        assertEquals("java/lang/String", forwarder.varargElementInternalName)
+        assertTrue(spec.varargCollisionDiagnostics.isEmpty())
+    }
+
+    @Test
+    fun `a def with no params, or whose last param is not vararg, keeps hostDescriptor equal to descriptor`() {
+        val noParams = Scala3DefDef(
+            name = "plain",
+            returnType = Scala3TypeRef.STRING,
+            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            jvmOwnerIsStatic = true,
+        )
+        val nonVararg = Scala3DefDef(
+            name = "countArray",
+            returnType = Scala3TypeRef.INT,
+            params = listOf(Scala3Param("parts", Scala3TypeRef.array(Scala3TypeRef.STRING))),
+            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            jvmOwnerIsStatic = true,
+        )
+        val spec = requireNotNull(RuntimeBackingSpec.of(facadeUnitForAll(listOf(noParams, nonVararg))))
+        for (forwarder in spec.forwarders) {
+            assertEquals(forwarder.descriptor, forwarder.hostDescriptor, "forwarder was: $forwarder")
+            assertNull(forwarder.varargElementInternalName, "forwarder was: $forwarder")
+        }
+    }
+
+    @Test
+    fun `a vararg whose host array descriptor is not a reference array produces NO forwarder at all`() {
+        val primitiveVararg = Scala3DefDef(
+            name = "sumInts",
+            returnType = Scala3TypeRef.INT,
+            params = listOf(
+                Scala3Param("values", Scala3TypeRef.array(Scala3TypeRef.INT), isVararg = true),
+            ),
+            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            jvmOwnerIsStatic = true,
+        )
+        val spec = requireNotNull(RuntimeBackingSpec.of(facadeUnitForAll(listOf(primitiveVararg))))
+        assertTrue(spec.forwarders.isEmpty(), "forwarders was: ${spec.forwarders}")
+    }
+
+    @Test
+    fun `two same-named vararg overloads whose Seq-shaped descriptors collide both revert to their array descriptors, with a diagnostic`() {
+        // Mirrors http4k's real routes(vararg RoutingHttpHandler) / routes(vararg Pair) shape -- both
+        // Seq-shape to the SAME facade descriptor since only the repeated-parameter position differs.
+        val handlerType = Scala3TypeRef(pkg, "RoutingHttpHandler")
+        val pairType = Scala3TypeRef("kotlin", "Pair")
+        val routesByHandler = Scala3DefDef(
+            name = "routes",
+            returnType = handlerType,
+            params = listOf(Scala3Param("handlers", Scala3TypeRef.array(handlerType), isVararg = true)),
+            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            jvmOwnerIsStatic = true,
+        )
+        val routesByPair = Scala3DefDef(
+            name = "routes",
+            returnType = handlerType,
+            params = listOf(Scala3Param("pairs", Scala3TypeRef.array(pairType), isVararg = true)),
+            jvmOwnerInternalName = "kettle/sample/VarargKt",
+            jvmOwnerIsStatic = true,
+        )
+        val spec = requireNotNull(RuntimeBackingSpec.of(facadeUnitForAll(listOf(routesByHandler, routesByPair))))
+        assertEquals(2, spec.forwarders.size, "forwarders was: ${spec.forwarders}")
+        for (forwarder in spec.forwarders) {
+            assertEquals(
+                forwarder.hostDescriptor,
+                forwarder.descriptor,
+                "both must revert to their own array descriptor -- forwarder was: $forwarder",
+            )
+            assertNull(forwarder.varargElementInternalName, "forwarder was: $forwarder")
+        }
+        assertEquals(
+            setOf("([Lkettle/sample/RoutingHttpHandler;)Lkettle/sample/RoutingHttpHandler;", "([Lkotlin/Pair;)Lkettle/sample/RoutingHttpHandler;"),
+            spec.forwarders.map { it.hostDescriptor }.toSet(),
+        )
+        val diagnostic = spec.varargCollisionDiagnostics.singleOrNull()
+        assertNotNull(diagnostic, "varargCollisionDiagnostics was: ${spec.varargCollisionDiagnostics}")
+        assertTrue(diagnostic!!.contains("routes"), "diagnostic was: $diagnostic")
+        assertTrue(
+            diagnostic.contains("[Lkettle/sample/RoutingHttpHandler;") && diagnostic.contains("[Lkotlin/Pair;"),
+            "diagnostic was: $diagnostic",
+        )
+    }
+
+    @Test
+    fun `render-parse round-trips a vararg forwarder's hostDescriptor and varargElementInternalName`() {
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = "kettle/sample/Vararg",
+            moduleInternalName = $$"kettle/sample/Vararg$package$",
+            simpleName = "Vararg",
+            forwarders = listOf(
+                RuntimeBackingSpec.Forwarder(
+                    name = "echo",
+                    descriptor = "(Lscala/collection/immutable/Seq;)I",
+                    hostInternalName = "kettle/sample/VarargKt",
+                    hostIsStatic = true,
+                    hostDescriptor = "([Ljava/lang/String;)I",
+                    varargElementInternalName = "java/lang/String",
+                ),
+            ),
+            varargCollisionDiagnostics = listOf("kettle: Vararg.routes has 2 overloads ..."),
+        )
+        val rendered = RuntimeBackingSpec.render(spec)
+        assertTrue(rendered.contains("vararg ([Ljava/lang/String;)I java/lang/String"), "rendered was: $rendered")
+        assertTrue(rendered.contains("collision kettle: Vararg.routes"), "rendered was: $rendered")
+        val parsed = RuntimeBackingSpec.parse(rendered)
+        assertEquals(spec, parsed)
+        val parsedForwarder = parsed.forwarders.single()
+        assertEquals("([Ljava/lang/String;)I", parsedForwarder.hostDescriptor)
+        assertEquals("java/lang/String", parsedForwarder.varargElementInternalName)
+    }
+
+    @Test
+    fun `parse still accepts a pre-existing 8-part mangled forwarder line unchanged, with no vararg fields`() {
+        val line = "forwarder scale scale-abc123 (D)D kettle/sample/Money static companion " +
+            "kettle/sample/Money Companion mangled"
+        val text = listOf(
+            "kettle-backing 1",
+            "kind facade",
+            "root kettle/sample/Money",
+            $$"module kettle/sample/Money$",
+            "simple Money",
+            line,
+        ).joinToString("\n", postfix = "\n")
+        val parsed = RuntimeBackingSpec.parse(text)
+        val forwarder = parsed.forwarders.single()
+        assertEquals("scale", forwarder.name)
+        assertEquals("scale-abc123", forwarder.hostName)
+        assertEquals("(D)D", forwarder.descriptor)
+        assertEquals("(D)D", forwarder.hostDescriptor, "no vararg suffix -- hostDescriptor stays equal to descriptor")
+        assertNull(forwarder.varargElementInternalName)
+        assertEquals(
+            RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED,
+            forwarder.hostNameResolution,
+        )
+        assertEquals("kettle/sample/Money", forwarder.companionOuterInternalName)
+        assertEquals("Companion", forwarder.companionFieldName)
     }
 }

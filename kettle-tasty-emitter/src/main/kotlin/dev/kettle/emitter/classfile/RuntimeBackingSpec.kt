@@ -160,6 +160,13 @@ data class RuntimeBackingSpec(
      * [CompanionFieldRuntimeBacking] for the `GETSTATIC`-bodied backing it turns each entry into.
      */
     val fieldForwarders: List<FieldForwarder> = emptyList(),
+    /**
+     * One diagnostic per Seq-descriptor collision [resolveVarargDescriptorCollisions] found and reverted --
+     * two same-named vararg overloads on this facade whose Seq-shaped descriptors collapsed to the same
+     * signature. Surfaced by [ModuleFacadeRuntimeBacking.apply] into `Applied.skippedMembers`, never
+     * silently dropped.
+     */
+    val varargCollisionDiagnostics: List<String> = emptyList(),
 ) {
     /**
      * One synthesized partial-`copy` overload's runtime backing: a NEW instance method named
@@ -315,7 +322,23 @@ data class RuntimeBackingSpec(
          * [JvmDescriptors] ran).
          */
         val hostNameResolution: HostNameResolution = HostNameResolution.EXACT,
-    )
+        /** The descriptor of the REAL host method this forwarder invokes. Equal to [descriptor] for every
+         *  ordinary forwarder. They DIVERGE for a Kotlin `vararg`: dotc erases the pickled
+         *  `scala.<repeated>[T]` parameter to `scala.collection.immutable.Seq` at the call site, so the
+         *  facade must DECLARE the Seq shape, while kotlinc's real method keeps its array shape. */
+        val hostDescriptor: String = descriptor,
+        /** The JVM internal name of the repeated parameter's element (`java/lang/String`, `kotlin/Pair`),
+         *  non-null exactly when [descriptor] and [hostDescriptor] diverge on a vararg. */
+        val varargElementInternalName: String? = null,
+    ) {
+        init {
+            require((hostDescriptor == descriptor) == (varargElementInternalName == null)) {
+                "Forwarder $name: hostDescriptor/descriptor divergence and varargElementInternalName must be " +
+                    "set together; got descriptor=$descriptor hostDescriptor=$hostDescriptor " +
+                    "element=$varargElementInternalName"
+            }
+        }
+    }
 
     /** See [Forwarder.hostNameResolution]. */
     enum class HostNameResolution { EXACT, KOTLIN_VALUE_CLASS_MANGLED }
@@ -359,6 +382,10 @@ data class RuntimeBackingSpec(
 
         /** The optional trailing `forwarder` sidecar token — see [Forwarder.hostNameResolution]. */
         private const val FORWARDER_MANGLED = "mangled"
+
+        /** The optional `forwarder` sidecar token introducing the `hostDescriptor`/`varargElementInternalName`
+         *  pair — see [Forwarder.hostDescriptor]. */
+        private const val FORWARDER_VARARG = "vararg"
         private const val RECEIVER_NONE = "none"
         private const val RECEIVER_ALOAD_THIS = "this"
         private const val RECEIVER_GETSTATIC_INSTANCE = "instance"
@@ -403,6 +430,7 @@ data class RuntimeBackingSpec(
                         defaultForwarders = facade.defaultForwarders,
                         operatorAliases = facade.operatorAliases,
                         fieldForwarders = facade.fieldForwarders,
+                        varargCollisionDiagnostics = facade.varargCollisionDiagnostics,
                         parentInternalName = obj.classParent
                             .takeIf { it != Scala3TypeRef.OBJECT }
                             ?.let { JvmDescriptors.internalNameOf(it) },
@@ -432,6 +460,7 @@ data class RuntimeBackingSpec(
                         defaultForwarders = facade?.defaultForwarders.orEmpty(),
                         operatorAliases = facade?.operatorAliases.orEmpty(),
                         fieldForwarders = facade?.fieldForwarders.orEmpty(),
+                        varargCollisionDiagnostics = facade?.varargCollisionDiagnostics.orEmpty(),
                         // One entry per synthesized reduced-arity `copy` overload among the
                         // synthesized case-class members -- patched directly onto the real root class.
                         copyOverloads = classDef.methods.mapNotNull { m ->
@@ -584,6 +613,7 @@ data class RuntimeBackingSpec(
                     defaultForwarders = facade.defaultForwarders,
                     operatorAliases = facade.operatorAliases,
                     fieldForwarders = facade.fieldForwarders,
+                    varargCollisionDiagnostics = facade.varargCollisionDiagnostics,
                 )
             } else {
                 null
@@ -640,6 +670,7 @@ data class RuntimeBackingSpec(
                     forwarders = facade.forwarders,
                     defaultForwarders = facade.defaultForwarders,
                     operatorAliases = facade.operatorAliases,
+                    varargCollisionDiagnostics = facade.varargCollisionDiagnostics,
                     parentInternalName = nested.classParent
                         .takeIf { it != Scala3TypeRef.OBJECT }
                         ?.let { JvmDescriptors.internalNameOf(it) },
@@ -707,7 +738,79 @@ data class RuntimeBackingSpec(
             val defaultForwarders: List<DefaultForwarder>,
             val operatorAliases: List<OperatorAlias> = emptyList(),
             val fieldForwarders: List<FieldForwarder> = emptyList(),
+            val varargCollisionDiagnostics: List<String> = emptyList(),
         )
+
+        /** [forwarderDescriptors]'s payload: the facade's own Seq-shaped descriptor (when the def carries a
+         *  trailing vararg) alongside the real host's array-shaped descriptor -- identical for every
+         *  ordinary, non-vararg def. */
+        private data class ForwarderDescriptors(
+            val facade: String,
+            val host: String,
+            val varargElementInternalName: String?,
+        )
+
+        /**
+         * Computes [def]'s own facade descriptor and its real host descriptor. They diverge ONLY when
+         * [def]'s last parameter [Scala3Param.isVararg] -- dotc's own measured erasure of a
+         * `scala.<repeated>[T]` parameter is [Scala3TypeRef.SCALA_IMMUTABLE_SEQ], never a raw array, so the
+         * FACADE must declare the Seq shape while the REAL kotlinc host keeps its array shape. Returns null
+         * when the vararg's own array descriptor is not a reference array (`^\[L.+;$`) -- `ANEWARRAY`, the
+         * instruction the forwarder body adapter needs to rebuild the array from a `Seq`, only builds
+         * reference arrays, so no forwarder can be emitted for it at all.
+         */
+        private fun forwarderDescriptors(
+            def: Scala3DefDef,
+            typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
+        ): ForwarderDescriptors? {
+            val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
+            val own = def.params.map { it.type }
+            val host = JvmDescriptors.methodDescriptor(leading + own, def.returnType, typeParamBounds)
+            val varargParam = def.params.lastOrNull()?.takeIf { it.isVararg }
+                ?: return ForwarderDescriptors(host, host, null)
+            val arrayDescriptor = JvmDescriptors.descriptorOf(varargParam.type, typeParamBounds)
+            if (!(arrayDescriptor.startsWith("[L") && arrayDescriptor.endsWith(";"))) return null
+            val facade = JvmDescriptors.methodDescriptor(
+                leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ,
+                def.returnType,
+                typeParamBounds,
+            )
+            return ForwarderDescriptors(facade, host, arrayDescriptor.removePrefix("[L").removeSuffix(";"))
+        }
+
+        /**
+         * Seq-shaping COLLAPSES descriptor distinctions: two same-named vararg overloads on one facade whose
+         * real host array descriptors differ can both Seq-shape to the SAME facade descriptor. Emitting both
+         * is impossible ([ClassFileEditor.Emitter.method] silently declines a duplicate name+descriptor),
+         * and emitting one silently would mean a consumer's call to the other lands on the WRONG method --
+         * the worst outcome. BOTH revert to their array-shaped descriptors instead, reproducing exactly
+         * today's already-working behaviour, at the cost of `T*` syntax not linking for them -- never a
+         * silent guess.
+         */
+        private fun resolveVarargDescriptorCollisions(
+            forwarders: List<Forwarder>,
+            facadeName: String,
+        ): FacadeForwarders {
+            val groups = forwarders.groupBy { it.name to it.descriptor }
+            val collidingGroups = groups.filterValues { group ->
+                group.size > 1 && group.any { it.varargElementInternalName != null }
+            }
+            val collidingSet = collidingGroups.values.flatten().toSet()
+            val resolved = forwarders.map { fwd ->
+                if (fwd in collidingSet && fwd.varargElementInternalName != null) {
+                    fwd.copy(descriptor = fwd.hostDescriptor, varargElementInternalName = null)
+                } else {
+                    fwd
+                }
+            }
+            val diagnostics = collidingGroups.map { (key, group) ->
+                val (name, facadeDescriptor) = key
+                "kettle: $facadeName.$name has ${group.size} overloads whose repeated parameters both erase " +
+                    "to $facadeDescriptor (${group.joinToString(", ") { it.hostDescriptor }}) -- all reverted " +
+                    "to their array descriptors; Scala T* call syntax will not link for them"
+            }
+            return FacadeForwarders(resolved, emptyList(), varargCollisionDiagnostics = diagnostics)
+        }
 
         private fun facadeForwarders(
             objectDef: Scala3ObjectDef,
@@ -756,18 +859,14 @@ data class RuntimeBackingSpec(
                     // FIRST bound only -- the multi-bound self-referencing erasedGlb divergence stays
                     // refused by KotlinToScala3Mapper's narrowed FBOUNDED_METHOD_TYPE_PARAMETER guard.
                     val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
-                    val descriptor = runCatching {
-                        JvmDescriptors.methodDescriptor(
-                            def.contextParams.map { it.type } +
-                                listOfNotNull(def.receiverParam?.type) +
-                                def.params.map { it.type },
-                            def.returnType,
-                            typeParamBounds,
-                        )
-                    }.getOrAbort()
+                    val descriptors = assumeNotNull(
+                        runCatching { forwarderDescriptors(def, typeParamBounds) }.getOrAbort(),
+                    )
                     Forwarder(
                         name = def.name,
-                        descriptor = descriptor,
+                        descriptor = descriptors.facade,
+                        hostDescriptor = descriptors.host,
+                        varargElementInternalName = descriptors.varargElementInternalName,
                         hostInternalName = host,
                         hostIsStatic = def.jvmOwnerIsStatic,
                         // An @JvmName-renamed declaration's real compiled method name diverges
@@ -901,17 +1000,12 @@ data class RuntimeBackingSpec(
                     assumeNotNull(def.receiverParam)
                     val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     assume(host.isNotEmpty())
-                    val descriptor = runCatching {
-                        JvmDescriptors.methodDescriptor(
-                            def.contextParams.map { it.type } +
-                                listOfNotNull(def.receiverParam?.type) +
-                                def.params.map { it.type },
-                            def.returnType,
-                        )
-                    }.getOrAbort()
+                    val descriptors = assumeNotNull(runCatching { forwarderDescriptors(def) }.getOrAbort())
                     Forwarder(
                         name = scalaJvmOperatorName(def.name),
-                        descriptor = descriptor,
+                        descriptor = descriptors.facade,
+                        hostDescriptor = descriptors.host,
+                        varargElementInternalName = descriptors.varargElementInternalName,
                         hostInternalName = host,
                         hostIsStatic = def.jvmOwnerIsStatic,
                         hostName = realName,
@@ -920,11 +1014,16 @@ data class RuntimeBackingSpec(
                     )
                 }
             }
-            return FacadeForwarders(
+            val collisionsResolved = resolveVarargDescriptorCollisions(
                 methodForwarders + valueForwarders + extensionOperatorAliasForwarders,
+                objectDef.jvmFacadeInternalName.ifEmpty { objectDef.simpleName },
+            )
+            return FacadeForwarders(
+                collisionsResolved.forwarders,
                 defaultForwarders,
                 operatorAliases,
                 fieldForwarders,
+                collisionsResolved.varargCollisionDiagnostics,
             )
         }
 
@@ -1117,22 +1216,35 @@ data class RuntimeBackingSpec(
                 lines += "entry $entry"
             }
             spec.parentInternalName?.let { lines += "parent $it" }
-            for ((name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, hostNameResolution) in spec.forwarders) {
+            for (forwarder in spec.forwarders) {
+                val (name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, hostNameResolution) = forwarder
                 val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
                     " companion $companionOuterInternalName $companionFieldName"
                 } else {
                     ""
                 }
-                // An optional trailing " mangled" token (always LAST, after any companion
-                // suffix) marks a forwarder whose real host method name must be resolved by a value-class
-                // name-mangle .class scan. Absent => EXACT, so every existing sidecar parses unchanged.
+                // An optional " vararg <hostDescriptor> <elementInternalName>" token (after any companion
+                // suffix, before mangled) carries the real host's array-shaped descriptor when it diverges
+                // from this facade's own Seq-shaped one -- see Forwarder.hostDescriptor.
+                val varargSuffix = if (forwarder.varargElementInternalName != null) {
+                    " $FORWARDER_VARARG ${forwarder.hostDescriptor} ${forwarder.varargElementInternalName}"
+                } else {
+                    ""
+                }
+                // An optional trailing " mangled" token (always LAST) marks a forwarder whose real host
+                // method name must be resolved by a value-class name-mangle .class scan. Absent => EXACT, so
+                // every existing sidecar parses unchanged.
                 val mangledSuffix = if (hostNameResolution == HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED) {
                     " $FORWARDER_MANGLED"
                 } else {
                     ""
                 }
                 lines += "forwarder $name $hostName $descriptor $hostInternalName " +
-                    (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + mangledSuffix
+                    (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + mangledSuffix
+            }
+            // One line per vararg descriptor collision [resolveVarargDescriptorCollisions] reported.
+            for (diagnostic in spec.varargCollisionDiagnostics) {
+                lines += "collision $diagnostic"
             }
             // One line per getter-less, @JvmField-hoisted companion val -- no companion/mangled
             // suffix needed, since fieldOwnerInternalName already carries the resolved outer-vs-host rule.
@@ -1220,6 +1332,7 @@ data class RuntimeBackingSpec(
             val copyOverloads = mutableListOf<CopyOverload>()
             val ctorDefaultForwarders = mutableListOf<CtorDefaultForwarder>()
             val fieldForwarders = mutableListOf<FieldForwarder>()
+            val varargCollisionDiagnostics = mutableListOf<String>()
             var parent: String? = null
 
             for (line in lines.drop(1)) {
@@ -1267,10 +1380,16 @@ data class RuntimeBackingSpec(
 
                     line.startsWith("forwarder ") -> {
                         val rawParts = line.removePrefix("forwarder ").split(" ")
-                        // Strip an optional trailing " mangled" token before the arity check, so an
-                        // existing 5-or-8-part line still parses identically.
+                        // Strip an optional trailing " mangled" token first, then an optional trailing
+                        // " vararg <hostDescriptor> <element>" triple, so an existing 5-or-8-part line still
+                        // parses identically.
                         val mangled = rawParts.lastOrNull() == FORWARDER_MANGLED
-                        val parts = if (mangled) rawParts.dropLast(1) else rawParts
+                        val afterMangled = if (mangled) rawParts.dropLast(1) else rawParts
+                        val hasVararg = afterMangled.size >= 3 &&
+                            afterMangled[afterMangled.size - 3] == FORWARDER_VARARG
+                        val parts = if (hasVararg) afterMangled.dropLast(3) else afterMangled
+                        val varargHostDescriptor = if (hasVararg) afterMangled[afterMangled.size - 2] else null
+                        val varargElement = if (hasVararg) afterMangled[afterMangled.size - 1] else null
                         require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$line'" }
                         val hostIsStatic = when (parts[4]) {
                             HOST_STATIC -> true
@@ -1295,7 +1414,13 @@ data class RuntimeBackingSpec(
                             companionOuterInternalName = companionOuter,
                             companionFieldName = companionField,
                             hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+                            hostDescriptor = varargHostDescriptor ?: parts[2],
+                            varargElementInternalName = varargElement,
                         )
+                    }
+
+                    line.startsWith("collision ") -> {
+                        varargCollisionDiagnostics += line.removePrefix("collision ")
                     }
 
                     line.startsWith("defaultforward ") -> {
@@ -1422,6 +1547,7 @@ data class RuntimeBackingSpec(
                 copyOverloads = copyOverloads,
                 ctorDefaultForwarders = ctorDefaultForwarders,
                 fieldForwarders = fieldForwarders,
+                varargCollisionDiagnostics = varargCollisionDiagnostics,
             )
         }
     }

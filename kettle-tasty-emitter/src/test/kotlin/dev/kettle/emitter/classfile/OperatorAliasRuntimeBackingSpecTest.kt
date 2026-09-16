@@ -213,7 +213,10 @@ class OperatorAliasRuntimeBackingSpecTest {
         // A fabricated Forwarder pointing at a descriptor that genuinely does not exist on the real host --
         // the exact negative control the DESCRIPTOR SAFETY RULE (OperatorAliasRuntimeBacking's own KDoc,
         // restated for every runtime-backing kind in this file set) requires.
-        val bogus = realForwarder.copy(descriptor = "(Lkettle/extctx/Point;)Lkettle/extctx/Point;")
+        val bogus = realForwarder.copy(
+            descriptor = "(Lkettle/extctx/Point;)Lkettle/extctx/Point;",
+            hostDescriptor = "(Lkettle/extctx/Point;)Lkettle/extctx/Point;",
+        )
         val bogusSpec = realSpec.copy(forwarders = listOf(bogus))
 
         val result = ModuleFacadeRuntimeBacking.apply(bogusSpec) { host ->
