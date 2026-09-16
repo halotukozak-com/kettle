@@ -466,8 +466,10 @@ array handling, per its own Open Question 1)
 — `kettle-model`, both extraction frontends and `kettle-tasty-emitter` are structurally required (the
 `$package` MODULE_FACADE forwarder is the real call target for a top-level Kotlin function). Sanctioned by
 40-CONTEXT.md's locked "Frozen-boundary flexibility" decision; the real boundary is named in `40-GATE-EVIDENCE.md`.
-**Plans**: 7 plans (40-02..40-07 need re-planning against `VERDICT: C` before execution continues — see
-40-01's own finding below and `.planning/STATE.md`'s Blockers/Concerns section)
+**Plans**: 7 plans (40-02 executed as originally written — 40-SPIKE-FINDINGS.md explicitly confirms its own
+`kotlin.Array<T> -> scala.Array[element]` mapping fix is real and independently useful regardless of
+`VERDICT: C`; 40-03..40-07 still need re-planning against `VERDICT: C`/PLAN B before execution continues —
+see 40-01's own finding below and `.planning/STATE.md`'s Blockers/Concerns section)
 Plans:
 - [x] 40-01-PLAN.md — SPIKE (wave 1): synthetic vararg fixture + Gradle wiring + RED baseline, then measure
       whether dotc erases a `T*` call against a TASTY-only `scala.<repeated>[T]` to a raw array or a Seq;
@@ -491,7 +493,23 @@ Plans:
       diff --name-only` against every `src/main` tree empty). See
       `.planning/phases/40-generic-array-vararg-support/40-01-SUMMARY.md` and
       `.planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md`.
-- [ ] 40-02-PLAN.md — (wave 2) generalized `kotlin.Array<T>` representability in `Scala3TypeMapping`
+- [x] 40-02-PLAN.md — (wave 2) generalized `kotlin.Array<T>` representability in `Scala3TypeMapping` —
+      **COMPLETE**: added a `GENERIC_ARRAY` branch to `toScala3` mapping `kotlin.Array<T>` to
+      `Scala3TypeRef.array(<recursively-mapped element>)` at any position (parameter/return/field/type
+      argument), plus a matching arity guard in `unrepresentableConstruct`/`unrepresentableReason` refusing
+      any `kotlin.Array` reference that does not carry exactly one type argument, reusing the existing,
+      previously-unused `UnsupportedConstruct.APPLIED_GENERIC_TYPE` category rather than adding a new enum
+      row. `JvmDescriptors.kt`/`JvmErasure.kt` were left untouched — their existing `Array` erasure special
+      case, proven since v1.0 but previously never handed a generic-element array, now correctly produces
+      the `javap`-measured `[Lkotlin/Pair;` descriptor for real http4k's own
+      `routes(vararg Pair<Method, HttpHandler>)` shape. The obsolete negative pinning test (`generic kotlin
+      Array is deliberately NOT primitive-array-mapped`) and its now-false KDoc justification are removed,
+      replaced by five positive tests (two in `kettle-tasty-emitter`'s own `JvmDescriptorsTest.kt`, since
+      `kettle-mapper` has no dependency on that module). Both full module suites (`kettle-mapper`,
+      `kettle-tasty-emitter`) green, zero collateral test-expectation changes needed. `VARARG-01` NOT ticked
+      — this plan closes only the type-representability half of the gap; vararg call-site marking and
+      forwarder-side ABI bridging are still plans 40-03 through 40-07's own responsibility. See
+      `.planning/phases/40-generic-array-vararg-support/40-02-SUMMARY.md`.
 - [ ] 40-03-PLAN.md — (wave 2) `KValueParam.varargElementType` plumbed from both extraction frontends
 - [ ] 40-04-PLAN.md — (wave 3) `scala.<repeated>[T]` pickling + mapper last-param marking + non-last refusal
 - [ ] 40-05-PLAN.md — (wave 4) forwarder `ACC_VARARGS` + synthetic rung-3 GREEN proof, both matrix legs
@@ -569,7 +587,7 @@ ROADMAP CREATED 2026-09-12).
 | 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 40. Generic-Array Vararg Support                  | v1.5      | 1/7            | In Progress | -          |
+| 40. Generic-Array Vararg Support                  | v1.5      | 2/7            | In Progress | -          |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -752,7 +770,7 @@ requirements Validated across 3 independent sources, 7/7 phases independently go
 critical gaps, zero orphaned requirements, zero broken E2E flows. Archived to
 `.planning/milestones/v1.4-ROADMAP.md` / `v1.4-REQUIREMENTS.md`.
 
-**v1.5: 4/6 phases, 20 plans complete — IN PROGRESS.** Phase 36 (Per-Unit Derivation Robustness) CLOSED
+**v1.5: 4/6 phases, 21 plans complete — IN PROGRESS.** Phase 36 (Per-Unit Derivation Robustness) CLOSED
 2026-09-12: ROBUST-01 Validated, full blanket gate green (`:kettle-consumer:check` 24/24 fresh,
 `:kettle-testkit:test` 223/223, 0 failures), frozen boundary honored (only `kettle-consumer`
 `DerivedJarAssembler.kt` changed) — see `36-GATE-EVIDENCE.md`. Phase 37 (Lens & F-Bound Erasure Fixes)
@@ -792,12 +810,15 @@ Two carried-forward findings named and routed to Phase 41/future (the class/obje
 extension-function-with-default shape; the `invoke$default`/`jvmMethodName` bonus fix). **Validated: 6/8
 requirements (ROBUST-01, LENS-01, FBOUND-01, COMPANION-01, COMPANION-02, DEFAULTBRIDGE-01); Pending:
 VARARG-01 (Phase 40), EXAMPLE-02 (Phase 41).** Phase 40 (Generic-Array Vararg Support) is now IN PROGRESS
-(1/7 plans complete, 2026-09-16): plan 40-01 (foundational spike + permanent `varargFixture`
+(2/7 plans complete, 2026-09-16): plan 40-01 (foundational spike + permanent `varargFixture`
 infrastructure) measured 40-RESEARCH.md's Open Question 1 by real compile + real JVM execution and
-returned `VERDICT: C` — the naive `scala.<repeated>[T]`-pickling approach this phase's own plans 40-02
+returned `VERDICT: C` — the naive `scala.<repeated>[T]`-pickling approach this phase's own plans 40-04
 through 40-07 were originally written against does NOT produce a working call site (dotc erases it to
 `scala.collection.immutable.Seq`, not a raw array, and the callee classfile's own `ACC_VARARGS` bit makes
-no difference). Plans 40-02..40-07 need re-planning against the PLAN B re-scope recommendation
+no difference). Plan 40-02 (generalized `kotlin.Array<T>` representability in `Scala3TypeMapping`)
+proceeded as originally written, unaffected by `VERDICT: C` — 40-SPIKE-FINDINGS.md explicitly confirms
+this mapping fix is real and independently useful regardless of the vararg-pickling approach's own
+re-scope. Plans 40-03..40-07 still need re-planning against the PLAN B re-scope recommendation
 (`.planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md`) before Phase 40 execution
 continues — logged in `.planning/STATE.md`'s Blockers/Concerns section.
 
