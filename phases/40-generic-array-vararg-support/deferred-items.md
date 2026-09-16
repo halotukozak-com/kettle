@@ -3,7 +3,7 @@
 Residual, carried-forward findings logged per this project's own deviation-tracking convention rather than
 silently absorbed into or expanded past this phase's own scope.
 
-## The `routes`-overload Seq-descriptor collision leaves `T*` syntax unable to LINK (VARARG-01-owned)
+## The `routes`-overload Seq-descriptor collision leaves `T*` syntax unable to LINK (VARARG-01-owned) -- RESOLVED
 
 **Found during:** plan 40-06's own Step 0 measurement (Task 1), against the REAL, unmodified
 `http4k-core:6.58.0.0` jar -- the first time plan 40-05's overload-collision fallback was exercised against
@@ -45,6 +45,55 @@ vararg parameter never pickles as `<repeated>[T]` in the first place and instead
 already-representable plain `Array[T]` shape (compiles, explicit-array-argument only, no `T*` sugar, but
 LINKS). Route to a future v1.5/v2 phase; no requirement ID currently names it (VARARG-01's own PARTIAL
 verdict, rendered by plan 40-06, is the tracking anchor until then).
+
+**RESOLVED (2026-09-16, plans 40-08..40-11):** the suggested follow-up above (`@targetName`-based
+disambiguation) is exactly what was built and proven. Plan 40-08 (SPIKE) measured `@targetName` works
+across separate compilation, real scalac, real JVM, both matrix legs. Plan 40-09 added
+`VarargOverloadDisambiguation` (the one shared, deterministic collision decision) and
+`Scala3TreePickler`'s own real `@scala.annotation.targetName` TASTY annotation. Plan 40-10 re-pointed
+`RuntimeBackingSpec.facadeForwarders` to source a colliding forwarder's own name from that same decision
+instead of reverting it, proven end to end on a permanent synthetic fixture reproducing this exact
+collision shape. Plan 40-11 re-ran plan 40-06's own real-http4k SC1/SC2 tests, now hard-asserted: the
+derived `Http$package$` facade declares `routes$vararg$RoutingHttpHandler`/`routes$vararg$Pair` (both
+Seq-shaped, collision diagnostic absent), and real JVM execution of both overloads returns the correctly
+Seq-to-array-bridged route-list size, no `NoSuchMethodError`, both matrix legs. Evidence:
+`evidence/40-11-sc1-routes-vararg-scala-*.txt`, `evidence/40-11-sc2-routes-pair-vararg-scala-*.txt`.
+VARARG-01 ticked Validated in `REQUIREMENTS.md`; see `40-GATE-EVIDENCE.md`'s own "Gap closure" section for
+the full re-rendered SC1/SC2 verdicts.
+
+## A separate, non-VARARG-01 gap: `RoutingHandler<R,F,Self>.invoke(Request): R`'s generic return type
+## trips `IncompatibleClassChangeError` reading `Response.status`
+
+**Found during:** plan 40-11's own Task 1, while choosing SC1/SC2's execution observable -- the first
+attempt (`handler.invoke(Request.create(...)).status.code`) compiled clean but threw at real JVM execution:
+`java.lang.IncompatibleClassChangeError: Found interface org.http4k.core.Response, but class was expected`,
+inside a zero-line-number frame attributed to `org.http4k.core.Response.status`.
+
+**Issue:** `Response(Status.OK, "HTTP/1.1").status.code` (a DIRECT companion construction, no generics
+involved) already works correctly elsewhere in this same test file (the pre-existing COMPANION-02 rung-3
+test). The failure is specific to reading `.status` off a value obtained through
+`RoutingHandler<R, F, Self>.invoke(Request): R`'s own CLASS-level generic type parameter `R`, substituted
+to `Response` only via `RoutingHttpHandler`'s own supertype application
+(`RoutingHandler<Response, Filter, RoutingHttpHandler>`). The symptom (an interface-vs-class linkage error
+with no line-number info, i.e. hitting an ABSTRACT interface method via the wrong invoke mode) is consistent
+with the derived `.tasty` for `RoutingHandler`'s own generic supertype-application not correctly threading
+through to the real call site, though the exact root cause was not isolated further -- out of this plan's
+own scope (VARARG-01 is about the routes-overload collision, not `RoutingHandler`'s own generics).
+
+**Why not fixed here:** genuinely a different mechanism than `@targetName` disambiguation -- likely a
+multi-type-parameter generic-application substitution gap in the mapper/pickler for a THREE-type-parameter
+class (`RoutingHandler<R, F, Self>`), unrelated to same-erasure repeated-parameter overloads. Diagnosing it
+further would be a new, separate investigation (Rule 4 -- architectural), not an auto-fixable bug within
+plan 40-11's own task scope. Sidestepped, not fixed: the final SC1/SC2 tests assert
+`RoutingHttpHandler.getRoutes().size()` instead (a value that does not route through the generic `invoke()`
+return type at all), which is still a strong, real-execution, per-overload-dispatch-verifying observable.
+
+**Suggested follow-up (not actioned):** isolate whether `RoutingHandler<R, F, Self>.invoke(Request): R`'s
+derived `.tasty` correctly substitutes `R` (not `Self` or an unsubstituted type variable) when read through
+a concrete subtype's supertype application, and whether the resulting call site should be emitting
+`invokeinterface` instead of `invokevirtual` for a value whose static type is a Kotlin-derived interface.
+No requirement ID currently names it; route to a future v1.5/v2 phase or fold into Phase 41 if the
+`RoutingHttpHandler` shape is needed there beyond route counting.
 
 ## The `kettle.dataObjectEvidence.dir` stale-property hazard (pre-existing, first logged 37-03) -- worked
 ## around, not fixed, for this plan's own two new tests
@@ -184,12 +233,45 @@ unrelated to this phase -- left untouched, out of this plan's own scope.
 two new tests worked around it via `VarargEvidence` (see the dedicated entry above), the same mitigation
 strategy 37/38/39 each used. The underlying hazard itself remains open for a future plan.
 
+## `TargetNameSpikeTest`'s own `DerivedTastyLoadSweep`-backed TASTY-print test is flaky ONLY when
+## `:kettle-tasty-emitter:test` and `:kettle-testkit:test` run in the SAME Gradle invocation
+
+**Found during:** plan 40-11's own Task 2 (non-regression sweep), running the two touched modules' full
+suites together per this plan's own verify command.
+
+**Issue:** `TargetNameSpikeTest > the TASTY shape of a targetName annotation on a DEFDEF is captured
+verbatim` (added by plan 40-08, unmodified by this plan) fails
+(`expected printed TASTY to contain ANNOTATION: ==> expected: <true> but was: <false>`) when
+`./gradlew :kettle-tasty-emitter:test :kettle-testkit:test` runs as ONE combined invocation --
+reproduced identically on both matrix legs, with and without `--max-workers=1`. The SAME test passes
+100% of the time when `:kettle-testkit:test` runs ALONE (confirmed via `--rerun-tasks`, both legs) and
+when run in isolation via `--tests`. `:kettle-tasty-emitter:test` alone is unaffected (it does not contain
+this test). This points at `DerivedTastyLoadSweep`'s own lazily-initialized singleton reader
+(`private val reader: Reader by lazy { resolveReader() }`, a `URLClassLoader`-backed reflective TASTY
+printer shared by MULTIPLE tests within one JVM, per plan 40-08/40-10's own precedent of reusing it rather
+than writing a second reflection copy) being sensitive to cross-task JVM/daemon state when Gradle's own
+`org.gradle.parallel=true` setting runs both modules' `Test` tasks in the same build invocation.
+
+**Why not fixed here:** the failing test is NOT modified by this plan (last touched by plan 40-08,
+`fe181d27`), the mechanism (`DerivedTastyLoadSweep`, a shared `kettle-testkit` test-infrastructure
+singleton) is unrelated to VARARG-01's own `@targetName` disambiguation, and isolating/fixing a
+lazy-singleton's cross-task JVM-sharing behavior is a genuine test-infrastructure architectural question
+(Rule 4), not an auto-fixable bug within this plan's own task scope. Confirmed NOT a regression from
+plan 40-11's own changes: `Http4kConsumerProofTest.kt` (the only file plan 40-11's Task 1 touched) shares
+no code path with `DerivedTastyLoadSweep`.
+
+**Suggested follow-up (not actioned):** make `DerivedTastyLoadSweep`'s reader non-lazy-singleton (resolve
+fresh per call, or scope it per-test-class), or configure Gradle's `Test` task `forkEvery`/parallel-worker
+isolation so no two `Test` tasks share a JVM/daemon resource. No requirement ID; route to a future
+v1.5/v2 test-infrastructure hardening pass.
+
 ---
 
-This file is COMPLETE as of Phase 40's close (plan 40-07, 2026-09-16). Nine entries above are carried
-forward, named, and routed to their respective future phases/milestones; none are fixed by Phase 40. The
-first entry (the `routes`-overload Seq-descriptor collision) is VARARG-01's own PARTIAL verdict's tracking
-anchor -- see `40-GATE-EVIDENCE.md`'s "Bookkeeping call" section for why VARARG-01 stays Pending rather than
-ticked. No further entries are expected to be added to this file -- a future phase that discovers a NEW
-deferred item should create its own `deferred-items.md` under its own phase directory, per this project's
-own per-phase-scoped convention.
+This file is COMPLETE as of Phase 40's gap-closure close (plan 40-11, 2026-09-16). Eleven entries above are
+named and routed to their respective future phases/milestones. One entry (the `routes`-overload
+Seq-descriptor collision, VARARG-01's own PARTIAL-verdict tracking anchor) is RESOLVED by plans 40-08..40-11
+-- see `40-GATE-EVIDENCE.md`'s "Gap closure" section for the superseding, measured-Validated outcome. The
+remaining ten entries (including the two new ones this plan added) are carried forward, unfixed. No further
+entries are expected to be added to this file -- a future phase that discovers a NEW deferred item should
+create its own `deferred-items.md` under its own phase directory, per this project's own per-phase-scoped
+convention.

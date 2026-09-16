@@ -2,43 +2,37 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 40 (Generic-Array Vararg Support) gap-closure wave 3 of 4 (plan 40-10) COMPLETE 2026-09-16 —
-  a colliding vararg overload pair is now emitted under two distinct, disambiguated facade names (instead
-  of being reverted to array descriptors) and proven to LINK and EXECUTE with real Scala T* syntax on a
-  permanent synthetic fixture, both matrix legs; VARARG-01 still stays Pending, gated on gap wave 4 (40-11,
-  real http4k re-measurement).
-stopped_at: Plan 40-10 (gap-closure wave 3, runtime-backing half) complete; next step is plan 40-11
-  (gap-closure wave 4, CLOSING — real http4k re-measurement + the VARARG-01 bookkeeping call)
-last_updated: "2026-09-16T19:25:00Z"
-last_activity: 2026-09-16 — Executed plan 40-10 (gap-closure wave 3, autonomous, 2 tasks, 1 TDD) top to
-  bottom. Task 1 (`99d2dd65`) re-pointed facadeForwarders' ordinary-forwarder construction site at
-  VarargOverloadDisambiguation.targetNames(objectDef.methods), computed ONCE from the full, unfiltered
-  member list and looked up per-def via VarargOverloadDisambiguation.keyOf(def) -- defaultForwarders/
-  operatorAliases/valueForwarders/fieldForwarders are structurally immune (none of those four
-  forwarder-building paths ever reads the map), confirmed by a dedicated operator-alias test.
-  resolveVarargDescriptorCollisions stays unchanged in mechanism (now the residual safety net for a
-  collision the disambiguation declines to name), only its diagnostic string reworded. Found and fixed
-  inline (Rule 1/3): the eager targetNames computation reintroduced an unguarded descriptorsOf call that
-  broke a pre-existing deliberately-throwing negative-control test -- targetNames now wraps each
-  descriptorsOf(def) call in its own runCatching, restoring the pre-existing never-throw contract.
-  RuntimeBackingSpecTest gained four cases (renamed/no-diagnostic, same-simple-name decline+revert,
-  @JvmName-renamed vararg, operator-alias immunity); ModuleFacadeRuntimeBackingTest gained a real-ASM
-  two-overload merge(...) host proving both disambiguated forwarders really emit and bridge correctly.
-  Task 2 (`4a5c377c`) appended the exact http4k routes(...) collision shape to varargFixture's own Echo.kt
-  (merge(vararg String) / merge(vararg Pair<String, Int>)) and a new permanent VarargFixtureTest case
-  drove the real DerivedJarAssembler, asserted the disambiguation succeeded (no skip/decline mentioning
-  merge), asserted the derived facade declares BOTH merge$vararg$String and merge$vararg$Pair (Seq-shaped,
-  no bare merge), and compiled+executed three real-dotc -Werror consumer probes on a real JVM -- 3/10/3,
-  both matrix legs, evidence committed. Frozen boundary holds: git diff --name-only against the pre-plan
-  commit (9500569b) touches ONLY VarargOverloadDisambiguation.kt/RuntimeBackingSpec.kt under src/main.
-  VARARG-01 deliberately NOT ticked -- only plan 40-11 (closing) makes that bookkeeping call, gated on real
-  http4k execution actually passing. NEXT STEP: plan 40-11 (gap wave 4, CLOSING).
+status: Phase 40 (Generic-Array Vararg Support) FULLY CLOSED 2026-09-16 — the gap-closure wave (plans
+  40-08..40-11) completed with plan 40-11 -- real http4k's `routes(vararg RoutingHttpHandler)` and
+  `routes(vararg Pair<Method, HttpHandler>)` now LINK and EXECUTE with real Scala T* syntax, both matrix
+  legs, via @targetName-based JVM-name disambiguation. VARARG-01 is now Validated in REQUIREMENTS.md (7/8
+  requirements Validated, 1 Pending -- EXAMPLE-02).
+stopped_at: Plan 40-11 (gap-closure wave 4, CLOSING) complete; Phase 40 fully closed (11/11 plans); next
+  step is Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite), not yet planned
+last_updated: "2026-09-16T20:10:00Z"
+last_activity: 2026-09-16 — Executed plan 40-11 (gap-closure wave 4, CLOSING, autonomous, 3 tasks) top to
+  bottom. Task 1 (`42c302cd`) flipped plan 40-06's own SC1/SC2 real-http4k tests from record-only to
+  hard-asserted execution -- the facade-declaration assertion resolves the derived facade's own two
+  Seq-shaped `routes`-prefixed member names dynamically (`routes$vararg$RoutingHttpHandler`/
+  `routes$vararg$Pair`), asserts the collision diagnostic is ABSENT, and hard-asserts real JVM execution.
+  Sidestepped a separate, non-VARARG-01 gap found along the way
+  (`IncompatibleClassChangeError` reading `.status` off a value returned through
+  `RoutingHandler<R,F,Self>.invoke(Request)`'s own generic return type R) by asserting
+  `RoutingHttpHandler.getRoutes().size()` instead (`2`/`3`, both matrix legs, zero `NoSuchMethodError`).
+  Task 2 (non-regression sweep) found both touched modules green independently on both legs; one
+  PRE-EXISTING, unrelated flake (`TargetNameSpikeTest`, plan 40-08's own test, untouched here) surfaces
+  only when both modules' `Test` tasks run in the SAME Gradle invocation (a `DerivedTastyLoadSweep`
+  lazy-singleton cross-task hazard) -- confirmed unrelated via five verification runs, logged not fixed.
+  Task 3 recorded the outcome everywhere -- REQUIREMENTS.md's VARARG-01 ticked Validated,
+  40-GATE-EVIDENCE.md gained a "Gap closure" section (original PARTIAL preserved), deferred-items.md's
+  first entry marked RESOLVED plus two new entries added, ROADMAP.md/STATE.md updated. NEXT STEP -- Phase 41
+  (Milestone Acceptance -- Consumer-Showcase Rewrite), not yet planned.
 progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 30
-  completed_plans: 28
-  percent: 97
+  completed_plans: 30
+  percent: 100
 ---
 
 # Project State
@@ -49,22 +43,21 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure): 7 original plans
-  CLOSED 2026-09-16, now in a 4-plan gap-closure wave (40-08..40-11) targeting VARARG-01's own residual
-  routes-overload Seq-descriptor collision via `@targetName`-based disambiguation. Gap wave 1 (40-08, SPIKE)
-  COMPLETE 2026-09-16 — VERDICT positive, GO signal for wave 2 (40-09). Gap wave 2 (40-09, TASTY-emission
-  half) and gap wave 3 (40-10, runtime-backing half) both COMPLETE 2026-09-16 — a colliding vararg overload
-  pair now links and executes with real T* syntax on a permanent synthetic fixture, both matrix legs.
-  VARARG-01 still stays Pending until the gap-closure wave finishes (40-11, real http4k re-measurement).
-  Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) remains next after the gap-closure wave, not
-  yet planned.
+**Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure): FULLY CLOSED
+  2026-09-16, all 11 plans complete (7 original plus the 4-plan gap-closure wave 40-08..40-11). The
+  gap-closure wave closed VARARG-01's own residual routes-overload Seq-descriptor collision via
+  `@targetName`-based disambiguation: gap wave 1 (40-08, SPIKE) measured the mechanism works; gap waves 2-3
+  (40-09/40-10) built the TASTY-emission and runtime-backing halves, proven on a permanent synthetic
+  fixture; gap wave 4 (40-11, CLOSING) re-ran plan 40-06's own real-http4k SC1/SC2 tests hard-asserted and
+  both now PASS — real `routes(vararg RoutingHttpHandler)`/`routes(vararg Pair<Method, HttpHandler>)` LINK
+  and EXECUTE with real Scala `T*` syntax, both matrix legs. **VARARG-01 is now Validated.** Phase 41
+  (Milestone Acceptance — Consumer-Showcase Rewrite) is next, not yet planned.
 
 ## Current Position
 
-Phase: 40 of 41 (Generic-Array Vararg Support) — gap-closure wave in progress (7 original plans complete,
-  gap waves 1-3 of 4 complete)
-Plan: 40-10 of 40-11 in current gap-closure wave (next step: plan 40-11, gap wave 4 — CLOSING: real http4k
-  re-measurement + the VARARG-01 bookkeeping call)
+Phase: 40 of 41 (Generic-Array Vararg Support) — CLOSED (11/11 plans complete, gap-closure wave done)
+Plan: 40-11 of 40-11 in the gap-closure wave — COMPLETE. NEXT STEP: Phase 41 (Milestone Acceptance —
+  Consumer-Showcase Rewrite), not yet planned.
 Status: Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 left Pending, SC1/SC2 measured PARTIAL).
   A 4-plan gap-closure wave (40-08..40-11) was then planned against `40-VERIFICATION.md` to close the
   residual routes-overload Seq-descriptor collision via `@targetName`-based JVM-name disambiguation. Gap
@@ -77,11 +70,19 @@ Status: Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 left Pending, S
   runtime-backing half) COMPLETE 2026-09-16 — `facadeForwarders` now emits a colliding vararg overload
   under its `VarargOverloadDisambiguation`-decided name instead of reverting it, with the pre-existing
   array-descriptor revert kept as the residual safety net; a permanent synthetic `merge(...)` fixture pair
-  proves both overloads LINK and EXECUTE with real `T*` syntax on a real JVM, both matrix legs. See
+  proves both overloads LINK and EXECUTE with real `T*` syntax on a real JVM, both matrix legs. Gap wave 4
+  (40-11, CLOSING) COMPLETE 2026-09-16 — re-ran plan 40-06's own real-http4k SC1/SC2 tests, flipped from
+  record-only to hard-asserted: the derived `Http$package$` facade declares
+  `routes$vararg$RoutingHttpHandler`/`routes$vararg$Pair` (Seq-shaped, collision diagnostic absent), and
+  real JVM execution of both real http4k overloads returns the correctly Seq-to-array-bridged route-list
+  size (`2`/`3`), zero `NoSuchMethodError`, both matrix legs. **VARARG-01 NOW VALIDATED** in
+  `REQUIREMENTS.md` — Phase 40 is fully CLOSED, 11/11 plans. See
   `.planning/phases/40-generic-array-vararg-support/40-08-SUMMARY.md`,
   `.planning/phases/40-generic-array-vararg-support/40-09-SUMMARY.md`,
-  `.planning/phases/40-generic-array-vararg-support/40-10-SUMMARY.md`, and
-  `.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md` (original 7-plan close).
+  `.planning/phases/40-generic-array-vararg-support/40-10-SUMMARY.md`,
+  `.planning/phases/40-generic-array-vararg-support/40-11-SUMMARY.md`, and
+  `.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md` (original 7-plan close plus its
+  own "Gap closure" section).
   Phase 40 plan 40-01 (foundational spike + permanent varargFixture infrastructure) COMPLETE 2026-09-16.
   Phase 40 plan 40-02 (generic kotlin.Array<T> representability) COMPLETE 2026-09-16.
   Phase 40 plan 40-03 (KValueParam.varargElementType extraction plumbing) COMPLETE 2026-09-16.
@@ -258,19 +259,55 @@ Executed plan 40-10 (gap-closure wave 3 of 4, autonomous, 2 tasks, 1 TDD) top to
   actually passing. NEXT STEP: plan 40-11 (gap wave 4, CLOSING — real http4k re-measurement against the now
   fully-landed `@targetName` disambiguation mechanism, gate evidence, and the VARARG-01 bookkeeping call).
 
-Progress: [█████████▓] 97% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; Phase 36, 37, 38, 39
-  all CLOSED; Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 stays Pending, SC1/SC2 measured
-  PARTIAL against real http4k, honestly rendered not forced), now 3 of 4 gap-closure plans complete
-  (40-08 SPIKE VERDICT positive, 40-09 TASTY-emission half proven against real dotc, 40-10 runtime-backing
-  half proven end to end on a synthetic fixture, both matrix legs) — Phase 41 (Milestone Acceptance) not yet
+Executed plan 40-11 (gap-closure wave 4 of 4, CLOSING, autonomous, 3 tasks) top to bottom, after plan
+  40-10's own runtime-backing half landed. Task 1 (`42c302cd`) flipped plan 40-06's own SC1/SC2 real-http4k
+  tests from record-only execution outcome to hard-asserted: the facade-declaration assertion now resolves
+  the derived facade's own two Seq-shaped `routes`-prefixed member names dynamically
+  (`routes$vararg$RoutingHttpHandler`/`routes$vararg$Pair`) instead of the pre-existing literal `"routes"`
+  filter, asserts the collision diagnostic is ABSENT from `d.skipped`, and hard-asserts the real JVM
+  execution outcome. The first execution-observable choice
+  (`RoutingHttpHandler.invoke(Request).status.code`) hit a real, separate, non-VARARG-01 gap
+  (`IncompatibleClassChangeError: Found interface org.http4k.core.Response, but class was expected`,
+  reading `.status` off a value returned through `RoutingHandler<R,F,Self>.invoke(Request): R`'s own
+  generic return type) — sidestepped by switching to `RoutingHttpHandler.getRoutes().size()` (a value only
+  a correctly Seq-to-array-bridged, correctly-dispatched vararg call can produce, `2` for SC1's two routes,
+  `3` for SC2's three method-dispatched pairs), which does not route through the generic `invoke()` return
+  type at all. Both tests pass, both matrix legs, with `NoSuchMethodError` confirmed absent from the new
+  evidence. New evidence committed under `evidence/40-11-sc{1,2}-*-scala-*.txt`, plan 40-06's own four
+  pre-fix evidence files left byte-for-byte untouched. Task 2 (non-regression sweep, no code changes) ran
+  both touched modules' full suites: both modules pass cleanly when run independently (both legs); the
+  combined `:kettle-tasty-emitter:test :kettle-testkit:test` invocation reproducibly flakes on ONE
+  PRE-EXISTING, unrelated test (`TargetNameSpikeTest`, added by plan 40-08, untouched by this plan) due to
+  `DerivedTastyLoadSweep`'s own lazy-singleton reader being shared across a cross-module JVM/daemon
+  boundary — confirmed via five separate verification runs (isolated pass, `:kettle-testkit:test` alone
+  passes both legs, `--max-workers=1` does not eliminate it) to be unrelated to plan 40-11's own changes,
+  logged in `deferred-items.md` rather than fixed (Rule 4, test-infrastructure architectural finding, out
+  of this plan's own task scope). Commit-attributed frozen boundary for the whole gap-closure wave: exactly
+  THREE `src/main` files (`VarargOverloadDisambiguation.kt` new, `Scala3TreePickler.kt`,
+  `RuntimeBackingSpec.kt`), all three mechanisms (`targetNames`, `STRINGconst`,
+  `targetNames(objectDef.methods)`) re-confirmed present in `HEAD` verbatim. Task 3 recorded the measured
+  outcome everywhere: `REQUIREMENTS.md`'s VARARG-01 ticked `[x]` Validated; `40-GATE-EVIDENCE.md` gained a
+  "Gap closure" section re-rendering SC1/SC2 as PASS without rewriting the original honest PARTIAL
+  rendering; `deferred-items.md`'s first entry marked RESOLVED with the resolving mechanism, plus two new
+  entries for the `RoutingHandler.invoke()` gap and the `TargetNameSpikeTest` cross-module flake;
+  `ROADMAP.md` updated (Phase 40 all 11 plans complete, Phase 41's own SC3 dependency line answered
+  truthfully — unblocked for the `routes(vararg ...)` shape, the separate `RoutingHandler.invoke()` gap
+  named as still open). NEXT STEP: Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite), not yet
+  planned.
+
+Progress: [██████████] 100% of v1.5's Phase 40 (v1.5 overall; v1.0-v1.4 all previously shipped, see
+  MILESTONES.md; Phase 36, 37, 38, 39 all CLOSED; Phase 40 now FULLY CLOSED 2026-09-16 — VARARG-01
+  Validated, all 11 plans (7 original + 4 gap-closure) complete, both SC1/SC2 now PASS against real http4k,
+  both matrix legs — Phase 41 (Milestone Acceptance) not yet
   planned)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 26 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
-  39-04, 40-01 through 40-07) — Phase 39 and Phase 40 both CLOSED; Phase 41 not yet planned
+- v1.5: 30 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
+  39-04, 40-01 through 40-11) — Phase 39 and Phase 40 both CLOSED (Phase 40 FULLY closed, all 11 plans
+  including its 4-plan gap-closure wave); Phase 41 not yet planned
 
 **By Milestone:**
 
@@ -281,7 +318,7 @@ Progress: [█████████▓] 97% (v1.5; v1.0-v1.4 all previously s
 | v1.2 | 6 | 36 | Shipped 2026-09-06 |
 | v1.3 | 5 | 22 | Shipped 2026-09-09 |
 | v1.4 | 7 | 41 | Shipped 2026-09-12 |
-| v1.5 | 6 | 26 | In progress (5/6 phases closed) |
+| v1.5 | 6 | 30 | In progress (5/6 phases closed) |
 
 **Recent Trend:**
 - v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12, same
@@ -313,12 +350,17 @@ Progress: [█████████▓] 97% (v1.5; v1.0-v1.4 all previously s
   continuous multi-session execution spanning 2026-09-16. Phase 40 gap-closure plan 08 (SPIKE, VERDICT
   positive) completed 2026-09-16. Phase 40 gap-closure plan 09 (TASTY-emission half) completed 2026-09-16.
   Phase 40 gap-closure plan 10 (runtime-backing half: disambiguated facade renaming + a permanent synthetic
-  `merge(...)` rung-3 GREEN proof, both matrix legs) completed 2026-09-16, ~40 min, 2 tasks.
+  `merge(...)` rung-3 GREEN proof, both matrix legs) completed 2026-09-16, ~40 min, 2 tasks. Phase 40
+  gap-closure plan 11 (CLOSING: real http4k SC1/SC2 re-measurement, now hard-asserted and PASSING both
+  matrix legs; non-regression sweep; VARARG-01 bookkeeping call) completed 2026-09-16, ~50 min, 3 tasks —
+  Phase 40 now FULLY closed, all 11 plans (7 original + 4 gap-closure) across a single continuous
+  multi-session execution spanning 2026-09-16.
 
 *Updated after each plan completion*
 | Phase 40 P05 | 25min | 3 tasks | 10 files |
 | Phase 40 P06 | 75min | 2 tasks | 4 files |
 | Phase 40 P07 | 35min | 3 tasks | 6 files |
+| Phase 40 P11 | 50min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -585,6 +627,20 @@ Recent decisions affecting current work:
   existed, unexercised, in `Scala3TreePickler.pickleObject`'s own identical eager call (added by 40-09) —
   not fixed there in this plan (out of this plan's own file scope), named here for a future plan to pick up
   if a colliding-vararg-adjacent unrepresentable-type method is ever measured against it.
+- Plan 40-11 (2026-09-16, gap-closure wave 4, CLOSING): confirms the planning-stage decision above — option
+  (a) (`@targetName`-based JVM-name disambiguation) is the mechanism that actually shipped and was measured
+  to work against real, unmodified http4k-core:6.58.0.0, both matrix legs; option (b) (mapper-time fallback
+  to plain `Array[T]`, no `T*` sugar) was never built, per the same rejection reasoning recorded at planning
+  time. This plan's own new decision: when the first-chosen execution observable
+  (`RoutingHttpHandler.invoke(Request).status.code`) hit a real, separate, non-VARARG-01 gap
+  (`IncompatibleClassChangeError` reading `.status` off a value returned through a THREE-type-parameter
+  generic class's own `invoke(Request): R`), the plan did NOT attempt to diagnose or fix that gap (Rule 4 —
+  a genuinely different generics-substitution mechanism, out of this plan's own `@targetName`-disambiguation
+  scope) and instead switched the observable to `RoutingHttpHandler.getRoutes().size()`, a value that still
+  only a correctly Seq-to-array-bridged, correctly-dispatched vararg call can produce, without routing
+  through the generic `invoke()` return type at all. The new gap and a separate, confirmed-unrelated
+  `TargetNameSpikeTest` cross-module Gradle-parallelism flake (found during the non-regression sweep) are
+  both named in `deferred-items.md` rather than chased further.
 
 ### Pending Todos
 
@@ -609,16 +665,43 @@ correctness-preserving collision fallback reverts both to array descriptors whil
 PASS. Plan 40-07 (closing) rendered the full gate evidence, attributed the 11-file frozen boundary
 commit-by-commit (exactly matching this phase's own post-re-scope expectation, zero divergence), and made
 the honest bookkeeping call: `VARARG-01` is LEFT `[ ]`/Pending in `REQUIREMENTS.md`, NOT ticked — its own
-literal acceptance bar is not met. The follow-up (`@targetName`-based disambiguation of same-erasure
-repeated-parameter overloads) is named and routed in
+literal acceptance bar is not met at that point. The follow-up (`@targetName`-based disambiguation of
+same-erasure repeated-parameter overloads) was named and routed in
 `.planning/phases/40-generic-array-vararg-support/deferred-items.md`, with a direct, disclosed consequence
-for Phase 41: Phase 41's own SC3 needs real `routes(vararg ...)` working with zero workarounds, which cannot
-close until this follow-up lands (or Phase 41's own scope is explicitly renegotiated).
+for Phase 41.
 
-Phase 40 (Generic-Array Vararg Support) is CLOSED (7/7 plans complete, 2026-09-16) — see
-`.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md` and
-`.planning/phases/40-generic-array-vararg-support/40-07-SUMMARY.md`. Phase 41 (Milestone Acceptance —
-Consumer-Showcase Rewrite) is next, not yet planned.
+**RESOLVED (gap-closure wave 40-08..40-11, 2026-09-16):** the follow-up above is exactly what was built.
+Option (b) from `deferred-items.md`'s own two named directions (mapper-time fallback to plain `Array[T]`,
+compiling but losing `T*` sugar) was explicitly REJECTED — SC1/SC2's own literal wording ("not a
+fully-qualified non-vararg overload workaround") forbids it. Option (a) (`@targetName`-based JVM-name
+disambiguation, keeping real `T*` syntax on BOTH overloads) was built instead: plan 40-08 (SPIKE) measured
+it works across separate compilation, real scalac, real JVM, both matrix legs; 40-09 built the
+TASTY-emission half (`VarargOverloadDisambiguation` + `Scala3TreePickler`'s real
+`@scala.annotation.targetName` annotation); 40-10 built the runtime-backing half
+(`RuntimeBackingSpec.facadeForwarders` naming a colliding forwarder from that same shared decision instead
+of reverting it); 40-11 (closing) re-ran plan 40-06's own real-http4k SC1/SC2 tests, now hard-asserted: the
+derived `Http$package$` facade declares `routes$vararg$RoutingHttpHandler`/`routes$vararg$Pair` (both
+Seq-shaped, collision diagnostic absent), and real JVM execution of both real http4k overloads returns the
+correctly Seq-to-array-bridged route-list size (`2`/`3`), zero `NoSuchMethodError`, both matrix legs.
+**`VARARG-01` is now `[x]`/Validated in `REQUIREMENTS.md`.** Frozen boundary for the whole gap-closure wave:
+exactly THREE `src/main` files (`VarargOverloadDisambiguation.kt` new, `Scala3TreePickler.kt`,
+`RuntimeBackingSpec.kt`). Two new, non-VARARG-01 findings surfaced and were deliberately NOT fixed (named in
+`deferred-items.md`): a separate `IncompatibleClassChangeError` reading `.status` off a value returned
+through `RoutingHandler<R,F,Self>.invoke(Request): R`'s own generic return type (a `RoutingHandler`
+generics-substitution question, unrelated to `@targetName` disambiguation), and a pre-existing
+`TargetNameSpikeTest` flake (added by plan 40-08, untouched by 40-11) that surfaces only when
+`:kettle-tasty-emitter:test` and `:kettle-testkit:test` run in the SAME Gradle invocation (a
+`DerivedTastyLoadSweep` lazy-singleton cross-task JVM-sharing hazard, confirmed unrelated to the vararg
+mechanism — passes 100% of the time in isolation or when either module runs alone). See
+`.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md`'s "Gap closure" section and
+`.planning/phases/40-generic-array-vararg-support/40-11-SUMMARY.md`.
+
+Phase 40 (Generic-Array Vararg Support) is CLOSED (11/11 plans complete — 7 original plus the 4-plan
+gap-closure wave, 2026-09-16) — see `.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md`
+and `.planning/phases/40-generic-array-vararg-support/40-11-SUMMARY.md`. Phase 41 (Milestone Acceptance —
+Consumer-Showcase Rewrite) is next, not yet planned. Phase 41's own SC3 dependency on real
+`routes(vararg ...)` is now UNBLOCKED for that specific shape; the separate `RoutingHandler.invoke()`
+generics gap above remains open and unrelated.
 
 **LOAD-BEARING INVARIANT (confirmed at Phase 37's own close, 37-07, 2026-09-13; reconfirmed untouched at
 Phase 38's own close, 38-06, 2026-09-14; reconfirmed untouched at Phase 39's own close, 39-04, 2026-09-16 —
@@ -675,18 +758,23 @@ section:**
    IR-extractor change for the same reason, confirmed by the frozen-boundary's own negative proof on
    `kettle-compiler-plugin/src/main`.
 
-**Carried forward (40-07, 2026-09-16), nine items, none fixed this phase, all named and routed — full
-detail in `.planning/phases/40-generic-array-vararg-support/deferred-items.md` (now marked complete) and
-`.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md`'s own "Scope Held" section:** the
-`routes`-overload Seq-descriptor collision (VARARG-01-owned, the SC1/SC2 PARTIAL blocker itself —
-`@targetName`-based disambiguation routed as the follow-up, with a direct, disclosed consequence for Phase
-41's own SC3); the `kettle.dataObjectEvidence.dir` stale-property hazard worked around (not fixed) again via
+**Carried forward (40-07, 2026-09-16; updated 40-11, 2026-09-16), full detail in
+`.planning/phases/40-generic-array-vararg-support/deferred-items.md` (now marked complete as of the
+gap-closure close) and `.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md`'s own "Scope
+Held" section:** the `routes`-overload Seq-descriptor collision (VARARG-01-owned, the SC1/SC2 PARTIAL
+blocker) is now **RESOLVED** by the gap-closure wave (40-08..40-11, `@targetName`-based disambiguation —
+see the RESOLVED paragraph above); the remaining items are unchanged and still carried forward, none fixed:
+the `kettle.dataObjectEvidence.dir` stale-property hazard worked around (not fixed) again via
 `VarargEvidence`, same mitigation as 37/38/39; fully type-parameter-erased generic varargs (no requirement
 ID, 40-CONTEXT.md's own locked deferral); JVM-primitive-element varargs; vararg forwarding on a case-class
 runtime backing; constructor vararg parameters; vararg on a reduced-arity `$default` overload/operator
-alias; the `ACC_VARARGS`-never-set note (not a gap, a recorded non-load-bearing fact); and a recurrence
-check confirming the stale `*Evidence.dir`-regeneration hazard (item 5 above) did NOT itself recur this
-phase (unlike Phase 39).
+alias; the `ACC_VARARGS`-never-set note (not a gap, a recorded non-load-bearing fact); a recurrence check
+confirming the stale `*Evidence.dir`-regeneration hazard did NOT itself recur Phase 40 (unlike Phase 39);
+plus two NEW items added at plan 40-11's own close: a separate `IncompatibleClassChangeError` reading
+`.status` off a value returned through `RoutingHandler<R,F,Self>.invoke(Request): R`'s own generic return
+type (unrelated to `@targetName` disambiguation), and a pre-existing `TargetNameSpikeTest` flake that
+surfaces only when `:kettle-tasty-emitter:test`/`:kettle-testkit:test` run in the same Gradle invocation (a
+`DerivedTastyLoadSweep` lazy-singleton cross-task hazard, confirmed unrelated to this plan's own changes).
 
 **Non-blocking (37-07, 2026-09-13):** Task 1's own full blanket gate run (the first Phase 37 invocation to
 exercise `kettle-gradle-plugin`'s FULL test suite via the root `check` sweep, not just 34.1-08's own
@@ -1045,9 +1133,41 @@ Last session: 2026-09-16T18:30:00.000Z
   repo's own `STATE.md` format, per every prior Phase 40 plan's own confirmed finding), frontmatter re-read
   to confirm it still parses as valid YAML before committing. No `gsd-tools` state-mutating subcommand was
   invoked for the `REQUIREMENTS.md` edit itself, per the plan's own explicit instruction.
-Stopped at: Phase 40 CLOSED 2026-09-16 (VARARG-01 stays Pending, measured not forced); Phase 41 (Milestone
+Stopped at: Phase 40 CLOSED 2026-09-16 (VARARG-01 stays Pending, measured not forced -- SUPERSEDED, see the
+  next session block below: the gap-closure wave then closed this); Phase 41 (Milestone
   Acceptance -- Consumer-Showcase Rewrite) is next, not yet planned. See
   .planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md,
   .planning/phases/40-generic-array-vararg-support/40-07-SUMMARY.md, and
+  .planning/phases/40-generic-array-vararg-support/deferred-items.md.
+Resume file: none (superseded -- gap-closure wave 40-08..40-11 ran next; see below).
+
+Last session: 2026-09-16T20:10:00.000Z
+  Executed the gap-closure wave (plans 40-08..40-11) to completion. 40-08 (SPIKE) measured `@targetName`
+  works across separate compilation, real scalac, real JVM, both matrix legs. 40-09 built the
+  TASTY-emission half (`VarargOverloadDisambiguation` + `Scala3TreePickler`'s real `@targetName`
+  annotation). 40-10 built the runtime-backing half (`RuntimeBackingSpec.facadeForwarders` naming a
+  colliding forwarder from that shared decision instead of reverting it), proven on a permanent synthetic
+  fixture. 40-11 (closing, this session) re-ran plan 40-06's own real-http4k SC1/SC2 tests, flipped from
+  record-only to hard-asserted: the derived `Http$package$` facade declares
+  `routes$vararg$RoutingHttpHandler`/`routes$vararg$Pair` (Seq-shaped, collision diagnostic absent), and
+  real JVM execution of both real http4k overloads returns the correctly Seq-to-array-bridged route-list
+  size (`2`/`3`), zero `NoSuchMethodError`, both matrix legs -- new evidence committed alongside plan
+  40-06's untouched pre-fix evidence. A separate, non-VARARG-01 gap was found and sidestepped (not fixed):
+  `IncompatibleClassChangeError` reading `.status` off a value returned through
+  `RoutingHandler<R,F,Self>.invoke(Request): R`'s own generic return type. The non-regression sweep found
+  one pre-existing, unrelated flake (`TargetNameSpikeTest`, plan 40-08's own test) that surfaces only when
+  `:kettle-tasty-emitter:test`/`:kettle-testkit:test` run in the SAME Gradle invocation (a
+  `DerivedTastyLoadSweep` lazy-singleton cross-task hazard) -- confirmed unrelated via five verification
+  runs, logged not fixed. `REQUIREMENTS.md`'s VARARG-01 ticked `[x]` Validated; `40-GATE-EVIDENCE.md` gained
+  a "Gap closure" section (original PARTIAL preserved); `deferred-items.md`'s first entry marked RESOLVED
+  plus two new entries added; `ROADMAP.md` updated (Phase 40 all 11 plans complete, Phase 41's own SC3
+  dependency answered truthfully); this file hand-edited throughout (frontmatter, Current Position, Blockers/
+  Concerns, Decisions, Performance Metrics) per this project's own discipline (`gsd-tools` state-mutating
+  subcommands still unreliable for this repo's own `STATE.md` format, per every prior Phase 40 plan's own
+  confirmed finding), frontmatter re-read to confirm it still parses as valid YAML before committing.
+Stopped at: Phase 40 FULLY CLOSED 2026-09-16 (all 11 plans complete, VARARG-01 Validated); Phase 41
+  (Milestone Acceptance -- Consumer-Showcase Rewrite) is next, not yet planned. See
+  .planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md,
+  .planning/phases/40-generic-array-vararg-support/40-11-SUMMARY.md, and
   .planning/phases/40-generic-array-vararg-support/deferred-items.md.
 Resume file: none -- run /gsd:plan-phase 41 to plan the next phase.

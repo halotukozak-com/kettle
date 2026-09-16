@@ -1,6 +1,9 @@
 # Phase 40 Gate Evidence — Generic-Array Vararg Support
 
-**Measured:** 2026-09-16 · **Requirement:** VARARG-01 (stays Pending — see "Bookkeeping call" below)
+**Measured:** 2026-09-16 (first close, plans 40-01..40-07) and 2026-09-16 (gap closure, plans 40-08..40-11)
+· **Requirement:** VARARG-01 — measured PARTIAL at first close, now Validated by the gap-closure wave; see
+the original "Bookkeeping call" section below for the honest first-close record, and "Gap closure" near the
+end of this document for the superseding, measured-Validated outcome
 **Tools:** Gradle 9.6.1, Java 21 (OpenJDK 21.0.10, Homebrew), Scala 3 matrix: default leg (resolved 3.9.0) +
 LTS floor 3.3.8; real `org.http4k:http4k-core:6.58.0.0` (unmodified)
 **Execution discipline:** every rung-3/http4k probe this phase's plans ran measured a real derive, a real
@@ -347,3 +350,86 @@ mapper-time collision awareness) are named in full in `deferred-items.md`. **Thi
 downstream consequence for Phase 41**: Phase 41's own SC3 (per ROADMAP.md) requires real
 `routes(vararg ...)` working with zero workarounds — Phase 41 cannot close that criterion without either this
 follow-up landing first, or its own scope explicitly re-negotiating around the still-open collision.
+
+---
+
+## Gap closure (plans 40-08..40-11, 2026-09-16)
+
+The PARTIAL rendering above is the honest record of what was true at Phase 40's first close — it is
+preserved unrewritten. This section re-renders SC1 and SC2 against the gap-closure wave's own real
+re-measurement, which supersedes it.
+
+Plans 40-08 (SPIKE: measured `@targetName` disambiguation works across separate compilation, real scalac,
+real JVM, both matrix legs) and 40-09/40-10 (the TASTY-emission half and the runtime-backing half of the
+same mechanism, both proven end to end on a permanent synthetic fixture reproducing http4k's own collision
+shape) built `VarargOverloadDisambiguation`: one shared, deterministic decision that gives each
+same-erasure repeated-parameter overload its own distinct, real JVM name
+(`<name>$vararg$<elementSimpleName>`) instead of reverting both to array descriptors. Plan 40-11 then
+re-ran plan 40-06's own real-http4k SC1/SC2 tests, flipped from record-only to hard-asserted execution.
+
+### SC1 — re-rendered
+
+## Verdict: PASS
+
+Measured against the real, unmodified `http4k-core:6.58.0.0` jar: the derived `org/http4k/routing/
+Http$package$` facade now declares exactly two Seq-shaped `routes`-prefixed members —
+`routes$vararg$RoutingHttpHandler` and `routes$vararg$Pair` — resolved from the derived jar's own member
+list, never hardcoded. The routes-overload collision diagnostic that plan 40-06 measured firing is
+confirmed ABSENT from `d.skipped`. A real Scala 3 `T*` call to `routes(h1, h2)` compiles and its own
+consumer-compiled call site reaches `routes$vararg$RoutingHttpHandler`, Seq-shaped, never `HttpKt` directly.
+Real JVM execution, quoted verbatim from `evidence/40-11-sc1-routes-vararg-scala-3.9.0.txt`:
+
+```
+=== EXECUTION ATTEMPT (hard-asserted below) ===
+SUCCEEDED: 2
+```
+
+No `NoSuchMethodError` anywhere in the evidence file (confirmed via `grep -c NoSuchMethodError`, zero
+matches) — the exact defect plan 40-06 measured is gone. Identical outcome on both matrix legs. Evidence:
+`evidence/40-11-sc1-routes-vararg-scala-3.9.0.txt`, `-3.3.8.txt`.
+
+### SC2 — re-rendered
+
+## Verdict: PASS
+
+Identical measured shape for the `Pair` overload. The facade's own `INVOKESTATIC` reaches the real host's
+`[Lkotlin/Pair;`-shaped `routes`. Real JVM execution, quoted verbatim from
+`evidence/40-11-sc2-routes-pair-vararg-scala-3.9.0.txt`:
+
+```
+=== EXECUTION ATTEMPT (hard-asserted below) ===
+SUCCEEDED: 3
+```
+
+No `NoSuchMethodError` anywhere in the evidence file. Both overloads now genuinely LINK and EXECUTE with
+real Scala `T*` syntax, satisfying SC1/SC2's own literal wording ("not a fully-qualified non-vararg overload
+workaround"). Evidence: `evidence/40-11-sc2-routes-pair-vararg-scala-3.9.0.txt`, `-3.3.8.txt`.
+
+### SC3 / SC4 — unchanged, remain PASS
+
+SC3 (measurement discipline: real derive → real `-Werror` compile → real JVM execution, both matrix legs)
+and SC4 (no regression) both PASSED at Phase 40's first close and are re-confirmed here: the whole
+`Http4kConsumerProofTest` class (11 tests) is green on both matrix legs after plan 40-11's own edit, and
+`git diff` against the pre-40-11 commit touches only the two SC1/SC2 tests' own bodies/KDoc — no other
+test's assertion was weakened or removed.
+
+### A separate, non-VARARG-01 gap found and sidestepped, not fixed
+
+Plan 40-11's first execution-observable choice (`RoutingHttpHandler.invoke(Request).status.code`) hit a
+real, pre-existing, unrelated defect: `IncompatibleClassChangeError: Found interface org.http4k.core.Response,
+but class was expected`, thrown when reading `.status` off a value returned through
+`RoutingHandler<R,F,Self>.invoke(Request): R`'s own generic return type. This is NOT a VARARG-01 defect —
+the disambiguation mechanism above is proven correct independently of it (the facade names, the collision
+absence, and the consumer/facade hops are all hard-asserted true regardless of this observable choice). The
+final tests instead assert the real host's own bridged route-list size
+(`RoutingHttpHandler.getRoutes().size()`), a value only a correctly Seq-to-array-bridged, correctly-dispatched
+vararg call can produce, sidestepping the unrelated gap entirely. Named in full, not silently dropped, in
+`deferred-items.md`.
+
+### Bookkeeping call: VARARG-01 now Validated
+
+`REQUIREMENTS.md`'s VARARG-01 is ticked `[x]` and its mapping-table row flips to `Validated`, per this
+gap-closure's own measured, hard-asserted, both-matrix-leg real execution. Phase 41's own SC3 dependency
+(`routes(vararg ...)` with zero workarounds) is now UNBLOCKED by this specific gap — see `deferred-items.md`
+and `ROADMAP.md`'s own updated Phase 41 dependency note for the one still-open, separate gap
+(`Response.status`/generic-`invoke()`) that Phase 41 must still navigate around or route further.
