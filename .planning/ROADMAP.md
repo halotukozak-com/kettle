@@ -516,11 +516,40 @@ Plans:
 - [ ] 40-06-PLAN.md — (wave 5) real http4k `routes(vararg ...)` SC1/SC2/SC3 + SC4 regression, both legs
 - [ ] 40-07-PLAN.md — (wave 6) CLOSING: gate evidence, frozen-boundary attribution, VARARG-01 tick
 
+### Phase 40.1: Query$ Facade Supertype Fix (INSERTED)
+**Goal**: A Kettle-derived module-facade for a plain Kotlin `object X : SomeGenericSuperclass(...)` (not a
+companion object) propagates that object's real supertype onto the emitted facade class, so a value typed
+via that object is JVM-assignable wherever its declared supertype is statically required.
+**Depends on**: Phase 37 (37-04's own finding — real, measured `VerifyError`)
+**Requirements**: TBD — no existing requirement ID covers this defect (37-04/38-RESEARCH.md's Open Question
+4 both confirm it's structurally different from COMPANION-01/02); plan-phase should mint one.
+**Frozen-boundary expectation**: `kettle-tasty-emitter` (`ModuleFacadeRuntimeBacking.kt`'s
+`resolveSuperInit`, whose silent `java.lang.Object` fallback fires when the real parent class has no
+accessible no-arg/`DefaultConstructorMarker` constructor — the confirmed root cause per
+`.planning/STATE.md`'s carried-forward finding #3).
+**Why inserted here**: Phase 41's SC5 names `Query.string()`/`Path.of()`/`Body.auto()` as its exact Lens-API
+acceptance target. `org.http4k.lens.Query`'s derived `Query$` facade is real, measured to throw
+`VerifyError: Type 'org/http4k/lens/Query$' ... is not assignable to 'org/http4k/lens/BiDiLensSpec'`
+(`.planning/phases/37-lens-f-bound-erasure-fixes/evidence/37-04-lens-rung3-scala-3.8.4.txt`) — Phase 41
+cannot honestly achieve SC5 against a Query API that throws VerifyError under real JVM execution, and
+Phase 41's own frozen boundary (examples-only, zero engine `src/main` changes) cannot fix an engine defect
+itself. This phase closes that gap first.
+**Success Criteria** (what must be TRUE):
+  1. A Kotlin `object X : SomeGenericSuperclass(...)` (non-companion) derives a module facade whose real
+     `super_class` constant pool entry matches `SomeGenericSuperclass`, not `java.lang.Object`.
+  2. `org.http4k.lens.Query.string(...)` (real http4k-core) is usable from a Scala 3 consumer everywhere its
+     declared `BiDiLensSpec` supertype is statically required, with no `VerifyError`, on real JVM execution,
+     both Scala 3 matrix legs.
+  3. No regression to COMPANION-01/COMPANION-02's own already-passing acceptance evidence (structurally
+     different root cause per 38-RESEARCH.md, but same emitter file family).
+**Plans**: TBD (run `/gsd:plan-phase 40.1` to break down)
+
 ### Phase 41: Milestone Acceptance — Consumer-Showcase Rewrite
 **Goal**: `examples/consumer-showcase` uses the real, idiomatic Kotlin API for all five original gaps once
 fixed, with zero workarounds remaining — the milestone's own falsifiable acceptance bar, matching v1.4 Phase
 34's precedent.
-**Depends on**: Phases 37, 38, 39, 40 (every fix this milestone makes must land first)
+**Depends on**: Phases 37, 38, 39, 40, 40.1 (every fix this milestone makes must land first — 40.1 is the
+Query$ facade supertype fix SC5 needs)
 **Requirements**: EXAMPLE-02
 **Frozen-boundary expectation**: `examples/consumer-showcase` only; zero Kettle engine `src/main` files
 touched, matching v1.4 Phase 34's own real-library milestone-acceptance precedent.
