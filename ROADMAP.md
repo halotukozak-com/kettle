@@ -800,11 +800,28 @@ Plans:
       `:kettle-tasty-emitter:test` green (506 tests). `QUERYFACADE-01` deliberately NOT ticked — plan 04
       (CLOSING) makes that call, gated on plan 03's real http4k execution. See
       `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`.
-- [ ] 40.1-03-PLAN.md — (wave 3) real acceptance: derived `org/http4k/lens/Query$.class` must declare
+- [x] 40.1-03-PLAN.md — (wave 3) real acceptance: derived `org/http4k/lens/Query$.class` must declare
       `super_class org/http4k/lens/BiDiLensSpec` (37-04 measured `java/lang/Object`), and a real Scala 3
       consumer must execute `LensSpecKt.string(Query)` on a real JVM returning the real `"query"` location —
       a value no fabricated-argument facade could produce — both matrix legs. Plus a non-regression sweep
-      naming `ArrowConsumerProofTest` and both COMPANION-01/02 acceptance tests as pins.
+      naming `ArrowConsumerProofTest` and both COMPANION-01/02 acceptance tests as pins. **COMPLETE**:
+      MEASURED PASS on both real observables. `ZipFile`+`ClassFileFacts` read the real derived
+      `org/http4k/lens/Query$.class` out of the real, unmodified `http4k-core:6.58.0.0` jar — measured
+      `super_class: org/http4k/lens/BiDiLensSpec`, inverting 37-04's own `java/lang/Object` baseline. A Scala
+      3 consumer's `LensSpecKt.string(Query).required(...).meta.location` executed on a real JVM returned
+      `"query"`, both matrix legs — the real kotlinc-baked location string only a genuinely-copied facade
+      state can produce. Member-spelling contingency measured for real: the JVM-getter spelling
+      (`lens.getMeta().getLocation()`) failed to compile; the idiomatic `lens.meta.location` resolved — both
+      attempts recorded in evidence. No forwarder/final-method collision surfaced; `ModuleFacadeRuntimeBacking.kt`
+      stayed untouched. Non-regression sweep: `ArrowConsumerProofTest` (the real Arrow `None`/`Option`
+      marker-ctor path) green both legs; both COMPANION-01/02 real-http4k pins green by name both legs;
+      `kettle-tasty-emitter` (506 tests) and `kettle-testkit` (240 tests) full suites green on a clean run,
+      both legs, run separately. One pre-existing `TargetNameSpikeTest` flake measured, refined (it also
+      surfaces within a standalone `:kettle-testkit:test` run, not only combined-module invocations), and
+      confirmed pre-existing via a direct `git worktree` A/B measurement against the pre-plan commit — logged
+      in this phase's own new `deferred-items.md`, not chased. `QUERYFACADE-01` deliberately NOT ticked —
+      plan 04 (CLOSING) makes that call, gated on this plan's own measured outcome (PASS, not forced). See
+      `.planning/phases/40.1-query-facade-supertype-fix/40.1-03-SUMMARY.md`.
 - [ ] 40.1-04-PLAN.md — (wave 4, CLOSING) gate evidence with a verdict per success criterion,
       commit-attributed frozen-boundary disclosure of the two-file expansion, the QUERYFACADE-01 bookkeeping
       call gated on plan 03's measured SC2 outcome (never forced), and ROADMAP/STATE bookkeeping.
@@ -895,7 +912,7 @@ ROADMAP CREATED 2026-09-12).
 | 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
-| 40.1. Query$ Facade Supertype Fix                 | v1.5      | 2/4            | In Progress | -          |
+| 40.1. Query$ Facade Supertype Fix                 | v1.5      | 3/4            | In Progress | -          |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**

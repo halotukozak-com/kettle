@@ -2,15 +2,43 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 40.1 (Query$ Facade Supertype Fix) plan 02 of 4 (decision half) COMPLETE 2026-09-16 —
-  `resolveSuperInit`'s third, getter-sourced tier resolves a real parent whose only accessible constructor
-  takes arguments by matching every argument to a real getter/`access$get` bridge on the real host's own
-  superclass chain, never fabricating a value. QUERYFACADE-01 stays Pending, gated on plan 03 (real http4k
-  execution).
-stopped_at: Plan 40.1-02 (wave 2, decision half) complete; next step is plan 40.1-03 (real http4k execution
-  proof)
-last_updated: "2026-09-16T21:21:12+02:00"
-last_activity: 2026-09-16 — Executed plan 40.1-02 (wave 2, TDD, autonomous, 2 tasks) top to bottom, after
+status: Phase 40.1 (Query$ Facade Supertype Fix) plan 03 of 4 (real http4k rung-3 proof) COMPLETE 2026-09-16
+  — real, unmodified `org.http4k:http4k-core:6.58.0.0`'s derived `Query$.class` measures `super_class:
+  org/http4k/lens/BiDiLensSpec` (not `java/lang/Object`), and `LensSpecKt.string(Query)` executes on a real
+  JVM returning `"query"`, both matrix legs; zero regression to the Arrow marker-ctor path or COMPANION-01/02.
+  QUERYFACADE-01 measured PASS but still Pending in REQUIREMENTS.md — plan 04 (CLOSING) makes that
+  bookkeeping call.
+stopped_at: Plan 40.1-03 (wave 3, real http4k rung-3 proof) complete; next step is plan 40.1-04 (CLOSING)
+last_updated: "2026-09-16T21:53:35+02:00"
+last_activity: 2026-09-16 — Executed plan 40.1-03 (wave 3, autonomous, 2 tasks) top to bottom, after plan
+  40.1-02's own decision half landed. Task 1 (`3af57d11`, feat) added a new permanent
+  `Http4kConsumerProofTest` case: derives the real http4k-core jar, pulls `org/http4k/lens/Query$.class` out
+  of it via `ZipFile`+`ClassFileFacts`, and measures its `superName` as `org/http4k/lens/BiDiLensSpec` --
+  inverting 37-04's own pre-fix `java/lang/Object` baseline. A Scala 3 consumer then calls
+  `LensSpecKt.string(Query).required(...)`, executes on a real JVM, and reads the lens's own `meta.location`
+  -- measured `"query"`, the real kotlinc-baked location string only a genuinely-copied facade state can
+  produce. The plan's own member-spelling contingency fired for real: `lens.getMeta().getLocation()` failed
+  to compile (`value getMeta is not a member of ...BiDiLens`); the idiomatic `lens.meta.location` resolved
+  -- both attempts recorded verbatim in evidence. No forwarder/final-method collision surfaced;
+  `ModuleFacadeRuntimeBacking.kt` stayed untouched (confirmed empty diff). New `QueryFacadeEvidence`
+  recorder (verbatim twin of `VarargEvidence`) plus its own `evidence/` directory wiring in
+  `kettle-testkit/build.gradle.kts`. The pre-existing LENS-01 Rung C test's KDoc updated to point at the new
+  test (its own body/assertions unchanged). Evidence committed both legs (3.9.0, 3.3.8). Task 2 (`e8ec2d42`,
+  docs, non-regression sweep, zero production-code changes) ran `ArrowConsumerProofTest` (the real Arrow
+  `None`/`Option` marker-ctor path) green both legs -- confirms the new getter-sourced `resolveSuperInit`
+  tier is unreachable for `None`. Both COMPANION-01/02 real-http4k pins confirmed green by name, both legs.
+  `kettle-tasty-emitter` (506 tests) and `kettle-testkit` (240 tests) full suites run SEPARATELY, both legs,
+  zero failures on a clean run. One pre-existing flake measured and classified:
+  `TargetNameSpikeTest`'s `DerivedTastyLoadSweep`-backed test failed intermittently even within a STANDALONE
+  `:kettle-testkit:test` invocation (refining, not superseding, Phase 40's own "combined invocation only"
+  characterization) -- confirmed pre-existing via a direct `git worktree` A/B measurement against the
+  pre-plan commit (`75a01ac5`), which reproduced the identical failure with zero changes from this plan
+  present. Logged in a new phase-scoped `deferred-items.md`, not chased (Rule 4). QUERYFACADE-01
+  deliberately NOT ticked in `REQUIREMENTS.md` -- this plan's own `<output>` instruction reserves that
+  bookkeeping call for plan 04 (CLOSING). See
+  `.planning/phases/40.1-query-facade-supertype-fix/40.1-03-SUMMARY.md`. NEXT STEP: plan 40.1-04 (CLOSING).
+
+  Executed plan 40.1-02 (wave 2, TDD, autonomous, 2 tasks) top to bottom, after
   plan 40.1-01's own mechanism half landed. Task 1 (`c63829f1`, RED) added a synthetic three-level ASM
   hierarchy (`SpecRoot`/`SpecBase`/`Meta`/`Fn`/`Q`) to `ModuleFacadeRuntimeBackingTest.kt` mirroring the real
   measured `Query`/`BiDiLensSpec`/`LensSpec` shape (an inherited PROTECTED getter, a public getter, and a
@@ -41,8 +69,8 @@ progress:
   total_phases: 7
   completed_phases: 5
   total_plans: 34
-  completed_plans: 32
-  percent: 94
+  completed_plans: 33
+  percent: 97
 ---
 
 # Project State
@@ -54,22 +82,24 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
 **Current focus:** Phase 40.1 — Query$ Facade Supertype Fix (v1.5 Engine Gap Closure, INSERTED after Phase
-  40): wave 2 of 4 (plan 40.1-02, the decision half) COMPLETE 2026-09-16 — `resolveSuperInit`'s new
-  getter-sourced tier resolves a real parent whose only accessible constructor takes arguments (the real
-  `Query`/`BiDiLensSpec` shape) by matching every argument to a real getter/`access$get` bridge on the real
-  host's own superclass chain, closing the decision-side half of the gap 40.1-RESEARCH.md found. Both the
-  mechanism half (40.1-01) and the decision half (40.1-02) are now complete and unit-proven; QUERYFACADE-01
-  stays Pending: plan 40.1-03 (real http4k execution) still gates it. Phase 40 — Generic-Array Vararg
-  Support: FULLY CLOSED 2026-09-16, all 11 plans complete (7 original plus the 4-plan gap-closure wave
-  40-08..40-11), VARARG-01 Validated. Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) depends on
-  40.1 closing first (Phase 41's own SC5 needs a working `Query$` facade).
+  40): wave 3 of 4 (plan 40.1-03, real http4k rung-3 proof) COMPLETE 2026-09-16 — real, unmodified
+  `org.http4k:http4k-core:6.58.0.0`'s derived `Query$.class` measures `super_class:
+  org/http4k/lens/BiDiLensSpec` (not `java/lang/Object`), and a Scala 3 consumer's `LensSpecKt.string(Query)`
+  executes on a real JVM returning `"query"`, both matrix legs — QUERYFACADE-01 MEASURED PASS. Zero
+  regression to the real Arrow `None`/`Option` marker-ctor path or the COMPANION-01/02 real-http4k pins.
+  QUERYFACADE-01 stays Pending in `REQUIREMENTS.md`: plan 40.1-04 (CLOSING) makes that bookkeeping call.
+  Phase 40 — Generic-Array Vararg Support: FULLY CLOSED 2026-09-16, all 11 plans complete (7 original plus
+  the 4-plan gap-closure wave 40-08..40-11), VARARG-01 Validated. Phase 41 (Milestone Acceptance —
+  Consumer-Showcase Rewrite) depends on 40.1 closing first (Phase 41's own SC5 needs a working `Query$`
+  facade).
 
 ## Current Position
 
-Phase: 40.1 of 41 (Query$ Facade Supertype Fix) — wave 2 of 4 COMPLETE (2/4 plans)
-Plan: 40.1-02 of 40.1-04 — COMPLETE. NEXT STEP: plan 40.1-03 (real http4k execution proof).
-Status: Plan 40.1-02 (decision half) COMPLETE 2026-09-16 — see the "Current focus" paragraph above for the
-  measured outcome; full detail in `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`.
+Phase: 40.1 of 41 (Query$ Facade Supertype Fix) — wave 3 of 4 COMPLETE (3/4 plans)
+Plan: 40.1-03 of 40.1-04 — COMPLETE. NEXT STEP: plan 40.1-04 (CLOSING).
+Status: Plan 40.1-03 (real http4k rung-3 proof) COMPLETE 2026-09-16 — see the "Current focus" paragraph
+  above for the measured outcome; full detail in
+  `.planning/phases/40.1-query-facade-supertype-fix/40.1-03-SUMMARY.md`.
   Phase 40 (prior phase, now closed) history retained below for continuity.
 
 Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 left Pending, SC1/SC2 measured PARTIAL).
@@ -343,20 +373,54 @@ Executed plan 40.1-02 (wave 2 of 4, decision half, TDD, autonomous, 2 tasks) top
   http4k execution. NEXT STEP: plan 40.1-03 (real http4k execution proof). See
   `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`.
 
-Progress: [█████░░░░░] 50% of v1.5's Phase 40.1 (2/4 plans; v1.5 overall; v1.0-v1.4 all previously shipped,
-  see MILESTONES.md; Phase 36, 37, 38, 39, 40 all CLOSED; Phase 40.1 wave 2 of 4 (plan 40.1-02, decision
-  half) COMPLETE 2026-09-16 — both the mechanism half (40.1-01) and the decision half (40.1-02) of the
-  `Query$` supertype fix are complete and unit-proven; real acceptance (plan 40.1-03) is next — Phase 41
-  (Milestone Acceptance) not yet planned)
+Executed plan 40.1-03 (wave 3 of 4, real http4k rung-3 proof, autonomous, 2 tasks) top to bottom, after
+  plan 40.1-02's own decision half landed. Task 1 (`3af57d11`, feat) added a new permanent
+  `Http4kConsumerProofTest` case measuring the two falsifiable observables this plan's own objective named:
+  structural (the derived `org/http4k/lens/Query$.class`'s real `super_class`, read via `ZipFile` +
+  `ClassFileFacts` out of the real derived jar, measured `org/http4k/lens/BiDiLensSpec` — inverting 37-04's
+  own pre-fix `java/lang/Object` baseline) and behavioural (a Scala 3 consumer calling
+  `LensSpecKt.string(Query).required(...)`, executing on a real JVM, and reading the lens's own
+  `meta.location` — measured `"query"`, the real kotlinc-baked location string only a genuinely-copied
+  facade state can produce). The plan's own member-spelling contingency measured true: the JVM-getter
+  spelling (`lens.getMeta().getLocation()`) failed to compile; the idiomatic Scala property spelling
+  (`lens.meta.location`) resolved — both attempts recorded verbatim in evidence, per the plan's own
+  instruction. The plan's own OTHER named contingency (a forwarder colliding with a newly-real final
+  inherited method) did NOT materialize — `ModuleFacadeRuntimeBacking.kt` stayed untouched, confirmed via
+  empty `git diff`. A new `QueryFacadeEvidence` recorder (verbatim twin of `VarargEvidence`) plus its own
+  `evidence/` directory wiring landed in `kettle-testkit/build.gradle.kts`. The pre-existing LENS-01 Rung C
+  test's KDoc was updated to point at the new test, its own body/assertions unchanged. Evidence committed
+  both matrix legs (3.9.0, 3.3.8). Task 2 (`e8ec2d42`, docs, non-regression sweep, zero production-code
+  changes) ran `ArrowConsumerProofTest` (the real Arrow `None`/`Option` marker-ctor path — this plan's own
+  most important regression check) green both legs, confirming the new getter-sourced `resolveSuperInit`
+  tier is unreachable for `None` (marker precedence still wins first). Both COMPANION-01/02 real-http4k
+  acceptance pins confirmed green by name, both legs. `kettle-tasty-emitter` (506 tests) and `kettle-testkit`
+  (240 tests) full suites run SEPARATELY per the plan's own instruction, both legs, zero failures on a clean
+  run. One pre-existing flake measured and classified honestly rather than assumed: `TargetNameSpikeTest`'s
+  `DerivedTastyLoadSweep`-backed test failed intermittently even within a STANDALONE `:kettle-testkit:test`
+  invocation (refining, not superseding, Phase 40's own "combined invocation only" characterization) —
+  confirmed pre-existing via a direct `git worktree add <path> 75a01ac5` A/B measurement against the
+  pre-plan commit, which reproduced the identical failure with zero changes from this plan present. Logged
+  in a new phase-scoped `deferred-items.md` (this phase's first), not chased (Rule 4). QUERYFACADE-01
+  MEASURED PASS on both of this phase's own named ROADMAP observables but deliberately left un-ticked in
+  `REQUIREMENTS.md` — this plan's own `<output>` instruction reserves that bookkeeping call for plan 04
+  (CLOSING). NEXT STEP: plan 40.1-04 (CLOSING — gate evidence, frozen-boundary attribution across all three
+  plans, and the QUERYFACADE-01 bookkeeping call). See
+  `.planning/phases/40.1-query-facade-supertype-fix/40.1-03-SUMMARY.md`.
+
+Progress: [███████░░░] 75% of v1.5's Phase 40.1 (3/4 plans; v1.5 overall; v1.0-v1.4 all previously shipped,
+  see MILESTONES.md; Phase 36, 37, 38, 39, 40 all CLOSED; Phase 40.1 wave 3 of 4 (plan 40.1-03, real http4k
+  rung-3 proof) COMPLETE 2026-09-16 — QUERYFACADE-01 MEASURED PASS, both real observables (derived
+  `super_class`, real JVM execution returning `"query"`), both matrix legs, zero regression; plan 40.1-04
+  (CLOSING) is next — Phase 41 (Milestone Acceptance) not yet planned)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 32 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
-  39-04, 40-01 through 40-11, 40.1-01, 40.1-02) — Phase 39 and Phase 40 both CLOSED (Phase 40 FULLY closed, all 11
-  plans including its 4-plan gap-closure wave); Phase 40.1 (inserted, gates Phase 41's own SC5) wave 1 of 4
-  complete; Phase 41 not yet planned
+- v1.5: 33 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
+  39-04, 40-01 through 40-11, 40.1-01, 40.1-02, 40.1-03) — Phase 39 and Phase 40 both CLOSED (Phase 40 FULLY
+  closed, all 11 plans including its 4-plan gap-closure wave); Phase 40.1 (inserted, gates Phase 41's own
+  SC5) wave 3 of 4 complete, QUERYFACADE-01 measured PASS; Phase 41 not yet planned
 
 **By Milestone:**
 
@@ -367,7 +431,7 @@ Progress: [█████░░░░░] 50% of v1.5's Phase 40.1 (2/4 plans; 
 | v1.2 | 6 | 36 | Shipped 2026-09-06 |
 | v1.3 | 5 | 22 | Shipped 2026-09-09 |
 | v1.4 | 7 | 41 | Shipped 2026-09-12 |
-| v1.5 | 7 | 34 | In progress (5/7 phases closed) |
+| v1.5 | 7 | 34 | In progress (5/7 phases closed, 33/34 plans complete) |
 
 **Recent Trend:**
 - v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12, same
@@ -406,7 +470,9 @@ Progress: [█████░░░░░] 50% of v1.5's Phase 40.1 (2/4 plans; 
   multi-session execution spanning 2026-09-16. Phase 40.1 plan 01 (wave 1, mechanism half: `SuperCtorArg` +
   `moduleClass`'s N-argument super-init emission, TDD) completed 2026-09-16, ~20 min, 2 tasks. Phase 40.1
   plan 02 (wave 2, decision half: `resolveSuperInit`'s third, getter-sourced tier, TDD) completed
-  2026-09-16, ~15 min, 2 tasks.
+  2026-09-16, ~15 min, 2 tasks. Phase 40.1 plan 03 (wave 3, real http4k rung-3 proof: derived `Query$`
+  `super_class` measured `BiDiLensSpec`, real JVM execution returning `"query"`, both matrix legs, plus a
+  non-regression sweep) completed 2026-09-16, ~30 min, 2 tasks.
 
 *Updated after each plan completion*
 | Phase 40 P05 | 25min | 3 tasks | 10 files |
@@ -415,6 +481,7 @@ Progress: [█████░░░░░] 50% of v1.5's Phase 40.1 (2/4 plans; 
 | Phase 40 P11 | 50min | 3 tasks | 8 files |
 | Phase 40.1 P01 | 20min | 2 tasks | 3 files |
 | Phase 40.1 P02 | 15min | 2 tasks | 2 files |
+| Phase 40.1 P03 | 30min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
