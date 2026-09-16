@@ -1,0 +1,600 @@
+Phase 39 / DEFAULTBRIDGE-01, plan 39-04 (CLOSING), Task 2 -- frozen-boundary proof.
+
+<phase-base> = 4c7d161b (docs(38-06): add plan summary for Phase 38 closing plan -- the commit immediately
+preceding 00409cdd, plan 39-01's own first commit).
+
+================================================================================
+$ git diff --name-only 4c7d161b..HEAD -- '*/src/main/*'
+================================================================================
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/atomic/AtomicBoolean.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/Either.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/Ior.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/Iterable.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/NonEmptyCollection.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/NonEmptyList.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/NonEmptySet.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/NonFatal.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/NonFatalActual.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/Option.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/map.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/nonFatalOrThrow.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/predef.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/raise/CancellationExceptionNoTrace.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/raise/Effect.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/raise/ErrorHandlers.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/raise/Fold.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/raise/Mappers.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/raise/Raise.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/raise/RaiseAccumulate.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/core/raise/Trace.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/com/example/showcase/ArrowGlue.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/com/example/showcase/Direction.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/com/example/showcase/Functions.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/com/example/showcase/Point.kt
+examples/arrow-showcase/kotlin-lib/src/main/kotlin/com/example/showcase/Shapes.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Basics.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Defaults.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Delegated.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Factory.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Functional.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/InnerClasses.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/InterfaceDelegation.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Internal.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Nullables.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Operators.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Shapes.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/TypeAliases.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/ValueClasses.kt
+examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Variance.kt
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleCommandLineProcessor.kt
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleConfigurationKeys.kt
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleIrGenerationExtension.kt
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettlePluginRegistrar.kt
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleTastyPipeline.kt
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt
+kettle-consumer-support/src/main/kotlin/dev/kettle/consumer/support/DerivedJarCache.kt
+kettle-consumer-support/src/main/kotlin/dev/kettle/consumer/support/KotlinJarClassifier.kt
+kettle-consumer/src/main/kotlin/dev/kettle/consumer/ConsumerMain.kt
+kettle-consumer/src/main/kotlin/dev/kettle/consumer/DerivedJarAssembler.kt
+kettle-consumer/src/main/kotlin/dev/kettle/consumer/MultiReleaseJarSupport.kt
+kettle-consumer/src/main/kotlin/dev/kettle/consumer/SignedJarHygiene.kt
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleConsumerGradlePlugin.kt
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleGradlePlugin.kt
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/consumer/KettleDerivedJarTransform.kt
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/CaseClassSynthesis.kt
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/EnumSynthesis.kt
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/JvmErasure.kt
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt
+kettle-mapper/src/main/kotlin/dev/kettle/mapper/SealedHierarchySynthesis.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/AsmClassFacts.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/ClasspathIndex.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/JvmSignatureFacts.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataClassExtractor.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataDiagnostics.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataMemberExtractor.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataReader.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataReaderCeiling.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataTypeMapper.kt
+kettle-model/src/main/kotlin/dev/kettle/model/KettlePluginCoordinates.kt
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt
+kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/Scala3TastyEmitter.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/TastyEmitter.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/BackingResult.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CaseClassRuntimeBacking.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ClassFileEditor.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CompanionClassWriter.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CompanionFieldRuntimeBacking.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CtorDefaultForwarderRuntimeBacking.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/DefaultForwarderRuntimeBacking.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/EnumRuntimeBacking.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/KettleClassFileWriter.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ModuleFacadeRuntimeBacking.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBacking.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/PlainAccessorRuntimeBacking.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingPass.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/TastyAttributionMain.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/TastyAttributionPass.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/model/MinimalClassDef.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/model/QualifiedRef.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/ClassPickler.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/NameTableWriter.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/TastyFileWriter.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/TastyVersionTarget.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/stdlib/ResolvedStdlibRef.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/stdlib/ScalaListInterop.kt
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/stdlib/StdlibSymbols.kt
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ClassFileFacts.kt
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ConsumerFixtures.kt
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ConsumerJarOracle.kt
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaFixtures.kt
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaInterop.kt
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaOracle.kt
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaVersions.kt
+kettle-testkit/src/main/kotlin/dev/kettle/testkit/TastyInspector.kt
+kettle-util/src/main/kotlin/dev/kettle/util/Nullable.kt
+kettle-util/src/main/kotlin/dev/kettle/util/Reason.kt
+
+================================================================================
+$ git diff --name-only 4c7d161b..HEAD -- '*/src/test/*'
+================================================================================
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowEitherAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowExtensionFunctionAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowIorAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowModuleCompileSmokeTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowOptionAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowSourceFixtureTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/CallableReferenceAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/CompanionFactoryAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ConstructorDefaultAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ConstructorDefaultGroundTruthTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ContextParameterAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ContextParameterIrProbeTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/CopyPartialApplicationAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassIrOriginTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassRuntimeBackingTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassRuntimeRoundTripTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassUnapplyAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataEnumSealedDifferentialTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentCollisionAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentGroundTruthTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DelegatedPropertyAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DifferentialEquivalenceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/EnumClassCaseAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/EnumRuntimeBackingTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/EnumRuntimeRoundTripTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionAmbiguityAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionReceiverIrProbeTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionRuntimeRoundTripTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FBoundAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FacadeJvmGroundTruthTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FidelityReachDifferentialTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FunInterfaceAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FunctionLiteralWithReceiverAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FunctionTypeAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/GenericConstructorInferenceAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/GenericSignatureAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InheritanceAndVarianceAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassDifferentialTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassExtractionTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassIrProbeTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationProbeTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InternalVisibilityAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/IrModuleExtractorTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KettleTastyPipelineTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MethodBodyAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MirrorAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MultiFileSealedHierarchyAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MutablePropertyAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NamedArgumentAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NestedClassifierDifferentialTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NestedSealedHierarchyAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NestedSubtypeAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NullableTypeAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/OperatorOverloadAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/PluginRegistrarTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/PropertyAndAccessorRuntimeBackingAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ReifiedTypeParameterAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/RuntimeContractGroundTruthTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SealedHierarchyAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SealedObjectIdentityAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SealedObjectJvm17AcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SimpleEnumAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/TopLevelAndObjectAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/TypeAliasAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/TypeAliasExtractionTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/UnsignedPrimitiveAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/UnsupportedFeatureSkipAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassIrProbeTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/WhenOverSealedAcceptanceTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/ArrowEmittedClasspath.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/ArrowSourceFixture.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KModuleNormalizer.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KettleCompilation.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KettleEmittedClasspath.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/RuntimeContract.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/atomic/AtomicBoolean.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/Either.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/Ior.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/Iterable.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/NonEmptyCollection.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/NonEmptyList.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/NonEmptySet.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/NonFatal.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/NonFatalActual.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/Option.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/map.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/nonFatalOrThrow.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/predef.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/raise/CancellationExceptionNoTrace.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/raise/Effect.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/raise/ErrorHandlers.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/raise/Fold.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/raise/Mappers.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/raise/Raise.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/raise/RaiseAccumulate.kt
+kettle-compiler-plugin/src/test/resources/arrow/arrow/core/raise/Trace.kt
+kettle-consumer-support/src/test/kotlin/dev/kettle/consumer/support/DerivedJarCacheTest.kt
+kettle-consumer-support/src/test/kotlin/dev/kettle/consumer/support/KotlinJarClassifierTest.kt
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/ConsumerMainTest.kt
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/DerivedJarAssemblerTest.kt
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/DeterministicAssemblyTest.kt
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/MultiReleaseJarSupportTest.kt
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/PerUnitEmissionRobustnessTest.kt
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/SealedRefusalTest.kt
+kettle-consumer/src/test/kotlin/dev/kettle/consumer/SignedJarHygieneTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ArrowTransformAcceptanceTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformAcceptanceTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformCachingTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformSanityProbeTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformSubstitutionControlTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformVerificationTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleGradlePluginFunctionalTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleGradlePluginTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ScalaConsumerDependencyTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/StdlibPassThroughTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ExternalLauncher.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/LocalMavenRepoFixture.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillClasspathOverrideProbeTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginArrowValidationTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginCacheNoOpTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginHostileNeighborTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginSubstitutionTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillScratchProject.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtHostileNeighborProbeTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtMajorVersionSplitProbeTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginArrowValidationTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginCacheNoOpTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginHostileNeighborTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginPurityTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginSubstitutionTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtScratchProject.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtToolClasspathIsolationProbeTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportMillTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ScalaCliExportSbtTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ShadowMavenRepoProbeTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SpikeHarnessSmokeTest.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleSampleProject.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/AppliedGenericMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ConstructorDefaultMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ContextParameterMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DataClassMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DefaultArgumentMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/EnclosingClassTypeParamBoundRefusalTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/EnumMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ExtensionMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ExtensionOperatorAliasMapperTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/FBoundedMethodTypeParamNarrowingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/InnerClassMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmAbiFactMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmNameAlternateMemberTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/KotlinToScala3MapperTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/NestedClassMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/NestedObjectSealedChildTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/OperatorAliasMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/Scala3TypeMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/SealedMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/TypeAliasMappingTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/UnsupportedFeatureRegistryTest.kt
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/AsmFactTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/ClassifierRefNormalizationTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/ClasspathIndexTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/CoreFixtureJars.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/DataEnumSealedExtractionTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/JvmAbiFactThreadingTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataClassExtractionTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataDataObjectExtractionTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataFixtures.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataMemberExtractionTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataModuleExtractionTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataReaderTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataSurfaceProbeTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataTypeMappingTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/MetadataVersionGroundTruthTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/SynthesizedMemberKindProbeTest.kt
+kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/TooNewMetadataVersionDiagnosticTest.kt
+kettle-model/src/test/kotlin/dev/kettle/model/intermediate/DataObjectRequireTest.kt
+kettle-model/src/test/kotlin/dev/kettle/model/intermediate/InnerClassDeclTest.kt
+kettle-model/src/test/kotlin/dev/kettle/model/intermediate/KTypeRefTest.kt
+kettle-model/src/test/kotlin/dev/kettle/model/intermediate/KotlinDeclsTest.kt
+kettle-model/src/test/kotlin/dev/kettle/model/intermediate/UnsupportedFeatureTest.kt
+kettle-model/src/test/kotlin/dev/kettle/model/scala3/Scala3TreeTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/A1ClassLevelFBoundShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AppliedGenericShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ArrowShapeGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AuxConstructorGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassRuntimeBackingTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassFileEditorTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassPicklerTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionClassWriterTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ContextClauseShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ContextParameterGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CtorDefaultForwarderRuntimeBackingTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/DefaultForwarderRuntimeBackingTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnclosingClassTypeParamBoundShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumRuntimeBackingTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/FBoundGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/InnerClassGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/InnerClassShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/IntersectionBoundGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/IntersectionBoundShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/JvmDescriptorsTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/KettleClassFileWriterTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MinimalClassRoundTripTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ModuleFacadeRuntimeBackingTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/MutablePropertyGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NameTableWriterTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedClassShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedSealedExhaustivenessAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ObjectShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/OperatorAliasRuntimeBackingTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Row27GroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingPassTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3ShapeGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TastyEmitterTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SealedGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SealedShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyAttributionPassTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyEmitterTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyFileWriterTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TastyHeaderVersionTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TypeAliasGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TypeAliasShapeAcceptanceTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ValueClassGroundTruthTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBackingSpecTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/stdlib/StdlibSymbolsTest.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/AstDecoder.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/EmittedDependency.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/JavaClassStub.kt
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/TastyDump.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ArrowGlueFixtureHygieneTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ClassFileFactsTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ConsumerJarOracleSmokeTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/CoreFixtureHygieneTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/DataEnumSealedFixtureHygieneTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ExtContextFixtureHygieneTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/MrjarFixtureHygieneTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/NativeScalaRuntimeShapeTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/NestedClassifierFixtureHygieneTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ReachFixtureHygieneTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/RealCompilerRoundTripTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ScalaOracleSmokeTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ScalaVersionsTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SignedFixtureHygieneTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/SkewFixtureHygieneTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ToyFixtureHygieneTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/A1Evidence.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/A1FixtureProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionEvidence.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionFixtureTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ConsumerJarProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ContextReceiverTypesMeasurementTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CoreSurfaceProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CorruptEvidence.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CorruptedClassfileFixtureTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataEnumSealedProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataObjectEvidence.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataObjectFixtureTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DefaultBridgeEvidence.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DefaultBridgeFixtureTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarAssembler.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarAssemblyTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedJarSubstitutionTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedTastyInspector.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DerivedTastyLoadSweep.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExtensionContextParamProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ExtensionOperatorAliasProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/FidelityReachProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/InnerClassConsumerProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MirrorFormalValidationTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileClassGroundTruthTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileEvidence.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiReleaseJarAssemblerProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/OkHttpConsumerProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyEvidence.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyFixtureTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SignedJarAssemblerProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TooNewMetadataVersionAssemblyTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ToyKModule.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ValueClassConsumerProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/YcheckProbeTest.kt
+
+Same repo-wide concurrent-commit phenomenon as the src/main list above. The load-bearing DEFAULTBRIDGE-01
+test files -- confirmed by name below in "Commit-level attribution" -- are a small, exact subset:
+kettle-mapper/src/test/kotlin/dev/kettle/mapper/DefaultArgumentMappingTest.kt,
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/DefaultForwarderRuntimeBackingTest.kt,
+kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt,
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DefaultBridgeEvidence.kt,
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DefaultBridgeFixtureTest.kt,
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt.
+
+================================================================================
+$ git diff --name-only 4c7d161b..HEAD -- '*/build.gradle.kts'
+================================================================================
+kettle-compiler-plugin/build.gradle.kts
+kettle-consumer/build.gradle.kts
+kettle-gradle-plugin/build.gradle.kts
+kettle-mapper/build.gradle.kts
+kettle-metadata-frontend/build.gradle.kts
+kettle-tasty-emitter/build.gradle.kts
+kettle-testkit/build.gradle.kts
+kettle-util/build.gradle.kts
+
+The ONLY one of these plan 39-02 itself authored is kettle-testkit/build.gradle.kts (the new
+defaultBridgeFixture source set/Jar task/consumable configuration + CommandLineArgumentProvider wiring,
+39-02-SUMMARY.md's own key-files list). The other seven are the same concurrent, unrelated refactor wave
+(kettle-util's introduction as a new shared module, ktlint reformatting) named below.
+
+================================================================================
+$ git status --porcelain -- '*/src/main/*'
+================================================================================
+(empty -- working tree clean, confirmed both at this task's start and again here)
+
+================================================================================
+NEGATIVE PROOFS (per this plan's own Task 2 action)
+================================================================================
+
+$ git diff --name-only 4c7d161b..HEAD -- kettle-model/src/main/
+kettle-model/src/main/kotlin/dev/kettle/model/KettlePluginCoordinates.kt
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt
+kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt
+NOT EMPTY. See "Commit-level attribution" below -- none of these four files' changes are DEFAULTBRIDGE-01
+logic; all four are the same concurrent repo-wide refactor/style wave, confirmed by per-commit `git show
+--stat` inspection.
+
+$ git diff --name-only 4c7d161b..HEAD -- kettle-metadata-frontend/src/main/
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/AsmClassFacts.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/ClasspathIndex.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/JvmSignatureFacts.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataClassExtractor.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataDiagnostics.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataMemberExtractor.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataReader.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataReaderCeiling.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataTypeMapper.kt
+NOT EMPTY. Same finding as kettle-model above -- one of these ten files (MetadataMemberExtractor.kt) carries
+a genuine, real bugfix landed by the repo owner directly (commit 504c9b4d, "skip out-of-scope classes instead
+of extracting them" -- an InnerClassDifferentialTest regression fix, NOT DEFAULTBRIDGE-01, confirmed by its
+own commit message and by a full `:kettle-compiler-plugin:test --rerun-tasks` run this same session: 452
+tests, BUILD SUCCESSFUL, 0 failures). The remaining nine are the same concurrent style/refactor wave.
+
+$ git diff --name-only 4c7d161b..HEAD -- kettle-compiler-plugin/src/main/
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleCommandLineProcessor.kt
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleConfigurationKeys.kt
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleIrGenerationExtension.kt
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettlePluginRegistrar.kt
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleTastyPipeline.kt
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt
+NOT EMPTY. Same finding -- all six files are the same concurrent style/refactor wave; `IrModuleExtractor.kt`
+in particular (the one file whose semantics would matter for DEFAULTBRIDGE-01 IR-path parity) was diffed by
+hand this task and confirmed to carry ONLY the repo-wide ktlint reformat + kettle-util nullable-idiom
+migration, zero new fields, zero DEFAULTBRIDGE-01-shaped logic (matches this phase's own stated design: the
+IR path stays at null defaults for jvm*Name facts, per Phase 38's own Open Question 2 decision, unchanged
+here).
+
+$ git diff 4c7d161b..HEAD -- '*/pickle/Scala3TreePickler.kt'
+NOT EMPTY (575 insertions, 747 deletions -- a near-total rewrite of every line's own formatting). Hand-
+inspected: EVERY hunk is either (a) collapsing a multi-line `val x =\n    buffer { ... }` declaration onto
+fewer lines, (b) removing/adding trailing commas on function-parameter lists, or (c) doc-comment rewording
+(e.g. the file's own header KDoc, reworded but not removed) -- zero symbol renames, zero added/removed
+functions, zero changed control flow, zero changed byte-emission logic. This is the SAME repo-wide ktlint
+reformat pass (commit `0abbcb31`, "style: reformat the codebase with ktlint (ktlint_official, 120-col)")
+visible on every other file in this list, not a functional change and not DEFAULTBRIDGE-01-driven. 39-RESEARCH.md
+Open Question 2's own finding -- Scala3TreePickler's defDef already reads receiverParam/params/contextParams
+generically, no special-casing needed for the $default/OverloadMarker bridge -- remains true: no new field,
+no new branch, no new call site was added to this file by ANY Phase 39 plan or commit.
+
+================================================================================
+COMMIT-LEVEL ATTRIBUTION (git log --oneline 4c7d161b..HEAD -- '*/src/main/*')
+================================================================================
+This phase's execution window (2026-09-14 through 2026-09-16) overlapped with a large, independent,
+user-authorized repo-wide cleanup initiative (ktlint reformatting, GSD-process-comment stripping, a new
+kettle-util shared module, several if/else-to-when control-flow refactors, and a small number of real,
+unrelated bugfixes) that landed dozens of commits touching src/main files across EVERY kettle-* module,
+already named explicitly and disclaimed as out-of-plan-scope by both 39-02-SUMMARY.md ("Issues Encountered")
+and 39-03-SUMMARY.md ("Pre-existing, out-of-plan-scope observation") at the time each plan executed. This
+finding is not new; this task re-confirms it holds at Phase 39's own close and extends the same commit-level
+attribution to the full window.
+
+Exactly TWO commits carry DEFAULTBRIDGE-01's own semantic fix logic (confirmed via `git show --stat
+<hash> -- '*/src/main/*'` on each):
+
+  bbbc0e7c  feat(39-01): generalize DefaultForwarder to a LOAD_LEADING_PARAM receiver
+            kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/DefaultForwarderRuntimeBacking.kt
+            kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBacking.kt
+            kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt
+
+  bdd27331  feat(39-02): relax default-overload gate to receiverParam == null || jvmOwnerIsStatic
+            kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt
+
+Every OTHER commit in the `git log --oneline 4c7d161b..HEAD -- '*/src/main/*'` range (roughly 70 commits --
+a full list is in this session's own `git log` output, not reproduced a second time here for length) is one
+of: a repo-wide ktlint reformat (`0abbcb31` and its per-module leftover-formatting follow-ups), the new
+`kettle-util` shared control-flow/nullability module's introduction and each module's migration onto it
+(`61cceb91` and its per-module `refactor`/`style` follow-ups), GSD-process-comment-bureaucracy stripping
+(the `style(*): strip GSD-process comment bureaucracy` series), AI-slop-citation stripping (the
+`style(*): strip AI-slop citations` series), the `if/else -> when` engine-wide control-flow refactor
+(`da3614c7`), the `Result.getOrAbort()`/early-return-collapse refactor (`4993c583` and its siblings), or one
+of two small real, unrelated bugfixes (`0ca2bd37` util takeIf helper; `504c9b4d` metadata-frontend
+InnerClassDifferentialTest fix, both already attributed above). None of these touch
+`receiverParam == null || jvmOwnerIsStatic` (KotlinToScala3Mapper.kt's own DEFAULTBRIDGE-01 gate line,
+confirmed still present verbatim at KotlinToScala3Mapper.kt:1307 as of this task) or `LOAD_LEADING_PARAM`'s
+wiring (confirmed still present verbatim in both RuntimeBackingSpec.kt and DefaultForwarderRuntimeBacking.kt
+as of this task, via a fresh `grep -n` re-run, not merely cited from 39-01/39-02's own summaries).
+
+================================================================================
+CLASSIFICATION (per this plan's own Task 2 action)
+================================================================================
+This phase's REAL, literal frozen-boundary EXPECTATION from this plan's own `<interfaces>` block named
+THREE files:
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt                        -- EXPECTED (plan 39-02)
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt         -- PLAN-AUTHORIZED-BEYOND-EXPECTATION (39-01; 39-RESEARCH.md's own root-cause: the fix needs emitter-side receiver-threading, not just the mapper gate)
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/DefaultForwarderRuntimeBacking.kt -- PLAN-AUTHORIZED-BEYOND-EXPECTATION (39-01, same reason)
+
+The REAL semantic diff (per "Commit-level attribution" above) adds exactly ONE more file beyond that
+three-file list:
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/OperatorAliasRuntimeBacking.kt -- PLAN-AUTHORIZED-BEYOND-EXPECTATION (39-01 Task 2, an exhaustiveness-only `error()` branch forced by the
+    compiler once DefaultReceiverSource grew LOAD_LEADING_PARAM as a new enum case -- 39-01-SUMMARY.md's own
+    documented Rule-3 blocking-issue auto-fix; an OperatorAlias can never actually carry this receiver source
+    in practice, per 22-02's own extensionOperatorAliasForwarders routing).
+
+FOUR files total carry DEFAULTBRIDGE-01's own semantic logic -- one more than the plan's own three-file
+`<interfaces>`-block expectation, itself already flagged (39-01-SUMMARY.md's own "Deviations from Plan").
+
+Every OTHER `src/main` file in the raw `git diff --name-only` lists above (roughly 115 files across every
+kettle-* module plus the two `examples/*-showcase` trees) is CONFIRMED NOT DEFAULTBRIDGE-01 -- each is
+either a repo-wide style/refactor-wave file (the large majority) or one of two small, real, unrelated
+bugfixes (kettle-util's takeIf helper; the InnerClassDifferentialTest metadata-frontend fix), per the
+commit-level attribution above. None of these are hand-classified file-by-file in this document (that would
+require reproducing a 115-line table with no incremental evidentiary value beyond the commit-level
+attribution already given) -- the load-bearing claim this document makes, and the one DEFAULTBRIDGE-01's own
+requirement tick depends on, is the FOUR-FILE commit-level attribution above, not a literal `git diff
+--name-only` emptiness on the three ROADMAP-named modules (which this session's own concurrent activity has
+made impossible to demonstrate literally, for reasons entirely outside this plan's own scope or control).
+
+kettle-model/src/main, kettle-metadata-frontend/src/main, and kettle-compiler-plugin/src/main (ROADMAP's own
+three "conditional, if needed" modules) each DID change during this window, but NONE of those changes are
+DEFAULTBRIDGE-01 logic -- confirmed above. ROADMAP Phase 39's own frozen-boundary conditionals ("if the
+bridge needs a new IR shape" / "if $default/OverloadMarker detection needs consumer-path metadata
+extraction") both resolved to NO, exactly as 39-RESEARCH.md predicted and 39-02-SUMMARY.md's own "Next Phase
+Readiness" section already confirmed for kettle-model specifically (Scala3TreePickler needed zero changes).
+Scala3TreePickler.kt itself (kettle-tasty-emitter, not one of the three conditional modules, but explicitly
+named in this plan's own negative-proof list) is confirmed unchanged FUNCTIONALLY, despite a large
+FORMATTING-only diff, per the hand-inspection above.
