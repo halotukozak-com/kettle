@@ -2,29 +2,32 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 40 (Generic-Array Vararg Support) CLOSED 2026-09-16 — VARARG-01 stays Pending (SC1/SC2 measured
-  PARTIAL, not forced to a false tick).
-stopped_at: Phase 40 closed (40-07); Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) not yet
-  planned -- next step is /gsd:plan-phase 41
-last_updated: "2026-09-16T18:30:00Z"
-last_activity: 2026-09-16 — Executed plan 40-07 (CLOSING, autonomous, 3 tasks) top to bottom. Task 1 wrote
-  40-GATE-EVIDENCE.md -- SC1/SC2 PARTIAL (real http4k routes(vararg RoutingHttpHandler)/routes(vararg
-  Pair<Method, HttpHandler>) collide on an identical Seq-shaped facade descriptor; T* COMPILES but throws
-  NoSuchMethodError at real JVM execution, quoted verbatim from committed evidence), SC3/SC4 PASS; the
-  mid-phase VERDICT-C re-scope recorded as a first-class finding; frozen boundary commit-attributed to 11
-  src/main files, exactly matching this phase's own post-re-scope expectation with zero unexplained
-  divergence. Task 2 routed eight more deferred-items.md entries and made the bookkeeping call -- VARARG-01
-  LEFT [ ]/Pending in REQUIREMENTS.md (SC1/SC2's own measured PARTIAL defeats the requirement's own literal
-  acceptance bar) -- the first v1.5 closing plan to leave its own requirement open by design given a
-  measured PARTIAL, per this plan's own explicit instruction not to force a tick. Task 3 closed out
-  ROADMAP.md (Phase 40 [x], 7/7 Complete, v1.5 milestone-summary corrected to "5/6 phases, 26 plans
-  complete" -- a pre-existing staleness bug, the table already having drifted to "22 plans complete" before
-  this session) and this file.
+status: Phase 40 (Generic-Array Vararg Support) gap-closure wave 1 of 4 (plan 40-08) COMPLETE 2026-09-16 —
+  VERDICT positive (@targetName WORKS across separate compilation, both matrix legs); VARARG-01 still stays
+  Pending, gated on gap waves 2-4 (40-09..40-11).
+stopped_at: Plan 40-08 (gap-closure wave 1, SPIKE) complete; next step is plan 40-09 (gap-closure wave 2 —
+  the TASTY-emission half of @targetName disambiguation)
+last_updated: "2026-09-16T18:40:00Z"
+last_activity: 2026-09-16 — Executed plan 40-08 (gap-closure wave 1, SPIKE, autonomous, 2 tasks) top to
+  bottom. Task 1 (`4bfafb12`) measured @targetName end to end against real scalac and a real JVM: a negative
+  control confirming the same-erasure vararg collision is real without @targetName, the real JVM names dotc
+  emits for two @targetName-annotated same-erasure vararg overloads (read from a real compiled classfile), a
+  consumer compiled in a SEPARATE scalac invocation (TASTY-only visibility) resolving both overloads by
+  argument type and calling both distinct real names, and real JVM execution returning 12 -- a value only
+  correct per-overload dispatch can produce. VERDICT: @targetName WORKS across separate compilation, on both
+  Scala 3 matrix legs (3.9.0, 3.3.8) -- a GO signal for plan 40-09. Task 2 (`fe181d27`) captured the verbatim
+  real TASTY byte shape of @targetName on a DEFDEF via the real dotty.tools.dotc.core.tasty.TastyPrinter
+  (reused via a newly lifted DerivedTastyLoadSweep.readTasty internal helper, not a second reflection copy),
+  recording a REFERENCE SHAPE FOR PLAN 40-09 block naming every ADDRESS back-reference site (SHAREDtype,
+  TYPEREFsymbol, TERMREFdirect) the pickler must instead re-write by name. Zero src/main changes throughout
+  (confirmed empty `git status --porcelain -- '*/src/main/*'`). VARARG-01 deliberately NOT ticked -- this is
+  a measurement spike gating plans 40-09/40-10, not the requirement's own closing plan (that is 40-11's job
+  per ROADMAP.md's own gap-closure wave sequencing).
 progress:
   total_phases: 7
   completed_phases: 5
-  total_plans: 26
-  completed_plans: 26
+  total_plans: 30
+  completed_plans: 27
   percent: 97
 ---
 
@@ -36,21 +39,26 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure) CLOSED 2026-09-16, all
-  7 plans complete; VARARG-01 stays Pending (SC1/SC2 measured PARTIAL against real http4k, honestly
-  rendered, not forced). Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) is next, not yet
-  planned.
+**Current focus:** Phase 40 — Generic-Array Vararg Support (v1.5 Engine Gap Closure): 7 original plans
+  CLOSED 2026-09-16, now in a 4-plan gap-closure wave (40-08..40-11) targeting VARARG-01's own residual
+  routes-overload Seq-descriptor collision via `@targetName`-based disambiguation. Gap wave 1 (40-08, SPIKE)
+  COMPLETE 2026-09-16 — VERDICT positive, GO signal for wave 2 (40-09). VARARG-01 still stays Pending until
+  the gap-closure wave finishes (40-11). Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) remains
+  next after the gap-closure wave, not yet planned.
 
 ## Current Position
 
-Phase: 41 of 41 (Milestone Acceptance — Consumer-Showcase Rewrite) — NOT YET PLANNED
-Plan: 0 of TBD in current phase (next step: /gsd:plan-phase 41)
-Status: Phase 40 (Generic-Array Vararg Support) CLOSED 2026-09-16 — all 7 plans complete. VARARG-01 stays
-  Pending in REQUIREMENTS.md: SC1/SC2 measured PARTIAL (real http4k `routes(vararg RoutingHttpHandler)`/
-  `routes(vararg Pair<Method, HttpHandler>)` collide on an identical Seq-shaped facade descriptor; a real
-  Scala T* call COMPILES but throws NoSuchMethodError at real JVM execution), SC3/SC4 PASS. See
-  `.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md` and
-  `.planning/phases/40-generic-array-vararg-support/40-07-SUMMARY.md`.
+Phase: 40 of 41 (Generic-Array Vararg Support) — gap-closure wave in progress (7 original plans complete,
+  gap wave 1 of 4 complete)
+Plan: 40-08 of 40-11 in current gap-closure wave (next step: plan 40-09, gap wave 2 — the TASTY-emission
+  half of @targetName disambiguation)
+Status: Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 left Pending, SC1/SC2 measured PARTIAL).
+  A 4-plan gap-closure wave (40-08..40-11) was then planned against `40-VERIFICATION.md` to close the
+  residual routes-overload Seq-descriptor collision via `@targetName`-based JVM-name disambiguation. Gap
+  wave 1 (40-08, SPIKE) COMPLETE 2026-09-16 — measured `@targetName` end to end against real scalac and a
+  real JVM on both matrix legs: VERDICT: @targetName WORKS across separate compilation. See
+  `.planning/phases/40-generic-array-vararg-support/40-08-SUMMARY.md` and
+  `.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md` (original 7-plan close).
   Phase 40 plan 40-01 (foundational spike + permanent varargFixture infrastructure) COMPLETE 2026-09-16.
   Phase 40 plan 40-02 (generic kotlin.Array<T> representability) COMPLETE 2026-09-16.
   Phase 40 plan 40-03 (KValueParam.varargElementType extraction plumbing) COMPLETE 2026-09-16.
@@ -60,6 +68,9 @@ Status: Phase 40 (Generic-Array Vararg Support) CLOSED 2026-09-16 — all 7 plan
   2026-09-16.
   Phase 40 plan 40-07 (CLOSING: gate evidence, frozen-boundary attribution, VARARG-01 bookkeeping call)
   COMPLETE 2026-09-16 — VARARG-01 LEFT PENDING (measured, not forced).
+  Phase 40 plan 40-08 (gap-closure wave 1, SPIKE: measure @targetName against real scalac and a real JVM)
+  COMPLETE 2026-09-16 — VERDICT: @targetName WORKS across separate compilation, both matrix legs; VARARG-01
+  still NOT ticked (this plan gates 40-09/40-10, it is not the requirement's own closing plan).
 Last activity: 2026-09-16 — Executed plan 40-02 (autonomous, 2 tasks) top to bottom. Task 1 (`556c524d`,
   RED) deleted the obsolete negative pinning test (`generic kotlin Array is deliberately NOT
   primitive-array-mapped`) and its now-false `PRIMITIVE_ARRAY_ELEMENTS` KDoc justification, replacing it
@@ -115,10 +126,35 @@ Last activity: 2026-09-16 — Executed plan 40-02 (autonomous, 2 tasks) top to b
   NOT ticked (plumbing only; plans 40-04..40-07 still own the mapping/pickling/forwarder work). NEXT STEP:
   re-plan 40-04..40-07 against PLAN B before resuming Phase 40 execution.
 
-Progress: [█████████▓] 97% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; 5 of 6 v1.5 phases
-  fully done — Phase 36, Phase 37, Phase 38, Phase 39, and Phase 40 all COMPLETE (7/7 plans; VARARG-01
-  stays Pending, SC1/SC2 measured PARTIAL against real http4k, honestly rendered not forced) — Phase 41
-  (Milestone Acceptance) not yet planned)
+Executed plan 40-08 (gap-closure wave 1 of 4, SPIKE, autonomous, 2 tasks) top to bottom, after `40-VERIFICATION.md`
+  and `/gsd:plan-phase 40 --gaps` (commit `eeeddbb8`) added plans 40-08..40-11 to close VARARG-01's own
+  residual routes-overload Seq-descriptor collision. Task 1 (`4bfafb12`) measured `@targetName` end to end
+  against real scalac and a real JVM, four arms: a negative control (two same-erasure vararg overloads
+  without `@targetName` fail to compile, confirmed via real dotc's own "have the same type ... after
+  erasure" diagnostic), the real JVM names dotc emits for two `@targetName`-annotated overloads (read via
+  ASM from a real compiled classfile — `pick$vararg$String`/`pick$vararg$Integer`, both
+  `(Lscala/collection/immutable/Seq;)I`, no bare `pick` member), a consumer compiled in a SEPARATE scalac
+  invocation with the stage-1 SOURCES excluded from its own source list (TASTY-only visibility) resolving
+  both overloads by argument type and referencing both distinct real names, and real JVM execution returning
+  12 (2 from the `String*` overload + 10 from `Integer*` — a value only correct per-overload dispatch
+  produces). VERDICT: `@targetName` WORKS across separate compilation, identically on both Scala 3 matrix
+  legs (3.9.0, 3.3.8) — an unambiguous GO signal for plan 40-09. Task 2 (`fe181d27`) captured the verbatim
+  real TASTY byte shape of `@targetName` on a `DEFDEF` by reusing `DerivedTastyLoadSweep`'s own isolated-
+  classloader `TastyPrinter` reflection (lifted from a private `reader` field to an `internal
+  readTasty(file: Path): String` function rather than writing a second reflection copy): `ANNOTATION ->
+  TYPEREF(targetName) -> APPLY -> SELECTin(<init>) -> STRINGconst`, with `SHAREDtype`/`TERMREFdirect`/
+  `TYPEREFsymbol` address back-references named explicitly under a `REFERENCE SHAPE FOR PLAN 40-09` heading
+  for plan 40-09's pickler to mirror rather than guess. Zero `src/main` changes throughout (confirmed empty
+  `git status --porcelain -- '*/src/main/*'` after every commit). VARARG-01 deliberately NOT ticked — this
+  plan is a measurement spike gating plans 40-09/40-10, not VARARG-01's own closing plan (per
+  `40-VERIFICATION.md`'s own gap-closure wave sequencing, that is plan 40-11's job, and only if the real
+  http4k execution then actually passes). NEXT STEP: plan 40-09 (gap wave 2 — the TASTY-emission half:
+  `VarargOverloadDisambiguation` + `Scala3TreePickler` emitting a real `@targetName` `ANNOTATION`).
+
+Progress: [█████████▓] 97% (v1.5; v1.0-v1.4 all previously shipped, see MILESTONES.md; Phase 36, 37, 38, 39
+  all CLOSED; Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 stays Pending, SC1/SC2 measured
+  PARTIAL against real http4k, honestly rendered not forced), now 1 of 4 gap-closure plans complete
+  (40-08 SPIKE, VERDICT positive) — Phase 41 (Milestone Acceptance) not yet planned)
 
 ## Performance Metrics
 
@@ -388,6 +424,24 @@ Recent decisions affecting current work:
   correctness-preserving fallback (no silently-broken bytecode ships) whose own DOWNSTREAM consequence
   (plan 40-04's mapper is not aware of this later, emitter-time collision decision) plan 40-06 then measured
   as VARARG-01's own residual PARTIAL, not a flaw in the fallback rule itself.
+- Gap-closure wave (planned 2026-09-16 via `/gsd:plan-phase 40 --gaps` against `40-VERIFICATION.md`, commit
+  `eeeddbb8`): four more plans (40-08..40-11) pursue option (a) — `@targetName`-based JVM-name
+  disambiguation, keeping real `T*` syntax on BOTH colliding overloads under two distinct real JVM names.
+  Option (b) (mapper-time fallback to plain `Array[T]`, no `T*`) is deliberately rejected — it links but
+  loses `T*` sugar, which SC1/SC2's own literal wording ("not a fully-qualified non-vararg overload
+  workaround") forbids. Plan 40-08 is a pure measurement spike (writes zero `src/main`); only if its VERDICT
+  is positive do plans 40-09/40-10 proceed, and only plan 40-11 (closing) ticks VARARG-01, and only if real
+  http4k execution then actually passes.
+- Plan 40-08 (2026-09-16, gap-closure wave 1, SPIKE): VERDICT: `@targetName` WORKS across separate
+  compilation, measured (not assumed) on both Scala 3 matrix legs — real dotc accepts two same-source-named
+  vararg overloads erasing to an identical `Seq` descriptor when annotated with distinct `@targetName`
+  values, emits those literal strings as the real JVM method names, a separately-compiled consumer resolves
+  both by argument type and calls both real names, and real JVM execution returns the value only correct
+  per-overload dispatch produces. `DerivedTastyLoadSweep.readTasty` was lifted from a private field to an
+  `internal` function so the new `TargetNameSpikeTest` reuses the same reflective `TastyPrinter` invocation
+  mechanism rather than a second copy — the only file besides the new test class this plan touched, and it
+  is a `kettle-testkit` test-infrastructure file, not `src/main`. VARARG-01 deliberately NOT ticked (this
+  plan gates 40-09/40-10, it is not VARARG-01's own closing plan).
 
 ### Pending Todos
 
