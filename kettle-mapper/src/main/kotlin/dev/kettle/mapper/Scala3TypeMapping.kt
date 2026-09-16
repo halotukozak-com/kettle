@@ -151,12 +151,9 @@ object Scala3TypeMapping {
      * the same defect; scoping to one row would leave seven near-identical latent bugs for the next real
      * library to trip over.
      *
-     * WHY GENERIC `kotlin.Array<T>` IS DELIBERATELY NOT HERE (routed to v1.5, pinned by
-     * `Scala3TypeMappingTest`'s `generic kotlin Array is deliberately NOT primitive-array-mapped` test):
-     * unlike the eight fixed rows, `Array<T>` carries a real UNMEASURED design question — its element is a
-     * full recursive `KTypeRef`, not a fixed primitive, so nullability/boxing, variance, and the
-     * `[Ljava/lang/Object;`-vs-`[Ljava/lang/String;` erasure choice all need their own ground-truth
-     * measurement, which has not been done.
+     * Generic `kotlin.Array<T>` is handled by its own branch in [toScala3] (arity-1, element mapped
+     * recursively) and is deliberately NOT a row in this table, because its element is computed rather than
+     * looked up.
      *
      * The Scala-side target reuses [Scala3TypeRef.array], proven unchanged since v1.0 by
      * `EnumSynthesis.companionMembers`' `values(): Array[T]` member; [JvmErasure] / `JvmDescriptors`' `Array`

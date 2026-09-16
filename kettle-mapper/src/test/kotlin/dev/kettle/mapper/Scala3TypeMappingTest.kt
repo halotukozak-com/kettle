@@ -515,25 +515,55 @@ class Scala3TypeMappingTest {
         )
     }
 
-    // Generic `kotlin.Array<T>` is a genuinely distinct shape from the eight primitive specializations and
-    // is deliberately not primitive-array-mapped: its element is a full recursive KTypeRef, so
-    // nullability/boxing, variance and the [Ljava/lang/Object;-vs-[Ljava/lang/String; erasure choice all
-    // need their own ground-truth verification first. This test pins today's fallback behaviour as a known
-    // gap, not a desired one.
+    // Generic `kotlin.Array<T>` is a genuinely distinct shape from the eight primitive specializations: its
+    // element is a full recursive KTypeRef mapped through toScala3 rather than looked up in a fixed table.
+    // It maps to scala.Array[<mapped element>] at arity 1 and stays refused at any other arity.
+
     @Test
-    fun `generic kotlin Array is deliberately NOT primitive-array-mapped -- pinned, routed to v1_5`() {
+    fun `generic kotlin Array maps to scala Array with its element mapped recursively`() {
         val ref = KTypeRef("kotlin", "Array", typeArguments = listOf(KTypeRef("kotlin", "String")))
-        val threeReasons = "kotlin.Array<T> is out of Phase 32 scope: (1) not named by BYTEARRAY-01/02; " +
-            "(2) ROADMAP v1.4 'no speculative gap-hunting' -> v1.5 candidate; " +
-            "(3) generic element carries an UNMEASURED nullability/variance/erasure design question."
-        // kotlin.Array is not in PRIMITIVE_ARRAY_ELEMENTS and not in BUILTINS, so it falls through
-        // toScala3's generic tail to an identity-shaped reference with its argument mapped recursively.
-        assertNull(Scala3TypeMapping.unrepresentableReason(ref), threeReasons)
-        val result = ref.toScala3()
-        assertEquals("kotlin", result.packageName, threeReasons)
-        assertEquals("Array", result.simpleName, threeReasons)
-        assertEquals(listOf(Scala3TypeRef("java.lang", "String")), result.typeArguments, threeReasons)
-        assertFalse("kotlin.Array" in Scala3TypeMapping.primitiveArrayNames, threeReasons)
+        assertNull(Scala3TypeMapping.unrepresentableReason(ref))
+        assertEquals(
+            Scala3TypeRef("scala", "Array", listOf(Scala3TypeRef("java.lang", "String"))),
+            ref.toScala3(),
+        )
+    }
+
+    @Test
+    fun `generic kotlin Array of a parametrized element keeps the element's own arguments`() {
+        val element = KTypeRef(
+            "kotlin",
+            "Pair",
+            typeArguments = listOf(KTypeRef("kotlin", "String"), KTypeRef("kotlin", "Int")),
+        )
+        val ref = KTypeRef("kotlin", "Array", typeArguments = listOf(element))
+        assertEquals(
+            Scala3TypeRef("scala", "Array", listOf(element.toScala3())),
+            ref.toScala3(),
+        )
+    }
+
+    @Test
+    fun `a kotlin Array without exactly one type argument is refused`() {
+        val zeroArgs = KTypeRef("kotlin", "Array")
+        val zeroReason = Scala3TypeMapping.unrepresentableReason(zeroArgs)
+        assertTrue(zeroReason != null && zeroReason.contains("kotlin.Array"), "got: $zeroReason")
+        assertTrue(Scala3TypeMapping.unrepresentableConstruct(zeroArgs) != null)
+
+        val twoArgs = KTypeRef(
+            "kotlin",
+            "Array",
+            typeArguments = listOf(KTypeRef("kotlin", "String"), KTypeRef("kotlin", "Int")),
+        )
+        val twoReason = Scala3TypeMapping.unrepresentableReason(twoArgs)
+        assertTrue(twoReason != null && twoReason.contains("kotlin.Array"), "got: $twoReason")
+        assertTrue(Scala3TypeMapping.unrepresentableConstruct(twoArgs) != null)
+    }
+
+    @Test
+    fun `a kotlin Array of an unrepresentable element stays refused`() {
+        val ref = KTypeRef("kotlin", "Array", typeArguments = listOf(meters()))
+        assertFalse(Scala3TypeMapping.unrepresentableReason(ref) == null)
     }
 
     companion object {
