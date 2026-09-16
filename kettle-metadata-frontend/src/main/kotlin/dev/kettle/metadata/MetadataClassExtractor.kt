@@ -75,6 +75,7 @@ class MetadataClassExtractor(
                 kmClass.isValue
             ) {
                 diagnostics.skip(kmClass.name, "out of scope: ANNOTATION_CLASS/ENUM_ENTRY/value class")
+                return null
             }
             val (packageName, simpleName) = splitClassName(kmClass.name)
             context(outerScope.push(kmClass.typeParameters)) {
