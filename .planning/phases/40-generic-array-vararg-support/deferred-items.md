@@ -73,3 +73,123 @@ phase's own `evidence/` directory. Both new tests' evidence lands at the plan-ma
 **Suggested follow-up (not actioned):** still open -- a future plan could point every one of these
 `*Evidence.dir` Gradle properties at a build-output path copied into the committed `evidence/` directory
 only by an explicit, deliberate step (per prior phases' own repeated recommendation).
+
+## Fully type-parameter-erased generic varargs (`fun <T> f(vararg items: T)`)
+
+**Found during:** 40-CONTEXT.md's own planning-stage scope lock, reconfirmed unchanged at this phase's close.
+
+**Issue:** a Kotlin `vararg` parameter whose element type is itself an unbound generic type parameter (not a
+concrete type or a Kotlin-source-resolvable applied type like `kotlin.Array<T>` with `T` fixed at the call
+site) is out of this phase's own scope entirely -- VARARG-01's own literal wording names only
+`kotlin.Array<T>` against http4k's two concrete `routes(...)` overloads.
+
+**Why not fixed here:** 40-CONTEXT.md's own locked scope decision, made before any plan in this phase
+executed -- not a shortfall discovered mid-phase.
+
+**Suggested follow-up (not actioned):** no requirement ID; route to v2 / a future milestone if a real
+consumer library surfaces this shape.
+
+## JVM-primitive-element varargs (`fun sum(vararg xs: Int)`, whose array is `[I`)
+
+**Found during:** plan 40-04's own Task 3 (mapper marking), confirmed still refused at this phase's close
+(`grep -n "primitive-element vararg" kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt`).
+
+**Issue:** `KotlinToScala3Mapper.mapFunction` explicitly refuses a vararg whose mapped element is a
+JVM-primitive (`kotlin.IntArray`, `kotlin.DoubleArray`, etc.) -- plan 40-05's forwarder adapter rebuilds the
+trailing array via `ANEWARRAY`, which can only construct REFERENCE-type arrays, never a primitive array.
+
+**Why not fixed here:** plan 40-04's own explicit, plan-time decision (named in its own `<behavior>` bullets)
+-- a primitive-array vararg needs a structurally different bridge (e.g. `NEWARRAY` with the correct
+primitive-type operand, plus per-primitive unboxing from the Seq's boxed elements), not a variant of the
+reference-array bridge this phase built. No ROADMAP success criterion needs it (http4k's own two SC1/SC2
+targets are both reference-element).
+
+**Suggested follow-up (not actioned):** no requirement ID; route to v2 / a future milestone.
+
+## Vararg forwarding on a CASE-CLASS runtime backing
+
+**Found during:** plan 40-05's own Task 2, confirmed still skipped at this phase's close (`grep -n -i vararg
+kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CaseClassRuntimeBacking.kt`).
+
+**Issue:** `CaseClassRuntimeBacking` explicitly skips any vararg forwarder with a located reason
+(`"kettle: $module.${forwarder.name} has a repeated (vararg) parameter; ..."`) -- the Seq-to-array bridge
+this phase built targets `ModuleFacadeRuntimeBacking` only.
+
+**Why not fixed here:** plan 40-05's own explicit, plan-time decision -- no ROADMAP success criterion
+requires a case-class constructor or member function with a vararg parameter (http4k's own `routes(...)` is
+a top-level/module-facade function). A case-class vararg would need its own forwarder-body wiring, unmeasured
+here.
+
+**Suggested follow-up (not actioned):** no requirement ID; route to v2 / a future milestone if a real
+consumer library surfaces this shape.
+
+## Constructor vararg parameters
+
+**Found during:** plan 40-04's own Task 3, confirmed still untouched at this phase's close (the two
+primary-constructor-parameter `Scala3Param(name, type.toScala3())` construction sites in `mapClassDef`/
+`mapEnumClass` carry no `isVararg` threading, unlike the ordinary-function-parameter site).
+
+**Issue:** a Kotlin primary constructor with a trailing `vararg` parameter is legal Kotlin but was never
+measured or wired through this phase's mapper/pickler/forwarder chain.
+
+**Why not fixed here:** plan 40-04's own explicit, plan-time decision -- unmeasured, and no ROADMAP success
+criterion needs it.
+
+**Suggested follow-up (not actioned):** no requirement ID; route to v2 / a future milestone.
+
+## Vararg on a reduced-arity `$default` overload / operator alias
+
+**Found during:** plan 40-05's own planning stage, reconfirmed unchanged at this phase's close.
+
+**Issue:** DEFAULTBRIDGE-01's (Phase 39) `LOAD_LEADING_PARAM`-style receiver threading and this phase's own
+vararg Seq->Array bridge were never exercised TOGETHER -- a function that is BOTH a reduced-arity
+`$default`/`OverloadMarker` bridge target AND carries a trailing vararg parameter is unmeasured.
+
+**Why not fixed here:** plan 40-05's own explicit, plan-time decision -- no real consumer library shape
+measured this phase combines both mechanisms on one function; out of VARARG-01's own literal scope.
+
+**Suggested follow-up (not actioned):** no requirement ID; route to v2 / a future milestone if a real
+consumer library surfaces this shape.
+
+## `ACC_VARARGS` is deliberately never set by Kettle's own emitted forwarders
+
+**Found during:** spike Arm D (plan 40-01), reconfirmed unchanged at this phase's close (`grep -rn
+"ACC_VARARGS" kettle-tasty-emitter/src/main` is empty).
+
+**Issue:** a future reader might expect Kettle's own module-facade forwarder to carry the `ACC_VARARGS`
+access flag on its emitted classfile, mirroring kotlinc's own convention for a real vararg method.
+
+**Why not "fixed" (i.e. why this is not a gap at all):** spike Arm D MEASURED that adding `ACC_VARARGS` to
+Kettle's own forwarder classfile makes ZERO difference to dotc's own call-site erasure decision (byte-identical
+`NoSuchMethodError` with or without the flag) -- dotc's `T*` erasure is driven entirely by the TASTY-declared
+repeated-parameter type, never by any bytecode-level flag on the callee's own real classfile. Setting it would
+also be semantically WRONG on the facade's own real method, whose last parameter is a `Seq`, not an array.
+
+**Suggested follow-up:** none needed -- recorded here so a future maintainer does not "fix" this absence
+under a mistaken assumption that it is load-bearing.
+
+## Recurrence check: the stale `kettle.*Evidence.dir` Gradle-property regeneration hazard (STATE.md carried-forward item 5)
+
+**Found during:** this closing plan's own Task 1 (40-07), checking whether the hazard 39-04 found recurred
+this phase.
+
+**Result:** it did NOT recur this phase. `git status --porcelain --ignored -- .planning/milestones
+.planning/phases` shows no stray regenerated evidence directory under any archived phase path at this
+plan's own execution point. The ONE untracked file present in the working tree at this session's start
+(`.planning/phases/39-default-parameter-bridge-exposure/39-VERIFICATION.md`) is unrelated to this hazard and
+unrelated to this phase -- left untouched, out of this plan's own scope.
+
+**Why still logged:** the underlying root cause (`kettle.dataObjectEvidence.dir`/`kettle.companionEvidence.dir`
+-class Gradle properties still pointing at pre-archival paths) is unchanged and unfixed -- this phase's own
+two new tests worked around it via `VarargEvidence` (see the dedicated entry above), the same mitigation
+strategy 37/38/39 each used. The underlying hazard itself remains open for a future plan.
+
+---
+
+This file is COMPLETE as of Phase 40's close (plan 40-07, 2026-09-16). Nine entries above are carried
+forward, named, and routed to their respective future phases/milestones; none are fixed by Phase 40. The
+first entry (the `routes`-overload Seq-descriptor collision) is VARARG-01's own PARTIAL verdict's tracking
+anchor -- see `40-GATE-EVIDENCE.md`'s "Bookkeeping call" section for why VARARG-01 stays Pending rather than
+ticked. No further entries are expected to be added to this file -- a future phase that discovers a NEW
+deferred item should create its own `deferred-items.md` under its own phase directory, per this project's
+own per-phase-scoped convention.

@@ -125,7 +125,23 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 ---
 *Requirements defined: 2026-09-12*
-*Last updated: 2026-09-16 — Phase 39 closed (39-04): DEFAULTBRIDGE-01 ticked Validated, evidence
+*Last updated: 2026-09-16 — Phase 40 closed (40-07): VARARG-01 stays `[ ]` Pending, NOT ticked. Real
+measurement (`.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md`, SC1/SC2 both PARTIAL)
+shows real `org.http4k.routing.routes(vararg RoutingHttpHandler)` and `routes(vararg Pair<Method,
+HttpHandler>)` collide on an identical Seq-shaped facade descriptor — plan 40-05's collision fallback
+correctly reverts both to their array descriptors, but plan 40-04's TASTY pickler is not coordinated with
+that later decision, so a real Scala `T*` call COMPILES but throws `NoSuchMethodError` at real JVM execution,
+for both overloads, both Scala 3 matrix legs. This defeats VARARG-01's own literal acceptance bar ("confirmed
+fixed against real `routes(vararg ...)`"). The phase's own real, measured mechanism (the Seq→Array forwarder
+bridge) IS proven working end-to-end for the non-colliding case (SC3/SC4 both PASS, plan 40-05's synthetic
+rung-3 GREEN proof); only the same-erasure overload-collision shape remains open, named and routed
+(`@targetName`-based disambiguation) in `.planning/phases/40-generic-array-vararg-support/deferred-items.md`.
+Frozen boundary: 11 `src/main` files carry VARARG-01's own semantic logic (10 beyond ROADMAP's own
+single-file planning-time expectation, all individually named in `40-GATE-EVIDENCE.md`), plus one
+`kettle-testkit` test-infrastructure file disclosed separately. This is the first v1.5 closing plan to leave
+its own requirement unticked given a measured, honest PARTIAL, per this plan's own explicit instruction not
+to force a tick to make the phase look complete. 6/8 requirements Validated, 2 Pending.*
+*Prior: 2026-09-16 — Phase 39 closed (39-04): DEFAULTBRIDGE-01 ticked Validated, evidence
 `.planning/phases/39-default-parameter-bridge-exposure/39-GATE-EVIDENCE.md` (four PASS verdicts, one for
 each ROADMAP Phase 39 success criterion, citing plans 39-01/39-02/39-03's own already-committed task-level
 evidence — a fresh full blanket-gate sweep was explicitly deferred to a milestone-end v1.5 full rerun per
