@@ -99,7 +99,11 @@ internal object ModuleFacadeRuntimeBacking {
      * read), this degrades to plain `java.lang.Object` — [ClassFileEditor.moduleClass]'s pre-08-08
      * behaviour — rather than emitting a `super()` call that would fail to link.
      */
-    private fun resolveSuperInit(parentInternalName: String?, hostClassBytes: (String) -> ByteArray?): SuperInit {
+    private fun resolveSuperInit(
+        parentInternalName: String?,
+        rootInternalName: String,
+        hostClassBytes: (String) -> ByteArray?,
+    ): SuperInit {
         val fallback = SuperInit(OBJECT_INTERNAL_NAME, PLAIN_NO_ARG_INIT_DESC)
         if (parentInternalName == null) return fallback
         val bytes = hostClassBytes(parentInternalName) ?: return fallback
@@ -132,8 +136,164 @@ internal object ModuleFacadeRuntimeBacking {
                 listOf(ClassFileEditor.SuperCtorArg.ConstNull("Lkotlin/jvm/internal/DefaultConstructorMarker;")),
             )
             hasPlainCtor -> SuperInit(parentInternalName, PLAIN_NO_ARG_INIT_DESC)
-            else -> fallback
+            else -> getterSourcedSuperInit(parentInternalName, bytes, rootInternalName, hostClassBytes) ?: fallback
         }
+    }
+
+    /** One real member [getterSourcedSuperInit]'s chain walk found that could supply a super-constructor
+     *  argument: either a real, accessible zero-arg instance getter, or a real `access$get<X>$p` static
+     *  bridge (with its declaring class and its single parameter's class, for [ClassFileEditor
+     *  .SuperCtorArg.HostStaticAccessor]'s own owner/param fields). Keyed for matching by [returnDescriptor]
+     *  — the JVM type the member actually produces. */
+    private sealed interface SuperCtorArgCandidate {
+        val returnDescriptor: String
+
+        data class InstanceGetter(val name: String, override val returnDescriptor: String) : SuperCtorArgCandidate
+
+        data class StaticAccessor(
+            val ownerInternalName: String,
+            val name: String,
+            val paramInternalName: String,
+            override val returnDescriptor: String,
+        ) : SuperCtorArgCandidate
+    }
+
+    private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
+
+    /**
+     * The third, getter-sourced `resolveSuperInit` tier: reached only when [parentInternalName]'s real
+     * `.class` has neither a [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC] nor a plain `()V` accessible
+     * `<init>`. Resolves [parentInternalName]'s ONE accessible arguments-taking constructor IF AND ONLY IF
+     * every one of its parameters can be sourced, unambiguously, from a real, accessible member reachable on
+     * [rootInternalName]'s own superclass chain (the real Kotlin singleton this facade fronts) — never a
+     * fabricated value. Declines (returns null, degrading the caller to plain `java.lang.Object`) the moment
+     * any single check fails: an abstract parent, zero or more than one candidate constructor, a host with
+     * no real class file or no `INSTANCE` singleton field, or any single parameter with zero or more than
+     * one matching candidate. A decline is always a safe, silent degradation — this project never emits a
+     * `super()` call it cannot prove links to a real, correctly-typed value.
+     */
+    private fun getterSourcedSuperInit(
+        parentInternalName: String,
+        parentBytes: ByteArray,
+        rootInternalName: String,
+        hostClassBytes: (String) -> ByteArray?,
+    ): SuperInit? {
+        val parentReader = ClassReader(parentBytes)
+        if (parentReader.access and Opcodes.ACC_ABSTRACT != 0) return null
+
+        val candidateCtorDescriptors = mutableListOf<String>()
+        ClassReader(parentBytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? {
+                    val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
+                    if (name == "<init>" && isAccessible && Type.getMethodType(descriptor).argumentTypes.isNotEmpty()) {
+                        candidateCtorDescriptors += descriptor
+                    }
+                    return null
+                }
+            },
+            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        )
+        val ctorDescriptor = candidateCtorDescriptors.singleOrNull() ?: return null
+
+        val rootBytes = hostClassBytes(rootInternalName) ?: return null
+        if (!declaresInstanceField(rootBytes, rootInternalName)) return null
+
+        // Walk rootInternalName's own superclass chain (root first), stopping at java.lang.Object, an
+        // unreadable class, or MAX_SUPERCLASS_CHAIN_HOPS -- never visiting java.lang.Object itself, which is
+        // what keeps its own toString()/getClass() out of the candidate pool below.
+        val chainInternalNames = mutableListOf<String>()
+        var current: String? = rootInternalName
+        var hops = 0
+        while (current != null && current != OBJECT_INTERNAL_NAME && hops < MAX_SUPERCLASS_CHAIN_HOPS) {
+            val bytes = if (current == rootInternalName) rootBytes else hostClassBytes(current) ?: break
+            chainInternalNames += current
+            current = ClassReader(bytes).superName
+            hops++
+        }
+
+        val pool = mutableListOf<SuperCtorArgCandidate>()
+        for (className in chainInternalNames) {
+            val bytes = if (className == rootInternalName) rootBytes else hostClassBytes(className) ?: continue
+            ClassReader(bytes).accept(
+                object : ClassVisitor(Opcodes.ASM9) {
+                    override fun visitMethod(
+                        access: Int,
+                        name: String,
+                        descriptor: String,
+                        signature: String?,
+                        exceptions: Array<out String>?,
+                    ): MethodVisitor? {
+                        val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
+                        val isStatic = access and Opcodes.ACC_STATIC != 0
+                        val isBridgeOrSynthetic = access and (Opcodes.ACC_BRIDGE or Opcodes.ACC_SYNTHETIC) != 0
+                        val returnDescriptor = splitDescriptor(descriptor).second
+                        when {
+                            name.startsWith("get") && !isStatic && !isBridgeOrSynthetic && isAccessible &&
+                                descriptor.startsWith("()") -> {
+                                pool += SuperCtorArgCandidate.InstanceGetter(name, returnDescriptor)
+                            }
+                            name.startsWith("access\$get") && isStatic && access and Opcodes.ACC_PUBLIC != 0 -> {
+                                val params = Type.getMethodType(descriptor).argumentTypes
+                                val paramInternalName = params.singleOrNull()?.descriptor
+                                    ?.takeIf { it.startsWith("L") && it.endsWith(";") }
+                                    ?.removeSurrounding("L", ";")
+                                if (paramInternalName != null && paramInternalName in chainInternalNames) {
+                                    pool += SuperCtorArgCandidate.StaticAccessor(
+                                        className, name, paramInternalName, returnDescriptor,
+                                    )
+                                }
+                            }
+                        }
+                        return null
+                    }
+                },
+                ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+            )
+        }
+
+        val args = mutableListOf<ClassFileEditor.SuperCtorArg>()
+        for (paramDescriptor in Type.getMethodType(ctorDescriptor).argumentTypes.map { it.descriptor }) {
+            when (val match = pool.filter { it.returnDescriptor == paramDescriptor }.singleOrNull() ?: return null) {
+                is SuperCtorArgCandidate.InstanceGetter ->
+                    args += ClassFileEditor.SuperCtorArg.HostGetter(rootInternalName, match.name, paramDescriptor)
+                is SuperCtorArgCandidate.StaticAccessor ->
+                    args += ClassFileEditor.SuperCtorArg.HostStaticAccessor(
+                        rootInternalName, match.ownerInternalName, match.name, match.paramInternalName, paramDescriptor,
+                    )
+            }
+        }
+        return SuperInit(parentInternalName, ctorDescriptor, args)
+    }
+
+    /** True when [hostBytes] declares a `public static final INSTANCE` field of exactly `L<hostInternalName>;`
+     *  -- a real Kotlin singleton, never a `$package` facade's own synthetic, kotlinc-never-compiled name. */
+    private fun declaresInstanceField(hostBytes: ByteArray, hostInternalName: String): Boolean {
+        var found = false
+        ClassReader(hostBytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitField(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    value: Any?,
+                ): FieldVisitor? {
+                    if (name == "INSTANCE" && access and Opcodes.ACC_STATIC != 0 && descriptor == "L$hostInternalName;") {
+                        found = true
+                    }
+                    return null
+                }
+            },
+            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        )
+        return found
     }
 
     /**
@@ -205,7 +365,7 @@ internal object ModuleFacadeRuntimeBacking {
             hostShapes.getOrPut(host) { hostClassBytes(host)?.let { readHostShape(it) } }
 
         val skippedMembers = mutableListOf<String>()
-        val superInit = resolveSuperInit(spec.parentInternalName, hostClassBytes)
+        val superInit = resolveSuperInit(spec.parentInternalName, spec.rootInternalName, hostClassBytes)
 
         val moduleBytes = ClassFileEditor.moduleClass(
             spec.moduleInternalName,
