@@ -4,12 +4,17 @@ package kettle.consumer.showcase
 // OkHttp), consumed from Scala 3 with ZERO Kettle involvement anywhere in how they were built -- no vendored
 // source, no producer-side step, no custom Kotlin module of our own. The ONE line in project/plugins.sbt is
 // the entire "Kettle" footprint of this project. See README.md "What this found" for the FIVE original real
-// Kettle engine gaps this example surfaced (v1.3) -- all five now fixed (v1.4, Phases 30-33) -- plus the A1
+// Kettle engine gaps this example surfaced (v1.3) -- all five now fixed (v1.4, Phases 30-33) -- and the A1
 // tag-confusion family (four real call sites, all now fixed too, v1.4 Phase 34.1 -- see EventApi below,
-// which now dispatches through the real, previously-blocked `org.http4k.routing.{bind, routes}` DSL) and the
-// separate, still-residual constraints (Phase 33's two cross-facade findings; the typed-Lens `owner = null`
-// bug; http4k's own wildcard-matching route type's JVM-execution bug; the `okio.ByteString` finding) this
-// file still navigates around rather than hits. All disclosed, none hidden.
+// which dispatches through the real `org.http4k.routing.{bind, routes}` DSL). This plan (v1.5 Phase 41,
+// building on the v1.5 engine-gap-closure work of Phases 37-40.1) closed EventApi's own three remaining
+// route-arounds: real named `Status` constants (COMPANION-01, Phase 38) replace `Status.fromCode(Int)`, a
+// real `Response.create(...)` (COMPANION-02, Phase 38) replaces the concrete-response-class workaround, and
+// a real `routes(vararg RoutingHttpHandler)` call (VARARG-01, Phase 40) replaces the non-vararg overload
+// workaround -- see EventApi below. Separate, still-residual constraints (Phase 33's two cross-facade
+// findings; the typed-Lens `owner = null` bug; http4k's own wildcard-matching route type's JVM-execution
+// bug; the `okio.ByteString` finding) this file still navigates around rather than hits. All disclosed,
+// none hidden.
 //
 // Arrow's Option/Some/None are ALIASED (not imported bare) because plain scala.Option/Some/None is used
 // pervasively below (JSON field extraction, map lookups, String.toIntOption) -- aliasing avoids silently
@@ -20,7 +25,7 @@ package kettle.consumer.showcase
 import arrow.core.{Either, Ior}
 import arrow.core.{Option as ArrowOption, Some as ArrowSome, None as ArrowNone}
 import org.http4k.core.{Method, Request, Response, Status}
-import org.http4k.routing.{bind, path}
+import org.http4k.routing.{bind, path, routes}
 import org.http4k.server.SunHttp
 import org.http4k.server.asServer
 
@@ -248,30 +253,26 @@ object EventApi:
   // site, not to an already-built `scala.Function1` value; `.to(...)`'s own `HttpHandler` parameter needs the
   // same treatment.
   //
-  // Real, measured Kettle engine finding (this plan, real end-to-end run): `org.http4k.routing`'s own
-  // `routes(vararg RoutingHttpHandler)` overload (and its sibling `routes(vararg Pair<Method, Function1<...>>)`
-  // overload, both declared in `HttpKt`/`http.kt`) could not be used AT ALL -- not even a bare, unqualified
-  // `routes` import from that same package -- because BOTH vararg overloads' own parameter type is
-  // `kotlin.Array<T>`, hitting the SEPARATE, already-known, already-routed-to-v1.5 generic `kotlin.Array<T>`
-  // gap (`Scala3TypeMapping.kt`'s own `PRIMITIVE_ARRAY_ELEMENTS` KDoc, "Open Question 1") -- unrelated to the
-  // A1 family this plan fixes. Routed around here (not fixed -- out of this plan's `src/main` boundary, and
-  // out of A1FIX-02's own scope) by calling `HttpKt`'s THIRD, non-vararg overload directly and fully
-  // qualified -- `routes(java.util.List<RoutingHttpHandler>)` -- which never references `kotlin.Array<T>` at
-  // all (confirmed via real `javap` against the unmodified http4k-core jar). `router.invoke(req)`, not
-  // `router(req)`: `RoutingHttpHandler` is a real Kotlin class implementing `HttpHandler`
-  // (`Function1<Request, Response>`) via inheritance, not a value already carrying Scala's own `apply` --
-  // calling it requires Kotlin's own `invoke` member name, confirmed via the real compiler's own
-  // "value router in object EventApi does not take parameters" diagnostic when `router(req)` was tried first.
-  // `routes(...)` returns 404 with its own default body for any unmatched path -- verified against the real
-  // captured GET /events/9999 -> 404 response below, so no explicit catch-all route is needed.
+  // VARARG-01 (v1.5 Phase 40, gap-closure wave 40-08..40-11): this is a real `T*` vararg call to
+  // `org.http4k.routing.routes(vararg RoutingHttpHandler)`. v1.3/v1.4 could not call it at all -- both
+  // vararg overloads' parameter type is `kotlin.Array<T>` -- and routed around it via `HttpKt`'s third,
+  // non-vararg `routes(java.util.List<RoutingHttpHandler>)` overload, fully qualified. The consumer's own
+  // compiled call site now resolves to the derived facade's `@targetName`-disambiguated
+  // `routes$vararg$RoutingHttpHandler`, automatically, from this plain import.
+  //
+  // `router.invoke(req)` below, never `router(req)`: `RoutingHttpHandler` implements `HttpHandler`
+  // (`Function1<Request, Response>`) by inheritance, not by carrying Scala's own `apply`. The result is
+  // bound to a `Request => Response` value and dispatched through a real HTTP round-trip -- deliberately
+  // NOT `router.invoke(req).status`, which hits the separate, still-open `RoutingHandler<R,F,Self>`
+  // generic-return-type `IncompatibleClassChangeError` (40-generic-array-vararg-support/deferred-items.md).
+  //
+  // `routes(...)` returns 404 with its own default body for any unmatched path, so no catch-all is needed.
   private val router =
-    org.http4k.routing.HttpKt.routes(
-      java.util.List.of(
-        "/health".bind(Method.GET).to((req: Request) => jsonResponse(OK, "OK")),
-        "/events".bind(Method.POST).to((req: Request) => handleCreate(req.bodyString())),
-        "/events".bind(Method.GET).to((req: Request) => handleList(Option(req.query("status")))),
-        "/events/{id}".bind(Method.GET).to((req: Request) => handleGet(Option(req.path("id")).getOrElse(""))),
-      ),
+    routes(
+      "/health".bind(Method.GET).to((req: Request) => jsonResponse(OK, "OK")),
+      "/events".bind(Method.POST).to((req: Request) => handleCreate(req.bodyString())),
+      "/events".bind(Method.GET).to((req: Request) => handleList(Option(req.query("status")))),
+      "/events/{id}".bind(Method.GET).to((req: Request) => handleGet(Option(req.path("id")).getOrElse(""))),
     )
 
   val handler: Request => Response = (req: Request) => router.invoke(req)
@@ -281,6 +282,12 @@ object EventApi:
   // `Request`/`Method` matcher (a plain `scala.Function1` value) could never produce, since it never
   // constructed any http4k routing type at all. Printed once from `Main`, not asserted here.
   def routerClassName: String = router.getClass.getName
+
+  /** SC3 proof fragment: `getRoutes().size()` is the observable plan 40-11 hard-asserted for the real
+   *  `routes(vararg ...)` overload -- a value only a correctly Seq-to-array-bridged, correctly-dispatched
+   *  vararg call can produce, and one that does NOT route through the still-broken generic
+   *  `RoutingHandler.invoke()` return type. Expected: "vararg routes proof: 4". */
+  def varargRoutesProof: String = s"vararg routes proof: ${router.getRoutes().size()}"
 
   /** SC1 proof fragment: reads the real, field-backed named constants' own `code`/`description` -- values
    *  only a genuinely-backed `Status.OK`/`Status.CREATED` can produce. Expected:
@@ -393,6 +400,7 @@ object Main:
     println("=== Event service: Arrow-validated REST API (real http4k SunHttp server + plain JDK HttpClient) ===")
     println(s"routing DSL proof: EventApi's router class = ${EventApi.routerClassName}")
     println(EventApi.statusProof)
+    println(EventApi.varargRoutesProof)
     HttpSection.run(8089).foreach(println)
     println()
     println("Done -- all four libraries above are real, unmodified jars straight from Maven Central,")
