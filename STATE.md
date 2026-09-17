@@ -420,23 +420,36 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-Phase: 42 of 46 (Core Docs Refresh) — plan 42-01 of 4 EXECUTED, plans 42-02/42-03 (wave 1) and 42-04
-  (CLOSING, wave 2) remain. Phase 44 of 46 (Blanket Gate Consolidation & Worktree Parallelism) — plan file
-  created, not yet executed. Both are independent starting points (Documentation track vs. Test Suite Speed
-  track), neither's decisions affect the other.
-Plan: 42-01 of 42-04 — COMPLETE (`docs/MODULES.md` refreshed through v1.5)
-Status: Phase 42 plan 42-01 executed 2026-09-17 — `docs/MODULES.md` now names all 12 real modules, zero
-  frozen-boundary language, zero Phase-N citations. DOCS-03 deliberately left `[ ]` (plan 42-04 owns that
-  call). Next: plan 42-02 (`docs/ARCHITECTURE.md`) and/or plan 42-03 (`docs/USAGE.md`), both wave 1.
-Last activity: 2026-09-17 — Executed plan 42-01 (autonomous, 2 tasks): Task 1 (`7fced2af`) corrected the
-  header block (10 -> 12 modules, Gradle/native split) and deleted all frozen-boundary language plus the
-  Phase-N citations in the sections it touched; Task 2 (`3cce08e9`) added the `kettle-util` and
-  `kettle-mill-plugin` sections and replaced the closing "Not yet added" block. Zero deviations. See
-  `.planning/phases/42-core-docs-refresh-architecture-usage-modules/42-01-SUMMARY.md`. NEXT STEP: plan 42-02
-  and/or plan 42-03 (Documentation track, wave 1) or /gsd:plan-phase 44 (Test Suite Speed track).
+Phase: 42 of 46 (Core Docs Refresh) — wave 1 plans 42-01/42-02/42-03 all EXECUTED and independently
+  confirmed (this update re-verified 42-03's `docs/USAGE.md` content directly against its own plan's
+  acceptance criteria), plan 42-04 (CLOSING, wave 2) remains. Phase 44 of 46 (Blanket Gate Consolidation &
+  Worktree Parallelism) — plan file created, in progress concurrently (independent track, no cross-effect
+  confirmed). Both are independent starting points (Documentation track vs. Test Suite Speed track),
+  neither's decisions affect the other.
+Plan: 42-03 of 42-04 — COMPLETE (`docs/USAGE.md` refreshed through v1.5)
+Status: Phase 42 wave 1 (42-01/42-02/42-03) all executed 2026-09-17 — `docs/MODULES.md`,
+  `docs/ARCHITECTURE.md`, and `docs/USAGE.md` all now current through v1.5, zero frozen-boundary language,
+  zero `.planning`/Phase-N citations in the sections each plan touched. DOCS-01/02/03 all deliberately left
+  `[ ]` (plan 42-04 CLOSING owns that bookkeeping call for all three). Next: plan 42-04 (CLOSING).
+Last activity: 2026-09-17 — Executed plan 42-03 (autonomous, 2 tasks): Task 1 (`b2e9800c`) audited every
+  snippet coordinate/version literal in `docs/USAGE.md` against the real build files and fixtures (Kotlin
+  2.4.0, Scala 3.9.0, Mill 1.0.6/`kettle-mill-plugin_mill1_3`, sbt 1.10.7, arrow-core 2.2.3/arrow-core-jvm) —
+  all already correct, zero literal corrections needed — and stripped `.planning/...` citations plus
+  "measured" process flavor from the sbt/Mill/scala-cli sections. Task 2 appended a `## Worked example`
+  section pointing at `examples/consumer-showcase`, naming all four real unversioned coordinates
+  (`http4k-core`, `kotlinx-datetime-jvm`, `okhttp-jvm`, `arrow-core-jvm`) without duplicating the README's
+  own findings. **Deviation:** Task 2's own diff landed inside the same concurrent, unrelated commit
+  (`ee402376`, `chore(44-01)`) that also swept in 42-02's Task 1 — parallel plan executors sharing this one
+  working directory; `docs/USAGE.md`'s content at `HEAD` was independently re-verified against every
+  acceptance criterion in `42-03-PLAN.md` (all four delivery layers present, `<kettle-version>` intact x5,
+  zero `.planning`/`Phase N`/`measured` occurrences, Worked example section last and correctly linked) — no
+  history rewrite attempted, per git-safety rules, since other agents were still committing to the branch.
+  DOCS-02 deliberately left `[ ]` (plan 42-04 owns that call). See
+  `.planning/phases/42-core-docs-refresh-architecture-usage-modules/42-03-SUMMARY.md`. NEXT STEP: plan 42-04
+  (CLOSING).
 
-Progress: [█░░░░░░░░░] ~7% of v1.6 (1/~TBD plans across 5 phases; Phase 42 known at 4 plans, Phase 44 known
-  at 3 plans, Phases 43/45/46 plan counts TBD until planned)
+Progress: [███░░░░░░░] ~21% of v1.6 (3/~TBD plans across 5 phases, this update's own count; Phase 42 known
+  at 4 plans, Phase 44 known at 3 plans, Phases 43/45/46 plan counts TBD until planned)
 
 v1.5 (Engine Gap Closure) fully shipped and archived 2026-09-17 — history retained below for continuity.
 
