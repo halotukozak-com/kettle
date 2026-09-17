@@ -19,7 +19,7 @@ package kettle.consumer.showcase
 
 import arrow.core.{Either, Ior}
 import arrow.core.{Option as ArrowOption, Some as ArrowSome, None as ArrowNone}
-import org.http4k.core.{MemoryBody, MemoryResponse, Method, Request, Response, Status}
+import org.http4k.core.{Method, Request, Response, Status}
 import org.http4k.routing.{bind, path}
 import org.http4k.server.SunHttp
 import org.http4k.server.asServer
@@ -191,34 +191,24 @@ object BodyModeDemo:
 object EventApi:
   private val store = new EventStore()
 
-  // Real, measured Kettle engine finding (this plan): http4k-core's named Status constants (`Status.OK`,
-  // `.CREATED`, `.BAD_REQUEST`, `.NOT_FOUND`, ...) are `@JvmField`-hoisted PUBLIC STATIC FIELDS declared
-  // directly on the `Status` CLASS itself (confirmed via `javap` -- no corresponding getter method exists
-  // on `Status$Companion` for any of them), not ordinary companion-object members -- but the derived TASTY
-  // models them as companion-object METHODS, so referencing them by name compiles but throws a real
-  // `java.lang.NoSuchMethodError: org.http4k.core.Status org.http4k.core.Status$.OK()` at runtime. Routed
-  // around here (not fixed -- out of this frozen phase's `src/main` boundary) by using the proven, genuine
-  // companion METHOD `Status.fromCode(Int)` instead, which IS backed correctly.
-  private val OK = Status.fromCode(200)
-  private val CREATED = Status.fromCode(201)
-  private val BAD_REQUEST = Status.fromCode(400)
-  private val NOT_FOUND = Status.fromCode(404)
+  // COMPANION-01 (v1.5 Phase 38): http4k-core's named Status constants are `@JvmField`-hoisted PUBLIC STATIC
+  // FIELDS on the `Status` CLASS itself, with no corresponding `Status$Companion` getter. v1.3/v1.4 could
+  // only reach an equivalent value through the genuine companion code-to-status conversion method; the
+  // field-backed accessor fix makes the real named constants directly referenceable. See 38-GATE-EVIDENCE.md.
+  private val OK = Status.OK
+  private val CREATED = Status.CREATED
+  private val BAD_REQUEST = Status.BAD_REQUEST
+  private val NOT_FOUND = Status.NOT_FOUND
 
   private def render(e: Event): String =
     Json.event(e, EventStatusLogic.statusOf(e, DateTimeSection.nowKx()))
 
-  // Real, measured Kettle engine finding (this plan): NEITHER the bare `Response(status, version)`
-  // invoke-style call NOR `Response.create(...)`/`Response.Companion.create(...)` is usable -- the first
-  // compiles but throws a real `java.lang.NoSuchMethodError` at runtime (the derived TASTY declares an
-  // `apply` alias with no matching classfile backing, confirmed via the real `sbt compile`/`javap`
-  // evidence this plan captured); the second two don't even compile (`Response`/`Response.Companion`'s
-  // real, backed `create(...)` methods are not exposed under either name from Scala). Routed around here
-  // (not fixed -- out of this frozen phase's `src/main` boundary) via the PROVEN-working path instead: the
-  // concrete `MemoryResponse` data class's real, genuinely case-class-derived `apply`, exactly the same
-  // DATAOBJ-proof-adjacent case-class support this milestone already exercises elsewhere.
+  // COMPANION-02 (v1.5 Phase 38): `Response.create(status, version)` is the real, `@JvmName`-backed
+  // companion factory. v1.3/v1.4 could reach neither it nor the bare `Response(...)` invoke-sugar, and
+  // routed around both via a concrete, unrelated response implementation's own case-class `apply`. Both
+  // forms are now proven (Http4kConsumerProofTest.kt:872-880); ROADMAP SC2 names `.create` specifically.
   private def jsonResponse(status: Status, body: String): Response =
-    val emptyBody = MemoryBody(java.nio.ByteBuffer.allocate(0))
-    MemoryResponse(status, java.util.Collections.emptyList(), emptyBody, "HTTP/1.1")
+    Response.create(status, "HTTP/1.1")
       .header("Content-Type", "application/json; charset=utf-8")
       .body(body)
 
@@ -291,6 +281,12 @@ object EventApi:
   // `Request`/`Method` matcher (a plain `scala.Function1` value) could never produce, since it never
   // constructed any http4k routing type at all. Printed once from `Main`, not asserted here.
   def routerClassName: String = router.getClass.getName
+
+  /** SC1 proof fragment: reads the real, field-backed named constants' own `code`/`description` -- values
+   *  only a genuinely-backed `Status.OK`/`Status.CREATED` can produce. Expected:
+   *  "Status proof: OK=200 OK | CREATED=201 | NOT_FOUND=404". */
+  def statusProof: String =
+    s"Status proof: OK=${Status.OK.code} ${Status.OK.description} | CREATED=${Status.CREATED.code} | NOT_FOUND=${Status.NOT_FOUND.code}"
 
 // === 4. The real http4k server above + a plain JDK client exercising EventApi end-to-end ==================
 
@@ -396,6 +392,7 @@ object Main:
     println()
     println("=== Event service: Arrow-validated REST API (real http4k SunHttp server + plain JDK HttpClient) ===")
     println(s"routing DSL proof: EventApi's router class = ${EventApi.routerClassName}")
+    println(EventApi.statusProof)
     HttpSection.run(8089).foreach(println)
     println()
     println("Done -- all four libraries above are real, unmodified jars straight from Maven Central,")
