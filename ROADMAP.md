@@ -963,7 +963,7 @@ ROADMAP CREATED 2026-09-12).
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
 | 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5   | 0/5            | Planned     | -          |
+| 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 2/5            | In Progress | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
