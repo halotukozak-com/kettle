@@ -212,12 +212,21 @@ object BodyModeDemo:
  *  family was fixed in v1.4 Phase 34.1 (A1FIX-01, all four real call sites: `identTpt`, `classLevelTypeParam`'s
  *  `TYPEBOUNDS`, `selfAwareCtorParamTpt`'s applied branch, and `classParentApply`, the `RoutingHttpHandler`-
  *  specific superclass-applied-type site found and fixed in 34.1-05), so this now routes through the real DSL.
- *  Still never references http4k's own typed Lens API (the `lens` package's `Query.string()`/`Path.of()`/
- *  `Body.auto()`) -- that is a SEPARATE, unrelated, still-open `owner = null` companion-backing bug, not part
- *  of the A1 family -- path parameters instead come from `org.http4k.routing`'s own lens-free `path`
- *  extension (`req.path("id")`). Still never references http4k's own catch-all wildcard-matching route type
- *  either: that type now COMPILES post-A1FIX-01, but still fails at real JVM execution time with its own
- *  separate, unrelated, still-open bug (34.1-CONTEXT.md). */
+ *  QUERYFACADE-01 (v1.5 Phase 40.1) makes the real typed `Query` lens genuinely constructible AND
+ *  extractable -- `statusLens`/`lensProof` below exercise it for real, replacing the old `owner = null`
+ *  companion-backing-bug narrative entirely. The PATH id extraction stays on `org.http4k.routing`'s own
+ *  lens-free `path` extension (`req.path("id")`), because 41-SPIKE.md arm C measured that
+ *  `org.http4k.lens.Path.of("id", "", ...)`'s own CONSTRUCTION throws `java.lang.NoSuchMethodError:
+ *  'org.http4k.lens.BiDiPathLens org.http4k.lens.Path$.of(...)'` at real JVM execution time -- a NEW,
+ *  still-open companion-backing gap on `Path$`'s own `of` factory (same symptom family as COMPANION-01/02,
+ *  never before measured at execution time; 37-04/40.1-GATE-EVIDENCE.md's prior "already independently
+ *  reachable" claim was COMPILE-only, never executed) -- reported back by 41-05, not fixed here (frozen
+ *  boundary). `Body.auto()` is likewise not used: 41-SPIKE.md arm B measured it excluded from the derived
+ *  facade entirely by Kettle's own existing `REIFIED_TYPE_PARAMETER` mapper refusal (FUTURE-01,
+ *  `docs/FEATURE_PARITY.md`) -- a permanent Kotlin inline/reified language boundary, not a Kettle engine
+ *  gap (see the comment above `router` below for the full disposition). Still never references http4k's own
+ *  catch-all wildcard-matching route type either: that type now COMPILES post-A1FIX-01, but still fails at
+ *  real JVM execution time with its own separate, unrelated, still-open bug (34.1-CONTEXT.md). */
 object EventApi:
   private val store = new EventStore()
 
@@ -229,6 +238,39 @@ object EventApi:
   private val CREATED = Status.CREATED
   private val BAD_REQUEST = Status.BAD_REQUEST
   private val NOT_FOUND = Status.NOT_FOUND
+
+  // QUERYFACADE-01 (v1.5 Phase 40.1) + LENS-01/FBOUND-01 (v1.5 Phase 37): http4k's real typed Lens API.
+  // v1.3/v1.4 could not touch the `lens` package at all -- the derived `Query$` module facade carried
+  // `java.lang.Object` as its super_class, so `Query.string()` threw `VerifyError` on a real JVM -- and
+  // this file routed around it with `org.http4k.core.Request.query(String)` and `org.http4k.routing`'s own
+  // lens-free `path(String)` extension. The facade-supertype fix makes the real lens constructible; the
+  // READ (extraction) direction, never exercised by any fix phase's own acceptance test, was measured GREEN
+  // for the QUERY lens by 41-SPIKE.md arm C -- `statusLens.extract(req)` on an `optional(...)`-built lens
+  // returns the present value or real `null` (matching the null-handling `Option(req.query(...))` already
+  // relies on). The PATH lens is deliberately NOT constructed here: arm C also measured that
+  // `org.http4k.lens.Path.of("id", "", ...)`'s own CONSTRUCTION throws `NoSuchMethodError` at real JVM
+  // execution (see the class KDoc above) -- constructing it as an object-level `val` would crash EventApi's
+  // own class initializer on first use, so the route extraction for `id` stays on `req.path("id")`,
+  // unchanged. All `of`/`optional` arguments are supplied explicitly -- these overloads carry no
+  // default-parameter bridge (Http4kConsumerProofTest.kt:504-505).
+  private val statusLens =
+    org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)
+      .optional("status", "", java.util.Collections.emptyMap())
+
+  // ROADMAP SC5 also names `Body.auto()`. It does not exist as a callable member on the derived facade at
+  // all: Kettle's own existing `REIFIED_TYPE_PARAMETER` mapper refusal (`KotlinToScala3Mapper.kt`'s
+  // `KFunctionDecl.map`, `FUTURE-01`, `docs/FEATURE_PARITY.md`) excludes any function carrying a `reified`
+  // type parameter BEFORE any other mapping step -- stronger than predicted (compile-time exclusion, not a
+  // runtime `Intrinsics.needClassReification()` throw), but the same permanent Kotlin inline/reified
+  // language boundary either way, not a Kettle engine gap. The documented non-inline alternative,
+  // `Jackson.json(Body$Companion, ...)`, is ALSO blocked, for a second, independent, already-tracked
+  // reason: it is one of four same-named `json` overloads, and referencing any of them forces dotc to
+  // complete every sibling's own signature -- including `json(WsMessage$Companion)`, whose own type sits
+  // inside `http4k-realtime-core`'s incompletely-derived websocket surface (the same any-candidate-forces-
+  // completion mechanism `build.sbt`'s own `okio.ByteString` comment already documents for
+  // `okhttp3.RequestBody.create(...)`). Measured end to end by 41-SPIKE.md arm B; `http4k-format-jackson`
+  // is deliberately NOT a dependency of this project. `handleCreate` keeps using `Json.field(...)` regex
+  // extraction for request bodies.
 
   private def render(e: Event): String =
     Json.event(e, EventStatusLogic.statusOf(e, DateTimeSection.nowKx()))
@@ -319,6 +361,13 @@ object EventApi:
    *  "Status proof: OK=200 OK | CREATED=201 | NOT_FOUND=404". */
   def statusProof: String =
     s"Status proof: OK=${Status.OK.code} ${Status.OK.description} | CREATED=${Status.CREATED.code} | NOT_FOUND=${Status.NOT_FOUND.code}"
+
+  /** SC5 proof fragment: reads the real, kotlinc-baked lens metadata only a genuinely-copied `Query$`
+   *  facade state can produce -- the same observable 40.1-03 hard-asserted. Only the QUERY lens is proven
+   *  here (see `statusLens`'s own KDoc above for why the PATH lens is never constructed at all). Uses the
+   *  idiomatic property spelling (`lens.meta.location`) -- `Http4kConsumerProofTest.kt:585-626` measured
+   *  that `lens.getMeta().getLocation()` does NOT resolve. Expected: "lens proof: query". */
+  def lensProof: String = s"lens proof: ${statusLens.meta.location}"
 
 // === 4. The real http4k server above + a plain JDK client exercising EventApi end-to-end ==================
 
@@ -426,6 +475,7 @@ object Main:
     println(s"routing DSL proof: EventApi's router class = ${EventApi.routerClassName}")
     println(EventApi.statusProof)
     println(EventApi.varargRoutesProof)
+    println(EventApi.lensProof)
     HttpSection.run(8089).foreach(println)
     println()
     println("Done -- all four libraries above are real, unmodified jars straight from Maven Central,")
