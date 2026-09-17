@@ -1,7 +1,7 @@
 # Architecture
 
-How Kettle turns a Kotlin JVM library into TASTY a Scala 3 compiler reads natively — both delivery paths, the
-shared translation pipeline, caching, and per-build-tool classpath substitution.
+How Kettle turns a Kotlin JVM library into TASTY a Scala 3 compiler reads natively — the generation paths,
+the shared translation pipeline, caching, and per-build-tool classpath substitution.
 
 See also: [`../README.md`](../README.md) (overview), [`MODULES.md`](MODULES.md) (module-by-module reference),
 [`USAGE.md`](USAGE.md) (adoption guide), [`FEATURE_PARITY.md`](FEATURE_PARITY.md) (status table),
@@ -19,10 +19,31 @@ There is no public, general-purpose TASTY writer to build on; `kettle-tasty-emit
 written directly against `dotty.tools.tasty`'s format constants (see
 [`tasty-version-target.md`](tasty-version-target.md) for exactly which TASTY version and why).
 
-## Two delivery paths, one shared core
+## Modules at a glance
 
-Kettle generates TASTY from Kotlin two structurally different ways, depending on who controls the Kotlin
-library's own build:
+- **`kettle-util`** — shared `Nullable`/`Reason` early-return helpers used across the other modules.
+- **`kettle-model`** — the language-neutral `KModule` IR plus the Scala 3 tree model both front ends target.
+- **`kettle-mapper`** — pure Kotlin-to-Scala-3 semantic translation over that IR.
+- **`kettle-tasty-emitter`** — the hand-built TASTY pickler plus the runtime-backing class-file passes.
+- **`kettle-metadata-frontend`** — the consumer-side front end (`@Metadata` + ASM, no kotlinc anywhere).
+- **`kettle-compiler-plugin`** — the author-side front end (Kotlin IR, via `IrGenerationExtension`).
+- **`kettle-consumer`** — `DerivedJarAssembler` plus the headless `ConsumerMain` CLI every delivery layer
+  shells out to.
+- **`kettle-consumer-support`** — tool-agnostic jar classification (`KotlinJarClassifier`) and the on-disk
+  `DerivedJarCache`.
+- **`kettle-gradle-plugin`** — both Gradle plugins: `dev.kettle` (author-side) and `dev.kettle.consumer`
+  (consumer-side).
+- **`kettle-sbt-plugin`** — the sbt consumer-side delivery layer; built with sbt, not Gradle.
+- **`kettle-mill-plugin`** — the Mill consumer-side delivery layer; built with Mill, not Gradle.
+- **`kettle-testkit`** — the shared three-tier verification harness; test-only, never shipped.
+
+Per-module responsibilities and dependency rules: [`MODULES.md`](MODULES.md).
+
+## Three generation paths, one shared core
+
+Kettle has three generation paths: two shipped Kotlin paths that differ only in how declarations are read
+in the first place, and a third, deferred Scala 2 path that has not been started. Which Kotlin path applies
+depends on who controls the Kotlin library's own build:
 
 ```mermaid
 flowchart TB
@@ -44,7 +65,7 @@ flowchart TB
 Both paths feed the **same** `kettle-model` IR, the **same** `kettle-mapper` semantic translation, and the
 **same** `kettle-tasty-emitter` pickler. Only the front end — how Kotlin declarations are read in the first
 place — differs. This is a deliberate, verified invariant: a differential-equivalence test harness
-(`kettle-metadata-frontend`'s test suite, v1.2 Phase 20) proves the metadata front end reconstructs a
+(`kettle-metadata-frontend`'s test suite) proves the metadata front end reconstructs a
 `KModule` structurally equal to what the IR front end produces for the same source, so every fidelity fix
 made once in `kettle-mapper`/`kettle-tasty-emitter` benefits both paths.
 
@@ -100,6 +121,16 @@ carries `skipped`, `frontEndDiagnostics`, and `mapperUnsupported` lists a caller
 same "refuse more, ship less" discipline the author-side path applies to genuinely unrepresentable Kotlin
 constructs (`UnsupportedFeature`, reported through the compiler's own `MessageCollector` as a `WARNING`,
 never escalated to an error — a diagnosable gap must never fail the user's own Kotlin build).
+
+### Path 3 — Scala 2 → TASTY (deferred, not started)
+
+A third generation path — reading an already-compiled **Scala 2** library from its `.class` files plus
+Scala 2's own pickled metadata, with no compiler plugin involved, and emitting TASTY through the same
+`kettle-mapper`/`kettle-tasty-emitter` core — is part of Kettle's intended scope but has not been started.
+The sequencing was deliberate: the Kotlin paths ship first because a Kotlin compiler plugin has full
+compiler access and was the faster route to proving the emission core. Nothing in the shared pipeline
+assumes a Kotlin-only front end; adding this path means adding a third extractor that produces a `KModule`,
+not changing anything downstream of it.
 
 ## The shared pipeline in detail
 
