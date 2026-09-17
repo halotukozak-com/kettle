@@ -160,7 +160,7 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
 
 - [ ] Phase 42: Core Docs Refresh (ARCHITECTURE/USAGE/MODULES) — 4 plans (3/4 complete)
 - [ ] Phase 43: Feature Parity Tables (Grounded Audit) — TBD plans
-- [ ] Phase 44: Blanket Gate Consolidation & Worktree Parallelism (0/3 plans)
+- [ ] Phase 44: Blanket Gate Consolidation & Worktree Parallelism (1/3 plans)
 - [ ] Phase 45: Test Execution Speedups (Flake Fix, JUnit5 Parallel, Config Cache) — TBD plans
 - [ ] Phase 46: dotc Context-Reuse Canary Spike (High-Risk, Canary-Gated) — TBD plans
 
@@ -243,7 +243,10 @@ Scala leg, both legs running concurrently in separate git worktrees instead of 8
   4. A real measured wall-clock time for the full blanket gate (both legs) is quoted before and after this
      phase's change, showing a real reduction.
 **Plans**: 3 plans
-- [ ] 44-01-PLAN.md — SC1 root `check` coverage-equivalence task-list diff + `.gate-worktrees/` gitignore
+- [x] 44-01-PLAN.md — SC1 root `check` coverage-equivalence task-list diff + `.gate-worktrees/` gitignore
+  — COMPLETE 2026-09-17: measured (0 tasks missing from root `check`'s 268-task graph vs. the
+  8-command gate's 187-task union, byte-identical graph on both Scala legs), `## Verdict: PASS`
+  in `evidence/44-01-check-coverage-diff.txt`; see `44-01-SUMMARY.md`.
 - [ ] 44-02-PLAN.md — `scripts/blanket-gate.sh` (ephemeral worktrees, concurrent legs, early cancel) + green / fail-and-cancel smoke proofs
 - [ ] 44-03-PLAN.md — real concurrent both-legs run, isolation + wall-clock evidence, `44-GATE-EVIDENCE.md`, bookkeeping
 
@@ -344,7 +347,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 5/5            | Complete    | 2026-09-17 |
 | 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 2/4            | In Progress | -          |
 | 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 0/TBD          | Not started | -          |
-| 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 0/3            | Not started | -          |
+| 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 1/3            | In Progress | -          |
 | 45. Test Execution Speedups                           | v1.6      | 0/TBD          | Not started | -          |
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 0/TBD          | Not started | -          |
 
