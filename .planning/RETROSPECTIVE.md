@@ -419,6 +419,111 @@
 
 ---
 
+## Milestone: v1.5 — Engine Gap Closure
+
+**Shipped:** 2026-09-17
+**Phases:** 7 (36, 37, 38, 39, 40, 40.1 inserted, 41) | **Plans:** 39 | **Timeline:** 2026-09-12 → 2026-09-17
+
+### What Was Built
+- Per-unit derivation robustness (Phase 36), then Lens/F-bound erasure fixes (Phase 37) and companion-
+  surface backing for `Status`/`Response` (Phase 38) — all real, measured JVM defects, all root-caused and
+  fixed with real fixture + real re-run against the actual triggering library.
+- Default-parameter bridge exposure (Phase 39) and generic-array vararg support (Phase 40, needing a
+  4-plan gap-closure wave after the first close measured a real overload-collision PARTIAL) closed the
+  remaining two of the original five v1.4-found gaps.
+- An urgent, real `VerifyError` finding (`Query$` facade supertype) inserted as decimal Phase 40.1 mid-
+  milestone, unblocking Phase 41's own Lens-API acceptance target — this milestone's own first use of the
+  `insert-phase` mechanism, mirroring v1.4's own Phase 34.1 precedent exactly.
+- Milestone acceptance (Phase 41): `examples/consumer-showcase` rewritten against the real API for all five
+  original gaps — 3/5 closed end-to-end, 2/5 honestly left PARTIAL against real, disclosed, out-of-scope
+  blockers, with two genuinely NEW engine findings (`Path$.of(...)`'s `NoSuchMethodError`, a
+  `json(WsMessage$Companion)` completion crash) surfaced rather than silently absorbed.
+- Milestone audit: status `tech_debt`, no critical blockers, including a retroactive `VERIFICATION.md`
+  backfill for Phase 38 (the only phase that had shipped without one).
+
+### What Worked
+- **"Honest non-tick" discipline held under real pressure, twice in one milestone** — VARARG-01 (Phase 40)
+  and EXAMPLE-02 (Phase 41) both shipped with a measured PARTIAL rather than a forced tick, each with a
+  precisely root-caused blocker recorded instead. The milestone audit independently re-verified both and
+  confirmed neither was actually a gap needing closure — just an honest record of a real limit.
+- **Decimal-phase insertion for an urgent mid-milestone finding, second confirmed use** (Phase 40.1, after
+  v1.4's Phase 34.1) — same mechanism, same clean integration, now a repeatable pattern rather than a
+  one-off.
+- **Background subagents resuming correctly across session interruptions** — plan 41-05's own long-running
+  (16-invocation) blanket gate was interrupted mid-flight twice by the harness process exiting; each resume
+  re-verified the last-confirmed step (fresh JUnit-XML re-parse, `git status`/`git diff` inspection) before
+  continuing, rather than trusting or blindly re-running a possibly-half-finished prior invocation. Zero
+  lost work, zero silently-corrupted evidence across both interruptions.
+- **Catching a known recurring hazard mid-resume, not after the fact** — resuming plan 41-05 after an
+  interruption re-triggered the stale `kettle.*Evidence.dir` regeneration bug (first logged Phase 37-03);
+  caught via `git status --porcelain` before committing, reverted via `git checkout --` each time, never
+  landed in a commit.
+- **A background research fork run in parallel with a long-running blanket gate** — the user asked for
+  test-suite-speed research while plan 41-05's own gate was still running; a read-only research agent
+  (explicitly forbidden from running gradle/sbt itself, to avoid contending with the live gate) produced
+  concrete, actionable findings without disturbing the in-flight measurement.
+
+### What Was Inefficient
+- **`gsd-tools milestone complete` corrupted `STATE.md`'s frontmatter on its very first use this
+  milestone** — despite v1.3 and v1.4's own retrospectives both already flagging this exact command class
+  as untrusted, it was invoked anyway at v1.5's own completion (the workflow's own default process step)
+  and reverted the entire carefully-maintained `last_activity` history block back to stale Phase-40-02
+  content. Caught immediately via `git diff` inspection and hand-reverted before committing, but this is the
+  THIRD milestone in a row this exact failure mode has been independently rediscovered (v1.3, v1.4, now
+  v1.5) rather than the underlying tool being fixed or the step being skipped by default.
+- **The milestone-end blanket gate (16 sequential Gradle invocations, 2 Scala legs) is confirmably ~2x
+  redundant** — commands 1-7 are a strict subset of command 8's own root `check`, so with `--rerun-tasks`
+  forcing every up-to-date check to miss, every module's suite ran twice per leg. This was the direct
+  trigger for the user's own test-suite-speed research request mid-Phase-41; the redundancy had apparently
+  gone unnoticed (or unaddressed) through v1.3's and v1.4's own equivalent closing gates.
+- **Phase 38 shipped without its own `VERIFICATION.md`** (only a self-authored `GATE-EVIDENCE.md`) — the
+  same category of gap v1.4's retrospective already flagged for Phase 34.1, now recurring for a DIFFERENT
+  phase in the very next milestone. The milestone-audit-time retroactive backfill worked (confirmed the
+  phase's own claims held up), but the underlying pattern — a phase closing without independent
+  verification — has now happened in two consecutive milestones.
+
+### Patterns Established
+- **Second confirmed use of decimal-phase insertion for an urgent mid-milestone finding** (Phase 40.1) —
+  the mechanism from v1.4's Phase 34.1 generalizes cleanly to a second, unrelated kind of finding (a
+  `VerifyError` blocking a downstream phase's own acceptance target, rather than a tag-confusion bug found
+  while building a showcase).
+- **Resuming an interrupted background plan by re-verifying the last-confirmed step, not trusting or
+  restarting blindly** — established this milestone (plan 41-05, twice), directly useful for any future
+  long-running, interruption-prone closing gate.
+- **Running read-only research in parallel with a live, long-running gate, explicitly forbidden from
+  invoking the same build tool** — avoids resource contention (shared Gradle daemon/build cache) while
+  still making productive use of otherwise-idle orchestrator time.
+
+### Key Lessons
+1. `gsd-tools milestone complete` (and the whole state-mutating subcommand class) remains confirmed-
+   untrusted for THIS THIRD milestone in a row (v1.3, v1.4, v1.5) — the fix that would actually stick is
+   either patching the underlying regex-based STATE.md regeneration, or making hand-archival the documented
+   default for this project rather than something each milestone's close has to independently rediscover.
+2. A milestone-end blanket gate built from N module-scoped commands PLUS a root `check` is redundant
+   whenever the root task already depends on all N — collapsing to just the root command (with the same
+   `--rerun-tasks` freshness guarantee) should be the default shape for any future closing-gate template,
+   not something each phase re-derives.
+3. "Does every phase have an independently-authored `VERIFICATION.md`, not just its own `GATE-EVIDENCE.md`"
+   needs to be checked at EACH PHASE'S OWN CLOSE, not only at milestone-audit time — this is the second
+   consecutive milestone (v1.4 Phase 34.1, v1.5 Phase 38) this exact gap was only caught retroactively.
+4. The "honest non-tick" pattern (VARARG-01, EXAMPLE-02) is now proven across two different phases in the
+   same milestone, not just a one-off — worth keeping as a first-class, expected outcome shape in any future
+   closing-plan template, not something each closing plan has to re-justify from first principles.
+
+### Cost Observations
+- Sessions: this milestone spanned multiple sessions/session restarts, including plan 41-05's own gate
+  being interrupted mid-flight twice by the harness process exiting — both resumed successfully with real
+  re-verification of the last-confirmed step before continuing.
+- The milestone-end blanket gate (16 invocations, 2 legs) was the single largest wall-clock cost in the
+  milestone's closing phase — directly motivated the user's own test-suite-speed research request, now
+  captured for a future milestone's scoping rather than acted on immediately (deliberately, to avoid
+  interrupting v1.5's own close).
+- Model mix: planning/research/closing-heavy documentation work on `sonnet` per this project's model
+  profile; multiple background subagent forks used for parallel research (test-speed, compiler-warm-reuse
+  feasibility) explicitly scoped read-only to avoid contending with the live blanket gate.
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -430,6 +535,7 @@
 | v1.2 | several | 6 (19-24) | Shipped a second, architecturally distinct TASTY-generation path (consumer-side, from a plain published jar) reusing the same `kettle-mapper`/`kettle-tasty-emitter` cores unchanged; introduced the differential-equivalence harness (structural proof a new front-end matches an existing oracle) and the Gradle-artifact-transform delivery pattern later reused (as a template, not code) by v1.3's sbt/Mill plugins |
 | v1.3 | several | 5 (25-29) | Extended delivery (not fidelity) to two more build tools via a shared extraction-first module (`kettle-consumer-support`); formalized "foundation-spike phase before parallel target-specific phases" as a repeatable pattern (v1.2 Phase 19 → v1.3 Phase 26); confirmed `gsd-tools`' state-mutation corruption extends beyond the three previously-named subcommands to `milestone complete` too — the whole class is now treated as untrusted, not just a specific denylist |
 | v1.4 | multiple | 7 (30-35 + 34.1) | First milestone since v1.2 Phase 22 to lift the frozen-engine boundary, deliberately; introduced decimal-phase INSERTION for a genuine mid-milestone finding (34.1, via `/gsd:insert-phase`) and the mid-phase plan-renumbering convention that goes with it; the ENTIRE milestone hand-archived at close (no `gsd-tools milestone complete`) after v1.3's own corruption incident with that exact command; a retroactive `gsd-verifier` run closed a real verification gap (34.1) discovered only at milestone-audit time |
+| v1.5 | multiple | 7 (36-41 + 40.1) | Second confirmed use of decimal-phase INSERTION (40.1) for an urgent mid-milestone `VerifyError` finding; `gsd-tools milestone complete` was invoked anyway (the workflow's own default) and corrupted `STATE.md`'s history block on first use — caught via `git diff`, hand-reverted, THIRD milestone in a row this exact command class has failed; a retroactive `VERIFICATION.md` backfill closed a real gap (Phase 38) discovered only at milestone-audit time, the SECOND consecutive milestone this exact pattern recurred (v1.4 Phase 34.1, v1.5 Phase 38); established resuming an interrupted background plan by re-verifying the last-confirmed step rather than restarting blindly |
 
 ### Cumulative Quality
 
@@ -440,6 +546,7 @@
 | v1.2 | 1492 (5-class differential-equivalence suite, both legs, at Phase 24's closing gate) | Rung-3 for every ticked requirement; real published Arrow + a real two-kotlinc-major version-skew slice, both Scala 3 matrix legs, `-Ycheck:all` clean both legs | `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main` byte-unchanged the whole milestone except one pre-blessed Phase-22 exception |
 | v1.3 | 28 classes / 59 tests (full `:kettle-gradle-plugin` suite at Phase 29's closing gate, `--rerun`) | Rung-3 for every ticked requirement — real sbt/Mill/scala-cli subprocess build → real derived jar → real scalac compile → real JVM execution, never typecheck-only, for all 13 requirements | `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`/`kettle-consumer` `src/main` byte-unchanged the WHOLE milestone, zero exceptions (stricter than v1.2's one pre-blessed exception) |
 | v1.4 | 224 classes / 1614 tests (full 8-module both-legs gate at Phase 35's closing gate, both `3.3.8`/`3.9.0` legs, `UNATTRIBUTED DELTAS: 0`) | Rung-3 for every ticked requirement — real fixture + real re-run against the actual triggering library for every engine fix, real derive → real scalac compile → real JVM execution for the milestone-acceptance and matrix-bump requirements, all 15 requirements | Engine `src/main` LIFTED deliberately (first time since v1.2 Phase 22) for Phases 30-34.1 — every fix's own frozen-boundary claim held (exactly the files each phase's own plan declared); Phase 35 then re-proved ZERO Kettle engine `src/main` drift across all 10 modules, a stricter bar than any single fix phase's own result |
+| v1.5 | 268 classes / 1800 tests (full 8-module both-legs gate at Phase 41's own plan 41-05 closing gate, both `3.3.8`/`3.9.0` legs, 0 failures/0 errors, delta vs. v1.4's Phase 38 baseline fully attributed to Phases 39/40/40.1's own new test files) | Rung-3 for 8/9 requirements (real derive → real scalac compile → real JVM execution, both matrix legs); EXAMPLE-02 itself measured 3/5 ROADMAP criteria PASS, 2/5 honestly PARTIAL against real, disclosed, out-of-scope blockers — not rounded up | Engine `src/main` LIFTED for Phases 36-40.1 (the fix work itself); Phase 41's own closing rewrite held ZERO Kettle engine `src/main` files touched across all five of its own plans — the example project's own `Main.scala` was the only file, matching v1.4 Phase 34's own real-library milestone-acceptance precedent |
 
 ### Top Lessons (Verified Across Milestones)
 
@@ -466,3 +573,10 @@
 7. Missing verification artifacts (an interrupted `gsd-verifier` run, a rate limit, a crash) should be
    caught and retried at the NEXT opportunity, not left to surface as a milestone-audit-time surprise —
    v1.4's own audit had to retroactively verify Phase 34.1 before it could declare the milestone passed.
+8. `gsd-tools`' state-mutating subcommands (`milestone complete` included) stay untrusted no matter how many
+   times this gets rediscovered — v1.3, v1.4, AND v1.5 each independently hit the same STATE.md/ROADMAP.md
+   corruption on first use that milestone. Verify-and-hand-fix via `git diff` immediately after any such
+   call, every time, rather than assuming a fix landed silently between milestones. Relatedly: "does every
+   phase have an independent `VERIFICATION.md`, not just its own self-authored `GATE-EVIDENCE.md`" needs
+   checking at each phase's own close, not just at milestone-audit time — v1.4 (Phase 34.1) and v1.5
+   (Phase 38) both only caught this retroactively.
