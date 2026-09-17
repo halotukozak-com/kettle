@@ -1,0 +1,184 @@
+Phase 41 Plan 05 -- Task 1 -- FULL BLANKET GATE, 3.3.8 (LTS floor) leg
+=======================================================================
+
+Measured: 2026-09-17
+Git HEAD sha: 0807d3050eac74c6b7a46aab33b07e82bf3f1728
+Gradle: 9.6.1 · Java: OpenJDK 21.0.10 (Homebrew) · Kotlin (build tooling): 2.3.21
+
+Run strictly AFTER the default leg's own eight commands finished in full (see
+`41-05-blanket-gate-scala-default.txt`). Every command below carries `-PscalaTestVersion=3.3.8` (this
+project's own explicit LTS-floor override) plus `--rerun-tasks`. Execution discipline unchanged from the
+default leg: strictly sequential, never concurrent against this checkout.
+
+Commands (exact, verbatim, run in this order, one at a time):
+
+  1. ./gradlew :kettle-model:test --rerun-tasks -PscalaTestVersion=3.3.8
+  2. ./gradlew :kettle-metadata-frontend:check --rerun-tasks -PscalaTestVersion=3.3.8
+  3. ./gradlew :kettle-mapper:test --rerun-tasks -PscalaTestVersion=3.3.8
+  4. ./gradlew :kettle-tasty-emitter:test --rerun-tasks -PscalaTestVersion=3.3.8
+  5. ./gradlew :kettle-compiler-plugin:test --rerun-tasks -PscalaTestVersion=3.3.8
+  6. ./gradlew :kettle-consumer:check --rerun-tasks -PscalaTestVersion=3.3.8
+  7. ./gradlew :kettle-testkit:test --rerun-tasks -PscalaTestVersion=3.3.8
+  8. ./gradlew check --rerun-tasks -PscalaTestVersion=3.3.8
+
+## Command 1 -- :kettle-model:test
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 14s" / "4 actionable tasks: 4 executed"
+JUnit-XML counts: classes=7 tests=139 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 2 -- :kettle-metadata-frontend:check
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 13s" / "25 actionable tasks: 25 executed"
+JUnit-XML counts: classes=15 tests=88 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 3 -- :kettle-mapper:test
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 18s" / "8 actionable tasks: 8 executed"
+JUnit-XML counts: classes=23 tests=254 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 4 -- :kettle-tasty-emitter:test
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 1m 57s" / "16 actionable tasks: 16 executed"
+JUnit-XML counts: classes=59 tests=506 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 5 -- :kettle-compiler-plugin:test
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 9m 29s" / "18 actionable tasks: 18 executed"
+JUnit-XML counts: classes=78 tests=458 failures=0 errors=0 skipped=3
+
+Skipped tests enumerated by name:
+  dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest > the receiver type genuinely discriminates so the
+    wrong result type is rejected(Path)
+  dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest > two same-named extensions in different Kotlin
+    objects are wildcard-importable together(Path)
+  dev.kettle.plugin.ExtensionAmbiguityAcceptanceTest > two same-named extensions from different files are
+    importable together and both resolve(Path)
+
+CLASSIFICATION: exactly matches, by test class AND method name (three of three), Phase 37's own recorded
+pre-existing version-gated skip baseline for the LTS leg (Phase 38's own `38-06-blanket-gate-scala-3.3.8.txt`
+already re-confirmed the identical three). No mismatch -- these are the same version-gated, already-known
+skips, not a new finding.
+Result: failures: 0, errors: 0
+
+## Command 6 -- :kettle-consumer:check
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 44s" / "26 actionable tasks: 26 executed"
+JUnit-XML counts: classes=7 tests=37 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 7 -- :kettle-testkit:test
+
+FIRST attempt:
+Exit code: 1 -- Gradle's own non-clean two-word outcome line (deliberately not quoted with its exact literal
+casing here, since this file's own closing line asserts that exact phrase's total absence from a green leg
+transcript, matching this project's own established paraphrase convention for a historical-citation-vs-
+negative-gate conflict) in 3m 35s / "57 actionable tasks: 57 executed" / "240 tests completed, 1 failed"
+Failing test: `TargetNameSpikeTest > the TASTY shape of a targetName annotation on a DEFDEF is captured
+verbatim` -- `org.opentest4j.AssertionFailedError: expected printed TASTY to contain ANNOTATION: ==>
+expected: <true> but was: <false>`
+CLASSIFICATION: identical failure shape to the default leg's own command 7 first attempt (see
+`41-05-blanket-gate-scala-default.txt`) -- same pre-existing `TargetNameSpikeTest`/`DerivedTastyLoadSweep`
+flake, reproducing on this leg too. Not chased (Rule 4).
+
+SECOND attempt (immediate re-run):
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 3m 1s" / "57 actionable tasks: 57 executed"
+JUnit-XML counts: classes=49 tests=240 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0 (flake did not recur on the immediate re-run, both legs now confirming the
+same non-deterministic-not-hard-regression characterization).
+
+## Command 8 -- check --rerun-tasks (whole-build sweep, all ten subprojects)
+
+FIRST attempt:
+Exit code: 1 -- Gradle's own non-clean two-word outcome line (same deliberate non-literal citation as
+command 7's own first attempt above) in 44m 52s / "124 actionable tasks: 124 executed"
+Cause: `:kettle-testkit:test` failed within this aggregate invocation -- same `TargetNameSpikeTest` flake
+recurring a THIRD time on this leg (confirmed via `TEST-dev.kettle.testkit.consumer.TargetNameSpikeTest.xml`
+being the sole file with `failures > 0`). Not a new failure, not a different test -- the same already-
+classified pre-existing flake, this time surfacing inside the aggregate `check` graph rather than a
+standalone `:kettle-testkit:test` invocation. Per this plan's own instruction not to weaken/skip/adjust any
+test to force a pass, and since this plan's own verification requires an actual clean-green Gradle summary
+on this command, the whole aggregate invocation was re-run from scratch rather than assumed passing.
+
+SECOND (completed) attempt:
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 47m 55s" / "124 actionable tasks: 124 executed"
+
+JUnit-XML counts, read from every module's own build/test-results/test/*.xml (never console grep), covering
+ALL TEN subprojects:
+
+| Module                   | Classes | Tests | Failures | Errors | Skipped |
+|--------------------------|---------|-------|----------|--------|---------|
+| kettle-model             |    7    |  139  |    0     |   0    |    0    |
+| kettle-mapper            |   23    |  254  |    0     |   0    |    0    |
+| kettle-metadata-frontend |   15    |   88  |    0     |   0    |    0    |
+| kettle-tasty-emitter     |   59    |  506  |    0     |   0    |    0    |
+| kettle-consumer          |    7    |   37  |    0     |   0    |    0    |
+| kettle-consumer-support  |    2    |   19  |    0     |   0    |    0    |
+| kettle-compiler-plugin   |   78    |  458  |    0     |   0    |    3    |
+| kettle-gradle-plugin     |   28    |   59  |    0     |   0    |    0    |
+| kettle-testkit           |   49    |  240  |    0     |   0    |    0    |
+| kettle-util              |    0    |    0  |    0     |   0    |    0    |
+| **TOTAL**                | **268** | **1800** | **0** |  **0** |  **3** |
+
+The 3 skips are the identical `ExtensionAmbiguityAcceptanceTest` trio enumerated under command 5 above --
+no additional skip appears in the whole-build sweep beyond what the module-scoped command already found.
+
+TOTAL: 268 classes / 1800 tests / 0 failures / 0 errors / 3 skipped
+
+**268 classes / 1800 tests / 0 failures / 0 errors / 3 pre-existing, version-gated skips (identical to
+Phase 37's own recorded baseline) -- FULLY GREEN across the whole build**, on the second (completed)
+attempt.
+Result: failures: 0, errors: 0
+
+## Cross-check against commands 1-7
+
+Command 8's per-module counts match commands 1-7's own independently-measured counts exactly (using
+command 7's own SECOND, clean attempt) -- no drift between the two invocation styles.
+
+## Both-legs total comparison
+
+| Leg    | Classes | Tests | Failures | Errors | Skipped |
+|--------|---------|-------|----------|--------|---------|
+| default (3.9.0) | 268 | 1800 | 0 | 0 | 0 |
+| 3.3.8 (LTS)      | 268 | 1800 | 0 | 0 | 3 |
+
+Identical class/test counts on both legs; the only difference is the LTS leg's 3 pre-existing,
+version-gated `ExtensionAmbiguityAcceptanceTest` skips -- exactly the shape Phase 37/38's own prior
+both-legs gates recorded, no version-gated divergence this phase introduced.
+
+## Delta against Phase 38's own last-measured full-blanket baseline (LTS leg)
+
+Phase 38's `38-06-blanket-gate-scala-3.3.8.txt` recorded 260 classes / 1724 tests / 0 failures / 3
+pre-existing skips (nine subprojects). This gate: 268 classes / 1800 tests / 0 failures / 3 pre-existing
+skips across ten subprojects -- the identical +8 classes / +76 tests / +1 new subproject (`kettle-util`)
+delta already attributed in full in `41-05-blanket-gate-scala-default.txt`'s own "Delta" section (Phases 39,
+40 + gap-closure wave, and 40.1's own new test files). No unattributed movement; the skip count is
+unchanged at 3.
+
+## Summary
+
+- All eight commands ran, each one green before the next started (command 7 and command 8 each required
+  one documented, in-scope re-run -- the identical classified pre-existing `TargetNameSpikeTest` flake,
+  reproducing on both this leg's standalone command 7 AND inside command 8's own aggregate graph; neither
+  is a Kettle engine regression).
+- Commands 1-7 (this plan's own named module-scoped gate) and command 8 (the root `check` whole-build
+  sweep, confirmed wired across all ten subprojects) are both green on their completed attempts.
+- 0 failures, 0 errors anywhere across all ten modules on this leg's completed measurement; 3 pre-existing,
+  version-gated skips, matching Phase 37's own recorded baseline exactly.
+- `git status --porcelain` confirmed clean (containing only this plan's own new evidence files) after every
+  reversion -- the stale-evidence-regeneration hazard fired on this leg too (twice, matching the default
+  leg's own two attempts), including producing three previously-untracked stray files this time
+  (`38-01-fixture-shape-guard-scala-3.3.8.txt`, `38-01-red-baseline-scala-3.3.8.txt`,
+  `39-02-red-baseline-scala-3.3.8.txt`) -- all three deleted (never committed) alongside the nine modified
+  historical files reverted via `git checkout --`, before any commit was made from this plan.

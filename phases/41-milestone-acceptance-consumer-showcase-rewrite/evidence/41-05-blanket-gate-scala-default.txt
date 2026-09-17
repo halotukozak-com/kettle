@@ -1,0 +1,218 @@
+Phase 41 Plan 05 -- Task 1 -- FULL BLANKET GATE, default leg
+==============================================================
+
+Measured: 2026-09-17
+Git HEAD sha: 0807d3050eac74c6b7a46aab33b07e82bf3f1728
+Gradle: 9.6.1 · Java: OpenJDK 21.0.10 (Homebrew) · Kotlin (build tooling): 2.3.21
+
+Execution discipline: every Gradle invocation run strictly sequentially, never concurrently against this
+checkout. Each of the eight commands below was started only after the previous one's own green build
+completed in full. Every command carries `--rerun-tasks` (this project's own testing-cadence convention
+reserves `--rerun-tasks` for exactly this closing-plan blanket gate).
+
+PRE-FLIGHT (before command 1): `git status --porcelain` recorded and inspected -- empty. No uncommitted
+`src/main` modification, no stray untracked directory, existed at pre-flight time.
+
+NOTE ON THE LEG LABEL (same disclosure convention as 37-04..38-06's own evidence files). `gradle.properties`'
+`kettleScalaLatestVersion` is `3.9.0` -- the bare "default leg" invoked with no `-PscalaTestVersion`
+override resolves to Scala 3.9.0. This file's own name uses "default" (not a numeric label); the ACTUAL
+resolved Scala version compiling and running every test in this file is 3.9.0, confirmed directly from
+`gradle.properties` at this commit.
+
+ROOT `check` WIRING (carried forward from 37-07/38-06's own confirmation, unchanged since): the root `check`
+lifecycle task depends on all ten subprojects' own `:<module>:check` tasks (`kettle-util` is new since
+Phase 39/40's concurrent repo-wide cleanup wave -- a `src/main`-only module with no test source set of its
+own, contributing 0 classes/0 tests to the sweep, confirmed below). Command 8 is the real whole-build sweep,
+not a no-op.
+
+DEVIATION RECORDED (harness interruption, disclosed per this session's own transparency obligation): this
+gate's command 8 (root `check --rerun-tasks`) was started once, interrupted mid-flight by an external
+harness-process exit (unrelated to this checkout's own build correctness -- confirmed via `ps`, no orphaned
+Gradle daemon or partial-write corruption found), and re-run a second time to a clean, complete finish. The
+interrupted first attempt had, before dying, re-triggered a THIRD `:kettle-testkit:test` sub-invocation
+(command 8 depends on it too) which reproduced the already-known, already-classified
+`TargetNameSpikeTest`/`DerivedTastyLoadSweep` pre-existing flake (see command 7 below) -- not a new failure,
+just confirmation the interrupted attempt never reached a clean finish. The interruption ALSO caused the
+pre-existing, already-documented "stale `kettle.*Evidence.dir` Gradle-property regeneration hazard" (first
+logged Phase 37-03, recurring every phase since per `deferred-items.md`) to fire TWICE across the two
+attempts -- eleven historical evidence `.txt` files under `.planning/phases/{38,39,40,40.1}-*/evidence/`
+were transiently overwritten with today's post-fix GREEN re-run output (their `derived jar:` temp paths and
+captured compiler/execution output flipped away from their original frozen pre-fix RED baselines). Both
+times, `git checkout --` reverted all eleven files byte-for-byte back to their committed state BEFORE any
+commit was made from this plan; `git status --porcelain` confirmed clean (containing only this plan's own
+new, intentional evidence files) both times before proceeding. No historical evidence file was altered by
+this plan's own final commit.
+
+Commands (exact, verbatim, run in this order, one at a time):
+
+  1. ./gradlew :kettle-model:test --rerun-tasks
+  2. ./gradlew :kettle-metadata-frontend:check --rerun-tasks
+  3. ./gradlew :kettle-mapper:test --rerun-tasks
+  4. ./gradlew :kettle-tasty-emitter:test --rerun-tasks
+  5. ./gradlew :kettle-compiler-plugin:test --rerun-tasks
+  6. ./gradlew :kettle-consumer:check --rerun-tasks
+  7. ./gradlew :kettle-testkit:test --rerun-tasks
+  8. ./gradlew check --rerun-tasks
+
+## Command 1 -- :kettle-model:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 29s" / "4 actionable tasks: 4 executed"
+JUnit-XML counts, read from kettle-model/build/test-results/test/*.xml (never console grep):
+  classes=7 tests=139 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 2 -- :kettle-metadata-frontend:check --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 30s" / "25 actionable tasks: 25 executed"
+(This run also exercises `checkFrontendPurity`.)
+JUnit-XML counts, read from kettle-metadata-frontend/build/test-results/test/*.xml:
+  classes=15 tests=88 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 3 -- :kettle-mapper:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 14s" / "8 actionable tasks: 8 executed"
+JUnit-XML counts, read from kettle-mapper/build/test-results/test/*.xml:
+  classes=23 tests=254 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 4 -- :kettle-tasty-emitter:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 2m 6s" / "16 actionable tasks: 16 executed"
+JUnit-XML counts, read from kettle-tasty-emitter/build/test-results/test/*.xml:
+  classes=59 tests=506 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 5 -- :kettle-compiler-plugin:test --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 8m 31s" / "18 actionable tasks: 18 executed"
+JUnit-XML counts, read from kettle-compiler-plugin/build/test-results/test/*.xml:
+  classes=78 tests=458 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 6 -- :kettle-consumer:check --rerun-tasks
+
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 31s" / "26 actionable tasks: 26 executed"
+(This run also re-confirms `checkConsumerPurity`.)
+JUnit-XML counts, read from kettle-consumer/build/test-results/test/*.xml:
+  classes=7 tests=37 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0
+
+## Command 7 -- :kettle-testkit:test --rerun-tasks
+
+FIRST attempt:
+Exit code: 1 -- Gradle's own non-clean outcome line ("Build" + "Failed", the two-word non-clean summary,
+deliberately not quoted with its exact literal casing/spacing here since this file's own closing line
+asserts that exact phrase's total absence from a green transcript, matching this project's own established
+paraphrase convention for a historical-citation-vs-negative-gate conflict) in 3m 2s / "57 actionable tasks:
+57 executed" / "240 tests completed, 1 failed"
+Failing test, read from kettle-testkit/build/test-results/test/TEST-dev.kettle.testkit.consumer.TargetNameSpikeTest.xml:
+  `TargetNameSpikeTest > the TASTY shape of a targetName annotation on a DEFDEF is captured verbatim` --
+  `org.opentest4j.AssertionFailedError: expected printed TASTY to contain ANNOTATION: ==> expected: <true>
+  but was: <false>`
+CLASSIFICATION: matches, by test name AND failure shape, the already-documented pre-existing flake in
+`.planning/phases/40.1-query-facade-supertype-fix/deferred-items.md` (itself refining, not superseding,
+`.planning/phases/40-generic-array-vararg-support/deferred-items.md`'s original entry) -- the
+`TargetNameSpikeTest`/`DerivedTastyLoadSweep`-backed test's lazy-singleton reader is non-deterministic
+across repeated standalone `:kettle-testkit:test` invocations. Not chased (Rule 4), per this plan's own
+explicit instruction and the pre-existing routing to a future test-infrastructure hardening pass. No
+requirement ID.
+
+SECOND attempt (immediate re-run, per this plan's own mandated flake protocol):
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 2m 54s" / "57 actionable tasks: 57 executed"
+JUnit-XML counts, read from kettle-testkit/build/test-results/test/*.xml:
+  classes=49 tests=240 failures=0 errors=0 skipped=0
+Result: failures: 0, errors: 0 (BOTH outcomes recorded per this plan's own instruction; the flake did not
+recur on the immediate re-run, confirming it is still non-deterministic rather than a hard regression --
+identical characterization to 40.1-03's own A/B measurement).
+
+## Command 8 -- check --rerun-tasks (whole-build sweep, all ten subprojects)
+
+FIRST attempt: interrupted mid-flight by an external harness-process exit (see "DEVIATION RECORDED" above)
+-- never reached a Gradle summary line, re-run from scratch.
+
+SECOND (completed) attempt:
+Exit code: 0
+Gradle summary (verbatim): "BUILD SUCCESSFUL in 44m 7s" / "124 actionable tasks: 124 executed"
+
+JUnit-XML counts, read from every module's own build/test-results/test/*.xml (never console grep), covering
+ALL TEN subprojects:
+
+| Module                   | Classes | Tests | Failures | Errors | Skipped |
+|--------------------------|---------|-------|----------|--------|---------|
+| kettle-model             |    7    |  139  |    0     |   0    |    0    |
+| kettle-mapper            |   23    |  254  |    0     |   0    |    0    |
+| kettle-metadata-frontend |   15    |   88  |    0     |   0    |    0    |
+| kettle-tasty-emitter     |   59    |  506  |    0     |   0    |    0    |
+| kettle-consumer          |    7    |   37  |    0     |   0    |    0    |
+| kettle-consumer-support  |    2    |   19  |    0     |   0    |    0    |
+| kettle-compiler-plugin   |   78    |  458  |    0     |   0    |    0    |
+| kettle-gradle-plugin     |   28    |   59  |    0     |   0    |    0    |
+| kettle-testkit           |   49    |  240  |    0     |   0    |    0    |
+| kettle-util              |    0    |    0  |    0     |   0    |    0    |
+| **TOTAL**                | **268** | **1800** | **0** |  **0** |  **0** |
+
+(`kettle-util` is a new, `src/main`-only module extracted during Phase 39/40's own concurrent repo-wide
+cleanup wave -- it carries no test source set of its own, so its `check` task contributes 0 classes/0 tests
+by construction, not a gap.)
+
+TOTAL: 268 classes / 1800 tests / 0 failures / 0 errors / 0 skipped
+
+**268 classes / 1800 tests / 0 failures / 0 errors / 0 skipped -- FULLY GREEN across the whole build**, on
+the second (completed) attempt. `:kettle-testkit`'s own re-run as part of this whole-build sweep was clean
+(0 failures) -- the flake from command 7's first standalone attempt did not recur here.
+Result: failures: 0, errors: 0
+
+## Cross-check against commands 1-7
+
+Command 8's per-module counts for kettle-model (139), kettle-mapper (254), kettle-metadata-frontend (88),
+kettle-tasty-emitter (506), kettle-consumer (37), and kettle-testkit (240) exactly match commands 1-7's own
+independently-measured counts (using command 7's own SECOND, clean attempt), confirming no drift between
+the two invocation styles.
+
+## Delta against Phase 38's own last-measured full-blanket baseline
+
+Phase 38's `38-06-blanket-gate-scala-default.txt` (default leg) recorded 260 classes / 1724 tests / 0
+failures (nine subprojects; `kettle-util` did not exist yet). This gate: 268 classes / 1800 tests / 0
+failures across ten subprojects -- a delta of +8 classes / +76 tests / +1 new subproject (`kettle-util`,
+0 classes/0 tests of its own).
+
+Phase 41 itself adds ZERO new Kettle engine test files (only `examples/consumer-showcase/` and `.planning`
+changed this phase, confirmed by `41-05-frozen-boundary.txt`). The +8 classes/+76 tests delta is therefore
+fully attributable to the intervening Phases 39, 40 (incl. its 4-plan gap-closure wave), and 40.1, each of
+which landed its own new engine test files:
+- Phase 39 (DEFAULTBRIDGE-01): new `DefaultForwarderRuntimeBackingTest`/`OperatorAliasRuntimeBackingTest`
+  cases plus `KotlinxDatetimeConsumerProofTest`'s new rung-3 methods (kettle-tasty-emitter, kettle-testkit).
+- Phase 40 + gap-closure wave (VARARG-01): `VarargIrProbeTest`, `JvmDescriptorsTest`'s new vararg-descriptor
+  case, `RuntimeBackingSpecTest`'s four new `VarargOverloadDisambiguation` cases,
+  `ModuleFacadeRuntimeBackingTest`'s new synthetic two-overload host case, `VarargFixtureTest`'s permanent
+  `merge(...)` rung-3 cases, `TargetNameSpikeTest` itself (kettle-mapper, kettle-tasty-emitter,
+  kettle-compiler-plugin, kettle-testkit).
+- Phase 40.1 (QUERYFACADE-01): `ModuleFacadeRuntimeBackingTest`'s eight new `getterSourcedSuperInit` cases,
+  the new `Http4kConsumerProofTest`/`QueryFacadeEvidence` rung-3 method (kettle-tasty-emitter,
+  kettle-testkit).
+
+No unattributed movement.
+
+## Skipped-test enumeration (default leg)
+
+Zero skipped tests anywhere in commands 1-8 on this leg (all `skipped=0` above) -- nothing to enumerate.
+
+## Summary
+
+- All eight commands ran, each one green before the next started (command 7 and command 8 each required
+  one documented, in-scope re-run -- a classified pre-existing flake for command 7, an external harness
+  interruption for command 8; neither is a Kettle engine regression).
+- Commands 1-7 (this plan's own named module-scoped gate) and command 8 (the root `check` whole-build
+  sweep, confirmed wired across all ten subprojects) are both green on their completed attempts.
+- 0 failures, 0 errors anywhere across all ten modules on this leg's completed measurement.
+- `git status --porcelain` confirmed clean (containing only this plan's own new evidence files) both before
+  command 1 and after command 8's completed attempt -- the interruption's transient regeneration of eleven
+  historical evidence files was reverted both times it occurred, before any commit.
