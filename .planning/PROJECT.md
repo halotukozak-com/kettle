@@ -320,12 +320,32 @@ See `.planning/milestones/v1.5-ROADMAP.md`, `.planning/milestones/v1.5-REQUIREME
 
 </details>
 
-## Current Milestone
+## Current Milestone: v1.6 Docs & Test Speed
 
-*(None active — run `/gsd:new-milestone` to scope the next one. Candidates surfaced from v1.5: the two new
-engine findings above, test-suite speed (user request, 2026-09-17 — see
-[[project_kettle_test_speed_research_findings]] memory for research already done), and Kotlin `suspend`
-function support (user request, 2026-09-16 — see [[project_kettle_suspend_functions_deferred]] memory).)*
+**Goal:** Two independent tracks, run in parallel: (1) bring the user-facing `docs/` directory current with
+everything shipped through v1.5 — architecture, usage, module inventory, and an honest, terse two-table
+feature-parity view (supported + how; unsupported + why) — and (2) act on the test-suite-speed research
+already done during v1.5's close, cutting the milestone-end blanket gate's own wall-clock cost. Neither
+track touches the other's files, so both can be planned/executed concurrently rather than sequenced.
+
+**Target features:**
+- `docs/ARCHITECTURE.md`, `docs/USAGE.md`, `docs/MODULES.md` updated to reflect the real, current state
+  through v1.5 (all last touched 2026-09-12, before v1.5's own work landed).
+- `docs/FEATURE_PARITY.md` gains two new, terse tables: every supported Kotlin construct with a one-sentence
+  "how," and every known gap/deferred/out-of-scope item with a one-sentence "why not" — grounded in the
+  actual current module source trees and real `GATE-EVIDENCE.md` files across v1.0-v1.5, not just planning
+  prose (per [[project_kettle_requirements_bug]], planning prose sometimes ticks early).
+- The milestone-end blanket gate collapsed from 8 module commands + root `check` to just root `check` per
+  leg (~2x), both Scala matrix legs run concurrently in separate worktrees (~2x more), the
+  `TargetNameSpikeTest` flake's root cause fixed, JUnit5 parallel execution enabled for fast/low-risk
+  modules, a `configuration-cache` spike, and a canary-gated `dotc` `Context`-reuse spike scoped to a single
+  test class.
+
+Not in this milestone (deferred, tracked, not forgotten): the two NEW engine findings from Phase 41
+(`Path$.of(...)`'s `NoSuchMethodError`, the `json(WsMessage$Companion)` completion crash) and Kotlin
+`suspend` function support — see [[project_kettle_suspend_functions_deferred]] memory. Full docs scope
+history: [[project_kettle_full_docs_request]] memory. Full test-speed research:
+[[project_kettle_test_speed_research_findings]] memory.
 
 ## Requirements
 
@@ -493,8 +513,18 @@ function support (user request, 2026-09-16 — see [[project_kettle_suspend_func
 
 ### Active
 
-*(None — run `/gsd:new-milestone` to scope the next milestone.)* Candidates surfaced from v1.5's own
-tech-debt review (`.planning/milestones/v1.5-MILESTONE-AUDIT.md`):
+**v1.6 (this milestone):**
+- [ ] `docs/ARCHITECTURE.md`/`USAGE.md`/`MODULES.md` updated current through v1.5
+- [ ] `docs/FEATURE_PARITY.md` gains a terse two-table feature-parity view (supported + how; unsupported +
+  why)
+- [ ] Milestone-end blanket gate collapsed to one command per leg, both legs run concurrently
+- [ ] `TargetNameSpikeTest` flake fixed at its root cause
+- [ ] JUnit5 parallel execution for fast/low-risk modules
+- [ ] `configuration-cache` spike
+- [ ] Canary-gated `dotc` `Context`-reuse spike (single test class scope only)
+
+**Not in v1.6, still tracked** — candidates surfaced from v1.5's own tech-debt review
+(`.planning/milestones/v1.5-MILESTONE-AUDIT.md`):
 - [ ] `org.http4k.lens.Path$.of(...)`'s own construction throws `NoSuchMethodError` at real JVM execution —
   a NEW companion-backing-family defect, no REQ-ID yet (found by Phase 41's Wave-0 spike)
 - [ ] `json(WsMessage$Companion)`'s any-candidate-forces-completion crash blocks `http4k-format-jackson`'s
@@ -503,11 +533,8 @@ tech-debt review (`.planning/milestones/v1.5-MILESTONE-AUDIT.md`):
 - [ ] EXAMPLE-02 itself (`Path.of()`/`Body.auto()`/the literal `toLocalDateTime` shape) — stays Pending
   until the two findings above are fixed by a future phase; cannot close via a gap-closure wave inside
   Phase 41 since both blockers are engine-side and Phase 41's frozen boundary forbids touching `src/main`
-- [ ] Test-suite speed — the milestone-end blanket gate (16 sequential Gradle invocations) is confirmably
-  ~2x redundant and slow; user requested a dedicated phase 2026-09-17. Research already done, see
-  [[project_kettle_test_speed_research_findings]] memory
 - [ ] Kotlin `suspend` function support — user requested 2026-09-16, deliberately deferred to its own
-  milestone/phase rather than folded into v1.5; see [[project_kettle_suspend_functions_deferred]] memory
+  milestone/phase; see [[project_kettle_suspend_functions_deferred]] memory
 - [ ] QUERYFACADE-01's own fix constructed and proven (`lensProof`) but not wired into
   `examples/consumer-showcase`'s live request-dispatch path (`EventApi.handleList` still uses
   `Option(req.query(...))`) — a deliberate Phase 41 scope choice, worth revisiting if a future phase
@@ -797,6 +824,5 @@ tech-debt review (`.planning/milestones/v1.5-MILESTONE-AUDIT.md`):
 | `gsd-tools`' `milestone complete`/`state`/`roadmap` write subcommands avoided in favor of direct hand-edits at every v1.5 phase AND milestone close (confirmed again at v1.5's own completion, 2026-09-17) | These subcommands are confirmed, repeatedly, to corrupt `STATE.md`'s history block and malform `ROADMAP.md`'s progress table via naive regex-based regeneration — first caught at plan 41-02, recurred at this milestone's own `complete-milestone` step | ✓ Good — caught immediately via `git diff` inspection each time, reverted, and hand-applied instead; zero corrupted content ever committed |
 
 ---
-*Last updated: 2026-09-17 — v1.5 Engine Gap Closure shipped: 7 phases, 39 plans, 8/9 requirements Validated,
-EXAMPLE-02 honestly Pending. Milestone audit status `tech_debt` (no critical blockers). No active milestone
-— run `/gsd:new-milestone` next; candidates surfaced above under "Active" requirements.*
+*Last updated: 2026-09-17 — v1.6 Docs & Test Speed scoped via `/gsd:new-milestone`: two independent,
+parallel tracks (user-facing docs current through v1.5; act on the test-suite-speed research already done).*

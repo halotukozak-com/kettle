@@ -1,7 +1,7 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.5
-milestone_name: Engine Gap Closure
+milestone: v1.6
+milestone_name: Docs & Test Speed
 status: "v1.5 Engine Gap Closure MILESTONE COMPLETE 2026-09-17 -- all 7 phases (36, 37, 38, 39, 40, 40.1,
   41) done, 8/9 requirements Validated, EXAMPLE-02 left honestly Pending (measured 3/5 ROADMAP criteria for
   Phase 41 itself, not forced -- see 41-GATE-EVIDENCE.md). Milestone audit status tech_debt (no critical
@@ -340,8 +340,13 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-No active phase — v1.5 (Engine Gap Closure) fully shipped and archived 2026-09-17. NEXT STEP:
-`/gsd:new-milestone`.
+Phase: Not started (defining requirements for v1.6 Docs & Test Speed)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-09-17 — Milestone v1.6 started (two parallel tracks: docs current through v1.5;
+  test-suite speed per the v1.5-close research). NEXT STEP: define REQUIREMENTS.md, then roadmap.
+
+v1.5 (Engine Gap Closure) fully shipped and archived 2026-09-17 — history retained below for continuity.
 
 Phase 41 of 41 (Milestone Acceptance — Consumer-Showcase Rewrite) — CLOSED, 5/5 plans complete
 Plan: 41-05 of 41-05 — COMPLETE.
