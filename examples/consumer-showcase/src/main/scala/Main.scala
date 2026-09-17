@@ -33,6 +33,7 @@ import java.net.URI
 import java.net.http.{HttpClient, HttpRequest, HttpResponse}
 import java.time.{LocalDateTime as JLocalDateTime, ZoneId}
 import kotlinx.datetime.{LocalDateTime as KxLocalDateTime, DayOfWeek as KxDayOfWeek}
+import kotlinx.datetime.atStartOfDayIn
 import java.util.concurrent.atomic.AtomicInteger
 import scala.collection.mutable
 
@@ -70,17 +71,30 @@ object ArrowSection:
 //
 // kotlinx-datetime is now real (org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0, Phase 33's MULTIFILE-01/02
 // fix) -- Event's own domain date/time type below is genuinely kotlinx.datetime.LocalDateTime, not a JDK
-// stand-in. See README.md "What this found" for the still-residual constraints this file navigates around
-// (kotlinx-datetime's idiomatic Clock-based, instant-to-local-time "now" conversion path, and a couple of
-// specific cross-facade-colliding members) -- unrelated to the multi-file-class gap this phase's fix closes.
+// stand-in. kotlinx-datetime's own idiomatic Clock-based, instant-to-local-time "now" conversion path
+// (ROADMAP SC4's literal `Clock.System.now().toLocalDateTime(zone)` shape) was MEASURED, not assumed,
+// against the real jar by 41-SPIKE.md arm A: `toLocalDateTime` is declared as an independent top-level
+// definition in BOTH `kotlinx/datetime/TimeZoneKt$package` and `kotlinx/datetime/LocalDateTimeKt$package`,
+// so an unqualified reference to it hits a real, still-open dotc cross-facade collision
+// (post-v1.4-candidates.md Thread 6a) -- pre-existing, not fixed by this phase, and not part of
+// DEFAULTBRIDGE-01's own closed scope. See `DateTimeSection.nowKx()`/`describeClockPath()` below for the
+// disclosed substitution and the real DEFAULTBRIDGE-01 demonstration.
 
 object DateTimeSection:
   def zone(): ZoneId = ZoneId.systemDefault()
 
-  /** Bridges java.time's "now" into kotlinx.datetime.LocalDateTime via the proven all-Int factory
-   *  constructor (34-RESEARCH.md Architecture Patterns #2) -- kotlinx-datetime's own idiomatic
-   *  Clock-based, instant-to-local-time conversion path is blocked today (Phase 33's OverloadMarker +
-   *  cross-facade collision findings; see README.md "What this found"). */
+  /** SC4 / DEFAULTBRIDGE-01 (v1.5 Phase 39). DISCLOSED SUBSTITUTION: ROADMAP SC4 names
+   *  `Clock.System.now().toLocalDateTime(zone)` literally, but 41-SPIKE.md arm A MEASURED that call
+   *  blocked -- "Toplevel definition toLocalDateTime is defined in ... LocalDateTimeKt$package.tasty and
+   *  also in ... TimeZoneKt$package.tasty" -- by a SEPARATE, pre-existing, still-open cross-facade
+   *  top-level-name collision (`toLocalDateTime` is declared independently in BOTH
+   *  `kotlinx/datetime/TimeZoneKt` and `kotlinx/datetime/LocalDateTimeKt`; post-v1.4-candidates.md Thread
+   *  6a), unrelated to DEFAULTBRIDGE-01 and out of this milestone's scope. Producing a real "now" value
+   *  without `toLocalDateTime` would require re-deriving day-precision arithmetic on top of
+   *  `atStartOfDayIn`/`toInstant`'s own FIXED-date inputs (they convert an already-known calendar date, not
+   *  "now") -- so this java.time bridge stays as the honest, disclosed partial. What DEFAULTBRIDGE-01
+   *  actually fixed is instead demonstrated in full, separately, by `describeClockPath()` below, via the
+   *  shape KotlinxDatetimeConsumerProofTest.kt:752-769 proves end to end. See 41-SPIKE.md arm A. */
   def nowKx(): KxLocalDateTime =
     val n = JLocalDateTime.now(zone())
     KxLocalDateTime(n.getYear, n.getMonthValue, n.getDayOfMonth, n.getHour, n.getMinute, n.getSecond, n.getNano)
@@ -105,8 +119,19 @@ object DateTimeSection:
    *  Pitfall 4). Expected: "MONDAY". */
   def describeDayOfWeek(): String = KxDayOfWeek(1).toString
 
+  /** SC4 proof fragment: a FIXED-input round trip through the real kotlinx-datetime conversion path this
+   *  section now uses, so the printed value is deterministic and greppable. DISCLOSED SUBSTITUTION:
+   *  41-SPIKE.md arm A measured `toLocalDateTime` blocked (see `nowKx()`'s own KDoc), so this instead
+   *  exercises the already-proven `atStartOfDayIn` reduced-arity `$default`-bridged call -- a real
+   *  DEFAULTBRIDGE-01 (v1.5 Phase 39) demonstration, calling the function at reduced arity with NO
+   *  `OverloadMarker` argument construction. Expected: "clock path proof: 2024-01-01T00:00:00Z". */
+  def describeClockPath(): String =
+    val zone = kotlinx.datetime.TimeZone.of("UTC")
+    kotlinx.datetime.LocalDate(2024, 1, 1).atStartOfDayIn(zone).toString
+
   def describe(): String =
-    s"now in ${zone()} -> ${nowKx()} | merge proof: ${describeMerge()} | DayOfWeek proof: ${describeDayOfWeek()}"
+    s"now in ${zone()} -> ${nowKx()} | merge proof: ${describeMerge()} | DayOfWeek proof: ${describeDayOfWeek()}" +
+      s" | clock path proof: ${describeClockPath()}"
 
 // === 3. A real small domain: an in-memory event-scheduling service =======================================
 //
