@@ -2,21 +2,33 @@
 gsd_state_version: 1.0
 milestone: v1.6
 milestone_name: Docs & Test Speed
-status: "v1.6 Docs & Test Speed ROADMAP CREATED 2026-09-17 -- 5 phases (42-46), 11/11 v1
-  requirements mapped (DOCS-01/02/03 -> 42; DOCS-04/05 -> 43; SPEED-01/02 -> 44; SPEED-03/04/05 -> 45;
-  SPEED-06 -> 46), zero orphaned requirements. Two independent, parallel tracks per this milestone's own
-  design: Documentation (Phases 42-43, docs/*.md only) and Test Suite Speed (Phases 44-46,
-  build.gradle.kts/gradle.properties/test source only) -- neither touches the other's files. SPEED-06 (dotc
-  Context-reuse spike) kept as its own dedicated, canary-gated phase, separated from SPEED-01/02/04/05's
-  much lower-risk mechanical changes, per the v1.5 test-speed research's own recommendation (never a
-  repo-wide default). No plans created yet. Wrote ROADMAP.md (Phases section + full Phase Details for
-  42-46, Progress table rows, execution-order note) and REQUIREMENTS.md traceability (11/11 mapped). v1.5
-  Engine Gap Closure MILESTONE COMPLETE 2026-09-17 remains the prior milestone's own closing summary,
-  retained in last_activity below for continuity. NEXT STEP: /gsd:plan-phase 42 (Documentation track)
-  and/or /gsd:plan-phase 44 (Test Suite Speed track) -- both are independent starting points."
-stopped_at: v1.6 (Docs & Test Speed) ROADMAP CREATED 2026-09-17; next step is /gsd:plan-phase 42 or 44
-last_updated: "2026-09-17T14:00:00.000Z"
-last_activity: 2026-09-17 — Roadmap created for v1.6 (Docs & Test Speed): derived 5 phases from the
+status: "Phase 42 (Core Docs Refresh) CONTEXT GATHERED 2026-09-17 -- 42-CONTEXT.md written after a full
+  interactive discuss-phase session covering all 4 identified gray areas (frozen-boundary section fate in
+  MODULES.md, prose density/verbosity, scope boundary vs. the bigger future full-docs milestone,
+  consumer-showcase as a worked-example pointer). Locked: drop frozen-boundary tracking from MODULES.md
+  entirely (dedicated section + per-module tags); trim process-flavored phrases/phase-citations to plain
+  statements opportunistically while touching a section anyway (not a dedicated full pass); stay a pure
+  accuracy refresh, no new per-feature mechanism writeups (that's the future full-docs milestone's job per
+  project_kettle_full_docs_request); add a 'Worked example' section at the end of USAGE.md pointing at
+  examples/consumer-showcase. No plans created yet. v1.5 Engine Gap Closure MILESTONE COMPLETE 2026-09-17
+  remains the prior milestone's own closing summary, retained in last_activity below for continuity. NEXT
+  STEP: /gsd:plan-phase 42."
+stopped_at: Phase 42 context gathered 2026-09-17; next step is /gsd:plan-phase 42
+last_updated: "2026-09-17T15:00:00.000Z"
+last_activity: 2026-09-17 — Gathered Phase 42 (Core Docs Refresh) context via /gsd:discuss-phase 42: read
+  PROJECT.md/REQUIREMENTS.md/STATE.md/ROADMAP.md (no prior v1.6 CONTEXT.md files exist yet — first phase of
+  the milestone), scouted docs/MODULES.md (found the "Frozen-boundary status (current milestone: v1.3)"
+  section 3 milestones stale, kettle-mill-plugin still listed under "Not yet added" despite shipping in
+  Phase 28, kettle-util missing from the module count), settings.gradle.kts (confirmed the real 10-module
+  Gradle include list plus two non-Gradle directories, kettle-sbt-plugin/kettle-mill-plugin), and
+  docs/USAGE.md (confirmed the existing `<kettle-version>` placeholder convention is already correct and
+  should be preserved, not replaced with the literal 0.1.0-SNAPSHOT root version). Presented 4 gray areas,
+  user selected all 4; deep-dived each to a locked decision (see 42-CONTEXT.md `<decisions>`). Wrote
+  `.planning/phases/42-core-docs-refresh-architecture-usage-modules/42-CONTEXT.md` (domain, decisions,
+  specifics, canonical_refs, code_context, deferred sections) and committed it (`ad6b5dd4`). NEXT STEP:
+  `/gsd:plan-phase 42`.
+
+  2026-09-17 — Roadmap created for v1.6 (Docs & Test Speed): derived 5 phases from the
   11 v1 requirements (DOCS-01..05, SPEED-01..06), split into two independent, parallel tracks per the
   requirements' own explicit design. Documentation track: Phase 42 (Core Docs Refresh -- DOCS-01/02/03,
   the three existing, mechanical "bring current" updates to ARCHITECTURE/USAGE/MODULES) then Phase 43
@@ -362,15 +374,17 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-Phase: 42 of 46 (Core Docs Refresh) and/or 44 of 46 (Blanket Gate Consolidation & Worktree
-  Parallelism) — ready to plan, either independent starting point
+Phase: 42 of 46 (Core Docs Refresh) — context gathered, ready to plan. Phase 44 of 46 (Blanket Gate
+  Consolidation & Worktree Parallelism) remains an independent, not-yet-started starting point on the Test
+  Suite Speed track.
 Plan: — (no plans created yet)
-Status: Roadmap created — ready to plan (run /gsd:plan-phase 42 for the Documentation track and/or
-  /gsd:plan-phase 44 for the Test Suite Speed track; both are independent, no cross-track dependency)
-Last activity: 2026-09-17 — ROADMAP.md and REQUIREMENTS.md traceability written for v1.6 (Docs & Test
-  Speed): 5 phases (42-46), 11/11 v1 requirements mapped, zero orphaned requirements. Two independent,
-  parallel tracks: Documentation (42 -> 43) and Test Suite Speed (44 -> 45, with 46 fully parallel).
-  NEXT STEP: /gsd:plan-phase 42 and/or /gsd:plan-phase 44.
+Status: Phase 42 context gathered (42-CONTEXT.md) — ready to plan via /gsd:plan-phase 42
+Last activity: 2026-09-17 — Ran /gsd:discuss-phase 42: 4 gray areas discussed (frozen-boundary section
+  fate, prose density/verbosity, scope boundary vs. the future full-docs milestone, consumer-showcase
+  worked-example link), all locked into
+  `.planning/phases/42-core-docs-refresh-architecture-usage-modules/42-CONTEXT.md`. NEXT STEP:
+  /gsd:plan-phase 42 (Documentation track). /gsd:plan-phase 44 (Test Suite Speed track) remains available
+  as an independent starting point, not yet discussed.
 
 Progress: [░░░░░░░░░░] 0% of v1.6 (0/TBD plans across 5 phases; plan counts filled in during /gsd:plan-phase)
 
