@@ -169,13 +169,15 @@ Two structural facts worth calling out because they explain a lot of the source 
 - Default root: `<user.home>/.kettle/consumer-cache`, overridable by the caller (each build-tool
   integration exposes its own override — see `USAGE.md`).
 
-This cache exists **specifically for build tools that lack their own native content-addressed task cache** —
-sbt 1.x today, scala-cli potentially in the future. The Gradle consumer path does **not** use it: Gradle's
-own `@CacheableTransform` + `PathSensitivity.NONE` + `@Input`-annotated `kettleVersion`/`scalaVersion`
-parameters already gives an equivalent (and, being native, better-integrated) cache keyed on the identical
-three axes, and there is no extractable "duplicate" cache-key logic in the Gradle transform to replace
-(`.planning/phases/25-shared-consumer-support-extraction/25-GATE-EVIDENCE.md`, SC2). `kettle-consumer-support`
-also holds `KotlinJarClassifier` — the jar-classification logic (below) — shared by every delivery layer.
+The sbt and Mill delivery layers both use this cache. The Gradle consumer path does **not**: Gradle's own
+`@CacheableTransform` + `PathSensitivity.NONE` + `@Input`-annotated `kettleVersion`/`scalaVersion`
+parameters already give an equivalent, better-integrated cache keyed on the identical three axes, and there
+was no duplicate cache-key logic in the Gradle transform to extract. Mill layers its own task cache on top:
+a derived entry is a `.dest`-rooted `PathRef`, so a second consecutive Mill build short-circuits one level
+above `DerivedJarCache`'s own per-artifact hit.
+
+`kettle-consumer-support` also holds `KotlinJarClassifier` — the jar-classification logic (below) — shared
+by every delivery layer.
 
 ## Classpath substitution, per build tool
 
@@ -209,7 +211,7 @@ each `Configuration` has its own requested-attribute set; one does not propagate
 be wired explicitly. The transform shells out to `ConsumerMain` via Gradle's `ExecOperations` (`javaexec`),
 never in-process.
 
-### sbt (`kettle-sbt-plugin`, `KettlePlugin`/`KettleClasspathOverride` — shipped v1.3 Phase 27)
+### sbt (`kettle-sbt-plugin`, `KettlePlugin`/`KettleClasspathOverride` — shipped v1.3)
 
 An `AutoPlugin` (`trigger = allRequirements`, so one `addSbtPlugin(...)` line is the entire consumer-side
 setup). Isolation uses a **hidden Ivy configuration** — `config("kettle-tool").hide` — that nothing on
@@ -225,19 +227,34 @@ a cyclic-reference error and correctly fed `compile` — but `sbt run`'s forked-
 `sbt run` failed with `NoClassDefFoundError` against the still-unsubstituted plain jar even though the
 preceding `compile` in the same invocation had already substituted correctly. Overriding `managedClasspath`
 instead — the common input both task chains are built from — fixed `compile`, `run`, and `test` with one
-non-cyclic override point (`.planning/phases/27-sbt-delivery/27-GATE-EVIDENCE.md` §6).
+non-cyclic override point.
 
-sbt 1.x only — see "Frozen boundaries and scope locks" below.
+sbt 1.x only — see "Scope locks" below.
 
-### Mill and scala-cli
+### Mill (`kettle-mill-plugin`, `KettleModule`/`KettleClasspathOverride` — shipped v1.3)
 
-**Not yet implemented.** See `USAGE.md` and `FEATURE_PARITY.md` for exactly what exists today versus what is
-planned (Phase 28, Phase 29) versus what is architecturally impossible (scala-cli automatic substitution).
+A `ScalaModule` mixin trait. `KettleModule` overrides both `compileClasspath` and `runClasspath` — Mill
+resolves those independently, the same both-scopes lesson the Gradle and sbt layers each learned. Each
+resolved entry is classified, looked up in `DerivedJarCache`, and on a miss derived by an out-of-process
+fork of `ConsumerMain` — a genuine subprocess, which matters here because Mill runs a persistent daemon that
+would otherwise share its JVM. Derived entries are returned as `.dest`-rooted `PathRef`s, so Mill's own task
+cache makes a repeat build a no-op. Targets Mill 1.0.6; a Mill plugin carries one cross-suffix per Mill
+major line (`_mill1`), notably simpler than sbt's per-minor `_2.12_1.0` convention.
+
+### scala-cli — redirect only, by architecture
+
+scala-cli exposes **no post-resolution extension point of any kind**, so there is no place between
+dependency resolution and compilation for a delivery layer to hook — the exact point every other layer uses.
+Kettle ships no scala-cli plugin and will not. The supported answer is `scala-cli export --sbt` (or
+`export --mill`) followed by the corresponding plugin above. Both redirects are exercised end to end on
+every test run by real harnesses (`ScalaCliExportSbtTest`, `ScalaCliExportMillTest`), each driving a real
+export, a real sbt/Mill compile, and a real forked-JVM run against a TASTY-only Kotlin construct. The exact
+per-export edits are in [`USAGE.md`](USAGE.md).
 
 ### Anti-patterns measured and avoided
 
 Two mistakes were made once (Gradle, v1.2) and are now avoided by construction in every later delivery
-layer, tracked as explicit lessons in `.planning/research/`:
+layer:
 
 1. **Wiring only one classpath scope.** A Kotlin dependency is typically needed on both `compileClasspath`/
    `Compile` (typechecking) and `runtimeClasspath`/`Runtime` (execution); each build tool tracks these as
@@ -249,31 +266,22 @@ layer, tracked as explicit lessons in `.planning/research/`:
    Every shipped delivery layer's test suite includes a hostile-neighboring-plugin negative control proving
    this holds even against an adversarial classpath.
 
-## Frozen boundaries and scope locks
+## Scope locks
 
-v1.3 ("Build-Tool Delivery Beyond Gradle") treats the whole translation core as a frozen, do-not-touch
-boundary: `kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-metadata-frontend`,
-`kettle-consumer`'s own `src/main`, plus (from Phase 27 onward) `kettle-gradle-plugin/src/main`. Every new
-delivery layer only ever invokes `kettle-consumer` as an out-of-process CLI — never links against its
-internals, never forks its logic. This is a milestone-scoped policy, not a permanent one; check
-`.planning/ROADMAP.md`'s current milestone section and `.planning/REQUIREMENTS.md` for the live freeze scope,
-since it is re-declared per milestone.
-
-Two build-tool-specific facts were settled by measurement rather than assumption before any implementation
-was written (`.planning/phases/26-foundation-spikes-sbt-mill-scope-lock/26-SPIKE-VERDICT.md`):
+Two build-tool-specific facts shape every delivery layer:
 
 - **sbt 1.x and sbt 2.x plugin artifacts are mutually incompatible** — a real published sbt-1.x plugin
   (cross-suffixed `_2.12_1.0`) fails to resolve under a real sbt 2.x consumer, which requests a different
-  cross-suffix (`_sbt2_3`) entirely. v1.3 locks onto **sbt 1.x only**; sbt 2.x is an explicit, unscoped
+  cross-suffix (`_sbt2_3`) entirely. Kettle targets **sbt 1.x only**; sbt 2.x is an explicit, unscoped
   candidate for a later milestone.
 - **A single "GAV-identical shadow Maven repository" substitution mechanism — publishing the derived jar
   under the exact same `group:artifact:version` as the original, so one mechanism could in principle serve
-  sbt/Mill/scala-cli identically — was measured NO-GO.** A real scratch probe against sbt showed it wins on
+  sbt/Mill/scala-cli identically — is a NO-GO.** A real scratch probe against sbt showed it wins on
   a clean, cold cache, but coursier's per-coordinate caching means a warm cache (the realistic case for any
   repeat build) keeps resolving the *original* jar even after the shadow repo is added, and coursier's
   checksum verification hard-fails outright if the shadow jar's checksum doesn't match the original's
   published one. Every delivery layer therefore implements its own classpath-task/target override
-  (Gradle's artifact transform, sbt's `managedClasspath` override, Mill's planned `PathRef`-returning task
+  (Gradle's artifact transform, sbt's `managedClasspath` override, Mill's `PathRef`-returning task
   override) rather than sharing one substitution mechanism.
 
 ## Version matrix
