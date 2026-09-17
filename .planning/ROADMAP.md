@@ -158,7 +158,7 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
 
 ### 🚧 v1.6 Docs & Test Speed (Phases 42-46) — IN PROGRESS
 
-- [ ] Phase 42: Core Docs Refresh (ARCHITECTURE/USAGE/MODULES) — TBD plans
+- [ ] Phase 42: Core Docs Refresh (ARCHITECTURE/USAGE/MODULES) — 4 plans
 - [ ] Phase 43: Feature Parity Tables (Grounded Audit) — TBD plans
 - [ ] Phase 44: Blanket Gate Consolidation & Worktree Parallelism — TBD plans
 - [ ] Phase 45: Test Execution Speedups (Flake Fix, JUnit5 Parallel, Config Cache) — TBD plans
@@ -190,7 +190,15 @@ outdated version pins (all three last touched 2026-09-12, before v1.5's own work
      didn't exist when the docs were last touched.
   4. A `git diff --stat` on the three files shows concrete, substantive content changes (not just touched
      timestamps) grounded in what actually shipped through v1.5, quoted in the phase's own evidence.
-**Plans**: TBD
+**Plans**: 4 plans, 2 waves (the three docs are edited in parallel; the closing plan gates on all three)
+- [ ] 42-01-PLAN.md — `docs/MODULES.md`: add `kettle-util` + `kettle-mill-plugin` sections, correct the
+  module count/Gradle split, delete all frozen-boundary language (DOCS-03, wave 1)
+- [ ] 42-02-PLAN.md — `docs/ARCHITECTURE.md`: three generation paths, modules-at-a-glance incl.
+  `kettle-util`, real Mill/scala-cli sections, caching + scope-locks corrections (DOCS-01, wave 1)
+- [ ] 42-03-PLAN.md — `docs/USAGE.md`: snippet/coordinate audit against the real build files, citation
+  trim, new "Worked example" pointer to `examples/consumer-showcase` (DOCS-02, wave 1)
+- [ ] 42-04-PLAN.md — CLOSING: `42-GATE-EVIDENCE.md` (SC1-SC4 verdicts + committed diffstat), then the
+  DOCS-01/02/03 bookkeeping call and ROADMAP/STATE updates (wave 2)
 
 ### Phase 43: Feature Parity Tables (Grounded Audit)
 **Goal**: A reader can see, at a glance, every supported Kotlin construct and every unsupported/deferred/
@@ -326,7 +334,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
 | 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 5/5            | Complete    | 2026-09-17 |
-| 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 0/TBD          | Not started | -          |
+| 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 0/4            | Planned     | -          |
 | 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 0/TBD          | Not started | -          |
 | 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 0/TBD          | Not started | -          |
 | 45. Test Execution Speedups                           | v1.6      | 0/TBD          | Not started | -          |
