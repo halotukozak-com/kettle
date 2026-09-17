@@ -76,23 +76,23 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DOCS-01 | TBD | Pending |
-| DOCS-02 | TBD | Pending |
-| DOCS-03 | TBD | Pending |
-| DOCS-04 | TBD | Pending |
-| DOCS-05 | TBD | Pending |
-| SPEED-01 | TBD | Pending |
-| SPEED-02 | TBD | Pending |
-| SPEED-03 | TBD | Pending |
-| SPEED-04 | TBD | Pending |
-| SPEED-05 | TBD | Pending |
-| SPEED-06 | TBD | Pending |
+| DOCS-01 | Phase 42 | Pending |
+| DOCS-02 | Phase 42 | Pending |
+| DOCS-03 | Phase 42 | Pending |
+| DOCS-04 | Phase 43 | Pending |
+| DOCS-05 | Phase 43 | Pending |
+| SPEED-01 | Phase 44 | Pending |
+| SPEED-02 | Phase 44 | Pending |
+| SPEED-03 | Phase 45 | Pending |
+| SPEED-04 | Phase 45 | Pending |
+| SPEED-05 | Phase 45 | Pending |
+| SPEED-06 | Phase 46 | Pending |
 
 **Coverage:**
 - v1 requirements: 11 total
-- Mapped to phases: 0 (filled by roadmap creation)
-- Unmapped: 11 ⚠️ (expected before roadmap)
+- Mapped to phases: 11/11 ✓
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-09-17*
-*Last updated: 2026-09-17 after initial definition*
+*Last updated: 2026-09-17 after roadmap creation — all 11 v1 requirements mapped to Phases 42-46, zero orphaned requirements.*
