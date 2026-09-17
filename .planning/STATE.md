@@ -2,7 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.6
 milestone_name: Docs & Test Speed
-status: "Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) CONTEXT GATHERED 2026-09-17 --
+status: "Phase 42 (Core Docs Refresh) plan 42-01 EXECUTED 2026-09-17 -- docs/MODULES.md refreshed through
+  v1.5: module count corrected 10 -> 12 (kettle-util and kettle-mill-plugin sections added, both grounded in
+  real source), the Gradle-built (10) vs. natively-built (2: kettle-sbt-plugin, kettle-mill-plugin) split
+  corrected against settings.gradle.kts, and every frozen-boundary claim plus every Phase-N citation deleted
+  file-wide. DOCS-03 deliberately left [ ] in REQUIREMENTS.md per 42-01-PLAN.md's own instruction -- plan
+  42-04 (CLOSING) makes that bookkeeping call after 42-02/42-03 also land. Phase 42 plans 42-02
+  (ARCHITECTURE.md), 42-03 (USAGE.md), and 42-04 (CLOSING) remain to execute (wave 1 for 42-02/42-03, wave 2
+  for 42-04). Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) CONTEXT GATHERED 2026-09-17 --
   44-CONTEXT.md written after a full interactive discuss-phase session covering all 4 identified gray areas
   (orchestration/automation level, worktree lifecycle, evidence-regeneration handling, per-leg failure
   handling). Locked: build a real committed scripts/blanket-gate.sh, hand-run only (no Gradle task, no CI
@@ -11,15 +18,33 @@ status: "Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) CONTEXT GA
   sidestepped by ephemeral worktrees, no revert logic needed; both legs launch concurrently, one leg's
   failure cancels the other early (deliberate divergence from CI's own fail-fast:false), a failed leg's
   worktree is kept for inspection while a cancelled leg's worktree is removed, script prints a per-leg
-  PASS/FAIL summary and exits non-zero on any failure. Phase 42 (Core Docs Refresh) context also already
-  gathered 2026-09-17 (42-CONTEXT.md) -- both are independent v1.6 tracks, neither phase 42's decisions nor
-  phase 44's affect the other. No plans created yet for either. v1.5 Engine Gap Closure MILESTONE COMPLETE
-  2026-09-17 remains the prior milestone's own closing summary, retained in last_activity below for
-  continuity. NEXT STEP: /gsd:plan-phase 42 and/or /gsd:plan-phase 44."
-stopped_at: Phase 42 and Phase 44 context gathered 2026-09-17; next step is /gsd:plan-phase 42 and/or
-  /gsd:plan-phase 44
-last_updated: "2026-09-17T16:00:00.000Z"
-last_activity: 2026-09-17 — Gathered Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) context
+  PASS/FAIL summary and exits non-zero on any failure. v1.5 Engine Gap Closure MILESTONE COMPLETE 2026-09-17
+  remains the prior milestone's own closing summary, retained in last_activity below for continuity. NEXT
+  STEP: continue Phase 42 (plan 42-02 and/or 42-03, wave 1) and/or /gsd:plan-phase 44."
+stopped_at: Phase 42 plan 42-01 (docs/MODULES.md) executed 2026-09-17; next step is plan 42-02 and/or 42-03
+  (wave 1) or /gsd:plan-phase 44
+last_updated: "2026-09-17T13:39:18.000Z"
+last_activity: 2026-09-17 — Executed plan 42-01 (docs/MODULES.md refresh, autonomous, 2 tasks) top to
+  bottom. Task 1 (`7fced2af`, docs) rewrote the header block (10 -> 12 modules named, correct Gradle
+  (first ten)/native (kettle-sbt-plugin + kettle-mill-plugin) split) and deleted the whole
+  "Frozen-boundary status (current milestone: v1.3)" section plus every per-module `**Frozen** (...)` tag and
+  the two longer frozen-boundary paragraphs (`kettle-compiler-plugin`, `kettle-testkit`) and the
+  `kettle-sbt-plugin` "Frozen boundary: not applicable" paragraph, plus four Phase-N-citation trims
+  (`kettle-consumer-support`, `kettle-gradle-plugin`, `kettle-sbt-plugin` x2). Task 2 (`3cce08e9`, docs)
+  inserted a `kettle-util` section (first module section, one-sentence responsibility only, grounded in the
+  real `Nullable.kt`/`Reason.kt`) and a `kettle-mill-plugin` section mirroring `kettle-sbt-plugin`'s depth
+  (grounded in the real `build.mill`/`KettleModule.scala`/`KettleClasspathOverride.scala`, naming the real
+  published artifact id `kettle-mill-plugin_mill1_3`), and replaced the closing "Not yet added" block to drop
+  the now-false `kettle-mill-plugin` bullet, leaving only the still-deferred scala-cli entry. Zero
+  deviations -- both tasks matched the plan's exact specified text; a plan-verify sequencing note (Task 1's
+  own `<verify>` asserting zero file-wide `Phase N` citations, though two such citations lived only in Task
+  2's edit scope) is documented in `42-01-SUMMARY.md` but is not a content deviation. DOCS-03 left `[ ]` in
+  `REQUIREMENTS.md` per this plan's own instruction. STATE.md/ROADMAP.md updated by hand, not via
+  `gsd-tools` state-mutating subcommands, per this project's own established convention. See
+  `.planning/phases/42-core-docs-refresh-architecture-usage-modules/42-01-SUMMARY.md`. NEXT STEP: plan 42-02
+  (`docs/ARCHITECTURE.md`) and/or plan 42-03 (`docs/USAGE.md`), both wave 1, independent of each other.
+
+  2026-09-17 — Gathered Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) context
   via /gsd:discuss-phase 44: read PROJECT.md/REQUIREMENTS.md/STATE.md/ROADMAP.md and Phase 42's own
   42-CONTEXT.md (unrelated track, no cross-effect confirmed), read memory
   project_kettle_test_speed_research_findings (the concrete prior research this phase's whole rationale
@@ -395,19 +420,23 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-Phase: 42 of 46 (Core Docs Refresh) — context gathered, ready to plan. Phase 44 of 46 (Blanket Gate
-  Consolidation & Worktree Parallelism) — context gathered, ready to plan. Both are independent starting
-  points (Documentation track vs. Test Suite Speed track), neither's decisions affect the other.
-Plan: — (no plans created yet, either phase)
-Status: Phase 42 context gathered (42-CONTEXT.md) and Phase 44 context gathered (44-CONTEXT.md) — both
-  ready to plan via /gsd:plan-phase 42 and/or /gsd:plan-phase 44
-Last activity: 2026-09-17 — Ran /gsd:discuss-phase 44: 4 gray areas discussed (orchestration/automation
-  level, worktree lifecycle, evidence-regeneration handling, per-leg failure handling), all locked into
-  `.planning/phases/44-blanket-gate-consolidation-worktree-parallelism/44-CONTEXT.md`. NEXT STEP:
-  /gsd:plan-phase 44 (Test Suite Speed track). /gsd:plan-phase 42 (Documentation track, context already
-  gathered earlier the same day) remains the other independent starting point.
+Phase: 42 of 46 (Core Docs Refresh) — plan 42-01 of 4 EXECUTED, plans 42-02/42-03 (wave 1) and 42-04
+  (CLOSING, wave 2) remain. Phase 44 of 46 (Blanket Gate Consolidation & Worktree Parallelism) — plan file
+  created, not yet executed. Both are independent starting points (Documentation track vs. Test Suite Speed
+  track), neither's decisions affect the other.
+Plan: 42-01 of 42-04 — COMPLETE (`docs/MODULES.md` refreshed through v1.5)
+Status: Phase 42 plan 42-01 executed 2026-09-17 — `docs/MODULES.md` now names all 12 real modules, zero
+  frozen-boundary language, zero Phase-N citations. DOCS-03 deliberately left `[ ]` (plan 42-04 owns that
+  call). Next: plan 42-02 (`docs/ARCHITECTURE.md`) and/or plan 42-03 (`docs/USAGE.md`), both wave 1.
+Last activity: 2026-09-17 — Executed plan 42-01 (autonomous, 2 tasks): Task 1 (`7fced2af`) corrected the
+  header block (10 -> 12 modules, Gradle/native split) and deleted all frozen-boundary language plus the
+  Phase-N citations in the sections it touched; Task 2 (`3cce08e9`) added the `kettle-util` and
+  `kettle-mill-plugin` sections and replaced the closing "Not yet added" block. Zero deviations. See
+  `.planning/phases/42-core-docs-refresh-architecture-usage-modules/42-01-SUMMARY.md`. NEXT STEP: plan 42-02
+  and/or plan 42-03 (Documentation track, wave 1) or /gsd:plan-phase 44 (Test Suite Speed track).
 
-Progress: [░░░░░░░░░░] 0% of v1.6 (0/TBD plans across 5 phases; plan counts filled in during /gsd:plan-phase)
+Progress: [█░░░░░░░░░] ~7% of v1.6 (1/~TBD plans across 5 phases; Phase 42 known at 4 plans, Phase 44 known
+  at 3 plans, Phases 43/45/46 plan counts TBD until planned)
 
 v1.5 (Engine Gap Closure) fully shipped and archived 2026-09-17 — history retained below for continuity.
 
