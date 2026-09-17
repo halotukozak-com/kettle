@@ -2,20 +2,60 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) plan 41-02 (SC1/SC2/SC3 swap wave)
-  COMPLETE 2026-09-17, 2/5 plans. SC1/SC2/SC3 route-arounds removed from examples/consumer-showcase's
-  EventApi and replaced with real Status.OK/.CREATED/.BAD_REQUEST/.NOT_FOUND (COMPANION-01, Phase 38), real
-  Response.create(status, "HTTP/1.1") (COMPANION-02, Phase 38), and a real routes(vararg RoutingHttpHandler)
-  T* call (VARARG-01, Phase 40); proven by one full real derive -> real scalac -> real forked-JVM ./run.sh,
-  captured as evidence/41-02-run-sh-sc123.txt (new Status proof/vararg routes proof: 4 fragments plus all
-  seven pre-existing verify.sh fragments present, zero NoSuchMethodError/IncompatibleClassChangeError/
-  VerifyError). One environment finding along the way: the local content-addressed Kettle derivation cache
-  (~/.kettle/consumer-cache) had gone stale relative to the already-Validated COMPANION-02 fix and had to be
-  cleared before Response.create would resolve -- not a new engine gap, see 41-02-SUMMARY.md. NEXT STEP:
-  plan 41-03 (SC4/SC5 wave).
-stopped_at: Plan 41-02 (SC1/SC2/SC3 swap wave) complete; next step is plan 41-03
-last_updated: "2026-09-17T06:54:22.996Z"
-last_activity: 2026-09-17 — Executed plan 41-02 (SC1/SC2/SC3 swap wave, autonomous, 2 tasks) top to bottom,
+status: Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) plan 41-03 (SC4/SC5 wave)
+  COMPLETE 2026-09-17, 3/5 plans. Both remaining verdicts (VERDICT A, VERDICT C) were RED, same as VERDICT B
+  measured by 41-01: DateTimeSection.nowKx() keeps its java.time bridge as a disclosed, honest partial (the
+  ROADMAP-literal Clock.System.now().toLocalDateTime(zone) shape is unreachable -- a real, still-open dotc
+  cross-facade toLocalDateTime collision), with a new describeClockPath() fragment separately demonstrating
+  the real, already-proven DEFAULTBRIDGE-01 shape (atStartOfDayIn, reduced arity). EventApi gained a real,
+  constructed, extracting statusLens (LensSpecKt.string(Query).optional(...), proven via a new lensProof
+  fragment reading lens.meta.location) while req.query("status")/req.path("id") stay unchanged, since arm C
+  also measured Path.of("id", ...)'s own CONSTRUCTION throwing NoSuchMethodError at real JVM execution -- a
+  NEW, still-open engine-gap finding (companion-backing family, same as COMPANION-01/02 but on Path$'s own
+  `of` factory), disclosed in-source rather than routed around silently, for 41-05 to report back. Body.auto()
+  /Jackson.json() stay unused per VERDICT B, disposition documented in-source. One full real
+  ./run.sh transcript captured as evidence/41-03-run-sh-sc45.txt: all nine HttpSection round-trip lines
+  behaviourally unchanged, both new proof fragments present, all seven pre-existing verify.sh fragments
+  present, zero LensFailure/NoSuchMethodError/IncompatibleClassChangeError/VerifyError in the transcript. See
+  41-03-SUMMARY.md. NEXT STEP: plan 41-04 (verify.sh + README wave).
+stopped_at: Plan 41-03 (SC4/SC5 wave) complete; next step is plan 41-04
+last_updated: "2026-09-17T07:07:11.000Z"
+last_activity: 2026-09-17 — Executed plan 41-03 (SC4/SC5 wave, autonomous, 2 tasks) top to bottom, after plan
+  41-02's own SC1/SC2/SC3 swap wave landed. Both remaining verdicts (VERDICT A, VERDICT C) were RED, matching
+  VERDICT B's already-RED measurement from 41-01. Task 1 (`bb8413aa`, feat) closed SC4: `DateTimeSection`'s
+  header/`nowKx()` comments replaced with the measured truth (41-SPIKE.md arm A -- a real, still-open dotc
+  "Toplevel definition toLocalDateTime is defined in ... and also in ..." cross-facade collision, ROADMAP
+  SC4's literal shape unreachable); `nowKx()` keeps its java.time bridge as a disclosed, honest partial
+  (producing "now" via `atStartOfDayIn`/`toInstant` alone would require re-deriving day-precision arithmetic
+  on top of their own FIXED-date inputs); a new `describeClockPath()` fragment separately demonstrates the
+  real, already-proven DEFAULTBRIDGE-01 shape via a deterministic fixed-input round trip through
+  `atStartOfDayIn`, printed from `describe()`. Task 2 (`e7873e03`, feat) closed SC5's query half and disclosed
+  its path half: a real, constructed, extracting `statusLens` (`LensSpecKt.string(Query).optional(...)`)
+  added to `EventApi`, proven via a new `lensProof` fragment reading the idiomatic `lens.meta.location`
+  property spelling; `req.query("status")`/`req.path("id")` stay exactly as they are, since arm C also
+  measured `Path.of("id", ...)`'s own CONSTRUCTION (not just extraction) throwing `NoSuchMethodError` at real
+  JVM execution -- a NEW, still-open companion-backing-family engine gap on `Path$`'s own `of` factory
+  (37-04/40.1-GATE-EVIDENCE.md's prior "already independently reachable" claim was COMPILE-only, never
+  executed); no `idLens` val is constructed, since an eagerly-throwing object-level `val` would crash
+  `EventApi`'s own class initializer on the very first request. `Body.auto()`/`Jackson.json()` stay unused,
+  disposition documented in-source per VERDICT B (compile-time `REIFIED_TYPE_PARAMETER` mapper exclusion plus
+  a second, independent `WsMessage$Companion` overload-completion block); `http4k-format-jackson` stays out
+  of `build.sbt`. `EventApi`'s stale Lens-avoidance KDoc paragraph replaced with the measured truth, citing
+  `41-SPIKE.md` arms B and C. A full real `./run.sh` transcript captured as `evidence/41-03-run-sh-sc45.txt`:
+  all nine `HttpSection` round-trip lines behaviourally unchanged (same status codes, equivalent bodies), both
+  new proof fragments (`clock path proof:`, `lens proof:`) present with their expected literals, all seven
+  pre-existing `verify.sh` fragments present, zero `LensFailure`/`NoSuchMethodError`/
+  `IncompatibleClassChangeError`/`VerifyError`/`BUILD FAILED`. Frozen boundary held: `git diff --name-only`
+  across both commits touches only `Main.scala` and the one new evidence file. No new engine-gap finding of
+  this plan's OWN making -- the `Path.of(...)` construction-time `NoSuchMethodError` was already measured and
+  named by 41-01's own Wave-0 spike; this plan's job was disclosing it correctly in the shipped source, which
+  it does. EXAMPLE-02 deliberately left `[ ]`/Pending in `REQUIREMENTS.md` per this plan's own `<output>`
+  instruction -- only 41-05 (CLOSING) makes that bookkeeping call. See
+  `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-03-SUMMARY.md` and
+  `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-03-run-sh-sc45.txt`. NEXT
+  STEP: plan 41-04 (verify.sh + README wave).
+
+  2026-09-17 — Executed plan 41-02 (SC1/SC2/SC3 swap wave, autonomous, 2 tasks) top to bottom,
   after plan 41-01's own workaround sweep landed. Task 1 (`72576b9e`, feat) closed SC1/SC2: EventApi's four
   `private val` Status bindings now read the real, field-backed `Status.OK`/`.CREATED`/`.BAD_REQUEST`/
   `.NOT_FOUND` (COMPANION-01, Phase 38) instead of `Status.fromCode(Int)`, and `jsonResponse` now builds via
@@ -173,8 +213,8 @@ progress:
   total_phases: 7
   completed_phases: 6
   total_plans: 39
-  completed_plans: 36
-  percent: 92
+  completed_plans: 37
+  percent: 95
 ---
 
 # Project State
@@ -186,28 +226,40 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
 **Current focus:** Phase 41 — Milestone Acceptance: Consumer-Showcase Rewrite (v1.5 Engine Gap Closure,
-  final phase). Plan 41-01 (Wave-0 spike + full workaround sweep) COMPLETE 2026-09-16, then plan 41-02
-  (SC1/SC2/SC3 swap wave) COMPLETE 2026-09-17, 2/5 plans. Plan 41-02 removed all three ROADMAP-named
-  route-arounds from `examples/consumer-showcase`'s `EventApi`: real `Status.OK`/`.CREATED`/`.BAD_REQUEST`/
-  `.NOT_FOUND` (COMPANION-01, Phase 38) replace `Status.fromCode(Int)`; a real `Response.create(status,
-  "HTTP/1.1")` (COMPANION-02, Phase 38) replaces the concrete-response-class workaround; a real Scala `T*`
-  vararg call to `routes(...)` (VARARG-01, Phase 40) replaces the non-vararg, fully-qualified overload
-  workaround. All three proven together by one full real derive -> real scalac -> real forked-JVM `./run.sh`,
-  captured as `evidence/41-02-run-sh-sc123.txt` (new `Status proof:`/`vararg routes proof: 4` fragments plus
-  all seven pre-existing `verify.sh` fragments present, zero `NoSuchMethodError`/`IncompatibleClassChangeError`
-  /`VerifyError`). One environment finding: the local content-addressed Kettle derivation cache
-  (`~/.kettle/consumer-cache`) had gone stale relative to the already-Validated COMPANION-02 fix and had to be
-  cleared before `Response.create` would resolve -- not a new engine gap, see `41-02-SUMMARY.md`. Phase 40.1 —
-  Query$ Facade Supertype Fix: CLOSED 2026-09-16, all 4 plans — QUERYFACADE-01 Validated. Phase 40 —
-  Generic-Array Vararg Support: FULLY CLOSED 2026-09-16, all 11 plans complete, VARARG-01 Validated.
-  **NEXT STEP: plan 41-03 (SC4/SC5 wave).**
+  final phase). Plan 41-01 (Wave-0 spike + full workaround sweep) COMPLETE 2026-09-16, plan 41-02
+  (SC1/SC2/SC3 swap wave) COMPLETE 2026-09-17, then plan 41-03 (SC4/SC5 wave) COMPLETE 2026-09-17, 3/5
+  plans. Plan 41-03 closed SC4/SC5 to exactly the extent both remaining verdicts licensed (VERDICT A and
+  VERDICT C both RED, matching VERDICT B's already-RED measurement from 41-01): `DateTimeSection.nowKx()`
+  keeps its java.time bridge as a disclosed, honest partial, with a new `describeClockPath()` fragment
+  separately demonstrating the real, already-proven DEFAULTBRIDGE-01 shape; `EventApi` gained a real,
+  constructed, extracting `statusLens` (proven via a new `lensProof` fragment) while
+  `req.query("status")`/`req.path("id")` stay unchanged, since arm C also measured `Path.of("id", ...)`'s
+  own CONSTRUCTION throwing `NoSuchMethodError` at real JVM execution -- a NEW, still-open engine-gap
+  finding disclosed in-source for 41-05 to report back. Captured as `evidence/41-03-run-sh-sc45.txt` (all
+  nine `HttpSection` round-trip lines unchanged, both new proof fragments present, all seven pre-existing
+  `verify.sh` fragments present, zero `LensFailure`/`NoSuchMethodError`/`IncompatibleClassChangeError`/
+  `VerifyError`), see `41-03-SUMMARY.md`. Plan 41-02 removed all three ROADMAP-named route-arounds from
+  `examples/consumer-showcase`'s `EventApi`: real `Status.OK`/`.CREATED`/`.BAD_REQUEST`/`.NOT_FOUND`
+  (COMPANION-01, Phase 38) replace `Status.fromCode(Int)`; a real `Response.create(status, "HTTP/1.1")`
+  (COMPANION-02, Phase 38) replaces the concrete-response-class workaround; a real Scala `T*` vararg call to
+  `routes(...)` (VARARG-01, Phase 40) replaces the non-vararg, fully-qualified overload workaround, captured
+  as `evidence/41-02-run-sh-sc123.txt`. One environment finding along the way (41-02): the local
+  content-addressed Kettle derivation cache (`~/.kettle/consumer-cache`) had gone stale relative to the
+  already-Validated COMPANION-02 fix and had to be cleared before `Response.create` would resolve -- not a
+  new engine gap, see `41-02-SUMMARY.md`. Phase 40.1 — Query$ Facade Supertype Fix: CLOSED 2026-09-16, all 4
+  plans — QUERYFACADE-01 Validated. Phase 40 — Generic-Array Vararg Support: FULLY CLOSED 2026-09-16, all 11
+  plans complete, VARARG-01 Validated.
+  **NEXT STEP: plan 41-04 (verify.sh + README wave).**
 
 ## Current Position
 
-Phase: 41 of 41 (Milestone Acceptance — Consumer-Showcase Rewrite) — IN PROGRESS, 2/5 plans complete
-Plan: 41-02 of 41-05 — COMPLETE. NEXT STEP: plan 41-03 (SC4/SC5 wave).
-Status: Plan 41-02 (SC1/SC2/SC3 swap wave) COMPLETE 2026-09-17 — see the "Current focus"
+Phase: 41 of 41 (Milestone Acceptance — Consumer-Showcase Rewrite) — IN PROGRESS, 3/5 plans complete
+Plan: 41-03 of 41-05 — COMPLETE. NEXT STEP: plan 41-04 (verify.sh + README wave).
+Status: Plan 41-03 (SC4/SC5 wave) COMPLETE 2026-09-17 — see the "Current focus"
   paragraph above for the measured outcome; full detail in
+  `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-03-SUMMARY.md` and
+  `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-03-run-sh-sc45.txt`.
+  Plan 41-02 (SC1/SC2/SC3 swap wave) COMPLETE 2026-09-17 — full detail in
   `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-02-SUMMARY.md` and
   `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-02-run-sh-sc123.txt`.
   Plan 41-01 (Wave-0 spike + full workaround sweep) COMPLETE 2026-09-16 — full detail in
