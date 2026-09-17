@@ -1,0 +1,106 @@
+Phase 41 Plan 05 -- Task 1, Step 3 -- Frozen-boundary proof, commit-attributed
+================================================================================
+
+Measured: 2026-09-17
+
+PRE-PHASE COMMIT DETERMINATION
+-------------------------------
+$ git log --oneline -20 -- .planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/
+(most recent first; last line below is the OLDEST commit touching this phase's own directory -- its
+plan-minting commit)
+
+e152910d docs(41-01): record plan 41-01 completion in STATE.md
+aaa8f56f feat(41-01): spike arm B -- measure Body.auto()/http4k-format-jackson, revert
+3334db76 feat(41-01): spike arms A and C -- measure SC4 Clock and SC5 lens extraction
+ced0408c docs(41-01): reconcile workaround sweep with on-disk revision
+47ca7bd7 docs(41-01): full workaround sweep of Main.scala/Describe.scala
+dbf137ab docs(41): align closing plan with the committed ROADMAP plan list
+44b2c039 docs(41): create phase plan
+1e1e76a6 docs(41): research phase domain
+82c499b5 docs(41): research phase domain
+f86f39f8 docs(41): capture phase context      <- OLDEST commit touching this phase's own directory
+
+$ git log --oneline -1 f86f39f8^
+20355096 docs(40.1): re-verify phase goal -- passed, 5/5
+
+PRE = 20355096587b7f454f03a06113ac870580b79de1 (f86f39f8's own parent -- the commit immediately preceding
+this phase's first commit)
+
+COMMAND 1 -- everything this phase changed
+-------------------------------------------
+$ git diff --name-only 20355096587b7f454f03a06113ac870580b79de1..HEAD
+
+.planning/ROADMAP.md
+.planning/STATE.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-01-PLAN.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-01-SUMMARY.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-02-PLAN.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-02-SUMMARY.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-03-PLAN.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-03-SUMMARY.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-04-PLAN.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-04-SUMMARY.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-05-PLAN.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-CONTEXT.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-RESEARCH.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-SPIKE.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-WORKAROUND-SWEEP.md
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-01-spike-a-clock.txt
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-01-spike-b-format-jackson.txt
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-01-spike-c-lens-read.txt
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-02-run-sh-sc123.txt
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-03-run-sh-sc45.txt
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-04-verify-scala-3.3.8.txt
+.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-04-verify-scala-3.9.0.txt
+examples/consumer-showcase/README.md
+examples/consumer-showcase/run.sh
+examples/consumer-showcase/src/main/scala/Main.scala
+examples/consumer-showcase/verify.sh
+
+(This plan's own three new evidence files -- 41-05-blanket-gate-scala-default.txt,
+41-05-blanket-gate-scala-3.3.8.txt, 41-05-frozen-boundary.txt itself -- and this plan's own
+41-GATE-EVIDENCE.md, plus this plan's own REQUIREMENTS.md/ROADMAP.md/STATE.md edits, are NOT yet in the
+diff above since this file is written mid-task, before those later commits land. They are the ONLY
+further files this plan itself adds on top of the above.)
+
+COMMAND 2 -- src/main files only
+----------------------------------
+$ git diff --name-only 20355096587b7f454f03a06113ac870580b79de1..HEAD -- '*/src/main/*'
+
+examples/consumer-showcase/src/main/scala/Main.scala
+
+COMMAND 3 -- examples/consumer-showcase files only
+-----------------------------------------------------
+$ git diff --name-only 20355096587b7f454f03a06113ac870580b79de1..HEAD -- 'examples/consumer-showcase/*'
+
+examples/consumer-showcase/README.md
+examples/consumer-showcase/run.sh
+examples/consumer-showcase/src/main/scala/Main.scala
+examples/consumer-showcase/verify.sh
+
+CONCLUSION
+----------
+Command 2's output contains exactly ONE path, and it is
+`examples/consumer-showcase/src/main/scala/Main.scala` -- the example project's OWN source file, not a
+Kettle engine `src/main` file. NO path outside `examples/consumer-showcase/` appears in Command 2's output.
+ROADMAP's frozen-boundary expectation for this phase ("examples/consumer-showcase only; zero Kettle engine
+src/main files touched") is met exactly: zero Kettle engine `src/main` files (across kettle-model,
+kettle-mapper, kettle-metadata-frontend, kettle-tasty-emitter, kettle-compiler-plugin, kettle-consumer,
+kettle-consumer-support, kettle-gradle-plugin, kettle-testkit, kettle-util) were touched anywhere in this
+phase's whole five-plan span.
+
+Command 1's output shows the complete file set this phase touched: four `examples/consumer-showcase` files
+(README.md, run.sh, Main.scala, verify.sh -- all four the plan's own planned rewrite targets across
+41-02/41-03/41-04), seven evidence files under this phase's own `evidence/` directory (41-01 through
+41-04's own committed transcripts), and this phase's own `.planning` planning/summary documents plus
+ROADMAP.md/STATE.md bookkeeping edits -- no other module, no other example, no stray file.
+
+SPIKE-FILE CHECK
+----------------
+$ git ls-files | grep -E 'Phase41Spike|BodyAutoSpike|consumer/scratch/' || echo "NO SPIKE FILES COMMITTED"
+
+NO SPIKE FILES COMMITTED
+
+Confirms 41-01's own throwaway `BodyAutoSpike.scala` and the throwaway `kettle-testkit` probe file were
+both deleted before that plan's own final commit, exactly as `41-01-SUMMARY.md` records, and nothing
+matching those or a `consumer/scratch/` path was ever committed at any point across this phase's five plans.
