@@ -2,17 +2,58 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 40.1 (Query$ Facade Supertype Fix) CLOSED 2026-09-16, all 4 plans — QUERYFACADE-01 Validated.
-  `40.1-GATE-EVIDENCE.md` renders all three ROADMAP success criteria PASS (no PARTIAL to gate against): the
-  derived `org/http4k/lens/Query$.class` carries `super_class org/http4k/lens/BiDiLensSpec` (not
-  `java/lang/Object`), and `LensSpecKt.string(Query)` executes on a real JVM returning `"query"`, both matrix
-  legs; zero regression to the Arrow marker-ctor path or COMPANION-01/02. Frozen boundary: exactly TWO
-  `src/main` files (`ClassFileEditor.kt`, `ModuleFacadeRuntimeBacking.kt`), one beyond ROADMAP's own one-file
-  planning-time expectation, disclosed with its reason. NEXT STEP: Phase 41 (Milestone Acceptance —
-  Consumer-Showcase Rewrite), not yet planned.
-stopped_at: Plan 40.1-04 (wave 4, CLOSING) complete; Phase 40.1 fully closed; next step is Phase 41 planning
-last_updated: "2026-09-16T22:15:00+02:00"
-last_activity: 2026-09-16 — Executed plan 40.1-04 (wave 4, CLOSING, autonomous, 2 tasks) top to bottom, after
+status: Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) plan 41-01 (Wave-0 spike + full workaround
+  sweep) COMPLETE 2026-09-16, 1/5 plans. `41-WORKAROUND-SWEEP.md` inventories 10 workaround sites in
+  Main.scala (all 5 ROADMAP gaps confirmed present, 5 sweep-found sites each citing a concrete prior tracking
+  document). `41-SPIKE.md` renders three measured verdicts: VERDICT A RED (Clock.System.now().toLocalDateTime
+  still hits the real, still-open LocalDateTimeKt$package/TimeZoneKt$package collision), VERDICT C RED-mixed
+  (Query extraction GREEN on both present/absent cases; Path.of(...)'s own construction independently throws
+  NoSuchMethodError -- a NEW companion-backing finding never before measured at execution time), VERDICT B RED
+  (Body.auto() refused at derivation time by Kettle's existing REIFIED_TYPE_PARAMETER mapper guard, FUTURE-01;
+  the non-inline json() alternative is also blocked by a second, independent any-overload-completion crash on
+  a sibling json(WsMessage$Companion) overload; http4k-format-jackson reverted out of build.sbt, confirmed
+  byte-identical). Zero Main.scala/Describe.scala changes this plan. NEXT STEP: plan 41-02 (SC1/SC2/SC3 swap
+  wave).
+stopped_at: Plan 41-01 (Wave-0 spike + full workaround sweep) complete; next step is plan 41-02
+last_updated: "2026-09-16T23:08:11+02:00"
+last_activity: 2026-09-16 — Executed plan 41-01 (Wave-0 spike + full workaround sweep, autonomous, 3 tasks)
+  top to bottom, after `/gsd:plan-phase 41` minted 41-01..41-05-PLAN.md. Task 1 (`47ca7bd7`, docs; reconciled
+  with an independently-revised on-disk version in `ced0408c`) wrote `41-WORKAROUND-SWEEP.md`: a 10-row
+  inventory of every workaround/route-around in `Main.scala` (not just the 5 ROADMAP-named sites) — SC1
+  (`Status.fromCode`), SC2 (`MemoryResponse`), SC3 (`HttpKt.routes(java.util.List.of(...))`), SC4 (the
+  `java.time` bridge), SC5 (lens-free `req.query`/`req.path` extraction, plus the hand-rolled `Json` object
+  standing in for `Body.auto()`) all confirmed present and tagged with their owning plan (41-02 for SC1-3,
+  41-03 for SC4/SC5); 5 further sweep-found sites each tagged `NO` with a concrete citation (`okio.ByteString`
+  since 34-03, the JDK `HttpClient` transport as an explicit A1FIX-02 scope decision, `router.invoke(req)`'s
+  trap-avoidance per `40-11`'s own `deferred-items.md`, `Wildcard`'s still-open JVM-execution bug). A
+  stale-comment inventory names six comment blocks 41-02/41-03 must rewrite. Task 2 (`3334db76`, feat) ran a
+  throwaway `kettle-testkit` probe (deleted before the plan's own final commit) measuring SC4's literal
+  `Clock.System.now().toLocalDateTime(zone)` and SC5's never-exercised Lens EXTRACTION direction against the
+  real, unmodified `kotlinx-datetime-jvm:0.8.0`/`http4k-core:6.58.0.0` derived jars: VERDICT A RED (the real
+  "Toplevel definition toLocalDateTime is defined in ... and also in ..." collision, confirmed still present,
+  not new — 41-03 substitutes the already-proven `atStartOfDayIn`/`toInstant` shape); VERDICT C RED but mixed
+  (query extraction via `.extract` is fully GREEN on both present/absent cases; `Path.of("id", "", ...)`'s own
+  CONSTRUCTION independently throws `NoSuchMethodError: 'org.http4k.lens.BiDiPathLens
+  org.http4k.lens.Path$.of(...)'` — a genuinely NEW finding, isolated only after splitting the probe into two
+  independent objects mid-task once a first, combined-object run masked it behind a shared `<clinit>`; 41-03
+  uses real Query extraction and keeps `req.path("id")` as a documented route-around; 41-05 reports the new
+  gap explicitly). Task 3 (`aaa8f56f`, feat) added `http4k-format-jackson:6.58.0.0` to `build.sbt`, confirmed
+  it derives cleanly and `./run.sh` stays green with it unreferenced (B1), then measured `Body.auto()` and its
+  documented non-inline `json()` alternative via a throwaway `BodyAutoSpike.scala` (deleted before the plan's
+  own final commit): VERDICT B RED — `auto()` never compiles at all (Kettle's own existing
+  `REIFIED_TYPE_PARAMETER` mapper refusal, `FUTURE-01`/`docs/FEATURE_PARITY.md`, excludes it from the derived
+  facade before any other mapping step — a stronger-than-predicted but same-category permanent Kotlin
+  inline/reified language boundary, refining rather than overturning 41-RESEARCH.md's own runtime-throw
+  prediction); `json(Body$Companion, ...)` is ALSO blocked, by a second, independent, already-tracked
+  any-overload-completion crash (the same mechanism `build.sbt`'s own `okio.ByteString` comment already
+  documents for `okhttp3.RequestBody.create(...)`), newly manifesting via a sibling
+  `json(WsMessage$Companion)` overload whose own type sits inside `http4k-realtime-core`'s incompletely-
+  derived websocket surface. Per the plan's own mandatory disposition rule, `http4k-format-jackson` was
+  reverted out of `build.sbt` (`git diff --stat` confirmed empty) and both throwaway spike source files
+  deleted (`git status --porcelain examples/consumer-showcase/src/` and `kettle-testkit/` both confirmed
+  empty). `41-01-SUMMARY.md` self-check PASSED. NEXT STEP: plan 41-02 (SC1/SC2/SC3 swap wave).
+
+  Executed plan 40.1-04 (wave 4, CLOSING, autonomous, 2 tasks) top to bottom, after
   plan 40.1-03's own measured PASS landed. Task 1 (`80524786`, docs) wrote `40.1-GATE-EVIDENCE.md`: three
   `## Verdict: PASS` sections (SC1 quoting 37-04's own pre-fix `super_class: java/lang/Object` baseline
   alongside 40.1-03's post-fix `org/http4k/lens/BiDiLensSpec` measurement; SC2 quoting the pre-fix
@@ -98,9 +139,9 @@ last_activity: 2026-09-16 — Executed plan 40.1-04 (wave 4, CLOSING, autonomous
 progress:
   total_phases: 7
   completed_phases: 6
-  total_plans: 34
-  completed_plans: 34
-  percent: 100
+  total_plans: 39
+  completed_plans: 35
+  percent: 90
 ---
 
 # Project State
@@ -111,28 +152,29 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** Phase 40.1 — Query$ Facade Supertype Fix (v1.5 Engine Gap Closure, INSERTED after Phase
-  40): CLOSED 2026-09-16, all 4 plans — QUERYFACADE-01 Validated. `40.1-GATE-EVIDENCE.md` renders all three
-  ROADMAP success criteria PASS: real, unmodified `org.http4k:http4k-core:6.58.0.0`'s derived `Query$.class`
-  measures `super_class: org/http4k/lens/BiDiLensSpec` (not `java/lang/Object`), and a Scala 3 consumer's
-  `LensSpecKt.string(Query)` executes on a real JVM returning `"query"`, both matrix legs. Zero regression to
-  the real Arrow `None`/`Option` marker-ctor path or the COMPANION-01/02 real-http4k pins. Frozen boundary:
-  exactly TWO `src/main` files (`ClassFileEditor.kt`, `ModuleFacadeRuntimeBacking.kt`), one beyond ROADMAP's
-  own one-file planning-time expectation, disclosed with its reason. Phase 40 — Generic-Array Vararg Support:
-  FULLY CLOSED 2026-09-16, all 11 plans complete (7 original plus the 4-plan gap-closure wave 40-08..40-11),
-  VARARG-01 Validated. **NEXT STEP: Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite), not yet
-  planned** — its own SC5 dependency on the `Query$` supertype defect is now discharged.
+**Current focus:** Phase 41 — Milestone Acceptance: Consumer-Showcase Rewrite (v1.5 Engine Gap Closure,
+  final phase). Plan 41-01 (Wave-0 spike + full workaround sweep) COMPLETE 2026-09-16, 1/5 plans.
+  `41-WORKAROUND-SWEEP.md` inventories 10 workaround sites in `Main.scala` (all 5 ROADMAP gaps confirmed
+  present); `41-SPIKE.md` renders VERDICT A RED (`toLocalDateTime` still hits the real, still-open
+  cross-facade collision), VERDICT C RED-mixed (Query extraction GREEN; `Path.of(...)`'s own construction
+  independently throws `NoSuchMethodError` — a NEW finding), VERDICT B RED (`Body.auto()` refused at
+  derivation time by Kettle's existing `REIFIED_TYPE_PARAMETER` guard; the non-inline `json()` alternative
+  also blocked by a second, independent any-overload-completion crash; `http4k-format-jackson` reverted out
+  of `build.sbt`). Zero `Main.scala`/`Describe.scala` changes this plan. Phase 40.1 — Query$ Facade
+  Supertype Fix: CLOSED 2026-09-16, all 4 plans — QUERYFACADE-01 Validated. Phase 40 — Generic-Array Vararg
+  Support: FULLY CLOSED 2026-09-16, all 11 plans complete, VARARG-01 Validated. **NEXT STEP: plan 41-02
+  (SC1/SC2/SC3 swap wave).**
 
 ## Current Position
 
-Phase: 40.1 of 41 (Query$ Facade Supertype Fix) — CLOSED, all 4/4 plans complete
-Plan: 40.1-04 of 40.1-04 — COMPLETE. NEXT STEP: Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite),
-  not yet planned.
-Status: Plan 40.1-04 (CLOSING) COMPLETE 2026-09-16 — see the "Current focus" paragraph above for the
-  measured outcome; full detail in
-  `.planning/phases/40.1-query-facade-supertype-fix/40.1-GATE-EVIDENCE.md` and
-  `.planning/phases/40.1-query-facade-supertype-fix/40.1-04-SUMMARY.md`.
-  Phase 40 (prior phase, now closed) history retained below for continuity.
+Phase: 41 of 41 (Milestone Acceptance — Consumer-Showcase Rewrite) — IN PROGRESS, 1/5 plans complete
+Plan: 41-01 of 41-05 — COMPLETE. NEXT STEP: plan 41-02 (SC1/SC2/SC3 swap wave).
+Status: Plan 41-01 (Wave-0 spike + full workaround sweep) COMPLETE 2026-09-16 — see the "Current focus"
+  paragraph above for the measured outcome; full detail in
+  `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-SPIKE.md`,
+  `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-WORKAROUND-SWEEP.md`, and
+  `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-01-SUMMARY.md`.
+  Phase 40.1 (prior phase, now closed) history retained below for continuity.
 
 Phase 40's 7 original plans CLOSED 2026-09-16 (VARARG-01 left Pending, SC1/SC2 measured PARTIAL).
   A 4-plan gap-closure wave (40-08..40-11) was then planned against `40-VERIFICATION.md` to close the
@@ -439,10 +481,9 @@ Executed plan 40.1-03 (wave 3 of 4, real http4k rung-3 proof, autonomous, 2 task
   plans, and the QUERYFACADE-01 bookkeeping call). See
   `.planning/phases/40.1-query-facade-supertype-fix/40.1-03-SUMMARY.md`.
 
-Progress: [██████████] 100% of v1.5's Phase 40.1 (4/4 plans, CLOSED; v1.5 overall; v1.0-v1.4 all previously
-  shipped, see MILESTONES.md; Phase 36, 37, 38, 39, 40, 40.1 all CLOSED — QUERYFACADE-01 Validated, both real
-  observables (derived `super_class`, real JVM execution returning `"query"`), both matrix legs, zero
-  regression; Phase 41 (Milestone Acceptance) is next, not yet planned)
+Progress: [█████████░] 90% of v1.5 (35/39 known plans; v1.0-v1.4 all previously shipped, see MILESTONES.md;
+  Phase 36, 37, 38, 39, 40, 40.1 all CLOSED; Phase 41 (Milestone Acceptance) IN PROGRESS, plan 41-01/5
+  complete — full workaround sweep + three Wave-0 spike verdicts recorded, `41-02` next)
 
 ## Performance Metrics
 
