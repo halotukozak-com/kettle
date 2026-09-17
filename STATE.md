@@ -2,38 +2,74 @@
 gsd_state_version: 1.0
 milestone: v1.6
 milestone_name: Docs & Test Speed
-status: "Phase 42 (Core Docs Refresh) CLOSED 2026-09-17 -- all 4/4 plans complete. 42-GATE-EVIDENCE.md
-  renders SC1/SC2/SC3/SC4 all `## Verdict: PASS`, measured against the real current content of
-  docs/ARCHITECTURE.md, docs/USAGE.md, docs/MODULES.md and the real settings.gradle.kts/ls -d kettle-*/
-  module lists (12 modules, zero omissions). DOCS-01/02/03 ticked [x]/Validated in REQUIREMENTS.md, each
-  naming 42-GATE-EVIDENCE.md. Documentation track's next step is Phase 43 (Feature Parity Tables), not yet
-  planned (`/gsd:plan-phase 43`). Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) CONTEXT
-  GATHERED 2026-09-17 -- 44-CONTEXT.md written after a full interactive discuss-phase session covering all 4
-  identified gray areas (orchestration/automation level, worktree lifecycle, evidence-regeneration handling,
-  per-leg failure handling). Locked: build a real committed scripts/blanket-gate.sh, hand-run only (no
-  Gradle task, no CI wiring); ephemeral script-managed worktrees under gitignored .gate-worktrees/{lts,
-  latest}, created fresh and torn down each run; the known recurring evidence-dir regeneration hazard
-  (Phase 37-03) is structurally sidestepped by ephemeral worktrees, no revert logic needed; both legs launch
-  concurrently, one leg's failure cancels the other early (deliberate divergence from CI's own
-  fail-fast:false), a failed leg's worktree is kept for inspection while a cancelled leg's worktree is
-  removed, script prints a per-leg PASS/FAIL summary and exits non-zero on any failure. Phase 44 plan 44-01
-  EXECUTED 2026-09-17 — SC1's root-`check` coverage-equivalence diff measured for real (0 tasks missing,
-  byte-identical graph both Scala legs, `## Verdict: PASS`) and the `.gate-worktrees/` gitignore entry
-  landed; plan 44-02 EXECUTED 2026-09-17 -- `scripts/blanket-gate.sh` committed (864dfb92, 548a1243) and
-  proven by two real smoke runs (`21a2edcd`): the all-green concurrent path (`OVERALL: PASS`, both
-  worktrees removed) and the fail-one/cancel-the-other path (`lts` FAIL keeps its worktree, `latest`
-  CANCELLED in 17s vs. its own 8m31s/9m29s historical baseline, worktree removed, `OVERALL: FAIL`); plan
-  44-03 (CLOSING, the real ~1-hour gate run) remains. SPEED-01/SPEED-02 deliberately left `[ ]` in
-  REQUIREMENTS.md and ROADMAP.md's Phase 44 checkboxes/Progress row deliberately untouched, per 44-02-PLAN's
-  own `<output>` instruction -- plan 44-03 owns that bookkeeping.
+status: "Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) CLOSED 2026-09-17 -- all 3/3 plans
+  complete. 44-GATE-EVIDENCE.md renders SC1/SC2/SC3 `## Verdict: PASS` (coverage equivalence, real measured
+  concurrency, real measured per-leg isolation with zero collision) and SC4 `## Verdict: PARTIAL` (a real,
+  substantial approximate speedup measured -- 1.94x vs. the full 8-command ritual, 1.45x vs. the
+  redundancy-adjusted lower bound -- but no attempt achieved a clean both-legs-green completion across
+  three real full-scale runs; every failure traced to either the already-tracked TargetNameSpikeTest flake
+  or one of two newly-discovered, concurrency-specific, non-regression contention effects: a local
+  GradleRunner-teardown race, and external Maven/Gradle-Plugin-Portal HTTP 429 rate-limiting under doubled
+  concurrent network load from kettle-gradle-plugin's sbt/mill/scala-cli fixture-probe cluster). SPEED-01
+  and SPEED-02 ticked [x]/Validated in REQUIREMENTS.md (each naming 44-GATE-EVIDENCE.md; both requirements'
+  own literal wording gates on SC1-3, not SC4, per this plan's own explicit bookkeeping instruction).
+  Phase 42 (Core Docs Refresh) CLOSED 2026-09-17 -- all 4/4 plans complete, DOCS-01/02/03 Validated in
+  42-GATE-EVIDENCE.md, remains the Documentation track's own prior closing summary (retained below for
+  continuity). Documentation track's next step is Phase 43 (Feature Parity Tables), not yet planned. Test
+  Suite Speed track's next step is Phase 45 (Test Execution Speedups), not yet planned -- inherits an
+  unmodified build.gradle.kts/gradle.properties (Phase 44's own `## Frozen boundary`: zero build files
+  touched) plus the real, committed scripts/blanket-gate.sh and its own named external-rate-limiting risk.
   v1.5 Engine Gap Closure MILESTONE COMPLETE 2026-09-17 remains the prior milestone's own closing summary,
-  retained in last_activity below for continuity. NEXT STEP: `/gsd:plan-phase 43` (Documentation track) and/
-  or continue Phase 44 (plan 44-03, CLOSING)."
-stopped_at: Phase 42 CLOSED 2026-09-17 (plan 42-04, CLOSING -- 42-GATE-EVIDENCE.md all four SC PASS,
-  DOCS-01/02/03 Validated); Phase 44 plan 44-02 (`scripts/blanket-gate.sh` + green/fail-cancel smoke
-  evidence) executed 2026-09-17; next step is Phase 43 planning and/or plan 44-03 (CLOSING)
-last_updated: "2026-09-17T15:46:52.000Z"
-last_activity: 2026-09-17 — Executed plan 44-02 (autonomous, 2 tasks) top to bottom, resuming a prior
+  retained in last_activity below for continuity. NEXT STEP: `/gsd:plan-phase 43` (Documentation track)
+  and/or `/gsd:plan-phase 45` (Test Suite Speed track)."
+stopped_at: Phase 44 CLOSED 2026-09-17 (plan 44-03, CLOSING -- 44-GATE-EVIDENCE.md SC1/SC2/SC3 PASS, SC4
+  PARTIAL, SPEED-01/02 Validated); Phase 42 CLOSED 2026-09-17 (plan 42-04, CLOSING -- 42-GATE-EVIDENCE.md
+  all four SC PASS, DOCS-01/02/03 Validated); next step is Phase 43 planning and/or Phase 45 planning
+last_updated: "2026-09-17T17:55:00.000Z"
+last_activity: 2026-09-17 — Executed plan 44-03 (CLOSING, autonomous, 3 tasks) top to bottom, after plan
+  44-02's own smoke-tested `scripts/blanket-gate.sh` landed. Task 1 (`02e62814`, feat) ran the real
+  mechanism at full scale THREE times (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`, real
+  `check --rerun-tasks` on both Scala legs concurrently, real defaults throughout) -- none reached
+  `OVERALL: PASS`, but every failure across all three attempts, on both legs, traced to one of exactly two
+  classified, non-regression causes: the already-tracked `TargetNameSpikeTest`/`DerivedTastyLoadSweep`
+  flake, or a newly-discovered concurrency-specific contention effect. Attempt 1 (63m28s/wall-clock
+  01:03:41) hit the tracked flake plus a `ConsumerTransformCachingTest` JUnit-teardown race (a nested
+  `GradleRunner` daemon's own `@TempDir` cleanup racing its own file-lock release under two-legs-concurrent
+  system load) -- diagnostically confirmed as contention-specific via a standalone re-run of the same test
+  class in the same preserved worktree with no concurrent second leg, which passed cleanly. Attempts 2 and 3
+  (26m32s and 17m31s) both independently hit the SAME newly-discovered root cause instead: kettle-gradle-
+  plugin's sbt/mill/scala-cli fixture-probe cluster (~20 tests, each spinning up its own always-cold nested
+  build) tripped real `HTTP 429 Too Many Requests` rate-limiting from `repo.maven.apache.org`/
+  `plugins.gradle.org` when both legs' clusters requested concurrently -- confirmed by direct grep (68-118
+  occurrences of `429` per leg per attempt), never a Kettle-derived failure. Per the FIX ATTEMPT LIMIT
+  convention, no fourth attempt was run once the SAME root cause reproduced twice. SC2 (concurrency) and SC3
+  (per-leg isolation, zero collision, main checkout byte-unchanged across all three attempts including two
+  with real failures) were measured `PASS`; SC4 (wall-clock) was measured `PARTIAL` using attempt 1's own
+  `wall-clock-both-legs=` figure (3821s -- Gradle's own `124 actionable tasks: 124 executed` on that leg
+  confirms the FULL task graph ran, matching 41-05's own clean-run task count, so the number is a faithful
+  approximation despite not being green): 1.94x vs. the 7393s full-ritual BEFORE, 1.45x vs. the 5522s
+  redundancy-adjusted BEFORE. Task 2 (`cde38ff2`, docs) wrote `44-GATE-EVIDENCE.md`: SC1-3 `## Verdict:
+  PASS` (SC1 unaffected by the run's own outcome, already measured in plan 44-01), SC4 `## Verdict:
+  PARTIAL` (explicit, not silently PASS), a git-computed `## Frozen boundary` (exactly one non-`.planning`
+  production file across the whole phase -- `scripts/blanket-gate.sh` -- plus one `.gitignore` line, zero
+  `build.gradle.kts`/`gradle.properties`/`kettle-*/src` changed anywhere), a `## New findings` section
+  naming both concurrency-specific discoveries explicitly, and a `## The retired 37-03 hazard` section
+  (proven this time under REAL failure conditions across three consecutive runs -- zero `git checkout --`
+  needed, a stronger proof than a clean run alone could offer). Task 3 (this update) made the SPEED-01/
+  SPEED-02 bookkeeping call: both ticked `[x]`/Validated in `REQUIREMENTS.md` (Traceability rows flipped,
+  Coverage block updated 3/11 -> 5/11, `[x]` count 3 -> 5 -- exactly the two requirements this plan
+  intentionally ticked, SPEED-03/04/05/06 confirmed untouched), gated per this plan's own explicit
+  instruction on SC1-3 alone (SPEED-01/02's own literal wording is about mechanism/coverage/concurrency/
+  isolation, not the wall-clock outcome SC4 covers) -- SC4's own PARTIAL verdict does not block either tick.
+  `ROADMAP.md`'s Phase 44 checklist/Phase-Details plan list/Progress-table row all flipped to complete (3/3,
+  2026-09-17), and a dependency-status note was added to Phase 45's own `**Depends on**` block. STATE.md
+  hand-edited throughout (frontmatter, `last_activity`, `progress` block, `## Current Position`), never via
+  a `gsd-tools` state-mutating subcommand, per this project's own established convention. See
+  `.planning/phases/44-blanket-gate-consolidation-worktree-parallelism/44-03-SUMMARY.md` and
+  `44-GATE-EVIDENCE.md`. NEXT STEP: `/gsd:plan-phase 43` (Documentation track) and/or `/gsd:plan-phase 45`
+  (Test Suite Speed track).
+
+  2026-09-17 — Executed plan 44-02 (autonomous, 2 tasks) top to bottom, resuming a prior
   session interrupted by an API rate limit after Task 1 had already landed. Task 1
   (`scripts/blanket-gate.sh`) was verified complete on disk and in git history (`864dfb92` feat,
   `548a1243` fix for honoring explicitly-empty `KETTLE_GATE_GRADLE_ARGS` overrides) rather than redone,
@@ -415,11 +451,15 @@ last_activity: 2026-09-17 — Executed plan 44-02 (autonomous, 2 tasks) top to b
   passing. See `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`. NEXT STEP: plan 40.1-03
   (real http4k execution proof).
 progress:
-  total_phases: 7
-  completed_phases: 7
-  total_plans: 39
-  completed_plans: 39
-  percent: 100
+  # v1.6 (Docs & Test Speed) milestone-level progress. Phases 43/45/46 are not yet planned (TBD plan
+  # counts), so `total_plans`/`completed_plans` below count only the two phases with a known plan count
+  # (42: 4 plans, 44: 3 plans) -- both fully complete -- matching this project's own established
+  # "N/N known plans complete" convention for TBD-heavy milestones.
+  total_phases: 5
+  completed_phases: 2
+  total_plans: 7
+  completed_plans: 7
+  percent: 40
 ---
 
 # Project State
@@ -476,22 +516,41 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-Phase: 42 of 46 (Core Docs Refresh) — CLOSED 2026-09-17, 4/4 plans complete. Phase 43 (Feature Parity
-  Tables) is the Documentation track's next step, not yet planned (`/gsd:plan-phase 43`). Phase 44 of 46
-  (Blanket Gate Consolidation & Worktree Parallelism) — plan 44-01 (SC1 coverage diff +
-  `.gate-worktrees/` gitignore) EXECUTED 2026-09-17, measured `## Verdict: PASS` (0 tasks missing from root
-  `check`'s graph); plan 44-02 (`scripts/blanket-gate.sh` + real green/fail-cancel smoke evidence) EXECUTED
-  2026-09-17; plan 44-03 (CLOSING, the real ~1-hour blanket gate run) remains, in progress (independent
-  track, no cross-effect confirmed). Both are independent starting points (Documentation track vs. Test
-  Suite Speed track), neither's decisions affect the other.
-Plan: 42-04 of 42-04 — COMPLETE (CLOSING: `42-GATE-EVIDENCE.md`, DOCS-01/02/03 bookkeeping, ROADMAP/STATE
+Phase: 44 of 46 (Blanket Gate Consolidation & Worktree Parallelism) — CLOSED 2026-09-17, 3/3 plans
+  complete. `44-GATE-EVIDENCE.md` renders SC1/SC2/SC3 `## Verdict: PASS` and SC4 `## Verdict: PARTIAL`.
+  SPEED-01/SPEED-02 both ticked `[x]`/Validated. Phase 42 (Core Docs Refresh) — CLOSED 2026-09-17, 4/4 plans
+  complete, DOCS-01/02/03 Validated (retained here for continuity). Documentation track's next step is
+  Phase 43 (Feature Parity Tables), not yet planned (`/gsd:plan-phase 43`). Test Suite Speed track's next
+  step is Phase 45 (Test Execution Speedups), not yet planned (`/gsd:plan-phase 45`) — inherits an
+  unmodified `build.gradle.kts`/`gradle.properties` and the real, committed `scripts/blanket-gate.sh`. Both
+  tracks are independent starting points; neither's decisions affect the other.
+Plan: 44-03 of 44-03 — COMPLETE (CLOSING: `44-GATE-EVIDENCE.md`, SPEED-01/02 bookkeeping, ROADMAP/STATE
   updates)
-Status: Phase 42 CLOSED 2026-09-17 — all 4/4 plans complete. `42-GATE-EVIDENCE.md` renders SC1/SC2/SC3/SC4
-  all `## Verdict: PASS`, measured against the real current content of `docs/ARCHITECTURE.md`,
-  `docs/USAGE.md`, `docs/MODULES.md` and the real `settings.gradle.kts`/`ls -d kettle-*/` module lists.
-  DOCS-01/02/03 ticked `[x]`/Validated in `REQUIREMENTS.md`, each naming `42-GATE-EVIDENCE.md`. Next: Phase
-  43 (Feature Parity Tables), not yet planned.
-Last activity: 2026-09-17 — Executed plan 42-04 (CLOSING, autonomous, 2 tasks) top to bottom, after all
+Status: Phase 44 CLOSED 2026-09-17 — all 3/3 plans complete. `44-GATE-EVIDENCE.md` renders SC1/SC2/SC3 all
+  `## Verdict: PASS` (coverage equivalence, real measured concurrency, real measured per-leg isolation with
+  zero collision across three real attempts) and SC4 `## Verdict: PARTIAL` (a real ≈1.94x/1.45x
+  approximate speedup measured, but no attempt achieved a clean both-legs-green completion; every failure
+  traced to the already-tracked `TargetNameSpikeTest` flake or one of two newly-discovered, non-regression,
+  concurrency-specific contention effects — a local `GradleRunner` teardown race, and external Maven/
+  Gradle-Plugin-Portal `429` rate-limiting under doubled concurrent network load). SPEED-01/SPEED-02 ticked
+  `[x]`/Validated in `REQUIREMENTS.md`, each naming `44-GATE-EVIDENCE.md`. Next: Phase 43 (Documentation
+  track) and/or Phase 45 (Test Suite Speed track), neither yet planned.
+Last activity: 2026-09-17 — Executed plan 44-03 (CLOSING, autonomous, 3 tasks) top to bottom, after plan
+  44-02's own smoke-tested `scripts/blanket-gate.sh` landed. Ran the real mechanism at full scale THREE
+  times; none reached `OVERALL: PASS`, but every failure traced to one of exactly two classified,
+  non-regression causes (the tracked `TargetNameSpikeTest` flake, or a newly-discovered concurrency-specific
+  contention effect — a local `GradleRunner`-teardown race in attempt 1, external Maven/Gradle-Plugin-Portal
+  `429` rate-limiting in attempts 2 and 3). SC2/SC3 measured `PASS`; SC4 measured `PARTIAL` (1.94x/1.45x
+  approximate speedup from attempt 1's own complete-task-graph run). Wrote `44-GATE-EVIDENCE.md` (SC1-3
+  PASS, SC4 PARTIAL, a git-computed Frozen boundary showing zero build files touched anywhere in the phase,
+  a New findings section naming both concurrency discoveries, and a retired-37-03-hazard section proven
+  under real failure conditions). Made the SPEED-01/SPEED-02 bookkeeping call (both ticked, gated on SC1-3
+  per this plan's own instruction, independent of SC4's own PARTIAL verdict). Full detail in the frontmatter
+  `last_activity` entry above and `.planning/phases/44-blanket-gate-consolidation-worktree-parallelism/
+  44-03-SUMMARY.md`. NEXT STEP: `/gsd:plan-phase 43` (Documentation track) and/or `/gsd:plan-phase 45` (Test
+  Suite Speed track).
+
+  2026-09-17 — Executed plan 42-04 (CLOSING, autonomous, 2 tasks) top to bottom, after all
   three wave-1 plans (42-01/42-02/42-03) landed. Task 1 (`7ce695ef`, docs) measured all four of Phase 42's
   own ROADMAP success criteria for real against the current on-disk content of the three refreshed docs,
   wrote `42-GATE-EVIDENCE.md` (SC1/SC2/SC3/SC4 all `## Verdict: PASS`, quoting real grep/diff output), and
