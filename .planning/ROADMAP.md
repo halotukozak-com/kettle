@@ -910,9 +910,22 @@ Plans:
       unused, disposition documented in-source per VERDICT B. One full real `./run.sh` transcript
       (`evidence/41-03-run-sh-sc45.txt`) proves all nine `HttpSection` round-trip lines unchanged. See
       `41-03-SUMMARY.md`.
-- [ ] 41-04-PLAN.md — `verify.sh` extended with a literal proof fragment per success criterion and made
-      matrix-leg-selectable, run green on BOTH Scala 3 legs (3.3.8 and 3.9.0) with each transcript committed;
-      `README.md` rewritten to describe the post-Phase-41 state truthfully, including any measured PARTIAL.
+- [x] 41-04-PLAN.md — `verify.sh` extended with six new literal proof-fragment `check` lines (one per
+      success criterion, SC5 covered twice) plus a four-fragment `refute` negative gate (13 `check` + 4
+      `refute` total); `run.sh` made matrix-leg-selectable via `SCALA_VERSION=<version> ./run.sh` (sbt's own
+      `++`). Run green on BOTH Scala 3 legs: 3.3.8 directly, 3.9.0 via a documented fallback after
+      `SCALA_VERSION=3.9.0 ./verify.sh`'s own `++3.9.0` proved a silent no-op (`build.sbt` has no
+      `crossScalaVersions` entry for 3.9.0, a tooling limitation, not an EXAMPLE-02 failure) — a temporary,
+      reverted-in-task `build.sbt` `scalaVersion` swap produced a real 3.9.0 run instead (confirmed via
+      `target/scala-3.9.0/classes` and 14 `-3.9.0.jar` derived-jar cache lines). Both transcripts committed.
+      `README.md` rewritten: "What this found" gained a v1.5 section naming all five requirement IDs with
+      real proof fragments for SC1-SC3 (closed and used) and SC4/SC5's measured PARTIAL outcomes stated
+      plainly (SC4's literal `Clock.System.now().toLocalDateTime(zone)` shape still unreachable per
+      `41-SPIKE.md` VERDICT A; SC5's `Path` lens construction still throws `NoSuchMethodError`, a NEW
+      disclosed finding, and `Body.auto()` is a permanent Kotlin reified-generics boundary per VERDICT B); a
+      "Still residual" section carries forward every `41-WORKAROUND-SWEEP.md` `NO --` finding plus the
+      pre-existing Wildcard/Sorter/`RoutingHandler.invoke()`/Phase-33-cross-facade items. See
+      `41-04-SUMMARY.md`.
 - [ ] 41-05-PLAN.md — CLOSING: the v1.5 milestone-end FULL BLANKET both-legs engine gate (discharging the
       deferral Phases 39 and 40 both recorded), `41-GATE-EVIDENCE.md` with a PASS/PARTIAL verdict per
       success criterion backed by verbatim transcript quotes, the commit-anchored examples-only
@@ -970,7 +983,7 @@ ROADMAP CREATED 2026-09-12).
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
 | 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 3/5            | In Progress | -          |
+| 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 4/5            | In Progress | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
@@ -1152,7 +1165,7 @@ requirements Validated across 3 independent sources, 7/7 phases independently go
 critical gaps, zero orphaned requirements, zero broken E2E flows. Archived to
 `.planning/milestones/v1.4-ROADMAP.md` / `v1.4-REQUIREMENTS.md`.
 
-**v1.5: 6/7 phases, 34/34 known plans complete (Phase 41's own plan count still TBD) — IN PROGRESS.**
+**v1.5: 6/7 phases, 38/39 known plans complete (Phase 41's own plan count now known: 5, 4 complete) — IN PROGRESS.**
 (Staleness fix, 2026-09-16: this line previously read "5/6 phases, 30 plans complete", stale since before
 Phase 40's gap-closure wave and Phase 40.1's insertion both landed — corrected here per this closing plan's
 own Rule-1 staleness-check instruction, matching plan 37-07's own precedent for fixing a contradicting
