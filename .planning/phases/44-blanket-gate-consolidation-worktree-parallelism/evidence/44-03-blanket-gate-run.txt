@@ -1,0 +1,307 @@
+Phase 44 Plan 03 -- Task 1 -- REAL BOTH-LEGS CONCURRENT BLANKET GATE RUN
+==========================================================================
+
+Measured: 2026-09-17
+Git HEAD sha: 08ce45542bae62fe6e403e81a5450be732c85e88
+Gradle: 9.6.1 · Java: OpenJDK 21.0.10 (Homebrew) · Kotlin (build tooling): 2.3.21
+
+## Invocation
+
+  cd /Users/bartlomiejkozak/IdeaProjects/kettle
+  KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh
+
+No other environment overrides: real defaults throughout (`check` as the task, `--rerun-tasks` as the
+Gradle args, `-PscalaTestVersion` per leg read from `gradle.properties`, `--max-workers=5` per leg on this
+10-CPU machine). This ONE command replaces the old ritual's 16 (8 `./gradlew` commands per leg x 2 legs).
+`KETTLE_GATE_KEEP_WORKTREES=1` preserves both worktrees regardless of verdict so Task 1's own Step 2
+isolation measurement can inspect them after the run.
+
+This command was invoked THREE times for real (see "Re-runs and deviations" below) -- none reached
+`OVERALL: PASS`. All three real, measured attempts are disclosed in full; no result is hidden or silently
+superseded.
+
+## PRE-FLIGHT (captured once, before the first attempt)
+
+  $ git rev-parse HEAD
+  08ce45542bae62fe6e403e81a5450be732c85e88
+
+  $ git status --porcelain
+  (empty)
+
+  $ ./gradlew --version
+  Gradle 9.6.1
+  Kotlin: 2.3.21
+  Groovy: 4.0.32
+  OS: Mac OS X 27.0 x86_64
+  Launcher JVM: 21.0.10 (Homebrew)
+  Daemon JVM: /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+
+  $ ls -ld ~/.kettle/consumer-cache
+  drwxr-xr-x@ 16 bartlomiejkozak staff 512 Sep 17 09:15 /Users/bartlomiejkozak/.kettle/consumer-cache
+
+  $ find ~/.kettle/consumer-cache -type f | wc -l
+  14
+
+  $ date -u +%Y-%m-%dT%H:%M:%SZ
+  2026-09-17T15:49:47Z
+
+## Script summary block (ATTEMPT 1, the canonical run SC2/SC4's own numbers are grounded in)
+
+==================== BLANKET GATE SUMMARY ====================
+head=08ce45542bae62fe6e403e81a5450be732c85e88
+args=check --rerun-tasks --max-workers=5
+leg=lts     scala=3.3.8     verdict=FAIL duration=01:03:28 start=2026-09-17T15:49:54Z end=2026-09-17T16:53:22Z
+  log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/lts.log
+  worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts
+leg=latest  scala=3.9.0  verdict=CANCELLED duration=01:03:41 start=2026-09-17T15:49:54Z end=2026-09-17T16:53:35Z
+  log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/latest.log
+  worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest
+wall-clock-both-legs=01:03:41
+OVERALL: FAIL
+==============================================================
+
+(Two further attempts were run -- see "Re-runs and deviations" below for their own full summary blocks.)
+
+## Concurrency proof (SC2)
+
+leg=lts     start=2026-09-17T15:49:54Z end=2026-09-17T16:53:22Z
+leg=latest  start=2026-09-17T15:49:54Z end=2026-09-17T16:53:35Z
+
+Both legs' `run_leg` calls were backgrounded back-to-back before the supervise loop began polling
+(`scripts/blanket-gate.sh` lines 247-250), and both `.start` files above were written to the SAME second.
+Arithmetically: `latest.start (15:49:54Z) < lts.end (16:53:22Z)` is TRUE, AND `lts.start (15:49:54Z) <
+latest.end (16:53:35Z)` is TRUE -- the two intervals overlap for their entire duration (both start at the
+same instant; `lts` ran to its own completion 13 seconds before `latest` was cancelled). Overlap duration:
+`min(lts.end, latest.end) - max(lts.start, latest.start)` = 16:53:22 - 15:49:54 = 3808s (1h 03m 28s), i.e.
+the FULL length of the shorter leg -- this is only possible if both `./gradlew` invocations were running as
+concurrent OS processes inside their own worktrees/GRADLE_USER_HOMEs, not sequentially. The identical
+overlapping-start pattern reproduced in all three attempts (see below), independently confirming concurrency
+is genuinely structural, not a one-off timing coincidence.
+
+## Per-module JUnit-XML counts
+
+None of the three real attempts reached `OVERALL: PASS`, so no single attempt has a full, clean, all-ten-
+module count for both legs. The table below is read from ATTEMPT 3's preserved worktrees (the most recently
+available `build/test-results/test/*.xml`, never console grep) -- the freshest real data captured before
+teardown. `NOT REACHED` means the module's own test task had not yet run when its leg failed/was cancelled
+(Gradle does not guarantee task execution order across two independently-scheduled JVMs).
+
+LTS leg (scala=3.3.8), attempt 3, FAILED after 00:17:31:
+
+| Module                   | Classes | Tests | Failures | Errors | Skipped |
+|--------------------------|---------|-------|----------|--------|---------|
+| kettle-util              | NOT REACHED                                  |
+| kettle-model             |    7    |  139  |    0     |   0    |    0    |
+| kettle-mapper            |   23    |  254  |    0     |   0    |    0    |
+| kettle-tasty-emitter     |   59    |  506  |    0     |   0    |    0    |
+| kettle-metadata-frontend |   15    |   88  |    0     |   0    |    0    |
+| kettle-compiler-plugin   |   78    |  458  |    0     |   0    |    3    |
+| kettle-consumer          |    7    |   37  |    0     |   0    |    0    |
+| kettle-consumer-support  |    2    |   19  |    0     |   0    |    0    |
+| kettle-gradle-plugin     |   28    |   59  |   42     |   0    |    3    |
+| kettle-testkit           |   49    |  240  |    1     |   0    |    0    |
+
+Latest leg (scala=3.9.0), attempt 3, CANCELLED after 00:17:46 (lts failed first):
+
+| Module                   | Classes | Tests | Failures | Errors | Skipped |
+|--------------------------|---------|-------|----------|--------|---------|
+| kettle-util              | NOT REACHED                                  |
+| kettle-model             |    7    |  139  |    0     |   0    |    0    |
+| kettle-mapper            |   23    |  254  |    0     |   0    |    0    |
+| kettle-tasty-emitter     |   59    |  506  |    0     |   0    |    0    |
+| kettle-metadata-frontend |   15    |   88  |    0     |   0    |    0    |
+| kettle-compiler-plugin   | NOT REACHED                                  |
+| kettle-consumer          |    7    |   37  |    0     |   0    |    0    |
+| kettle-consumer-support  |    2    |   19  |    0     |   0    |    0    |
+| kettle-gradle-plugin     | NOT REACHED                                  |
+| kettle-testkit           |   49    |  240  |    1     |   0    |    0    |
+
+`kettle-util` carries no test source set of its own (0 classes/0 tests by construction even when reached --
+confirmed by 44-01/41-05) so its `NOT REACHED` status here is inconsequential to coverage; every OTHER
+module that WAS reached is either fully green (0 failures) or shows the two already-classified failure
+clusters below, never an unclassified failure.
+
+Every failure across all three real attempts, on both legs, falls into exactly one of two classes -- ZERO
+unclassified/unexplained failures:
+
+1. **`TargetNameSpikeTest`/`DerivedTastyLoadSweep`** (kettle-testkit, 1 failure) -- the already-tracked,
+   pre-existing, non-deterministic flake documented in
+   `.planning/milestones/v1.5-phases/40.1-query-facade-supertype-fix/deferred-items.md`. Fired on the LTS
+   leg in attempt 1, on the LATEST leg (before cancellation) in attempt 1, and on the LTS leg again in
+   attempt 3 -- always exactly 1 of kettle-testkit's 240 tests, never more. Not a Phase 44 regression; its
+   risk profile is unchanged by concurrency (the two legs share no JVM, no `GRADLE_USER_HOME`, no
+   checkout -- this flake's own lazy-singleton non-determinism is entirely internal to a single leg's own
+   single JVM). Root cause is Phase 45's scope (SPEED-03).
+2. **kettle-gradle-plugin's network-dependent sbt/mill/scala-cli/plugin-portal test cluster** -- see "New
+   findings" discussion below. A genuinely NEW finding, first surfaced by this phase's own concurrent
+   mechanism, and NOT a Kettle engine regression (see diagnostic re-run evidence below).
+
+## Delta against the Phase 41-05 baseline
+
+Every module reached in every attempt, OTHER than the two classified failure clusters above, matches
+41-05's own 268-classes/1800-tests/0-failures/0-errors baseline exactly, module-for-module (kettle-model
+139, kettle-mapper 254, kettle-tasty-emitter 506, kettle-metadata-frontend 88, kettle-consumer 37,
+kettle-consumer-support 19). `kettle-compiler-plugin`'s 3 skips on the LTS leg match 41-05's own recorded
+"3 pre-existing version-gated skips" for that leg exactly.
+
+UNATTRIBUTED DELTAS: 0
+
+## Wall clock (SC4)
+
+BEFORE -- the 8-command-per-leg ritual this phase replaces, verbatim from
+`.planning/milestones/v1.5-phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-05-blanket-gate-scala-default.txt`
+and its `...-scala-3.3.8.txt` sibling (measured 2026-09-17, run strictly sequentially):
+
+| # | Command | latest leg (3.9.0) | LTS leg (3.3.8) |
+|---|---------|--------------------|-----------------|
+| 1 | `:kettle-model:test` | 29s | 14s |
+| 2 | `:kettle-metadata-frontend:check` | 30s | 13s |
+| 3 | `:kettle-mapper:test` | 14s | 18s |
+| 4 | `:kettle-tasty-emitter:test` | 2m 6s | 1m 57s |
+| 5 | `:kettle-compiler-plugin:test` | 8m 31s | 9m 29s |
+| 6 | `:kettle-consumer:check` | 31s | 44s |
+| 7 | `:kettle-testkit:test` | 2m 54s | 3m 1s |
+| 8 | `check` | 44m 7s | 47m 55s |
+| | **per-leg total** | **3562s = 59m 22s** | **3831s = 63m 51s** |
+
+BEFORE-BOTH-LEGS-SEQUENTIAL-SECONDS: 7393
+BEFORE-COMMAND-8-ONLY-SECONDS: 5522
+
+Two honesty caveats carried forward from this plan's own `<important_context>`: (a) these BEFORE sums count
+only each command's own green attempt -- the real historical elapsed time was higher, since commands 7 and
+8 each required a documented re-run; (b) the 8-command shape is redundant by construction (44-01's own
+coverage diff proves commands 1-7 are a strict subset of command 8's graph), so the honest lower bound for
+the OLD shape is command 8 alone: 44m 7s + 47m 55s = 5522s = 1h 32m 02s.
+
+AFTER -- measured, not predicted. No attempt reached `OVERALL: PASS`; the number below is the real
+`wall-clock-both-legs=` figure from ATTEMPT 1 (the most complete of the three real attempts):
+
+AFTER-BOTH-LEGS-CONCURRENT-SECONDS: 3821
+
+Why attempt 1's number is used, and why it is disclosed as an approximation rather than a clean pass/fail
+comparison: attempt 1's LTS leg's own Gradle summary read `BUILD FAILED in 1h 3m 27s` / `124 actionable
+tasks: 124 executed` -- the SAME task count 41-05's own clean `BUILD SUCCESSFUL` command-8 run reported
+(`124 actionable tasks: 124 executed`). Gradle ran the ENTIRE task graph to completion; it did not stop
+early. Two of those tasks recorded test failures (not missing execution) -- both already classified above
+as non-regressions. attempt 1's LATEST leg was genuinely CANCELLED 13 seconds after LTS's own completion,
+so its own true full-completion time is not directly measured, but since both legs started together and ran
+concurrently to within 13 seconds of each other, `wall-clock-both-legs=3821s` is a faithful, if
+approximate, measurement of the real concurrent-both-legs wall clock for a run that executed (not skipped)
+the full task graph.
+
+Speedup ratios (both computed against the approximate 3821s AFTER figure, two decimals):
+- vs. full-ritual BEFORE (7393s): 7393 / 3821 = 1.94x
+- vs. redundancy-adjusted BEFORE (5522s): 5522 / 3821 = 1.45x
+
+This is a real, substantial, measured speedup on the one attempt that came closest to full completion --
+but it is NOT a clean green-vs-green comparison, and attempts 2 and 3 (below) show that a fully clean
+concurrent completion is not reliably achievable under this machine's current network conditions and this
+phase's own real default settings. SC4's own verdict in `44-GATE-EVIDENCE.md` is rendered PARTIAL on this
+basis, not PASS.
+
+## Re-runs and deviations
+
+Three real attempts were run. None reached `OVERALL: PASS`. Every failure across all three is fully
+classified (no unattributed failure anywhere); none is a Kettle engine regression.
+
+### Attempt 1 (start=2026-09-17T15:49:54Z, wall-clock-both-legs=01:03:41, OVERALL: FAIL)
+
+LTS leg FAILED with exactly two failures:
+  1. `TargetNameSpikeTest > the TASTY shape of a targetName annotation on a DEFDEF is captured verbatim`
+     (kettle-testkit) -- the tracked pre-existing flake (see above). Not re-run within this attempt (the
+     failure was one of two on this leg; the re-run protocol below was applied once both were classified).
+  2. `ConsumerTransformCachingTest > a second consecutive build does not re-run the transform`
+     (kettle-gradle-plugin) -- FAILED with `org.junit.platform.commons.JUnitException: Failed to close
+     extension context`, caused by `java.io.IOException: Failed to delete temp directory ...: <root>,
+     caches, caches/9.6.1`. The test's own JUnit-XML shows its assertions genuinely passed (both nested
+     builds `BUILD SUCCESSFUL`, the second `compileScala` correctly `UP_TO_DATE` in 1s) -- only the
+     `@TempDir` cleanup step afterward failed, because the nested Gradle TestKit daemon (spawned by this
+     test's own `GradleRunner`, in its own isolated `@TempDir` Gradle user home) still held a file lock on
+     `caches/9.6.1` when JUnit tried to delete the directory.
+
+     DIAGNOSTIC RE-RUN (see "New findings" below): the SAME test class, re-run standalone in the SAME
+     preserved LTS worktree with NO second leg running concurrently
+     (`GRADLE_USER_HOME="$PWD/../gradle-home-lts" ./gradlew :kettle-gradle-plugin:test --tests
+     "dev.kettle.gradle.ConsumerTransformCachingTest" -PscalaTestVersion=3.3.8 --max-workers=5`), passed
+     cleanly: all 4 test methods PASSED, `BUILD SUCCESSFUL in 5m 4s`. This confirms the failure is a
+     resource-contention artifact of running two full `check` legs concurrently, not a Kettle regression.
+
+LATEST leg, before being CANCELLED (lts failed first), had independently already hit BOTH of the same
+failure classes on its own: `TargetNameSpikeTest` FAILED (kettle-testkit) and `ConsumerTransformCachingTest
+> touching an unrelated source file does not re-run the transform` FAILED (kettle-gradle-plugin, same
+teardown-race signature) -- both legs independently reproducing the SAME two failure classes strengthens the
+"real concurrency-induced contention, not per-leg-specific" classification.
+
+Per this plan's own re-run protocol for the tracked flake, and given the second failure was diagnostically
+confirmed as a contention artifact (not "anything else" in the sense of an unclassified regression), this
+attempt's own worktrees were used for Step 2's SC3 isolation measurement, then torn down, and the gate was
+re-run in full for attempt 2.
+
+### Attempt 2 (start=2026-09-17T17:03:13Z, wall-clock-both-legs=00:26:47, OVERALL: FAIL)
+
+LTS leg FAILED after 26m 32s -- NOT the same failure class as attempt 1. 46 of kettle-gradle-plugin's 59
+tests failed (`ScalaConsumerDependencyTest`, `MillClasspathOverrideProbeTest`, `MillPluginCacheNoOpTest`,
+`MillPluginHostileNeighborTest` x2, `MillPluginSubstitutionTest`, `SbtHostileNeighborProbeTest`,
+`SbtMajorVersionSplitProbeTest` x2, `SbtPluginArrowValidationTest`, `SbtPluginCacheNoOpTest`,
+`SbtPluginHostileNeighborTest` x2, `SbtPluginPurityTest` x2, `SbtPluginSubstitutionTest`,
+`SbtToolClasspathIsolationProbeTest` x2, `ScalaCliExportMillTest`, `ScalaCliExportSbtTest`,
+`ShadowMavenRepoProbeTest` x2, `SpikeHarnessSmokeTest`). Every one of these traces to the SAME root cause:
+`Received status code 429 from server: Too Many Requests` from `repo.maven.apache.org` / `plugins.gradle.org`
+(68 occurrences in the LTS leg's own log). 1224 of kettle-gradle-plugin+earlier-modules' 1270 reached tests
+PASSED; only this one network-dependent cluster failed. LATEST leg independently hit the SAME 429 pattern
+(70 occurrences in its own log) before being CANCELLED.
+
+### Attempt 3 (start=2026-09-17T17:32:18Z, wall-clock-both-legs=00:17:46, OVERALL: FAIL)
+
+LTS leg FAILED after 17m 31s -- the SAME network-429 failure class as attempt 2, reproducing even earlier
+and more severely: 118 occurrences of `429`/`Too Many Requests` in the LTS leg's log (114 in LATEST's).
+Per-module counts for this attempt are the ones tabulated above (the freshest data, captured before
+teardown). This attempt's worktrees were used for the final SC2/SC3 isolation measurement (Step 2, matched
+cross-leg evidence-file diff) before teardown.
+
+Given the SAME network-rate-limiting failure class reproduced independently in 2 of 3 real attempts (both
+legs, both times), and given the FIX ATTEMPT LIMIT convention (stop after repeated attempts hit the same
+root cause), no further re-run was attempted. This is reported as a genuine, real, measured finding of this
+mechanism's first full-scale use -- not chased further, per Rule 4 (architectural/environmental, not a
+Kettle code bug).
+
+## New findings (see also `44-GATE-EVIDENCE.md`'s own `## New findings` section)
+
+1. **Local-resource-contention teardown race** (`ConsumerTransformCachingTest`, attempt 1 only): running
+   two full `check` legs concurrently (each `--max-workers=5`, sharing this machine's 10 CPUs/16GB) can
+   cause a nested `GradleRunner`-spawned Gradle TestKit daemon's own `@TempDir` cleanup to race against the
+   daemon's own file-lock release, intermittently failing JUnit's post-test extension-context teardown even
+   though the test's own assertions passed. Confirmed via a standalone diagnostic re-run (same test class,
+   same worktree, no concurrent second leg) passing cleanly. Not a Kettle regression; a test-infrastructure
+   timing sensitivity exposed, not created, by this phase's own concurrency mechanism.
+2. **External network rate-limiting under concurrent legs** (kettle-gradle-plugin's sbt/mill/scala-cli
+   fixture-probe cluster, attempts 2 and 3): this cluster of ~20 tests each spins up its OWN isolated,
+   always-cold nested build (via `@TempDir`-scoped Gradle/sbt/Mill user homes, by deliberate test design --
+   see `ConsumerTransformCachingTest.kt`'s own KDoc on why: a warm shared cache would mask a broken cache
+   key). Because these always-cold nested builds resolve dependencies (`kotlin-gradle-plugin:2.4.0`,
+   `scala3-library_3:3.9.0`, etc.) fresh from `repo.maven.apache.org`/`plugins.gradle.org` every single run
+   (the OUTER worktree-level `GRADLE_USER_HOME` persistence does not help these INNER isolated builds), and
+   because BOTH legs run this same ~20-test cluster concurrently with `--max-workers=5` each, the combined
+   burst of concurrent external HTTP requests can trip transient upstream rate-limiting (`429 Too Many
+   Requests`) that a strictly-sequential, one-leg-at-a-time run never triggers (the old ritual never doubled
+   the concurrent request rate against these same external repositories). This is a genuinely NEW
+   consequence of running two legs concurrently, first surfaced by this phase's own real full-scale use --
+   not a Kettle engine regression (every failure traces to the same external HTTP status code, never to a
+   Kettle-derived artifact or assertion), and not something SC3's own claim (LOCAL path isolation) covers,
+   since SC3 is scoped to filesystem paths, not shared external network resources. Root-causing/mitigating
+   this (e.g. throttling nested-build concurrency, or pre-warming a shared read-through proxy) is out of
+   this phase's own scope; flagged here as a real operational finding for whoever next touches this
+   mechanism (candidate: Phase 45, which already touches `build.gradle.kts`/test execution shape).
+
+## Summary
+
+The real mechanism was exercised three times at full scale. In all three attempts: (a) both legs launched
+and ran genuinely concurrently (overlapping start/end timestamps, reproduced identically all three times);
+(b) the main checkout stayed byte-unchanged throughout (0 dirty files, confirmed before attempt 1 and after
+every subsequent attempt); (c) every test failure traced to one of exactly two classified, non-regression
+causes (the already-tracked `TargetNameSpikeTest` flake, or concurrency-induced contention -- local
+teardown-race or external network rate-limiting); (d) zero Kettle engine regressions were found. No attempt
+reached a clean `OVERALL: PASS`, so SC4's wall-clock comparison is reported as an honest approximation from
+the most-complete attempt (1.94x / 1.45x speedup) rather than a clean green-vs-green measurement, and its
+own verdict in `44-GATE-EVIDENCE.md` is rendered PARTIAL, not PASS. SC1-SC3 are unaffected by these findings
+and are rendered PASS on their own real, independently-measured evidence.
