@@ -1,0 +1,177 @@
+== 1/3: publishing Kettle to the build-local test repo ==
+> Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-consumer-support:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-consumer:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-util:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-compiler-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-mapper:processResources NO-SOURCE
+> Task :kettle-tasty-emitter:processResources NO-SOURCE
+> Task :kettle-metadata-frontend:processResources NO-SOURCE
+> Task :kettle-consumer:processResources NO-SOURCE
+> Task :kettle-compiler-plugin:processResources UP-TO-DATE
+> Task :kettle-gradle-plugin:generatePomFileForKettleConsumerPluginMarkerMavenPublication
+> Task :kettle-util:compileKotlin UP-TO-DATE
+> Task :kettle-model:compileKotlin UP-TO-DATE
+> Task :kettle-consumer-support:compileKotlin UP-TO-DATE
+> Task :kettle-model:compileJava NO-SOURCE
+> Task :kettle-consumer-support:compileJava NO-SOURCE
+> Task :kettle-util:compileJava NO-SOURCE
+> Task :kettle-util:processResources NO-SOURCE
+> Task :kettle-model:processResources NO-SOURCE
+> Task :kettle-consumer-support:processResources NO-SOURCE
+> Task :kettle-consumer-support:classes UP-TO-DATE
+> Task :kettle-util:classes UP-TO-DATE
+> Task :kettle-model:classes UP-TO-DATE
+> Task :kettle-gradle-plugin:publishKettleConsumerPluginMarkerMavenPublicationToKettleTestRepoRepository
+> Task :kettle-model:jar UP-TO-DATE
+> Task :kettle-consumer-support:jar UP-TO-DATE
+> Task :kettle-util:jar UP-TO-DATE
+> Task :kettle-gradle-plugin:generatePomFileForKettlePluginMarkerMavenPublication
+> Task :kettle-util:generateMetadataFileForMavenPublication
+> Task :kettle-consumer-support:generateMetadataFileForMavenPublication
+> Task :kettle-model:generateMetadataFileForMavenPublication
+> Task :kettle-gradle-plugin:publishKettlePluginMarkerMavenPublicationToKettleTestRepoRepository
+> Task :kettle-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-consumer-support:generatePomFileForMavenPublication
+> Task :kettle-util:generatePomFileForMavenPublication
+> Task :kettle-model:generatePomFileForMavenPublication
+> Task :kettle-consumer-support:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-util:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-util:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-model:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-model:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :kettle-gradle-plugin:compileJava NO-SOURCE
+> Task :kettle-gradle-plugin:kettleVersionResource UP-TO-DATE
+> Task :kettle-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :kettle-gradle-plugin:processResources UP-TO-DATE
+> Task :kettle-gradle-plugin:classes UP-TO-DATE
+> Task :kettle-metadata-frontend:generatePomFileForMavenPublication
+> Task :kettle-tasty-emitter:generatePomFileForMavenPublication
+> Task :kettle-mapper:generatePomFileForMavenPublication
+> Task :kettle-gradle-plugin:jar UP-TO-DATE
+> Task :kettle-gradle-plugin:generateMetadataFileForPluginMavenPublication
+> Task :kettle-gradle-plugin:generatePomFileForPluginMavenPublication
+> Task :kettle-tasty-emitter:compileKotlin UP-TO-DATE
+> Task :kettle-metadata-frontend:compileKotlin UP-TO-DATE
+> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:classes UP-TO-DATE
+> Task :kettle-metadata-frontend:classes UP-TO-DATE
+> Task :kettle-mapper:compileKotlin UP-TO-DATE
+> Task :kettle-metadata-frontend:jar UP-TO-DATE
+> Task :kettle-tasty-emitter:jar UP-TO-DATE
+> Task :kettle-mapper:compileJava NO-SOURCE
+> Task :kettle-mapper:classes UP-TO-DATE
+> Task :kettle-mapper:jar UP-TO-DATE
+> Task :kettle-tasty-emitter:generateMetadataFileForMavenPublication
+> Task :kettle-metadata-frontend:generateMetadataFileForMavenPublication
+> Task :kettle-gradle-plugin:publishPluginMavenPublicationToKettleTestRepoRepository
+> Task :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-mapper:generateMetadataFileForMavenPublication
+> Task :kettle-metadata-frontend:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-metadata-frontend:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-tasty-emitter:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-mapper:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-consumer:generatePomFileForMavenPublication
+> Task :kettle-compiler-plugin:generatePomFileForMavenPublication
+> Task :kettle-consumer:compileKotlin UP-TO-DATE
+> Task :kettle-compiler-plugin:compileKotlin UP-TO-DATE
+> Task :kettle-compiler-plugin:compileJava NO-SOURCE
+> Task :kettle-consumer:compileJava NO-SOURCE
+> Task :kettle-compiler-plugin:classes UP-TO-DATE
+> Task :kettle-consumer:classes UP-TO-DATE
+> Task :kettle-compiler-plugin:jar UP-TO-DATE
+> Task :kettle-consumer:jar UP-TO-DATE
+> Task :kettle-compiler-plugin:generateMetadataFileForMavenPublication
+> Task :kettle-consumer:generateMetadataFileForMavenPublication
+> Task :kettle-compiler-plugin:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-consumer:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-consumer:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository
+
+BUILD SUCCESSFUL in 4s
+53 actionable tasks: 31 executed, 22 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html
+== 2/3: publishing kettle-sbt-plugin itself (real sbt publish) ==
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading global plugins from /Users/bartlomiejkozak/.sbt/1.0/plugins
+[info] loading settings for project kettle-sbt-plugin-build from plugins.sbt...
+[info] loading project definition from /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/project
+[info] loading settings for project kettle-sbt-plugin from build.sbt...
+[info] set current project to kettle-sbt-plugin (in build file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/)
+[info] Wrote /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/target/scala-2.12/sbt-1.0/kettle-sbt-plugin_2.12_1.0-0.1.0-SNAPSHOT.pom
+[info] Wrote /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/target/scala-2.12/sbt-1.0/kettle-sbt-plugin-0.1.0-SNAPSHOT.pom
+[warn] versionScheme setting is empty; set `ThisBuild / versionScheme := Some("early-semver")`, `Some("semver-spec")` or `Some("pvp")`
+[warn] so tooling can use it for eviction errors etc - https://www.scala-sbt.org/1.x/docs/Publishing.html
+[info] 	published kettle-sbt-plugin_2.12_1.0 to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin_2.12_1.0-0.1.0-SNAPSHOT-javadoc.jar
+[info] 	published kettle-sbt-plugin_2.12_1.0 to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin_2.12_1.0-0.1.0-SNAPSHOT-sources.jar
+[info] 	published kettle-sbt-plugin to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin-0.1.0-SNAPSHOT-javadoc.jar
+[info] 	published kettle-sbt-plugin to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin-0.1.0-SNAPSHOT.pom
+[info] 	published kettle-sbt-plugin to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin-0.1.0-SNAPSHOT-sources.jar
+[info] 	published kettle-sbt-plugin to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin-0.1.0-SNAPSHOT.jar
+[info] 	published kettle-sbt-plugin_2.12_1.0 to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin_2.12_1.0-0.1.0-SNAPSHOT.jar
+[info] 	published kettle-sbt-plugin_2.12_1.0 to file:/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/../build/kettle-test-repo/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/kettle-sbt-plugin_2.12_1.0-0.1.0-SNAPSHOT.pom
+[success] Total time: 1 s, completed Sep 17, 2026, 9:06:18 AM
+== 3/3: resolving real Arrow / kotlinx-datetime / http4k / OkHttp, substituting, compiling, running ==
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading global plugins from /Users/bartlomiejkozak/.sbt/1.0/plugins
+[info] loading settings for project consumer-showcase-build-build-build from metals.sbt...
+[info] loading project definition from /Users/bartlomiejkozak/IdeaProjects/kettle/examples/consumer-showcase/project/project/project
+[info] loading settings for project consumer-showcase-build-build from metals.sbt...
+[info] loading project definition from /Users/bartlomiejkozak/IdeaProjects/kettle/examples/consumer-showcase/project/project
+[success] Generated .bloop/consumer-showcase-build-build.json
+[success] Total time: 3 s, completed Sep 17, 2026, 9:06:30 AM
+[info] loading settings for project consumer-showcase-build from metals.sbt, plugins.sbt...
+[info] loading project definition from /Users/bartlomiejkozak/IdeaProjects/kettle/examples/consumer-showcase/project
+[success] Generated .bloop/consumer-showcase-build.json
+[success] Total time: 1 s, completed Sep 17, 2026, 9:06:32 AM
+[info] loading settings for project consumer-showcase from build.sbt...
+[info] set current project to kettle-consumer-showcase (in build file:/Users/bartlomiejkozak/IdeaProjects/kettle/examples/consumer-showcase/)
+[info] Kettle: cache hit [runtime] arrow-core-jvm-2.2.3.jar -> a2d334ad01cf22cc534ff254788d1877e4df1564fd2b1101736a6c0e8d9a7a47-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [compile] arrow-core-jvm-2.2.3.jar -> a2d334ad01cf22cc534ff254788d1877e4df1564fd2b1101736a6c0e8d9a7a47-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [compile] http4k-core-6.58.0.0.jar -> c305daad5d0baad625c1afd93186dc488bef2afecd0dc6001552622dc6c360cb-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [runtime] http4k-core-6.58.0.0.jar -> c305daad5d0baad625c1afd93186dc488bef2afecd0dc6001552622dc6c360cb-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [runtime] kotlinx-datetime-jvm-0.8.0.jar -> ee44b51f8977c2f51d575299a4fc6782ab3700eba4cfc7fad548cced1543936a-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [compile] kotlinx-datetime-jvm-0.8.0.jar -> ee44b51f8977c2f51d575299a4fc6782ab3700eba4cfc7fad548cced1543936a-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [runtime] okhttp-jvm-5.5.0.jar -> 234194a04aac54858df0a750d243af7b2e39df5e4eb86e9912043ad33a9f9a52-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [compile] okhttp-jvm-5.5.0.jar -> 234194a04aac54858df0a750d243af7b2e39df5e4eb86e9912043ad33a9f9a52-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [runtime] arrow-atomic-jvm-2.2.3.jar -> 9605a129250898db4a8e1011fb6faab1f1ade1dea290dae467eae2e60289f755-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [compile] arrow-atomic-jvm-2.2.3.jar -> 9605a129250898db4a8e1011fb6faab1f1ade1dea290dae467eae2e60289f755-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [runtime] arrow-annotations-jvm-2.2.3.jar -> 5db812b43458d694a2d676491bdcd6eca04a44f3ae6336db3c71fce67be8e1bc-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [compile] arrow-annotations-jvm-2.2.3.jar -> 5db812b43458d694a2d676491bdcd6eca04a44f3ae6336db3c71fce67be8e1bc-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [compile] arrow-exception-utils-jvm-2.2.3.jar -> 1a6604e1dbe1af48a743ed1923f4754b389933c9ef3ec8aad6b7543418196796-0.1.0-SNAPSHOT-3.3.8.jar
+[info] Kettle: cache hit [runtime] arrow-exception-utils-jvm-2.2.3.jar -> 1a6604e1dbe1af48a743ed1923f4754b389933c9ef3ec8aad6b7543418196796-0.1.0-SNAPSHOT-3.3.8.jar
+[info] running (fork) kettle.consumer.showcase.Main 
+[info] === Arrow (real arrow-core-jvm): Either, Option, Ior ===
+[info] Either: parsePositive(42)=Right(42), parsePositive(-7)=Left(negative: -7), Right(99).swap()=Left(99) | Option: greet(kettle)=Some(Hello from Kettle!), greet(nope)=None | Ior: combineScores([])=Left(no scores provided), combineScores([3,4])=Right(7), combineScores([3,-1,4])=Both(some scores were negative,6)
+[info] === date/time (real org.jetbrains.kotlinx:kotlinx-datetime-jvm) ===
+[info] now in Europe/Warsaw -> 2026-09-17T09:06:42.187953 | merge proof: 2024-01-01T00:00|2024-01-01T00:00 | DayOfWeek proof: MONDAY | clock path proof: 2024-01-01T00:00:00Z
+[info] === data object proof (BodyMode.Memory/.Stream via real http4k-core) ===
+[info] memory|stream
+[info] === Event service: Arrow-validated REST API (real http4k SunHttp server + plain JDK HttpClient) ===
+[info] routing DSL proof: EventApi's router class = org.http4k.routing.RoutingHttpHandler
+[info] Status proof: OK=200 OK | CREATED=201 | NOT_FOUND=404
+[info] vararg routes proof: 4
+[info] lens proof: query
+[info] GET  /health                      -> 200 OK
+[info] okhttp3.RequestBody proof (ByteArray overload + previously-abstract methods) -> cl=75 duplex=false oneShot=false
+[info] POST /events (blank name)         -> 400 {"error":"name must not be blank"}
+[info] POST /events (endsAt<startsAt)    -> 400 {"error":"startsAt must be before endsAt"}
+[info] POST /events (valid)              -> 201 {"id":1,"name":"Kettle demo","startsAt":"2026-09-12T10:00","endsAt":"2026-09-12T11:00","status":"Past"}
+[info] POST /events (valid, upcoming)    -> 201 {"id":2,"name":"Upcoming sync","startsAt":"2026-09-18T09:06:42.973148","endsAt":"2026-09-18T09:36:42.973148","status":"Upcoming"}
+[info] GET  /events                      -> 200 [{"id":1,"name":"Kettle demo","startsAt":"2026-09-12T10:00","endsAt":"2026-09-12T11:00","status":"Past"},{"id":2,"name":"Upcoming sync","startsAt":"2026-09-18T09:06:42.973148","endsAt":"2026-09-18T09:36:42.973148","status":"Upcoming"}]
+[info] GET  /events?status=Upcoming      -> 200 [{"id":2,"name":"Upcoming sync","startsAt":"2026-09-18T09:06:42.973148","endsAt":"2026-09-18T09:36:42.973148","status":"Upcoming"}]
+[info] GET  /events/1                    -> 200 {"id":1,"name":"Kettle demo","startsAt":"2026-09-12T10:00","endsAt":"2026-09-12T11:00","status":"Past"}
+[info] GET  /events/9999                 -> 404 {"error":"no event with id 9999"}
+[info] Done -- all four libraries above are real, unmodified jars straight from Maven Central,
+[info] substituted with Kettle-derived TASTY-carrying jars by ONE addSbtPlugin line. See README.md
+[info] "What this found" for the five original real Kettle engine gaps this example found (all now
+[info] fixed, v1.4 Phases 30-33) and the separate, still-residual constraints navigated around above.
+[success] Total time: 3 s, completed Sep 17, 2026, 9:06:43 AM
