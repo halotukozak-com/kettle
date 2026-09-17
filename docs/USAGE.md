@@ -141,10 +141,9 @@ Compile / run / fork := true
 | `kettleToolRepo` setting / `KETTLE_TOOL_REPO` env / `-Dkettle.tool.repo` | resolver URL `dev.kettle:kettle-consumer` (the tool artifact) resolves from | the repo the plugin itself was published from |
 | `kettleCacheRoot` setting / `KETTLE_CACHE_DIR` env / `-Dkettle.cache.dir` | on-disk `DerivedJarCache` root | `<user.home>/.kettle/consumer-cache` |
 
-**Scope note:** targets **sbt 1.x only**. sbt 1.x and sbt 2.x plugin artifacts are mutually incompatible —
-measured directly (`.planning/phases/26-foundation-spikes-sbt-mill-scope-lock/26-SPIKE-VERDICT.md`, §2): a
-real sbt-1.x-published plugin (cross-suffixed `_2.12_1.0`) fails to resolve under a real sbt 2.x consumer,
-which requests an entirely different cross-suffix (`_sbt2_3`). If your build runs on sbt 2.x, this plugin is
+**Scope note:** targets **sbt 1.x only**. sbt 1.x and sbt 2.x plugin artifacts are mutually incompatible: a real
+sbt-1.x-published plugin (cross-suffixed `_2.12_1.0`) fails to resolve under a real sbt 2.x consumer, which
+requests an entirely different cross-suffix (`_sbt2_3`). If your build runs on sbt 2.x, this plugin is
 not available to you today; sbt 2.x support is an unscoped candidate for a future milestone, not something
 currently in progress.
 
@@ -156,7 +155,7 @@ gap, not a functional one; the plugin itself is proven working end-to-end agains
 ## Mill, consumer-side
 
 Use this for the identical consumer-side scenario as above, from a Mill build instead of Gradle or sbt.
-Targets **Mill 1.0.6** (`.mill-version` → `1.0.6-jvm`), the line the scope-lock verdict decided.
+Targets **Mill 1.0.6** (`.mill-version` → `1.0.6-jvm`).
 
 Add the plugin as a build-level dependency via two header lines and mix the trait into your module
 (`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt`, the real harness every
@@ -192,8 +191,8 @@ packaging/distribution gap, not a functional one (see `FEATURE_PARITY.md`, MILL-
 
 ## scala-cli — no automatic integration, ever
 
-scala-cli exposes **no post-resolution extension point of any kind** — this is a measured, architectural
-finding (Phase 26's scope-lock research), not a gap that more engineering time closes. There is no `--plugin`
+scala-cli exposes **no post-resolution extension point of any kind** — this is an architectural fact, not a
+gap that more engineering time closes. There is no `--plugin`
 or hook mechanism in scala-cli that runs after dependency resolution and before compilation, the exact point
 every other delivery layer hooks. Kettle will not ship a scala-cli plugin.
 
@@ -216,10 +215,10 @@ scala-cli export --sbt -o exported-sbt .
 cd exported-sbt
 ```
 
-Then three measured edits:
+Then three edits:
 
 1. `project/build.properties` → `sbt.version=1.10.7`. scala-cli's own export pins a newer sbt major
-   (measured: `sbt.version=2.0.1` with scala-cli 1.16.0); sbt 1.x and 2.x plugin artifacts are mutually
+   (scala-cli 1.16.0 exports `sbt.version=2.0.1`); sbt 1.x and 2.x plugin artifacts are mutually
    incompatible, so the Kettle plugin cannot resolve under sbt 2.x. This is an sbt-major mismatch to fix by
    hand, not a Kettle bug.
 2. create `project/plugins.sbt` (the export does not produce one) containing
@@ -228,7 +227,7 @@ Then three measured edits:
    `run`'s forked JVM, and not something the export carries over.
 
 Then `sbt compile run` works. Your `//> using dep` Kotlin dependency and any `//> using repository`
-directive survive the export untouched (measured) — nothing needs re-declaring.
+directive survive the export untouched — nothing needs re-declaring.
 
 ### Mill redirect
 
@@ -237,9 +236,9 @@ scala-cli export --mill -o exported-mill .
 cd exported-mill
 ```
 
-Then the measured edits:
+Then four edits:
 
-1. `.mill-version` → `1.0.6-jvm` (measured export default: `1.1.7`, a line `kettle-mill-plugin` does not
+1. `.mill-version` → `1.0.6-jvm` (the export's own default is `1.1.7`, a line `kettle-mill-plugin` does not
    target). The exported `mill` launcher is the generic self-bootstrapping script and picks up whatever
    `.mill-version` names, so no separate launcher download is needed.
 2. add the `//| mvnDeps: [...]` header line, the `import dev.kettle.mill.KettleModule` line and the
