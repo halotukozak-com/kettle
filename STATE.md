@@ -19,15 +19,47 @@ status: "Phase 42 (Core Docs Refresh) CLOSED 2026-09-17 -- all 4/4 plans complet
   removed, script prints a per-leg PASS/FAIL summary and exits non-zero on any failure. Phase 44 plan 44-01
   EXECUTED 2026-09-17 — SC1's root-`check` coverage-equivalence diff measured for real (0 tasks missing,
   byte-identical graph both Scala legs, `## Verdict: PASS`) and the `.gate-worktrees/` gitignore entry
-  landed; plans 44-02/44-03 remain (independent Test Suite Speed track, `/gsd:plan-phase 44` continuation).
+  landed; plan 44-02 EXECUTED 2026-09-17 -- `scripts/blanket-gate.sh` committed (864dfb92, 548a1243) and
+  proven by two real smoke runs (`21a2edcd`): the all-green concurrent path (`OVERALL: PASS`, both
+  worktrees removed) and the fail-one/cancel-the-other path (`lts` FAIL keeps its worktree, `latest`
+  CANCELLED in 17s vs. its own 8m31s/9m29s historical baseline, worktree removed, `OVERALL: FAIL`); plan
+  44-03 (CLOSING, the real ~1-hour gate run) remains. SPEED-01/SPEED-02 deliberately left `[ ]` in
+  REQUIREMENTS.md and ROADMAP.md's Phase 44 checkboxes/Progress row deliberately untouched, per 44-02-PLAN's
+  own `<output>` instruction -- plan 44-03 owns that bookkeeping.
   v1.5 Engine Gap Closure MILESTONE COMPLETE 2026-09-17 remains the prior milestone's own closing summary,
   retained in last_activity below for continuity. NEXT STEP: `/gsd:plan-phase 43` (Documentation track) and/
-  or continue Phase 44 (plan 44-02, `scripts/blanket-gate.sh`)."
+  or continue Phase 44 (plan 44-03, CLOSING)."
 stopped_at: Phase 42 CLOSED 2026-09-17 (plan 42-04, CLOSING -- 42-GATE-EVIDENCE.md all four SC PASS,
-  DOCS-01/02/03 Validated); Phase 44 plan 44-01 (SC1 coverage diff + gitignore) executed 2026-09-17; next
-  step is Phase 43 planning and/or plan 44-02
-last_updated: "2026-09-17T15:45:00.000Z"
-last_activity: 2026-09-17 — Executed plan 42-04 (CLOSING, autonomous, 2 tasks) top to bottom, after all
+  DOCS-01/02/03 Validated); Phase 44 plan 44-02 (`scripts/blanket-gate.sh` + green/fail-cancel smoke
+  evidence) executed 2026-09-17; next step is Phase 43 planning and/or plan 44-03 (CLOSING)
+last_updated: "2026-09-17T15:46:52.000Z"
+last_activity: 2026-09-17 — Executed plan 44-02 (autonomous, 2 tasks) top to bottom, resuming a prior
+  session interrupted by an API rate limit after Task 1 had already landed. Task 1
+  (`scripts/blanket-gate.sh`) was verified complete on disk and in git history (`864dfb92` feat,
+  `548a1243` fix for honoring explicitly-empty `KETTLE_GATE_GRADLE_ARGS` overrides) rather than redone,
+  per the resume instructions' own verify-don't-trust guidance. Task 2 (`21a2edcd`, feat) ran the script
+  for real twice: Run A (`:kettle-model:test` on both legs, `KETTLE_GATE_GRADLE_ARGS=""`) proved the
+  all-green concurrent path -- overlapping per-leg start/end timestamps, both worktrees removed,
+  `OVERALL: PASS`, `EXIT: 0`; Run B (an unknown task on `lts`, `:kettle-compiler-plugin:test` on
+  `latest`) proved the fail-one/cancel-the-other path -- `lts` FAILed in 5s and kept its worktree,
+  `latest` was CANCELLED in 17s against its own 8m 31s/9m 29s historical baseline
+  (`.planning/milestones/v1.5-phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/
+  41-05-blanket-gate-scala-{default,3.3.8}.txt`) and had its worktree removed, its daemon confirmed
+  already stopped via a `GRADLE_USER_HOME`-scoped `./gradlew --stop`, `OVERALL: FAIL`, `EXIT: 1`. Both
+  runs left `git status --porcelain` empty and no `.gate-worktrees` entries in `git worktree list`
+  afterward. Both real transcripts committed as
+  `evidence/44-02-smoke-green.txt`/`evidence/44-02-smoke-failure-cancel.txt`, each with the plan's own
+  required `## Invocation`/`## Script summary block`/`## Exit code`/`## Concurrency proof`/
+  `## Post-conditions`/`## Verdict: PASS` headings. One process note (not a script deviation): this
+  executor's own interactive shell is zsh, where bash's `${PIPESTATUS[0]}` is empty -- switched to
+  zsh's own `$pipestatus` array to capture each smoke run's real exit code; `scripts/blanket-gate.sh`
+  itself declares `#!/usr/bin/env bash` and was unaffected. SPEED-01/SPEED-02 deliberately left `[ ]` in
+  `REQUIREMENTS.md`, and `ROADMAP.md`'s Phase 44 checkboxes/Progress row deliberately untouched, per
+  44-02-PLAN.md's own `<output>` instruction -- plan 44-03 (CLOSING) owns that bookkeeping. See
+  `.planning/phases/44-blanket-gate-consolidation-worktree-parallelism/44-02-SUMMARY.md`. NEXT STEP: plan
+  44-03 (CLOSING, the real ~1-hour blanket gate run).
+
+  2026-09-17 — Executed plan 42-04 (CLOSING, autonomous, 2 tasks) top to bottom, after all
   three wave-1 plans (42-01/42-02/42-03) landed. Task 1 (`7ce695ef`, docs) measured all four of Phase 42's
   own ROADMAP success criteria for real against the current on-disk content of docs/ARCHITECTURE.md,
   docs/USAGE.md, docs/MODULES.md, wrote `42-GATE-EVIDENCE.md` (SC1/SC2/SC3/SC4 all `## Verdict: PASS`,
@@ -448,9 +480,10 @@ Phase: 42 of 46 (Core Docs Refresh) — CLOSED 2026-09-17, 4/4 plans complete. P
   Tables) is the Documentation track's next step, not yet planned (`/gsd:plan-phase 43`). Phase 44 of 46
   (Blanket Gate Consolidation & Worktree Parallelism) — plan 44-01 (SC1 coverage diff +
   `.gate-worktrees/` gitignore) EXECUTED 2026-09-17, measured `## Verdict: PASS` (0 tasks missing from root
-  `check`'s graph); plans 44-02/44-03 remain, in progress (independent track, no cross-effect confirmed).
-  Both are independent starting points (Documentation track vs. Test Suite Speed track), neither's
-  decisions affect the other.
+  `check`'s graph); plan 44-02 (`scripts/blanket-gate.sh` + real green/fail-cancel smoke evidence) EXECUTED
+  2026-09-17; plan 44-03 (CLOSING, the real ~1-hour blanket gate run) remains, in progress (independent
+  track, no cross-effect confirmed). Both are independent starting points (Documentation track vs. Test
+  Suite Speed track), neither's decisions affect the other.
 Plan: 42-04 of 42-04 — COMPLETE (CLOSING: `42-GATE-EVIDENCE.md`, DOCS-01/02/03 bookkeeping, ROADMAP/STATE
   updates)
 Status: Phase 42 CLOSED 2026-09-17 — all 4/4 plans complete. `42-GATE-EVIDENCE.md` renders SC1/SC2/SC3/SC4
@@ -517,6 +550,23 @@ Phase 44 (Test Suite Speed track) — plan 44-01 EXECUTED 2026-09-17 (autonomous
   `.planning/phases/44-blanket-gate-consolidation-worktree-parallelism/44-01-SUMMARY.md` and
   `.planning/phases/44-blanket-gate-consolidation-worktree-parallelism/evidence/44-01-check-coverage-diff.txt`.
   NEXT STEP: plan 44-02 (`scripts/blanket-gate.sh`).
+
+  2026-09-17 — Executed plan 44-02 (autonomous, 2 tasks), resuming a prior session interrupted by an
+  API rate limit after Task 1 had already landed (`864dfb92` feat, `548a1243` fix). Task 1 verified
+  complete on disk and in git history rather than redone. Task 2 (`21a2edcd`, feat) ran
+  `scripts/blanket-gate.sh` for real twice: Run A (`:kettle-model:test` both legs) proved the all-green
+  concurrent path (`OVERALL: PASS`, `EXIT: 0`, both worktrees removed, overlapping per-leg timestamps);
+  Run B (unknown task on `lts`, `:kettle-compiler-plugin:test` on `latest`) proved the fail-one/
+  cancel-the-other path (`lts` FAIL keeps its worktree, `latest` CANCELLED in 17s vs. its own 8m 31s/9m
+  29s historical baseline, worktree removed, daemon confirmed stopped via a `GRADLE_USER_HOME`-scoped
+  `./gradlew --stop`, `OVERALL: FAIL`, `EXIT: 1`). Both runs left the main checkout clean and
+  `.gate-worktrees`-free in `git worktree list` afterward. Real transcripts committed as
+  `evidence/44-02-smoke-green.txt`/`evidence/44-02-smoke-failure-cancel.txt`. SPEED-01/SPEED-02
+  deliberately left `[ ]` in `REQUIREMENTS.md`, and `ROADMAP.md`'s Phase 44 checkboxes/Progress row
+  deliberately untouched, per 44-02-PLAN.md's own `<output>` instruction — plan 44-03 (CLOSING) owns that
+  bookkeeping call. See
+  `.planning/phases/44-blanket-gate-consolidation-worktree-parallelism/44-02-SUMMARY.md`. NEXT STEP: plan
+  44-03 (CLOSING, the real ~1-hour blanket gate run).
 
 Progress: [███░░░░░░░] ~29% of v1.6 (5/~TBD plans across 5 phases, this update's own count; Phase 42
   CLOSED at 4/4 plans, Phase 44 known at 3 plans (1/3 complete), Phases 43/45/46 plan counts TBD until
