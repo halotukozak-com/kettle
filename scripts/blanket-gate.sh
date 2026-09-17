@@ -62,15 +62,19 @@ set -uo pipefail
 set -m
 
 # --- configuration -----------------------------------------------------------------------------
+# `${VAR+set}` (not `${VAR:-default}`) so an explicitly-empty override (e.g.
+# KETTLE_GATE_GRADLE_ARGS="" to drop --rerun-tasks for a cheap smoke run) is honoured -- `:-`
+# cannot distinguish "unset" from "set to empty string" and would silently replace it with the
+# default.
 
-KETTLE_GATE_TASKS="${KETTLE_GATE_TASKS:-check}"
-KETTLE_GATE_TASKS_LTS="${KETTLE_GATE_TASKS_LTS:-$KETTLE_GATE_TASKS}"
-KETTLE_GATE_TASKS_LATEST="${KETTLE_GATE_TASKS_LATEST:-$KETTLE_GATE_TASKS}"
-KETTLE_GATE_GRADLE_ARGS="${KETTLE_GATE_GRADLE_ARGS:---rerun-tasks}"
-KETTLE_GATE_KEEP_WORKTREES="${KETTLE_GATE_KEEP_WORKTREES:-0}"
-KETTLE_GATE_ALLOW_DIRTY="${KETTLE_GATE_ALLOW_DIRTY:-0}"
-KETTLE_GATE_PURGE_HOMES="${KETTLE_GATE_PURGE_HOMES:-0}"
-KETTLE_GATE_POLL_SECONDS="${KETTLE_GATE_POLL_SECONDS:-5}"
+if [ -z "${KETTLE_GATE_TASKS+set}" ]; then KETTLE_GATE_TASKS="check"; fi
+if [ -z "${KETTLE_GATE_TASKS_LTS+set}" ]; then KETTLE_GATE_TASKS_LTS="$KETTLE_GATE_TASKS"; fi
+if [ -z "${KETTLE_GATE_TASKS_LATEST+set}" ]; then KETTLE_GATE_TASKS_LATEST="$KETTLE_GATE_TASKS"; fi
+if [ -z "${KETTLE_GATE_GRADLE_ARGS+set}" ]; then KETTLE_GATE_GRADLE_ARGS="--rerun-tasks"; fi
+if [ -z "${KETTLE_GATE_KEEP_WORKTREES+set}" ]; then KETTLE_GATE_KEEP_WORKTREES="0"; fi
+if [ -z "${KETTLE_GATE_ALLOW_DIRTY+set}" ]; then KETTLE_GATE_ALLOW_DIRTY="0"; fi
+if [ -z "${KETTLE_GATE_PURGE_HOMES+set}" ]; then KETTLE_GATE_PURGE_HOMES="0"; fi
+if [ -z "${KETTLE_GATE_POLL_SECONDS+set}" ]; then KETTLE_GATE_POLL_SECONDS="5"; fi
 
 # getconf _NPROCESSORS_ONLN works on both macOS and Linux; `nproc` does not exist on macOS.
 NCPU="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
@@ -78,7 +82,7 @@ DEFAULT_MAX_WORKERS=$((NCPU / 2))
 if [ "$DEFAULT_MAX_WORKERS" -lt 1 ]; then
   DEFAULT_MAX_WORKERS=1
 fi
-KETTLE_GATE_MAX_WORKERS="${KETTLE_GATE_MAX_WORKERS:-$DEFAULT_MAX_WORKERS}"
+if [ -z "${KETTLE_GATE_MAX_WORKERS+set}" ]; then KETTLE_GATE_MAX_WORKERS="$DEFAULT_MAX_WORKERS"; fi
 
 # --- pre-flight ----------------------------------------------------------------------------------
 
