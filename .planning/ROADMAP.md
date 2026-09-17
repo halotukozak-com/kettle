@@ -898,11 +898,18 @@ Plans:
       `Response.create(...)`, and a direct `routes(h1, h2, h3, h4)` `T*` vararg call replacing
       `HttpKt.routes(java.util.List.of(...))`; proven by one real `./run.sh` transcript. All three call
       shapes copied verbatim from committed acceptance tests, not re-derived.
-- [ ] 41-03-PLAN.md — SC4 + SC5, each branching on `41-SPIKE.md`'s measured verdict: `DateTimeSection`'s
-      manual `java.time` bridge replaced by the real kotlinx-datetime path VERDICT A licenses, and
-      `EventApi`'s `req.query("status")`/`req.path("id")` replaced by real typed
-      `LensSpecKt.string(Query)`/`Path.of(...)` lenses; `Body.auto()`'s disposition follows VERDICT B with
-      no fabricated demonstration.
+- [x] 41-03-PLAN.md — SC4 + SC5, each branching on `41-SPIKE.md`'s measured verdict. Both VERDICT A and
+      VERDICT C were RED (VERDICT B was already RED from 41-01): `DateTimeSection.nowKx()` keeps its
+      java.time bridge as a disclosed, honest partial (the ROADMAP-literal `toLocalDateTime` shape is
+      unreachable — a real, still-open dotc cross-facade collision), with a new `describeClockPath()`
+      fragment demonstrating the real DEFAULTBRIDGE-01 shape separately; `EventApi` gained a real,
+      constructed, extracting `statusLens` (`LensSpecKt.string(Query).optional(...)`, proven via a new
+      `lensProof` fragment) while `req.query("status")`/`req.path("id")` stay unchanged, since arm C also
+      measured `Path.of("id", ...)`'s own CONSTRUCTION throwing `NoSuchMethodError` at real JVM execution (a
+      NEW, still-open finding, disclosed in-source, reported by 41-05). `Body.auto()`/`Jackson.json()` stay
+      unused, disposition documented in-source per VERDICT B. One full real `./run.sh` transcript
+      (`evidence/41-03-run-sh-sc45.txt`) proves all nine `HttpSection` round-trip lines unchanged. See
+      `41-03-SUMMARY.md`.
 - [ ] 41-04-PLAN.md — `verify.sh` extended with a literal proof fragment per success criterion and made
       matrix-leg-selectable, run green on BOTH Scala 3 legs (3.3.8 and 3.9.0) with each transcript committed;
       `README.md` rewritten to describe the post-Phase-41 state truthfully, including any measured PARTIAL.
@@ -963,7 +970,7 @@ ROADMAP CREATED 2026-09-12).
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
 | 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 2/5            | In Progress | -          |
+| 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 3/5            | In Progress | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
