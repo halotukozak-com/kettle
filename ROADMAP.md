@@ -158,7 +158,8 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
 
 ### 🚧 v1.6 Docs & Test Speed (Phases 42-46) — IN PROGRESS
 
-- [ ] Phase 42: Core Docs Refresh (ARCHITECTURE/USAGE/MODULES) — 4 plans (3/4 complete)
+- [x] Phase 42: Core Docs Refresh (ARCHITECTURE/USAGE/MODULES) — 4 plans (4/4 plans) — completed
+  2026-09-17, DOCS-01/02/03 Validated
 - [ ] Phase 43: Feature Parity Tables (Grounded Audit) — TBD plans
 - [ ] Phase 44: Blanket Gate Consolidation & Worktree Parallelism (1/3 plans)
 - [ ] Phase 45: Test Execution Speedups (Flake Fix, JUnit5 Parallel, Config Cache) — TBD plans
@@ -202,8 +203,9 @@ outdated version pins (all three last touched 2026-09-12, before v1.5's own work
   trim, new "Worked example" pointer to `examples/consumer-showcase` (DOCS-02, wave 1) — COMPLETE
   2026-09-17, every snippet literal already matched its real source (no corrections needed), DOCS-02
   deliberately left `[ ]` per this plan's own instruction (plan 42-04 CLOSING makes that call)
-- [ ] 42-04-PLAN.md — CLOSING: `42-GATE-EVIDENCE.md` (SC1-SC4 verdicts + committed diffstat), then the
-  DOCS-01/02/03 bookkeeping call and ROADMAP/STATE updates (wave 2)
+- [x] 42-04-PLAN.md — CLOSING: `42-GATE-EVIDENCE.md` (SC1-SC4 verdicts + committed diffstat), then the
+  DOCS-01/02/03 bookkeeping call and ROADMAP/STATE updates (wave 2) — COMPLETE 2026-09-17, all four SCs
+  measured `## Verdict: PASS`, DOCS-01/02/03 ticked Validated
 
 ### Phase 43: Feature Parity Tables (Grounded Audit)
 **Goal**: A reader can see, at a glance, every supported Kotlin construct and every unsupported/deferred/
@@ -345,7 +347,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
 | 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 5/5            | Complete    | 2026-09-17 |
-| 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 2/4            | In Progress | -          |
+| 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 4/4            | Complete    | 2026-09-17 |
 | 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 0/TBD          | Not started | -          |
 | 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 1/3            | In Progress | -          |
 | 45. Test Execution Speedups                           | v1.6      | 0/TBD          | Not started | -          |

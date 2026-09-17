@@ -2,32 +2,53 @@
 gsd_state_version: 1.0
 milestone: v1.6
 milestone_name: Docs & Test Speed
-status: "Phase 42 (Core Docs Refresh) plan 42-01 EXECUTED 2026-09-17 -- docs/MODULES.md refreshed through
-  v1.5: module count corrected 10 -> 12 (kettle-util and kettle-mill-plugin sections added, both grounded in
-  real source), the Gradle-built (10) vs. natively-built (2: kettle-sbt-plugin, kettle-mill-plugin) split
-  corrected against settings.gradle.kts, and every frozen-boundary claim plus every Phase-N citation deleted
-  file-wide. DOCS-03 deliberately left [ ] in REQUIREMENTS.md per 42-01-PLAN.md's own instruction -- plan
-  42-04 (CLOSING) makes that bookkeeping call after 42-02/42-03 also land. Phase 42 plans 42-02
-  (ARCHITECTURE.md), 42-03 (USAGE.md), and 42-04 (CLOSING) remain to execute (wave 1 for 42-02/42-03, wave 2
-  for 42-04). Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) CONTEXT GATHERED 2026-09-17 --
-  44-CONTEXT.md written after a full interactive discuss-phase session covering all 4 identified gray areas
-  (orchestration/automation level, worktree lifecycle, evidence-regeneration handling, per-leg failure
-  handling). Locked: build a real committed scripts/blanket-gate.sh, hand-run only (no Gradle task, no CI
-  wiring); ephemeral script-managed worktrees under gitignored .gate-worktrees/{lts,latest}, created fresh
-  and torn down each run; the known recurring evidence-dir regeneration hazard (Phase 37-03) is structurally
-  sidestepped by ephemeral worktrees, no revert logic needed; both legs launch concurrently, one leg's
-  failure cancels the other early (deliberate divergence from CI's own fail-fast:false), a failed leg's
-  worktree is kept for inspection while a cancelled leg's worktree is removed, script prints a per-leg
-  PASS/FAIL summary and exits non-zero on any failure. Phase 44 plan 44-01 EXECUTED 2026-09-17 — SC1's
-  root-`check` coverage-equivalence diff measured for real (0 tasks missing, byte-identical graph both Scala
-  legs, `## Verdict: PASS`) and the `.gate-worktrees/` gitignore entry landed; plans 44-02/44-03 remain. v1.5
-  Engine Gap Closure MILESTONE COMPLETE 2026-09-17 remains the prior milestone's own closing summary,
-  retained in last_activity below for continuity. NEXT STEP: continue Phase 42 (plan 42-04, CLOSING) and/or
-  Phase 44 (plan 44-02, `scripts/blanket-gate.sh`)."
-stopped_at: Phase 42 plan 42-01 (docs/MODULES.md) executed 2026-09-17; Phase 44 plan 44-01 (SC1 coverage
-  diff + gitignore) executed 2026-09-17; next step is plan 42-04 (CLOSING) and/or plan 44-02
-last_updated: "2026-09-17T13:39:18.000Z"
-last_activity: 2026-09-17 — Executed plan 42-01 (docs/MODULES.md refresh, autonomous, 2 tasks) top to
+status: "Phase 42 (Core Docs Refresh) CLOSED 2026-09-17 -- all 4/4 plans complete. 42-GATE-EVIDENCE.md
+  renders SC1/SC2/SC3/SC4 all `## Verdict: PASS`, measured against the real current content of
+  docs/ARCHITECTURE.md, docs/USAGE.md, docs/MODULES.md and the real settings.gradle.kts/ls -d kettle-*/
+  module lists (12 modules, zero omissions). DOCS-01/02/03 ticked [x]/Validated in REQUIREMENTS.md, each
+  naming 42-GATE-EVIDENCE.md. Documentation track's next step is Phase 43 (Feature Parity Tables), not yet
+  planned (`/gsd:plan-phase 43`). Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) CONTEXT
+  GATHERED 2026-09-17 -- 44-CONTEXT.md written after a full interactive discuss-phase session covering all 4
+  identified gray areas (orchestration/automation level, worktree lifecycle, evidence-regeneration handling,
+  per-leg failure handling). Locked: build a real committed scripts/blanket-gate.sh, hand-run only (no
+  Gradle task, no CI wiring); ephemeral script-managed worktrees under gitignored .gate-worktrees/{lts,
+  latest}, created fresh and torn down each run; the known recurring evidence-dir regeneration hazard
+  (Phase 37-03) is structurally sidestepped by ephemeral worktrees, no revert logic needed; both legs launch
+  concurrently, one leg's failure cancels the other early (deliberate divergence from CI's own
+  fail-fast:false), a failed leg's worktree is kept for inspection while a cancelled leg's worktree is
+  removed, script prints a per-leg PASS/FAIL summary and exits non-zero on any failure. Phase 44 plan 44-01
+  EXECUTED 2026-09-17 — SC1's root-`check` coverage-equivalence diff measured for real (0 tasks missing,
+  byte-identical graph both Scala legs, `## Verdict: PASS`) and the `.gate-worktrees/` gitignore entry
+  landed; plans 44-02/44-03 remain (independent Test Suite Speed track, `/gsd:plan-phase 44` continuation).
+  v1.5 Engine Gap Closure MILESTONE COMPLETE 2026-09-17 remains the prior milestone's own closing summary,
+  retained in last_activity below for continuity. NEXT STEP: `/gsd:plan-phase 43` (Documentation track) and/
+  or continue Phase 44 (plan 44-02, `scripts/blanket-gate.sh`)."
+stopped_at: Phase 42 CLOSED 2026-09-17 (plan 42-04, CLOSING -- 42-GATE-EVIDENCE.md all four SC PASS,
+  DOCS-01/02/03 Validated); Phase 44 plan 44-01 (SC1 coverage diff + gitignore) executed 2026-09-17; next
+  step is Phase 43 planning and/or plan 44-02
+last_updated: "2026-09-17T15:45:00.000Z"
+last_activity: 2026-09-17 — Executed plan 42-04 (CLOSING, autonomous, 2 tasks) top to bottom, after all
+  three wave-1 plans (42-01/42-02/42-03) landed. Task 1 (`7ce695ef`, docs) measured all four of Phase 42's
+  own ROADMAP success criteria for real against the current on-disk content of docs/ARCHITECTURE.md,
+  docs/USAGE.md, docs/MODULES.md, wrote `42-GATE-EVIDENCE.md` (SC1/SC2/SC3/SC4 all `## Verdict: PASS`,
+  quoting real grep/diff output), and committed `evidence/42-docs-diffstat.txt` (a real `git diff --stat`/
+  `--numstat` over the three files since the phase's own real start anchor). One Rule-3 deviation: the
+  plan's own primary anchor-resolution command (grep for the earliest `docs(42-0` commit subject) collided
+  with an unrelated, much older Phase 42 from a prior milestone that reuses the same phase number; fell
+  back to the plan's own documented fallback anchor (`docs(42): create phase plan`, `60d92e01`), which
+  correctly predates all five of this phase's real docs-touching commits. The diffstat's own "changed
+  outside docs/.planning" check found one file, `.gitignore` — traced to Phase 44's own concurrent commit
+  (`ee402376`), not Phase 42 scope creep, documented in the gate evidence's own "Scope boundary" section.
+  Task 2 (docs, this plan's own closing bookkeeping commit) made the DOCS-01/02/03 bookkeeping call — all
+  three ticked `[x]`/Validated in
+  REQUIREMENTS.md (each naming `42-GATE-EVIDENCE.md`, Traceability rows flipped to Validated, Coverage
+  block updated to 3/11 Validated), ROADMAP.md's v1.6 checklist/Phase-42-details/Progress-table row all
+  flipped to complete (4/4, 2026-09-17), and this STATE.md update recording Phase 42 CLOSED. See
+  `.planning/phases/42-core-docs-refresh-architecture-usage-modules/42-GATE-EVIDENCE.md` and
+  `.planning/phases/42-core-docs-refresh-architecture-usage-modules/42-04-SUMMARY.md`. NEXT STEP:
+  `/gsd:plan-phase 43` (Documentation track) and/or continue Phase 44 (plan 44-02).
+
+  2026-09-17 — Executed plan 42-01 (docs/MODULES.md refresh, autonomous, 2 tasks) top to
   bottom. Task 1 (`7fced2af`, docs) rewrote the header block (10 -> 12 modules named, correct Gradle
   (first ten)/native (kettle-sbt-plugin + kettle-mill-plugin) split) and deleted the whole
   "Frozen-boundary status (current milestone: v1.3)" section plus every per-module `**Frozen** (...)` tag and
@@ -423,19 +444,41 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-Phase: 42 of 46 (Core Docs Refresh) — wave 1 plans 42-01/42-02/42-03 all EXECUTED and independently
-  confirmed (this update re-verified 42-03's `docs/USAGE.md` content directly against its own plan's
-  acceptance criteria), plan 42-04 (CLOSING, wave 2) remains. Phase 44 of 46 (Blanket Gate Consolidation &
-  Worktree Parallelism) — plan 44-01 (SC1 coverage diff + `.gate-worktrees/` gitignore) EXECUTED 2026-09-17,
-  measured `## Verdict: PASS` (0 tasks missing from root `check`'s graph); plans 44-02/44-03 remain, in
-  progress concurrently (independent track, no cross-effect confirmed). Both are independent starting points
-  (Documentation track vs. Test Suite Speed track), neither's decisions affect the other.
-Plan: 42-03 of 42-04 — COMPLETE (`docs/USAGE.md` refreshed through v1.5)
-Status: Phase 42 wave 1 (42-01/42-02/42-03) all executed 2026-09-17 — `docs/MODULES.md`,
-  `docs/ARCHITECTURE.md`, and `docs/USAGE.md` all now current through v1.5, zero frozen-boundary language,
-  zero `.planning`/Phase-N citations in the sections each plan touched. DOCS-01/02/03 all deliberately left
-  `[ ]` (plan 42-04 CLOSING owns that bookkeeping call for all three). Next: plan 42-04 (CLOSING).
-Last activity: 2026-09-17 — Executed plan 42-03 (autonomous, 2 tasks): Task 1 (`b2e9800c`) audited every
+Phase: 42 of 46 (Core Docs Refresh) — CLOSED 2026-09-17, 4/4 plans complete. Phase 43 (Feature Parity
+  Tables) is the Documentation track's next step, not yet planned (`/gsd:plan-phase 43`). Phase 44 of 46
+  (Blanket Gate Consolidation & Worktree Parallelism) — plan 44-01 (SC1 coverage diff +
+  `.gate-worktrees/` gitignore) EXECUTED 2026-09-17, measured `## Verdict: PASS` (0 tasks missing from root
+  `check`'s graph); plans 44-02/44-03 remain, in progress (independent track, no cross-effect confirmed).
+  Both are independent starting points (Documentation track vs. Test Suite Speed track), neither's
+  decisions affect the other.
+Plan: 42-04 of 42-04 — COMPLETE (CLOSING: `42-GATE-EVIDENCE.md`, DOCS-01/02/03 bookkeeping, ROADMAP/STATE
+  updates)
+Status: Phase 42 CLOSED 2026-09-17 — all 4/4 plans complete. `42-GATE-EVIDENCE.md` renders SC1/SC2/SC3/SC4
+  all `## Verdict: PASS`, measured against the real current content of `docs/ARCHITECTURE.md`,
+  `docs/USAGE.md`, `docs/MODULES.md` and the real `settings.gradle.kts`/`ls -d kettle-*/` module lists.
+  DOCS-01/02/03 ticked `[x]`/Validated in `REQUIREMENTS.md`, each naming `42-GATE-EVIDENCE.md`. Next: Phase
+  43 (Feature Parity Tables), not yet planned.
+Last activity: 2026-09-17 — Executed plan 42-04 (CLOSING, autonomous, 2 tasks) top to bottom, after all
+  three wave-1 plans (42-01/42-02/42-03) landed. Task 1 (`7ce695ef`, docs) measured all four of Phase 42's
+  own ROADMAP success criteria for real against the current on-disk content of the three refreshed docs,
+  wrote `42-GATE-EVIDENCE.md` (SC1/SC2/SC3/SC4 all `## Verdict: PASS`, quoting real grep/diff output), and
+  committed `evidence/42-docs-diffstat.txt` (a real `git diff --stat`/`--numstat` over the three files
+  since the phase's own real start anchor). One Rule-3 deviation: the plan's own primary anchor-resolution
+  command (grep for the earliest `docs(42-0` commit subject) collided with an unrelated, much older Phase
+  42 from a prior milestone reusing the same phase number; fell back to the plan's own documented fallback
+  anchor (`docs(42): create phase plan`, `60d92e01`), which correctly predates all five of this phase's
+  real docs-touching commits. The diffstat's own "changed outside docs/.planning" check found one file,
+  `.gitignore` — traced to Phase 44's own concurrent commit (`ee402376`), not Phase 42 scope creep,
+  documented in the gate evidence's own "Scope boundary" section. Task 2 made the DOCS-01/02/03 bookkeeping
+  call — all three ticked `[x]`/Validated in `REQUIREMENTS.md` (each naming `42-GATE-EVIDENCE.md`,
+  Traceability rows flipped to Validated, Coverage block updated to 3/11 Validated), `ROADMAP.md`'s v1.6
+  checklist/Phase-42-details/Progress-table row all flipped to complete (4/4, 2026-09-17), and this
+  `STATE.md` update recording Phase 42 CLOSED. See
+  `.planning/phases/42-core-docs-refresh-architecture-usage-modules/42-GATE-EVIDENCE.md` and
+  `.planning/phases/42-core-docs-refresh-architecture-usage-modules/42-04-SUMMARY.md`. NEXT STEP:
+  `/gsd:plan-phase 43` (Documentation track) and/or continue Phase 44 (plan 44-02).
+
+  2026-09-17 — Executed plan 42-03 (autonomous, 2 tasks): Task 1 (`b2e9800c`) audited every
   snippet coordinate/version literal in `docs/USAGE.md` against the real build files and fixtures (Kotlin
   2.4.0, Scala 3.9.0, Mill 1.0.6/`kettle-mill-plugin_mill1_3`, sbt 1.10.7, arrow-core 2.2.3/arrow-core-jvm) —
   all already correct, zero literal corrections needed — and stripped `.planning/...` citations plus
@@ -475,8 +518,9 @@ Phase 44 (Test Suite Speed track) — plan 44-01 EXECUTED 2026-09-17 (autonomous
   `.planning/phases/44-blanket-gate-consolidation-worktree-parallelism/evidence/44-01-check-coverage-diff.txt`.
   NEXT STEP: plan 44-02 (`scripts/blanket-gate.sh`).
 
-Progress: [███░░░░░░░] ~24% of v1.6 (4/~TBD plans across 5 phases, this update's own count; Phase 42 known
-  at 4 plans, Phase 44 known at 3 plans (1/3 complete), Phases 43/45/46 plan counts TBD until planned)
+Progress: [███░░░░░░░] ~29% of v1.6 (5/~TBD plans across 5 phases, this update's own count; Phase 42
+  CLOSED at 4/4 plans, Phase 44 known at 3 plans (1/3 complete), Phases 43/45/46 plan counts TBD until
+  planned)
 
 v1.5 (Engine Gap Closure) fully shipped and archived 2026-09-17 — history retained below for continuity.
 

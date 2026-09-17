@@ -10,12 +10,17 @@ Two independent tracks, intended to run in parallel — neither touches the othe
 
 ### Documentation
 
-- [ ] **DOCS-01**: A reader can understand Kettle's module architecture and how the pieces fit together via
-  `docs/ARCHITECTURE.md`, current through v1.5
-- [ ] **DOCS-02**: A reader can adopt Kettle in a Gradle/sbt/Mill/scala-cli project by following
-  `docs/USAGE.md`, current through v1.5
-- [ ] **DOCS-03**: A reader can see Kettle's current module inventory and each module's responsibility via
-  `docs/MODULES.md`, current through v1.5
+- [x] **DOCS-01**: A reader can understand Kettle's module architecture and how the pieces fit together via
+  `docs/ARCHITECTURE.md`, current through v1.5 — Validated: names all three generation paths and all 12
+  real modules with zero omissions against `settings.gradle.kts`/`ls -d kettle-*/` (42-GATE-EVIDENCE.md,
+  SC1).
+- [x] **DOCS-02**: A reader can adopt Kettle in a Gradle/sbt/Mill/scala-cli project by following
+  `docs/USAGE.md`, current through v1.5 — Validated: all four delivery layers documented with real,
+  copy-pasteable, current coordinate snippets (42-GATE-EVIDENCE.md, SC2).
+- [x] **DOCS-03**: A reader can see Kettle's current module inventory and each module's responsibility via
+  `docs/MODULES.md`, current through v1.5 — Validated: all 12 real module directories listed with a
+  one-sentence responsibility each, zero set-diff against the real directory listing
+  (42-GATE-EVIDENCE.md, SC3).
 - [ ] **DOCS-04**: A reader can see, at a glance, every supported Kotlin construct and the one-sentence
   mechanism behind it, via a table in `docs/FEATURE_PARITY.md`
 - [ ] **DOCS-05**: A reader can see, at a glance, every unsupported/deferred/out-of-scope Kotlin construct
@@ -76,9 +81,9 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DOCS-01 | Phase 42 | Pending |
-| DOCS-02 | Phase 42 | Pending |
-| DOCS-03 | Phase 42 | Pending |
+| DOCS-01 | Phase 42 | Validated |
+| DOCS-02 | Phase 42 | Validated |
+| DOCS-03 | Phase 42 | Validated |
 | DOCS-04 | Phase 43 | Pending |
 | DOCS-05 | Phase 43 | Pending |
 | SPEED-01 | Phase 44 | Pending |
@@ -90,9 +95,12 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 **Coverage:**
 - v1 requirements: 11 total
+- Validated: 3/11 (DOCS-01, DOCS-02, DOCS-03)
+- Pending: 8/11
 - Mapped to phases: 11/11 ✓
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-09-17*
-*Last updated: 2026-09-17 after roadmap creation — all 11 v1 requirements mapped to Phases 42-46, zero orphaned requirements.*
+*Last updated: 2026-09-17 after Phase 42 (Core Docs Refresh) closed — DOCS-01/02/03 ticked Validated, all
+four ROADMAP success criteria measured PASS in `42-GATE-EVIDENCE.md`.*
