@@ -2,20 +2,41 @@
 gsd_state_version: 1.0
 milestone: v1.6
 milestone_name: Docs & Test Speed
-status: "Phase 42 (Core Docs Refresh) CONTEXT GATHERED 2026-09-17 -- 42-CONTEXT.md written after a full
-  interactive discuss-phase session covering all 4 identified gray areas (frozen-boundary section fate in
-  MODULES.md, prose density/verbosity, scope boundary vs. the bigger future full-docs milestone,
-  consumer-showcase as a worked-example pointer). Locked: drop frozen-boundary tracking from MODULES.md
-  entirely (dedicated section + per-module tags); trim process-flavored phrases/phase-citations to plain
-  statements opportunistically while touching a section anyway (not a dedicated full pass); stay a pure
-  accuracy refresh, no new per-feature mechanism writeups (that's the future full-docs milestone's job per
-  project_kettle_full_docs_request); add a 'Worked example' section at the end of USAGE.md pointing at
-  examples/consumer-showcase. No plans created yet. v1.5 Engine Gap Closure MILESTONE COMPLETE 2026-09-17
-  remains the prior milestone's own closing summary, retained in last_activity below for continuity. NEXT
-  STEP: /gsd:plan-phase 42."
-stopped_at: Phase 42 context gathered 2026-09-17; next step is /gsd:plan-phase 42
-last_updated: "2026-09-17T15:00:00.000Z"
-last_activity: 2026-09-17 — Gathered Phase 42 (Core Docs Refresh) context via /gsd:discuss-phase 42: read
+status: "Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) CONTEXT GATHERED 2026-09-17 --
+  44-CONTEXT.md written after a full interactive discuss-phase session covering all 4 identified gray areas
+  (orchestration/automation level, worktree lifecycle, evidence-regeneration handling, per-leg failure
+  handling). Locked: build a real committed scripts/blanket-gate.sh, hand-run only (no Gradle task, no CI
+  wiring); ephemeral script-managed worktrees under gitignored .gate-worktrees/{lts,latest}, created fresh
+  and torn down each run; the known recurring evidence-dir regeneration hazard (Phase 37-03) is structurally
+  sidestepped by ephemeral worktrees, no revert logic needed; both legs launch concurrently, one leg's
+  failure cancels the other early (deliberate divergence from CI's own fail-fast:false), a failed leg's
+  worktree is kept for inspection while a cancelled leg's worktree is removed, script prints a per-leg
+  PASS/FAIL summary and exits non-zero on any failure. Phase 42 (Core Docs Refresh) context also already
+  gathered 2026-09-17 (42-CONTEXT.md) -- both are independent v1.6 tracks, neither phase 42's decisions nor
+  phase 44's affect the other. No plans created yet for either. v1.5 Engine Gap Closure MILESTONE COMPLETE
+  2026-09-17 remains the prior milestone's own closing summary, retained in last_activity below for
+  continuity. NEXT STEP: /gsd:plan-phase 42 and/or /gsd:plan-phase 44."
+stopped_at: Phase 42 and Phase 44 context gathered 2026-09-17; next step is /gsd:plan-phase 42 and/or
+  /gsd:plan-phase 44
+last_updated: "2026-09-17T16:00:00.000Z"
+last_activity: 2026-09-17 — Gathered Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) context
+  via /gsd:discuss-phase 44: read PROJECT.md/REQUIREMENTS.md/STATE.md/ROADMAP.md and Phase 42's own
+  42-CONTEXT.md (unrelated track, no cross-effect confirmed), read memory
+  project_kettle_test_speed_research_findings (the concrete prior research this phase's whole rationale
+  rests on), scouted the real 41-05 blanket-gate evidence transcripts (8 commands/leg, confirmed redundant
+  per the research), gradle.properties (kettleScalaLtsVersion=3.3.8/kettleScalaLatestVersion=3.9.0 as
+  version source of truth), .github/workflows/ci.yml (proves parallel-legs-as-CI-matrix already safe),
+  kettle-testkit/build.gradle.kts's per-construct evidence.dir wiring (all rootProject.layout-relative,
+  confirming ephemeral worktrees naturally isolate them), and DerivedJarCache.defaultCacheRoot() (confirmed
+  NOT exercised by the Gradle check suite itself, only by real end-to-end consumer-showcase runs — not a
+  collision risk for this phase's scope). Confirmed no orchestration script of any kind exists anywhere in
+  the repo yet. Presented 4 gray areas, user selected all 4; deep-dived each to a locked decision (see
+  44-CONTEXT.md `<decisions>`). Wrote
+  `.planning/phases/44-blanket-gate-consolidation-worktree-parallelism/44-CONTEXT.md` and committed it
+  (`9a54de5e`). NEXT STEP: `/gsd:plan-phase 44` (or `/gsd:plan-phase 42` for the Documentation track,
+  independent starting point).
+
+  2026-09-17 — Gathered Phase 42 (Core Docs Refresh) context via /gsd:discuss-phase 42: read
   PROJECT.md/REQUIREMENTS.md/STATE.md/ROADMAP.md (no prior v1.6 CONTEXT.md files exist yet — first phase of
   the milestone), scouted docs/MODULES.md (found the "Frozen-boundary status (current milestone: v1.3)"
   section 3 milestones stale, kettle-mill-plugin still listed under "Not yet added" despite shipping in
@@ -375,16 +396,16 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 Phase: 42 of 46 (Core Docs Refresh) — context gathered, ready to plan. Phase 44 of 46 (Blanket Gate
-  Consolidation & Worktree Parallelism) remains an independent, not-yet-started starting point on the Test
-  Suite Speed track.
-Plan: — (no plans created yet)
-Status: Phase 42 context gathered (42-CONTEXT.md) — ready to plan via /gsd:plan-phase 42
-Last activity: 2026-09-17 — Ran /gsd:discuss-phase 42: 4 gray areas discussed (frozen-boundary section
-  fate, prose density/verbosity, scope boundary vs. the future full-docs milestone, consumer-showcase
-  worked-example link), all locked into
-  `.planning/phases/42-core-docs-refresh-architecture-usage-modules/42-CONTEXT.md`. NEXT STEP:
-  /gsd:plan-phase 42 (Documentation track). /gsd:plan-phase 44 (Test Suite Speed track) remains available
-  as an independent starting point, not yet discussed.
+  Consolidation & Worktree Parallelism) — context gathered, ready to plan. Both are independent starting
+  points (Documentation track vs. Test Suite Speed track), neither's decisions affect the other.
+Plan: — (no plans created yet, either phase)
+Status: Phase 42 context gathered (42-CONTEXT.md) and Phase 44 context gathered (44-CONTEXT.md) — both
+  ready to plan via /gsd:plan-phase 42 and/or /gsd:plan-phase 44
+Last activity: 2026-09-17 — Ran /gsd:discuss-phase 44: 4 gray areas discussed (orchestration/automation
+  level, worktree lifecycle, evidence-regeneration handling, per-leg failure handling), all locked into
+  `.planning/phases/44-blanket-gate-consolidation-worktree-parallelism/44-CONTEXT.md`. NEXT STEP:
+  /gsd:plan-phase 44 (Test Suite Speed track). /gsd:plan-phase 42 (Documentation track, context already
+  gathered earlier the same day) remains the other independent starting point.
 
 Progress: [░░░░░░░░░░] 0% of v1.6 (0/TBD plans across 5 phases; plan counts filled in during /gsd:plan-phase)
 
