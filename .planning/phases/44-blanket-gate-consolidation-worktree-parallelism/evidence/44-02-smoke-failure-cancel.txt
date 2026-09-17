@@ -1,0 +1,123 @@
+Phase 44 Plan 02 -- Task 2 -- SMOKE TEST: FAIL-ONE / CANCEL-THE-OTHER PATH
+=============================================================================
+
+Measured: 2026-09-17
+Git HEAD sha: 548a12437c0617663a9ea2f1a7e1d4f0920f5d8e
+Gradle: 9.6.1 · Java: 21.0.10 (Homebrew 21.0.10)
+gradle.properties: kettleScalaLtsVersion=3.3.8 · kettleScalaLatestVersion=3.9.0
+
+## Invocation
+
+  cd /Users/bartlomiejkozak/IdeaProjects/kettle
+  KETTLE_GATE_TASKS_LTS="thisTaskDoesNotExist" \
+  KETTLE_GATE_TASKS_LATEST=":kettle-compiler-plugin:test" \
+  KETTLE_GATE_GRADLE_ARGS="" \
+    ./scripts/blanket-gate.sh
+
+The `lts` leg fails within seconds on an unknown task name; the `latest` leg runs
+`:kettle-compiler-plugin:test`, which took 8m 31s / 9m 29s in the Phase 41-05 blanket-gate transcripts
+(`.planning/milestones/v1.5-phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/
+41-05-blanket-gate-scala-default.txt` and `...41-05-blanket-gate-scala-3.3.8.txt`).
+
+## Script summary block
+
+==================== BLANKET GATE SUMMARY ====================
+head=548a12437c0617663a9ea2f1a7e1d4f0920f5d8e
+args=lts=thisTaskDoesNotExist latest=:kettle-compiler-plugin:test  --max-workers=5
+leg=lts     scala=3.3.8     verdict=FAIL duration=00:00:05 start=2026-09-17T15:44:49Z end=2026-09-17T15:44:54Z
+  log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/lts.log
+  worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts
+leg=latest  scala=3.9.0  verdict=CANCELLED duration=00:00:17 start=2026-09-17T15:44:49Z end=2026-09-17T15:45:06Z
+  log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/latest.log
+wall-clock-both-legs=00:00:17
+OVERALL: FAIL
+==============================================================
+
+Script's own stderr line, printed by the shell when the backgrounded `latest` job was signalled:
+  ./scripts/blanket-gate.sh: line 202: 51184 Terminated: 15  run_leg latest "$WT_DIR_LATEST" "$GUH_LATEST" "$LATEST_VERSION" "$KETTLE_GATE_TASKS_LATEST"
+
+Tail of the `latest` leg's own log, showing the script's cancellation message appended after the Gradle
+build's own output was interrupted:
+  > Task :kettle-tasty-emitter:processResources NO-SOURCE
+  > Task :kettle-metadata-frontend:processResources NO-SOURCE
+  [blanket-gate] CANCELLED: the lts leg failed first; this leg was cancelled early by scripts/blanket-gate.sh (deliberate divergence from CI's fail-fast:false).
+
+Tail of the `lts` leg's own log (real Gradle "unknown task" failure, not a script-level error):
+  FAILURE: Build failed with an exception.
+  * What went wrong:
+  Selection failed
+    Task 'thisTaskDoesNotExist' not found in root project 'kettle' and its subprojects.
+  BUILD FAILED in 4s
+
+## Exit code
+
+EXIT: 1
+
+## Concurrency proof
+
+leg=lts     start=2026-09-17T15:44:49Z end=2026-09-17T15:44:54Z
+leg=latest  start=2026-09-17T15:44:49Z end=2026-09-17T15:45:06Z
+
+Arithmetically: `latest.start (15:44:49Z) < lts.end (15:44:54Z)` is TRUE, AND `lts.start (15:44:49Z) <
+latest.end (15:45:06Z)` is TRUE -- the two intervals [15:44:49,15:44:54] and [15:44:49,15:45:06] overlap,
+so both legs were running concurrently before `lts` failed and triggered the cancellation of `latest`.
+
+Early-cancel proof: the `latest` leg's own measured wall-clock duration was 17 seconds
+(`start=2026-09-17T15:44:49Z end=2026-09-17T15:45:06Z`, i.e. `duration=00:00:17` in the summary block
+above) against `:kettle-compiler-plugin:test`'s own historical baseline of 8m 31s / 9m 29s for a full,
+uncancelled run (Phase 41-05 blanket-gate transcripts, see Invocation section). 17 seconds is roughly
+1/30th of the shorter (8m 31s) baseline and the `latest` leg's own log tail shows it was still in the
+`checkKotlinGradlePluginConfigurationErrors`/`processResources` configuration-phase task chain -- nowhere
+near actual test execution -- when the cancellation message was appended. This is only explainable by the
+early-cancel mechanism (`kill -TERM` on the `lts`-triggered failure, followed by `./gradlew --stop`)
+actually firing, not by the `latest` leg completing its own real work early.
+
+## Post-conditions
+
+$ ls -la .gate-worktrees/
+total 0
+drwxr-xr-x@  6 bartlomiejkozak  staff   192 Sep 17 17:45 .
+drwxr-xr-x@ 38 bartlomiejkozak  staff  1216 Sep 17 15:56 ..
+drwxr-xr-x@ 10 bartlomiejkozak  staff   320 Sep 17 16:02 gradle-home-latest
+drwxr-xr-x@ 10 bartlomiejkozak  staff   320 Sep 17 16:02 gradle-home-lts
+drwxr-xr-x@ 10 bartlomiejkozak  staff   320 Sep 17 17:45 logs
+drwxr-xr-x@ 31 bartlomiejkozak  staff   992 Sep 17 17:44 lts
+(lts/ is KEPT -- the leg that genuinely FAILED; latest/ is ABSENT -- the leg that was CANCELLED, per the
+plan's own preserve/remove matrix)
+
+$ git worktree list
+/Users/bartlomiejkozak/IdeaProjects/kettle                                            548a1243 [master]
+/Users/bartlomiejkozak/IdeaProjects/kettle-lts                                        1a9eafe3 (detached HEAD)
+/Users/bartlomiejkozak/IdeaProjects/kettle/.claude/worktrees/agent-a11cad7520f52a5f4  8eec0a75 [worktree-agent-a11cad7520f52a5f4]
+/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts                        548a1243 (detached HEAD)
+(the lts worktree is listed; no latest worktree is listed)
+
+$ GRADLE_USER_HOME="$PWD/.gate-worktrees/gradle-home-latest" ./gradlew --stop
+No Gradle daemons are running.
+(confirms the cancelled leg's own daemon was already stopped by the script's own `./gradlew --stop` call
+inside `cancel_leg`, before this post-condition check ran)
+
+$ git status --porcelain
+(empty -- main checkout untouched)
+
+Cleanup performed immediately after capturing the above (per this task's own instructions, not part of
+the script's own teardown, since `lts/` is deliberately preserved by design for inspection):
+  $ git worktree remove --force .gate-worktrees/lts && git worktree prune
+  (silent, exit 0)
+  $ git worktree list   # confirms no .gate-worktrees path remains
+  $ git status --porcelain   # confirms still empty
+
+## Verdict: PASS
+
+This run falsifies 44-CONTEXT.md's per-leg failure/concurrency handling decisions precisely: (1) "both
+legs launch concurrently unconditionally" -- the overlapping 15:44:49Z-start intervals on both legs prove
+concurrent launch even though `lts` was doomed to fail immediately; (2) "one leg's failure cancels the
+other early (deliberate divergence from CI's own fail-fast:false)" -- `latest`'s 17s duration against its
+own 8m 31s/9m 29s historical baseline, plus the literal `[blanket-gate] CANCELLED: the lts leg failed
+first...` log line, is the early-cancel proof; (3) "a leg that fails on its own keeps its worktree for
+inspection; a leg cancelled because the OTHER leg failed has its worktree removed" -- the post-conditions
+show exactly `lts/` kept (`verdict=FAIL`, `worktree-kept=` line present) and `latest/` removed
+(`verdict=CANCELLED`, no `worktree-kept=` line); (4) per-leg `GRADLE_USER_HOME` isolation -- `./gradlew
+--stop` against ONLY the `latest` leg's own `GRADLE_USER_HOME` reports "No Gradle daemons are running",
+confirming that leg's daemon was stopped without any cross-leg interference; (5) the script's exit-code
+contract -- `EXIT: 1` with `OVERALL: FAIL` agree, since not both legs are `PASS`.
