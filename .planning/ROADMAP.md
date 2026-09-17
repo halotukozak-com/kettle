@@ -161,7 +161,9 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
 - [x] Phase 42: Core Docs Refresh (ARCHITECTURE/USAGE/MODULES) — 4 plans (4/4 plans) — completed
   2026-09-17, DOCS-01/02/03 Validated
 - [ ] Phase 43: Feature Parity Tables (Grounded Audit) — TBD plans
-- [ ] Phase 44: Blanket Gate Consolidation & Worktree Parallelism (1/3 plans)
+- [x] Phase 44: Blanket Gate Consolidation & Worktree Parallelism (3/3 plans) — completed 2026-09-17,
+  SC1-3 PASS/SC4 PARTIAL (an approximate 1.94x/1.45x speedup measured, no clean green completion in three
+  real attempts), SPEED-01/02 Validated
 - [ ] Phase 45: Test Execution Speedups (Flake Fix, JUnit5 Parallel, Config Cache) — TBD plans
 - [ ] Phase 46: dotc Context-Reuse Canary Spike (High-Risk, Canary-Gated) — TBD plans
 
@@ -249,15 +251,29 @@ Scala leg, both legs running concurrently in separate git worktrees instead of 8
   — COMPLETE 2026-09-17: measured (0 tasks missing from root `check`'s 268-task graph vs. the
   8-command gate's 187-task union, byte-identical graph on both Scala legs), `## Verdict: PASS`
   in `evidence/44-01-check-coverage-diff.txt`; see `44-01-SUMMARY.md`.
-- [ ] 44-02-PLAN.md — `scripts/blanket-gate.sh` (ephemeral worktrees, concurrent legs, early cancel) + green / fail-and-cancel smoke proofs
-- [ ] 44-03-PLAN.md — real concurrent both-legs run, isolation + wall-clock evidence, `44-GATE-EVIDENCE.md`, bookkeeping
+- [x] 44-02-PLAN.md — `scripts/blanket-gate.sh` (ephemeral worktrees, concurrent legs, early cancel) + green
+  / fail-and-cancel smoke proofs — COMPLETE 2026-09-17: both smoke paths proven for real (all-green
+  concurrent, fail-one/cancel-the-other), `scripts/blanket-gate.sh` committed; see `44-02-SUMMARY.md`.
+- [x] 44-03-PLAN.md — real concurrent both-legs run, isolation + wall-clock evidence, `44-GATE-EVIDENCE.md`,
+  bookkeeping — COMPLETE 2026-09-17: three real full-scale attempts run, SC2/SC3 measured PASS (real
+  overlapping concurrency, zero collision, main checkout byte-unchanged across three attempts with real
+  failures), SC4 measured PARTIAL (≈1.94x/1.45x speedup, no clean green completion — two concurrency-
+  specific, non-regression findings named: a local GradleRunner teardown race and external Maven/
+  Gradle-Plugin-Portal rate-limiting); SPEED-01/02 ticked Validated; see `44-03-SUMMARY.md`,
+  `44-GATE-EVIDENCE.md`.
 
 ### Phase 45: Test Execution Speedups (Flake Fix, JUnit5 Parallel, Configuration Cache)
 **Goal**: Kettle's test suite runs faster and more reliably — the `TargetNameSpikeTest` flake is fixed at
 its root cause, safe modules run tests in parallel, and Gradle's `configuration-cache` is verified
 compatible with the project's own custom tasks.
 **Depends on**: Phase 44 (same test-speed track; both touch `build.gradle.kts`/`gradle.properties`,
-sequenced to avoid concurrent edits to the same build files)
+sequenced to avoid concurrent edits to the same build files). Phase 44 closed 2026-09-17 having changed NO
+build file at all (`44-GATE-EVIDENCE.md`'s own `## Frozen boundary`: zero `build.gradle.kts`/
+`gradle.properties` touched anywhere) — Phase 45 inherits an unmodified build configuration.
+`scripts/blanket-gate.sh` now exists as the real, committed way to run the blanket gate Phase 45's own work
+will itself be measured with; its own `44-GATE-EVIDENCE.md` also names a concrete, unresolved risk worth
+Phase 45's awareness: concurrent legs can trigger external Maven/Gradle-Plugin-Portal rate-limiting on
+kettle-gradle-plugin's network-dependent fixture-probe tests.
 **Requirements**: SPEED-03, SPEED-04, SPEED-05
 **Success Criteria** (what must be TRUE):
   1. `TargetNameSpikeTest`/`DerivedTastyLoadSweep` pass consistently (N consecutive real green runs) when
@@ -349,7 +365,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 5/5            | Complete    | 2026-09-17 |
 | 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 4/4            | Complete    | 2026-09-17 |
 | 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 0/TBD          | Not started | -          |
-| 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 1/3            | In Progress | -          |
+| 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 3/3            | Complete    | 2026-09-17 |
 | 45. Test Execution Speedups                           | v1.6      | 0/TBD          | Not started | -          |
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 0/TBD          | Not started | -          |
 

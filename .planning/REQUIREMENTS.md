@@ -28,10 +28,16 @@ Two independent tracks, intended to run in parallel — neither touches the othe
 
 ### Test Suite Speed
 
-- [ ] **SPEED-01**: The milestone-end blanket gate runs as a single `check` command per Scala leg instead of
-  8 module commands + root `check`, identical coverage
-- [ ] **SPEED-02**: Both Scala matrix legs of the blanket gate run concurrently in separate git worktrees
+- [x] **SPEED-01**: The milestone-end blanket gate runs as a single `check` command per Scala leg instead of
+  8 module commands + root `check`, identical coverage — Validated: 0 tasks missing from root `check`'s
+  268-task graph vs. the old 8-command union's 187 tasks, byte-identical graph on both Scala legs, and the
+  real mechanism (`scripts/blanket-gate.sh`) invokes exactly one `check` per leg
+  (44-GATE-EVIDENCE.md, SC1).
+- [x] **SPEED-02**: Both Scala matrix legs of the blanket gate run concurrently in separate git worktrees
   instead of strictly sequentially, with per-leg evidence-dir/derived-jar paths isolated to avoid collision
+  — Validated: real overlapping start/end timestamps measured across three real attempts, zero cross-leg
+  collision, zero main-checkout mutation even under real test failures
+  (44-GATE-EVIDENCE.md, SC2/SC3).
 - [ ] **SPEED-03**: The `TargetNameSpikeTest`/`DerivedTastyLoadSweep` flake is fixed at its root cause
   (lazy-singleton reader scoped per test class, not per JVM)
 - [ ] **SPEED-04**: JUnit5 parallel test execution is enabled for `kettle-model`/`kettle-mapper`/
@@ -86,8 +92,8 @@ Which phases cover which requirements. Filled during roadmap creation.
 | DOCS-03 | Phase 42 | Validated |
 | DOCS-04 | Phase 43 | Pending |
 | DOCS-05 | Phase 43 | Pending |
-| SPEED-01 | Phase 44 | Pending |
-| SPEED-02 | Phase 44 | Pending |
+| SPEED-01 | Phase 44 | Validated |
+| SPEED-02 | Phase 44 | Validated |
 | SPEED-03 | Phase 45 | Pending |
 | SPEED-04 | Phase 45 | Pending |
 | SPEED-05 | Phase 45 | Pending |
@@ -95,12 +101,14 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 **Coverage:**
 - v1 requirements: 11 total
-- Validated: 3/11 (DOCS-01, DOCS-02, DOCS-03)
-- Pending: 8/11
+- Validated: 5/11 (DOCS-01, DOCS-02, DOCS-03, SPEED-01, SPEED-02)
+- Pending: 6/11
 - Mapped to phases: 11/11 ✓
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-09-17*
-*Last updated: 2026-09-17 after Phase 42 (Core Docs Refresh) closed — DOCS-01/02/03 ticked Validated, all
-four ROADMAP success criteria measured PASS in `42-GATE-EVIDENCE.md`.*
+*Last updated: 2026-09-17 after Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) closed —
+SPEED-01/02 ticked Validated in `44-GATE-EVIDENCE.md` (SC1/SC2/SC3 PASS; SC4 PARTIAL, not gating either
+tick per this plan's own explicit bookkeeping instruction). `[x]` count: 3 -> 5 (exactly the two
+requirements this plan intentionally ticked; SPEED-03/04/05/06 untouched, still Pending).*
