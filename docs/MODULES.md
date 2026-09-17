@@ -16,6 +16,17 @@ why).
 
 ---
 
+## `kettle-util`
+
+**Responsibility:** the shared `Nullable`/`Reason` utility types — the `assume`/`assumeNotNull`/`abort`
+early-return helpers (`src/main/kotlin/dev/kettle/util/Nullable.kt`,
+`src/main/kotlin/dev/kettle/util/Reason.kt`) the rest of the codebase uses to give up on one declaration
+with a reason instead of taking a whole run down.
+
+**Dependency rule:** zero project-internal dependencies. Consumed as
+`implementation(project(":kettle-util"))` by `kettle-mapper`, `kettle-tasty-emitter`,
+`kettle-metadata-frontend`, `kettle-compiler-plugin`, and `kettle-consumer`.
+
 ## `kettle-model`
 
 **Responsibility:** the language-neutral intermediate representation (`KModule`, `KClassDecl`,
@@ -194,11 +205,34 @@ registry** (an explicitly deferred distribution concern, not a delivery-correctn
 Gradle build's own `version` — there is no automated single source of truth across the Gradle/sbt boundary
 today.
 
+## `kettle-mill-plugin`
+
+**Responsibility:** the Mill consumer-side delivery layer, the Mill analogue of `kettle-gradle-plugin`'s
+`dev.kettle.consumer`. `KettleModule` is a `ScalaModule` mixin trait overriding both `compileClasspath` and
+`runClasspath` — Mill resolves those independently, so both must be wired. `KettleClasspathOverride`
+classifies each resolved entry (via `kettle-consumer-support`'s `KotlinJarClassifier`), checks the
+`DerivedJarCache`, and on a miss derives via an out-of-process invocation of `ConsumerMain` — a genuine
+fork, which holds even across Mill's persistent daemon. Every derived entry is returned as a `.dest`-rooted
+`PathRef`, so Mill's own task cache makes a second consecutive build a no-op one layer above
+`DerivedJarCache`'s own per-artifact hit.
+
+**Dependency rule:** a real compile dependency on `kettle-consumer-support` (its classifier/cache calls run
+in-process — that module is designed to be safe for exactly this). `dev.kettle:kettle-consumer` is a
+coordinate resolved at derivation time, never a build dependency of the plugin itself.
+
+**Not in `settings.gradle.kts`.** This repo's Gradle build has no Scala-compilation support, and a Mill
+plugin publishes under Mill's own cross-version convention — one suffix per Mill major line
+(`platformSuffix = "_mill1"`) plus the Scala binary suffix, so the published artifact is
+`kettle-mill-plugin_mill1_3`. It is built and published only with a real self-bootstrapped Mill 1.0.6
+launcher (`kettle-mill-plugin/build.mill`), currently into the same local `build/kettle-test-repo` the
+Gradle modules publish to — **not yet to Maven Central or any public registry** (a distribution gap, not a
+delivery-correctness one — see `FEATURE_PARITY.md`). `kettleVersion` in `build.mill` is a hand-maintained
+literal kept in sync with the root Gradle build's own `version`; there is no automated single source of
+truth across the Gradle/Mill boundary.
+
 **Not yet added (planned or explicitly out of scope):**
 
-- **`kettle-mill-plugin`** — Mill delivery, planned (v1.3 Phase 28, not started). Target Mill line decided
-  as `1.0.6` (`.planning/phases/26-foundation-spikes-sbt-mill-scope-lock/26-SPIKE-VERDICT.md`).
-- **A scala-cli plugin/wrapper** — not planned as automatic in-process integration; scala-cli exposes no
-  post-resolution extension point at all (measured, not assumed — see `FEATURE_PARITY.md` and
-  `ARCHITECTURE.md`). v1.3 Phase 29 documents the honest redirect (`scala-cli export --sbt|--mill`, then
-  apply the corresponding plugin above) rather than adding a new module.
+- **A scala-cli plugin/wrapper** — not planned. scala-cli exposes no post-resolution extension point at all,
+  so there is nothing for an automatic integration to hook. The shipped answer is the documented
+  `scala-cli export --sbt|--mill` redirect (see [`USAGE.md`](USAGE.md) and
+  [`ARCHITECTURE.md`](ARCHITECTURE.md)), not a new module.
