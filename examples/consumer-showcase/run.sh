@@ -23,4 +23,13 @@ echo "== 2/3: publishing kettle-sbt-plugin itself (real sbt publish) =="
 ( cd "$REPO_ROOT/kettle-sbt-plugin" && sbt publish )
 
 echo "== 3/3: resolving real Arrow / kotlinx-datetime / http4k / OkHttp, substituting, compiling, running =="
-sbt run
+# Optional matrix leg: SCALA_VERSION=3.9.0 ./run.sh switches the Scala version for this invocation only,
+# via sbt's own `++`, leaving build.sbt byte-unchanged. Kettle's sbt classpath override already keys its
+# derived-jar cache on the Scala version (KettleClasspathOverride.scala:63), so each leg derives its own
+# jars. Unset -> build.sbt's pinned LTS leg (3.3.8).
+if [ -n "${SCALA_VERSION:-}" ]; then
+  echo "   (Scala matrix leg: $SCALA_VERSION)"
+  sbt "++$SCALA_VERSION" run
+else
+  sbt run
+fi
