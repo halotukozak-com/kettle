@@ -2,26 +2,52 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) plan 41-04 (verify.sh + README wave)
-  COMPLETE 2026-09-17, 4/5 plans. verify.sh extended with six new per-success-criterion check lines (SC1-SC5,
-  SC5 covered twice) plus a four-fragment refute negative gate, all copied verbatim from 41-03's own
-  committed transcript and confirmed satisfiable before being run for real; run.sh made matrix-leg-selectable
-  via SCALA_VERSION=<version> ./run.sh (sbt's own ++). Both Scala 3 legs ran the extended gate for real and
-  green: 3.3.8 directly, 3.9.0 via a documented fallback after SCALA_VERSION=3.9.0 ./verify.sh's own
-  ++3.9.0 proved a silent no-op (build.sbt has no crossScalaVersions entry for 3.9.0 -- a tooling limitation,
-  not an EXAMPLE-02 failure) -- a temporary, reverted-in-task build.sbt scalaVersion swap produced a real
-  3.9.0 run (target/scala-3.9.0/classes, 14 derived-jar cache lines ending -3.9.0.jar). Both transcripts
-  committed with the deviation documented in the 3.9.0 evidence file's own header. README.md rewritten:
-  "What this found" gained a v1.5 section naming all five requirement IDs with real proof fragments for
-  SC1-SC3 (closed and used) and SC4/SC5's measured PARTIAL outcomes stated plainly (SC4's literal
-  Clock.System.now().toLocalDateTime(zone) shape still unreachable per 41-SPIKE.md VERDICT A; SC5's Path
-  lens construction still throws NoSuchMethodError, a NEW disclosed finding, and Body.auto() is a permanent
-  Kotlin reified-generics boundary per VERDICT B); a "Still residual" section carries forward every
-  41-WORKAROUND-SWEEP.md NO-tagged finding plus the pre-existing Wildcard/Sorter/RoutingHandler.invoke()/
-  Phase-33-cross-facade items. See 41-04-SUMMARY.md. NEXT STEP: plan 41-05 (CLOSING).
-stopped_at: Plan 41-04 (verify.sh + README wave) complete; next step is plan 41-05 (CLOSING)
-last_updated: "2026-09-17T09:20:00.000Z"
-last_activity: 2026-09-17 — Executed plan 41-04 (verify.sh + README wave, autonomous, 3 tasks) top to bottom,
+status: Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) CLOSED 2026-09-17, all 5/5 plans.
+  `41-GATE-EVIDENCE.md` renders SC1/SC2/SC3 PASS (real `Status.OK`/sibling constants, real
+  `Response.create(...)`, real `routes(vararg ...)` `T*` dispatch, zero route-arounds remaining) and SC4/SC5
+  PARTIAL (SC4: a real, still-open dotc cross-facade `toLocalDateTime` collision keeps ROADMAP's literal
+  shape unreachable, substituted by a proven `describeClockPath()`/DEFAULTBRIDGE-01 demonstration; SC5: real
+  `Query.string()` lens constructed and proven via `lensProof`, but `Path.of(...)`'s own construction hits a
+  NEW, still-open `NoSuchMethodError`, and `Body.auto()` stays permanently blocked by Kotlin's reified-generics
+  boundary plus a second `json(WsMessage$Companion)` completion crash). The milestone-end v1.5 full blanket
+  both-legs gate, twice deferred (Phase 39, Phase 40), is now discharged: 268 classes/1800 tests/0
+  failures/0 errors on both legs. Frozen boundary held: the only `src/main` file touched across all five
+  plans is `examples/consumer-showcase/src/main/scala/Main.scala` — zero Kettle engine `src/main` files.
+  EXAMPLE-02 left `[ ]`/Pending in `REQUIREMENTS.md` (3/5 PASS, not 5/5, per plan 40-07's own precedent for
+  an honest non-tick). Two NEW engine findings named and routed forward, neither assigned to a phase:
+  `Path$.of(...)`'s own `NoSuchMethodError`, and the `json(WsMessage$Companion)` any-overload-completion
+  crash. **v1.5 (Engine Gap Closure) is now fully executed, all 7 phases CLOSED, 39/39 plans — milestone
+  audit/complete/cleanup is the next step.** See `41-GATE-EVIDENCE.md`, `41-05-SUMMARY.md`.
+stopped_at: Phase 41 (all 5 plans) CLOSED 2026-09-17; next step is v1.5 milestone audit
+last_updated: "2026-09-17T12:30:00.000Z"
+last_activity: 2026-09-17 — Executed plan 41-05 (CLOSING, autonomous, 3 tasks) top to bottom, after plan
+  41-04's own verify.sh/README wave landed; execution spanned multiple session resumes since the blanket
+  gate (16 sequential Gradle invocations) is long-running and was interrupted mid-flight twice, each time
+  resumed from the last-confirmed step rather than restarted from scratch. Task 1 (`3e521b09`, feat) ran the
+  deferred v1.5 milestone-end full blanket both-legs gate for real: both legs `BUILD SUCCESSFUL` x8, 268
+  classes/1800 tests/0 failures/0 errors (3.3.8 leg's 3 pre-existing version-gated skips matching Phase 37's
+  own recorded baseline by test class AND method name exactly; `TargetNameSpikeTest`/`DerivedTastyLoadSweep`
+  flake reproduced and cleanly re-ran on both legs, classified per the existing 40.1 deferred-items.md entry,
+  not a new regression), and proved the commit-attributed frozen boundary (`evidence/41-05-frozen-boundary.txt`:
+  exactly one `src/main` file across the whole five-plan phase, the example's own). Along the way, resuming
+  from an interruption re-surfaced this project's own recurring stale `kettle.*Evidence.dir` regeneration
+  hazard (first logged Phase 37-03): re-running `:kettle-testkit:test`/`check` silently overwrote 11+
+  historical evidence `.txt` files under other CLOSED phases' own `evidence/` directories with today's
+  post-fix re-run output; caught before committing and reverted via `git checkout --` each time it recurred,
+  confirmed via `git status --porcelain` clean except this plan's own new files. Task 2 (`788f3aac`, docs)
+  wrote `41-GATE-EVIDENCE.md`: five `## SCn` sections each with Before/After/Measured/Absence-proof
+  subsections quoting committed evidence verbatim, rendering SC1/SC2/SC3 `## Verdict: PASS` and SC4/SC5
+  `## Verdict: PARTIAL`, plus `## Frozen boundary`, `## Blanket gate`, `## New findings` (both NEW findings
+  named explicitly, not absorbed), and `## Bookkeeping call` sections. Task 3 (docs) made the measured
+  EXAMPLE-02 bookkeeping call (left `[ ]`/Pending, since 3/5 PASS not 5/5, per plan 40-07's own precedent),
+  ticked all five `41-0n-PLAN.md` checkboxes in ROADMAP.md with measured-outcome clauses, updated the
+  Progress table row to `5/5 | Complete`, amended both blanket-gate deferral notes (`ROADMAP.md:~610` and
+  `~1205`) to record the discharge without rewriting the original deferral text, added a
+  `**v1.5 milestone-completion readiness**` paragraph naming both NEW findings with a recommendation (not a
+  decision) for a future follow-up, and updated STATE.md's frontmatter/progress block/Current
+  Position/Performance Metrics. See `41-05-SUMMARY.md`, `41-GATE-EVIDENCE.md`.
+
+  2026-09-17 — Executed plan 41-04 (verify.sh + README wave, autonomous, 3 tasks) top to bottom,
   after plan 41-03's own SC4/SC5 wave landed. Task 1 (`04264b65`, feat) extended verify.sh with six new
   check lines covering SC1 (Status proof: OK=200), SC2 (the real 201 on POST /events (valid)), SC3 (vararg
   routes proof: 4), SC4 (clock path proof: 2024-01-01T00:00:00Z), and SC5 (lens proof: query, plus the real
@@ -247,10 +273,10 @@ last_activity: 2026-09-17 — Executed plan 41-04 (verify.sh + README wave, auto
   (real http4k execution proof).
 progress:
   total_phases: 7
-  completed_phases: 6
+  completed_phases: 7
   total_plans: 39
-  completed_plans: 38
-  percent: 97
+  completed_plans: 39
+  percent: 100
 ---
 
 # Project State
@@ -261,10 +287,18 @@ See: .planning/PROJECT.md (updated 2026-09-12)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** Phase 41 — Milestone Acceptance: Consumer-Showcase Rewrite (v1.5 Engine Gap Closure,
-  final phase). Plan 41-01 (Wave-0 spike + full workaround sweep) COMPLETE 2026-09-16, plan 41-02
+**Current focus:** v1.5 (Engine Gap Closure) milestone audit/complete/cleanup — all 7 phases CLOSED, 39/39
+  plans. Phase 41 — Milestone Acceptance: Consumer-Showcase Rewrite (the milestone's own closing phase) CLOSED
+  2026-09-17, all 5/5 plans. `41-GATE-EVIDENCE.md` renders SC1/SC2/SC3 PASS and SC4/SC5 PARTIAL; EXAMPLE-02
+  left honestly Pending (3/5 PASS, not 5/5). Plan 41-05 (CLOSING) ran the twice-deferred v1.5 milestone-end
+  full blanket both-legs gate for real (268 classes/1800 tests/0 failures/0 errors both legs), wrote
+  `41-GATE-EVIDENCE.md`, made the EXAMPLE-02 bookkeeping call, and named two NEW, still-open engine findings
+  for future routing (`Path$.of(...)`'s own `NoSuchMethodError`; the `json(WsMessage$Companion)`
+  any-overload-completion crash) — neither assigned to a phase yet, both recommended for a future
+  companion-backing/incompletely-derived-surface hardening pass. See `41-05-SUMMARY.md`. Plan 41-01
+  (Wave-0 spike + full workaround sweep) COMPLETE 2026-09-16, plan 41-02
   (SC1/SC2/SC3 swap wave) COMPLETE 2026-09-17, plan 41-03 (SC4/SC5 wave) COMPLETE 2026-09-17, then plan
-  41-04 (verify.sh + README wave) COMPLETE 2026-09-17, 4/5 plans. Plan 41-04 extended `verify.sh` with a
+  41-04 (verify.sh + README wave) COMPLETE 2026-09-17. Plan 41-04 extended `verify.sh` with a
   literal proof fragment per success criterion (six new `check` lines, all seven pre-existing preserved)
   plus a four-fragment `refute` negative gate, made `run.sh` matrix-leg-selectable, ran the full gate green
   on both Scala 3 legs for real (3.9.0 via a documented sbt-`++`-fallback deviation after the leg selector
@@ -292,14 +326,18 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
   new engine gap, see `41-02-SUMMARY.md`. Phase 40.1 — Query$ Facade Supertype Fix: CLOSED 2026-09-16, all 4
   plans — QUERYFACADE-01 Validated. Phase 40 — Generic-Array Vararg Support: FULLY CLOSED 2026-09-16, all 11
   plans complete, VARARG-01 Validated.
-  **NEXT STEP: plan 41-05 (CLOSING).**
+  **NEXT STEP: v1.5 milestone audit (`/gsd:audit-milestone`), then complete-milestone, then cleanup.**
 
 ## Current Position
 
-Phase: 41 of 41 (Milestone Acceptance — Consumer-Showcase Rewrite) — IN PROGRESS, 4/5 plans complete
-Plan: 41-04 of 41-05 — COMPLETE. NEXT STEP: plan 41-05 (CLOSING).
-Status: Plan 41-04 (verify.sh + README wave) COMPLETE 2026-09-17 — see the "Current focus"
-  paragraph above for the measured outcome; full detail in
+Phase: 41 of 41 (Milestone Acceptance — Consumer-Showcase Rewrite) — CLOSED, 5/5 plans complete
+Plan: 41-05 of 41-05 — COMPLETE. NEXT STEP: v1.5 milestone audit.
+Status: Phase 41 CLOSED 2026-09-17 — all 5 plans complete, `41-GATE-EVIDENCE.md` renders SC1-3 PASS/SC4-5
+  PARTIAL, EXAMPLE-02 left honestly Pending; v1.5 (Engine Gap Closure) is now fully executed, 7/7 phases,
+  39/39 plans — see the "Current focus" paragraph above for the measured outcome; full detail in
+  `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-05-SUMMARY.md` and
+  `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-GATE-EVIDENCE.md`.
+  Plan 41-04 (verify.sh + README wave) COMPLETE 2026-09-17 — full detail in
   `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-04-SUMMARY.md`,
   `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-04-verify-scala-3.3.8.txt`,
   and `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-04-verify-scala-3.9.0.txt`.
@@ -620,18 +658,20 @@ Executed plan 40.1-03 (wave 3 of 4, real http4k rung-3 proof, autonomous, 2 task
   plans, and the QUERYFACADE-01 bookkeeping call). See
   `.planning/phases/40.1-query-facade-supertype-fix/40.1-03-SUMMARY.md`.
 
-Progress: [█████████░] 92% of v1.5 (36/39 known plans; v1.0-v1.4 all previously shipped, see MILESTONES.md;
-  Phase 36, 37, 38, 39, 40, 40.1 all CLOSED; Phase 41 (Milestone Acceptance) IN PROGRESS, plan 41-02/5
-  complete — SC1/SC2/SC3 route-arounds closed and proven by a real end-to-end run, `41-03` next)
+Progress: [██████████] 100% of v1.5 (39/39 known plans; v1.0-v1.4 all previously shipped, see MILESTONES.md;
+  Phase 36, 37, 38, 39, 40, 40.1, 41 all CLOSED — Phase 41's own EXAMPLE-02 left honestly Pending at a
+  measured 3/5 PASS, per `41-GATE-EVIDENCE.md`; v1.5 fully executed, milestone audit/complete/cleanup next)
 
 ## Performance Metrics
 
 **Velocity (cumulative, v1.0-v1.4):**
 - Total plans completed: 218 (68 + 29 + 36 + 22 + 41 + 8 across 34.1, folded into the 41, + 2 for 36)
-- v1.5: 34 plans completed so far (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through
-  39-04, 40-01 through 40-11, 40.1-01 through 40.1-04) — Phase 39, Phase 40, and Phase 40.1 all CLOSED
-  (Phase 40 FULLY closed, all 11 plans including its 4-plan gap-closure wave; Phase 40.1, inserted, gates
-  Phase 41's own SC5, all 4 plans, QUERYFACADE-01 Validated); Phase 41 not yet planned
+- v1.5: 39 plans complete (36-01, 36-02, 37-01 through 37-07, 38-01 through 38-06, 39-01 through 39-04,
+  40-01 through 40-11, 40.1-01 through 40.1-04, 41-01 through 41-05) — ALL 7 phases CLOSED (Phase 40 FULLY
+  closed, all 11 plans including its 4-plan gap-closure wave; Phase 40.1, inserted, gates Phase 41's own
+  SC5, all 4 plans, QUERYFACADE-01 Validated; Phase 41, the milestone's own closing phase, all 5 plans,
+  EXAMPLE-02 left honestly Pending at a measured 3/5 PASS) — **v1.5 (Engine Gap Closure) is fully executed,
+  next step is milestone audit/complete/cleanup**
 
 **By Milestone:**
 
@@ -642,7 +682,7 @@ Progress: [█████████░] 92% of v1.5 (36/39 known plans; v1.0-
 | v1.2 | 6 | 36 | Shipped 2026-09-06 |
 | v1.3 | 5 | 22 | Shipped 2026-09-09 |
 | v1.4 | 7 | 41 | Shipped 2026-09-12 |
-| v1.5 | 7 | 34 | In progress (6/7 phases closed, 34/34 known plans complete, Phase 41 not yet planned) |
+| v1.5 | 7 | 39 | All phases executed 2026-09-17 (7/7 phases closed, 39/39 plans complete) — audit/complete/cleanup next |
 
 **Recent Trend:**
 - v1.4 ran 2026-09-09 → 2026-09-12 (4 days, 7 phases). v1.5 Phase 36 (2 plans) completed 2026-09-12, same
@@ -687,7 +727,16 @@ Progress: [█████████░] 92% of v1.5 (36/39 known plans; v1.0-
   with three PASS verdicts, commit-attributed two-file frozen-boundary disclosure, QUERYFACADE-01
   bookkeeping call, ROADMAP/STATE bookkeeping plus a Rule-1 staleness fix to the v1.5 milestone-summary
   paragraph) completed 2026-09-16, ~15 min, 2 tasks — Phase 40.1 closed same-day as it started, all 4 plans
-  in a single continuous session.
+  in a single continuous session. Phase 41 plan 01 (Wave-0 spike + full workaround sweep) completed
+  2026-09-16, ~25 min, 3 tasks. Phase 41 plan 02 (SC1/SC2/SC3 swap wave) completed 2026-09-17, ~30 min, 2
+  tasks. Phase 41 plan 03 (SC4/SC5 wave, both verdicts RED, honest PARTIAL) completed 2026-09-17, ~7 min, 2
+  tasks. Phase 41 plan 04 (verify.sh + README wave, both matrix legs proven green) completed 2026-09-17,
+  ~25 min, 3 tasks. Phase 41 plan 05 (CLOSING: milestone-end blanket gate both legs green 268c/1800t/0f,
+  gate evidence SC1-3 PASS/SC4-5 PARTIAL, commit-attributed frozen-boundary proof, EXAMPLE-02 left
+  honestly Pending per plan 40-07's own precedent, two NEW engine findings named and routed forward) spanned
+  multiple session resumes (interrupted mid-blanket-gate twice, resumed each time from the last-confirmed
+  step) and completed 2026-09-17, 3 tasks — **Phase 41 CLOSED, all 5 plans, v1.5's own 7th and final phase
+  complete.**
 
 *Updated after each plan completion*
 | Phase 40 P05 | 25min | 3 tasks | 10 files |
@@ -698,7 +747,11 @@ Progress: [█████████░] 92% of v1.5 (36/39 known plans; v1.0-
 | Phase 40.1 P02 | 15min | 2 tasks | 2 files |
 | Phase 40.1 P03 | 30min | 2 tasks | 5 files |
 | Phase 40.1 P04 | 15min | 2 tasks | 4 files |
+| Phase 41 P01 | 25min | 3 tasks | 5 files |
 | Phase 41 P02 | 30min | 2 tasks | 2 files |
+| Phase 41 P03 | 7min | 2 tasks | 2 files |
+| Phase 41 P04 | 25min | 3 tasks | 5 files |
+| Phase 41 P05 | see SUMMARY (spanned multiple session resumes) | 3 tasks | 9 files |
 
 ## Accumulated Context
 

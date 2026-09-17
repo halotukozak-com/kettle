@@ -143,7 +143,36 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 ---
 *Requirements defined: 2026-09-12*
-*Last updated: 2026-09-16 — Phase 40.1 closed (40.1-04, CLOSING): QUERYFACADE-01 ticked Validated, evidence
+*Last updated: 2026-09-17 — Phase 41 closed (41-05, CLOSING): EXAMPLE-02 left `[ ]`/Pending in
+`REQUIREMENTS.md`, NOT ticked. Real measurement
+(`.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/41-GATE-EVIDENCE.md`) renders three of
+ROADMAP Phase 41's five success criteria `PASS` — SC1 (`Status.OK`/sibling constants replace
+`Status.fromCode(Int)`), SC2 (`Response.create(...)` replaces `MemoryResponse`), SC3 (real `routes(vararg
+...)` `T*` dispatch replaces the fully-qualified non-vararg overload) — and two `PARTIAL`: SC4 (a real,
+still-open dotc cross-facade `toLocalDateTime` collision in the real, unmodified `kotlinx-datetime-jvm:0.8.0`
+jar keeps ROADMAP's own literal `Clock.System.now().toLocalDateTime(zone)` shape unreachable; a substituted
+`describeClockPath()` demonstration proves the real, already-Validated DEFAULTBRIDGE-01 mechanism instead,
+but is not rounded up to PASS) and SC5 (the real `Query.string()` lens is constructed and independently
+proven via `lensProof`, but never swapped into the router's own live request-handling dispatch; `Path.of()`
+stays unconstructed behind a NEW, still-open companion-backing `NoSuchMethodError` on `Path$.of`'s own
+factory; `Body.auto()` stays permanently blocked by Kotlin's own reified-generics language boundary plus a
+second, independent `json(WsMessage$Companion)` any-overload-completion crash). Per this project's own
+established discipline (plan 40-07's own precedent for VARARG-01), EXAMPLE-02 gets `[x]`/Validated only if
+all five criteria render `PASS` — three of five is a real, measured mechanism plus two precisely
+root-caused, disclosed blockers, not a tick that is not true. Both matrix legs (3.9.0, 3.3.8) confirmed
+identical on all five criteria — no version-gated divergence. The milestone-end v1.5 full blanket
+both-legs gate, twice deferred (Phase 39, Phase 40) to this closing plan, is now discharged: 268 classes /
+1800 tests / 0 failures / 0 errors on both legs (3.3.8 leg carrying 3 pre-existing, version-gated skips
+matching Phase 37's own recorded baseline exactly). Frozen boundary held: the ONLY `src/main` file touched
+across this whole five-plan phase is `examples/consumer-showcase/src/main/scala/Main.scala` — zero Kettle
+engine `src/main` files. Two NEW, still-open findings named and routed forward, neither silently absorbed:
+(1) `org.http4k.lens.Path$.of(...)`'s own CONSTRUCTION throws `NoSuchMethodError` at real JVM execution (a
+companion-backing-family defect, first measured by this phase's own Wave-0 spike, no requirement ID, no
+assigned phase); (2) `json(WsMessage$Companion)`'s own any-candidate-forces-completion crash blocks
+`http4k-format-jackson`'s non-inline alternative (a new manifestation of the already-tracked `okio.ByteString`
+mechanism, no requirement ID, no assigned phase). 8/9 requirements Validated, 1 Pending (EXAMPLE-02, Phase
+41 — final, measured disposition, not "not yet planned").*
+*Prior: 2026-09-16 — Phase 40.1 closed (40.1-04, CLOSING): QUERYFACADE-01 ticked Validated, evidence
 `.planning/phases/40.1-query-facade-supertype-fix/40.1-GATE-EVIDENCE.md` (three PASS verdicts, one per
 ROADMAP Phase 40.1 success criterion — no PARTIAL to gate against). The derived `org/http4k/lens/Query$`
 module facade now carries `super_class org/http4k/lens/BiDiLensSpec` (37-04's own pre-fix baseline was

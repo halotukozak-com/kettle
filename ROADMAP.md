@@ -158,8 +158,9 @@ modules v1.4 touched for similar fix work — `kettle-model`, `kettle-mapper`, `
   default-parameter convention derives a Scala-callable form instead of an uncallable internal sentinel.
 - [x] **Phase 40: Generic-Array Vararg Support** - a `vararg` parameter of a generic array type
   (`kotlin.Array<T>`) is consumable from Scala using real varargs call syntax.
-- [ ] **Phase 41: Milestone Acceptance — Consumer-Showcase Rewrite** - `examples/consumer-showcase` uses the
+- [x] **Phase 41: Milestone Acceptance — Consumer-Showcase Rewrite** - `examples/consumer-showcase` uses the
   real, idiomatic API for all five original gaps, zero workarounds remaining, the milestone's closing bar.
+  CLOSED 2026-09-17, SC1-3 PASS / SC4-5 PARTIAL, EXAMPLE-02 left Pending (measured, not forced).
 
 ## Phase Details
 
@@ -607,7 +608,11 @@ Plans:
       forwarder bridge, proven end to end for the non-colliding case) plus an honest, precisely root-caused
       blocker is recorded instead of a tick that is not true, per this plan's own explicit instruction. The
       blanket `./gradlew check` sweep remains deferred to the milestone-end v1.5 full rerun, per the same
-      standing user instruction Phase 39 already recorded. See
+      standing user instruction Phase 39 already recorded. **Discharged 2026-09-17 by plan 41-05**: both
+      legs green, 268 classes/1800 tests/0 failures/0 errors (3.3.8 leg's 3 pre-existing skips matching
+      Phase 37's own baseline exactly) — see
+      `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-05-blanket-gate-scala-default.txt`
+      and `.../evidence/41-05-blanket-gate-scala-3.3.8.txt`. See
       `.planning/phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md`,
       `.planning/phases/40-generic-array-vararg-support/deferred-items.md`, and
       `.planning/phases/40-generic-array-vararg-support/40-07-SUMMARY.md`.
@@ -887,17 +892,18 @@ touched, matching v1.4 Phase 34's own real-library milestone-acceptance preceden
 **Plans**: 5 plans in 5 waves (planned 2026-09-16)
 
 Plans:
-- [ ] 41-01-PLAN.md — Wave 0: full `Main.scala`/`Describe.scala` workaround sweep (`41-WORKAROUND-SWEEP.md`)
-      plus three independent measurement spikes writing `41-SPIKE.md` — VERDICT A (SC4's literal
-      `Clock.System.now().toLocalDateTime(zone)` against the real derived `kotlinx-datetime-jvm:0.8.0`),
-      VERDICT B (SC5's `Body.auto()`: really add `http4k-format-jackson:6.58.0.0`, really derive it, really
-      call it, then keep or revert the dependency on the measured result), VERDICT C (SC5's
-      never-before-exercised Lens EXTRACTION direction). Every throwaway probe deleted; zero `Main.scala`
-      changes.
-- [ ] 41-02-PLAN.md — SC1 + SC2 + SC3: real `Status.OK`/`.CREATED`/`.BAD_REQUEST`/`.NOT_FOUND`, real
-      `Response.create(...)`, and a direct `routes(h1, h2, h3, h4)` `T*` vararg call replacing
-      `HttpKt.routes(java.util.List.of(...))`; proven by one real `./run.sh` transcript. All three call
-      shapes copied verbatim from committed acceptance tests, not re-derived.
+- [x] 41-01-PLAN.md — **COMPLETE**: Wave 0 workaround sweep (`41-WORKAROUND-SWEEP.md`, 10 sites inventoried)
+      plus three real-measurement spikes writing `41-SPIKE.md` — VERDICT A RED (the literal
+      `Clock.System.now().toLocalDateTime(zone)` shape blocked by a real, still-open dotc cross-facade
+      collision), VERDICT B RED (`Body.auto()` excluded entirely by Kettle's own `REIFIED_TYPE_PARAMETER`
+      mapper refusal; the non-inline `json(...)` alternative also blocked, a new `WsMessage$Companion`
+      any-overload-completion finding), VERDICT C RED-but-mixed (Query lens extraction GREEN; `Path.of(...)`
+      construction a NEW `NoSuchMethodError` finding). Every throwaway probe deleted; zero `Main.scala`
+      changes. See `41-01-SUMMARY.md`.
+- [x] 41-02-PLAN.md — **COMPLETE**: SC1 + SC2 + SC3 closed — real `Status.OK`/`.CREATED`/`.BAD_REQUEST`/
+      `.NOT_FOUND`, real `Response.create(...)`, and a direct `routes(h1, h2, h3, h4)` `T*` vararg call
+      replacing `HttpKt.routes(java.util.List.of(...))`; proven by `evidence/41-02-run-sh-sc123.txt`. See
+      `41-02-SUMMARY.md`.
 - [x] 41-03-PLAN.md — SC4 + SC5, each branching on `41-SPIKE.md`'s measured verdict. Both VERDICT A and
       VERDICT C were RED (VERDICT B was already RED from 41-01): `DateTimeSection.nowKx()` keeps its
       java.time bridge as a disclosed, honest partial (the ROADMAP-literal `toLocalDateTime` shape is
@@ -926,11 +932,27 @@ Plans:
       "Still residual" section carries forward every `41-WORKAROUND-SWEEP.md` `NO --` finding plus the
       pre-existing Wildcard/Sorter/`RoutingHandler.invoke()`/Phase-33-cross-facade items. See
       `41-04-SUMMARY.md`.
-- [ ] 41-05-PLAN.md — CLOSING: the v1.5 milestone-end FULL BLANKET both-legs engine gate (discharging the
-      deferral Phases 39 and 40 both recorded), `41-GATE-EVIDENCE.md` with a PASS/PARTIAL verdict per
-      success criterion backed by verbatim transcript quotes, the commit-anchored examples-only
-      frozen-boundary proof, the EXAMPLE-02 bookkeeping call gated on the measured outcome, and
-      `ROADMAP.md`/`STATE.md` bookkeeping naming v1.5 milestone completion/audit as the next step.
+- [x] 41-05-PLAN.md — **COMPLETE**: CLOSING — the v1.5 milestone-end FULL BLANKET both-legs engine gate run
+      for real (268c/1800t/0f both legs, 3.3.8 leg's 3 skips matching Phase 37's own baseline exactly),
+      discharging the deferral Phases 39 and 40 both recorded; `41-GATE-EVIDENCE.md` renders SC1-3 PASS,
+      SC4-5 PARTIAL, each backed by verbatim transcript quotes plus a real-code absence proof; the
+      commit-anchored examples-only frozen-boundary proof (exactly one `src/main` file, the example's own);
+      two NEW findings named and routed forward (`Path$.of(...)` `NoSuchMethodError`,
+      `json(WsMessage$Companion)` completion crash); EXAMPLE-02 left `[ ]`/Pending (3/5 PASS, not 5/5, per
+      this plan's own non-negotiable gate). See `41-05-SUMMARY.md`.
+
+**v1.5 milestone-completion readiness**: 8/9 v1.5 requirements Validated (COMPANION-01, COMPANION-02,
+DEFAULTBRIDGE-01, QUERYFACADE-01, plus v1.0-v1.4's own carried-forward baseline), 1 Pending — EXAMPLE-02,
+this phase's own closing requirement, at a measured 3/5 PASS. Nothing blocks calling v1.5 shippable: every
+requirement's disposition is either Validated or an honestly-Pending, precisely root-caused PARTIAL, never a
+forced tick, and the milestone-end blanket gate (both Scala matrix legs) is green with 0 failures/0 errors.
+Two NEW, still-open engine findings from `41-GATE-EVIDENCE.md`'s own "New findings" section warrant their own
+follow-up and are NOT assigned to any phase yet: (1) `org.http4k.lens.Path$.of(...)`'s own construction-time
+`NoSuchMethodError` (a companion-backing-family defect, recommend folding into a future companion-backing
+hardening pass alongside COMPANION-01/02), and (2) the `json(WsMessage$Companion)` any-candidate-forces-
+completion crash (a new manifestation of the already-tracked `okio.ByteString` mechanism, recommend routing
+together with it into a future "incompletely-derived transitive surface" hardening pass). Recommending, not
+deciding — scoping either into a future milestone is the user's own call at `/gsd:new-milestone`.
 
 ## Progress
 
@@ -983,7 +1005,7 @@ ROADMAP CREATED 2026-09-12).
 | 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
 | 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 4/5            | In Progress | -          |
+| 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 5/5            | Complete    | 2026-09-17 |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
@@ -1165,7 +1187,8 @@ requirements Validated across 3 independent sources, 7/7 phases independently go
 critical gaps, zero orphaned requirements, zero broken E2E flows. Archived to
 `.planning/milestones/v1.4-ROADMAP.md` / `v1.4-REQUIREMENTS.md`.
 
-**v1.5: 6/7 phases, 38/39 known plans complete (Phase 41's own plan count now known: 5, 4 complete) — IN PROGRESS.**
+**v1.5: 7/7 phases, 39/39 known plans complete — Phase 41 CLOSED 2026-09-17, EXAMPLE-02 left Pending
+(measured, not forced; see below) — v1.5's own milestone-close/audit is the next step.**
 (Staleness fix, 2026-09-16: this line previously read "5/6 phases, 30 plans complete", stale since before
 Phase 40's gap-closure wave and Phase 40.1's insertion both landed — corrected here per this closing plan's
 own Rule-1 staleness-check instruction, matching plan 37-07's own precedent for fixing a contradicting
@@ -1199,7 +1222,10 @@ DEFARG-01/02/03 mechanism — see `39-GATE-EVIDENCE.md`. Unlike every prior v1.5
 full blanket-gate re-sweep was explicitly DEFERRED to a milestone-end v1.5 full rerun (covering Phases
 39/40/41 together) per direct user instruction mid-session, logged in `deferred-items.md`'s own third entry
 — DEFAULTBRIDGE-01's own acceptance bar stands on already-committed, independently-green task-level evidence
-instead. Frozen boundary: FOUR `src/main` files carry DEFAULTBRIDGE-01's own semantic logic
+instead. **Discharged 2026-09-17 by plan 41-05**: both legs green, 268 classes/1800 tests/0 failures/0
+errors (3.3.8 leg's 3 pre-existing skips matching Phase 37's own baseline exactly) — see
+`.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-05-blanket-gate-scala-default.txt`
+and `.../evidence/41-05-blanket-gate-scala-3.3.8.txt`. Frozen boundary: FOUR `src/main` files carry DEFAULTBRIDGE-01's own semantic logic
 (`KotlinToScala3Mapper.kt`/`RuntimeBackingSpec.kt`/`DefaultForwarderRuntimeBacking.kt`, the plan's own
 three-file expectation, plus `OperatorAliasRuntimeBacking.kt`, an exhaustiveness-only auto-fix beyond it),
 commit-level attributed against a much wider raw `git diff` caused by an unrelated, concurrent,
