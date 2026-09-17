@@ -1,0 +1,119 @@
+# Phase 43: Feature Parity Tables (Grounded Audit) - Context
+
+**Gathered:** 2026-09-17
+**Status:** Ready for planning
+
+<domain>
+## Phase Boundary
+
+Add two new, reader-facing tables to `docs/FEATURE_PARITY.md` — every supported Kotlin construct with its
+one-sentence mechanism (DOCS-04), and every unsupported/deferred/out-of-scope construct with its one-sentence
+reason (DOCS-05) — grounded in real evidence (a `GATE-EVIDENCE.md` file, a locatable module source file, a
+PROJECT.md v2-deferral entry, or a named open engine finding), not planning prose. This is additive to the
+existing file, not a rewrite of its current "Delivery mechanisms — status table" section, which stays as-is.
+
+</domain>
+
+<decisions>
+## Implementation Decisions
+
+### Table structure & grouping
+- Group both new tables' rows by construct category, mirroring `.planning/FEATURE-PARITY.md`'s own internal
+  structure (Core Shapes, Extended Fidelity, JVM Interop Pain Points, Context Parameters & Mirror Support,
+  Out of Scope, Consumer-Side) — not by milestone number and not a flat alphabetical list.
+- Add the two new tables as new sections within the existing `docs/FEATURE_PARITY.md`, alongside (not
+  replacing) its current "Delivery mechanisms — status table" section. No wholesale restructure of the file,
+  no separate new doc.
+- One row per construct — matches DOCS-04/05's literal "every...construct" wording. Do not merge related
+  constructs into broader combined rows.
+
+### Deferred vs. out-of-scope distinction
+- Within the single "Unsupported" table, use two visually distinct sub-buckets — "Deferred (v2)" and
+  "Out-of-scope (permanent)" — rather than two separate tables or a flat undifferentiated list.
+- Each row's citation is the real source: a PROJECT.md v2-deferral entry for "Deferred (v2)" rows, or the
+  internal tracker's own "Out of Scope" section (`.planning/FEATURE-PARITY.md:223`) for "Out-of-scope"
+  rows. The sub-bucket label itself carries no additional rationale prose beyond that citation.
+
+### Style & scope boundary
+- Plain factual statements only — no phase-number citations, no `.planning/...` process-flavor language in
+  the reader-facing row text, carrying forward Phase 42's established convention
+  (`feedback_kettle_code_style_preferences`). Real evidence file PATHS are NOT process-flavor — SC1/SC2
+  explicitly require them as the grounding artifact itself, so paths like
+  `.planning/phases/25-shared-consumer-support-extraction/25-GATE-EVIDENCE.md` belong in the Evidence
+  column, they just shouldn't be narrated with "measured in Phase 25" prose alongside them.
+- One-sentence mechanism per supported construct, matching SC1's literal wording — no deeper per-feature
+  mechanism paragraphs. This phase stays a grounded-audit/table-construction task; the fuller "how it was
+  achieved" mechanism writeups stay reserved for the future full-docs milestone
+  (`project_kettle_full_docs_request`), exactly as Phase 42 already established for ARCHITECTURE.md/USAGE.md/
+  MODULES.md.
+
+### Claude's Discretion
+- Exact column set beyond Construct/Mechanism-or-Reason/Evidence (e.g. whether to add a "Since" version
+  column).
+- Exact category ordering and heading names, as long as they map recognizably to
+  `.planning/FEATURE-PARITY.md`'s own section structure.
+- How to handle a construct that shipped in one milestone and was then deepened/extended in a later one
+  (e.g. default arguments: partial in v1.0, full in v1.1) — single row citing the fullest evidence, or
+  noting the progression — left to planning/implementation judgment as long as the final state is accurately
+  represented.
+
+</decisions>
+
+<code_context>
+## Existing Code Insights
+
+### Reusable Assets
+- `docs/FEATURE_PARITY.md` (121 lines) already exists with a "Delivery mechanisms — status table" section
+  and "Shipped and validated, in detail" prose sections per milestone — the new per-construct tables are
+  added alongside this, following its existing citation style (requirement IDs + evidence file paths in a
+  table).
+- `.planning/FEATURE-PARITY.md` (836 lines) is the internal per-construct tracker and PRIMARY grounding
+  source for this phase — organized into `## Core Shapes`, `## Real-World Validation`, `## Build/Toolchain`,
+  `## Extended Fidelity (v1.x, v2+)`, `## JVM Interop Pain Points`, `## Context Parameters & Mirror Support`,
+  `## Out of Scope (v1, permanent unless noted)`, `## Consumer-Side (v1.2)` — this structure is what the new
+  reader-facing tables' category grouping should mirror.
+- `PROJECT.md`'s "Key Decisions" table and its v2-deferral mentions (e.g. BOUNDS-01/02 deferred to v2 in
+  full, suspend functions unimplemented — see memory `project_kettle_suspend_functions_deferred`) are the
+  source for "Deferred (v2)" rows.
+- Every closed phase's own `*-GATE-EVIDENCE.md` file (v1.0 through v1.5, archived under
+  `.planning/milestones/vX.Y-phases/NN-*/`) is a potential Evidence-column citation for "Supported" rows —
+  this phase's research should inventory which GATE-EVIDENCE.md exists for which construct rather than
+  assuming one exists.
+
+### Established Patterns
+- Requirement-ID + evidence-file-path citation style is already the convention in `docs/FEATURE_PARITY.md`'s
+  existing table — the new tables should match this, not invent a new citation format.
+- Milestone archives live at `.planning/milestones/vX.Y-ROADMAP.md` / `vX.Y-REQUIREMENTS.md` /
+  `vX.Y-phases/` — a phase's `*-GATE-EVIDENCE.md` for a CLOSED milestone is found under the archived
+  `vX.Y-phases/NN-name/` directory, not `.planning/phases/` (which holds only current-milestone phases).
+
+### Integration Points
+- Depends on Phase 42's refreshed `docs/MODULES.md` module inventory (already complete) for cross-checking
+  which module a "Supported" row's source-file citation should point into.
+
+</code_context>
+
+<specifics>
+## Specific Ideas
+
+No specific visual/structural references beyond what's captured above — this is a grounded-audit/table-
+construction task, not a redesign. Given the scale of grounding work (cross-referencing an 836-line internal
+tracker and dozens of archived GATE-EVIDENCE.md files across six milestones), research before planning is
+strongly recommended for this phase rather than skipped.
+
+</specifics>
+
+<deferred>
+## Deferred Ideas
+
+- Per-feature "how it was achieved" mechanism deep-dives beyond one sentence — reserved for the future
+  full-docs milestone (`project_kettle_full_docs_request`).
+- Any restructuring of `docs/FEATURE_PARITY.md`'s existing delivery-mechanism table — out of this phase's
+  scope, stays as-is.
+
+</deferred>
+
+---
+
+*Phase: 43-feature-parity-tables-grounded-audit*
+*Context gathered: 2026-09-17*
