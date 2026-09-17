@@ -1,0 +1,22 @@
+# Phase 42 docs diffstat
+# anchor: 60d92e01  (docs(42): create phase plan)
+# anchor-note: primary grep-based anchor resolution ('^docs(42-0' reverse-first-match) collided with
+#   an unrelated, much older Phase 42 from a prior milestone (v1.0/v1.1-era TASTY-emitter work reusing
+#   the number 42) whose own commit subjects also match 'docs(42-0'; fell back to this plan's own
+#   documented fallback anchor, 'docs(42): create phase plan', which correctly predates all of this
+#   phase's real docs(42-0N) commits (confirmed: 'git log --oneline <anchor>..HEAD -- docs/*.md' lists
+#   exactly the five real Phase-42 docs-touching commits, zero pre-phase-42 noise).
+# head:   506de863
+
+ docs/ARCHITECTURE.md | 107 +++++++++++++++++++++++++++++++++++----------------
+ docs/MODULES.md      | 106 +++++++++++++++++++++++++-------------------------
+ docs/USAGE.md        |  41 ++++++++++++++------
+ 3 files changed, 155 insertions(+), 99 deletions(-)
+
+# files changed under docs/ across the phase:
+docs/ARCHITECTURE.md
+docs/MODULES.md
+docs/USAGE.md
+
+# files changed OUTSIDE docs/ and .planning/ across the phase (expect none):
+.gitignore
