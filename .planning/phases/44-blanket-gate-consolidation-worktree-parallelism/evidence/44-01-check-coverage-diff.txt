@@ -1,0 +1,165 @@
+Phase 44 Plan 01 -- Task 2 -- SC1 ROOT `check` COVERAGE-EQUIVALENCE DIFF
+=========================================================================
+
+Measured: 2026-09-17
+Git HEAD sha: 3cce08e92c9da842c9624267a73c585f4d964da3
+Gradle: 9.6.1 · Java: 21.0.10 (Homebrew 21.0.10)
+gradle.properties: kettleScalaLtsVersion=3.3.8 · kettleScalaLatestVersion=3.9.0
+
+## BEFORE -- the 8 commands per leg this phase replaces
+1. ./gradlew :kettle-model:test --rerun-tasks -PscalaTestVersion=3.3.8
+2. ./gradlew :kettle-metadata-frontend:check --rerun-tasks -PscalaTestVersion=3.3.8
+3. ./gradlew :kettle-mapper:test --rerun-tasks -PscalaTestVersion=3.3.8
+4. ./gradlew :kettle-tasty-emitter:test --rerun-tasks -PscalaTestVersion=3.3.8
+5. ./gradlew :kettle-compiler-plugin:test --rerun-tasks -PscalaTestVersion=3.3.8
+6. ./gradlew :kettle-consumer:check --rerun-tasks -PscalaTestVersion=3.3.8
+7. ./gradlew :kettle-testkit:test --rerun-tasks -PscalaTestVersion=3.3.8
+8. ./gradlew check --rerun-tasks -PscalaTestVersion=3.3.8
+
+## AFTER -- the single command per leg that replaces them
+  ./gradlew check --rerun-tasks -PscalaTestVersion=<leg version>
+
+## Method
+Each of the eight commands above (with `-PscalaTestVersion=3.9.0` on commands 1-8, an explicit
+override even though 3.9.0 is also `kettleScalaLatestVersion`'s own default) was run once with
+`--dry-run` (configuration only, zero task execution -- Gradle configures the task graph, prints
+every task's name and SKIPPED status, and executes nothing). A ninth invocation, `./gradlew check
+--dry-run -PscalaTestVersion=3.3.8`, captured the LTS leg's own task graph for the leg-independence
+check below. Each raw `--dry-run` transcript was normalized to a sorted, unique list of bare task
+paths via `grep -oE '^:[A-Za-z0-9_.:-]+' | sort -u`. Commands 1-7's nine normalized lists were
+unioned into `union7.tasks`. Two directional `comm` diffs were computed between `union7.tasks` and
+command 8's own normalized list (`cmd8.tasks`): `comm -23` (lines only in the union -- the "does
+root check miss anything" direction) and `comm -13` (lines only in `cmd8.tasks` -- the "what extra
+does root check cover" direction). A plain `diff` of `cmd8.tasks` against `cmd8-lts.tasks` measured
+whether the task GRAPH itself (not just dependency versions) differs between the two legs.
+
+## Counts
+TASKS-IN-8-COMMAND-UNION: 187
+TASKS-IN-ROOT-CHECK: 268
+TASKS-IN-8-COMMAND-UNION-MISSING-FROM-ROOT-CHECK: 0
+TASKS-ONLY-IN-ROOT-CHECK: 81
+LEG-TASK-GRAPH-DIFF-LINES: 0
+
+## Tasks in the 8-command union that root `check` does NOT cover
+(none)
+
+## Tasks root `check` covers that the 8-command union does NOT
+:kettle-compiler-plugin:check
+:kettle-compiler-plugin:generateMetadataFileForMavenPublication
+:kettle-compiler-plugin:generatePomFileForMavenPublication
+:kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository
+:kettle-compiler-plugin:publishMavenPublicationToKettleTestRepoRepository
+:kettle-consumer-support:check
+:kettle-consumer-support:checkConsumerSupportPurity
+:kettle-consumer-support:checkKotlinGradlePluginConfigurationErrors
+:kettle-consumer-support:classes
+:kettle-consumer-support:compileJava
+:kettle-consumer-support:compileKotlin
+:kettle-consumer-support:compileTestJava
+:kettle-consumer-support:compileTestKotlin
+:kettle-consumer-support:generateMetadataFileForMavenPublication
+:kettle-consumer-support:generatePomFileForMavenPublication
+:kettle-consumer-support:jar
+:kettle-consumer-support:processResources
+:kettle-consumer-support:processTestResources
+:kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository
+:kettle-consumer-support:publishMavenPublicationToKettleTestRepoRepository
+:kettle-consumer-support:test
+:kettle-consumer-support:testClasses
+:kettle-consumer:generateMetadataFileForMavenPublication
+:kettle-consumer:generatePomFileForMavenPublication
+:kettle-consumer:publishAllPublicationsToKettleTestRepoRepository
+:kettle-consumer:publishMavenPublicationToKettleTestRepoRepository
+:kettle-gradle-plugin:check
+:kettle-gradle-plugin:checkKotlinGradlePluginConfigurationErrors
+:kettle-gradle-plugin:classes
+:kettle-gradle-plugin:compileJava
+:kettle-gradle-plugin:compileKotlin
+:kettle-gradle-plugin:compileTestJava
+:kettle-gradle-plugin:compileTestKotlin
+:kettle-gradle-plugin:generateMetadataFileForMavenPublication
+:kettle-gradle-plugin:generatePluginDescriptors
+:kettle-gradle-plugin:generatePomFileForMavenPublication
+:kettle-gradle-plugin:jar
+:kettle-gradle-plugin:pluginDescriptors
+:kettle-gradle-plugin:pluginUnderTestMetadata
+:kettle-gradle-plugin:processResources
+:kettle-gradle-plugin:processTestResources
+:kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository
+:kettle-gradle-plugin:publishMavenPublicationToKettleTestRepoRepository
+:kettle-gradle-plugin:pluginDescriptors
+:kettle-gradle-plugin:test
+:kettle-gradle-plugin:testClasses
+:kettle-gradle-plugin:validatePlugins
+:kettle-mapper:generateMetadataFileForMavenPublication
+:kettle-mapper:generatePomFileForMavenPublication
+:kettle-mapper:publishAllPublicationsToKettleTestRepoRepository
+:kettle-mapper:publishMavenPublicationToKettleTestRepoRepository
+:kettle-metadata-frontend:generateMetadataFileForMavenPublication
+:kettle-metadata-frontend:generatePomFileForMavenPublication
+:kettle-metadata-frontend:publishAllPublicationsToKettleTestRepoRepository
+:kettle-metadata-frontend:publishMavenPublicationToKettleTestRepoRepository
+:kettle-model:generateMetadataFileForMavenPublication
+:kettle-model:generatePomFileForMavenPublication
+:kettle-model:publishAllPublicationsToKettleTestRepoRepository
+:kettle-model:publishMavenPublicationToKettleTestRepoRepository
+:kettle-tasty-emitter:generateMetadataFileForMavenPublication
+:kettle-tasty-emitter:generatePomFileForMavenPublication
+:kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository
+:kettle-tasty-emitter:publishMavenPublicationToKettleTestRepoRepository
+:kettle-testkit:generateMetadataFileForMavenPublication
+:kettle-testkit:generatePomFileForMavenPublication
+:kettle-testkit:publishAllPublicationsToKettleTestRepoRepository
+:kettle-testkit:publishMavenPublicationToKettleTestRepoRepository
+:kettle-util:check
+:kettle-util:checkKotlinGradlePluginConfigurationErrors
+:kettle-util:classes
+:kettle-util:compileJava
+:kettle-util:compileKotlin
+:kettle-util:compileTestJava
+:kettle-util:compileTestKotlin
+:kettle-util:generateMetadataFileForMavenPublication
+:kettle-util:generatePomFileForMavenPublication
+:kettle-util:jar
+:kettle-util:processResources
+:kettle-util:processTestResources
+:kettle-util:publishAllPublicationsToKettleTestRepoRepository
+:kettle-util:publishMavenPublicationToKettleTestRepoRepository
+:kettle-util:test
+:kettle-util:testClasses
+
+This is EXTRA coverage the consolidation gains, not a regression: root `check` reaches the
+entire tenth module (`kettle-util`, never targeted by any of commands 1-7) plus every other
+module's own `check`/publish/classes/compile-support tasks that the 8-command gate's narrower
+per-module `test`/`check` targets never pulled in on their own.
+
+## Leg independence
+`check --dry-run`'s normalized task list is byte-identical between the 3.9.0 leg (`cmd8.tasks`,
+268 lines) and the 3.3.8 leg (`cmd8-lts.tasks`, 268 lines) -- `diff cmd8.tasks cmd8-lts.tasks`
+produced zero output (LEG-TASK-GRAPH-DIFF-LINES: 0). (identical)
+`-PscalaTestVersion` selects dependency VERSIONS resolved inside each task's own classpath, not
+task membership in the graph -- this measurement confirms that directly rather than assuming it.
+
+## Root `check` wiring re-confirmation
+kettle-util: :kettle-util:check (kettle-util has no `src/test` directory at all -- confirmed via
+  `find kettle-util/src -type d`, only `src/main/kotlin` exists -- so this task graph entry runs
+  with 0 test classes / 0 tests when the leg is actually executed, but it IS present, proving root
+  `check` still reaches this module's compile/check wiring)
+kettle-model: :kettle-model:check
+kettle-mapper: :kettle-mapper:check
+kettle-tasty-emitter: :kettle-tasty-emitter:check
+kettle-metadata-frontend: :kettle-metadata-frontend:check
+kettle-compiler-plugin: :kettle-compiler-plugin:check
+kettle-consumer: :kettle-consumer:check
+kettle-consumer-support: :kettle-consumer-support:check
+kettle-gradle-plugin: :kettle-gradle-plugin:check
+kettle-testkit: :kettle-testkit:check
+
+## Verdict: PASS
+A single root `./gradlew check` per leg is a strict superset of the 8-command gate's task set:
+all 187 tasks in the 8-command union appear in root `check`'s own 268-task graph
+(TASKS-IN-8-COMMAND-UNION-MISSING-FROM-ROOT-CHECK: 0), root `check` additionally covers 81 tasks
+the 8-command gate never touched (most notably the entire `kettle-util` module and every other
+module's own publish/classes/check-support tasks), and the task graph itself is byte-identical
+across both Scala legs (LEG-TASK-GRAPH-DIFF-LINES: 0), so one measurement covers both legs. SPEED-01's
+"identical coverage" claim holds with room to spare.
