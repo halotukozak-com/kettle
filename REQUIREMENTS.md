@@ -1,0 +1,98 @@
+# Requirements: Kettle v1.6 — Docs & Test Speed
+
+**Defined:** 2026-09-17
+**Core Value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
+directly from Kettle-generated TASTY, no Java-interop fallback needed.
+
+## v1 Requirements
+
+Two independent tracks, intended to run in parallel — neither touches the other's files.
+
+### Documentation
+
+- [ ] **DOCS-01**: A reader can understand Kettle's module architecture and how the pieces fit together via
+  `docs/ARCHITECTURE.md`, current through v1.5
+- [ ] **DOCS-02**: A reader can adopt Kettle in a Gradle/sbt/Mill/scala-cli project by following
+  `docs/USAGE.md`, current through v1.5
+- [ ] **DOCS-03**: A reader can see Kettle's current module inventory and each module's responsibility via
+  `docs/MODULES.md`, current through v1.5
+- [ ] **DOCS-04**: A reader can see, at a glance, every supported Kotlin construct and the one-sentence
+  mechanism behind it, via a table in `docs/FEATURE_PARITY.md`
+- [ ] **DOCS-05**: A reader can see, at a glance, every unsupported/deferred/out-of-scope Kotlin construct
+  and the one-sentence reason why, via a table in `docs/FEATURE_PARITY.md`
+
+### Test Suite Speed
+
+- [ ] **SPEED-01**: The milestone-end blanket gate runs as a single `check` command per Scala leg instead of
+  8 module commands + root `check`, identical coverage
+- [ ] **SPEED-02**: Both Scala matrix legs of the blanket gate run concurrently in separate git worktrees
+  instead of strictly sequentially, with per-leg evidence-dir/derived-jar paths isolated to avoid collision
+- [ ] **SPEED-03**: The `TargetNameSpikeTest`/`DerivedTastyLoadSweep` flake is fixed at its root cause
+  (lazy-singleton reader scoped per test class, not per JVM)
+- [ ] **SPEED-04**: JUnit5 parallel test execution is enabled for `kettle-model`/`kettle-mapper`/
+  `kettle-metadata-frontend`, with `kettle-gradle-plugin` and `kettle-testkit`/`kettle-compiler-plugin`
+  explicitly excluded per their own documented reasons
+- [ ] **SPEED-05**: Gradle `configuration-cache` is enabled and verified compatible with the project's
+  custom purity-check tasks and `jvmArgumentProviders`/`systemProperty` blocks
+- [ ] **SPEED-06**: `dotc` `Context` reuse is spiked for `ScalaOracle`, scoped to a single
+  `@TestInstance(PER_CLASS)` test class, gated by a canary test proving no cross-compile symbol-table
+  leakage before being trusted
+
+## v2 Requirements
+
+Deferred to a future milestone. Tracked but not in this roadmap.
+
+### Engine Findings (from v1.5 Phase 41's own Wave-0 spike)
+
+- **PATHOF-01**: `org.http4k.lens.Path$.of(...)`'s own construction throws `NoSuchMethodError` at real JVM
+  execution — a companion-backing-family defect, no owning phase yet
+- **JSONCOMPLETION-01**: `json(WsMessage$Companion)`'s any-candidate-forces-completion crash blocks
+  `http4k-format-jackson`'s non-inline alternative — a new manifestation of the already-tracked
+  `okio.ByteString` mechanism, no owning phase yet
+
+### Suspend Functions
+
+- **SUSPEND-01**: Kotlin `suspend` function support — user requested 2026-09-16, deliberately deferred to
+  its own milestone/phase; see `project_kettle_suspend_functions_deferred` memory for context
+
+### Example Wiring
+
+- **QUERYFACADE-WIRE-01**: QUERYFACADE-01's own fix (constructed, proven via `lensProof`) wired into
+  `examples/consumer-showcase`'s live request-dispatch path (`EventApi.handleList` still uses
+  `Option(req.query(...))` instead of `statusLens.extract(req)`) — a deliberate Phase 41 scope choice,
+  worth revisiting if a future phase touches this example again
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Fixing PATHOF-01/JSONCOMPLETION-01 themselves | Real engine fixes, not documentation or test-infra work — belongs in a future milestone, not v1.6 |
+| Rewriting `.planning/FEATURE-PARITY.md` (the internal, per-construct planning tracker) | That file serves a different audience (phase/requirement tracking) than the user-facing `docs/FEATURE_PARITY.md` this milestone targets; out of scope unless it blocks grounding the docs work |
+| Compiler-invocation-count reduction (item 7 of the test-speed research, batching assertions per compile call) | Diffuse, higher-risk, touches test design across dozens of files — its own future effort per the research's own recommendation, not a v1.6 quick win |
+
+## Traceability
+
+Which phases cover which requirements. Filled during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| DOCS-01 | TBD | Pending |
+| DOCS-02 | TBD | Pending |
+| DOCS-03 | TBD | Pending |
+| DOCS-04 | TBD | Pending |
+| DOCS-05 | TBD | Pending |
+| SPEED-01 | TBD | Pending |
+| SPEED-02 | TBD | Pending |
+| SPEED-03 | TBD | Pending |
+| SPEED-04 | TBD | Pending |
+| SPEED-05 | TBD | Pending |
+| SPEED-06 | TBD | Pending |
+
+**Coverage:**
+- v1 requirements: 11 total
+- Mapped to phases: 0 (filled by roadmap creation)
+- Unmapped: 11 ⚠️ (expected before roadmap)
+
+---
+*Requirements defined: 2026-09-17*
+*Last updated: 2026-09-17 after initial definition*
