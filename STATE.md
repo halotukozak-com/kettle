@@ -2,25 +2,32 @@
 gsd_state_version: 1.0
 milestone: v1.5
 milestone_name: Engine Gap Closure
-status: Phase 41 (Milestone Acceptance — Consumer-Showcase Rewrite) CLOSED 2026-09-17, all 5/5 plans.
-  `41-GATE-EVIDENCE.md` renders SC1/SC2/SC3 PASS (real `Status.OK`/sibling constants, real
-  `Response.create(...)`, real `routes(vararg ...)` `T*` dispatch, zero route-arounds remaining) and SC4/SC5
-  PARTIAL (SC4: a real, still-open dotc cross-facade `toLocalDateTime` collision keeps ROADMAP's literal
-  shape unreachable, substituted by a proven `describeClockPath()`/DEFAULTBRIDGE-01 demonstration; SC5: real
-  `Query.string()` lens constructed and proven via `lensProof`, but `Path.of(...)`'s own construction hits a
-  NEW, still-open `NoSuchMethodError`, and `Body.auto()` stays permanently blocked by Kotlin's reified-generics
-  boundary plus a second `json(WsMessage$Companion)` completion crash). The milestone-end v1.5 full blanket
-  both-legs gate, twice deferred (Phase 39, Phase 40), is now discharged: 268 classes/1800 tests/0
-  failures/0 errors on both legs. Frozen boundary held: the only `src/main` file touched across all five
-  plans is `examples/consumer-showcase/src/main/scala/Main.scala` — zero Kettle engine `src/main` files.
-  EXAMPLE-02 left `[ ]`/Pending in `REQUIREMENTS.md` (3/5 PASS, not 5/5, per plan 40-07's own precedent for
-  an honest non-tick). Two NEW engine findings named and routed forward, neither assigned to a phase:
-  `Path$.of(...)`'s own `NoSuchMethodError`, and the `json(WsMessage$Companion)` any-overload-completion
-  crash. **v1.5 (Engine Gap Closure) is now fully executed, all 7 phases CLOSED, 39/39 plans — milestone
-  audit/complete/cleanup is the next step.** See `41-GATE-EVIDENCE.md`, `41-05-SUMMARY.md`.
-stopped_at: Phase 41 (all 5 plans) CLOSED 2026-09-17; next step is v1.5 milestone audit
-last_updated: "2026-09-17T12:30:00.000Z"
-last_activity: 2026-09-17 — Executed plan 41-05 (CLOSING, autonomous, 3 tasks) top to bottom, after plan
+status: "v1.5 Engine Gap Closure MILESTONE COMPLETE 2026-09-17 -- all 7 phases (36, 37, 38, 39, 40, 40.1,
+  41) done, 8/9 requirements Validated, EXAMPLE-02 left honestly Pending (measured 3/5 ROADMAP criteria for
+  Phase 41 itself, not forced -- see 41-GATE-EVIDENCE.md). Milestone audit status tech_debt (no critical
+  blockers): 7/7 phases independently verified passed (including a retroactive VERIFICATION.md backfill
+  for Phase 38, the only phase that had shipped without one), zero broken cross-phase flows, zero
+  undisclosed regressions across the whole 36-41 chain. Two NEW, unassigned engine findings from Phase 41's
+  own Wave-0 spike (Path$.of(...)'s NoSuchMethodError, the json(WsMessage$Companion) completion crash)
+  surfaced for the next milestone's scoping. Archived: milestones/v1.5-ROADMAP.md,
+  milestones/v1.5-REQUIREMENTS.md, milestones/v1.5-MILESTONE-AUDIT.md. ROADMAP.md collapsed to a one-line
+  summary + details block; REQUIREMENTS.md deleted (fresh one created at next /gsd:new-milestone);
+  PROJECT.md given a full evolution review (Validated/Active requirements, Context, Key Decisions, both
+  What-This-Is/Core-Value sections); RETROSPECTIVE.md gained a v1.5 milestone section plus updated
+  cross-milestone trend tables. NEXT STEP: /gsd:new-milestone (no active milestone)."
+stopped_at: v1.5 (Engine Gap Closure) MILESTONE COMPLETE 2026-09-17; next step is /gsd:new-milestone
+last_updated: "2026-09-17T13:30:00.000Z"
+last_activity: 2026-09-17 — v1.5 milestone completion: audited (status tech_debt, no critical blockers,
+  retroactive Phase 38 VERIFICATION.md backfill, integration checker confirmed zero broken flows across
+  36->41), archived via `gsd-tools milestone complete` (which again corrupted STATE.md's own frontmatter
+  history block on first use -- reverted via `git checkout --` and this update applied by hand instead, the
+  THIRD milestone in a row this exact command class has failed this project), ROADMAP.md reorganized
+  (v1.5's phase details collapsed into a `<details>` summary + archive links, matching every prior
+  milestone's own collapse pattern), REQUIREMENTS.md archived then deleted, PROJECT.md given its full
+  evolution review, RETROSPECTIVE.md updated with a v1.5 section and refreshed cross-milestone trend
+  tables. Git tagged v1.5.
+
+  2026-09-17 — Executed plan 41-05 (CLOSING, autonomous, 3 tasks) top to bottom, after plan
   41-04's own verify.sh/README wave landed; execution spanned multiple session resumes since the blanket
   gate (16 sequential Gradle invocations) is long-running and was interrupted mid-flight twice, each time
   resumed from the last-confirmed step rather than restarted from scratch. Task 1 (`3e521b09`, feat) ran the
@@ -283,11 +290,14 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-09-12)
+See: .planning/PROJECT.md (updated 2026-09-17, full v1.5 evolution review)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v1.5 (Engine Gap Closure) milestone audit/complete/cleanup — all 7 phases CLOSED, 39/39
+**Current focus:** No active milestone — v1.5 (Engine Gap Closure) shipped and archived 2026-09-17. Next
+  step is `/gsd:new-milestone`. History below retained for continuity.
+
+**v1.5 (Engine Gap Closure) shipped 2026-09-17** — all 7 phases CLOSED, 39/39
   plans. Phase 41 — Milestone Acceptance: Consumer-Showcase Rewrite (the milestone's own closing phase) CLOSED
   2026-09-17, all 5/5 plans. `41-GATE-EVIDENCE.md` renders SC1/SC2/SC3 PASS and SC4/SC5 PARTIAL; EXAMPLE-02
   left honestly Pending (3/5 PASS, not 5/5). Plan 41-05 (CLOSING) ran the twice-deferred v1.5 milestone-end
@@ -326,12 +336,15 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
   new engine gap, see `41-02-SUMMARY.md`. Phase 40.1 — Query$ Facade Supertype Fix: CLOSED 2026-09-16, all 4
   plans — QUERYFACADE-01 Validated. Phase 40 — Generic-Array Vararg Support: FULLY CLOSED 2026-09-16, all 11
   plans complete, VARARG-01 Validated.
-  **NEXT STEP: v1.5 milestone audit (`/gsd:audit-milestone`), then complete-milestone, then cleanup.**
+  **v1.5 MILESTONE COMPLETE 2026-09-17. NEXT STEP: `/gsd:new-milestone`.**
 
 ## Current Position
 
-Phase: 41 of 41 (Milestone Acceptance — Consumer-Showcase Rewrite) — CLOSED, 5/5 plans complete
-Plan: 41-05 of 41-05 — COMPLETE. NEXT STEP: v1.5 milestone audit.
+No active phase — v1.5 (Engine Gap Closure) fully shipped and archived 2026-09-17. NEXT STEP:
+`/gsd:new-milestone`.
+
+Phase 41 of 41 (Milestone Acceptance — Consumer-Showcase Rewrite) — CLOSED, 5/5 plans complete
+Plan: 41-05 of 41-05 — COMPLETE.
 Status: Phase 41 CLOSED 2026-09-17 — all 5 plans complete, `41-GATE-EVIDENCE.md` renders SC1-3 PASS/SC4-5
   PARTIAL, EXAMPLE-02 left honestly Pending; v1.5 (Engine Gap Closure) is now fully executed, 7/7 phases,
   39/39 plans — see the "Current focus" paragraph above for the measured outcome; full detail in

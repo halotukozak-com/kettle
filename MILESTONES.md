@@ -1,5 +1,33 @@
 # Milestones
 
+## v1.5 Engine Gap Closure (Shipped: 2026-09-17)
+
+**Phases completed:** 7 phases (36, 37, 38, 39, 40, 40.1 inserted, 41), 39 plans
+
+**Key accomplishments:**
+- Per-unit derivation robustness (Phase 36): `DerivedJarAssembler`'s emit loop isolates each unit's
+  derivation failure instead of one bad unit crashing the whole batch.
+- Lens & F-bound erasure fixes (Phase 37): LENS-01/FBOUND-01 — method/constructor type parameters
+  referencing enclosing-class type parameters now derive correctly.
+- Real companion-object backing (Phase 38): COMPANION-01/COMPANION-02 — `Status.OK`-style constants and
+  `Response.create(...)`-style factories resolve against real http4k classfiles instead of throwing
+  `NoSuchMethodError`.
+- Default-parameter bridge exposure (Phase 39): DEFAULTBRIDGE-01 — kotlinx-datetime's
+  `atStartOfDayIn`/`toInstant` callable without constructing an internal `OverloadMarker` sentinel.
+- Generic-array vararg + Query$ supertype fix (Phase 40/40.1): VARARG-01 — real `routes(vararg ...)` `T*`
+  call syntax via `@targetName`-disambiguated overloads. QUERYFACADE-01 — derived `Query$` facade now
+  extends the real `BiDiLensSpec` supertype instead of `java.lang.Object`.
+- Milestone acceptance (Phase 41): `examples/consumer-showcase` rewritten against the milestone's own
+  falsifiable acceptance bar — 3/5 ROADMAP criteria fully closed end-to-end (real derive → real compile →
+  real JVM execution, both Scala matrix legs), 2/5 honestly disclosed PARTIAL with two new engine findings
+  named and routed forward rather than papered over. EXAMPLE-02 left Pending, matching what was actually
+  measured.
+
+**Outcome:** 8/9 v1.5 requirements Validated; EXAMPLE-02 (Phase 41) left honestly Pending — see
+`v1.5-MILESTONE-AUDIT.md` for the full tech-debt review (no critical blockers).
+
+---
+
 ## v1.4 Engine Hardening (Shipped: 2026-09-12)
 
 **Phases completed:** 7 phases (30, 31, 32, 33, 34, 34.1 inserted, 35), 41 plans

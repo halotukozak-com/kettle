@@ -19,7 +19,13 @@ both the Scala 3 LTS and latest matrix legs. As of v1.3, the consumer-side path'
 manual step" delivery experience is no longer Gradle-only: a shared `kettle-consumer-support` module backs
 new `kettle-sbt-plugin` and `kettle-mill-plugin` delivery layers with the same automatic-substitution bar,
 and scala-cli users get an honest, proven redirect (`scala-cli export --sbt`/`--mill`, then apply the
-corresponding plugin) instead of a false promise of native integration.
+corresponding plugin) instead of a false promise of native integration. **v1.5** closed five real,
+still-open engine gaps found while building `examples/consumer-showcase/` against real, unmodified Kotlin
+libraries during v1.4, plus one urgently-inserted supertype fix — per-unit derivation robustness, Lens/
+F-bound erasure, companion-object field/method backing, a default-parameter bridge, generic-array varargs,
+and a module-facade supertype bug — then rewrote `examples/consumer-showcase` against the real API for
+each, closing three end-to-end and honestly disclosing two still-blocked by real, out-of-scope engine
+defects rather than forcing them.
 
 ## Core Value
 
@@ -41,7 +47,12 @@ Kotlin JVM multi-file-class merging, a `ByteArray`-overload-poisoning bug, and w
 methods) are all fixed, plus the separately-discovered "A1" TASTY tag-confusion family
 (`APPLIEDtpt`/162 vs `APPLIEDtype`/161) across all four real call sites — and the Scala 3 test matrix is
 current with the newly-released **Scala 3.9.0 LTS**, with the entire engine-fix surface re-validated on
-the new matrix, zero regressions.
+the new matrix, zero regressions. **Hardened further in v1.5** — `Status.OK`/`Response.create(...)`
+(companion-surface backing) and real `routes(vararg ...)` `T*` dispatch now hold the same real-derive →
+real-compile → real-JVM-execution bar directly in `examples/consumer-showcase`, both Scala matrix legs;
+`Clock.System.now().toLocalDateTime(zone)` and the full typed `Lens` API (`Path.of()`, `Body.auto()`) do
+NOT yet hold it, blocked by real, disclosed, out-of-milestone engine defects — an honest partial, not a
+forced claim.
 
 <details>
 <summary>Previous milestone: v1.1 Extended Kotlin Fidelity (shipped 2026-09-04)</summary>
@@ -266,47 +277,55 @@ See `.planning/milestones/v1.4-ROADMAP.md`, `.planning/milestones/v1.4-REQUIREME
 
 </details>
 
-## Current Milestone: v1.5 Engine Gap Closure
+<details>
+<summary>Previous milestone: v1.5 Engine Gap Closure (shipped 2026-09-17)</summary>
 
 **Goal:** Fix the five real, still-open Kettle engine gaps navigated around (not fixed) in
 `examples/consumer-showcase` during v1.4, plus two closely-related, already-diagnosed items from the same
 generics/erasure and robustness surface — then remove every workaround from `examples/consumer-showcase`
-itself so its code is genuinely Kotlin-idiomatic end-to-end, not routed around known gaps. User confirmed this
-scope 2026-09-12 (locked in during v1.4's close-out, reconfirmed at `/gsd:new-milestone` time).
+itself so its code is genuinely Kotlin-idiomatic end-to-end. User confirmed this scope 2026-09-12 (locked in
+during v1.4's close-out, reconfirmed at `/gsd:new-milestone` time).
 
-**Target features:**
-- **A2 — per-unit `try/catch` robustness.** `DerivedJarAssembler.assembleFromModule`'s emit loop has no
-  per-unit isolation — one throwing unit aborts the WHOLE jar (this is *why* several v1.4 findings were
-  whole-jar-fatal instead of graceful skips). Small, de-risks everything downstream; land first.
-- **A6 — http4k `Lens` API's `owner = null` emission bug.** A method/constructor type parameter whose bound
-  references an enclosing class type parameter throws `IllegalArgumentException` at Kettle's own emission
-  time (`defDef` → `selfAwareConstructorLevelTypeParam` → `upperBoundTreePicked` hardcoding `owner = null`).
-  Confirmed in 3 real `http4k-core` units (`LensExtractor`/`LensInjector`/`BiDiLens`).
-- **A7 — `FBOUNDED_METHOD_TYPE_PARAMETER` erasure mismatch.** `JvmErasure.descriptorOf` erases a bounded
-  method type-param to `Object` in the module-facade forwarder, breaking the descriptor match. Bundled with
-  A6 — same pickler/erasure paths, batchable per the triage doc's own suggested sequencing.
-- **Companion-surface backing gaps (`Status`/`Response`).** `@JvmField`-hoisted static constants
-  (`Status.OK` etc.) derive as companion GETTER methods with no backing (`NoSuchMethodError` at runtime);
-  Kotlin invoke-style companion factories (`Response(status, version)`) derive an unbacked `apply(...)`
-  while the REAL `Response.create(...)` factories aren't reachable under any exposed name. Likely one
-  broader pattern in companion-surface derivation, not two point-fixes.
-- **Kotlin `$default`/`OverloadMarker` default-parameter bridge exposure.** Functions using Kotlin's
-  internal default-parameter overload-bridging convention (e.g. kotlinx-datetime's
-  `TimeZoneKt.atStartOfDayIn`/`toInstant`) derive a signature requiring an uncallable internal sentinel
-  parameter — Kettle should recognize the bridge and expose a caller-usable form instead.
-- **`kotlin.Array<T>` vararg support** for `org.http4k.routing.routes(vararg ...)` — the known generic-array
-  gap (`Scala3TypeMapping.kt`'s `PRIMITIVE_ARRAY_ELEMENTS` KDoc, Open Question 1).
-- **Closing acceptance:** `examples/consumer-showcase` rewritten to use the real, idiomatic API for all five
-  gaps once fixed (real `Status.OK`, real `Response.create(...)`, real `routes(vararg ...)`, real
-  `Clock.System.now().toLocalDateTime(zone)`, real typed `Lens` API) — the milestone's own falsifiable
-  acceptance bar, matching v1.4 Phase 34's precedent.
+**Delivered:**
+- **Per-unit derivation robustness** (ROBUST-01, Phase 36) — `DerivedJarAssembler.assembleFromModule`'s emit
+  loop isolates each unit's derivation failure as a located skip instead of aborting the whole jar.
+- **Lens & F-bound erasure fixes** (LENS-01/FBOUND-01, Phase 37) — http4k's typed `Lens` API's
+  `owner = null` emission bug and the bounded-method-type-parameter forwarder-erasure mismatch both fixed.
+- **Companion-surface backing** (COMPANION-01/COMPANION-02, Phase 38) — `Status`'s hoisted static constants
+  and `Response`'s invoke-style/`create(...)` companion factories now get real, reachable classfile backing
+  (field-backed accessors + alternate-name member emission), closing the shared root cause behind both.
+- **Default-parameter bridge exposure** (DEFAULTBRIDGE-01, Phase 39) — Kotlin's internal
+  `$default`/`OverloadMarker` default-parameter convention now derives a Scala-callable form; proven against
+  real kotlinx-datetime `atStartOfDayIn`/`toInstant`.
+- **Generic-array vararg support** (VARARG-01, Phase 40) — a `kotlin.Array<T>` vararg parameter is
+  consumable from Scala using real `T*` varargs call syntax, via `@targetName`-disambiguated overloads
+  (needed a 4-plan gap-closure wave after the first close measured PARTIAL on the collision case).
+- **Query$ facade supertype fix** (QUERYFACADE-01, Phase 40.1, inserted) — a derived module-facade for a
+  plain Kotlin `object X : SomeGenericSuperclass(...)` now carries the real supertype instead of
+  `java.lang.Object`, fixing a real measured `VerifyError` and unblocking Phase 41's own Lens API target.
+- **Milestone acceptance** (EXAMPLE-02, Phase 41) — `examples/consumer-showcase` rewritten against the
+  milestone's own falsifiable acceptance bar: 3/5 ROADMAP success criteria fully closed end-to-end (real
+  `Status.OK`, real `Response.create(...)`, real `routes(vararg ...)`), 2/5 honestly disclosed PARTIAL (a
+  real, still-open dotc `toLocalDateTime` cross-facade collision blocks the literal Clock shape; a NEW
+  `Path$.of(...)` `NoSuchMethodError` plus a permanent Kotlin reified-generics boundary block the full Lens
+  API). EXAMPLE-02 left Pending — a measured, disclosed outcome, not a forced tick.
+- **Milestone audit**: status `tech_debt` (no critical blockers) — 8/9 requirements Validated, zero broken
+  cross-phase flows, zero undisclosed regressions across the whole 36→41 chain, one retroactive
+  `VERIFICATION.md` backfill (Phase 38, which had shipped with only a `GATE-EVIDENCE.md`). Two new,
+  unassigned engine findings (`Path$.of(...)`'s `NoSuchMethodError`, a `json(WsMessage$Companion)`
+  overload-completion crash) surfaced for the next milestone's scoping rather than silently absorbed.
 
-Explicitly deferred to a later milestone (not re-scoped here): A8 (`Wildcard` stale `toString`), A9
-(`Sorter` cyclic-reference gap), A10 (`AppliedIntRepo` `NoSuchMethodError`), `METALS-01`, `kettle-runtime`
-coroutine-interop helpers, comment de-slop, and the broader fidelity-completeness backlog in
-`unsupported-construct-triage.md`. Full technical detail for all seven in-scope items:
-[[project_kettle_v1_5_engine_gap_candidates]] memory, `.planning/research/post-v1.4-candidates.md`
-(Threads 2b, 6b, 7), and `.planning/research/unsupported-construct-triage.md` (buckets A2, A5, A6, A7, B6).
+See `.planning/milestones/v1.5-ROADMAP.md`, `.planning/milestones/v1.5-REQUIREMENTS.md`,
+`.planning/milestones/v1.5-MILESTONE-AUDIT.md`, and `.planning/MILESTONES.md` for the full archived record.
+
+</details>
+
+## Current Milestone
+
+*(None active — run `/gsd:new-milestone` to scope the next one. Candidates surfaced from v1.5: the two new
+engine findings above, test-suite speed (user request, 2026-09-17 — see
+[[project_kettle_test_speed_research_findings]] memory for research already done), and Kotlin `suspend`
+function support (user request, 2026-09-16 — see [[project_kettle_suspend_functions_deferred]] memory).)*
 
 ## Requirements
 
@@ -457,18 +476,42 @@ coroutine-interop helpers, comment de-slop, and the broader fidelity-completenes
 - ✓ The Scala 3 test matrix is current with Scala 3.9.0 LTS (`3.8.4 → 3.9.0` latest leg, `3.3.8` LTS floor
   unchanged), with the entire v1.4 engine-fix surface re-validated on the new matrix — v1.4 (Phase 35,
   SCALA39-01/02)
+- ✓ `DerivedJarAssembler.assembleFromModule`'s emit loop isolates one throwing unit as a located skip
+  instead of aborting the whole jar — v1.5 (Phase 36, ROBUST-01)
+- ✓ http4k `Lens` API's `owner = null` emission bug fixed — v1.5 (Phase 37, LENS-01)
+- ✓ `FBOUNDED_METHOD_TYPE_PARAMETER` module-facade forwarder erasure mismatch fixed — v1.5 (Phase 37,
+  FBOUND-01)
+- ✓ `@JvmField`-hoisted companion constants (`Status.OK` etc.) and invoke-style/`create(...)` companion
+  factories (`Response`) get real, reachable classfile backing — v1.5 (Phase 38, COMPANION-01/02)
+- ✓ Kotlin's internal `$default`/`OverloadMarker` default-parameter convention derives a Scala-callable
+  form — v1.5 (Phase 39, DEFAULTBRIDGE-01) — proven against real kotlinx-datetime `atStartOfDayIn`/
+  `toInstant`
+- ✓ A `vararg` parameter of a generic array type (`kotlin.Array<T>`) is consumable from Scala using real
+  `T*` varargs call syntax — v1.5 (Phase 40, VARARG-01) — via `@targetName`-disambiguated overloads
+- ✓ A derived module-facade for `object X : SomeGenericSuperclass(...)` carries the real supertype instead
+  of `java.lang.Object` — v1.5 (Phase 40.1, QUERYFACADE-01, inserted) — fixed a real measured `VerifyError`
 
 ### Active
 
-- [ ] Per-unit `try/catch` isolation in `DerivedJarAssembler.assembleFromModule`'s emit loop — v1.5 candidate
-- [ ] http4k `Lens` API's `owner = null` emission bug fixed — v1.5 candidate
-- [ ] `FBOUNDED_METHOD_TYPE_PARAMETER` erasure mismatch fixed — v1.5 candidate
-- [ ] `Status`/`Response` companion-surface backing gaps fixed — v1.5 candidate
-- [ ] Kotlin `$default`/`OverloadMarker` default-parameter bridge exposed — v1.5 candidate
-- [ ] `kotlin.Array<T>` vararg support for `routes(vararg ...)` — v1.5 candidate
-- [ ] `examples/consumer-showcase` uses the real, idiomatic API for all five original gaps — v1.5 candidate
-
-(See `## Current Milestone: v1.5 Engine Gap Closure` above; exact REQ-IDs assigned in `REQUIREMENTS.md`.)
+*(None — run `/gsd:new-milestone` to scope the next milestone.)* Candidates surfaced from v1.5's own
+tech-debt review (`.planning/milestones/v1.5-MILESTONE-AUDIT.md`):
+- [ ] `org.http4k.lens.Path$.of(...)`'s own construction throws `NoSuchMethodError` at real JVM execution —
+  a NEW companion-backing-family defect, no REQ-ID yet (found by Phase 41's Wave-0 spike)
+- [ ] `json(WsMessage$Companion)`'s any-candidate-forces-completion crash blocks `http4k-format-jackson`'s
+  non-inline alternative — a new manifestation of the already-tracked `okio.ByteString` mechanism, no
+  REQ-ID yet (found by Phase 41's Wave-0 spike)
+- [ ] EXAMPLE-02 itself (`Path.of()`/`Body.auto()`/the literal `toLocalDateTime` shape) — stays Pending
+  until the two findings above are fixed by a future phase; cannot close via a gap-closure wave inside
+  Phase 41 since both blockers are engine-side and Phase 41's frozen boundary forbids touching `src/main`
+- [ ] Test-suite speed — the milestone-end blanket gate (16 sequential Gradle invocations) is confirmably
+  ~2x redundant and slow; user requested a dedicated phase 2026-09-17. Research already done, see
+  [[project_kettle_test_speed_research_findings]] memory
+- [ ] Kotlin `suspend` function support — user requested 2026-09-16, deliberately deferred to its own
+  milestone/phase rather than folded into v1.5; see [[project_kettle_suspend_functions_deferred]] memory
+- [ ] QUERYFACADE-01's own fix constructed and proven (`lensProof`) but not wired into
+  `examples/consumer-showcase`'s live request-dispatch path (`EventApi.handleList` still uses
+  `Option(req.query(...))`) — a deliberate Phase 41 scope choice, worth revisiting if a future phase
+  touches this example again
 
 ### Deferred to v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights)
 
@@ -570,6 +613,14 @@ coroutine-interop helpers, comment de-slop, and the broader fidelity-completenes
   matrix, a stricter bar than Phase 34.1's own "exactly one file" result. See `.planning/MILESTONES.md` for
   the full shipped summary and `.planning/milestones/v1.4-ROADMAP.md`/`v1.4-REQUIREMENTS.md`/
   `v1.4-MILESTONE-AUDIT.md` for the archived record.
+- **v1.5 shipped 2026-09-17** — 7 phases (36, 37, 38, 39, 40, 40.1 inserted, 41), 39 plans; 273 commits,
+  699 files changed, +80,598/-28,129 lines, timeline 2026-09-12 → 2026-09-17 (5 days) since v1.4. New
+  production module `kettle-util` added (Phases 39/40's own concurrent cleanup wave). Milestone audit
+  status `tech_debt` (no critical blockers): 8/9 requirements Validated, EXAMPLE-02 (Phase 41) left
+  honestly Pending — its own measured 3/5 ROADMAP criteria, blocked by two real, disclosed, out-of-scope
+  engine defects rather than forced. See `.planning/MILESTONES.md` for the full shipped summary and
+  `.planning/milestones/v1.5-ROADMAP.md`/`v1.5-REQUIREMENTS.md`/`v1.5-MILESTONE-AUDIT.md` for the archived
+  record.
 - **The five original real Kettle engine gaps found via `examples/consumer-showcase/`** (built during v1.3,
   outside its own scope): `data object` derivation crash, kotlinx-datetime JVM multi-file-class merge, a
   `kotlin.ByteArray` parameter poisoning Scala overload resolution, concrete open methods wrongly marked
@@ -643,6 +694,15 @@ coroutine-interop helpers, comment de-slop, and the broader fidelity-completenes
   source level, not just documentation claims). One tech-debt item logged (non-blocking): SCALA39-02's
   rung-3 proof used Arrow rather than `examples/consumer-showcase` — deliberate, permitted by the
   requirement's own wording.
+- **v1.5 milestone audit** (`.planning/milestones/v1.5-MILESTONE-AUDIT.md`): status `tech_debt` — no
+  critical blockers, 8/9 requirements Validated (EXAMPLE-02 honestly Pending, classifies as "partial" not
+  "unsatisfied" per the audit's own 3-source cross-reference matrix, does not trigger the FAIL gate), all
+  7 phases independently verified passed (including a retroactive `VERIFICATION.md` backfill for Phase 38,
+  the only phase that had shipped without one), zero broken cross-phase flows, zero undisclosed regressions
+  across the whole 36→41 chain, frozen-boundary discipline held for Phase 41's own closing rewrite. Tech
+  debt: two new unassigned engine findings, one deliberately-unwired-but-proven fix (QUERYFACADE-01), and
+  two recurring test-infra hazards (stale `*Evidence.dir` regeneration, `TargetNameSpikeTest` flake) — all
+  carried into the "Active" requirements section above for the next milestone's scoping.
 
 ## Constraints
 
@@ -732,8 +792,11 @@ coroutine-interop helpers, comment de-slop, and the broader fidelity-completenes
 | Scala 3.9.0 LTS matrix bump handled as v1.4 Phase 35 (a dedicated closing infra phase), not folded into an engine-fix phase and not deferred to v1.5 (user decision 2026-09-09, during Phase 30; 3.9.0 LTS shipped 2026-09-03, 6 days after the v1.4 roadmap was created) | Keeps each of the five engine-fix phases single-themed while still shipping v1.4 validated on the current LTS; the bump is a one-line `kettleScalaLatestVersion` change (VERSCFG-01) + a full both-legs re-gate + `tasty-core` check — discrete enough for its own phase, too cross-cutting to belong in a fix phase | ✓ Good — `3.8.4 → 3.9.0` latest leg, `3.3.8` LTS floor unchanged, `tasty-core` deliberately NOT bumped (written decision), zero Kettle engine `src/main` drift, zero 3.9-only residuals found |
 | The "A1" tag-confusion family fix inserted as decimal Phase 34.1 mid-milestone rather than reopening Phase 30/31/32 (user decision 2026-09-11, during Phase 34) | The bug was discovered while building Phase 34's real-library showcase, AFTER Phases 30-33 had already closed and their own frozen-boundary claims were committed; re-opening a closed phase would break that project convention, while a fresh decimal phase preserves it and keeps the fix's own scope tight | ✓ Good — grew from a planned 7 plans to 8 mid-phase when a genuine 4th call site (`classParentApply`) was found by real measurement; escalated to the user, decided, integrated cleanly via the project's established plan-renumbering convention |
 | Frozen boundary made STRICTER at each successive v1.4 phase (Phase 30: "the fix module only" → Phase 34.1: "exactly one `src/main` file, whole phase" → Phase 35: "ZERO `src/main` files, whole phase") | Each phase's own scope naturally narrowed as fixes landed — Phase 35 is pure infrastructure (a version bump + re-gate), so a zero-tolerance bar was both achievable and the right one to hold | ✓ Good — Phase 35 proved zero Kettle engine `src/main` drift across all 10 modules, its own closing gate's most rigorous frozen-boundary result yet |
+| `--rerun-tasks` reserved for closing-plan blanket gates and RED-first checks only, NOT routine per-task verification (user decision 2026-09-13, during Phase 37) | Gradle's own caching/up-to-date checking is trustworthy for routine intra-plan checks — no known stale-cache false-green in this project's history; reserve the cache-busting cost for where freshness genuinely matters | ✓ Good — held from Phase 38 onward, no regression caught by the relaxation |
+| Phase 41's EXAMPLE-02 left honestly `[ ]`/Pending rather than forced to `[x]`, given a measured 3/5 ROADMAP criteria (Phase 41, plan 41-05, mirroring plan 40-07's own VARARG-01 precedent) | Two of the five criteria are blocked by real, precisely root-caused engine defects outside Phase 41's own frozen boundary (examples-only) — no re-plan of Phase 41 itself could close them; a real, measured mechanism plus an honest blocker is more valuable than a tick that isn't true | ✓ Good — the milestone audit independently confirmed this as "partial," not "unsatisfied," and did not block calling v1.5 shippable |
+| `gsd-tools`' `milestone complete`/`state`/`roadmap` write subcommands avoided in favor of direct hand-edits at every v1.5 phase AND milestone close (confirmed again at v1.5's own completion, 2026-09-17) | These subcommands are confirmed, repeatedly, to corrupt `STATE.md`'s history block and malform `ROADMAP.md`'s progress table via naive regex-based regeneration — first caught at plan 41-02, recurred at this milestone's own `complete-milestone` step | ✓ Good — caught immediately via `git diff` inspection each time, reverted, and hand-applied instead; zero corrupted content ever committed |
 
 ---
-*Last updated: 2026-09-12 — v1.5 Engine Gap Closure scoped via `/gsd:new-milestone`: 7 target requirements
-(A2 robustness, A6 Lens, A7 FBOUNDED_METHOD_TYPE_PARAMETER, Status/Response companion-backing, `$default`
-bridge exposure, `kotlin.Array<T>` vararg support, consumer-showcase closing acceptance).*
+*Last updated: 2026-09-17 — v1.5 Engine Gap Closure shipped: 7 phases, 39 plans, 8/9 requirements Validated,
+EXAMPLE-02 honestly Pending. Milestone audit status `tech_debt` (no critical blockers). No active milestone
+— run `/gsd:new-milestone` next; candidates surfaced above under "Active" requirements.*
