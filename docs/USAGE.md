@@ -252,3 +252,21 @@ Then four edits:
 
 This is a one-time, mechanical conversion. Kettle will not ship a scala-cli plugin — `SCALACLI-02`, a
 scala-cli-native wrapper, is a v2 candidate gated on demonstrated demand, not in progress.
+
+## Worked example
+
+[`examples/consumer-showcase`](../examples/consumer-showcase/README.md) is a real, runnable end-to-end
+reference for the sbt consumer-side path: one `addSbtPlugin` line, no producer-side step at all, and four
+real, already-published, unmodified libraries pulled straight from Maven Central —
+`org.http4k:http4k-core`, `org.jetbrains.kotlinx:kotlinx-datetime-jvm`, `com.squareup.okhttp3:okhttp-jvm`,
+and `io.arrow-kt:arrow-core-jvm` — driving a small event-scheduling service with a real HTTP server and a
+real HTTP client.
+
+```bash
+cd examples/consumer-showcase
+./run.sh        # publishes Kettle locally, then builds and runs the example
+./verify.sh     # asserts the expected output fragments
+```
+
+Its README also records what the exercise found — which constructs work for real today, and which are still
+residual — kept current with the example itself rather than restated here.

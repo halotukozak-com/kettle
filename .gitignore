@@ -51,3 +51,9 @@ examples/consumer-showcase/project/metals.sbt
 .planning/phases/32-requestbody-fidelity-bytearray-abstract/
 .planning/phases/33-multifile-class-facade-merging/
 .planning/phases/34.1-a1-tag-confusion-family-fix/
+
+# v1.6 Phase 44 (SPEED-02): scripts/blanket-gate.sh creates two ephemeral git worktrees
+# (.gate-worktrees/lts, .gate-worktrees/latest) plus two persistent per-leg GRADLE_USER_HOME
+# directories (.gate-worktrees/gradle-home-lts, .gate-worktrees/gradle-home-latest) and a log
+# directory (.gate-worktrees/logs) under this single gitignored root. Nothing here is ever committed.
+.gate-worktrees/
