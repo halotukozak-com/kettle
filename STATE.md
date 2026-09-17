@@ -2,22 +2,44 @@
 gsd_state_version: 1.0
 milestone: v1.6
 milestone_name: Docs & Test Speed
-status: "v1.5 Engine Gap Closure MILESTONE COMPLETE 2026-09-17 -- all 7 phases (36, 37, 38, 39, 40, 40.1,
-  41) done, 8/9 requirements Validated, EXAMPLE-02 left honestly Pending (measured 3/5 ROADMAP criteria for
-  Phase 41 itself, not forced -- see 41-GATE-EVIDENCE.md). Milestone audit status tech_debt (no critical
-  blockers): 7/7 phases independently verified passed (including a retroactive VERIFICATION.md backfill
-  for Phase 38, the only phase that had shipped without one), zero broken cross-phase flows, zero
-  undisclosed regressions across the whole 36-41 chain. Two NEW, unassigned engine findings from Phase 41's
-  own Wave-0 spike (Path$.of(...)'s NoSuchMethodError, the json(WsMessage$Companion) completion crash)
-  surfaced for the next milestone's scoping. Archived: milestones/v1.5-ROADMAP.md,
-  milestones/v1.5-REQUIREMENTS.md, milestones/v1.5-MILESTONE-AUDIT.md. ROADMAP.md collapsed to a one-line
-  summary + details block; REQUIREMENTS.md deleted (fresh one created at next /gsd:new-milestone);
-  PROJECT.md given a full evolution review (Validated/Active requirements, Context, Key Decisions, both
-  What-This-Is/Core-Value sections); RETROSPECTIVE.md gained a v1.5 milestone section plus updated
-  cross-milestone trend tables. NEXT STEP: /gsd:new-milestone (no active milestone)."
-stopped_at: v1.5 (Engine Gap Closure) MILESTONE COMPLETE 2026-09-17; next step is /gsd:new-milestone
-last_updated: "2026-09-17T13:30:00.000Z"
-last_activity: 2026-09-17 — v1.5 milestone completion: audited (status tech_debt, no critical blockers,
+status: "v1.6 Docs & Test Speed ROADMAP CREATED 2026-09-17 -- 5 phases (42-46), 11/11 v1
+  requirements mapped (DOCS-01/02/03 -> 42; DOCS-04/05 -> 43; SPEED-01/02 -> 44; SPEED-03/04/05 -> 45;
+  SPEED-06 -> 46), zero orphaned requirements. Two independent, parallel tracks per this milestone's own
+  design: Documentation (Phases 42-43, docs/*.md only) and Test Suite Speed (Phases 44-46,
+  build.gradle.kts/gradle.properties/test source only) -- neither touches the other's files. SPEED-06 (dotc
+  Context-reuse spike) kept as its own dedicated, canary-gated phase, separated from SPEED-01/02/04/05's
+  much lower-risk mechanical changes, per the v1.5 test-speed research's own recommendation (never a
+  repo-wide default). No plans created yet. Wrote ROADMAP.md (Phases section + full Phase Details for
+  42-46, Progress table rows, execution-order note) and REQUIREMENTS.md traceability (11/11 mapped). v1.5
+  Engine Gap Closure MILESTONE COMPLETE 2026-09-17 remains the prior milestone's own closing summary,
+  retained in last_activity below for continuity. NEXT STEP: /gsd:plan-phase 42 (Documentation track)
+  and/or /gsd:plan-phase 44 (Test Suite Speed track) -- both are independent starting points."
+stopped_at: v1.6 (Docs & Test Speed) ROADMAP CREATED 2026-09-17; next step is /gsd:plan-phase 42 or 44
+last_updated: "2026-09-17T14:00:00.000Z"
+last_activity: 2026-09-17 — Roadmap created for v1.6 (Docs & Test Speed): derived 5 phases from the
+  11 v1 requirements (DOCS-01..05, SPEED-01..06), split into two independent, parallel tracks per the
+  requirements' own explicit design. Documentation track: Phase 42 (Core Docs Refresh -- DOCS-01/02/03,
+  the three existing, mechanical "bring current" updates to ARCHITECTURE/USAGE/MODULES) then Phase 43
+  (Feature Parity Tables -- DOCS-04/05, split out as its own phase since grounding every table row in real
+  GATE-EVIDENCE.md files and module source across all of v1.0-v1.5 is a materially larger research task
+  than Phase 42's file-current updates). Test Suite Speed track: Phase 44 (Blanket Gate Consolidation &
+  Worktree Parallelism -- SPEED-01/02) then Phase 45 (Test Execution Speedups -- SPEED-03/04/05, sequenced
+  after 44 since both touch build.gradle.kts/gradle.properties), and Phase 46 (dotc Context-Reuse Canary
+  Spike -- SPEED-06) split out as its own dedicated phase, deliberately separated from the four
+  lower-risk/mechanical SPEED requirements, per the real risk of symbol-table leakage the v1.5-close
+  research flagged -- gated by a canary test and scoped to one test class only, never a repo-wide default.
+  Coverage validated 11/11 v1 requirements mapped, zero orphaned requirements, zero duplicate mappings.
+  Wrote `.planning/ROADMAP.md` (Milestones list entry, uncollapsed `## Phases` checklist for Phases 42-46,
+  full `## Phase Details` sections with Goal/Depends-on/Requirements/Success-Criteria for each, Progress
+  table rows, execution-order note, closing summary paragraph -- also removed a pre-existing stray
+  `</content>` artifact found at the file's own end, unrelated to this task but corrected per this
+  project's own Rule-1 staleness-fix convention) and `.planning/REQUIREMENTS.md`'s traceability table
+  (all 11 rows: Phase 42/43/44/45/46, coverage 11/11). STATE.md updated by hand (frontmatter, Current
+  Position) per this project's own established discipline of never invoking `gsd-tools` state-mutating
+  subcommands for this repo's own STATE.md/ROADMAP.md format. NEXT STEP: `/gsd:plan-phase 42` and/or
+  `/gsd:plan-phase 44` (independent starting points, no cross-track dependency).
+
+  2026-09-17 — v1.5 milestone completion: audited (status tech_debt, no critical blockers,
   retroactive Phase 38 VERIFICATION.md backfill, integration checker confirmed zero broken flows across
   36->41), archived via `gsd-tools milestone complete` (which again corrupted STATE.md's own frontmatter
   history block on first use -- reverted via `git checkout --` and this update applied by hand instead, the
@@ -340,11 +362,17 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-Phase: Not started (defining requirements for v1.6 Docs & Test Speed)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-09-17 — Milestone v1.6 started (two parallel tracks: docs current through v1.5;
-  test-suite speed per the v1.5-close research). NEXT STEP: define REQUIREMENTS.md, then roadmap.
+Phase: 42 of 46 (Core Docs Refresh) and/or 44 of 46 (Blanket Gate Consolidation & Worktree
+  Parallelism) — ready to plan, either independent starting point
+Plan: — (no plans created yet)
+Status: Roadmap created — ready to plan (run /gsd:plan-phase 42 for the Documentation track and/or
+  /gsd:plan-phase 44 for the Test Suite Speed track; both are independent, no cross-track dependency)
+Last activity: 2026-09-17 — ROADMAP.md and REQUIREMENTS.md traceability written for v1.6 (Docs & Test
+  Speed): 5 phases (42-46), 11/11 v1 requirements mapped, zero orphaned requirements. Two independent,
+  parallel tracks: Documentation (42 -> 43) and Test Suite Speed (44 -> 45, with 46 fully parallel).
+  NEXT STEP: /gsd:plan-phase 42 and/or /gsd:plan-phase 44.
+
+Progress: [░░░░░░░░░░] 0% of v1.6 (0/TBD plans across 5 phases; plan counts filled in during /gsd:plan-phase)
 
 v1.5 (Engine Gap Closure) fully shipped and archived 2026-09-17 — history retained below for continuity.
 

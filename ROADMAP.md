@@ -47,6 +47,7 @@ every workaround from `examples/consumer-showcase` so its code is genuinely Kotl
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
 - ✅ **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (SHIPPED 2026-09-12)
 - ✅ **v1.5 Engine Gap Closure** — Phases 36-41 + 40.1 inserted (SHIPPED 2026-09-17)
+- 🚧 **v1.6 Docs & Test Speed** — Phases 42-46 (in progress)
 
 ## Phases
 
@@ -155,16 +156,130 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
 
 </details>
 
+### 🚧 v1.6 Docs & Test Speed (Phases 42-46) — IN PROGRESS
+
+- [ ] Phase 42: Core Docs Refresh (ARCHITECTURE/USAGE/MODULES) — TBD plans
+- [ ] Phase 43: Feature Parity Tables (Grounded Audit) — TBD plans
+- [ ] Phase 44: Blanket Gate Consolidation & Worktree Parallelism — TBD plans
+- [ ] Phase 45: Test Execution Speedups (Flake Fix, JUnit5 Parallel, Config Cache) — TBD plans
+- [ ] Phase 46: dotc Context-Reuse Canary Spike (High-Risk, Canary-Gated) — TBD plans
+
+Two independent, parallel tracks, neither touching the other's files: Documentation (Phases 42-43,
+`docs/*.md` only) and Test Suite Speed (Phases 44-46, `build.gradle.kts`/`gradle.properties`/test source
+under `kettle-testkit` and other modules only). Full goals, requirements, and success criteria for each
+phase are in `## Phase Details` below.
+
 ## Phase Details
 
-*(No active milestone phases — run `/gsd:new-milestone` to start the next one.)*
+### Phase 42: Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)
+**Goal**: A reader can trust `docs/ARCHITECTURE.md`, `docs/USAGE.md`, and `docs/MODULES.md` as an accurate
+description of Kettle as it exists after v1.5 — no stale module lists, no missing delivery layers, no
+outdated version pins (all three last touched 2026-09-12, before v1.5's own work landed).
+**Depends on**: Nothing (first phase of v1.6; runs in parallel with the Test Suite Speed track, Phases 44-46)
+**Requirements**: DOCS-01, DOCS-02, DOCS-03
+**Success Criteria** (what must be TRUE):
+  1. `docs/ARCHITECTURE.md` names all three generation paths (compiler-plugin, consumer-side, deferred
+     Scala 2) and every current production module including `kettle-util` (new in v1.5), cross-checked
+     against the real `settings.gradle.kts` module list with zero omissions.
+  2. `docs/USAGE.md` documents adoption via all four current delivery layers (Gradle `dev.kettle` +
+     `dev.kettle.consumer`, `kettle-sbt-plugin`, `kettle-mill-plugin`, and the scala-cli honest
+     `export --sbt`/`--mill` redirect), each with a real, copy-pasteable snippet matching the actual
+     current plugin coordinates.
+  3. `docs/MODULES.md` lists every module directory under the repo root (verified by a real `ls`/
+     `settings.gradle.kts` diff) with its real one-sentence responsibility, including `kettle-util`, which
+     didn't exist when the docs were last touched.
+  4. A `git diff --stat` on the three files shows concrete, substantive content changes (not just touched
+     timestamps) grounded in what actually shipped through v1.5, quoted in the phase's own evidence.
+**Plans**: TBD
+
+### Phase 43: Feature Parity Tables (Grounded Audit)
+**Goal**: A reader can see, at a glance, every supported Kotlin construct and every unsupported/deferred/
+out-of-scope construct in `docs/FEATURE_PARITY.md`, grounded in real evidence across v1.0-v1.5 rather than
+planning prose that sometimes ticks early.
+**Depends on**: Phase 42 (the parity audit is grounded against the just-refreshed module inventory in
+`docs/MODULES.md`)
+**Requirements**: DOCS-04, DOCS-05
+**Success Criteria** (what must be TRUE):
+  1. Every row in the new "Supported" table cites a real, existing `GATE-EVIDENCE.md` file or a locatable
+     module source file (path + symbol), never just a requirement ID with no grounding artifact named.
+  2. Every row in the new "Unsupported/Deferred/Out-of-Scope" table cites a real, located reason (a
+     diagnostic message, a PROJECT.md v2-deferral entry, or a named open engine finding), not a paraphrase
+     of planning prose.
+  3. Cross-referencing both new tables against `.planning/FEATURE-PARITY.md`'s own v1.0-v1.5 per-construct
+     history and PROJECT.md's Validated/Deferred/Out-of-Scope sections finds zero constructs present in the
+     internal tracker but silently missing from the new `docs/FEATURE_PARITY.md` tables (or each omission
+     is explicitly justified).
+  4. At least one grounding check catches and corrects a row that would have been wrong if copied straight
+     from planning prose (per `project_kettle_requirements_bug`'s tracked pattern) — or the audit states
+     explicitly that zero such discrepancies were found, not silently skipped.
+**Plans**: TBD
+
+### Phase 44: Blanket Gate Consolidation & Worktree Parallelism
+**Goal**: The milestone-end blanket gate runs faster without losing coverage — one `check` command per
+Scala leg, both legs running concurrently in separate git worktrees instead of 8 module commands + root
+`check`, run strictly sequentially.
+**Depends on**: Nothing (parallel to the Documentation track, Phases 42-43)
+**Requirements**: SPEED-01, SPEED-02
+**Success Criteria** (what must be TRUE):
+  1. A single root `./gradlew check` run per Scala leg covers the identical set of test tasks the previous
+     8 module commands + root `check` covered, confirmed by a real before/after task-list diff.
+  2. Both Scala matrix legs run concurrently in two separate git worktrees, confirmed by a real wall-clock
+     transcript showing overlapping start/end timestamps, not sequential execution.
+  3. Per-leg evidence-dir and derived-jar cache paths are isolated per worktree, confirmed by a real
+     concurrent run showing zero file collision or overwrite between the two legs.
+  4. A real measured wall-clock time for the full blanket gate (both legs) is quoted before and after this
+     phase's change, showing a real reduction.
+**Plans**: TBD
+
+### Phase 45: Test Execution Speedups (Flake Fix, JUnit5 Parallel, Configuration Cache)
+**Goal**: Kettle's test suite runs faster and more reliably — the `TargetNameSpikeTest` flake is fixed at
+its root cause, safe modules run tests in parallel, and Gradle's `configuration-cache` is verified
+compatible with the project's own custom tasks.
+**Depends on**: Phase 44 (same test-speed track; both touch `build.gradle.kts`/`gradle.properties`,
+sequenced to avoid concurrent edits to the same build files)
+**Requirements**: SPEED-03, SPEED-04, SPEED-05
+**Success Criteria** (what must be TRUE):
+  1. `TargetNameSpikeTest`/`DerivedTastyLoadSweep` pass consistently (N consecutive real green runs) when
+     `kettle-tasty-emitter:test` and `kettle-testkit:test` run in the SAME Gradle invocation — the exact
+     combination that reproduced the flake per Phase 40's own recorded finding.
+  2. JUnit5 parallel execution is enabled for `kettle-model`/`kettle-mapper`/`kettle-metadata-frontend`
+     with `kettle-gradle-plugin` and `kettle-testkit`/`kettle-compiler-plugin` confirmed still sequential
+     (real `build.gradle.kts` config), a real measured wall-clock reduction for the parallelized modules,
+     and zero new flakes across a real N-run repeat-execution check.
+  3. `--configuration-cache` runs successfully for the project's real Gradle invocations, including its
+     custom purity-check tasks and `jvmArgumentProviders`/`systemProperty` blocks, with a real
+     configuration-cache report showing zero unresolved "not compatible" problems.
+  4. A second consecutive `--configuration-cache` build reuses the cached configuration, confirmed by a
+     real "Reusing configuration cache" log line, not just a first-build success.
+**Plans**: TBD
+
+### Phase 46: dotc Context-Reuse Canary Spike (High-Risk, Canary-Gated)
+**Goal**: A real, measured go/no-go verdict exists on reusing a single `dotc` `Context` across
+`ScalaOracle` test compilations, scoped to exactly one `@TestInstance(PER_CLASS)` test class and gated by a
+canary proving no cross-compile symbol-table leakage — never rolled out as a repo-wide default.
+**Depends on**: Nothing (parallel to Phases 42-45; touches only `kettle-testkit` test source for one
+canary-gated test class, no `build.gradle.kts` overlap with Phase 44/45)
+**Requirements**: SPEED-06
+**Success Criteria** (what must be TRUE):
+  1. A canary test exists that demonstrably FAILS (a real, shown red run) when a symbol from one compiled
+     test source leaks into or silently satisfies a lookup in a later, unrelated compile sharing the reused
+     `Context`.
+  2. The `Context`-reuse mechanism is scoped to exactly one `@TestInstance(PER_CLASS)` test class, confirmed
+     by a real diff showing no other test class's `Context` management changed.
+  3. A real measured wall-clock comparison (per-test-method `Context` vs. reused-per-class `Context`) is
+     recorded for that one test class, with the canary green on both configurations before reuse is
+     considered viable.
+  4. A written verdict (GO / NO-GO / GO-with-caveats) is recorded, stating explicitly that the mechanism is
+     NOT applied repo-wide — matching the research's own recommendation.
+**Plans**: TBD
 
 ## Progress
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
 30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4, complete); 36 → 37 → 38 → 39 → 40 → 40.1 → 41 (v1.5, complete,
-SHIPPED 2026-09-17).
+SHIPPED 2026-09-17); 42 → 43 (v1.6 Documentation track); 44 → 45 → 46 (v1.6 Test Suite
+Speed track, parallel to the Documentation track, not sequential after it).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -211,6 +326,11 @@ SHIPPED 2026-09-17).
 | 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
 | 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 5/5            | Complete    | 2026-09-17 |
+| 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 0/TBD          | Not started | -          |
+| 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 0/TBD          | Not started | -          |
+| 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 0/TBD          | Not started | -          |
+| 45. Test Execution Speedups                           | v1.6      | 0/TBD          | Not started | -          |
+| 46. dotc Context-Reuse Canary Spike                   | v1.6      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
@@ -553,4 +673,16 @@ requirement mapped to more than one phase; A8 (`Wildcard` stale `toString`), A9 
 A10 (`AppliedIntRepo` `NoSuchMethodError`), `METALS-01`, `kettle-runtime`, and comment de-slop remain
 explicitly deferred, tracked in PROJECT.md and `.planning/research/post-v1.4-candidates.md` /
 `unsupported-construct-triage.md`.
-</content>
+
+**v1.6 "Docs & Test Speed" roadmap drafted 2026-09-17: 5 phases (42-46), 11/11 requirements mapped**
+(DOCS-01/02/03 → 42; DOCS-04/05 → 43; SPEED-01/02 → 44; SPEED-03/04/05 → 45; SPEED-06 → 46), zero
+orphaned requirements. Two independent, parallel tracks per this milestone's own design: Documentation
+(Phases 42-43, sequential — Phase 43's grounded audit builds on Phase 42's refreshed module inventory) and
+Test Suite Speed (Phases 44-46 — 44/45 sequential within the track to avoid concurrent `build.gradle.kts`
+edits, 46 fully parallel since it touches only one canary-gated `kettle-testkit` test class). SPEED-06 kept
+as its own dedicated phase, deliberately separated from SPEED-01/02/04/05's much lower-risk, mechanical
+changes, per the v1.5 test-speed research's own recommendation that any `dotc` `Context`-reuse spike be
+canary-gated and scoped to a single test class, never a repo-wide default. No plans created yet — run
+`/gsd:plan-phase 42` (or `/gsd:plan-phase 44`) to begin either track.
+(Note: this roadmap file's own trailing `</content>` stray artifact, pre-existing from an earlier session,
+was removed here in favor of this real closing paragraph.)
