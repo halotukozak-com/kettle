@@ -18,11 +18,14 @@ status: "Phase 42 (Core Docs Refresh) plan 42-01 EXECUTED 2026-09-17 -- docs/MOD
   sidestepped by ephemeral worktrees, no revert logic needed; both legs launch concurrently, one leg's
   failure cancels the other early (deliberate divergence from CI's own fail-fast:false), a failed leg's
   worktree is kept for inspection while a cancelled leg's worktree is removed, script prints a per-leg
-  PASS/FAIL summary and exits non-zero on any failure. v1.5 Engine Gap Closure MILESTONE COMPLETE 2026-09-17
-  remains the prior milestone's own closing summary, retained in last_activity below for continuity. NEXT
-  STEP: continue Phase 42 (plan 42-02 and/or 42-03, wave 1) and/or /gsd:plan-phase 44."
-stopped_at: Phase 42 plan 42-01 (docs/MODULES.md) executed 2026-09-17; next step is plan 42-02 and/or 42-03
-  (wave 1) or /gsd:plan-phase 44
+  PASS/FAIL summary and exits non-zero on any failure. Phase 44 plan 44-01 EXECUTED 2026-09-17 — SC1's
+  root-`check` coverage-equivalence diff measured for real (0 tasks missing, byte-identical graph both Scala
+  legs, `## Verdict: PASS`) and the `.gate-worktrees/` gitignore entry landed; plans 44-02/44-03 remain. v1.5
+  Engine Gap Closure MILESTONE COMPLETE 2026-09-17 remains the prior milestone's own closing summary,
+  retained in last_activity below for continuity. NEXT STEP: continue Phase 42 (plan 42-04, CLOSING) and/or
+  Phase 44 (plan 44-02, `scripts/blanket-gate.sh`)."
+stopped_at: Phase 42 plan 42-01 (docs/MODULES.md) executed 2026-09-17; Phase 44 plan 44-01 (SC1 coverage
+  diff + gitignore) executed 2026-09-17; next step is plan 42-04 (CLOSING) and/or plan 44-02
 last_updated: "2026-09-17T13:39:18.000Z"
 last_activity: 2026-09-17 — Executed plan 42-01 (docs/MODULES.md refresh, autonomous, 2 tasks) top to
   bottom. Task 1 (`7fced2af`, docs) rewrote the header block (10 -> 12 modules named, correct Gradle
@@ -423,9 +426,10 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 Phase: 42 of 46 (Core Docs Refresh) — wave 1 plans 42-01/42-02/42-03 all EXECUTED and independently
   confirmed (this update re-verified 42-03's `docs/USAGE.md` content directly against its own plan's
   acceptance criteria), plan 42-04 (CLOSING, wave 2) remains. Phase 44 of 46 (Blanket Gate Consolidation &
-  Worktree Parallelism) — plan file created, in progress concurrently (independent track, no cross-effect
-  confirmed). Both are independent starting points (Documentation track vs. Test Suite Speed track),
-  neither's decisions affect the other.
+  Worktree Parallelism) — plan 44-01 (SC1 coverage diff + `.gate-worktrees/` gitignore) EXECUTED 2026-09-17,
+  measured `## Verdict: PASS` (0 tasks missing from root `check`'s graph); plans 44-02/44-03 remain, in
+  progress concurrently (independent track, no cross-effect confirmed). Both are independent starting points
+  (Documentation track vs. Test Suite Speed track), neither's decisions affect the other.
 Plan: 42-03 of 42-04 — COMPLETE (`docs/USAGE.md` refreshed through v1.5)
 Status: Phase 42 wave 1 (42-01/42-02/42-03) all executed 2026-09-17 — `docs/MODULES.md`,
   `docs/ARCHITECTURE.md`, and `docs/USAGE.md` all now current through v1.5, zero frozen-boundary language,
@@ -448,8 +452,31 @@ Last activity: 2026-09-17 — Executed plan 42-03 (autonomous, 2 tasks): Task 1 
   `.planning/phases/42-core-docs-refresh-architecture-usage-modules/42-03-SUMMARY.md`. NEXT STEP: plan 42-04
   (CLOSING).
 
-Progress: [███░░░░░░░] ~21% of v1.6 (3/~TBD plans across 5 phases, this update's own count; Phase 42 known
-  at 4 plans, Phase 44 known at 3 plans, Phases 43/45/46 plan counts TBD until planned)
+Phase 44 (Test Suite Speed track) — plan 44-01 EXECUTED 2026-09-17 (autonomous, 2 tasks), concurrently with
+  the Phase 42 executor above (independent track, zero file overlap by design; see 42-03's own "Deviation"
+  note above for the shared cross-contamination this concurrency caused). Task 1 (`ee402376`, chore) added
+  the `.gate-worktrees/` gitignore entry plan 44-02's `scripts/blanket-gate.sh` depends on, and captured all
+  nine required Gradle `--dry-run` task-graph transcripts (the 8-command gate's seven module commands plus
+  root `check` on both the 3.9.0 and 3.3.8 legs) — all `BUILD SUCCESSFUL`, zero failures. Task 2 (`be7967a5`,
+  docs) computed the coverage diff and wrote `evidence/44-01-check-coverage-diff.txt`: measured
+  `TASKS-IN-8-COMMAND-UNION-MISSING-FROM-ROOT-CHECK: 0` (187-task union vs. root `check`'s own 268-task
+  graph, 81 tasks gained including the entire `kettle-util` module), `LEG-TASK-GRAPH-DIFF-LINES: 0` (the task
+  graph is byte-identical on both Scala legs), all ten subprojects' own root-`check` wiring re-confirmed by
+  name, rendering `## Verdict: PASS`. **Deviation (cross-contamination, same class as 42-03's own note
+  above):** Task 1's own commit (`ee402376`) absorbed the concurrent Phase 42 executor's own staged
+  `docs/ARCHITECTURE.md`/`docs/USAGE.md` changes (git index race between the two agents' near-simultaneous
+  `git add`/`git commit` calls) — confirmed via `git diff --name-only ee402376^ be7967a5` that this plan's
+  OWN two commits touch exactly `.gitignore` and the one evidence file; no history rewrite attempted per
+  git-safety rules while the other agent was still committing; Task 2's own commit was preceded by an
+  explicit `git diff --cached --name-only` staged-file check to avoid repeating it (`be7967a5` is clean, one
+  file). SPEED-01/SPEED-02 deliberately left `[ ]` in `REQUIREMENTS.md` per 44-01-PLAN.md's own instruction —
+  plan 44-03 (CLOSING) owns that bookkeeping call. See
+  `.planning/phases/44-blanket-gate-consolidation-worktree-parallelism/44-01-SUMMARY.md` and
+  `.planning/phases/44-blanket-gate-consolidation-worktree-parallelism/evidence/44-01-check-coverage-diff.txt`.
+  NEXT STEP: plan 44-02 (`scripts/blanket-gate.sh`).
+
+Progress: [███░░░░░░░] ~24% of v1.6 (4/~TBD plans across 5 phases, this update's own count; Phase 42 known
+  at 4 plans, Phase 44 known at 3 plans (1/3 complete), Phases 43/45/46 plan counts TBD until planned)
 
 v1.5 (Engine Gap Closure) fully shipped and archived 2026-09-17 — history retained below for continuity.
 
