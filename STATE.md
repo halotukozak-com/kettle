@@ -34,15 +34,59 @@ status: "Phase 43 (Feature Parity Tables, Grounded Audit) CLOSED 2026-09-18 -- a
   build.gradle.kts/gradle.properties (Phase 44's own `## Frozen boundary`: zero build files touched) plus
   the real, committed scripts/blanket-gate.sh and its own named external-rate-limiting risk. v1.5 Engine Gap
   Closure MILESTONE COMPLETE 2026-09-17 remains the prior milestone's own closing summary, retained in
-  last_activity below for continuity. NEXT STEP: `/gsd:plan-phase 45` (Test Suite Speed track) --
-  Documentation track has no further phases in this milestone."
+  last_activity below for continuity. Phase 45 (Test Execution Speedups -- Flake Fix, JUnit5 Parallel,
+  Configuration Cache) PLANNED 2026-09-18: 4 plans across 3 waves written and committed, covering
+  SPEED-03 (45-01, wave 1), SPEED-04 (45-02, wave 1), SPEED-05 (45-03, wave 2) and the CLOSING gate/
+  bookkeeping plan (45-04, wave 3). Zero plans executed yet; SPEED-03/04/05 all still `[ ]`/Pending.
+  NEXT STEP: `/gsd:execute-phase 45`."
 stopped_at: Phase 43 CLOSED 2026-09-18 (plan 43-04, CLOSING -- 43-GATE-EVIDENCE.md SC1-SC4 all PASS,
   DOCS-04/05 Validated, Documentation track fully closed); Phase 44 CLOSED
   2026-09-17 (plan 44-03, CLOSING -- 44-GATE-EVIDENCE.md SC1/SC2/SC3 PASS, SC4 PARTIAL, SPEED-01/02
   Validated); Phase 42 CLOSED 2026-09-17 (plan 42-04, CLOSING -- 42-GATE-EVIDENCE.md all four SC PASS,
-  DOCS-01/02/03 Validated); next step is `/gsd:plan-phase 45` (Test Suite Speed track)
-last_updated: "2026-09-18T10:15:00.000Z"
-last_activity: 2026-09-18 — Executed plan 43-04 (CLOSING, autonomous, 3 tasks) top to bottom, the fourth
+  DOCS-01/02/03 Validated); Phase 45 PLANNED 2026-09-18 (4 plans, 3 waves, committed; zero executed); next step is
+  `/gsd:execute-phase 45` (Test Suite Speed track)
+last_updated: "2026-09-18T14:40:00.000Z"
+last_activity: 2026-09-18 — Planned Phase 45 (Test Execution Speedups: Flake Fix, JUnit5 Parallel,
+  Configuration Cache) via `/gsd:plan-phase 45`, on the third attempt (the two prior attempts both died on
+  HTTP 429 rate limits before committing anything; `git status --porcelain` and `git log` confirmed zero
+  partial progress, so this attempt started from a clean slate). Read `45-CONTEXT.md` (pure infra phase,
+  all decisions at Claude's discretion), `45-RESEARCH.md` (root cause confirmed: `DerivedTastyLoadSweep` is
+  a Kotlin `object` whose `by lazy` `readerLoader`/`reader` are JVM-singletons, so dotc's own global
+  compiler state accumulates across every test class in one Gradle worker JVM) and `45-VALIDATION.md` (the
+  three real Gradle-invocation checks, no new test files needed), then verified every load-bearing claim
+  against the real source rather than taking the research on faith: all five `DerivedTastyLoadSweep` call
+  sites (2 in `TargetNameSpikeTest.kt`, 3 in `Http4kConsumerProofTest.kt`, no others in the repo), both
+  consuming test classes carrying NO `@TestInstance`/`@ExtendWith` today (resolving 45-RESEARCH.md's own
+  Open Question 1), the three safe modules' bare `tasks.test { useJUnitPlatform() }` blocks,
+  `kettle-metadata-frontend`'s two additive `tasks.test` blocks, `kettle-gradle-plugin/build.gradle.kts:301`'s
+  deliberate `"false"` exception, root `build.gradle.kts`'s `project.configurations`-inside-`doLast`
+  violation (with its load-bearing project-lock comment), and the nine `rootProject.layout` dereferences
+  inside `kettle-testkit/build.gradle.kts`'s `CommandLineArgumentProvider` lambda. Wrote four plans, each
+  committed as it was finished so a rate limit could not erase the work: 45-01 (`ce8da579`, SPEED-03,
+  wave 1 — `object` to per-test-class `AutoCloseable` class plus a real N=5 repeat-execution proof),
+  45-02 (`80e162cf`, SPEED-04, wave 1 — a measured sequential baseline BEFORE any edit, class-level
+  parallelism in exactly three `build.gradle.kts` files, then an AFTER measurement plus an N=5
+  zero-new-flakes check), 45-03 (`d3df37ea`, SPEED-05, wave 2 — enumerate the REAL configuration-cache
+  problems from Gradle's own report before fixing anything, fix them, then prove SC3 and SC4 as two
+  separate claims), and 45-04 (`4384b786`, CLOSING, wave 3 — the full both-legs `scripts/blanket-gate.sh`
+  run with `--configuration-cache`, `45-GATE-EVIDENCE.md` with a measured verdict per SC, then the
+  SPEED-03/04/05 bookkeeping call). Waves reflect real file overlap, verified rather than assumed: 45-01
+  touches only `kettle-testkit/src/test` sources and 45-02 only the three safe modules' build files (zero
+  overlap, both wave 1, each carrying an explicit note that concurrent execution requires separate
+  worktrees + `GRADLE_USER_HOME` since both drive Gradle against the same project); 45-03 is wave 2
+  because its report-driven fixes may land in the same build files 45-02 edits and its real `check` runs
+  should exercise the final configuration. Every task carries a real, automated `<verify>` command (Gradle
+  invocations, `git diff --name-only` scope checks, and `node -e` consistency assertions that a verdict
+  line cannot contradict its own machine-readable counts), per `45-VALIDATION.md`. Only 45-04 may tick
+  SPEED-03/04/05 or touch REQUIREMENTS/ROADMAP/STATE, and its gate-evidence task is explicitly instructed
+  to leave honest PARTIAL/Pending where a criterion is not genuinely, measurably satisfied (precedent:
+  Phase 41's EXAMPLE-02 at 3/5, Phase 44's SC4). `ROADMAP.md` hand-edited (Phase 45's checklist line, its
+  `**Plans**: TBD` replaced with the real 4-plan/3-wave list, and its Progress row `0/TBD | Not started` ->
+  `0/4 | In Progress`; Phase 46's own `**Plans**: TBD` deliberately untouched) and `STATE.md` hand-edited
+  here — never via a `gsd-tools` state/roadmap-mutating subcommand, per this project's standing rule.
+  NEXT STEP: `/gsd:execute-phase 45`.
+
+  2026-09-18 — Executed plan 43-04 (CLOSING, autonomous, 3 tasks) top to bottom, the fourth
   and final plan of Phase 43 (Feature Parity Tables, Grounded Audit), after plan 43-03's own Unsupported
   section landed. Task 1 (`770d6672`, docs) appended `### Audit notes` to the end of the `## Unsupported,
   deferred, and out-of-scope constructs` section: five caught grounding discrepancies written up verbatim per
@@ -631,15 +675,15 @@ last_activity: 2026-09-18 — Executed plan 43-04 (CLOSING, autonomous, 3 tasks)
   passing. See `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`. NEXT STEP: plan 40.1-03
   (real http4k execution proof).
 progress:
-  # v1.6 (Docs & Test Speed) milestone-level progress. Phases 45/46 are not yet planned (TBD plan counts),
-  # so `total_plans`/`completed_plans` below count only the three phases with a known plan count
-  # (42: 4/4 plans complete, 43: 4/4 plans complete, 44: 3/3 plans complete) -- matching this project's own
-  # established "N/N known plans complete" convention for TBD-heavy milestones.
+  # v1.6 (Docs & Test Speed) milestone-level progress. Phase 46 is not yet planned (TBD plan count), so
+  # `total_plans`/`completed_plans` below count only the four phases with a known plan count
+  # (42: 4/4 complete, 43: 4/4 complete, 44: 3/3 complete, 45: 0/4 planned-not-executed) -- matching this
+  # project's own established "N/N known plans complete" convention for TBD-heavy milestones.
   total_phases: 5
   completed_phases: 3
-  total_plans: 11
+  total_plans: 15
   completed_plans: 11
-  percent: 100
+  percent: 73
 ---
 
 # Project State
@@ -707,9 +751,10 @@ Phase: 43 of 46 (Feature Parity Tables, Grounded Audit) — CLOSED 2026-09-18, 4
   renders SC1/SC2/SC3 `## Verdict: PASS` and SC4 `## Verdict: PARTIAL`. SPEED-01/SPEED-02 both ticked
   `[x]`/Validated. Phase 42 (Core Docs Refresh) — CLOSED 2026-09-17, 4/4 plans complete, DOCS-01/02/03
   Validated (retained here for continuity). Documentation track (Phases 42-43) is now FULLY CLOSED —
-  DOCS-01..05 all Validated. Test Suite Speed track's next step is Phase 45 (Test Execution
-  Speedups), not yet planned (`/gsd:plan-phase 45`) — inherits an unmodified `build.gradle.kts`/
-  `gradle.properties` and the real, committed `scripts/blanket-gate.sh`. Both tracks were independent
+  DOCS-01..05 all Validated. Phase 45 (Test Execution Speedups — Flake Fix, JUnit5
+  Parallel, Configuration Cache) — PLANNED 2026-09-18, 4 plans across 3 waves committed, zero executed;
+  SPEED-03/04/05 all still `[ ]`/Pending, and only plan 45-04 (CLOSING) may tick them. It inherits an
+  unmodified `build.gradle.kts`/`gradle.properties` and the real, committed `scripts/blanket-gate.sh`. Both tracks were independent
   starting points; the Documentation track has no further phases scheduled in this milestone.
 Plan: 43-04 (CLOSING) — COMPLETE (Audit notes, stale-path repair, `43-GATE-EVIDENCE.md`, DOCS-04/05
   bookkeeping — Phase 43 fully closed, 4/4 plans)

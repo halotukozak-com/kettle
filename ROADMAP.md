@@ -165,7 +165,7 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
 - [x] Phase 44: Blanket Gate Consolidation & Worktree Parallelism (3/3 plans) — completed 2026-09-17,
   SC1-3 PASS/SC4 PARTIAL (an approximate 1.94x/1.45x speedup measured, no clean green completion in three
   real attempts), SPEED-01/02 Validated
-- [ ] Phase 45: Test Execution Speedups (Flake Fix, JUnit5 Parallel, Config Cache) — TBD plans
+- [ ] Phase 45: Test Execution Speedups (Flake Fix, JUnit5 Parallel, Config Cache) — 4 plans (0/4 plans)
 - [ ] Phase 46: dotc Context-Reuse Canary Spike (High-Risk, Canary-Gated) — TBD plans
 
 Two independent, parallel tracks, neither touching the other's files: Documentation (Phases 42-43,
@@ -325,7 +325,23 @@ kettle-gradle-plugin's network-dependent fixture-probe tests.
      configuration-cache report showing zero unresolved "not compatible" problems.
   4. A second consecutive `--configuration-cache` build reuses the cached configuration, confirmed by a
      real "Reusing configuration cache" log line, not just a first-build success.
-**Plans**: TBD
+**Plans**: 4 plans, 3 waves (the flake fix and the JUnit5-parallel work share zero files and run in
+parallel; the configuration-cache work follows them because its report-driven fixes may land in the same
+build files, and its real `check` runs should exercise the final configuration; the closing plan gates on
+all three)
+- [ ] 45-01-PLAN.md — `DerivedTastyLoadSweep` from JVM-singleton `object` to per-test-class closeable
+  instance, plus a real N=5 repeat-execution proof of the combined
+  `:kettle-tasty-emitter:test :kettle-testkit:test` invocation (SPEED-03, wave 1)
+- [ ] 45-02-PLAN.md — JUnit5 class-level parallel execution for `kettle-model`/`kettle-mapper`/
+  `kettle-metadata-frontend` only, with a measured sequential baseline, a measured after wall clock, and
+  an N=5 zero-new-flakes check; `kettle-gradle-plugin`/`kettle-testkit`/`kettle-compiler-plugin` provably
+  untouched (SPEED-04, wave 1)
+- [ ] 45-03-PLAN.md — enumerate the real configuration-cache problems from Gradle's own report, fix them,
+  opt in via `gradle.properties`, then prove SC3 (zero unresolved problems over the real `check`) and SC4
+  (a second consecutive build printing `Reusing configuration cache.`) (SPEED-05, wave 2)
+- [ ] 45-04-PLAN.md — CLOSING: the full both-legs `scripts/blanket-gate.sh` run with
+  `--configuration-cache` engaged, `45-GATE-EVIDENCE.md` (SC1-SC4 measured verdicts, git-computed frozen
+  boundary), then the SPEED-03/04/05 bookkeeping call (wave 3)
 
 ### Phase 46: dotc Context-Reuse Canary Spike (High-Risk, Canary-Gated)
 **Goal**: A real, measured go/no-go verdict exists on reusing a single `dotc` `Context` across
@@ -403,7 +419,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 4/4            | Complete    | 2026-09-17 |
 | 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 4/4            | Complete    | 2026-09-18 |
 | 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 3/3            | Complete    | 2026-09-17 |
-| 45. Test Execution Speedups                           | v1.6      | 0/TBD          | Not started | -          |
+| 45. Test Execution Speedups                           | v1.6      | 0/4            | In Progress | -          |
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
