@@ -47,9 +47,20 @@ existing file, not a rewrite of its current "Delivery mechanisms — status tabl
   (`project_kettle_full_docs_request`), exactly as Phase 42 already established for ARCHITECTURE.md/USAGE.md/
   MODULES.md.
 
+### Table column format (user decision, 2026-09-18, mid-execution)
+- Two columns only: **Construct** and **Mechanism-or-Reason** — no separate Evidence column. The citation
+  (GATE-EVIDENCE.md path or source file path + symbol) is woven directly into the Mechanism-or-Reason cell,
+  typically as a trailing parenthetical, rather than living in its own wide column.
+- This still satisfies SC1/SC2's literal grounding requirement — a real, locatable citation is still present
+  in every row — it just changes where that citation lives visually. Do not interpret this as license to
+  drop citations; it's a formatting change, not a scope reduction.
+- Applies to BOTH tables (Supported, and Unsupported/Deferred/Out-of-Scope) for consistency.
+- Plan 43-01's already-committed rows (Core shapes, Real-world validation, Extended fidelity, Context
+  parameters & Mirror) were written in the OLD 3-column format before this decision and need reformatting to
+  match. Plans 43-02/43-03/43-04 (not yet executed at the time of this decision) need their embedded row
+  templates updated to the 2-column format before execution.
+
 ### Claude's Discretion
-- Exact column set beyond Construct/Mechanism-or-Reason/Evidence (e.g. whether to add a "Since" version
-  column).
 - Exact category ordering and heading names, as long as they map recognizably to
   `.planning/FEATURE-PARITY.md`'s own section structure.
 - How to handle a construct that shipped in one milestone and was then deepened/extended in a later one
