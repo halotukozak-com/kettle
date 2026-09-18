@@ -341,3 +341,74 @@ four stale-path repairs recorded above.
 
 See `43-04-SUMMARY.md` for the DOCS-04/DOCS-05 bookkeeping call this gate document's own SC1-SC3 `PASS`
 verdicts back.
+
+---
+
+## Addendum: 2026-09-18 — GSD-agnostic citation follow-up
+
+Post-close follow-up per the user's 2026-09-18 "GSD-agnostic citations" decision recorded in
+`43-CONTEXT.md`: `docs/FEATURE_PARITY.md`'s two new tables (`## Supported Kotlin constructs`, `## Unsupported,
+deferred, and out-of-scope constructs`) should not require a public reader to trust or understand Kettle's own
+internal `.planning/` process directory to verify a product claim. This addendum documents that follow-up
+work; it does not reopen or amend anything above this line.
+
+**What changed.** Every row in the two tables that cited a `.planning/.../*-GATE-EVIDENCE.md`,
+`.planning/.../*-SPIKE-VERDICT.md`, `.planning/PROJECT.md`, or `.planning/FEATURE-PARITY.md` path was checked
+for a real product-level equivalent — a permanent test class, a mapper/emitter source file, or an
+`UnsupportedConstruct` enum entry in `kettle-model/src/main/kotlin/dev/kettle/model/intermediate/
+UnsupportedFeature.kt` — by reading the cited planning document (or, for enum-backed rows, grepping
+`kettle-mapper`/`kettle-model` source for the matching refusal call site) to find what it actually measured or
+referenced. Where one existed, the `.planning/` half of the citation was dropped or replaced; where none
+existed, the row's original `.planning/` citation was left untouched and the construct was instead named in a
+new `### Citations still pending a permanent product-level artifact` subsection, so the gap is visible rather
+than silently kept or silently dropped.
+
+**Exact counts.**
+
+- 72 `.planning/`-citing rows/lines existed in `docs/FEATURE_PARITY.md` before this work (`grep -c
+  '\.planning/' docs/FEATURE_PARITY.md`); of those, 60 lines (75 citation occurrences) were inside the two new
+  tables added by this phase — the remaining 12 were in the pre-existing, out-of-scope "Delivery mechanisms —
+  status table" and "Shipped and validated, in detail" sections (lines 1-72), which this follow-up did not
+  touch, per the original phase's own locked scope boundary.
+- Of the 60 in-scope citations: **28** were resolved by dropping a redundant `.planning/.../*-GATE-EVIDENCE.md`
+  half from a row that already also cited a real product-level file alongside it (e.g. an
+  `*AcceptanceTest.kt`, a `UnsupportedFeature.kt` enum entry) — no research needed, just removal of the
+  now-redundant internal half.
+- **16** were resolved by reading the cited `.planning/` document (a `GATE-EVIDENCE.md`, a `SPIKE-VERDICT.md`,
+  or grepping the source tree for the matching `UnsupportedConstruct` usage) and substituting a newly
+  identified real product-level file — a permanent test class in ~10 cases (e.g.
+  `DifferentialEquivalenceTest.kt`, `ConsumerTransformAcceptanceTest.kt`, `FBoundAcceptanceTest.kt`,
+  `InnerClassConsumerProofTest.kt`, `ShadowMavenRepoProbeTest.kt`, `SbtMajorVersionSplitProbeTest.kt`), a
+  source-level diagnostic/enum entry in the remaining cases (e.g. `Scala3TypeMapping.kt`'s
+  `HIGHER_KINDED_TYPE`, `UnsupportedFeature.kt`'s `CONTEXT_RECEIVER_OR_RAISE`, `AsmClassFacts.kt`), and one row
+  (the Scala 3 LTS/latest matrix-legs claim) to the root `gradle.properties`'s `kettleScalaLtsVersion`/
+  `kettleScalaLatestVersion` properties rather than to either milestone's `GATE-EVIDENCE.md`.
+- **16** rows had no product-level equivalent to point to (the claim was only ever established through
+  planning-process research, an informal aside inside a differently-scoped test, or a not-yet-built future
+  feature) and were left citing their original `.planning/` path, with the construct additionally named in the
+  new pending subsection: compiler contracts, `@DslMarker` scope isolation, Kotlin Multiplatform
+  `expect`/`actual`, full Java-interop annotation semantics, unnamed context receivers, a consumer-side `dotc`
+  plugin reading `@Metadata`, Scala 2 to TASTY generation, nested plain-class `val` accessor naming, the
+  applied class-path mixin-parent case, function-literal-with-receiver DSL ergonomics, `suspend` function
+  support as a future feature, `org.http4k.lens.Path` companion factory construction, JSON body auto-derivation
+  through `http4k-format-jackson`'s non-inline path, Metals/BSP-visible derived symbols, a `doctor`/dry-run
+  diagnostic subcommand, and `.klib` as an input.
+- Every one of the 44 replacement file paths (28 + 16, some files reused across multiple rows so 36 distinct
+  paths) was verified present with `test -f` before being written into the doc.
+- Net result: `grep -c '\.planning/' docs/FEATURE_PARITY.md` went from 72 to 46 — the 12 pre-existing,
+  out-of-scope citations (unchanged), plus 16 in-table citations left in place for rows with no product-level
+  equivalent, plus 18 citations inside the new pending subsection itself (which necessarily repeats each
+  pending row's `.planning/` fallback so a reader can see what's still being relied on). Zero leftover
+  unintentional `.planning/` citations remain in the two tables outside of what the pending subsection
+  explicitly flags.
+
+**Requirements/traceability note.** DOCS-04 and DOCS-05 remain validly `Validated` in `REQUIREMENTS.md`. This
+follow-up did not change what was grounded, how many rows exist, any construct's name, or any
+Mechanism-or-Reason sentence's substance — it only changed which artifact TYPE each citation points to
+(preferring a real product source/test file over an internal planning-process document wherever one exists),
+plus made explicit, for the first time, exactly which rows still lack a permanent product-level artifact.
+`.planning/ROADMAP.md`, `.planning/REQUIREMENTS.md`, and `.planning/STATE.md` were not touched by this
+follow-up.
+
+**Commits:** `704d3d0b` (Supported constructs table), `ecb6a8f5` (Unsupported/Deferred tables), `85f4a071`
+(new pending-citations subsection).
