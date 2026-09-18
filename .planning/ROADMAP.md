@@ -160,7 +160,8 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
 
 - [x] Phase 42: Core Docs Refresh (ARCHITECTURE/USAGE/MODULES) — 4 plans (4/4 plans) — completed
   2026-09-17, DOCS-01/02/03 Validated
-- [ ] Phase 43: Feature Parity Tables (Grounded Audit) — 4 plans
+- [x] Phase 43: Feature Parity Tables (Grounded Audit) — 4 plans (4/4 plans) — completed 2026-09-18,
+  SC1-SC4 PASS, DOCS-04/05 Validated
 - [x] Phase 44: Blanket Gate Consolidation & Worktree Parallelism (3/3 plans) — completed 2026-09-17,
   SC1-3 PASS/SC4 PARTIAL (an approximate 1.94x/1.45x speedup measured, no clean green completion in three
   real attempts), SPEED-01/02 Validated
@@ -259,10 +260,13 @@ sequential — no two can run concurrently)
   Out-of-scope citing `.planning/FEATURE-PARITY.md` only) resolved exactly as specified, stale conflated
   context-receivers/Raise-DSL tracker row deliberately not copied; DOCS-05 deliberately left `[ ]` per this
   plan's own instruction (43-04 CLOSING makes that bookkeeping call); see `43-03-SUMMARY.md`.
-- [ ] 43-04-PLAN.md — CLOSING: Audit-notes subsection (four caught discrepancies + justified omissions),
+- [x] 43-04-PLAN.md — CLOSING: Audit-notes subsection (five caught discrepancies + justified omissions),
   repair of four stale evidence paths in the pre-existing delivery table, `43-GATE-EVIDENCE.md` with
   committed citation-check and construct-cross-reference transcripts, then the DOCS-04/05 bookkeeping call
-  (DOCS-04/05, wave 4)
+  (DOCS-04/05, wave 4) — COMPLETE 2026-09-18: SC1-SC4 all measured `## Verdict: PASS` (57 supported rows,
+  38 unsupported rows, 106 citations checked with one intentional placeholder unresolved, 195-entry SC3
+  cross-reference with 0 UNACCOUNTED, five named discrepancies D1-D5 plus four repaired stale citation
+  paths); DOCS-04/05 ticked Validated; see `43-04-SUMMARY.md`, `43-GATE-EVIDENCE.md`.
 
 ### Phase 44: Blanket Gate Consolidation & Worktree Parallelism
 **Goal**: The milestone-end blanket gate runs faster without losing coverage — one `check` command per
@@ -397,7 +401,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 5/5            | Complete    | 2026-09-17 |
 | 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 4/4            | Complete    | 2026-09-17 |
-| 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 3/4            | In Progress | -          |
+| 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 4/4            | Complete    | 2026-09-18 |
 | 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 3/3            | Complete    | 2026-09-17 |
 | 45. Test Execution Speedups                           | v1.6      | 0/TBD          | Not started | -          |
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 0/TBD          | Not started | -          |
