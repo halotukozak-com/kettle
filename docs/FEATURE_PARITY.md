@@ -176,6 +176,29 @@ third-party library rather than a synthetic fixture alone.
 re-grouping of the rows above, not additional coverage: every construct it names appears either in the tables
 above or in the unsupported tables below.
 
+## Unsupported, deferred, and out-of-scope constructs
+
+Constructs Kettle does not support, split by whether the boundary is permanent or a v2 candidate. Each row
+cites where the reason is recorded.
+
+### Out-of-scope (permanent)
+
+| Construct | Reason |
+|---|---|
+| Coroutines and `suspend` functions | No Scala 3 equivalent exists; representing them means an open-ended continuation-passing-style transform (`.planning/FEATURE-PARITY.md` § Out of Scope; `kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt` `SUSPEND_FUNCTION`) |
+| Reified type parameters (`inline fun <reified T>`) | Reification happens entirely by inlining the function's source at every call site, a compiler-internal mechanism with no TASTY shape a Scala caller could ever trigger (`.planning/FEATURE-PARITY.md` § Extended Fidelity; `kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt` `REIFIED_TYPE_PARAMETER`; `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ReifiedTypeParameterAcceptanceTest.kt`) |
+| Compiler contracts (`contract { ... }`) | A compiler-internal smart-cast hint with zero bytecode or TASTY representation of any kind (`.planning/FEATURE-PARITY.md` § Out of Scope) |
+| `@DslMarker` scope isolation | It restricts which implicit receiver is visible inside a nested lambda-with-receiver; Scala 3 has no implicit-receiver-scoped lambda body to restrict (`.planning/FEATURE-PARITY.md` § Out of Scope) |
+| Kotlin Multiplatform constructs (`expect`/`actual`) | The project is explicitly JVM-only (`.planning/FEATURE-PARITY.md` § Out of Scope; `.planning/PROJECT.md` § Out of Scope) |
+| Full Java-interop annotation semantics (`@JvmStatic`, `@JvmName`, and friends) | These target `javac`-facing interop, not a Scala 3 caller (`.planning/FEATURE-PARITY.md` § Out of Scope) |
+| Higher-kinded-type emulation (`Kind<F, A>`) | A historical pre-0.11 Arrow pattern that current Arrow no longer uses (`.planning/FEATURE-PARITY.md` § Out of Scope) |
+| Byte-for-bit Scala `lazy val` reconstruction | A plain forwarding getter is functionally correct for a caller, so the bit-level shape buys nothing (`.planning/FEATURE-PARITY.md` § Out of Scope) |
+| Unnamed context receivers (`context(Foo)`) | Deprecated upstream; the pinned Kotlin release ships named context parameters instead, which are supported (`.planning/FEATURE-PARITY.md` § Context Parameters & Mirror Support) |
+| Unsigned-arithmetic semantics (overflow, unsigned comparison and division) | Only the raw round-trip value ships — a Scala consumer receives the raw bits kotlinc's own unsigned operation produced, nothing more (`.planning/FEATURE-PARITY.md` § Extended Fidelity; `.planning/FEATURE-PARITY.md` § Out of Scope) |
+| A consumer-side Scala 3 compiler plugin reading `@Metadata` directly | A closed architectural door: a `dotc` plugin phase runs after the frontend has already fixed the classpath and loaded dependency symbols, so it physically cannot inject Kotlin TASTY at that point (`.planning/PROJECT.md` § Out of Scope) |
+| A scala-cli-native in-process integration | scala-cli exposes no post-resolution extension point by design; the supported answer is exporting to sbt or Mill and using the matching Kettle plugin (`.planning/PROJECT.md` § Out of Scope; `.planning/milestones/v1.3-phases/26-foundation-spikes-sbt-mill-scope-lock/26-SPIKE-VERDICT.md`) |
+| Scala 2 to TASTY generation | A separate, still-unstarted generation path; a sequencing choice rather than a rejection (`.planning/FEATURE-PARITY.md` § Out of Scope; `.planning/PROJECT.md` § Out of Scope) |
+
 ## Deferred (explicit, with reasons)
 
 | Item | Why deferred |
