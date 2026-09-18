@@ -103,6 +103,38 @@ proving the construct is cited instead.
 | Nested case classes as companion-object members (`Either.Left`/`Right`, `Ior.Both`) | Nested classes are emitted as members of their owner's companion, preserving the Kotlin nesting path | `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedClassShapeAcceptanceTest.kt` |
 | Unsupported-construct handling | Any construct Kettle cannot represent is skipped with a located, categorized diagnostic rather than silently mis-emitted | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/UnsupportedFeatureSkipAcceptanceTest.kt`, `kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt` |
 
+### Extended fidelity
+
+| Construct | Mechanism | Evidence |
+|---|---|---|
+| Default and named parameters | Trailing-run defaults forward via `INVOKESTATIC` to kotlinc's real `$default` method, and named arguments read the real TASTY parameter names | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DefaultArgumentAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NamedArgumentAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ConstructorDefaultAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/CopyPartialApplicationAcceptanceTest.kt` |
+| Operator overloading (`operator fun`) | Patches a real, executable Scala-callable alias (`+`, `-`, `*`, `apply`, `update`, ...) onto the host class, forwarding to the unchanged plain-named method | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/OperatorOverloadAcceptanceTest.kt` |
+| Nullable types (`T?`) | Plain `T` for reference types; a nullable primitive boxes to its real `java.lang` wrapper | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NullableTypeAcceptanceTest.kt` |
+| Delegated properties | Delegated `val`/`var` fall back to invoking the real getter/setter when no same-named backing field exists | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DelegatedPropertyAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MutablePropertyAcceptanceTest.kt` |
+| Mutable class-body `var` properties | Real `PUTFIELD`/`INVOKEVIRTUAL` write-side backing under the NameTransformer-encoded JVM setter name | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MutablePropertyAcceptanceTest.kt` |
+| Companion factory patterns | A companion `operator fun invoke(...)` reuses the operator-alias mechanism to become a Scala `apply` | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/CompanionFactoryAcceptanceTest.kt` |
+| `internal` visibility modifier | Declaration lists are filtered to public members only, so `internal` members are absent from the emitted TASTY entirely | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InternalVisibilityAcceptanceTest.kt` |
+| `@JvmInline value class` (top-level function, primitive or `String` underlying) | Erased everywhere to the underlying type, with a classfile-prefix plus erased-descriptor scan resolving kotlinc's mangled method name | `.planning/milestones/v1.1-phases/17-value-classes-unsigned-primitives/17-04-GATE-EVIDENCE.md`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassAcceptanceTest.kt` |
+| Unsigned primitives (`UInt`/`ULong`/`UByte`/`UShort`) | Ride the value-class erase-and-mangle mechanism unchanged, erasing to the signed underlying type (raw round-trip value only) | `.planning/milestones/v1.1-phases/17-value-classes-unsigned-primitives/17-04-GATE-EVIDENCE.md`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/UnsignedPrimitiveAcceptanceTest.kt` |
+| Function literals with receiver (`T.() -> R`) — functional use | An ordinary Scala lambda, with the receiver folded into the leading positional parameter | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FunctionLiteralWithReceiverAcceptanceTest.kt` |
+| Callable/property references used as function values | Compile to a synthetic `kotlin.jvm.functions.FunctionN`, callable as an ordinary Scala lambda | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/CallableReferenceAcceptanceTest.kt` |
+| Functional interfaces (`fun interface`, SAM) | An ordinary single-abstract-method JVM interface, with Scala 3's own SAM conversion doing the rest | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FunInterfaceAcceptanceTest.kt` |
+| Type aliases (`typealias`) | A monomorphic top-level alias is emitted as a real Scala 3 top-level `type` alias | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/TypeAliasAcceptanceTest.kt` |
+| Interface delegation (`class X : Y by z`) | kotlinc's own delegated-member forwarders pass extraction unchanged, and the synthetic delegate field is dropped | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InterfaceDelegationAcceptanceTest.kt` |
+| Multiple upper bounds (`where T : A, T : B`) — emission | Emits a real Scala 3 intersection upper bound that `scalac` unpickles and typechecks; the all-interface runtime round trip stays deferred (see the Deferred table) | `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/IntersectionBoundShapeAcceptanceTest.kt` |
+| Generic-constructor type-argument inference | The primary constructor's type-parameter clause is pickled as a shared back-reference to the class's own type-parameter symbol | `.planning/milestones/v1.1-phases/16-generic-constructor-type-inference-f-bounds/16-04-GATE-EVIDENCE.md`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/GenericConstructorInferenceAcceptanceTest.kt` |
+| Single-level `inner class` | The outer instance is folded into the primary constructor as a leading value parameter | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassAcceptanceTest.kt`, `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/InnerClassShapeAcceptanceTest.kt` |
+
+### Context parameters and Mirror support
+
+| Construct | Mechanism | Evidence |
+|---|---|---|
+| Context parameters (`context(name: Type)`) | Emits a leading Scala 3 `using` clause that a caller satisfies with a `given` or an explicit `using` argument | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ContextParameterAcceptanceTest.kt` |
+| Context parameter combined with an extension receiver | Both the context clause and the receiver are populated on the same definition and execute together | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ContextParameterAcceptanceTest.kt` |
+| `data class` `Mirror` support | Scala 3's own typer synthesizes `Mirror.Product` from the case-class shape Kettle already emits, with no Mirror-specific code | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MirrorAcceptanceTest.kt` |
+| Sealed-hierarchy `Mirror` support | Scala 3's own typer synthesizes `Mirror.Sum`, proven for flat and nested/multi-level hierarchies | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MirrorAcceptanceTest.kt` |
+| `enum class` Mirror-adjacent scaffolding (partial) | `MirroredMonoType`/`values`/`valueOf`/`fromOrdinal` scaffolding ships for `scala.reflect.Enum`; a full `Mirror.Sum` for a Kotlin `enum class` is narrower than the sealed-hierarchy proof and is not claimed | `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumShapeAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SimpleEnumAcceptanceTest.kt` |
+
 ## Deferred (explicit, with reasons)
 
 | Item | Why deferred |
