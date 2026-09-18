@@ -70,6 +70,39 @@ Every status below cites either a requirement ID (traceable in `.planning/REQUIR
   --sbt|--mill` then the corresponding Kettle plugin, driven end-to-end by `ScalaCliExportSbtTest` /
   `ScalaCliExportMillTest` on every test run.
 
+## Supported Kotlin constructs
+
+Every Kotlin construct Kettle supports, the one-sentence mechanism behind it, and a real evidence file. Rows
+are grouped by construct category. Where a `GATE-EVIDENCE.md` file exists for the construct's own work it is
+cited; where none exists (that convention started partway through v1.1), the real acceptance-test source file
+proving the construct is cited instead.
+
+### Core shapes
+
+| Construct | Mechanism | Evidence |
+|---|---|---|
+| `class`/`interface` + inheritance | Emits a Scala 3 `class`/`trait` carrying the real inheritance edges | `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassShapeAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InheritanceAndVarianceAcceptanceTest.kt` |
+| Generics with `in`/`out` variance | Maps to Scala 3 `-`/`+` declaration-site variance | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InheritanceAndVarianceAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/GenericSignatureAcceptanceTest.kt` |
+| Top-level functions/properties | Emits Scala 3 top-level defs directly, with no synthetic wrapper class exposed to the caller | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/TopLevelAndObjectAcceptanceTest.kt` |
+| `object` / companion `object` | Emits a Scala 3 `object` with correct companion linkage | `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ObjectShapeAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/TopLevelAndObjectAcceptanceTest.kt` |
+| `data class` | Emits a Scala 3 case class with `copy`/`equals`/`hashCode`/`unapply` | `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassShapeAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassUnapplyAcceptanceTest.kt` |
+| `enum class` | Emits a Scala 3 `enum` (`scala.reflect.Enum`, `values`/`valueOf`/`fromOrdinal`) | `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumShapeAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SimpleEnumAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/EnumClassCaseAcceptanceTest.kt` |
+| `sealed class`/`sealed interface` | Emits a Scala 3 `sealed trait` plus its case-class hierarchy, giving real compiler-checked exhaustiveness | `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SealedShapeAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SealedHierarchyAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MultiFileSealedHierarchyAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NestedSealedHierarchyAcceptanceTest.kt` |
+| Extension functions (`fun T.foo()`) | Emits Scala 3 extension methods, callable with dot syntax | `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ExtensionShapeAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionAmbiguityAcceptanceTest.kt` |
+| Method bodies (control flow) | Emits a body-less `DEFDEF` that drives the caller's typechecking while real execution dispatches to kotlinc's own already-correct `.class` bytecode | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MethodBodyAcceptanceTest.kt`, `kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt` |
+| `when` over a sealed hierarchy | Compiles to a genuine Scala 3 `match` with real compiler-checked exhaustiveness | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/WhenOverSealedAcceptanceTest.kt` |
+
+### Real-world validation (Arrow)
+
+| Construct | Mechanism | Evidence |
+|---|---|---|
+| A real Scala 3 project depending on a Kettle-built Kotlin library end-to-end | `scalac` resolves and typechecks through the generated TASTY with no Java-interop fallback | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowModuleCompileSmokeTest.kt`, `examples/arrow-showcase/` |
+| Arrow's stable core surface (`Either`/`Option`/`Ior`, extensions, generics with variance) | Compiles and executes against real, unmodified Arrow source | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowEitherAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowOptionAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowIorAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ArrowExtensionFunctionAcceptanceTest.kt` |
+| Module/companion facade classes at runtime | Synthesized facade classes carry a real `MODULE$` field, so a Scala caller's static dispatch resolves at execution time | `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ModuleFacadeRuntimeBackingTest.kt` |
+| Applied generics and method-level type parameters | Applied type constructors and method-level type parameters are pickled directly, unblocking real generic signatures | `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AppliedGenericShapeAcceptanceTest.kt` |
+| Nested case classes as companion-object members (`Either.Left`/`Right`, `Ior.Both`) | Nested classes are emitted as members of their owner's companion, preserving the Kotlin nesting path | `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedClassShapeAcceptanceTest.kt` |
+| Unsupported-construct handling | Any construct Kettle cannot represent is skipped with a located, categorized diagnostic rather than silently mis-emitted | `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/UnsupportedFeatureSkipAcceptanceTest.kt`, `kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt` |
+
 ## Deferred (explicit, with reasons)
 
 | Item | Why deferred |
