@@ -160,7 +160,7 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
 
 - [x] Phase 42: Core Docs Refresh (ARCHITECTURE/USAGE/MODULES) — 4 plans (4/4 plans) — completed
   2026-09-17, DOCS-01/02/03 Validated
-- [ ] Phase 43: Feature Parity Tables (Grounded Audit) — TBD plans
+- [ ] Phase 43: Feature Parity Tables (Grounded Audit) — 4 plans
 - [x] Phase 44: Blanket Gate Consolidation & Worktree Parallelism (3/3 plans) — completed 2026-09-17,
   SC1-3 PASS/SC4 PARTIAL (an approximate 1.94x/1.45x speedup measured, no clean green completion in three
   real attempts), SPEED-01/02 Validated
@@ -229,7 +229,18 @@ planning prose that sometimes ticks early.
   4. At least one grounding check catches and corrects a row that would have been wrong if copied straight
      from planning prose (per `project_kettle_requirements_bug`'s tracked pattern) — or the audit states
      explicitly that zero such discrepancies were found, not silently skipped.
-**Plans**: TBD
+**Plans**: 4 plans, 4 waves (every plan edits the same file, `docs/FEATURE_PARITY.md`, so they are strictly
+sequential — no two can run concurrently)
+- [ ] 43-01-PLAN.md — new `## Supported Kotlin constructs` section: Core shapes, Real-world validation,
+  Extended fidelity, Context parameters and Mirror support (38 rows, DOCS-04, wave 1)
+- [ ] 43-02-PLAN.md — Supported section completed: Consumer-side derivation and Engine fidelity/interop
+  fixes (19 rows, v1.2 through v1.5), plus the interop-pain-points cross-reference note (DOCS-04, wave 2)
+- [ ] 43-03-PLAN.md — new `## Unsupported, deferred, and out-of-scope constructs` section with two
+  sub-buckets: Out-of-scope (permanent, 13 rows) and Deferred (v2, 25 rows) (DOCS-05, wave 3)
+- [ ] 43-04-PLAN.md — CLOSING: Audit-notes subsection (four caught discrepancies + justified omissions),
+  repair of four stale evidence paths in the pre-existing delivery table, `43-GATE-EVIDENCE.md` with
+  committed citation-check and construct-cross-reference transcripts, then the DOCS-04/05 bookkeeping call
+  (DOCS-04/05, wave 4)
 
 ### Phase 44: Blanket Gate Consolidation & Worktree Parallelism
 **Goal**: The milestone-end blanket gate runs faster without losing coverage — one `check` command per
@@ -364,7 +375,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 5/5            | Complete    | 2026-09-17 |
 | 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 4/4            | Complete    | 2026-09-17 |
-| 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 0/TBD          | Not started | -          |
+| 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 0/4            | Planned     | -          |
 | 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 3/3            | Complete    | 2026-09-17 |
 | 45. Test Execution Speedups                           | v1.6      | 0/TBD          | Not started | -          |
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 0/TBD          | Not started | -          |
