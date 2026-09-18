@@ -2,16 +2,21 @@
 gsd_state_version: 1.0
 milestone: v1.6
 milestone_name: Docs & Test Speed
-status: "Phase 43 (Feature Parity Tables, Grounded Audit) IN PROGRESS -- plan 43-02 COMPLETE 2026-09-18,
-  2/4 plans. `docs/FEATURE_PARITY.md`'s `## Supported Kotlin constructs` section now spans all six
+status: "Phase 43 (Feature Parity Tables, Grounded Audit) IN PROGRESS -- plan 43-03 COMPLETE 2026-09-18,
+  3/4 plans. `docs/FEATURE_PARITY.md`'s `## Supported Kotlin constructs` section now spans all six
   subsections: Core shapes (10 rows), Real-world validation/Arrow (6 rows), Extended fidelity (17 rows),
   Context parameters and Mirror support (5 rows), Consumer-side derivation (4 rows), Engine fidelity and
-  interop fixes (15 rows) -- 57 grounded rows total plus the JVM-interop-pain-points cross-reference note,
-  every citation confirmed present on disk, zero pre-existing lines of the file changed across either plan.
-  The enclosing-class-type-parameter-bound construct was placed in the SUPPORTED table, resolving
-  43-RESEARCH.md open question 3 against `37-GATE-EVIDENCE.md`'s own SC1 PASS verdict. DOCS-04 deliberately
-  left `[ ]` per this plan's own instruction -- plan 43-04 (CLOSING) owns that bookkeeping call. Next: plan
-  43-03 (Unsupported/Deferred tables, 38 rows). Phase 44 (Blanket Gate Consolidation & Worktree
+  interop fixes (15 rows) -- 57 grounded rows total plus the JVM-interop-pain-points cross-reference note.
+  A new `## Unsupported, deferred, and out-of-scope constructs` section now sits alongside it: Out-of-scope
+  (permanent, 13 rows) and Deferred (v2, 25 rows) -- 38 further grounded rows, 95 total across both sections,
+  every citation confirmed present on disk, zero pre-existing lines of the file changed across all four task
+  commits so far. The enclosing-class-type-parameter-bound construct was placed in the SUPPORTED table,
+  resolving 43-RESEARCH.md open question 3 against `37-GATE-EVIDENCE.md`'s own SC1 PASS verdict. All five
+  plan-locked bucket-assignment conflicts (reified type parameters/compiler contracts/`@DslMarker`, callable
+  references, unsigned-arithmetic semantics) resolved exactly per 43-03-PLAN.md's decisions 4 and 6. DOCS-04
+  and DOCS-05 both deliberately left `[ ]` per each plan's own instruction -- plan 43-04 (CLOSING) owns that
+  bookkeeping call. Next: plan 43-04 (CLOSING: audit-notes, stale-evidence repair, gate evidence, DOCS-04/05
+  bookkeeping). Phase 44 (Blanket Gate Consolidation & Worktree
   Parallelism) CLOSED 2026-09-17 -- all 3/3 plans complete. 44-GATE-EVIDENCE.md renders SC1/SC2/SC3
   `## Verdict: PASS` (coverage equivalence, real measured concurrency, real measured per-leg isolation with
   zero collision) and SC4 `## Verdict: PARTIAL` (a real, substantial approximate speedup measured --
@@ -31,13 +36,52 @@ status: "Phase 43 (Feature Parity Tables, Grounded Audit) IN PROGRESS -- plan 43
   Closure MILESTONE COMPLETE 2026-09-17 remains the prior milestone's own closing summary, retained in
   last_activity below for continuity. NEXT STEP: plan 43-03 (Documentation track) and/or
   `/gsd:plan-phase 45` (Test Suite Speed track)."
-stopped_at: Plan 43-02 COMPLETE 2026-09-18 (Supported Kotlin constructs section completed: Consumer-side
-  derivation, Engine fidelity and interop fixes -- 19 further rows, 57 total); Phase 44 CLOSED
+stopped_at: Plan 43-03 COMPLETE 2026-09-18 (Unsupported, deferred, and out-of-scope constructs section
+  added: Out-of-scope permanent 13 rows, Deferred v2 25 rows, 38 total); Phase 44 CLOSED
   2026-09-17 (plan 44-03, CLOSING -- 44-GATE-EVIDENCE.md SC1/SC2/SC3 PASS, SC4 PARTIAL, SPEED-01/02
   Validated); Phase 42 CLOSED 2026-09-17 (plan 42-04, CLOSING -- 42-GATE-EVIDENCE.md all four SC PASS,
-  DOCS-01/02/03 Validated); next step is plan 43-03 and/or Phase 45 planning
-last_updated: "2026-09-18T07:35:09.000Z"
-last_activity: 2026-09-18 — Executed plan 43-02 (autonomous, 2 tasks) top to bottom, the second plan of
+  DOCS-01/02/03 Validated); next step is plan 43-04 (CLOSING) and/or Phase 45 planning
+last_updated: "2026-09-18T09:40:08.000Z"
+last_activity: 2026-09-18 — Executed plan 43-03 (autonomous, 2 tasks) top to bottom, the third plan of
+  Phase 43 (Feature Parity Tables, Grounded Audit). Task 1 (`1996ba3d`, docs) inserted the new
+  `## Unsupported, deferred, and out-of-scope constructs` section with `### Out-of-scope (permanent)`
+  (13 rows: coroutines/`suspend`, reified type parameters, compiler contracts, `@DslMarker`, Kotlin
+  Multiplatform, full Java-interop annotations, higher-kinded-type emulation, byte-for-bit `lazy val`
+  reconstruction, unnamed context receivers, unsigned-arithmetic semantics, a consumer-side `@Metadata`-
+  reading compiler plugin, a scala-cli-native in-process integration, Scala 2 to TASTY generation). Task 2
+  (`a77714ff`, docs) appended `### Deferred (v2)` (25 rows: multi-interface-bound erasure divergence,
+  class/method-level F-bounded type parameters, five value-class deep-cut positions, abstract/interface
+  default-argument values, arbitrary-subset default-argument omission, `PermittedSubclasses` consumption,
+  nested plain-class accessor naming, generic-outer inner classes, applied class-path mixin parents,
+  function-literal-with-receiver DSL ergonomics, reflective callable/property references, the `Raise` DSL
+  surface, and six not-yet-owned/explicitly-requested v2 candidates including SUSPEND-01/PATHOF-01/
+  JSONCOMPLETION-01). Both tasks wrote the plan's own exact verbatim content in the 2-column format
+  (Construct/Reason, citation folded in). This executor split the plan's single combined `<action>` content
+  into two separate edits/commits (reverting a first single-pass insertion via `git checkout --` before
+  re-applying) to preserve one commit per task -- no content difference resulted. All five plan-locked
+  bucket-assignment conflicts resolved exactly per 43-03-PLAN.md decisions 4 and 6: reified type parameters/
+  compiler contracts/`@DslMarker` landed Out-of-scope (evidence-backed per-construct verdict overriding
+  PROJECT.md's coarser "Deferred v2+" framing); callable references split (function-value half already
+  Supported from 43-01/43-02, reflective half Deferred); unsigned-arithmetic semantics landed Out-of-scope
+  citing `.planning/FEATURE-PARITY.md` only, deliberately excluding PROJECT.md's contradictory
+  Deferred-to-v2 bullet (discrepancy D5, for 43-04 to write up). The internal tracker's stale, conflated
+  "Context receivers / `Raise` DSL (v1 only) ... not permanently excluded" row was deliberately NOT copied --
+  split correctly across three real statuses (named context parameters Supported, unnamed context receivers
+  Out-of-scope, `Raise` DSL Deferred). All evidence file paths (`UnsupportedFeature.kt`, four acceptance test
+  sources, `34.1-GATE-EVIDENCE.md`, `26-SPIKE-VERDICT.md`, `.planning/PROJECT.md`, `.planning/FEATURE-PARITY.md`,
+  `.planning/REQUIREMENTS.md`) confirmed present on disk both before insertion and via CITECHECK after each
+  task (zero new MISSING lines beyond the five pre-existing ones). `git diff --numstat` confirmed 23 + 30
+  insertions / 0 deletions across both task commits -- zero pre-existing lines of the file changed. Same
+  known-benign `grep -c "| Evidence |"` false-positive (returns 1, traces to the pre-existing, out-of-scope
+  `## Delivery mechanisms — status table` header at line 15, confirmed via `git diff` on both commits to lie
+  outside this plan's own edits) recurred as flagged in this plan's own prompt -- not a new defect. DOCS-05
+  deliberately left `[ ]` in REQUIREMENTS.md and only this plan's own `43-03-PLAN.md` line item ticked in
+  ROADMAP.md (not any phase-level checkbox) -- plan 43-04 (CLOSING) owns all phase bookkeeping. See
+  `.planning/phases/43-feature-parity-tables-grounded-audit/43-03-SUMMARY.md`. NEXT STEP: plan 43-04
+  (CLOSING: audit-notes subsection with caught discrepancies, stale-evidence-path repair, `43-GATE-EVIDENCE.md`,
+  DOCS-04/05 bookkeeping call).
+
+  2026-09-18 — Executed plan 43-02 (autonomous, 2 tasks) top to bottom, the second plan of
   Phase 43 (Feature Parity Tables, Grounded Audit). Task 1 (`1029e289`, docs) appended
   `### Consumer-side derivation` (4 rows) to `docs/FEATURE_PARITY.md`'s `## Supported Kotlin constructs`
   section -- capabilities reachable only from a plain, already-published jar with no compiler plugin
@@ -601,33 +645,34 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-Phase: 43 of 46 (Feature Parity Tables, Grounded Audit) — IN PROGRESS, 2/4 plans complete. Plan 43-02
-  completed the Supported section: `docs/FEATURE_PARITY.md`'s `## Supported Kotlin constructs` section now
-  spans all six subsections (Core shapes, Real-world validation/Arrow, Extended fidelity, Context parameters
-  and Mirror support, Consumer-side derivation, Engine fidelity and interop fixes — 57 grounded rows total).
-  Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) — CLOSED 2026-09-17, 3/3 plans complete.
-  `44-GATE-EVIDENCE.md` renders SC1/SC2/SC3 `## Verdict: PASS` and SC4 `## Verdict: PARTIAL`.
-  SPEED-01/SPEED-02 both ticked `[x]`/Validated. Phase 42 (Core Docs Refresh) — CLOSED 2026-09-17, 4/4 plans
-  complete, DOCS-01/02/03 Validated (retained here for continuity). Test Suite Speed track's next step is
-  Phase 45 (Test Execution Speedups), not yet planned (`/gsd:plan-phase 45`) — inherits an unmodified
-  `build.gradle.kts`/`gradle.properties` and the real, committed `scripts/blanket-gate.sh`. Both tracks are
-  independent starting points; neither's decisions affect the other.
-Plan: 43-02 of 43-04 — COMPLETE (Consumer-side derivation and Engine fidelity/interop fixes — 19 further
-  rows, 57 total across the Supported section)
-Status: Plan 43-02 COMPLETE 2026-09-18 — `docs/FEATURE_PARITY.md`'s Supported section is now complete: 19
-  further grounded rows (4 Consumer-side derivation, 15 Engine fidelity and interop fixes) plus the
-  JVM-interop-pain-points cross-reference note, every row's citation confirmed present on disk, zero
-  pre-existing lines of the file changed (41 insertions / 0 deletions across both task commits). Resolved
-  43-RESEARCH.md open question 3: the enclosing-class-type-parameter-bound construct placed in the SUPPORTED
-  table, citing `37-GATE-EVIDENCE.md`'s own SC1 PASS verdict — flagged for plan 43-04 as a caught
-  discrepancy against a stale `"v1.5 candidate"` source-metadata label. CITECHECK ran clean throughout (only
-  the five pre-existing, phase-start-documented MISSING lines). DOCS-04 deliberately left `[ ]` — plan 43-04
-  (CLOSING) owns that bookkeeping call. Next: plan 43-03 (Unsupported/Deferred tables — Out-of-scope 13
-  rows, Deferred 25 rows).
-Last activity: 2026-09-18 — Executed plan 43-02 (autonomous, 2 tasks) top to bottom, completing the
-  Supported-constructs section. See the frontmatter `last_activity` entry above and
-  `.planning/phases/43-feature-parity-tables-grounded-audit/43-02-SUMMARY.md` for full detail. NEXT STEP:
-  plan 43-03 (Unsupported/Deferred tables).
+Phase: 43 of 46 (Feature Parity Tables, Grounded Audit) — IN PROGRESS, 3/4 plans complete. Plan 43-03
+  added the Unsupported section: `docs/FEATURE_PARITY.md`'s new `## Unsupported, deferred, and out-of-scope
+  constructs` section now spans two subsections (Out-of-scope permanent 13 rows, Deferred v2 25 rows — 38
+  grounded rows total, 95 across both the Supported and Unsupported sections). Phase 44 (Blanket Gate
+  Consolidation & Worktree Parallelism) — CLOSED 2026-09-17, 3/3 plans complete. `44-GATE-EVIDENCE.md`
+  renders SC1/SC2/SC3 `## Verdict: PASS` and SC4 `## Verdict: PARTIAL`. SPEED-01/SPEED-02 both ticked
+  `[x]`/Validated. Phase 42 (Core Docs Refresh) — CLOSED 2026-09-17, 4/4 plans complete, DOCS-01/02/03
+  Validated (retained here for continuity). Test Suite Speed track's next step is Phase 45 (Test Execution
+  Speedups), not yet planned (`/gsd:plan-phase 45`) — inherits an unmodified `build.gradle.kts`/
+  `gradle.properties` and the real, committed `scripts/blanket-gate.sh`. Both tracks are independent
+  starting points; neither's decisions affect the other.
+Plan: 43-03 of 43-04 — COMPLETE (Unsupported, deferred, and out-of-scope constructs section — Out-of-scope
+  13 rows, Deferred v2 25 rows, 38 total)
+Status: Plan 43-03 COMPLETE 2026-09-18 — `docs/FEATURE_PARITY.md` now carries the new `## Unsupported,
+  deferred, and out-of-scope constructs` section: `### Out-of-scope (permanent)` (13 rows) and
+  `### Deferred (v2)` (25 rows), every row's citation confirmed present on disk, zero pre-existing lines of
+  the file changed (23 + 30 insertions / 0 deletions across both task commits). All five plan-locked
+  bucket-assignment conflicts (reified type parameters/compiler contracts/`@DslMarker`, split callable
+  references, unsigned-arithmetic semantics) resolved exactly per 43-03-PLAN.md decisions 4 and 6; the
+  internal tracker's stale conflated context-receivers/Raise-DSL row deliberately not copied. CITECHECK ran
+  clean throughout (only the five pre-existing, phase-start-documented MISSING lines). DOCS-05 deliberately
+  left `[ ]` — plan 43-04 (CLOSING) owns that bookkeeping call. Next: plan 43-04 (CLOSING: audit-notes
+  subsection with caught discrepancies, stale-evidence-path repair, `43-GATE-EVIDENCE.md`, DOCS-04/05
+  bookkeeping).
+Last activity: 2026-09-18 — Executed plan 43-03 (autonomous, 2 tasks) top to bottom, adding the
+  Unsupported/deferred/out-of-scope-constructs section. See the frontmatter `last_activity` entry above and
+  `.planning/phases/43-feature-parity-tables-grounded-audit/43-03-SUMMARY.md` for full detail. NEXT STEP:
+  plan 43-04 (CLOSING).
 
 Prior activity (retained for continuity):
 
