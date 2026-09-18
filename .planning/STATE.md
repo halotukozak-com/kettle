@@ -2,31 +2,69 @@
 gsd_state_version: 1.0
 milestone: v1.6
 milestone_name: Docs & Test Speed
-status: "Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) CLOSED 2026-09-17 -- all 3/3 plans
-  complete. 44-GATE-EVIDENCE.md renders SC1/SC2/SC3 `## Verdict: PASS` (coverage equivalence, real measured
-  concurrency, real measured per-leg isolation with zero collision) and SC4 `## Verdict: PARTIAL` (a real,
-  substantial approximate speedup measured -- 1.94x vs. the full 8-command ritual, 1.45x vs. the
-  redundancy-adjusted lower bound -- but no attempt achieved a clean both-legs-green completion across
-  three real full-scale runs; every failure traced to either the already-tracked TargetNameSpikeTest flake
-  or one of two newly-discovered, concurrency-specific, non-regression contention effects: a local
-  GradleRunner-teardown race, and external Maven/Gradle-Plugin-Portal HTTP 429 rate-limiting under doubled
-  concurrent network load from kettle-gradle-plugin's sbt/mill/scala-cli fixture-probe cluster). SPEED-01
-  and SPEED-02 ticked [x]/Validated in REQUIREMENTS.md (each naming 44-GATE-EVIDENCE.md; both requirements'
-  own literal wording gates on SC1-3, not SC4, per this plan's own explicit bookkeeping instruction).
-  Phase 42 (Core Docs Refresh) CLOSED 2026-09-17 -- all 4/4 plans complete, DOCS-01/02/03 Validated in
-  42-GATE-EVIDENCE.md, remains the Documentation track's own prior closing summary (retained below for
-  continuity). Documentation track's next step is Phase 43 (Feature Parity Tables), not yet planned. Test
-  Suite Speed track's next step is Phase 45 (Test Execution Speedups), not yet planned -- inherits an
-  unmodified build.gradle.kts/gradle.properties (Phase 44's own `## Frozen boundary`: zero build files
-  touched) plus the real, committed scripts/blanket-gate.sh and its own named external-rate-limiting risk.
-  v1.5 Engine Gap Closure MILESTONE COMPLETE 2026-09-17 remains the prior milestone's own closing summary,
-  retained in last_activity below for continuity. NEXT STEP: `/gsd:plan-phase 43` (Documentation track)
-  and/or `/gsd:plan-phase 45` (Test Suite Speed track)."
-stopped_at: Phase 44 CLOSED 2026-09-17 (plan 44-03, CLOSING -- 44-GATE-EVIDENCE.md SC1/SC2/SC3 PASS, SC4
-  PARTIAL, SPEED-01/02 Validated); Phase 42 CLOSED 2026-09-17 (plan 42-04, CLOSING -- 42-GATE-EVIDENCE.md
-  all four SC PASS, DOCS-01/02/03 Validated); next step is Phase 43 planning and/or Phase 45 planning
-last_updated: "2026-09-17T17:55:00.000Z"
-last_activity: 2026-09-17 — Executed plan 44-03 (CLOSING, autonomous, 3 tasks) top to bottom, after plan
+status: "Phase 43 (Feature Parity Tables, Grounded Audit) IN PROGRESS -- plan 43-01 COMPLETE 2026-09-18,
+  1/4 plans. `docs/FEATURE_PARITY.md` gained its new `## Supported Kotlin constructs` section: Core shapes
+  (10 rows), Real-world validation/Arrow (6 rows), Extended fidelity (17 rows), Context parameters and
+  Mirror support (5 rows) -- 38 grounded rows total, every Evidence cell citing a real file confirmed
+  present on disk, zero pre-existing lines of the file changed. DOCS-04 deliberately left `[ ]` per this
+  plan's own instruction -- plan 43-04 (CLOSING) owns that bookkeeping call. Next: plan 43-02 (Consumer-side
+  derivation and Engine fidelity/interop fixes, 19 rows). Phase 44 (Blanket Gate Consolidation & Worktree
+  Parallelism) CLOSED 2026-09-17 -- all 3/3 plans complete. 44-GATE-EVIDENCE.md renders SC1/SC2/SC3
+  `## Verdict: PASS` (coverage equivalence, real measured concurrency, real measured per-leg isolation with
+  zero collision) and SC4 `## Verdict: PARTIAL` (a real, substantial approximate speedup measured --
+  1.94x vs. the full 8-command ritual, 1.45x vs. the redundancy-adjusted lower bound -- but no attempt
+  achieved a clean both-legs-green completion across three real full-scale runs; every failure traced to
+  either the already-tracked TargetNameSpikeTest flake or one of two newly-discovered, concurrency-specific,
+  non-regression contention effects: a local GradleRunner-teardown race, and external
+  Maven/Gradle-Plugin-Portal HTTP 429 rate-limiting under doubled concurrent network load from
+  kettle-gradle-plugin's sbt/mill/scala-cli fixture-probe cluster). SPEED-01 and SPEED-02 ticked
+  [x]/Validated in REQUIREMENTS.md (each naming 44-GATE-EVIDENCE.md; both requirements' own literal wording
+  gates on SC1-3, not SC4, per this plan's own explicit bookkeeping instruction). Phase 42 (Core Docs
+  Refresh) CLOSED 2026-09-17 -- all 4/4 plans complete, DOCS-01/02/03 Validated in 42-GATE-EVIDENCE.md,
+  remains the Documentation track's own prior closing summary (retained below for continuity). Test Suite
+  Speed track's next step is Phase 45 (Test Execution Speedups), not yet planned -- inherits an unmodified
+  build.gradle.kts/gradle.properties (Phase 44's own `## Frozen boundary`: zero build files touched) plus
+  the real, committed scripts/blanket-gate.sh and its own named external-rate-limiting risk. v1.5 Engine Gap
+  Closure MILESTONE COMPLETE 2026-09-17 remains the prior milestone's own closing summary, retained in
+  last_activity below for continuity. NEXT STEP: plan 43-02 (Documentation track) and/or
+  `/gsd:plan-phase 45` (Test Suite Speed track)."
+stopped_at: Plan 43-01 COMPLETE 2026-09-18 (Supported Kotlin constructs section: Core shapes, Real-world
+  validation, Extended fidelity, Context parameters and Mirror support -- 38 rows); Phase 44 CLOSED
+  2026-09-17 (plan 44-03, CLOSING -- 44-GATE-EVIDENCE.md SC1/SC2/SC3 PASS, SC4 PARTIAL, SPEED-01/02
+  Validated); Phase 42 CLOSED 2026-09-17 (plan 42-04, CLOSING -- 42-GATE-EVIDENCE.md all four SC PASS,
+  DOCS-01/02/03 Validated); next step is plan 43-02 and/or Phase 45 planning
+last_updated: "2026-09-18T07:13:37.000Z"
+last_activity: 2026-09-18 — Executed plan 43-01 (autonomous, 2 tasks) top to bottom, the first plan of
+  Phase 43 (Feature Parity Tables, Grounded Audit). Task 1 (`7985992a`, docs) inserted the new
+  `## Supported Kotlin constructs` section into `docs/FEATURE_PARITY.md` immediately before
+  `## Deferred (explicit, with reasons)`, with `### Core shapes` (10 rows) and
+  `### Real-world validation (Arrow)` (6 rows) mirroring every construct in the internal
+  `.planning/FEATURE-PARITY.md` tracker's own `## Core Shapes`/`## Real-World Validation` tables. Task 2
+  (`42aaf49e`, docs) appended `### Extended fidelity` (17 rows) and
+  `### Context parameters and Mirror support` (5 rows), deliberately excluding not-yet-shipped constructs
+  (reified generics, coroutines/`suspend`, contracts, `@DslMarker`, Scala 2->TASTY, BOUNDS-01/02) reserved
+  for plan 43-03's Unsupported/Deferred tables. Both tasks wrote the plan's own exact verbatim content
+  (locked planning decisions: three-column Construct/Mechanism/Evidence, no version column, backticked
+  real-file-path Evidence citations only); all 34 distinct evidence file paths across both tasks confirmed
+  present on disk both before insertion and via the phase's own CITECHECK grep pipeline after each task
+  (zero new MISSING lines beyond the five pre-existing, phase-start-documented ones). `git diff --numstat`
+  confirmed 65 insertions / 0 deletions across both task commits -- zero pre-existing lines of the file
+  changed. One process note (not a content deviation): after both task commits landed cleanly, an external
+  process (IDE/editor auto-format-on-save, not this executor's own action) reformatted the entire
+  working-tree copy of `docs/FEATURE_PARITY.md` -- including pre-existing lines outside this plan's own
+  scope -- leaving it uncommitted; reverted via `git checkout -- docs/FEATURE_PARITY.md` to restore the
+  verified, plan-compliant committed state before proceeding, and flagged in `43-01-SUMMARY.md` for later
+  43-0x plans touching the same file. A second hazard encountered: `gsd-tools roadmap update-plan-progress
+  43` corrupted the Progress table's Phase 43 row (dropped the milestone column, misaligned cells) --
+  reverted and the row hand-edited instead (1/4, In Progress), consistent with this project's own
+  documented history of `gsd-tools` state/roadmap-mutating commands corrupting hand-formatted files.
+  DOCS-04 deliberately left `[ ]` in REQUIREMENTS.md and no phase-level ROADMAP checkbox flipped (only the
+  43-01-PLAN.md line item ticked, matching the established per-plan-not-per-phase pattern from Phases 42/44)
+  -- plan 43-04 (CLOSING) owns all phase bookkeeping. See
+  `.planning/phases/43-feature-parity-tables-grounded-audit/43-01-SUMMARY.md`. NEXT STEP: plan 43-02
+  (Consumer-side derivation and Engine fidelity/interop fixes, 19 rows).
+
+  2026-09-17 — Executed plan 44-03 (CLOSING, autonomous, 3 tasks) top to bottom, after plan
   44-02's own smoke-tested `scripts/blanket-gate.sh` landed. Task 1 (`02e62814`, feat) ran the real
   mechanism at full scale THREE times (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`, real
   `check --rerun-tasks` on both Scala legs concurrently, real defaults throughout) -- none reached
@@ -451,15 +489,15 @@ last_activity: 2026-09-17 — Executed plan 44-03 (CLOSING, autonomous, 3 tasks)
   passing. See `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`. NEXT STEP: plan 40.1-03
   (real http4k execution proof).
 progress:
-  # v1.6 (Docs & Test Speed) milestone-level progress. Phases 43/45/46 are not yet planned (TBD plan
-  # counts), so `total_plans`/`completed_plans` below count only the two phases with a known plan count
-  # (42: 4 plans, 44: 3 plans) -- both fully complete -- matching this project's own established
-  # "N/N known plans complete" convention for TBD-heavy milestones.
+  # v1.6 (Docs & Test Speed) milestone-level progress. Phases 45/46 are not yet planned (TBD plan counts),
+  # so `total_plans`/`completed_plans` below count only the three phases with a known plan count
+  # (42: 4 plans complete, 43: 4 plans/1 complete, 44: 3 plans complete) -- matching this project's own
+  # established "N/N known plans complete" convention for TBD-heavy milestones.
   total_phases: 5
   completed_phases: 2
-  total_plans: 7
-  completed_plans: 7
-  percent: 40
+  total_plans: 11
+  completed_plans: 8
+  percent: 73
 ---
 
 # Project State
@@ -516,25 +554,31 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-Phase: 44 of 46 (Blanket Gate Consolidation & Worktree Parallelism) — CLOSED 2026-09-17, 3/3 plans
-  complete. `44-GATE-EVIDENCE.md` renders SC1/SC2/SC3 `## Verdict: PASS` and SC4 `## Verdict: PARTIAL`.
+Phase: 43 of 46 (Feature Parity Tables, Grounded Audit) — IN PROGRESS, 1/4 plans complete. Plan 43-01 added
+  `docs/FEATURE_PARITY.md`'s new `## Supported Kotlin constructs` section (Core shapes, Real-world
+  validation/Arrow, Extended fidelity, Context parameters and Mirror support — 38 grounded rows). Phase 44
+  (Blanket Gate Consolidation & Worktree Parallelism) — CLOSED 2026-09-17, 3/3 plans complete.
+  `44-GATE-EVIDENCE.md` renders SC1/SC2/SC3 `## Verdict: PASS` and SC4 `## Verdict: PARTIAL`.
   SPEED-01/SPEED-02 both ticked `[x]`/Validated. Phase 42 (Core Docs Refresh) — CLOSED 2026-09-17, 4/4 plans
-  complete, DOCS-01/02/03 Validated (retained here for continuity). Documentation track's next step is
-  Phase 43 (Feature Parity Tables), not yet planned (`/gsd:plan-phase 43`). Test Suite Speed track's next
-  step is Phase 45 (Test Execution Speedups), not yet planned (`/gsd:plan-phase 45`) — inherits an
-  unmodified `build.gradle.kts`/`gradle.properties` and the real, committed `scripts/blanket-gate.sh`. Both
-  tracks are independent starting points; neither's decisions affect the other.
-Plan: 44-03 of 44-03 — COMPLETE (CLOSING: `44-GATE-EVIDENCE.md`, SPEED-01/02 bookkeeping, ROADMAP/STATE
-  updates)
-Status: Phase 44 CLOSED 2026-09-17 — all 3/3 plans complete. `44-GATE-EVIDENCE.md` renders SC1/SC2/SC3 all
-  `## Verdict: PASS` (coverage equivalence, real measured concurrency, real measured per-leg isolation with
-  zero collision across three real attempts) and SC4 `## Verdict: PARTIAL` (a real ≈1.94x/1.45x
-  approximate speedup measured, but no attempt achieved a clean both-legs-green completion; every failure
-  traced to the already-tracked `TargetNameSpikeTest` flake or one of two newly-discovered, non-regression,
-  concurrency-specific contention effects — a local `GradleRunner` teardown race, and external Maven/
-  Gradle-Plugin-Portal `429` rate-limiting under doubled concurrent network load). SPEED-01/SPEED-02 ticked
-  `[x]`/Validated in `REQUIREMENTS.md`, each naming `44-GATE-EVIDENCE.md`. Next: Phase 43 (Documentation
-  track) and/or Phase 45 (Test Suite Speed track), neither yet planned.
+  complete, DOCS-01/02/03 Validated (retained here for continuity). Test Suite Speed track's next step is
+  Phase 45 (Test Execution Speedups), not yet planned (`/gsd:plan-phase 45`) — inherits an unmodified
+  `build.gradle.kts`/`gradle.properties` and the real, committed `scripts/blanket-gate.sh`. Both tracks are
+  independent starting points; neither's decisions affect the other.
+Plan: 43-01 of 43-04 — COMPLETE (Supported-constructs section, Core shapes/Real-world validation/Extended
+  fidelity/Context parameters and Mirror support — 38 rows)
+Status: Plan 43-01 COMPLETE 2026-09-18 — `docs/FEATURE_PARITY.md` gained its new `## Supported Kotlin
+  constructs` section, 38 grounded rows across four subsections, every Evidence cell citing a real file
+  confirmed present on disk, zero pre-existing lines of the file changed (65 insertions / 0 deletions across
+  both task commits). CITECHECK ran clean (only the five pre-existing, phase-start-documented MISSING
+  lines). DOCS-04 deliberately left `[ ]` — plan 43-04 (CLOSING) owns that bookkeeping call. Next: plan
+  43-02 (Consumer-side derivation and Engine fidelity/interop fixes, 19 rows, v1.2 through v1.5).
+Last activity: 2026-09-18 — Executed plan 43-01 (autonomous, 2 tasks) top to bottom. See the frontmatter
+  `last_activity` entry above and `.planning/phases/43-feature-parity-tables-grounded-audit/
+  43-01-SUMMARY.md` for full detail. NEXT STEP: plan 43-02 (Consumer-side derivation and Engine
+  fidelity/interop fixes).
+
+Prior activity (retained for continuity):
+
 Last activity: 2026-09-17 — Executed plan 44-03 (CLOSING, autonomous, 3 tasks) top to bottom, after plan
   44-02's own smoke-tested `scripts/blanket-gate.sh` landed. Ran the real mechanism at full scale THREE
   times; none reached `OVERALL: PASS`, but every failure traced to one of exactly two classified,
