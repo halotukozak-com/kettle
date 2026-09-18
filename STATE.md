@@ -57,12 +57,20 @@ last_activity: 2026-09-18 — Executed plan 43-01 (autonomous, 2 tasks) top to b
   43-0x plans touching the same file. A second hazard encountered: `gsd-tools roadmap update-plan-progress
   43` corrupted the Progress table's Phase 43 row (dropped the milestone column, misaligned cells) --
   reverted and the row hand-edited instead (1/4, In Progress), consistent with this project's own
-  documented history of `gsd-tools` state/roadmap-mutating commands corrupting hand-formatted files.
+  documented history of `gsd-tools` state/roadmap-mutating commands corrupting hand-formatted files. A third
+  finding, discovered only after this plan's own metadata commit had already landed: a real user commit
+  (`f80324cf`, "lock two-column table format decision (user, mid-execution)") appeared in `43-CONTEXT.md`
+  mid-execution, superseding the plan's own locked 3-column format with a 2-column layout (citation folded
+  into the Mechanism cell as a trailing parenthetical) and explicitly naming this plan's already-committed
+  rows as needing reformatting. Reformatted all 38 rows to match (`82dc3b83`) -- content/citations unchanged,
+  CITECHECK still clean, row counts unchanged (10/6/17/5). Flagged for 43-02/43-03/43-04 to write their own
+  row templates in the 2-column format from the start.
   DOCS-04 deliberately left `[ ]` in REQUIREMENTS.md and no phase-level ROADMAP checkbox flipped (only the
   43-01-PLAN.md line item ticked, matching the established per-plan-not-per-phase pattern from Phases 42/44)
   -- plan 43-04 (CLOSING) owns all phase bookkeeping. See
   `.planning/phases/43-feature-parity-tables-grounded-audit/43-01-SUMMARY.md`. NEXT STEP: plan 43-02
-  (Consumer-side derivation and Engine fidelity/interop fixes, 19 rows).
+  (Consumer-side derivation and Engine fidelity/interop fixes, 19 rows) -- MUST be written/executed in the
+  2-column format per `43-CONTEXT.md`'s mid-execution decision.
 
   2026-09-17 — Executed plan 44-03 (CLOSING, autonomous, 3 tasks) top to bottom, after plan
   44-02's own smoke-tested `scripts/blanket-gate.sh` landed. Task 1 (`02e62814`, feat) ran the real
@@ -567,15 +575,17 @@ Phase: 43 of 46 (Feature Parity Tables, Grounded Audit) — IN PROGRESS, 1/4 pla
 Plan: 43-01 of 43-04 — COMPLETE (Supported-constructs section, Core shapes/Real-world validation/Extended
   fidelity/Context parameters and Mirror support — 38 rows)
 Status: Plan 43-01 COMPLETE 2026-09-18 — `docs/FEATURE_PARITY.md` gained its new `## Supported Kotlin
-  constructs` section, 38 grounded rows across four subsections, every Evidence cell citing a real file
-  confirmed present on disk, zero pre-existing lines of the file changed (65 insertions / 0 deletions across
-  both task commits). CITECHECK ran clean (only the five pre-existing, phase-start-documented MISSING
-  lines). DOCS-04 deliberately left `[ ]` — plan 43-04 (CLOSING) owns that bookkeeping call. Next: plan
-  43-02 (Consumer-side derivation and Engine fidelity/interop fixes, 19 rows, v1.2 through v1.5).
-Last activity: 2026-09-18 — Executed plan 43-01 (autonomous, 2 tasks) top to bottom. See the frontmatter
-  `last_activity` entry above and `.planning/phases/43-feature-parity-tables-grounded-audit/
-  43-01-SUMMARY.md` for full detail. NEXT STEP: plan 43-02 (Consumer-side derivation and Engine
-  fidelity/interop fixes).
+  constructs` section, 38 grounded rows across four subsections, every row's citation confirmed present on
+  disk, zero pre-existing lines of the file changed (65 insertions / 0 deletions across both task commits).
+  Reformatted post-task from 3-column to 2-column layout (`82dc3b83`) per a real mid-execution user commit
+  in `43-CONTEXT.md`. CITECHECK ran clean throughout (only the five pre-existing, phase-start-documented
+  MISSING lines). DOCS-04 deliberately left `[ ]` — plan 43-04 (CLOSING) owns that bookkeeping call. Next:
+  plan 43-02 (Consumer-side derivation and Engine fidelity/interop fixes, 19 rows, v1.2 through v1.5) —
+  MUST use the 2-column row format.
+Last activity: 2026-09-18 — Executed plan 43-01 (autonomous, 2 tasks) top to bottom, plus a post-task
+  reformat to match a mid-execution user decision. See the frontmatter `last_activity` entry above and
+  `.planning/phases/43-feature-parity-tables-grounded-audit/43-01-SUMMARY.md` for full detail. NEXT STEP:
+  plan 43-02 (Consumer-side derivation and Engine fidelity/interop fixes, 2-column format).
 
 Prior activity (retained for continuity):
 

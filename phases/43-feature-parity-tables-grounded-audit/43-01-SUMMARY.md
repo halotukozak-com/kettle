@@ -61,7 +61,10 @@ Each task was committed atomically:
 1. **Task 1: Insert the Supported-constructs section with Core shapes and Real-world validation rows** - `7985992a` (docs)
 2. **Task 2: Add the Extended fidelity and Context parameters / Mirror support rows** - `42aaf49e` (docs)
 
-**Plan metadata:** (this commit, docs: complete plan)
+**Post-task fix:** `82dc3b83` (docs) — reformatted all four subsections from 3-column to 2-column per a
+mid-execution user decision (see Deviations below).
+
+**Plan metadata:** `fde72fd1` (docs: complete plan; superseded by this update's own final commit)
 
 ## Files Created/Modified
 - `docs/FEATURE_PARITY.md` - Added `## Supported Kotlin constructs` section (38 grounded rows across 4 subsections)
@@ -71,7 +74,36 @@ None beyond the plan's own locked decisions (placement, columns, citation style,
 
 ## Deviations from Plan
 
-None affecting content. One verification-command note worth recording:
+**1. [User mid-execution decision, applied post-task] Reformatted both new tables from 3-column to 2-column**
+- **Found during:** After both tasks' commits landed and the plan's own metadata commit (`fde72fd1`) had
+  already been made.
+- **Issue:** The plan's own locked decision #2 ("Columns. Exactly three: Construct, Mechanism, Evidence")
+  was superseded mid-execution by a real, directly-committed user decision
+  (`f80324cf`, "docs(43): lock two-column table format decision (user, mid-execution)", landed in
+  `43-CONTEXT.md`) specifying exactly two columns (Construct, Mechanism-or-Reason) with the citation folded
+  into the Mechanism cell as a trailing parenthetical, and explicitly naming this plan's already-committed
+  rows as needing reformatting to match.
+- **Fix:** Rewrote all 38 rows across the four subsections (Core shapes, Real-world validation, Extended
+  fidelity, Context parameters and Mirror support) to the 2-column layout, moving every citation into its
+  row's Mechanism-or-Reason cell as a trailing parenthetical. Content and citations themselves are
+  unchanged — only column structure moved.
+- **Verification:** Re-ran CITECHECK (still only the five pre-existing MISSING lines), re-counted rows per
+  subsection (10/6/17/5, unchanged), confirmed the diff is a clean row-for-row 46/46 replacement.
+- **Files modified:** `docs/FEATURE_PARITY.md`
+- **Committed in:** `82dc3b83`
+
+This is flagged prominently for plan 43-02/43-03/43-04: their own embedded row templates (not yet executed
+at the time this decision landed) need to be written in the 2-column format from the start, per
+`43-CONTEXT.md`'s own explicit instruction, rather than needing this same reformat-after-the-fact treatment.
+
+---
+
+**Total deviations:** 1 (a real, mid-execution, user-committed format-change decision — not a Rule 1-4
+auto-fix, but treated with equivalent urgency since it directly named this plan's own completed work).
+**Impact on plan:** Content/citations unaffected; only presentation. All 38 rows still satisfy the plan's own
+`<done>` criteria and DOCS-04's grounding requirement.
+
+One verification-command note worth recording (unrelated to the above):
 
 **Verification-command proxy discrepancy (not a content defect).** Task 1's acceptance criteria specify counting Core-shapes data rows via `grep -c '^| \`'` (rows whose first cell begins with a backtick), expecting `10`. The actual command returns `6`, because 4 of the 10 Core-shapes construct names in the plan's own verbatim content don't open with a backtick (e.g. "Generics with `in`/`out` variance", "Top-level functions/properties", "Extension functions (`fun T.foo()`)", "Method bodies (control flow)") — the backtick appears mid-cell instead. Verified the true row count independently via `sed -n '/^### Core shapes$/,/^### Real-world validation/p' | grep -c '^| '` (11, i.e. 1 header + 10 data rows, since the separator line `|---|---|---|` doesn't match the `^| ` pattern), confirming all 10 rows are present exactly as intended. No content was altered to chase the flawed proxy — the content is the plan's own specified grounded research output, inserted verbatim. Not logged as a Rule 1-4 deviation since nothing in `docs/FEATURE_PARITY.md` needed fixing; only the plan's own verification-command wording was imprecise.
 
