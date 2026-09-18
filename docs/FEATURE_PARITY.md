@@ -148,6 +148,34 @@ capabilities that exist only on the consumer path.
 | Real published Arrow consumed with zero Kettle in Arrow's own build | Compiles under `-Werror`, executes, and passes `-Ycheck:all` on both Scala 3 matrix legs (`.planning/milestones/v1.2-phases/24-arrow-plain-jar-validation-+-v1.1-fidelity-reach/24-GATE-EVIDENCE.md`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt`) |
 | Automatic substitution of derived jars at build time | A Gradle artifact transform swaps in the derived jar before `scalac` runs, cached by the build tool's own transform cache (`.planning/milestones/v1.2-phases/23-gradle-artifact-transform-delivery-caching/23-GATE-EVIDENCE.md`) |
 
+### Engine fidelity and interop fixes
+
+Constructs and interop shapes reached by later fidelity work, each proven against a real, unmodified
+third-party library rather than a synthetic fixture alone.
+
+| Construct | Mechanism-or-Reason |
+|---|---|
+| Corrupted derived classfile | A real bytecode-corruption defect in derivation was root-caused and fixed, so the affected classes load (`.planning/milestones/v1.4-phases/30-corrupted-classfile-root-cause-fix/30-GATE-EVIDENCE.md`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CorruptedClassfileFixtureTest.kt`) |
+| `data object` | Derived as its own construct rather than folded into plain `object` handling (`.planning/milestones/v1.4-phases/31-data-object-derivation/31-GATE-EVIDENCE.md`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DataObjectFixtureTest.kt`) |
+| `ByteArray` parameters in an overloaded factory cluster | A `kotlin.ByteArray` parameter no longer poisons Scala overload resolution for every overload sharing that method name (`.planning/milestones/v1.4-phases/32-requestbody-fidelity-bytearray-abstract/32-GATE-EVIDENCE.md`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/RequestBodyConsumerProofTest.kt`) |
+| Concrete `open` methods with a real body | No longer marked abstract in the derived TASTY, so a Scala subclass is not forced to implement them (`.planning/milestones/v1.4-phases/32-requestbody-fidelity-bytearray-abstract/32-GATE-EVIDENCE.md`, `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/AbstractFlagGroundTruthTest.kt`) |
+| JVM multi-file classes (`@JvmMultifileClass`/`@JvmName`) | Kettle's derivation replicates kotlinc's own multi-file-class merging, so the merged facade carries every part's members (`.planning/milestones/v1.4-phases/33-multifile-class-facade-merging/33-GATE-EVIDENCE.md`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileClassGroundTruthTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt`) |
+| Applied-type pickling in constructor and method positions | The applied-type TASTY tag is now selected correctly at all four call sites that previously wrote the type-tree tag (`.planning/milestones/v1.4-phases/34.1-a1-tag-confusion-family-fix/34.1-GATE-EVIDENCE.md`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/A1FixtureProofTest.kt`, `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/A1ClassLevelFBoundShapeAcceptanceTest.kt`) |
+| Per-unit derivation robustness | A single unit that throws during derivation is isolated as a located skip instead of aborting the whole derived jar (`.planning/milestones/v1.5-phases/36-per-unit-derivation-robustness/36-GATE-EVIDENCE.md`, `kettle-consumer/src/test/kotlin/dev/kettle/consumer/PerUnitEmissionRobustnessTest.kt`) |
+| Typed lens APIs with a generic owner (`http4k` `Lens`) | The lens surface is emitted with its real owner instead of a null owner, so a Scala consumer can construct and extract through it (`.planning/milestones/v1.5-phases/37-lens-f-bound-erasure-fixes/37-GATE-EVIDENCE.md`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt`) |
+| Method type-parameter bound referencing an enclosing class type parameter | Supported end-to-end: the earlier mapper refusal was removed, and real unmodified `http4k-core` derives with zero refusals of this shape (`.planning/milestones/v1.5-phases/37-lens-f-bound-erasure-fixes/37-GATE-EVIDENCE.md`, `kettle-mapper/src/test/kotlin/dev/kettle/mapper/EnclosingClassTypeParamBoundRefusalTest.kt`, `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnclosingClassTypeParamBoundShapeAcceptanceTest.kt`) |
+| Bounded method type parameters in module-facade forwarders | A self-referential method-level bound is no longer erased to `Object` in the forwarder descriptor, so the call resolves at runtime (`.planning/milestones/v1.5-phases/37-lens-f-bound-erasure-fixes/37-GATE-EVIDENCE.md`, `kettle-mapper/src/test/kotlin/dev/kettle/mapper/FBoundedMethodTypeParamNarrowingTest.kt`) |
+| `@JvmField`-hoisted companion constants and companion factory methods | Get real, reachable classfile backing instead of stub-only members, so reading a companion constant or calling a factory executes (`.planning/milestones/v1.5-phases/38-companion-surface-backing/38-GATE-EVIDENCE.md`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionFixtureTest.kt`) |
+| Kotlin default parameters on the consumer path | The internal default-parameter convention is bridged into a Scala-callable form (`.planning/milestones/v1.5-phases/39-default-parameter-bridge-exposure/39-GATE-EVIDENCE.md`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/DefaultBridgeFixtureTest.kt`) |
+| Generic-array `vararg` (`vararg x: T`) | Consumable from Scala with real `T*` varargs syntax through disambiguated overloads (`.planning/milestones/v1.5-phases/40-generic-array-vararg-support/40-GATE-EVIDENCE.md`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt`) |
+| `object X : SomeGenericSuperclass(...)` | The module facade carries the real supertype instead of `java.lang.Object`, removing a real `VerifyError` at first use (`.planning/milestones/v1.5-phases/40.1-query-facade-supertype-fix/40.1-GATE-EVIDENCE.md`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt`) |
+| Scala 3 LTS and latest matrix legs | Every construct above is proven on both the Scala 3 LTS floor and the latest release, never a single leg (`.planning/milestones/v1.4-phases/35-scala-3-9-lts-matrix-bump/35-GATE-EVIDENCE.md`, `.planning/milestones/v1.5-phases/41-milestone-acceptance-consumer-showcase-rewrite/41-GATE-EVIDENCE.md`) |
+
+**On raw JVM-interop pain.** The internal tracker also lists these same constructs a second time under a
+"JVM interop pain points" framing — what a Scala caller would have to hand-write without Kettle. That is a
+re-grouping of the rows above, not additional coverage: every construct it names appears either in the tables
+above or in the unsupported tables below.
+
 ## Deferred (explicit, with reasons)
 
 | Item | Why deferred |
