@@ -21,10 +21,13 @@ Two independent tracks, intended to run in parallel — neither touches the othe
   `docs/MODULES.md`, current through v1.5 — Validated: all 12 real module directories listed with a
   one-sentence responsibility each, zero set-diff against the real directory listing
   (42-GATE-EVIDENCE.md, SC3).
-- [ ] **DOCS-04**: A reader can see, at a glance, every supported Kotlin construct and the one-sentence
-  mechanism behind it, via a table in `docs/FEATURE_PARITY.md`
-- [ ] **DOCS-05**: A reader can see, at a glance, every unsupported/deferred/out-of-scope Kotlin construct
-  and the one-sentence reason why, via a table in `docs/FEATURE_PARITY.md`
+- [x] **DOCS-04**: A reader can see, at a glance, every supported Kotlin construct and the one-sentence
+  mechanism behind it, via a table in `docs/FEATURE_PARITY.md` — Validated: 57 grounded rows across six
+  subsections, every citation resolving to a real evidence file or source path (43-GATE-EVIDENCE.md, SC1).
+- [x] **DOCS-05**: A reader can see, at a glance, every unsupported/deferred/out-of-scope Kotlin construct
+  and the one-sentence reason why, via a table in `docs/FEATURE_PARITY.md` — Validated: 38 grounded rows
+  across two sub-buckets, every reason citing a real located source, zero bare requirement IDs
+  (43-GATE-EVIDENCE.md, SC2).
 
 ### Test Suite Speed
 
@@ -90,8 +93,8 @@ Which phases cover which requirements. Filled during roadmap creation.
 | DOCS-01 | Phase 42 | Validated |
 | DOCS-02 | Phase 42 | Validated |
 | DOCS-03 | Phase 42 | Validated |
-| DOCS-04 | Phase 43 | Pending |
-| DOCS-05 | Phase 43 | Pending |
+| DOCS-04 | Phase 43 | Validated |
+| DOCS-05 | Phase 43 | Validated |
 | SPEED-01 | Phase 44 | Validated |
 | SPEED-02 | Phase 44 | Validated |
 | SPEED-03 | Phase 45 | Pending |
@@ -101,14 +104,17 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 **Coverage:**
 - v1 requirements: 11 total
-- Validated: 5/11 (DOCS-01, DOCS-02, DOCS-03, SPEED-01, SPEED-02)
-- Pending: 6/11
+- Validated: 7/11 (DOCS-01, DOCS-02, DOCS-03, DOCS-04, DOCS-05, SPEED-01, SPEED-02)
+- Pending: 4/11
 - Mapped to phases: 11/11 ✓
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-09-17*
-*Last updated: 2026-09-17 after Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) closed —
-SPEED-01/02 ticked Validated in `44-GATE-EVIDENCE.md` (SC1/SC2/SC3 PASS; SC4 PARTIAL, not gating either
-tick per this plan's own explicit bookkeeping instruction). `[x]` count: 3 -> 5 (exactly the two
-requirements this plan intentionally ticked; SPEED-03/04/05/06 untouched, still Pending).*
+*Last updated: 2026-09-18 after Phase 43 (Feature Parity Tables, Grounded Audit) closed — DOCS-04/05 ticked
+Validated in `43-GATE-EVIDENCE.md` (SC1/SC2/SC3 all `## Verdict: PASS`; SC4 also PASS, five caught
+discrepancies plus four repaired stale citation paths). `[x]` count: 5 -> 7 (exactly the two requirements
+this plan intentionally ticked; SPEED-03/04/05/06 untouched, still Pending). Previously updated 2026-09-17
+after Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) closed — SPEED-01/02 ticked Validated in
+`44-GATE-EVIDENCE.md` (SC1/SC2/SC3 PASS; SC4 PARTIAL, not gating either tick per that plan's own explicit
+bookkeeping instruction).*
