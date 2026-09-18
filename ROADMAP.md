@@ -240,10 +240,15 @@ sequential — no two can run concurrently)
   post-task from 3-column to 2-column (`82dc3b83`) per a real mid-execution user commit in `43-CONTEXT.md`
   (`f80324cf`); DOCS-04 deliberately left `[ ]` per this plan's own instruction (43-04 CLOSING makes that
   bookkeeping call); see `43-01-SUMMARY.md`.
-- [ ] 43-02-PLAN.md — Supported section completed: Consumer-side derivation and Engine fidelity/interop
+- [x] 43-02-PLAN.md — Supported section completed: Consumer-side derivation and Engine fidelity/interop
   fixes (19 rows, v1.2 through v1.5), plus the interop-pain-points cross-reference note (DOCS-04, wave 2) —
-  MUST use the 2-column row format locked mid-execution in `43-CONTEXT.md` (`f80324cf`), not the 3-column
-  format 43-01-PLAN.md's own text still shows
+  COMPLETE 2026-09-18: 4 Consumer-side derivation rows + 15 Engine fidelity/interop-fixes rows inserted
+  verbatim in the 2-column format, every evidence path confirmed present on disk both before insertion and
+  via CITECHECK after each task (zero new MISSING lines beyond the five pre-existing ones), zero pre-existing
+  lines changed (41 insertions / 0 deletions across both task commits); the enclosing-class-type-parameter-
+  bound construct placed in the SUPPORTED table, resolving 43-RESEARCH.md open question 3 against
+  `37-GATE-EVIDENCE.md`'s SC1 PASS verdict; DOCS-04 deliberately left `[ ]` per this plan's own instruction
+  (43-04 CLOSING makes that bookkeeping call); see `43-02-SUMMARY.md`.
 - [ ] 43-03-PLAN.md — new `## Unsupported, deferred, and out-of-scope constructs` section with two
   sub-buckets: Out-of-scope (permanent, 13 rows) and Deferred (v2, 25 rows) (DOCS-05, wave 3)
 - [ ] 43-04-PLAN.md — CLOSING: Audit-notes subsection (four caught discrepancies + justified omissions),
@@ -384,7 +389,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 5/5            | Complete    | 2026-09-17 |
 | 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 4/4            | Complete    | 2026-09-17 |
-| 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 1/4            | In Progress | -          |
+| 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 2/4            | In Progress | -          |
 | 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 3/3            | Complete    | 2026-09-17 |
 | 45. Test Execution Speedups                           | v1.6      | 0/TBD          | Not started | -          |
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 0/TBD          | Not started | -          |
