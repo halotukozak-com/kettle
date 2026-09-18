@@ -135,6 +135,19 @@ proving the construct is cited instead.
 | Sealed-hierarchy `Mirror` support | Scala 3's own typer synthesizes `Mirror.Sum`, proven for flat and nested/multi-level hierarchies (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/MirrorAcceptanceTest.kt`) |
 | `enum class` Mirror-adjacent scaffolding (partial) | `MirroredMonoType`/`values`/`valueOf`/`fromOrdinal` scaffolding ships for `scala.reflect.Enum`; a full `Mirror.Sum` for a Kotlin `enum class` is narrower than the sealed-hierarchy proof and is not claimed (`kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumShapeAcceptanceTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SimpleEnumAcceptanceTest.kt`) |
 
+### Consumer-side derivation
+
+The same Kotlin constructs listed above are also reachable from a plain, already-published jar with no
+compiler plugin in the library's own build. Those constructs are not repeated here — the rows below are the
+capabilities that exist only on the consumer path.
+
+| Construct | Mechanism-or-Reason |
+|---|---|
+| Derivation from a plain, already-published jar | Reconstructs the Kotlin surface from `.class` files plus `@Metadata` via ASM with zero kotlinc dependency, proven equivalent to the compiler-plugin output by a differential harness (`.planning/milestones/v1.2-phases/20-core-v1-0-surface-parity-from-a-plain-jar/20-GATE-EVIDENCE.md`) |
+| Metadata-version-skew tolerance | Lenient metadata reading spans two real kotlinc majors (1.9.25 and 2.4.0) without a re-publish (`.planning/milestones/v1.2-phases/22-extensions-context-params-mirror-version-skew-policy/22-GATE-EVIDENCE.md`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VersionSkewConsumerProofTest.kt`) |
+| Real published Arrow consumed with zero Kettle in Arrow's own build | Compiles under `-Werror`, executes, and passes `-Ycheck:all` on both Scala 3 matrix legs (`.planning/milestones/v1.2-phases/24-arrow-plain-jar-validation-+-v1.1-fidelity-reach/24-GATE-EVIDENCE.md`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt`) |
+| Automatic substitution of derived jars at build time | A Gradle artifact transform swaps in the derived jar before `scalac` runs, cached by the build tool's own transform cache (`.planning/milestones/v1.2-phases/23-gradle-artifact-transform-delivery-caching/23-GATE-EVIDENCE.md`) |
+
 ## Deferred (explicit, with reasons)
 
 | Item | Why deferred |
