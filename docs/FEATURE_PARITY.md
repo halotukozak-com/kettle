@@ -271,6 +271,34 @@ Deliberately not given their own construct rows:
   construct.
 - **Test-suite breadth commitments** — a project practice, not a construct.
 
+### Citations still pending a permanent product-level artifact
+
+The two tables above cite a real, locatable product-level file wherever one exists (a test class, a mapper
+source file, or an `UnsupportedConstruct` enum entry). For the rows below, no such artifact exists yet — each
+claim was only ever established through planning-process research, an informal aside inside a
+differently-scoped test, or a manual/ad-hoc check rather than a permanent, dedicated test — so the row above
+still carries its original `.planning/` citation rather than a fabricated or borrowed product-level one. That
+is a real, tracked limitation, not an oversight:
+
+| Construct | Why no product-level artifact exists yet | Current `.planning/` citation |
+|---|---|---|
+| Compiler contracts (`contract { ... }`) | Erased by kotlinc before Kettle's IR extraction ever sees it — no Kettle code path observes this construct at all, so there is nothing in source to cite | `.planning/FEATURE-PARITY.md` § Out of Scope |
+| `@DslMarker` scope isolation | Same as contracts: a source-only annotation with no IR/runtime trace Kettle's extractor ever observes | `.planning/FEATURE-PARITY.md` § Out of Scope |
+| Kotlin Multiplatform constructs (`expect`/`actual`) | The project's build is JVM-only by configuration; no multiplatform source was ever fed through the pipeline to produce a citable artifact | `.planning/FEATURE-PARITY.md` § Out of Scope; `.planning/PROJECT.md` § Out of Scope |
+| Full Java-interop annotation semantics (`@JvmStatic`, `@JvmName`, and friends) | A breadth statement about the boundary as a whole, not one located refusal — no single diagnostic or test covers "full" semantics | `.planning/FEATURE-PARITY.md` § Out of Scope |
+| Unnamed context receivers (`context(Foo)`) | The syntax was removed upstream by the pinned Kotlin release, so no Kettle code path ever encounters it to refuse | `.planning/FEATURE-PARITY.md` § Context Parameters & Mirror Support |
+| A consumer-side Scala 3 compiler plugin reading `@Metadata` directly | An architectural conclusion about `dotc`'s own plugin-phase ordering, reasoned about rather than exercised by a Kettle test | `.planning/PROJECT.md` § Out of Scope |
+| Scala 2 to TASTY generation | A not-yet-started generation path — there is no code to cite | `.planning/FEATURE-PARITY.md` § Out of Scope; `.planning/PROJECT.md` § Out of Scope |
+| Nested plain-class `val` accessor naming | Found informally at v1.2 Phase 24 and noted only as an aside comment inside a differently-scoped test (`FidelityReachProofTest.kt`); no dedicated regression test pins the naming divergence itself | `.planning/PROJECT.md` § Deferred to v2 |
+| `class X : Interface<Concrete>` as an applied class-path mixin parent | Refused in the mapper, but no dedicated acceptance/unit test isolating this specific applied-mixin-parent shape was located | `.planning/PROJECT.md` § Deferred to v2; `.planning/FEATURE-PARITY.md` § Extended Fidelity |
+| Function-literal-with-receiver DSL ergonomics | An absence of matching Scala 3 syntax, not a Kettle refusal — nothing in source to cite | `.planning/FEATURE-PARITY.md` § JVM Interop Pain Points |
+| Kotlin `suspend` function support as a future feature | A roadmap commitment for a not-yet-started future milestone — no code exists yet | `.planning/PROJECT.md` § Active; `.planning/REQUIREMENTS.md` § v2 Requirements, SUSPEND-01 |
+| `org.http4k.lens.Path` companion factory construction | A known, tracked runtime defect (`NoSuchMethodError`) with no committed regression test reproducing the failure | `.planning/PROJECT.md` § Active; `.planning/REQUIREMENTS.md` § v2 Requirements, PATHOF-01 |
+| JSON body auto-derivation through `http4k-format-jackson`'s non-inline path | Same — a tracked open defect with no committed reproducing test | `.planning/PROJECT.md` § Active; `.planning/REQUIREMENTS.md` § v2 Requirements, JSONCOMPLETION-01 |
+| Metals/BSP-visible derived symbols for sbt and Mill | An identified risk awaiting its own future spike — nothing has been measured yet | `.planning/PROJECT.md` § Deferred to v2 |
+| A `doctor`/dry-run diagnostic subcommand across delivery layers | Not attempted at all — no code exists | `.planning/PROJECT.md` § Deferred to v2 |
+| `.klib` (Kotlin/Native and Multiplatform container format) as an input | An out-of-scope stretch goal — no code exists | `.planning/PROJECT.md` § Out of Scope |
+
 ## Deferred (explicit, with reasons)
 
 | Item | Why deferred |
