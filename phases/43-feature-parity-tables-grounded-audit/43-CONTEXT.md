@@ -47,6 +47,26 @@ existing file, not a rewrite of its current "Delivery mechanisms — status tabl
   (`project_kettle_full_docs_request`), exactly as Phase 42 already established for ARCHITECTURE.md/USAGE.md/
   MODULES.md.
 
+### GSD-agnostic citations (user decision, 2026-09-18, post-close follow-up)
+- `docs/FEATURE_PARITY.md`'s reader-facing tables should not depend on `.planning/` — Kettle's own internal
+  GSD planning-process directory — as their grounding artifact. A public-repo reader shouldn't need to
+  understand or trust an internal development-process directory to verify a claim about the product.
+- Fix strategy: for every row currently citing a `.planning/.../*-GATE-EVIDENCE.md` file, replace the
+  citation with the real product-level file that GATE-EVIDENCE.md file itself proves the claim against (a
+  test source file, or a module source file + symbol) — read the GATE-EVIDENCE.md to find what it actually
+  cites, don't guess.
+- For rows citing `.planning/PROJECT.md` or the internal `.planning/FEATURE-PARITY.md` tracker (mostly
+  Deferred/Out-of-scope reasoning): look for an equivalent product-level artifact — a refusal diagnostic in
+  source (e.g. `UnsupportedFeature.kt`'s `UnsupportedConstruct` enum, a `refuse(...)` call site) that
+  reflects the same fact. Use that instead where one exists.
+- Where NO product-level equivalent exists (e.g. a claim only ever verified via a throwaway/ad-hoc probe
+  that was deleted, not a permanent test) — do NOT silently drop the citation or fall back to a `.planning/`
+  path unremarked. Explicitly name it as a known gap needing a permanent product-level test, in a clearly
+  labeled subsection, so it doesn't read as fully product-grounded when it isn't yet.
+- This is additive rigor, not a re-litigation of SC1/SC2's substance (both success criteria are still met —
+  citations remain real and locatable; this just prefers product artifacts over process artifacts wherever
+  possible, and is honest where it isn't).
+
 ### Table column format (user decision, 2026-09-18, mid-execution)
 - Two columns only: **Construct** and **Mechanism-or-Reason** — no separate Evidence column. The citation
   (GATE-EVIDENCE.md path or source file path + symbol) is woven directly into the Mechanism-or-Reason cell,
