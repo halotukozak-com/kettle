@@ -2,13 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.6
 milestone_name: Docs & Test Speed
-status: "Phase 43 (Feature Parity Tables, Grounded Audit) IN PROGRESS -- plan 43-01 COMPLETE 2026-09-18,
-  1/4 plans. `docs/FEATURE_PARITY.md` gained its new `## Supported Kotlin constructs` section: Core shapes
-  (10 rows), Real-world validation/Arrow (6 rows), Extended fidelity (17 rows), Context parameters and
-  Mirror support (5 rows) -- 38 grounded rows total, every Evidence cell citing a real file confirmed
-  present on disk, zero pre-existing lines of the file changed. DOCS-04 deliberately left `[ ]` per this
-  plan's own instruction -- plan 43-04 (CLOSING) owns that bookkeeping call. Next: plan 43-02 (Consumer-side
-  derivation and Engine fidelity/interop fixes, 19 rows). Phase 44 (Blanket Gate Consolidation & Worktree
+status: "Phase 43 (Feature Parity Tables, Grounded Audit) IN PROGRESS -- plan 43-02 COMPLETE 2026-09-18,
+  2/4 plans. `docs/FEATURE_PARITY.md`'s `## Supported Kotlin constructs` section now spans all six
+  subsections: Core shapes (10 rows), Real-world validation/Arrow (6 rows), Extended fidelity (17 rows),
+  Context parameters and Mirror support (5 rows), Consumer-side derivation (4 rows), Engine fidelity and
+  interop fixes (15 rows) -- 57 grounded rows total plus the JVM-interop-pain-points cross-reference note,
+  every citation confirmed present on disk, zero pre-existing lines of the file changed across either plan.
+  The enclosing-class-type-parameter-bound construct was placed in the SUPPORTED table, resolving
+  43-RESEARCH.md open question 3 against `37-GATE-EVIDENCE.md`'s own SC1 PASS verdict. DOCS-04 deliberately
+  left `[ ]` per this plan's own instruction -- plan 43-04 (CLOSING) owns that bookkeeping call. Next: plan
+  43-03 (Unsupported/Deferred tables, 38 rows). Phase 44 (Blanket Gate Consolidation & Worktree
   Parallelism) CLOSED 2026-09-17 -- all 3/3 plans complete. 44-GATE-EVIDENCE.md renders SC1/SC2/SC3
   `## Verdict: PASS` (coverage equivalence, real measured concurrency, real measured per-leg isolation with
   zero collision) and SC4 `## Verdict: PARTIAL` (a real, substantial approximate speedup measured --
@@ -26,15 +29,51 @@ status: "Phase 43 (Feature Parity Tables, Grounded Audit) IN PROGRESS -- plan 43
   build.gradle.kts/gradle.properties (Phase 44's own `## Frozen boundary`: zero build files touched) plus
   the real, committed scripts/blanket-gate.sh and its own named external-rate-limiting risk. v1.5 Engine Gap
   Closure MILESTONE COMPLETE 2026-09-17 remains the prior milestone's own closing summary, retained in
-  last_activity below for continuity. NEXT STEP: plan 43-02 (Documentation track) and/or
+  last_activity below for continuity. NEXT STEP: plan 43-03 (Documentation track) and/or
   `/gsd:plan-phase 45` (Test Suite Speed track)."
-stopped_at: Plan 43-01 COMPLETE 2026-09-18 (Supported Kotlin constructs section: Core shapes, Real-world
-  validation, Extended fidelity, Context parameters and Mirror support -- 38 rows); Phase 44 CLOSED
+stopped_at: Plan 43-02 COMPLETE 2026-09-18 (Supported Kotlin constructs section completed: Consumer-side
+  derivation, Engine fidelity and interop fixes -- 19 further rows, 57 total); Phase 44 CLOSED
   2026-09-17 (plan 44-03, CLOSING -- 44-GATE-EVIDENCE.md SC1/SC2/SC3 PASS, SC4 PARTIAL, SPEED-01/02
   Validated); Phase 42 CLOSED 2026-09-17 (plan 42-04, CLOSING -- 42-GATE-EVIDENCE.md all four SC PASS,
-  DOCS-01/02/03 Validated); next step is plan 43-02 and/or Phase 45 planning
-last_updated: "2026-09-18T07:13:37.000Z"
-last_activity: 2026-09-18 — Executed plan 43-01 (autonomous, 2 tasks) top to bottom, the first plan of
+  DOCS-01/02/03 Validated); next step is plan 43-03 and/or Phase 45 planning
+last_updated: "2026-09-18T07:35:09.000Z"
+last_activity: 2026-09-18 — Executed plan 43-02 (autonomous, 2 tasks) top to bottom, the second plan of
+  Phase 43 (Feature Parity Tables, Grounded Audit). Task 1 (`1029e289`, docs) appended
+  `### Consumer-side derivation` (4 rows) to `docs/FEATURE_PARITY.md`'s `## Supported Kotlin constructs`
+  section -- capabilities reachable only from a plain, already-published jar with no compiler plugin
+  (derivation mechanism, metadata-version-skew tolerance, real zero-Kettle-in-build Arrow, Gradle
+  artifact-transform substitution) -- plus an explicit non-duplication note for the ten constructs
+  `CPARITY-06` re-validates on the consumer path. Task 2 (`9799c524`, docs) appended
+  `### Engine fidelity and interop fixes` (15 rows) covering every v1.4/v1.5 gate-evidenced fix (corrupted
+  classfile, `data object`, `ByteArray`/abstract-flag fidelity, multi-file class facades, applied-type tag
+  confusion, per-unit derivation robustness, http4k Lens owner, the enclosing-class-type-parameter-bound
+  construct, bounded method type-parameter forwarders, companion surface backing, default-parameter bridge,
+  generic-array vararg, query facade supertype, Scala 3 LTS/latest matrix legs), plus the explicit
+  "On raw JVM-interop pain" cross-reference note stating the internal tracker's interop-pain-points framing
+  is a re-grouping, not missing content. Both tasks wrote the plan's own exact verbatim content in the
+  2-column format (Construct/Mechanism-or-Reason, citation folded in as a trailing parenthetical) locked by
+  43-CONTEXT.md's mid-execution decision -- no reformat-after-the-fact needed this time, unlike 43-01. All
+  evidence file paths (4 v1.2 GATE-EVIDENCE.md files, 9 v1.4/v1.5 GATE-EVIDENCE.md files including the
+  fractional 34.1/40.1 phase numbers, every referenced test source file) confirmed present on disk both
+  before insertion and via CITECHECK after each task (zero new MISSING lines beyond the five pre-existing
+  ones). `git diff --numstat` confirmed 41 insertions / 0 deletions across both task commits -- zero
+  pre-existing lines of the file changed. Resolved 43-RESEARCH.md open question 3: the
+  enclosing-class-type-parameter-bound construct was placed in the SUPPORTED table, not Deferred, citing
+  `37-GATE-EVIDENCE.md`'s own `## SC1 -- the enclosing-class-type-parameter-bound construct is ACTUALLY
+  SUPPORTED end-to-end` heading and its immediately-following `## Verdict: PASS` -- flagged for plan 43-04 to
+  cite as a caught discrepancy against the stale `"v1.5 candidate"` label still on the retained-but-unused
+  `UnsupportedFeature.kt` enum entry. One verification-command note (not a content deviation, matching
+  43-01's own precedent): Task 2's acceptance criteria's `grep -c "| Evidence |"` check expected `0` but
+  found `1`, tracing to the pre-existing, out-of-scope `## Delivery mechanisms — status table` header
+  (line 15, confirmed via `git diff` to predate and lie outside both this plan's and 43-01's own edits) --
+  no table this plan added carries a separate Evidence column. No recurrence of 43-01's flagged external
+  auto-format-on-save hazard (`git status --short` clean throughout). DOCS-04 deliberately left `[ ]` in
+  REQUIREMENTS.md and only this plan's own `43-02-PLAN.md` line item ticked in ROADMAP.md (not any
+  phase-level checkbox) -- plan 43-04 (CLOSING) owns all phase bookkeeping. See
+  `.planning/phases/43-feature-parity-tables-grounded-audit/43-02-SUMMARY.md`. NEXT STEP: plan 43-03
+  (Unsupported/Deferred tables, 38 rows).
+
+  2026-09-18 — Executed plan 43-01 (autonomous, 2 tasks) top to bottom, the first plan of
   Phase 43 (Feature Parity Tables, Grounded Audit). Task 1 (`7985992a`, docs) inserted the new
   `## Supported Kotlin constructs` section into `docs/FEATURE_PARITY.md` immediately before
   `## Deferred (explicit, with reasons)`, with `### Core shapes` (10 rows) and
@@ -499,13 +538,13 @@ last_activity: 2026-09-18 — Executed plan 43-01 (autonomous, 2 tasks) top to b
 progress:
   # v1.6 (Docs & Test Speed) milestone-level progress. Phases 45/46 are not yet planned (TBD plan counts),
   # so `total_plans`/`completed_plans` below count only the three phases with a known plan count
-  # (42: 4 plans complete, 43: 4 plans/1 complete, 44: 3 plans complete) -- matching this project's own
+  # (42: 4 plans complete, 43: 4 plans/2 complete, 44: 3 plans complete) -- matching this project's own
   # established "N/N known plans complete" convention for TBD-heavy milestones.
   total_phases: 5
   completed_phases: 2
   total_plans: 11
-  completed_plans: 8
-  percent: 73
+  completed_plans: 9
+  percent: 82
 ---
 
 # Project State
@@ -562,30 +601,33 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-Phase: 43 of 46 (Feature Parity Tables, Grounded Audit) — IN PROGRESS, 1/4 plans complete. Plan 43-01 added
-  `docs/FEATURE_PARITY.md`'s new `## Supported Kotlin constructs` section (Core shapes, Real-world
-  validation/Arrow, Extended fidelity, Context parameters and Mirror support — 38 grounded rows). Phase 44
-  (Blanket Gate Consolidation & Worktree Parallelism) — CLOSED 2026-09-17, 3/3 plans complete.
+Phase: 43 of 46 (Feature Parity Tables, Grounded Audit) — IN PROGRESS, 2/4 plans complete. Plan 43-02
+  completed the Supported section: `docs/FEATURE_PARITY.md`'s `## Supported Kotlin constructs` section now
+  spans all six subsections (Core shapes, Real-world validation/Arrow, Extended fidelity, Context parameters
+  and Mirror support, Consumer-side derivation, Engine fidelity and interop fixes — 57 grounded rows total).
+  Phase 44 (Blanket Gate Consolidation & Worktree Parallelism) — CLOSED 2026-09-17, 3/3 plans complete.
   `44-GATE-EVIDENCE.md` renders SC1/SC2/SC3 `## Verdict: PASS` and SC4 `## Verdict: PARTIAL`.
   SPEED-01/SPEED-02 both ticked `[x]`/Validated. Phase 42 (Core Docs Refresh) — CLOSED 2026-09-17, 4/4 plans
   complete, DOCS-01/02/03 Validated (retained here for continuity). Test Suite Speed track's next step is
   Phase 45 (Test Execution Speedups), not yet planned (`/gsd:plan-phase 45`) — inherits an unmodified
   `build.gradle.kts`/`gradle.properties` and the real, committed `scripts/blanket-gate.sh`. Both tracks are
   independent starting points; neither's decisions affect the other.
-Plan: 43-01 of 43-04 — COMPLETE (Supported-constructs section, Core shapes/Real-world validation/Extended
-  fidelity/Context parameters and Mirror support — 38 rows)
-Status: Plan 43-01 COMPLETE 2026-09-18 — `docs/FEATURE_PARITY.md` gained its new `## Supported Kotlin
-  constructs` section, 38 grounded rows across four subsections, every row's citation confirmed present on
-  disk, zero pre-existing lines of the file changed (65 insertions / 0 deletions across both task commits).
-  Reformatted post-task from 3-column to 2-column layout (`82dc3b83`) per a real mid-execution user commit
-  in `43-CONTEXT.md`. CITECHECK ran clean throughout (only the five pre-existing, phase-start-documented
-  MISSING lines). DOCS-04 deliberately left `[ ]` — plan 43-04 (CLOSING) owns that bookkeeping call. Next:
-  plan 43-02 (Consumer-side derivation and Engine fidelity/interop fixes, 19 rows, v1.2 through v1.5) —
-  MUST use the 2-column row format.
-Last activity: 2026-09-18 — Executed plan 43-01 (autonomous, 2 tasks) top to bottom, plus a post-task
-  reformat to match a mid-execution user decision. See the frontmatter `last_activity` entry above and
-  `.planning/phases/43-feature-parity-tables-grounded-audit/43-01-SUMMARY.md` for full detail. NEXT STEP:
-  plan 43-02 (Consumer-side derivation and Engine fidelity/interop fixes, 2-column format).
+Plan: 43-02 of 43-04 — COMPLETE (Consumer-side derivation and Engine fidelity/interop fixes — 19 further
+  rows, 57 total across the Supported section)
+Status: Plan 43-02 COMPLETE 2026-09-18 — `docs/FEATURE_PARITY.md`'s Supported section is now complete: 19
+  further grounded rows (4 Consumer-side derivation, 15 Engine fidelity and interop fixes) plus the
+  JVM-interop-pain-points cross-reference note, every row's citation confirmed present on disk, zero
+  pre-existing lines of the file changed (41 insertions / 0 deletions across both task commits). Resolved
+  43-RESEARCH.md open question 3: the enclosing-class-type-parameter-bound construct placed in the SUPPORTED
+  table, citing `37-GATE-EVIDENCE.md`'s own SC1 PASS verdict — flagged for plan 43-04 as a caught
+  discrepancy against a stale `"v1.5 candidate"` source-metadata label. CITECHECK ran clean throughout (only
+  the five pre-existing, phase-start-documented MISSING lines). DOCS-04 deliberately left `[ ]` — plan 43-04
+  (CLOSING) owns that bookkeeping call. Next: plan 43-03 (Unsupported/Deferred tables — Out-of-scope 13
+  rows, Deferred 25 rows).
+Last activity: 2026-09-18 — Executed plan 43-02 (autonomous, 2 tasks) top to bottom, completing the
+  Supported-constructs section. See the frontmatter `last_activity` entry above and
+  `.planning/phases/43-feature-parity-tables-grounded-audit/43-02-SUMMARY.md` for full detail. NEXT STEP:
+  plan 43-03 (Unsupported/Deferred tables).
 
 Prior activity (retained for continuity):
 
