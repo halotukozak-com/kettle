@@ -1,0 +1,282 @@
+## Invocation
+
+Manual construct-name cross-reference (SC3): every construct/requirement named in the eight source lists
+below, checked against the two new `docs/FEATURE_PARITY.md` tables (`## Supported Kotlin constructs`,
+`## Unsupported, deferred, and out-of-scope constructs`). PRESENT = appears in one of the new tables (or its
+prose, for the two CPARITY-06/consumer-side-mechanism notes explicitly called out). OMITTED = deliberately
+not given its own row, with the specific reason from `docs/FEATURE_PARITY.md`'s own "### Audit notes" ->
+"Deliberately not given their own construct rows" list, or a one-line reason of the same shape.
+
+## Source 1 — .planning/FEATURE-PARITY.md § Core Shapes (10 rows)
+
+PRESENT: class/interface + inheritance — Supported > Core shapes
+PRESENT: Generics with in/out variance — Supported > Core shapes
+PRESENT: Top-level functions/properties — Supported > Core shapes
+PRESENT: object / companion object — Supported > Core shapes
+PRESENT: data class — Supported > Core shapes
+PRESENT: enum class — Supported > Core shapes
+PRESENT: sealed class/sealed interface — Supported > Core shapes
+PRESENT: Extension functions (fun T.foo()) — Supported > Core shapes
+PRESENT: Method bodies (control flow) — Supported > Core shapes
+PRESENT: when-over-sealed-hierarchy — Supported > Core shapes
+SUBTOTAL: 10 PRESENT, 0 OMITTED, 0 UNACCOUNTED
+
+## Source 2 — .planning/FEATURE-PARITY.md § Real-World Validation (7 rows)
+
+PRESENT: Real Scala 3 project depends on a Kettle-built library via TASTY — Supported > Real-world validation (Arrow)
+PRESENT: Arrow's stable core surface (Either/Option/Ior, extensions, variance) — Supported > Real-world validation (Arrow)
+OMITTED — Test-suite breadth commitments (a project practice, not a construct): Per-feature automated test suite, not just happy-path
+PRESENT: Module/companion facade classes execute correctly at runtime — Supported > Real-world validation (Arrow)
+PRESENT: Unsupported-construct handling — Supported > Real-world validation (Arrow)
+PRESENT: Applied generics + method-level type parameters — Supported > Real-world validation (Arrow)
+PRESENT: Nested case classes as companion-object members — Supported > Real-world validation (Arrow)
+SUBTOTAL: 6 PRESENT, 1 OMITTED, 0 UNACCOUNTED
+
+## Source 3 — .planning/FEATURE-PARITY.md § Build/Toolchain (3 rows)
+
+OMITTED — Build and toolchain configurability (real, shipped, documented in version-configuration.md/USAGE.md, not a Kotlin construct): Configurable Scala 3 test-matrix version
+OMITTED — Build and toolchain configurability, same reason: Configurable Kotlin compiler version
+OMITTED — Build and toolchain configurability, same reason: EXT-02's SIP-54 gap revisited once versions are configurable
+(All three corrected by Audit notes bullet 3, "Configurable Scala 3 and Kotlin compiler versions ship" — stale
+"Planned" status in the internal tracker, real status is shipped, cited via version-configuration.md instead of
+given a construct row since build/toolchain configurability is not itself a Kotlin language construct.)
+SUBTOTAL: 0 PRESENT, 3 OMITTED, 0 UNACCOUNTED
+
+## Source 4 — .planning/FEATURE-PARITY.md § Extended Fidelity (20 rows)
+
+PRESENT: Default/named parameters (FIDELITY-01) — Supported > Extended fidelity
+PRESENT: Operator overloading (FIDELITY-02) — Supported > Extended fidelity
+PRESENT: Nullable types (FIDELITY-03) — Supported > Extended fidelity
+PRESENT: Delegated properties (FIDELITY-04) — Supported > Extended fidelity
+PRESENT: Companion factory patterns (FIDELITY-05) — Supported > Extended fidelity
+PRESENT: internal visibility modifier (FIDELITY-06) — Supported > Extended fidelity
+PRESENT: Inline functions with reified type parameters (FUTURE-01) — Unsupported > Out-of-scope (permanent), "Reified type parameters"
+PRESENT: Coroutines/suspend functions (FUTURE-03) — Unsupported > Out-of-scope (permanent), "Coroutines and suspend functions"
+PRESENT: Scala 2 -> TASTY generation (FUTURE-04) — Unsupported > Out-of-scope (permanent), "Scala 2 to TASTY generation"
+PRESENT: @JvmInline value class (FUTURE-05) — Supported > Extended fidelity
+PRESENT: Unsigned primitives (FUTURE-06) — Supported > Extended fidelity
+PRESENT: Function literals with receiver (FUTURE-07) — Supported > Extended fidelity (functional half) + Unsupported > Deferred (v2), "Function-literal-with-receiver DSL ergonomics" (ergonomics half)
+PRESENT: Compiler contracts (FUTURE-08) — Unsupported > Out-of-scope (permanent), "Compiler contracts"
+PRESENT: @DslMarker scope isolation (FUTURE-09) — Unsupported > Out-of-scope (permanent), "@DslMarker scope isolation"
+PRESENT: Callable/property references (FUTURE-10) — Supported > Extended fidelity (function-value half) + Unsupported > Deferred (v2), "Reflective callable and property references" (reflective half)
+PRESENT: Functional interfaces (FUTURE-11) — Supported > Extended fidelity
+PRESENT: Type aliases (TYPEALIAS-01/02) — Supported > Extended fidelity
+PRESENT: Interface delegation (DELEG-01) — Supported > Extended fidelity
+PRESENT: Multiple upper bounds (BOUNDS-01) — Supported > Extended fidelity, "— emission" (emission half) + Unsupported > Deferred (v2), "Multiple upper bounds, all-interface runtime round trip" (runtime half)
+PRESENT: F-bounded type parameters (BOUNDS-02) — Unsupported > Deferred (v2), "F-bounded type parameters, class level" + "F-bounded type parameters, method level"
+SUBTOTAL: 20 PRESENT, 0 OMITTED, 0 UNACCOUNTED
+
+## Source 5 — .planning/FEATURE-PARITY.md § Context Parameters & Mirror Support (6 rows)
+
+PRESENT: Context parameters (context(name: Type)) — Supported > Context parameters and Mirror support
+PRESENT: Context receivers (context(Foo), unnamed) — Unsupported > Out-of-scope (permanent), "Unnamed context receivers"
+PRESENT: Kotlin Raise DSL — Unsupported > Deferred (v2), "The Raise DSL surface"
+PRESENT: Data class Mirror support — Supported > Context parameters and Mirror support
+PRESENT: Sealed hierarchy Mirror support — Supported > Context parameters and Mirror support
+PRESENT: Enum Mirror-adjacent scaffolding — Supported > Context parameters and Mirror support
+SUBTOTAL: 6 PRESENT, 0 OMITTED, 0 UNACCOUNTED
+
+## Source 6 — .planning/FEATURE-PARITY.md § Out of Scope (9 rows)
+
+PRESENT: Coroutines/suspend semantic translation — Unsupported > Out-of-scope (permanent) (duplicate of Source 4's FUTURE-03 row, same table)
+PRESENT: Kotlin Multiplatform constructs (expect/actual) — Unsupported > Out-of-scope (permanent)
+PRESENT: Full Java-interop annotation semantics — Unsupported > Out-of-scope (permanent)
+OMITTED — corrected per D1, not copied verbatim: Context receivers / Raise DSL (v1 only). This stale, conflated
+  single line is the row `docs/FEATURE_PARITY.md`'s own Audit notes bullet 1 explicitly calls out: real status
+  splits into three separate rows elsewhere in the new tables (named context parameters — Supported; unnamed
+  context receivers — Out-of-scope permanent; the Raise DSL surface — Deferred v2), so this source row is
+  deliberately not copied as its own line — its three real components are each independently PRESENT above.
+PRESENT: HKT emulation (Kind<F, A>) — Unsupported > Out-of-scope (permanent), "Higher-kinded-type emulation"
+PRESENT: Scala 2 -> TASTY generation — Unsupported > Out-of-scope (permanent) (duplicate of Source 4's FUTURE-04 row)
+PRESENT: Byte-for-bit Scala lazy val reconstruction — Unsupported > Out-of-scope (permanent)
+PRESENT: Compiler contracts — Unsupported > Out-of-scope (permanent) (duplicate of Source 4's FUTURE-08 row)
+PRESENT: @DslMarker scope isolation — Unsupported > Out-of-scope (permanent) (duplicate of Source 4's FUTURE-09 row)
+SUBTOTAL: 8 PRESENT, 1 OMITTED, 0 UNACCOUNTED
+
+## Source 7 — .planning/FEATURE-PARITY.md § Consumer-Side (v1.2) requirements table (22 rows) + its CPARITY-06 per-construct table (10 rows)
+
+PRESENT: CSPIKE-01 — OMITTED below, listed here for completeness (see next line)
+OMITTED — a milestone go/adjust-scope verdict, not a Kotlin construct: CSPIKE-01
+PRESENT: EXTRACT-01 (@Metadata declaration-surface reconstruction) — Supported > Consumer-side derivation, "Derivation from a plain, already-published jar"
+PRESENT: EXTRACT-02 (JVM-level facts via ASM, PermittedSubclasses) — Unsupported > Deferred (v2), "PermittedSubclasses attribute consumption" (+ mangled-name-scan detail folded into the @JvmInline value class Supported row)
+OMITTED — internal extraction-pipeline component, not itself a Kotlin construct: EXTRACT-03 (classpath-wide classifier resolver)
+PRESENT: EXTRACT-04 (metadata-version-skew lenient reading) — Supported > Consumer-side derivation, "Metadata-version-skew tolerance"
+OMITTED — internal testing/oracle mechanism, not a Kotlin construct: EXTRACT-05 (differential-equivalence oracle)
+OMITTED — internal correctness tripwire, not a Kotlin construct: EXTRACT-06 (checkFrontendPurity)
+PRESENT: DJAR-01 (derived-jar assembly) — Supported > Consumer-side derivation, "Derivation from a plain, already-published jar" (mechanism)
+OMITTED — mechanism sub-detail already covered by the DJAR-01 row above, not a separate construct: DJAR-02 (runtime-backing forwarders)
+OMITTED — a build property (determinism), not a Kotlin construct: DJAR-03 (deterministic derived jar)
+OMITTED — packaging/delivery hygiene, not a Kotlin language construct: DJAR-04 (signed/multi-release jar hygiene)
+PRESENT: DELIVER-01 (Gradle artifact-transform delivery) — Supported > Consumer-side derivation, "Automatic substitution of derived jars at build time"
+OMITTED — delivery mechanism (caching), covered by the top Delivery-mechanisms table, not a Kotlin construct: DELIVER-02 (generated once, cached)
+OMITTED — delivery mechanism (headless pipeline plumbing), not a Kotlin construct: DELIVER-03 (headless pipeline)
+OMITTED — Constructs re-validated a second time on the consumer path (the same construct gets one row, not two — already counted Supported/Unsupported via Sources 1/4/5 above): CPARITY-01 (core v1.0 surface)
+OMITTED — same reason as CPARITY-01: CPARITY-02 (data classes/enums)
+OMITTED — same reason as CPARITY-01: CPARITY-03 (sealed hierarchies)
+OMITTED — same reason as CPARITY-01: CPARITY-04 (extension functions + context parameters)
+OMITTED — same reason as CPARITY-01: CPARITY-05 (Mirror derivation)
+PRESENT: CPARITY-06 (v1.1 fidelity surface layered on additively) — Supported prose, "### Consumer-side path (v1.2)": "The v1.1 fidelity surface layered on additively (... CPARITY-06)"
+PRESENT: CVALID-01 (Arrow real published jars validation) — Supported > Consumer-side derivation, "Real published Arrow consumed with zero Kettle in Arrow's own build"
+OMITTED — same construct as EXTRACT-04's Metadata-version-skew tolerance row (one row, not two): CVALID-02 (version-skew slice)
+SUBTOTAL (requirements table, 22 rows): 7 PRESENT, 15 OMITTED, 0 UNACCOUNTED
+
+CPARITY-06 per-construct outcome table (10 rows) — every row OMITTED, same non-duplication reason as
+CPARITY-01..05 above (each construct already has its own Supported-table row from Sources 1/4/5; the
+consumer-path re-validation is the explicit subject of the Supported section's own "### Consumer-side
+derivation" intro note: "The same Kotlin constructs listed above are also reachable... Those constructs are
+not repeated here"):
+OMITTED — re-validated on consumer path: Nullable types / nullable-primitive boxing
+OMITTED — re-validated on consumer path: Class-member operators
+OMITTED — re-validated on consumer path: Delegated & mutable properties
+OMITTED — re-validated on consumer path: Companion factory methods
+OMITTED — re-validated on consumer path: Default arguments (shipped omission set)
+OMITTED — re-validated on consumer path: typealias (monomorphic)
+OMITTED — re-validated on consumer path: Interface delegation
+OMITTED — re-validated on consumer path: Inner classes (single-level)
+OMITTED — re-validated on consumer path: @JvmInline value class + unsigned primitives
+OMITTED — re-validated on consumer path: Generic-constructor type inference
+SUBTOTAL (CPARITY-06 table, 10 rows): 0 PRESENT, 10 OMITTED, 0 UNACCOUNTED
+
+SOURCE 7 TOTAL (32 rows): 7 PRESENT, 25 OMITTED, 0 UNACCOUNTED
+
+## Source 8 — .planning/PROJECT.md § Validated, § Active, § Deferred to v2, § Out of Scope
+
+### § Validated (79 enumerated bullets — several PROJECT.md lines bundle more than one shipped item; each is
+listed separately here for an honest per-construct count)
+
+PRESENT: Generated TASTY represents regular classes/interfaces and inheritance — Core shapes
+PRESENT: Generated TASTY represents data classes as case classes — Core shapes
+PRESENT: sealed classes/interfaces as exhaustive hierarchies, incl. multi-file/nested — Core shapes
+PRESENT: extension functions incl. cross-file same-name SIP-54 resolution — Core shapes + Audit notes bullet 3
+PRESENT: objects/companion objects as Scala objects — Core shapes
+PRESENT: generics with correct variance — Core shapes
+PRESENT: enum classes as Scala 3 enums — Core shapes
+PRESENT: top-level functions and properties — Core shapes
+PRESENT: real Scala 3 project depends on a Kettle-built library, end-to-end acceptance — Real-world validation
+PRESENT: context parameters translate into using clause — Context parameters and Mirror support
+PRESENT: Mirror instances for data classes/sealed hierarchies — Context parameters and Mirror support
+PRESENT: named arguments resolve against TASTY parameter names — Extended fidelity
+PRESENT: operator overloading gets a real executable alias — Extended fidelity
+PRESENT: nullable types map correctly — Extended fidelity
+PRESENT: delegated properties (val and var) — Extended fidelity
+PRESENT: companion factory patterns — Extended fidelity
+PRESENT: internal visibility excluded from TASTY — Extended fidelity
+PRESENT: function literals with receiver, functional half — Extended fidelity
+PRESENT: callable/property references used as a function type — Extended fidelity
+PRESENT: functional interfaces (fun interface, SAM) — Extended fidelity
+PRESENT: mutable class-body var properties — Extended fidelity
+PRESENT: typealias emitted as Scala 3 type alias — Extended fidelity
+PRESENT: interface delegation exposes forwarding members — Extended fidelity
+PRESENT: single-level inner class constructible from Scala — Extended fidelity
+PRESENT: data-class copy() with a partial argument set — Extended fidelity (Default and named parameters row)
+PRESENT: non-trailing default parameters — Extended fidelity (Default and named parameters row)
+PRESENT: constructor default parameters — Extended fidelity (Default and named parameters row)
+PRESENT: generic-constructor type-argument inference — Extended fidelity
+PRESENT: @JvmInline value class, table-stakes position — Extended fidelity
+PRESENT: unsigned primitives as parameters/return types — Extended fidelity
+PRESENT: extraction front-end reconstructs core v1.0 surface from @Metadata + ASM — Consumer-side derivation
+PRESENT: .class bytecode read via ASM for JVM-level facts (erased descriptors, mangled names, PermittedSubclasses) — Extended fidelity (@JvmInline value class row) + Deferred v2 (PermittedSubclasses row)
+PRESENT: derived-jar assembler (.class copy, deterministic, substitution-safe) — Consumer-side derivation, "Derivation from a plain, already-published jar"
+PRESENT: metadata-version-skew tolerance as a first-class feature — Consumer-side derivation
+PRESENT: a Scala 3 Gradle project adds Kettle with one configuration block, automatic substitution — Consumer-side derivation
+PRESENT: v1.1 fidelity surface layered onto consumer path additively, "refuse more, ship less" — Consumer-side path (v1.2) prose, CPARITY-06
+PRESENT: real published arrow-core:2.2.3, zero Kettle in its own build, consumed — Consumer-side derivation
+PRESENT: two real kotlinc majors, version-skew slice consumed correctly — Consumer-side derivation (dup of EXTRACT-04 row)
+PRESENT: a genuinely corrupted derived classfile root-caused and fixed — Engine fidelity and interop fixes
+PRESENT: Kotlin data object derives correctly — Engine fidelity and interop fixes
+PRESENT: okhttp3.RequestBody ByteArray overload cluster + concrete open methods no longer wrongly abstract — Engine fidelity and interop fixes (two rows)
+PRESENT: Kotlin's own JVM multi-file-class merging replicated — Engine fidelity and interop fixes
+PRESENT: the A1 TASTY tag-confusion family fixed across all four call sites — Engine fidelity and interop fixes
+PRESENT: Scala 3 test matrix current with Scala 3.9.0 LTS — Engine fidelity and interop fixes
+PRESENT: DerivedJarAssembler emit loop isolates one throwing unit — Engine fidelity and interop fixes
+PRESENT: http4k Lens API owner=null emission bug fixed — Engine fidelity and interop fixes
+PRESENT: FBOUNDED_METHOD_TYPE_PARAMETER forwarder erasure mismatch fixed — Engine fidelity and interop fixes
+PRESENT: @JvmField-hoisted companion constants and factory methods get real backing — Engine fidelity and interop fixes
+PRESENT: Kotlin's internal $default/OverloadMarker convention derives a Scala-callable form — Engine fidelity and interop fixes
+PRESENT: generic-array vararg consumable with real T* syntax — Engine fidelity and interop fixes
+PRESENT: object X : SomeGenericSuperclass(...) carries the real supertype — Engine fidelity and interop fixes
+OMITTED — delivery mechanism (compiler-plugin hook), covered by the top Delivery-mechanisms table: Kotlin compiler plugin hooks into kotlinc and emits .tasty
+OMITTED — Test-suite breadth commitment, not a construct: comprehensive automated test suite covering each feature
+OMITTED — Test-suite breadth commitment, not a construct: validation suite runs against real-world Arrow (the ARROW-01/02/03 milestone-level claim; the per-construct Arrow rows themselves are counted separately above under Real-world validation)
+OMITTED — Build/toolchain configurability, corrected by Audit notes bullet 3: Scala 3 and Kotlin compiler versions configurable
+OMITTED — a milestone go/no-go process verdict, not a construct: GENINFER-01 written go/no-go verdict
+OMITTED — an example/validation artifact, not itself a construct: examples/feature-showcase demonstrates every v1.1 construct
+OMITTED — a milestone go/adjust-scope process verdict, not a construct: CSPIKE-01 written go/adjust-scope verdict
+OMITTED — re-validated on consumer path (Sources 1/4/5 already cover the constructs): classes/interfaces/inheritance/generics/objects/top-level defs consumed from a plain jar
+OMITTED — re-validated on consumer path: data classes/enums/sealed hierarchies consumed from a plain jar
+OMITTED — packaging/delivery hygiene, not a Kotlin construct: signed-jar and multi-release-jar hygiene
+OMITTED — re-validated on consumer path: extension functions and context parameters consumed from a plain jar
+OMITTED — re-validated on consumer path: Mirror derivation holds on the consumer path
+OMITTED — delivery mechanism (caching), covered by top Delivery-mechanisms table: derived jars generated once, cached via Gradle transform cache
+OMITTED — delivery mechanism (headless CLI plumbing), not a Kotlin construct: headless kettle-consumer CLI invoked out-of-process
+OMITTED — delivery mechanism (SHARE-01), covered by top Delivery-mechanisms table: jar-classification/cache-key logic in one tool-agnostic module
+OMITTED — delivery mechanism (SHARE-02), same table: shared content-hash-addressed on-disk derived-jar cache
+OMITTED — delivery mechanism (SHARE-03), same table: existing v1.2 Gradle delivery mechanism unmodified after refactor
+OMITTED — delivery mechanism / process verdict (TSPIKE-01), covered by top Delivery-mechanisms table (sbt/Mill scope-lock spikes row): written scope-lock verdict on sbt major(s)
+OMITTED — delivery mechanism / process verdict (TSPIKE-02), covered by the same row plus Deferred v2's scala-cli-wrapper row: shadow Maven repo idea measured NO-GO
+OMITTED — delivery mechanism (SBT-01), covered by top Delivery-mechanisms table: sbt project adds addSbtPlugin, automatic substitution
+OMITTED — delivery mechanism (SBT-02), same table: derived jar cached, second build no-op
+OMITTED — delivery mechanism (SBT-03), same table: Kettle's tool deps never leak, forked subprocess
+OMITTED — delivery mechanism (SBT-04), same table: real published arrow-core consumed via sbt plugin
+OMITTED — delivery mechanism (MILL-01), covered by top Delivery-mechanisms table: Mill module mixes in one trait, automatic substitution
+OMITTED — delivery mechanism (MILL-02), same table: Mill target returns PathRef, participates in content-hash caching
+OMITTED — delivery mechanism (MILL-03), same table: real published arrow-core consumed via Mill plugin
+OMITTED — delivery mechanism (SCALACLI-01), covered by top Delivery-mechanisms table: documentation states honest scala-cli answer
+OMITTED — an example artifact, not itself a construct: examples/consumer-showcase uses four real unmodified libraries (EXAMPLE-01)
+SUBTOTAL (§ Validated, 79 bullets): 52 PRESENT, 27 OMITTED, 0 UNACCOUNTED
+
+### § Active — "Not in v1.6, still tracked" block (5 items) + the v1.6-this-milestone checklist (1 bucket)
+
+PRESENT: org.http4k.lens.Path$.of(...) NoSuchMethodError — Unsupported > Deferred (v2), "org.http4k.lens.Path companion factory construction"
+PRESENT: json(WsMessage$Companion) any-candidate-forces-completion crash — Unsupported > Deferred (v2), "JSON body auto-derivation through http4k-format-jackson's non-inline path"
+OMITTED — an example/milestone status note (EXAMPLE-02 itself), not a separate construct beyond the two engine findings already counted above: EXAMPLE-02 stays Pending until both blockers fixed
+PRESENT: Kotlin suspend function support — Unsupported > Deferred (v2), "Kotlin suspend function support as a future feature"
+OMITTED — an example-wiring status note about QUERYFACADE-01 (the construct itself is already Supported), not a distinct construct: QUERYFACADE-01's fix not wired into consumer-showcase's live dispatch path
+OMITTED — the v1.6-this-milestone task checklist (docs refresh, blanket gate consolidation, TargetNameSpikeTest fix, JUnit5 parallel, configuration-cache spike, dotc canary spike) is project/tooling work for the CURRENT milestone, not a Kotlin language construct this audit tracks
+SUBTOTAL (§ Active, 6 entries): 3 PRESENT, 3 OMITTED, 0 UNACCOUNTED
+
+### § Deferred to v2 (13 items)
+
+PRESENT: SCALACLI-02, a true scala-cli-native wrapper — Unsupported > Deferred (v2), "A true scala-cli-native wrapper"
+PRESENT: METALS-01, Metals/BSP-visible derived symbols — Unsupported > Deferred (v2), "Metals/BSP-visible derived symbols for sbt and Mill"
+PRESENT: DOCTOR-01, a doctor/dry-run diagnostic subcommand — Unsupported > Deferred (v2), "A doctor/dry-run diagnostic subcommand across delivery layers"
+PRESENT: Multiple upper-bound type parameters (BOUNDS-01) — Unsupported > Deferred (v2), "Multiple upper bounds, all-interface runtime round trip" (dup of Source 4)
+PRESENT: F-bounded type parameters (BOUNDS-02) — Unsupported > Deferred (v2), class-level + method-level rows (dup of Source 4)
+PRESENT: Value-class deep-cut (generic/nullable/Any, non-primitive underlying, nested/interface-implementing, kotlin.Result, member positions) — Unsupported > Deferred (v2), five separate rows
+PRESENT: Unsigned-arithmetic semantics (raw round-trip only ships; unsigned-correct arithmetic unaddressed) — Unsupported > Out-of-scope (permanent), "Unsigned-arithmetic semantics" — placed Out-of-scope per D5's correction, NOT Deferred as this PROJECT.md bullet frames it; see 43-GATE-EVIDENCE.md SC4 for the full D5 writeup
+PRESENT: Default argument values on abstract members — Unsupported > Deferred (v2), "Default argument values on abstract or interface members"
+PRESENT: EXTRACT-02's PermittedSubclasses captured-but-unconsumed — Unsupported > Deferred (v2), "PermittedSubclasses attribute consumption" (dup)
+PRESENT: nested-plain-class val accessor-name gap — Unsupported > Deferred (v2), "Nested plain-class val accessor naming"
+PRESENT: inner class of a generic outer, consumer path — Unsupported > Deferred (v2), "Inner class of a generic outer, on the consumer path"
+PRESENT: value class in a generic position / class X : Interface<Concrete> mixin parent — Unsupported > Deferred (v2), the value-class rows + "class X : Interface<Concrete> as an applied class-path mixin parent"
+OMITTED — delivery/build-tooling concern (Zinc/Bloop incremental-compilation granularity), not a Kotlin language construct; narratively retained in "## Known gaps and limitations found along the way" instead of a construct row: DELIVER-02's cache-invalidation granularity
+SUBTOTAL (§ Deferred to v2, 13 items): 12 PRESENT, 1 OMITTED, 0 UNACCOUNTED
+
+### § Out of Scope (10 items)
+
+PRESENT: Scala 2 -> TASTY generation — Unsupported > Out-of-scope (permanent) (dup)
+PRESENT: .klib as an input — Unsupported > Out-of-scope (permanent), ".klib (Kotlin/Native and Multiplatform container format) as an input"
+PRESENT: a true scala-cli-native wrapper/launcher (SCALACLI-02) — Unsupported > Deferred (v2) (dup)
+PRESENT: a consumer-side Scala 3 compiler plugin reading @Metadata directly — Unsupported > Out-of-scope (permanent), "A consumer-side Scala 3 compiler plugin reading @Metadata directly"
+PRESENT: coroutines/suspend functions — Unsupported > Out-of-scope (permanent) (dup)
+PRESENT: Kotlin Multiplatform constructs — Unsupported > Out-of-scope (permanent) (dup)
+PRESENT: compiler contracts — Unsupported > Out-of-scope (permanent) (dup)
+PRESENT: @DslMarker scope isolation, callable/property references — Unsupported > Out-of-scope (permanent) + Deferred (v2) (dup)
+PRESENT: reified generics — Unsupported > Out-of-scope (permanent) (dup)
+PRESENT: Raise DSL's own context-receiver-shaped surface — Unsupported > Deferred (v2), "The Raise DSL surface" (dup)
+SUBTOTAL (§ Out of Scope, 10 items): 10 PRESENT, 0 OMITTED, 0 UNACCOUNTED
+
+SOURCE 8 TOTAL (108 entries): 77 PRESENT, 31 OMITTED, 0 UNACCOUNTED
+
+## Grand totals across all eight sources
+
+Source 1 (Core Shapes):                 10 PRESENT,  0 OMITTED
+Source 2 (Real-World Validation):        6 PRESENT,  1 OMITTED
+Source 3 (Build/Toolchain):              0 PRESENT,  3 OMITTED
+Source 4 (Extended Fidelity):           20 PRESENT,  0 OMITTED
+Source 5 (Context Params & Mirror):      6 PRESENT,  0 OMITTED
+Source 6 (Out of Scope, FEATURE-PARITY): 8 PRESENT,  1 OMITTED
+Source 7 (Consumer-Side + CPARITY-06):   7 PRESENT, 25 OMITTED
+Source 8 (PROJECT.md, all four sections):77 PRESENT, 31 OMITTED
+
+TOTALS: 134 PRESENT, 61 OMITTED, 0 UNACCOUNTED
