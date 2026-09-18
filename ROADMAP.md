@@ -231,8 +231,14 @@ planning prose that sometimes ticks early.
      explicitly that zero such discrepancies were found, not silently skipped.
 **Plans**: 4 plans, 4 waves (every plan edits the same file, `docs/FEATURE_PARITY.md`, so they are strictly
 sequential — no two can run concurrently)
-- [ ] 43-01-PLAN.md — new `## Supported Kotlin constructs` section: Core shapes, Real-world validation,
-  Extended fidelity, Context parameters and Mirror support (38 rows, DOCS-04, wave 1)
+- [x] 43-01-PLAN.md — new `## Supported Kotlin constructs` section: Core shapes, Real-world validation,
+  Extended fidelity, Context parameters and Mirror support (38 rows, DOCS-04, wave 1) — COMPLETE
+  2026-09-18: all 38 rows inserted verbatim (Core shapes 10, Real-world validation 6, Extended fidelity 17,
+  Context parameters and Mirror support 5), every evidence path confirmed present on disk both before
+  insertion and via CITECHECK after each task (zero new MISSING lines beyond the five pre-existing ones),
+  zero pre-existing lines changed (65 insertions / 0 deletions across both task commits); DOCS-04
+  deliberately left `[ ]` per this plan's own instruction (43-04 CLOSING makes that bookkeeping call); see
+  `43-01-SUMMARY.md`.
 - [ ] 43-02-PLAN.md — Supported section completed: Consumer-side derivation and Engine fidelity/interop
   fixes (19 rows, v1.2 through v1.5), plus the interop-pain-points cross-reference note (DOCS-04, wave 2)
 - [ ] 43-03-PLAN.md — new `## Unsupported, deferred, and out-of-scope constructs` section with two
@@ -375,7 +381,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
 | 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 5/5            | Complete    | 2026-09-17 |
 | 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 4/4            | Complete    | 2026-09-17 |
-| 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 0/4            | Planned     | -          |
+| 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 1/4            | In Progress | -          |
 | 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 3/3            | Complete    | 2026-09-17 |
 | 45. Test Execution Speedups                           | v1.6      | 0/TBD          | Not started | -          |
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 0/TBD          | Not started | -          |
