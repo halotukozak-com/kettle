@@ -16,10 +16,10 @@ Every status below cites either a requirement ID (traceable in `.planning/REQUIR
 |---|---|---|---|
 | Kotlin → TASTY, author-side compiler plugin | **Shipped, validated** (v1.0, deepened v1.1) | TYPE-01..05, DATA-01/02, SEALED-01..03, EXT-01/02, BODY-01/02, ARROW-01..03, CTXREC-01, MIRROR-01, VERSCFG-01..04, plus the full v1.1 fidelity set (FIDELITY-01..14, TYPEALIAS-01/02, DELEG-01, INNER-01, DEFARG-01..03, GENINFER-01/02, VALCLASS-01/02) | `.planning/milestones/v1.0-REQUIREMENTS.md`, `.planning/milestones/v1.1-REQUIREMENTS.md`; real Arrow validation (Phase 8), `examples/feature-showcase`, `examples/arrow-showcase` |
 | Kotlin → TASTY, consumer-side (plain published jar) | **Shipped, validated** (v1.2) | CSPIKE-01, EXTRACT-01..06, CPARITY-01..06, DJAR-01..04, DELIVER-01..03, CVALID-01/02 | `.planning/milestones/v1.2-REQUIREMENTS.md`; real published `io.arrow-kt:arrow-core:2.2.3` (zero Kettle in Arrow's own build), both Scala 3 matrix legs, `-Ycheck:all` clean |
-| Shared classifier/cache module (`kettle-consumer-support`) | **Shipped, validated** (v1.3 Phase 25) | SHARE-01, SHARE-02, SHARE-03 | `.planning/phases/25-shared-consumer-support-extraction/25-GATE-EVIDENCE.md` — 19 real-jar-fixture unit tests, zero regression in `kettle-gradle-plugin`'s 30-test suite after the refactor |
-| sbt/Mill scope-lock spikes | **Shipped, validated** (v1.3 Phase 26) | TSPIKE-01, TSPIKE-02 | `.planning/phases/26-foundation-spikes-sbt-mill-scope-lock/26-SPIKE-VERDICT.md` — real sbt 1.10.7/2.0.4 + real Mill 0.12.5/1.0.6 measured |
-| sbt consumer-side delivery (`kettle-sbt-plugin`) | **Shipped, validated** (v1.3 Phase 27) | SBT-01, SBT-02, SBT-03, SBT-04 | `.planning/phases/27-sbt-delivery/27-GATE-EVIDENCE.md` — real sbt 1.10.7, both Compile/Runtime scopes, 3-run cache no-op proof, hostile-neighbor + genuine-fork proof, real published `io.arrow-kt:arrow-core-jvm:2.2.3` executed on a real forked JVM |
-| Mill consumer-side delivery (`kettle-mill-plugin`) | **Shipped, validated** (v1.3 Phase 28) | MILL-01, MILL-02, MILL-03 | `.planning/phases/28-mill-delivery/28-GATE-EVIDENCE.md` — real self-bootstrapped Mill 1.0.6, both compileClasspath/runClasspath targets, 3-run cache no-op proof, hostile-neighbor + genuine-fork proof across a persistent daemon, real published `io.arrow-kt:arrow-core-jvm:2.2.3` executed on a real forked JVM |
+| Shared classifier/cache module (`kettle-consumer-support`) | **Shipped, validated** (v1.3 Phase 25) | SHARE-01, SHARE-02, SHARE-03 | `.planning/milestones/v1.3-phases/25-shared-consumer-support-extraction/25-GATE-EVIDENCE.md` — 19 real-jar-fixture unit tests, zero regression in `kettle-gradle-plugin`'s 30-test suite after the refactor |
+| sbt/Mill scope-lock spikes | **Shipped, validated** (v1.3 Phase 26) | TSPIKE-01, TSPIKE-02 | `.planning/milestones/v1.3-phases/26-foundation-spikes-sbt-mill-scope-lock/26-SPIKE-VERDICT.md` — real sbt 1.10.7/2.0.4 + real Mill 0.12.5/1.0.6 measured |
+| sbt consumer-side delivery (`kettle-sbt-plugin`) | **Shipped, validated** (v1.3 Phase 27) | SBT-01, SBT-02, SBT-03, SBT-04 | `.planning/milestones/v1.3-phases/27-sbt-delivery/27-GATE-EVIDENCE.md` — real sbt 1.10.7, both Compile/Runtime scopes, 3-run cache no-op proof, hostile-neighbor + genuine-fork proof, real published `io.arrow-kt:arrow-core-jvm:2.2.3` executed on a real forked JVM |
+| Mill consumer-side delivery (`kettle-mill-plugin`) | **Shipped, validated** (v1.3 Phase 28) | MILL-01, MILL-02, MILL-03 | `.planning/milestones/v1.3-phases/28-mill-delivery/28-GATE-EVIDENCE.md` — real self-bootstrapped Mill 1.0.6, both compileClasspath/runClasspath targets, 3-run cache no-op proof, hostile-neighbor + genuine-fork proof across a persistent daemon, real published `io.arrow-kt:arrow-core-jvm:2.2.3` executed on a real forked JVM |
 | scala-cli — honest documented answer | **Shipped, validated** (v1.3 Phase 29) | SCALACLI-01 | `docs/USAGE.md` § "scala-cli" + `.planning/phases/29-scala-cli-honest-answer/evidence/` — real `scala-cli export --sbt` and `--mill`, each retrofitted with the corresponding Kettle plugin, compiling a TASTY-only construct and executing on a real JVM (`KETTLE-SCALACLI-RUN=8` / `KETTLE-SCALACLI-MILL-RUN=8`) |
 
 ## Shipped and validated, in detail
@@ -228,6 +228,48 @@ cites where the reason is recorded.
 | A true scala-cli-native wrapper | Would require the shadow-repository substitution mechanism that a real spike measured as a no-go, plus demonstrated demand (`.planning/PROJECT.md` § Deferred to v2; `.planning/milestones/v1.3-phases/26-foundation-spikes-sbt-mill-scope-lock/26-SPIKE-VERDICT.md`) |
 | sbt 2.x support | Measured mutually incompatible with sbt 1.x plugin artifacts, which use a different cross-suffix (`.planning/milestones/v1.3-phases/26-foundation-spikes-sbt-mill-scope-lock/26-SPIKE-VERDICT.md`) |
 | `.klib` (Kotlin/Native and Multiplatform container format) as an input | A genuinely separate binary format and problem; a stretch goal rather than settled scope (`.planning/PROJECT.md` § Out of Scope) |
+
+### Audit notes
+
+These tables were built by checking each construct against the shipped code and its evidence file rather than
+against the internal tracker's own status cells. Five entries turned out to be stale or filed under the wrong
+boundary, and are corrected here:
+
+- **Context parameters are supported.** The internal tracker's out-of-scope table still carries a single line
+  covering "context receivers / `Raise` DSL" as deferred-pending-work. Three different things sit behind it,
+  with three different statuses: named context parameters ship and are in the supported table; unnamed context
+  receivers are permanently out of scope, because the pinned Kotlin release replaced them with named context
+  parameters; and only the `Raise` DSL surface is still deferred.
+- **Method type-parameter bounds that reference an enclosing class type parameter are supported.** The
+  diagnostic enum in `kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt` still
+  carries an entry for this shape labelled as a future candidate, but the refusal behind it was removed and
+  real unmodified `http4k-core` now derives with zero refusals of this shape. The enum entry is retained but
+  unused; the construct is a supported row.
+- **Configurable Scala 3 and Kotlin compiler versions ship.** The internal tracker's build/toolchain table
+  still lists them, and the related cross-file same-name extension follow-up, as planned work. Both shipped;
+  see [`version-configuration.md`](version-configuration.md).
+- **Reified type parameters, compiler contracts and `@DslMarker` are permanent, not deferred.** A coarser
+  project-level list groups them with v2 candidates, but each has a real refusal diagnostic behind it and no
+  representable Scala 3 shape, so they are listed as permanently out of scope above. The same list's blanket
+  entry for callable and property references predates the shipped function-value half, which is why only the
+  reflective half appears as deferred.
+- **Unsigned arithmetic is a permanent boundary, not a v2 candidate.** A project-level deferral list still
+  carries unsigned-arithmetic semantics as an open, unaddressed v2 concern. The per-construct record says the
+  opposite, twice and in bold: only the raw round-trip value ships, and unsigned-correct overflow, comparison
+  and division semantics are permanently out of scope, confirmed on both matrix legs. The row above follows
+  the per-construct verdict and cites it, not the deferral list.
+
+Deliberately not given their own construct rows:
+
+- **Delivery mechanisms** (Gradle, sbt, Mill, the scala-cli export path, the shared classifier/cache module) —
+  covered by the delivery-mechanism table at the top of this document, and not Kotlin language constructs.
+- **Constructs re-validated a second time on the consumer path** — the same Kotlin construct reached through a
+  second delivery path gets one row, not two.
+- **The internal tracker's interop-pain-points restatement** — a re-grouping of constructs already tabled here.
+- **Build and toolchain configurability** — real, shipped, and documented in
+  [`version-configuration.md`](version-configuration.md) and [`USAGE.md`](USAGE.md), but not a Kotlin
+  construct.
+- **Test-suite breadth commitments** — a project practice, not a construct.
 
 ## Deferred (explicit, with reasons)
 
