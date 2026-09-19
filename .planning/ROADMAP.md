@@ -325,10 +325,12 @@ kettle-gradle-plugin's network-dependent fixture-probe tests.
      configuration-cache report showing zero unresolved "not compatible" problems.
   4. A second consecutive `--configuration-cache` build reuses the cached configuration, confirmed by a
      real "Reusing configuration cache" log line, not just a first-build success.
-**Plans**: 4 plans, 3 waves (the flake fix and the JUnit5-parallel work share zero files and run in
-parallel; the configuration-cache work follows them because its report-driven fixes may land in the same
-build files, and its real `check` runs should exercise the final configuration; the closing plan gates on
-all three)
+**Plans**: 4 plans, 3 waves (the flake fix and the JUnit5-parallel work share zero files and are both
+wave 1, but they are executed SEQUENTIALLY, never concurrently — 45-02's before/after timing measurement
+requires an otherwise-idle machine, and 45-01's five full `--rerun-tasks` test loops would corrupt it
+through CPU contention even in a separate worktree; the configuration-cache work follows them because its
+report-driven fixes may land in the same build files, and its real `check` runs should exercise the final
+configuration; the closing plan gates on all three)
 - [ ] 45-01-PLAN.md — `DerivedTastyLoadSweep` from JVM-singleton `object` to per-test-class closeable
   instance, plus a real N=5 repeat-execution proof of the combined
   `:kettle-tasty-emitter:test :kettle-testkit:test` invocation (SPEED-03, wave 1)

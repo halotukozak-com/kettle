@@ -18,7 +18,7 @@ created: 2026-09-18
 | Property | Value |
 |----------|-------|
 | **Framework** | JUnit Jupiter 5.14.4 / JUnit Platform 1.14.4 (Gradle's `useJUnitPlatform()`) |
-| **Config file** | None — all JUnit config lives in per-module `tasks.test { systemProperty(...) }` blocks (no `junit-platform.properties` file exists or is being introduced) |
+| **Config file** | One exists today — `kettle-gradle-plugin/src/test/resources/junit-platform.properties` — but it is NOT the mechanism this phase uses, and no new one is being introduced. All of this phase's JUnit config lives in per-module `tasks.test { systemProperty(...) }` blocks. That is safe for SC2 because JUnit Platform resolves `ConfigurationParameters` from JVM system properties BEFORE the default `junit-platform.properties` file, so a `systemProperty` always outranks a file entry — and in any case the existing file belongs to `kettle-gradle-plugin`, which this phase deliberately leaves sequential. |
 | **Quick run command** | `./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test` (JUnit5-parallel scope) / `./gradlew :kettle-tasty-emitter:test :kettle-testkit:test --rerun-tasks` (flake-repro scope) |
 | **Full suite command** | `scripts/blanket-gate.sh` (Phase 44's real, committed gate — one `./gradlew check --rerun-tasks` per Scala leg) |
 | **Estimated runtime** | Quick scopes: minutes each. Full gate: ~1-2h (per Phase 44's measured baseline). |
@@ -39,12 +39,13 @@ created: 2026-09-18
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
 | 45-01-01 | 01 | 1 | SPEED-03 | integration (real Gradle + real dotc reflection) | `for i in $(seq 1 N); do ./gradlew :kettle-tasty-emitter:test :kettle-testkit:test --rerun-tasks \|\| break; done` | ✅ — `DerivedTastyLoadSweep.kt`/`TargetNameSpikeTest.kt` already exist | ⬜ pending |
-| 45-02-01 | 02 | 2 | SPEED-04 | mechanical config-diff + real timed runs | `git diff --stat -- '*/build.gradle.kts'` (confirms exactly the 3 safe modules touched) + `time ./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test --rerun-tasks` (before/after) + N-run repeat loop | ✅ — no new test files, only `build.gradle.kts` edits + timed/repeated real run | ⬜ pending |
-| 45-03-01 | 03 | 3 | SPEED-05 | smoke / real Gradle invocation | `./gradlew --configuration-cache check` then `./gradlew --configuration-cache check` again, grepping for `Reusing configuration cache.` and a `0 problems` count in the configuration-cache report | ✅ — the configuration-cache-report.html Gradle itself generates IS the evidence artifact | ⬜ pending |
+| 45-02-01 | 02 | 1 | SPEED-04 | mechanical config-diff + real timed runs | `git diff --name-only <pinned base SHA> HEAD -- '*.gradle.kts'` (confirms exactly the 3 safe modules touched) + `./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test --rerun-tasks --profile` before/after, comparing the three Test tasks' OWN profile-report durations (the aggregate wall clock is diluted by `--rerun-tasks`'s upstream graph) + N-run repeat loop | ✅ — no new test files, only `build.gradle.kts` edits + timed/repeated real run | ⬜ pending |
+| 45-03-01 | 03 | 2 | SPEED-05 | smoke / real Gradle invocation | `./gradlew --configuration-cache check` then `./gradlew --configuration-cache check` again, grepping for `Reusing configuration cache.` and a `0 problems` count in the configuration-cache report | ✅ — the configuration-cache-report.html Gradle itself generates IS the evidence artifact | ⬜ pending |
+| 45-04-01 | 04 | 3 | SPEED-03/04/05 | full-scale real gate + evidence render | `KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --configuration-cache" ./scripts/blanket-gate.sh` (both Scala legs), then per-SC verdicts in `45-GATE-EVIDENCE.md` quoting the committed evidence files verbatim | ✅ — `scripts/blanket-gate.sh` already exists (Phase 44) | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-*(Exact task IDs above are illustrative pending the planner's actual plan/task numbering — the requirement→check mapping is what's load-bearing here.)*
+*(Exact task IDs above are illustrative — the requirement→check mapping is what's load-bearing. The Wave column matches the real plans: 45-01 and 45-02 are both wave 1, 45-03 is wave 2, 45-04 is wave 3. Note that despite sharing a wave, 45-01 and 45-02 MUST run sequentially: 45-02's timed runs require an otherwise-idle machine and 45-01's five full test loops would corrupt them through CPU contention even in a separate worktree.)*
 
 ---
 
