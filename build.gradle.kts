@@ -123,24 +123,43 @@ val resolveKettleModelKotlinStdlibVersion =
             "VERSCFG-03 helper: resolves the kotlin-stdlib version on :kettle-model's own compileClasspath " +
                 "(the observable proof that the applied Kotlin Gradle Plugin's version override took effect) " +
                 "and writes it to a file printResolvedVersions reads."
+        // Wired at CONFIGURATION time into a Provider, so the action neither reaches for Task.project (which
+        // Gradle reports as an execution-time configuration-cache failure) nor captures a live Configuration
+        // (which the configuration cache cannot serialize at all). Both forms were measured and rejected --
+        // see 45-03-cc-optin.txt. rootComponent is Gradle's own configuration-cache-compatible entry point
+        // into a resolution result; resolution is still deferred to the Provider's first read below, so it
+        // still happens inside this task, under :kettle-model's own project lock. The breadth-first walk
+        // from the root component covers the same component set the previous `allComponents` read did.
+        val stdlibVersion =
+            project(":kettle-model").configurations
+                .named("compileClasspath")
+                .flatMap { it.incoming.resolutionResult.rootComponent }
+                .map { root ->
+                    val queue = ArrayDeque(listOf(root))
+                    val seen = mutableSetOf<ComponentIdentifier>()
+                    var found: String? = null
+                    while (found == null && queue.isNotEmpty()) {
+                        val component = queue.removeFirst()
+                        if (!seen.add(component.id)) continue
+                        val moduleVersion = component.moduleVersion
+                        if (moduleVersion != null &&
+                            moduleVersion.group == "org.jetbrains.kotlin" &&
+                            moduleVersion.name == "kotlin-stdlib"
+                        ) {
+                            found = moduleVersion.version
+                        }
+                        component.dependencies
+                            .filterIsInstance<ResolvedDependencyResult>()
+                            .forEach { queue.addLast(it.selected) }
+                    }
+                    found ?: "NOT-FOUND"
+                }
         val outputFile = kettleModelStdlibVersionFile
         outputs.file(outputFile)
         doLast {
-            // `project` here is :kettle-model (this task's OWNING project), so this resolves under
-            // :kettle-model's own project lock -- the safe case, unlike resolving it from root.
-            val version =
-                project.configurations
-                    .getByName("compileClasspath")
-                    .incoming
-                    .resolutionResult
-                    .allComponents
-                    .mapNotNull { it.moduleVersion }
-                    .firstOrNull { it.group == "org.jetbrains.kotlin" && it.name == "kotlin-stdlib" }
-                    ?.version
-                    ?: "NOT-FOUND"
             val file = outputFile.get().asFile
             file.parentFile.mkdirs()
-            file.writeText(version)
+            file.writeText(stdlibVersion.get())
         }
     }
 

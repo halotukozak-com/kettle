@@ -203,6 +203,10 @@ val signedFixtureSignedJar =
         inputs.file(srcJar)
         inputs.file(signingKeystore)
         val outFile = signedFixtureSignedJarFile.get().asFile
+        // Captured at configuration time: reading the script-level `signingKeystore` from inside doFirst
+        // drags the build-script object into the cached task state, which the configuration cache cannot
+        // serialize. Same shape generateSigningKeystore above already uses for its own `ks`.
+        val keystoreFile = signingKeystore.get().asFile
         outputs.file(outFile)
         executable = "$jdkBin/jarsigner"
         doFirst {
@@ -210,7 +214,7 @@ val signedFixtureSignedJar =
             srcJar.get().asFile.copyTo(outFile, overwrite = true)
             setArgs(
                 listOf(
-                    "-keystore", signingKeystore.get().asFile.absolutePath,
+                    "-keystore", keystoreFile.absolutePath,
                     "-storepass", "kettletest",
                     outFile.absolutePath,
                     "kettle-test",
@@ -390,6 +394,10 @@ val skewFixtureKt19Classes =
         inputs.files(kotlin19Compiler).withPropertyName("kotlin19Compiler")
         inputs.files(kotlin19Stdlib).withPropertyName("kotlin19Stdlib")
         val outDir = skewFixtureKt19ClassesDir
+        // Captured at configuration time as a FileCollection: reading the script-level `kotlin19Stdlib`
+        // from inside doFirst drags the build-script object into the cached task state, and a raw
+        // Configuration is itself unserializable. `.asPath` below still resolves at execution time.
+        val kt19Stdlib = files(kotlin19Stdlib)
         outputs.dir(outDir).withPropertyName("skewKt19Classes")
 
         classpath(kotlin19Compiler)
@@ -404,7 +412,7 @@ val skewFixtureKt19Classes =
                 listOf(
                     "-d", dir.absolutePath,
                     "-no-stdlib",
-                    "-classpath", kotlin19Stdlib.asPath,
+                    "-classpath", kt19Stdlib.asPath,
                     "-jvm-target", "1.8",
                     "-language-version", "1.9",
                     "-api-version", "1.9",
@@ -773,89 +781,114 @@ tasks.test {
     inputs.files(kotlinxDatetimeProbe).withPropertyName("kotlinxDatetimeProbeFiles")
     inputs.files(multifileFixtureJar).withPropertyName("multifileFixtureJar")
     inputs.files(a1FixtureJar).withPropertyName("a1FixtureJar")
+    // Everything the argument provider below needs, captured at configuration time. A
+    // CommandLineArgumentProvider is part of the task state the configuration cache serializes: reading a
+    // script-level val from inside it drags the build-script object along, and dereferencing `rootProject`
+    // from inside it captures the live Project. Both were measured on this exact lambda (45-03-cc-problems
+    // entries 8 and 9). Laziness is preserved where it mattered -- each fixture jar stays a
+    // Provider<RegularFile> and each probe classpath stays a FileCollection, so nothing resolves here; only
+    // the evidence directories, which are fixed paths, are flattened to Strings.
+    val scalaOracleFiles = files(scalaOracle)
+    val scalaOracleVersion = scalaTestVersion
+    val toyFixtureJarFile = toyFixtureJar.flatMap { it.archiveFile }
+    val coreFixtureJarFile = coreFixtureJar.flatMap { it.archiveFile }
+    val dataEnumSealedFixtureJarFile = dataEnumSealedFixtureJar.flatMap { it.archiveFile }
+    val extContextFixtureJarFile = extContextFixtureJar.flatMap { it.archiveFile }
+    val signedFixtureJarFile = signedFixtureJar.flatMap { it.archiveFile }
+    val signedFixtureSignedJarPath = signedFixtureSignedJarFile
+    val mrjarFixtureMultiReleaseJarFile = mrjarFixtureMultiReleaseJar.flatMap { it.archiveFile }
+    val nestedClassifierFixtureJarFile = nestedClassifierFixtureJar.flatMap { it.archiveFile }
+    val arrowCoreProbeFiles = files(arrowCoreProbe)
+    val arrowGlueFixtureJarFile = arrowGlueFixtureJar.flatMap { it.archiveFile }
+    val skewFixtureJarFile = skewFixtureJar.flatMap { it.archiveFile }
+    val skewFixtureKt19JarFile = skewFixtureKt19Jar.flatMap { it.archiveFile }
+    val reachFixtureJarFile = reachFixtureJar.flatMap { it.archiveFile }
+    val corruptFixtureJarFile = corruptFixtureJar.flatMap { it.archiveFile }
+    val okhttpProbeFiles = files(okhttpProbe)
+    val dataObjectFixtureJarFile = dataObjectFixtureJar.flatMap { it.archiveFile }
+    val http4kProbeFiles = files(http4kProbe)
+    val requestBodyFixtureJarFile = requestBodyFixtureJar.flatMap { it.archiveFile }
+    val kotlinxDatetimeProbeFiles = files(kotlinxDatetimeProbe)
+    val multifileFixtureJarFile = multifileFixtureJar.flatMap { it.archiveFile }
+    val a1FixtureJarFile = a1FixtureJar.flatMap { it.archiveFile }
+    val companionFixtureJarFile = companionFixtureJar.flatMap { it.archiveFile }
+    val defaultBridgeFixtureJarFile = defaultBridgeFixtureJar.flatMap { it.archiveFile }
+    val varargFixtureJarFile = varargFixtureJar.flatMap { it.archiveFile }
+    val evidenceRoot = rootProject.layout.projectDirectory
+    val corruptEvidencePath =
+        evidenceRoot.dir(".planning/phases/30-corrupted-classfile-root-cause-fix/evidence").asFile.absolutePath
+    val dataObjectEvidencePath =
+        evidenceRoot.dir(".planning/phases/31-data-object-derivation/evidence").asFile.absolutePath
+    val requestBodyEvidencePath =
+        evidenceRoot.dir(".planning/phases/32-requestbody-fidelity-bytearray-abstract/evidence").asFile.absolutePath
+    val multifileEvidencePath =
+        evidenceRoot.dir(".planning/phases/33-multifile-class-facade-merging/evidence").asFile.absolutePath
+    val a1EvidencePath =
+        evidenceRoot.dir(".planning/phases/34.1-a1-tag-confusion-family-fix/evidence").asFile.absolutePath
+    val companionEvidencePath =
+        evidenceRoot.dir(".planning/phases/38-companion-surface-backing/evidence").asFile.absolutePath
+    val defaultBridgeEvidencePath =
+        evidenceRoot.dir(".planning/phases/39-default-parameter-bridge-exposure/evidence").asFile.absolutePath
+    val varargEvidencePath =
+        evidenceRoot.dir(".planning/phases/40-generic-array-vararg-support/evidence").asFile.absolutePath
+    val queryFacadeEvidencePath =
+        evidenceRoot.dir(".planning/phases/40.1-query-facade-supertype-fix/evidence").asFile.absolutePath
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
-                "-Dkettle.scalaOracle.classpath=${scalaOracle.asPath}",
-                "-Dkettle.scalaOracle.version=$scalaTestVersion",
-                "-Dkettle.toyFixture.jar=${toyFixtureJar.get().archiveFile.get().asFile.absolutePath}",
-                "-Dkettle.coreFixture.jar=${coreFixtureJar.get().archiveFile.get().asFile.absolutePath}",
+                "-Dkettle.scalaOracle.classpath=${scalaOracleFiles.asPath}",
+                "-Dkettle.scalaOracle.version=$scalaOracleVersion",
+                "-Dkettle.toyFixture.jar=${toyFixtureJarFile.get().asFile.absolutePath}",
+                "-Dkettle.coreFixture.jar=${coreFixtureJarFile.get().asFile.absolutePath}",
                 "-Dkettle.dataEnumSealedFixture.jar=" +
-                    dataEnumSealedFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                    dataEnumSealedFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.extContextFixture.jar=" +
-                    extContextFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                    extContextFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.signedFixture.jar=" +
-                    signedFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                    signedFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.signedFixture.signedJar.jar=" +
-                    signedFixtureSignedJarFile.get().asFile.absolutePath,
+                    signedFixtureSignedJarPath.get().asFile.absolutePath,
                 "-Dkettle.mrjarFixture.jar=" +
-                    mrjarFixtureMultiReleaseJar.get().archiveFile.get().asFile.absolutePath,
+                    mrjarFixtureMultiReleaseJarFile.get().asFile.absolutePath,
                 "-Dkettle.nestedClassifierFixture.jar=" +
-                    nestedClassifierFixtureJar.get().archiveFile.get().asFile.absolutePath,
-                "-Dkettle.arrowCore.files=${arrowCoreProbe.asPath}",
+                    nestedClassifierFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.arrowCore.files=${arrowCoreProbeFiles.asPath}",
                 "-Dkettle.arrowGlueFixture.jar=" +
-                    arrowGlueFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                    arrowGlueFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.skewFixture.kt24.jar=" +
-                    skewFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                    skewFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.skewFixture.kt19.jar=" +
-                    skewFixtureKt19Jar.get().archiveFile.get().asFile.absolutePath,
+                    skewFixtureKt19JarFile.get().asFile.absolutePath,
                 "-Dkettle.reachFixture.jar=" +
-                    reachFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                    reachFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.corruptFixture.jar=" +
-                    corruptFixtureJar.get().archiveFile.get().asFile.absolutePath,
-                "-Dkettle.okhttpJvm.files=${okhttpProbe.asPath}",
-                "-Dkettle.corruptEvidence.dir=" +
-                    rootProject.layout.projectDirectory
-                        .dir(".planning/phases/30-corrupted-classfile-root-cause-fix/evidence")
-                        .asFile.absolutePath,
+                    corruptFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.okhttpJvm.files=${okhttpProbeFiles.asPath}",
+                "-Dkettle.corruptEvidence.dir=$corruptEvidencePath",
                 "-Dkettle.dataObjectFixture.jar=" +
-                    dataObjectFixtureJar.get().archiveFile.get().asFile.absolutePath,
-                "-Dkettle.http4kJvm.files=${http4kProbe.asPath}",
-                "-Dkettle.dataObjectEvidence.dir=" +
-                    rootProject.layout.projectDirectory
-                        .dir(".planning/phases/31-data-object-derivation/evidence")
-                        .asFile.absolutePath,
+                    dataObjectFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.http4kJvm.files=${http4kProbeFiles.asPath}",
+                "-Dkettle.dataObjectEvidence.dir=$dataObjectEvidencePath",
                 "-Dkettle.requestBodyFixture.jar=" +
-                    requestBodyFixtureJar.get().archiveFile.get().asFile.absolutePath,
-                "-Dkettle.requestBodyEvidence.dir=" +
-                    rootProject.layout.projectDirectory
-                        .dir(".planning/phases/32-requestbody-fidelity-bytearray-abstract/evidence")
-                        .asFile.absolutePath,
-                "-Dkettle.kotlinxDatetimeJvm.files=${kotlinxDatetimeProbe.asPath}",
-                "-Dkettle.multifileEvidence.dir=" +
-                    rootProject.layout.projectDirectory
-                        .dir(".planning/phases/33-multifile-class-facade-merging/evidence")
-                        .asFile.absolutePath,
+                    requestBodyFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.requestBodyEvidence.dir=$requestBodyEvidencePath",
+                "-Dkettle.kotlinxDatetimeJvm.files=${kotlinxDatetimeProbeFiles.asPath}",
+                "-Dkettle.multifileEvidence.dir=$multifileEvidencePath",
                 "-Dkettle.multifileFixture.jar=" +
-                    multifileFixtureJar.get().archiveFile.get().asFile.absolutePath,
+                    multifileFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.a1Fixture.jar=" +
-                    a1FixtureJar.get().archiveFile.get().asFile.absolutePath,
-                "-Dkettle.a1Evidence.dir=" +
-                    rootProject.layout.projectDirectory
-                        .dir(".planning/phases/34.1-a1-tag-confusion-family-fix/evidence")
-                        .asFile.absolutePath,
+                    a1FixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.a1Evidence.dir=$a1EvidencePath",
                 "-Dkettle.companionFixture.jar=" +
-                    companionFixtureJar.get().archiveFile.get().asFile.absolutePath,
-                "-Dkettle.companionEvidence.dir=" +
-                    rootProject.layout.projectDirectory
-                        .dir(".planning/phases/38-companion-surface-backing/evidence")
-                        .asFile.absolutePath,
+                    companionFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.companionEvidence.dir=$companionEvidencePath",
                 "-Dkettle.defaultBridgeFixture.jar=" +
-                    defaultBridgeFixtureJar.get().archiveFile.get().asFile.absolutePath,
-                "-Dkettle.defaultBridgeEvidence.dir=" +
-                    rootProject.layout.projectDirectory
-                        .dir(".planning/phases/39-default-parameter-bridge-exposure/evidence")
-                        .asFile.absolutePath,
+                    defaultBridgeFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.defaultBridgeEvidence.dir=$defaultBridgeEvidencePath",
                 "-Dkettle.varargFixture.jar=" +
-                    varargFixtureJar.get().archiveFile.get().asFile.absolutePath,
-                "-Dkettle.varargEvidence.dir=" +
-                    rootProject.layout.projectDirectory
-                        .dir(".planning/phases/40-generic-array-vararg-support/evidence")
-                        .asFile.absolutePath,
-                "-Dkettle.queryFacadeEvidence.dir=" +
-                    rootProject.layout.projectDirectory
-                        .dir(".planning/phases/40.1-query-facade-supertype-fix/evidence")
-                        .asFile.absolutePath,
+                    varargFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.varargEvidence.dir=$varargEvidencePath",
+                "-Dkettle.queryFacadeEvidence.dir=$queryFacadeEvidencePath",
             )
         },
     )

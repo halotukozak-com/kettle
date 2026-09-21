@@ -43,21 +43,29 @@ val checkModelPurity =
     tasks.register("checkModelPurity") {
         group = "verification"
         description = "Fails if :kettle-model resolves any Kotlin-compiler or Scala artifact (INFRA-04)."
+        // A single FileCollection, not a List<Configuration>: a captured Configuration list stores into the
+        // configuration cache without any reported problem and then fails to LOAD back out of it
+        // ("Could not load the value of field `a` of `java.util.Arrays$ArrayList`", measured). The scan
+        // below already flattened and de-duplicated the four classpaths, so the union is the same set.
         val classpaths =
-            listOf(
+            files(
                 configurations.getByName("compileClasspath"),
                 configurations.getByName("runtimeClasspath"),
                 configurations.getByName("testCompileClasspath"),
                 configurations.getByName("testRuntimeClasspath"),
             )
         inputs.files(classpaths).withPropertyName("modelClasspaths")
+        // Captured at configuration time for the same reason `classpaths` is: forbiddenModelArtifacts is a
+        // script-level val, which the Kotlin DSL compiles to a property of the build-script class -- reading
+        // it from inside doLast drags a reference to that script object into the cached task state, which
+        // the configuration cache cannot serialize.
+        val forbidden = forbiddenModelArtifacts
         doLast {
             val offenders =
-                classpaths
+                classpaths.files
                     .asSequence()
-                    .flatMap { it.files }
                     .map { it.name }
-                    .filter { fileName -> forbiddenModelArtifacts.any { fileName.contains(it) } }
+                    .filter { fileName -> forbidden.any { fileName.contains(it) } }
                     .distinct()
                     .sorted()
                     .toList()

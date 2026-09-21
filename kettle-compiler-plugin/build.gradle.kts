@@ -85,15 +85,25 @@ tasks.test {
     inputs.dir(dataEnumSealedFixtureSrcDir).withPropertyName("dataEnumSealedFixtureSrcDir")
     inputs.dir(nestedClassifierFixtureSrcDir).withPropertyName("nestedClassifierFixtureSrcDir")
     inputs.dir(reachFixtureSrcDir).withPropertyName("reachFixtureSrcDir")
+    // Captured at configuration time: a CommandLineArgumentProvider is part of the task state the
+    // configuration cache serializes, and reading script-level vals from inside it drags the build-script
+    // object along. The classpath stays a FileCollection so `.asPath` still resolves at execution time; the
+    // four source directories are fixed paths, so they are flattened to Strings here.
+    val scalaOracleFiles = files(scalaOracle)
+    val scalaOracleVersion = scalaTestVersion
+    val coreFixtureSrcPath = coreFixtureSrcDir.asFile.absolutePath
+    val dataEnumSealedFixtureSrcPath = dataEnumSealedFixtureSrcDir.asFile.absolutePath
+    val nestedClassifierFixtureSrcPath = nestedClassifierFixtureSrcDir.asFile.absolutePath
+    val reachFixtureSrcPath = reachFixtureSrcDir.asFile.absolutePath
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
-                "-Dkettle.scalaOracle.classpath=${scalaOracle.asPath}",
-                "-Dkettle.scalaOracle.version=$scalaTestVersion",
-                "-Dkettle.coreFixture.srcDir=${coreFixtureSrcDir.asFile.absolutePath}",
-                "-Dkettle.dataEnumSealedFixture.srcDir=${dataEnumSealedFixtureSrcDir.asFile.absolutePath}",
-                "-Dkettle.nestedClassifierFixture.srcDir=${nestedClassifierFixtureSrcDir.asFile.absolutePath}",
-                "-Dkettle.reachFixture.srcDir=${reachFixtureSrcDir.asFile.absolutePath}",
+                "-Dkettle.scalaOracle.classpath=${scalaOracleFiles.asPath}",
+                "-Dkettle.scalaOracle.version=$scalaOracleVersion",
+                "-Dkettle.coreFixture.srcDir=$coreFixtureSrcPath",
+                "-Dkettle.dataEnumSealedFixture.srcDir=$dataEnumSealedFixtureSrcPath",
+                "-Dkettle.nestedClassifierFixture.srcDir=$nestedClassifierFixtureSrcPath",
+                "-Dkettle.reachFixture.srcDir=$reachFixtureSrcPath",
             )
         },
     )
