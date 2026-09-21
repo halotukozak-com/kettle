@@ -32,8 +32,13 @@ internal data class TastyLoadFailure(
  * stops using a real reader is worse than a red one. Resolving a *different but real* dotc TASTY-reader
  * entry point on 3.3.8 is an EXPECTED, ACCEPTABLE adaptation, recorded in [readerDescription];
  * only genuine inability to reach ANY real dotc reader throws.
+ *
+ * Deliberately a class, one instance per consuming test class, closed when that class finishes. It must not
+ * be hoisted back to an `object`: dotc does not reset its own JVM-static compiler state (interned names,
+ * symbol and context caches) between reads, so a loader shared across test classes lets every `.tasty` file
+ * any one class reads leak into what the next class observes.
  */
-internal object DerivedTastyLoadSweep {
+internal class DerivedTastyLoadSweep : AutoCloseable {
     private val brokenMarkers = listOf(
         "is broken",
         "Exception",
@@ -159,5 +164,10 @@ internal object DerivedTastyLoadSweep {
             stream.flush()
         }
         return captured.toString(StandardCharsets.UTF_8)
+    }
+
+    /** Releases the reflective dotc classloader this instance owns, and the dotc state reachable through it. */
+    override fun close() {
+        readerLoader.close()
     }
 }
