@@ -70,12 +70,20 @@ tasks.test {
     maxHeapSize = "3g"
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.files(extContextFixture).withPropertyName("extContextFixtureJar")
+    // Captured at configuration time as FileCollections, not as resolved paths: a
+    // CommandLineArgumentProvider is part of the task state the configuration cache serializes, and reading
+    // script-level vals from inside it drags the build-script object along. A raw Configuration is itself
+    // unserializable (measured), so each one is wrapped with files(...). Every `.asPath` below still
+    // resolves at execution time, exactly as before.
+    val scalaOracleFiles = files(scalaOracle)
+    val scalaOracleVersion = scalaTestVersion
+    val extContextFixtureFiles = files(extContextFixture)
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
-                "-Dkettle.scalaOracle.classpath=${scalaOracle.asPath}",
-                "-Dkettle.scalaOracle.version=$scalaTestVersion",
-                "-Dkettle.extContextFixture.jar=${extContextFixture.asPath}",
+                "-Dkettle.scalaOracle.classpath=${scalaOracleFiles.asPath}",
+                "-Dkettle.scalaOracle.version=$scalaOracleVersion",
+                "-Dkettle.extContextFixture.jar=${extContextFixtureFiles.asPath}",
             )
         },
     )

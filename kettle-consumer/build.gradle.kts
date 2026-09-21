@@ -116,13 +116,21 @@ tasks.test {
     inputs.files(extContextFixture).withPropertyName("extContextFixtureJar")
     inputs.files(signedFixture).withPropertyName("signedFixtureSignedJar")
     inputs.files(mrjarFixture).withPropertyName("mrjarFixtureMultiReleaseJar")
+    // Captured at configuration time as FileCollections: a CommandLineArgumentProvider is part of the task
+    // state the configuration cache serializes, and reading script-level vals from inside it drags the
+    // build-script object along (and a raw Configuration is itself unserializable). Every `.asPath` below
+    // still resolves at execution time, exactly as before.
+    val dataEnumSealedFixtureFiles = files(dataEnumSealedFixture)
+    val extContextFixtureFiles = files(extContextFixture)
+    val signedFixtureFiles = files(signedFixture)
+    val mrjarFixtureFiles = files(mrjarFixture)
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
-                "-Dkettle.dataEnumSealedFixture.jar=${dataEnumSealedFixture.asPath}",
-                "-Dkettle.extContextFixture.jar=${extContextFixture.asPath}",
-                "-Dkettle.signedFixture.signedJar.jar=${signedFixture.asPath}",
-                "-Dkettle.mrjarFixture.jar=${mrjarFixture.asPath}",
+                "-Dkettle.dataEnumSealedFixture.jar=${dataEnumSealedFixtureFiles.asPath}",
+                "-Dkettle.extContextFixture.jar=${extContextFixtureFiles.asPath}",
+                "-Dkettle.signedFixture.signedJar.jar=${signedFixtureFiles.asPath}",
+                "-Dkettle.mrjarFixture.jar=${mrjarFixtureFiles.asPath}",
             )
         },
     )
@@ -153,21 +161,28 @@ val checkConsumerPurity =
     tasks.register("checkConsumerPurity") {
         group = "verification"
         description = "Fails if :kettle-consumer resolves any org.gradle-owned artifact (DELIVER-03)."
+        // A single FileCollection, not a List<Configuration>: a captured Configuration list stores into the
+        // configuration cache without any reported problem and then fails to LOAD back out of it
+        // ("Could not load the value of field `a` of `java.util.Arrays$ArrayList`", measured). The scan
+        // below already flattened and de-duplicated the four classpaths, so the union is the same set.
         val classpaths =
-            listOf(
+            files(
                 configurations.getByName("compileClasspath"),
                 configurations.getByName("runtimeClasspath"),
                 configurations.getByName("testCompileClasspath"),
                 configurations.getByName("testRuntimeClasspath"),
             )
         inputs.files(classpaths).withPropertyName("consumerClasspaths")
+        // Captured at configuration time for the same reason `classpaths` is: a script-level val read from
+        // inside doLast drags the build-script object into the cached task state, which the configuration
+        // cache cannot serialize.
+        val forbidden = forbiddenConsumerArtifacts
         doLast {
             val offenders =
-                classpaths
+                classpaths.files
                     .asSequence()
-                    .flatMap { it.files }
                     .map { it.name }
-                    .filter { fileName -> forbiddenConsumerArtifacts.any { fileName.contains(it) } }
+                    .filter { fileName -> forbidden.any { fileName.contains(it) } }
                     .distinct()
                     .sorted()
                     .toList()

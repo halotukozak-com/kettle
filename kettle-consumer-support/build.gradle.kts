@@ -35,21 +35,28 @@ val checkConsumerSupportPurity =
     tasks.register("checkConsumerSupportPurity") {
         group = "verification"
         description = "Fails if :kettle-consumer-support resolves any build-tool (Gradle) API artifact (SHARE-01)."
+        // A single FileCollection, not a List<Configuration>: a captured Configuration list stores into the
+        // configuration cache without any reported problem and then fails to LOAD back out of it
+        // ("Could not load the value of field `a` of `java.util.Arrays$ArrayList`", measured). The scan
+        // below already flattened and de-duplicated the four classpaths, so the union is the same set.
         val classpaths =
-            listOf(
+            files(
                 configurations.getByName("compileClasspath"),
                 configurations.getByName("runtimeClasspath"),
                 configurations.getByName("testCompileClasspath"),
                 configurations.getByName("testRuntimeClasspath"),
             )
         inputs.files(classpaths).withPropertyName("consumerSupportClasspaths")
+        // Captured at configuration time for the same reason `classpaths` is: a script-level val read from
+        // inside doLast drags the build-script object into the cached task state, which the configuration
+        // cache cannot serialize.
+        val forbidden = forbiddenConsumerSupportArtifacts
         doLast {
             val offenders =
-                classpaths
+                classpaths.files
                     .asSequence()
-                    .flatMap { it.files }
                     .map { it.name }
-                    .filter { fileName -> forbiddenConsumerSupportArtifacts.any { fileName.contains(it) } }
+                    .filter { fileName -> forbidden.any { fileName.contains(it) } }
                     .distinct()
                     .sorted()
                     .toList()

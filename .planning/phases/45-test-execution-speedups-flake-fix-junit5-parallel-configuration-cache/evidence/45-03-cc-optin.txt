@@ -1,0 +1,233 @@
+Phase 45 Plan 03 -- Task 2 -- CONFIGURATION-CACHE FIXES AND THE OPT-IN DECISION
+===============================================================================
+
+Measured: 2026-09-21
+Git HEAD sha: 5534c260 (Task 1's commit; this transcript is written and committed by Task 2)
+Gradle: 9.6.1 · Java: OpenJDK 21.0.10 (Homebrew, launcher and daemon) · Kotlin (build tooling): 2.3.21
+
+Every fix below answers a problem Gradle's own report actually named in
+`45-03-cc-problems.txt`. Nothing was changed speculatively, and no problem from that file is left
+unaddressed.
+
+
+## Problems fixed
+
+All 18 problems from `45-03-cc-problems.txt` are fixed. They fall into three real shapes, only one of
+which 45-RESEARCH.md had anticipated.
+
+SHAPE 1 -- a serialized lambda reading a SCRIPT-LEVEL val (entries 1-7 and 9-17, fifteen problems).
+In the Kotlin DSL a top-level `val` in a `build.gradle.kts` is compiled to a PROPERTY OF THE BUILD-SCRIPT
+CLASS. Reading one from inside a `doLast` / `doFirst` / `CommandLineArgumentProvider` body therefore makes
+the generated lambda class hold a `this$0` back-reference to the script object -- which is exactly what
+Gradle reported ("cannot serialize Gradle script object references"). The fix in every case is the same:
+capture what the action needs into a LOCAL val inside the task-configuration block, and reference only
+those locals inside the action.
+
+SHAPE 2 -- the live `Project` captured through `rootProject` (entry 8, one problem).
+Fix B, as predicted.
+
+SHAPE 3 -- `Task.project` reached at EXECUTION time (entry 18, one problem).
+Fix A, as predicted.
+
+| # in 45-03-cc-problems.txt | Task                                  | Fix | File                                    |
+| -------------------------- | ------------------------------------- | --- | --------------------------------------- |
+| 18                         | :kettle-model:resolveKotlinStdlibVersionForVersionCfg | A   | build.gradle.kts                        |
+| 2                          | :kettle-model:checkModelPurity        | C1  | kettle-model/build.gradle.kts           |
+| 4                          | :kettle-metadata-frontend:checkFrontendPurity | C1 | kettle-metadata-frontend/build.gradle.kts |
+| 10                         | :kettle-consumer:checkConsumerPurity  | C1  | kettle-consumer/build.gradle.kts        |
+| 12                         | :kettle-consumer-support:checkConsumerSupportPurity | C1 | kettle-consumer-support/build.gradle.kts |
+| 6                          | :kettle-testkit:signedFixtureSignedJar | C2 | kettle-testkit/build.gradle.kts         |
+| 7                          | :kettle-testkit:skewFixtureKt19Classes | C2 | kettle-testkit/build.gradle.kts         |
+| 8, 9                       | :kettle-testkit:test                  | B   | kettle-testkit/build.gradle.kts         |
+| 1                          | :kettle-compiler-plugin:test          | C3  | kettle-compiler-plugin/build.gradle.kts |
+| 3                          | :kettle-tasty-emitter:test            | C3  | kettle-tasty-emitter/build.gradle.kts   |
+| 5                          | :kettle-metadata-frontend:test        | C3  | kettle-metadata-frontend/build.gradle.kts |
+| 11                         | :kettle-consumer:test                 | C3  | kettle-consumer/build.gradle.kts        |
+| 13, 14, 15, 16, 17         | :kettle-gradle-plugin:test            | C3  | kettle-gradle-plugin/build.gradle.kts   |
+
+Fix A (root `build.gradle.kts`, entry 18) -- ESCALATED BEYOND THE PLAN'S PRE-WRITTEN FORM.
+The plan's Fix A hoisted `configurations.getByName("compileClasspath")` into a local val. That was tried
+first and Gradle REJECTED it with a new problem:
+
+    - Task `:kettle-model:resolveKotlinStdlibVersionForVersionCfg` of type `org.gradle.api.DefaultTask`:
+      cannot serialize object of type
+      'org.gradle.api.internal.artifacts.configurations.DefaultResolvableConfiguration', a subtype of
+      'org.gradle.api.artifacts.Configuration', as these are not supported with the configuration cache.
+
+So the plan's own escalation clause was taken: the task now captures a `Provider<String>` built at
+configuration time from `configurations.named("compileClasspath").flatMap { it.incoming.resolutionResult
+.rootComponent }.map { ... }`, and `doLast` only calls `.get()` on it. `rootComponent` is Gradle's own
+configuration-cache-compatible entry point into a resolution result. THIS is the form Gradle accepted.
+The component walk is a breadth-first traversal from the root component, which covers the same component
+set the previous `allComponents` read did. The task remains registered on `:kettle-model` and the
+project-lock comment block above it (build.gradle.kts:108-116) is unchanged: resolution is still deferred
+to the Provider's first read inside the task action, still under `:kettle-model`'s own project lock.
+
+Verified for real, not assumed:
+
+    $ ./gradlew printResolvedVersions --configuration-cache --console=plain
+    Calculating task graph as no cached configuration is available for tasks: printResolvedVersions
+    > Task :kettle-model:resolveKotlinStdlibVersionForVersionCfg
+    > Task :printResolvedVersions
+    kettleKotlinVersion=2.4.0
+    kettleKotlinGradlePluginStdlib=2.4.0
+    kettleScalaTestVersion=3.9.0
+    kettleScalaLtsVersion=3.3.8
+    BUILD SUCCESSFUL in 4s
+    Configuration cache entry stored.
+
+    $ ./gradlew printResolvedVersions --configuration-cache --console=plain      # second run
+    Reusing configuration cache.
+    kettleKotlinGradlePluginStdlib=2.4.0
+    BUILD SUCCESSFUL in 1s
+    Configuration cache entry reused.
+
+`kettleKotlinGradlePluginStdlib=2.4.0` is a real resolved version, not `NOT-FOUND`, and it matches
+`kettleKotlinVersion` -- the VERSCFG-03 probe still proves what it was built to prove.
+
+Fix B (`kettle-testkit/build.gradle.kts`, entries 8 and 9) -- applied as written, plus the shape-1 half.
+All nine `rootProject.layout.projectDirectory.dir(...).asFile.absolutePath` computations are hoisted above
+the `jvmArgumentProviders.add(...)` call. Every one of the nine evidence-dir path STRINGS is byte-identical
+to its pre-fix value (verified by diffing the extracted `.planning/phases/.../evidence` literals against
+`git show HEAD:kettle-testkit/build.gradle.kts`). The lambda body now contains zero `rootProject`
+references. The remaining ~25 script-level vals the same lambda read are hoisted too (that is entry 9,
+which Fix B as written would not have resolved): each fixture jar becomes a local
+`Provider<RegularFile>` via `flatMap { it.archiveFile }` and each probe classpath becomes a local
+`FileCollection` via `files(...)`, so nothing resolves at configuration time.
+
+Fix C1 (the four purity tasks, entries 2/4/10/12) -- two changes each. The `forbiddenXxxArtifacts` denylist
+is captured into a local `val forbidden`, and `classpaths` changes from `listOf(Configuration x4)` to a
+single `files(Configuration x4)` FileCollection. The second change was NOT optional and is recorded in
+full under "The load-time failure" below. The scan already flattened and de-duplicated the four
+classpaths, so the union is the same file set and the tasks' behaviour is unchanged.
+
+Fix C2 (the two kettle-testkit fixture tasks, entries 6 and 7) -- `signedFixtureSignedJar`'s `doFirst`
+captures `signingKeystore.get().asFile` into a local (the same shape `generateSigningKeystore` above it
+already used); `skewFixtureKt19Classes`'s `doFirst` captures `files(kotlin19Stdlib)` into a local, so
+`.asPath` still resolves at execution time.
+
+Fix C3 (the five remaining `jvmArgumentProviders` sites, entries 1/3/5/11/13-17) -- mechanical local-val
+hoisting. Every `Configuration` is wrapped in `files(...)` first, because a raw `Configuration` is itself
+unserializable (measured: "cannot serialize object of type ...DefaultLegacyConfiguration"). No system
+property name and no property value changes; every `.asPath` still resolves at execution time.
+
+THE LOAD-TIME FAILURE (a problem NO report ever named).
+After the first pass of fixes, `./gradlew check --dry-run --configuration-cache` reported ZERO problems
+and printed "Configuration cache entry stored." -- and still failed:
+
+    * What went wrong:
+    Error while reading task graph
+    > Exception while loading configuration for :kettle-consumer: Could not load the value of field `a` of
+      `java.util.Arrays$ArrayList` bean found in input property `consumerClasspaths` of task
+      `:kettle-consumer:checkConsumerPurity` of type `org.gradle.api.DefaultTask`.
+    > Exception while loading configuration for :kettle-consumer-support: ... `consumerSupportClasspaths` ...
+    > Exception while loading configuration for :kettle-model: ... `modelClasspaths` ...
+    > Exception while loading configuration for :kettle-metadata-frontend: ... `frontendClasspaths` ...
+
+A captured `List<Configuration>` STORES with no reported problem and then cannot be READ BACK. This is the
+concrete, measured form of the plan's "a first-build success is NOT proof of anything" warning: a clean
+store report said nothing about whether the entry could be reused. Converting the four `classpaths` vals
+from `listOf(...)` to `files(...)` fixed it.
+
+FILES THIS TASK EDITED THAT THE PLAN'S FRONTMATTER DID NOT LIST.
+The plan listed build.gradle.kts, gradle.properties, kettle-testkit, kettle-model,
+kettle-metadata-frontend and kettle-gradle-plugin as the plausible edit set, "IF and ONLY IF Gradle's own
+configuration-cache report names a problem in them". Gradle's report also named
+`kettle-compiler-plugin`, `kettle-tasty-emitter`, `kettle-consumer` and `kettle-consumer-support`, so
+those three-plus-one build scripts were edited too, under the same rule. Each edit answers a specific
+numbered entry in `45-03-cc-problems.txt`; none is speculative.
+
+
+## Residual problems
+
+None.
+
+Every one of the 18 problems Gradle's report named is fixed. The following real invocations each
+completed with zero configuration-cache problems, and each was run TWICE to prove the entry can be read
+back as well as written:
+
+  $ ./gradlew help --configuration-cache
+    BUILD SUCCESSFUL · Configuration cache entry stored.
+
+  $ ./gradlew printResolvedVersions --configuration-cache            (x2)
+    BUILD SUCCESSFUL · stored, then "Reusing configuration cache." + "entry reused."
+
+  $ ./gradlew check --dry-run --configuration-cache                  (x2)
+    BUILD SUCCESSFUL in 27s · Configuration cache entry stored.
+    Reusing configuration cache. / BUILD SUCCESSFUL in 1s · Configuration cache entry reused.
+
+  $ ./gradlew checkModelPurity checkFrontendPurity checkConsumerPurity checkConsumerSupportPurity \
+      --configuration-cache                                          (x2)
+    BUILD SUCCESSFUL in 2s · all four EXECUTED · entry stored.
+    BUILD SUCCESSFUL in 2s · all four EXECUTED · entry reused.
+
+  $ ./gradlew :kettle-metadata-frontend:test :kettle-testkit:test :kettle-tasty-emitter:test \
+      --configuration-cache                                          (x2)
+    BUILD SUCCESSFUL in 2m 41s · all three really executed, all green · entry stored.
+    Reusing configuration cache. / BUILD SUCCESSFUL in 1s · all three UP-TO-DATE · entry reused.
+
+  $ ./gradlew :kettle-testkit:signedFixtureSignedJar --rerun --configuration-cache
+  $ ./gradlew :kettle-testkit:skewFixtureKt19Classes --rerun --configuration-cache
+  $ ./gradlew :kettle-testkit:generateSigningKeystore --rerun --configuration-cache
+    BUILD SUCCESSFUL each · entry stored each. (`--rerun` so the Exec/JavaExec `doFirst` bodies really ran
+    rather than being skipped as up to date -- a task that never runs proves nothing.)
+
+These are CHEAP invocations, deliberately. They are what the opt-in decision below is based on. They are
+NOT the authoritative SC3/SC4 proof: Task 3's two consecutive real `./gradlew check --configuration-cache`
+runs are, and if either of them surfaces a residual problem these cheap runs missed, the opt-in recorded
+below must be downgraded to flag-only and this file corrected.
+
+
+## Opt-in decision
+
+PERSISTENT.
+
+Residual problem count at the moment of the opt-in: 0. Every problem Gradle's own report named is fixed,
+and the two-run store-and-reuse round trip above succeeded for every cheap invocation, including one that
+really executed the three `jvmArgumentProviders`-carrying test tasks and one that really executed all four
+`checkXxxPurity` tasks.
+
+So `gradle.properties` gains, directly below the existing `org.gradle.caching=true`:
+
+    # SPEED-05: Gradle's configuration cache. Verified against the project's real `check` invocation --
+    # see 45-GATE-EVIDENCE.md for the zero-unresolved-problems report and the second-build reuse proof.
+    org.gradle.configuration-cache=true
+
+This makes the configuration cache the default for every Gradle invocation in this repo. That is only
+safe because the residual count is genuinely zero: Gradle's default problems mode is `fail`, so a
+persistent opt-in sitting on top of ONE unfixed problem would break every subsequent invocation.
+
+NO problem-suppressing flag was added, in either spelling: `gradle.properties` contains no
+`org.gradle.configuration-cache.problems` and no `org.gradle.unsafe.configuration-cache-problems` setting.
+Downgrading real incompatibilities to warnings would have let a red build report green -- the exact
+masking failure 45-RESEARCH.md's Pitfall 3 warns about.
+
+`kettle-gradle-plugin/build.gradle.kts:301`'s
+`systemProperty("junit.jupiter.execution.parallel.enabled", "false")` is byte-unchanged by this task.
+That file WAS edited (entries 13-17 named it), but only its five `CommandLineArgumentProvider` lambdas;
+this task's diff of that file contains no `junit.jupiter.execution.parallel` line on either side.
+
+
+## Working-tree hygiene
+
+The `:kettle-testkit:test` invocation above really forked a test JVM, which tripped the recurring hazard:
+its injected `kettle.*Evidence.dir` system properties recreated four untracked directories for phases that
+have been archived to `.planning/milestones/v1.5-phases/`:
+
+    ?? .planning/phases/38-companion-surface-backing/
+    ?? .planning/phases/39-default-parameter-bridge-exposure/
+    ?? .planning/phases/40-generic-array-vararg-support/
+    ?? .planning/phases/40.1-query-facade-supertype-fix/
+
+Before deleting anything, each was compared against its archived copy with `diff -rq`. Every regenerated
+path is an `evidence/*.txt` file whose counterpart exists in `.planning/milestones/v1.5-phases/<phase>/
+evidence/` (differing only as a fresh regeneration of the same probe), and
+`find ... -type f ! -path "*/evidence/*"` returned NOTHING -- no plan, summary or gate document was
+recreated. Only then were those four specific paths removed with `rm -rf`. No blanket `git clean -fd` was
+run at any point, and nothing regenerated was committed.
+
+
+## Machine-readable
+
+CC-OPTIN-MODE: persistent
+CC-RESIDUAL-PROBLEMS-AT-OPTIN: 0

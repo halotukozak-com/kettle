@@ -54,21 +54,28 @@ val checkFrontendPurity =
         group = "verification"
         description =
             "Fails if :kettle-metadata-frontend resolves any Kotlin-compiler, dotc or Scala artifact (v1.2 cross-cutting rule)."
+        // A single FileCollection, not a List<Configuration>: a captured Configuration list stores into the
+        // configuration cache without any reported problem and then fails to LOAD back out of it
+        // ("Could not load the value of field `a` of `java.util.Arrays$ArrayList`", measured). The scan
+        // below already flattened and de-duplicated the four classpaths, so the union is the same set.
         val classpaths =
-            listOf(
+            files(
                 configurations.getByName("compileClasspath"),
                 configurations.getByName("runtimeClasspath"),
                 configurations.getByName("testCompileClasspath"),
                 configurations.getByName("testRuntimeClasspath"),
             )
         inputs.files(classpaths).withPropertyName("frontendClasspaths")
+        // Captured at configuration time for the same reason `classpaths` is: a script-level val read from
+        // inside doLast drags the build-script object into the cached task state, which the configuration
+        // cache cannot serialize.
+        val forbidden = forbiddenFrontendArtifacts
         doLast {
             val offenders =
-                classpaths
+                classpaths.files
                     .asSequence()
-                    .flatMap { it.files }
                     .map { it.name }
-                    .filter { fileName -> forbiddenFrontendArtifacts.any { fileName.contains(it) } }
+                    .filter { fileName -> forbidden.any { fileName.contains(it) } }
                     .distinct()
                     .sorted()
                     .toList()
@@ -193,17 +200,29 @@ tasks.test {
     inputs.files(reachFixture).withPropertyName("reachFixtureJar")
     inputs.files(dataObjectFixture).withPropertyName("dataObjectFixtureJar")
     inputs.files(companionFixture).withPropertyName("companionFixtureJar")
+    // Captured at configuration time as FileCollections: a CommandLineArgumentProvider is part of the task
+    // state the configuration cache serializes, and reading script-level vals from inside it drags the
+    // build-script object along (and a raw Configuration is itself unserializable). Every `.asPath` below
+    // still resolves at execution time, exactly as before.
+    val toyFixtureFiles = files(toyFixture)
+    val toyFixtureOldFiles = files(toyFixtureOld)
+    val coreFixtureFiles = files(coreFixture)
+    val dataEnumSealedFixtureFiles = files(dataEnumSealedFixture)
+    val nestedClassifierFixtureFiles = files(nestedClassifierFixture)
+    val reachFixtureFiles = files(reachFixture)
+    val dataObjectFixtureFiles = files(dataObjectFixture)
+    val companionFixtureFiles = files(companionFixture)
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
-                "-Dkettle.toyFixture.jar=${toyFixture.asPath}",
-                "-Dkettle.toyFixtureOld.jar=${toyFixtureOld.asPath}",
-                "-Dkettle.coreFixture.jar=${coreFixture.asPath}",
-                "-Dkettle.dataEnumSealedFixture.jar=${dataEnumSealedFixture.asPath}",
-                "-Dkettle.nestedClassifierFixture.jar=${nestedClassifierFixture.asPath}",
-                "-Dkettle.reachFixture.jar=${reachFixture.asPath}",
-                "-Dkettle.dataObjectFixture.jar=${dataObjectFixture.asPath}",
-                "-Dkettle.companionFixture.jar=${companionFixture.asPath}",
+                "-Dkettle.toyFixture.jar=${toyFixtureFiles.asPath}",
+                "-Dkettle.toyFixtureOld.jar=${toyFixtureOldFiles.asPath}",
+                "-Dkettle.coreFixture.jar=${coreFixtureFiles.asPath}",
+                "-Dkettle.dataEnumSealedFixture.jar=${dataEnumSealedFixtureFiles.asPath}",
+                "-Dkettle.nestedClassifierFixture.jar=${nestedClassifierFixtureFiles.asPath}",
+                "-Dkettle.reachFixture.jar=${reachFixtureFiles.asPath}",
+                "-Dkettle.dataObjectFixture.jar=${dataObjectFixtureFiles.asPath}",
+                "-Dkettle.companionFixture.jar=${companionFixtureFiles.asPath}",
             )
         },
     )

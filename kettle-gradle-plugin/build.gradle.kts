@@ -304,25 +304,35 @@ tasks.test {
     inputs.files(kotlinStdlibProbe).withPropertyName("kotlinStdlibProbeJar")
     inputs.files(arrowGlueFixture).withPropertyName("arrowGlueFixtureJar")
     inputs.files(kettleConsumerTool).withPropertyName("kettleConsumerToolClasspath")
+    // Captured at configuration time as FileCollections: a CommandLineArgumentProvider is part of the task
+    // state the configuration cache serializes, and reading script-level vals from inside it drags the
+    // build-script object along (and a raw Configuration is itself unserializable). Every `.asPath` below
+    // still resolves at execution time, exactly as before.
+    val scalaOracleFiles = files(scalaOracle)
+    val scalaOracleVersion = scalaTestVersion
+    val consumerFixtureFiles = files(consumerFixture)
+    val kotlinStdlibProbeFiles = files(kotlinStdlibProbe)
+    val arrowGlueFixtureFiles = files(arrowGlueFixture)
+    val kettleConsumerToolFiles = files(kettleConsumerTool)
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
-                "-Dkettle.scalaOracle.classpath=${scalaOracle.asPath}",
-                "-Dkettle.scalaOracle.version=$scalaTestVersion",
+                "-Dkettle.scalaOracle.classpath=${scalaOracleFiles.asPath}",
+                "-Dkettle.scalaOracle.version=$scalaOracleVersion",
             )
         },
     )
     jvmArgumentProviders.add(
-        CommandLineArgumentProvider { listOf("-Dkettle.dataEnumSealedFixture.jar=${consumerFixture.asPath}") },
+        CommandLineArgumentProvider { listOf("-Dkettle.dataEnumSealedFixture.jar=${consumerFixtureFiles.asPath}") },
     )
     jvmArgumentProviders.add(
-        CommandLineArgumentProvider { listOf("-Dkettle.kotlinStdlibProbe.jar=${kotlinStdlibProbe.asPath}") },
+        CommandLineArgumentProvider { listOf("-Dkettle.kotlinStdlibProbe.jar=${kotlinStdlibProbeFiles.asPath}") },
     )
     jvmArgumentProviders.add(
-        CommandLineArgumentProvider { listOf("-Dkettle.arrowGlueFixture.jar=${arrowGlueFixture.asPath}") },
+        CommandLineArgumentProvider { listOf("-Dkettle.arrowGlueFixture.jar=${arrowGlueFixtureFiles.asPath}") },
     )
     jvmArgumentProviders.add(
-        CommandLineArgumentProvider { listOf("-Dkettle.consumerTool.classpath=${kettleConsumerTool.asPath}") },
+        CommandLineArgumentProvider { listOf("-Dkettle.consumerTool.classpath=${kettleConsumerToolFiles.asPath}") },
     )
     testLogging {
         events("passed", "failed", "skipped")
