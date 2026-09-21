@@ -1,0 +1,342 @@
+Phase 45 Plan 03 -- Task 3 -- SC3 (ZERO UNRESOLVED PROBLEMS) AND SC4 (SECOND-BUILD REUSE)
+=========================================================================================
+
+Measured: 2026-09-21
+Git HEAD sha: affb4277 (Task 2's commit; this transcript is written and committed by Task 3)
+Gradle: 9.6.1 · Java: OpenJDK 21.0.10 (Homebrew, launcher and daemon) · Kotlin (build tooling): 2.3.21
+
+SC3 PASSES and SC4 FAILS. The two are reported separately and neither number was retried until it looked
+good. SC4's failure is NOT a defect in Task 2's fixes -- the configuration cache stores and reuses
+correctly for every invocation in this repo EXCEPT the full `check` graph, and the reason is a
+self-invalidating publish/consume cycle that predates this phase. It is isolated by name, by file and by
+four controlled experiments below.
+
+
+## Success criteria
+
+Quoted verbatim from `.planning/ROADMAP.md`, `### Phase 45`, success criteria 3 and 4:
+
+> 3. `--configuration-cache` runs successfully for the project's real Gradle invocations, including its
+>    custom purity-check tasks and `jvmArgumentProviders`/`systemProperty` blocks, with a real
+>    configuration-cache report showing zero unresolved "not compatible" problems.
+
+> 4. A second consecutive `--configuration-cache` build reuses the cached configuration, confirmed by a
+>    real "Reusing configuration cache" log line, not just a first-build success.
+
+
+## Invocations
+
+All commands were run from /Users/bartlomiejkozak/IdeaProjects/kettle with a clean working tree.
+
+RUN A -- the SC3 coverage run. Forced full execution, so that every task in the real `check` graph
+actually RAN under the configuration cache and execution-time problems could not hide behind UP-TO-DATE:
+
+    $ ./gradlew check --configuration-cache --rerun-tasks --console=plain
+      start 2026-09-21T19:13:15Z   end 2026-09-21T19:53:47Z   duration 40m 32s (Gradle: "40m 31s")
+      exit 0 · BUILD SUCCESSFUL · "124 actionable tasks: 124 executed" · Configuration cache entry stored.
+
+RUN 1 and RUN 2 -- the authoritative SC4 pair. Two ORDINARY consecutive invocations of the project's real
+invocation, back to back, with nothing run in between and no `--rerun-tasks` (per the plan: SC4 is about
+configuration reuse between two ordinary consecutive builds):
+
+    $ ./gradlew check --configuration-cache --console=plain      # RUN 1
+      start 2026-09-21T19:55:01Z   end 2026-09-21T19:55:07Z   duration 6s (Gradle: "5s")
+      exit 0 · BUILD SUCCESSFUL · "124 actionable tasks: 35 executed, 89 up-to-date"
+
+    $ ./gradlew check --configuration-cache --console=plain      # RUN 2
+      start 2026-09-21T19:55:07Z   end 2026-09-21T19:55:09Z   duration 2s (Gradle: "2s")
+      exit 0 · BUILD SUCCESSFUL · "124 actionable tasks: 35 executed, 89 up-to-date"
+
+RUN 1 and RUN 2 are fast because RUN A had just executed every task; that is ordinary Gradle
+up-to-dateness and is exactly why RUN A exists to carry SC3's execution coverage instead.
+
+Why RUN A uses `--rerun-tasks` and the PAIR does not: `--rerun-tasks` is a start parameter, and mixing it
+into the pair would change the configuration-cache key between RUN 1 and RUN 2, producing a cache miss for
+a reason that has nothing to do with the claim under test. RUN A is therefore a separate coverage
+invocation, and the SC4 pair is left as two identical ordinary builds.
+
+
+## Report locations
+
+    RUN A   build/reports/configuration-cache/9wri4rhxn3bongg7o5wj289py/9y04lfkvq6lxhgv9wusruipgv/
+              configuration-cache-report.html          (written 2026-09-21 21:53:47 local)
+    RUN 2   build/reports/configuration-cache/9wri4rhxn3bongg7o5wj289py/d6yrt2y44kmhiur7w7iwl02eb/
+              configuration-cache-report.html          (written 2026-09-21 21:55:09 local)
+
+HONEST NOTE ON RUN 1's REPORT. RUN 1 and RUN 2 requested the same tasks and produced the same
+configuration-cache entry directory, so RUN 2 (19:55:09Z) OVERWROTE RUN 1's report (19:55:07Z) two seconds
+later. RUN 1's own HTML is therefore not separately recoverable. What IS on record for RUN 1 is its full
+console log, which contains no problem line of any kind (see below). SC3's authoritative count is taken
+from RUN A's independent, surviving report -- the run in which all 124 actionable tasks really executed --
+and is corroborated by RUN 2's surviving report. Both read zero.
+
+
+## Run 1 — cache store
+
+RUN 1 did NOT reuse an earlier entry; it stored a fresh one. First line of the log, verbatim:
+
+    Calculating task graph as configuration cache cannot be reused because file
+    'build/kettle-test-repo/dev/kettle/kettle-consumer/0.1.0-SNAPSHOT/maven-metadata.xml' has changed.
+
+Last lines, verbatim:
+
+    BUILD SUCCESSFUL in 5s
+    124 actionable tasks: 35 executed, 89 up-to-date
+    Configuration cache entry stored.
+
+Problem count: this grep over RUN 1's and RUN 2's logs returned NOTHING at all --
+
+    $ grep -niE 'problems? (were|was) found|configuration cache problem' \
+        45-03-cc-run1.log 45-03-cc-run2.log
+    (no output)
+
+RUN A's surviving report, read as JSON out of the HTML rather than eyeballed, is SC3's number:
+
+    requestedTasks: check
+    cacheAction:    storing
+    totalProblemCount: 0    uniqueProblemCount: 0
+
+RUN 2's surviving report reads identically: `totalProblemCount: 0, uniqueProblemCount: 0`.
+
+
+## Run 2 — cache reuse
+
+Reuse did NOT happen. The literal line SC4 requires -- `Reusing configuration cache.` -- is ABSENT from
+RUN 2's log:
+
+    $ grep -n 'Reusing configuration cache\.' 45-03-cc-run2.log
+    (no output -- zero matches)
+
+What RUN 2 printed instead, as its very first line, verbatim:
+
+    Calculating task graph as configuration cache cannot be reused because file
+    'build/kettle-test-repo/dev/kettle/kettle-consumer/0.1.0-SNAPSHOT/maven-metadata.xml' has changed.
+
+    $ grep -n 'Calculating task graph as no cached configuration is available' 45-03-cc-run2.log
+    (no output -- the entry EXISTED and was found; it was INVALIDATED, not missing)
+
+That distinction matters: RUN 2 is not a cold cache. Gradle located RUN 1's entry and rejected it because
+a file it had fingerprinted changed underneath it.
+
+THE REAL CAUSE, isolated rather than guessed.
+
+`build/kettle-test-repo` is this build's own build-local publish repository. `dev.kettle:kettle-consumer`
+is published into it as a UNIQUE Maven snapshot, so every publish rewrites
+`.../0.1.0-SNAPSHOT/maven-metadata.xml` with a fresh timestamp and an incremented build number. Measured
+directly across a single publish:
+
+    <lastUpdated>20260921190923</lastUpdated>
+    <snapshot><timestamp>20260921.190923</timestamp><buildNumber>198</buildNumber></snapshot>
+
+    $ md5 -q build/kettle-test-repo/dev/kettle/kettle-consumer/0.1.0-SNAPSHOT/maven-metadata.xml
+    9bd3d785887a636fc214fce3c8cbd428          # before one publish
+    e8a2b006b1e6f7d589497f83bddc2e1a          # after the same publish
+
+`kettle-gradle-plugin/build.gradle.kts` declares that same directory as a CONSUMPTION repository
+(lines 29-34) and resolves the published snapshot by coordinate (line 179):
+
+    add("kettleConsumerTool", "dev.kettle:kettle-consumer:${project.version}")
+
+and `tasks.test` both consumes it (line 306, `inputs.files(kettleConsumerTool)`) and DEPENDS ON THE TASKS
+THAT REPUBLISH IT (line 218, `dependsOn(kettleTestRepoPublishTasks)`, whose list at lines 189-211 includes
+`:kettle-consumer`). Gradle's configuration cache stores dependency-resolution results in the entry, so
+that snapshot's `maven-metadata.xml` becomes part of the entry's fingerprint -- and then the very same
+build rewrites it. Every `check` run invalidates the next one's entry. It is a closed, self-invalidating
+publish/consume cycle, not an incompatibility.
+
+FOUR CONTROLLED EXPERIMENTS, each a store, then a deliberate republish of kettle-consumer, then a repeat
+of the same invocation. They separate "this build cannot reuse" from "this one task graph cannot reuse":
+
+    EXP1  ./gradlew help --configuration-cache                        -> "Reusing configuration cache."
+    EXP2  ./gradlew :kettle-model:checkModelPurity --configuration-cache
+                                                                      -> "Reusing configuration cache."
+    EXP4  ./gradlew :kettle-gradle-plugin:tasks --configuration-cache  (configures the project only)
+                                                                      -> "Reusing configuration cache."
+    EXP3  ./gradlew :kettle-gradle-plugin:test --dry-run --configuration-cache
+                                                                      -> "Calculating task graph as
+                                                                          configuration cache cannot be
+                                                                          reused because file
+                                                                          'build/kettle-test-repo/dev/
+                                                                          kettle/kettle-consumer/
+                                                                          0.1.0-SNAPSHOT/
+                                                                          maven-metadata.xml' has changed."
+
+EXP4 vs EXP3 is the decisive pair: merely CONFIGURING `:kettle-gradle-plugin` reuses fine; it is only when
+`:kettle-gradle-plugin:test` enters the task graph -- the one task that both resolves the snapshot and
+depends on republishing it -- that the entry is invalidated. Task 2's evidence records the same reuse
+success for `printResolvedVersions`, `check --dry-run`, the four purity tasks and the three
+`jvmArgumentProviders`-carrying test tasks.
+
+So the configuration cache in this repo DOES store and reuse correctly. It is reused for `help`, for
+`printResolvedVersions`, for `check --dry-run`, for each `checkXxxPurity` task and for the test tasks
+individually. It is NOT reused for the full `check` graph, for the structural reason above.
+
+This is recorded as SC4 FAIL rather than worked around. Removing the cycle means changing how
+`kettleConsumerTool` obtains its classpath (a coordinate resolved from the build-local snapshot repo
+versus a project dependency), which changes what `:kettle-gradle-plugin:test` actually exercises -- a
+design decision about test infrastructure, not a configuration-cache fix, and out of scope for a plan
+whose Task 3 is a measurement task. No problem-suppressing flag was added, and the invocation was not
+narrowed to make the number look better.
+
+
+## SC3 coverage of the named constructs
+
+Executed-ness is read from RUN A's own task list, the run in which Gradle reported
+"124 actionable tasks: 124 executed". A task printed WITHOUT an UP-TO-DATE / FROM-CACHE / SKIPPED /
+NO-SOURCE suffix really ran.
+
+| Construct                                     | Task(s)                                    | Executed under --configuration-cache | Problems |
+| --------------------------------------------- | ------------------------------------------ | ------------------------------------ | -------- |
+| checkModelPurity (captured classpath scan)     | :kettle-model:checkModelPurity             | YES (RUN A line 90; also RUN 1, RUN 2) | 0        |
+| checkFrontendPurity (captured classpath scan)  | :kettle-metadata-frontend:checkFrontendPurity | YES (RUN A line 187; also RUN 1, RUN 2) | 0      |
+| checkConsumerPurity (captured classpath scan)  | :kettle-consumer:checkConsumerPurity       | YES (RUN A line 236; also RUN 1, RUN 2) | 0      |
+| checkConsumerSupportPurity (captured scan)     | :kettle-consumer-support:checkConsumerSupportPurity | YES (RUN A line 22; also RUN 1, RUN 2) | 0 |
+| jvmArgumentProviders (9 evidence-dir paths)    | :kettle-testkit:test                       | YES (RUN A line 278)                 | 0        |
+| jvmArgumentProviders                           | :kettle-metadata-frontend:test             | YES (RUN A line 227)                 | 0        |
+| systemProperty blocks (incl. kettle-gradle-plugin's junit.jupiter.execution.parallel.enabled=false) | :kettle-gradle-plugin:test, :kettle-compiler-plugin:test, :kettle-model:test, :kettle-mapper:test, :kettle-consumer:test, :kettle-consumer-support:test, :kettle-tasty-emitter:test | YES (RUN A lines 327, 333, 215, 240, 288, 190, 291) | 0 |
+
+All four `checkXxxPurity` tasks executed -- 4 of 4. Both `jvmArgumentProviders`-carrying test tasks
+executed -- 2 of 2. No task in this table was claimed on the strength of a task that never ran.
+
+In the SC4 pair specifically, the four purity tasks executed again in BOTH RUN 1 and RUN 2 (they declare
+classpath inputs and re-run), while the test tasks were UP-TO-DATE from RUN A. That is why RUN A carries
+the execution coverage; the plan's Step 3 requires a task to have really run before SC3 is claimed for it,
+and RUN A is where every one of them really ran.
+
+
+## Opt-in mode
+
+persistent -- quoted from `evidence/45-03-cc-optin.txt`:
+
+    CC-OPTIN-MODE: persistent
+    CC-RESIDUAL-PROBLEMS-AT-OPTIN: 0
+
+The configuration cache is now the default for every Gradle invocation in this repo:
+`gradle.properties` carries the exact line `org.gradle.configuration-cache=true`.
+
+That opt-in remains CORRECT after this task's authoritative runs, and was deliberately re-checked rather
+than assumed. Task 3's downgrade clause fires only if the authoritative `check` run surfaces a residual
+PROBLEM that Task 2's cheap invocations missed. It did not: RUN A and RUN 2 both report
+`totalProblemCount: 0`. Gradle's default problems mode is `fail`, and the repo-wide default opt-in is
+sitting on top of zero unfixed problems, so no invocation is broken by it -- as RUN 1 and RUN 2 both
+demonstrate by exiting 0.
+
+A cache MISS is not a cache PROBLEM. SC4's failure costs configuration-phase time on repeated `check`
+runs; it does not make any invocation fail, and it is not grounds to downgrade the opt-in to flag-only.
+`gradle.properties` contains no `org.gradle.configuration-cache.problems` and no
+`org.gradle.unsafe.configuration-cache-problems` setting, in either spelling.
+
+`kettle-gradle-plugin/build.gradle.kts:301`'s
+`systemProperty("junit.jupiter.execution.parallel.enabled", "false")` is byte-unchanged by this task --
+this task edited no build script at all.
+
+
+## Residual problems
+
+None.
+
+All 18 problems from `45-03-cc-problems.txt` remain fixed under the authoritative runs. Gradle's own
+report for RUN A -- the run in which all 124 actionable tasks really executed -- reads:
+
+    "totalProblemCount":0,"uniqueProblemCount":0,"overflownProblemCount":0,
+    "buildName":"build ':'","requestedTasks":"check","cacheAction":"storing"
+
+The un-reused cache entry described under "Run 2" is a fingerprint INVALIDATION, which Gradle reports as a
+`cacheActionDescription`, not as a problem. It appears nowhere in the report's problem list, and the
+report's own problem count is zero.
+
+
+## Before/after
+
+    CC-PROBLEMS-BEFORE: 18      (quoted from evidence/45-03-cc-problems.txt)
+    CC-PROBLEMS-AFTER:  0       (Gradle's own report for RUN A, corroborated by RUN 2's report)
+
+18 -> 0. Every problem Gradle's report named before Task 2 is gone, verified over a `check` run in which
+every task genuinely executed rather than being skipped as up to date.
+
+
+## Test outcome (informational)
+
+GREEN. RUN A executed the entire suite from scratch -- "124 actionable tasks: 124 executed" -- and ended
+`BUILD SUCCESSFUL in 40m 31s`, exit 0. RUN 1 and RUN 2 also ended BUILD SUCCESSFUL, exit 0.
+
+The known external hazard did NOT occur: no `HTTP 429 Too Many Requests` rate-limiting from
+repo.maven.apache.org or plugins.gradle.org appeared in any of the three runs, and the
+sbt/mill/scala-cli fixture probes in `:kettle-gradle-plugin:test` ran and passed (e.g.
+`SpikeHarnessSmokeTest > the real mill launcher runs and reports its version PASSED`,
+`SbtPluginCacheNoOpTest > a second consecutive real sbt invocation reuses the cached derived jar and never
+re-derives PASSED`). No 45-01-class flake reappeared.
+
+Configuration-cache problems are reported INDEPENDENTLY of test outcomes: Gradle writes the
+configuration-cache report even when tasks fail, so a red suite would not have suppressed an SC3 number
+and a green suite is not what makes SC3 pass. SC3's zero comes from the report, not from the exit code.
+
+
+## Machine-readable
+
+CC-PROBLEMS-BEFORE: 18
+CC-PROBLEMS-AFTER: 0
+CC-RUN1-BUILD-RESULT: SUCCESSFUL
+CC-RUN2-BUILD-RESULT: SUCCESSFUL
+CC-RUN2-REUSED-CACHE: no
+CC-PURITY-TASKS-EXECUTED: 4 of 4
+CC-JVMARGPROVIDER-TASKS-EXECUTED: 2 of 2
+CC-OPTIN-MODE: persistent
+
+
+## Working-tree hygiene
+
+RUN A really forked the test JVMs, which tripped the recurring hazard: `kettle-testkit`'s injected
+`kettle.*Evidence.dir` system properties recreated four untracked directories for phases already archived
+to `.planning/milestones/v1.5-phases/`:
+
+    ?? .planning/phases/38-companion-surface-backing/
+    ?? .planning/phases/39-default-parameter-bridge-exposure/
+    ?? .planning/phases/40-generic-array-vararg-support/
+    ?? .planning/phases/40.1-query-facade-supertype-fix/
+
+Each was verified BEFORE deletion, not after. `find <dir> -type f ! -path '*/evidence/*'` returned NOTHING
+for all four -- no plan, summary, gate or research document was recreated -- and `diff -rq` against
+`.planning/milestones/v1.5-phases/<phase>/` confirmed every regenerated file is an `evidence/*.txt` whose
+counterpart exists in the archive (15 files total, differing only as fresh regenerations of the same
+probes). Only then were those four specific paths removed with `rm -rf`. No blanket `git clean -fd` was
+run at any point.
+
+RUN 1 and RUN 2 regenerated nothing: `git status --porcelain` was captured immediately after each and both
+were EMPTY, because the test tasks were UP-TO-DATE and never forked a JVM. No historical evidence file was
+committed, and no file outside this phase's own directory is touched by this task's commit.
+
+
+## Verdict: SC3 PASS
+
+CC-PROBLEMS-AFTER is 0, CC-PURITY-TASKS-EXECUTED is 4 of 4, and CC-JVMARGPROVIDER-TASKS-EXECUTED is 2 of 2
+-- the three conditions SC3 requires. Gradle's own configuration-cache report for a real
+`./gradlew check --configuration-cache` invocation, in which all 124 actionable tasks genuinely executed,
+shows zero unresolved "not compatible" problems, covering the four custom purity-check tasks and every
+`jvmArgumentProviders`/`systemProperty` block by name.
+
+On the connection the plan asks to be stated explicitly: the opt-in MODE does not gate SC3, because SC3 is
+a claim about `--configuration-cache` runs and both modes provide those. Here the mode is `persistent`,
+which by its own rule requires a zero residual count -- so mode and verdict agree instead of merely not
+conflicting. Had the mode been `flag-only`, that would have implied a non-zero residual and therefore
+SC3 PARTIAL; it is not, and SC3 is unqualified PASS.
+
+
+## Verdict: SC4 FAIL
+
+CC-RUN2-REUSED-CACHE is `no`. The second consecutive `./gradlew check --configuration-cache` build did not
+print `Reusing configuration cache.`; it printed
+`Calculating task graph as configuration cache cannot be reused because file
+'build/kettle-test-repo/dev/kettle/kettle-consumer/0.1.0-SNAPSHOT/maven-metadata.xml' has changed.`
+
+Real cause, isolated by the EXP1-EXP4 experiments above and not inferred: `:kettle-gradle-plugin:test`
+resolves `dev.kettle:kettle-consumer:0.1.0-SNAPSHOT` by coordinate from the build-local
+`build/kettle-test-repo`, AND depends on the publish tasks that rewrite that snapshot's
+`maven-metadata.xml` with a new timestamp and build number on every run. Gradle fingerprints the resolved
+snapshot metadata into the entry, so each `check` invalidates the next. Every invocation that does not
+republish what it resolves -- `help`, `printResolvedVersions`, `check --dry-run`, the four purity tasks,
+`:kettle-gradle-plugin:tasks` -- reuses its entry normally.
+
+This is a pre-existing property of the build's publish/consume wiring, not a regression from Task 2's
+fixes and not a configuration-cache incompatibility: the problem count is zero in every run. Recorded as
+FAIL with its real cause rather than retried, narrowed, or papered over with a suppressing flag.
