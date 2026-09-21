@@ -1,0 +1,455 @@
+Phase 45 Plan 03 -- Task 1 -- THE PROJECT'S REAL CONFIGURATION-CACHE PROBLEM SET (BEFORE)
+==========================================================================================
+
+Measured: 2026-09-21
+Git HEAD sha: 8a375d8dda91b0a9121bc733734a6f944e44b954
+Gradle: 9.6.1 · Java: OpenJDK 21.0.10 (Homebrew, launcher and daemon) · Kotlin (build tooling): 2.3.21
+
+This build had never been run with `--configuration-cache` before today. Everything below comes from
+Gradle's OWN configuration-cache report (the embedded JSON payload of
+`configuration-cache-report.html`), not from reading build scripts. No build script and no
+`gradle.properties` line is modified by this task.
+
+
+## Invocations
+
+  $ cd /Users/bartlomiejkozak/IdeaProjects/kettle
+  $ git rev-parse HEAD
+  8a375d8dda91b0a9121bc733734a6f944e44b954
+
+  $ git status --porcelain
+  (empty)
+
+  $ ./gradlew --version
+  Gradle 9.6.1 · Launcher JVM 21.0.10 (Homebrew) · Kotlin 2.3.21 · OS Mac OS X 27.0 x86_64
+
+  (1) $ ./gradlew help --configuration-cache --console=plain
+      BUILD SUCCESSFUL in 2s
+      1 actionable task: 1 executed
+      Configuration cache entry stored.
+      -> ZERO problems, entry STORED. No configuration-cache report was generated (Gradle only writes one
+         when there is something to report). This proves nothing about the build as a whole: the
+         configuration cache serializes THE TASK GRAPH, and `help`'s graph contains exactly one task
+         (`:help`). None of this project's own tasks is in it.
+
+  (2) $ ./gradlew check --dry-run --configuration-cache --console=plain
+      BUILD FAILED in 4s
+      Configuration cache entry discarded with 17 problems.
+      Console header: "17 problems were found storing the configuration cache, 13 of which seem unique."
+      -> The full `check` task graph IS serialized under `--dry-run` (no task executes), so every
+         STORE-time problem surfaces here in seconds.
+
+  (3) $ ./gradlew check --configuration-cache --console=plain          <-- THE AUTHORITATIVE RUN
+      RUN start 2026-09-21T17:08:31Z
+      RUN end   2026-09-21T17:52:27Z
+      BUILD FAILED in 43m 55s
+      124 actionable tasks: 37 executed, 1 from cache, 86 up-to-date
+      Configuration cache entry discarded with 17 problems.
+      -> Same 17 problems as the dry run. Zero ADDITIONAL execution-time problems were surfaced by
+         actually running the graph. The single `FAILURE:` block in this run's console is
+         "Configuration cache problems found in this build." -- there is no `> Task ... FAILED` line
+         anywhere in the transcript.
+
+  $ git status --porcelain            # after (3)
+  (empty)
+  $ git checkout -- .planning/phases/ .planning/milestones/ 2>/dev/null || true
+      (nothing to revert -- see "## Working-tree hygiene")
+
+  (4) $ ./gradlew printResolvedVersions --configuration-cache --console=plain
+      BUILD FAILED in 3s
+      1 actionable task: 1 executed
+      Configuration cache entry discarded with 1 problem.
+      -> The CI-invoked VERSCFG-03 helper task is NOT in `check`'s graph, so it needs its own invocation.
+         It contributes the 18th problem, and it is an EXECUTION-time one, of a different kind.
+
+TOTAL DISTINCT PROBLEMS ACROSS THE REAL INVOCATIONS: 17 (from `check`) + 1 (from `printResolvedVersions`)
+= 18.
+
+
+## Report locations
+
+  (1) help                   -- no report generated (zero problems)
+  (2) check --dry-run        -- build/reports/configuration-cache/9wri4rhxn3bongg7o5wj289py/
+                                epyugdp15r5mm65td8gqv9mys/configuration-cache-report.html
+  (3) check (authoritative)  -- build/reports/configuration-cache/9wri4rhxn3bongg7o5wj289py/
+                                ehcn9lvuk7u4zpqzbf5alb31h/configuration-cache-report.html
+  (4) printResolvedVersions  -- build/reports/configuration-cache/g2df4zayozmxkws01js9agj1/
+                                3b2cjib8l79r2we4j1elszs71/configuration-cache-report.html
+
+Report (3) is the one every numbered entry 1-17 below is transcribed from. Its own embedded JSON header
+reads:
+
+  "totalProblemCount": 17, "uniqueProblemCount": 17, "overflownProblemCount": 0,
+  "cacheAction": "storing", "requestedTasks": "check", "buildName": ":"
+
+NOTE ON THE TWO DIFFERENT "UNIQUE" NUMBERS: the console summary says "13 of which seem unique" while the
+report's own JSON says `uniqueProblemCount: 17`. The console de-duplicates by rendered message + task
+path; the report counts distinct serialization TRACES. Both numbers are Gradle's; 17 is the count of
+report entries, and it is the number this evidence uses.
+
+
+## Problems (verbatim from Gradle's own report)
+
+Format per entry: the verbatim problem message, the owning task, Gradle's own serialization trace head
+(the field and generated class that could not be serialized), Gradle's own documentation link, and
+whether 45-RESEARCH.md predicted it.
+
+Gradle attributes entries 1-17 to a GENERATED KOTLIN DSL CLASS NAME (e.g. `Build_gradle$checkModelPurity$1$1`),
+not to a `file:line`. The "build script" line given for each is the file that compiles to that class; where
+a line number is stated for 1-17 it was located by reading that file, and is marked LOCATED, not
+REPORT-ATTRIBUTED. Entry 18 is the one problem for which Gradle DID emit a real `file:line` stack frame,
+and it is quoted verbatim.
+
+--- 1 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-compiler-plugin:test  (org.gradle.api.tasks.testing.Test)
+Trace:    field `this$0` of `Build_gradle$3$1`
+       <- field `jvmArgumentProviders` of `org.gradle.process.internal.DefaultJavaForkOptions_Decorated`
+       <- field `forkOptions` of `org.gradle.api.tasks.testing.Test`
+       <- Task `:kettle-compiler-plugin:test`
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-compiler-plugin/build.gradle.kts (LOCATED: the `CommandLineArgumentProvider` at line 89)
+Research: NOT PREDICTED
+
+--- 2 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-model:checkModelPurity  (org.gradle.api.DefaultTask)
+Trace:    field `this$0` of `Build_gradle$checkModelPurity$1$1`
+       <- field `action` of `org.gradle.api.internal.AbstractTask$TaskActionWrapper`
+       <- virtual property `actions` of `:kettle-model:checkModelPurity`
+       <- Task `:kettle-model:checkModelPurity`
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-model/build.gradle.kts (LOCATED: the `doLast` at line 54)
+Research: NOT PREDICTED -- 45-RESEARCH.md explicitly assessed the four checkXxxPurity tasks as already
+          following the CC-safe capture-before-doLast pattern. Gradle's report REFUTES that: capturing the
+          `Configuration` objects into a local `val` was never the problem; the `doLast` body also reads
+          `forbiddenModelArtifacts`, a SCRIPT-LEVEL `val`, which the Kotlin DSL compiles to a property of
+          the build-script class -- so the lambda holds a `this$0` back-reference to the script object.
+
+--- 3 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-tasty-emitter:test  (org.gradle.api.tasks.testing.Test)
+Trace:    field `this$0` of `Build_gradle$4$1`
+       <- field `jvmArgumentProviders` of `org.gradle.process.internal.DefaultJavaForkOptions_Decorated`
+       <- field `forkOptions` of `org.gradle.api.tasks.testing.Test`
+       <- Task `:kettle-tasty-emitter:test`
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-tasty-emitter/build.gradle.kts (LOCATED: the `CommandLineArgumentProvider` at line 74)
+Research: NOT PREDICTED
+
+--- 4 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-metadata-frontend:checkFrontendPurity  (org.gradle.api.DefaultTask)
+Trace:    field `this$0` of `Build_gradle$checkFrontendPurity$1$1`
+       <- field `action` of `org.gradle.api.internal.AbstractTask$TaskActionWrapper`
+       <- virtual property `actions` of `:kettle-metadata-frontend:checkFrontendPurity`
+       <- Task `:kettle-metadata-frontend:checkFrontendPurity`
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-metadata-frontend/build.gradle.kts (LOCATED: the `doLast` at line 65)
+Research: NOT PREDICTED (same refutation as entry 2)
+
+--- 5 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-metadata-frontend:test  (org.gradle.api.tasks.testing.Test)
+Trace:    field `this$0` of `Build_gradle$6$1`
+       <- field `jvmArgumentProviders` of `org.gradle.process.internal.DefaultJavaForkOptions_Decorated`
+       <- field `forkOptions` of `org.gradle.api.tasks.testing.Test`
+       <- Task `:kettle-metadata-frontend:test`
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-metadata-frontend/build.gradle.kts (LOCATED: the `CommandLineArgumentProvider` at line 197)
+Research: NOT PREDICTED
+
+--- 6 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-testkit:signedFixtureSignedJar  (org.gradle.api.tasks.Exec)
+Trace:    field `this$0` of `Build_gradle$signedFixtureSignedJar$1$1`
+       <- field `action` of `org.gradle.api.internal.AbstractTask$TaskActionWrapper`
+       <- virtual property `actions` of `:kettle-testkit:signedFixtureSignedJar`
+       <- Task `:kettle-testkit:signedFixtureSignedJar`
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-testkit/build.gradle.kts (LOCATED: the `doFirst` at line 208, which reads the
+          script-level val `signingKeystore`)
+Research: NOT PREDICTED
+
+--- 7 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-testkit:skewFixtureKt19Classes  (org.gradle.api.tasks.JavaExec)
+Trace:    field `this$0` of `Build_gradle$skewFixtureKt19Classes$1$1`
+       <- field `action` of `org.gradle.api.internal.AbstractTask$TaskActionWrapper`
+       <- virtual property `actions` of `:kettle-testkit:skewFixtureKt19Classes`
+       <- Task `:kettle-testkit:skewFixtureKt19Classes`
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-testkit/build.gradle.kts (LOCATED: the `doFirst` at line 399, which reads the
+          script-level val `kotlin19Stdlib`)
+Research: NOT PREDICTED
+
+--- 8 ---
+Message:  "cannot serialize object of type 'org.gradle.api.internal.project.DefaultProject', a subtype of
+           'org.gradle.api.Project', as these are not supported with the configuration cache."
+Task:     :kettle-testkit:test  (org.gradle.api.tasks.testing.Test)
+Trace:    field `$$script_receiver_1` of `Build_gradle$5$1`
+       <- field `jvmArgumentProviders` of `org.gradle.process.internal.DefaultJavaForkOptions_Decorated`
+       <- field `forkOptions` of `org.gradle.api.tasks.testing.Test`
+       <- Task `:kettle-testkit:test`
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-testkit/build.gradle.kts (LOCATED: the `CommandLineArgumentProvider` at line 777)
+Research: CANDIDATE B -- CONFIRMED, and confirmed in exactly the predicted shape. The captured field is
+          named `$$script_receiver_1`: the Kotlin DSL script RECEIVER, i.e. the live `Project`, retained
+          because the lambda body dereferences `rootProject`. This is the one entry in the whole report
+          that names `Project` itself rather than the generic "script object reference".
+
+--- 9 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-testkit:test  (org.gradle.api.tasks.testing.Test)
+Trace:    field `this$0` of `Build_gradle$5$1`
+       <- field `jvmArgumentProviders` of `org.gradle.process.internal.DefaultJavaForkOptions_Decorated`
+       <- field `forkOptions` of `org.gradle.api.tasks.testing.Test`
+       <- Task `:kettle-testkit:test`
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-testkit/build.gradle.kts (LOCATED: the same `CommandLineArgumentProvider` at line 777)
+Research: CANDIDATE B -- CONFIRMED. Same generated class as entry 8, second captured field: the
+          build-script object, retained because the lambda also reads script-level vals
+          (`scalaOracle`, `toyFixtureJar`, ...). One lambda, two independently-unserializable captures,
+          reported as two problems.
+
+--- 10 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-consumer:checkConsumerPurity  (org.gradle.api.DefaultTask)
+Trace:    field `this$0` of `Build_gradle$checkConsumerPurity$1$1`
+       <- field `action` of `org.gradle.api.internal.AbstractTask$TaskActionWrapper`
+       <- virtual property `actions` of `:kettle-consumer:checkConsumerPurity`
+       <- Task `:kettle-consumer:checkConsumerPurity`
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-consumer/build.gradle.kts (LOCATED: the `doLast` at line 164)
+Research: NOT PREDICTED (same refutation as entry 2)
+
+--- 11 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-consumer:test  (org.gradle.api.tasks.testing.Test)
+Trace:    field `this$0` of `Build_gradle$7$1`
+       <- field `jvmArgumentProviders` of `org.gradle.process.internal.DefaultJavaForkOptions_Decorated`
+       <- field `forkOptions` of `org.gradle.api.tasks.testing.Test`
+       <- Task `:kettle-consumer:test`
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-consumer/build.gradle.kts (LOCATED: the `CommandLineArgumentProvider` at line 120)
+Research: NOT PREDICTED
+
+--- 12 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-consumer-support:checkConsumerSupportPurity  (org.gradle.api.DefaultTask)
+Trace:    field `this$0` of `Build_gradle$checkConsumerSupportPurity$1$1`
+       <- field `action` of `org.gradle.api.internal.AbstractTask$TaskActionWrapper`
+       <- virtual property `actions` of `:kettle-consumer-support:checkConsumerSupportPurity`
+       <- Task `:kettle-consumer-support:checkConsumerSupportPurity`
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-consumer-support/build.gradle.kts (LOCATED: the `doLast` at line 46)
+Research: NOT PREDICTED (same refutation as entry 2)
+
+--- 13 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-gradle-plugin:test  (org.gradle.api.tasks.testing.Test)
+Trace:    field `this$0` of `Build_gradle$7$1`
+       <- field `jvmArgumentProviders` of `org.gradle.process.internal.DefaultJavaForkOptions_Decorated`
+       <- field `forkOptions` of `org.gradle.api.tasks.testing.Test`
+       <- Task `:kettle-gradle-plugin:test`
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-gradle-plugin/build.gradle.kts (LOCATED: the 1st `CommandLineArgumentProvider`, line 308)
+Research: NOT PREDICTED
+
+--- 14 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-gradle-plugin:test  (org.gradle.api.tasks.testing.Test)
+Trace:    field `this$0` of `Build_gradle$7$2`  (same chain as entry 13)
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-gradle-plugin/build.gradle.kts (LOCATED: the 2nd `CommandLineArgumentProvider`, line 316)
+Research: NOT PREDICTED
+
+--- 15 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-gradle-plugin:test  (org.gradle.api.tasks.testing.Test)
+Trace:    field `this$0` of `Build_gradle$7$3`  (same chain as entry 13)
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-gradle-plugin/build.gradle.kts (LOCATED: the 3rd `CommandLineArgumentProvider`, line 319)
+Research: NOT PREDICTED
+
+--- 16 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-gradle-plugin:test  (org.gradle.api.tasks.testing.Test)
+Trace:    field `this$0` of `Build_gradle$7$4`  (same chain as entry 13)
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-gradle-plugin/build.gradle.kts (LOCATED: the 4th `CommandLineArgumentProvider`, line 322)
+Research: NOT PREDICTED
+
+--- 17 ---
+Message:  "cannot serialize Gradle script object references as these are not supported with the
+           configuration cache."
+Task:     :kettle-gradle-plugin:test  (org.gradle.api.tasks.testing.Test)
+Trace:    field `this$0` of `Build_gradle$7$5`  (same chain as entry 13)
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:disallowed_types
+Script:   kettle-gradle-plugin/build.gradle.kts (LOCATED: the 5th `CommandLineArgumentProvider`, line 325)
+Research: NOT PREDICTED
+
+--- 18 ---  (from invocation (4), `printResolvedVersions`; NOT in `check`'s graph)
+Message:  "invocation of 'Task.project' at execution time is unsupported with the configuration cache."
+Task:     :kettle-model:resolveKotlinStdlibVersionForVersionCfg  (org.gradle.api.DefaultTask)
+Trace:    Task `:kettle-model:resolveKotlinStdlibVersionForVersionCfg`   (execution-time, no field chain)
+Doc:      https://docs.gradle.org/9.6.1/userguide/configuration_cache_requirements.html#config_cache:requirements:use_project_during_execution
+File:line (REPORT-ATTRIBUTED, quoted verbatim from the report's own stack frames):
+          at Build_gradle$resolveKettleModelKotlinStdlibVersion$1$1.execute(build.gradle.kts:132)
+          at Build_gradle$resolveKettleModelKotlinStdlibVersion$1$1.execute(build.gradle.kts:128)
+Also verbatim, the exception the report carries:
+          org.gradle.api.InvalidUserCodeException: Invocation of 'Task.project' by task
+          ':kettle-model:resolveKotlinStdlibVersionForVersionCfg' at execution time is unsupported with
+          the configuration cache.
+Research: CANDIDATE A -- CONFIRMED, at exactly the predicted line. `build.gradle.kts:132` is the
+          `project.configurations` expression inside the `doLast` that starts at line 128.
+          Note this problem is of a DIFFERENT KIND from entries 1-17: it is an execution-time
+          `Task.project` access that also FAILS the task itself
+          (`> Task :kettle-model:resolveKotlinStdlibVersionForVersionCfg FAILED`), not merely a
+          store-time serialization refusal.
+
+
+## Candidate A status
+
+CONFIRMED VIOLATION -- but only once the task is actually invoked.
+
+`resolveKotlinStdlibVersionForVersionCfg` is NOT part of `check`'s task graph, so the authoritative
+`check --configuration-cache` run (invocation 3) never saw it and its report does not mention it. It took
+a separate `./gradlew printResolvedVersions --configuration-cache` (invocation 4) to exercise it, and that
+run reported exactly one problem: entry 18 above, attributed by Gradle to `build.gradle.kts:132` -- the
+`project.configurations.getByName("compileClasspath")` expression inside `doLast`, exactly the line
+45-RESEARCH.md predicted.
+
+Severity is higher than the other 17: this one is reported at EXECUTION time and takes the task down with
+it (`Execution failed for task ':kettle-model:resolveKotlinStdlibVersionForVersionCfg'`), so
+`printResolvedVersions` cannot produce a resolved stdlib version at all under `--configuration-cache`
+today.
+
+The project-lock comment block at build.gradle.kts:108-116 is a separate concern and remains correct:
+the task is registered on `:kettle-model` so it resolves ITS OWN configuration under its own project lock.
+Nothing in Gradle's report contradicts that; the report objects only to reaching the configuration through
+`Task.project` at execution time.
+
+
+## Candidate B status
+
+CONFIRMED VIOLATION, and it is the only site in the whole report where Gradle names `Project` itself.
+
+`kettle-testkit/build.gradle.kts`'s `jvmArgumentProviders.add(CommandLineArgumentProvider { ... })`
+(line 776-861) produces TWO of the 17 problems, entries 8 and 9, both attributed to the same generated
+class `Build_gradle$5$1`:
+  - entry 8: field `$$script_receiver_1` holding `org.gradle.api.internal.project.DefaultProject` --
+    the live `Project`, captured because the lambda body dereferences `rootProject` nine times.
+  - entry 9: field `this$0` holding the build-script object -- captured because the lambda also reads
+    script-level vals.
+
+So 45-RESEARCH.md's structural reasoning about the deferred `rootProject` dereference was right, but it
+was only half of this site's problem: even with every `rootProject` gone, the script-object capture
+(entry 9) would remain, because script-level vals are compiled to fields of the script class.
+
+
+## The four purity-check tasks
+
+All four named by ROADMAP SC3 appear in the report, and all four really executed in the authoritative
+run (invocation 3) -- none was UP-TO-DATE or FROM-CACHE. Verbatim from that run's console:
+
+  > Task :kettle-consumer-support:checkConsumerSupportPurity
+  > Task :kettle-consumer:checkConsumerPurity
+  > Task :kettle-model:checkModelPurity
+  > Task :kettle-metadata-frontend:checkFrontendPurity
+
+(These tasks declare inputs but no outputs, so Gradle can never consider them up to date -- they run on
+every `check`.)
+
+| Task                        | In report? | Entry | Executed in run (3)? |
+| --------------------------- | ---------- | ----- | -------------------- |
+| checkModelPurity            | YES        | 2     | YES                  |
+| checkFrontendPurity         | YES        | 4     | YES                  |
+| checkConsumerPurity         | YES        | 10    | YES                  |
+| checkConsumerSupportPurity  | YES        | 12    | YES                  |
+
+This REFUTES 45-RESEARCH.md's static assessment that these four were already CC-safe. The
+capture-before-`doLast` pattern they use for `Configuration` objects is fine; what Gradle objects to is
+that each `doLast` body also reads its module's script-level `forbiddenXxxArtifacts` list, which is a
+property of the build-script class and therefore drags a `this$0` script reference into the cached task
+state.
+
+
+## maven-publish
+
+ZERO problems attributed to `maven-publish`, to any `publish*` task, to any `generatePomFile*` /
+`generateMetadataFile*` task, or to `java-gradle-plugin`'s generated publications.
+
+This is a real observation, not an omission: the authoritative run (3) executed the full
+`kettleTestRepo` publish chain for all seven publishable modules -- e.g.
+
+  > Task :kettle-gradle-plugin:publishPluginMavenPublicationToKettleTestRepoRepository
+  > Task :kettle-gradle-plugin:publishKettlePluginMarkerMavenPublicationToKettleTestRepoRepository
+  > Task :kettle-compiler-plugin:publishMavenPublicationToKettleTestRepoRepository
+  > Task :kettle-consumer:publishMavenPublicationToKettleTestRepoRepository
+
+-- and the report names none of them. 45-RESEARCH.md's Pitfall 4 ("do not assume maven-publish's
+'partially supported' status is necessarily blocking") holds for this repo's simple publish shape.
+
+
+## Test outcome (informational)
+
+Invocation (3) reported `BUILD FAILED in 43m 55s`, and the ONLY `FAILURE:` block in its console is:
+
+    * What went wrong:
+    Configuration cache problems found in this build.
+
+There is no `> Task ...:test FAILED` line and no `> Task ... FAILED` line of any kind in the transcript.
+Every test that ran reported PASSED. Classification: the build's red verdict is caused by the 17
+configuration-cache problems themselves, not by a test failure, not by the known `TargetNameSpikeTest`/
+`DerivedTastyLoadSweep` flake (fixed in 45-01), and not by the external `HTTP 429` rate-limiting Phase 44
+recorded -- the sbt/Mill/scala-cli fixture probes all ran and passed this time.
+
+CC problems are reported INDEPENDENTLY of test outcomes: Gradle writes the configuration-cache report
+during the store phase, so the report above would exist and carry the same 17 entries whether the test
+tasks had gone green, red, or never run at all.
+
+Invocation (4) also reported `BUILD FAILED`, there because the CC problem IS a task failure
+(`Task.project` at execution time aborts the task).
+
+
+## Machine-readable
+
+CC-PROBLEMS-BEFORE: 18
+CC-PROBLEMS-PREDICTED-BY-RESEARCH: 3
+CC-PROBLEMS-NOT-PREDICTED: 15
+CC-PURITY-TASKS-EXECUTED: 4 of 4
+CC-MAVEN-PUBLISH-PROBLEMS: 0
+
+(18 = 17 numbered entries from `check` + 1 from `printResolvedVersions`. 3 predicted = entry 18
+[Candidate A] + entries 8 and 9 [Candidate B]. 15 not predicted. 3 + 15 = 18.)
+
+
+## Working-tree hygiene
+
+`git status --porcelain` was empty before invocation (1), after invocation (3) and after invocation (4).
+
+Nothing was regenerated and nothing had to be reverted. In particular the known hazard -- kettle-testkit's
+injected `kettle.*Evidence.dir` system properties recreating stale evidence directories under
+`.planning/phases/{38,39,40,40.1}-*/evidence/` for phases that were archived to
+`.planning/milestones/v1.5-phases/` -- did NOT fire, because `:kettle-testkit:test` was UP-TO-DATE in
+invocation (3) and therefore never forked a test JVM. `git checkout -- .planning/phases/
+.planning/milestones/` was still run after the invocation as a matter of routine and reverted nothing.
+
+Zero `*.gradle.kts` files and zero `gradle.properties` lines were modified by this task. The only file it
+creates is this transcript.
