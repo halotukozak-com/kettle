@@ -1,0 +1,172 @@
+Phase 45 Plan 01 -- Task 2 -- REAL N=5 REPEAT-EXECUTION LOOP ON THE POST-FIX CODE
+==================================================================================
+
+Measured: 2026-09-21
+Git HEAD sha: 52d5dc81e28b7e56ee29c51ede0268f7429ff3e8
+Gradle: 9.6.1 · Java: OpenJDK 21.0.10 (Homebrew) · Kotlin (build tooling): 2.3.21
+Machine: Mac OS X 27.0 x86_64, launcher + daemon JVM 21.0.10 (Homebrew)
+
+## Success criterion
+
+ROADMAP `### Phase 45` success criterion 1, quoted verbatim:
+
+> 1. `TargetNameSpikeTest`/`DerivedTastyLoadSweep` pass consistently (N consecutive real green runs) when
+>     `kettle-tasty-emitter:test` and `kettle-testkit:test` run in the SAME Gradle invocation — the exact
+>     combination that reproduced the flake per Phase 40's own recorded finding.
+
+This transcript fixes N = 5.
+
+## BEFORE (cited, not re-measured)
+
+No pre-fix measurement was taken for this plan: the flake's pre-fix behaviour is already recorded in three
+independent places, and re-rolling it would add nothing but noise.
+
+1. `.planning/milestones/v1.5-phases/40-generic-array-vararg-support/deferred-items.md` -- the original
+   characterization (combined invocation only):
+
+   > **Issue:** `TargetNameSpikeTest > the TASTY shape of a targetName annotation on a DEFDEF is captured
+   > verbatim` (added by plan 40-08, unmodified by this plan) fails
+   > (`expected printed TASTY to contain ANNOTATION: ==> expected: <true> but was: <false>`) when
+   > `./gradlew :kettle-tasty-emitter:test :kettle-testkit:test` runs as ONE combined invocation --
+   > reproduced identically on both matrix legs, with and without `--max-workers=1`. [...] This points at
+   > `DerivedTastyLoadSweep`'s own lazily-initialized singleton reader
+   > (`private val reader: Reader by lazy { resolveReader() }`, a `URLClassLoader`-backed reflective TASTY
+   > printer shared by MULTIPLE tests within one JVM [...])
+
+2. `.planning/milestones/v1.5-phases/40.1-query-facade-supertype-fix/deferred-items.md` -- the refinement
+   that the flake also fires in a STANDALONE `:kettle-testkit:test`:
+
+   > This sweep measured it FAILING within `:kettle-testkit:test` running completely alone -- twice (a
+   > normal run and a `--rerun-tasks` clean run on the default Scala leg), and once on the LTS leg -- with
+   > no `kettle-tasty-emitter` invocation anywhere in the same session. A subsequent clean rerun on each leg
+   > then passed, confirming it is still non-deterministic rather than a hard regression.
+
+   and its own suggested follow-up, which is exactly what Task 1 implemented:
+
+   > **Suggested follow-up (not actioned, same as Phase 40's own entry):** make `DerivedTastyLoadSweep`'s
+   > reader non-lazy-singleton (resolve fresh per call, or scope it per-test-class).
+
+3. Both legs of the Phase 41-05 blanket gate, and Phase 44's own three full-scale gate attempts:
+
+   `.planning/milestones/v1.5-phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-05-blanket-gate-scala-default.txt`:
+
+   > Failing test, read from kettle-testkit/build/test-results/test/TEST-dev.kettle.testkit.consumer.TargetNameSpikeTest.xml:
+   >   `TargetNameSpikeTest > the TASTY shape of a targetName annotation on a DEFDEF is captured verbatim` --
+   >   `org.opentest4j.AssertionFailedError: expected printed TASTY to contain ANNOTATION: ==> expected: <true>
+   >   but was: <false>`
+
+   `.../evidence/41-05-blanket-gate-scala-3.3.8.txt` (the LTS leg):
+
+   > CLASSIFICATION: identical failure shape to the default leg's own command 7 first attempt (see
+   > `41-05-blanket-gate-scala-default.txt`) -- same pre-existing `TargetNameSpikeTest`/`DerivedTastyLoadSweep`
+   > flake, reproducing on this leg too. Not chased (Rule 4).
+
+   `.planning/phases/44-blanket-gate-consolidation-worktree-parallelism/44-GATE-EVIDENCE.md`:
+
+   > None of the three real, full-scale attempts run for this plan reached `OVERALL: PASS` (full transcript:
+   > `evidence/44-03-blanket-gate-run.txt`). Every failure across all three attempts, on both legs, traces to one
+   > of exactly two classified, non-regression causes — the already-tracked `TargetNameSpikeTest` flake, or
+   > concurrency-induced contention (a local `GradleRunner`-teardown race, or external Maven/Gradle-Plugin-Portal
+   > `429` rate-limiting under doubled concurrent network load) — never a Kettle engine regression.
+
+## The fix
+
+Commit `52d5dc81 fix(45-01): scope DerivedTastyLoadSweep per test class instead of per JVM` converted
+`DerivedTastyLoadSweep` from a Kotlin `object` -- whose `by lazy` dotc-backed `URLClassLoader` was built once
+per Gradle worker JVM and therefore accumulated dotc's own JVM-static compiler state across every test class
+in that JVM -- into an `internal class ... : AutoCloseable`, instantiated once per consuming test class under
+`@TestInstance(Lifecycle.PER_CLASS)` and closed in that class's `@AfterAll`. `TargetNameSpikeTest` and
+`Http4kConsumerProofTest` therefore now get two different classloaders, and neither can observe dotc state
+the other produced; no `build.gradle.kts` and no `gradle.properties` was touched.
+
+## Invocation
+
+  cd /Users/bartlomiejkozak/IdeaProjects/kettle
+  for i in 1 2 3 4 5; do
+    START=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    ./gradlew :kettle-tasty-emitter:test :kettle-testkit:test --rerun-tasks > run-$i.log 2>&1
+    RC=$?                      # exit code captured explicitly, NOT through a pipeline
+    END=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    [ $RC -eq 0 ] && OUTCOME=GREEN || OUTCOME=RED
+    git status --porcelain
+    git checkout -- .planning/phases/ .planning/milestones/
+  done
+
+Five real, consecutive, back-to-back invocations. `--rerun-tasks` on every one, so no run was served from
+Gradle's up-to-date checks or build cache: each printed `59 actionable tasks: 59 executed`. No run was
+re-rolled, skipped, or discarded; every run started is reported below.
+
+## Per-run outcomes
+
+| Run | Start (UTC)          | End (UTC)            | Outcome | Notes                                                              |
+|-----|----------------------|----------------------|---------|--------------------------------------------------------------------|
+| 1   | 2026-09-21T16:28:35Z | 2026-09-21T16:31:31Z | GREEN   | `BUILD SUCCESSFUL in 2m 54s`, 59/59 tasks executed, 746 PASSED lines |
+| 2   | 2026-09-21T16:31:31Z | 2026-09-21T16:34:16Z | GREEN   | `BUILD SUCCESSFUL in 2m 44s`, 59/59 tasks executed, 746 PASSED lines |
+| 3   | 2026-09-21T16:34:16Z | 2026-09-21T16:37:24Z | GREEN   | `BUILD SUCCESSFUL in 3m 7s`, 59/59 tasks executed, 746 PASSED lines  |
+| 4   | 2026-09-21T16:37:24Z | 2026-09-21T16:40:20Z | GREEN   | `BUILD SUCCESSFUL in 2m 55s`, 59/59 tasks executed, 746 PASSED lines |
+| 5   | 2026-09-21T16:40:20Z | 2026-09-21T16:43:01Z | GREEN   | `BUILD SUCCESSFUL in 2m 38s`, 59/59 tasks executed, 746 PASSED lines |
+
+The two formerly-affected classes were present and green in all five runs, not skipped:
+
+  - `TargetNameSpikeTest > the TASTY shape of a targetName annotation on a DEFDEF is captured verbatim(Path)
+    PASSED` appears in all five run logs (the exact test named in Phase 40's, 40.1's and 41-05's failures).
+  - `TargetNameSpikeTest`: 2 PASSED lines per run; `Http4kConsumerProofTest`: 12 PASSED lines per run --
+    identical counts across all five.
+  - `kettle-testkit/build/test-results/test/TEST-dev.kettle.testkit.consumer.TargetNameSpikeTest.xml` after
+    run 5 reads `tests="2" skipped="0" failures="0" errors="0"`.
+
+## Failures
+
+None.
+
+(Verified from the JUnit XML, not from console grep: after every run, a scan of
+`kettle-testkit/build/test-results/test/*.xml` and `kettle-tasty-emitter/build/test-results/test/*.xml` for
+`<failure` / `<error` returned no matching file, on all five runs. 49 XML result files in kettle-testkit
+alone after the final run. No `HTTP 429` rate-limiting appeared -- expected, since this invocation does not
+run `kettle-gradle-plugin`'s network-dependent fixture probes.)
+
+## Machine-readable
+
+FLAKE-REPEAT-N: 5
+FLAKE-REPEAT-GREEN-RUNS: 5
+FLAKE-REPEAT-RED-RUNS: 0
+FLAKE-REPEAT-TARGETNAME-FAILURES: 0
+
+## Working-tree hygiene
+
+The documented evidence-regeneration hazard (first logged Phase 37-03) fired on every one of the five runs,
+identically. After each run, `git status --porcelain` read exactly:
+
+  ?? .planning/phases/38-companion-surface-backing/
+  ?? .planning/phases/39-default-parameter-bridge-exposure/
+  ?? .planning/phases/40-generic-array-vararg-support/
+  ?? .planning/phases/40.1-query-facade-supertype-fix/
+
+15 regenerated evidence `.txt` files across those four directories per run (4 in phase 38, 3 in 39, 7 in 40,
+1 in 40.1). They are UNTRACKED, not modifications: those four phase directories were archived to
+`.planning/milestones/v1.5-phases/` by commit `983b5793`, and `kettle-testkit`'s injected
+`kettle.*Evidence.dir` system properties still point at their old `.planning/phases/...` paths, so each run
+recreates the directory tree rather than dirtying a tracked file. A `diff -rq` against the archived tracked
+copies confirmed the regenerated trees contain ONLY evidence `.txt` files -- no planning document, no file
+that exists solely in the regenerated copy.
+
+Zero TRACKED files were modified by any run: no `git checkout -- .planning/phases/ .planning/milestones/`
+in the loop ever had anything to revert, and `git status --porcelain` never showed a ` M` entry. The four
+regenerated directories were removed after the final run (their tracked originals remain intact under
+`.planning/milestones/v1.5-phases/`). No regenerated historical evidence file was committed by this plan --
+`git diff --name-only HEAD~1 HEAD` for this plan's commits lists only this phase's own files.
+
+## Verdict: PASS
+
+FLAKE-REPEAT-GREEN-RUNS is 5 of 5. Five consecutive real `--rerun-tasks` runs of the exact
+`:kettle-tasty-emitter:test :kettle-testkit:test` combination ROADMAP SC1 names were green on the post-fix
+code, with the specific previously-flaky test executing and passing in every one. Nothing was re-rolled and
+no run was discarded.
+
+Honest scope of this claim: five consecutive green runs on one machine, on the default Scala leg only
+(`-PscalaTestVersion` was left at its `gradle.properties` default; the LTS 3.3.8 leg is not exercised by
+this plan's invocation and is covered by the phase's own blanket gate). Five greens cannot prove a
+non-deterministic failure is impossible -- they establish what SC1 asks for (N consecutive real green runs,
+N=5) against a flake that previously fired on both legs of the 41-05 gate and in all three of Phase 44's
+full-scale attempts, and they are consistent with the root cause named in Task 1 having been removed rather
+than merely made less likely.
