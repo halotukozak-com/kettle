@@ -1,0 +1,327 @@
+Phase 45 Plan 02 -- Task 3 -- AFTER MEASUREMENT, PARALLELISM PROOF AND N=5 ZERO-NEW-FLAKES CHECK
+==================================================================================================
+
+Measured: 2026-09-21
+Git HEAD sha: baaa7fd8fe2cd2ad253077c0793fa7ebd2ee794c
+Gradle: 9.6.1 · Java: OpenJDK 21.0.10 (Homebrew, launcher and daemon) · CPUs: 10
+
+The BEFORE numbers quoted here are READ FROM
+`evidence/45-02-parallel-baseline.txt` (Task 1). They were not re-measured.
+
+## Success criterion
+
+ROADMAP `### Phase 45` success criterion 2, quoted verbatim:
+
+> 2. JUnit5 parallel execution is enabled for `kettle-model`/`kettle-mapper`/`kettle-metadata-frontend`
+>    with `kettle-gradle-plugin` and `kettle-testkit`/`kettle-compiler-plugin` confirmed still sequential
+>    (real `build.gradle.kts` config), a real measured wall-clock reduction for the parallelized modules,
+>    and zero new flakes across a real N-run repeat-execution check.
+
+## Configuration applied
+
+Committed in baaa7fd8, identically in all three target modules, inside the module's own `tasks.test { }`
+block immediately after `useJUnitPlatform()`:
+
+    // Class-level JUnit5 parallelism: different test classes run concurrently, methods within one class
+    // stay on that class's own thread. kettle-gradle-plugin, kettle-testkit and kettle-compiler-plugin are
+    // deliberately excluded and stay sequential.
+    systemProperty("junit.jupiter.execution.parallel.enabled", "true")
+    systemProperty("junit.jupiter.execution.parallel.mode.default", "same_thread")
+    systemProperty("junit.jupiter.execution.parallel.mode.classes.default", "concurrent")
+    systemProperty("junit.jupiter.execution.parallel.config.strategy", "dynamic")
+
+Modules carrying it: kettle-model, kettle-mapper, kettle-metadata-frontend. No others.
+
+## Scope proof (which modules changed, which did not)
+
+Task 2 pinned its base SHA in `${TMPDIR}/45-02-task2-base.sha` before touching anything
+(`c086034308cbaa17bff0fb3f693d29a0dd7d533c`, the baseline-evidence commit). All scope assertions below are
+computed against THAT SHA, not `HEAD~1`.
+
+  $ BASE=$(cat "${TMPDIR:-/tmp}/45-02-task2-base.sha"); echo "BASE=$BASE"
+  BASE=c086034308cbaa17bff0fb3f693d29a0dd7d533c
+
+  $ git diff --name-only "$BASE" HEAD -- '*.gradle.kts'
+  kettle-mapper/build.gradle.kts
+  kettle-metadata-frontend/build.gradle.kts
+  kettle-model/build.gradle.kts
+
+Exactly three files. `git diff --stat` for the same range: 3 files changed, 21 insertions(+), 0 deletions.
+`gradle.properties` is untouched (plan 45-03 owns it).
+
+The deliberate exception, still present and byte-identical to its pre-plan state:
+
+  $ grep -n 'junit.jupiter.execution.parallel.enabled' kettle-gradle-plugin/build.gradle.kts
+  301:    systemProperty("junit.jupiter.execution.parallel.enabled", "false")
+
+Still line 301, still `"false"`, and `kettle-gradle-plugin/build.gradle.kts` does NOT appear in the
+`$BASE..HEAD` diff above.
+
+The two modules that carry no parallel configuration at all, before or after -- confirmed by grep, not
+assumed:
+
+  $ git grep -n 'junit.jupiter.execution.parallel' -- kettle-testkit/build.gradle.kts \
+        kettle-compiler-plugin/build.gradle.kts || echo "EXCLUDED-MODULES-HAVE-NO-PARALLEL-CONFIG: yes"
+  EXCLUDED-MODULES-HAVE-NO-PARALLEL-CONFIG: yes
+
+Absence is JUnit's own default (`enabled=false`, `mode.default=same_thread`) -- which is exactly what "stay
+sequential" means. No explicit `"false"` line was added to either; doing so would have been scope creep.
+
+## Idle-machine precondition
+
+Captured immediately before the first timed AFTER run. Plan 45-01 completed and committed before this plan
+started (d2d1c41e); its five-repeat loop was NOT in flight at any point during these measurements.
+
+  $ ./gradlew --status
+     PID STATUS   INFO
+   39816 IDLE     9.6.1
+   29575 STOPPED  (other compatible daemons were started and after being idle for 0 minutes and not recently used)
+
+  $ ps -Ao pid,command | grep -E 'GradleWrapperMain|GradleDaemon' | grep -v grep
+  39816 /usr/local/Cellar/openjdk@21/.../bin/java ... org.gradle.launcher.daemon.bootstrap.GradleDaemon 9.6.1
+
+One live daemon, status IDLE (not BUSY); the second entry is a STOPPED daemon, which consumes nothing. No
+`GradleWrapperMain` process -- no other `./gradlew` invocation in this checkout or any other worktree.
+
+Disclosed rather than hidden: none of the three BASELINE runs and none of the three class-level AFTER runs
+emitted Gradle's "Starting a Gradle Daemon" line (`grep -c` = 0 in both logs), so both gating measurement
+sets reused a warm daemon and are directly comparable. The ESCALATION's run 1 (see `## Escalation attempt`)
+DID emit `Starting a Gradle Daemon, 1 busy and 1 stopped Daemons could not be reused` and is a cold-start
+outlier; it is reported as measured and handled by using the median of three, and it is not part of the
+gating BEFORE/AFTER pair.
+
+Also disclosed: the N=5 repeat loop was started once with a scripting bug (the `./gradlew ... | tail -5`
+pipeline masked Gradle's exit status under zsh, so every run would have been scored GREEN regardless of the
+real result). It was killed during its first run, BEFORE any run produced a recorded verdict, and the whole
+loop was then re-run from scratch with the exit status captured directly. No result from the aborted attempt
+is used anywhere below.
+
+## Test-task duration (PRIMARY)
+
+Every number is that task's own duration from that run's own Gradle profile report, "Task Execution"
+section. This is SC2's measured claim.
+
+| Run | Config | :kettle-model:test (s) | :kettle-mapper:test (s) | :kettle-metadata-frontend:test (s) | Sum (s) | Profile report |
+| --- | ------ | ---------------------- | ----------------------- | ---------------------------------- | ------- | -------------- |
+| B1  | BEFORE (sequential) | 2.370 | 2.546 | 2.960 | 7.876 | profile-2026-09-21-18-49-03.html |
+| B2  | BEFORE (sequential) | 2.049 | 2.420 | 2.802 | 7.271 | profile-2026-09-21-18-49-15.html |
+| B3  | BEFORE (sequential) | 2.359 | 2.710 | 3.129 | 8.198 | profile-2026-09-21-18-49-23.html |
+| A1  | AFTER (class-level parallel) | 2.174 | 2.936 | 3.043 | 8.153 | profile-2026-09-21-18-53-31.html |
+| A2  | AFTER (class-level parallel) | 2.260 | 2.927 | 3.123 | 8.310 | profile-2026-09-21-18-53-40.html |
+| A3  | AFTER (class-level parallel) | 3.127 | 2.999 | 3.157 | 9.283 | profile-2026-09-21-18-53-50.html |
+
+BEFORE median: 7.876 s.  AFTER median: 8.310 s.
+PARALLEL-SPEEDUP-RATIO = 7.876 / 8.310 = 0.95.
+
+**The measured result is a SLOWDOWN of about 5%, not a speedup, and it is written here as such.** It is not
+a single-run artifact: the FASTEST of the three AFTER runs (8.153 s) is still slower than the MEDIAN of the
+three BEFORE runs (7.876 s), and only marginally faster than the slowest BEFORE run (8.198 s). The direction
+is consistent across all three AFTER samples.
+
+The honest mechanical reading, stated as an interpretation rather than as a measured fact: there is almost
+no test work here to parallelise. The BEFORE per-module `<testsuite>`-only totals were 0.513 s / 0.814 s /
+1.315 s -- under 2.7 s of actual in-JVM test execution across all 45 classes and 481 tests -- against test
+tasks of 2.0-3.1 s each, which are dominated by the test-JVM fork and JUnit Platform discovery. Spreading
+under a second of per-module work across a `dynamic`-sized pool on a 10-CPU machine costs more in thread
+pool setup and scheduling than it recovers. The mechanism works (see the next section); the workload is too
+small to profit from it.
+
+## Aggregate wall clock (SECONDARY)
+
+| Config | Run 1 real (s) | Run 2 real (s) | Run 3 real (s) | Median (s) |
+| ------ | -------------- | -------------- | -------------- | ---------- |
+| BEFORE (sequential)          | 11.85 | 8.78  | 11.00 | 11.00 |
+| AFTER (class-level parallel) | 8.82  | 10.29 | 9.74  | 9.74  |
+
+PARALLEL-WALLCLOCK-SPEEDUP-RATIO = 11.00 / 9.74 = 1.13.
+
+This number is dominated by `--rerun-tasks`'s upstream compile/jar/fixture work -- eight `kettle-testkit`
+fixture compile+jar pairs plus five `compileKotlin`/`compileTestKotlin` tasks run on every invocation -- and
+it is NOT what `PARALLEL-SPEEDUP-RATIO` is computed from. It does not gate the verdict. Its 1.13 here is
+compile-graph scheduling noise pointing the OPPOSITE way from the primary number, which is exactly why the
+plan made the Test tasks' own durations primary: trusting this 1.13 would have manufactured a false PASS.
+
+## Summed per-class time control
+
+Computed with the plan's own command (which sums every `time=` attribute in the XML -- both the
+`<testsuite>` element's and each `<testcase>`'s -- applied identically on both sides):
+
+| Config | kettle-model | kettle-mapper | kettle-metadata-frontend | Total |
+| ------ | ------------ | ------------- | ------------------------ | ----- |
+| BEFORE | 0.875 | 1.350  | 2.414  | 4.639  |
+| AFTER  | 2.993 | 12.271 | 16.287 | 31.551 |
+
+This did NOT stay flat -- it grew about 6.8x -- and per the plan that is a finding to name rather than to
+bury. It is not extra work being done: it is the direct arithmetic consequence of concurrency on an
+ELAPSED-time measurement. Each `<testsuite>`'s `time=` is that class's wall-clock span, and when ten classes
+run at once each one's span covers the others' work too, so summing them double-counts the same seconds
+once per concurrent class. The control behaving this way is itself corroboration that classes really did
+overlap; it would be flat if nothing had changed. The per-test pass counts are identical on both sides
+(45 classes / 481 tests), so no test was added, skipped or silently dropped.
+
+## Parallelism actually took effect
+
+Verbatim `<testsuite>` headers from the real JUnit XML of a run on the final committed configuration
+(2026-09-21T17:00 UTC), showing classes in the same module starting within the same millisecond and their
+intervals overlapping -- impossible under sequential execution:
+
+kettle-mapper (four of its 23 classes; note the identical `timestamp=` and the `time=` spans that run past
+each other's start):
+
+  <testsuite name="dev.kettle.mapper.ConstructorDefaultMappingTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-09-21T17:00:54.694Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="0.544">
+  <testsuite name="dev.kettle.mapper.DataClassMappingTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-09-21T17:00:54.694Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="0.605">
+  <testsuite name="dev.kettle.mapper.VarargMappingTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-09-21T17:00:54.694Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="0.33">
+  <testsuite name="dev.kettle.mapper.EnumMappingTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-09-21T17:00:54.695Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="0.4">
+
+  DataClassMappingTest      runs 17:00:54.694 -> 17:00:55.299
+  ConstructorDefaultMappingTest runs 17:00:54.694 -> 17:00:55.238   <- overlaps DataClassMappingTest entirely
+  EnumMappingTest           runs 17:00:54.695 -> 17:00:55.095       <- starts 1 ms after, inside both
+
+kettle-metadata-frontend:
+
+  <testsuite name="dev.kettle.metadata.DataEnumSealedExtractionTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-09-21T17:00:53.453Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="1.239">
+  <testsuite name="dev.kettle.metadata.ClasspathIndexTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-09-21T17:00:53.453Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="0.685">
+  <testsuite name="dev.kettle.metadata.MetadataModuleExtractionTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-09-21T17:00:53.455Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="1.237">
+
+  DataEnumSealedExtractionTest runs 17:00:53.453 -> 17:00:54.692
+  ClasspathIndexTest           runs 17:00:53.453 -> 17:00:54.138  <- fully inside the above
+  MetadataModuleExtractionTest runs 17:00:53.455 -> 17:00:54.692  <- fully overlapping both
+
+kettle-model:
+
+  <testsuite name="dev.kettle.model.scala3.Scala3TreeTest" tests="70" skipped="0" failures="0" errors="0" timestamp="2026-09-21T17:00:52.093Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="0.44">
+  <testsuite name="dev.kettle.model.intermediate.KotlinDeclsTest" tests="43" skipped="0" failures="0" errors="0" timestamp="2026-09-21T17:00:52.093Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="0.349">
+  <testsuite name="dev.kettle.model.intermediate.UnsupportedFeatureTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-09-21T17:00:52.093Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="0.259">
+
+  All three start at 17:00:52.093 and run for 0.44 / 0.349 / 0.259 s -- three classes in flight at once.
+
+Corroborated by the AFTER timed runs themselves: in AFTER run 3, all 7 kettle-model classes started within
+2 ms of each other (16:53:55.844-845), the first 10 kettle-mapper classes within 1 ms
+(16:53:57.850-851), and the first 10 kettle-metadata-frontend classes within 2 ms (16:53:57.220-222).
+The configuration is applying; `Test.systemProperty` reaches JUnit Platform's ConfigurationParameters as
+documented, and the `testing.suites { }` failure mode (junit5 issue 2835) does not apply here.
+
+## Repeat-execution check (zero new flakes)
+
+`./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test --rerun-tasks`, five times,
+no early stop and no re-roll. Verdict taken from Gradle's own exit status captured directly (not through a
+pipe), and failure counts read from each module's `build/test-results/test/TEST-*.xml`, never from console
+grep.
+
+| Run | Start (UTC)          | Gradle exit | Verdict | XML failures/errors |
+| --- | -------------------- | ----------- | ------- | ------------------- |
+| 1   | 2026-09-21T16:55:24Z | 0           | GREEN   | 0/0 across 7 + 23 + 15 classes |
+| 2   | 2026-09-21T16:55:34Z | 0           | GREEN   | 0/0 across 7 + 23 + 15 classes |
+| 3   | 2026-09-21T16:55:43Z | 0           | GREEN   | 0/0 across 7 + 23 + 15 classes |
+| 4   | 2026-09-21T16:55:53Z | 0           | GREEN   | 0/0 across 7 + 23 + 15 classes |
+| 5   | 2026-09-21T16:56:03Z | 0           | GREEN   | 0/0 across 7 + 23 + 15 classes |
+
+GREEN=5/5.
+
+Red runs: None.
+New flakes introduced by concurrency: None. No test class needed an `@Execution(ExecutionMode.SAME_THREAD)`
+opt-out. No `HTTP 429` rate-limiting appeared either (`grep -ci 429` = 0 in every log); this plan's
+invocation does not run kettle-gradle-plugin's network-dependent fixture probes.
+
+## Escalation attempt
+
+Attempted, measured, and REVERTED as a measured NO.
+
+Because the class-level configuration produced no reduction (0.95x), the plan's single permitted escalation
+was taken: `junit.jupiter.execution.parallel.mode.default` changed from `same_thread` to `concurrent`
+(method-level parallelism) in the same three files, with Steps 1 and 3 re-run in full.
+
+Escalated Test-task durations (PRIMARY), from each run's own profile report:
+
+| Run | :kettle-model:test (s) | :kettle-mapper:test (s) | :kettle-metadata-frontend:test (s) | Sum (s) | Profile report |
+| --- | ---------------------- | ----------------------- | ---------------------------------- | ------- | -------------- |
+| E1  | 3.481 | 4.257 | 3.414 | 11.152 | profile-2026-09-21-18-57-36.html |
+| E2  | 2.405 | 3.089 | 3.302 | 8.796  | profile-2026-09-21-18-58-04.html |
+| E3  | 2.551 | 3.089 | 3.272 | 8.912  | profile-2026-09-21-18-58-16.html |
+
+E1 is a cold-daemon outlier (`Starting a Gradle Daemon, 1 busy and 1 stopped Daemons could not be reused`)
+and is reported rather than discarded; the median of three absorbs it.
+
+All three configurations side by side, Test-task medians:
+
+| Configuration | Test-task median (s) | Ratio vs BEFORE | Wall-clock median (s) | Summed XML time= (s) | Repeat check |
+| ------------- | -------------------- | --------------- | --------------------- | -------------------- | ------------ |
+| BEFORE: sequential                         | 7.876 | 1.00 | 11.00 | 4.639  | (not run; baseline) |
+| Class-level: mode.default=same_thread      | 8.310 | 0.95 | 9.74  | 31.551 | 5/5 GREEN, 0 new flakes |
+| Escalated: mode.default=concurrent         | 8.912 | 0.88 | 11.57 | 39.900 | 5/5 GREEN, 0 new flakes |
+
+The escalation's repeat check was 5/5 GREEN (runs at 16:58:57 / 16:59:08 / 16:59:18 / 16:59:28 /
+16:59:37 UTC, Gradle exit 0 each, 0 failures and 0 errors across all 45 classes each time), so it introduced
+no flake. But it was measurably SLOWER than the class-level configuration it was meant to improve on
+(8.912 s vs 8.310 s median) and slower still than the sequential baseline.
+
+Decision: **reverted to the class-level configuration.** The escalation was authorised specifically to
+recover a speedup the class-level setting did not deliver; it delivered a deeper regression instead, so
+keeping it would have made the tree measurably worse on the very number SC2 is about. Zero-flakiness was a
+necessary condition for keeping it, not a sufficient one. The revert was performed with
+`git checkout -- kettle-model/build.gradle.kts kettle-mapper/build.gradle.kts
+kettle-metadata-frontend/build.gradle.kts`, restoring the tree to commit baaa7fd8 exactly -- the
+class-level configuration, which is itself fully measured above. The tree is NOT in an unmeasured third
+state. A confirming run on the reverted tree (2026-09-21T17:00 UTC, BUILD SUCCESSFUL, exit 0) supplies the
+verbatim XML quoted under `## Parallelism actually took effect`.
+
+## Machine-readable
+
+BASELINE-TESTTASK-SECONDS-MEDIAN: 7.876
+PARALLEL-TESTTASK-SECONDS-RUN1: 8.153
+PARALLEL-TESTTASK-SECONDS-RUN2: 8.310
+PARALLEL-TESTTASK-SECONDS-RUN3: 9.283
+PARALLEL-TESTTASK-SECONDS-MEDIAN: 8.310
+PARALLEL-SPEEDUP-RATIO: 0.95
+BASELINE-WALLCLOCK-SECONDS-MEDIAN: 11.00
+PARALLEL-WALLCLOCK-SECONDS-MEDIAN: 9.74
+PARALLEL-WALLCLOCK-SPEEDUP-RATIO: 1.13
+PARALLEL-SUMMED-CLASS-TIME-SECONDS: 31.551
+PARALLEL-REPEAT-N: 5
+PARALLEL-REPEAT-GREEN-RUNS: 5
+PARALLEL-NEW-FLAKES: 0
+MODULES-CHANGED: 3
+
+`PARALLEL-SPEEDUP-RATIO` is `BASELINE-TESTTASK-SECONDS-MEDIAN / PARALLEL-TESTTASK-SECONDS-MEDIAN` --
+computed from the Test tasks' own profile-report durations, never from the wall clock.
+`PARALLEL-WALLCLOCK-SPEEDUP-RATIO` is the same arithmetic on the secondary wall-clock medians and is
+reported for completeness only; it does not gate the verdict.
+
+Escalation numbers, kept out of the gating block above because the escalation was reverted:
+ESCALATED-TESTTASK-SECONDS-MEDIAN: 8.912 · ESCALATED-REPEAT-GREEN-RUNS: 5 · ESCALATED-KEPT: no
+
+## Working-tree hygiene
+
+`git status --porcelain` was run after every one of the three BASELINE runs, the three AFTER runs, the three
+ESCALATED runs and all ten repeat runs. It was EMPTY after every test invocation -- nothing under
+`.planning/phases/` or `.planning/milestones/` was regenerated, so the
+`git checkout -- .planning/phases/ .planning/milestones/` guard had nothing to revert on any run.
+
+The recurring Phase 37-03 hazard (test tasks rewriting historical `.planning/.../evidence/*.txt` in place,
+and the related regeneration of stale untracked directories under `.planning/phases/{38,39,40,40.1}-*/`)
+did not trigger at any point in this plan. It originates in `kettle-testkit`'s injected `kettle.*Evidence.dir`
+system properties, and this plan's invocation runs only the three target modules' test tasks, none of which
+carry those properties. No `rm -rf` and no `git clean` was needed or run.
+
+No historical evidence file outside this phase's own directory appears in this task's commit. This plan
+modified none of `.planning/REQUIREMENTS.md`, `.planning/ROADMAP.md` or `.planning/STATE.md` -- SPEED-04
+stays Pending here; plan 45-04 owns all phase bookkeeping.
+
+## Verdict: PARTIAL
+
+Four of the five PASS conditions are met and one is not:
+
+- MODULES-CHANGED: 3 -- MET (exactly kettle-model, kettle-mapper, kettle-metadata-frontend)
+- Exclusion proof holds -- MET (kettle-gradle-plugin's `"false"` line byte-unchanged at line 301 and absent
+  from the diff; kettle-testkit and kettle-compiler-plugin carry zero parallel configuration)
+- PARALLEL-REPEAT-GREEN-RUNS: 5 -- MET (5/5)
+- PARALLEL-NEW-FLAKES: 0 -- MET
+- PARALLEL-SPEEDUP-RATIO > 1.00 -- **NOT MET**: the measured ratio is 0.95, a ~5% slowdown, not a speedup.
+
+The single unmet condition is the Test-task-duration speedup. Parallelism is provably enabled, provably
+scoped to the right three modules, provably engaging (overlapping per-class intervals in all three modules),
+and provably flake-free over five real runs -- but on suites this small the scheduling overhead exceeds the
+gain, so SC2's "real measured wall-clock reduction for the parallelized modules" is NOT demonstrated by the
+primary number. A method-level escalation was tried and measured worse still. This is written as the real
+result rather than rescued with the secondary wall-clock figure (which happens to read 1.13 and would have
+manufactured a false PASS).
