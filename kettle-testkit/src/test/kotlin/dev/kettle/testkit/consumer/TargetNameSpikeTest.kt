@@ -2,10 +2,12 @@ package dev.kettle.testkit.consumer
 
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -18,7 +20,16 @@ import java.util.concurrent.TimeUnit
  * same-erasure repeated-parameter overloads, the direction named as VARARG-01's own residual-gap follow-up
  * (`deferred-items.md`'s first entry). Writes zero production code.
  */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TargetNameSpikeTest {
+
+    /** Owned by this class alone, so no dotc state from another test class's reads reaches these dumps. */
+    private val tastySweep = DerivedTastyLoadSweep()
+
+    @AfterAll
+    fun closeTastySweep() {
+        tastySweep.close()
+    }
 
     private fun negativeControlSource(): String = """
         package kettle.spike
@@ -219,7 +230,7 @@ class TargetNameSpikeTest {
         val tastyFile = stage1Dir.resolve("kettle/spike/Lib.tasty")
         assertTrue(Files.exists(tastyFile), "expected kettle/spike/Lib.tasty to exist under $stage1Dir")
 
-        val printedOutcome = runCatching { DerivedTastyLoadSweep.readTasty(tastyFile) }
+        val printedOutcome = runCatching { tastySweep.readTasty(tastyFile) }
         val printed = printedOutcome.getOrElse { t ->
             "TastyPrinter invocation FAILED: ${t::class.qualifiedName}: ${t.message}\n${t.stackTraceToString()}"
         }
@@ -236,7 +247,7 @@ class TargetNameSpikeTest {
             appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
             appendLine("stage1 dir: $stage1Dir")
             appendLine("tasty file: $tastyFile")
-            appendLine("TastyPrinter reader: ${DerivedTastyLoadSweep.readerDescription}")
+            appendLine("TastyPrinter reader: ${tastySweep.readerDescription}")
             appendLine()
             appendLine(printed)
             appendLine()

@@ -9,10 +9,12 @@ import dev.kettle.testkit.MemberRef
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.ScalaVersions
 import dotty.tools.tasty.TastyFormat
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -37,7 +39,16 @@ import java.util.zip.ZipFile
  * `KotlinToScala3Mapper` no longer refuses this shape at all -- the three named `org.http4k.lens.*` types
  * now derive with a real, correct TASTY chain instead of being skipped.
  */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class Http4kConsumerProofTest {
+    /** Owned by this class alone, so the dozens of http4k entries swept here stay out of other classes. */
+    private val tastySweep = DerivedTastyLoadSweep()
+
+    @AfterAll
+    fun closeTastySweep() {
+        tastySweep.close()
+    }
+
     /**
      * The resolved http4k file list: `http4k-core-6.58.0.0.jar`, `kotlin-stdlib-2.4.0.jar`, and
      * `kotlin-stdlib`'s own transitive `org.jetbrains:annotations` jar. Split exactly the way
@@ -402,14 +413,14 @@ class Http4kConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = deriveRecording(tmp, "31-02-http4k-tasty-sweep")
-        val failures = DerivedTastyLoadSweep.sweep(d.jar, tmp.resolve("sweep"))
+        val failures = tastySweep.sweep(d.jar, tmp.resolve("sweep"))
         val totalEntries = DerivedTastyInspector.tastyEntries(d.jar).size
 
         DataObjectEvidence.record(
             "31-02-http4k-tasty-sweep",
             buildString {
                 appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine("reader: ${DerivedTastyLoadSweep.readerDescription}")
+                appendLine("reader: ${tastySweep.readerDescription}")
                 appendLine("total .tasty entries (denominator) = $totalEntries")
                 appendLine("failure count = ${failures.size}")
                 failures.forEach { f -> appendLine("  ${f.entry} (${f.byteLength} bytes): ${f.detail}") }
@@ -420,7 +431,7 @@ class Http4kConsumerProofTest {
         assertTrue(
             failures.isEmpty(),
             "expected every derived .tasty entry (of $totalEntries total) to load under the real dotc " +
-                "reader (${DerivedTastyLoadSweep.readerDescription}) with no failures; found " +
+                "reader (${tastySweep.readerDescription}) with no failures; found " +
                 "${failures.size}:\n" +
                 failures.joinToString("\n") { "${it.entry} (${it.byteLength} bytes): ${it.detail}" },
         )
