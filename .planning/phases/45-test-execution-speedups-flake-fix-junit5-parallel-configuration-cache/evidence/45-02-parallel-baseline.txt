@@ -1,0 +1,158 @@
+Phase 45 Plan 02 -- Task 1 -- SEQUENTIAL BASELINE (BEFORE) FOR kettle-model / kettle-mapper /
+kettle-metadata-frontend
+==========================================================================================
+
+Measured: 2026-09-21
+Git HEAD sha: d2d1c41ec9c1fe6915e98a116230126350857cb6
+Gradle: 9.6.1 · Java: OpenJDK 21.0.10 (Homebrew, launcher and daemon) · CPUs: 10
+
+This transcript is the BEFORE half of SC2. Every number below was taken on the UNMODIFIED build
+configuration, before any `junit.jupiter.execution.parallel.*` property existed in any of the three target
+modules.
+
+## Configuration under measurement
+
+No `junit.jupiter.execution.parallel.*` property exists in kettle-model, kettle-mapper or
+kettle-metadata-frontend. All three carry only the bare `tasks.test { useJUnitPlatform() }`. JUnit's own
+defaults therefore apply: `enabled=false`, `mode.default=same_thread` -- i.e. fully sequential execution.
+
+The repo-wide scope check, run with `git grep` (NOT a plain recursive grep, which would also walk nested
+agent worktrees under `.claude/worktrees/*/` and return duplicate matches):
+
+  $ git grep -n "junit.jupiter.execution.parallel" -- '*.gradle.kts'
+  kettle-gradle-plugin/build.gradle.kts:301:    systemProperty("junit.jupiter.execution.parallel.enabled", "false")
+
+Exactly ONE hit in the whole tracked tree, and it is kettle-gradle-plugin's deliberate `"false"` line --
+the module this plan must leave byte-identical. kettle-testkit/build.gradle.kts and
+kettle-compiler-plugin/build.gradle.kts return no hit at all: absence is JUnit's sequential default, which
+is what "stay sequential" means for them.
+
+This grep output is the BEFORE state of the exclusion proof as well as the baseline's configuration
+statement.
+
+## Invocation
+
+  cd /Users/bartlomiejkozak/IdeaProjects/kettle
+  for i in 1 2 3; do
+    echo "===== BASELINE RUN $i $(date -u +%Y-%m-%dT%H:%M:%SZ) ====="
+    /usr/bin/time -p ./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test \
+      --rerun-tasks --profile --console=plain
+    ls -t build/reports/profile/profile-*.html | head -1
+    git status --porcelain
+    git checkout -- .planning/phases/ .planning/milestones/ 2>/dev/null || true
+  done
+
+`--rerun-tasks` is mandatory: `org.gradle.caching=true` in gradle.properties would otherwise make every run
+after the first near-instant and meaningless. `--profile` is what makes the PRIMARY (Test-task-own-duration)
+measurement possible at all.
+
+## Idle-machine precondition
+
+Captured immediately before the first timed run. Plan 45-01 had already completed and committed
+(d2d1c41e) -- its five-repeat loop was NOT in flight.
+
+  $ ./gradlew --status
+     PID STATUS   INFO
+   29575 IDLE     9.6.1
+
+  $ ps -Ao pid,command | grep -E 'GradleWrapperMain|GradleDaemon' | grep -v grep
+  29575 /usr/local/Cellar/openjdk@21/.../bin/java ... org.gradle.launcher.daemon.bootstrap.GradleDaemon 9.6.1
+
+Exactly one Gradle daemon existed and its status was IDLE, not BUSY. No `GradleWrapperMain` process was
+running -- no other `./gradlew` invocation, in this checkout or in any other worktree. The machine was
+otherwise idle for the duration of all three timed runs.
+
+  $ git rev-parse HEAD
+  d2d1c41ec9c1fe6915e98a116230126350857cb6
+
+  $ git status --porcelain
+  (empty)
+
+  $ sysctl -n hw.ncpu
+  10
+
+## Per-run Test-task duration (PRIMARY)
+
+Each number is that task's own duration read from THAT run's own Gradle profile report, "Task Execution"
+section. This -- not the wall clock -- is the number SC2's ratio is computed from.
+
+| Run | :kettle-model:test (s) | :kettle-mapper:test (s) | :kettle-metadata-frontend:test (s) | Sum (s) | Profile report |
+| --- | ---------------------- | ----------------------- | ---------------------------------- | ------- | -------------- |
+| 1   | 2.370                  | 2.546                   | 2.960                              | 7.876   | build/reports/profile/profile-2026-09-21-18-49-03.html |
+| 2   | 2.049                  | 2.420                   | 2.802                              | 7.271   | build/reports/profile/profile-2026-09-21-18-49-15.html |
+| 3   | 2.359                  | 2.710                   | 3.129                              | 8.198   | build/reports/profile/profile-2026-09-21-18-49-23.html |
+
+Median of the three sums: 7.876 s (run 1) -- the real median, not the minimum (7.271, run 2).
+
+Verbatim shape of the rows these were read from (run 1's report):
+
+  <tr><td class="indentPath">:kettle-model:test</td><td class="numeric">2.370s</td><td></td></tr>
+
+## Per-run wall clock (SECONDARY)
+
+| Run | Start (UTC)          | real (s) | BUILD SUCCESSFUL in |
+| --- | -------------------- | -------- | ------------------- |
+| 1   | 2026-09-21T16:49:01Z | 11.85    | 11s                 |
+| 2   | 2026-09-21T16:49:13Z | 8.78     | 8s                  |
+| 3   | 2026-09-21T16:49:22Z | 11.00    | 10s                 |
+
+Median: 11.00 s (run 3).
+
+This wall-clock number includes the FULL `--rerun-tasks` upstream graph -- every `compileKotlin`,
+`compileTestKotlin`, `jar` and testkit fixture task the three test tasks depend on -- and that non-test work
+dominates it (run 1: 11.644 s total build time against 7.876 s of Test-task execution, with Gradle's own
+"Task Execution" total at 35.455 s of parallel-worker time). It is recorded for completeness only. It is NOT
+what SC2's `PARALLEL-SPEEDUP-RATIO` is computed from.
+
+## Per-module test inventory
+
+Read from each module's own `build/test-results/test/TEST-*.xml` after the last baseline run.
+
+| Module                   | Test classes | Tests | Summed per-class time= (s) |
+| ------------------------ | ------------ | ----- | -------------------------- |
+| kettle-model             | 7            | 139   | 0.875                      |
+| kettle-mapper            | 23           | 254   | 1.350                      |
+| kettle-metadata-frontend | 15           | 88    | 2.414                      |
+| TOTAL                    | 45           | 481   | 4.639                      |
+
+Note on the `time=` column, stated plainly rather than papered over: the plan's own command greps EVERY
+`time="..."` attribute in the XML, which includes both the `<testsuite>` element's time and each
+`<testcase>`'s time -- so the figure is a per-class total plus a per-method total, not a pure per-class sum.
+That is fine as a CONTROL because the AFTER measurement applies the byte-identical command to the
+byte-identical XML shape, so the two are directly comparable. For completeness the `<testsuite>`-only sums
+are: kettle-model 0.513, kettle-mapper 0.814, kettle-metadata-frontend 1.315 (total 2.642).
+
+Note also that `kettle-metadata-frontend` has 15 test classes, not the 17 the plan's `<important_context>`
+estimated; 15 is the real count from disk.
+
+The summed `time=` total is a CONTROL, not a speedup number: parallelism reduces ELAPSED time, not summed
+per-class/per-method time, so it should stay roughly flat in the AFTER measurement. A large drop there would
+mean something other than scheduling changed, and would itself be a finding.
+
+## Machine-readable
+
+BASELINE-TESTTASK-SECONDS-RUN1: 7.876
+BASELINE-TESTTASK-SECONDS-RUN2: 7.271
+BASELINE-TESTTASK-SECONDS-RUN3: 8.198
+BASELINE-TESTTASK-SECONDS-MEDIAN: 7.876
+BASELINE-WALLCLOCK-SECONDS-RUN1: 11.85
+BASELINE-WALLCLOCK-SECONDS-RUN2: 8.78
+BASELINE-WALLCLOCK-SECONDS-RUN3: 11.00
+BASELINE-WALLCLOCK-SECONDS-MEDIAN: 11.00
+BASELINE-SUMMED-CLASS-TIME-SECONDS: 4.639
+BASELINE-CPUS: 10
+
+`BASELINE-TESTTASK-SECONDS-*` are the summed three-Test-task durations from each run's own profile report.
+`BASELINE-WALLCLOCK-SECONDS-*` are `/usr/bin/time -p`'s `real` values.
+
+## Working-tree hygiene
+
+`git status --porcelain` was run after EVERY one of the three timed runs and was EMPTY each time. Nothing
+was regenerated, so the `git checkout -- .planning/phases/ .planning/milestones/` guard had nothing to
+revert on any run. The recurring Phase 37-03 hazard (test tasks rewriting historical
+`.planning/.../evidence/*.txt` in place) did not trigger here: it comes from `kettle-testkit`'s injected
+`kettle.*Evidence.dir` system properties, and this plan's invocation runs only the three target modules'
+test tasks, none of which carry those properties.
+
+`git status --porcelain` is empty at the end of this task, and this task's commit contains only this new
+evidence file -- zero `build.gradle.kts` files were modified.
