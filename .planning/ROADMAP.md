@@ -486,7 +486,24 @@ configuration-cache opt-in that survives a fresh checkout.
   4. A second consecutive real invocation of the same gate genuinely reuses the configuration cache
      (`Reusing configuration cache.` in the log, not a rejected-and-rebuilt entry) — closing SC4's own
      unresolved FAIL from Phase 45.
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 48-01-PLAN.md — Delete the `kettleConsumerTool` configuration (and its orphaned project-level
+  `repositories {}` block) from `kettle-gradle-plugin`, resolve the same `dev.kettle:kettle-consumer`
+  coordinate at test-execution time via a GradleRunner-backed resolver with its first real test, and prove
+  on a pristine tree that the whole project stores and reuses a configuration-cache entry — including
+  across a real snapshot publish (SPEED-05, wave 1)
+- [ ] 48-02-PLAN.md — SC2's real forced-execution whole-project `check --configuration-cache --rerun-tasks`
+  on a fresh worktree with a zero-problem report, then persist `org.gradle.configuration-cache=true` in
+  `gradle.properties` and prove on a second fresh worktree that a no-flag `./gradlew check` stores and
+  reuses instead of failing (SPEED-05, wave 2)
+- [ ] 48-03-PLAN.md — SC3's real both-legs `scripts/blanket-gate.sh` run with `--configuration-cache` in
+  `KETTLE_GATE_GRADLE_ARGS` and `KETTLE_GATE_KEEP_WORKTREES=1`, then SC4's cache-reuse proof: a second
+  byte-identical per-leg invocation inside those kept worktrees with their own `GRADLE_USER_HOME`
+  (SPEED-05, wave 3)
+- [ ] 48-04-PLAN.md — CLOSING: `48-GATE-EVIDENCE.md`'s SC1-SC4 verdicts with the SC1-wording paragraph and
+  the considered-and-rejected alternatives, and the hand-edited SPEED-05 bookkeeping call (SPEED-05, wave 4)
 
 ## Progress
 
@@ -547,7 +564,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 45. Test Execution Speedups                           | v1.6      | 4/4            | Complete    | 2026-09-22 |
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 3/3            | Complete    | 2026-09-22 |
 | 47. JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04) | v1.6      | 0/3            | Planned     | -          |
-| 48. Configuration-Cache Full-Gate Fix (SPEED-05)      | v1.6      | 0/TBD          | Not started | -          |
+| 48. Configuration-Cache Full-Gate Fix (SPEED-05)      | v1.6      | 0/4            | Planned     | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
