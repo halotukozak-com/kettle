@@ -1,0 +1,292 @@
+Phase 47 / Plan 47-01 Task 1 — Toolchain probe and measurement-harness self-check
+
+Measured: 2026-09-22T15:46:32Z
+Git HEAD sha: 87e158cddf4f2d5e9bc30e01739efee84114dee3
+Gradle: 9.6.1 (launcher JVM 21.0.10 Homebrew, daemon JVM /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home)
+Host: Apple M2 Pro, macOS 27.0, 10 logical CPUs (6 P-cores + 4 E-cores), hw.optional.arm64 = 1
+
+Purpose: materialise the phase's measurement harness as real committed files, and establish — from the
+Test task's OWN javaLauncher rather than from an assumption — which JDK actually executes this repo's
+tests. Every number this phase publishes is produced by the four harness files recorded here.
+
+This task modified ZERO *.gradle.kts files and ZERO kettle-*/src files. Both probe invocations applied
+their instrumentation through a Gradle init script (-I), never through a source edit.
+
+Preconditions probed before anything else:
+
+    $ python3 -c 'import sys,glob,xml.etree.ElementTree; print(sys.version)'
+    3.13.1 (main, Dec  3 2024, 17:59:52) [Clang 16.0.0 (clang-1600.0.26.4)]
+
+    $ sysctl -n hw.optional.arm64 hw.ncpu hw.perflevel0.logicalcpu hw.perflevel1.logicalcpu
+    1
+    10
+    6
+    4
+
+    $ ./gradlew --status
+       PID STATUS   INFO
+     45749 IDLE     9.6.1
+     46399 IDLE     9.6.1
+     11837 STOPPED  (stop command received)
+     41182 STOPPED  (stop command received)
+
+    $ ps -Ao pid,command | grep -E 'GradleWrapperMain|GradleDaemon' | grep -v grep
+    45749 /usr/local/Cellar/openjdk@21/21.0.10/.../bin/java ... (idle daemon)
+    46399 /usr/local/Cellar/openjdk@21/21.0.10/.../bin/java ... (idle daemon)
+
+No BUSY daemon and no other Gradle invocation. (The two probe runs below are untimed — they are
+existence proofs, not measurements — but the same precondition was checked anyway.)
+
+
+## JDKs on this host
+
+`./gradlew javaToolchains --console=plain`, verbatim:
+
+     + Options
+         | Auto-detection:     Enabled
+         | Auto-download:      Enabled
+
+     + Microsoft JDK 11 (11.0.30+7-LTS)
+         | Location:           /Users/bartlomiejkozak/Library/Java/JavaVirtualMachines/ms-11.0.30/Contents/Home
+         | Language Version:   11
+         | Vendor:             Microsoft
+         | Architecture:       aarch64
+         | Is JDK:             true
+         | Detected by:        IntelliJ
+
+     + Amazon Corretto JDK 17 (17.0.18+8-LTS)
+         | Location:           /Users/bartlomiejkozak/Library/Java/JavaVirtualMachines/corretto-17.0.18/Contents/Home
+         | Language Version:   17
+         | Vendor:             Amazon Corretto
+         | Architecture:       aarch64
+         | Is JDK:             true
+         | Detected by:        IntelliJ
+
+     + Amazon Corretto JDK 17 (17.0.20.1+10-LTS)
+         | Location:           /Users/bartlomiejkozak/Library/Java/JavaVirtualMachines/corretto-17.0.20.1/Contents/Home
+         | Language Version:   17
+         | Vendor:             Amazon Corretto
+         | Architecture:       aarch64
+         | Is JDK:             true
+         | Detected by:        IntelliJ
+
+     + GraalVM Community JDK 17 (17.0.9+9-jvmci-23.0-b22)
+         | Location:           /Users/bartlomiejkozak/.sdkman/candidates/java/17.0.9-graalce
+         | Language Version:   17
+         | Vendor:             GraalVM Community
+         | Architecture:       aarch64
+         | Is JDK:             true
+         | Detected by:        SDKMAN!
+
+     + Homebrew JDK 17 (17.0.13+0)
+         | Location:           /opt/homebrew/Cellar/openjdk@17/17.0.13/libexec/openjdk.jdk/Contents/Home
+         | Language Version:   17
+         | Vendor:             Homebrew
+         | Architecture:       aarch64
+         | Is JDK:             true
+         | Detected by:        MacOS java_home
+
+     + Homebrew JDK 21 (21.0.10)
+         | Location:           /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+         | Language Version:   21
+         | Vendor:             Homebrew
+         | Architecture:       x86_64
+         | Is JDK:             true
+         | Detected by:        environment variable 'JAVA_HOME'
+
+     + Azul Zulu JDK 25 (25.0.4+7-LTS)
+         | Location:           /Users/bartlomiejkozak/Library/Java/JavaVirtualMachines/azul-25.0.4/Contents/Home
+         | Language Version:   25
+         | Vendor:             Azul Zulu
+         | Architecture:       aarch64
+         | Is JDK:             true
+         | Detected by:        IntelliJ
+
+     + OpenJDK JDK 25 (25.0.2+10-69)
+         | Location:           /Users/bartlomiejkozak/Library/Java/JavaVirtualMachines/openjdk-25.0.2/Contents/Home
+         | Language Version:   25
+         | Vendor:             Oracle
+         | Architecture:       aarch64
+         | Is JDK:             true
+         | Detected by:        IntelliJ
+
+     + Homebrew JDK 26 (26.0.1)
+         | Location:           /usr/local/Cellar/openjdk/26.0.1/libexec/openjdk.jdk/Contents/Home
+         | Language Version:   26
+         | Vendor:             Homebrew
+         | Architecture:       x86_64
+         | Is JDK:             true
+         | Detected by:        MacOS java_home
+
+     + OpenJDK JDK 26 (26.0.2.1+1-7)
+         | Location:           /Users/bartlomiejkozak/Library/Java/JavaVirtualMachines/openjdk-26.0.2.1/Contents/Home
+         | Language Version:   26
+         | Vendor:             Oracle
+         | Architecture:       aarch64
+         | Is JDK:             true
+         | Detected by:        IntelliJ
+
+    BUILD SUCCESSFUL in 2s
+
+The decisive line: **exactly one JDK 21 is visible to Gradle's auto-detection, and its Architecture is
+x86_64.** All three target modules request `jvmToolchain(21)`, so that is the JDK they get.
+
+`/usr/libexec/java_home -V` agrees — it lists 9 JVMs and exactly one of them is a JDK 21:
+
+    Matching Java Virtual Machines (9):
+        26.0.2.1 (arm64)  .../openjdk-26.0.2.1/Contents/Home
+        26.0.1   (x86_64) /usr/local/Cellar/openjdk/26.0.1/libexec/openjdk.jdk/Contents/Home
+        25.0.4   (arm64)  .../azul-25.0.4/Contents/Home
+        25.0.2   (arm64)  .../openjdk-25.0.2/Contents/Home
+        21.0.10  (x86_64) /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+        17.0.20  (arm64)  .../corretto-17.0.20.1/Contents/Home
+        17.0.18  (arm64)  .../corretto-17.0.18/Contents/Home
+        17.0.13  (arm64)  /opt/homebrew/Cellar/openjdk@17/17.0.13/libexec/openjdk.jdk/Contents/Home
+        11.0.30  (arm64)  .../ms-11.0.30/Contents/Home
+
+A native aarch64 JDK 21 does exist on this host, but it is installed only in the Homebrew Cellar and is
+NOT symlinked into `/Library/Java/JavaVirtualMachines`, which is why neither `java_home` nor Gradle's
+auto-detection lists it:
+
+    $ ls -d /opt/homebrew/Cellar/openjdk@21/*/libexec/openjdk.jdk/Contents/Home
+    /opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home
+    $ ls -d /usr/local/Cellar/openjdk@21/*/libexec/openjdk.jdk/Contents/Home
+    /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+
+`java -XshowSettings:properties -version` on each of the two JDK 21 homes:
+
+    /opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home
+        java.version = 21.0.11
+        os.arch = aarch64
+
+    /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+        java.version = 21.0.10
+        os.arch = x86_64
+
+The shell this phase runs in exports `JAVA_HOME=/usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home`
+(hence the `Detected by: environment variable 'JAVA_HOME'` attribution above; an interactive run without
+that export attributes the same installation as `Detected by: Current JVM`). Either way the resolved
+default JDK 21 is byte-identically the same x86_64 installation — an unmodified `./gradlew` run on this
+host runs its tests on an x86_64 JVM under Rosetta 2 translation on an arm64 machine.
+
+
+## Which JDK the Test task really used
+
+Both probe runs are UNTIMED. They exist only to read the `PROBE ... launcher=` line that the harness's
+`doFirst` prints from the Test task's own `javaLauncher.orNull?.metadata?.installationPath`.
+
+Probe A — native JDK forced for the whole invocation:
+
+    NATIVE=/opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home
+    JAVA_HOME="$NATIVE" ./gradlew \
+      -I .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/harness/47-par.init.gradle.kts \
+      :kettle-model:test --rerun :kettle-mapper:test --rerun :kettle-metadata-frontend:test --rerun \
+      --profile --no-parallel --console=plain
+
+    PROBE kettle-model launcher=/opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home
+    PROBE kettle-mapper launcher=/opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home
+    PROBE kettle-metadata-frontend launcher=/opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home
+    BUILD SUCCESSFUL in 9s
+    30 actionable tasks: 3 executed, 27 up-to-date
+
+    arch of that home: os.arch = aarch64 (java.version 21.0.11)
+
+Probe B — no `JAVA_HOME` override, i.e. what the DEFAULT auto-detected toolchain resolves to, i.e. the
+JDK Phase 45's `PARALLEL-SPEEDUP-RATIO: 0.95` was measured on:
+
+    ./gradlew \
+      -I .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/harness/47-par.init.gradle.kts \
+      :kettle-model:test --rerun :kettle-mapper:test --rerun :kettle-metadata-frontend:test --rerun \
+      --profile --no-parallel --console=plain
+
+    PROBE kettle-model launcher=/usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+    PROBE kettle-mapper launcher=/usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+    PROBE kettle-metadata-frontend launcher=/usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+    BUILD SUCCESSFUL in 10s
+    30 actionable tasks: 3 executed, 27 up-to-date
+
+    arch of that home: os.arch = x86_64 (java.version 21.0.10)
+
+Both runs report `3 executed, 27 up-to-date`, which is the per-task `--rerun` signature: only the three
+Test tasks re-executed, and the upstream compile/jar/fixture graph was left alone.
+
+
+## Harness self-check
+
+Four harness files were written under
+`.planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/harness/`:
+
+| File | Role |
+|------|------|
+| `47-seq.init.gradle.kts` | SEQUENTIAL leg. Sets `junit.jupiter.execution.parallel.enabled=false` on the three target modules' Test tasks, registered from `gradle.projectsEvaluated {}` so it runs AFTER each project's own `tasks.test { }` block and actually wins. |
+| `47-par.init.gradle.kts` | PARALLEL leg. Sets no system property at all — the parallel leg IS the committed configuration. Carries only the identical launcher PROBE, so both legs are instrumented the same way. |
+| `parse-profile.py` | PRIMARY metric: the three `:kettle-*:test` tasks' own durations plus a `SUM`, from a run's own `build/reports/profile/profile-*.html`. Exits non-zero if fewer than three target tasks are found. |
+| `parse-xml.py` | Per module: `classes`, `tests`, `suite_sum`, `span` (max suite end − min suite start) and `ratio = suite_sum/span` — the sequential-validity instrument. Exits non-zero if any module has no XML. |
+
+Parser output on Probe A's own artifacts (native JDK, parallel leg):
+
+    $ python3 harness/parse-profile.py build/reports/profile/profile-2026-09-22-17-45-31.html
+    :kettle-model:test 0.547
+    :kettle-mapper:test 0.551
+    :kettle-metadata-frontend:test 0.521
+    SUM 1.619
+
+    $ python3 harness/parse-xml.py kettle-model kettle-mapper kettle-metadata-frontend
+    kettle-model classes=7 tests=139 suite_sum=0.190 span=0.048 ratio=3.958
+    kettle-mapper classes=23 tests=254 suite_sum=0.649 span=0.095 ratio=6.832
+    kettle-metadata-frontend classes=15 tests=88 suite_sum=0.929 span=0.120 ratio=7.742
+    TOTAL classes=45 tests=481 span_max=0.120 ratio_max=7.742
+
+Parser output on Probe B's own artifacts (default x86_64 JDK, parallel leg; this run started a fresh
+daemon because `JAVA_HOME` changed, so its absolute numbers are cold-daemon numbers and are NOT a
+measurement — they are here only to show the parsers work on a second, independent report):
+
+    $ python3 harness/parse-profile.py build/reports/profile/profile-2026-09-22-17-45-53.html
+    :kettle-mapper:test 2.702
+    :kettle-metadata-frontend:test 2.668
+    :kettle-model:test 2.418
+    SUM 7.788
+
+    $ python3 harness/parse-xml.py kettle-model kettle-mapper kettle-metadata-frontend
+    kettle-model classes=7 tests=139 suite_sum=1.574 span=0.386 ratio=4.078
+    kettle-mapper classes=23 tests=254 suite_sum=6.272 span=0.871 ratio=7.201
+    kettle-metadata-frontend classes=15 tests=88 suite_sum=8.022 span=1.039 ratio=7.721
+    TOTAL classes=45 tests=481 span_max=1.039 ratio_max=7.721
+
+Both parsers found all three tasks and all three modules, on both runs. Both runs report the same
+45 classes / 481 tests, so the two legs are already known to be like-for-like on counts.
+
+Both probes used `47-par.init.gradle.kts`, and both show `ratio_max` far above 1.15 (7.74 and 7.72) —
+i.e. classes really do overlap in time under the committed configuration. That is the parallel-engagement
+guard reading correctly on a leg known to be parallel. The sequential leg's counterpart guard
+(`ratio <= 1.15`) is exercised for real in Task 2.
+
+
+## Machine-readable
+
+HOST-ARCH: arm64
+HOST-LOGICAL-CPUS: 10
+NATIVE-JDK-AVAILABLE: yes
+NATIVE-JDK-HOME: /opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home
+NATIVE-TEST-ARCH: aarch64
+DEFAULT-TOOLCHAIN-JDK-HOME: /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+DEFAULT-TOOLCHAIN-ARCH: x86_64
+PROBE-LAUNCHER-PATH-MATCHES-NATIVE: yes
+HARNESS-PARSER-PROFILE-TASKS: 3
+HARNESS-PARSER-XML-MODULES: 3
+
+
+## Working-tree hygiene
+
+`git status --porcelain --untracked-files=no` was run after each of the two probe invocations and was
+empty both times — no tracked file was modified by either run, so the historical-evidence rewrite hazard
+did not fire here and nothing needed reverting.
+
+    after Probe A: (empty)
+    after Probe B: (empty)
+
+Untracked entries throughout are only the four pre-existing phase directories
+`.planning/phases/{38,39,40,40.1}-*/`, which predate this phase.
+
+All harness scratch output (logs, the raw `javaToolchains` capture) lives under the session scratchpad,
+never in the repository.
