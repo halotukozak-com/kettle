@@ -1,0 +1,197 @@
+48-02 Task 2 — the persistent configuration-cache opt-in, and the fresh-checkout no-flag proof that it holds
+
+Measured: 2026-09-22T17:52:30Z
+Git HEAD sha: 68934b5b20df69e08196b4d4b40750b5ab521e45
+Base sha: d6ae7b49
+Gradle: 9.6.1 · Java: openjdk 21.0.10 2026-01-20 (OpenJDK Runtime Environment Homebrew)
+
+## The gate
+
+This task is gated on Task 1's transcript, read out of the file itself rather than remembered:
+
+    $ grep -E '^SC2-CC-PROBLEMS: [0-9]+$' evidence/48-02-forced-execution-check.txt
+    SC2-CC-PROBLEMS: 0
+    $ grep -E '^## Verdict:' evidence/48-02-forced-execution-check.txt
+    ## Verdict: PASS
+
+Zero problems on a real forced-execution whole-project run, so the opt-in is earned and the edit proceeds.
+Persisting it on a non-zero-problem build is the exact regression plan 45-03 shipped and plan 45-04 had to
+revert; the ordering here is load-bearing, not cosmetic.
+
+## Before (cited, not re-measured)
+
+The nine-line block being removed, quoted verbatim from `gradle.properties` at `d6ae7b49`, lines 4-12:
+
+    # SPEED-05: Gradle's configuration cache is deliberately NOT enabled by default here. Plan 45-03 fixed all
+    # 18 problems Gradle's report named and enabled it repo-wide; plan 45-04's full blanket-gate run then failed
+    # on BOTH Scala legs because `:kettle-gradle-plugin:test` cannot be serialized on a checkout whose
+    # `build/kettle-test-repo` is still empty -- its `kettleConsumerTool` configuration resolves
+    # `dev.kettle:kettle-consumer` by coordinate from a repo that an in-build publish task fills at EXECUTION
+    # time, while the cache entry is written at the END of CONFIGURATION. A repo-wide opt-in therefore breaks
+    # `./gradlew check` outright on every fresh clone, CI checkout and gate worktree (measured: 3 s to failure).
+    # Pass --configuration-cache explicitly for the invocations where it works; see
+    # .planning/phases/45-.../45-GATE-EVIDENCE.md (SC3) and that phase's deferred-items.md.
+
+And the mode Phase 45 recorded, from `45-GATE-EVIDENCE.md` line 271:
+
+    GATE-CC-OPTIN-MODE: flag-only
+
+## The edit
+
+    $ git diff --stat gradle.properties
+     gradle.properties | 13 ++++---------
+     1 file changed, 4 insertions(+), 9 deletions(-)
+
+    $ git diff gradle.properties
+    diff --git a/gradle.properties b/gradle.properties
+    index 9b959b1b..465aa6ba 100644
+    --- a/gradle.properties
+    +++ b/gradle.properties
+    @@ -1,15 +1,10 @@
+     org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g
+     org.gradle.parallel=true
+     org.gradle.caching=true
+    -# SPEED-05: Gradle's configuration cache is deliberately NOT enabled by default here. Plan 45-03 fixed all
+    -# 18 problems Gradle's report named and enabled it repo-wide; plan 45-04's full blanket-gate run then failed
+    -# on BOTH Scala legs because `:kettle-gradle-plugin:test` cannot be serialized on a checkout whose
+    -# `build/kettle-test-repo` is still empty -- its `kettleConsumerTool` configuration resolves
+    -# `dev.kettle:kettle-consumer` by coordinate from a repo that an in-build publish task fills at EXECUTION
+    -# time, while the cache entry is written at the END of CONFIGURATION. A repo-wide opt-in therefore breaks
+    -# `./gradlew check` outright on every fresh clone, CI checkout and gate worktree (measured: 3 s to failure).
+    -# Pass --configuration-cache explicitly for the invocations where it works; see
+    -# .planning/phases/45-.../45-GATE-EVIDENCE.md (SC3) and that phase's deferred-items.md.
+    +# The configuration cache is on repo-wide. Nothing in this build resolves a Maven coordinate from
+    +# build/kettle-test-repo while the entry is being stored, so a checkout with an empty build/ configures
+    +# and caches cleanly.
+    +org.gradle.configuration-cache=true
+     kotlin.code.style=official
+
+     # VERSCFG-01: the Scala 3 test matrix. `gradle.properties` is the single source of truth because it is the
+
+The replacement comment states the fact rather than the history and cites no phase, plan or requirement id:
+
+    $ grep -c 'GATE-CC-OPTIN-MODE\|Pass --configuration-cache explicitly' gradle.properties || true
+    0
+    $ grep -cEi 'plan 4[0-9]-|SPEED-05|\.planning/' gradle.properties || true
+    0
+    $ grep -c '^org.gradle.configuration-cache' gradle.properties || true
+    1
+
+## No-flag run on a fresh worktree
+
+The edit was committed first, so `git worktree add --detach … HEAD` picks it up:
+
+    $ git worktree add --detach .gate-worktrees/optin HEAD
+    Preparing worktree (detached HEAD 68934b5b)
+    HEAD is now at 68934b5b build(48-02): turn the configuration cache on repo-wide
+
+    $ find .gate-worktrees/optin/build -name '*.jar' 2>/dev/null | wc -l
+    0
+    $ grep -c '^org.gradle.configuration-cache=true' .gate-worktrees/optin/gradle.properties
+    1
+
+Each log's FIRST LINE is seeded with the command that is about to run, and the invocation is the same
+copy-pasted text, so the two cannot drift apart. This is what makes the no-flag claim checkable rather than
+vacuous: Gradle never echoes its own command line into its output, so asserting "no `--configuration-cache`
+appears in the log" would otherwise hold whether or not the flag had been passed — and "the PERSISTENT
+opt-in works with NO flag" is the entire substance of the durability claim.
+
+The log's own seeded first line, verbatim — note what it does NOT carry, `--configuration-cache`:
+
+    + ./gradlew check --dry-run --console=plain
+
+This is the literal invocation (`./gradlew check`, no flags) that plan 45-03's persisted opt-in turned into
+a 3-second hard failure on every fresh clone, CI checkout and gate worktree.
+
+    $ ( cd .gate-worktrees/optin && ./gradlew check --dry-run --console=plain ) >> "$L1" 2>&1
+    noflag-exit=0
+
+Second line of the log (the tree is genuinely cold — no entry existed to reuse):
+
+    Calculating task graph as no cached configuration is available for tasks: check
+
+Last two lines, verbatim:
+
+    BUILD SUCCESSFUL in 3s
+    Configuration cache entry stored.
+
+It succeeds AND stores, so the property really engaged rather than being silently inert. And the flag was
+genuinely absent from the whole file:
+
+    $ grep -c -- '--configuration-cache' "$L1" || true
+    0
+    $ grep -c 'Configuration cache entry discarded' "$L1" || true
+    0
+    $ grep -cE 'problems? (was|were) found storing the configuration cache' "$L1" || true
+    0
+
+## Second no-flag run
+
+Same worktree, identical invocation, seeded identically:
+
+    + ./gradlew check --dry-run --console=plain
+
+    $ ( cd .gate-worktrees/optin && ./gradlew check --dry-run --console=plain ) >> "$L2" 2>&1
+    noflag2-exit=0
+
+Second line of the log:
+
+    Reusing configuration cache.
+
+Last two lines:
+
+    BUILD SUCCESSFUL in 1s
+    Configuration cache entry reused.
+
+    $ grep -c -- '--configuration-cache' "$L2" || true
+    0
+    $ grep -c 'no cached configuration is available' "$L2" || true
+    0
+
+A real hit, not a rejected-and-rebuilt entry.
+
+The worktree was removed afterwards (`git worktree remove --force` + `git worktree prune`).
+
+## Untouched values
+
+`scripts/blanket-gate.sh:107-108` greps two of these out of `gradle.properties` at runtime, so they had to
+survive the edit byte-identically. Compared against `git show d6ae7b49:gradle.properties`:
+
+    $ grep -n 'kettleScalaLtsVersion=\|kettleScalaLatestVersion=\|kettleKotlinVersion=' gradle.properties
+    19:kettleScalaLtsVersion=3.3.8
+    20:kettleScalaLatestVersion=3.9.0
+    39:kettleKotlinVersion=2.4.0
+
+    kettleScalaLtsVersion:    3.3.8 == 3.3.8  (unchanged)
+    kettleScalaLatestVersion: 3.9.0 == 3.9.0  (unchanged)
+    kettleKotlinVersion:      2.4.0 == 2.4.0  (unchanged)
+
+The diff touches 13 lines of one file (4 insertions, 9 deletions) and nothing from `kotlin.code.style`
+downward — the VERSCFG-01 and VERSCFG-02 blocks are byte-unchanged.
+
+## Discarded runs
+
+None.
+
+## Machine-readable
+
+OPTIN-GATE-SC2-CC-PROBLEMS: 0
+OPTIN-PERSISTED: yes
+OPTIN-MODE: persistent
+OPTIN-NOFLAG-EXIT: 0
+OPTIN-NOFLAG-STORED: yes
+OPTIN-NOFLAG-FLAG-PASSED: no
+OPTIN-NOFLAG2-EXIT: 0
+OPTIN-NOFLAG2-REUSED: yes
+OPTIN-SCALA-VALUES-UNCHANGED: yes
+
+## Verdict: PASS
+
+The gate held at `SC2-CC-PROBLEMS: 0`; `org.gradle.configuration-cache=true` is persisted exactly once in
+`gradle.properties` with no trace of the flag-only block; both no-flag exits are 0; the first fresh-worktree
+run stored an entry with zero problems and zero discards while `--configuration-cache` appears zero times in
+its seeded log; the second identical run reused the entry with zero "no cached configuration is available"
+lines; and the three version values the gate script reads are byte-identical to `d6ae7b49`.
+
+Plan 48-03 can now run the blanket gate against a HEAD whose opt-in is already persistent, which is what
+SC3's wording requires.
