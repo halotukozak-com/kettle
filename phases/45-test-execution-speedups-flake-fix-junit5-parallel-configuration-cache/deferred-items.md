@@ -63,7 +63,15 @@ only consumer of `-Dkettle.consumerTool.classpath`), and by re-running
 
 ## 2. The configuration cache is never reused across consecutive `check` runs
 
-Carried forward from plan 45-03's SC4 measurement (`evidence/45-03-cc-reuse.txt`, `CC-RUN2-REUSED-CACHE: no`)
-— unrelated to item 1. Every `check` republishes unique timestamped SNAPSHOT artifacts into
-`build/kettle-test-repo`, which changes the fingerprint of inputs the cached configuration depends on, so
-run 2 recalculates the task graph instead of reusing it. Fixing item 1 would not fix this.
+Carried forward from plan 45-03's SC4 measurement (`evidence/45-03-cc-reuse.txt`, `CC-RUN2-REUSED-CACHE: no`).
+Every `check` republishes `dev.kettle:kettle-consumer` into `build/kettle-test-repo` as a unique timestamped
+SNAPSHOT, rewriting the `maven-metadata.xml` that the stored entry fingerprinted, so run 2 recalculates the
+task graph instead of reusing it.
+
+**The two items share one root cause** — `:kettle-gradle-plugin:test` resolves `dev.kettle:kettle-consumer`
+by coordinate from a repository that the same build's own publish tasks write at execution time. Item 1 is
+that cycle's STORE half (the artifact is absent when the entry is written), item 2 its REUSE half (the
+artifact's metadata changes after the entry is written). Plan 45-03 isolated the reuse half exactly right
+but could not see the store half, because the main checkout it measured on always had a previously-published
+`kettle-consumer` sitting in `build/kettle-test-repo`. Follow-up option 1 or 3 above would likely resolve
+both halves together; option 2 addresses item 1 only.

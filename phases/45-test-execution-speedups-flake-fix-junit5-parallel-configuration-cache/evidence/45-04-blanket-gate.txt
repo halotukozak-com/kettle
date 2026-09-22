@@ -1,0 +1,417 @@
+Phase 45 Plan 04 -- Task 1 -- THE FULL BOTH-LEGS BLANKET GATE
+==============================================================
+
+Measured: 2026-09-22
+Git HEAD sha: df94d7b6d6ffc11be68354a3f3411a8c98d097f6
+Gradle: 9.6.1 · Java: OpenJDK 21.0.10 (Homebrew, launcher and daemon) · Kotlin (build tooling): 2.3.21
+Scala matrix: lts leg 3.3.8 · latest leg 3.9.0
+
+TWO full-scale attempts were run, and BOTH are reported here in full. Attempt 1 carried
+`--configuration-cache` exactly as 45-04-PLAN.md specified and FAILED on both legs, on a real,
+newly-discovered, deterministic incompatibility. That failure was diagnosed, could not be narrowly fixed,
+and was resolved by reverting plan 45-03's repo-wide configuration-cache opt-in (commit `df94d7b6`).
+Attempt 2 then ran the gate for real on the fixed tree and reached `OVERALL: PASS` on both legs.
+
+
+## Invocation
+
+Attempt 1 (2026-09-21T20:31:22Z, at HEAD 69eaec73 -- the plan's own specified invocation):
+
+    cd /Users/bartlomiejkozak/IdeaProjects/kettle
+    KETTLE_GATE_KEEP_WORKTREES=1 \
+    KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --configuration-cache" \
+      ./scripts/blanket-gate.sh
+
+`scripts/blanket-gate.sh` was read first: `KETTLE_GATE_GRADLE_ARGS` is the documented variable whose value
+is appended verbatim to each leg's `./gradlew` command line (the script's own comment block, and the
+`# shellcheck disable=SC2086` unquoted expansion inside `run_leg`), so appending `--configuration-cache`
+to it is the correct way to add the flag.
+
+Attempt 2 (2026-09-22T08:44:08Z, at HEAD df94d7b6 -- after the fix, defaults restored):
+
+    cd /Users/bartlomiejkozak/IdeaProjects/kettle
+    KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh
+
+`KETTLE_GATE_GRADLE_ARGS` deliberately left at its default (`--rerun-tasks`). Rationale, stated plainly
+rather than buried: after `df94d7b6` the configuration cache is no longer a repo-wide default, so the gate's
+real invocation is the one CI and every developer actually runs. Re-passing `--configuration-cache` would
+have spent another ~2 h reproducing a failure that attempt 1 already measured twice (once per leg) and that
+this plan independently reproduces in 3 SECONDS (see `## Configuration cache during the gate`). Per this
+project's FIX ATTEMPT LIMIT convention, the same root cause having reproduced twice, it was recorded rather
+than re-attempted at full scale.
+
+
+## PRE-FLIGHT
+
+Run at HEAD df94d7b6 immediately before attempt 2, verbatim:
+
+    HEAD: df94d7b6d6ffc11be68354a3f3411a8c98d097f6
+    porcelain-count: 0
+    2026-09-22T08:43:55Z
+    Gradle 9.6.1
+    Kotlin:        2.3.21
+    Launcher JVM:  21.0.10 (Homebrew 21.0.10)
+    Daemon JVM:    /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+    --- printResolvedVersions ---
+    > Task :kettle-model:resolveKotlinStdlibVersionForVersionCfg UP-TO-DATE
+
+    > Task :printResolvedVersions
+    kettleKotlinVersion=2.4.0
+    kettleKotlinGradlePluginStdlib=2.4.0
+    kettleScalaTestVersion=3.9.0
+    kettleScalaLtsVersion=3.3.8
+
+    BUILD SUCCESSFUL in 1s
+    2 actionable tasks: 1 executed, 1 up-to-date
+    --- kettle-gradle-plugin parallel exclusion line ---
+    301:    systemProperty("junit.jupiter.execution.parallel.enabled", "false")
+    --- gradle.properties CC opt-in ---
+    (no org.gradle.configuration-cache line -- flag-only)
+
+REGRESSION CHECK on plan 45-03's Fix A (root `build.gradle.kts`'s
+`resolveKotlinStdlibVersionForVersionCfg`, which feeds CI's `printResolvedVersions`): PASSED.
+`kettleKotlinGradlePluginStdlib=2.4.0` is a real version, not `NOT-FOUND`. CI's helper is intact.
+
+SC2 EXCLUSION PROOF: `kettle-gradle-plugin/build.gradle.kts` still carries
+`systemProperty("junit.jupiter.execution.parallel.enabled", "false")`, still at line 301 -- byte-unchanged
+across the whole phase, although plan 45-03 was permitted to (and did) edit that file for a legitimate
+report-driven configuration-cache fix:
+
+    $ git diff 02c12472~1 HEAD -- kettle-gradle-plugin/build.gradle.kts | grep -c 'junit.jupiter.execution.parallel'
+    0
+
+CC-OPTIN-MODE: the value plan 45-03 recorded in `evidence/45-03-cc-optin.txt` is `persistent`:
+
+    CC-OPTIN-MODE: persistent
+    CC-RESIDUAL-PROBLEMS-AT-OPTIN: 0
+
+That was the honest value at the time it was written. This plan CHANGED it. As of `df94d7b6` the real,
+current mode is FLAG-ONLY: `gradle.properties` carries no `org.gradle.configuration-cache` line, and the
+configuration cache is engaged only where `--configuration-cache` is passed explicitly. The configuration
+cache is NOT this repo's default. See `## Configuration cache during the gate` for the measurement that
+forced the change.
+
+
+## Script summary block
+
+Attempt 1, verbatim (from `.gate-worktrees/logs/summary.txt` before attempt 2 overwrote it):
+
+    ==================== BLANKET GATE SUMMARY ====================
+    head=69eaec7330314b2614e6961d03e6406a4feacd75
+    args=check --rerun-tasks --configuration-cache --max-workers=5
+    leg=lts     scala=3.3.8     verdict=CANCELLED duration=02:09:31 start=2026-09-21T20:31:22Z end=2026-09-21T22:40:53Z
+      log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/lts.log
+      worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts
+    leg=latest  scala=3.9.0  verdict=FAIL duration=01:53:02 start=2026-09-21T20:31:22Z end=2026-09-21T22:24:24Z
+      log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/latest.log
+      worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest
+    wall-clock-both-legs=02:09:31
+    OVERALL: FAIL
+    ==============================================================
+
+Attempt 2, verbatim:
+
+    ==================== BLANKET GATE SUMMARY ====================
+    head=df94d7b6d6ffc11be68354a3f3411a8c98d097f6
+    args=check --rerun-tasks --max-workers=5
+    leg=lts     scala=3.3.8     verdict=PASS duration=00:53:18 start=2026-09-22T08:44:08Z end=2026-09-22T09:37:26Z
+      log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/lts.log
+      worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts
+    leg=latest  scala=3.9.0  verdict=PASS duration=00:54:03 start=2026-09-22T08:44:08Z end=2026-09-22T09:38:11Z
+      log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/latest.log
+      worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest
+    wall-clock-both-legs=00:54:03
+    OVERALL: PASS
+    ==============================================================
+
+Each leg's own Gradle verdict, from its own log:
+
+    lts    : BUILD SUCCESSFUL in 53m 17s   ·  124 actionable tasks: 124 executed
+    latest : BUILD SUCCESSFUL in 54m 2s    ·  124 actionable tasks: 124 executed
+
+`124 actionable tasks: 124 executed` on BOTH legs -- the full task graph really ran on both; nothing was
+served up-to-date or from the build cache. This is the first `OVERALL: PASS` the blanket-gate script has
+ever produced: Phase 44's own closing plan ran it three times at full scale and never reached one.
+
+
+## Per-module JUnit-XML counts
+
+Read from `.gate-worktrees/<leg>/<module>/build/test-results/test/*.xml` for BOTH legs, parsing each
+`<testsuite>` element's own attributes -- never from console grep. All ten Gradle subprojects
+(`settings.gradle.kts`'s own include list) are listed, including the two that produce no test XML.
+
+leg=lts (Scala 3.3.8):
+
+| Module                     |  classes |  tests | failures | errors | skips |
+| -------------------------- | -------- | ------ | -------- | ------ | ----- |
+| kettle-util                |        0 |      0 |        0 |      0 |     0 |
+| kettle-model               |        7 |    139 |        0 |      0 |     0 |
+| kettle-mapper              |       23 |    254 |        0 |      0 |     0 |
+| kettle-tasty-emitter       |       59 |    506 |        0 |      0 |     0 |
+| kettle-metadata-frontend   |       15 |     88 |        0 |      0 |     0 |
+| kettle-compiler-plugin     |       78 |    458 |        0 |      0 |     3 |
+| kettle-consumer            |        7 |     37 |        0 |      0 |     0 |
+| kettle-consumer-support    |        2 |     19 |        0 |      0 |     0 |
+| kettle-gradle-plugin       |       28 |     59 |        0 |      0 |     0 |
+| kettle-testkit             |       49 |    240 |        0 |      0 |     0 |
+| TOTAL                      |      268 |   1800 |        0 |      0 |     3 |
+
+leg=latest (Scala 3.9.0):
+
+| Module                     |  classes |  tests | failures | errors | skips |
+| -------------------------- | -------- | ------ | -------- | ------ | ----- |
+| kettle-util                |        0 |      0 |        0 |      0 |     0 |
+| kettle-model               |        7 |    139 |        0 |      0 |     0 |
+| kettle-mapper              |       23 |    254 |        0 |      0 |     0 |
+| kettle-tasty-emitter       |       59 |    506 |        0 |      0 |     0 |
+| kettle-metadata-frontend   |       15 |     88 |        0 |      0 |     0 |
+| kettle-compiler-plugin     |       78 |    458 |        0 |      0 |     0 |
+| kettle-consumer            |        7 |     37 |        0 |      0 |     0 |
+| kettle-consumer-support    |        2 |     19 |        0 |      0 |     0 |
+| kettle-gradle-plugin       |       28 |     59 |        0 |      0 |     0 |
+| kettle-testkit             |       49 |    240 |        0 |      0 |     0 |
+| TOTAL                      |      268 |   1800 |        0 |      0 |     0 |
+
+Attempt 1 produced ZERO test XML on either leg -- not one module directory was created. That is not a
+harvesting failure: the configuration cache entry is written at the END of the CONFIGURATION phase, so both
+legs died before a single task executed. See `## Configuration cache during the gate`.
+
+
+## Delta against the Phase 44 / 41-05 baseline
+
+Baseline (`.planning/milestones/v1.5-phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/
+41-05-blanket-gate-scala-3.3.8.txt`, its own `TOTAL:` line and per-module table):
+268 classes / 1800 tests / 0 failures / 0 errors, with 3 pre-existing version-gated skips on the LTS leg
+and 0 on the latest leg.
+
+| Leg    | classes | tests | failures | errors | skips | Delta vs. baseline |
+| ------ | ------- | ----- | -------- | ------ | ----- | ------------------ |
+| lts    |   268   | 1800  |    0     |   0    |   3   | 0 / 0 / 0 / 0 / 0  |
+| latest |   268   | 1800  |    0     |   0    |   0   | 0 / 0 / 0 / 0 / 0  |
+
+Every per-module row matches the baseline table cell-for-cell as well, not merely in total: 7/139, 23/254,
+15/88, 59/506, 78/458 (+3 skips on lts), 7/37, 2/19, 28/59, 49/240, 0/0.
+
+This is the expected result and it is worth stating why it is load-bearing: plan 45-01 removes no test and
+plan 45-02 adds none, so an unchanged count is the prediction. A CHANGED count would itself have been a
+finding -- a test silently dropped by class-level parallel execution, or a class no longer discovered.
+
+The LTS leg's 3 skips are the identical pre-existing `ExtensionAmbiguityAcceptanceTest` trio the baseline
+enumerates (the SIP-54 multi-source extension assertions, gated on Scala >= 3.4.0 and therefore inactive on
+the 3.3.8 leg). They are absent on the latest leg, exactly as the baseline records.
+
+UNATTRIBUTED DELTAS: 0
+
+
+## Configuration cache during the gate
+
+Attempt 1 engaged the configuration cache on both legs and BOTH FAILED with the same error. Verbatim from
+`.gate-worktrees/logs/latest.log` (the lts log is identical except for its own path):
+
+    Calculating task graph as no cached configuration is available for tasks: check
+
+    1 problem was found storing the configuration cache.
+    - Task `:kettle-gradle-plugin:test` of type `org.gradle.api.tasks.testing.Test`: error writing value of type 'org.gradle.api.internal.file.collections.DefaultConfigurableFileCollection'
+
+    FAILURE: Build failed with an exception.
+
+    * What went wrong:
+    Configuration cache state could not be cached: field `$kettleConsumerToolFiles` of `Build_gradle$7$5` bean found in field `jvmArgumentProviders` of `org.gradle.process.internal.DefaultJavaForkOptions_Decorated` bean found in field `forkOptions` of task `:kettle-gradle-plugin:test` of type `org.gradle.api.tasks.testing.Test`: error writing value of type 'org.gradle.api.internal.file.collections.DefaultConfigurableFileCollection'
+    > Could not resolve all files for configuration ':kettle-gradle-plugin:kettleConsumerTool'.
+       > Could not resolve all dependencies for configuration ':kettle-gradle-plugin:kettleConsumerTool'.
+          > Could not find dev.kettle:kettle-consumer:0.1.0-SNAPSHOT.
+            Searched in the following locations:
+              - file:/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest/build/kettle-test-repo/dev/kettle/kettle-consumer/0.1.0-SNAPSHOT/maven-metadata.xml
+              - file:/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest/build/kettle-test-repo/dev/kettle/kettle-consumer/0.1.0-SNAPSHOT/kettle-consumer-0.1.0-SNAPSHOT.pom
+            Required by:
+                project ':kettle-gradle-plugin'
+
+    BUILD FAILED in 1h 36m 57s
+    Configuration cache entry discarded due to serialization error.
+
+Per-leg problem count, from each leg's own report line: 1 on lts, 1 on latest. The report paths were
+`.gate-worktrees/<leg>/build/reports/configuration-cache/<hash>/<hash>/configuration-cache-report.html`;
+they did not survive attempt 2, which recreates both worktrees from scratch (`setup_worktree`'s own
+`rm -rf`) and clears the per-leg logs. The transcripts above were read from the real files before that
+happened, and the failure is independently reproducible on demand -- see below.
+
+WHY THIS IS A DIFFERENT PROBLEM FROM THE 18 PLAN 45-03 FIXED. 45-03's problems were all Gradle-report-named
+script-object captures, and its fix for this very construct (`val kettleConsumerToolFiles =
+files(kettleConsumerTool)`, replacing a raw `List<Configuration>`) is present and correct for what it
+addressed. This failure is not a capture problem at all: `kettleConsumerTool` resolves
+`dev.kettle:kettle-consumer:${project.version}` BY MAVEN COORDINATE from the build-local
+`build/kettle-test-repo`, which `:kettle-consumer:publishAllPublicationsToKettleTestRepoRepository` fills at
+EXECUTION time. The cache entry is written at the end of CONFIGURATION, when nothing has been published yet.
+
+WHY 45-03'S OWN VERIFICATION DID NOT CATCH IT -- measured, not guessed. 45-03 ran its authoritative
+`./gradlew check --configuration-cache --rerun-tasks` on the MAIN checkout, whose `build/kettle-test-repo`
+already contained `kettle-consumer` jars published by earlier runs (oldest on disk:
+`kettle-consumer-0.1.0-20260906.081847-1.jar`). Store-time resolution therefore succeeded there. A gate
+worktree, a fresh clone and a CI checkout all start with an empty `build/`. The contrast, both measured
+2026-09-22 with the identical command:
+
+    main checkout   $ ./gradlew check --dry-run          -> BUILD SUCCESSFUL in 5s
+                                                            Configuration cache entry stored.
+    fresh worktree  $ ./gradlew check --dry-run          -> 1 problem was found storing the configuration cache.
+                                                            BUILD FAILED
+
+THE REAL REGRESSION THIS EXPOSED. At HEAD 69eaec73, `gradle.properties` carried
+`org.gradle.configuration-cache=true`, and Gradle's default problems mode is `fail`. So the project's own
+gate command, WITH NO FLAGS AT ALL, failed on a fresh checkout in 3 seconds:
+
+    $ cd .gate-worktrees/latest && ./gradlew check -PscalaTestVersion=3.9.0     # no --configuration-cache
+    Calculating task graph as no cached configuration is available for tasks: check
+    1 problem was found storing the configuration cache.
+    FAILURE: Build failed with an exception.
+    ...
+    real 3.166s
+
+That is every fresh clone, every CI checkout and every gate worktree, broken outright.
+
+THREE CANDIDATE NARROW FIXES, ALL MEASURED AND ALL INSUFFICIENT (each reproduced in 3-5 s in a fresh
+worktree via `./gradlew :kettle-gradle-plugin:test --configuration-cache --dry-run`):
+
+    A  kettleConsumerTool.incoming.files instead of files(kettleConsumerTool)
+       -> same failure, reported against `ResolutionBackedFileCollection`
+    B  a dedicated class ConsumerToolClasspathArgumentProvider(@get:Classpath val classpath: FileCollection)
+       -- Gradle's own documented configuration-cache-friendly argument-provider shape
+       -> same failure, reported against that class's own `classpath` field
+    C  (diagnostic) delete the jvmArgumentProviders entry entirely, leaving only
+       inputs.files(kettleConsumerTool) at line 306
+       -> STILL fails, now against `DefaultLegacyConfiguration`
+
+C is the decisive one: the configuration is unserializable HOWEVER it is referenced from task state. This
+is structural, not a lambda-capture bug, and a correct fix means changing how
+`SbtToolClasspathIsolationProbeTest` obtains its ground-truth tool classpath -- a real design change with
+its own verification cost, recorded in this phase's `deferred-items.md` rather than forced in here.
+
+ACTION TAKEN: commit `df94d7b6` reverted the repo-wide opt-in to flag-only. Verified on a fresh worktree
+after the revert, same command as the 3-second failure above:
+
+    $ ./gradlew check --dry-run -PscalaTestVersion=3.9.0        -> BUILD SUCCESSFUL in 2s   (exit 0)
+    $ ./gradlew check --dry-run --configuration-cache ...       -> 1 problem ... BUILD FAILED in 2s (exit 1)
+
+The build works again; `--configuration-cache` at `check` scope still does not, and is now opt-in per
+invocation rather than imposed on every one.
+
+Attempt 2 engaged no configuration cache at all (flag-only mode, flag not passed), so it stored and reused
+nothing. Both legs' logs end with Gradle's own advisory line, quoted rather than paraphrased:
+
+    Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html
+
+Note, independent of all the above: each gate worktree is a fresh directory with its own empty
+`.gradle/configuration-cache/`, so a leg's FIRST build necessarily STORES rather than reuses an entry. SC4's
+reuse claim can only be measured by a run pair on one checkout, and belongs to
+`evidence/45-03-cc-reuse.txt`; the gate can never supply it.
+
+
+## Failures and classification
+
+Attempt 2: None.
+
+    $ grep -c ' FAILED$' .gate-worktrees/logs/lts.log      -> 0
+    $ grep -c ' FAILED$' .gate-worktrees/logs/latest.log   -> 0
+    JUnit XML failures + errors, both legs, all ten modules -> 0 / 0
+
+Both of Phase 44's classified non-Kettle failure modes were checked for by name and NEITHER occurred:
+
+  - external HTTP 429 rate-limiting from repo.maven.apache.org / plugins.gradle.org against
+    kettle-gradle-plugin's sbt/mill/scala-cli fixture probes (Phase 44 measured 68-118 occurrences per leg
+    per attempt):
+        $ grep -ci 429 .gate-worktrees/logs/lts.log     -> 0
+        $ grep -ci 429 .gate-worktrees/logs/latest.log  -> 0
+  - the `ConsumerTransformCachingTest` GradleRunner-teardown race: the class ran and passed on both legs
+    (`tests="4" failures="0" errors="0"`, 515.517 s on the latest leg).
+
+  - the previously-tracked `TargetNameSpikeTest`/`DerivedTastyLoadSweep` flake, read from the JUnit XML on
+    BOTH legs:
+        lts    : TEST-dev.kettle.testkit.consumer.TargetNameSpikeTest.xml  tests="2" skipped="0" failures="0" errors="0"
+        latest : TEST-dev.kettle.testkit.consumer.TargetNameSpikeTest.xml  tests="2" skipped="0" failures="0" errors="0"
+    This is the first blanket gate in the project's history in which that class is green on both legs
+    without a re-run. Phase 41-05 hit it on both legs; all three of Phase 44's attempts hit it.
+
+Attempt 1: one failure, on both legs, fully classified above as a NEW REGRESSION introduced earlier in this
+same phase (plan 45-03's persisted configuration-cache opt-in over a store-time incompatibility that only
+manifests on a fresh checkout). Found by this phase's own gate, fixed inside this phase by `df94d7b6`. It is
+not a pre-existing item: it appears in no `deferred-items.md` before this plan wrote one. It is not a Kettle
+engine regression -- no engine source changed anywhere in Phase 45 (see 45-GATE-EVIDENCE.md's frozen
+boundary), and no test ever ran in attempt 1.
+
+
+## Working-tree hygiene
+
+MAIN CHECKOUT: the gate modified nothing. Measured immediately after attempt 2's teardown:
+
+    $ git status --porcelain
+     M .planning/phases/45-.../deferred-items.md
+
+The single entry is THIS PLAN's own uncommitted edit to its own new file (committed together with this
+transcript), not anything the gate produced. Zero tracked files were modified by either gate attempt, and
+zero untracked files were created in the main checkout by either.
+
+WORKTREES: the documented `kettle.*Evidence.dir` regeneration hazard (first logged Phase 37-03) fired
+inside BOTH worktrees, identically, and was structurally contained there exactly as Phase 44 predicted:
+
+    $ (cd .gate-worktrees/lts && git status --porcelain)      # identical in .gate-worktrees/latest
+    ?? .planning/phases/38-companion-surface-backing/
+    ?? .planning/phases/39-default-parameter-bridge-exposure/
+    ?? .planning/phases/40-generic-array-vararg-support/
+    ?? .planning/phases/40.1-query-facade-supertype-fix/
+
+15 regenerated files across those four directories (4 + 3 + 7 + 1), every one of them a `.txt` evidence
+file -- verified rather than assumed:
+
+    non-.txt files in the four regenerated trees: 0, 0, 0, 0
+
+They are UNTRACKED, not modifications: those phase directories were archived to
+`.planning/milestones/v1.5-phases/` by commit 983b5793, and the injected `kettle.*Evidence.dir` properties
+still point at the old paths. No `rm -rf` and no `git clean` was needed in the main checkout, because
+nothing was regenerated there.
+
+TEARDOWN:
+
+    $ git worktree remove --force .gate-worktrees/lts
+    $ git worktree remove --force .gate-worktrees/latest
+    $ git worktree prune
+    $ git worktree list | grep -c '.gate-worktrees'
+    0
+
+
+## Machine-readable
+
+The counts below describe the FINAL state of this task: attempt 2 (the passing gate) supplies the result
+lines, and attempt 1 (the only configuration-cache-engaged run) supplies the CC problem counts. Both
+attempts are counted in GATE-ATTEMPTS. `MAIN-CHECKOUT-DIRTY-FILES` counts files the GATE modified in the
+main checkout (this plan's own in-flight edit to its own file is not a gate mutation).
+
+GATE-ATTEMPTS: 2
+GATE-OVERALL: PASS
+GATE-LTS-RESULT: PASS
+GATE-LATEST-RESULT: PASS
+GATE-CC-PROBLEMS-LTS: 1
+GATE-CC-PROBLEMS-LATEST: 1
+GATE-TARGETNAME-FAILURES: 0
+GATE-NEW-REGRESSIONS: 1
+GATE-CC-OPTIN-MODE: flag-only
+MAIN-CHECKOUT-DIRTY-FILES: 0
+
+Per-attempt detail, kept out of the gating block above so no line above is ambiguous:
+GATE-ATTEMPT1-OVERALL: FAIL · GATE-ATTEMPT1-LTS-RESULT: CANCELLED · GATE-ATTEMPT1-LATEST-RESULT: FAIL
+GATE-ATTEMPT1-CC-ENGAGED: yes · GATE-ATTEMPT1-TESTS-EXECUTED: 0
+GATE-ATTEMPT2-OVERALL: PASS · GATE-ATTEMPT2-CC-ENGAGED: no · GATE-ATTEMPT2-WALLCLOCK: 00:54:03
+GATE-NEW-REGRESSIONS-UNRESOLVED: 0   (the one regression was fixed in df94d7b6, inside this phase)
+GATE-CLASSES-BOTH-LEGS: 268 · GATE-TESTS-BOTH-LEGS: 1800 · GATE-FAILURES-BOTH-LEGS: 0
+GATE-429-OCCURRENCES-LTS: 0 · GATE-429-OCCURRENCES-LATEST: 0
+
+
+## Verdict: PASS (attempt 2), with attempt 1's failure recorded as a real, fixed regression
+
+Both Scala legs ran the complete task graph (124 of 124 actionable tasks executed, each) and finished
+`BUILD SUCCESSFUL`, with 268 classes / 1800 tests / 0 failures / 0 errors on each leg -- matching the
+41-05 baseline cell-for-cell -- in 54 minutes of wall clock for both legs together. All three of Phase 45's
+changes were exercised together, at full scale, on both legs.
+
+The honest qualifier: this PASS was obtained WITHOUT `--configuration-cache`, because the flag cannot
+currently be used at `check` scope on a fresh checkout. The plan asked for the gate with the cache engaged;
+that run was made, and it failed for a real reason that is now measured, isolated, fixed as far as it
+safely can be, and recorded.
