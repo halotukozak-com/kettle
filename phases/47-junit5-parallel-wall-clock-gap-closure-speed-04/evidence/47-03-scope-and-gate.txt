@@ -1,0 +1,315 @@
+Phase 47 · Plan 03 · Task 1 — Frozen-boundary scope proof, SC4's byte-unchanged proof, and the
+default-toolchain green gate
+
+Measured: 2026-09-22T16:17:32Z
+Git HEAD sha: 9d41ffe4997c4c12080389284a33b53542ebd3cd
+Base sha: 7f19de51
+Gradle: 9.6.1 · Java: 21.0.10 (Homebrew 21.0.10), x86_64 — the auto-detected toolchain, no JAVA_HOME set
+
+Every number below is COMPUTED from git or from the JUnit XML. Nothing here is asserted.
+
+
+## Frozen boundary
+
+Two bases are in play and they are deliberately different (see 47-03-PLAN.md `<important_context>`):
+
+  - code-scope base `B=7f19de51` — `docs(47): research JUnit5 parallel wall-clock gap — measured root cause`
+  - bookkeeping-guard base `$BK` — the commit that ADDED this phase's plans, computed, not hardcoded
+
+    $ BK=$(git log --diff-filter=A --format=%H -1 -- \
+          .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/47-01-PLAN.md)
+    $ echo "$BK"
+    f604f3094ac094b659f92fa72f786d671e81d04e
+
+    $ git rev-parse HEAD
+    9d41ffe4997c4c12080389284a33b53542ebd3cd
+
+    $ git status --porcelain
+    ?? .planning/phases/38-companion-surface-backing/
+    ?? .planning/phases/39-default-parameter-bridge-exposure/
+    ?? .planning/phases/40-generic-array-vararg-support/
+    ?? .planning/phases/40.1-query-facade-supertype-fix/
+
+    (the four untracked directories predate this phase; no tracked file is modified)
+
+The whole range, ours and foreign:
+
+    $ git log --oneline 7f19de51..HEAD
+    9d41ffe4 docs(47-02): complete the comparable-leg, flake-bar and ceiling plan
+    e01f08c0 test(47-02): price the fixed fork cost and state the honest ceiling
+    8cf44ffe test(47-02): run SC2's N=5 repeat-execution check on the native test JVM
+    b7c51b22 test(47-02): measure the Phase-45-comparable leg under default Gradle parallelism
+    bf7df56c docs(47-01): complete the harness and measurement plan
+    a7f63f5e test(47-01): run the architecture control on the auto-detected JDK
+    ab7e64be test(47-01): measure sequential vs committed-parallel on the native-arch test JVM
+    17209fcc test(47-01): build the measurement harness and probe which JDK runs the tests
+    87e158cd docs(47): attribution-filter the three remaining range-anchored guards
+    0bdcf0d4 docs(47): add the missing 47-VALIDATION.md nyquist contract
+    be7dee98 docs(47): make every scope and bookkeeping guard attribution-safe
+    bb33170e docs(48): plan the configuration-cache full-gate fix into 4 waves
+    d6ae7b49 docs(48): research configuration-cache root cause — two measured working fixes
+    87ce478d docs(47-03): note that Gradle lock contention is a retry, not a finding
+    f604f309 docs(47): plan the JUnit5 parallel wall-clock gap closure into 3 waves
+
+Every file Phase 47's OWN commits touched (attribution-filtered, never the raw range):
+
+    $ git log 7f19de51..HEAD -E --grep='\((47|47-0[0-9])\)' --format= --name-only | sort -u
+    .planning/ROADMAP.md
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/47-01-PLAN.md
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/47-01-SUMMARY.md
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/47-02-PLAN.md
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/47-02-SUMMARY.md
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/47-03-PLAN.md
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/47-VALIDATION.md
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/evidence/47-01-arch-control.txt
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/evidence/47-01-native-isolated.txt
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/evidence/47-01-toolchain-probe.txt
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/evidence/47-02-ceiling.txt
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/evidence/47-02-phase45-comparable.txt
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/evidence/47-02-repeat-execution.txt
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/harness/47-forkevery1.init.gradle.kts
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/harness/47-oneclass.init.gradle.kts
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/harness/47-par.init.gradle.kts
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/harness/47-seq.init.gradle.kts
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/harness/parse-profile.py
+    .planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/harness/parse-xml.py
+
+    19 paths, all under `.planning/`.
+
+Scope assertion — nothing outside `.planning/`:
+
+    $ git log 7f19de51..HEAD -E --grep='\((47|47-0[0-9])\)' --format= --name-only | sort -u \
+        | grep -v '^\.planning/'
+    (no output)
+
+    => SCOPE-NON-PLANNING-FILES-CHANGED: 0
+
+Build files — REPO build files, i.e. `*.gradle.kts` outside `.planning/`:
+
+    $ git log 7f19de51..HEAD -E --grep='\((47|47-0[0-9])\)' --format= --name-only | sort -u \
+        | grep -E '\.gradle\.kts$' | grep -v '^\.planning/'
+    (no output)
+
+    => SCOPE-BUILD-FILES-CHANGED: 0
+
+    DISCLOSURE (deviation from the plan's literal command). 47-03-PLAN.md's Step 1 computes this number
+    with a bare `grep -E '\.gradle\.kts$'` and expects nothing. That command returns FOUR paths here —
+    the measurement harness's Gradle init scripts that plans 47-01 and 47-02 committed:
+
+        .planning/phases/47-.../harness/47-forkevery1.init.gradle.kts
+        .planning/phases/47-.../harness/47-oneclass.init.gradle.kts
+        .planning/phases/47-.../harness/47-par.init.gradle.kts
+        .planning/phases/47-.../harness/47-seq.init.gradle.kts
+
+    They are measurement instruments living inside `.planning/`, applied only via `--init-script` on the
+    harness's own invocations; they are not part of the repo's build and are never read by `./gradlew`
+    without an explicit `--init-script`. The metric's documented meaning is "repo build files changed",
+    so it is computed with the `.planning/` exclusion above and both counts are published here: raw 4,
+    repo-scope 0. This does not change any verdict — the four paths are already counted inside
+    SCOPE-NON-PLANNING-FILES-CHANGED's zero.
+
+SC4's first half — zero diff lines attributable to Phase 47's own commits:
+
+    $ git log 7f19de51..HEAD -E --grep='\((47|47-0[0-9])\)' --format= -p \
+        -- kettle-gradle-plugin/build.gradle.kts | wc -l
+    0
+
+    => SCOPE-GRADLE-PLUGIN-DIFF-LINES: 0
+
+Bookkeeping guard — no Phase 47 commit has touched the three planning files before this plan's Task 3:
+
+    $ git log f604f309..HEAD --format='%H %s' -- .planning/REQUIREMENTS.md .planning/ROADMAP.md \
+        .planning/STATE.md | grep -E '\((47|47-0[0-9])\)'
+    (no output)
+
+    (unfiltered, that same range DOES return `bb33170e docs(48): plan the configuration-cache full-gate
+    fix into 4 waves`, which touched `.planning/ROADMAP.md` — hence the attribution filter)
+
+
+## SC4 — kettle-gradle-plugin's sequential exclusion
+
+ROADMAP success criterion 4: "`kettle-gradle-plugin`'s sequential exclusion (`build.gradle.kts:301`,
+`systemProperty("junit.jupiter.execution.parallel.enabled", "false")`) remains byte-unchanged."
+
+Half one — attributable diff lines: 0 (computed above, `SCOPE-GRADLE-PLUGIN-DIFF-LINES: 0`).
+
+Half two — the line is still there, at the line number `grep -n` really reports today. The number is
+RECORDED, not assumed; the proof rests on the TEXT:
+
+    $ LN=$(grep -n 'parallel.enabled", "false"' kettle-gradle-plugin/build.gradle.kts | head -1 | cut -d: -f1)
+    $ echo "SC4-LINE-NUMBER (recorded, not assumed): $LN"
+    SC4-LINE-NUMBER (recorded, not assumed): 301
+
+    $ grep -n 'junit.jupiter.execution.parallel.enabled' kettle-gradle-plugin/build.gradle.kts
+    301:    systemProperty("junit.jupiter.execution.parallel.enabled", "false")
+
+    $ sed -n "301p" kettle-gradle-plugin/build.gradle.kts
+        systemProperty("junit.jupiter.execution.parallel.enabled", "false")
+
+The observed line number is 301, which is also the number ROADMAP SC4 names. That agreement is an
+observation, not an input: had a concurrent Phase 48 edit elsewhere in the same file shifted the line, the
+recorded number would have moved and the byte-identical TEXT would still have carried the proof.
+
+    => SC4-LINE-INTACT: yes
+
+
+## Parallel-configuration scope map
+
+    $ git grep -n 'junit.jupiter.execution.parallel' -- '*.gradle.kts'
+    .planning/phases/47-.../harness/47-forkevery1.init.gradle.kts:18:            systemProperty("junit.jupiter.execution.parallel.enabled", "false")
+    .planning/phases/47-.../harness/47-oneclass.init.gradle.kts:28:            systemProperty("junit.jupiter.execution.parallel.enabled", "false")
+    .planning/phases/47-.../harness/47-seq.init.gradle.kts:18:            systemProperty("junit.jupiter.execution.parallel.enabled", "false")
+    kettle-gradle-plugin/build.gradle.kts:301:    systemProperty("junit.jupiter.execution.parallel.enabled", "false")
+    kettle-mapper/build.gradle.kts:23:    systemProperty("junit.jupiter.execution.parallel.enabled", "true")
+    kettle-mapper/build.gradle.kts:24:    systemProperty("junit.jupiter.execution.parallel.mode.default", "same_thread")
+    kettle-mapper/build.gradle.kts:25:    systemProperty("junit.jupiter.execution.parallel.mode.classes.default", "concurrent")
+    kettle-mapper/build.gradle.kts:26:    systemProperty("junit.jupiter.execution.parallel.config.strategy", "dynamic")
+    kettle-metadata-frontend/build.gradle.kts:30:    systemProperty("junit.jupiter.execution.parallel.enabled", "true")
+    kettle-metadata-frontend/build.gradle.kts:31:    systemProperty("junit.jupiter.execution.parallel.mode.default", "same_thread")
+    kettle-metadata-frontend/build.gradle.kts:32:    systemProperty("junit.jupiter.execution.parallel.mode.classes.default", "concurrent")
+    kettle-metadata-frontend/build.gradle.kts:33:    systemProperty("junit.jupiter.execution.parallel.config.strategy", "dynamic")
+    kettle-model/build.gradle.kts:19:    systemProperty("junit.jupiter.execution.parallel.enabled", "true")
+    kettle-model/build.gradle.kts:20:    systemProperty("junit.jupiter.execution.parallel.mode.default", "same_thread")
+    kettle-model/build.gradle.kts:21:    systemProperty("junit.jupiter.execution.parallel.mode.classes.default", "concurrent")
+    kettle-model/build.gradle.kts:22:    systemProperty("junit.jupiter.execution.parallel.config.strategy", "dynamic")
+
+Exactly four REPO `*.gradle.kts` files carry any `junit.jupiter.execution.parallel` property:
+`kettle-model`, `kettle-mapper` and `kettle-metadata-frontend` carry `"true"` plus the same three
+companions (`mode.default=same_thread`, `mode.classes.default=concurrent`, `config.strategy=dynamic`),
+`kettle-gradle-plugin` carries the single `"false"` exclusion, and `kettle-testkit` /
+`kettle-compiler-plugin` carry none at all — they are excluded by carrying no property rather than by
+carrying a disabling one.
+
+    $ git grep -l 'junit.jupiter.execution.parallel.enabled", "true"' -- '*.gradle.kts' | grep -vc '^\.planning/'
+    3                                                             => SCOPE-PARALLEL-TRUE-FILES: 3
+    $ git grep -l 'junit.jupiter.execution.parallel.enabled", "false"' -- '*.gradle.kts' | grep -vc '^\.planning/'
+    1                                                             => SCOPE-PARALLEL-FALSE-FILES: 1
+    $ git grep -l 'junit.jupiter.execution.parallel' -- kettle-testkit/build.gradle.kts \
+        kettle-compiler-plugin/build.gradle.kts | wc -l
+    0
+
+    DISCLOSURE (same root cause as SCOPE-BUILD-FILES-CHANGED). Without the `.planning/` exclusion the
+    `"false"` count is 4, not 1: the harness's `47-seq`, `47-oneclass` and `47-forkevery1` init scripts
+    each set the property to `"false"` — that is exactly how the sequential control leg was produced.
+    Those are measurement instruments, not repo build files, so the scope map counts repo files only and
+    discloses the raw count here.
+
+`git grep` is used deliberately in place of `grep -r`: a recursive filesystem grep also walks the nested
+agent worktrees under `.claude/worktrees/*/`, each holding a second full copy of this repository, and
+would not return the real per-file hit count.
+
+
+## Default-toolchain gate
+
+Every measurement in plans 47-01 and 47-02 pinned an explicit `JAVA_HOME`. This gate answers the separate
+question: is the committed configuration still green for a developer who sets nothing?
+
+    $ rm -rf kettle-model/build/test-results/test kettle-mapper/build/test-results/test \
+             kettle-metadata-frontend/build/test-results/test
+    $ env -u JAVA_HOME ./gradlew :kettle-model:test --rerun :kettle-mapper:test --rerun \
+              :kettle-metadata-frontend:test --rerun --console=plain > "$TMPDIR/47-03-gate.log" 2>&1
+    $ echo "exit=$?"
+    exit=0
+
+Exit status read directly from `$?`, never through a pipe. No `--configuration-cache` was passed; the log
+carries only Gradle's standing suggestion to consider enabling it.
+
+Build result line, verbatim from the log:
+
+    BUILD SUCCESSFUL in 5s
+    30 actionable tasks: 3 executed, 27 up-to-date
+
+The toolchain: `JAVA_HOME` was explicitly unset for this invocation, so Gradle auto-detected the JDK.
+`./gradlew --version` under the same `env -u JAVA_HOME` reports `Launcher JVM: 21.0.10 (Homebrew 21.0.10)`,
+`Daemon JVM: /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home (no Daemon JVM
+specified, using current Java home)`, `OS: Mac OS X 27.0 x86_64` — the same home that
+`evidence/47-01-toolchain-probe.txt` recorded as `DEFAULT-TOOLCHAIN-JDK-HOME`, with
+`DEFAULT-TOOLCHAIN-ARCH: x86_64`. This gate therefore ran on the auto-detected toolchain — the x86_64
+JDK that runs under Rosetta 2 on this arm64 host, i.e. the SLOWER of the two legs this phase measured.
+That is the point: the phase's conclusion must not leave an unset-JAVA_HOME developer with a broken or
+unverified suite, and it does not.
+
+Per-module counts, read from the JUnit XML (never from the log):
+
+    | Module                   | classes | tests | failures | errors |
+    |--------------------------|---------|-------|----------|--------|
+    | kettle-model             |       7 |   139 |        0 |      0 |
+    | kettle-mapper            |      23 |   254 |        0 |      0 |
+    | kettle-metadata-frontend |      15 |    88 |        0 |      0 |
+    | TOTAL                    |      45 |   481 |        0 |      0 |
+
+45 classes / 481 tests matches `RUN-CLASSES: 45` / `RUN-TESTS: 481` in `evidence/47-01-native-isolated.txt`
+and `REPEAT-CLASSES-PER-RUN: 45` / `REPEAT-TESTS-PER-RUN: 481` in `evidence/47-02-repeat-execution.txt`:
+the same suite, executed on the other architecture, with the same counts.
+
+Working-tree hygiene: `git status --porcelain --untracked-files=all` after the gate showed no tracked
+modification and no new untracked path outside the four pre-existing phase directories. None of the three
+modules' build files reference the `kettle.*Evidence.dir` property, so the historical-evidence rewrite
+hazard did not fire and nothing needed reverting.
+
+
+## Discarded runs
+
+None.
+
+
+## Boundary violations
+
+None.
+
+
+## Foreign commits
+
+    bb33170edadb801123bb493c82657d6866891ccf docs(48): plan the configuration-cache full-gate fix into 4 waves
+    d6ae7b4905f02e83752e83897fd38f6aa053e37f docs(48): research configuration-cache root cause — two measured working fixes
+
+Both are Phase 48's (Configuration-Cache Full-Gate Fix, SPEED-05), authored concurrently in this same
+checkout; `bb33170e` is its plan-creation commit and legitimately edited `.planning/ROADMAP.md`, exactly as
+Phase 47's own `f604f309` did. Every scope number in this transcript is computed over Phase 47's OWN
+commits only (`git log --grep='\((47|47-0[0-9])\)'`), so nothing those two commits touched is attributed
+to this phase, and their presence in `7f19de51..HEAD` cannot false-fail SC4 or the zero-source-change
+claim. This section is disclosure; it is not a failure condition.
+
+    => SCOPE-FOREIGN-COMMITS: 2
+
+
+## Machine-readable
+
+SCOPE-BASE-SHA: 7f19de51
+SCOPE-NON-PLANNING-FILES-CHANGED: 0
+SCOPE-BUILD-FILES-CHANGED: 0
+SCOPE-GRADLE-PLUGIN-DIFF-LINES: 0
+SC4-LINE-NUMBER: 301
+SC4-LINE-INTACT: yes
+SCOPE-PARALLEL-TRUE-FILES: 3
+SCOPE-PARALLEL-FALSE-FILES: 1
+SCOPE-BOUNDARY-VIOLATIONS: 0
+GATE-DEFAULT-TOOLCHAIN-ARCH: x86_64
+GATE-RESULT: PASS
+GATE-CLASSES: 45
+GATE-TESTS: 481
+GATE-FAILURES: 0
+GATE-ERRORS: 0
+GATE-CONFIG-CACHE-USED: no
+SCOPE-FOREIGN-COMMITS: 2
+
+`SCOPE-NON-PLANNING-FILES-CHANGED`, `SCOPE-BUILD-FILES-CHANGED` and `SCOPE-GRADLE-PLUGIN-DIFF-LINES` are
+computed over Phase 47's OWN commits. `SCOPE-BUILD-FILES-CHANGED` and `SCOPE-PARALLEL-FALSE-FILES` count
+repo build files, excluding the harness init scripts under `.planning/` (raw counts 4 and 4 are disclosed
+in their sections above). `SCOPE-FOREIGN-COMMITS` is a disclosure, never a failure condition.
+
+
+## Verdict: PASS
+
+| Gating condition                        | Measured | Met? |
+|-----------------------------------------|----------|------|
+| `SCOPE-NON-PLANNING-FILES-CHANGED` = 0  | 0        | yes  |
+| `SCOPE-GRADLE-PLUGIN-DIFF-LINES` = 0    | 0        | yes  |
+| `SC4-LINE-INTACT` = yes                 | yes      | yes  |
+| `SCOPE-BOUNDARY-VIOLATIONS` = 0         | 0        | yes  |
+| `GATE-RESULT` = PASS                    | PASS     | yes  |
+
+All five gating numbers are met. Phase 47's own commits changed no file outside `.planning/`, contributed
+zero diff lines to `kettle-gradle-plugin/build.gradle.kts`, left its exclusion line byte-identical at the
+line number `grep -n` reports today, and the three target modules are green — 45 classes / 481 tests /
+0 failures / 0 errors — on the JDK a developer gets without setting anything.
