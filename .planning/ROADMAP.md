@@ -47,7 +47,7 @@ every workaround from `examples/consumer-showcase` so its code is genuinely Kotl
 - ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
 - ✅ **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (SHIPPED 2026-09-12)
 - ✅ **v1.5 Engine Gap Closure** — Phases 36-41 + 40.1 inserted (SHIPPED 2026-09-17)
-- 🚧 **v1.6 Docs & Test Speed** — Phases 42-46 (in progress)
+- 🚧 **v1.6 Docs & Test Speed** — Phases 42-48 (in progress)
 
 ## Phases
 
@@ -156,7 +156,7 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
 
 </details>
 
-### 🚧 v1.6 Docs & Test Speed (Phases 42-46) — IN PROGRESS
+### 🚧 v1.6 Docs & Test Speed (Phases 42-48) — IN PROGRESS
 
 - [x] Phase 42: Core Docs Refresh (ARCHITECTURE/USAGE/MODULES) — 4 plans (4/4 plans) — completed
   2026-09-17, DOCS-01/02/03 Validated
@@ -178,11 +178,27 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
   "canary green on both configurations" viability clause not, which is the gate working as designed), spike
   verdict **NO-GO** in `46-VERDICT.md` with the mechanism explicitly NOT applied repo-wide and
   `ScalaOracle.kt` byte-unchanged, SPEED-06 Validated
+- [x] Phase 47: JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04) — 3 plans (3/3 plans) — completed
+  2026-09-22, SC1 PASS/SC2 PASS/SC3 N/A/SC4 PASS (Phase 45's `0.95` slowdown measured to be an artifact of
+  an x86_64-under-Rosetta test JVM: the same byte-identical configuration measures
+  `CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` there and `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native
+  aarch64 JDK 21 with `--no-parallel`, N=9 per leg, zero sample overlap, both validity guards held,
+  `ARCH-RATIO-FLIPS: yes`; flake bar re-verified `REPEAT-GREEN-RUNS: 5` / `REPEAT-NEW-FLAKES: 0`; SC3 is
+  N/A because its "no genuine reduction" precondition did not occur), the named lever is the test JVM's
+  `os.arch`/JDK selection so the phase changed no repo file at all
+  (`SCOPE-NON-PLANNING-FILES-CHANGED: 0`, `SCOPE-GRADLE-PLUGIN-DIFF-LINES: 0`), and the win is published at
+  its real size — 0.198 s, `CEILING-FIXED-COST-FRACTION: 0.658`, and absorbed to
+  `P45-COMPARABLE-SPEEDUP-RATIO: 0.964` under the repo's default `org.gradle.parallel=true` —
+  SPEED-04 Validated
+
+Phase 48 (Configuration-Cache Full-Gate Fix, SPEED-05) is planned but NOT closed; it keeps this milestone
+in progress and owns its own entry here when it completes.
 
 Two independent, parallel tracks, neither touching the other's files: Documentation (Phases 42-43,
-`docs/*.md` only) and Test Suite Speed (Phases 44-46, `build.gradle.kts`/`gradle.properties`/test source
-under `kettle-testkit` and other modules only). Full goals, requirements, and success criteria for each
-phase are in `## Phase Details` below.
+`docs/*.md` only) and Test Suite Speed (Phases 44-48, `build.gradle.kts`/`gradle.properties`/test source
+under `kettle-testkit` and other modules only — Phase 47 is the exception that proves the rule: it closed
+its gap by measurement alone and touched nothing outside `.planning/`). Full goals, requirements, and
+success criteria for each phase are in `## Phase Details` below.
 
 ## Phase Details
 
@@ -190,7 +206,7 @@ phase are in `## Phase Details` below.
 **Goal**: A reader can trust `docs/ARCHITECTURE.md`, `docs/USAGE.md`, and `docs/MODULES.md` as an accurate
 description of Kettle as it exists after v1.5 — no stale module lists, no missing delivery layers, no
 outdated version pins (all three last touched 2026-09-12, before v1.5's own work landed).
-**Depends on**: Nothing (first phase of v1.6; runs in parallel with the Test Suite Speed track, Phases 44-46)
+**Depends on**: Nothing (first phase of v1.6; runs in parallel with the Test Suite Speed track, Phases 44-48)
 **Requirements**: DOCS-01, DOCS-02, DOCS-03
 **Success Criteria** (what must be TRUE):
   1. `docs/ARCHITECTURE.md` names all three generation paths (compiler-plugin, consumer-side, deferred
@@ -450,16 +466,37 @@ warmed, single-JVM methodology).
 **Plans**: 3 plans
 
 Plans:
-- [ ] 47-01-PLAN.md — Build the committed measurement harness (init scripts + profile/XML parsers), capture
+- [x] 47-01-PLAN.md — Build the committed measurement harness (init scripts + profile/XML parsers), capture
   which JDK really executes the tests, and take SC1's second measurement: the byte-unchanged committed
   configuration, sequential vs parallel, N=9 per leg on a native-architecture test JVM, plus the same
-  comparison on the auto-detected JDK as the control that identifies the variable (SPEED-04, wave 1)
-- [ ] 47-02-PLAN.md — The Phase-45-comparable leg under default Gradle parallelism, SC2's N=5
+  comparison on the auto-detected JDK as the control that identifies the variable (SPEED-04, wave 1) —
+  COMPLETE 2026-09-22: the probe read the Test task's own `javaLauncher` and found
+  `DEFAULT-TOOLCHAIN-ARCH: x86_64` on an `arm64` host; `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` (N=9 per leg,
+  order-balanced both directions, `ZERO-SAMPLE-OVERLAP: yes`, `SEQ-SUITESUM-OVER-SPAN-MAX: 0.993` /
+  `PAR-SUITESUM-OVER-SPAN-MAX: 7.956`, 3 discarded runs disclosed); the A/B control reproduced Phase 45's
+  number at `CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` with `SAME-CONFIG-BOTH-LEGS: yes` and
+  `ARCH-RATIO-FLIPS: yes` (`17209fcc`, `ab7e64be`, `a7f63f5e`, `bf7df56c`)
+- [x] 47-02-PLAN.md — The Phase-45-comparable leg under default Gradle parallelism, SC2's N=5
   zero-new-flakes repeat check on the named JVM, and the measured fixed-cost decomposition that states the
-  honest ceiling in seconds (SPEED-04, wave 2)
-- [ ] 47-03-PLAN.md — CLOSING: the git-computed scope and SC4 byte-unchanged proof plus the
+  honest ceiling in seconds (SPEED-04, wave 2) — COMPLETE 2026-09-22: under the repo's default
+  `org.gradle.parallel=true` the win is absorbed — `P45-COMPARABLE-SPEEDUP-RATIO: 0.964` with both validity
+  guards holding and `GRADLE-OVERLAP-START-SPREAD-MS: 52` showing all three test JVMs concurrent whatever
+  the JUnit5 mode; `REPEAT-GREEN-RUNS: 5` / `REPEAT-NEW-FLAKES: 0` across 225 classes / 2405 executions;
+  ceiling priced with two real instruments — `CEILING-FIXED-COST-FRACTION: 0.658`,
+  `CEILING-AMDAHL-MAX-RATIO: 1.356`, `CEILING-REALISED-SAVING-SECONDS: 0.198` (`b7c51b22`, `8cf44ffe`,
+  `e01f08c0`, `9d41ffe4`)
+- [x] 47-03-PLAN.md — CLOSING: the git-computed scope and SC4 byte-unchanged proof plus the
   default-toolchain green gate, `47-GATE-EVIDENCE.md`'s SC1-SC4 verdicts with the named lever and the
-  rejected alternatives, and the SPEED-04 bookkeeping call (SPEED-04, wave 3)
+  rejected alternatives, and the SPEED-04 bookkeeping call (SPEED-04, wave 3) — COMPLETE 2026-09-22: scope
+  proved from git over Phase 47's OWN commits (`SCOPE-NON-PLANNING-FILES-CHANGED: 0`,
+  `SCOPE-GRADLE-PLUGIN-DIFF-LINES: 0`, `SC4-LINE-NUMBER: 301` recorded not hardcoded, `SC4-LINE-INTACT: yes`,
+  `SCOPE-BOUNDARY-VIOLATIONS: 0`, `SCOPE-FOREIGN-COMMITS: 2` disclosed as Phase 48's), default-toolchain
+  gate PASS on the auto-detected x86_64 JDK (45 classes / 481 tests / 0 failures / 0 errors,
+  `GATE-CONFIG-CACHE-USED: no`), `47-GATE-EVIDENCE.md` renders SC1 PASS / SC2 PASS / SC3 N/A / SC4 PASS with
+  the lever named and five alternatives rejected on the record (including
+  `gradle/gradle-daemon-jvm.properties`, not created), SPEED-04 ticked Validated; one disclosed deviation —
+  the plan's own `.gradle.kts` scope globs needed a `.planning/` exclusion because this phase's committed
+  harness init scripts are themselves `*.init.gradle.kts` (`52912d2e`, `3baf9ce2`)
 
 ### Phase 48: Configuration-Cache Full-Gate Fix (SPEED-05)
 **Goal**: The real, deeper configuration-cache incompatibility Phase 45's own full blanket-gate run
@@ -510,8 +547,9 @@ Plans:
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
 (v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
 30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4, complete); 36 → 37 → 38 → 39 → 40 → 40.1 → 41 (v1.5, complete,
-SHIPPED 2026-09-17); 42 → 43 (v1.6 Documentation track); 44 → 45 → 46 (v1.6 Test Suite
-Speed track, parallel to the Documentation track, not sequential after it).
+SHIPPED 2026-09-17); 42 → 43 (v1.6 Documentation track); 44 → 45 → 46 → 47 → 48 (v1.6 Test Suite
+Speed track, parallel to the Documentation track, not sequential after it — 47 and 48 are the dedicated
+gap-closure phases for the two requirements Phase 45 left Pending).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -563,7 +601,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 3/3            | Complete    | 2026-09-17 |
 | 45. Test Execution Speedups                           | v1.6      | 4/4            | Complete    | 2026-09-22 |
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 3/3            | Complete    | 2026-09-22 |
-| 47. JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04) | v1.6      | 0/3            | Planned     | -          |
+| 47. JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04) | v1.6      | 3/3            | Complete    | 2026-09-22 |
 | 48. Configuration-Cache Full-Gate Fix (SPEED-05)      | v1.6      | 0/4            | Planned     | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -908,32 +946,45 @@ A10 (`AppliedIntRepo` `NoSuchMethodError`), `METALS-01`, `kettle-runtime`, and c
 explicitly deferred, tracked in PROJECT.md and `.planning/research/post-v1.4-candidates.md` /
 `unsupported-construct-triage.md`.
 
-**v1.6 "Docs & Test Speed" roadmap drafted 2026-09-17: 5 phases (42-46), 11/11 requirements mapped**
-(DOCS-01/02/03 → 42; DOCS-04/05 → 43; SPEED-01/02 → 44; SPEED-03/04/05 → 45; SPEED-06 → 46), zero
-orphaned requirements. Two independent, parallel tracks per this milestone's own design: Documentation
-(Phases 42-43, sequential — Phase 43's grounded audit builds on Phase 42's refreshed module inventory) and
-Test Suite Speed (Phases 44-46 — 44/45 sequential within the track to avoid concurrent `build.gradle.kts`
-edits, 46 fully parallel since it touches only one canary-gated `kettle-testkit` test class). SPEED-06 kept
-as its own dedicated phase, deliberately separated from SPEED-01/02/04/05's much lower-risk, mechanical
-changes, per the v1.5 test-speed research's own recommendation that any `dotc` `Context`-reuse spike be
-canary-gated and scoped to a single test class, never a repo-wide default. **Status as of 2026-09-22: ALL
-FIVE phases are CLOSED (42, 43, 44, 45, 46 — 18/18 plans complete), and both tracks are finished.** The
-Documentation track (42-43) closed with DOCS-01..05 all Validated. The Test Suite Speed track (44-46) closed
-with SPEED-01/02/03/06 Validated and SPEED-04/05 honestly Pending against named, measured gaps — 9/11
-requirements Validated, 2/11 Pending. Phase 46, the last of the milestone, closed 2026-09-22 having done
-exactly what a spike is for: the `ContextBase`-reuse mechanism was built, measured at 5.06x/5.79x faster per
-compile on the two Scala legs, and then REFUSED — both canaries went RED under reuse on both legs with
-dotc's own `[E007] Found: (Int, String) / Required: Int` on record, so `46-VERDICT.md` records
-`## Verdict: NO-GO`, nothing was adopted, `ScalaOracle.kt` is byte-unchanged and the mechanism is explicitly
-NOT applied repo-wide (see `46-GATE-EVIDENCE.md`'s `## Bookkeeping call`). A well-evidenced NO-GO was named
-in advance as an acceptable, complete outcome for this phase, and that is what it produced.
+**v1.6 "Docs & Test Speed" roadmap drafted 2026-09-17: 5 phases (42-46), extended 2026-09-22 to 7 phases
+(42-48) by the milestone audit, 11/11 requirements mapped** (DOCS-01/02/03 → 42; DOCS-04/05 → 43;
+SPEED-01/02 → 44; SPEED-03 → 45; SPEED-06 → 46; SPEED-04 → 47; SPEED-05 → 48), zero orphaned requirements.
+Two independent, parallel tracks per this milestone's own design: Documentation (Phases 42-43, sequential —
+Phase 43's grounded audit builds on Phase 42's refreshed module inventory) and Test Suite Speed
+(Phases 44-48 — 44/45 sequential within the track to avoid concurrent `build.gradle.kts` edits, 46 fully
+parallel since it touches only one canary-gated `kettle-testkit` test class, and 47/48 added as dedicated
+gap-closure phases for the two requirements Phase 45 left Pending). SPEED-06 kept as its own dedicated
+phase, deliberately separated from SPEED-01/02/04/05's much lower-risk, mechanical changes, per the v1.5
+test-speed research's own recommendation that any `dotc` `Context`-reuse spike be canary-gated and scoped to
+a single test class, never a repo-wide default. **Status as of 2026-09-22: SIX phases are CLOSED (42, 43,
+44, 45, 46, 47 — 21/21 plans complete) and one remains open (48, 4 plans planned).** The Documentation
+track (42-43) closed with DOCS-01..05 all Validated. Phase 46 closed 2026-09-22 having done exactly what a
+spike is for: the `ContextBase`-reuse mechanism was built, measured at 5.06x/5.79x faster per compile on the
+two Scala legs, and then REFUSED — both canaries went RED under reuse on both legs with dotc's own
+`[E007] Found: (Int, String) / Required: Int` on record, so `46-VERDICT.md` records `## Verdict: NO-GO`,
+nothing was adopted, `ScalaOracle.kt` is byte-unchanged and the mechanism is explicitly NOT applied
+repo-wide (see `46-GATE-EVIDENCE.md`'s `## Bookkeeping call`). A well-evidenced NO-GO was named in advance
+as an acceptable, complete outcome for that phase, and that is what it produced.
 
-Still open in v1.6, and deliberately so: SPEED-04 (the JUnit5 class-level parallel configuration is real,
-correctly scoped and flake-free, but measured `PARALLEL-SPEEDUP-RATIO: 0.95`, a ~5% slowdown, where its
-gating SC2 requires a measured reduction) and SPEED-05 (the configuration cache is `GATE-CC-OPTIN-MODE:
-flag-only` after a repo-wide opt-in was proved to break `./gradlew check` on every fresh checkout, and
-`:kettle-gradle-plugin:test` still cannot be stored in it) — both from Phase 45, both with ranked follow-ups
-in that phase's `deferred-items.md`. The milestone itself is NOT yet marked shipped: that is the
-milestone-close lifecycle's call (audit → complete → cleanup), not any phase's.
+Phase 47 (JUnit5 Parallel Wall-Clock Gap Closure) closed 2026-09-22 and moved SPEED-04 from Pending to
+Validated — 10/11 requirements Validated, 1/11 Pending. It closed its gap by measurement alone, changing no
+repo file at all (`SCOPE-NON-PLANNING-FILES-CHANGED: 0`): Phase 45's blocking `PARALLEL-SPEEDUP-RATIO: 0.95`
+is now measured to be an artifact of the architecture of the JVM the tests execute on. The same
+byte-identical configuration measures `CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` on the auto-detected
+x86_64-under-Rosetta JDK and `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native aarch64 JDK 21
+(`ARCH-RATIO-FLIPS: yes`, N=9 per leg, zero sample overlap, both validity guards held), with
+`REPEAT-GREEN-RUNS: 5` / `REPEAT-NEW-FLAKES: 0` at Phase 45's own flake bar. The tick is published with its
+limits attached rather than as a blanket claim: the absolute saving is 0.198 s,
+`CEILING-FIXED-COST-FRACTION: 0.658` caps any scheduling lever at `CEILING-AMDAHL-MAX-RATIO: 1.356`, and
+under this repo's default `org.gradle.parallel=true` the win is absorbed by Gradle's own project-level
+scheduler (`P45-COMPARABLE-SPEEDUP-RATIO: 0.964`, `GRADLE-OVERLAP-START-SPREAD-MS: 52`). Measured on one
+development host; not measured on CI. See `47-GATE-EVIDENCE.md` (SC1 PASS / SC2 PASS / SC3 N/A / SC4 PASS).
+
+Still open in v1.6: SPEED-05, owned by Phase 48 (Configuration-Cache Full-Gate Fix, 4 plans planned, not
+started) — the configuration cache is `GATE-CC-OPTIN-MODE: flag-only` after a repo-wide opt-in was proved
+to break `./gradlew check` on every fresh checkout, and `:kettle-gradle-plugin:test` still cannot be stored
+in it, with ranked follow-ups in Phase 45's `deferred-items.md`. The milestone itself is NOT yet marked
+shipped, and cannot be until Phase 48 closes: that is the milestone-close lifecycle's call
+(audit → complete → cleanup), not any phase's.
 (Note: this roadmap file's own trailing `</content>` stray artifact, pre-existing from an earlier session,
 was removed here in favor of this real closing paragraph.)

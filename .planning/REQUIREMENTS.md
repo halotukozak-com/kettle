@@ -48,13 +48,24 @@ Two independent tracks, intended to run in parallel — neither touches the othe
   (`FLAKE-REPEAT-GREEN-RUNS: 5`, `FLAKE-REPEAT-TARGETNAME-FAILURES: 0`), plus
   `GATE-TARGETNAME-FAILURES: 0` across a full both-legs blanket gate — the first gate in this project's
   history in which that class is green on both legs with no re-run (45-GATE-EVIDENCE.md, SC1).
-- [ ] **SPEED-04**: JUnit5 parallel test execution is enabled for `kettle-model`/`kettle-mapper`/
+- [x] **SPEED-04**: JUnit5 parallel test execution is enabled for `kettle-model`/`kettle-mapper`/
   `kettle-metadata-frontend`, with `kettle-gradle-plugin` and `kettle-testkit`/`kettle-compiler-plugin`
   explicitly excluded per their own documented reasons
-  — Pending: the configuration is real, correctly scoped and provably engaging, and its N=5 repeat check
-  found zero new flakes, but its gating criterion SC2 is PARTIAL because the measured
-  `PARALLEL-SPEEDUP-RATIO: 0.95` is a ~5% slowdown where SC2 requires a real measured reduction
-  (45-GATE-EVIDENCE.md, SC2).
+  — Validated (47-GATE-EVIDENCE.md, SC1 PASS / SC2 PASS / SC3 N/A / SC4 PASS): Phase 45's blocking
+  `PARALLEL-SPEEDUP-RATIO: 0.95` was measured to be conditional on the architecture of the JVM the tests
+  execute on, and the condition was controlled and A/B-proved. On a native aarch64 JDK 21 with Gradle
+  project-level parallelism held off, `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` (N=9 per leg,
+  `ZERO-SAMPLE-OVERLAP: yes`, both validity guards held: `SEQ-SUITESUM-OVER-SPAN-MAX: 0.993`,
+  `PAR-SUITESUM-OVER-SPAN-MAX: 7.956`), against `CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` on the
+  auto-detected x86_64-under-Rosetta JDK — `ARCH-RATIO-FLIPS: yes`, same byte-identical configuration both
+  legs. Flake bar re-verified at Phase 45's own N: `REPEAT-GREEN-RUNS: 5`, `REPEAT-NEW-FLAKES: 0`. The
+  lever is the test JVM's `os.arch`/JDK selection (`JAVA_HOME`), so the repo carries zero diff —
+  `SCOPE-NON-PLANNING-FILES-CHANGED: 0`, `SCOPE-GRADLE-PLUGIN-DIFF-LINES: 0`, `SC4-LINE-INTACT: yes`.
+  Scoped honestly and not to be over-read: the absolute saving is 0.198 s per three-module run,
+  `CEILING-FIXED-COST-FRACTION: 0.658` caps any scheduling lever at `CEILING-AMDAHL-MAX-RATIO: 1.356`,
+  and under this repo's default `org.gradle.parallel=true` the win is absorbed by Gradle's own scheduler
+  (`P45-COMPARABLE-SPEEDUP-RATIO: 0.964`, `GRADLE-OVERLAP-START-SPREAD-MS: 52`). Measured on one
+  development host; not measured on CI.
 - [ ] **SPEED-05**: Gradle `configuration-cache` is enabled and verified compatible with the project's
   custom purity-check tasks and `jvmArgumentProviders`/`systemProperty` blocks
   — Pending: all 18 problems Gradle's own report named are fixed and every named construct was verified
@@ -125,20 +136,36 @@ Which phases cover which requirements. Filled during roadmap creation.
 | SPEED-01 | Phase 44 | Validated |
 | SPEED-02 | Phase 44 | Validated |
 | SPEED-03 | Phase 45 | Validated |
-| SPEED-04 | Phase 47 | Pending |
+| SPEED-04 | Phase 47 | Validated |
 | SPEED-05 | Phase 48 | Pending |
 | SPEED-06 | Phase 46 | Validated |
 
 **Coverage:**
 - v1 requirements: 11 total
-- Validated: 9/11 (DOCS-01, DOCS-02, DOCS-03, DOCS-04, DOCS-05, SPEED-01, SPEED-02, SPEED-03, SPEED-06)
-- Pending: 2/11 (SPEED-04, SPEED-05)
+- Validated: 10/11 (DOCS-01, DOCS-02, DOCS-03, DOCS-04, DOCS-05, SPEED-01, SPEED-02, SPEED-03, SPEED-04,
+  SPEED-06)
+- Pending: 1/11 (SPEED-05)
 - Mapped to phases: 11/11 ✓
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-09-17*
-*Last updated: 2026-09-22 after the v1.6 milestone audit (`v1.6-MILESTONE-AUDIT.md`, status `tech_debt`)
+*Last updated 2026-09-22 after Phase 47 (JUnit5 Parallel Wall-Clock Gap Closure) closed — SPEED-04 ticked
+Validated in `47-GATE-EVIDENCE.md` (SC1 `## Verdict: PASS`, SC2 `## Verdict: PASS`, SC3 `## Verdict: N/A`
+— its "if no genuine reduction is achievable" precondition did not occur — SC4 `## Verdict: PASS`). The
+gap that kept it Pending was its gating criterion SC2, not its own wording: Phase 45's
+`PARALLEL-SPEEDUP-RATIO: 0.95` is now measured to be an artifact of an x86_64-under-Rosetta test JVM
+(`CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` reproduces it; `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native
+aarch64 JDK flips it, `ARCH-RATIO-FLIPS: yes`), with `REPEAT-GREEN-RUNS: 5` / `REPEAT-NEW-FLAKES: 0` at
+Phase 45's own flake bar. The phase changed no repo file at all
+(`SCOPE-NON-PLANNING-FILES-CHANGED: 0`). The tick is scoped, and the scope travels with it in the
+requirement's own note: 0.198 s absolute, `CEILING-FIXED-COST-FRACTION: 0.658`, and
+`P45-COMPARABLE-SPEEDUP-RATIO: 0.964` under the repo's default `org.gradle.parallel=true`, where Gradle's
+project-level parallelism and JUnit5's class-level parallelism contend for the same cores. `[x]` count:
+9 -> 10, exactly the one requirement this plan intentionally ticked. SPEED-05 is untouched by this phase —
+neither its requirement bullet nor its traceability row — and remains Phase 48's. All three planning files
+were hand-edited; no `gsd-tools` state/roadmap/requirements-mutating subcommand was invoked. Previously
+updated: 2026-09-22 after the v1.6 milestone audit (`v1.6-MILESTONE-AUDIT.md`, status `tech_debt`)
 — user chose to close the debt rather than accept it before completing the milestone. SPEED-04's and
 SPEED-05's traceability rows re-pointed from Phase 45 to two new dedicated gap-closure phases (Phase 47:
 JUnit5 Parallel Wall-Clock Gap Closure; Phase 48: Configuration-Cache Full-Gate Fix) added to
