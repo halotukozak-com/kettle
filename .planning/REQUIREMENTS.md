@@ -125,8 +125,8 @@ Which phases cover which requirements. Filled during roadmap creation.
 | SPEED-01 | Phase 44 | Validated |
 | SPEED-02 | Phase 44 | Validated |
 | SPEED-03 | Phase 45 | Validated |
-| SPEED-04 | Phase 45 | Pending |
-| SPEED-05 | Phase 45 | Pending |
+| SPEED-04 | Phase 47 | Pending |
+| SPEED-05 | Phase 48 | Pending |
 | SPEED-06 | Phase 46 | Validated |
 
 **Coverage:**
@@ -138,7 +138,13 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 ---
 *Requirements defined: 2026-09-17*
-*Last updated: 2026-09-22 after Phase 46 (dotc Context-Reuse Canary Spike — High-Risk, Canary-Gated)
+*Last updated: 2026-09-22 after the v1.6 milestone audit (`v1.6-MILESTONE-AUDIT.md`, status `tech_debt`)
+— user chose to close the debt rather than accept it before completing the milestone. SPEED-04's and
+SPEED-05's traceability rows re-pointed from Phase 45 to two new dedicated gap-closure phases (Phase 47:
+JUnit5 Parallel Wall-Clock Gap Closure; Phase 48: Configuration-Cache Full-Gate Fix) added to
+`ROADMAP.md`. Both requirements remain `[ ]`/Pending — no checkbox change, only the owning phase changed;
+Coverage counts unchanged (9/11 Validated, 2/11 Pending) until those phases close.*
+*Last updated 2026-09-22 after Phase 46 (dotc Context-Reuse Canary Spike — High-Risk, Canary-Gated)
 closed — SPEED-06 ticked Validated in `46-GATE-EVIDENCE.md` (SC1 `## Verdict: PASS`, SC2 `## Verdict: PASS`,
 SC3 `## Verdict: PARTIAL`, SC4 `## Verdict: PASS`), with the spike's own recorded verdict being
 `## Verdict: NO-GO` (`46-VERDICT.md`). The requirement's own literal wording asks for a canary-gated spike,

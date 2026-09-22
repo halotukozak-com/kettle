@@ -422,6 +422,60 @@ Plans:
   ticked Validated; one disclosed finding — the plan's own `'kettle-*/src/{main,test}'` git pathspecs are a
   false negative on git 2.47.0 and were recomputed with corrected globs
 
+### Phase 47: JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04)
+**Goal**: A real, measured wall-clock reduction is achieved for `kettle-model`/`kettle-mapper`/
+`kettle-metadata-frontend`'s test execution — either by finding a genuine lever that makes JUnit5
+class-level parallelism actually pay off at these three modules' current test-suite sizes, or by
+conclusively determining (via a second, independently-designed measurement) that no such lever exists at
+today's suite sizes, and recording that honestly rather than leaving SC2 unresolved. Does not expand the
+three-module scope Phase 45 locked in, and does not touch `kettle-gradle-plugin`'s sequential exclusion.
+**Depends on**: Phase 45 (inherits its JUnit5-parallel configuration and `45-GATE-EVIDENCE.md`'s SC2
+measurement — `PARALLEL-SPEEDUP-RATIO: 0.95` on the Test-task-own-duration metric, order-balanced,
+warmed, single-JVM methodology).
+**Requirements**: SPEED-04
+**Success Criteria** (what must be TRUE):
+  1. A real, measured wall-clock comparison (following or improving on 45-02's own order-balanced/warmed
+     methodology) shows either a genuine reduction for the three target modules' test execution, or
+     definitively rules one out via a second, materially different measurement approach (not just a
+     re-run of the same method hoping for a different number).
+  2. If a genuine reduction is found: the specific lever (worker count, `forkEvery`, JVM args, or similar)
+     is named, implemented, and re-verified with N=5 repeat-execution showing zero new flakes, matching
+     Phase 45's own flake-safety bar.
+  3. If no genuine reduction is achievable: this is recorded as an honest, well-evidenced finding (not a
+     forced tick), with the specific reason (workload too small for thread-pool overhead to pay off, or
+     whatever the real measurement shows) — "measured, not forced" applies to a NO result here exactly as
+     it did to Phase 46's NO-GO.
+  4. `kettle-gradle-plugin`'s sequential exclusion (`build.gradle.kts:301`,
+     `systemProperty("junit.jupiter.execution.parallel.enabled", "false")`) remains byte-unchanged.
+**Plans**: TBD
+
+### Phase 48: Configuration-Cache Full-Gate Fix (SPEED-05)
+**Goal**: The real, deeper configuration-cache incompatibility Phase 45's own full blanket-gate run
+surfaced in `:kettle-gradle-plugin:test` — a `jvmArgumentProviders` field (`$kettleConsumerToolFiles`)
+that cannot survive configuration-cache serialization because it depends on `kettleConsumerTool`
+resolving a not-yet-published unique-Maven-snapshot artifact under full multi-project task ordering — is
+fixed at its root, verified by a real, clean, both-legs full blanket-gate run with a **persistent**
+configuration-cache opt-in that survives a fresh checkout.
+**Depends on**: Phase 45 (inherits its 18-problem fix set and the flag-only opt-in state —
+`GATE-CC-OPTIN-MODE: flag-only` in `gradle.properties`, plus the exact failure mode captured in
+`45-GATE-EVIDENCE.md` and `.gate-worktrees/logs/{lts,latest}.log`'s real `BUILD FAILED` transcripts).
+**Requirements**: SPEED-05
+**Success Criteria** (what must be TRUE):
+  1. `kettleConsumerTool`'s classpath is sourced in a way that does not depend on execution-time
+     resolution of a published Maven coordinate from `build/kettle-test-repo` (e.g. a file collection
+     captured at configuration time, or an explicit dependency on the already-built project output) —
+     named and implemented as a real, working fix, not a workaround that masks the symptom.
+  2. A real, forced-execution `check --configuration-cache --rerun-tasks` run across the full project
+     (not just `:kettle-gradle-plugin`) reports zero configuration-cache problems.
+  3. `org.gradle.configuration-cache=true` is persisted in `gradle.properties` and survives a **real,
+     both-legs full blanket-gate run** (`scripts/blanket-gate.sh` with `--configuration-cache` in
+     `KETTLE_GATE_GRADLE_ARGS`) with `OVERALL: PASS` on both legs — the exact invocation that failed
+     during Phase 45's own attempt.
+  4. A second consecutive real invocation of the same gate genuinely reuses the configuration cache
+     (`Reusing configuration cache.` in the log, not a rejected-and-rebuilt entry) — closing SC4's own
+     unresolved FAIL from Phase 45.
+**Plans**: TBD
+
 ## Progress
 
 **Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
@@ -480,6 +534,8 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 3/3            | Complete    | 2026-09-17 |
 | 45. Test Execution Speedups                           | v1.6      | 4/4            | Complete    | 2026-09-22 |
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 3/3            | Complete    | 2026-09-22 |
+| 47. JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04) | v1.6      | 0/TBD          | Not started | -          |
+| 48. Configuration-Cache Full-Gate Fix (SPEED-05)      | v1.6      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
