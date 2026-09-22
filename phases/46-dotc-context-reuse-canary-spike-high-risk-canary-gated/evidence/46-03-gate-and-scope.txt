@@ -1,0 +1,377 @@
+Phase 46 Plan 03 -- Task 1 -- THE GIT-COMPUTED SC2 SCOPE PROOF AND THE BOTH-LEGS PHASE GATE
+============================================================================================
+
+Measured: 2026-09-22T11:26:00Z .. 2026-09-22T11:36:02Z (UTC)
+Git HEAD sha: 0aeacb862b048b51a52c4984b5a62cb22c989e06
+Base sha: 82b72a2b
+Gradle: 9.6.1 (Kotlin 2.3.21) · Java: OpenJDK 21.0.10 (Homebrew, launcher and daemon) · OS/arch: Mac OS X 27.0 x86_64 (Gradle's own report), Darwin 27.0.0 arm64 host
+
+Every SCOPE- number below is the output of a command shown in full, run against the code-scope base sha
+`82b72a2b` (`docs(46): research dotc Context-reuse seam, leakage canaries, and timings`). Nothing here is
+asserted from memory or carried over from a plan's expectation.
+
+## Frozen boundary
+
+  $ git rev-parse HEAD
+  0aeacb862b048b51a52c4984b5a62cb22c989e06
+
+  $ git status --porcelain
+  (empty)
+
+  $ git log --oneline 82b72a2b..HEAD
+  0aeacb86 docs(46-02): complete the canary evidence and wall-clock measurement plan
+  c8e72665 test(46-02): record the order-balanced wall-clock comparison on both Scala legs
+  f1113bfb test(46-02): add the order-balanced, warmed, single-JVM Context-strategy benchmark
+  6036cf6e test(46-02): record the canary red/green pair on both Context strategies and both Scala legs
+  f5a528ce docs(46-01): complete the Context-reuse mechanism and canaries plan
+  520ce1b7 test(46-01): add canary 2 for classpath-shadowing by a stale source symbol
+  a8761fc6 test(46-01): add canary 1 for cross-compile symbol leakage
+  e0704009 test(46-01): build the dotc ContextBase-reuse mechanism and its smoke proof
+  eecc3d39 docs(46): add the missing Phase 46 validation architecture
+  6a8ed4c4 docs(46): make plan 46-03's verdict gates follow evidence, fix stale sha
+  f9d8b070 docs(46): fix plan 46-02's stale bookkeeping sha and chain-breaking greps
+  16f523d9 docs(46): share one dotc classloader across ContextReuseOracle instances
+  826bc4f9 docs(46): plan the dotc Context-reuse canary spike into 3 waves
+
+  $ git diff --stat 82b72a2b..HEAD
+   .planning/ROADMAP.md                               |  23 +-
+   .../46-01-PLAN.md                                  | 582 +++++++++++++++++++++
+   .../46-01-SUMMARY.md                               | 160 ++++++
+   .../46-02-PLAN.md                                  | 465 ++++++++++++++++
+   .../46-02-SUMMARY.md                               | 211 ++++++++
+   .../46-03-PLAN.md                                  | 550 +++++++++++++++++++
+   .../46-VALIDATION.md                               | 119 +++++
+   .../evidence/46-02-canary-modes.txt                | 289 ++++++++++
+   .../evidence/46-02-timing.txt                      | 213 ++++++++
+   kettle-testkit/build.gradle.kts                    |  11 +
+   .../kettle/testkit/spike/ContextReuseCanaryTest.kt | 382 ++++++++++++++
+   .../dev/kettle/testkit/spike/ContextReuseOracle.kt | 171 ++++++
+   12 files changed, 3172 insertions(+), 4 deletions(-)
+
+  $ git diff --name-only 82b72a2b..HEAD
+  .planning/ROADMAP.md
+  .planning/phases/46-dotc-context-reuse-canary-spike-high-risk-canary-gated/46-01-PLAN.md
+  .planning/phases/46-dotc-context-reuse-canary-spike-high-risk-canary-gated/46-01-SUMMARY.md
+  .planning/phases/46-dotc-context-reuse-canary-spike-high-risk-canary-gated/46-02-PLAN.md
+  .planning/phases/46-dotc-context-reuse-canary-spike-high-risk-canary-gated/46-02-SUMMARY.md
+  .planning/phases/46-dotc-context-reuse-canary-spike-high-risk-canary-gated/46-03-PLAN.md
+  .planning/phases/46-dotc-context-reuse-canary-spike-high-risk-canary-gated/46-VALIDATION.md
+  .planning/phases/46-dotc-context-reuse-canary-spike-high-risk-canary-gated/evidence/46-02-canary-modes.txt
+  .planning/phases/46-dotc-context-reuse-canary-spike-high-risk-canary-gated/evidence/46-02-timing.txt
+  kettle-testkit/build.gradle.kts
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseOracle.kt
+
+Twelve files. Nine of them are `.planning/**`. The three outside `.planning/**` are the two new spike test
+sources and one build file.
+
+### A git pathspec correction, disclosed rather than hidden
+
+The plan prescribes the pathspecs `'kettle-*/src/main'` and `'kettle-*/src/test'`. Both return EMPTY on
+git 2.47.0 -- including for `src/test`, where two files demonstrably DID change. The cause is git's own
+wildmatch: a pathspec containing a wildcard is matched against the whole path with `*` not crossing `/`, and
+it is not treated as a directory prefix the way a literal path is. So `kettle-*/src/test` does not match
+`kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt`.
+
+Measured directly, so the correction is not taken on trust:
+
+  $ git diff --name-only 82b72a2b..HEAD -- 'kettle-*/src/test'
+  (empty)                                     <-- the plan's literal pathspec: a FALSE negative
+
+  $ git diff --name-only 82b72a2b..HEAD -- 'kettle-*/src/test/*'
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseOracle.kt
+
+  $ git diff --name-only 82b72a2b..HEAD -- ':(glob)kettle-*/src/test/**'
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseOracle.kt
+
+  $ git diff --name-only 82b72a2b..HEAD -- 'kettle-testkit/src/test'
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseOracle.kt
+
+This matters MORE for the `src/main` claim than for `src/test`, because there the broken pathspec returns
+the answer the phase wants for the wrong reason. `SCOPE-MAIN-SRC-FILES-CHANGED: 0` below is therefore
+computed with the corrected pathspec, where an empty result is a real result:
+
+  $ git diff --name-only 82b72a2b..HEAD -- 'kettle-*/src/main/*'
+  (empty)
+
+  $ git diff --name-only 82b72a2b..HEAD -- 'kettle-*/src/*'
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseOracle.kt
+
+Across every `kettle-*` module, EVERY source file this phase touched is one of the two new spike test files.
+Zero production source changed anywhere in the repository. (The same correction applies retroactively to
+`46-01-SUMMARY.md`'s own `'kettle-*/src/main'` scope check: its conclusion was right, its command could not
+have detected a counterexample. Recorded here so the claim rests on a command that can fail.)
+
+  $ git diff --name-only 82b72a2b..HEAD -- '*.gradle.kts' 'gradle.properties'
+  kettle-testkit/build.gradle.kts
+
+This pathspec has no `/` after the wildcard and is matched against basenames correctly, so it needs no
+correction -- confirmed by it returning a non-empty result for the one build file that really changed, and
+by the full `--name-only` listing above containing no other `*.gradle.kts` and no `gradle.properties`.
+
+## ScalaOracle.kt
+
+  $ git diff 82b72a2b..HEAD -- kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaOracle.kt | wc -l
+  0
+
+Zero lines of diff output means the file has no diff at all against the base: `ScalaOracle.kt` is
+byte-unchanged across the whole phase. This is the load-bearing half of SC2. `ScalaOracle` is the single
+place where every other test class in the repository gets its dotc `Context` -- it creates a fresh
+`ContextBase` per `compile()` call, and it still does. There are 226 `compile` call sites under `kettle-*/src`
+(`grep -rn 'ScalaOracle\.compile\|oracle\.compile(' --include='*.kt' kettle-*/src | wc -l`) across 153 files
+that reference `ScalaOracle`; not one of them observes any behaviour change from this phase, because the code
+they call is identical to what it was at `82b72a2b`.
+
+## Other test classes
+
+SC2's clause "no other test class's `Context` management changed" is checked two ways: by naming every other
+`@TestInstance(PER_CLASS)` class in the tree and showing each absent from this phase's diff, and by the
+`ScalaOracle.kt` byte-identity above (which is where every one of them actually gets its `Context`).
+
+  $ grep -rln 'TestInstance' --include='*.kt' . | grep -v '/build/' | grep -v '.claude/worktrees'
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataEnumSealedDifferentialTest.kt
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DifferentialEquivalenceTest.kt
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FidelityReachDifferentialTest.kt
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassDifferentialTest.kt
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/NestedClassifierDifferentialTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/TargetNameSpikeTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt
+
+Eight classes carry `@TestInstance(TestInstance.Lifecycle.PER_CLASS)`. One of them --
+`spike/ContextReuseCanaryTest.kt` -- is this phase's own new class. The other SEVEN are:
+
+  1. kettle-compiler-plugin .../DataEnumSealedDifferentialTest.kt
+  2. kettle-compiler-plugin .../DifferentialEquivalenceTest.kt
+  3. kettle-compiler-plugin .../FidelityReachDifferentialTest.kt
+  4. kettle-compiler-plugin .../InnerClassDifferentialTest.kt
+  5. kettle-compiler-plugin .../NestedClassifierDifferentialTest.kt
+  6. kettle-testkit .../consumer/Http4kConsumerProofTest.kt
+  7. kettle-testkit .../consumer/TargetNameSpikeTest.kt
+
+None of the seven appears in `git diff --name-only 82b72a2b..HEAD` (reproduced in full under
+`## Frozen boundary` above -- the only two `.kt` paths in it are `spike/ContextReuseCanaryTest.kt` and
+`spike/ContextReuseOracle.kt`). So `SCOPE-PRE-EXISTING-TEST-CLASSES-CHANGED: 0`.
+
+Reachability, the other direction:
+
+  $ grep -rl 'ContextReuseOracle' kettle-testkit/src
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseOracle.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/spike/ContextReuseCanaryTest.kt
+
+The reuse mechanism is named by exactly two files: the one that defines it and the one `@TestInstance(PER_CLASS)`
+class that uses it. It is `internal` and lives in `kettle-testkit`'s own test source set, which no other module
+compiles against, so no other class in the repository can reach it even by accident.
+
+Note: `.claude/worktrees/agent-a11cad7520f52a5f4/` also contains five of the above `@TestInstance` files. That
+path is a leftover agent worktree, excluded from the repository by `.git/info/exclude:11`
+(`**/.claude/worktrees/`) -- it is not part of the tracked tree and is filtered out of the grep above.
+
+## kettle-testkit/build.gradle.kts diff
+
+  $ git diff 82b72a2b..HEAD -- kettle-testkit/build.gradle.kts
+  diff --git a/kettle-testkit/build.gradle.kts b/kettle-testkit/build.gradle.kts
+  index 73b3659d..f9ee5831 100644
+  --- a/kettle-testkit/build.gradle.kts
+  +++ b/kettle-testkit/build.gradle.kts
+  @@ -756,6 +756,17 @@ dependencies {
+
+   tasks.test {
+       useJUnitPlatform()
+  +    // Context-reuse spike switch. Defaults keep the committed suite green and cheap: per-compile
+  +    // ContextBase isolation (what ScalaOracle already does) and no benchmark. `providers.gradleProperty`
+  +    // rather than `findProperty` so the value is a configuration-cache-safe value source.
+  +    val contextReuseMode = providers.gradleProperty("kettleContextReuseMode").getOrElse("isolated")
+  +    val contextReuseBench = providers.gradleProperty("kettleContextReuseBench").getOrElse("false")
+  +    val contextReuseOut = layout.buildDirectory
+  +        .file("reports/context-reuse/bench-$scalaTestVersion.txt")
+  +        .get().asFile.absolutePath
+  +    systemProperty("kettle.spike.contextReuse.mode", contextReuseMode)
+  +    systemProperty("kettle.spike.contextReuse.bench", contextReuseBench)
+  +    systemProperty("kettle.spike.contextReuse.out", contextReuseOut)
+       inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
+       inputs.files(toyFixtureJar).withPropertyName("toyFixtureJar")
+       inputs.files(coreFixtureJar).withPropertyName("coreFixtureJar")
+
+Eleven added lines, zero deleted. The change adds three `systemProperty` entries (plus the three local `val`s
+that compute them and a three-line comment) to `tasks.test` and nothing else: the surrounding
+`inputs.files(...)` declarations, the `jvmArgumentProviders` block and the `testLogging` block are all
+outside the hunk and are byte-unchanged, which the unified diff's own context lines and the single `@@` hunk
+header together demonstrate. All three properties default to the status quo (`isolated`, `false`), so a
+checkout with no flags behaves exactly as it did at `82b72a2b`.
+
+## Gate scope rationale
+
+This phase's gate is three module test tasks, not `scripts/blanket-gate.sh`. The reason is REACH, and it is
+worth stating rather than leaving a smaller gate unexplained.
+
+- The one build file that changed adds `systemProperty` lines to the `:kettle-testkit:test` task ONLY. No
+  other module's test task is reconfigured by this phase -- `SCOPE-BUILD-FILES-CHANGED: 1`, and that file is
+  `kettle-testkit/build.gradle.kts`, whose entire diff is quoted above and lies inside `tasks.test`.
+- The two new source files live in `kettle-testkit`'s own TEST source set, which no other module compiles
+  against. They are `internal`, and `grep -rl 'ContextReuseOracle' kettle-testkit/src` returns exactly those
+  two files.
+- `ScalaOracle.kt` -- the one piece of `kettle-testkit/src/main` every downstream consumer actually uses -- is
+  byte-unchanged (`SCOPE-SCALAORACLE-DIFF-LINES: 0`).
+
+`:kettle-tasty-emitter:test` and `:kettle-metadata-frontend:test` are therefore belt-and-braces, not a
+necessity: they are the two heaviest consumers of `kettle-testkit`'s published test surface, so if the
+`kettle-testkit` test-fixture/oracle surface had moved, they are where it would show first.
+
+Explicitly NOT claimed: that those two are the only consumers of `:kettle-testkit`. That would be false.
+`:kettle-compiler-plugin` (`kettle-compiler-plugin/build.gradle.kts:50`), `:kettle-gradle-plugin`
+(`kettle-gradle-plugin/build.gradle.kts:166`) and `:kettle-consumer` (fixture-element configurations) consume
+it as well. The argument above does not need them to be excluded, because it does not rest on the consumer
+count -- it rests on nothing having changed for a consumer to observe.
+
+Contrast with Phase 45's closing plan, which ran the full `scripts/blanket-gate.sh` (about 54 minutes,
+`45-GATE-EVIDENCE.md`). That phase's frozen boundary was SIX `build.gradle.kts` files plus `gradle.properties`
+-- including a repo-wide `org.gradle.configuration-cache=true` opt-in that turned out to break `./gradlew
+check` on every fresh checkout. A repo-wide build-configuration change needs a repo-wide gate. Eleven added
+lines inside one module's `tasks.test`, defaulting to the status quo, does not.
+
+Escalation rule, stated and then discharged: if any file outside {the two new spike files,
+`kettle-testkit/build.gradle.kts`, `.planning/**`} had appeared in the diff, this gate would have escalated
+to `scripts/blanket-gate.sh` before any verdict was written. `SCOPE-BOUNDARY-VIOLATIONS: 0` -- it did not.
+
+No `--configuration-cache` was passed to either leg. `GATE-CC-OPTIN-MODE: flag-only` after Phase 45, and
+Phase 45 measured `:kettle-gradle-plugin:test` failing at cache-store time on a fresh checkout.
+
+## Gate -- latest leg
+
+  $ ./gradlew :kettle-testkit:test :kettle-tasty-emitter:test :kettle-metadata-frontend:test \
+      --rerun-tasks --console=plain
+  START 2026-09-22T11:28:38Z
+  END   2026-09-22T11:32:13Z
+  exit status: 0
+
+Build result, verbatim:
+
+  BUILD SUCCESSFUL in 3m 35s
+  63 actionable tasks: 63 executed
+
+`63 executed`, `0 from cache`: `grep -c FROM-CACHE` over this leg's full console log returns `0`. This is the
+hazard plan 46-02 recorded (`org.gradle.caching=true` at `gradle.properties:3` can serve
+`:kettle-testkit:test` `FROM-CACHE`); `--rerun-tasks` defeated it here and no `--rerun` fallback was needed.
+
+Counts read from the JUnit XML (`<module>/build/test-results/test/TEST-*.xml`), never from console grep --
+`testcase` elements counted, `failures`/`errors`/`skipped` attributes summed per module:
+
+| Module                  | Test classes | Tests | Failures | Errors | Skipped |
+| ----------------------- | ------------ | ----- | -------- | ------ | ------- |
+| kettle-testkit          | 50           | 244   | 0        | 0      | 1       |
+| kettle-tasty-emitter    | 59           | 506   | 0        | 0      | 0       |
+| kettle-metadata-frontend| 15           | 88    | 0        | 0      | 0       |
+| **TOTAL**               | **124**      | **838** | **0**  | **0**  | **1**   |
+
+The single skip is attributed, not assumed: the only XML containing a `<skipped` element is
+`kettle-testkit/build/test-results/test/TEST-dev.kettle.testkit.spike.ContextReuseCanaryTest.xml`, and the
+skipped testcase is `wall clock - per-compile ContextBase versus shared ContextBase`, this phase's own
+`@EnabledIfSystemProperty`-gated benchmark. It is skipped by design when `-PkettleContextReuseBench` is
+absent, which it is here. The class's other three testcases -- the smoke test and both canaries -- all ran
+and all PASSED, in the committed default (isolated) mode.
+
+## Gate -- LTS leg (3.3.8)
+
+  $ ./gradlew :kettle-testkit:test :kettle-tasty-emitter:test :kettle-metadata-frontend:test \
+      --rerun-tasks -PscalaTestVersion=3.3.8 --console=plain
+  START 2026-09-22T11:32:46Z
+  END   2026-09-22T11:36:02Z
+  exit status: 0
+
+Build result, verbatim:
+
+  BUILD SUCCESSFUL in 3m 14s
+  63 actionable tasks: 63 executed
+
+`grep -c FROM-CACHE` over this leg's console log: `0`.
+
+| Module                  | Test classes | Tests | Failures | Errors | Skipped |
+| ----------------------- | ------------ | ----- | -------- | ------ | ------- |
+| kettle-testkit          | 50           | 244   | 0        | 0      | 1       |
+| kettle-tasty-emitter    | 59           | 506   | 0        | 0      | 0       |
+| kettle-metadata-frontend| 15           | 88    | 0        | 0      | 0       |
+| **TOTAL**               | **124**      | **838** | **0**  | **0**  | **1**   |
+
+Cell-for-cell identical to the latest leg. The same single skip, in the same class, for the same reason.
+
+On the pre-existing version-gated skips Phase 44 recorded (3, in `ExtensionAmbiguityAcceptanceTest`): they do
+not appear here because that class is not in any of these three modules. Their absence is a consequence of
+this gate's narrower module scope, not a change in their status. A skip is not a failure, and the one skip
+present on each leg is reported separately from the `0` failures above.
+
+## Failures and classification
+
+None.
+
+Zero failures and zero errors across both legs, 124 test classes and 838 tests per leg. Neither of Phase
+44/45's two carried-forward non-Kettle failure modes fired: `grep -ci 429` returns `0` on both legs' console
+logs (external Maven/Gradle-Plugin-Portal rate-limiting), and the `ConsumerTransformCachingTest` GradleRunner
+teardown race is out of this gate's module scope entirely. The `TargetNameSpikeTest`/`DerivedTastyLoadSweep`
+flake (fixed at root cause by Phase 45, SPEED-03) did not recur: `TargetNameSpikeTest` ran green on both legs
+in a combined `:kettle-tasty-emitter:test :kettle-testkit:test` invocation, which is the exact combination
+that used to reproduce it.
+
+## Boundary violations
+
+None.
+
+Every path in `git diff --name-only 82b72a2b..HEAD` is one of: the two new spike test sources,
+`kettle-testkit/build.gradle.kts`, or a file under `.planning/**`. No escalation to
+`scripts/blanket-gate.sh` was required.
+
+## Working-tree hygiene
+
+The known `kettle.*Evidence.dir` hazard DID trigger this time, as expected for a full-module
+`:kettle-testkit:test` run (plan 46-02's filtered invocations had avoided it). After the latest leg,
+`git status --porcelain` showed four untracked directories:
+
+  ?? .planning/phases/38-companion-surface-backing/
+  ?? .planning/phases/39-default-parameter-bridge-exposure/
+  ?? .planning/phases/40-generic-array-vararg-support/
+  ?? .planning/phases/40.1-query-facade-supertype-fix/
+
+These are regenerated stale evidence outputs for four ARCHIVED phases whose real contents live under
+`.planning/milestones/v1.5-phases/`. Verified before removal, not after: `diff -rq` against each archived
+counterpart showed the regenerated trees contain only `evidence/*.txt` files (every `PLAN.md`, `SUMMARY.md`,
+`GATE-EVIDENCE.md` and `deferred-items.md` reported "Only in .planning/milestones/..."), and
+`find ... -type f ! -path '*/evidence/*.txt'` returned nothing. Thirty regenerated `.txt` files in total
+after both legs, all `*-scala-3.9.0.txt` / `*-scala-3.3.8.txt` pairs. Removed with `rm -rf` on exactly those
+four paths; `git clean` was NOT used. `git status --porcelain` is empty afterwards.
+
+This task changed no source file, no build file, and none of `.planning/REQUIREMENTS.md`,
+`.planning/ROADMAP.md`, `.planning/STATE.md`:
+
+  $ git log 826bc4f9..HEAD --name-only --format= -- .planning/REQUIREMENTS.md .planning/ROADMAP.md .planning/STATE.md
+  (empty)
+
+`826bc4f9` (`docs(46): plan the dotc Context-reuse canary spike into 3 waves`), not `82b72a2b`, is the right
+anchor for that guard: `826bc4f9` itself edited `.planning/ROADMAP.md` to add Phase 46's plan list, so the
+research sha would report a false positive. Plan 46-03 Task 3 is the commit that makes this range non-empty.
+
+## Machine-readable
+
+SCOPE-BASE-SHA: 82b72a2b
+SCOPE-SCALAORACLE-DIFF-LINES: 0
+SCOPE-MAIN-SRC-FILES-CHANGED: 0
+SCOPE-TEST-SRC-FILES-CHANGED: 2
+SCOPE-PRE-EXISTING-TEST-CLASSES-CHANGED: 0
+SCOPE-BUILD-FILES-CHANGED: 1
+SCOPE-CONTEXTREUSEORACLE-REFERENCING-FILES: 2
+SCOPE-BOUNDARY-VIOLATIONS: 0
+GATE-LATEST-RESULT: PASS
+GATE-LTS-RESULT: PASS
+GATE-LATEST-TESTS: 838
+GATE-LTS-TESTS: 838
+GATE-FAILURES: 0
+GATE-NEW-REGRESSIONS: 0
+GATE-CONFIG-CACHE-USED: no
+
+`SCOPE-MAIN-SRC-FILES-CHANGED` and `SCOPE-TEST-SRC-FILES-CHANGED` are computed with the corrected pathspecs
+`'kettle-*/src/main/*'` and `'kettle-*/src/test/*'` (see the pathspec correction above); the plan's literal
+`'kettle-*/src/main'` / `'kettle-*/src/test'` forms return 0 for both, which is a false negative for the
+second and an unfalsifiable zero for the first.
