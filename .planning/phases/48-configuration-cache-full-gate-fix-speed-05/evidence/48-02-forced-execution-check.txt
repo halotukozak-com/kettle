@@ -1,0 +1,151 @@
+48-02 Task 1 — SC2: a real forced-execution whole-project check under the configuration cache, on a fresh tree
+
+Measured: 2026-09-22T17:47:37Z
+Git HEAD sha: a6940da726ebb29dd47a5c445d6fa51adec7a846
+Base sha: d6ae7b49
+Tree: fresh git worktree at .gate-worktrees/sc2
+Gradle: 9.6.1 · Java: openjdk 21.0.10 2026-01-20 (OpenJDK Runtime Environment Homebrew)
+Wall clock: 00:44:26  (start 2026-09-22T17:03:11Z, end 2026-09-22T17:47:37Z, 2666 s)
+
+This is the fresh-tree x forced-execution combination 48-RESEARCH.md's Open Question 2 names as never having
+been run: plan 45-03's 40m32s forced-execution run was on a WARM checkout, and plan 48-01's fresh-tree proof
+was `--dry-run`, which by construction cannot surface an execution-time problem.
+
+## Before (cited, not re-measured)
+
+Quoted from `.planning/phases/45-test-execution-speedups-flake-fix-junit5-parallel-configuration-cache/45-GATE-EVIDENCE.md`,
+its `## Machine-readable` block (lines 306-307) — the project's own real both-legs blanket-gate run:
+
+    GATE-CC-PROBLEMS-LTS: 1
+    GATE-CC-PROBLEMS-LATEST: 1
+
+That same file records the mode the opt-in was reverted to (line 271):
+
+    GATE-CC-OPTIN-MODE: flag-only
+
+## Invocation
+
+The worktree was created at the current HEAD, which already carries plan 48-01's fix:
+
+    $ git worktree add --detach /Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/sc2 HEAD
+    Preparing worktree (detached HEAD a6940da7)
+    HEAD is now at a6940da7 docs(48-01): complete the kettleConsumerTool deletion plan
+
+    $ find .gate-worktrees/sc2/build -name '*.jar' 2>/dev/null | wc -l
+    0
+
+Its `gradle.properties` carries no configuration-cache opt-in at this point (this task passes the flag
+explicitly; Task 2 is what persists it):
+
+    $ grep -c 'org.gradle.configuration-cache' .gate-worktrees/sc2/gradle.properties
+    0
+
+The run, from inside the worktree. No --dry-run, no task filter, no module scoping — SC2 says "across the
+full project":
+
+    $ ( cd .gate-worktrees/sc2 && ./gradlew check --configuration-cache --rerun-tasks --console=plain ) \
+        > .gate-worktrees/logs/48-02-sc2.log 2>&1
+    exit=0
+
+The first line of the log confirms the tree really was cold — no entry existed to reuse:
+
+    Calculating task graph as no cached configuration is available for tasks: check
+
+## Result
+
+The last three lines of `.gate-worktrees/logs/48-02-sc2.log`, verbatim:
+
+    BUILD SUCCESSFUL in 44m 25s
+    124 actionable tasks: 124 executed
+    Configuration cache entry stored.
+
+`124 executed` equals `124 actionable tasks` and the line carries no `from cache` and no `up-to-date`
+substring: every task in the real `check` graph actually RAN, so an execution-time configuration-cache
+problem had nowhere to hide. `--rerun-tasks` is what makes this true — `org.gradle.caching=true` is on
+repo-wide and would otherwise have served tasks FROM-CACHE.
+
+Gradle wrote a configuration-cache report at
+`.gate-worktrees/sc2/build/reports/configuration-cache/9wri4rhxn3bongg7o5wj289py/2ditvolzlx33xyvvxcz8jyxgq/configuration-cache-report.html`
+(1 file). A report existing alongside a stored entry with zero problems is normal; this one lists none.
+
+## Configuration-cache problems
+
+None reported.
+
+The counts were extracted chain-safely, because the success path for every one of these greps is ZERO
+MATCHES and a bare `grep -c` inside an `&&` chain would abort the very run that proves success:
+
+    $ N=$(grep -oE '[0-9]+ problems? (was|were) found storing the configuration cache' "$LOG" \
+          | head -1 | grep -oE '^[0-9]+' || true); [ -z "$N" ] && N=0; echo "$N"
+    0
+    $ grep -cE 'problems? (was|were) found storing the configuration cache' "$LOG" || true
+    0
+    $ grep -c 'Configuration cache entry discarded' "$LOG" || true
+    0
+    $ grep -cF 'Configuration cache entry stored.' "$LOG" || true
+    1
+
+The measured-failing escape hatch was not reached for. `notCompatibleWithConfigurationCache` was measured
+to make a build green while still REPORTING problems every run and never storing an entry — that is a FAIL
+of SC2's literal wording, not a pass:
+
+    $ grep -c 'notCompatibleWithConfigurationCache\|is incompatible with the configuration cache' "$LOG" || true
+    0
+    $ git grep -l 'notCompatibleWithConfigurationCache' -- '*.gradle.kts' | wc -l
+    0
+
+And the run was not a dry run:
+
+    $ grep -c -- '--dry-run' "$LOG" || true
+    0
+
+## Test totals (from JUnit XML)
+
+Read from the worktree's own `build/test-results/test/TEST-*.xml`, never from the log:
+
+| classes | tests | failures | errors |
+| ------- | ----- | -------- | ------ |
+| 270     | 1808  | 0        | 0      |
+
+    $ find .gate-worktrees/sc2 -path '*/build/test-results/test/TEST-*.xml' | wc -l
+    270
+    $ find .gate-worktrees/sc2 -path '*/build/test-results/test/TEST-*.xml' \
+        -exec grep -ho 'tests="[0-9]*"' {} + | sed 's/[^0-9]//g' | awk '{s+=$1} END {print s+0}'
+    1808
+
+The suite really ran rather than the build configuring and stopping. `ConsumerToolClasspathResolverTest`,
+new in plan 48-01, is part of these totals and passed — expected, per that plan's own note, not a
+contaminant.
+
+## Discarded runs
+
+None.
+
+## Machine-readable
+
+SC2-TREE: fresh-worktree
+SC2-TESTREPO-JARS-BEFORE: 0
+SC2-EXIT: 0
+SC2-CC-PROBLEMS: 0
+SC2-CC-DISCARDED: 0
+SC2-CC-ENTRY-STORED: yes
+SC2-ACTIONABLE-TASKS: 124
+SC2-TASKS-EXECUTED: 124
+SC2-DRY-RUN-USED: no
+SC2-RERUN-TASKS-USED: yes
+SC2-TEST-CLASSES: 270
+SC2-TESTS: 1808
+SC2-TEST-FAILURES: 0
+SC2-TEST-ERRORS: 0
+SC2-WALL-CLOCK-SECONDS: 2666
+
+## Verdict: PASS
+
+Every gating value holds: the exit is 0, zero configuration-cache problems were reported and zero entries
+discarded, an entry was stored, all 124 actionable tasks executed with none served from cache, the tree
+started with zero jars in `build/`, 1808 tests ran with zero failures and zero errors, and the run took
+2666 s — consistent with plan 45-03's 2432 s precedent for the same forced-execution shape, and far past
+anything a non-forced run could produce.
+
+The worktree was removed after extraction (`git worktree remove --force` + `git worktree prune`), so plan
+48-03's gate pre-flight sees no leftover.
