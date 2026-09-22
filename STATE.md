@@ -2,7 +2,39 @@
 gsd_state_version: 1.0
 milestone: v1.6
 milestone_name: Docs & Test Speed
-status: "Phase 43 (Feature Parity Tables, Grounded Audit) CLOSED 2026-09-18 -- all 4/4 plans complete.
+status: "Phase 45 (Test Execution Speedups -- Flake Fix, JUnit5 Parallel, Configuration Cache) CLOSED
+  2026-09-22 -- all 4/4 plans complete. `45-GATE-EVIDENCE.md` renders SC1 `## Verdict: PASS` (the
+  DerivedTastyLoadSweep flake fix: 5/5 consecutive green runs of the exact combined invocation, plus
+  `GATE-TARGETNAME-FAILURES: 0` across a full both-legs gate -- the first gate in this project's history in
+  which TargetNameSpikeTest is green on both legs with no re-run), SC2 `## Verdict: PARTIAL` (class-level
+  JUnit5 parallelism is correctly scoped to exactly kettle-model/kettle-mapper/kettle-metadata-frontend,
+  provably engaging and flake-free over 5/5 runs, but `PARALLEL-SPEEDUP-RATIO: 0.95` is a ~5% SLOWDOWN where
+  SC2 requires a measured reduction; a method-level escalation measured worse still and was reverted), SC3
+  `## Verdict: PARTIAL` (all 18 problems Gradle's own report named are fixed, `CC-PROBLEMS-AFTER: 0` over a
+  real 124-task check with all four purity tasks and both jvmArgumentProviders tasks executing -- but the
+  phase's own full gate reported 1 unresolved problem on BOTH legs) and SC4 `## Verdict: FAIL`
+  (`CC-RUN2-REUSED-CACHE: no`). The closing plan's own gate run with `--configuration-cache` FAILED on both
+  legs on a real, newly-discovered store-time incompatibility: `:kettle-gradle-plugin:test`'s
+  `kettleConsumerTool` configuration resolves `dev.kettle:kettle-consumer` by Maven coordinate from
+  `build/kettle-test-repo`, which an in-build publish task fills at EXECUTION time, while the cache entry is
+  written at the END of CONFIGURATION -- so on any checkout with an empty `build/` (every fresh clone, CI
+  checkout and gate worktree) the build dies in 3 seconds before running a single test. Plan 45-03's own
+  verification could not have caught it: it ran on the main checkout, whose build/kettle-test-repo already
+  held jars from earlier runs. Three candidate narrow fixes were measured and ALL failed (including Gradle's
+  own documented CommandLineArgumentProvider shape, and a diagnostic that removed the argument provider
+  entirely and still failed against DefaultLegacyConfiguration), so the configuration is unserializable
+  however it is referenced from task state. Because Gradle's default problems mode is `fail`, plan 45-03's
+  persisted `org.gradle.configuration-cache=true` had therefore made `./gradlew check` -- no flags -- a hard
+  failure on every fresh checkout; commit `df94d7b6` reverted it to FLAG-ONLY
+  (`GATE-CC-OPTIN-MODE: flag-only`), which costs nothing measurable since SC4 shows the cache was never
+  reused across consecutive check runs anyway. The re-run gate on the fixed tree then reached
+  `OVERALL: PASS` -- the FIRST ever produced by scripts/blanket-gate.sh -- with 268 classes / 1800 tests /
+  0 failures / 0 errors per leg (matching the 41-05 baseline cell-for-cell per module), 124/124 actionable
+  tasks executed per leg, 00:54:03 wall clock for both legs, zero HTTP 429s and no ConsumerTransformCachingTest
+  race. SPEED-03 ticked `[x]`/Validated; SPEED-04 and SPEED-05 left honestly `[ ]`/Pending with their single
+  measured gaps named in the requirement lines themselves. `[x]` count 7 -> 8. Zero `kettle-*/src/main` files
+  changed anywhere in the phase. NEXT STEP: `/gsd:plan-phase 46` (the last v1.6 phase). Phase 43 (Feature
+  Parity Tables, Grounded Audit) CLOSED 2026-09-18 -- all 4/4 plans complete.
   Plan 43-04 (CLOSING) appended `### Audit notes` to `docs/FEATURE_PARITY.md` naming five caught grounding
   discrepancies (D1 conflated context-receivers/Raise row, D2 stale enclosing-class-type-parameter-bound
   enum label, D3 stale Build/Toolchain rows, D4 coarse out-of-scope/deferred classification conflict, D5
@@ -39,14 +71,89 @@ status: "Phase 43 (Feature Parity Tables, Grounded Audit) CLOSED 2026-09-18 -- a
   SPEED-03 (45-01, wave 1), SPEED-04 (45-02, wave 1), SPEED-05 (45-03, wave 2) and the CLOSING gate/
   bookkeeping plan (45-04, wave 3). Zero plans executed yet; SPEED-03/04/05 all still `[ ]`/Pending.
   NEXT STEP: `/gsd:execute-phase 45`."
-stopped_at: Phase 43 CLOSED 2026-09-18 (plan 43-04, CLOSING -- 43-GATE-EVIDENCE.md SC1-SC4 all PASS,
+stopped_at: Phase 45 CLOSED 2026-09-22 (plan 45-04, CLOSING -- 45-GATE-EVIDENCE.md SC1 PASS, SC2 PARTIAL,
+  SC3 PARTIAL, SC4 FAIL; the configuration cache reverted to flag-only after the phase's own gate proved a
+  repo-wide opt-in breaks `./gradlew check` on every fresh checkout; the re-run gate reached the
+  blanket-gate script's first-ever all-green both-legs verdict; SPEED-03 Validated, SPEED-04/05 Pending); next step is
+  `/gsd:plan-phase 46`, the last v1.6 phase. Phase 43 CLOSED 2026-09-18 (plan 43-04, CLOSING -- 43-GATE-EVIDENCE.md SC1-SC4 all PASS,
   DOCS-04/05 Validated, Documentation track fully closed); Phase 44 CLOSED
   2026-09-17 (plan 44-03, CLOSING -- 44-GATE-EVIDENCE.md SC1/SC2/SC3 PASS, SC4 PARTIAL, SPEED-01/02
   Validated); Phase 42 CLOSED 2026-09-17 (plan 42-04, CLOSING -- 42-GATE-EVIDENCE.md all four SC PASS,
   DOCS-01/02/03 Validated); Phase 45 PLANNED 2026-09-18 (4 plans, 3 waves, committed; zero executed); next step is
   `/gsd:execute-phase 45` (Test Suite Speed track)
-last_updated: "2026-09-18T14:40:00.000Z"
-last_activity: 2026-09-18 — Planned Phase 45 (Test Execution Speedups: Flake Fix, JUnit5 Parallel,
+last_updated: "2026-09-22T09:55:00.000Z"
+last_activity: 2026-09-22 — Executed plan 45-04 (CLOSING, autonomous, 3 tasks) top to bottom, closing
+  Phase 45, resuming a prior session that a rate limit cut off just as it began monitoring its first gate
+  run. That run had completed for real in the background and its result was the phase's most important
+  finding, so it was harvested rather than discarded. Task 1 ran the project's real gate at full scale
+  TWICE. Attempt 1 (`KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --configuration-cache"`, HEAD 69eaec73) reached
+  `OVERALL: FAIL` with ZERO test XML produced on either leg: both legs died at configuration-cache STORE
+  time, which happens at the end of the configuration phase, before any task runs. Gradle's own attribution
+  named `field $kettleConsumerToolFiles of Build_gradle$7$5 bean found in field jvmArgumentProviders of ...
+  task :kettle-gradle-plugin:test`, failing on `Could not find dev.kettle:kettle-consumer:0.1.0-SNAPSHOT`.
+  Root cause isolated rather than guessed: `kettleConsumerTool` resolves that artifact BY MAVEN COORDINATE
+  from the build-local `build/kettle-test-repo`, which `:kettle-consumer:publishAllPublicationsTo
+  KettleTestRepoRepository` fills at EXECUTION time — deliberately a coordinate, not a project dependency,
+  because SbtToolClasspathIsolationProbeTest uses it as ground truth (FC-1.2). Reproduced deterministically
+  in 3 SECONDS in a fresh worktree, and the contrast that explains why plan 45-03 could not have caught it
+  was measured directly with the identical command: `./gradlew check --dry-run` is `BUILD SUCCESSFUL in 5s /
+  Configuration cache entry stored.` on the MAIN checkout (whose build/kettle-test-repo already held jars
+  published 2026-09-06 and later) and `BUILD FAILED` in a fresh worktree. Three candidate narrow fixes were
+  then measured on the 3-second loop and ALL reproduced the failure: (A) `kettleConsumerTool.incoming.files`
+  instead of `files(kettleConsumerTool)` → same failure against ResolutionBackedFileCollection; (B) a
+  dedicated `class ConsumerToolClasspathArgumentProvider(@get:Classpath val classpath: FileCollection)`,
+  Gradle's own documented configuration-cache-friendly argument-provider shape → same failure against that
+  class's own field; (C) the decisive diagnostic — delete the jvmArgumentProviders entry entirely, leaving
+  only `inputs.files(kettleConsumerTool)` → STILL fails, against DefaultLegacyConfiguration. The
+  configuration is unserializable HOWEVER it is referenced from task state, so this is structural, not the
+  lambda-capture class of problem 45-03 fixed, and a correct fix means changing how the sbt probe obtains
+  its ground-truth classpath. The real regression this exposed was the load-bearing judgment call of this
+  plan: Gradle's default problems mode is `fail`, so plan 45-03's persisted `org.gradle.configuration-cache
+  =true` made `./gradlew check` — the project's own gate command, WITH NO FLAGS — fail in 3 seconds on every
+  fresh clone, CI checkout and gate worktree. Commit `df94d7b6` reverted it to flag-only (a Rule-2
+  deviation: correctness/safety, taken under this closing plan's own scope-widening allowance, and exactly
+  the fallback plan 45-03 had anticipated for a residual-problem scenario), replacing the opt-in with a
+  comment explaining the measurement; the net gradle.properties diff across the whole phase is therefore
+  COMMENT-ONLY, no functional setting added or removed. Reverting costs nothing measurable, because SC4
+  already showed the cache was never reused across consecutive check runs — the persisted opt-in was
+  carrying total breakage risk for zero measured benefit. The structural blocker was written up in the
+  phase's new `deferred-items.md` with three ranked follow-up options and the note that SC3's store-half and
+  SC4's reuse-half blockers are the SAME publish/consume cycle seen from two ends. Attempt 2 then ran the
+  gate for real on the fixed tree with default args and reached `OVERALL: PASS` — the FIRST ever produced by
+  scripts/blanket-gate.sh (Phase 44 ran it three times at full scale and never got one): both legs
+  `BUILD SUCCESSFUL`, `124 actionable tasks: 124 executed` each, 268 classes / 1800 tests / 0 failures /
+  0 errors per leg matching the 41-05 baseline cell-for-cell per module (3 pre-existing version-gated
+  ExtensionAmbiguityAcceptanceTest skips on lts, 0 on latest), 00:54:03 wall clock for both legs together.
+  Both of Phase 44's classified non-Kettle failure modes were checked by name and NEITHER occurred (`grep -ci
+  429` = 0 on both legs, against Phase 44's 68-118 per leg per attempt; ConsumerTransformCachingTest passed,
+  4 tests, 515.517 s on latest). The gate also corroborated SC2's scope at full scale from the real XML:
+  kettle-mapper's classes start in the SAME millisecond while kettle-gradle-plugin's run strictly
+  end-to-start. Pre-flight confirmed 45-03's Fix A intact (`kettleKotlinGradlePluginStdlib=2.4.0`, not
+  NOT-FOUND) and `kettle-gradle-plugin/build.gradle.kts:301`'s `"false"` line byte-unchanged across the
+  whole phase. Evidence committed as `evidence/45-04-blanket-gate.txt` (`2f157902`) with both attempts in
+  full. Task 2 (`01e881cd`) wrote `45-GATE-EVIDENCE.md`: SC1 PASS, SC2 PARTIAL, SC3 PARTIAL, SC4 FAIL, each
+  quoting committed evidence verbatim with its source file named per quote; a git-computed `## Frozen
+  boundary` (the plan's own suggested anchor over-reaches into Phase 43, so a phase-attributed union of the
+  24 matching commits was used instead and both results reported: 14 non-.planning files, ZERO
+  `kettle-*/src/main`, every one of 45-03's nine build-file edits mapped to a numbered entry in Gradle's own
+  report); a `## New findings` section naming all three discoveries explicitly; and a `## Carried-forward
+  risks` table giving each of Phase 44's two risks a status (both NOT OBSERVED, both explicitly NOT retired
+  on one clean sample). Task 3 (this update) made the bookkeeping call: SPEED-03 ticked `[x]`/Validated
+  (gated on SC1 PASS), SPEED-04 left `[ ]`/Pending (gated on SC2 PARTIAL — the measured 0.95 slowdown) and
+  SPEED-05 left `[ ]`/Pending (gated on SC3 PARTIAL + SC4 FAIL, and it is no longer even "enabled"). `[x]`
+  count 7 -> 8, exactly the one requirement intentionally ticked; SPEED-06 untouched. The SPEED-04 decision
+  is the one worth flagging: its own literal wording is about mechanism and scope only and IS fully
+  satisfied, which under Phase 44's SPEED-01/02 precedent would argue for a tick, but 45-04-PLAN.md states
+  without qualification that SPEED-04 gates on SC2 and that a PARTIAL gate leaves the requirement Pending —
+  that instruction was followed, and the tension written down in the gate document rather than resolved
+  quietly. ROADMAP.md hand-edited (v1.6 checklist line, all four 45-0N plan entries with measured-outcome
+  clauses, Progress row 0/4 In Progress -> 4/4 Complete 2026-09-22 with column alignment preserved, a
+  Rule-1 staleness fix to the stale "No plans created yet" closing sentence, and a Phase 46 `**Depends on**`
+  note recording all three build changes Phase 45 leaves behind) and STATE.md hand-edited here — never via a
+  `gsd-tools` state/roadmap/requirements-mutating subcommand, per this project's standing rule. NEXT STEP:
+  `/gsd:plan-phase 46` (dotc Context-Reuse Canary Spike), the last v1.6 phase.
+
+  2026-09-18 — Planned Phase 45 (Test Execution Speedups: Flake Fix, JUnit5 Parallel,
   Configuration Cache) via `/gsd:plan-phase 45`, on the third attempt (the two prior attempts both died on
   HTTP 429 rate limits before committing anything; `git status --porcelain` and `git log` confirmed zero
   partial progress, so this attempt started from a clean slate). Read `45-CONTEXT.md` (pure infra phase,
@@ -677,13 +784,15 @@ last_activity: 2026-09-18 — Planned Phase 45 (Test Execution Speedups: Flake F
 progress:
   # v1.6 (Docs & Test Speed) milestone-level progress. Phase 46 is not yet planned (TBD plan count), so
   # `total_plans`/`completed_plans` below count only the four phases with a known plan count
-  # (42: 4/4 complete, 43: 4/4 complete, 44: 3/3 complete, 45: 0/4 planned-not-executed) -- matching this
+  # (42: 4/4 complete, 43: 4/4 complete, 44: 3/3 complete, 45: 4/4 complete) -- matching this
   # project's own established "N/N known plans complete" convention for TBD-heavy milestones.
+  # Phase 46 remains unplanned; `percent` is plan-level over the four known-plan-count phases, so 100 here
+  # means "every planned plan in v1.6 is executed", NOT "the milestone is finished".
   total_phases: 5
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 15
-  completed_plans: 11
-  percent: 73
+  completed_plans: 15
+  percent: 100
 ---
 
 # Project State
@@ -740,7 +849,19 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-Phase: 43 of 46 (Feature Parity Tables, Grounded Audit) — CLOSED 2026-09-18, 4/4 plans complete. Plan 43-04
+Phase: 45 of 46 (Test Execution Speedups — Flake Fix, JUnit5 Parallel, Configuration Cache) — CLOSED
+  2026-09-22, 4/4 plans complete. Plan 45-04 (CLOSING) ran the project's real blanket gate at full scale
+  twice: once with `--configuration-cache` (OVERALL FAIL on both legs, zero tests executed — a real,
+  newly-found store-time incompatibility in `:kettle-gradle-plugin:test`), then, after reverting plan
+  45-03's repo-wide configuration-cache opt-in to flag-only (`df94d7b6`), once more at default args —
+  reaching `OVERALL: PASS`, the first ever produced by `scripts/blanket-gate.sh`, with 268 classes /
+  1800 tests / 0 failures per leg and 00:54:03 wall clock. `45-GATE-EVIDENCE.md` renders SC1 PASS,
+  SC2 PARTIAL (`PARALLEL-SPEEDUP-RATIO: 0.95`, a slowdown), SC3 PARTIAL (1 unresolved problem per leg on a
+  fresh checkout) and SC4 FAIL (`CC-RUN2-REUSED-CACHE: no`). SPEED-03 ticked `[x]`/Validated; SPEED-04 and
+  SPEED-05 left honestly Pending with their measured gaps named. Zero `kettle-*/src/main` files changed
+  anywhere in the phase; the net `gradle.properties` diff across the phase is comment-only. The structural
+  configuration-cache blocker is written up in the phase's `deferred-items.md` with ranked follow-ups.
+  Phase 43 (Feature Parity Tables, Grounded Audit) — CLOSED 2026-09-18, 4/4 plans complete. Plan 43-04
   (CLOSING) added the `### Audit notes` subsection (five caught discrepancies D1-D5, plus a "deliberately not
   given their own construct rows" list), repaired the four stale `.planning/phases/2[5678]-*` citation paths,
   ran the full grounding audit for real, and wrote `43-GATE-EVIDENCE.md` — SC1-SC4 all `## Verdict: PASS`.
@@ -756,9 +877,25 @@ Phase: 43 of 46 (Feature Parity Tables, Grounded Audit) — CLOSED 2026-09-18, 4
   SPEED-03/04/05 all still `[ ]`/Pending, and only plan 45-04 (CLOSING) may tick them. It inherits an
   unmodified `build.gradle.kts`/`gradle.properties` and the real, committed `scripts/blanket-gate.sh`. Both tracks were independent
   starting points; the Documentation track has no further phases scheduled in this milestone.
-Plan: 43-04 (CLOSING) — COMPLETE (Audit notes, stale-path repair, `43-GATE-EVIDENCE.md`, DOCS-04/05
-  bookkeeping — Phase 43 fully closed, 4/4 plans)
-Status: Plan 43-04 COMPLETE 2026-09-18 — `docs/FEATURE_PARITY.md`'s `### Audit notes` subsection names five
+Plan: 45-04 (CLOSING) — COMPLETE (two full-scale gate runs, the configuration-cache opt-in revert,
+  `45-GATE-EVIDENCE.md`, SPEED-03/04/05 bookkeeping — Phase 45 fully closed, 4/4 plans)
+Status: Plan 45-04 COMPLETE 2026-09-22 — the phase's own gate found a real regression introduced earlier in
+  the same phase: plan 45-03's persisted `org.gradle.configuration-cache=true` sat on top of a store-time
+  incompatibility invisible on a warm checkout, making `./gradlew check` fail in 3 seconds on every fresh
+  clone, CI checkout and gate worktree. Three candidate narrow fixes were measured and all failed (the
+  decisive diagnostic: removing the argument provider entirely still fails), so the opt-in was reverted to
+  flag-only in `df94d7b6` and the structural blocker recorded in `deferred-items.md`. The re-run gate then
+  produced `scripts/blanket-gate.sh`'s first-ever `OVERALL: PASS` — both legs green, 268 classes / 1800
+  tests / 0 failures / 0 errors each, 124/124 actionable tasks executed each, 00:54:03 wall clock, zero HTTP
+  429s, TargetNameSpikeTest green on both legs with no re-run. `45-GATE-EVIDENCE.md` renders SC1 PASS,
+  SC2 PARTIAL, SC3 PARTIAL, SC4 FAIL. SPEED-03 ticked `[x]`/Validated in REQUIREMENTS.md (Coverage
+  7/11 -> 8/11); SPEED-04 and SPEED-05 stay `[ ]`/Pending, each carrying a one-sentence measured note naming
+  exactly what is missing. ROADMAP.md's Phase 45 checklist line, all four plan entries and Progress row are
+  flipped to complete (4/4, 2026-09-22), and Phase 46's `**Depends on**` block now records what Phase 45
+  changed in the build. Phase 45 is CLOSED; only Phase 46 remains in v1.6.
+  Next: `/gsd:plan-phase 46`.
+
+Prior status: Plan 43-04 COMPLETE 2026-09-18 — `docs/FEATURE_PARITY.md`'s `### Audit notes` subsection names five
   caught grounding discrepancies (D1 conflated context-receivers/Raise row, D2 stale enclosing-class-
   type-parameter-bound enum label, D3 stale Build/Toolchain rows, D4 coarse out-of-scope/deferred
   classification conflict, D5 unsigned-arithmetic bucket conflict) and its own justified-omissions list; the
@@ -770,10 +907,16 @@ Status: Plan 43-04 COMPLETE 2026-09-18 — `docs/FEATURE_PARITY.md`'s `### Audit
   (Coverage 5/11 -> 7/11). ROADMAP.md's Phase 43 checklist/plan-list/Progress-table row all flipped to
   complete (4/4, 2026-09-18). Phase 43 is CLOSED; the Documentation track (Phases 42-43) has no further
   phases in this milestone. Next: `/gsd:plan-phase 45` (Test Suite Speed track).
-Last activity: 2026-09-18 — Executed plan 43-04 (CLOSING, autonomous, 3 tasks) top to bottom, closing Phase
-  43. See the frontmatter `last_activity` entry above and
-  `.planning/phases/43-feature-parity-tables-grounded-audit/43-04-SUMMARY.md` for full detail. NEXT STEP:
-  `/gsd:plan-phase 45` (Test Suite Speed track).
+Last activity: 2026-09-22 — Executed plan 45-04 (CLOSING, autonomous, 3 tasks) top to bottom, closing Phase
+  45. Ran the real blanket gate twice at full scale, found and fixed a real regression the phase itself had
+  introduced (the persisted configuration-cache opt-in), reached the blanket-gate script's first-ever
+  `OVERALL: PASS`, and made the SPEED-03/04/05 bookkeeping call with two requirements left honestly Pending.
+  See the frontmatter `last_activity` entry above and
+  `.planning/phases/45-test-execution-speedups-flake-fix-junit5-parallel-configuration-cache/45-04-SUMMARY.md`
+  for full detail. NEXT STEP: `/gsd:plan-phase 46` (dotc Context-Reuse Canary Spike), the last v1.6 phase.
+
+Prior activity: 2026-09-18 — Executed plan 43-04 (CLOSING, autonomous, 3 tasks) top to bottom, closing Phase
+  43. See `.planning/phases/43-feature-parity-tables-grounded-audit/43-04-SUMMARY.md` for full detail.
 
 Prior activity (retained for continuity):
 
