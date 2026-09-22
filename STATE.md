@@ -1085,10 +1085,13 @@ Phase: 47 of 48 (JUnit5 Parallel Wall-Clock Gap Closure — SPEED-04) — CLOSED
   (45 classes / 481 tests / 0 failures / 0 errors, `GATE-CONFIG-CACHE-USED: no`), so the phase's conclusion
   does not leave an unconfigured developer with an unverified suite.
   The phase's real outcome in one line: Phase 45's blocking `PARALLEL-SPEEDUP-RATIO: 0.95` was never a
-  property of the JUnit5 configuration — the same byte-identical configuration measures
-  `CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` on the auto-detected x86_64-under-Rosetta JDK and
-  `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native aarch64 JDK 21 (`ARCH-RATIO-FLIPS: yes`,
-  `SAME-CONFIG-BOTH-LEGS: yes`, N=9 per leg, `ZERO-SAMPLE-OVERLAP: yes`, both validity guards held), with
+  property of the JUnit5 configuration alone — it required the JVM's architecture COMBINED WITH Gradle's
+  own project-level parallelism contending for the same cores. The same byte-identical configuration
+  measures `CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` on the auto-detected x86_64-under-Rosetta JDK and
+  `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native aarch64 JDK 21 with `--no-parallel` (`ARCH-RATIO-FLIPS:
+  yes`, `SAME-CONFIG-BOTH-LEGS: yes`, N=9 per leg, `ZERO-SAMPLE-OVERLAP: yes`, both validity guards held) —
+  but under this repo's own default `org.gradle.parallel=true`, the JDK swap alone only reaches
+  `P45-COMPARABLE-SPEEDUP-RATIO: 0.964`, still a slowdown. With
   `REPEAT-GREEN-RUNS: 5` / `REPEAT-NEW-FLAKES: 0` at Phase 45's own flake bar. `47-GATE-EVIDENCE.md` renders
   SC1 PASS, SC2 PASS, SC3 N/A (its "no genuine reduction" precondition did not occur) and SC4 PASS.
   The lever is the test JVM's `os.arch`/JDK selection, so the phase changed no repo file at all;

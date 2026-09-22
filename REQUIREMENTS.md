@@ -155,8 +155,10 @@ Validated in `47-GATE-EVIDENCE.md` (SC1 `## Verdict: PASS`, SC2 `## Verdict: PAS
 — its "if no genuine reduction is achievable" precondition did not occur — SC4 `## Verdict: PASS`). The
 gap that kept it Pending was its gating criterion SC2, not its own wording: Phase 45's
 `PARALLEL-SPEEDUP-RATIO: 0.95` is now measured to be an artifact of an x86_64-under-Rosetta test JVM
+COMBINED WITH Gradle's own project-level parallelism contending for the same cores
 (`CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` reproduces it; `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native
-aarch64 JDK flips it, `ARCH-RATIO-FLIPS: yes`), with `REPEAT-GREEN-RUNS: 5` / `REPEAT-NEW-FLAKES: 0` at
+aarch64 JDK with `--no-parallel` flips it, `ARCH-RATIO-FLIPS: yes` — but the JDK swap ALONE does not flip
+it, `P45-COMPARABLE-SPEEDUP-RATIO: 0.964`), with `REPEAT-GREEN-RUNS: 5` / `REPEAT-NEW-FLAKES: 0` at
 Phase 45's own flake bar. The phase changed no repo file at all
 (`SCOPE-NON-PLANNING-FILES-CHANGED: 0`). The tick is scoped, and the scope travels with it in the
 requirement's own note: 0.198 s absolute, `CEILING-FIXED-COST-FRACTION: 0.658`, and
