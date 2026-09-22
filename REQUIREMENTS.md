@@ -63,9 +63,21 @@ Two independent tracks, intended to run in parallel — neither touches the othe
   fresh checkout) and `:kettle-gradle-plugin:test` still cannot be stored there
   (`GATE-CC-PROBLEMS-LTS: 1` / `GATE-CC-PROBLEMS-LATEST: 1`, `CC-RUN2-REUSED-CACHE: no`)
   (45-GATE-EVIDENCE.md, SC3 PARTIAL and SC4 FAIL).
-- [ ] **SPEED-06**: `dotc` `Context` reuse is spiked for `ScalaOracle`, scoped to a single
+- [x] **SPEED-06**: `dotc` `Context` reuse is spiked for `ScalaOracle`, scoped to a single
   `@TestInstance(PER_CLASS)` test class, gated by a canary test proving no cross-compile symbol-table
   leakage before being trusted
+  — Validated (46-GATE-EVIDENCE.md, SC1 PASS / SC2 PASS / SC4 PASS, SC3 PARTIAL on its viability clause
+  only): all three of this requirement's own clauses are satisfied by committed measurement. Spiked:
+  a real `ContextBase`-reuse driver measured at `TIMING-LATEST-RATIO: 5.06` / `TIMING-LTS-RATIO: 5.79` on an
+  order-balanced, warmed, single-JVM benchmark. Scoped: proved from git, `SCOPE-SCALAORACLE-DIFF-LINES: 0`
+  (`ScalaOracle.kt` byte-unchanged), `SCOPE-MAIN-SRC-FILES-CHANGED: 0`, `SCOPE-TEST-SRC-FILES-CHANGED: 2`,
+  `SCOPE-PRE-EXISTING-TEST-CLASSES-CHANGED: 0`, all seven other `@TestInstance(PER_CLASS)` classes named and
+  shown absent from the phase diff. Canary-gated before being trusted: two canaries, GREEN under isolation
+  and RED under reuse on BOTH Scala legs with dotc's own `[E007] Found: (Int, String) / Required: Int` on
+  record (`CANARY-REUSE-LATEST-RESULT: RED`, `CANARY-REUSE-LTS-RESULT: RED`, `LTS-MATCHES-LATEST: yes`) —
+  so `TIMING-CANARY-GREEN-UNDER-REUSE: no` and the recorded verdict is `## Verdict: NO-GO`
+  (`46-VERDICT.md`), with the mechanism NOT applied repo-wide and nothing adopted. The requirement asks for
+  a canary-gated spike, not for reuse to work; the gate fired and the mechanism was refused.
 
 ## v2 Requirements
 
@@ -115,18 +127,27 @@ Which phases cover which requirements. Filled during roadmap creation.
 | SPEED-03 | Phase 45 | Validated |
 | SPEED-04 | Phase 45 | Pending |
 | SPEED-05 | Phase 45 | Pending |
-| SPEED-06 | Phase 46 | Pending |
+| SPEED-06 | Phase 46 | Validated |
 
 **Coverage:**
 - v1 requirements: 11 total
-- Validated: 8/11 (DOCS-01, DOCS-02, DOCS-03, DOCS-04, DOCS-05, SPEED-01, SPEED-02, SPEED-03)
-- Pending: 3/11 (SPEED-04, SPEED-05, SPEED-06)
+- Validated: 9/11 (DOCS-01, DOCS-02, DOCS-03, DOCS-04, DOCS-05, SPEED-01, SPEED-02, SPEED-03, SPEED-06)
+- Pending: 2/11 (SPEED-04, SPEED-05)
 - Mapped to phases: 11/11 ✓
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-09-17*
-*Last updated: 2026-09-22 after Phase 45 (Test Execution Speedups — Flake Fix, JUnit5 Parallel,
+*Last updated: 2026-09-22 after Phase 46 (dotc Context-Reuse Canary Spike — High-Risk, Canary-Gated)
+closed — SPEED-06 ticked Validated in `46-GATE-EVIDENCE.md` (SC1 `## Verdict: PASS`, SC2 `## Verdict: PASS`,
+SC3 `## Verdict: PARTIAL`, SC4 `## Verdict: PASS`), with the spike's own recorded verdict being
+`## Verdict: NO-GO` (`46-VERDICT.md`). The requirement's own literal wording asks for a canary-gated spike,
+correctly scoped, gated "before being trusted" — not for reuse to work; the canary fired RED under reuse on
+both Scala legs, the mechanism was refused, `ScalaOracle.kt` is byte-unchanged and nothing is applied
+repo-wide. SC3's PARTIAL is its viability clause ("with the canary green on both configurations"), which is
+the gate working as designed, not a phase failure. `[x]` count: 8 -> 9, exactly the one requirement this
+plan intentionally ticked. SPEED-04 and SPEED-05 stay Pending exactly as Phase 45 left them, untouched by
+this phase. Previously updated 2026-09-22 after Phase 45 (Test Execution Speedups — Flake Fix, JUnit5 Parallel,
 Configuration Cache) closed — SPEED-03 ticked Validated in `45-GATE-EVIDENCE.md` (SC1 `## Verdict: PASS`).
 `[x]` count: 7 -> 8, exactly the one requirement this plan intentionally ticked. SPEED-04 stays Pending
 (its gating SC2 is PARTIAL: `PARALLEL-SPEEDUP-RATIO: 0.95`, a slowdown, where SC2 requires a measured
