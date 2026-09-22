@@ -171,7 +171,13 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
   flake-free but measured 0.95x, a slowdown; the configuration cache was reverted to flag-only after the
   gate proved a repo-wide opt-in breaks `./gradlew check` on every fresh checkout), SPEED-03 Validated —
   SPEED-04/05 honestly Pending
-- [ ] Phase 46: dotc Context-Reuse Canary Spike (High-Risk, Canary-Gated) — 3 plans (0/3 plans)
+- [x] Phase 46: dotc Context-Reuse Canary Spike (High-Risk, Canary-Gated) — 3 plans (3/3 plans) — completed
+  2026-09-22, SC1 PASS/SC2 PASS/SC3 PARTIAL/SC4 PASS (both canaries GREEN under per-compile isolation and
+  RED under a shared `ContextBase` on BOTH Scala legs with dotc's own `[E007]` text on record; reuse
+  measured 5.06x/5.79x faster per compile, order-balanced and warmed; SC3's measurement clause met but its
+  "canary green on both configurations" viability clause not, which is the gate working as designed), spike
+  verdict **NO-GO** in `46-VERDICT.md` with the mechanism explicitly NOT applied repo-wide and
+  `ScalaOracle.kt` byte-unchanged, SPEED-06 Validated
 
 Two independent, parallel tracks, neither touching the other's files: Documentation (Phases 42-43,
 `docs/*.md` only) and Test Suite Speed (Phases 44-46, `build.gradle.kts`/`gradle.properties`/test source
@@ -390,15 +396,31 @@ and the configuration cache is FLAG-ONLY, not a `gradle.properties` default (`GA
 **Plans**: 3 plans
 
 Plans:
-- [ ] 46-01-PLAN.md — Build the `ContextBase`-reuse mechanism as a new test-support class (leaving
+- [x] 46-01-PLAN.md — Build the `ContextBase`-reuse mechanism as a new test-support class (leaving
   `ScalaOracle.kt` byte-unchanged), add the Gradle-property mode switch defaulting to per-compile
-  isolation, and encode both leakage canaries in one `@TestInstance(PER_CLASS)` class (SPEED-06, wave 1)
-- [ ] 46-02-PLAN.md — Run both canaries under both `Context` strategies on both Scala legs to capture the
+  isolation, and encode both leakage canaries in one `@TestInstance(PER_CLASS)` class (SPEED-06, wave 1) —
+  COMPLETE 2026-09-22: `ContextReuseOracle` drives real Scala 3 through
+  `Driver.process(String[], Contexts$Context)` over a per-compile or shared `Contexts$ContextBase` on its
+  own classloader; both canaries and a two-strategy smoke test live in one `@TestInstance(PER_CLASS)` class;
+  the committed default arm is isolation, so the suite stays green with no flags; `ScalaOracle.kt`
+  byte-unchanged; zero deviations (`e0704009`, `a8761fc6`, `520ce1b7`)
+- [x] 46-02-PLAN.md — Run both canaries under both `Context` strategies on both Scala legs to capture the
   real red/green pair, and add + run the order-balanced, warmed, single-JVM wall-clock comparison
-  (SPEED-06, wave 2)
-- [ ] 46-03-PLAN.md — CLOSING: the git-computed SC2 scope proof plus the both-legs test gate, the standalone
+  (SPEED-06, wave 2) — COMPLETE 2026-09-22: four real invocations with real exit statuses 0/1/0/1 —
+  `CANARY-ISOLATED-{LATEST,LTS}-RESULT: GREEN`, `CANARY-REUSE-{LATEST,LTS}-RESULT: RED` (2 failures /
+  0 errors each), `LTS-MATCHES-LATEST: yes`, closing the research's Open Question 1 by measurement;
+  `TIMING-LATEST-RATIO: 5.06` / `TIMING-LTS-RATIO: 5.79` from a six-point-methodology benchmark,
+  independently reproduced at 4.93; one Rule-3 deviation (`--rerun` on every invocation, because
+  `org.gradle.caching=true` served the task `FROM-CACHE`) (`6036cf6e`, `f1113bfb`, `c8e72665`)
+- [x] 46-03-PLAN.md — CLOSING: the git-computed SC2 scope proof plus the both-legs test gate, the standalone
   `46-VERDICT.md` (GO / NO-GO / GO-with-caveats, explicitly not repo-wide), `46-GATE-EVIDENCE.md`'s SC1-SC4
-  verdicts, and the SPEED-06 bookkeeping call (SPEED-06, wave 3)
+  verdicts, and the SPEED-06 bookkeeping call (SPEED-06, wave 3) — COMPLETE 2026-09-22: scope proved from
+  git (`SCOPE-SCALAORACLE-DIFF-LINES: 0`, `SCOPE-MAIN-SRC-FILES-CHANGED: 0`,
+  `SCOPE-TEST-SRC-FILES-CHANGED: 2`, `SCOPE-BOUNDARY-VIOLATIONS: 0`), three-module gate PASS on both legs
+  (124 classes / 838 tests / 0 failures per leg, `GATE-CONFIG-CACHE-USED: no`), `46-VERDICT.md` records
+  `## Verdict: NO-GO`, `46-GATE-EVIDENCE.md` renders SC1 PASS / SC2 PASS / SC3 PARTIAL / SC4 PASS, SPEED-06
+  ticked Validated; one disclosed finding — the plan's own `'kettle-*/src/{main,test}'` git pathspecs are a
+  false negative on git 2.47.0 and were recomputed with corrected globs
 
 ## Progress
 
@@ -457,7 +479,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 4/4            | Complete    | 2026-09-18 |
 | 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 3/3            | Complete    | 2026-09-17 |
 | 45. Test Execution Speedups                           | v1.6      | 4/4            | Complete    | 2026-09-22 |
-| 46. dotc Context-Reuse Canary Spike                   | v1.6      | 0/3            | Planned     | -          |
+| 46. dotc Context-Reuse Canary Spike                   | v1.6      | 3/3            | Complete    | 2026-09-22 |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
@@ -809,14 +831,24 @@ Test Suite Speed (Phases 44-46 — 44/45 sequential within the track to avoid co
 edits, 46 fully parallel since it touches only one canary-gated `kettle-testkit` test class). SPEED-06 kept
 as its own dedicated phase, deliberately separated from SPEED-01/02/04/05's much lower-risk, mechanical
 changes, per the v1.5 test-speed research's own recommendation that any `dotc` `Context`-reuse spike be
-canary-gated and scoped to a single test class, never a repo-wide default. Status as of 2026-09-22: four of
-the five phases are CLOSED (42, 43, 44, 45 — 15/15 known plans complete), the Documentation track is fully
-closed with DOCS-01..05 all Validated, and the Test Suite Speed track has SPEED-01/02/03 Validated with
-SPEED-04/05 honestly Pending against named, measured gaps (see `45-GATE-EVIDENCE.md`'s
-`## Bookkeeping call`). Only Phase 46 remains; it was planned 2026-09-22 into 3 plans across 3 waves
-(mechanism + both canaries; the red/green pair and the wall-clock comparison measured on both Scala
-legs; then scope proof, verdict and bookkeeping) — run `/gsd:execute-phase 46` to begin it. Being a
-spike, its phase goal is a measured verdict, and a well-evidenced NO-GO is an acceptable, complete
-outcome.
+canary-gated and scoped to a single test class, never a repo-wide default. **Status as of 2026-09-22: ALL
+FIVE phases are CLOSED (42, 43, 44, 45, 46 — 18/18 plans complete), and both tracks are finished.** The
+Documentation track (42-43) closed with DOCS-01..05 all Validated. The Test Suite Speed track (44-46) closed
+with SPEED-01/02/03/06 Validated and SPEED-04/05 honestly Pending against named, measured gaps — 9/11
+requirements Validated, 2/11 Pending. Phase 46, the last of the milestone, closed 2026-09-22 having done
+exactly what a spike is for: the `ContextBase`-reuse mechanism was built, measured at 5.06x/5.79x faster per
+compile on the two Scala legs, and then REFUSED — both canaries went RED under reuse on both legs with
+dotc's own `[E007] Found: (Int, String) / Required: Int` on record, so `46-VERDICT.md` records
+`## Verdict: NO-GO`, nothing was adopted, `ScalaOracle.kt` is byte-unchanged and the mechanism is explicitly
+NOT applied repo-wide (see `46-GATE-EVIDENCE.md`'s `## Bookkeeping call`). A well-evidenced NO-GO was named
+in advance as an acceptable, complete outcome for this phase, and that is what it produced.
+
+Still open in v1.6, and deliberately so: SPEED-04 (the JUnit5 class-level parallel configuration is real,
+correctly scoped and flake-free, but measured `PARALLEL-SPEEDUP-RATIO: 0.95`, a ~5% slowdown, where its
+gating SC2 requires a measured reduction) and SPEED-05 (the configuration cache is `GATE-CC-OPTIN-MODE:
+flag-only` after a repo-wide opt-in was proved to break `./gradlew check` on every fresh checkout, and
+`:kettle-gradle-plugin:test` still cannot be stored in it) — both from Phase 45, both with ranked follow-ups
+in that phase's `deferred-items.md`. The milestone itself is NOT yet marked shipped: that is the
+milestone-close lifecycle's call (audit → complete → cleanup), not any phase's.
 (Note: this roadmap file's own trailing `</content>` stray artifact, pre-existing from an earlier session,
 was removed here in favor of this real closing paragraph.)
