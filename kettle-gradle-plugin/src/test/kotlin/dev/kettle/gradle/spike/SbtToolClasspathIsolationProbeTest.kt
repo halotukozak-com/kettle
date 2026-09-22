@@ -247,9 +247,9 @@ internal fun publishFixture(fixtureRepoDir: Path): Path {
  * Resolves the hidden-Ivy-config tool classpath via `show kettleToolClasspath`. If that genuinely fails
  * (the "can sbt resolve a Gradle-published unique-versioned snapshot from a file:// repo" risk), the FULL
  * failing output is recorded as a first-class finding, then the SAME [projectDir] is rewritten onto the
- * fallback route (Gradle's own resolved `kettleConsumerTool` jars pinned as literal `file(...)` entries)
- * and retried once. Either route succeeding is acceptable; both failing surfaces the retry's own failure
- * (never swallowed).
+ * fallback route ([ConsumerToolClasspathResolver]'s own resolution of the same coordinate, pinned as
+ * literal `file(...)` entries) and retried once. Either route succeeding is acceptable; both failing
+ * surfaces the retry's own failure (never swallowed).
  */
 internal fun resolveToolClasspath(
     projectDir: Path,
@@ -274,7 +274,11 @@ internal fun resolveToolClasspath(
         kettleVersion = kettleVersion,
         scalaVersion = scalaVersion,
         kotlinVersion = kotlinVersion,
-        fallbackToolJars = ExternalLauncher.consumerToolClasspath(),
+        fallbackToolJars = ConsumerToolClasspathResolver.resolve(
+            workDir = Files.createDirectories(projectDir.resolveSibling("tool-classpath-probe")),
+            kettleTestRepo = kettleTestRepo,
+            kettleVersion = kettleVersion,
+        ),
     )
 
     val retry = ExternalLauncher.runSbt(projectDir, isolation, listOf("show kettleToolClasspath"))

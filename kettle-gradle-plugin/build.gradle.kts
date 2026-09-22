@@ -9,30 +9,6 @@ kotlin {
     jvmToolchain(21)
 }
 
-// Phase 26 / TSPIKE-01 (plan-checker blocker fix): kettle-gradle-plugin has no project-level
-// repositories{} of its own -- only the settings-level mavenCentral(). dev.kettle:kettle-consumer is
-// published to build/kettle-test-repo (root build.gradle.kts's kettleTestRepoDir), a PUBLISH
-// destination, not a project-level CONSUMPTION repository -- an entirely separate Gradle container.
-// Every existing consumer of kettleTestRepo does so only inside throwaway nested-GradleRunner fixture
-// projects (KettleConsumerSampleProject.kt etc.), never in this outer build. Declaring a project-level
-// repository here does NOT affect settings-level dependencyResolutionManagement's PREFER_PROJECT mode
-// for any other project (each subproject's repository set is independent).
-//
-// [Rule 1 deviation, 26-01 Task 1] measured directly: a project-level `repositories {}` block makes
-// Gradle ignore ALL settings-level dependencyResolutionManagement repositories for this project ("The
-// project declares repositories, effectively ignoring the repositories you have declared in the
-// settings" -- exactly the KettleConsumerSampleProject.kt precedent comment describes). Without also
-// repeating `mavenCentral()` here, `:kettle-gradle-plugin:compileKotlin` itself fails to resolve
-// kotlin-stdlib/kotlin-gradle-plugin-api -- not just the new kettleConsumerTool configuration. Both
-// repositories are declared together so this remains a strict superset of the inherited settings-level
-// resolution, not a narrowing of it.
-repositories {
-    mavenCentral()
-    maven {
-        url = rootProject.layout.buildDirectory.dir("kettle-test-repo").get().asFile.toURI()
-    }
-}
-
 gradlePlugin {
     plugins {
         create("kettle") {
@@ -137,17 +113,6 @@ val arrowGlueFixture =
         isTransitive = false
     }
 
-// Phase 26 / TSPIKE-01: the transitive tool classpath KettleConsumerGradlePlugin resolves with
-// `detachedConfiguration("dev.kettle:kettle-consumer:$KETTLE_VERSION")`, resolved here as GROUND TRUTH
-// so SbtToolClasspathIsolationProbeTest can compare sbt's own hidden-Ivy-config resolution against it
-// (FC-1.2: asm + kotlin-metadata-jvm MUST be in the isolated scope) and can fall back to these exact
-// jars if sbt cannot resolve a unique-versioned snapshot from a file:// repo.
-val kettleConsumerTool =
-    configurations.create("kettleConsumerTool") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-    }
-
 dependencies {
     // compileOnly, NOT implementation: the Kotlin Gradle Plugin supplies these classes in any project that
     // applies it. Keeping them off this plugin's own runtime classpath is also what makes GradleRunner's
@@ -175,8 +140,6 @@ dependencies {
     add("kotlinStdlibProbe", "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
 
     add("arrowGlueFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "arrowGlueFixtureElements")))
-
-    add("kettleConsumerTool", "dev.kettle:kettle-consumer:${project.version}")
 }
 
 // 03-10's functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
@@ -303,7 +266,6 @@ tasks.test {
     inputs.files(consumerFixture).withPropertyName("consumerFixtureJar")
     inputs.files(kotlinStdlibProbe).withPropertyName("kotlinStdlibProbeJar")
     inputs.files(arrowGlueFixture).withPropertyName("arrowGlueFixtureJar")
-    inputs.files(kettleConsumerTool).withPropertyName("kettleConsumerToolClasspath")
     // Captured at configuration time as FileCollections: a CommandLineArgumentProvider is part of the task
     // state the configuration cache serializes, and reading script-level vals from inside it drags the
     // build-script object along (and a raw Configuration is itself unserializable). Every `.asPath` below
@@ -313,7 +275,6 @@ tasks.test {
     val consumerFixtureFiles = files(consumerFixture)
     val kotlinStdlibProbeFiles = files(kotlinStdlibProbe)
     val arrowGlueFixtureFiles = files(arrowGlueFixture)
-    val kettleConsumerToolFiles = files(kettleConsumerTool)
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -330,9 +291,6 @@ tasks.test {
     )
     jvmArgumentProviders.add(
         CommandLineArgumentProvider { listOf("-Dkettle.arrowGlueFixture.jar=${arrowGlueFixtureFiles.asPath}") },
-    )
-    jvmArgumentProviders.add(
-        CommandLineArgumentProvider { listOf("-Dkettle.consumerTool.classpath=${kettleConsumerToolFiles.asPath}") },
     )
     testLogging {
         events("passed", "failed", "skipped")

@@ -1,0 +1,203 @@
+48-01 Task 1 — kettleConsumerTool deleted from the build; the coordinate resolved at test time instead
+
+Measured: 2026-09-22T16:54:25Z
+Git HEAD sha: 5288b49a93748c8d278bbbbcdf2754a6d77e0612 (working tree, pre-commit of this task)
+Base sha: d6ae7b49
+Gradle: 9.6.1 · Java: openjdk 21.0.10 2026-01-20
+
+## Removed build sites
+
+All six sites removed from kettle-gradle-plugin/build.gradle.kts, quoted verbatim as they stood before.
+
+1) The project-level repositories block and its 23-line comment (lines 12-34):
+
+// Phase 26 / TSPIKE-01 (plan-checker blocker fix): kettle-gradle-plugin has no project-level
+// repositories{} of its own -- only the settings-level mavenCentral(). dev.kettle:kettle-consumer is
+// published to build/kettle-test-repo (root build.gradle.kts's kettleTestRepoDir), a PUBLISH
+// destination, not a project-level CONSUMPTION repository -- an entirely separate Gradle container.
+// Every existing consumer of kettleTestRepo does so only inside throwaway nested-GradleRunner fixture
+// projects (KettleConsumerSampleProject.kt etc.), never in this outer build. Declaring a project-level
+// repository here does NOT affect settings-level dependencyResolutionManagement's PREFER_PROJECT mode
+// for any other project (each subproject's repository set is independent).
+//
+// [Rule 1 deviation, 26-01 Task 1] measured directly: a project-level `repositories {}` block makes
+// Gradle ignore ALL settings-level dependencyResolutionManagement repositories for this project ("The
+// project declares repositories, effectively ignoring the repositories you have declared in the
+// settings" -- exactly the KettleConsumerSampleProject.kt precedent comment describes). Without also
+// repeating `mavenCentral()` here, `:kettle-gradle-plugin:compileKotlin` itself fails to resolve
+// kotlin-stdlib/kotlin-gradle-plugin-api -- not just the new kettleConsumerTool configuration. Both
+// repositories are declared together so this remains a strict superset of the inherited settings-level
+// resolution, not a narrowing of it.
+repositories {
+    mavenCentral()
+    maven {
+        url = rootProject.layout.buildDirectory.dir("kettle-test-repo").get().asFile.toURI()
+    }
+}
+
+2) The configuration and its GROUND TRUTH comment (lines 140-149):
+
+// Phase 26 / TSPIKE-01: the transitive tool classpath KettleConsumerGradlePlugin resolves with
+// `detachedConfiguration("dev.kettle:kettle-consumer:$KETTLE_VERSION")`, resolved here as GROUND TRUTH
+// so SbtToolClasspathIsolationProbeTest can compare sbt's own hidden-Ivy-config resolution against it
+// (FC-1.2: asm + kotlin-metadata-jvm MUST be in the isolated scope) and can fall back to these exact
+// jars if sbt cannot resolve a unique-versioned snapshot from a file:// repo.
+val kettleConsumerTool =
+    configurations.create("kettleConsumerTool") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+    }
+
+3) The dependency (line 179):
+
+    add("kettleConsumerTool", "dev.kettle:kettle-consumer:${project.version}")
+
+4) The task input (line 306):
+
+    inputs.files(kettleConsumerTool).withPropertyName("kettleConsumerToolClasspath")
+
+5) The configuration-time FileCollection capture (line 316):
+
+    val kettleConsumerToolFiles = files(kettleConsumerTool)
+
+6) The jvmArgumentProviders entry (lines 334-336):
+
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider { listOf("-Dkettle.consumerTool.classpath=${kettleConsumerToolFiles.asPath}") },
+    )
+
+Left byte-unchanged, as required: `dependsOn(kettleTestRepoPublishTasks)` (1 occurrence) and the four
+remaining jvmArgumentProviders entries (scalaOracle, consumerFixture, kotlinStdlibProbe, arrowGlueFixture).
+
+$ git diff --stat -- kettle-gradle-plugin/build.gradle.kts
+ kettle-gradle-plugin/build.gradle.kts | 42 -----------------------------------
+ 1 file changed, 42 deletions(-)
+
+Test-side removals (ExternalLauncher.kt):
+
+    const val CONSUMER_TOOL_CLASSPATH_PROPERTY: String = "kettle.consumerTool.classpath"
+
+    /** Ground-truth `dev.kettle:kettle-consumer` tool jars resolved by Gradle (`-Dkettle.consumerTool.classpath`). */
+    fun consumerToolClasspath(): List<Path> {
+        val raw = requireNotNull(System.getProperty(CONSUMER_TOOL_CLASSPATH_PROPERTY)) {
+            "$CONSUMER_TOOL_CLASSPATH_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        }
+        return raw.split(File.pathSeparatorChar).filter { it.isNotBlank() }.map { Path.of(it) }
+    }
+
+plus the now-unused `import java.io.File`. SbtToolClasspathIsolationProbeTest.kt's fallback branch now calls
+ConsumerToolClasspathResolver.resolve(...) with the `kettleTestRepo` / `kettleVersion` values
+resolveToolClasspath already receives.
+
+## RED
+
+The test was written and run before ConsumerToolClasspathResolver existed.
+
+$ ./gradlew :kettle-gradle-plugin:test --tests '*ConsumerToolClasspathResolverTest*' --console=plain
+exit=1
+
+> Task :kettle-gradle-plugin:compileTestKotlin
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ConsumerToolClasspathResolverTest.kt:62:13 Unresolved reference 'ConsumerToolClasspathResolver'.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ConsumerToolClasspathResolverTest.kt:85:13 Unresolved reference 'ConsumerToolClasspathResolver'.
+
+> Task :kettle-gradle-plugin:compileTestKotlin FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':kettle-gradle-plugin:compileTestKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+BUILD FAILED in 5s
+62 actionable tasks: 32 executed, 30 up-to-date
+
+## GREEN
+
+$ rm -rf kettle-gradle-plugin/build/test-results/test
+$ ./gradlew :kettle-gradle-plugin:test --tests '*ConsumerToolClasspathResolverTest*' --rerun-tasks --console=plain
+exit=0
+
+ConsumerToolClasspathResolverTest > an unresolvable version fails loudly instead of returning an empty list(Path) PASSED
+ConsumerToolClasspathResolverTest > the kettle-consumer artifact itself resolved exactly once() PASSED
+ConsumerToolClasspathResolverTest > every resolved entry is a real file on disk and the closure is not a stub() PASSED
+ConsumerToolClasspathResolverTest > the closure carries the external jars a directory glob would miss() PASSED
+
+BUILD SUCCESSFUL in 27s
+
+Standalone compilation after the build-side deletion (no project-level repositories block left):
+
+$ ./gradlew :kettle-gradle-plugin:compileKotlin :kettle-gradle-plugin:compileTestKotlin --rerun-tasks --console=plain
+> Task :kettle-gradle-plugin:compileKotlin
+> Task :kettle-gradle-plugin:compileTestKotlin
+BUILD SUCCESSFUL in 30s
+12 actionable tasks: 12 executed
+
+## Resolved tool classpath
+
+Hand-run of the same nested-build shape the resolver writes, independent of the test, against
+file:///Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo with
+dev.kettle:kettle-consumer:0.1.0-SNAPSHOT, after a real publish of :kettle-consumer and
+:kettle-metadata-frontend.
+
+$ ( cd "$W" && /Users/bartlomiejkozak/IdeaProjects/kettle/gradlew writeToolCp --console=plain )
+BUILD SUCCESSFUL in 2s
+1 actionable task: 1 executed
+
+$ cat "$W/build/tool-classpath.txt"
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/dev.kettle/kettle-consumer/0.1.0-SNAPSHOT/699c7aab694bdf6d367e9a4ed5a170667062ec2e/kettle-consumer-0.1.0-SNAPSHOT.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/dev.kettle/kettle-metadata-frontend/0.1.0-SNAPSHOT/61640045ea629a2c213e20662d52a126614b4800/kettle-metadata-frontend-0.1.0-SNAPSHOT.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/dev.kettle/kettle-mapper/0.1.0-SNAPSHOT/7d4566fd2bb2430c5657722d28c43fc8bbf2adb/kettle-mapper-0.1.0-SNAPSHOT.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/dev.kettle/kettle-tasty-emitter/0.1.0-SNAPSHOT/34d0ad3f9ec0d425c49878586f0d36cd0c88a8d4/kettle-tasty-emitter-0.1.0-SNAPSHOT.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/dev.kettle/kettle-util/0.1.0-SNAPSHOT/5d909c77486ef6cd87113933fdbc56fe3e3b37ce/kettle-util-0.1.0-SNAPSHOT.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/dev.kettle/kettle-model/0.1.0-SNAPSHOT/94fce6ff01c8c67ed393d554bc25fe848a2d67d0/kettle-model-0.1.0-SNAPSHOT.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-metadata-jvm/2.4.0/fb711e3e9441b4c46f28262439373273727b142f/kotlin-metadata-jvm-2.4.0.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.10.1/e244332a17564c1d1572449399a842de35881be2/asm-tree-9.10.1.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.10.1/ada2141c0cc52ee8f5c48cd5fa4ce0e794f22236/asm-9.10.1.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.scala-lang/tasty-core_3/3.8.4/706998b3a218f2977bc60c43db25e3db7090581d/tasty-core_3-3.8.4.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/ch.epfl.scala/tasty-query_3/1.9.0/68637e56dd88509183f90ddfdf990b04ebddd630/tasty-query_3-1.9.0.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.scala-lang/scala3-library_3/3.9.0/ca71b2166bba365481723d935f6058a213a071fe/scala3-library_3-3.9.0.jar
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.scala-lang/scala-library/3.9.0/8f3ebf03aa11fa0f422e3430b3401c4f81e688a/scala-library-3.9.0.jar
+
+count=15
+
+Nine of these fifteen are NOT published dev.kettle modules: a directory glob over build/kettle-test-repo
+would have missed asm, asm-tree, kotlin-metadata-jvm, kotlin-stdlib, annotations, tasty-core_3,
+tasty-query_3, scala3-library_3 and scala-library entirely. The transitive closure is real.
+
+## Resolver test (from JUnit XML)
+
+kettle-gradle-plugin/build/test-results/test/TEST-dev.kettle.gradle.spike.ConsumerToolClasspathResolverTest.xml
+<testsuite name="dev.kettle.gradle.spike.ConsumerToolClasspathResolverTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-09-22T16:54:03.886Z" time="9.181"
+
+| tests | failures | errors | skipped |
+|-------|----------|--------|---------|
+| 4     | 0        | 0      | 0       |
+
+## Discarded runs
+
+None.
+
+## Machine-readable
+
+FIX-SHAPE: C-resolve-at-test-time
+BUILDFILE-KETTLECONSUMERTOOL-OCCURRENCES: 0
+BUILDFILE-CONSUMERTOOL-PROPERTY-OCCURRENCES: 0
+BUILDFILE-PROJECT-REPOSITORIES-BLOCKS: 0
+BUILDFILE-DEPENDSON-PUBLISH-INTACT: yes
+RESOLVER-JAR-COUNT: 15
+RESOLVER-HAS-KETTLE-CONSUMER: yes
+RESOLVER-HAS-ASM: yes
+RESOLVER-HAS-KOTLIN-METADATA: yes
+RESOLVER-TEST-TESTS: 4
+RESOLVER-TEST-FAILURES: 0
+RESOLVER-TEST-ERRORS: 0
+RESOLVER-TEST-SKIPPED: 0
+
+## Verdict: PASS
+
+All three occurrence counts are 0, dependsOn(kettleTestRepoPublishTasks) is intact, the resolver returned a
+15-jar closure containing kettle-consumer, asm and kotlin-metadata-jvm, and the resolver test really ran
+4 tests with 0 failures, 0 errors and 0 skipped.
