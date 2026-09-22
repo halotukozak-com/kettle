@@ -2,7 +2,39 @@
 gsd_state_version: 1.0
 milestone: v1.6
 milestone_name: Docs & Test Speed
-status: "Phase 46 (dotc Context-Reuse Canary Spike -- High-Risk, Canary-Gated) CLOSED 2026-09-22 -- all 3/3
+status: "Phase 47 (JUnit5 Parallel Wall-Clock Gap Closure -- SPEED-04) CLOSED 2026-09-22 -- all 3/3 plans
+  complete, and the phase changed NO repo file at all: `SCOPE-NON-PLANNING-FILES-CHANGED: 0`,
+  `SCOPE-GRADLE-PLUGIN-DIFF-LINES: 0`, computed from git over Phase 47's own commits only so Phase 48's two
+  concurrent commits in the same range are disclosed rather than misattributed (`SCOPE-FOREIGN-COMMITS: 2`).
+  `47-GATE-EVIDENCE.md` renders SC1 `## Verdict: PASS`, SC2 `## Verdict: PASS`, SC3 `## Verdict: N/A` and
+  SC4 `## Verdict: PASS`. The finding: Phase 45's blocking `PARALLEL-SPEEDUP-RATIO: 0.95` was never a
+  property of the JUnit5 configuration -- it is a property of the JVM the tests execute on. The same
+  byte-identical configuration, same methodology, same host, same day, measures
+  `CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` on the auto-detected x86_64-under-Rosetta JDK (reproducing 0.95 to
+  within 0.011) and `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native aarch64 JDK 21 --
+  `ARCH-RATIO-FLIPS: yes`, `SAME-CONFIG-BOTH-LEGS: yes`, N=9 per leg, `ZERO-SAMPLE-OVERLAP: yes`, both
+  validity guards held (`SEQ-SUITESUM-OVER-SPAN-MAX: 0.993`, `PAR-SUITESUM-OVER-SPAN-MAX: 7.956`), 45
+  classes / 481 tests identical across all 18 runs. Flake bar re-verified at Phase 45's own N:
+  `REPEAT-GREEN-RUNS: 5`, `REPEAT-NEW-FLAKES: 0` across 225 classes / 2405 executions. The lever is the test
+  JVM's `os.arch`/JDK selection (`JAVA_HOME` or `org.gradle.java.installations.paths`), which is why there is
+  no repo diff: the repo cannot portably encode a machine-local JDK path and CI already runs a native
+  `temurin` 21. `gradle/gradle-daemon-jvm.properties` was explicitly rejected on the record (viable but
+  changes the daemon JVM for everyone, can trigger a CI JDK download, zero CI benefit) and does not exist.
+  The win is published at its real size, not inflated: `CEILING-REALISED-SAVING-SECONDS: 0.198`,
+  `CEILING-FIXED-COST-FRACTION: 0.658` (two thirds of Test-task time is fork/discovery/teardown),
+  `CEILING-AMDAHL-MAX-RATIO: 1.356`; and under this repo's default `org.gradle.parallel=true` the win is
+  absorbed entirely -- `P45-COMPARABLE-SPEEDUP-RATIO: 0.964`, with `GRADLE-OVERLAP-START-SPREAD-MS: 52`
+  showing Gradle's project-level parallelism and JUnit5's class-level parallelism competing for the same 10
+  cores rather than stacking. Default-toolchain gate PASS on the auto-detected x86_64 JDK (45 classes / 481
+  tests / 0 failures / 0 errors, `GATE-CONFIG-CACHE-USED: no`), so an unset-JAVA_HOME developer still has a
+  green suite. SPEED-04 ticked `[x]`/Validated with its limits carried in the requirement note itself;
+  `[x]` count 9 -> 10. One disclosed deviation: 47-03's own `.gradle.kts` scope globs needed a `.planning/`
+  exclusion because this phase's committed harness init scripts are themselves `*.init.gradle.kts` -- both
+  raw and repo-scoped counts are published in `evidence/47-03-scope-and-gate.txt`, and no verdict changes.
+  All three planning files hand-edited; no `gsd-tools` mutating subcommand invoked. NEXT STEP: Phase 48
+  (Configuration-Cache Full-Gate Fix, SPEED-05) is v1.6's last open phase -- 4 plans planned, 0 executed;
+  the milestone is NOT shipped and cannot be re-audited until it closes. Phase 46 (dotc Context-Reuse Canary
+  Spike -- High-Risk, Canary-Gated) CLOSED 2026-09-22 -- all 3/3
   plans complete. This was v1.6's LAST phase; all five phases (42-46, 18/18 plans) are now closed, but the
   MILESTONE is not declared shipped here -- that is the milestone-close lifecycle's call. Phase 46 is a
   spike, and it did what a spike is for: the mechanism was built, measured, and then refused.
@@ -97,7 +129,14 @@ status: "Phase 46 (dotc Context-Reuse Canary Spike -- High-Risk, Canary-Gated) C
   SPEED-03 (45-01, wave 1), SPEED-04 (45-02, wave 1), SPEED-05 (45-03, wave 2) and the CLOSING gate/
   bookkeeping plan (45-04, wave 3). Zero plans executed yet; SPEED-03/04/05 all still `[ ]`/Pending.
   NEXT STEP: `/gsd:execute-phase 45`."
-stopped_at: Phase 46 CLOSED 2026-09-22 (plan 46-03, CLOSING -- 46-GATE-EVIDENCE.md SC1 PASS, SC2 PASS,
+stopped_at: Phase 47 CLOSED 2026-09-22 (plan 47-03, CLOSING -- 47-GATE-EVIDENCE.md SC1 PASS, SC2 PASS,
+  SC3 N/A, SC4 PASS; the phase closed its gap by measurement alone and changed no repo file at all,
+  `SCOPE-NON-PLANNING-FILES-CHANGED: 0`; `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native aarch64 JDK
+  against `CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` on the auto-detected x86_64 JDK, `ARCH-RATIO-FLIPS: yes`,
+  `REPEAT-GREEN-RUNS: 5` / `REPEAT-NEW-FLAKES: 0`, worth 0.198 s and absorbed to
+  `P45-COMPARABLE-SPEEDUP-RATIO: 0.964` under default Gradle parallelism; SPEED-04 Validated, `[x]` 9 -> 10).
+  v1.6 now has six phases closed (42-47, 21/21 plans) and one open (48, SPEED-05); the milestone is NOT
+  declared shipped here. Next step is Phase 48. Phase 46 CLOSED 2026-09-22 (plan 46-03, CLOSING -- 46-GATE-EVIDENCE.md SC1 PASS, SC2 PASS,
   SC3 PARTIAL, SC4 PASS; 46-VERDICT.md records a NO-GO spike verdict with the dotc Context-reuse mechanism
   explicitly NOT applied repo-wide, ScalaOracle.kt byte-unchanged, both canaries RED under reuse on both
   Scala legs against a measured 5.06x/5.79x speed win; SPEED-06 Validated). Phase 46 was v1.6's LAST phase
@@ -113,8 +152,62 @@ stopped_at: Phase 46 CLOSED 2026-09-22 (plan 46-03, CLOSING -- 46-GATE-EVIDENCE.
   Validated); Phase 42 CLOSED 2026-09-17 (plan 42-04, CLOSING -- 42-GATE-EVIDENCE.md all four SC PASS,
   DOCS-01/02/03 Validated); Phase 45 PLANNED 2026-09-18 (4 plans, 3 waves, committed; zero executed); next step is
   `/gsd:execute-phase 45` (Test Suite Speed track)
-last_updated: "2026-09-22T11:45:00.000Z"
-last_activity: 2026-09-22 — Executed plan 46-03 (CLOSING, autonomous, 3 tasks) top to bottom, closing
+last_updated: "2026-09-22T16:40:00.000Z"
+last_activity: 2026-09-22 — Executed plan 47-03 (CLOSING, autonomous, 3 tasks) top to bottom, closing
+  Phase 47 and moving SPEED-04 from Pending to Validated. Task 1 (`52912d2e`, test) proved the frozen
+  boundary from git rather than asserting it, with every number attribution-filtered to Phase 47's OWN
+  commits (`git log --grep`) so that Phase 48's two concurrent commits in `7f19de51..HEAD` (`bb33170e`,
+  `d6ae7b49`) are disclosed under `## Foreign commits` (`SCOPE-FOREIGN-COMMITS: 2`) instead of being
+  misattributed — which matters, because an unfiltered guard would have failed this phase over Phase 48's
+  legitimate `.planning/ROADMAP.md` edit. The computed result:
+  `SCOPE-NON-PLANNING-FILES-CHANGED: 0` (all 19 paths this phase touched are under `.planning/`),
+  `SCOPE-BUILD-FILES-CHANGED: 0`, `SCOPE-GRADLE-PLUGIN-DIFF-LINES: 0`, `SCOPE-BOUNDARY-VIOLATIONS: 0`. SC4's
+  second half was proved on the TEXT, not the number: `grep -n` really returned `SC4-LINE-NUMBER: 301` and
+  `sed -n 301p` returned `systemProperty("junit.jupiter.execution.parallel.enabled", "false")`
+  byte-identical, so a line shift caused by someone else's edit could not have scored as a Phase 47
+  violation. The same task ran the default-toolchain green gate with `JAVA_HOME` explicitly unset — the
+  auto-detected x86_64 JDK 21.0.10, i.e. the SLOWER of the two legs — reaching `BUILD SUCCESSFUL in 5s` and
+  45 classes / 481 tests / 0 failures / 0 errors read from the JUnit XML, `GATE-CONFIG-CACHE-USED: no`.
+  Task 2 (`3baf9ce2`, docs) wrote `47-GATE-EVIDENCE.md`: SC1 `## Verdict: PASS` (the second measurement is
+  real, valid and materially different from 45-02's in four named ways — native-arch test JVM with the
+  launcher captured per run, per-task `--rerun` rather than `--rerun-tasks`, `--no-parallel` in both legs,
+  and N=9 order-balanced with a sequential-validity invariant Phase 45 did not have), SC2
+  `## Verdict: PASS` (`NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a valid baseline —
+  `SEQ-SUITESUM-OVER-SPAN-MAX: 0.993`, `PAR-SUITESUM-OVER-SPAN-MAX: 7.956`,
+  `COUNTS-IDENTICAL-ACROSS-RUNS: yes`, `ZERO-SAMPLE-OVERLAP: yes` — with `REPEAT-GREEN-RUNS: 5` and
+  `REPEAT-NEW-FLAKES: 0` at Phase 45's own flake bar, the lever named and its implementation honestly
+  described as the deliberate zero-diff one), SC3 `## Verdict: N/A` (its "if no genuine reduction is
+  achievable" precondition did not occur — the ceiling numbers are published there anyway, because the
+  "measured, not forced" discipline cuts both ways and a 0.2 s win must be published as 0.2 s), and SC4
+  `## Verdict: PASS`. Five alternatives are rejected on the record with their measured numbers —
+  `strategy=fixed` across the 2/3/4/5/6/8/16 sweep, `maxParallelForks`, `forkEvery` (13x worse; used here
+  only as an instrument to price a fork at `CEILING-PER-FORK-SECONDS: 0.477`), `--max-workers`/Gradle
+  project parallelism, and `gradle/gradle-daemon-jvm.properties`, which is viable but changes the daemon JVM
+  for every developer and every CI run, can trigger a CI JDK download, and buys CI nothing since CI already
+  runs native `temurin` 21 — and that file was NOT created. Task 3 (this commit, docs) made the bookkeeping
+  call by hand in all three planning files, with no `gsd-tools` state/roadmap/requirements-mutating
+  subcommand anywhere. The call: SPEED-04 ticked `[x]`/Validated, `[x]` count 9 -> 10, traceability row
+  Pending -> Validated, Coverage recounted 10/11 Validated + 1/11 Pending. The tick was earned, not forced —
+  the one-way gate (ratio > 1.00 on a valid baseline, 5/5 green, 0 new flakes, SC4 intact, SC1 and SC2 both
+  PASS) is met on this phase's own executed measurements, and every one of those numbers is re-read from the
+  committed evidence by the plan's own verification. It is also not over-claimed: the Validated note itself
+  carries the 0.198-second absolute saving, the `os.arch` it was measured on, the 66% fixed-cost fraction,
+  and the `P45-COMPARABLE-SPEEDUP-RATIO: 0.964` result showing the win is absorbed under this repo's default
+  `org.gradle.parallel=true`, where `GRADLE-OVERLAP-START-SPREAD-MS: 52` shows the two parallelism layers
+  competing for the same 10 cores rather than stacking. SPEED-05 was not touched in any file — neither its
+  requirement bullet nor its traceability row — and Phase 48 owns it. ROADMAP's two stale `Phases 42-46`
+  strings were fixed to `42-48`, the Phase 47 checklist entry added, all three `47-0N-PLAN.md` entries
+  ticked with measured-outcome clauses, the Progress row updated to `3/3` / `Complete` / `2026-09-22` with
+  its column alignment preserved, and the Rule-1 staleness sweep rewrote the v1.6 closing paragraph (which
+  still claimed FIVE phases closed and listed SPEED-04 as open) plus the Execution-order line and Phase 42's
+  `Depends on` range. One deviation, disclosed rather than silently absorbed: 47-03's own scope-glob
+  commands (`grep -E '\.gradle\.kts$'` and `git grep -l ... "false"`) return 4 rather than 0 and 1, because
+  this phase's OWN committed harness init scripts are named `*.init.gradle.kts` and three of them set the
+  parallel property to `"false"` to produce the sequential leg. They are measurement instruments under
+  `.planning/`, not repo build files, so both counts were computed with a `.planning/` exclusion and both
+  the raw and repo-scoped values are published in `evidence/47-03-scope-and-gate.txt`; no verdict or gate
+  depends on the difference. Zero `kettle-*/src/main` files changed; zero repo files of any kind changed.
+  Previously: 2026-09-22 — Executed plan 46-03 (CLOSING, autonomous, 3 tasks) top to bottom, closing
   Phase 46 and with it the last phase of v1.6. Task 1 (`6fa5d4b8`, test) proved ROADMAP SC2's scope claim
   from git rather than asserting it, and ran the phase's own gate on both Scala legs. The scope proof against
   the code-scope base `82b72a2b`: `ScalaOracle.kt` is BYTE-unchanged (`git diff ... | wc -l` = 0, i.e. no
@@ -913,17 +1006,17 @@ last_activity: 2026-09-22 — Executed plan 46-03 (CLOSING, autonomous, 3 tasks)
   passing. See `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`. NEXT STEP: plan 40.1-03
   (real http4k execution proof).
 progress:
-  # v1.6 (Docs & Test Speed) milestone-level progress. Every phase now has a known, executed plan count
-  # (42: 4/4, 43: 4/4, 44: 3/3, 45: 4/4, 46: 3/3), so the earlier "count only the known-plan-count phases"
-  # caveat no longer applies -- these numbers now cover the whole milestone.
-  # `percent: 100` means "every phase and every plan in v1.6 is executed". It does NOT mean the milestone
-  # is shipped: 2 of 11 requirements (SPEED-04, SPEED-05) are honestly Pending, and the milestone-close
-  # lifecycle (audit -> complete -> cleanup) has not run.
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 18
-  completed_plans: 18
-  percent: 100
+  # v1.6 (Docs & Test Speed) milestone-level progress. The milestone audit added two dedicated gap-closure
+  # phases on 2026-09-22, so the milestone is 7 phases, not 5: 42 (4/4), 43 (4/4), 44 (3/3), 45 (4/4),
+  # 46 (3/3), 47 (3/3) are closed and 48 (0/4) is planned but not started.
+  # `percent: 84` is 21 executed plans of 25 planned. The milestone is NOT shipped: 1 of 11 requirements
+  # (SPEED-05) is still Pending, Phase 48 owns it, and the milestone-close lifecycle
+  # (audit -> complete -> cleanup) has not run.
+  total_phases: 7
+  completed_phases: 6
+  total_plans: 25
+  completed_plans: 21
+  percent: 84
 ---
 
 # Project State
@@ -980,8 +1073,42 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-Phase: 46 of 46 (dotc Context-Reuse Canary Spike — High-Risk, Canary-Gated) — CLOSED 2026-09-22, 3/3 plans
-  complete. **This was v1.6's last phase.** All five phases (42, 43, 44, 45, 46) are closed, 18/18 plans
+Phase: 47 of 48 (JUnit5 Parallel Wall-Clock Gap Closure — SPEED-04) — CLOSED 2026-09-22, 3/3 plans
+  complete. v1.6 now has six phases closed (42, 43, 44, 45, 46, 47 — 21/21 executed plans) and one open
+  (48, 4 plans planned, 0 executed); 10/11 requirements Validated. Plan 47-03 (CLOSING) proved the frozen
+  boundary from git rather than asserting it, with every number attribution-filtered to Phase 47's own
+  commits so a concurrently-executing Phase 48 could not false-fail it (`SCOPE-FOREIGN-COMMITS: 2`,
+  disclosed by sha and subject): `SCOPE-NON-PLANNING-FILES-CHANGED: 0`, `SCOPE-BUILD-FILES-CHANGED: 0`,
+  `SCOPE-GRADLE-PLUGIN-DIFF-LINES: 0`, `SCOPE-BOUNDARY-VIOLATIONS: 0`, and SC4's exclusion line proved on
+  its TEXT at the line number `grep -n` really returned (`SC4-LINE-NUMBER: 301`, `SC4-LINE-INTACT: yes`).
+  It then ran the three target modules green on the auto-detected toolchain with `JAVA_HOME` unset
+  (45 classes / 481 tests / 0 failures / 0 errors, `GATE-CONFIG-CACHE-USED: no`), so the phase's conclusion
+  does not leave an unconfigured developer with an unverified suite.
+  The phase's real outcome in one line: Phase 45's blocking `PARALLEL-SPEEDUP-RATIO: 0.95` was never a
+  property of the JUnit5 configuration — the same byte-identical configuration measures
+  `CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` on the auto-detected x86_64-under-Rosetta JDK and
+  `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native aarch64 JDK 21 (`ARCH-RATIO-FLIPS: yes`,
+  `SAME-CONFIG-BOTH-LEGS: yes`, N=9 per leg, `ZERO-SAMPLE-OVERLAP: yes`, both validity guards held), with
+  `REPEAT-GREEN-RUNS: 5` / `REPEAT-NEW-FLAKES: 0` at Phase 45's own flake bar. `47-GATE-EVIDENCE.md` renders
+  SC1 PASS, SC2 PASS, SC3 N/A (its "no genuine reduction" precondition did not occur) and SC4 PASS.
+  The lever is the test JVM's `os.arch`/JDK selection, so the phase changed no repo file at all;
+  `gradle/gradle-daemon-jvm.properties` was rejected on the record and not created. The win is recorded at
+  its real size and with its limits: `CEILING-REALISED-SAVING-SECONDS: 0.198`,
+  `CEILING-FIXED-COST-FRACTION: 0.658`, `CEILING-AMDAHL-MAX-RATIO: 1.356`, and absorbed entirely under this
+  repo's default `org.gradle.parallel=true` (`P45-COMPARABLE-SPEEDUP-RATIO: 0.964`,
+  `GRADLE-OVERLAP-START-SPREAD-MS: 52` — Gradle's project-level parallelism and JUnit5's class-level
+  parallelism compete for the same 10 cores rather than stacking). Measured on one development host; not
+  measured on CI. SPEED-04 ticked `[x]`/Validated with those limits carried in the requirement note itself;
+  `[x]` count 9 -> 10. SPEED-05 untouched in every file.
+  NEXT STEP: Phase 48 (Configuration-Cache Full-Gate Fix, SPEED-05) — v1.6's last open phase, 4 plans
+  planned and 0 executed, owning the milestone's one remaining Pending requirement
+  (`GATE-CC-OPTIN-MODE: flag-only` after a repo-wide opt-in was proved to break `./gradlew check` on every
+  fresh checkout, and `:kettle-gradle-plugin:test` still cannot be stored in the cache). The v1.6
+  milestone-close lifecycle (audit -> complete -> cleanup) cannot run until it closes, and this plan
+  deliberately does not declare the milestone shipped.
+  Phase 46 (dotc Context-Reuse Canary Spike — High-Risk, Canary-Gated) — CLOSED 2026-09-22, 3/3 plans
+  complete. **(Superseded: this was believed to be v1.6's last phase at the time; the milestone audit then
+  added Phases 47 and 48.)** All five phases (42, 43, 44, 45, 46) are closed, 18/18 plans
   executed, 9/11 requirements Validated. Plan 46-03 (CLOSING) proved the scope claim from git rather than
   asserting it (`SCOPE-SCALAORACLE-DIFF-LINES: 0` — `ScalaOracle.kt` byte-unchanged;
   `SCOPE-MAIN-SRC-FILES-CHANGED: 0`; `SCOPE-TEST-SRC-FILES-CHANGED: 2`;
