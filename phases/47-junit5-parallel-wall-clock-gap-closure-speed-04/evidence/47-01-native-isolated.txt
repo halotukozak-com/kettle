@@ -1,0 +1,328 @@
+Phase 47 / Plan 47-01 Task 2 — SC1's second measurement: sequential vs committed-parallel on a
+native-architecture test JVM
+
+Measured: 2026-09-22T15:50:39Z
+Git HEAD sha: 17209fcca2e0dc1091efd649acdca93932ea0614
+Gradle: 9.6.1 · JDK: /opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home (21.0.11)
+· os.arch: aarch64 · CPUs: 10 logical (6 P + 4 E), Apple M2 Pro, macOS 27.0
+
+
+## Success criterion
+
+ROADMAP `### Phase 47` success criterion 1, quoted verbatim:
+
+> 1. A real, measured wall-clock comparison (following or improving on 45-02's own order-balanced/warmed
+>    methodology) shows either a genuine reduction for the three target modules' test execution, or
+>    definitively rules one out via a second, materially different measurement approach (not just a
+>    re-run of the same method hoping for a different number).
+
+
+## What makes this measurement materially different from 45-02's
+
+The configuration under test is **byte-identical** to the one Phase 45 measured — not one character of any
+`build.gradle.kts` changed between the two measurements (proved below). What changed is the method:
+
+(a) **The test JVM is native-architecture.** Phase 45 measured on whichever JDK 21 Gradle's toolchain
+    auto-detection resolves on this host. 47-01 Task 1 established from the Test task's own `javaLauncher`
+    that this is `/usr/local/Cellar/openjdk@21/21.0.10/...`, `os.arch = x86_64` — an x86_64 JVM running
+    under translation on an arm64 machine. This measurement forces
+    `/opt/homebrew/Cellar/openjdk@21/21.0.11/...`, `os.arch = aarch64`, and captures the launcher path on
+    every single run rather than assuming it. That is the "materially different approach" SC1 asks for: a
+    variable Phase 45 never controlled is now controlled and recorded.
+
+(b) **Per-task `--rerun` on exactly the three Test tasks, not `--rerun-tasks`.** `--rerun-tasks`
+    re-executes the whole upstream compile/jar/fixture graph (8 `kettle-testkit` fixture pairs + 5 compile
+    tasks), which dominates aggregate wall clock. Every run here reports
+    `30 actionable tasks: 3 executed, 27 up-to-date`, so only the three Test tasks re-ran.
+
+(c) **`--no-parallel`.** With `org.gradle.parallel=true` (this repo's default) the three modules' test JVMs
+    run concurrently and contend for the same 10 cores, which inflates each Test task's own duration and
+    masks the intra-JVM mechanism SPEED-04 is actually about. Holding Gradle-level parallelism off in BOTH
+    legs isolates the JUnit-level effect.
+
+(d) **N=9 per leg, order-balanced, plus a sequential-validity invariant Phase 45 did not have.** Runs 1-10
+    alternate SEQ,PAR,… starting with SEQ; runs 11-18 alternate PAR,SEQ,… starting with PAR, so the leading
+    position is split evenly. Before any ratio is computed, every leg claiming to be sequential must satisfy
+    the XML invariant `suite_sum <= span * 1.15`, and the parallel leg must exceed it.
+
+(b), (c) and (d) are **improvements on 45-02's methodology, not departures from it** — SC1's own wording
+permits "following *or improving on* 45-02's own order-balanced/warmed methodology". The primary metric is
+unchanged from Phase 45's: the sum of the three Test tasks' OWN durations, read from each run's own profile
+report by `harness/parse-profile.py`.
+
+
+## Configuration under measurement
+
+The identical block in all three target modules (`kettle-model/build.gradle.kts:19-22`,
+`kettle-mapper/build.gradle.kts:23-26`, `kettle-metadata-frontend/build.gradle.kts:30-33`), read from disk
+at the HEAD above:
+
+    systemProperty("junit.jupiter.execution.parallel.enabled", "true")
+    systemProperty("junit.jupiter.execution.parallel.mode.default", "same_thread")
+    systemProperty("junit.jupiter.execution.parallel.mode.classes.default", "concurrent")
+    systemProperty("junit.jupiter.execution.parallel.config.strategy", "dynamic")
+
+Nothing in this phase tuned any of it. The claim is about what PHASE 47 changed, so the proof is
+attribution-filtered by commit message rather than taken as a raw range diff (Phase 48 is planning/executing
+concurrently in this same checkout and legitimately touches `kettle-gradle-plugin/build.gradle.kts`,
+`gradle.properties` and `.planning/ROADMAP.md`; a range-anchored guard would misattribute those):
+
+    $ git log 7f19de51..HEAD -E --grep='\((47|47-0[0-9])\)' --format= --name-only | grep -v '^\.planning/'
+    (no output)
+
+    $ git log 7f19de51..HEAD -E --grep='\((47|47-0[0-9])\)' --oneline
+    17209fcc test(47-01): build the measurement harness and probe which JDK runs the tests
+    87e158cd docs(47): attribution-filter the three remaining range-anchored guards
+    0bdcf0d4 docs(47): add the missing 47-VALIDATION.md nyquist contract
+    be7dee98 docs(47): make every scope and bookkeeping guard attribution-safe
+    87ce478d docs(47-03): note that Gradle lock contention is a retry, not a finding
+    f604f309 docs(47): plan the JUnit5 parallel wall-clock gap closure into 3 waves
+
+Phase 47's own commits since the phase base sha `7f19de51` touch no file outside `.planning/`.
+
+
+## Invocation
+
+Both legs are the same command; the only difference is which init script is applied with `-I`. The SEQ
+init script sets `junit.jupiter.execution.parallel.enabled=false` on the three target modules' Test tasks
+from `gradle.projectsEvaluated {}` (so it runs AFTER each project's own `tasks.test { }` block and actually
+wins). The PAR init script sets no property at all — the parallel leg IS the committed configuration.
+Both carry the identical launcher `PROBE` `doFirst`, so the two legs are instrumented the same way.
+
+    NATIVE=/opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home
+    H=.planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/harness
+
+    # SEQ leg
+    JAVA_HOME="$NATIVE" ./gradlew -I "$H/47-seq.init.gradle.kts" \
+      :kettle-model:test --rerun :kettle-mapper:test --rerun :kettle-metadata-frontend:test --rerun \
+      --profile --no-parallel --console=plain
+
+    # PAR leg
+    JAVA_HOME="$NATIVE" ./gradlew -I "$H/47-par.init.gradle.kts" \
+      :kettle-model:test --rerun :kettle-mapper:test --rerun :kettle-metadata-frontend:test --rerun \
+      --profile --no-parallel --console=plain
+
+    # after each run, both numbers come from that run's own artifacts:
+    PROF=$(ls -t build/reports/profile/profile-*.html | head -1)
+    python3 "$H/parse-profile.py" "$PROF"
+    python3 "$H/parse-xml.py" kettle-model kettle-mapper kettle-metadata-frontend
+
+Every per-run number below is `parse-profile.py` / `parse-xml.py` output from that run's own profile report
+and JUnit XML. None was typed by hand.
+
+
+## Idle-machine precondition
+
+Checked immediately before the timed block:
+
+    $ ./gradlew --status
+     45749 IDLE     9.6.1
+     46399 IDLE     9.6.1
+     52447 IDLE     9.6.1
+     11837 STOPPED  (stop command received)
+     41182 STOPPED  (stop command received)
+
+    $ ps -Ao pid,command | grep -E 'GradleWrapperMain|GradleDaemon' | grep -v grep
+    45749 /usr/local/Cellar/openjdk@21/21.0.10/.../bin/java ...   (idle)
+    46399 /usr/local/Cellar/openjdk@21/21.0.10/.../bin/java ...   (idle)
+    52447 /opt/homebrew/Cellar/openjdk@21/21.0.11/.../bin/java ... (idle, the native-JDK daemon)
+
+No BUSY daemon, no other Gradle invocation in flight, no project-lock contention was hit at any point.
+All 18 timed runs exited 0 with `BUILD SUCCESSFUL`.
+
+Discarded runs (3):
+
+| # | Leg | Reason |
+|---|-----|--------|
+| w1 | PAR | Budgeted warmup. Changing `JAVA_HOME` forks a fresh daemon (`1 incompatible Daemon could not be reused`), so the first runs after a JVM switch are cold. Result 1.439 s, discarded unread. |
+| w2 | PAR | Second budgeted warmup. Result 1.378 s, discarded unread. |
+| — | SEQ | An aborted first attempt at the timed block: the driver looped over an unquoted `$ORDER` string, and `zsh` does not word-split an unquoted variable, so the loop executed only its first element and stopped after one run. The run itself was clean (exit 0, `3 executed`, 45/481, `ratio_max=1.000`), but the whole block was restarted from scratch under a `bash` array driver so the order-balancing would be intact. Discarded rather than spliced in. |
+
+No run was discarded for a timing reason, and no run was re-rolled after seeing its number.
+
+
+## Per-run results (PRIMARY: Test-task own durations)
+
+| Run | Leg | :kettle-model:test | :kettle-mapper:test | :kettle-metadata-frontend:test | SUM (s) | Profile report |
+|-----|-----|--------------------|---------------------|--------------------------------|---------|----------------|
+| 1 | SEQ (SEQ-RUN1) | 0.432 | 0.548 | 0.622 | **1.602** | `profile-2026-09-22-17-49-06.html` |
+| 2 | PAR (PAR-RUN1) | 0.415 | 0.511 | 0.462 | **1.388** | `profile-2026-09-22-17-49-09.html` |
+| 3 | SEQ (SEQ-RUN2) | 0.432 | 0.542 | 0.620 | **1.594** | `profile-2026-09-22-17-49-11.html` |
+| 4 | PAR (PAR-RUN2) | 0.466 | 0.509 | 0.471 | **1.446** | `profile-2026-09-22-17-49-13.html` |
+| 5 | SEQ (SEQ-RUN3) | 0.429 | 0.557 | 0.626 | **1.612** | `profile-2026-09-22-17-49-15.html` |
+| 6 | PAR (PAR-RUN3) | 0.417 | 0.506 | 0.464 | **1.387** | `profile-2026-09-22-17-49-18.html` |
+| 7 | SEQ (SEQ-RUN4) | 0.421 | 0.540 | 0.603 | **1.564** | `profile-2026-09-22-17-49-20.html` |
+| 8 | PAR (PAR-RUN4) | 0.407 | 0.482 | 0.477 | **1.366** | `profile-2026-09-22-17-49-22.html` |
+| 9 | SEQ (SEQ-RUN5) | 0.412 | 0.548 | 0.623 | **1.583** | `profile-2026-09-22-17-49-24.html` |
+| 10 | PAR (PAR-RUN5) | 0.406 | 0.508 | 0.466 | **1.380** | `profile-2026-09-22-17-49-26.html` |
+| 11 | PAR (PAR-RUN6) | 0.390 | 0.493 | 0.477 | **1.360** | `profile-2026-09-22-17-49-28.html` |
+| 12 | SEQ (SEQ-RUN6) | 0.417 | 0.542 | 0.609 | **1.568** | `profile-2026-09-22-17-49-30.html` |
+| 13 | PAR (PAR-RUN7) | 0.388 | 0.516 | 0.481 | **1.385** | `profile-2026-09-22-17-49-32.html` |
+| 14 | SEQ (SEQ-RUN7) | 0.426 | 0.549 | 0.618 | **1.593** | `profile-2026-09-22-17-49-34.html` |
+| 15 | PAR (PAR-RUN8) | 0.407 | 0.506 | 0.485 | **1.398** | `profile-2026-09-22-17-49-37.html` |
+| 16 | SEQ (SEQ-RUN8) | 0.431 | 0.532 | 0.598 | **1.561** | `profile-2026-09-22-17-49-39.html` |
+| 17 | PAR (PAR-RUN9) | 0.403 | 0.485 | 0.481 | **1.369** | `profile-2026-09-22-17-49-41.html` |
+| 18 | SEQ (SEQ-RUN9) | 0.427 | 0.545 | 0.611 | **1.583** | `profile-2026-09-22-17-49-43.html` |
+
+Per-task medians (9 runs each), showing where the compression lands:
+
+| Test task | SEQ median (s) | PAR median (s) |
+|-----------|----------------|----------------|
+| `:kettle-model:test` | 0.427 | 0.407 |
+| `:kettle-mapper:test` | 0.545 | 0.506 |
+| `:kettle-metadata-frontend:test` | 0.618 | 0.477 |
+
+`kettle-metadata-frontend` — the module with the largest in-JVM span — is where most of the win comes from,
+which is what a parallelism effect should look like.
+
+
+## Validity guards
+
+Per-leg per-module, from `parse-xml.py` across all 9 runs of each leg (`span` = max suite end − min suite
+start; `ratio` = `suite_sum / span`):
+
+| Leg | Module | suite_sum median (s) | span median (s) | ratio median | ratio max |
+|-----|--------|----------------------|-----------------|--------------|-----------|
+| SEQ | kettle-model | 0.076 | 0.077 | 0.975 | 0.987 |
+| SEQ | kettle-mapper | 0.147 | 0.152 | 0.974 | 0.981 |
+| SEQ | kettle-metadata-frontend | 0.266 | 0.268 | 0.985 | 0.993 |
+| PAR | kettle-model | 0.188 | 0.047 | 4.021 | 4.109 |
+| PAR | kettle-mapper | 0.635 | 0.094 | 6.745 | 6.809 |
+| PAR | kettle-metadata-frontend | 0.920 | 0.120 | 7.717 | 7.956 |
+
+Per-run worst-case ratio (max over the three modules), all 18 runs:
+
+| Run | Leg | ratio_max | Run | Leg | ratio_max |
+|-----|-----|-----------|-----|-----|-----------|
+| 1 | SEQ | 0.987 | 10 | PAR | 7.562 |
+| 2 | PAR | 7.750 | 11 | PAR | 7.731 |
+| 3 | SEQ | 0.974 | 12 | SEQ | 0.993 |
+| 4 | PAR | 7.846 | 13 | PAR | 7.566 |
+| 5 | SEQ | 0.989 | 14 | SEQ | 0.981 |
+| 6 | PAR | 7.956 | 15 | PAR | 7.672 |
+| 7 | SEQ | 0.987 | 16 | SEQ | 0.993 |
+| 8 | PAR | 7.655 | 17 | PAR | 7.717 |
+| 9 | SEQ | 0.975 | 18 | SEQ | 0.989 |
+
+Guard 1 — **sequential really sequential**: max `suite_sum/span` over every SEQ run and every module is
+**0.993**, against the 1.15 threshold. A genuinely sequential run has `suite_sum ≈ span`; these sit at
+0.96–0.99 (slightly under 1.0 because `span` includes the inter-class gap that `suite_sum` does not).
+The init-script override really did win over the project's own `tasks.test { }` block.
+**PASS** (0.993 <= 1.15).
+
+Guard 2 — **parallelism really engaged**: max `suite_sum/span` over the PAR leg is **7.956**, i.e. classes
+overlap by roughly 4x-8x in time. **PASS** (7.956 > 1.15).
+
+Guard 3 — **like-for-like**: every one of the 18 runs reported exactly `TOTAL classes=45 tests=481`, with
+per-module 7/139, 23/254, 15/88. No run had a different class or test count.
+**PASS** (`COUNTS-IDENTICAL-ACROSS-RUNS: yes`).
+
+Guard 4 — **right JVM**: every one of the 18 runs printed, for all three modules,
+`PROBE <module> launcher=/opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home`.
+The union of launcher paths across all 54 PROBE lines is that single native-JDK path.
+**PASS**.
+
+Guard 5 — **upstream graph excluded**: every run reported
+`30 actionable tasks: 3 executed, 27 up-to-date`. No run was contaminated by recompilation.
+**PASS**.
+
+
+## Result
+
+| Leg | N | Median SUM (s) | min–max (s) | span sum median (s) |
+|-----|---|----------------|-------------|---------------------|
+| SEQ (`parallel.enabled=false` via init script) | 9 | **1.583** | 1.561 – 1.612 | 0.498 |
+| PAR (committed configuration, untouched) | 9 | **1.385** | 1.360 – 1.446 | 0.261 |
+
+`NATIVE-ISOLATED-SPEEDUP-RATIO = 1.583 / 1.385 = 1.143`.
+
+The two sample ranges do not overlap at all: the slowest parallel run (1.446 s) is still faster than the
+fastest sequential run (1.561 s). Nine-vs-nine with zero overlap is not a noise artifact.
+
+The in-JVM span — the component parallelism can actually touch — compresses from 0.498 s to 0.261 s, a
+factor of 1.91. That the task-level ratio is only 1.143 rather than ~1.9 is the fixed-cost structure of a
+Test task: JVM fork, classpath setup, JUnit Platform discovery and teardown are untouched by any
+parallelism setting, and they dominate. Plan 47-02 prices that fixed cost directly; this file states only
+what it measured.
+
+Absolute saving: ~0.198 s per full run of the three modules. Real, reproducible, and small.
+
+
+## Comparison with Phase 45
+
+Phase 45's number, quoted from
+`.planning/phases/45-test-execution-speedups-flake-fix-junit5-parallel-configuration-cache/evidence/45-02-parallel-measurement.txt`:
+
+    BASELINE-TESTTASK-SECONDS-MEDIAN: 7.876
+    PARALLEL-TESTTASK-SECONDS-MEDIAN: 8.310
+    PARALLEL-SPEEDUP-RATIO: 0.95
+
+Same repository, same three modules, same four `systemProperty` lines, same primary metric — and the
+opposite direction. What differs between the two measurements is (a) the JDK the tests ran on, (b)
+`--rerun` vs `--rerun-tasks`, (c) `--no-parallel` vs default Gradle parallelism, and (d) N and the validity
+invariant. Note also that the absolute level differs by ~5x (1.58 s vs 7.88 s for the identical 481 tests),
+which is far larger than (b)-(d) could plausibly account for on their own.
+
+This file deliberately does **not** claim which of those four differences caused the flip. Isolating that is
+exactly what Task 3's architecture control does: the same comparison, same day, same commit, same harness,
+with only the JDK changed. Plan 47-02 separately re-measures under Phase 45's own `org.gradle.parallel=true`
+conditions so (c) is controlled too.
+
+
+## Machine-readable
+
+MEASUREMENT-TEST-ARCH: aarch64
+MEASUREMENT-JDK-HOME: /opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home
+SEQ-N: 9
+PAR-N: 9
+SEQ-TESTTASK-SECONDS-RUN1: 1.602
+SEQ-TESTTASK-SECONDS-RUN2: 1.594
+SEQ-TESTTASK-SECONDS-RUN3: 1.612
+SEQ-TESTTASK-SECONDS-RUN4: 1.564
+SEQ-TESTTASK-SECONDS-RUN5: 1.583
+SEQ-TESTTASK-SECONDS-RUN6: 1.568
+SEQ-TESTTASK-SECONDS-RUN7: 1.593
+SEQ-TESTTASK-SECONDS-RUN8: 1.561
+SEQ-TESTTASK-SECONDS-RUN9: 1.583
+SEQ-TESTTASK-SECONDS-MEDIAN: 1.583
+SEQ-TESTTASK-SECONDS-MIN: 1.561
+SEQ-TESTTASK-SECONDS-MAX: 1.612
+PAR-TESTTASK-SECONDS-RUN1: 1.388
+PAR-TESTTASK-SECONDS-RUN2: 1.446
+PAR-TESTTASK-SECONDS-RUN3: 1.387
+PAR-TESTTASK-SECONDS-RUN4: 1.366
+PAR-TESTTASK-SECONDS-RUN5: 1.380
+PAR-TESTTASK-SECONDS-RUN6: 1.360
+PAR-TESTTASK-SECONDS-RUN7: 1.385
+PAR-TESTTASK-SECONDS-RUN8: 1.398
+PAR-TESTTASK-SECONDS-RUN9: 1.369
+PAR-TESTTASK-SECONDS-MEDIAN: 1.385
+PAR-TESTTASK-SECONDS-MIN: 1.360
+PAR-TESTTASK-SECONDS-MAX: 1.446
+NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143
+SEQ-SPAN-SECONDS-MEDIAN: 0.498
+PAR-SPAN-SECONDS-MEDIAN: 0.261
+SEQ-SUITESUM-OVER-SPAN-MAX: 0.993
+PAR-SUITESUM-OVER-SPAN-MAX: 7.956
+RUN-CLASSES: 45
+RUN-TESTS: 481
+COUNTS-IDENTICAL-ACROSS-RUNS: yes
+ZERO-SAMPLE-OVERLAP: yes
+DISCARDED-RUNS: 3
+P45-QUOTED-SPEEDUP-RATIO: 0.95
+
+Ordering note: `SEQ-TESTTASK-SECONDS-RUNn` / `PAR-TESTTASK-SECONDS-RUNn` are per-leg indices in execution
+order; the mapping to the 18 global run numbers is in the per-run table above.
+
+
+## Verdict: PASS
+
+All four gating conditions are met by the measured numbers:
+
+- `NATIVE-ISOLATED-SPEEDUP-RATIO` = 1.143 > 1.00 — a genuine reduction, with zero sample overlap.
+- `SEQ-SUITESUM-OVER-SPAN-MAX` = 0.993 <= 1.15 — the sequential baseline really was sequential.
+- `PAR-SUITESUM-OVER-SPAN-MAX` = 7.956 > 1.15 — the parallel leg really was parallel.
+- `COUNTS-IDENTICAL-ACROSS-RUNS: yes` — 45 classes / 481 tests on all 18 runs.
+
+Scope of the claim: measured on this development host (Apple M2 Pro, 10 logical CPUs) on a native aarch64
+JDK 21.0.11, with `--no-parallel`. It is not a CI number and must not be quoted as one.
