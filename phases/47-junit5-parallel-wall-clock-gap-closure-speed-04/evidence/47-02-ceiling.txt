@@ -1,0 +1,192 @@
+Phase 47 / Plan 47-02 Task 3 — Pricing the fixed cost: how much of the Test task is parallelisable at all
+
+Measured: 2026-09-22T16:10:11Z
+Git HEAD sha: 8cf44ffe4c8d135bcd72e7a843c38da4fa3b0a32
+JDK: /opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home (21.0.11) · os.arch: aarch64
+Host: Apple M2 Pro, macOS 27.0, 10 logical CPUs
+
+
+## Question
+
+`47-01-native-isolated.txt` measured a real 1.143x on the isolated native leg, worth 0.198 s. Is that a
+disappointing fraction of what was available, or is it most of what could ever have been available?
+
+The answer needs the Test task decomposed into (a) cost that exists no matter how the tests are scheduled —
+forking a JVM, building the test classpath, JUnit Platform discovery over the whole test set, writing the
+result XML, tearing the JVM down — and (b) actual test execution, the only part any parallelism setting can
+compress. This file measures (a) directly instead of inferring it, and states the resulting ceiling.
+
+All three instruments run on the same JDK and under the same `--no-parallel` isolation as 47-01's primary
+comparison, so their numbers are comparable with it. The FULL sequential and parallel medians and the
+realised ratio are **quoted** from `47-01-native-isolated.txt` and are not re-measured here.
+
+
+## Invocation
+
+    NATIVE=/opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home
+    H=.planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/harness
+
+    JAVA_HOME="$NATIVE" ./gradlew -I "$H/47-{oneclass|forkevery1}.init.gradle.kts" \
+      :kettle-model:test --rerun :kettle-mapper:test --rerun :kettle-metadata-frontend:test --rerun \
+      --profile --no-parallel --console=plain
+
+| Configuration | Runs | What it prices |
+|---------------|------|----------------|
+| FULL sequential (`47-seq.init.gradle.kts`) | quoted from 47-01, N=9 | the whole Test task with JUnit parallelism off |
+| ONECLASS (`47-oneclass.init.gradle.kts`) | 3 | everything except test execution: fork, classpath, discovery, XML, teardown |
+| FORKEVERY1 (`47-forkevery1.init.gradle.kts`) | 1 | the marginal price of one additional test JVM |
+
+Both new init scripts register from `gradle.projectsEvaluated { }` (the same reason as `47-seq`: a
+top-level `allprojects { }` block is overwritten by each project's own `tasks.test { }`), and both set
+`junit.jupiter.execution.parallel.enabled=false`, so they price the SEQUENTIAL structure. All runs reported
+`30 actionable tasks: 3 executed, 27 up-to-date`, exit 0, native launcher on all three modules, and an
+empty `git status --porcelain --untracked-files=no` afterwards. The idle-machine precondition
+(`./gradlew --status` all IDLE, no competing invocation) was checked before the block.
+
+
+## One-class control
+
+Each module is filtered to exactly ONE test class — the cheapest class in that module's own sequential XML
+(`KTypeRefTest` 0.002 s, `JvmAbiFactMappingTest` 0.001 s, `MetadataReaderTest` 0.001 s) — so the JVM is
+still forked, the JUnit Platform still discovers over the full test classpath, and the result XML is still
+written, while almost no test work happens. Gradle fails a Test task whose filter matches nothing, so a
+stale class name could not have passed silently; every run reported `TOTAL classes=3 tests=12`.
+
+| Run | :kettle-model:test | :kettle-mapper:test | :kettle-metadata-frontend:test | SUM (s) | Profile report |
+|-----|--------------------|---------------------|--------------------------------|---------|----------------|
+| 1 | 0.349 | 0.356 | 0.364 | **1.069** | `profile-2026-09-22-18-09-08.html` |
+| 2 | 0.317 | 0.329 | 0.396 | **1.042** | `profile-2026-09-22-18-09-09.html` |
+| 3 | 0.312 | 0.345 | 0.367 | **1.024** | `profile-2026-09-22-18-09-11.html` |
+
+Median **1.042 s** — i.e. ~0.347 s per module of pure fork + classpath + discovery + teardown, against a
+full sequential total of 1.583 s for all 481 tests.
+
+This is if anything an *over*-estimate of pure fixed cost: the single surviving class also absorbs the
+engine's first-class warmup (its XML `time=` is 0.019/0.041/0.064 s here versus 0.002/0.001/0.001 s when
+the same classes run inside the full suite). Over-estimating the fixed cost makes the ceiling below
+*conservative*, not flattering.
+
+
+## forkEvery = 1
+
+One run, the full suite, one JVM per test class.
+
+**This is an instrument, never a candidate setting.** Its only purpose is to divide extra wall clock by
+extra forks and obtain the price of a test JVM. No part of this phase proposes committing it, and the
+number below is exactly why: it is a 13.65x slowdown.
+
+| Module | Test task (s) | test classes = forks | sequential baseline (s, quoted from 47-01) | marginal per extra fork (s) |
+|--------|---------------|----------------------|--------------------------------------------|------------------------------|
+| `kettle-model` | 2.306 | 7 | 0.427 | 0.313 |
+| `kettle-mapper` | 13.181 | 23 | 0.545 | 0.574 |
+| `kettle-metadata-frontend` | 6.127 | 15 | 0.618 | 0.393 |
+| **total** | **21.614** | **45** | **1.583** | **0.477** |
+
+Aggregate: `CEILING-PER-FORK-SECONDS = (21.614 − 1.583) / (45 − 3) = 0.477 s` per additional test JVM,
+against a normal 3-fork total of 1.583 s. Run: `profile-2026-09-22-18-09-25.html`, exit 0, 45 classes /
+481 tests, `ratio_max` 0.214 (far below 1.15 — with one class per JVM there is nothing left to overlap,
+which is the expected signature).
+
+The corollary matters for SC2: **every lever that adds test JVMs moves the dominant term the wrong way.**
+Half a second per fork buys, at most, a share of the 0.541 s of compressible work that exists in total.
+
+
+## Largest class per module
+
+From one sequential run's own XML (run `profile-2026-09-22-18-07-59.html`, `47-seq.init.gradle.kts`,
+`--no-parallel`, native JDK, Test-task SUM 1.625 s, `ratio_max` 0.975; per-module `suite_sum`
+0.077 / 0.152 / 0.272 s):
+
+| Module | classes | largest class | time (s) | % of module |
+|--------|---------|---------------|----------|-------------|
+| `kettle-model` | 7 | `dev.kettle.model.scala3.Scala3TreeTest` | 0.024 | 31% |
+| `kettle-mapper` | 23 | `dev.kettle.mapper.AppliedGenericMappingTest` | 0.042 | 28% |
+| `kettle-metadata-frontend` | 15 | `dev.kettle.metadata.AsmFactTest` | 0.059 | 22% |
+
+No class is a critical path: the work really is structurally parallelisable, which is why the isolated leg
+compressed the in-JVM span by 1.91x. The sum of the three largest classes, 0.125 s, is the irreducible
+serial remainder of test execution under infinite, perfect class-level parallelism.
+
+
+## Decomposition
+
+| Component | Seconds | Share of the sequential Test-task total |
+|-----------|---------|------------------------------------------|
+| Fixed cost (fork + classpath + discovery + XML + teardown), measured by the one-class control | 1.042 | **65.8%** |
+| Compressible test execution (1.583 − 1.042) | 0.541 | 34.2% |
+| **Full sequential total (quoted from 47-01)** | **1.583** | 100% |
+
+An independent cross-check from the XML agrees: 47-01 recorded `SEQ-SPAN-SECONDS-MEDIAN: 0.498` of real
+in-JVM test span inside the same 1.583 s total, which puts fixed cost at 68.5%. Two different instruments —
+a filtered control run and a span measurement — land within three percentage points of each other, and
+within three points of the 76%/66% that `47-RESEARCH.md` measured on the auto-detected x86_64 JVM. The
+structure is a property of the workload, not of the JVM.
+
+
+## Ceiling vs realised
+
+The best conceivable outcome per module is `fixed cost + its own largest class`, so for the three modules
+together:
+
+    CEILING-AMDAHL-MAX-RATIO = 1.583 / (1.042 + 0.125) = 1.583 / 1.167 = 1.356
+
+That is the hard bound with infinite cores and perfect scheduling, and it is worth `1.583 − 1.167 = 0.416 s`
+in absolute terms. Against it:
+
+| Quantity | Value |
+|----------|-------|
+| Structural ceiling (Amdahl, this file) | 1.356x — at most 0.416 s |
+| Realised, isolated native leg (quoted from `47-01-native-isolated.txt`) | 1.143x |
+| Realised saving in seconds (1.583 − 1.385) | **0.198 s** |
+| Realised saving as a share of the maximum conceivable saving | 48% |
+| Realised, under default Gradle parallelism (`47-02-phase45-comparable.txt`) | 0.964x — a 0.070 s loss |
+
+The realised result does not exceed the model (`CEILING-REALISED-EXCEEDS-MODEL: no`), which is what a sound
+model should produce: 1.143 < 1.356. It sits at roughly half of the theoretically available saving, and the
+gap is fully explained without invoking anything unmeasured — real thread-pool scheduling on 6 performance
+cores with 45 unequal, sub-100-ms classes cannot reach the infinite-core bound, and the Amdahl figure here
+is deliberately generous because the one-class control over-states fixed cost (see above).
+
+**The honest headline is the absolute number, not the ratio.** Even a perfect implementation of class-level
+parallelism could save at most about four tenths of a second on these three modules' tests, because two
+thirds of the Test task is JVM fork and JUnit discovery that no scheduling setting touches. The 1.143x that
+was measured is worth 0.198 s, and it evaporates entirely (to 0.964x) once Gradle-level parallelism is
+contending for the same cores. Nobody should read "1.143x" as a meaningful saving on this repository's
+build at today's suite sizes, and no plan should spend further effort trying to close the remaining 0.2 s.
+
+
+## Machine-readable
+
+CEILING-JDK-HOME: /opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home
+CEILING-FULL-SEQ-TESTTASK-SECONDS-MEDIAN: 1.583
+CEILING-FULL-PAR-TESTTASK-SECONDS-MEDIAN: 1.385
+CEILING-ONECLASS-N: 3
+CEILING-ONECLASS-TESTTASK-SECONDS-MEDIAN: 1.042
+CEILING-FIXED-COST-FRACTION: 0.658
+CEILING-FORKEVERY1-TESTTASK-SECONDS: 21.614
+CEILING-FORKEVERY1-FORKS: 45
+CEILING-PER-FORK-SECONDS: 0.477
+CEILING-SUM-MAX-CLASS-SECONDS: 0.125
+CEILING-AMDAHL-MAX-RATIO: 1.356
+CEILING-REALISED-RATIO: 1.143
+CEILING-REALISED-SAVING-SECONDS: 0.198
+CEILING-REALISED-EXCEEDS-MODEL: no
+
+
+## Verdict: PASS
+
+All three instruments ran for real and every derived number above is computed from them:
+
+- ONECLASS: 3 runs, median 1.042 s, `TOTAL classes=3 tests=12` in each — the control really did restrict to
+  one class per module while still forking and discovering.
+- FORKEVERY1: 1 run, 21.614 s over 45 forks, `ratio_max` 0.214 — the instrument really did fork per class.
+- FULL sequential/parallel medians and the realised ratio are quoted verbatim from
+  `47-01-native-isolated.txt`, not re-derived.
+- `CEILING-FIXED-COST-FRACTION` = 1.042/1.583, `CEILING-AMDAHL-MAX-RATIO` = 1.583/(1.042+0.125),
+  `CEILING-PER-FORK-SECONDS` = (21.614−1.583)/(45−3), `CEILING-REALISED-SAVING-SECONDS` = 1.583−1.385.
+
+This verdict is about the decomposition being real and reproducible, not about the size of the result. The
+size is small, and that is the finding.
+
+Scope of the claim: this development host, native aarch64 JDK 21.0.11, `--no-parallel`, these three
+modules at today's suite sizes (45 classes / 481 tests). It is not a CI number.
