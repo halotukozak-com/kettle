@@ -1,0 +1,194 @@
+Phase 47 / Plan 47-02 Task 2 — SC2's flake-safety bar: N=5 repeat execution on the native-architecture
+test JVM
+
+Measured: 2026-09-22T16:06:13Z
+Git HEAD sha: b7c51b223f4abb171a3aaac0414ea8bffba12967
+JDK: /opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home (21.0.11) · os.arch: aarch64
+Host: Apple M2 Pro, macOS 27.0, 10 logical CPUs
+
+
+## Success criterion
+
+ROADMAP `### Phase 47` success criterion 2, quoted verbatim:
+
+> 2. If a genuine reduction is found: the specific lever (worker count, `forkEvery`, JVM args, or similar)
+>    is named, implemented, and re-verified with N=5 repeat-execution showing zero new flakes, matching
+>    Phase 45's own flake-safety bar.
+
+The lever this phase names is **which JVM executes the tests** (a native aarch64 JDK 21 instead of the
+auto-detected x86_64 JDK 21 that runs under Rosetta translation), not a JUnit or Gradle setting. So the
+repeat check runs on that JVM, against the byte-unchanged committed configuration. Nothing was tuned for
+this check; if a flake appeared here it would be a property of the JVM, not of a new setting.
+
+Phase 45's own bar, quoted from
+`.planning/phases/45-test-execution-speedups-flake-fix-junit5-parallel-configuration-cache/evidence/45-02-parallel-measurement.txt`:
+
+    PARALLEL-REPEAT-N: 5
+    PARALLEL-REPEAT-GREEN-RUNS: 5
+    PARALLEL-NEW-FLAKES: 0
+
+
+## Configuration under test
+
+The identical block in all three target modules, read from disk at the HEAD above
+(`kettle-model/build.gradle.kts:19-22`, `kettle-mapper/build.gradle.kts:23-26`,
+`kettle-metadata-frontend/build.gradle.kts:30-33`):
+
+    systemProperty("junit.jupiter.execution.parallel.enabled", "true")
+    systemProperty("junit.jupiter.execution.parallel.mode.default", "same_thread")
+    systemProperty("junit.jupiter.execution.parallel.mode.classes.default", "concurrent")
+    systemProperty("junit.jupiter.execution.parallel.config.strategy", "dynamic")
+
+No init script was applied to any of the five runs — the check is against the repository exactly as it
+stands, not against an instrumented variant.
+
+The claim "Phase 47 changed no build file" is proved attribution-filtered by commit message rather than by
+a raw range diff, because Phase 48 is executing concurrently in this same checkout and legitimately touches
+`kettle-gradle-plugin/build.gradle.kts`, `gradle.properties` and `.planning/ROADMAP.md`; a range-anchored
+guard would misattribute those to Phase 47:
+
+    $ git log 7f19de51..HEAD -E --grep='\((47|47-0[0-9])\)' --format= --name-only | grep -v '^\.planning/'
+    (no output)
+
+    $ git log 7f19de51..HEAD -E --grep='\((47|47-0[0-9])\)' --oneline
+    b7c51b22 test(47-02): measure the Phase-45-comparable leg under default Gradle parallelism
+    bf7df56c docs(47-01): complete the harness and measurement plan
+    a7f63f5e test(47-01): run the architecture control on the auto-detected JDK
+    ab7e64be test(47-01): measure sequential vs committed-parallel on the native-arch test JVM
+    17209fcc test(47-01): build the measurement harness and probe which JDK runs the tests
+    87e158cd docs(47): attribution-filter the three remaining range-anchored guards
+    0bdcf0d4 docs(47): add the missing 47-VALIDATION.md nyquist contract
+    be7dee98 docs(47): make every scope and bookkeeping guard attribution-safe
+    87ce478d docs(47-03): note that Gradle lock contention is a retry, not a finding
+    f604f309 docs(47): plan the JUnit5 parallel wall-clock gap closure into 3 waves
+
+Phase 47's own commits since the phase base sha `7f19de51` touch no file outside `.planning/`.
+`REPEAT-CONFIG-BUILD-FILES-CHANGED: 0` below is that output.
+
+
+## Invocation
+
+Five runs, no early stop, no re-roll. The three `test-results/test` directories are deleted before each run
+so that "the XML exists and is green" is a statement about THAT run and not a stale artifact of the
+previous one:
+
+    NATIVE=/opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home
+    T="$TMPDIR/47-02"; mkdir -p "$T"
+    H=.planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/harness
+    GREEN=0
+    for i in 1 2 3 4 5; do
+      rm -rf kettle-model/build/test-results/test kettle-mapper/build/test-results/test \
+             kettle-metadata-frontend/build/test-results/test
+      if JAVA_HOME="$NATIVE" ./gradlew :kettle-model:test --rerun :kettle-mapper:test --rerun \
+           :kettle-metadata-frontend:test --rerun --console=plain > "$T/repeat-$i.log" 2>&1; then
+        GREEN=$((GREEN+1))
+      fi
+      python3 "$H/parse-xml.py" kettle-model kettle-mapper kettle-metadata-frontend
+      grep -ho 'failures="[0-9]*"' kettle-*/build/test-results/test/TEST-*.xml | sed 's/[^0-9]//g' \
+        | awk '{s+=$1} END {print "failures="s+0}'
+      grep -ho 'errors="[0-9]*"'   kettle-*/build/test-results/test/TEST-*.xml | sed 's/[^0-9]//g' \
+        | awk '{s+=$1} END {print "errors="s+0}'
+    done
+
+**Exit status was read directly off the `./gradlew` invocation** — the command itself is the `if`
+condition, with its output redirected to a file that is inspected afterwards. Nothing is piped into `tee`
+or `grep` in the condition, so the `zsh` pipeline defect that masked a non-zero exit status in Phase 45
+cannot occur here. The driver is a `bash` script, so the `for i in 1 2 3 4 5` list is a literal list and
+not an unquoted variable.
+
+**Failure counts come from the JUnit XML's own `failures=` / `errors=` attributes**, never from a console
+grep of the log. Class and test counts come from `parse-xml.py` reading the same XML.
+
+
+## Per-run results
+
+| Run | Result | classes | tests | failures | errors | log |
+| --- | ------ | ------- | ----- | -------- | ------ | --- |
+| 1 | GREEN (exit 0) | 45 | 481 | 0 | 0 | `repeat-1.log` (started 2026-09-22T16:05:56Z) |
+| 2 | GREEN (exit 0) | 45 | 481 | 0 | 0 | `repeat-2.log` (started 2026-09-22T16:05:58Z) |
+| 3 | GREEN (exit 0) | 45 | 481 | 0 | 0 | `repeat-3.log` (started 2026-09-22T16:05:59Z) |
+| 4 | GREEN (exit 0) | 45 | 481 | 0 | 0 | `repeat-4.log` (started 2026-09-22T16:06:00Z) |
+| 5 | GREEN (exit 0) | 45 | 481 | 0 | 0 | `repeat-5.log` (started 2026-09-22T16:06:01Z) |
+
+GREEN = 5/5. Per-module counts were 7/139 (`kettle-model`), 23/254 (`kettle-mapper`) and 15/88
+(`kettle-metadata-frontend`) in every run, i.e. 45 classes / 481 tests each time.
+
+The parallel-engagement invariant held in all five runs as a side observation (`ratio_max` per run: 7.726,
+7.492, 7.872, 7.243, 7.815) — these runs really did execute classes concurrently, so the check exercised
+the configuration whose flake risk SC2 is about.
+
+Working-tree hygiene after every run: `git status --porcelain --untracked-files=no` was empty (0 modified
+tracked files), and `git status --porcelain --untracked-files=all` showed no new untracked entry outside
+`.planning/` (the only untracked entries throughout are the four pre-existing `38/39/40/40.1` phase
+directories). No historical evidence file was rewritten — none of the three modules' build files reference
+the `kettle.*Evidence.dir` property that caused the Phase 37-03 hazard.
+
+
+## Failures and classification
+
+None.
+
+No red run occurred, so nothing needed classifying as a new or a pre-existing flake. For completeness, the
+two known, tracked failure modes were checked for and did not appear:
+
+- `HTTP 429 Too Many Requests` from `repo.maven.apache.org` / `plugins.gradle.org` against
+  `kettle-gradle-plugin`'s fixture probes (Phase 44's carried risk): `grep -ci '429'` was **0** in all five
+  logs. This invocation does not run those probes at all.
+- Phase 45's own `deferred-items.md` items 1 and 2 are both configuration-cache issues on
+  `:kettle-gradle-plugin:test`; no run here used `--configuration-cache` and none targeted that module.
+
+
+## Discarded runs
+
+None. No run was killed by daemon or project-lock contention from a concurrent build, so no replacement run
+was needed. The idle-machine precondition immediately before the block:
+
+    $ ./gradlew --status
+       PID STATUS   INFO
+     45749 IDLE     9.6.1
+     46399 IDLE     9.6.1
+     52447 IDLE     9.6.1
+
+    $ ps -Ao pid,command | grep -E 'GradleWrapperMain|GradleDaemon' | grep -v grep
+    45749 /usr/local/Cellar/openjdk@21/21.0.10/.../bin/java ...   (idle)
+    46399 /usr/local/Cellar/openjdk@21/21.0.10/.../bin/java ...   (idle)
+    52447 /opt/homebrew/Cellar/openjdk@21/21.0.11/.../bin/java ... (idle, the native-JDK daemon)
+
+
+## Machine-readable
+
+REPEAT-N: 5
+REPEAT-JDK-HOME: /opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home
+REPEAT-TEST-ARCH: aarch64
+REPEAT-GREEN-RUNS: 5
+REPEAT-FAILURES: 0
+REPEAT-ERRORS: 0
+REPEAT-NEW-FLAKES: 0
+REPEAT-PRE-EXISTING-FLAKES: 0
+REPEAT-CLASSES-PER-RUN: 45
+REPEAT-TESTS-PER-RUN: 481
+REPEAT-COUNTS-IDENTICAL-ACROSS-RUNS: yes
+REPEAT-CONFIG-BUILD-FILES-CHANGED: 0
+P45-QUOTED-REPEAT-GREEN-RUNS: 5
+
+
+## Verdict: PASS
+
+| Gating condition | Measured | Met? |
+|------------------|----------|------|
+| `REPEAT-GREEN-RUNS: 5` | 5 | yes |
+| `REPEAT-NEW-FLAKES: 0` | 0 | yes |
+| `REPEAT-COUNTS-IDENTICAL-ACROSS-RUNS: yes` | yes | yes |
+
+Five green runs out of five, zero failures and zero errors across 225 executed test classes / 2405 test
+executions, identical counts in every run, on the JVM this phase names as its lever — matching Phase 45's
+own flake-safety bar exactly.
+
+What this does and does not establish. It establishes that running these three modules' tests on a native
+aarch64 JDK 21 introduces no new flake at Phase 45's N=5 bar. It does **not** by itself establish that the
+lever produces a wall-clock win: that question belongs to `47-01-native-isolated.txt` (1.143x isolated) and
+`47-02-phase45-comparable.txt` (0.964x under default Gradle parallelism), and the two disagree by
+condition. SC2's flake clause is satisfied here; SC2's "genuine reduction" premise is judged in plan 47-03
+against all three measurements together.
+
+Scope of the claim: this development host, this JDK, N=5. It is not a CI number.
