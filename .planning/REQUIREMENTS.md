@@ -41,13 +41,28 @@ Two independent tracks, intended to run in parallel — neither touches the othe
   — Validated: real overlapping start/end timestamps measured across three real attempts, zero cross-leg
   collision, zero main-checkout mutation even under real test failures
   (44-GATE-EVIDENCE.md, SC2/SC3).
-- [ ] **SPEED-03**: The `TargetNameSpikeTest`/`DerivedTastyLoadSweep` flake is fixed at its root cause
+- [x] **SPEED-03**: The `TargetNameSpikeTest`/`DerivedTastyLoadSweep` flake is fixed at its root cause
   (lazy-singleton reader scoped per test class, not per JVM)
+  — Validated: 5 of 5 consecutive real green runs of the exact
+  `:kettle-tasty-emitter:test :kettle-testkit:test` combination that reproduced it
+  (`FLAKE-REPEAT-GREEN-RUNS: 5`, `FLAKE-REPEAT-TARGETNAME-FAILURES: 0`), plus
+  `GATE-TARGETNAME-FAILURES: 0` across a full both-legs blanket gate — the first gate in this project's
+  history in which that class is green on both legs with no re-run (45-GATE-EVIDENCE.md, SC1).
 - [ ] **SPEED-04**: JUnit5 parallel test execution is enabled for `kettle-model`/`kettle-mapper`/
   `kettle-metadata-frontend`, with `kettle-gradle-plugin` and `kettle-testkit`/`kettle-compiler-plugin`
   explicitly excluded per their own documented reasons
+  — Pending: the configuration is real, correctly scoped and provably engaging, and its N=5 repeat check
+  found zero new flakes, but its gating criterion SC2 is PARTIAL because the measured
+  `PARALLEL-SPEEDUP-RATIO: 0.95` is a ~5% slowdown where SC2 requires a real measured reduction
+  (45-GATE-EVIDENCE.md, SC2).
 - [ ] **SPEED-05**: Gradle `configuration-cache` is enabled and verified compatible with the project's
   custom purity-check tasks and `jvmArgumentProviders`/`systemProperty` blocks
+  — Pending: all 18 problems Gradle's own report named are fixed and every named construct was verified
+  executing under the cache with a zero-problem report, but the cache is NOT enabled
+  (`GATE-CC-OPTIN-MODE: flag-only`, reverted because a repo-wide opt-in broke `./gradlew check` on every
+  fresh checkout) and `:kettle-gradle-plugin:test` still cannot be stored there
+  (`GATE-CC-PROBLEMS-LTS: 1` / `GATE-CC-PROBLEMS-LATEST: 1`, `CC-RUN2-REUSED-CACHE: no`)
+  (45-GATE-EVIDENCE.md, SC3 PARTIAL and SC4 FAIL).
 - [ ] **SPEED-06**: `dotc` `Context` reuse is spiked for `ScalaOracle`, scoped to a single
   `@TestInstance(PER_CLASS)` test class, gated by a canary test proving no cross-compile symbol-table
   leakage before being trusted
@@ -97,21 +112,28 @@ Which phases cover which requirements. Filled during roadmap creation.
 | DOCS-05 | Phase 43 | Validated |
 | SPEED-01 | Phase 44 | Validated |
 | SPEED-02 | Phase 44 | Validated |
-| SPEED-03 | Phase 45 | Pending |
+| SPEED-03 | Phase 45 | Validated |
 | SPEED-04 | Phase 45 | Pending |
 | SPEED-05 | Phase 45 | Pending |
 | SPEED-06 | Phase 46 | Pending |
 
 **Coverage:**
 - v1 requirements: 11 total
-- Validated: 7/11 (DOCS-01, DOCS-02, DOCS-03, DOCS-04, DOCS-05, SPEED-01, SPEED-02)
-- Pending: 4/11
+- Validated: 8/11 (DOCS-01, DOCS-02, DOCS-03, DOCS-04, DOCS-05, SPEED-01, SPEED-02, SPEED-03)
+- Pending: 3/11 (SPEED-04, SPEED-05, SPEED-06)
 - Mapped to phases: 11/11 ✓
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-09-17*
-*Last updated: 2026-09-18 after Phase 43 (Feature Parity Tables, Grounded Audit) closed — DOCS-04/05 ticked
+*Last updated: 2026-09-22 after Phase 45 (Test Execution Speedups — Flake Fix, JUnit5 Parallel,
+Configuration Cache) closed — SPEED-03 ticked Validated in `45-GATE-EVIDENCE.md` (SC1 `## Verdict: PASS`).
+`[x]` count: 7 -> 8, exactly the one requirement this plan intentionally ticked. SPEED-04 stays Pending
+(its gating SC2 is PARTIAL: `PARALLEL-SPEEDUP-RATIO: 0.95`, a slowdown, where SC2 requires a measured
+reduction) and SPEED-05 stays Pending (its gating SC3 is PARTIAL and SC4 is FAIL; the configuration cache
+was reverted to flag-only after this phase's own gate proved a repo-wide opt-in breaks `./gradlew check`
+on every fresh checkout). SPEED-06 untouched, still Pending, still Phase 46's. Previously updated
+2026-09-18 after Phase 43 (Feature Parity Tables, Grounded Audit) closed — DOCS-04/05 ticked
 Validated in `43-GATE-EVIDENCE.md` (SC1/SC2/SC3 all `## Verdict: PASS`; SC4 also PASS, five caught
 discrepancies plus four repaired stale citation paths). `[x]` count: 5 -> 7 (exactly the two requirements
 this plan intentionally ticked; SPEED-03/04/05/06 untouched, still Pending). Previously updated 2026-09-17

@@ -165,7 +165,12 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
 - [x] Phase 44: Blanket Gate Consolidation & Worktree Parallelism (3/3 plans) — completed 2026-09-17,
   SC1-3 PASS/SC4 PARTIAL (an approximate 1.94x/1.45x speedup measured, no clean green completion in three
   real attempts), SPEED-01/02 Validated
-- [ ] Phase 45: Test Execution Speedups (Flake Fix, JUnit5 Parallel, Config Cache) — 4 plans (0/4 plans)
+- [x] Phase 45: Test Execution Speedups (Flake Fix, JUnit5 Parallel, Config Cache) — 4 plans (4/4 plans) —
+  completed 2026-09-22, SC1 PASS/SC2 PARTIAL/SC3 PARTIAL/SC4 FAIL (the flake fix holds over 5/5 repeat runs
+  and the project's first-ever both-legs-green blanket gate; class-level parallelism is correctly scoped and
+  flake-free but measured 0.95x, a slowdown; the configuration cache was reverted to flag-only after the
+  gate proved a repo-wide opt-in breaks `./gradlew check` on every fresh checkout), SPEED-03 Validated —
+  SPEED-04/05 honestly Pending
 - [ ] Phase 46: dotc Context-Reuse Canary Spike (High-Risk, Canary-Gated) — TBD plans
 
 Two independent, parallel tracks, neither touching the other's files: Documentation (Phases 42-43,
@@ -331,26 +336,45 @@ requires an otherwise-idle machine, and 45-01's five full `--rerun-tasks` test l
 through CPU contention even in a separate worktree; the configuration-cache work follows them because its
 report-driven fixes may land in the same build files, and its real `check` runs should exercise the final
 configuration; the closing plan gates on all three)
-- [ ] 45-01-PLAN.md — `DerivedTastyLoadSweep` from JVM-singleton `object` to per-test-class closeable
+- [x] 45-01-PLAN.md — `DerivedTastyLoadSweep` from JVM-singleton `object` to per-test-class closeable
   instance, plus a real N=5 repeat-execution proof of the combined
-  `:kettle-tasty-emitter:test :kettle-testkit:test` invocation (SPEED-03, wave 1)
-- [ ] 45-02-PLAN.md — JUnit5 class-level parallel execution for `kettle-model`/`kettle-mapper`/
+  `:kettle-tasty-emitter:test :kettle-testkit:test` invocation (SPEED-03, wave 1) — measured 5/5 GREEN,
+  `FLAKE-REPEAT-TARGETNAME-FAILURES: 0`; three test-source files changed, no build file touched
+- [x] 45-02-PLAN.md — JUnit5 class-level parallel execution for `kettle-model`/`kettle-mapper`/
   `kettle-metadata-frontend` only, with a measured sequential baseline, a measured after wall clock, and
   an N=5 zero-new-flakes check; `kettle-gradle-plugin`/`kettle-testkit`/`kettle-compiler-plugin` provably
-  untouched (SPEED-04, wave 1)
-- [ ] 45-03-PLAN.md — enumerate the real configuration-cache problems from Gradle's own report, fix them,
+  untouched (SPEED-04, wave 1) — measured `PARALLEL-SPEEDUP-RATIO: 0.95` (a slowdown, reported as such),
+  `MODULES-CHANGED: 3`, `PARALLEL-NEW-FLAKES: 0`; a method-level escalation measured worse and was reverted
+- [x] 45-03-PLAN.md — enumerate the real configuration-cache problems from Gradle's own report, fix them,
   opt in via `gradle.properties`, then prove SC3 (zero unresolved problems over the real `check`) and SC4
-  (a second consecutive build printing `Reusing configuration cache.`) (SPEED-05, wave 2)
-- [ ] 45-04-PLAN.md — CLOSING: the full both-legs `scripts/blanket-gate.sh` run with
+  (a second consecutive build printing `Reusing configuration cache.`) (SPEED-05, wave 2) — measured
+  `CC-PROBLEMS-BEFORE: 18` -> `CC-PROBLEMS-AFTER: 0` over a real 124-task `check` with all four purity
+  tasks and both `jvmArgumentProviders` tasks executing; SC4 measured `CC-RUN2-REUSED-CACHE: no`, cause
+  isolated to the build's own self-invalidating snapshot publish/consume cycle
+- [x] 45-04-PLAN.md — CLOSING: the full both-legs `scripts/blanket-gate.sh` run with
   `--configuration-cache` engaged, `45-GATE-EVIDENCE.md` (SC1-SC4 measured verdicts, git-computed frozen
-  boundary), then the SPEED-03/04/05 bookkeeping call (wave 3)
+  boundary), then the SPEED-03/04/05 bookkeeping call (wave 3) — the `--configuration-cache` gate FAILED on
+  both legs on a real, newly-found store-time incompatibility, which was diagnosed, proved unfixable
+  narrowly, and resolved by reverting the repo-wide opt-in to flag-only (`df94d7b6`); the re-run gate then
+  reached the script's first-ever `OVERALL: PASS` (268 classes / 1800 tests / 0 failures per leg,
+  00:54:03 wall clock). SPEED-03 ticked; SPEED-04/05 left Pending with their measured gaps named
 
 ### Phase 46: dotc Context-Reuse Canary Spike (High-Risk, Canary-Gated)
 **Goal**: A real, measured go/no-go verdict exists on reusing a single `dotc` `Context` across
 `ScalaOracle` test compilations, scoped to exactly one `@TestInstance(PER_CLASS)` test class and gated by a
 canary proving no cross-compile symbol-table leakage — never rolled out as a repo-wide default.
 **Depends on**: Nothing (parallel to Phases 42-45; touches only `kettle-testkit` test source for one
-canary-gated test class, no `build.gradle.kts` overlap with Phase 44/45)
+canary-gated test class, no `build.gradle.kts` overlap with Phase 44/45). Phase 45 closed 2026-09-22 having
+changed the build in exactly three ways this phase should know about, since it also touches `kettle-testkit`
+test source: `kettle-model`/`kettle-mapper`/`kettle-metadata-frontend` now run JUnit5 CLASS-level parallel
+(`mode.default=same_thread`, `mode.classes.default=concurrent`) while `kettle-gradle-plugin` stays
+explicitly `"false"` and `kettle-testkit`/`kettle-compiler-plugin` carry no parallel configuration at all —
+so a new `kettle-testkit` test class runs sequentially by default; `DerivedTastyLoadSweep` is no longer a
+JVM-singleton `object` but an `AutoCloseable` class instantiated per `@TestInstance(PER_CLASS)` test class
+and closed in `@AfterAll`, which is the same lifecycle shape this phase's own canary-gated class will need;
+and the configuration cache is FLAG-ONLY, not a `gradle.properties` default (`GATE-CC-OPTIN-MODE: flag-only`)
+— `:kettle-gradle-plugin:test` cannot be stored in it on a fresh checkout, so do not assume
+`--configuration-cache` works for a full `check`.
 **Requirements**: SPEED-06
 **Success Criteria** (what must be TRUE):
   1. A canary test exists that demonstrably FAILS (a real, shown red run) when a symbol from one compiled
@@ -421,7 +445,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 4/4            | Complete    | 2026-09-17 |
 | 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 4/4            | Complete    | 2026-09-18 |
 | 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 3/3            | Complete    | 2026-09-17 |
-| 45. Test Execution Speedups                           | v1.6      | 0/4            | In Progress | -          |
+| 45. Test Execution Speedups                           | v1.6      | 4/4            | Complete    | 2026-09-22 |
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
@@ -774,7 +798,10 @@ Test Suite Speed (Phases 44-46 — 44/45 sequential within the track to avoid co
 edits, 46 fully parallel since it touches only one canary-gated `kettle-testkit` test class). SPEED-06 kept
 as its own dedicated phase, deliberately separated from SPEED-01/02/04/05's much lower-risk, mechanical
 changes, per the v1.5 test-speed research's own recommendation that any `dotc` `Context`-reuse spike be
-canary-gated and scoped to a single test class, never a repo-wide default. No plans created yet — run
-`/gsd:plan-phase 42` (or `/gsd:plan-phase 44`) to begin either track.
+canary-gated and scoped to a single test class, never a repo-wide default. Status as of 2026-09-22: four of
+the five phases are CLOSED (42, 43, 44, 45 — 15/15 known plans complete), the Documentation track is fully
+closed with DOCS-01..05 all Validated, and the Test Suite Speed track has SPEED-01/02/03 Validated with
+SPEED-04/05 honestly Pending against named, measured gaps (see `45-GATE-EVIDENCE.md`'s
+`## Bookkeeping call`). Only Phase 46 remains, still unplanned — run `/gsd:plan-phase 46` to begin it.
 (Note: this roadmap file's own trailing `</content>` stray artifact, pre-existing from an earlier session,
 was removed here in favor of this real closing paragraph.)
