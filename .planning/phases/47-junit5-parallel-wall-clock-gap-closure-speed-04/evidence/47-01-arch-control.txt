@@ -1,0 +1,277 @@
+Phase 47 / Plan 47-01 Task 3 — The architecture control: the same comparison on the auto-detected JDK
+
+Measured: 2026-09-22T15:56:54Z
+Git HEAD sha: ab7e64be708cebe49c81c33628c63e1ff3975ddd
+Native leg JDK (quoted from Task 2): /opt/homebrew/Cellar/openjdk@21/21.0.11/libexec/openjdk.jdk/Contents/Home — os.arch = aarch64, java.version 21.0.11
+Control leg JDK (measured here):     /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home — os.arch = x86_64,  java.version 21.0.10
+Host: Apple M2 Pro, macOS 27.0, 10 logical CPUs (6 P + 4 E), hw.optional.arm64 = 1
+
+
+## Question
+
+Phase 45 measured `PARALLEL-SPEEDUP-RATIO: 0.95` — a ~5% slowdown — for JUnit5 class-level parallelism on
+`kettle-model`/`kettle-mapper`/`kettle-metadata-frontend`. Task 2 of this plan measured `1.143` — a ~14%
+speedup — for the byte-identical configuration. **Is that 0.95 a property of the configuration, or of the
+JVM that executed it?** This task answers with an executed A/B rather than a citation: same repository,
+same commit, same four `systemProperty` lines, same harness, same machine, same hour — and exactly one
+variable changed, the JDK the Test tasks run on. The control leg uses the JDK an unmodified `./gradlew`
+run picks on this host, which is by construction the JDK Phase 45's number was measured on.
+
+
+## Invocation
+
+Identical to Task 2's, with one difference: **no `JAVA_HOME` override**, so `jvmToolchain(21)` resolves
+through Gradle's own auto-detection. 47-01 Task 1 established that the only JDK 21 that auto-detection
+sees on this host is the x86_64 Homebrew one, and the Test task's own `javaLauncher` confirmed it.
+
+    H=.planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/harness
+
+    # SEQ leg (control)
+    ./gradlew -I "$H/47-seq.init.gradle.kts" \
+      :kettle-model:test --rerun :kettle-mapper:test --rerun :kettle-metadata-frontend:test --rerun \
+      --profile --no-parallel --console=plain
+
+    # PAR leg (control) -- the committed configuration, untouched
+    ./gradlew -I "$H/47-par.init.gradle.kts" \
+      :kettle-model:test --rerun :kettle-mapper:test --rerun :kettle-metadata-frontend:test --rerun \
+      --profile --no-parallel --console=plain
+
+    PROF=$(ls -t build/reports/profile/profile-*.html | head -1)
+    python3 "$H/parse-profile.py" "$PROF"
+    python3 "$H/parse-xml.py" kettle-model kettle-mapper kettle-metadata-frontend
+
+The single variable that differs between this file and `47-01-native-isolated.txt` is the JDK. Same
+commit, same init scripts, same parsers, same `--rerun` / `--no-parallel` / `--profile` flags, same
+order-balancing rule, same validity guards. No `*.gradle.kts` and no `kettle-*/src` file was touched by
+this phase at any point:
+
+    $ git log 7f19de51..HEAD -E --grep='\((47|47-0[0-9])\)' --format= --name-only | grep -v '^\.planning/'
+    (no output)
+
+N=5 per leg, order-balanced: runs 1-6 start with SEQ and alternate; runs 7-10 start with PAR and
+alternate.
+
+
+## Idle-machine precondition
+
+Checked immediately before the timed block:
+
+    $ ./gradlew --status
+     45749 IDLE     9.6.1
+     46399 IDLE     9.6.1
+     52447 IDLE     9.6.1
+     11837 STOPPED  (stop command received)
+     41182 STOPPED  (stop command received)
+
+    $ ps -Ao pid,command | grep -E 'GradleWrapperMain|GradleDaemon' | grep -v grep
+    45749 /usr/local/Cellar/openjdk@21/21.0.10/.../bin/java ...   (idle)
+    46399 /usr/local/Cellar/openjdk@21/21.0.10/.../bin/java ...   (idle)
+    52447 /opt/homebrew/Cellar/openjdk@21/21.0.11/.../bin/java ... (idle, Task 2's native daemon)
+
+No BUSY daemon, no competing Gradle invocation, no project-lock contention at any point. All 10 timed
+runs exited 0 with `BUILD SUCCESSFUL` and `30 actionable tasks: 3 executed, 27 up-to-date`.
+
+Discarded runs (2), both budgeted warmups: dropping the `JAVA_HOME` override sends the build back to a
+different daemon than Task 2's, so the first runs after the switch are cold. Results 7.164 s and 7.177 s,
+discarded unread. No run was discarded for a timing reason and none was re-rolled after its number was
+seen.
+
+
+## Per-run results
+
+PRIMARY metric, identical to Task 2's: the sum of the three Test tasks' own durations from that run's own
+profile report. `ratio_max` is the worst-case `suite_sum/span` over the three modules on that run.
+
+| Run | Leg | :kettle-model:test | :kettle-mapper:test | :kettle-metadata-frontend:test | SUM (s) | ratio_max | Profile report |
+|-----|-----|--------------------|---------------------|--------------------------------|---------|-----------|----------------|
+| 1 | SEQ (CONTROL-SEQ-RUN1) | 1.725 | 2.265 | 2.549 | **6.539** | 0.979 | `profile-2026-09-22-17-53-20.html` |
+| 2 | PAR (CONTROL-PAR-RUN1) | 1.945 | 2.668 | 2.618 | **7.231** | 7.393 | `profile-2026-09-22-17-53-28.html` |
+| 3 | SEQ (CONTROL-SEQ-RUN2) | 1.731 | 2.265 | 2.509 | **6.505** | 0.984 | `profile-2026-09-22-17-53-37.html` |
+| 4 | PAR (CONTROL-PAR-RUN2) | 1.853 | 2.852 | 2.773 | **7.478** | 7.325 | `profile-2026-09-22-17-53-46.html` |
+| 5 | SEQ (CONTROL-SEQ-RUN3) | 1.763 | 2.300 | 2.482 | **6.545** | 0.983 | `profile-2026-09-22-17-53-56.html` |
+| 6 | PAR (CONTROL-PAR-RUN3) | 1.883 | 2.501 | 2.568 | **6.952** | 7.837 | `profile-2026-09-22-17-54-05.html` |
+| 7 | PAR (CONTROL-PAR-RUN4) | 1.873 | 2.540 | 2.539 | **6.952** | 7.857 | `profile-2026-09-22-17-54-14.html` |
+| 8 | SEQ (CONTROL-SEQ-RUN4) | 1.772 | 2.265 | 2.486 | **6.523** | 0.982 | `profile-2026-09-22-17-54-22.html` |
+| 9 | PAR (CONTROL-PAR-RUN5) | 1.829 | 2.570 | 2.566 | **6.965** | 7.748 | `profile-2026-09-22-17-54-31.html` |
+| 10 | SEQ (CONTROL-SEQ-RUN5) | 1.934 | 2.272 | 2.507 | **6.713** | 0.973 | `profile-2026-09-22-17-54-40.html` |
+
+| Leg | N | Sorted SUMs (s) | Median (s) | span sum median (s) |
+|-----|---|-----------------|------------|---------------------|
+| SEQ | 5 | 6.505 · 6.523 · **6.539** · 6.545 · 6.713 | **6.539** | 2.234 |
+| PAR | 5 | 6.952 · 6.952 · **6.965** · 7.231 · 7.478 | **6.965** | 2.277 |
+
+`CONTROL-ISOLATED-SPEEDUP-RATIO = 6.539 / 6.965 = 0.939` — a ~6% slowdown, the same direction and
+roughly the same size as Phase 45's 0.95.
+
+Note the span column: on this JVM the in-JVM test span does not compress at all (2.234 s sequential →
+2.277 s parallel, i.e. slightly *worse*), where on the native JVM the same configuration compressed it
+0.498 s → 0.261 s. The parallelism is engaged on both — the classes really do overlap, guard 2 below —
+but on this JVM the overlap buys nothing.
+
+
+## Validity guards
+
+Per-leg per-module, from `parse-xml.py` across all 5 runs of each leg:
+
+| Leg | Module | suite_sum median (s) | span median (s) | ratio median | ratio max |
+|-----|--------|----------------------|-----------------|--------------|-----------|
+| SEQ | kettle-model | 0.361 | 0.373 | 0.971 | 0.976 |
+| SEQ | kettle-mapper | 0.716 | 0.738 | 0.968 | 0.975 |
+| SEQ | kettle-metadata-frontend | 1.100 | 1.120 | 0.982 | 0.984 |
+| PAR | kettle-model | 1.488 | 0.368 | 3.823 | 4.239 |
+| PAR | kettle-mapper | 6.200 | 0.872 | 7.365 | 7.475 |
+| PAR | kettle-metadata-frontend | 7.962 | 1.017 | 7.748 | 7.857 |
+
+Guard 1 — sequential really sequential: max `suite_sum/span` over every control SEQ run and module is
+**0.984** <= 1.15. **PASS**. The init-script override won over the projects' own `tasks.test { }` blocks
+on this JVM too.
+
+Guard 2 — parallelism really engaged: max `suite_sum/span` over the control PAR leg is **7.857** > 1.15.
+**PASS**. This is the decisive point for interpreting the 0.939: the parallel leg is genuinely parallel,
+so the slowdown is not "parallelism failed to switch on".
+
+Guard 3 — like-for-like: all 10 runs reported `TOTAL classes=45 tests=481` (7/139, 23/254, 15/88), the
+same counts as Task 2's 18 runs. **PASS**.
+
+Guard 4 — right JVM: all 30 `PROBE` lines across the 10 runs printed
+`launcher=/usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home`, and no other path.
+**PASS**.
+
+Guard 5 — upstream graph excluded: every run reported `3 executed, 27 up-to-date`. **PASS**.
+
+
+## No-Gradle microbenchmark
+
+Purpose: rule out "it is just a newer patch release" (21.0.11 vs 21.0.10) as the explanation, with no
+Gradle, no Kotlin and no test framework involved. The benchmark source is a single self-contained
+`Bench.java` living under the session scratchpad, never inside the repository.
+
+**JVM startup.** As prescribed, 5 samples of `/usr/bin/time -p "$H/bin/java" -version` per JDK
+(`real` seconds):
+
+| JDK | 5 samples (s) | median (s) |
+|-----|---------------|------------|
+| 21.0.11 aarch64 (native) | 0.03 0.02 0.02 0.02 0.03 | 0.02 |
+| 21.0.10 x86_64 (control) | 0.06 0.06 0.06 0.06 0.07 | 0.06 |
+
+`/usr/bin/time -p` quantises to 10 ms, which is coarse at this scale, so the same measurement was repeated
+at higher resolution — 20 startups per JDK, timed with `time.perf_counter()` around `subprocess.run`:
+
+| JDK | median (ms) | min (ms) | mean (ms) |
+|-----|-------------|----------|-----------|
+| 21.0.11 aarch64 (native) | 23.5 | 22.7 | 23.8 |
+| 21.0.10 x86_64 (control) | 64.4 | 62.2 | 68.4 |
+
+The higher-resolution medians are the ones published in `## Machine-readable`:
+0.0235 s vs 0.0644 s, a **2.74x** startup penalty on the x86_64 JVM, with no Gradle involved. The coarse
+5-sample set agrees to within its own resolution (0.02 vs 0.06).
+
+**Compute loop.** 3 samples per JDK of a 60-million-iteration integer/hash/allocation loop, each sample
+reporting both its cold first repetition and the best of 5 repetitions:
+
+| JDK | first-rep (ms), 3 samples | median | best-of-5 (ms), 3 samples | median |
+|-----|---------------------------|--------|---------------------------|--------|
+| 21.0.11 aarch64 (native) | 77 · 77 · 77 | 77 | 73 · 73 · 73 | 73 |
+| 21.0.10 x86_64 (control) | 84 · 87 · 98 | 87 | 56 · 77 · 78 | 77 |
+
+Ratios: cold 87/77 = **1.13x**; warm 77/73 = **1.05x**.
+
+**This loop does NOT reproduce the 2.74x gap, and that is reported as measured rather than tuned away.**
+A long, warmed, register-resident integer loop is close to parity between the two JVMs. The gap lives
+somewhere else: in process startup (2.74x, measured above) and, by inference from the Test-task totals
+(6.539 s vs 1.583 s sequential = 4.1x for the identical 481 tests), in the class-loading / JIT-warmup /
+short-lived-work regime that a 45-class JUnit suite spends most of its time in. The patch-level
+explanation is ruled out either way: a 21.0.10 → 21.0.11 bump does not make process startup 2.74x faster.
+
+
+## Side-by-side
+
+| Leg | test JVM os.arch | SEQ median (s) | PAR median (s) | ratio | span SEQ (s) | span PAR (s) |
+|-----|------------------|----------------|----------------|-------|--------------|--------------|
+| Native (quoted from `.planning/phases/47-junit5-parallel-wall-clock-gap-closure-speed-04/evidence/47-01-native-isolated.txt`, N=9 per leg) | aarch64 | 1.583 | 1.385 | **1.143** | 0.498 | 0.261 |
+| Default auto-detected toolchain (measured here, N=5 per leg) | x86_64 | 6.539 | 6.965 | **0.939** | 2.234 | 2.277 |
+
+Same commit. Same four committed `systemProperty` lines. Same init scripts, same parsers, same flags,
+same day, same machine. The ratio crosses 1.00 in opposite directions.
+
+For reference, Phase 45's own number on the same auto-detected JVM was `PARALLEL-SPEEDUP-RATIO: 0.95`;
+this control measured 0.939 with a different (improved) invocation. The two agree.
+
+
+## What this does and does not establish
+
+**Establishes (measured here):**
+- The same, byte-unchanged committed JUnit5 configuration yields ratio 1.143 on one JVM and 0.939 on
+  another, on the same host and commit, with the JDK as the only deliberately-varied input. The direction
+  of the Phase 45 result is therefore a property of the JVM that executed the tests, not of the
+  configuration.
+- Both control legs are valid: the sequential leg really was sequential (0.984 <= 1.15) and the parallel
+  leg really was parallel (7.857 > 1.15). The 0.939 is a real slowdown of a genuinely-parallel run, not a
+  mis-applied override.
+- The x86_64 JVM on this host starts a process 2.74x slower than the native aarch64 JVM with no Gradle
+  involved, which rules out the JDK patch level (21.0.10 vs 21.0.11) as the explanation.
+- On the x86_64 JVM the in-JVM span does not compress at all under parallelism (2.234 → 2.277 s), while on
+  the native JVM it compresses 1.91x (0.498 → 0.261 s). That is where the ratio difference comes from.
+
+**Does NOT establish (commentary, not measurement):**
+- *Why* the translated JVM behaves this way. The standard explanation — Rosetta 2's re-translation of
+  JIT-emitted code plus x86-TSO memory-ordering emulation, which penalises multi-threaded code
+  specifically — is **carried commentary from `47-RESEARCH.md` §Sources (Tertiary) and is explicitly
+  labelled LOW confidence there**. Nothing in this file measures Rosetta 2's internals. This phase should
+  state the effect and treat the mechanism as commentary.
+- That the two architectures are the *only* difference between the two JDK installations. They are also
+  different patch releases and different Homebrew builds. The startup microbenchmark makes the patch-level
+  story implausible, but it does not exclude it by construction.
+- Anything about CI. CI runs a native Linux JVM (`ubuntu-latest` + `actions/setup-java@v4` temurin 21) and
+  was never running the translated configuration; the magnitude of the parallel win on a 4-core runner is
+  not measured by this phase and must not be quoted from it.
+- That 1.143 is achievable without changing which JDK the developer's Gradle run selects. The native leg
+  required an explicit `JAVA_HOME`; nothing in the repository selects it.
+
+`ARCH-RATIO-FLIPS: yes` — the native leg's ratio is above 1.00, the control leg's is below 1.00, and the
+two legs' test-JVM architectures differ (aarch64 vs x86_64).
+
+
+## Machine-readable
+
+CONTROL-JDK-HOME: /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+CONTROL-TEST-ARCH: x86_64
+CONTROL-SEQ-N: 5
+CONTROL-PAR-N: 5
+CONTROL-SEQ-TESTTASK-SECONDS-MEDIAN: 6.539
+CONTROL-PAR-TESTTASK-SECONDS-MEDIAN: 6.965
+CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939
+CONTROL-SEQ-SUITESUM-OVER-SPAN-MAX: 0.984
+CONTROL-PAR-SUITESUM-OVER-SPAN-MAX: 7.857
+CONTROL-RUN-CLASSES: 45
+CONTROL-RUN-TESTS: 481
+NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143
+JVM-STARTUP-NATIVE-MEDIAN-SECONDS: 0.0235
+JVM-STARTUP-CONTROL-MEDIAN-SECONDS: 0.0644
+JVM-STARTUP-RATIO: 2.74
+SAME-CONFIG-BOTH-LEGS: yes
+ARCH-RATIO-FLIPS: yes
+
+`CONTROL-SEQ-TESTTASK-SECONDS-MEDIAN` / `CONTROL-PAR-TESTTASK-SECONDS-MEDIAN` are the 3rd value of each
+sorted 5-sample list. `NATIVE-ISOLATED-SPEEDUP-RATIO` is copied verbatim from
+`47-01-native-isolated.txt`; it is not re-derived here. `JVM-STARTUP-RATIO` is
+`JVM-STARTUP-CONTROL-MEDIAN-SECONDS / JVM-STARTUP-NATIVE-MEDIAN-SECONDS`.
+
+
+## Verdict: PASS
+
+The control ran cleanly and both of its validity guards are satisfied:
+
+- `CONTROL-SEQ-SUITESUM-OVER-SPAN-MAX` = 0.984 <= 1.15 — the control's sequential leg really was
+  sequential.
+- `CONTROL-PAR-SUITESUM-OVER-SPAN-MAX` = 7.857 > 1.15 — the control's parallel leg really was parallel.
+- All 10 runs reported identical class and test counts (45 / 481), matching the native leg's counts.
+- All 10 runs exited 0 with `3 executed, 27 up-to-date` and the expected launcher path.
+
+This verdict is about measurement validity, not about the direction of the result. The result happens to
+be `ARCH-RATIO-FLIPS: yes`, but a `no` would have been an equally publishable outcome of a PASSing control.
+
+Working-tree hygiene: `git status --porcelain --untracked-files=no` was empty after every one of the 12
+Gradle invocations in this task (2 warmups + 10 timed). No tracked file needed reverting. The
+microbenchmark source and all scratch output live under the session scratchpad; nothing was written into
+the repository.
