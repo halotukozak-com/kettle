@@ -447,7 +447,19 @@ warmed, single-JVM methodology).
      it did to Phase 46's NO-GO.
   4. `kettle-gradle-plugin`'s sequential exclusion (`build.gradle.kts:301`,
      `systemProperty("junit.jupiter.execution.parallel.enabled", "false")`) remains byte-unchanged.
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 47-01-PLAN.md — Build the committed measurement harness (init scripts + profile/XML parsers), capture
+  which JDK really executes the tests, and take SC1's second measurement: the byte-unchanged committed
+  configuration, sequential vs parallel, N=9 per leg on a native-architecture test JVM, plus the same
+  comparison on the auto-detected JDK as the control that identifies the variable (SPEED-04, wave 1)
+- [ ] 47-02-PLAN.md — The Phase-45-comparable leg under default Gradle parallelism, SC2's N=5
+  zero-new-flakes repeat check on the named JVM, and the measured fixed-cost decomposition that states the
+  honest ceiling in seconds (SPEED-04, wave 2)
+- [ ] 47-03-PLAN.md — CLOSING: the git-computed scope and SC4 byte-unchanged proof plus the
+  default-toolchain green gate, `47-GATE-EVIDENCE.md`'s SC1-SC4 verdicts with the named lever and the
+  rejected alternatives, and the SPEED-04 bookkeeping call (SPEED-04, wave 3)
 
 ### Phase 48: Configuration-Cache Full-Gate Fix (SPEED-05)
 **Goal**: The real, deeper configuration-cache incompatibility Phase 45's own full blanket-gate run
@@ -534,7 +546,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 3/3            | Complete    | 2026-09-17 |
 | 45. Test Execution Speedups                           | v1.6      | 4/4            | Complete    | 2026-09-22 |
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 3/3            | Complete    | 2026-09-22 |
-| 47. JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04) | v1.6      | 0/TBD          | Not started | -          |
+| 47. JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04) | v1.6      | 0/3            | Planned     | -          |
 | 48. Configuration-Cache Full-Gate Fix (SPEED-05)      | v1.6      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
