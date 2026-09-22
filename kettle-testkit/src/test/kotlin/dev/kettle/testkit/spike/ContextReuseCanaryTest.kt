@@ -23,7 +23,7 @@ import java.nio.file.Path
  * harness is wrong; a green control plus a red mode-under-test arm is attributable to the shared
  * `ContextBase` and to nothing else.
  *
- * `-Werror` must not appear anywhere in this class: a reused compile legitimately emits
+ * No fatal-warnings compiler flag may appear anywhere in this class: a reused compile legitimately emits
  * `Option -d was updated` / `Option -classpath was updated`, which would fail the build for a reason that
  * has nothing to do with symbol leakage.
  */
@@ -91,6 +91,75 @@ class ContextReuseCanaryTest {
         }
     }
 
+    @Test
+    fun `canary 1 - a later unrelated compile must not resolve a symbol from an earlier compile`(@TempDir tmp: Path) {
+        ContextReuseOracle(ContextStrategy.ISOLATED).use { control ->
+            assertNoCrossCompileLeak(
+                target = control,
+                root = tmp.resolve("control"),
+                label = "[control mode=ISOLATED]",
+                redMeans = "a red control means this canary's fixture or harness is broken, NOT that leakage was found",
+            )
+        }
+        assertNoCrossCompileLeak(
+            target = oracle,
+            root = tmp.resolve("mode-under-test"),
+            label = "[mode=$classMode]",
+            redMeans = "a red here (with the control green) means an earlier compile's symbol leaked into a later, " +
+                "unrelated one through the shared ContextBase",
+        )
+    }
+
+    /**
+     * The sound outcome: `c1lib` is defined only by compile A, whose output directory is never handed to
+     * anything as `-classpath`, so compiles B and C must not be able to see it. dotc never puts a `-d`
+     * directory on the classpath itself, which is what makes this a leakage check rather than a harness
+     * artifact.
+     */
+    private fun assertNoCrossCompileLeak(
+        target: ContextReuseOracle,
+        root: Path,
+        label: String,
+        redMeans: String,
+    ) {
+        val a = target.compile(
+            sources = mapOf("A.scala" to C1_DEFINER),
+            outDir = root.resolve("a"),
+            extraClasspath = emptyList(),
+        )
+        assertTrue(a.success, "$label canary 1 step A must define c1lib cleanly -- $redMeans:\n${a.output}")
+
+        val b = target.compile(
+            sources = mapOf("B.scala" to C1_USE_CLASS),
+            outDir = root.resolve("b"),
+            extraClasspath = emptyList(),
+        )
+        assertFalse(
+            b.success,
+            "$label canary 1 step B referenced c1lib.Leaked with c1lib NOT on -classpath and still " +
+                "compiled -- $redMeans:\n${b.output}",
+        )
+        assertTrue(
+            b.output.contains("Not found: c1lib"),
+            "$label canary 1 step B must fail with dotc's own 'Not found: c1lib' -- $redMeans:\n${b.output}",
+        )
+
+        val c = target.compile(
+            sources = mapOf("C.scala" to C1_USE_OBJECT),
+            outDir = root.resolve("c"),
+            extraClasspath = emptyList(),
+        )
+        assertFalse(
+            c.success,
+            "$label canary 1 step C read c1lib.LeakedObj.k with c1lib NOT on -classpath and still " +
+                "compiled -- $redMeans:\n${c.output}",
+        )
+        assertTrue(
+            c.output.contains("Not found: c1lib"),
+            "$label canary 1 step C must fail with dotc's own 'Not found: c1lib' -- $redMeans:\n${c.output}",
+        )
+    }
+
     private fun smokeSource(pkg: String): String = """
         package $pkg
         final case class Smoke(a: Int)
@@ -107,6 +176,22 @@ class ContextReuseCanaryTest {
         private val BROKEN_SOURCE = """
             package c0broken
             object X { val y = undefinedThing }
+        """.trimIndent()
+
+        private val C1_DEFINER = """
+            package c1lib
+            class Leaked { def v: Int = 41 }
+            object LeakedObj { val k: Int = 7 }
+        """.trimIndent()
+
+        private val C1_USE_CLASS = """
+            package c1useA
+            object UseA { def f(x: c1lib.Leaked): Int = x.v + 1 }
+        """.trimIndent()
+
+        private val C1_USE_OBJECT = """
+            package c1useB
+            object UseB { def g: Int = c1lib.LeakedObj.k }
         """.trimIndent()
     }
 }
