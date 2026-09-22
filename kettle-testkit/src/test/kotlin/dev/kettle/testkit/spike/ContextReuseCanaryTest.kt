@@ -160,6 +160,60 @@ class ContextReuseCanaryTest {
         )
     }
 
+    @Test
+    fun `canary 2 - a stale source symbol must not shadow the artifact on extraClasspath`(@TempDir tmp: Path) {
+        // The artifact under test is built by its own always-isolated oracle, so the arm being measured can
+        // never contaminate the thing it is measured against.
+        val artifactDir = tmp.resolve("artifact")
+        ContextReuseOracle(ContextStrategy.ISOLATED).use { artifactOracle ->
+            val artifact = artifactOracle.compile(
+                sources = mapOf("Artifact.scala" to C2_ARTIFACT),
+                outDir = artifactDir,
+            )
+            assertTrue(artifact.success, "canary 2: the two-arg c2kf.Sample artifact must compile:\n${artifact.output}")
+        }
+        val artifactTasty = artifactDir.resolve("c2kf/Sample.tasty")
+        assertTrue(
+            Files.exists(artifactTasty),
+            "canary 2: the artifact must really exist at $artifactTasty before any consumer depends on it, " +
+                "found: ${listing(artifactDir)}",
+        )
+
+        ContextReuseOracle(ContextStrategy.ISOLATED).use { control ->
+            val consumer = control.compile(
+                sources = mapOf("Consumer.scala" to C2_CONSUMER),
+                outDir = tmp.resolve("control-consumer"),
+                extraClasspath = listOf(artifactDir),
+            )
+            assertTrue(
+                consumer.success,
+                "[control mode=ISOLATED] canary 2: the consumer must typecheck against the two-arg artifact -- " +
+                    "a red control means this canary's fixture or harness is broken, NOT that leakage was " +
+                    "found:\n${consumer.output}",
+            )
+        }
+
+        // The stale output directory is never put on any extraClasspath: if it were, the shadowing below
+        // would be ordinary classpath precedence rather than in-memory symbol leakage.
+        val stale = oracle.compile(
+            sources = mapOf("Stale.scala" to C2_STALE),
+            outDir = tmp.resolve("stale"),
+        )
+        assertTrue(stale.success, "[mode=$classMode] canary 2: the one-arg c2kf.Sample must compile:\n${stale.output}")
+
+        val consumer = oracle.compile(
+            sources = mapOf("Consumer.scala" to C2_CONSUMER),
+            outDir = tmp.resolve("consumer"),
+            extraClasspath = listOf(artifactDir),
+        )
+        assertTrue(
+            consumer.success,
+            "[mode=$classMode] canary 2: the consumer must typecheck against the two-arg ARTIFACT on " +
+                "extraClasspath, not against the one-arg source symbol compiled earlier in this arm -- a red " +
+                "here (with the control green) means the oracle has stopped being an oracle:\n${consumer.output}",
+        )
+    }
+
     private fun smokeSource(pkg: String): String = """
         package $pkg
         final case class Smoke(a: Int)
@@ -192,6 +246,23 @@ class ContextReuseCanaryTest {
         private val C1_USE_OBJECT = """
             package c1useB
             object UseB { def g: Int = c1lib.LeakedObj.k }
+        """.trimIndent()
+
+        /** Compiled from source through the arm under test; its output is never put on a classpath. */
+        private val C2_STALE = """
+            package c2kf
+            final case class Sample(a: Int)
+        """.trimIndent()
+
+        /** The real artifact the consumer must typecheck against, always built in isolation. */
+        private val C2_ARTIFACT = """
+            package c2kf
+            final case class Sample(a: Int, b: String)
+        """.trimIndent()
+
+        private val C2_CONSUMER = """
+            package c2usr
+            object U { val s: c2kf.Sample = c2kf.Sample(1, "x") }
         """.trimIndent()
     }
 }
