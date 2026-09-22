@@ -1,7 +1,6 @@
 package dev.kettle.gradle.spike
 
 import org.junit.jupiter.api.Assumptions
-import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -54,7 +53,6 @@ object ExternalLauncher {
      *  [MILL_EVIDENCE_DIR_PROPERTY] -- their committed evidence files are cited verbatim elsewhere and
      *  must never be rewritten. */
     const val SCALA_CLI_EVIDENCE_DIR_PROPERTY: String = "kettle.scalaCliEvidence.dir"
-    const val CONSUMER_TOOL_CLASSPATH_PROPERTY: String = "kettle.consumerTool.classpath"
     const val DEFAULT_TIMEOUT_MINUTES: Long = 10L
 
     /** `null` when the system property is unset OR the path it names is not an executable file. */
@@ -236,13 +234,5 @@ object ExternalLauncher {
         val file = dir.resolve(fileName)
         Files.writeString(file, content)
         return file
-    }
-
-    /** Ground-truth `dev.kettle:kettle-consumer` tool jars resolved by Gradle (`-Dkettle.consumerTool.classpath`). */
-    fun consumerToolClasspath(): List<Path> {
-        val raw = requireNotNull(System.getProperty(CONSUMER_TOOL_CLASSPATH_PROPERTY)) {
-            "$CONSUMER_TOOL_CLASSPATH_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
-        }
-        return raw.split(File.pathSeparatorChar).filter { it.isNotBlank() }.map { Path.of(it) }
     }
 }
