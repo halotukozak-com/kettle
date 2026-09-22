@@ -1,0 +1,289 @@
+Phase 46 Plan 02 -- Task 1 -- THE CANARY RED/GREEN PAIR UNDER BOTH Context STRATEGIES, ON BOTH SCALA LEGS
+==========================================================================================================
+
+Measured: 2026-09-22T11:11:01Z .. 2026-09-22T11:12:50Z (UTC)
+Git HEAD sha: f5a528cee412b2ce68675ff8a16008e3ee7f8942
+Gradle: 9.6.1 (Kotlin 2.3.21) · Java: OpenJDK 21.0.10 (Homebrew, launcher and daemon) · OS/arch: macOS 27.0, Darwin 27.0.0 arm64 host running an x86_64 JVM (Gradle reports `OS: Mac OS X 27.0 x86_64`)
+Scala legs: latest=3.9.0 lts=3.3.8  (read from `gradle.properties:24-25` -- kettleScalaLtsVersion=3.3.8, kettleScalaLatestVersion=3.9.0)
+
+This transcript records what the two canaries built by plan 46-01 actually do when the dotc `ContextBase` is
+shared across compiles, versus when each compile gets its own. Nothing here is argued; every line below comes
+from a real Gradle invocation's exit status, its JUnit XML, or its console log. The plan's instruction was
+explicit: a reuse arm that came out GREEN would have been recorded as a headline finding, not re-run.
+
+## Invocations
+
+All four were run from the repo root against a warm Gradle daemon, in the order shown, with the class's JUnit
+XML deleted immediately before each run and copied aside immediately after. Plain Gradle throughout -- no
+`--configuration-cache` was passed to any invocation in this plan.
+
+  1. ./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.spike.ContextReuseCanaryTest' --rerun --console=plain
+     exit status: 0
+
+  2. ./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.spike.ContextReuseCanaryTest' -PkettleContextReuseMode=reuse --rerun --console=plain
+     exit status: 1
+
+  3. ./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.spike.ContextReuseCanaryTest' -PscalaTestVersion=3.3.8 --rerun --console=plain
+     exit status: 0
+
+  4. ./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.spike.ContextReuseCanaryTest' -PscalaTestVersion=3.3.8 -PkettleContextReuseMode=reuse --rerun --console=plain
+     exit status: 1
+
+Runs 2 and 4 exiting non-zero is the finding, not an error that was worked around. No `|| true` guard was
+placed on any of the four; each exit status above is the one the shell reported.
+
+### Why `--rerun` is on every command line, and what it changes
+
+Disclosed rather than hidden. `org.gradle.caching=true` is set in `gradle.properties:3`, and plan 46-01 had
+already executed this exact task in this exact configuration. The first attempt at Run 1 -- the plan's command
+line verbatim, WITHOUT `--rerun` -- came back in 3 s with:
+
+  > Task :kettle-testkit:test FROM-CACHE
+  BUILD SUCCESSFUL in 3s
+  57 actionable tasks: 1 from cache, 56 up-to-date
+
+That would have written this evidence file from a build-cache entry rather than from an executed test. The
+`rm -f` of the XML before each run is what made it detectable: the XML reappeared without the task running.
+`--rerun` (the per-task built-in option) forces the task to execute and bypasses both up-to-date checking and
+the build cache. Every one of the four runs above reports `1 executed` rather than `1 from cache`, and every
+one took 13-16 s rather than 3 s. This is the only departure from the plan's literal command lines.
+
+## Run 1 -- latest leg, per-compile ContextBase (control)
+
+  <testsuite name="dev.kettle.testkit.spike.ContextReuseCanaryTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-09-22T11:11:32.480Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="13.152">
+
+| testcase (name= attribute, verbatim)                                                             | failure element |
+| ------------------------------------------------------------------------------------------------ | --------------- |
+| both context strategies compile real Scala 3 and report real diagnostics(Path)                     | none            |
+| canary 1 - a later unrelated compile must not resolve a symbol from an earlier compile(Path)       | none            |
+| canary 2 - a stale source symbol must not shadow the artifact on extraClasspath(Path)              | none            |
+
+Gradle build result, verbatim:
+
+  BUILD SUCCESSFUL in 16s
+  57 actionable tasks: 1 executed, 56 up-to-date
+
+Verdict: GREEN. The status quo -- a new `ContextBase` per compile, which is exactly what `ScalaOracle` does
+today -- passes both canaries on the default 3.9.0 leg.
+
+## Run 2 -- latest leg, shared ContextBase
+
+  <testsuite name="dev.kettle.testkit.spike.ContextReuseCanaryTest" tests="3" skipped="0" failures="2" errors="0" timestamp="2026-09-22T11:11:53.875Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="14.004">
+
+| testcase (name= attribute, verbatim)                                                             | failure element            |
+| ------------------------------------------------------------------------------------------------ | -------------------------- |
+| both context strategies compile real Scala 3 and report real diagnostics(Path)                     | none                       |
+| canary 1 - a later unrelated compile must not resolve a symbol from an earlier compile(Path)       | org.opentest4j.AssertionFailedError |
+| canary 2 - a stale source symbol must not shadow the artifact on extraClasspath(Path)              | org.opentest4j.AssertionFailedError |
+
+Gradle build result, verbatim:
+
+  * What went wrong:
+  > There were failing tests. See the report at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/reports/tests/test/index.html
+  BUILD FAILED in 16s
+  57 actionable tasks: 1 executed, 56 up-to-date
+
+Verdict: RED, 2 failures, 0 errors. This is ROADMAP SC1's real, shown red run.
+
+The smoke testcase stayed green in this arm. That matters: it builds its own oracles in BOTH strategies and
+proves the reuse path still compiles real Scala 3 and still reports real diagnostics. So the two failures
+below are attributable to symbol-table sharing, not to a broken reuse mechanism.
+
+### Verbatim failure text
+
+Canary 1, `failure` message exactly as the JUnit XML carries it (dotc's own compiler output is the block
+between the assertion sentence and the `==> expected:` line -- it is `ScalaCompileResult.output` quoted by the
+assertion):
+
+  org.opentest4j.AssertionFailedError: [mode=REUSE] canary 1 step B referenced c1lib.Leaked with c1lib NOT on -classpath and still compiled -- a red here (with the control green) means an earlier compile's symbol leaked into a later, unrelated one through the shared ContextBase:
+  Option -d was updated
+  1 warning found
+   ==> expected: <false> but was: <true>
+
+There is deliberately no `[E006] Not found: c1lib` text here, and its ABSENCE is the evidence. Under isolation
+(Run 1) step B fails with that diagnostic; under reuse the compile SUCCEEDS, so dotc emits no error at all --
+only the `Option -d was updated` warning the shared `ContextBase.settings` val produces. The canary asserts
+`assertFalse(b.success)` first, so step C (the `object`-member variant, `c1lib.LeakedObj.k`) was never reached
+in this arm; step B alone is sufficient to establish the leak.
+
+Canary 2, `failure` message exactly as the JUnit XML carries it -- this one DOES carry dotc's own diagnostic,
+because here the leak makes a compile that should succeed fail instead:
+
+  org.opentest4j.AssertionFailedError: [mode=REUSE] canary 2: the consumer must typecheck against the two-arg ARTIFACT on extraClasspath, not against the one-arg source symbol compiled earlier in this arm -- a red here (with the control green) means the oracle has stopped being an oracle:
+  Option -d was updated
+  Option -classpath was updated
+  -- [E007] Type Mismatch Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-spike-src18105150536016271762/Consumer.scala:2:44
+  2 |object U { val s: c2kf.Sample = c2kf.Sample(1, "x") }
+    |                                            ^^^^^^
+    |                                            Found:    (Int, String)
+    |                                            Required: Int
+    |
+    | longer explanation available when compiling with `-explain`
+  2 warnings found
+  1 error found
+   ==> expected: <true> but was: <false>
+
+This is byte-for-byte the shape `46-RESEARCH.md` predicted for Canary 2 (`[E007] ... Found: (Int, String) /
+Required: Int`), reproduced here inside a real Gradle test worker rather than in a standalone probe.
+
+## Run 3 -- LTS leg (3.3.8), per-compile ContextBase (control)
+
+  <testsuite name="dev.kettle.testkit.spike.ContextReuseCanaryTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-09-22T11:12:17.867Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="11.662">
+
+| testcase (name= attribute, verbatim)                                                             | failure element |
+| ------------------------------------------------------------------------------------------------ | --------------- |
+| both context strategies compile real Scala 3 and report real diagnostics(Path)                     | none            |
+| canary 1 - a later unrelated compile must not resolve a symbol from an earlier compile(Path)       | none            |
+| canary 2 - a stale source symbol must not shadow the artifact on extraClasspath(Path)              | none            |
+
+Gradle build result, verbatim:
+
+  BUILD SUCCESSFUL in 16s
+  57 actionable tasks: 1 executed, 56 up-to-date
+
+Verdict: GREEN. The status quo passes both canaries on the 3.3.8 LTS leg too.
+
+## Run 4 -- LTS leg (3.3.8), shared ContextBase
+
+  <testsuite name="dev.kettle.testkit.spike.ContextReuseCanaryTest" tests="3" skipped="0" failures="2" errors="0" timestamp="2026-09-22T11:12:38.034Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="10.663">
+
+| testcase (name= attribute, verbatim)                                                             | failure element            |
+| ------------------------------------------------------------------------------------------------ | -------------------------- |
+| both context strategies compile real Scala 3 and report real diagnostics(Path)                     | none                       |
+| canary 1 - a later unrelated compile must not resolve a symbol from an earlier compile(Path)       | org.opentest4j.AssertionFailedError |
+| canary 2 - a stale source symbol must not shadow the artifact on extraClasspath(Path)              | org.opentest4j.AssertionFailedError |
+
+Gradle build result, verbatim:
+
+  * What went wrong:
+  > There were failing tests. See the report at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build/reports/tests/test/index.html
+  BUILD FAILED in 13s
+  57 actionable tasks: 1 executed, 56 up-to-date
+
+Verdict: RED, 2 failures, 0 errors. Research Open Question 1 is now answered by measurement.
+
+### Verbatim failure text
+
+Canary 1:
+
+  org.opentest4j.AssertionFailedError: [mode=REUSE] canary 1 step B referenced c1lib.Leaked with c1lib NOT on -classpath and still compiled -- a red here (with the control green) means an earlier compile's symbol leaked into a later, unrelated one through the shared ContextBase:
+  Flag -d set repeatedly
+  Flag -classpath set repeatedly
+  Flag -color set repeatedly
+  3 warnings found
+   ==> expected: <false> but was: <true>
+
+Canary 2:
+
+  org.opentest4j.AssertionFailedError: [mode=REUSE] canary 2: the consumer must typecheck against the two-arg ARTIFACT on extraClasspath, not against the one-arg source symbol compiled earlier in this arm -- a red here (with the control green) means the oracle has stopped being an oracle:
+  Flag -d set repeatedly
+  Flag -classpath set repeatedly
+  Flag -color set repeatedly
+  -- [E007] Type Mismatch Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-spike-src15470614794199952877/Consumer.scala:2:44
+  2 |object U { val s: c2kf.Sample = c2kf.Sample(1, "x") }
+    |                                            ^^^^^^
+    |                                            Found:    (Int, String)
+    |                                            Required: Int
+    |
+    | longer explanation available when compiling with `-explain`
+  3 warnings found
+  1 error found
+   ==> expected: <true> but was: <false>
+
+## What actually leaked
+
+**Canary 1 -- a later, unrelated compile resolved a symbol whose defining compile's output was never on
+`-classpath`.** Compile A defines `package c1lib; class Leaked` into its own `-d` directory. Compile B, in the
+unrelated package `c1useA`, references `c1lib.Leaked` with `extraClasspath = emptyList()` -- A's output
+directory is never handed to anything as a classpath entry, and dotc's `PathResolver.Calculated.basis` never
+adds a `-d` directory to the classpath, so under isolation B structurally cannot see A. Under isolation it
+indeed fails with `Not found: c1lib`. Under a shared `ContextBase` it compiles cleanly: the run-1 class symbol
+is still linked into `c1lib`'s package-class `decls`, `stillValid` brings it forward, and B silently resolves
+it. The dangerous property is that this failure mode is SILENT -- the compile goes green.
+
+**Canary 2 -- a consumer typechecked against a stale in-memory SOURCE symbol instead of the artifact supplied
+on `extraClasspath`.** An always-isolated oracle builds the real artifact `c2kf.Sample(a: Int, b: String)` into
+`artifactDir`. The arm under test then compiles `c2kf.Sample(a: Int)` from source into a directory that is
+never placed on any classpath, and finally compiles a consumer of `c2kf.Sample(1, "x")` WITH `artifactDir` on
+`extraClasspath`. The control (isolated) arm compiles that consumer cleanly against the two-arg artifact.
+Under reuse the one-arg source symbol wins and dotc reports `[E007] ... Found: (Int, String) / Required: Int`.
+Because the stale symbol is in memory and the real one is on disk, this is in-memory symbol shadowing, not
+ordinary classpath precedence.
+
+**What this means for `RealCompilerRoundTripTest`-shaped tests.** That class (and every test built the same
+way) compiles a fixture once and then runs every `@Test` with `extraClasspath = listOf(fixtureOut)` -- i.e. it
+is Canary 2's exact shape. Under a shared per-class `ContextBase` those consumers would resolve the fixture
+type from the leftover SOURCE symbol of the `@BeforeAll` compile rather than from the emitted TASTY on the
+classpath. In this repo the two shapes normally MATCH, so the tests would keep passing -- while no longer
+testing the round trip at all. Canary 1's direction is the mirror image: a test could start passing because a
+symbol it never put on the classpath was quietly available. Both directions turn `ScalaOracle` from an oracle
+into a rubber stamp, and neither announces itself.
+
+## LTS leg vs. latest leg
+
+Identical behaviour on both legs: both control arms GREEN, both reuse arms RED with the same two testcases
+failing, the same failure counts (2/2), zero errors, and byte-identical dotc `[E007] Found: (Int, String) /
+Required: Int` text for Canary 2. Research Open Question 1 ("Does the 3.3.8 LTS leg behave identically?") is
+answered YES, from measurement rather than from the mechanistic argument the research could only offer.
+
+One real, non-behavioural divergence was observed and is recorded rather than smoothed over: the two legs word
+the shared-settings warning differently. 3.9.0 emits `Option -d was updated` / `Option -classpath was updated`
+(2 warnings on the consumer compile); 3.3.8 emits `Flag -d set repeatedly` / `Flag -classpath set repeatedly`
+/ `Flag -color set repeatedly` (3 warnings on the same compile -- it also flags `-color`, which 3.9.0 does
+not). This changes only the warning TEXT and the warning COUNT, not any verdict. It is also independent
+corroboration that Runs 3 and 4 genuinely ran against a different compiler build: the same source produced
+different compiler prose. It does sharpen the point in the next section -- a test asserting on output text or
+on a warning count would get a different answer per leg AND per Context strategy.
+
+## Compiler-warning noise under reuse
+
+Present, real, and leg-specific. Counts are `grep -c` over each run's own console log. Note what these logs
+contain: the canaries capture compiler output in memory, so a reused compile's warnings reach the console only
+when an assertion fails and quotes `ScalaCompileResult.output`. The counts therefore under-report the true
+number of warned compiles (the smoke testcase's reused compiles warn too and stay green, invisibly).
+
+| Run | `Option -d was updated` | `Option -classpath was updated` | `Flag -d set repeatedly` | `Flag -classpath set repeatedly` | `Flag -color set repeatedly` |
+| --- | ----------------------- | ------------------------------- | ------------------------ | -------------------------------- | ---------------------------- |
+| 1 (latest, isolated) | 0 | 0 | 0 | 0 | 0 |
+| 2 (latest, reuse)    | 2 | 1 | 0 | 0 | 0 |
+| 3 (LTS, isolated)    | 0 | 0 | 0 | 0 | 0 |
+| 4 (LTS, reuse)       | 0 | 0 | 2 | 2 | 2 |
+
+Zero under isolation on both legs; non-zero under reuse on both legs. The mechanism is `ContextBase.settings`
+being a `val`, so every reused compile after the first re-sets `-d`/`-classpath`/`-color` on settings state
+that already carries a value.
+
+Consequence, in one line: reuse changes `ScalaCompileResult.output` and the warning count, so any test that
+runs with fatal warnings enabled, or that asserts on compiler output text, gets a different answer for a
+reason that has nothing to do with what it is testing.
+
+## Working-tree hygiene
+
+`git status --porcelain` was empty after all four runs. The recurring hazard -- `kettle-testkit`'s injected
+`kettle.*Evidence.dir` system properties regenerating stale untracked directories under
+`.planning/phases/{38,39,40,40.1}-*/evidence/` -- did NOT trigger, because every invocation here is filtered
+with `--tests 'dev.kettle.testkit.spike.ContextReuseCanaryTest'` and no evidence-writing test class ran. No
+`rm -rf` and no `git clean` was needed or run.
+
+This task changed no source file and none of `.planning/REQUIREMENTS.md`, `.planning/ROADMAP.md`,
+`.planning/STATE.md`. Plan 46-03 owns all phase bookkeeping.
+
+## Machine-readable
+
+SCALA-LATEST-VERSION: 3.9.0
+SCALA-LTS-VERSION: 3.3.8
+CANARY-ISOLATED-LATEST-RESULT: GREEN
+CANARY-ISOLATED-LTS-RESULT: GREEN
+CANARY-REUSE-LATEST-RESULT: RED
+CANARY-REUSE-LTS-RESULT: RED
+CANARY-REUSE-LATEST-FAILURES: 2
+CANARY-REUSE-LTS-FAILURES: 2
+CANARY1-LEAK-OBSERVED-LATEST: yes
+CANARY1-LEAK-OBSERVED-LTS: yes
+CANARY2-SHADOWING-OBSERVED-LATEST: yes
+CANARY2-SHADOWING-OBSERVED-LTS: yes
+LTS-MATCHES-LATEST: yes
+CONFIG-CACHE-USED: no
+
+`GREEN` means the run's JUnit XML reported BOTH `failures="0"` and `errors="0"`; `RED` means anything else.
+The `*-FAILURES` counts are the XML `failures` attribute, read from the copied-aside XML of that exact run.
