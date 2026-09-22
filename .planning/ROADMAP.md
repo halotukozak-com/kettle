@@ -180,7 +180,8 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
   `ScalaOracle.kt` byte-unchanged, SPEED-06 Validated
 - [x] Phase 47: JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04) — 3 plans (3/3 plans) — completed
   2026-09-22, SC1 PASS/SC2 PASS/SC3 N/A/SC4 PASS (Phase 45's `0.95` slowdown measured to be an artifact of
-  an x86_64-under-Rosetta test JVM: the same byte-identical configuration measures
+  an x86_64-under-Rosetta test JVM COMBINED WITH Gradle's own project-level parallelism (the JDK swap alone
+  only moves it to `P45-COMPARABLE-SPEEDUP-RATIO: 0.964`): the same byte-identical configuration measures
   `CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` there and `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native
   aarch64 JDK 21 with `--no-parallel`, N=9 per leg, zero sample overlap, both validity guards held,
   `ARCH-RATIO-FLIPS: yes`; flake bar re-verified `REPEAT-GREEN-RUNS: 5` / `REPEAT-NEW-FLAKES: 0`; SC3 is
@@ -969,10 +970,13 @@ as an acceptable, complete outcome for that phase, and that is what it produced.
 Phase 47 (JUnit5 Parallel Wall-Clock Gap Closure) closed 2026-09-22 and moved SPEED-04 from Pending to
 Validated — 10/11 requirements Validated, 1/11 Pending. It closed its gap by measurement alone, changing no
 repo file at all (`SCOPE-NON-PLANNING-FILES-CHANGED: 0`): Phase 45's blocking `PARALLEL-SPEEDUP-RATIO: 0.95`
-is now measured to be an artifact of the architecture of the JVM the tests execute on. The same
-byte-identical configuration measures `CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` on the auto-detected
-x86_64-under-Rosetta JDK and `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native aarch64 JDK 21
-(`ARCH-RATIO-FLIPS: yes`, N=9 per leg, zero sample overlap, both validity guards held), with
+is now measured to be an artifact of the JVM's architecture COMBINED WITH Gradle's own project-level
+parallelism, not the JVM architecture alone. The same byte-identical configuration measures
+`CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` on the auto-detected x86_64-under-Rosetta JDK and
+`NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native aarch64 JDK 21 with `--no-parallel`
+(`ARCH-RATIO-FLIPS: yes`, N=9 per leg, zero sample overlap, both validity guards held) — but under this
+repo's own default `org.gradle.parallel=true`, the JDK swap alone only reaches
+`P45-COMPARABLE-SPEEDUP-RATIO: 0.964`, still a slowdown. With
 `REPEAT-GREEN-RUNS: 5` / `REPEAT-NEW-FLAKES: 0` at Phase 45's own flake bar. The tick is published with its
 limits attached rather than as a blanket claim: the absolute saving is 0.198 s,
 `CEILING-FIXED-COST-FRACTION: 0.658` caps any scheduling lever at `CEILING-AMDAHL-MAX-RATIO: 1.356`, and
