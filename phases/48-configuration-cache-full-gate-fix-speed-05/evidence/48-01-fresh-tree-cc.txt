@@ -1,0 +1,177 @@
+48-01 Task 2 — pristine-tree whole-project configuration-cache store, reuse, and reuse across a real publish
+
+Measured: 2026-09-22T16:59:20Z
+Git HEAD sha: db36e54dee2fa43d9dc74aa2840ac5b96f756ca0
+Base sha: d6ae7b49
+Tree: pristine git-archive copy at /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T//48-01-pristine
+Gradle: 9.6.1 · Java: openjdk 21.0.10 2026-01-20
+
+The tree was produced with `git archive HEAD | tar -x -C "$P"`, so it carries committed content only and
+its `build/` does not exist at all:
+
+$ ls "$P/build" 2>/dev/null; echo "testrepo-jars-before=$(find "$P/build" -name '*.jar' 2>/dev/null | wc -l | tr -d ' ')"
+testrepo-jars-before=0
+
+## Before (cited, not re-measured)
+
+Quoted from 48-RESEARCH.md §"The baseline failure (17 s cold, 3 s warm)" — the same invocation, on the same
+kind of pristine tree, before this plan's fix:
+
+```
+$ ./gradlew check --configuration-cache --dry-run
+Configuration cache state could not be cached: field `$kettleConsumerToolFiles` of `Build_gradle$7$5` bean
+found in field `jvmArgumentProviders` of `org.gradle.process.internal.DefaultJavaForkOptions_Decorated` bean
+found in field `forkOptions` of task `:kettle-gradle-plugin:test` of type `org.gradle.api.tasks.testing.Test`:
+error writing value of type 'org.gradle.api.internal.file.collections.DefaultConfigurableFileCollection'
+> Could not resolve all files for configuration ':kettle-gradle-plugin:kettleConsumerTool'.
+   > Could not find dev.kettle:kettle-consumer:0.1.0-SNAPSHOT.
+BUILD FAILED in 3s
+Configuration cache entry discarded due to serialization error.
+```
+
+Source: .planning/phases/48-configuration-cache-full-gate-fix-speed-05/48-RESEARCH.md, §Code Examples.
+
+## Run 1 — whole-project store on an empty build/
+
+$ ( cd "$P" && ./gradlew check --configuration-cache --dry-run ) > "$P/run1.log" 2>&1
+run1-exit=0
+
+First line of run1.log (expected on a tree with no entry yet):
+Calculating task graph as no cached configuration is available for tasks: check
+
+Last 12 lines of run1.log, verbatim:
+
+:kettle-testkit:testClasses SKIPPED
+:kettle-testkit:test SKIPPED
+:kettle-testkit:check SKIPPED
+:kettle-util:compileTestKotlin SKIPPED
+:kettle-util:compileTestJava SKIPPED
+:kettle-util:processTestResources SKIPPED
+:kettle-util:testClasses SKIPPED
+:kettle-util:test SKIPPED
+:kettle-util:check SKIPPED
+
+BUILD SUCCESSFUL in 4s
+Configuration cache entry stored.
+
+Counts, extracted chain-safely (an empty match is the SUCCESS path here):
+
+$ N=$(grep -oE '[0-9]+ problems? (was|were) found storing the configuration cache' "$P/run1.log" | head -1 | grep -oE '^[0-9]+' || true); [ -z "$N" ] && N=0; echo "run1-problems=$N"
+run1-problems=0
+$ DISC=$(grep -c 'Configuration cache entry discarded' "$P/run1.log" || true); echo "run1-discarded=$DISC"
+run1-discarded=0
+
+## Run 2 — reuse
+
+$ ( cd "$P" && ./gradlew check --configuration-cache --dry-run ) > "$P/run2.log" 2>&1
+run2-exit=0
+
+First 6 lines of run2.log, verbatim:
+
+Reusing configuration cache.
+:kettle-compiler-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:kettle-model:compileKotlin SKIPPED
+:kettle-model:compileJava SKIPPED
+
+Last 3 lines:
+
+BUILD SUCCESSFUL in 1s
+Configuration cache entry reused.
+
+$ NOCACHE=$(grep -c 'no cached configuration is available' "$P/run2.log" || true); echo "run2-nocache=$NOCACHE"
+run2-nocache=0
+
+The entry was a real hit, not a rebuilt one.
+
+## Run 3 — reuse across a real publish
+
+Two real publishes were executed (no --dry-run), both with --rerun-tasks so the build cache could not serve
+them FROM-CACHE. The first created the snapshot in a previously non-existent directory; the second is the
+one whose maven-metadata.xml rewrite is measured before/after, since "rewritten" is only a meaningful
+checksum comparison once a prior file exists.
+
+Publish 1:
+$ ( cd "$P" && ./gradlew :kettle-consumer:publishAllPublicationsToKettleTestRepoRepository --configuration-cache --rerun-tasks ) > "$P/publish.log" 2>&1
+publish-exit=0
+BUILD SUCCESSFUL in 6s
+13 actionable tasks: 13 executed
+Configuration cache entry stored.
+
+$ find "$P/build/kettle-test-repo/dev/kettle/kettle-consumer" -name '*.jar' | sort
+.../0.1.0-SNAPSHOT/kettle-consumer-0.1.0-20260922.165837-1.jar
+
+$ md5 .../0.1.0-SNAPSHOT/maven-metadata.xml
+metadata-md5-before=0a101c05fa42cd0c16044ba434ff824f
+
+Publish 2 (the measured rewrite):
+$ ( cd "$P" && ./gradlew :kettle-consumer:publishAllPublicationsToKettleTestRepoRepository --configuration-cache --rerun-tasks ) > "$P/publish2.log" 2>&1
+publish2-exit=0
+
+> Task :kettle-consumer:generatePomFileForMavenPublication
+> Task :kettle-consumer:compileKotlin
+> Task :kettle-consumer:jar
+> Task :kettle-consumer:generateMetadataFileForMavenPublication
+> Task :kettle-consumer:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-consumer:publishAllPublicationsToKettleTestRepoRepository
+
+BUILD SUCCESSFUL in 5s
+13 actionable tasks: 13 executed
+Configuration cache entry reused.
+
+metadata-md5-after=94b6d524e602d9ac9564bd7ef0f19198
+
+maven-metadata.xml checksum before -> after: 0a101c05fa42cd0c16044ba434ff824f -> 94b6d524e602d9ac9564bd7ef0f19198
+(really rewritten), and a NEW timestamped snapshot jar appeared alongside the first:
+
+$ find "$P/build/kettle-test-repo/dev/kettle/kettle-consumer" -name '*.jar' | sort
+.../0.1.0-SNAPSHOT/kettle-consumer-0.1.0-20260922.165837-1.jar
+.../0.1.0-SNAPSHOT/kettle-consumer-0.1.0-20260922.165900-2.jar
+
+Then the identical check invocation again:
+
+$ ( cd "$P" && ./gradlew check --configuration-cache --dry-run ) > "$P/run3.log" 2>&1
+run3-exit=0
+
+First 3 lines of run3.log:
+
+Reusing configuration cache.
+:kettle-compiler-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+
+Last 3 lines:
+
+BUILD SUCCESSFUL in 2s
+Configuration cache entry reused.
+
+This is the half Phase 45's deferred item 2 recorded as impossible ("each `check` republishes a unique
+snapshot that rewrites the fingerprinted `maven-metadata.xml`"). Nothing in the `check` task graph reads
+that file any more, so rewriting it no longer invalidates the entry.
+
+## Discarded runs
+
+None.
+
+## Machine-readable
+
+FRESHTREE-BASE-SHA: db36e54dee2fa43d9dc74aa2840ac5b96f756ca0
+FRESHTREE-TESTREPO-JARS-BEFORE: 0
+FRESHTREE-RUN1-EXIT: 0
+FRESHTREE-RUN1-STORED: yes
+FRESHTREE-RUN1-PROBLEMS: 0
+FRESHTREE-RUN1-DISCARDED: 0
+FRESHTREE-RUN2-EXIT: 0
+FRESHTREE-RUN2-REUSED: yes
+FRESHTREE-PUBLISH-EXIT: 0
+FRESHTREE-PUBLISH-NEW-SNAPSHOT-JAR: kettle-consumer-0.1.0-20260922.165900-2.jar
+FRESHTREE-METADATA-REWRITTEN: yes
+FRESHTREE-RUN3-EXIT: 0
+FRESHTREE-RUN3-REUSED-AFTER-PUBLISH: yes
+
+## Verdict: PASS
+
+The pristine tree held zero jars, all three exits are 0, run 1 stored a whole-project entry with zero
+problems and zero discards, run 2 reused it with zero "no cached configuration is available" lines, the
+publish really rewrote maven-metadata.xml and produced a new timestamped snapshot jar, and run 3 reused the
+entry afterwards.
