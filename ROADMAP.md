@@ -171,7 +171,7 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
   flake-free but measured 0.95x, a slowdown; the configuration cache was reverted to flag-only after the
   gate proved a repo-wide opt-in breaks `./gradlew check` on every fresh checkout), SPEED-03 Validated —
   SPEED-04/05 honestly Pending
-- [ ] Phase 46: dotc Context-Reuse Canary Spike (High-Risk, Canary-Gated) — TBD plans
+- [ ] Phase 46: dotc Context-Reuse Canary Spike (High-Risk, Canary-Gated) — 3 plans (0/3 plans)
 
 Two independent, parallel tracks, neither touching the other's files: Documentation (Phases 42-43,
 `docs/*.md` only) and Test Suite Speed (Phases 44-46, `build.gradle.kts`/`gradle.properties`/test source
@@ -387,7 +387,18 @@ and the configuration cache is FLAG-ONLY, not a `gradle.properties` default (`GA
      considered viable.
   4. A written verdict (GO / NO-GO / GO-with-caveats) is recorded, stating explicitly that the mechanism is
      NOT applied repo-wide — matching the research's own recommendation.
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 46-01-PLAN.md — Build the `ContextBase`-reuse mechanism as a new test-support class (leaving
+  `ScalaOracle.kt` byte-unchanged), add the Gradle-property mode switch defaulting to per-compile
+  isolation, and encode both leakage canaries in one `@TestInstance(PER_CLASS)` class (SPEED-06, wave 1)
+- [ ] 46-02-PLAN.md — Run both canaries under both `Context` strategies on both Scala legs to capture the
+  real red/green pair, and add + run the order-balanced, warmed, single-JVM wall-clock comparison
+  (SPEED-06, wave 2)
+- [ ] 46-03-PLAN.md — CLOSING: the git-computed SC2 scope proof plus the both-legs test gate, the standalone
+  `46-VERDICT.md` (GO / NO-GO / GO-with-caveats, explicitly not repo-wide), `46-GATE-EVIDENCE.md`'s SC1-SC4
+  verdicts, and the SPEED-06 bookkeeping call (SPEED-06, wave 3)
 
 ## Progress
 
@@ -446,7 +457,7 @@ Speed track, parallel to the Documentation track, not sequential after it).
 | 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 4/4            | Complete    | 2026-09-18 |
 | 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 3/3            | Complete    | 2026-09-17 |
 | 45. Test Execution Speedups                           | v1.6      | 4/4            | Complete    | 2026-09-22 |
-| 46. dotc Context-Reuse Canary Spike                   | v1.6      | 0/TBD          | Not started | -          |
+| 46. dotc Context-Reuse Canary Spike                   | v1.6      | 0/3            | Planned     | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
@@ -802,6 +813,10 @@ canary-gated and scoped to a single test class, never a repo-wide default. Statu
 the five phases are CLOSED (42, 43, 44, 45 — 15/15 known plans complete), the Documentation track is fully
 closed with DOCS-01..05 all Validated, and the Test Suite Speed track has SPEED-01/02/03 Validated with
 SPEED-04/05 honestly Pending against named, measured gaps (see `45-GATE-EVIDENCE.md`'s
-`## Bookkeeping call`). Only Phase 46 remains, still unplanned — run `/gsd:plan-phase 46` to begin it.
+`## Bookkeeping call`). Only Phase 46 remains; it was planned 2026-09-22 into 3 plans across 3 waves
+(mechanism + both canaries; the red/green pair and the wall-clock comparison measured on both Scala
+legs; then scope proof, verdict and bookkeeping) — run `/gsd:execute-phase 46` to begin it. Being a
+spike, its phase goal is a measured verdict, and a well-evidenced NO-GO is an acceptable, complete
+outcome.
 (Note: this roadmap file's own trailing `</content>` stray artifact, pre-existing from an earlier session,
 was removed here in favor of this real closing paragraph.)
