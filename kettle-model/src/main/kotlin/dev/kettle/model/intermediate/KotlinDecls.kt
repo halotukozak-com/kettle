@@ -174,6 +174,13 @@ data class KFunctionDecl(
      */
     val isOperator: Boolean = false,
     /**
+     * True when this function carries Kotlin's `suspend` modifier (`IrSimpleFunction.isSuspend` /
+     * `KmFunction.isSuspend`). Carries NO Scala-target shape decision — no `Continuation` parameter, no
+     * union return type. Those are `KotlinToScala3Mapper`'s job, computed from this flag plus the
+     * already-correct logical `returnType`/`valueParameters` this record already carries.
+     */
+    val isSuspend: Boolean = false,
+    /**
      * The real compiled JVM method name (`KmFunction.signature?.name`) when it DIVERGES from [name] — i.e.
      * an `@JvmName`-renamed declaration such as http4k's `@JvmName("create") operator fun invoke`. Null
      * whenever the two agree, and always null on the IR extraction path, so every `?: <source name>`

@@ -10,6 +10,7 @@ import kotlin.metadata.KmProperty
 import kotlin.metadata.MemberKind
 import kotlin.metadata.Modality
 import kotlin.metadata.isOperator
+import kotlin.metadata.isSuspend
 import kotlin.metadata.isVar
 import kotlin.metadata.kind
 import kotlin.metadata.modality
@@ -116,6 +117,7 @@ class MetadataMemberExtractor(private val types: MetadataTypeMapper, private val
                         location = location,
                         jvmOwnerInternalName = ownerInternalName,
                         isOperator = fn.isOperator,
+                        isSuspend = fn.isSuspend,
                         jvmMethodName = fn.jvmName()?.takeIf { it != fn.name },
                     )
                 }

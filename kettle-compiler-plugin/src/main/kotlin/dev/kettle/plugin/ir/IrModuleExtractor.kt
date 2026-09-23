@@ -403,6 +403,7 @@ class IrModuleExtractor {
             skippedParameterKinds = skipped,
             location = function.locationIn(file),
             isOperator = function.isOperator,
+            isSuspend = function.isSuspend,
         )
     }
 
