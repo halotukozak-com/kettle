@@ -1,211 +1,253 @@
-# Feature Research
+# Feature Research: Kotlin `suspend fun` Level-1 ABI Support (v1.7)
 
-**Domain:** Build-tool delivery plugins for consumer-side Kotlin→TASTY substitution (sbt, Mill, scala-cli),
-extending the shipped `dev.kettle.consumer` Gradle artifact-transform UX to other JVM build tools
-**Researched:** 2026-09-06
-**Confidence:** MEDIUM — mechanisms for sbt/Mill are grounded in official docs + precedented plugin patterns
-(HIGH confidence on the extension points themselves, MEDIUM on the exact task names/wiring since no
-existing plugin does literally this); scala-cli's *lack* of a usable extension point is the one HIGH-confidence,
-well-corroborated negative finding of this research pass. Community demand signals are LOW confidence — see
-"Community Demand Grounding" — because the concept (consume a plain Kotlin jar as native TASTY) is novel
-enough that no tracker shows anyone asking for it by name.
-
-## What Already Exists (DO NOT re-research or rebuild)
-
-The v1.2 milestone shipped `kettle-metadata-frontend` (extraction from `.class`+`@Metadata`) and
-`kettle-consumer` (a headless, build-tool-agnostic derived-jar assembler CLI), fronted today by exactly one
-delivery mechanism: the Gradle `dev.kettle.consumer` plugin, a `@CacheableTransform` artifact transform
-cached by `(jar content hash, Kettle version, Scala version)`. v1.3's job is **three more thin adapters**
-in front of that same unchanged core — not a fourth generation path, not a new cache-key scheme, not new
-Kotlin-fidelity coverage. Every finding below assumes `kettle-consumer`'s existing CLI contract (jar in,
-Kettle version pin, target Scala version, output dir → derived jar out) is reused as-is; anything a build-tool
-plugin needs that the CLI doesn't yet expose (e.g., a dry-run/report mode, a shared cross-tool cache
-directory flag) is a small, additive CLI surface change, not a `kettle-model`/`kettle-mapper`/
-`kettle-tasty-emitter` change.
+**Domain:** Kotlin-to-Scala-3-TASTY derivation — adding mechanical `suspend fun` ABI mapping (no
+kotlinx-coroutines primitives) to Kettle's existing compiler-plugin and consumer-side front-ends, plus a new
+`kettle-runtime` bridge module.
+**Researched:** 2026-09-23
+**Confidence:** MEDIUM-HIGH (JVM ABI mechanics: HIGH, confirmed via official Kotlin docs/YouTrack/JetBrains
+compiler source references and a Baeldung-documented Java-interop pattern that is structurally the same
+problem Kettle's `kettle-runtime` needs to solve. Real-world usage-shape prevalence: MEDIUM, WebSearch-verified
+against widely-known, representative libraries — Room, Retrofit, Ktor — not exhaustively surveyed against
+Kettle's own four showcase libraries, which turn out NOT to exercise `suspend` themselves, a genuine gap
+called out below.)
 
 ## Feature Landscape
 
-### Table Stakes (Users Expect These — Must Match the Gradle UX Bar)
+### How `suspend fun` actually appears in real Kotlin libraries
 
-The Gradle bar, restated precisely: one config addition, zero manual steps, automatic detection of which
-deps are plain Kotlin jars (no user allow-list), correct `(jar hash, Kettle version, Scala version)` caching,
-no stale-derived-jar risk under the tool's own incremental-build model.
+Every shape below is a **real, common pattern** in production Kotlin libraries, not a hypothetical. Grounding:
+Room (`androidx.room`), Retrofit's coroutine adapter, Ktor's client/server suspend surface, and the Kotlin
+language spec/compiler source itself (`coroutines-codegen.md`, JetBrains/kotlin).
+
+1. **Top-level / member `suspend fun`, arbitrary signature** — the base case. e.g. Room DAO methods
+   (`@Query(...) suspend fun getUserById(id: Int): User?`), Retrofit service methods
+   (`@GET("users") suspend fun getUsers(): List<User>`). This is the shape the milestone's "any plain
+   `suspend fun`" scope decision is built around.
+2. **`suspend` functions declared in an `interface`/`abstract class`, meant to be CALLED (not implemented) by
+   the consumer** — Room `@Dao interface UserDao { suspend fun insert(u: User) }`, Retrofit's generated proxy
+   implementing a `suspend fun`-bearing service interface. From the Scala caller's point of view this is
+   indistinguishable from case 1 once Kettle has already-derived member-function machinery in place — the
+   `suspend` ABI transform applies per-method regardless of whether the enclosing type is a class or
+   interface.
+3. **`suspend` functions declared in an `interface`/`abstract class`, meant to be IMPLEMENTED/overridden by
+   the Scala caller** (so that Kotlin runtime code later calls back into Scala-authored logic) — e.g. a
+   pluggable strategy/engine interface (`interface HttpClientEngine { suspend fun execute(...): Response }`
+   in Ktor's real architecture). This is a genuinely different, harder direction: Scala code would need to
+   produce a real CPS-compatible override (participate correctly in `resumeWith`/state-machine calling
+   convention from the Kotlin caller's side), not just call an already-compiled Kotlin method. See
+   Anti-Features.
+4. **`suspend` extension functions** — very common (`suspend fun HttpClient.get(url): HttpResponse`-shaped
+   APIs are the norm in coroutine-first Kotlin libraries). ABI-wise this is the receiver-as-leading-positional-
+   parameter shape Kettle already derives for ordinary extension functions (EXT-01/02), PLUS the trailing
+   `Continuation` parameter.
+5. **Suspend properties — DO NOT EXIST.** Confirmed via official Kotlin documentation and JetBrains YouTrack
+   (`KT-15555`, still open as a feature request, not shipped): "Property getters and setters, constructors,
+   and some operator functions... cannot have the suspend modifier." **This is not a gap in Kettle — there is
+   nothing to map.** Worth stating explicitly in the milestone's own scope documentation so nobody later
+   files this as a missing feature. HIGH confidence (official docs + open language-design YouTrack ticket).
+6. **Suspend lambdas passed as parameters** (`fun <T> retry(times: Int, block: suspend () -> T): T`-shaped
+   higher-order functions) — real and common (retry/backoff helpers, `withTimeout`-style wrappers, custom
+   coroutine-adjacent utility libraries), but this is a **suspend function TYPE**, not a `suspend fun`
+   declaration — the compiled shape is a `kotlin.jvm.functions.FunctionN` whose LAST type parameter is
+   `Continuation<? super T>` and whose declared arity is bumped by one, with a `kotlin.Metadata`-level flag
+   marking it as a suspend-lambda type so kotlinc's callers treat `invoke` specially. Consuming this from Scala
+   (i.e., Scala CONSTRUCTING a value that Kotlin code can call as a suspend lambda) is a distinct, harder
+   mapping problem than mapping a `suspend fun` DECLARATION — see Anti-Features.
+7. **Overloaded suspend / non-suspend pairs, same declared name** — real (a library offering both a blocking
+   and a suspending variant, or Kotlin-generated `$default`-bridge overloads combined with `suspend`). At the
+   JVM level these are ALREADY distinct signatures (the suspend variant carries an extra trailing
+   `Continuation` parameter), so overload resolution is not ambiguous at the bytecode level — the risk is
+   entirely in how Kettle's own TASTY emission represents two derived Scala members that end up looking
+   identical except for a trailing `using` clause and a different return type.
+
+### Table Stakes (must hold for the milestone's "usable, not just technically correct" bar)
 
 | Feature | Why Expected | Complexity | Notes |
 |---------|--------------|------------|-------|
-| sbt: one-line `addSbtPlugin` activation, zero required settings | Matches Gradle's "one configuration block"; sbt plugin authors' own convention is `trigger = allRequirements` so a bare `addSbtPlugin(...)` line is the *entire* config surface | MEDIUM | Official sbt docs confirm `Compile / dependencyClasspath` (type `Seq[Attributed[File]]`) is a per-`Configuration`-scoped, override-able task, and each entry's `Attributed` map carries the originating `ModuleID`/`Artifact` — exactly the metadata needed to run the same "is this a plain Kotlin jar" detection the Gradle transform runs. Must be overridden consistently across `Compile`, `Runtime`, and (if enabled) `Test`/`IntegrationTest` scopes, plus cross-module `exportedProducts`/`exportedProductJars` in multi-project builds — this is *why* it's MEDIUM not LOW: several scopes, one correct answer, easy to miss one and get a silent partial substitution. |
-| sbt: automatic detection, no allow-list | Gradle path substitutes ANY plain Kotlin dependency jar it finds, not just ones the user names | LOW | Detection logic (does this jar carry Kotlin `@Metadata`?) already exists in `kettle-metadata-frontend`/`kettle-consumer`; the sbt plugin only needs to run it per resolved file, reusing the existing check unchanged. |
-| Mill: trait mixin (`with KettleConsumerModule`) + one `//| mvnDeps` header import line | Matches "a Mill trait mixin" bar from the milestone brief; Mill's own convention for pulling in contrib/community modules is exactly this two-line shape (header import + trait mixin), demonstrated by real contrib modules (e.g. `ScalaPBModule`) | LOW-MEDIUM | Mill's task-override idiom (`override def compileClasspath = Task { ... super.compileClasspath() ... }`) is the cleanest of the three tools for this — `resolvedMvnDeps`/`resolvedIvyDeps` and `compileClasspath`/`runClasspath` are all plain overridable `Task`s returning `Seq[PathRef]`, and Mill's own contrib modules already post-process resolved dependency jars in an analogous way (`ScalaPBModule.scalaPBSources` unzips resolved dep jars via `defaultResolver().classpath(...)`). |
-| Mill: derived-jar identity must be content-hash-named, not rely on default `PathRef` quick-hash | No stale-derived-jar risk under Mill's own Task memoization | LOW | Mill's default `PathRef` equality/quick-hash is mtime+size-based, not full-content, for performance. Since v1.2's existing cache key is already `(jar content hash, Kettle version, Scala version)`-named, the Mill plugin should keep naming derived-jar files by that same hash (already the existing pattern) so a changed *source* jar with unlucky same-mtime-window never gets a stale-cache false-positive — a straightforward reuse of an existing decision, not new design. |
-| Mill: automatic detection, no allow-list | Same rationale as sbt row | LOW | Same reused detection logic. |
-| Correct `(jar hash, Kettle version, Scala version)` caching, reused unchanged, on sbt/Mill | This is the exact cache key DELIVER-02 already validated for Gradle; re-deriving a different key scheme per tool would be a real regression | LOW | Pure reuse — the risk is entirely in *plumbing* the key through each tool's own caching, not inventing a new key. |
-| A single headless `kettle-consumer` CLI invocation underlies all three plugins | Consistency/no re-implementation risk; also the literal quality-gate requirement | LOW | All three (sbt, Mill, and any scala-cli helper) shell out to (or in-process-embed) the same unchanged `kettle-consumer` CLI contract from v1.2 DELIVER-03 — this is an architectural constraint, not a feature to "build." |
-| scala-cli: SOME documented path to Kettle-derived deps, even if not automatic | Users following the milestone's own "add one plugin/config" framing will look for a scala-cli equivalent and need an honest answer, not silence | LOW (documentation only) | **Not achievable at the same automatic, one-line bar today** — see Anti-Features and Architecture Note below. Table stakes for scala-cli in v1.3 is realistically: document `scala-cli export --sbt` (or `--mill`) + apply the real sbt/Mill Kettle plugin as the supported path, since scala-cli's own team already positions `export` as the intended escape hatch for "outgrew scala-cli's capabilities" (VirtusLab docs, `--power`/experimental-flagged). |
+| `isSuspend` detection in both front-ends | Root cause of the whole gap — confirmed neither `IrModuleExtractor` nor `MetadataMemberExtractor` reads it today | LOW | Already an explicit target feature in PROJECT.md; both signals (`IrSimpleFunction.isSuspend`, `KmFunction.isSuspend`) are simple booleans already exposed by the underlying APIs Kettle already depends on |
+| Top-level / member `suspend fun` → `Continuation[T]` `using` param + `T \| COROUTINE_SUSPENDED` return | The base case every other shape builds on; matches real compiled JVM ABI exactly (confirmed via JetBrains compiler docs: every suspend fun gets a hidden trailing `Continuation` param and its state machine returns either the real value or the `COROUTINE_SUSPENDED` sentinel) | LOW-MEDIUM | Directly mirrors CTXREC-01's existing context-receiver-to-`using`-clause mechanism — same shape, different source signal. Union-return-type emission (`T \| COROUTINE_SUSPENDED`) is new pickler work but Scala 3 natively supports union types |
+| Suspend extension functions | Extremely common in coroutine-first library APIs (Ktor-style `suspend fun Receiver.member(...)`) | LOW-MEDIUM | Composes two already-separate mechanisms: EXT-01/02's receiver-as-leading-param + the new Continuation-context-param mapping. Verify parameter ORDER (receiver first positional, Continuation trailing `using`) holds under composition — not yet proven, just plausible |
+| `suspend fun` on classes/interfaces, called (not implemented) by Scala | Room/Retrofit-shaped DAOs and service interfaces are a dominant real-world `suspend` usage pattern | LOW-MEDIUM | Rides existing member-function derivation; only the per-method signature transform is new |
+| Correct 2-path return handling: "did not suspend" (real value, sometimes a boxed primitive) vs "did suspend" (`COROUTINE_SUSPENDED` sentinel) | Without this the derived facade is unusable — a caller can't tell whether to read the return value or wait for `resumeWith` | MEDIUM | Must be a reference-equality check against the REAL `kotlin.coroutines.intrinsics.CoroutineSingletons.COROUTINE_SUSPENDED` singleton (JVM erases the return type to `Object`); primitive-returning suspend funs (e.g. Room's `suspend fun count(): Int`, a real, common shape) come back boxed and must be unboxed correctly by the adapter |
+| Exception propagation on BOTH failure paths | A `suspend fun` can fail either by throwing synchronously (before any suspension point) OR by the runtime later calling `continuation.resumeWith(Result.failure(e))` (after suspension) — both are real, both must surface as a failed `Future`, and this exact asymmetry is a documented real foot-gun in the Java-interop literature (Baeldung's coroutine-from-Java guide) | MEDIUM | Genuinely easy to miss one path when only testing the happy case; needs explicit dual-path test coverage |
+| `kettle-runtime`'s `Continuation[T]` bound to the real `kotlin.coroutines.Continuation` + real `COROUTINE_SUSPENDED` sentinel | Without binding to the REAL Kotlin runtime types (not reimplementations), the derived facade is not actually callable against real compiled Kotlin bytecode | LOW | A type/value binding, not new logic — same "erase-to-underlying + real class" discipline Kettle already applies elsewhere (e.g. value classes) |
+| `kettle-runtime` `Future`-based convenience adapter (construct `Continuation`, drive the call, resolve/fail a `Future`) | The bare mechanical ABI (raw `Continuation` `using` param + union return) is real but NOT independently usable — a caller would otherwise have to hand-implement `Continuation.resumeWith` and the sentinel check themselves for every single call site | MEDIUM | This is the actual ergonomics deliverable; structurally the same problem Baeldung's Kotlin-suspend-from-Java guide solves for Java callers today (custom `Continuation` → `CompletableFuture`), just retargeted to Scala's `Future`/`Promise` |
+| Overloaded suspend/non-suspend pairs derive as two distinguishable, both-callable Scala members | Real pattern (blocking + suspending variant of the same API); JVM already disambiguates via the extra trailing param, so this should "just work" once the base mapping is right, but needs explicit verification | LOW-MEDIUM | Flag for a dedicated regression test — not guaranteed by the ABI alone, TASTY emission for two same-name members differing only in a trailing `using` clause + return-type union is new emitter territory |
+| Real end-to-end proof: real `suspend fun`, both "did not suspend" and "did suspend, resumed later" paths, real JVM | Matches the milestone's own explicit acceptance bar in PROJECT.md | N/A (validation, not a feature) | **Gap found this research pass:** none of the four libraries already in `examples/consumer-showcase` (Arrow, http4k, kotlinx-datetime, OkHttp) meaningfully exercise `suspend fun` in their core public API surface — Arrow's coroutine integration lives in a separate `arrow-fx-coroutines` module not currently vendored, http4k/OkHttp are callback/blocking-oriented, kotlinx-datetime has none. The milestone will likely need either a small purpose-built fixture library or a new real target (e.g. a minimal Room-shaped or Retrofit-shaped real dependency) rather than reusing the existing showcase set as-is — worth flagging for roadmap phase sequencing |
 
-### Differentiators (Competitive Advantage)
+### Differentiators (real ergonomic value beyond the bare minimum, not required to be "usable")
 
 | Feature | Value Proposition | Complexity | Notes |
-|---------|-------------------|------------|-------|
-| `--dry-run`/diagnostic mode (all tools) listing which deps *would* be substituted, and why (or why refused) | Builds trust in an otherwise-invisible substitution mechanism; genuinely useful when a user sees an unexpected stack trace and wants to know "is this jar derived or original?" | LOW-MEDIUM | Reuses existing detection/report logic from `kettle-consumer`; just skip the actual write-and-substitute step and print a table. A small, additive CLI flag on the existing headless core, not new generation logic. |
-| Shared cross-tool derived-jar cache location (e.g. a single `~/.kettle/cache`-style directory, not per-tool-siloed) | A monorepo or CI matrix mixing sbt/Mill (or a dev switching tools) never regenerates the same derived jar twice | LOW-MEDIUM | Cache key scheme is already tool-agnostic (`jar hash, Kettle version, Scala version`); the only new work is agreeing on and wiring a shared cache *location* across the sbt/Mill plugins (Gradle's own transform cache stays Gradle-local by Gradle's own design, so full three-way sharing may not be possible — worth scoping to "sbt+Mill share" as the realistic win). |
-| Metals/BSP-visible derived symbols (navigate-to-definition into synthetic case-class members, hover showing real Scala 3 signatures, not Java-interop-shaped ones) | The single most visible "does this actually feel native" proof point for a developer | MEDIUM-HIGH | Real risk, not assumed free: Metals reads classpaths via each tool's own BSP export path — sbt's via the `sbt-bloop`/built-in BSP server, Mill's via its own embedded BSP server — which may compute classpaths *independently* of the same task the compiler-facing classpath override targets. If the substitution isn't visible on the BSP-reported classpath too, this creates a "correct build, wrong IDE experience" split-brain (compiles fine, but Metals still shows Java-interop-shaped types). Needs its own targeted verification per tool before being promised as a v1.3 differentiator — flag for phase-specific research, don't assume solved by the classpath-override work alone. |
-| A uniform `kettle doctor`/verify subcommand across tools (surfacing cache staleness, version skew, refused constructs identically regardless of build tool) | Reduces "which tool am I even in" cognitive overhead for teams running mixed sbt/Mill/Gradle repos | LOW-MEDIUM | Reuses existing v1.2 `kettle-consumer` CLI diagnostics; thin per-tool wrapper only. |
-| scala-cli helper: `kettle derive-for-scala-cli <coordinate>` prints the exact `//> using dep coord,url=file:///.../derived.jar` line to paste in | Gives scala-cli users *something* concrete today, respecting scala-cli's real (narrow) extension surface — confirmed `//> using dep` supports a `url=` override attribute pointing at an arbitrary jar | LOW | Explicitly NOT automatic — a one-time, manual, must-re-run-on-version-bump helper. Do not oversell this as parity; it is a scoped-down differentiator, not a table-stakes substitute. |
+|---------|--------------------|------------|-------|
+| Auto-generated `Future`-returning convenience wrapper per derived `suspend fun` (not just a manually-invoked `kettle-runtime` helper) | Removes the need for every call site to manually construct a `Continuation` via the runtime adapter — closer to "just call it like a normal async method" | MEDIUM | A codegen/emission-side addition on top of the table-stakes raw ABI facade; genuinely improves DX but is additive, not required for correctness |
+| Configurable `ExecutionContext`/executor for where the `Future` resolves | Lets callers control threading instead of being locked into whatever thread `resumeWith` happens to be called from (which depends entirely on the underlying suspend fun's own internal dispatch, itself out of Level-1's control) | LOW-MEDIUM | Nice-to-have API surface on the `kettle-runtime` adapter |
+| Clear, located diagnostic for any suspend shape still refused (rather than a silent gap re-appearing) | Directly continues this project's own "refuse more, ship less, never silent" discipline already applied to every other construct | LOW | Consistent with existing `UnsupportedConstruct` registry pattern already used project-wide |
 
-### Anti-Features (Commonly Requested, Often Problematic)
+### Anti-Features (explicitly OUT of Level-1 scope — do not imply support)
 
-| Feature | Why Requested | Why Problematic | Alternative |
-|---------|---------------|------------------|-------------|
-| Reimplementing/wrapping each tool's own dependency-resolution engine (Coursier version/conflict resolution, transitive-dep graph logic) | Feels like it would give more control over what gets substituted | Massive surface area, duplicate-of-upstream maintenance burden, and directly violates the "thin adapter over unchanged `kettle-consumer`" architecture that made v1.2 tractable | Only ever post-process *already-resolved* files (`Attributed[File]`/`PathRef` outputs) — never touch resolution, version selection, or conflict logic. This mirrors Gradle's own artifact-transform model, which runs strictly after resolution too. |
-| A custom scala-cli fork/patched binary, or reverse-engineering scala-cli's internal preprocessing pipeline to inject a resolver hook | scala-cli's using-directive pipeline description ("parsing, lexing, and preprocessing") sounds hookable | No public extension point for this exists today (confirmed: `//> using dep/plugin/repository/compilerPlugin` are the only dependency-adjacent directives; BSP/Bloop wiring is internal); scala-cli's own team already labels its one relevant escape hatch (`export`) as experimental/`--power`-gated, i.e., "not stable API, don't build on it" | Document the `scala-cli export --sbt\|--mill` redirect (official, intended for exactly this "outgrew scala-cli" scenario) instead of chasing an unsupported internal API. |
-| One universal plugin artifact magically working across Gradle/sbt/Mill via reflection or shared-classloader tricks | Sounds like less code to maintain | Each tool's plugin API, task/config model, and classloading are structurally foreign to each other (Gradle's `TransformAction`, sbt's `AutoPlugin`+settings-key model, Mill's `Task`-graph traits) — a "universal" shim would be far more fragile than three small, idiomatic, tool-native adapters | Three separate, thin, tool-idiomatic plugin projects (`kettle-sbt-plugin`, `kettle-mill-plugin`, scala-cli documentation-only), all invoking the same unchanged `kettle-consumer` CLI/core. |
-| Auto-mutating the user's `build.sbt`/`build.mill`/script to insert the config line for them (an "installer") | Feels more magical/turnkey | Gradle path never did this either (a real precedent already in this project); silently rewriting user build files is exactly the kind of surprise this project's own evidentiary/no-silent-behavior discipline (`PROJECT.md`'s "refuse more, ship less", "never silent") argues against | Document the one-line/one-trait addition; let the user paste it, same as Gradle. |
-| Reimplementing Kotlin-fidelity coverage per build tool (treating this as "three more validation targets needing their own construct-by-construct fidelity work") | Sounds thorough | `kettle-metadata-frontend`/`kettle-mapper`/`kettle-tasty-emitter` are already tool-agnostic and validated against real Arrow in v1.2; re-validating fidelity per build tool would be pure duplication of already-Validated requirements | Each new build-tool plugin's own acceptance bar should be "does the SAME already-proven derived jar get correctly substituted and consumed," not "does Kotlin fidelity still hold" — that question is already closed. |
+These are the genuine foot-guns: capabilities a caller might reasonably assume are included once they see
+"suspend function support," but that Level 1's bare-`Continuation`-ABI design cannot honestly provide.
+
+| Feature | Why It Looks Like It Should Be Included | Why It's Genuinely Out of Scope for Level 1 | What To Do Instead |
+|---------|------------------------------------------|-----------------------------------------------|---------------------|
+| `kotlinx-coroutines` builders (`launch`, `async`, `runBlocking`), `CoroutineScope`, structured concurrency | "Suspend function support" sounds like it should let you use coroutines idiomatically | Explicitly and already excluded by the milestone's own scope decision — reimplementing a meaningful slice of a concurrency runtime, not a TASTY-mapping problem | Document plainly: Level 1 gives ABI-level callability only; full coroutine ergonomics is a separate, deferred future milestone (already tracked) |
+| `Flow<T>` (cold streams, `suspend collect(FlowCollector)`) | Flow is extremely common alongside `suspend fun` in the same real libraries (Room, Retrofit-adjacent APIs) — users will assume both come together | Flow needs cold-stream/backpressure/cancellation semantics that are a materially larger, separate mapping problem than a single suspending call; explicitly named out-of-scope by the milestone context | State explicitly: Flow is NOT covered; do not derive a callable facade for `Flow`-returning methods that implies it works — either refuse cleanly with a diagnostic or leave it in the existing silent-gap state only if explicitly disclosed, never implied working |
+| Structured-concurrency guarantees (parent/child cancellation propagation, `Job` hierarchy) | Real coroutine code assumes cancellation propagates through a `Job` tree | A bare `Continuation` driven by `kettle-runtime` has no `Job` and no `CoroutineScope` — any suspend fun that internally relies on structured concurrency (spawns children, expects a cancellable parent scope) may behave differently or incompletely when invoked this way | Document as a known limitation: functions that are "leaf" suspend calls (pure computation, single I/O op) are the safe/intended target; functions relying on child-coroutine spawning internally are NOT guaranteed correct even though they'll compile and often run |
+| Cancellation (`CancellationException` semantics, cooperative cancellation checks) | "Async support" implies cancel-ability | No `Job` is provided by the bare adapter, so there's nothing to cancel; a `Future` doesn't have a native cancel-and-propagate-into-Kotlin-coroutine mechanism | Do not expose a `.cancel()` on the `Future` adapter that pretends to do anything meaningful inside the Kotlin call; if a cancel API is offered at all, document exactly what it does (probably nothing to the in-flight Kotlin-side computation) |
+| Dispatcher / thread-context propagation (`Dispatchers.Main`/`IO`/`Default`) | Real coroutine code is dispatcher-aware; users will assume `withContext(Dispatchers.IO)`-style behavior "just works" | `kettle-runtime`'s bridge Continuation will carry a minimal/`EmptyCoroutineContext`-shaped context by default, not a real `ContinuationInterceptor`; a suspend fun that itself calls `withContext(...)` still generally works (kotlinx-coroutines' own dispatch machinery handles context-less callers reasonably in most cases per the JVM continuation-passing design), but this is exactly the kind of behavior that should be MEASURED, not assumed, before any claim is made | Explicitly test and document actual behavior against a real suspend fun that internally dispatches, rather than asserting it statically; do not promise dispatcher-aware behavior as a feature |
+| Scala constructing a suspend LAMBDA to pass INTO Kotlin (`suspend () -> T`-typed parameters) | Real higher-order Kotlin APIs take suspend lambdas (retry/backoff helpers etc.); looks like a natural companion to "suspend function support" | This is the REVERSE direction of Level 1's actual target — synthesizing a JVM value that correctly implements Kotlin's suspend-`FunctionN` ABI (special arity/Continuation-typed trailing param + `kotlin.Metadata` suspend-lambda flag) from a Scala closure is a genuinely separate, harder mapping problem, not covered by "map a `suspend fun` declaration" | Explicitly refuse/skip function-typed suspend parameters for now (already the effective status quo); revisit only as a future, explicitly-scoped addition, never imply it works because a sibling `suspend fun` mapping shipped |
+| Scala IMPLEMENTING/overriding a Kotlin `suspend fun` member so Kotlin code can call back into it | Interfaces meant to be implemented by callers ARE a real, common `suspend` shape (case 3 above) | Requires the Scala override to participate correctly in the CPS calling convention FROM the Kotlin caller's side (i.e., be a valid target of `resumeWith`-driven invocation, potentially itself needing to suspend) — the reverse of "call an already-compiled Kotlin suspend method," and not what the milestone's target features (Continuation-as-context-param on DERIVED methods, `kettle-runtime` calling adapter) are built to do | Document as explicitly unsupported: Level 1 covers CALLING Kotlin-defined `suspend fun`s from Scala, not Scala-authored implementations of Kotlin suspend interface members |
+| Suspend properties, suspend constructors, suspend operator overloads (`suspend operator fun getValue`) | Sound like natural extensions of "suspend everywhere" | **These don't exist in the Kotlin language at all** — confirmed via official docs and open YouTrack feature requests (`KT-15555` properties, `KT-27871` suspend operators, still unshipped as of this research) | Nothing to build; explicitly note in scope docs so these are never mistaken for missing coverage |
 
 ## Feature Dependencies
 
 ```
-[kettle-consumer headless CLI, v1.2 DELIVER-03 contract]
-    └──required-by──> [sbt: KettleConsumerPlugin AutoPlugin]
-    └──required-by──> [Mill: KettleConsumerModule trait]
-    └──required-by──> [scala-cli: kettle derive-for-scala-cli helper] (reduced-scope differentiator only)
+isSuspend detection (both front-ends)
+    └──requires──> nothing new (both underlying signals already exposed by existing dependencies)
 
-[Existing (jar hash, Kettle version, Scala version) cache key, v1.2 DELIVER-02]
-    └──required-by──> [sbt caching correctness]
-    └──required-by──> [Mill caching correctness]
-    └──enhances──> [Shared cross-tool cache location] (sbt+Mill differentiator)
+Continuation[T] using-param + T|COROUTINE_SUSPENDED return mapping
+    └──reuses──> CTXREC-01 (existing context-receiver → using-clause mechanism)
+    └──requires──> isSuspend detection
 
-[Automatic plain-Kotlin-jar detection, existing in kettle-metadata-frontend/kettle-consumer]
-    └──required-by──> [sbt: no-allow-list automatic substitution]
-    └──required-by──> [Mill: no-allow-list automatic substitution]
-    └──enhances──> [--dry-run diagnostic mode] (reuses detection, skips the write step)
+Suspend extension functions
+    └──requires──> Continuation-context-param mapping (above)
+    └──reuses──> EXT-01/02 (existing receiver-as-leading-positional-param mechanism)
 
-[sbt/Mill classpath-substitution override] ──must-also-reach──> [each tool's own BSP export path]
-                                                                     └──blocks──> [Metals-visible derived symbols]
-                                                                     (a real, unverified dependency — see differentiator note)
+Suspend member functions on classes/interfaces (called, not implemented)
+    └──requires──> Continuation-context-param mapping (above)
+    └──reuses──> existing member-function derivation (unchanged shape otherwise)
 
-[scala-cli: no public post-resolution extension point] ──conflicts-with──> [automatic one-line scala-cli parity]
-    └──resolved-via──> [documented `scala-cli export --sbt|--mill` redirect] (table stakes for scala-cli, v1.3)
+Overloaded suspend/non-suspend pairs
+    └──requires──> Continuation-context-param mapping (above)
+    └──requires──> TASTY emitter support for two same-name members differing only by trailing
+                    using-clause + return-type union (NEW emitter-side work, not yet proven)
+
+kettle-runtime: Continuation[T] / COROUTINE_SUSPENDED real-type bindings
+    └──requires──> nothing new (a binding, mirrors existing "erase-to-underlying + real class"
+                    discipline used for value classes)
+
+kettle-runtime: Future-based adapter
+    └──requires──> kettle-runtime type bindings (above)
+    └──requires──> correct 2-path return handling (sentinel check + primitive unboxing)
+    └──requires──> dual exception-path handling (synchronous throw AND resumeWith(failure))
+
+Real end-to-end proof (both suspend/no-suspend paths, real JVM)
+    └──requires──> ALL of the above
+    └──requires──> a real (or purpose-built fixture) target library with genuine suspend fun usage
+                    — GAP: none of the 4 existing consumer-showcase libraries qualify, see Table Stakes
+
+Anti-features (Flow, structured concurrency, dispatchers, suspend-lambda-as-parameter,
+Scala-implements-Kotlin-suspend-interface) ──conflicts with── implying Level-1 completeness
+    └──must be explicitly documented as NOT covered, not silently absent
 ```
 
 ### Dependency Notes
 
-- **Every tool's plugin requires the existing `kettle-consumer` CLI contract:** none of the three adapters
-  should touch `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`; any CLI-contract additions (dry-run
-  flag, shared-cache-dir flag) are small, additive, and backward-compatible with the Gradle plugin's existing
-  invocation.
-- **sbt/Mill classpath override must also reach BSP:** if this dependency isn't satisfied, the Metals
-  differentiator silently fails even though compilation itself is correct — a split-brain risk worth its own
-  verification spike before being promised in a roadmap phase, not assumed to fall out for free from the
-  compile-classpath override alone.
-- **scala-cli's gap is resolved via redirect, not engineering:** the `export --sbt|--mill` path conflicts
-  with (i.e., makes moot) any attempt at true scala-cli-native automatic substitution — pursuing both would
-  be redundant; the redirect is the honest v1.3 answer given today's public scala-cli extension surface.
+- **Continuation-context-param mapping reuses CTXREC-01:** the milestone context itself already frames this
+  as "mirroring CTXREC-01's existing context-receiver mapping" — confirmed as the right mental model here;
+  both are "thread an extra implicit value as a trailing `using` parameter" mechanisms.
+- **Suspend extension functions require composing two previously-independent mechanisms** (EXT-01/02 receiver
+  handling + the new Continuation mapping) that have never been combined before — this composition should be
+  its own explicit test surface, not assumed to fall out for free.
+- **The overload-pair case needs new TASTY-emitter work**, not just mapper work — two members sharing a name
+  but differing only in a trailing `using` clause and a union return type is not a shape any existing
+  construct (default arguments, operator overloads) has exercised; treat it as its own small research/design
+  question rather than assuming it "just works" by analogy.
+- **The real-library validation target is a genuine open gap**, not a solved problem: Kettle's own existing
+  four-library showcase set (Arrow, http4k, kotlinx-datetime, OkHttp) does not include a library with a real
+  `suspend fun` surface. Whoever scopes phases for this milestone needs to either (a) identify a new real,
+  unmodified target library with genuine `suspend` usage (Room and Retrofit-adapter-shaped APIs are the most
+  representative, well-documented real-world patterns found in this research), or (b) build a small, honestly-
+  labeled vendored fixture — consistent with this project's own stated preference for real-library validation
+  over synthetic examples where feasible, but the milestone context doesn't currently name a candidate.
 
 ## MVP Definition
 
-### Launch With (v1.3 core)
+### Launch With (Level 1, this milestone)
 
-- [ ] sbt plugin (`sbt-kettle-consumer` or similar), one-line `addSbtPlugin` activation, automatic detection,
-      correct multi-configuration-scope substitution (Compile/Runtime at minimum), reused cache key — parity
-      with the Gradle bar
-- [ ] Mill plugin (`mill-kettle-consumer` contrib-style module), trait mixin + header import, same automatic
-      detection and cache-key reuse
-- [ ] Documented scala-cli redirect (`export --sbt`/`--mill` + apply the real plugin) — the honest, low-cost
-      answer for scala-cli users given today's extension-surface reality
+- [ ] `isSuspend` detection in both front-ends — the root-cause fix, everything else depends on it
+- [ ] Top-level/member `suspend fun` → `Continuation[T]` `using` param + `T | COROUTINE_SUSPENDED` return —
+      the base mapping every other shape composes with
+- [ ] Suspend extension functions — real, common shape, low incremental cost once the base mapping exists
+- [ ] Suspend functions on classes/interfaces called (not implemented) by Scala — the dominant real-world
+      shape (Room/Retrofit-style)
+- [ ] `kettle-runtime`: real `Continuation[T]`/`COROUTINE_SUSPENDED` bindings
+- [ ] `kettle-runtime`: `Future`-based adapter with correct 2-path return handling, primitive unboxing, and
+      dual exception-path propagation — without this the raw ABI mapping is technically correct but not
+      actually usable
+- [ ] Real end-to-end proof on both the "did not suspend" and "did suspend, resumed later" paths, real JVM —
+      the milestone's own explicit acceptance bar; needs a real-or-fixture target library decision first
 
-### Add After Validation (v1.3.x)
+### Add After Validation (if Level 1 proves solid)
 
-- [ ] `--dry-run`/diagnostic mode across sbt and Mill — trigger: once basic substitution ships and real users
-      hit "why did this jar get swapped" confusion
-- [ ] Shared sbt+Mill cache location — trigger: once both plugins independently work and cache-location
-      duplication is observed as wasteful in practice (e.g. CI cache-restore time)
-- [ ] scala-cli helper CLI (`kettle derive-for-scala-cli`) — trigger: if scala-cli users specifically ask for
-      *something* beyond the export redirect
+- [ ] Overloaded suspend/non-suspend pairs — likely fine given the JVM ABI already disambiguates, but treat as
+      its own explicit test/verification pass rather than assumed
+- [ ] Auto-generated `Future`-returning convenience wrapper per derived suspend method (vs. manual adapter
+      invocation) — pure ergonomics, not required for "usable"
+- [ ] Configurable `ExecutionContext` on the runtime adapter
 
-### Future Consideration (v2+)
+### Future Consideration (explicitly deferred, tracked separately, not this milestone)
 
-- [ ] Metals/BSP-visible derived-symbol verification and any needed per-tool BSP-path fix — deferred until a
-      dedicated spike measures whether the gap is real per tool (do not assume; do not promise until measured)
-- [ ] True scala-cli-native automatic substitution — deferred indefinitely, blocked on scala-cli itself
-      exposing a public post-resolution extension point; revisit only if/when upstream scala-cli adds one
-- [ ] Mill same-repo Kotlin-module-depends-on-by-Scala-module (intra-build, compiler-plugin-path-adjacent,
-      leveraging Mill's native `kotlinlib` + cross-language `moduleDeps`) — a genuinely different scenario
-      (library author controls the Kotlin build) from this milestone's consumer-side scope; interesting but
-      out of v1.3's own framing, flag only
+- [ ] Full `kotlinx-coroutines` primitives (`CoroutineScope`, `launch`/`async`, structured concurrency,
+      cancellation, dispatchers) — already named as a separate future milestone in PROJECT.md
+- [ ] `Flow<T>` support — a materially larger, separate cold-stream mapping problem
+- [ ] Scala constructing suspend-lambda values to pass into Kotlin higher-order APIs — reverse-direction
+      problem, not addressed by this milestone's design
+- [ ] Scala implementing/overriding Kotlin `suspend fun` interface members for Kotlin to call back into —
+      also reverse-direction, needs its own CPS-compatible-override design
 
 ## Feature Prioritization Matrix
 
 | Feature | User Value | Implementation Cost | Priority |
 |---------|------------|----------------------|----------|
-| sbt plugin, automatic substitution, Gradle-parity caching | HIGH | MEDIUM | P1 |
-| Mill plugin, automatic substitution, Gradle-parity caching | HIGH | LOW-MEDIUM | P1 |
-| scala-cli documented export redirect | MEDIUM | LOW (docs only) | P1 |
-| `--dry-run` diagnostic mode (sbt/Mill) | MEDIUM-HIGH | LOW-MEDIUM | P2 |
-| Shared sbt+Mill cache location | MEDIUM | LOW-MEDIUM | P2 |
-| scala-cli manual-helper CLI | LOW-MEDIUM | LOW | P3 |
-| Metals/BSP-visible derived symbols | HIGH (if achievable) | MEDIUM-HIGH, unverified | P3 (pending spike) |
-| Mill intra-build cross-language module deps | LOW (out of framing) | UNKNOWN | P3/defer |
+| `isSuspend` detection (both front-ends) | HIGH | LOW | P1 |
+| Base `suspend fun` → Continuation/union mapping | HIGH | MEDIUM | P1 |
+| Suspend extension functions | HIGH | LOW-MEDIUM | P1 |
+| Suspend member functions (class/interface, called) | HIGH | LOW-MEDIUM | P1 |
+| `kettle-runtime` type bindings | HIGH | LOW | P1 |
+| `kettle-runtime` `Future` adapter (2-path + exceptions) | HIGH | MEDIUM | P1 |
+| Real end-to-end proof (+ target-library decision) | HIGH | MEDIUM (mostly validation effort + finding/building a target) | P1 |
+| Overloaded suspend/non-suspend pairs | MEDIUM | LOW-MEDIUM | P2 |
+| Auto-generated `Future` wrapper convenience surface | MEDIUM | MEDIUM | P2 |
+| Configurable `ExecutionContext` | LOW-MEDIUM | LOW | P3 |
+| Suspend-lambda-as-parameter mapping | LOW (explicitly deferred) | HIGH | P3 / deferred |
+| Scala-implements-Kotlin-suspend-interface | LOW (explicitly deferred) | HIGH | P3 / deferred |
 
 **Priority key:**
-- P1: Must have for launch
-- P2: Should have, add when possible
-- P3: Nice to have, future consideration / pending its own verification spike
-
-## Community Demand Grounding (per tool, honest reporting)
-
-This is the one area where I found genuinely thin, mostly-negative-signal evidence — reported honestly
-rather than padded.
-
-- **No tracker (sbt, Mill, or scala-cli) shows anyone asking for "native Kotlin TASTY consumption" by name.**
-  This is expected, not alarming: the concept (a Kotlin dependency typechecking as if it were Scala 3 source,
-  via generated TASTY, with zero library-author cooperation) doesn't exist anywhere else, so nobody has a
-  vocabulary to ask for it yet. Absence of a feature request is not evidence of absence of latent demand —
-  but it is also not evidence *for* demand. LOW confidence either way; this is a genuine gap, not a finding.
-- **Generic Kotlin↔Scala interop pain is real and documented**, but is currently expressed as *Java-interop*
-  friction, not build-tool-specific asks: a real dotc/Scala 3 issue
-  ([lampepfl/dotty#12086](https://github.com/lampepfl/dotty/issues/12086)) reports Scala 3 misreporting types
-  for inner classes appearing in Kotlin method signatures when consumed via plain Java interop — direct
-  evidence that Scala-3-consumes-Kotlin-via-Java-interop is a real, currently-broken experience today, which
-  is exactly the gap Kettle's whole premise targets. This is tool-agnostic evidence (affects any build tool
-  compiling against a Kotlin jar), not sbt/Mill/scala-cli-specific. MEDIUM confidence (a real, filed compiler
-  bug, not speculation).
-- **A skeptical counter-signal exists and should be weighed honestly**: a 2025 community post ("Interop
-  Summit — Why do we only import Java libraries?", Lunatech blog) argues the *opposite* case — that
-  practically no Scala developer can name a Kotlin-only library they'd actually want to consume, and that
-  Java remains "the common denominator" for good practical reasons (nullability handling, concurrency-model
-  mismatches, metadata/name-mangling overhead). It doesn't mention sbt/Mill/scala-cli specifically, and its
-  case study is about Gradle/Groovy interop friction, not TASTY generation — but it's a real, recent,
-  on-topic voice arguing the addressable audience for "depend on a Kotlin library, not just a Java one" may
-  be narrower than the roadmap should assume. Treat as a genuine open question for requirements/roadmap
-  scoping discussion, not something this research can resolve — Kettle's own v1.0-v1.2 answer to this so far
-  has been "Arrow is real, widely-used, and genuinely Kotlin-idiomatic" (data classes, sealed hierarchies,
-  extension functions) as the counter-example; whether that same "worth it" case holds for a long tail of
-  smaller Kotlin libraries per build-tool community is unverified.
-- **Mill's own positioning is a mild positive signal, narrowly**: Mill markets itself explicitly as a build
-  tool "for Java, Scala, AND Kotlin" and ships a first-class `kotlinlib` module set — meaning Mill's existing
-  user base is more likely than sbt's or scala-cli's to already be a polyglot Kotlin+Scala shop. This is a
-  weak, indirect signal (about the user population, not a specific feature request) and should be read as
-  such — MEDIUM-LOW confidence.
-- **sbt and scala-cli communities show no Kotlin-specific interop discussion found** in this pass beyond the
-  generic TASTY-version-skew issues already tracked for other reasons (scala-cli #232, #325 — both about
-  TASTY *version* compatibility within Scala itself, unrelated to Kotlin). Treat sbt/scala-cli demand as
-  unproven either way, not disproven.
+- P1: Must have — this is the milestone's actual deliverable
+- P2: Should have if time allows, doesn't block "usable" bar
+- P3: Explicitly deferred / future milestone
 
 ## Sources
 
-- [sbt Reference Manual — Classpaths, sources, and resources](https://www.scala-sbt.org/1.x/docs/Classpaths.html) — `Attributed[File]`/`ModuleID` metadata on `dependencyClasspath` entries (HIGH confidence, official docs)
-- [sbt Reference Manual — Artifacts](https://www.scala-sbt.org/1.x/docs/Artifacts.html)
-- Context7 `/com-lihaoyi/mill` — `resolvedMvnDeps`/`resolvedIvyDeps`, `compileClasspath` task-override idiom, real contrib-module precedent (`ScalaPBModule`) (HIGH confidence, official docs via Context7)
-- [Mill Kotlin support (`mill-kotlin`, lefou)](https://github.com/lefou/mill-kotlin) and Mill's own `kotlinlib` docs — Mill's polyglot Kotlin+Scala positioning (HIGH confidence for capability, LOW confidence as a demand signal)
-- Context7 `/virtuslab/scala-cli` — `//> using dep/plugin/repository` directive surface; confirms no post-resolution extension point exists in the documented directive set (HIGH confidence, official docs via Context7)
-- [Scala CLI — Export command docs](https://scala-cli.virtuslab.org/docs/commands/export/) and [SBT and Mill guide](https://scala-cli.virtuslab.org/docs/guides/power/sbt-mill/) — `export --sbt|--mill` as the officially documented escape hatch (HIGH confidence, official docs)
-- [scala/scala3#12086 — Kotlin interop wrong-type reporting for inner classes](https://github.com/lampepfl/dotty/issues/12086) (MEDIUM confidence — real filed issue, tool-agnostic)
-- [havrikov/kotlin-scala-interop-issue](https://github.com/havrikov/kotlin-scala-interop-issue) — a real Kotlin-compiler-side interop replication package (MEDIUM confidence, single-source)
-- [leviysoft/scala-kotlin-compat](https://github.com/leviysoft/scala-kotlin-compat) — an existing manual Scala↔Kotlin stdlib bridge library, evidence some teams already pay an interop tax today (LOW-MEDIUM confidence)
-- [Lunatech — "Interop Summit: Why do we only import Java libraries?" (2025-02-14)](https://blog.lunatech.com/posts/2025-02-14-interop-summit) — skeptical counter-signal on addressable demand (LOW-MEDIUM confidence, single opinionated source, but recent and on-topic)
-- `.planning/PROJECT.md` — existing v1.2 architecture, `kettle-consumer` CLI contract, cache-key precedent, "refuse more, ship less" / no-silent-behavior discipline
+- [Coroutines under the hood — kt.academy](https://kt.academy/article/cc-under-the-hood) — MEDIUM confidence,
+  cross-checked against JetBrains compiler-team documentation below
+- [JetBrains/kotlin `coroutines-codegen.md` — official compiler backend documentation](https://github.com/JetBrains/kotlin/blob/master/compiler/backend/src/org/jetbrains/kotlin/codegen/coroutines/coroutines-codegen.md)
+  — HIGH confidence, authoritative source for the `Continuation`/`COROUTINE_SUSPENDED` compiled-signature
+  transform
+- [How does suspension work in Kotlin coroutines? — kt.academy](https://kt.academy/article/cc-suspension) —
+  MEDIUM confidence
+- [`suspendCoroutine` — official kotlinlang.org stdlib API docs](https://kotlinlang.org/api/latest/jvm/stdlib/kotlin.coroutines/suspend-coroutine.html)
+  — HIGH confidence, official docs
+- [Support suspend get/set of properties — KT-15555, JetBrains YouTrack](https://youtrack.jetbrains.com/issue/KT-15555/Support-suspend-get-set-of-properties)
+  — HIGH confidence, confirms suspend properties are a real, still-unshipped feature request, not an
+  existing language construct
+- [Support getValue/setValue suspend operators — KT-27871, JetBrains YouTrack](https://youtrack.jetbrains.com/issue/KT-27871)
+  — HIGH confidence, confirms suspend operator overloads also don't exist yet
+- [Calling Kotlin Suspending Functions from Java — Baeldung on Kotlin](https://www.baeldung.com/kotlin/suspend-functions-from-java)
+  — MEDIUM-HIGH confidence; directly analogous problem to `kettle-runtime`'s `Future` adapter (custom
+  `Continuation` → completable future pattern), same "resumeWith on success/failure, check against the
+  suspended sentinel" shape Kettle needs
+- Room DAO / Retrofit / Ktor suspend-fun usage patterns — MEDIUM confidence, WebSearch-verified against
+  widely-known, representative real-world coroutine-first Kotlin libraries (Android's official Room
+  documentation shape, Retrofit's documented coroutine adapter usage)
+- `.planning/research/unsupported-construct-triage.md` (this repo) — Bucket D1 (`SUSPEND_FUNCTION`/
+  `FUTURE-03`), the project's own prior internal analysis this research builds on directly
+- `.planning/PROJECT.md` (this repo) — Current Milestone v1.7 scope decision, CTXREC-01/EXT-01/02 existing
+  mechanisms cited as reuse targets
+- `examples/consumer-showcase/` directory listing (this repo) — confirms the real-library validation style
+  Kettle uses, and surfaces the gap that none of its 4 current libraries exercise `suspend fun`
 
 ---
-*Feature research for: Kettle v1.3 (build-tool delivery beyond Gradle — sbt, Mill, scala-cli)*
-*Researched: 2026-09-06*
+*Feature research for: Kettle v1.7 — Kotlin `suspend fun` Level-1 ABI support*
+*Researched: 2026-09-23*
