@@ -1,0 +1,113 @@
+# Requirements: Kettle v1.7 — Suspend Function Support
+
+**Defined:** 2026-09-23
+**Core Value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
+directly from Kettle-generated TASTY, no Java-interop fallback needed.
+
+**Milestone scope note:** "Level 1" only — any plain Kotlin `suspend fun`, mapped mechanically to its real
+compiled JVM ABI. Full `kotlinx-coroutines` primitives (`CoroutineScope`, `launch`/`async`, `Flow`,
+structured concurrency, cancellation, dispatchers) are explicitly OUT of this milestone — see `v2
+Requirements` and PROJECT.md's `COROUTINES-01` deferred entry.
+
+## v1 Requirements
+
+### Detection
+
+- [ ] **SUSPEND-01**: Both front-ends detect a Kotlin `suspend fun` instead of silently discarding the
+  signal — the compiler-plugin path reads `IrSimpleFunction.isSuspend`, the consumer-side path reads
+  `KmFunction.isSuspend`, and the shared `KFunctionDecl` IR carries a new `isSuspend: Boolean` field
+  (confirmed via real code reading 2026-09-23: neither front-end reads this today, and `KFunctionDecl` has
+  no such field)
+
+### ABI Mapping
+
+- [ ] **SUSPEND-02**: A derived Scala 3 facade for a plain top-level or member `suspend fun` matches the
+  real compiled JVM ABI: `Continuation[T]` threaded as a trailing `using` (context) parameter, return type
+  expressed as the union `T | COROUTINE_SUSPENDED`, both verified against the exact pinned Kotlin compiler
+  version's real compiled output (not assumed)
+- [ ] **SUSPEND-03**: A derived Scala 3 facade for a Kotlin `suspend` extension function correctly composes
+  the existing receiver-as-leading-parameter mechanism (EXT-01/02) with the new trailing `Continuation`
+  `using` parameter (SUSPEND-02) — proven under composition, not assumed by analogy
+- [ ] **SUSPEND-04**: A derived Scala 3 facade for a `suspend fun` declared on a class or interface, called
+  (not implemented) from Scala, works identically to the top-level/member case (SUSPEND-02) — covering the
+  dominant real-world shape (Room/Retrofit-style DAO and service interfaces)
+- [ ] **SUSPEND-05**: Overloaded suspend/non-suspend pairs sharing the same declared name derive as two
+  distinguishable, independently callable Scala members — new TASTY-emitter territory (two same-name
+  members differing only by a trailing `using` clause and a union return type), proven via a dedicated test,
+  not assumed to fall out of SUSPEND-02 for free
+
+### Runtime Bridge
+
+- [ ] **SUSPEND-06**: A new `kettle-runtime` module provides `Continuation[T]` bound to the real
+  `kotlin.coroutines.Continuation` interface and `COROUTINE_SUSPENDED` bound to the real
+  `kotlin.coroutines.intrinsics` sentinel — real, callable JVM types, not reimplementations
+- [ ] **SUSPEND-07**: `kettle-runtime` provides a `Future`-based adapter that drives a raw CPS call to
+  completion: correctly distinguishes the "did not suspend" (real value, including boxed-primitive
+  unboxing) and "did suspend, resumed later" (`COROUTINE_SUSPENDED` sentinel, reference-identity check)
+  paths, and correctly propagates failure on BOTH the synchronous-throw path and the
+  `resumeWith(Result.failure(...))`-after-suspension path
+
+### Validation
+
+- [ ] **SUSPEND-08**: A real, end-to-end proof — a purpose-built, honestly-labeled Kotlin fixture (not one
+  of the four existing `examples/consumer-showcase` libraries, none of which exercise `suspend fun`) is
+  compiled, derived, and called from real Scala 3 code, executed on a real JVM, exercising BOTH the "did not
+  suspend" fast path and the "genuinely suspends and resumes later" path (via `kotlin.coroutines
+  .suspendCoroutine`, stdlib-only, no `kotlinx-coroutines` dependency pulled in)
+
+## v2 Requirements
+
+Deferred to a future milestone. Tracked but not in this roadmap.
+
+### Coroutines (full kotlinx-coroutines primitives)
+
+- **COROUTINES-01**: `CoroutineScope`, `launch`/`async`, structured concurrency, cancellation, dispatchers —
+  a materially larger, separate future effort (a meaningful slice of a concurrency runtime, not a
+  TASTY-mapping problem); explicit user decision 2026-09-23
+- **FLOW-01**: `Flow<T>` (cold streams, backpressure, cancellation semantics) — a materially larger, separate
+  mapping problem than a single suspending call
+- **SUSPENDLAMBDA-01**: Scala constructing a suspend-lambda value (`suspend () -> T`-typed parameter) to
+  pass INTO Kotlin higher-order APIs — the reverse mapping direction from this milestone's target, needs its
+  own design
+- **SUSPENDOVERRIDE-01**: Scala implementing/overriding a Kotlin `suspend fun` interface member so Kotlin
+  code can call back into it — also reverse-direction, needs a CPS-compatible-override mechanism this
+  milestone does not build
+
+### Ergonomics (P2/P3, not required for "usable")
+
+- **SUSPENDFUTURE-01**: Auto-generated `Future`-returning convenience wrapper per derived suspend method
+  (vs. manually invoking the `kettle-runtime` adapter) — pure ergonomics on top of SUSPEND-02..07
+- **SUSPENDCTX-01**: Configurable `ExecutionContext`/executor for where the adapter's `Future` resolves
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Suspend properties, suspend constructors, suspend operator overloads | These don't exist in the Kotlin language — confirmed via official docs and open, unshipped YouTrack feature requests (KT-15555, KT-27871). Nothing to map. |
+| `kotlinx-coroutines` builders/primitives, `Flow`, structured concurrency, cancellation, dispatchers | Explicitly deferred — see v2 Requirements `COROUTINES-01`/`FLOW-01` |
+| Dispatcher/thread-context propagation (`Dispatchers.Main`/`IO`) claimed as working | `kettle-runtime`'s bridge Continuation carries a minimal context by default; actual behavior against a real dispatching suspend fun must be measured and documented, never asserted as supported |
+| A `.cancel()` API on the `Future` adapter that implies real Kotlin-side cancellation | No `Job`/`CoroutineScope` exists in Level 1's design; nothing meaningful to cancel |
+
+## Traceability
+
+Which phases cover which requirements. Filled during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| SUSPEND-01 | TBD | Pending |
+| SUSPEND-02 | TBD | Pending |
+| SUSPEND-03 | TBD | Pending |
+| SUSPEND-04 | TBD | Pending |
+| SUSPEND-05 | TBD | Pending |
+| SUSPEND-06 | TBD | Pending |
+| SUSPEND-07 | TBD | Pending |
+| SUSPEND-08 | TBD | Pending |
+
+**Coverage:**
+- v1 requirements: 8 total
+- Mapped to phases: 0
+- Unmapped: 8 ⚠️ (roadmap not yet created)
+
+---
+*Requirements defined: 2026-09-23*
+*Last updated: 2026-09-23 after initial definition, following domain research (`.planning/research/SUMMARY.md`)*
