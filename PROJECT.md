@@ -565,12 +565,10 @@ See `.planning/milestones/v1.6-ROADMAP.md`, `.planning/milestones/v1.6-REQUIREME
 ### Active
 
 **Next milestone (confirmed direction, not yet scoped via `/gsd:new-milestone`):**
-- [ ] Full documentation milestone — architecture, usage, and the complete Kotlin-feature list with how each
-  construct is achieved and what doesn't work + why, going beyond v1.6's `docs/` currency refresh into a
-  deeper, standalone documentation pass — see [[project_kettle_full_docs_request]] memory for the original
-  scope request
-- [ ] Kotlin `suspend` function support — user's confirmed top priority for the milestone AFTER docs, not
-  yet scoped; see [[project_kettle_suspend_functions_deferred]] memory
+- [ ] Kotlin `suspend` function support — user's confirmed top priority; the previously-planned standalone
+  documentation milestone was explicitly skipped by the user on 2026-09-23 once v1.6's own `docs/` currency
+  refresh (Phases 42-43) turned out to already cover what the original ask wanted — see
+  [[project_kettle_suspend_functions_deferred]] memory
 
 **Not yet scoped to any milestone** — candidates surfaced from v1.5's own tech-debt review
 (`.planning/milestones/v1.5-MILESTONE-AUDIT.md`), still open after v1.6 (neither track touched engine code):
@@ -646,7 +644,6 @@ See `.planning/milestones/v1.6-ROADMAP.md`, `.planning/milestones/v1.6-REQUIREME
   so it physically cannot inject the Kotlin dep's TASTY at that point. This is why v1.2 built a Gradle
   artifact-transform pre-step instead; the same physical constraint applies to any Scala 3 compiler
   regardless of build tool, so this path stays closed unless dotc itself gains a different extension point.
-- Coroutines/`suspend` functions — no direct Scala 3 equivalent exists; permanently out of scope (FUTURE-03)
 - Kotlin Multiplatform constructs (`expect`/`actual`) — project is explicitly JVM-only
 - Compiler contracts (`contracts { ... }`) — Deferred v2+, narrower than originally scoped (FUTURE-08)
 - `@DslMarker` scope isolation, callable/property references (`::foo`) — Deferred v2+ (FUTURE-09/10)
