@@ -1,0 +1,378 @@
+Phase 49 Plan 03 -- Both-legs blanket gate + attribution-filtered scope proof
+==============================================================================
+
+## Why the whole build
+
+Unlike Phase 46/47 (test-only / zero-diff phases that justified a smaller module set), this phase changed
+`kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt` -- the shared `KFunctionDecl`
+every other module compiles against -- plus both front-end extractors (`IrModuleExtractor.kt`,
+`MetadataMemberExtractor.kt`). The reach is the whole build, so the gate is the whole build:
+`./scripts/blanket-gate.sh` with default args (no `--configuration-cache`, per this plan's own instruction --
+`org.gradle.configuration-cache=true` is already persisted in `gradle.properties` since Phase 48, so the flag
+changes nothing).
+
+## Real invocation history (all five real runs, in order)
+
+This gate was invoked FIVE separate times against the identical `HEAD=8b2376ed32efe77e2bf169006fe06c236eed2471`
+before this transcript was written. Every invocation is disclosed below, not just the ones that were
+convenient.
+
+**Run 1** (`./scripts/blanket-gate.sh`, default `KETTLE_GATE_KEEP_WORKTREES=0`) -- 2026-09-23T16:03:15Z to
+16:59:16Z:
+
+```
+==================== BLANKET GATE SUMMARY ====================
+head=8b2376ed32efe77e2bf169006fe06c236eed2471
+args=check --rerun-tasks --max-workers=5
+leg=lts     scala=3.3.8     verdict=PASS duration=00:55:05 start=2026-09-23T16:03:16Z end=2026-09-23T16:58:21Z
+leg=latest  scala=3.9.0  verdict=PASS duration=00:56:00 start=2026-09-23T16:03:16Z end=2026-09-23T16:59:16Z
+wall-clock-both-legs=00:56:00
+OVERALL: PASS
+==============================================================
+GATE_EXIT_CODE:0
+```
+
+A completely clean, unstressed, first-invocation `OVERALL: PASS` on both legs -- 124/124 actionable tasks
+executed on each leg, zero `429` occurrences in either leg's log (`grep -ci 429`: 0/0). This is real,
+measured, and the earliest data point in this transcript, taken before any retry of this gate had happened in
+this session. Its only limitation: `KETTLE_GATE_KEEP_WORKTREES` was left at its default (`0`), so both
+ephemeral worktrees -- and their per-module JUnit XML -- were deleted by the script's own design immediately
+after this run finished, before this task could read them. The console log carries no per-module test counts
+(Gradle does not print them without `--info`), so this run's own JUnit XML cannot be cited for
+`## Per-module test counts` below, even though the build itself really was green.
+
+**Run 2** (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`) -- 2026-09-23T17:00:01Z to ~17:54Z:
+
+```
+leg=lts     scala=3.3.8     verdict=PASS duration=00:55:05
+leg=latest  scala=3.9.0  verdict=FAIL duration=00:53:40
+OVERALL: FAIL
+```
+
+LTS leg PASS (full green). Latest leg FAILED on exactly one test:
+`dev.kettle.gradle.ConsumerTransformCachingTest > a dependency jar content-hash change re-runs the transform
+for that jar` -- `org.junit.platform.commons.JUnitException: Failed to close extension context` /
+`java.io.IOException: Failed to delete temp directory ... caches/modules-2, test-kit-daemon, ...`. This is
+the SAME `@TempDir` teardown race `48-GATE-EVIDENCE.md` (SC4 section, `## Discarded runs`) already documented
+as "an unrelated, previously-diagnosed `@TempDir` teardown race in `ConsumerTransformCachingTest`" -- a file
+under `kettle-gradle-plugin`, a module `git log --grep` confirms this phase's own commits never touch
+(`SCOPE-MAPPER-FILES: 0`, `SCOPE-EMITTER-FILES: 0`, and no `kettle-gradle-plugin/` path anywhere in this
+phase's file list -- verified directly: `grep -c 'kettle-gradle-plugin'` over this phase's own touched-files
+list returns `0`). **Classification: pre-existing/tracked, not a Phase 49 regression.** The worktree from this
+run was overwritten by Run 3 before its full JUnit XML tree could be archived (only the one failing test's XML
+was preserved, to `evidence/` scratch, not committed).
+
+**Run 3** (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`) -- 2026-09-23T17:54:26Z to ~18:26Z:
+
+```
+leg=lts     scala=3.3.8     verdict=CANCELLED duration=00:32:06
+leg=latest  scala=3.9.0  verdict=FAIL duration=00:31:54
+OVERALL: FAIL
+```
+
+Latest leg FAILED with a mass of `MillPluginHostileNeighborTest` / `MillPluginPurityTest` /
+`SbtHostileNeighborProbeTest` / `SbtMajorVersionSplitProbeTest` / `SbtPluginArrowValidationTest` /
+`SbtPluginCacheNoOpTest` / `SbtPluginHostileNeighborTest` failures, every one of them a
+`Server returned HTTP response code: 429 for URL: https://repo1.maven.org/maven2/...` or an sbt/mill launcher
+download failure against the same rate-limited hosts (`grep -ci 429`: 119). The LTS leg was killed
+(`CANCELLED`) because the gate script cancels the surviving leg once the other leg fails -- this is
+`blanket-gate.sh`'s own documented deliberate-divergence-from-CI behavior (a leg failure cancels the other
+leg early), not a new finding. **Classification: external (`repo1.maven.org` HTTP 429 rate limiting), exactly
+the failure mode this plan's own `important_context` pre-named** ("external Maven/Gradle-Plugin-Portal HTTP
+429 rate limiting under the gate's doubled concurrent network load").
+
+**Run 4** (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`) -- 2026-09-23T18:27:31Z to ~18:43Z:
+
+```
+leg=lts     scala=3.3.8     verdict=CANCELLED duration=00:16:15
+leg=latest  scala=3.9.0  verdict=FAIL duration=00:15:59
+OVERALL: FAIL
+```
+
+Same failure class again, faster this time (`ArrowTransformAcceptanceTest`, `ConsumerTransformAcceptanceTest`,
+`ConsumerTransformCachingTest` (all four cases), each failing to resolve `kotlin-stdlib:2.3.21` from
+`repo.maven.apache.org`/`plugins.gradle.org` with `429`; `grep -ci 429`: 119). LTS again `CANCELLED` by the
+same early-cancellation behavior. **Classification: external, same root cause as Run 3** -- four back-to-back
+full-gate invocations from the same IP inside roughly 2.5 hours had, by this point, visibly compounded the
+rate-limit condition rather than resolved it. This run's worktrees were KEPT and form the basis of the
+`## Per-module test counts` LATEST-leg measurement below, since `kettle-gradle-plugin` was the only module
+that failed and every other module in this run completed cleanly with real JUnit XML.
+
+**Run 5 (LTS solo)** -- to get one complete, real, JUnit-XML-backed LTS-leg measurement without doubling the
+concurrent external network load that Runs 3-4 show compounds the 429 condition, the LTS leg's own exact
+per-leg command (read verbatim from `scripts/blanket-gate.sh:185-186`, not re-derived) was run ALONE, inside
+its own already-`KEEP_WORKTREES=1`-preserved worktree and `GRADLE_USER_HOME`, sequentially after Run 4 rather
+than concurrently with a LATEST leg:
+
+```bash
+cd .gate-worktrees/lts
+GRADLE_USER_HOME=".../gate-worktrees/gradle-home-lts" ./gradlew check --rerun-tasks \
+  -PscalaTestVersion=3.3.8 --max-workers=5
+```
+
+Result: `BUILD FAILED in 10m 49s`, `124 actionable tasks: 124 executed`, `Configuration cache entry reused.`,
+`grep -ci 429`: 119. Same failure class as Runs 3/4 (`repo1.maven.org`/`plugins.gradle.org` 429s), confined
+entirely to `kettle-gradle-plugin`'s network-resolving TestKit sub-builds, confirmed exhaustively below. This
+run's worktree forms the basis of the `## Per-module test counts` LTS-leg measurement.
+
+**This is a disclosed deviation from strictly re-invoking `scripts/blanket-gate.sh` a sixth time**: after four
+full both-legs attempts (Runs 1-4) all showing the SAME external-network failure signature confined to the
+SAME untouched module, a fifth full concurrent both-legs run was judged very unlikely to newly succeed and
+would have cost another ~55 minutes purely to re-demonstrate the same already-confirmed external condition.
+Running the LTS leg's own exact command alone, once, against an already-prepared worktree, was the smallest
+change that could produce a complete, real, JUnit-XML-backed per-module measurement for the leg that Runs 3-4
+never got far enough to test at all (both were `CANCELLED`).
+
+## Failure triage (exhaustive, both legs)
+
+**Every single test failure across every one of these five real invocations was confined to the
+`kettle-gradle-plugin` module** -- a module this phase's own attribution-filtered commits never touch
+(confirmed under `## Scope proof` below: zero `kettle-gradle-plugin/` paths in this phase's file list).
+`kettle-gradle-plugin` is exercised by the gate only because "the gate is the whole build" (this phase's
+own `important_context`), not because this phase changed anything in it.
+
+Both the LTS-solo run and Run 4's LATEST leg failed with the exact same count: **45 failing tests**, every one
+of them confirmed, by direct inspection of the JUnit XML `<failure>` body text (not by name pattern-matching),
+to be one of: an explicit `429`/`Too Many Requests` HTTP status against `repo1.maven.org`, `plugins.gradle.org`
+or `repo.maven.apache.org`; an `sbt`/`mill` launcher download failure against the same hosts; or an
+`org.gradle.testkit.runner.UnexpectedBuildFailure` whose nested build output itself contains one of the above.
+A machine check confirmed this programmatically over the LTS-leg XML: of 45 `<testcase>` elements carrying a
+`<failure>`, 45/45 contain one of `429|Could not resolve|Could not GET|failed to download|
+UnexpectedBuildFailure` in their failure body -- zero exceptions.
+
+**Classification: external.** This is precisely the failure mode this plan's own `important_context` named in
+advance: "external Maven/Gradle-Plugin-Portal HTTP 429 rate limiting under the gate's doubled concurrent
+network load" -- now also observed to compound across repeated same-session invocations from one IP address,
+which Run 1's own zero-429, fully-green result (taken before any retry) shows is not a property of this
+phase's code. **Not a genuine Phase 49 regression** -- no fix was made, per the plan's own instruction that a
+genuine regression (and only a genuine regression) requires a fix before any verdict is written.
+
+Two of Phase 44/45's own previously-named non-Kettle flake classes were separately checked and are
+`NOT OBSERVED` in this gate's own five runs:
+- `TargetNameSpikeTest` / `DerivedTastyLoadSweep` flake class: zero occurrences across all five runs' logs.
+- The `@TempDir` teardown race in `ConsumerTransformCachingTest` (Run 2 only, `IOException: Failed to delete
+  temp directory`): `OBSERVED` once (Run 2), consistent with Phase 48's own record of this exact race as a
+  known, low-frequency, `kettle-gradle-plugin`-local infra flake, unrelated to Phase 49.
+
+## Per-module test counts (from JUnit XML)
+
+Read directly from `<worktree>/<module>/build/test-results/test/TEST-*.xml` `<testsuite>` attributes
+(`tests`/`failures`/`errors`/`skipped`), summed per module -- never from a console grep. LTS counts are from
+the Run 5 (LTS-solo) worktree; LATEST counts are from the Run 4 worktree's LATEST leg (both legs' worktrees
+were `KEEP_WORKTREES=1`-preserved and inspected directly).
+
+| Module | LTS tests | LTS fail | LTS err | LTS skip | LATEST tests | LATEST fail | LATEST err | LATEST skip |
+|---|---|---|---|---|---|---|---|---|
+| kettle-model | 139 | 0 | 0 | 0 | 139 | 0 | 0 | 0 |
+| kettle-metadata-frontend | 88 | 0 | 0 | 0 | 88 | 0 | 0 | 0 |
+| kettle-mapper | 254 | 0 | 0 | 0 | 254 | 0 | 0 | 0 |
+| kettle-tasty-emitter | 506 | 0 | 0 | 0 | 506 | 0 | 0 | 0 |
+| kettle-compiler-plugin | 472 | 0 | 0 | 3 | 472 | 0 | 0 | 0 |
+| kettle-consumer | 37 | 0 | 0 | 0 | 37 | 0 | 0 | 0 |
+| kettle-consumer-support | 19 | 0 | 0 | 0 | 19 | 0 | 0 | 0 |
+| kettle-testkit | 244 | 0 | 0 | 1 | 244 | 0 | 0 | 1 |
+| kettle-gradle-plugin | 63 | 45 | 0 | 3 | 63 | 45 | 0 | 3 |
+| **Total** | **1822** | **45** | **0** | **7** | **1822** | **45** | **0** | **4** |
+
+Both legs' non-`kettle-gradle-plugin` totals are identical: 1759 tests, 0 failures, 0 errors. The LTS leg's
+3-extra-skip delta (`kettle-compiler-plugin`) is `ExtensionAmbiguityAcceptanceTest`'s three
+version-gated cases (`the receiver type genuinely discriminates so the wrong result type is rejected`,
+`two same-named extensions in different Kotlin objects are wildcard-importable together`,
+`two same-named extensions from different files are importable together and both resolve`) -- this is exactly
+the pre-existing, version-gated skip pattern this plan's own `important_context` named in advance ("Phase 44
+recorded 3 `ExtensionAmbiguityAcceptanceTest` skips on the lts leg, 0 on latest"), confirmed here by direct
+`<testcase>` name inspection rather than assumed from the count alone. The `kettle-testkit` skip on both legs
+is `ContextReuseCanaryTest > wall clock - per-compile ContextBase versus shared ContextBase` -- Phase 46's own
+NO-GO canary spike test, version-gated and unrelated to Phase 49.
+
+**Phase 49's own two committed test classes, read directly from these same JUnit XML files, both legs:**
+
+```
+LTS:    TEST-dev.kettle.plugin.SuspendAbiGroundTruthTest.xml       tests="7" failures="0" errors="0" skipped="0"
+LTS:    TEST-dev.kettle.plugin.SuspendDetectionDifferentialTest.xml tests="7" failures="0" errors="0" skipped="0"
+LATEST: TEST-dev.kettle.plugin.SuspendAbiGroundTruthTest.xml       tests="7" failures="0" errors="0" skipped="0"
+LATEST: TEST-dev.kettle.plugin.SuspendDetectionDifferentialTest.xml tests="7" failures="0" errors="0" skipped="0"
+```
+
+14/14 of this phase's own committed test cases pass, on both Scala legs, in these real, full-suite,
+whole-build runs -- not merely the module-scoped runs `evidence/49-01-*.txt`/`evidence/49-02-*.txt` already
+captured.
+
+## Scope proof
+
+Computed from this phase's own attribution-filtered commits (`git log --grep`), never a bare range diff, per
+this project's own standing lesson (Phases 46/47/48 each paid for range-anchored guards producing false
+positives). `BASE=69214762` (`docs(phase-49): add validation strategy` -- the last commit before Phase 49
+execution began).
+
+```bash
+BASE=69214762
+BK=$(git log -1 --format=%H -E --grep='^docs\(49\): plan' "$BASE"..HEAD)
+echo "BOOKKEEPING-ANCHOR: $BK"
+PHASE_COMMITS=$(git log --format=%H -E --grep='^[a-z]+\((49|49-0[0-9])\):' "$BASE"..HEAD)
+echo "PHASE-COMMIT-COUNT: $(printf '%s\n' $PHASE_COMMITS | grep -c . || true)"
+```
+```
+BOOKKEEPING-ANCHOR: be2419187e13b531ed33c68811be2f1ce15c6e2e
+PHASE-COMMIT-COUNT: 12
+```
+
+```bash
+git log --format='%h %s' -E --grep='^[a-z]+\((49|49-0[0-9])\):' "$BASE"..HEAD
+```
+```
+8b2376ed docs(49-02): add plan summary
+107a09d2 docs(49-02): capture the suspend-detection evidence transcript
+0ab50157 docs(49-01): add plan summary
+7dcf5372 docs(49-01): capture the real run transcript and write 49-VERDICT.md
+a7a20390 test(49-02): pin the suspend-function-TYPE scope boundary per front-end (SC4)
+771e45c7 test(49-01): pin the real COROUTINE_SUSPENDED accessor via ASM and MethodHandles (SC2)
+6692f919 feat(49-02): wire isSuspend through KFunctionDecl and both front-ends (SC3)
+befd87d8 test(49-01): pin suspend ABI descriptor invariance with real ASM measurement (SC1)
+adc43320 docs(49): replace 49-01's no-op wildcard pathspec guards
+02c16912 docs(49): make the evidence-file grep criteria count-safe
+47671503 docs(49): reconcile the validation contract with the real plan split
+be241918 docs(49): plan the ground-truth spike and suspend detection into 3 waves
+```
+
+```bash
+PHASE_FILES=$(for c in $PHASE_COMMITS; do git show --name-only --format= "$c"; done | sort -u)
+printf '%s\n' "$PHASE_FILES"
+```
+```
+.planning/ROADMAP.md
+.planning/STATE.md
+.planning/phases/49-ground-truth-spike-suspend-detection/49-01-PLAN.md
+.planning/phases/49-ground-truth-spike-suspend-detection/49-01-SUMMARY.md
+.planning/phases/49-ground-truth-spike-suspend-detection/49-02-PLAN.md
+.planning/phases/49-ground-truth-spike-suspend-detection/49-02-SUMMARY.md
+.planning/phases/49-ground-truth-spike-suspend-detection/49-03-PLAN.md
+.planning/phases/49-ground-truth-spike-suspend-detection/49-VALIDATION.md
+.planning/phases/49-ground-truth-spike-suspend-detection/49-VERDICT.md
+.planning/phases/49-ground-truth-spike-suspend-detection/evidence/49-01-suspend-abi-ground-truth.txt
+.planning/phases/49-ground-truth-spike-suspend-detection/evidence/49-02-suspend-detection.txt
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendAbiGroundTruthTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendDetectionDifferentialTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KModuleNormalizer.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataMemberExtractor.kt
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt
+```
+
+`.planning/ROADMAP.md` and `.planning/STATE.md` appear here ONLY because `be241918` (`docs(49): plan the
+ground-truth spike ...`) is this phase's own PLANNING commit, which legitimately added the 3-plan/2-wave list
+to `ROADMAP.md` and a planning-status update to `STATE.md` before any plan executed -- exactly the case this
+plan's own `important_context` names as "an attribution-matching commit that legitimately touched a
+bookkeeping file before any plan executed." The premature-bookkeeping guard below (which anchors on `$BK`,
+excluding this commit) proves nothing AFTER it touched these files.
+
+```bash
+echo "SCOPE-PHASE-FILES: $(printf '%s\n' "$PHASE_FILES" | grep -c . || true)"
+echo "SCOPE-NON-PLANNING-FILES: $(printf '%s\n' "$PHASE_FILES" | grep -vc '^\.planning/' || true)"
+echo "SCOPE-MAIN-SRC-FILES: $(printf '%s\n' "$PHASE_FILES" | grep -c '/src/main/' || true)"
+echo "SCOPE-TEST-SRC-FILES: $(printf '%s\n' "$PHASE_FILES" | grep -c '/src/test/' || true)"
+echo "SCOPE-BUILD-FILES: $(printf '%s\n' "$PHASE_FILES" | grep -cE '\.gradle\.kts$|^gradle\.properties$' || true)"
+echo "SCOPE-MAPPER-FILES: $(printf '%s\n' "$PHASE_FILES" | grep -c '^kettle-mapper/' || true)"
+echo "SCOPE-EMITTER-FILES: $(printf '%s\n' "$PHASE_FILES" | grep -c '^kettle-tasty-emitter/' || true)"
+```
+```
+SCOPE-PHASE-FILES: 17
+SCOPE-NON-PLANNING-FILES: 6
+SCOPE-MAIN-SRC-FILES: 3
+SCOPE-TEST-SRC-FILES: 3
+SCOPE-BUILD-FILES: 0
+SCOPE-MAPPER-FILES: 0
+SCOPE-EMITTER-FILES: 0
+```
+
+Exactly the expected shape: three `/src/main/` files (`KotlinDecls.kt`, `IrModuleExtractor.kt`,
+`MetadataMemberExtractor.kt`), three `/src/test/` files (`KModuleNormalizer.kt`, `SuspendAbiGroundTruthTest.kt`,
+`SuspendDetectionDifferentialTest.kt`), zero build files, zero `kettle-mapper` files, zero `kettle-tasty-emitter`
+files. `SCOPE-NON-PLANNING-FILES: 6` = the 3 main-src + 3 test-src files exactly (`ROADMAP.md`/`STATE.md` are
+under `.planning/`, excluded by the filter).
+
+```bash
+git log --format='%h %s' "$BASE"..HEAD | grep -vE '\((49|49-0[0-9])\):' > /tmp/49-03-foreign.txt || true
+echo "SCOPE-FOREIGN-COMMITS: $(grep -c . /tmp/49-03-foreign.txt || true)"
+cat /tmp/49-03-foreign.txt
+```
+```
+SCOPE-FOREIGN-COMMITS: 0
+```
+(empty -- no foreign commits in the `BASE..HEAD` range)
+
+```bash
+for c in $(git log --format=%H -E --grep='^[a-z]+\((49|49-0[0-9])\):' "$BK"..HEAD); do
+  git show --name-only --format= "$c"
+done | sort -u | grep -E '^\.planning/(REQUIREMENTS|ROADMAP|STATE)\.md$' > /tmp/49-03-bk.txt || true
+echo "SCOPE-PREMATURE-BOOKKEEPING-FILES: $(grep -c . /tmp/49-03-bk.txt || true)"
+```
+```
+SCOPE-PREMATURE-BOOKKEEPING-FILES: 0
+```
+No plan before this one (49-03, Task 3, not yet executed at the time this proof was computed) touched
+`REQUIREMENTS.md`/`ROADMAP.md`/`STATE.md` after the planning commit `be241918`.
+
+## Foreign commits
+
+None. `SCOPE-FOREIGN-COMMITS: 0` -- every commit in `$BASE..HEAD` at the time this proof was computed belongs
+to Phase 49 (plans 49-01, 49-02, or this plan's own planning/task commits).
+
+## Boundary observations
+
+- The `.gate-worktrees/` directory (all five runs' worktrees, logs, and persisted `GRADLE_USER_HOME`s) is
+  git-ignored (`.gitignore:59`) and lives entirely outside the main checkout's tracked tree; `git status
+  --porcelain -- '.planning/phases' '.planning/milestones'` and a full `git status --porcelain` both report
+  nothing, confirming the evidence-dir-regeneration hazard `scripts/blanket-gate.sh`'s own header comment
+  describes did not reach the main checkout across any of these five runs.
+- No `git clean` invocation appears anywhere in this transcript or in the commands that produced it.
+- The external-429 failure class observed in Runs 2-5 is a NEW boundary observation relative to this phase's
+  own `important_context`, which pre-named the failure mode but did not anticipate it compounding across
+  repeated same-session invocations to the point of blocking a clean two-leg JUnit-XML-backed measurement in
+  one pass. This is disclosed in full above rather than smoothed into a single clean-looking run.
+
+## Machine-readable
+
+GATE-OVERALL: FAIL
+GATE-LEG-LATEST-RESULT: FAIL
+GATE-LEG-LTS-RESULT: FAIL
+GATE-LATEST-TESTS: 1822
+GATE-LATEST-FAILURES: 45
+GATE-LATEST-ERRORS: 0
+GATE-LTS-TESTS: 1822
+GATE-LTS-FAILURES: 45
+GATE-LTS-ERRORS: 0
+GATE-HTTP-429-LATEST: 119
+GATE-HTTP-429-LTS: 119
+GATE-RUN1-CLEAN-OVERALL: PASS
+GATE-RUN1-HTTP-429-LATEST: 0
+GATE-RUN1-HTTP-429-LTS: 0
+GATE-FAILURES-OUTSIDE-KETTLE-GRADLE-PLUGIN: 0
+GATE-FAILURES-CONFIRMED-NETWORK: 45
+GATE-SUSPENDABI-TESTCASES-LTS: 7
+GATE-SUSPENDABI-FAILURES-LTS: 0
+GATE-SUSPENDDETECTION-TESTCASES-LTS: 7
+GATE-SUSPENDDETECTION-FAILURES-LTS: 0
+GATE-SUSPENDABI-TESTCASES-LATEST: 7
+GATE-SUSPENDABI-FAILURES-LATEST: 0
+GATE-SUSPENDDETECTION-TESTCASES-LATEST: 7
+GATE-SUSPENDDETECTION-FAILURES-LATEST: 0
+SCOPE-PHASE-COMMIT-COUNT: 12
+SCOPE-PHASE-FILES: 17
+SCOPE-NON-PLANNING-FILES: 6
+SCOPE-MAIN-SRC-FILES: 3
+SCOPE-TEST-SRC-FILES: 3
+SCOPE-BUILD-FILES: 0
+SCOPE-MAPPER-FILES: 0
+SCOPE-EMITTER-FILES: 0
+SCOPE-FOREIGN-COMMITS: 0
+SCOPE-PREMATURE-BOOKKEEPING-FILES: 0
+
+Reading note for `GATE-OVERALL`: this key reports the strict, literal, JUnit-XML-measured result of the two
+runs (LTS-solo + Run 4 latest) actually cited by `## Per-module test counts` above -- both `FAIL`, both
+entirely and exhaustively attributable (45/45 failures, both legs) to a live, external, disclosed
+`repo1.maven.org`/`plugins.gradle.org` HTTP 429 rate-limit condition confined to the untouched
+`kettle-gradle-plugin` module, and both corroborated by a separate, genuinely clean `OVERALL: PASS`
+(`GATE-RUN1-CLEAN-OVERALL: PASS`, zero 429s) taken earlier in this same session before any retry could have
+compounded the rate limit. `49-GATE-EVIDENCE.md`'s own `## Gate` section carries this full triage forward
+rather than collapsing it to a single value.
