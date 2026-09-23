@@ -1,0 +1,129 @@
+package dev.kettle.plugin
+
+import dev.kettle.plugin.support.KettleCompilation
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.name
+
+/**
+ * Phase 49's OWN, re-runnable measurement against the exact pinned `kotlin-compiler-embeddable`/
+ * `kotlin-stdlib` 2.4.0 toolchain this repo builds with -- NOT a citation of
+ * `.planning/research/STACK.md`, which is a different session's evidence. If a future kotlinc bump
+ * changes the suspend ABI or the `COROUTINE_SUSPENDED` accessor, THIS test is what goes red, and
+ * `.planning/phases/49-ground-truth-spike-suspend-detection/49-VERDICT.md` is what must then be
+ * re-derived.
+ *
+ * SC1 (this task's four tests): the suspend calling convention
+ * (`(...Lkotlin/coroutines/Continuation;)Ljava/lang/Object;`) does not depend on whether a function
+ * actually suspends, and a primitive return is still erased to `Object`. SC2 (the real
+ * `COROUTINE_SUSPENDED` accessor) is added by a later task in this same file.
+ */
+class SuspendAbiGroundTruthTest {
+    /**
+     * Compiles [sources] ONCE with the real Kettle-attached kotlinc, asserts success, then reads back
+     * every `.class` file kotlinc wrote with ASM, keyed by method name -> JVM descriptor.
+     */
+    private fun descriptorsOf(tmp: Path, vararg sources: Pair<String, String>): Map<String, String> {
+        val out = Files.createDirectories(tmp.resolve("classes"))
+        val result = KettleCompilation.compile(*sources, workingDir = tmp.toFile(), outputDir = out.toFile())
+        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        val found = mutableMapOf<String, String>()
+        Files.walk(out).use { paths ->
+            paths.filter { it.name.endsWith(".class") }.forEach { classFile ->
+                ClassReader(Files.readAllBytes(classFile)).accept(
+                    object : ClassVisitor(Opcodes.ASM9) {
+                        override fun visitMethod(
+                            access: Int, name: String, descriptor: String,
+                            signature: String?, exceptions: Array<out String>?,
+                        ): MethodVisitor? {
+                            found.merge(name, descriptor) { a, b ->
+                                error("method name '$name' is not unique in this fixture: '$a' vs '$b'")
+                            }
+                            return null
+                        }
+                    },
+                    ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+                )
+            }
+        }
+        return found
+    }
+
+    //language=kotlin
+    private val fixture = """
+        package kettle.sample
+
+        // Fixture A: a real suspension point.
+        suspend fun genuinelySuspends(x: Int): String =
+            kotlin.coroutines.suspendCoroutine { it.resumeWith(Result.success("v=${'$'}x")) }
+
+        // Fixture B: the synchronous fast path -- kotlinc's own tail-call-optimizable case.
+        suspend fun neverSuspends(x: Int): String = "v=${'$'}x"
+
+        // Fixture C: primitive return -- this project's own highest-risk erasure class.
+        suspend fun primitiveReturn(x: Int): Int = x + 1
+
+        // Fixture D: non-suspend control with the same parameter list.
+        fun plainString(x: Int): String = "v=${'$'}x"
+
+        // Fixture E: a suspend function TYPE as an ordinary parameter (SC4's construct, ABI half).
+        fun higherOrder(cb: suspend (Int) -> String): String = "unused"
+    """.trimIndent()
+
+    @Test
+    fun `SC1 -- a genuinely-suspending and a synchronous-fast-path fun compile to byte-identical descriptors`(
+        @TempDir tmp: Path,
+    ) {
+        val descriptors = descriptorsOf(tmp, "SuspendAbi.kt" to fixture)
+        assertEquals(
+            "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            descriptors["genuinelySuspends"],
+        )
+        assertEquals(
+            descriptors["genuinelySuspends"],
+            descriptors["neverSuspends"],
+            "the suspend ABI must be suspension-point-shape-invariant; v1.7's whole design assumes it",
+        )
+    }
+
+    @Test
+    fun `SC1 -- a primitive-returning suspend fun still erases its return to Object`(@TempDir tmp: Path) {
+        val descriptors = descriptorsOf(tmp, "SuspendAbi.kt" to fixture)
+        assertEquals(
+            "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            descriptors["primitiveReturn"],
+        )
+    }
+
+    @Test
+    fun `SC1 falsifiability control -- a non-suspend fun has a visibly different descriptor`(
+        @TempDir tmp: Path,
+    ) {
+        val descriptors = descriptorsOf(tmp, "SuspendAbi.kt" to fixture)
+        assertEquals("(I)Ljava/lang/String;", descriptors["plainString"])
+        assertNotEquals(descriptors["plainString"], descriptors["neverSuspends"])
+    }
+
+    @Test
+    fun `SC4 supporting evidence -- a suspend function TYPE parameter compiles to an arity-bumped Function2`(
+        @TempDir tmp: Path,
+    ) {
+        // Plan 49-02 owns the two front-ends' pre-lowering views of this same construct (SUSPEND-01
+        // SC4). This assertion pins only the real COMPILED shape: the suspend function TYPE's arity is
+        // bumped 1 -> 2, with Continuation folded in as the extra Function2 parameter.
+        val descriptors = descriptorsOf(tmp, "SuspendAbi.kt" to fixture)
+        assertEquals(
+            "(Lkotlin/jvm/functions/Function2;)Ljava/lang/String;",
+            descriptors["higherOrder"],
+        )
+    }
+}
