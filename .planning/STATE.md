@@ -1,29 +1,32 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.6
-milestone_name: Docs & Test Speed (SHIPPED 2026-09-23 -- next milestone not yet started)
-status: "v1.6 Docs & Test Speed SHIPPED 2026-09-23 -- all 7 phases (42-48, 25/25 plans) closed and
-  independently verified. Milestone audit re-run 2026-09-23 returned `passed` (11/11 requirements
-  Validated across three independent sources -- REQUIREMENTS.md traceability, SUMMARY.md frontmatter,
-  VERIFICATION.md status -- 7/7 phases independently verified, 6/6 checked cross-phase mechanisms wired
-  correctly, zero critical gaps), superseding the 2026-09-22 audit's `tech_debt` verdict (9/11 Validated,
-  SPEED-04/05 honestly Pending). Milestone-close lifecycle (audit -> complete -> cleanup) run by hand this
-  same day, per this project's own standing `gsd-tools` state-mutating-subcommand distrust: created
-  `.planning/milestones/v1.6-ROADMAP.md` and `v1.6-REQUIREMENTS.md` (full snapshot-copy archival, matching
-  every prior milestone's own convention), moved `v1.6-MILESTONE-AUDIT.md` into that same directory,
-  deleted the live `REQUIREMENTS.md` (fresh one created at the next `/gsd:new-milestone`), collapsed
-  ROADMAP.md's v1.6 phase-detail sections into a `<details>` block matching v1.0-v1.5's own pattern, ran a
-  full PROJECT.md evolution review (v1.6's 11 requirements moved to Validated, its own milestone section
-  collapsed into a `<details>` block, five new Key Decisions rows, a v1.6 Context bullet with real git
-  stats), appended a `## Milestone: v1.6` section to RETROSPECTIVE.md plus updated Cross-Milestone Trends
-  tables, and created `.planning/MILESTONES.md`'s v1.6 entry. Git tag `v1.6` created (not pushed -- left
-  for explicit user decision). No `gsd-tools` state/roadmap/requirements-mutating subcommand invoked
-  anywhere in this close. NEXT STEP: per the user's own explicit standing instruction, immediately start
-  `/gsd:new-milestone` for the full documentation milestone (architecture, usage, complete Kotlin-feature
-  list + how achieved + what doesn't work + why -- see `project_kettle_full_docs_request` memory) without
-  asking for confirmation first, once `/gsd:cleanup` has also run. Kotlin `suspend` function support is the
-  user's confirmed priority for the milestone AFTER docs (see `project_kettle_suspend_functions_deferred`
-  memory), not yet scoped.
+milestone: v1.7
+milestone_name: Suspend Function Support (defining requirements)
+status: "v1.6 Docs & Test Speed SHIPPED 2026-09-23 and fully archived (tag `v1.6`, phases 42-48 moved to
+  `.planning/milestones/v1.6-phases/`, 13 pre-existing stale leftover phase dirs from v1.3/v1.4/v1.5 swept
+  during cleanup). The previously-planned standalone documentation milestone was explicitly SKIPPED by the
+  user 2026-09-23: v1.6's own `docs/` currency refresh (Phases 42-43) already covered the original ask, so
+  a second documentation pass had no real content left to add.
+
+  v1.7 'Suspend Function Support' now starting. Real-code research (2026-09-23) confirmed Kettle currently
+  has NO functional handling of Kotlin `suspend` functions in either front-end: a `SUSPEND_FUNCTION`/
+  `FUTURE-03` registry entry exists (`UnsupportedFeature.kt:54`) but is never checked anywhere in the
+  pipeline -- both `IrModuleExtractor.extractFunction` (compiler-plugin/IR) and
+  `MetadataMemberExtractor.extractFunction` (consumer-side/metadata) silently drop the `isSuspend` signal
+  and map suspend functions as ordinary ones, measured to produce zero `SUSPEND_FUNCTION` refusals against
+  a real vendored Arrow corpus with real suspend functions in it -- a latent correctness gap independent of
+  any new feature. User's design direction (2026-09-23, discussed at length): derive the REAL compiled JVM
+  ABI (`Continuation[T]` threaded as a Scala 3 `using` context parameter, mirroring the existing CTXREC-01
+  context-receiver mapping; return type `T | COROUTINE_SUSPENDED` as a union type) plus a new `kettle-runtime`
+  bridge module, rather than reimplementing Kotlin's coroutine machinery. Explicit scope decision: this
+  milestone targets 'Level 1' -- any plain `suspend fun` mapped mechanically to its ABI -- and explicitly
+  EXCLUDES full `kotlinx-coroutines` primitives (`CoroutineScope`/`launch`/`async`/`Flow`/structured
+  concurrency), which is deferred as a separate, materially larger future milestone (tracked as
+  `COROUTINES-01` in PROJECT.md's Deferred-to-v2 section), not abandoned.
+
+  NEXT STEP: user approved running domain research (Continuation ABI details across kotlinc versions, how
+  TASTY encodes union types and context parameters, existing prior art) before defining REQUIREMENTS.md.
+  4 parallel gsd-project-researcher agents about to be spawned.
 
   Previously (Phase 48's own closing status, preserved as history below): Phase 48 (Configuration-Cache
   Full-Gate Fix -- SPEED-05) CLOSED 2026-09-23 -- all 4/4 plans
@@ -1075,14 +1078,13 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-09-23, full v1.6 evolution review)
+See: .planning/PROJECT.md (updated 2026-09-23, v1.7 Current Milestone section added)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** No active milestone — v1.6 (Docs & Test Speed) shipped and archived 2026-09-23. Next
-  step: `/gsd:cleanup`, then `/gsd:new-milestone` for the full documentation milestone (per the user's own
-  explicit standing instruction to start it immediately once v1.6's lifecycle completes, without asking
-  again). Kotlin `suspend` function support is the confirmed priority for the milestone after that. History
+**Current focus:** v1.7 Suspend Function Support — defining requirements. The standalone documentation
+  milestone was skipped (user decision 2026-09-23; v1.6 already covered it). Domain research approved and
+  about to be spawned (Continuation ABI details, TASTY encoding of union types/context parameters). History
   below retained for continuity.
 
 **v1.6 (Docs & Test Speed) shipped 2026-09-23** — all 7 phases CLOSED (42-48), 25/25 plans, 11/11
@@ -1138,6 +1140,10 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
   **v1.5 MILESTONE COMPLETE 2026-09-17. NEXT STEP: `/gsd:new-milestone`.**
 
 ## Current Position
+
+**v1.7 Suspend Function Support — defining requirements (2026-09-23).** No phases yet — domain research
+approved and about to run (4 parallel researchers), REQUIREMENTS.md and ROADMAP.md not yet written.
+Everything below this point is v1.6-and-earlier history, retained for continuity.
 
 Phase: 47 of 48 (JUnit5 Parallel Wall-Clock Gap Closure — SPEED-04) — CLOSED 2026-09-22, 3/3 plans
   complete. v1.6 now has six phases closed (42, 43, 44, 45, 46, 47 — 21/21 executed plans) and one open
