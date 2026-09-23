@@ -1,0 +1,419 @@
+Reusing configuration cache.
+> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-testkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-util:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-testkit:processCompanionFixtureResources NO-SOURCE
+> Task :kettle-testkit:processCoreFixtureResources NO-SOURCE
+> Task :kettle-metadata-frontend:processTestResources NO-SOURCE
+> Task :kettle-metadata-frontend:processResources NO-SOURCE
+> Task :kettle-model:processResources NO-SOURCE
+> Task :kettle-model:processTestResources NO-SOURCE
+> Task :kettle-testkit:processDataObjectFixtureResources NO-SOURCE
+> Task :kettle-testkit:processDataEnumSealedFixtureResources NO-SOURCE
+> Task :kettle-testkit:processNestedClassifierFixtureResources NO-SOURCE
+> Task :kettle-testkit:processReachFixtureResources NO-SOURCE
+> Task :kettle-testkit:processToyFixtureResources NO-SOURCE
+> Task :kettle-testkit:compileCompanionFixtureKotlin
+> Task :kettle-testkit:compileCompanionFixtureJava NO-SOURCE
+> Task :kettle-testkit:companionFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:compileNestedClassifierFixtureKotlin
+> Task :kettle-testkit:compileNestedClassifierFixtureJava NO-SOURCE
+> Task :kettle-testkit:nestedClassifierFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:compileDataObjectFixtureKotlin
+> Task :kettle-testkit:compileDataObjectFixtureJava NO-SOURCE
+> Task :kettle-testkit:compileDataEnumSealedFixtureKotlin
+> Task :kettle-testkit:dataObjectFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:compileToyFixtureKotlin
+> Task :kettle-testkit:compileToyFixtureOldKotlin
+> Task :kettle-testkit:compileDataEnumSealedFixtureJava NO-SOURCE
+> Task :kettle-testkit:dataEnumSealedFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:compileToyFixtureOldJava NO-SOURCE
+> Task :kettle-testkit:compileToyFixtureJava NO-SOURCE
+> Task :kettle-testkit:toyFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:processToyFixtureOldResources NO-SOURCE
+> Task :kettle-testkit:toyFixtureOldClasses UP-TO-DATE
+> Task :kettle-testkit:compileCoreFixtureKotlin
+> Task :kettle-testkit:toyFixtureOldJar
+> Task :kettle-testkit:companionFixtureJar
+> Task :kettle-testkit:dataObjectFixtureJar
+> Task :kettle-testkit:toyFixtureJar
+> Task :kettle-testkit:dataEnumSealedFixtureJar
+> Task :kettle-testkit:nestedClassifierFixtureJar
+> Task :kettle-tasty-emitter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-compiler-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-testkit:processResources NO-SOURCE
+> Task :kettle-mapper:processResources NO-SOURCE
+> Task :kettle-util:processResources NO-SOURCE
+> Task :kettle-tasty-emitter:processResources NO-SOURCE
+> Task :kettle-testkit:compileCoreFixtureJava NO-SOURCE
+> Task :kettle-util:compileKotlin
+> Task :kettle-testkit:coreFixtureClasses UP-TO-DATE
+> Task :kettle-util:compileJava NO-SOURCE
+> Task :kettle-util:classes UP-TO-DATE
+> Task :kettle-testkit:compileReachFixtureKotlin
+> Task :kettle-testkit:compileReachFixtureJava NO-SOURCE
+> Task :kettle-testkit:reachFixtureClasses UP-TO-DATE
+> Task :kettle-testkit:coreFixtureJar
+> Task :kettle-util:jar
+> Task :kettle-compiler-plugin:processResources
+> Task :kettle-testkit:reachFixtureJar
+> Task :kettle-compiler-plugin:processTestResources
+> Task :kettle-model:compileKotlin
+> Task :kettle-model:compileJava NO-SOURCE
+> Task :kettle-model:classes UP-TO-DATE
+> Task :kettle-model:jar
+> Task :kettle-model:compileTestKotlin
+> Task :kettle-model:compileTestJava NO-SOURCE
+> Task :kettle-model:testClasses UP-TO-DATE
+> Task :kettle-testkit:compileKotlin
+> Task :kettle-testkit:compileJava NO-SOURCE
+> Task :kettle-testkit:classes UP-TO-DATE
+> Task :kettle-testkit:jar
+> Task :kettle-metadata-frontend:compileKotlin
+> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-metadata-frontend:classes UP-TO-DATE
+> Task :kettle-metadata-frontend:jar
+> Task :kettle-mapper:compileKotlin
+> Task :kettle-mapper:compileJava NO-SOURCE
+> Task :kettle-mapper:classes UP-TO-DATE
+> Task :kettle-mapper:jar
+> Task :kettle-metadata-frontend:compileTestKotlin
+> Task :kettle-metadata-frontend:compileTestJava NO-SOURCE
+> Task :kettle-metadata-frontend:testClasses UP-TO-DATE
+> Task :kettle-tasty-emitter:compileKotlin
+> Task :kettle-tasty-emitter:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:classes UP-TO-DATE
+> Task :kettle-model:test
+> Task :kettle-tasty-emitter:jar
+> Task :kettle-compiler-plugin:compileKotlin
+> Task :kettle-compiler-plugin:compileJava NO-SOURCE
+> Task :kettle-compiler-plugin:classes
+> Task :kettle-compiler-plugin:jar
+> Task :kettle-metadata-frontend:test
+
+> Task :kettle-compiler-plugin:compileTestKotlin
+w: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KettleCompilation.kt:94:36 'fun fromPath(path: File): SourceFile' is deprecated. This will not work reliably with KSP, use `new` instead.
+
+> Task :kettle-compiler-plugin:compileTestJava NO-SOURCE
+> Task :kettle-compiler-plugin:testClasses
+
+> Task :kettle-compiler-plugin:test
+
+DifferentialEquivalenceTest > the metadata path reports zero diagnostics on the clean core fixture() PASSED
+
+DifferentialEquivalenceTest > the IR oracle and the metadata front-end produce structurally equal KModules for the same compile() PASSED
+
+DifferentialEquivalenceTest > per-construct attribution -- each of the five locked rung-3 constructs matches independently() PASSED
+
+DifferentialEquivalenceTest > falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence() PASSED
+
+DifferentialEquivalenceTest > MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file() PASSED
+
+IrModuleExtractorTest > an object sealed subclass is reported isObject true and a data class subclass isObject false() PASSED
+
+IrModuleExtractorTest > sealed subclass discovery does not depend on file visit order() PASSED
+
+IrModuleExtractorTest > a real Kotlin context parameter extracts into contextParameters with the real IR name, in scope() PASSED
+
+IrModuleExtractorTest > an object-member extension function extracts identically to the top-level case() PASSED
+
+IrModuleExtractorTest > an enum with per-entry anonymous bodies marks hasBodyOverride true and does not surface the entry classes as nested() PASSED
+
+IrModuleExtractorTest > a JvmMultifileClass file's jvmFacadeInternalName matches the measured MULTIFILE_FACADE_CLASS_NAME() PASSED
+
+IrModuleExtractorTest > a companion object is nested, OBJECT-kinded and marked companion, reachable via KClassDecl-companion() PASSED
+
+IrModuleExtractorTest > an extension function with its own value parameters keeps both the receiver and the regular parameter() PASSED
+
+IrModuleExtractorTest > a two-level sealed hierarchy reports direct children only at every level() PASSED
+
+IrModuleExtractorTest > a plain file's jvmFacadeInternalName matches the measured PLAIN_FACADE_CLASS_NAME() PASSED
+
+IrModuleExtractorTest > a non-data class still has its primary-constructor params extracted, needed by Phase 5's sealed subtypes() PASSED
+
+IrModuleExtractorTest > a plain function with a same-typed leading parameter extracts zero context parameters -- negative control() PASSED
+
+IrModuleExtractorTest > a class in a package is extracted with its package, file name and kind() PASSED
+
+IrModuleExtractorTest > a zero-arg extension function extracts a populated extensionReceiver with no valueParameters and no skipped kinds() PASSED
+
+IrModuleExtractorTest > a bare enum class has no entries property -- entries is a synthesized property, not a function() PASSED
+
+IrModuleExtractorTest > top-level functions and properties are extracted directly and not nested in any class() PASSED
+
+IrModuleExtractorTest > an interface is extracted as INTERFACE and a class implementing it lists it as a super-interface() PASSED
+
+IrModuleExtractorTest > a member function only sees Regular parameters, and an extension receiver is now populated instead of skipped() PASSED
+
+IrModuleExtractorTest > a non-sealed class still yields isSealed false and an empty sealedSubclasses() PASSED
+
+IrModuleExtractorTest > sealed interface subclasses declared in different files are discovered complete regardless of visit order() PASSED
+
+IrModuleExtractorTest > an at-file JvmName-renamed file's jvmFacadeInternalName matches the measured JVMNAME_FACADE_CLASS_NAME() PASSED
+
+IrModuleExtractorTest > a property whose getter carries a context parameter is skipped, not emitted with the wrong arity() PASSED
+
+IrModuleExtractorTest > generic classes carry declaration-site type parameters through to KTypeRef type-parameter refs() PASSED
+
+IrModuleExtractorTest > a data class's synthesized equals, hashCode, toString, copy and componentN never reach functions() PASSED
+
+IrModuleExtractorTest > FIDELITY-09 -- a companion's own function records the real dollar-joined internal name, not the outer's() PASSED
+
+IrModuleExtractorTest > a nested non-companion class is attached to its owner, not to the file() PASSED
+
+IrModuleExtractorTest > a data class extracts isData true, ordered primary-constructor params, and matching caseFieldNames() PASSED
+
+IrModuleExtractorTest > two context parameters extract in Kotlin source order() PASSED
+
+IrModuleExtractorTest > an extension function no longer reports ExtensionReceiver as a skipped parameter kind() PASSED
+
+IrModuleExtractorTest > an annotation class is still out of Phase 4 scope, but is now SKIPPED rather than aborting the whole file() PASSED
+
+IrModuleExtractorTest > a plain enum class extracts ENUM_CLASS with ordinal-ordered entries and no body overrides, and does not throw() PASSED
+
+IrModuleExtractorTest > a plain object is OBJECT and not a companion() PASSED
+
+IrModuleExtractorTest > the receiver's emitted name is always a legal Scala identifier() PASSED
+
+IrModuleExtractorTest > a bare enum class has no values, valueOf or entries in functions -- Kotlin's own enum statics are excluded() PASSED
+
+IrModuleExtractorTest > a user-authored toString override on a data class is preserved while the other synthesized members are still excluded() PASSED
+
+IrModuleExtractorTest > an enum class with a constructor extracts entries, primaryConstructorParams and a matching property() PASSED
+
+IrModuleExtractorTest > a non-extension function has no extensionReceiver and isExtension is false() PASSED
+
+IrModuleExtractorTest > a context parameter with no own value parameters still extracts with hasParameterClause true() PASSED
+
+IrModuleExtractorTest > a context parameter and an extension receiver both extract, without misclassification() PASSED
+
+IrModuleExtractorTest > superClass and superInterfaces are partitioned correctly regardless of declaration order() PASSED
+
+IrModuleExtractorTest > a class member's jvmOwnerInternalName is the owning class's own internal name() PASSED
+
+IrModuleExtractorTest > a receiver-name collision with an own parameter is avoided, so construction never throws() PASSED
+
+IrModuleExtractorTest > declaration-site variance survives extraction for out, in and invariant type parameters() PASSED
+
+IrModuleExtractorTest > a sealed class root whose subclasses live in other files extracts isSealed and isAbstract true() PASSED
+
+IrModuleExtractorTest > a file with no top-level functions or properties has an empty jvmFacadeInternalName() PASSED
+
+IrModuleExtractorTest > a class-member extension function extracts identically to the top-level case -- the dispatch receiver stays unrepresented() PASSED
+
+IrModuleExtractorTest > a hand-built declaration with a skipped parameter kind still forces isOutOfScope() PASSED
+
+IrModuleExtractorTest > a sealed subclass declared inside the parent's own body is reported isTopLevel false() PASSED
+
+IrModuleExtractorTest > a zero-parameter function still has a parameter clause, and var vs val controls isMutable() PASSED
+
+SuspendDetectionDifferentialTest > SC4 -- IR front-end -- a suspend function TYPE parameter is the kotlin_coroutines SuspendFunctionN classifier, unrefused and unmapped() PASSED
+
+SuspendDetectionDifferentialTest > SC4 -- the two front-ends genuinely DISAGREE on this construct, and that disagreement is the finding() PASSED
+
+SuspendDetectionDifferentialTest > SC3 -- both front-ends report isSuspend true for a real top-level suspend fun() PASSED
+
+SuspendDetectionDifferentialTest > SC4 -- metadata front-end -- the same parameter is the arity-bumped kotlin_Function2, with the suspend bit dropped() PASSED
+
+SuspendDetectionDifferentialTest > SC3 falsifiability control -- both front-ends report isSuspend false for an ordinary fun() PASSED
+
+SuspendDetectionDifferentialTest > SC3 -- a suspend member function is detected on both paths too() PASSED
+
+SuspendDetectionDifferentialTest > SC4 -- a suspend-typed PARAMETER does not make its enclosing declaration suspend() PASSED
+
+KModuleNormalizerTest > two KModules differing only in KSourceLocation-line normalize to equal values with no reported divergence() PASSED
+
+KModuleNormalizerTest > two KModules differing only in declaration order normalize to equal values() PASSED
+
+KModuleNormalizerTest > normalizing the same KModule twice yields equal results() PASSED
+
+[Incubating] Problems report is available at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 43s
+38 actionable tasks: 38 executed
+Configuration cache entry reused.
+
+## Measured classifier shapes
+
+Captured via a temporary `PROBE` `@Test` added to `SuspendDetectionDifferentialTest`, run once with
+`./gradlew :kettle-compiler-plugin:test --tests 'dev.kettle.plugin.SuspendDetectionDifferentialTest' --rerun-tasks --console=plain -i`,
+then deleted before the final assertions were written:
+
+```
+IR-HIGHERORDER-PARAM: kotlin.coroutines.SuspendFunction1<kotlin.Int, kotlin.String>
+MD-HIGHERORDER-PARAM: kotlin.Function2<kotlin.Int, kotlin.coroutines.Continuation<kotlin.String>, kotlin.Any>
+IR-ORDINARY-PARAM: kotlin.Function1<kotlin.Int, kotlin.String>
+MD-ORDINARY-PARAM: kotlin.Function1<kotlin.Int, kotlin.String>
+```
+
+All four lines matched this plan's own predicted shapes exactly:
+- `IR-HIGHERORDER-PARAM` matched the predicted `kotlin.coroutines.SuspendFunction1<Int, String>` (2 type
+  args, package `kotlin.coroutines`) -- no divergence.
+- `MD-HIGHERORDER-PARAM` matched the predicted `kotlin/Function2` with 3 type args, the second one a
+  `Continuation<String>` -- no divergence. (`KTypeRef.toString()` does not render the `?` nullability marker,
+  so the third argument prints as `kotlin.Any` rather than `kotlin.Any?`; `isNullable` was not separately
+  probed since the plan's own predicted assertions do not depend on it.)
+- `IR-ORDINARY-PARAM` / `MD-ORDINARY-PARAM` both matched the predicted `kotlin.Function1<Int, String>`
+  control, confirming both front-ends already agree on an ordinary (non-suspend) function type.
+
+## Kettle plugin diagnostics on the suspend fixture
+
+Captured via a temporary `println(result.messages)` added to `SuspendDetectionDifferentialTest`'s
+`@BeforeAll`, run once, then reverted (`git checkout --`) before committing -- the committed test file never
+carried this print.
+
+```
+result.messages: "" (empty string)
+```
+
+`none observed` -- the attached Kettle IR-plugin registrar emitted zero diagnostics while compiling the
+suspend-detection fixture. `result.success` was `true` throughout every run in this evidence file.
+
+## Untouched code paths (SC4's own falsifiability)
+
+Computed with the attribution-filtered idiom (this phase's own commits only, `BASE` = `69214762`, "docs(phase-49): add validation strategy" -- the last commit before Phase 49 execution began):
+
+```
+BASE=69214762
+PHASE_COMMITS=$(git log --format=%H -E --grep='^[a-z]+\((49|49-0[0-9])\):' "$BASE"..HEAD)
+echo "PHASE-COMMIT-COUNT: $(printf '%s\n' $PHASE_COMMITS | grep -c . || true)"
+```
+```
+PHASE-COMMIT-COUNT: 10
+```
+
+Files touched across all 10 of this phase's own commits (49-01's SC1/SC2/49-VERDICT.md/SUMMARY.md work plus
+49-02's own SC3/SC4 work, through this point):
+
+```
+.planning/phases/49-ground-truth-spike-suspend-detection/49-01-PLAN.md
+.planning/phases/49-ground-truth-spike-suspend-detection/49-02-PLAN.md
+.planning/phases/49-ground-truth-spike-suspend-detection/49-03-PLAN.md
+.planning/phases/49-ground-truth-spike-suspend-detection/49-CONTEXT.md
+.planning/phases/49-ground-truth-spike-suspend-detection/49-RESEARCH.md
+.planning/phases/49-ground-truth-spike-suspend-detection/49-VALIDATION.md
+.planning/phases/49-ground-truth-spike-suspend-detection/49-VERDICT.md
+.planning/phases/49-ground-truth-spike-suspend-detection/evidence/49-01-suspend-abi-ground-truth.txt
+.planning/phases/49-ground-truth-spike-suspend-detection/49-01-SUMMARY.md
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendAbiGroundTruthTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendDetectionDifferentialTest.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KModuleNormalizer.kt
+kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataMemberExtractor.kt
+kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt
+```
+
+```
+echo "SC4-MAPPER-FILES-TOUCHED: $(printf '%s\n' "$PHASE_FILES" | grep -c '^kettle-mapper/' || true)"
+echo "SC4-EMITTER-FILES-TOUCHED: $(printf '%s\n' "$PHASE_FILES" | grep -c '^kettle-tasty-emitter/' || true)"
+echo "SC4-METADATATYPEMAPPER-TOUCHED: $(printf '%s\n' "$PHASE_FILES" | grep -c 'MetadataTypeMapper.kt' || true)"
+```
+```
+SC4-MAPPER-FILES-TOUCHED: 0
+SC4-EMITTER-FILES-TOUCHED: 0
+SC4-METADATATYPEMAPPER-TOUCHED: 0
+```
+
+`IrType.toKotlin()` is the IR-side type-mapping path SC4's assertion targets. `IrModuleExtractor.kt` IS in
+this phase's diff (`extractFunction` gained one line for SC3's own `isSuspend` read), so the claim is proved
+narrowly -- the TYPE-MAPPING function itself, not the whole file, is untouched:
+
+```
+for c in $PHASE_COMMITS; do git show "$c" -- kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt; done \
+  | grep -E '^[+-]' | grep -v '^[+-][+-]' > /tmp/49-02-ir-extractor-hunks.txt
+echo "SC4-IREXTRACTOR-CHANGED-LINES: $(grep -c . /tmp/49-02-ir-extractor-hunks.txt || true)"
+cat /tmp/49-02-ir-extractor-hunks.txt
+```
+```
+SC4-IREXTRACTOR-CHANGED-LINES: 1
++            isSuspend = function.isSuspend,
+```
+
+The only changed line inside `IrModuleExtractor.kt`, across every commit this phase has made so far, is the
+one line added to `extractFunction`'s `KFunctionDecl(...)` construction (SC3's own `isSuspend` read).
+`IrType.toKotlin()` -- the function SC4's IR-side assertions actually exercise -- is byte-unchanged. This
+confirms SC4 measures pre-existing behaviour, not anything this phase's own diff altered.
+
+## Foreign commits
+
+```
+git log --format='%h %s' "$BASE"..HEAD | grep -vE '\((49|49-0[0-9])\):' || true
+```
+```
+(empty)
+```
+No foreign commits: every commit in the `BASE..HEAD` range at evidence-capture time is attributed to Phase
+49 (either plan 49-01 or plan 49-02).
+
+## Test results
+
+Read from the JUnit XML under `kettle-*/build/test-results/test/`, never from console grep.
+
+| Test class | tests | skipped | failures | errors |
+| --- | --- | --- | --- | --- |
+| `dev.kettle.plugin.SuspendDetectionDifferentialTest` | 7 | 0 | 0 | 0 |
+| `dev.kettle.plugin.support.KModuleNormalizerTest` | 3 | 0 | 0 | 0 |
+| `dev.kettle.plugin.DifferentialEquivalenceTest` | 5 | 0 | 0 | 0 |
+| `dev.kettle.plugin.IrModuleExtractorTest` | 49 | 0 | 0 | 0 |
+| `:kettle-model:test` (all classes) | 139 | 0 | 0 | 0 |
+| `:kettle-metadata-frontend:test` (all classes) | 88 | 0 | 0 | 0 |
+
+(`:kettle-model:test` / `:kettle-metadata-frontend:test` totals are the sum of every `TEST-*.xml` `tests`
+attribute under each module's `build/test-results/test/` after this run.)
+
+## Machine-readable
+
+```
+SC3-IR-PLAINSUSPEND-ISSUSPEND: true
+SC3-METADATA-PLAINSUSPEND-ISSUSPEND: true
+SC3-IR-PLAINORDINARY-ISSUSPEND: false
+SC3-METADATA-PLAINORDINARY-ISSUSPEND: false
+SC3-IR-MEMBERSUSPEND-ISSUSPEND: true
+SC3-METADATA-MEMBERSUSPEND-ISSUSPEND: true
+SC3-FRONTENDS-AGREE: yes
+SC4-IR-CLASSIFIER: kotlin.coroutines.SuspendFunction1
+SC4-IR-TYPEARG-COUNT: 2
+SC4-METADATA-CLASSIFIER: kotlin.Function2
+SC4-METADATA-TYPEARG-COUNT: 3
+SC4-FRONTENDS-DIVERGE: yes
+SC4-ORDINARY-CONTROL-CLASSIFIER-IR: kotlin.Function1
+SC4-ORDINARY-CONTROL-CLASSIFIER-METADATA: kotlin.Function1
+SC4-HIGHERORDER-DECL-ISSUSPEND-IR: false
+SC4-HIGHERORDER-DECL-ISSUSPEND-METADATA: false
+SC4-MAPPER-FILES-TOUCHED: 0
+SC4-EMITTER-FILES-TOUCHED: 0
+SC4-METADATATYPEMAPPER-TOUCHED: 0
+SC4-IREXTRACTOR-CHANGED-LINES: 1
+DETECTION-TESTCASE-COUNT: 7
+DETECTION-FAILURES: 0
+DETECTION-ERRORS: 0
+```
+
+Every value above was read from a real JUnit XML result, the probe transcript, or computed by the git
+commands quoted in `## Untouched code paths`. None was hand-typed without an observation backing it.
+
+## Findings
+
+1. No divergence from the plan's predicted shapes: the IR front-end's `SuspendFunction1`/2-args, the
+   metadata front-end's `Function2`/3-args/`Continuation`, and the ordinary-control `Function1` agreement all
+   matched this plan's own pre-derived research exactly.
+2. The Kettle IR-plugin registrar emitted zero diagnostics while compiling the suspend-detection fixture
+   (`result.messages` was the empty string on every run) -- unlike the ordinary Arrow-corpus scan referenced
+   in `STATE.md`'s prior research, this small fixture triggered no visible `SUSPEND_FUNCTION`/`FUTURE-03`
+   refusal message, because refusal happens downstream in `kettle-mapper` (untouched by this phase) and this
+   fixture's compile never reaches that stage -- `IrModuleExtractor`/`MetadataMemberExtractor` alone don't
+   refuse anything.
+3. Operational finding, not a code finding: this checkout ran plans 49-01 and 49-02 concurrently in the SAME
+   git working directory (no separate worktrees), exactly the scenario this plan's own `important_context`
+   warned about. Concurrent `:kettle-compiler-plugin:test` invocations from the two plans repeatedly
+   corrupted/wiped each other's `build/test-results/test/` output (a stale Kryo-serialized
+   `previous-failed-test-classes` store threw `EOFException`/`KryoException: Buffer underflow`, and a
+   concurrent `--rerun-tasks` invocation cleared the whole `test-results/test/` directory mid-evidence-
+   capture, including this plan's own already-passing XML). Recovered each time by waiting for the other
+   plan's gradle invocation to exit, deleting the stale `kettle-compiler-plugin/build/test-results/test/binary`
+   store, and re-running with `--rerun-tasks`. No source or test file needed any change because of this --
+   it is a real, disclosed hazard of the single-checkout execution mode this run happened to use, not a defect
+   in the SC3/SC4 work itself. Every number in this evidence file was re-verified against a final, clean,
+   uninterrupted run's own JUnit XML.
