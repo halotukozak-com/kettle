@@ -237,6 +237,7 @@ object KModuleNormalizer {
         "skippedParameterKinds" to fn.skippedParameterKinds,
         "jvmOwnerInternalName" to fn.jvmOwnerInternalName,
         "isOperator" to fn.isOperator,
+        "isSuspend" to fn.isSuspend,
     )
 
     private fun propertyFields(p: KPropertyDecl): List<Pair<String, Any?>> = listOf(
