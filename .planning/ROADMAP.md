@@ -192,8 +192,21 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
   `P45-COMPARABLE-SPEEDUP-RATIO: 0.964` under the repo's default `org.gradle.parallel=true` —
   SPEED-04 Validated
 
-Phase 48 (Configuration-Cache Full-Gate Fix, SPEED-05) is planned but NOT closed; it keeps this milestone
-in progress and owns its own entry here when it completes.
+- [x] Phase 48: Configuration-Cache Full-Gate Fix (SPEED-05) — 4 plans (4/4 plans) — completed
+  2026-09-23, SC1 PASS/SC2 PASS/SC3 PASS/SC4 PASS (the deeper `:kettle-gradle-plugin:test`
+  configuration-cache incompatibility Phase 45 navigated around is fixed at its root: `kettleConsumerTool`
+  deleted from the build, the same `dev.kettle:kettle-consumer` coordinate resolved at test-execution time
+  instead of configuration-cache store time — fix (D) `project(":kettle-consumer")` measured working,
+  considered and rejected on `48-CONTEXT.md`'s own isolation constraint, not for failing),
+  `GATE-CC-OPTIN-MODE: flag-only` -> `persistent` surviving a real fresh-checkout no-flag `./gradlew check`,
+  a real forced-execution whole-project `check --configuration-cache --rerun-tasks` reporting zero problems,
+  the exact both-legs `scripts/blanket-gate.sh --configuration-cache` invocation Phase 45 failed now
+  reaching `GATE-OVERALL: PASS`, and a byte-identical replay inside the gate's own kept worktrees genuinely
+  reusing the entry on both legs (`CC-RUN2-REUSED-CACHE-LTS`/`CC-RUN2-REUSED-CACHE-LATEST: yes`) — SPEED-05
+  Validated
+
+All phases of both v1.6 tracks — Documentation (42-43) and Test Suite Speed (44-48) — are now closed. The
+v1.6 milestone itself is NOT declared shipped here; that remains the milestone-close lifecycle's own call.
 
 Two independent, parallel tracks, neither touching the other's files: Documentation (Phases 42-43,
 `docs/*.md` only) and Test Suite Speed (Phases 44-48, `build.gradle.kts`/`gradle.properties`/test source
@@ -527,21 +540,31 @@ configuration-cache opt-in that survives a fresh checkout.
 **Plans**: 4 plans
 
 Plans:
-- [ ] 48-01-PLAN.md — Delete the `kettleConsumerTool` configuration (and its orphaned project-level
+- [x] 48-01-PLAN.md — Delete the `kettleConsumerTool` configuration (and its orphaned project-level
   `repositories {}` block) from `kettle-gradle-plugin`, resolve the same `dev.kettle:kettle-consumer`
   coordinate at test-execution time via a GradleRunner-backed resolver with its first real test, and prove
   on a pristine tree that the whole project stores and reuses a configuration-cache entry — including
-  across a real snapshot publish (SPEED-05, wave 1)
-- [ ] 48-02-PLAN.md — SC2's real forced-execution whole-project `check --configuration-cache --rerun-tasks`
+  across a real snapshot publish (SPEED-05, wave 1) — COMPLETE 2026-09-22: `kettleConsumerTool` deleted
+  (`BUILDFILE-KETTLECONSUMERTOOL-OCCURRENCES: 0`), the resolver's 15-jar closure includes `asm` and
+  `kotlin-metadata-jvm`, its own test 4/4 green, and a pristine tree stores + reuses + reuses after a real
+  publish (`FRESHTREE-RUN1-STORED`/`FRESHTREE-RUN2-REUSED`/`FRESHTREE-RUN3-REUSED-AFTER-PUBLISH: yes`)
+- [x] 48-02-PLAN.md — SC2's real forced-execution whole-project `check --configuration-cache --rerun-tasks`
   on a fresh worktree with a zero-problem report, then persist `org.gradle.configuration-cache=true` in
   `gradle.properties` and prove on a second fresh worktree that a no-flag `./gradlew check` stores and
-  reuses instead of failing (SPEED-05, wave 2)
-- [ ] 48-03-PLAN.md — SC3's real both-legs `scripts/blanket-gate.sh` run with `--configuration-cache` in
+  reuses instead of failing (SPEED-05, wave 2) — COMPLETE 2026-09-22: a 44m26s fresh-tree forced-execution
+  `check` reported `SC2-CC-PROBLEMS: 0` (124/124 actionable tasks executed, 1808 tests / 0 failures), then
+  the opt-in was persisted and a no-flag fresh-checkout run stored then reused
+  (`OPTIN-NOFLAG-STORED: yes`, `OPTIN-NOFLAG-FLAG-PASSED: no`)
+- [x] 48-03-PLAN.md — SC3's real both-legs `scripts/blanket-gate.sh` run with `--configuration-cache` in
   `KETTLE_GATE_GRADLE_ARGS` and `KETTLE_GATE_KEEP_WORKTREES=1`, then SC4's cache-reuse proof: a second
   byte-identical per-leg invocation inside those kept worktrees with their own `GRADLE_USER_HOME`
-  (SPEED-05, wave 3)
-- [ ] 48-04-PLAN.md — CLOSING: `48-GATE-EVIDENCE.md`'s SC1-SC4 verdicts with the SC1-wording paragraph and
+  (SPEED-05, wave 3) — COMPLETE 2026-09-23: the exact invocation Phase 45 failed on both legs now reaches
+  `GATE-OVERALL: PASS` (`GATE-CC-OPTIN-MODE: persistent`, both `GATE-CC-PROBLEMS-*: 0`), and a
+  byte-identical replay inside the kept worktrees reused the entry on both legs
+  (`CC-RUN2-REUSED-CACHE-LTS`/`CC-RUN2-REUSED-CACHE-LATEST: yes`)
+- [x] 48-04-PLAN.md — CLOSING: `48-GATE-EVIDENCE.md`'s SC1-SC4 verdicts with the SC1-wording paragraph and
   the considered-and-rejected alternatives, and the hand-edited SPEED-05 bookkeeping call (SPEED-05, wave 4)
+  — COMPLETE 2026-09-23: all four `## Verdict: PASS`, `SPEED-05-CALL: tick`, SPEED-05 ticked Validated
 
 ## Progress
 
@@ -603,7 +626,7 @@ gap-closure phases for the two requirements Phase 45 left Pending).
 | 45. Test Execution Speedups                           | v1.6      | 4/4            | Complete    | 2026-09-22 |
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 3/3            | Complete    | 2026-09-22 |
 | 47. JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04) | v1.6      | 3/3            | Complete    | 2026-09-22 |
-| 48. Configuration-Cache Full-Gate Fix (SPEED-05)      | v1.6      | 0/4            | Planned     | -          |
+| 48. Configuration-Cache Full-Gate Fix (SPEED-05)      | v1.6      | 4/4            | Complete    | 2026-09-23 |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
