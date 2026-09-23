@@ -66,14 +66,24 @@ Two independent tracks, intended to run in parallel — neither touches the othe
   and under this repo's default `org.gradle.parallel=true` the win is absorbed by Gradle's own scheduler
   (`P45-COMPARABLE-SPEEDUP-RATIO: 0.964`, `GRADLE-OVERLAP-START-SPREAD-MS: 52`). Measured on one
   development host; not measured on CI.
-- [ ] **SPEED-05**: Gradle `configuration-cache` is enabled and verified compatible with the project's
+- [x] **SPEED-05**: Gradle `configuration-cache` is enabled and verified compatible with the project's
   custom purity-check tasks and `jvmArgumentProviders`/`systemProperty` blocks
-  — Pending: all 18 problems Gradle's own report named are fixed and every named construct was verified
-  executing under the cache with a zero-problem report, but the cache is NOT enabled
-  (`GATE-CC-OPTIN-MODE: flag-only`, reverted because a repo-wide opt-in broke `./gradlew check` on every
-  fresh checkout) and `:kettle-gradle-plugin:test` still cannot be stored there
-  (`GATE-CC-PROBLEMS-LTS: 1` / `GATE-CC-PROBLEMS-LATEST: 1`, `CC-RUN2-REUSED-CACHE: no`)
-  (45-GATE-EVIDENCE.md, SC3 PARTIAL and SC4 FAIL).
+  — Validated (48-GATE-EVIDENCE.md, SC1 PASS / SC2 PASS / SC3 PASS / SC4 PASS): the deeper incompatibility
+  Phase 45 navigated around is fixed at its root — `kettleConsumerTool`, which resolved
+  `dev.kettle:kettle-consumer` by Maven coordinate from `build/kettle-test-repo` at configuration-cache
+  store time, is deleted from the build; the same coordinate is now resolved lazily at test-execution time
+  via a GradleRunner-backed resolver. `GATE-CC-OPTIN-MODE: flag-only` is replaced by `persistent`:
+  `org.gradle.configuration-cache=true` is back in `gradle.properties`, earned only after a zero-problem
+  forced-execution run, and a fresh-checkout no-flag `./gradlew check` stores and then reuses
+  (`OPTIN-NOFLAG-STORED: yes`). `GATE-CC-PROBLEMS-LTS: 1` / `GATE-CC-PROBLEMS-LATEST: 1` is replaced by `0` /
+  `0`: a real forced-execution `check --configuration-cache --rerun-tasks` across the whole project on a
+  fresh tree reported zero problems (`SC2-CC-PROBLEMS: 0`), and the exact both-legs
+  `scripts/blanket-gate.sh --configuration-cache` invocation that failed on both legs under Phase 45 now
+  reaches `GATE-OVERALL: PASS`. `CC-RUN2-REUSED-CACHE: no` is replaced by
+  `CC-RUN2-REUSED-CACHE-LTS: yes` / `CC-RUN2-REUSED-CACHE-LATEST: yes`: a byte-identical second invocation
+  inside the gate's own kept worktrees genuinely reused the stored entry on both legs. Fix (D)
+  (`project(":kettle-consumer")`) was measured working and considered but rejected on 48-CONTEXT.md's own
+  isolation constraint, not for failing.
 - [x] **SPEED-06**: `dotc` `Context` reuse is spiked for `ScalaOracle`, scoped to a single
   `@TestInstance(PER_CLASS)` test class, gated by a canary test proving no cross-compile symbol-table
   leakage before being trusted
@@ -137,20 +147,39 @@ Which phases cover which requirements. Filled during roadmap creation.
 | SPEED-02 | Phase 44 | Validated |
 | SPEED-03 | Phase 45 | Validated |
 | SPEED-04 | Phase 47 | Validated |
-| SPEED-05 | Phase 48 | Pending |
+| SPEED-05 | Phase 48 | Validated |
 | SPEED-06 | Phase 46 | Validated |
 
 **Coverage:**
 - v1 requirements: 11 total
-- Validated: 10/11 (DOCS-01, DOCS-02, DOCS-03, DOCS-04, DOCS-05, SPEED-01, SPEED-02, SPEED-03, SPEED-04,
-  SPEED-06)
-- Pending: 1/11 (SPEED-05)
+- Validated: 11/11 (DOCS-01, DOCS-02, DOCS-03, DOCS-04, DOCS-05, SPEED-01, SPEED-02, SPEED-03, SPEED-04,
+  SPEED-05, SPEED-06)
+- Pending: 0/11
 - Mapped to phases: 11/11 ✓
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-09-17*
-*Last updated 2026-09-22 after Phase 47 (JUnit5 Parallel Wall-Clock Gap Closure) closed — SPEED-04 ticked
+*Last updated 2026-09-23 after Phase 48 (Configuration-Cache Full-Gate Fix) closed — SPEED-05 ticked
+Validated in `48-GATE-EVIDENCE.md` (SC1 `## Verdict: PASS`, SC2 `## Verdict: PASS`, SC3 `## Verdict: PASS`,
+SC4 `## Verdict: PASS`). The gap Phase 45 left Pending — a deeper, structural configuration-cache
+incompatibility in `:kettle-gradle-plugin:test` beyond the original 18-problem fix set — is closed at its
+root: `kettleConsumerTool`, which resolved `dev.kettle:kettle-consumer` by Maven coordinate from
+`build/kettle-test-repo` at configuration-cache STORE time, is deleted from the build entirely and the same
+coordinate is resolved lazily at test-execution time instead (fix (C); fix (D),
+`project(":kettle-consumer")`, was measured working and is on the record as considered-and-rejected on
+48-CONTEXT.md's own isolation constraint, not as failing). `GATE-CC-OPTIN-MODE: flag-only` -> `persistent`
+(`org.gradle.configuration-cache=true` in `gradle.properties`, surviving a real fresh-checkout no-flag
+`./gradlew check`); `GATE-CC-PROBLEMS-LTS: 1` / `GATE-CC-PROBLEMS-LATEST: 1` -> `0` / `0` (a real
+forced-execution whole-project `check --configuration-cache --rerun-tasks` on a fresh tree, and the exact
+both-legs `scripts/blanket-gate.sh --configuration-cache` invocation Phase 45 failed now reaching
+`GATE-OVERALL: PASS`); `CC-RUN2-REUSED-CACHE: no` -> `CC-RUN2-REUSED-CACHE-LTS: yes` /
+`CC-RUN2-REUSED-CACHE-LATEST: yes` (a byte-identical second invocation inside the gate's own kept worktrees,
+both legs). `[x]` count: 10 -> 11, exactly the one requirement this plan intentionally ticked — this closes
+the v1.6 milestone's last Pending requirement, but this phase closes the PHASE only; declaring v1.6 shipped
+is the milestone-close lifecycle's own call. All three planning files were hand-edited; no `gsd-tools`
+state/roadmap/requirements-mutating subcommand was invoked. Previously updated 2026-09-22 after Phase 47
+(JUnit5 Parallel Wall-Clock Gap Closure) closed — SPEED-04 ticked
 Validated in `47-GATE-EVIDENCE.md` (SC1 `## Verdict: PASS`, SC2 `## Verdict: PASS`, SC3 `## Verdict: N/A`
 — its "if no genuine reduction is achievable" precondition did not occur — SC4 `## Verdict: PASS`). The
 gap that kept it Pending was its gating criterion SC2, not its own wording: Phase 45's

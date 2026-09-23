@@ -2,7 +2,36 @@
 gsd_state_version: 1.0
 milestone: v1.6
 milestone_name: Docs & Test Speed
-status: "Phase 47 (JUnit5 Parallel Wall-Clock Gap Closure -- SPEED-04) CLOSED 2026-09-22 -- all 3/3 plans
+status: "Phase 48 (Configuration-Cache Full-Gate Fix -- SPEED-05) CLOSED 2026-09-23 -- all 4/4 plans
+  complete. `48-GATE-EVIDENCE.md` renders SC1 `## Verdict: PASS`, SC2 `## Verdict: PASS`, SC3
+  `## Verdict: PASS` and SC4 `## Verdict: PASS`. Fix: `kettleConsumerTool` -- which resolved
+  `dev.kettle:kettle-consumer` by Maven coordinate from `build/kettle-test-repo` at configuration-cache
+  STORE time, the deeper incompatibility Phase 45 navigated around -- is deleted from the build entirely;
+  the same coordinate is now resolved lazily at test-execution time via a GradleRunner-backed resolver
+  (`BUILDFILE-KETTLECONSUMERTOOL-OCCURRENCES: 0`, a 15-jar closure including asm and kotlin-metadata-jvm,
+  its own new test 4/4 green). Fix (D), a project(:kettle-consumer) dependency route -- SC1's own
+  parenthetical example -- was measured working end to end and is on the record as
+  considered-and-rejected on 48-CONTEXT.md's own isolation constraint (must not turn kettleConsumerTool
+  into a project dependency that could leak Kettle's own build classpath into
+  SbtToolClasspathIsolationProbeTest), never as failing. Measured headline numbers: a pristine tree
+  stores and reuses an entry across a real snapshot publish
+  (`FRESHTREE-RUN1-STORED`/`FRESHTREE-RUN2-REUSED`/`FRESHTREE-RUN3-REUSED-AFTER-PUBLISH: yes`); a real
+  forced-execution whole-project `check --configuration-cache --rerun-tasks` on a fresh tree reports zero
+  problems (`SC2-CC-PROBLEMS: 0`, 124/124 actionable tasks executed, 1808 tests / 0 failures);
+  `org.gradle.configuration-cache=true` is persisted in `gradle.properties` and survives a real
+  fresh-checkout no-flag `./gradlew check` (`OPTIN-NOFLAG-STORED: yes`); the exact both-legs
+  `scripts/blanket-gate.sh --configuration-cache` invocation Phase 45 failed on both legs now reaches
+  `GATE-OVERALL: PASS` (`GATE-CC-OPTIN-MODE: persistent`, both `GATE-CC-PROBLEMS-*: 0`); and a
+  byte-identical second invocation inside the gate's own kept worktrees genuinely reuses the stored entry
+  on both legs (`CC-RUN2-REUSED-CACHE-LTS`/`CC-RUN2-REUSED-CACHE-LATEST: yes`), closing SC4's own
+  unresolved FAIL from Phase 45. SPEED-05 ticked `[x]`/Validated in `48-GATE-EVIDENCE.md`; `[x]` count
+  10 -> 11 -- this is v1.6's last open requirement. This closes the PHASE only, not the milestone: v1.6
+  now has all seven phases closed (42-48, 25/25 plans), but the MILESTONE is not declared shipped here --
+  that is the milestone-close lifecycle's own call. Zero non-`.planning` files touched outside
+  `gradle.properties` and `kettle-gradle-plugin/*`, computed from Phase 48's own attribution-filtered
+  commits. All three planning files hand-edited; no `gsd-tools` mutating subcommand invoked. NEXT STEP:
+  the v1.6 milestone-close lifecycle (audit -> complete -> cleanup). Phase 47 (JUnit5 Parallel Wall-Clock
+  Gap Closure -- SPEED-04) CLOSED 2026-09-22 -- all 3/3 plans
   complete, and the phase changed NO repo file at all: `SCOPE-NON-PLANNING-FILES-CHANGED: 0`,
   `SCOPE-GRADLE-PLUGIN-DIFF-LINES: 0`, computed from git over Phase 47's own commits only so Phase 48's two
   concurrent commits in the same range are disclosed rather than misattributed (`SCOPE-FOREIGN-COMMITS: 2`).
