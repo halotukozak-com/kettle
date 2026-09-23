@@ -27,6 +27,35 @@ and a module-facade supertype bug — then rewrote `examples/consumer-showcase` 
 each, closing three end-to-end and honestly disclosing two still-blocked by real, out-of-scope engine
 defects rather than forcing them.
 
+## Current Milestone: v1.7 Suspend Function Support
+
+**Goal:** Kettle can derive a real Scala 3 facade for an arbitrary Kotlin `suspend fun` — matching the
+compiled JVM's real, CPS-transformed calling convention rather than the silent, unsound pass-through both
+front-ends currently do (confirmed 2026-09-23: neither `IrModuleExtractor` nor `MetadataMemberExtractor`
+ever reads `isSuspend`; the `SUSPEND_FUNCTION`/`FUTURE-03` registry entry exists but is never checked
+anywhere in the pipeline) — plus a new `kettle-runtime` bridge library so Scala code can actually invoke the
+derived facade.
+
+**Target scope (explicit user decision, 2026-09-23):** "Level 1" — any plain `suspend fun` regardless of
+signature, mapped mechanically to its real compiled ABI (`Continuation[T]` as a context parameter, return
+type `T | COROUTINE_SUSPENDED`). Full `kotlinx-coroutines` primitives (`CoroutineScope`, `launch`/`async`,
+`Flow`, structured concurrency, cancellation, dispatchers) are explicitly OUT of this milestone's scope —
+that is a materially larger, separate future effort (reimplementing a meaningful slice of a concurrency
+runtime, not a TASTY-mapping problem), tracked as a deferred idea below, not abandoned.
+
+**Target features:**
+- Both front-ends detect `isSuspend` (Kotlin IR's `IrSimpleFunction.isSuspend`, metadata's
+  `KmFunction.isSuspend`) instead of silently discarding the signal
+- Derived Scala 3 signature reflects the real compiled JVM ABI: `Continuation[T]` threaded as a `using`
+  context parameter (mirroring CTXREC-01's existing context-receiver mapping), return type
+  `T | COROUTINE_SUSPENDED`
+- New `kettle-runtime` module: `Continuation[T]` type bound to the real `kotlin.coroutines.Continuation`,
+  the real `COROUTINE_SUSPENDED` sentinel, and a convenience adapter turning a raw CPS call into a
+  `Future`-based one for ergonomic use
+- Real, end-to-end proof: a real `suspend fun` (or a small vendored set) compiled, derived, and called from
+  real Scala 3 code, executed on a real JVM, both the "did not suspend" and "did suspend, resumed later"
+  paths exercised for real, not just the ABI shape asserted statically
+
 ## Core Value
 
 A Scala 3 project can add a Kotlin library as a dependency — whether built with Kettle (compiler-plugin path)
@@ -564,11 +593,7 @@ See `.planning/milestones/v1.6-ROADMAP.md`, `.planning/milestones/v1.6-REQUIREME
 
 ### Active
 
-**Next milestone (confirmed direction, not yet scoped via `/gsd:new-milestone`):**
-- [ ] Kotlin `suspend` function support — user's confirmed top priority; the previously-planned standalone
-  documentation milestone was explicitly skipped by the user on 2026-09-23 once v1.6's own `docs/` currency
-  refresh (Phases 42-43) turned out to already cover what the original ask wanted — see
-  [[project_kettle_suspend_functions_deferred]] memory
+<!-- v1.7's own target features are under "## Current Milestone: v1.7 Suspend Function Support" above. -->
 
 **Not yet scoped to any milestone** — candidates surfaced from v1.5's own tech-debt review
 (`.planning/milestones/v1.5-MILESTONE-AUDIT.md`), still open after v1.6 (neither track touched engine code):
@@ -587,6 +612,10 @@ See `.planning/milestones/v1.6-ROADMAP.md`, `.planning/milestones/v1.6-REQUIREME
 
 ### Deferred to v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights)
 
+- **COROUTINES-01**: full `kotlinx-coroutines` primitive support — `CoroutineScope`, `launch`/`async`,
+  `Flow`, structured concurrency, cancellation, dispatchers. Explicit user decision (2026-09-23): v1.7 scopes
+  to plain `suspend fun` ABI mapping only ("Level 1"); this is a materially larger, separate future effort
+  (a meaningful slice of a concurrency runtime, not a TASTY-mapping problem) — deferred, not abandoned.
 - **SCALACLI-02**: a true scala-cli-native wrapper/launcher — a materially different, unprecedented-in-this-
   project control-flow shape; pursue only if a future TSPIKE proves a substitution mechanism feasible AND
   there is demonstrated user demand (v1.3, deferred by locked scope decision)
