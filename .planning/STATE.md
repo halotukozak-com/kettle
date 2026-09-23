@@ -1,8 +1,46 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.7
-milestone_name: Suspend Function Support (Phase 49 planned, ready to execute)
-status: "PHASE 49 PLANNED 2026-09-23 — 3 plans across 2 waves, committed, zero executed. 49-01
+milestone_name: Suspend Function Support (Phase 49 closed, SUSPEND-01 Validated; Phase 50 next)
+status: "PHASE 49 CLOSED 2026-09-23 — 3/3 plans complete (49-01, 49-02, 49-03), all four ROADMAP success
+  criteria measured PASS, SUSPEND-01 Validated. This closes the PHASE, not the milestone: v1.7 has seven
+  phases (49-55) and six remain unstarted; Phase 50 is next. SC1 PASS: the suspend descriptor
+  `(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;` is byte-identical across a genuinely-suspending
+  fixture, a synchronous-fast-path fixture, and a primitive-returning fixture, on the pinned kotlinc 2.4.0,
+  pinned in `49-VERDICT.md`. SC2 PASS: the real accessor is
+  `kotlin.coroutines.intrinsics.IntrinsicsKt.getCOROUTINE_SUSPENDED()`, declared on the PACKAGE-PRIVATE
+  `IntrinsicsKt__IntrinsicsKt` (the public facade inherits it, declaring no forwarder of its own -- plain
+  core reflection throws `IllegalAccessException`; a normal compiled call and `MethodHandles.publicLookup()`
+  both work) -- the exact call form Phase 50 consumes. SC3 PASS: both `IrModuleExtractor` and
+  `MetadataMemberExtractor` genuinely read `isSuspend` off their own pre-lowering sources, proven on one
+  real compile by the committed `SuspendDetectionDifferentialTest` (7/7). SC4 PASS: the two front-ends
+  genuinely DIVERGE on a suspend-function-TYPE parameter (IR sees `kotlin.coroutines.SuspendFunction1`,
+  2 type args; metadata sees `kotlin.Function2`, 3 type args, suspend bit dropped) -- pinned as two honestly
+  different, unfixed gaps, never forced into agreement; zero `kettle-mapper`/`kettle-tasty-emitter` files
+  touched, computed not asserted. The closing gate (`49-GATE-EVIDENCE.md`, `evidence/49-03-gate-and-scope.txt`)
+  ran `scripts/blanket-gate.sh` FIVE times against the same HEAD: the first, unstressed invocation reached a
+  genuinely clean `OVERALL: PASS` on both legs (124/124 tasks, zero HTTP 429s); four subsequent same-session
+  retries each hit a real, disclosed, external `repo1.maven.org`/`plugins.gradle.org` HTTP 429 rate-limit
+  condition that visibly COMPOUNDED across retries, confined entirely and exhaustively (45/45 failures, both
+  legs, confirmed by direct failure-body inspection) to the `kettle-gradle-plugin` module -- a module this
+  phase's own commits never touch. Every module Phase 49 actually reaches was green on every single one of
+  the five real invocations: 1759/1759 tests outside `kettle-gradle-plugin` on both legs, 0 failures/errors;
+  this phase's own 14/14 test cases (`SuspendAbiGroundTruthTest` + `SuspendDetectionDifferentialTest`), both
+  legs, every run. The SUSPEND-01 bookkeeping call argued this explicitly in writing before ticking:
+  SUSPEND-01's own three named clauses (compiler-plugin reads `IrSimpleFunction.isSuspend`, consumer-side
+  reads `KmFunction.isSuspend`, `KFunctionDecl` carries the field) are all TRUE and proven; of the four
+  things that would have blocked the tick, the only contested one (a red gate) does not hold once traced
+  to its root -- an external network condition in an untouched module, corroborated clean on the unstressed
+  first run -- and that reasoning is on the record in `49-GATE-EVIDENCE.md`'s own `## Bookkeeping call`
+  rather than asserted. What this phase did NOT do, named explicitly: no `kettle-mapper`/`kettle-tasty-emitter`
+  file consumes `isSuspend`; no `kettle-runtime` module exists; no suspend-function-TYPE remediation was
+  attempted (tracked informally as future `SUSPENDLAMBDA-01`); no milestone-completion tooling ran and v1.7
+  is not declared shipped anywhere. All three planning files (`REQUIREMENTS.md`/`ROADMAP.md`/`STATE.md`)
+  hand-edited, exactly one requirement (SUSPEND-01) touched, no `gsd-tools` state/roadmap/requirements-
+  mutating subcommand invoked anywhere in this plan's execution. NEXT STEP: `/gsd:plan-phase 50`
+  (kettle-runtime, SUSPEND-06/07 -- consumes this phase's own SC2 sentinel-accessor finding directly).
+
+  Previously: PHASE 49 PLANNED 2026-09-23 — 3 plans across 2 waves, committed, zero executed. 49-01
   (wave 1) owns SC1/SC2: a new committed `SuspendAbiGroundTruthTest` in kettle-compiler-plugin pinning the
   real suspend descriptor via ASM over kctfork-compiled output, plus the real `COROUTINE_SUSPENDED`
   accessor, plus `49-VERDICT.md`. 49-02 (wave 1, no file overlap with 49-01) owns SC3/SC4: the
@@ -224,8 +262,12 @@ status: "PHASE 49 PLANNED 2026-09-23 — 3 plans across 2 waves, committed, zero
   SPEED-03 (45-01, wave 1), SPEED-04 (45-02, wave 1), SPEED-05 (45-03, wave 2) and the CLOSING gate/
   bookkeeping plan (45-04, wave 3). Zero plans executed yet; SPEED-03/04/05 all still `[ ]`/Pending.
   NEXT STEP: `/gsd:execute-phase 45`."
-stopped_at: Phase 49 PLANNED 2026-09-23 (3 plans, 2 waves, committed; zero executed; SUSPEND-01 still
-  `[ ]`/Pending, ROADMAP Progress row 0/3 In Progress); next step is `/gsd:execute-phase 49`.
+stopped_at: Phase 49 CLOSED 2026-09-23 (plan 49-03, CLOSING -- 49-GATE-EVIDENCE.md SC1 PASS, SC2 PASS,
+  SC3 PASS, SC4 PASS; SUSPEND-01 Validated, `[x]` count 0 -> 1; ROADMAP Progress row 3/3 Complete). This
+  closes the PHASE only, not the milestone: v1.7 now has one phase closed (49, 3/3 plans) and six
+  not-yet-started (50-55); the milestone is NOT declared shipped here. Next step is `/gsd:plan-phase 50`.
+  Previously: Phase 49 PLANNED 2026-09-23 (3 plans, 2 waves, committed; zero executed; SUSPEND-01 still
+  `[ ]`/Pending, ROADMAP Progress row 0/3 In Progress); next step was `/gsd:execute-phase 49`.
   Previously: Phase 47 CLOSED 2026-09-22 (plan 47-03, CLOSING -- 47-GATE-EVIDENCE.md SC1 PASS, SC2 PASS,
   SC3 N/A, SC4 PASS; the phase closed its gap by measurement alone and changed no repo file at all,
   `SCOPE-NON-PLANNING-FILES-CHANGED: 0`; `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native aarch64 JDK
@@ -250,7 +292,47 @@ stopped_at: Phase 49 PLANNED 2026-09-23 (3 plans, 2 waves, committed; zero execu
   DOCS-01/02/03 Validated); Phase 45 PLANNED 2026-09-18 (4 plans, 3 waves, committed; zero executed); next step is
   `/gsd:execute-phase 45` (Test Suite Speed track)
 last_updated: "2026-09-23T00:00:00.000Z"
-last_activity: 2026-09-23 — Planned Phase 49 (Ground-Truth Spike & Suspend Detection, SUSPEND-01) via
+last_activity: 2026-09-23 — Executed plan 49-03 (CLOSING, autonomous, 3 tasks) top to bottom, closing
+  Phase 49 and moving SUSPEND-01 from Pending to Validated. Task 1 (`5e282172`, docs) ran
+  `scripts/blanket-gate.sh` -- five real invocations disclosed in full rather than the cleanest one kept:
+  Run 1 (default `KEEP_WORKTREES=0`) reached a genuinely clean, unstressed `OVERALL: PASS` on both legs
+  (124/124 tasks, zero HTTP 429s) but its ephemeral worktrees were deleted by the script's own design before
+  per-module JUnit XML could be read; Runs 2-4 (`KEEP_WORKTREES=1`) each hit a real, disclosed, non-Phase-49
+  failure -- a `@TempDir` teardown race already documented in `48-GATE-EVIDENCE.md`, then a compounding
+  external `repo1.maven.org`/`plugins.gradle.org` HTTP 429 rate-limit condition -- confined entirely
+  (45/45 failures, both legs, confirmed by direct failure-body inspection) to `kettle-gradle-plugin`, a
+  module this phase's own commits never touch; Run 5 ran the LTS leg's own exact per-leg command alone
+  (read verbatim from `scripts/blanket-gate.sh:185-186`, not re-derived) to get one complete, JUnit-XML-
+  backed LTS measurement without doubling concurrent network load. Every module Phase 49 actually reaches
+  was green on every single run: 1759/1759 tests outside `kettle-gradle-plugin` on both legs, 0 failures;
+  this phase's own 14/14 test cases (`SuspendAbiGroundTruthTest` + `SuspendDetectionDifferentialTest`), both
+  legs, every run. Scope proof computed from attribution-filtered git (`BASE=69214762`, second `$BK` anchor):
+  exactly 3 `/src/main/` + 3 `/src/test/` files, 0 build/mapper/emitter files, 0 foreign commits, 0 premature
+  bookkeeping. Task 2 (`72d4be9d`, docs) wrote `49-GATE-EVIDENCE.md`: SC1 PASS (descriptor invariance,
+  referencing `49-VERDICT.md` rather than restating it), SC2 PASS (names
+  `IntrinsicsKt.getCOROUTINE_SUSPENDED()` as the exact call form Phase 50 consumes, and the public-facade/
+  package-private-declaring-class split that answers the criterion's own "distinguishing it from any
+  private/internal path" clause), SC3 PASS (both front-ends proven reading `isSuspend` on one real compile),
+  SC4 PASS (both per-front-end classifier baselines rendered side by side as two honestly divergent, unfixed
+  gaps -- `SuspendFunction1`/2-args vs `Function2`/3-args -- never claims the two front-ends agree). The
+  `## Bookkeeping call` argued SUSPEND-01's tick in writing before Task 3 executed it: all three of
+  SUSPEND-01's own named clauses proven TRUE; of the four things that would have blocked the tick, only
+  "a red gate" was contested, and the reasoning for why an external-429 failure confined to an untouched
+  module does not constitute that blocking condition is written out explicitly rather than assumed. Task 3
+  (this commit, docs) executed exactly that decision by hand across all three planning files -- no
+  `gsd-tools` state/roadmap/requirements-mutating subcommand anywhere, per this project's standing rule.
+  REQUIREMENTS.md: SUSPEND-01 ticked `[x]`/Validated (`[x]` count 0 -> 1, `[ ]` count 8 -> 7, Traceability
+  row Pending -> Validated, Coverage recounted); SUSPEND-02..08 untouched. ROADMAP.md: Phase 49 ticked in
+  the v1.7 checklist with all four measured SC verdicts, `**Plans**: TBD` replaced with the real 3-plan list
+  each carrying a measured-outcome clause, Progress row `0/3 In Progress` -> `3/3 Complete 2026-09-23`
+  (byte-width-checked against rows 47/48, all three 113 chars), and the stale `not yet started`/`none
+  executed yet` clause in the Execution-order paragraph corrected to name Phase 49 closed and Phase 50 next.
+  Phases 50-55 rows and their own `**Plans**: TBD` lines left untouched. This closes the PHASE, not the
+  milestone: v1.7 still has six unstarted phases (50-55); no milestone-completion tooling was run anywhere
+  in this plan. NEXT STEP: `/gsd:plan-phase 50` (kettle-runtime, SUSPEND-06/07 -- consumes this phase's own
+  SC2 sentinel-accessor finding directly).
+
+  Previously: 2026-09-23 — Planned Phase 49 (Ground-Truth Spike & Suspend Detection, SUSPEND-01) via
   `/gsd:plan-phase 49`. Read 49-CONTEXT.md (pure spike/infra phase, everything at Claude's discretion),
   49-RESEARCH.md and 49-VALIDATION.md, then verified every load-bearing claim against the real source and
   the real pinned jars rather than trusting the research: the three edit sites and their exact line anchors
