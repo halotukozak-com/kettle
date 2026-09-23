@@ -13,11 +13,15 @@ Requirements` and PROJECT.md's `COROUTINES-01` deferred entry.
 
 ### Detection
 
-- [ ] **SUSPEND-01**: Both front-ends detect a Kotlin `suspend fun` instead of silently discarding the
+- [x] **SUSPEND-01**: Both front-ends detect a Kotlin `suspend fun` instead of silently discarding the
   signal — the compiler-plugin path reads `IrSimpleFunction.isSuspend`, the consumer-side path reads
   `KmFunction.isSuspend`, and the shared `KFunctionDecl` IR carries a new `isSuspend: Boolean` field
   (confirmed via real code reading 2026-09-23: neither front-end reads this today, and `KFunctionDecl` has
-  no such field)
+  no such field) — Validated 2026-09-23 via `49-GATE-EVIDENCE.md`'s `## Bookkeeping call`: both extractors
+  proven reading their real sources on a real compile by the committed, re-runnable
+  `dev.kettle.plugin.SuspendDetectionDifferentialTest` (7/7, both Scala legs); honest limit recorded — the
+  gate's own `kettle-gradle-plugin` failures (external HTTP 429, module untouched by this phase) do not
+  reflect on this requirement, argued explicitly in the gate evidence rather than assumed
 
 ### ABI Mapping
 
@@ -94,7 +98,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SUSPEND-01 | Phase 49 | Pending |
+| SUSPEND-01 | Phase 49 | Validated |
 | SUSPEND-02 | Phase 51 | Pending |
 | SUSPEND-03 | Phase 52 | Pending |
 | SUSPEND-04 | Phase 53 | Pending |
@@ -107,8 +111,12 @@ Which phases cover which requirements. Filled during roadmap creation.
 - v1 requirements: 8 total
 - Mapped to phases: 8
 - Unmapped: 0 ✓
+- Validated: 1 (SUSPEND-01)
+- Pending: 7 (SUSPEND-02..08)
 
 ---
 *Requirements defined: 2026-09-23*
-*Last updated: 2026-09-23 after roadmap creation — 7 phases (49-55), all 8 v1 requirements mapped 1:1,
+*Last updated: 2026-09-23 after Phase 49 closed — SUSPEND-01 Validated (1/8), SUSPEND-02..08 still Pending,
+each mapped to its own not-yet-started phase (50-55).*
+*Previously: 2026-09-23 after roadmap creation — 7 phases (49-55), all 8 v1 requirements mapped 1:1,
 zero orphaned requirements. See `.planning/ROADMAP.md` for full phase goals/success criteria.*

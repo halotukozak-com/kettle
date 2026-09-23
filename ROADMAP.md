@@ -194,7 +194,8 @@ derived facade. "Level 1" scope only: any plain `suspend fun`, mapped mechanical
 full `kotlinx-coroutines` primitives are explicitly out of scope (tracked as `COROUTINES-01`/`FLOW-01` v2
 requirements).
 
-- [ ] Phase 49: Ground-Truth Spike & Suspend Detection
+- [x] Phase 49: Ground-Truth Spike & Suspend Detection (SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS —
+  SUSPEND-01 Validated)
 - [ ] Phase 50: kettle-runtime — Real Type Bindings & Future Adapter
 - [ ] Phase 51: Suspend ABI Construction — Base Mapping
 - [ ] Phase 52: Suspend Extension Functions
@@ -226,12 +227,15 @@ GENINFER-01, v1.6 Phase 46).
      before this milestone — not silently absorbed as "suspend support" for a structurally different
      construct.
 **Plans**: 3 plans across 2 waves
-- [ ] 49-01-PLAN.md — SC1/SC2 ground truth: committed `SuspendAbiGroundTruthTest` pinning the suspend
-  descriptor and the real `COROUTINE_SUSPENDED` accessor, plus `49-VERDICT.md`
-- [ ] 49-02-PLAN.md — SC3/SC4: `KFunctionDecl.isSuspend` wired into both front-ends with a differential
-  test, plus per-front-end pinning of the suspend-function-TYPE scope boundary
-- [ ] 49-03-PLAN.md — CLOSING: both-legs blanket gate, attribution-filtered scope proof,
-  `49-GATE-EVIDENCE.md` with a measured verdict per SC, and the SUSPEND-01 bookkeeping call
+- [x] 49-01-PLAN.md — SC1/SC2 ABI + sentinel ground truth (both PASS: suspend descriptor
+  suspension-shape-invariant across all fixtures; real accessor pinned to
+  `IntrinsicsKt.getCOROUTINE_SUSPENDED()`, public-facade/package-private-declaring-class split named)
+- [x] 49-02-PLAN.md — SC3 isSuspend wiring + SC4 scope-boundary pinning (both PASS: both front-ends proven
+  reading `isSuspend` on one real compile, 7/7; suspend-function-TYPE divergence measured and pinned —
+  IR sees `SuspendFunction1`, metadata sees `Function2`, neither refused, neither fixed)
+- [x] 49-03-PLAN.md — CLOSING: blanket gate, gate evidence, SUSPEND-01 bookkeeping (SUSPEND-01 ticked;
+  gate's own disclosed external-429 failures confined to the untouched `kettle-gradle-plugin` module,
+  corroborated clean on a genuinely unstressed first invocation — full triage in `49-GATE-EVIDENCE.md`)
 
 #### Phase 50: kettle-runtime — Real Type Bindings & Future Adapter
 **Goal**: A new, standalone `kettle-runtime` Scala 3 module exists, binding the real Kotlin CPS types (not
@@ -350,7 +354,7 @@ stated, falsifiable acceptance bar, necessarily last since it depends on every p
 30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4, complete); 36 → 37 → 38 → 39 → 40 → 40.1 → 41 (v1.5, complete,
 SHIPPED 2026-09-17); 42 → 43 (v1.6 Documentation track) and 44 → 45 → 46 → 47 → 48 (v1.6 Test Suite Speed
 track, parallel to the Documentation track, not sequential after it — 47 and 48 were the dedicated
-gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23). 49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, roadmap created 2026-09-23; Phase 49 planned 2026-09-23 — 3 plans, 2 waves, none executed yet).
+gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23). 49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, roadmap created 2026-09-23; Phase 49 CLOSED 2026-09-23 — 3/3 plans, SUSPEND-01 Validated; Phase 50 is next, not yet started).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -404,7 +408,7 @@ gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, comple
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 3/3            | Complete    | 2026-09-22 |
 | 47. JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04) | v1.6      | 3/3            | Complete    | 2026-09-22 |
 | 48. Configuration-Cache Full-Gate Fix (SPEED-05)      | v1.6      | 4/4            | Complete    | 2026-09-23 |
-| 49. Ground-Truth Spike & Suspend Detection            | v1.7      | 0/3            | In Progress | -          |
+| 49. Ground-Truth Spike & Suspend Detection            | v1.7      | 3/3            | Complete    | 2026-09-23 |
 | 50. kettle-runtime — Type Bindings & Future Adapter   | v1.7      | 0/TBD          | Not started | -          |
 | 51. Suspend ABI Construction — Base Mapping           | v1.7      | 0/TBD          | Not started | -          |
 | 52. Suspend Extension Functions                       | v1.7      | 0/TBD          | Not started | -          |
