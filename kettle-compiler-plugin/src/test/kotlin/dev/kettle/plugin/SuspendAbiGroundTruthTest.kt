@@ -3,6 +3,8 @@ package dev.kettle.plugin
 import dev.kettle.plugin.support.KettleCompilation
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -10,6 +12,8 @@ import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
+import java.lang.invoke.MethodHandles
+import java.lang.invoke.MethodType
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.name
@@ -22,10 +26,13 @@ import kotlin.io.path.name
  * `.planning/phases/49-ground-truth-spike-suspend-detection/49-VERDICT.md` is what must then be
  * re-derived.
  *
- * SC1 (this task's four tests): the suspend calling convention
+ * SC1 (the first four tests): the suspend calling convention
  * (`(...Lkotlin/coroutines/Continuation;)Ljava/lang/Object;`) does not depend on whether a function
- * actually suspends, and a primitive return is still erased to `Object`. SC2 (the real
- * `COROUTINE_SUSPENDED` accessor) is added by a later task in this same file.
+ * actually suspends, and a primitive return is still erased to `Object`.
+ *
+ * SC2 (the remaining tests): the real public JVM accessor for `COROUTINE_SUSPENDED` -- its declaring
+ * class, that class's visibility, the public facade a caller must name, and a real invocation proving
+ * singleton identity.
  */
 class SuspendAbiGroundTruthTest {
     /**
@@ -125,5 +132,104 @@ class SuspendAbiGroundTruthTest {
             "(Lkotlin/jvm/functions/Function2;)Ljava/lang/String;",
             descriptors["higherOrder"],
         )
+    }
+
+    /** One class's access flags/superName plus its declared `(name, descriptor, access)` triples. */
+    private data class ClassFacts(
+        val access: Int,
+        val superName: String?,
+        val methods: List<Triple<String, String, Int>>,
+    )
+
+    /**
+     * Reads a class off the real test classpath by binary name. ASM's `ClassReader(String)` resolves
+     * `.class` resources from the current classloader, so this works directly against the pinned
+     * `kotlin-stdlib-2.4.0.jar` without locating the jar file by hand.
+     */
+    private fun classFacts(binaryName: String): ClassFacts {
+        var access = 0
+        var superName: String? = null
+        val methods = mutableListOf<Triple<String, String, Int>>()
+        ClassReader(binaryName).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visit(
+                    version: Int, a: Int, name: String, signature: String?,
+                    superName_: String?, interfaces: Array<out String>?,
+                ) {
+                    access = a; superName = superName_
+                }
+
+                override fun visitMethod(
+                    a: Int, name: String, descriptor: String,
+                    signature: String?, exceptions: Array<out String>?,
+                ): MethodVisitor? {
+                    methods += Triple(name, descriptor, a)
+                    return null
+                }
+            },
+            ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+        )
+        return ClassFacts(access, superName, methods)
+    }
+
+    @Test
+    fun `SC2 -- the public facade IntrinsicsKt does not declare the accessor, it inherits it from a package-private class`() {
+        val facade = classFacts("kotlin.coroutines.intrinsics.IntrinsicsKt")
+        assertTrue(
+            facade.access and Opcodes.ACC_PUBLIC != 0,
+            "IntrinsicsKt must be public -- it is the name a caller writes",
+        )
+        assertEquals("kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt", facade.superName)
+        assertTrue(
+            facade.methods.none { it.first == "getCOROUTINE_SUSPENDED" },
+            "measured 2026-09-23: the multifile facade declares only a private ctor and INHERITS the " +
+                "accessor; if it now declares a forwarder, Phase 50's binding assumption must be re-derived",
+        )
+
+        val impl = classFacts("kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt")
+        assertTrue(
+            impl.access and Opcodes.ACC_PUBLIC == 0,
+            "the DECLARING class is package-private -- this is exactly why a caller must name the facade",
+        )
+        val accessor = impl.methods.single { it.first == "getCOROUTINE_SUSPENDED" }
+        assertEquals("()Ljava/lang/Object;", accessor.second)
+        assertTrue(accessor.third and Opcodes.ACC_PUBLIC != 0)
+        assertTrue(accessor.third and Opcodes.ACC_STATIC != 0)
+        assertTrue(accessor.third and Opcodes.ACC_FINAL != 0, "measured: accessor.third=${accessor.third}")
+    }
+
+    @Test
+    fun `SC2 -- the accessor really returns the singleton CoroutineSingletons COROUTINE_SUSPENDED`() {
+        val facadeClass = Class.forName("kotlin.coroutines.intrinsics.IntrinsicsKt")
+        val handle = MethodHandles.publicLookup()
+            .findStatic(facadeClass, "getCOROUTINE_SUSPENDED", MethodType.methodType(Any::class.java))
+        val first = handle.invoke() as Any
+        val second = handle.invoke() as Any
+        assertSame(
+            first,
+            second,
+            "the sentinel must be a stable singleton -- SUSPEND-07's reference-identity check depends on it",
+        )
+        assertEquals("kotlin.coroutines.intrinsics.CoroutineSingletons", first.javaClass.name)
+        assertEquals("COROUTINE_SUSPENDED", first.toString())
+        val enumConstant = Class.forName("kotlin.coroutines.intrinsics.CoroutineSingletons")
+            .getField("COROUTINE_SUSPENDED").get(null)
+        assertSame(enumConstant, first, "the accessor must return the real enum constant, not a copy")
+    }
+
+    /**
+     * Pinned MEASUREMENT of a JVM access-control asymmetry, not a bug. Core reflection checks the
+     * resolved method's DECLARING class (package-private); real `invokestatic` against the public
+     * facade, and `MethodHandles.publicLookup()`, both check the symbolic reference's class (public)
+     * and succeed. Phase 50 must therefore bind the sentinel by a normal compiled call to
+     * `kotlin.coroutines.intrinsics.IntrinsicsKt.getCOROUTINE_SUSPENDED()`, never by
+     * `getMethod(...).invoke(...)`.
+     */
+    @Test
+    fun `SC2 -- plain core reflection on the facade is NOT a valid access path (named trap for Phase 50)`() {
+        val m = Class.forName("kotlin.coroutines.intrinsics.IntrinsicsKt")
+            .getMethod("getCOROUTINE_SUSPENDED")
+        assertEquals("kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt", m.declaringClass.name)
+        assertThrows(IllegalAccessException::class.java) { m.invoke(null) }
     }
 }
