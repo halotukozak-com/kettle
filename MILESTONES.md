@@ -1,5 +1,50 @@
 # Milestones
 
+## v1.6 Docs & Test Speed (Shipped: 2026-09-23)
+
+**Phases completed:** 7 phases (42, 43, 44, 45, 46, 47, 48), 25 plans
+**Timeline:** 2026-09-17 → 2026-09-23 (6 days)
+**Scale:** 149 files changed, +35,910/-378 lines over the milestone's git range; 148 commits.
+
+**Delivered:** Two independent, parallel tracks. Documentation (Phases 42-43): `docs/ARCHITECTURE.md`/
+`USAGE.md`/`MODULES.md` brought current through v1.5, and a new, grounded two-table `docs/FEATURE_PARITY.md`
+(57 supported rows, 38 unsupported/deferred rows, every citation resolving to a real evidence file). Test
+Suite Speed (Phases 44-48): the milestone-end blanket gate consolidated from 8 module commands + root
+`check` to one `check` per Scala leg, both legs run concurrently in isolated git worktrees; the
+`TargetNameSpikeTest` flake fixed at its root cause; a `dotc` `Context`-reuse canary spike measured a real
+5-6x per-compile speedup then correctly REFUSED it when the canary went RED under reuse on both Scala legs;
+JUnit5 parallel test execution's real win proven conditional on JVM architecture, zero repo diff; and the
+deeper configuration-cache incompatibility fixed at its structural root by deleting `kettleConsumerTool`
+entirely and moving its coordinate resolution to test-execution time. First milestone audit returned
+`tech_debt` (SPEED-04/05 honestly Pending); the user chose to close the debt with two dedicated gap-closure
+phases (47, 48) before shipping rather than accept it. Re-audit returned `passed` — 11/11 requirements
+Validated across three independent sources, 7/7 phases independently verified, 6/6 checked cross-phase
+mechanisms wired correctly, zero critical gaps. Zero Kettle engine `src/main` files touched anywhere in the
+milestone.
+
+**Key accomplishments:**
+- Documentation currency (Phase 42): `docs/ARCHITECTURE.md`/`USAGE.md`/`MODULES.md` name all three
+  generation paths, all four delivery layers, and all 12 real modules with zero omissions.
+- Grounded feature-parity tables (Phase 43): `docs/FEATURE_PARITY.md`'s 57 supported + 38 unsupported/
+  deferred rows, every citation resolving to a real evidence file or source path, not planning prose.
+- Blanket gate consolidation (Phase 44): one `check` per Scala leg instead of 8 module commands + root
+  `check`, both legs concurrent in isolated worktrees.
+- Root-cause flake fix (Phase 45): `TargetNameSpikeTest`'s lazy singleton scoped per test class, not per
+  JVM — 5/5 green reruns, plus this project's first-ever both-legs-green blanket gate.
+- `dotc` Context-reuse canary spike (Phase 46): a real 5-6x per-compile speedup measured, then correctly
+  refused (NO-GO) when both canaries went RED under reuse on both Scala legs.
+- JUnit5 parallel gap closure (Phase 47): Phase 45's measured "slowdown" proven conditional on JVM
+  architecture (x86_64-under-Rosetta vs. native aarch64), a real win found with zero repo diff.
+- Configuration-cache gap closure (Phase 48): `kettleConsumerTool` deleted and its coordinate resolution
+  moved to test-execution time, re-earning a genuinely persistent `configuration-cache` opt-in proven via a
+  real both-legs gate PASS and a genuine cache-reuse replay.
+
+**Outcome:** 11/11 v1.6 requirements Validated; milestone audit `passed` — see `v1.6-MILESTONE-AUDIT.md` for
+the full report (superseding a first-pass `tech_debt` audit that the user chose to close via two dedicated
+gap-closure phases rather than accept).
+
+---
+
 ## v1.5 Engine Gap Closure (Shipped: 2026-09-17)
 
 **Phases completed:** 7 phases (36, 37, 38, 39, 40, 40.1 inserted, 41), 39 plans
