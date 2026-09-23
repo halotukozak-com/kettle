@@ -524,6 +524,99 @@
 
 ---
 
+## Milestone: v1.6 — Docs & Test Speed
+
+**Shipped:** 2026-09-23
+**Phases:** 7 (42-48) | **Plans:** 25 | **Timeline:** 2026-09-17 → 2026-09-23 (6 days)
+
+### What Was Built
+- Documentation brought current through v1.5 (`docs/ARCHITECTURE.md`/`USAGE.md`/`MODULES.md`, Phase 42) and
+  a new, grounded two-table feature-parity view (`docs/FEATURE_PARITY.md`, Phase 43) — every citation
+  resolving to a real evidence file or source path, not planning prose.
+- The milestone-end blanket gate consolidated from 8 module commands + root `check` to one `check` per
+  Scala leg, both legs run concurrently in isolated git worktrees (Phase 44).
+- The `TargetNameSpikeTest` flake fixed at its root cause — a lazy singleton reader scoped per test class,
+  not per JVM (Phase 45), which also produced this project's first-ever both-legs-green blanket gate.
+- A `dotc` `Context`-reuse canary spike (Phase 46) measured a real 5-6x per-compile speedup, then correctly
+  REFUSED it (NO-GO) when the canary went RED under reuse on both Scala legs.
+- Two gap-closure phases (47, 48) closed what Phase 45 left honestly Pending: JUnit5 parallel's real win
+  turned out to be JVM-architecture-conditional (Phase 47, zero repo diff); the deeper configuration-cache
+  incompatibility was fixed at its structural root by deleting `kettleConsumerTool` and moving its
+  coordinate resolution to test-execution time (Phase 48).
+
+### What Worked
+- **"Measured, not forced" held under real pressure, three separate times in one milestone** — Phase 45's
+  own honest Pending findings (SPEED-04/05), Phase 46's NO-GO (SPEED-06), and then Phases 47/48 turning two
+  of those Pending findings into real, honestly-scoped wins rather than either forcing a tick or leaving the
+  debt unaddressed. The milestone's own audit independently re-verified all of it.
+- **The user's own tech-debt decision point worked exactly as designed** — presented with a `tech_debt`
+  audit verdict and a genuine choice (accept debt and ship, or close it first), the user chose to close it;
+  the two resulting gap-closure phases each found and fixed a REAL root cause (JVM architecture for SPEED-04,
+  Gradle's store-time `Configuration` resolution for SPEED-05) rather than a superficial patch.
+- **Attribution-filtered git guards, introduced reactively then applied proactively** — Phase 47's plans hit
+  a real concurrency bug (a bare `git diff`/`git log` range-anchored guard misattributing Phase 46's
+  legitimate concurrent commits), fixed via commit-message-pattern filtering. When Phase 48 was planned
+  concurrently with Phase 47's own execution, the SAME unsafe pattern was initially built again and caught
+  by real execution (Phase 47's commits landing inside Phase 48's guard range) before being fixed the same
+  way. This is now a standing, reusable lesson for any future concurrently-planned phase.
+- **An independent verifier for every phase, no exceptions** — Phase 47 and Phase 48 both got a genuinely
+  independent `gsd-verifier` run (not self-reported by their own executors) before their work was trusted at
+  milestone-audit time; Phase 48's verifier went further and reproduced the store/reuse mechanism live on
+  the real tree, outside the phase's own committed evidence.
+
+### What Was Inefficient
+- **`gsd-tools` state-mutating subcommands remain confirmed-untrusted, milestone after milestone** — every
+  ROADMAP.md/REQUIREMENTS.md/STATE.md mutation this milestone was hand-edited directly rather than risking
+  another corruption incident; this is now the fourth-plus consecutive milestone this exact workaround was
+  needed (v1.3, v1.4, v1.5, now v1.6).
+- **The same class of git-guard bug (wildcarded pathspecs matching nothing; range-anchored instead of
+  attribution-anchored guards) recurred across Phases 46, 47, and 48's plan-checks** despite being caught
+  and fixed each prior time — each was caught by `gsd-plan-checker` before execution, so nothing bad landed,
+  but the underlying pattern (a plan's own verification script assuming no concurrent phase could touch a
+  shared file) needs to become a standing planning-time checklist item, not something re-discovered per plan.
+- **A `VAR=$(grep -c ...)` chain-breaking-on-zero-count bug recurred across Phases 45, 46, 47, and 48** — the
+  same fix (`|| true`) applied each time at plan-check, never generalized into a template or lint rule.
+
+### Patterns Established
+- **Attribution-filtered git guards for any concurrently-planned/executed phase** (`git log -E
+  --grep='\((NN|NN-0[0-9])\)' --name-only --format= "$BASE..HEAD" -- <shared-paths>`, never a bare
+  `git diff`/`git log` range) — the durable fix for the Phase 46→47 and Phase 47→48 concurrency incidents,
+  now a standing convention for this project rather than a one-off patch.
+- **A milestone audit's `tech_debt` verdict is a real decision point, not a formality** — offered to the
+  user as a genuine choice (accept and ship vs. close first), not defaulted either way.
+- **Bidirectional verdict/tick gates** (a plan's own verification script enforcing agreement between
+  evidence and recorded verdict, never forcing one outcome) — reused and re-confirmed across all four v1.6
+  gate-closing plans (45, 46, 47, 48), the same discipline v1.5's retrospective already named as durable.
+
+### Key Lessons
+1. When a milestone audit finds honest Pending/tech-debt findings rather than a critical gap, present the
+   accept-vs-close choice to the user explicitly rather than defaulting to either — v1.6's own choice (close
+   first) produced two genuine root-cause fixes, not just a cleaner-looking audit report.
+2. Any phase planned or executed concurrently with another phase MUST use attribution-filtered git guards
+   from the start, not discover the need reactively — this bit the same project twice in one milestone
+   (Phase 46→47, then Phase 47→48) despite the first incident being fixed before the second occurred.
+3. `gsd-tools` state-mutating subcommands stay untrusted for this project, confirmed for a fourth-plus
+   consecutive milestone — the standing default should be documented as "always hand-edit
+   ROADMAP.md/REQUIREMENTS.md/STATE.md for this project," not something each milestone's close independently
+   rediscovers needing.
+4. An independent verifier for every phase (not the executor's own self-report) is worth the cost even for
+   small gap-closure phases — Phase 48's independent verifier caught nothing wrong, but its own live
+   reproduction of the fix mechanism is meaningfully stronger evidence than trusting the phase's own summary.
+
+### Cost Observations
+- 148 commits, 149 files changed, +35,910/-378 lines over the milestone's git range (2026-09-17 →
+  2026-09-23, 6 days).
+- Two gap-closure phases (47, 48) were added mid-milestone after the first audit, extending the original
+  5-phase plan to 7 — a real, accepted cost of the "pay down debt first" decision.
+- Zero Kettle engine `src/main` files touched anywhere in the milestone — the strictest frozen-boundary
+  result of any milestone since v1.2 Phase 22, consistent with this being a pure infra/docs milestone by
+  design.
+- Multiple background subagent forks used for parallel plan execution and independent verification, tracked
+  via SendMessage/task-notification rather than polling — no rate-limit interruptions of note this
+  milestone (unlike v1.0's Phase 10 and v1.4/v1.5's own prior incidents).
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -536,6 +629,7 @@
 | v1.3 | several | 5 (25-29) | Extended delivery (not fidelity) to two more build tools via a shared extraction-first module (`kettle-consumer-support`); formalized "foundation-spike phase before parallel target-specific phases" as a repeatable pattern (v1.2 Phase 19 → v1.3 Phase 26); confirmed `gsd-tools`' state-mutation corruption extends beyond the three previously-named subcommands to `milestone complete` too — the whole class is now treated as untrusted, not just a specific denylist |
 | v1.4 | multiple | 7 (30-35 + 34.1) | First milestone since v1.2 Phase 22 to lift the frozen-engine boundary, deliberately; introduced decimal-phase INSERTION for a genuine mid-milestone finding (34.1, via `/gsd:insert-phase`) and the mid-phase plan-renumbering convention that goes with it; the ENTIRE milestone hand-archived at close (no `gsd-tools milestone complete`) after v1.3's own corruption incident with that exact command; a retroactive `gsd-verifier` run closed a real verification gap (34.1) discovered only at milestone-audit time |
 | v1.5 | multiple | 7 (36-41 + 40.1) | Second confirmed use of decimal-phase INSERTION (40.1) for an urgent mid-milestone `VerifyError` finding; `gsd-tools milestone complete` was invoked anyway (the workflow's own default) and corrupted `STATE.md`'s history block on first use — caught via `git diff`, hand-reverted, THIRD milestone in a row this exact command class has failed; a retroactive `VERIFICATION.md` backfill closed a real gap (Phase 38) discovered only at milestone-audit time, the SECOND consecutive milestone this exact pattern recurred (v1.4 Phase 34.1, v1.5 Phase 38); established resuming an interrupted background plan by re-verifying the last-confirmed step rather than restarting blindly |
+| v1.6 | multiple | 7 (42-48) | First milestone with two INDEPENDENT, parallel tracks (Documentation, Test Suite Speed) planned/executed concurrently rather than sequenced; first milestone audit to return `tech_debt`-then-`passed` via user-directed gap closure rather than accepting the debt (two new dedicated gap-closure phases, 47/48, created mid-milestone from the audit itself, formalized via `/gsd:plan-milestone-gaps`); established attribution-filtered git guards (`--grep`-scoped commit-message filtering, not range-anchored) as the standing fix for concurrent-phase git-guard false-positives, discovered at the Phase 46→47 boundary and recurring once more at Phase 47→48 before generalizing; `gsd-tools` state-mutating subcommands avoided entirely by hand-editing throughout, including the milestone-close step itself |
 
 ### Cumulative Quality
 
@@ -547,6 +641,7 @@
 | v1.3 | 28 classes / 59 tests (full `:kettle-gradle-plugin` suite at Phase 29's closing gate, `--rerun`) | Rung-3 for every ticked requirement — real sbt/Mill/scala-cli subprocess build → real derived jar → real scalac compile → real JVM execution, never typecheck-only, for all 13 requirements | `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`/`kettle-consumer` `src/main` byte-unchanged the WHOLE milestone, zero exceptions (stricter than v1.2's one pre-blessed exception) |
 | v1.4 | 224 classes / 1614 tests (full 8-module both-legs gate at Phase 35's closing gate, both `3.3.8`/`3.9.0` legs, `UNATTRIBUTED DELTAS: 0`) | Rung-3 for every ticked requirement — real fixture + real re-run against the actual triggering library for every engine fix, real derive → real scalac compile → real JVM execution for the milestone-acceptance and matrix-bump requirements, all 15 requirements | Engine `src/main` LIFTED deliberately (first time since v1.2 Phase 22) for Phases 30-34.1 — every fix's own frozen-boundary claim held (exactly the files each phase's own plan declared); Phase 35 then re-proved ZERO Kettle engine `src/main` drift across all 10 modules, a stricter bar than any single fix phase's own result |
 | v1.5 | 268 classes / 1800 tests (full 8-module both-legs gate at Phase 41's own plan 41-05 closing gate, both `3.3.8`/`3.9.0` legs, 0 failures/0 errors, delta vs. v1.4's Phase 38 baseline fully attributed to Phases 39/40/40.1's own new test files) | Rung-3 for 8/9 requirements (real derive → real scalac compile → real JVM execution, both matrix legs); EXAMPLE-02 itself measured 3/5 ROADMAP criteria PASS, 2/5 honestly PARTIAL against real, disclosed, out-of-scope blockers — not rounded up | Engine `src/main` LIFTED for Phases 36-40.1 (the fix work itself); Phase 41's own closing rewrite held ZERO Kettle engine `src/main` files touched across all five of its own plans — the example project's own `Main.scala` was the only file, matching v1.4 Phase 34's own real-library milestone-acceptance precedent |
+| v1.6 | 270 classes / 1808 tests (whole-project both-legs blanket gate at Phase 48's own closing gate, `--configuration-cache --rerun-tasks`, 0 failures both legs) | Not a fidelity milestone — no rung-3 Kotlin-construct proof required; SPEED-04/05/06's own bar was real, measured infrastructure behavior (real JVM-architecture A/B timing, a real forced-execution zero-CC-problems run, a real both-legs gate PASS + genuine cache-reuse replay), never simulated or assumed | Engine `src/main` (`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`/`kettle-consumer`) FROZEN the entire milestone, zero exceptions — the strictest result since v1.2 Phase 22, expected by design since v1.6 is pure infra/docs; the only `src/main` touched anywhere was `kettle-gradle-plugin/build.gradle.kts` (Phase 48's `kettleConsumerTool` deletion) |
 
 ### Top Lessons (Verified Across Milestones)
 
@@ -580,3 +675,13 @@
    phase have an independent `VERIFICATION.md`, not just its own self-authored `GATE-EVIDENCE.md`" needs
    checking at each phase's own close, not just at milestone-audit time — v1.4 (Phase 34.1) and v1.5
    (Phase 38) both only caught this retroactively.
+9. Any phase planned or executed concurrently with another phase needs attribution-filtered git guards
+   (commit-message `--grep` scoping) from the start, not a bare range-anchored `git diff`/`git log` —
+   v1.6 hit this twice in one milestone (Phase 46→47, then Phase 47→48) despite fixing it the first time,
+   because the second concurrent-planning window was built before the lesson generalized. `gsd-tools`'
+   state-mutating subcommands (lesson 8) also stayed untrusted for a fourth-plus consecutive milestone,
+   including at v1.6's own milestone-close step.
+10. A milestone audit's `tech_debt` verdict is a genuine decision point worth presenting to the user
+    explicitly (accept debt and ship vs. close it first), not a formality to route past automatically —
+    v1.6's own "pay down debt first" choice produced two real root-cause fixes (Phases 47/48) rather than
+    two forced ticks or two permanently-deferred gaps.

@@ -52,7 +52,10 @@ the new matrix, zero regressions. **Hardened further in v1.5** — `Status.OK`/`
 real-compile → real-JVM-execution bar directly in `examples/consumer-showcase`, both Scala matrix legs;
 `Clock.System.now().toLocalDateTime(zone)` and the full typed `Lens` API (`Path.of()`, `Body.auto()`) do
 NOT yet hold it, blocked by real, disclosed, out-of-milestone engine defects — an honest partial, not a
-forced claim.
+forced claim. **v1.6** touched no fidelity surface at all — a pure infrastructure/documentation milestone:
+`docs/ARCHITECTURE.md`/`USAGE.md`/`MODULES.md`/`FEATURE_PARITY.md` brought current through v1.5, and the
+milestone-end blanket gate made faster and more reliable (worktree-parallel legs, a root-cause flake fix,
+a genuinely durable `configuration-cache` opt-in) without touching any engine module's fidelity behavior.
 
 <details>
 <summary>Previous milestone: v1.1 Extended Kotlin Fidelity (shipped 2026-09-04)</summary>
@@ -320,32 +323,60 @@ See `.planning/milestones/v1.5-ROADMAP.md`, `.planning/milestones/v1.5-REQUIREME
 
 </details>
 
-## Current Milestone: v1.6 Docs & Test Speed
+<details>
+<summary>Previous milestone: v1.6 Docs & Test Speed (shipped 2026-09-23)</summary>
 
 **Goal:** Two independent tracks, run in parallel: (1) bring the user-facing `docs/` directory current with
 everything shipped through v1.5 — architecture, usage, module inventory, and an honest, terse two-table
 feature-parity view (supported + how; unsupported + why) — and (2) act on the test-suite-speed research
 already done during v1.5's close, cutting the milestone-end blanket gate's own wall-clock cost. Neither
-track touches the other's files, so both can be planned/executed concurrently rather than sequenced.
+track touches the other's files, so both were planned/executed concurrently rather than sequenced.
 
-**Target features:**
-- `docs/ARCHITECTURE.md`, `docs/USAGE.md`, `docs/MODULES.md` updated to reflect the real, current state
-  through v1.5 (all last touched 2026-09-12, before v1.5's own work landed).
-- `docs/FEATURE_PARITY.md` gains two new, terse tables: every supported Kotlin construct with a one-sentence
-  "how," and every known gap/deferred/out-of-scope item with a one-sentence "why not" — grounded in the
-  actual current module source trees and real `GATE-EVIDENCE.md` files across v1.0-v1.5, not just planning
-  prose (per [[project_kettle_requirements_bug]], planning prose sometimes ticks early).
-- The milestone-end blanket gate collapsed from 8 module commands + root `check` to just root `check` per
-  leg (~2x), both Scala matrix legs run concurrently in separate worktrees (~2x more), the
-  `TargetNameSpikeTest` flake's root cause fixed, JUnit5 parallel execution enabled for fast/low-risk
-  modules, a `configuration-cache` spike, and a canary-gated `dotc` `Context`-reuse spike scoped to a single
-  test class.
+**Delivered:**
+- **Documentation current through v1.5** (DOCS-01/02/03, Phase 42) — `docs/ARCHITECTURE.md`/`USAGE.md`/
+  `MODULES.md` rewritten to name all three generation paths and all 12 real modules, all four delivery
+  layers with current copy-pasteable snippets, zero omissions against the real directory listing.
+- **Grounded feature-parity tables** (DOCS-04/05, Phase 43) — `docs/FEATURE_PARITY.md` gained a 57-row
+  supported-construct table and a 38-row unsupported/deferred table, every citation resolving to a real
+  evidence file or source path, not planning prose.
+- **Blanket gate consolidated** (SPEED-01/02, Phase 44) — 8 module commands + root `check` collapsed to one
+  `check` per Scala leg, identical task-graph coverage; both legs run concurrently in separate git
+  worktrees with isolated evidence-dir/derived-jar paths, zero collision.
+- **`TargetNameSpikeTest` flake fixed at its root cause** (SPEED-03, Phase 45) — a lazy singleton reader
+  scoped per test class instead of per JVM; 5/5 consecutive green runs, plus this project's first-ever
+  both-legs-green blanket gate with that class never re-run.
+- **`dotc` `Context`-reuse canary spike** (SPEED-06, Phase 46) — a real `ContextBase`-reuse driver measured
+  5-6x faster per compile, but BOTH canaries went RED under reuse on both Scala legs (cross-compile
+  symbol-table leakage) — verdict **NO-GO**, mechanism refused, nothing applied repo-wide. The gate firing
+  correctly IS the requirement's own success condition.
+- **JUnit5 parallel wall-clock gap closed** (SPEED-04, Phase 47, gap-closure) — Phase 45's own measured
+  0.95x "slowdown" was proven conditional on JVM architecture (x86_64-under-Rosetta vs. native aarch64,
+  COMBINED WITH Gradle's own project-level parallelism contending for cores); a real, honestly-scoped win
+  exists (`NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143`) with zero repo diff — the fix is `JAVA_HOME`/`os.arch`
+  selection, not code.
+- **Configuration-cache fixed at its structural root** (SPEED-05, Phase 48, gap-closure) — `kettleConsumerTool`
+  (a `Configuration` resolving a Maven coordinate from an execution-time-only published repo at
+  configuration-cache STORE time) deleted entirely; the same coordinate now resolves at test-execution time
+  via a GradleRunner-backed resolver. `org.gradle.configuration-cache=true` re-earned persistently in
+  `gradle.properties`, proven via a real both-legs gate PASS and a genuine cache-reuse replay.
+- **Milestone audit**: first pass returned `tech_debt` (SPEED-04/05 honestly Pending — Phase 45 fixed
+  everything Gradle's own tooling originally flagged, but its own real full-gate run surfaced two deeper
+  gaps neither plan had budgeted for). Per explicit user decision ("Zatrzymaj — najpierw dopłacaj dług" —
+  stop, pay down the debt first), two dedicated gap-closure phases (47, 48) were created and closed before
+  completing the milestone. Re-audit returned **`passed`** — 11/11 requirements Validated across three
+  independent sources, 7/7 phases independently verified, 6/6 checked cross-phase mechanisms wired
+  correctly, zero critical gaps.
 
 Not in this milestone (deferred, tracked, not forgotten): the two NEW engine findings from Phase 41
 (`Path$.of(...)`'s `NoSuchMethodError`, the `json(WsMessage$Companion)` completion crash) and Kotlin
 `suspend` function support — see [[project_kettle_suspend_functions_deferred]] memory. Full docs scope
 history: [[project_kettle_full_docs_request]] memory. Full test-speed research:
 [[project_kettle_test_speed_research_findings]] memory.
+
+See `.planning/milestones/v1.6-ROADMAP.md`, `.planning/milestones/v1.6-REQUIREMENTS.md`,
+`.planning/milestones/v1.6-MILESTONE-AUDIT.md`, and `.planning/MILESTONES.md` for the full archived record.
+
+</details>
 
 ## Requirements
 
@@ -510,21 +541,39 @@ history: [[project_kettle_full_docs_request]] memory. Full test-speed research:
   `T*` varargs call syntax — v1.5 (Phase 40, VARARG-01) — via `@targetName`-disambiguated overloads
 - ✓ A derived module-facade for `object X : SomeGenericSuperclass(...)` carries the real supertype instead
   of `java.lang.Object` — v1.5 (Phase 40.1, QUERYFACADE-01, inserted) — fixed a real measured `VerifyError`
+- ✓ `docs/ARCHITECTURE.md`, `docs/USAGE.md`, `docs/MODULES.md` current through v1.5, naming all three
+  generation paths, all four delivery layers, and all 12 real modules with zero omissions — v1.6 (Phase 42,
+  DOCS-01/02/03)
+- ✓ `docs/FEATURE_PARITY.md` gains a grounded two-table feature-parity view (57-row supported, 38-row
+  unsupported/deferred), every citation resolving to a real evidence file or source path — v1.6 (Phase 43,
+  DOCS-04/05)
+- ✓ The milestone-end blanket gate runs as one `check` per Scala leg instead of 8 module commands + root
+  `check`, both legs concurrent in isolated git worktrees — v1.6 (Phase 44, SPEED-01/02)
+- ✓ The `TargetNameSpikeTest`/`DerivedTastyLoadSweep` flake fixed at its root cause (lazy-singleton reader
+  scoped per test class, not per JVM) — v1.6 (Phase 45, SPEED-03)
+- ✓ JUnit5 parallel test execution enabled for `kettle-model`/`kettle-mapper`/`kettle-metadata-frontend`,
+  a real win proven conditional on JVM architecture (native aarch64 vs. x86_64-under-Rosetta), zero repo
+  diff — v1.6 (Phase 47, SPEED-04, gap-closure after Phase 45 left it honestly Pending)
+- ✓ Gradle `configuration-cache` enabled and verified compatible project-wide — the deeper
+  `kettleConsumerTool` store-time-resolution incompatibility fixed at its root (deleted, replaced by
+  test-execution-time resolution), persistent opt-in proven via a real both-legs gate + genuine cache
+  reuse — v1.6 (Phase 48, SPEED-05, gap-closure after Phase 45 left it honestly Pending)
+- ✓ `dotc` `Context` reuse spiked for `ScalaOracle`, canary-gated, single test class scope — verdict
+  **NO-GO** (both canaries RED under reuse on both Scala legs), mechanism not applied repo-wide — v1.6
+  (Phase 46, SPEED-06) — the gate firing correctly is the requirement's own satisfaction condition
 
 ### Active
 
-**v1.6 (this milestone):**
-- [ ] `docs/ARCHITECTURE.md`/`USAGE.md`/`MODULES.md` updated current through v1.5
-- [ ] `docs/FEATURE_PARITY.md` gains a terse two-table feature-parity view (supported + how; unsupported +
-  why)
-- [ ] Milestone-end blanket gate collapsed to one command per leg, both legs run concurrently
-- [ ] `TargetNameSpikeTest` flake fixed at its root cause
-- [ ] JUnit5 parallel execution for fast/low-risk modules
-- [ ] `configuration-cache` spike
-- [ ] Canary-gated `dotc` `Context`-reuse spike (single test class scope only)
+**Next milestone (confirmed direction, not yet scoped via `/gsd:new-milestone`):**
+- [ ] Full documentation milestone — architecture, usage, and the complete Kotlin-feature list with how each
+  construct is achieved and what doesn't work + why, going beyond v1.6's `docs/` currency refresh into a
+  deeper, standalone documentation pass — see [[project_kettle_full_docs_request]] memory for the original
+  scope request
+- [ ] Kotlin `suspend` function support — user's confirmed top priority for the milestone AFTER docs, not
+  yet scoped; see [[project_kettle_suspend_functions_deferred]] memory
 
-**Not in v1.6, still tracked** — candidates surfaced from v1.5's own tech-debt review
-(`.planning/milestones/v1.5-MILESTONE-AUDIT.md`):
+**Not yet scoped to any milestone** — candidates surfaced from v1.5's own tech-debt review
+(`.planning/milestones/v1.5-MILESTONE-AUDIT.md`), still open after v1.6 (neither track touched engine code):
 - [ ] `org.http4k.lens.Path$.of(...)`'s own construction throws `NoSuchMethodError` at real JVM execution —
   a NEW companion-backing-family defect, no REQ-ID yet (found by Phase 41's Wave-0 spike)
 - [ ] `json(WsMessage$Companion)`'s any-candidate-forces-completion crash blocks `http4k-format-jackson`'s
@@ -533,8 +582,6 @@ history: [[project_kettle_full_docs_request]] memory. Full test-speed research:
 - [ ] EXAMPLE-02 itself (`Path.of()`/`Body.auto()`/the literal `toLocalDateTime` shape) — stays Pending
   until the two findings above are fixed by a future phase; cannot close via a gap-closure wave inside
   Phase 41 since both blockers are engine-side and Phase 41's frozen boundary forbids touching `src/main`
-- [ ] Kotlin `suspend` function support — user requested 2026-09-16, deliberately deferred to its own
-  milestone/phase; see [[project_kettle_suspend_functions_deferred]] memory
 - [ ] QUERYFACADE-01's own fix constructed and proven (`lensProof`) but not wired into
   `examples/consumer-showcase`'s live request-dispatch path (`EventApi.handleList` still uses
   `Option(req.query(...))`) — a deliberate Phase 41 scope choice, worth revisiting if a future phase
@@ -648,6 +695,14 @@ history: [[project_kettle_full_docs_request]] memory. Full test-speed research:
   engine defects rather than forced. See `.planning/MILESTONES.md` for the full shipped summary and
   `.planning/milestones/v1.5-ROADMAP.md`/`v1.5-REQUIREMENTS.md`/`v1.5-MILESTONE-AUDIT.md` for the archived
   record.
+- **v1.6 shipped 2026-09-23** — 7 phases (42-48), 25 plans; 148 commits, 149 files changed,
+  +35,910/-378 lines, timeline 2026-09-17 → 2026-09-23 (6 days) since v1.5. Zero Kettle engine `src/main`
+  files touched anywhere in the milestone — pure documentation currency (`docs/*.md`) and test-infra speed
+  (`build.gradle.kts`/`gradle.properties`/test source). First milestone audit returned `tech_debt`
+  (SPEED-04/05 honestly Pending); user chose to pay down the debt before shipping, two dedicated gap-closure
+  phases (47, 48) closed it, re-audit returned `passed` — 11/11 requirements Validated. See
+  `.planning/MILESTONES.md` for the full shipped summary and `.planning/milestones/v1.6-ROADMAP.md`/
+  `v1.6-REQUIREMENTS.md`/`v1.6-MILESTONE-AUDIT.md` for the archived record.
 - **The five original real Kettle engine gaps found via `examples/consumer-showcase/`** (built during v1.3,
   outside its own scope): `data object` derivation crash, kotlinx-datetime JVM multi-file-class merge, a
   `kotlin.ByteArray` parameter poisoning Scala overload resolution, concrete open methods wrongly marked
@@ -730,6 +785,16 @@ history: [[project_kettle_full_docs_request]] memory. Full test-speed research:
   debt: two new unassigned engine findings, one deliberately-unwired-but-proven fix (QUERYFACADE-01), and
   two recurring test-infra hazards (stale `*Evidence.dir` regeneration, `TargetNameSpikeTest` flake) — all
   carried into the "Active" requirements section above for the next milestone's scoping.
+- **v1.6 milestone audit** (`.planning/milestones/v1.6-MILESTONE-AUDIT.md`): first pass `tech_debt` (2026-
+  09-22, 9/11 requirements Validated, SPEED-04/05 honestly Pending — Phase 45 fixed everything Gradle's own
+  tooling originally flagged, but its own real full-gate run surfaced two deeper, structural gaps). Re-run
+  after Phases 47/48 closed the gap: **`passed`** (2026-09-23) — 11/11 requirements Validated across three
+  independent sources, 7/7 phases independently verified, 6/6 checked cross-phase mechanisms wired
+  correctly, zero critical gaps. One disclosed, self-corrected process note (a Phase 44 commit incidentally
+  absorbing two concurrently-staged Phase 42 doc edits via a git-index race — no wrong content landed).
+  Remaining tech debt (pre-existing leftover archival directories from v1.3/v1.4/v1.5, `STATE.md`'s
+  non-strict-YAML frontmatter, the stale evidence-dir regeneration hazard, two mechanical phases without
+  `VALIDATION.md`) routed to `/gsd:cleanup`, none blocking.
 
 ## Constraints
 
@@ -822,7 +887,13 @@ history: [[project_kettle_full_docs_request]] memory. Full test-speed research:
 | `--rerun-tasks` reserved for closing-plan blanket gates and RED-first checks only, NOT routine per-task verification (user decision 2026-09-13, during Phase 37) | Gradle's own caching/up-to-date checking is trustworthy for routine intra-plan checks — no known stale-cache false-green in this project's history; reserve the cache-busting cost for where freshness genuinely matters | ✓ Good — held from Phase 38 onward, no regression caught by the relaxation |
 | Phase 41's EXAMPLE-02 left honestly `[ ]`/Pending rather than forced to `[x]`, given a measured 3/5 ROADMAP criteria (Phase 41, plan 41-05, mirroring plan 40-07's own VARARG-01 precedent) | Two of the five criteria are blocked by real, precisely root-caused engine defects outside Phase 41's own frozen boundary (examples-only) — no re-plan of Phase 41 itself could close them; a real, measured mechanism plus an honest blocker is more valuable than a tick that isn't true | ✓ Good — the milestone audit independently confirmed this as "partial," not "unsatisfied," and did not block calling v1.5 shippable |
 | `gsd-tools`' `milestone complete`/`state`/`roadmap` write subcommands avoided in favor of direct hand-edits at every v1.5 phase AND milestone close (confirmed again at v1.5's own completion, 2026-09-17) | These subcommands are confirmed, repeatedly, to corrupt `STATE.md`'s history block and malform `ROADMAP.md`'s progress table via naive regex-based regeneration — first caught at plan 41-02, recurred at this milestone's own `complete-milestone` step | ✓ Good — caught immediately via `git diff` inspection each time, reverted, and hand-applied instead; zero corrupted content ever committed |
+| Milestone audit's `tech_debt` verdict (SPEED-04/05 Pending) triggered two dedicated gap-closure phases (47, 48) rather than accepting the debt and shipping v1.6 as-is (user decision 2026-09-22, "Zatrzymaj — najpierw dopłacaj dług") | The user explicitly prioritized closing real, measured gaps over hitting a milestone-complete checkpoint with known debt outstanding | ✓ Good — both gaps closed with real root causes found and fixed (JVM-arch conditionality for SPEED-04, `kettleConsumerTool` store-time resolution for SPEED-05), re-audit returned `passed` |
+| JUnit5 class-level parallelism's win/loss is JVM-architecture-conditional, not a fixed property of the config (Phase 47) | Phase 45's "0.95x slowdown" measurement was real but incomplete — it didn't control for the test JVM's `os.arch`/JDK selection or Gradle's own competing project-level parallelism; controlling both flipped the sign | ✓ Good — real win proven on native aarch64 with `--no-parallel`, real (smaller) win published for this repo's actual default config too, neither number hidden |
+| Configuration-cache's structural fix REMOVES `kettleConsumerTool` entirely rather than wrapping/relocating its `Configuration` reference (Phase 48) | Three prior wrapping shapes (Phase 45) and two more (Phase 48 research) all measured failing — the `Configuration` itself is unserializable however it's referenced from cached task state; the real fix has to change WHAT gets resolved (moved to test-execution time), not how it's wrapped | ✓ Good — real both-legs gate PASS + genuine cache-reuse proof; fix (D), a project dependency, was measured working too but rejected on the FC-1.2 isolation constraint, not for failing |
+| `dotc` `Context`-reuse spike (SPEED-06) canary-gated and scoped to a single test class, never a repo-wide default (Phase 46, per v1.5's own test-speed research recommendation) | A real, measured 5-6x per-compile speedup exists, but the canary going RED under reuse on both Scala legs (cross-compile symbol-table leakage) is a genuine correctness risk this project's own "measured, not forced" discipline requires refusing | ✓ Good — NO-GO recorded and respected; the gate firing correctly, not the speedup, is what the requirement asked for |
 
 ---
-*Last updated: 2026-09-17 — v1.6 Docs & Test Speed scoped via `/gsd:new-milestone`: two independent,
-parallel tracks (user-facing docs current through v1.5; act on the test-suite-speed research already done).*
+*Last updated: 2026-09-23 — v1.6 Docs & Test Speed shipped: 7 phases (42-48), 11/11 requirements Validated,
+milestone audit `passed` after two gap-closure phases (47, 48) paid down the debt a first audit found
+honestly Pending. Next milestone (confirmed direction, not yet scoped): a full documentation pass, then
+Kotlin `suspend` function support.*

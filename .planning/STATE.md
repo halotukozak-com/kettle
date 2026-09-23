@@ -1,8 +1,32 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.6
-milestone_name: Docs & Test Speed
-status: "Phase 48 (Configuration-Cache Full-Gate Fix -- SPEED-05) CLOSED 2026-09-23 -- all 4/4 plans
+milestone_name: Docs & Test Speed (SHIPPED 2026-09-23 -- next milestone not yet started)
+status: "v1.6 Docs & Test Speed SHIPPED 2026-09-23 -- all 7 phases (42-48, 25/25 plans) closed and
+  independently verified. Milestone audit re-run 2026-09-23 returned `passed` (11/11 requirements
+  Validated across three independent sources -- REQUIREMENTS.md traceability, SUMMARY.md frontmatter,
+  VERIFICATION.md status -- 7/7 phases independently verified, 6/6 checked cross-phase mechanisms wired
+  correctly, zero critical gaps), superseding the 2026-09-22 audit's `tech_debt` verdict (9/11 Validated,
+  SPEED-04/05 honestly Pending). Milestone-close lifecycle (audit -> complete -> cleanup) run by hand this
+  same day, per this project's own standing `gsd-tools` state-mutating-subcommand distrust: created
+  `.planning/milestones/v1.6-ROADMAP.md` and `v1.6-REQUIREMENTS.md` (full snapshot-copy archival, matching
+  every prior milestone's own convention), moved `v1.6-MILESTONE-AUDIT.md` into that same directory,
+  deleted the live `REQUIREMENTS.md` (fresh one created at the next `/gsd:new-milestone`), collapsed
+  ROADMAP.md's v1.6 phase-detail sections into a `<details>` block matching v1.0-v1.5's own pattern, ran a
+  full PROJECT.md evolution review (v1.6's 11 requirements moved to Validated, its own milestone section
+  collapsed into a `<details>` block, five new Key Decisions rows, a v1.6 Context bullet with real git
+  stats), appended a `## Milestone: v1.6` section to RETROSPECTIVE.md plus updated Cross-Milestone Trends
+  tables, and created `.planning/MILESTONES.md`'s v1.6 entry. Git tag `v1.6` created (not pushed -- left
+  for explicit user decision). No `gsd-tools` state/roadmap/requirements-mutating subcommand invoked
+  anywhere in this close. NEXT STEP: per the user's own explicit standing instruction, immediately start
+  `/gsd:new-milestone` for the full documentation milestone (architecture, usage, complete Kotlin-feature
+  list + how achieved + what doesn't work + why -- see `project_kettle_full_docs_request` memory) without
+  asking for confirmation first, once `/gsd:cleanup` has also run. Kotlin `suspend` function support is the
+  user's confirmed priority for the milestone AFTER docs (see `project_kettle_suspend_functions_deferred`
+  memory), not yet scoped.
+
+  Previously (Phase 48's own closing status, preserved as history below): Phase 48 (Configuration-Cache
+  Full-Gate Fix -- SPEED-05) CLOSED 2026-09-23 -- all 4/4 plans
   complete. `48-GATE-EVIDENCE.md` renders SC1 `## Verdict: PASS`, SC2 `## Verdict: PASS`, SC3
   `## Verdict: PASS` and SC4 `## Verdict: PASS`. Fix: `kettleConsumerTool` -- which resolved
   `dev.kettle:kettle-consumer` by Maven coordinate from `build/kettle-test-repo` at configuration-cache
@@ -1035,29 +1059,42 @@ last_activity: 2026-09-22 — Executed plan 47-03 (CLOSING, autonomous, 3 tasks)
   passing. See `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`. NEXT STEP: plan 40.1-03
   (real http4k execution proof).
 progress:
-  # v1.6 (Docs & Test Speed) milestone-level progress. The milestone audit added two dedicated gap-closure
-  # phases on 2026-09-22, so the milestone is 7 phases, not 5: 42 (4/4), 43 (4/4), 44 (3/3), 45 (4/4),
-  # 46 (3/3), 47 (3/3) are closed and 48 (0/4) is planned but not started.
-  # `percent: 84` is 21 executed plans of 25 planned. The milestone is NOT shipped: 1 of 11 requirements
-  # (SPEED-05) is still Pending, Phase 48 owns it, and the milestone-close lifecycle
-  # (audit -> complete -> cleanup) has not run.
+  # v1.6 (Docs & Test Speed) SHIPPED 2026-09-23 -- all 7 phases (42-48), 25/25 plans, 11/11 requirements
+  # Validated. Milestone-close lifecycle (audit -> complete -> cleanup) ran the same day; archived to
+  # .planning/milestones/v1.6-ROADMAP.md / v1.6-REQUIREMENTS.md / v1.6-MILESTONE-AUDIT.md. This progress
+  # block now describes the SHIPPED v1.6 milestone; the next milestone's own progress block will be
+  # written fresh when /gsd:new-milestone scopes it.
   total_phases: 7
-  completed_phases: 6
+  completed_phases: 7
   total_plans: 25
-  completed_plans: 21
-  percent: 84
+  completed_plans: 25
+  percent: 100
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-09-17, full v1.5 evolution review)
+See: .planning/PROJECT.md (updated 2026-09-23, full v1.6 evolution review)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** No active milestone — v1.5 (Engine Gap Closure) shipped and archived 2026-09-17. Next
-  step is `/gsd:new-milestone`. History below retained for continuity.
+**Current focus:** No active milestone — v1.6 (Docs & Test Speed) shipped and archived 2026-09-23. Next
+  step: `/gsd:cleanup`, then `/gsd:new-milestone` for the full documentation milestone (per the user's own
+  explicit standing instruction to start it immediately once v1.6's lifecycle completes, without asking
+  again). Kotlin `suspend` function support is the confirmed priority for the milestone after that. History
+  below retained for continuity.
+
+**v1.6 (Docs & Test Speed) shipped 2026-09-23** — all 7 phases CLOSED (42-48), 25/25 plans, 11/11
+  requirements Validated. Two independent, parallel tracks: Documentation (Phases 42-43, `docs/*.md` current
+  through v1.5) and Test Suite Speed (Phases 44-48, blanket-gate consolidation, a root-cause flake fix, a
+  refused `dotc` Context-reuse spike, and two gap-closure phases — 47 for SPEED-04's JVM-architecture-
+  conditional JUnit5-parallel win, 48 for SPEED-05's structural configuration-cache fix). First milestone
+  audit returned `tech_debt` (9/11 Validated, SPEED-04/05 honestly Pending); user chose to close the debt
+  before shipping ("Zatrzymaj — najpierw dopłacaj dług"); re-audit returned `passed`. Milestone-close
+  lifecycle run entirely by hand (no `gsd-tools` state-mutating subcommand), matching every prior milestone's
+  own convention. See `.planning/MILESTONES.md` and `.planning/milestones/v1.6-ROADMAP.md`/
+  `v1.6-REQUIREMENTS.md`/`v1.6-MILESTONE-AUDIT.md` for the full archived record.
 
 **v1.5 (Engine Gap Closure) shipped 2026-09-17** — all 7 phases CLOSED, 39/39
   plans. Phase 41 — Milestone Acceptance: Consumer-Showcase Rewrite (the milestone's own closing phase) CLOSED
