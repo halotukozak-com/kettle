@@ -1,0 +1,176 @@
+48-03 Task 1 — SC3: the real both-legs full blanket-gate run with a PERSISTENT configuration-cache opt-in
+
+Measured: 2026-09-22T18:52:53Z  (gate end, per .gate-worktrees/logs/summary.txt)
+Git HEAD sha: 89022e8022da9253f5c5ab0273931062721e538f
+Base sha: d6ae7b49
+Gradle: 9.6.1 · Java: openjdk 21.0.10 2026-01-20 (OpenJDK Runtime Environment Homebrew)
+Scala legs: lts=3.3.8 latest=3.9.0
+Wall clock (both legs, concurrent): 00:57:54  (3474 s)
+
+This is the exact invocation Phase 45's own attempt ran and failed on both legs — `scripts/blanket-gate.sh`
+with `--configuration-cache` in `KETTLE_GATE_GRADLE_ARGS` — re-run against a HEAD whose
+`org.gradle.configuration-cache=true` is already PERSISTENT in `gradle.properties` (plan 48-02), so the
+opt-in under test is the persisted one and not a flag passed only on the command line.
+
+## ROADMAP SC3 (verbatim)
+
+Quoted word-for-word from `.planning/ROADMAP.md`, `### Phase 48: Configuration-Cache Full-Gate Fix
+(SPEED-05)`, **Success Criteria** item 3:
+
+    3. `org.gradle.configuration-cache=true` is persisted in `gradle.properties` and survives a **real,
+       both-legs full blanket-gate run** (`scripts/blanket-gate.sh` with `--configuration-cache` in
+       `KETTLE_GATE_GRADLE_ARGS`) with `OVERALL: PASS` on both legs — the exact invocation that failed
+       during Phase 45's own attempt.
+
+## Before (cited, not re-measured)
+
+Quoted from `.planning/phases/45-test-execution-speedups-flake-fix-junit5-parallel-configuration-cache/45-GATE-EVIDENCE.md`,
+its `## Machine-readable` block (lines 306-307) — the project's own real both-legs blanket-gate run under
+Phase 45:
+
+    GATE-CC-PROBLEMS-LTS: 1
+    GATE-CC-PROBLEMS-LATEST: 1
+
+and the opt-in mode that run was taken under (line 271):
+
+    GATE-CC-OPTIN-MODE: flag-only
+
+That is the state this run answers: one configuration-cache problem on each leg, and an opt-in that existed
+only as a command-line flag because persisting it would have broken a plain `./gradlew check`.
+
+## Pre-flight
+
+    $ git rev-parse HEAD
+    89022e8022da9253f5c5ab0273931062721e538f
+
+    $ git status --porcelain --untracked-files=no
+    (empty — nothing tracked-and-modified)
+
+    $ git status --porcelain
+    ?? .planning/phases/38-companion-surface-backing/
+    ?? .planning/phases/39-default-parameter-bridge-exposure/
+    ?? .planning/phases/40-generic-array-vararg-support/
+    ?? .planning/phases/40.1-query-facade-supertype-fix/
+
+    $ grep -n 'org.gradle.configuration-cache' gradle.properties
+    7:org.gradle.configuration-cache=true
+
+    $ grep -E '^kettleScalaLtsVersion=|^kettleScalaLatestVersion=' gradle.properties
+    kettleScalaLtsVersion=3.3.8
+    kettleScalaLatestVersion=3.9.0
+
+    $ git worktree list
+    /Users/bartlomiejkozak/IdeaProjects/kettle                                            89022e80 [master]
+    /Users/bartlomiejkozak/IdeaProjects/kettle-lts                                        1a9eafe3 (detached HEAD)
+    /Users/bartlomiejkozak/IdeaProjects/kettle/.claude/worktrees/agent-a11cad7520f52a5f4  8eec0a75 [worktree-agent-a11cad7520f52a5f4]
+    /Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest                     89022e80 (detached HEAD)
+    /Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts                        89022e80 (detached HEAD)
+
+`KETTLE_GATE_ALLOW_DIRTY=1` was required because the gate's pre-flight rejects any non-empty
+`git status --porcelain`, untracked entries included, and this checkout carries four pre-existing untracked
+archival directories (`.planning/phases/38-…`, `39-…`, `40-…`, `40.1-…`, all dated 2026-09-22 14:07-14:09,
+hours before this run) while `git status --porcelain --untracked-files=no` is empty — nothing
+tracked-and-modified. The gate creates its worktrees from `HEAD`, so untracked files in the main checkout
+cannot reach what is tested.
+
+## Invocation
+
+    KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --configuration-cache" \
+    KETTLE_GATE_KEEP_WORKTREES=1 \
+    KETTLE_GATE_ALLOW_DIRTY=1 \
+    scripts/blanket-gate.sh
+
+One invocation, no `--dry-run`. Both worktrees kept for SC4 (Task 2). The per-leg command the script derived
+from that environment is recorded verbatim in the summary's `args=` line below, and each leg's own exit
+status was captured by the script:
+
+    $ cat .gate-worktrees/logs/lts.status .gate-worktrees/logs/latest.status
+    0
+    0
+
+## Gate summary
+
+`.gate-worktrees/logs/summary.txt`, quoted in full:
+
+    ==================== BLANKET GATE SUMMARY ====================
+    head=89022e8022da9253f5c5ab0273931062721e538f
+    args=check --rerun-tasks --configuration-cache --max-workers=5
+    leg=lts     scala=3.3.8     verdict=PASS duration=00:56:38 start=2026-09-22T17:54:59Z end=2026-09-22T18:51:37Z
+      log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/lts.log
+      worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts
+    leg=latest  scala=3.9.0  verdict=PASS duration=00:57:54 start=2026-09-22T17:54:59Z end=2026-09-22T18:52:53Z
+      log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/latest.log
+      worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest
+    wall-clock-both-legs=00:57:54
+    OVERALL: PASS
+    ==============================================================
+
+## Per-leg configuration cache
+
+Every value below is read from that leg's OWN log (`.gate-worktrees/logs/<leg>.log`), not from the summary.
+
+| leg | entry stored | discarded | problems | actionable tasks | executed | build result |
+|---|---|---|---|---|---|---|
+| lts | 1 (`Configuration cache entry stored.`, line 2919) | 0 | 0 | 124 | 124 | `BUILD SUCCESSFUL in 56m 36s` |
+| latest | 1 (`Configuration cache entry stored.`, line 2923) | 0 | 0 | 124 | 124 | `BUILD SUCCESSFUL in 57m 52s` |
+
+Each log's only configuration-cache line is the store line — there is no `discarded`, no
+`problems … storing the configuration cache`, and no `is incompatible with the configuration cache`
+anywhere in either log (all four counts recomputed by the automated verification). The tail of each:
+
+    lts    BUILD SUCCESSFUL in 56m 36s / 124 actionable tasks: 124 executed / Configuration cache entry stored.
+    latest BUILD SUCCESSFUL in 57m 52s / 124 actionable tasks: 124 executed / Configuration cache entry stored.
+
+`executed == total` on both legs, so `--rerun-tasks` really did force full execution — nothing was served
+from the build cache or skipped as up-to-date.
+
+## Per-leg test totals (from JUnit XML)
+
+Counted from each kept worktree's `*/build/test-results/test/TEST-*.xml`, never from the log text.
+
+| leg | classes | tests | failures | errors |
+|---|---|---|---|---|
+| lts | 270 | 1808 | 0 | 0 |
+| latest | 270 | 1808 | 0 | 0 |
+
+## Discarded runs
+
+None. The gate ran once and reached `OVERALL: PASS` on the first attempt.
+
+The gate's own console redirect (`$TMPDIR/48-03-gate-console.log`) was written into a since-expired
+per-session temp directory and is no longer on disk; it was a duplicate of the script's stdout. The
+authoritative record — `.gate-worktrees/logs/{lts,latest}.log`, `{lts,latest}.status` and `summary.txt` —
+is intact under `.gate-worktrees/`, and every number in this transcript is re-derived from those files by
+the automated verification rather than from the console copy.
+
+## Machine-readable
+
+GATE-OVERALL: PASS
+GATE-LEG-LTS-VERDICT: PASS
+GATE-LEG-LATEST-VERDICT: PASS
+GATE-CC-OPTIN-MODE: persistent
+GATE-CC-FLAG-IN-ARGS: yes
+GATE-MAX-WORKERS: 5
+GATE-ARGS: check --rerun-tasks --configuration-cache --max-workers=5
+GATE-CC-PROBLEMS-LTS: 0
+GATE-CC-PROBLEMS-LATEST: 0
+GATE-CC-STORED-LTS: yes
+GATE-CC-STORED-LATEST: yes
+GATE-CC-DISCARDED-LTS: 0
+GATE-CC-DISCARDED-LATEST: 0
+GATE-TESTS-LTS: 1808
+GATE-TESTS-LATEST: 1808
+GATE-FAILURES-LTS: 0
+GATE-FAILURES-LATEST: 0
+GATE-ERRORS-LTS: 0
+GATE-ERRORS-LATEST: 0
+GATE-WALL-CLOCK-SECONDS: 3474
+GATE-WORKTREES-KEPT: yes
+
+## Verdict: PASS
+
+All fourteen gating values hold: `GATE-OVERALL: PASS`, both leg verdicts `PASS`, both `GATE-CC-PROBLEMS-*`
+zero, both `GATE-CC-STORED-*` `yes`, both `GATE-CC-DISCARDED-*` zero, both `GATE-FAILURES-*` and
+`GATE-ERRORS-*` zero, and both `GATE-TESTS-*` (1808) well above the 1000 floor. `gradle.properties` still
+carries `org.gradle.configuration-cache=true`, so this was the persistent opt-in SC3 demands. Both worktrees
+remain registered in `git worktree list` for Task 2's cache-reuse proof.
