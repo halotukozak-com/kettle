@@ -1,8 +1,26 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.7
-milestone_name: Suspend Function Support (defining requirements)
-status: "v1.6 Docs & Test Speed SHIPPED 2026-09-23 and fully archived (tag `v1.6`, phases 42-48 moved to
+milestone_name: Suspend Function Support (roadmap created, ready to plan Phase 49)
+status: "ROADMAP CREATED 2026-09-23 for v1.7 Suspend Function Support: 7 phases (49-55), all 8/8 v1
+  requirements mapped 1:1 (SUSPEND-01 -> 49; SUSPEND-06/07 -> 50; SUSPEND-02 -> 51; SUSPEND-03 -> 52;
+  SUSPEND-04 -> 53; SUSPEND-05 -> 54; SUSPEND-08 -> 55), zero orphaned requirements. Phase 49 is a
+  dedicated ground-truth spike (mirroring CSPIKE-01/TSPIKE-01/02/GENINFER-01/v1.6 Phase 46) settling the
+  real compiled ABI shape, the real COROUTINE_SUSPENDED accessor, and the suspend-function-TYPE scope
+  boundary before any mapper/pickler code is written, bundled with the trivial isSuspend detection wiring
+  (SUSPEND-01). Phase 50 (kettle-runtime module, SUSPEND-06/07) is independent of the mapper/pickler
+  chain. Phase 51 (SUSPEND-02) is the milestone's highest-risk construction phase -- new union-return-type
+  TASTY emission, new trailing-using-clause TASTY emission, a new RuntimeBackingPass SUSPEND_FORWARD
+  forwarder, and explicit compounding-feature measurement (suspend+context-param/default-arg/value-class)
+  all bundled under SUSPEND-02 since none of those sub-mechanisms has its own requirement ID. Phases
+  52-54 (extension functions, class/interface members, overloaded suspend/non-suspend pairs) build on
+  Phase 51's locked base. Phase 55 is the milestone's closing real end-to-end acceptance phase
+  (SUSPEND-08), target-fixture decision already made (a purpose-built, honestly-labeled Kotlin fixture,
+  not one of the four existing consumer-showcase libraries). Files written: .planning/ROADMAP.md (Phase
+  49-55 detail sections + Progress table rows), .planning/REQUIREMENTS.md (traceability table filled,
+  8/8 mapped), .planning/STATE.md (this file). NEXT STEP: /gsd:plan-phase 49.
+
+  Previously (domain research, preserved as history below): v1.6 Docs & Test Speed SHIPPED 2026-09-23 and fully archived (tag `v1.6`, phases 42-48 moved to
   `.planning/milestones/v1.6-phases/`, 13 pre-existing stale leftover phase dirs from v1.3/v1.4/v1.5 swept
   during cleanup). The previously-planned standalone documentation milestone was explicitly SKIPPED by the
   user 2026-09-23: v1.6's own `docs/` currency refresh (Phases 42-43) already covered the original ask, so
@@ -1062,16 +1080,16 @@ last_activity: 2026-09-22 — Executed plan 47-03 (CLOSING, autonomous, 3 tasks)
   passing. See `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`. NEXT STEP: plan 40.1-03
   (real http4k execution proof).
 progress:
-  # v1.6 (Docs & Test Speed) SHIPPED 2026-09-23 -- all 7 phases (42-48), 25/25 plans, 11/11 requirements
-  # Validated. Milestone-close lifecycle (audit -> complete -> cleanup) ran the same day; archived to
-  # .planning/milestones/v1.6-ROADMAP.md / v1.6-REQUIREMENTS.md / v1.6-MILESTONE-AUDIT.md. This progress
-  # block now describes the SHIPPED v1.6 milestone; the next milestone's own progress block will be
-  # written fresh when /gsd:new-milestone scopes it.
+  # v1.7 (Suspend Function Support) ROADMAP CREATED 2026-09-23 -- 7 phases (49-55), plan counts TBD
+  # (filled in as each phase is planned). Zero phases planned/executed yet.
+  # Prior milestone (v1.6 Docs & Test Speed) SHIPPED 2026-09-23 -- all 7 phases (42-48), 25/25 plans,
+  # 11/11 requirements Validated. Archived to .planning/milestones/v1.6-ROADMAP.md /
+  # v1.6-REQUIREMENTS.md / v1.6-MILESTONE-AUDIT.md.
   total_phases: 7
-  completed_phases: 7
-  total_plans: 25
-  completed_plans: 25
-  percent: 100
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -1082,10 +1100,10 @@ See: .planning/PROJECT.md (updated 2026-09-23, v1.7 Current Milestone section ad
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v1.7 Suspend Function Support — defining requirements. The standalone documentation
-  milestone was skipped (user decision 2026-09-23; v1.6 already covered it). Domain research approved and
-  about to be spawned (Continuation ABI details, TASTY encoding of union types/context parameters). History
-  below retained for continuity.
+**Current focus:** v1.7 Suspend Function Support — roadmap created 2026-09-23, ready to plan Phase 49
+  (Ground-Truth Spike & Suspend Detection). Domain research complete (`.planning/research/SUMMARY.md` +
+  STACK/ARCHITECTURE/PITFALLS.md); REQUIREMENTS.md defined (8 v1 requirements, SUSPEND-01..08); ROADMAP.md
+  now has 7 phases (49-55), 8/8 requirements mapped, zero orphans. History below retained for continuity.
 
 **v1.6 (Docs & Test Speed) shipped 2026-09-23** — all 7 phases CLOSED (42-48), 25/25 plans, 11/11
   requirements Validated. Two independent, parallel tracks: Documentation (Phases 42-43, `docs/*.md` current
@@ -1141,9 +1159,18 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v1.7 Suspend Function Support — defining requirements (2026-09-23).** No phases yet — domain research
-approved and about to run (4 parallel researchers), REQUIREMENTS.md and ROADMAP.md not yet written.
-Everything below this point is v1.6-and-earlier history, retained for continuity.
+**v1.7 Suspend Function Support — roadmap created (2026-09-23).** 7 phases (49-55) defined in ROADMAP.md,
+zero planned/executed yet. Requirements: 8/8 mapped, all Pending. NEXT STEP: `/gsd:plan-phase 49`
+(Ground-Truth Spike & Suspend Detection — SUSPEND-01). Everything below this point is v1.6-and-earlier
+history, retained for continuity.
+
+Phase: 49 of 55 (Ground-Truth Spike & Suspend Detection) — Not started
+Plan: 0 of TBD in current phase
+Status: Ready to plan
+Last activity: 2026-09-23 — ROADMAP.md/REQUIREMENTS.md/STATE.md written for v1.7 (7 phases, 8/8
+  requirements mapped)
+
+Progress: [░░░░░░░░░░] 0%
 
 Phase: 47 of 48 (JUnit5 Parallel Wall-Clock Gap Closure — SPEED-04) — CLOSED 2026-09-22, 3/3 plans
   complete. v1.6 now has six phases closed (42, 43, 44, 45, 46, 47 — 21/21 executed plans) and one open

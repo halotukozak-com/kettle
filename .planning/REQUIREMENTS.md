@@ -94,20 +94,21 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SUSPEND-01 | TBD | Pending |
-| SUSPEND-02 | TBD | Pending |
-| SUSPEND-03 | TBD | Pending |
-| SUSPEND-04 | TBD | Pending |
-| SUSPEND-05 | TBD | Pending |
-| SUSPEND-06 | TBD | Pending |
-| SUSPEND-07 | TBD | Pending |
-| SUSPEND-08 | TBD | Pending |
+| SUSPEND-01 | Phase 49 | Pending |
+| SUSPEND-02 | Phase 51 | Pending |
+| SUSPEND-03 | Phase 52 | Pending |
+| SUSPEND-04 | Phase 53 | Pending |
+| SUSPEND-05 | Phase 54 | Pending |
+| SUSPEND-06 | Phase 50 | Pending |
+| SUSPEND-07 | Phase 50 | Pending |
+| SUSPEND-08 | Phase 55 | Pending |
 
 **Coverage:**
 - v1 requirements: 8 total
-- Mapped to phases: 0
-- Unmapped: 8 ⚠️ (roadmap not yet created)
+- Mapped to phases: 8
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-09-23*
-*Last updated: 2026-09-23 after initial definition, following domain research (`.planning/research/SUMMARY.md`)*
+*Last updated: 2026-09-23 after roadmap creation — 7 phases (49-55), all 8 v1 requirements mapped 1:1,
+zero orphaned requirements. See `.planning/ROADMAP.md` for full phase goals/success criteria.*
