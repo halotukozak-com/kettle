@@ -225,7 +225,13 @@ GENINFER-01, v1.6 Phase 46).
      declaration) is measured to degrade through the existing `KOTLIN_FUNCTION_TYPE` path exactly as it did
      before this milestone — not silently absorbed as "suspend support" for a structurally different
      construct.
-**Plans**: TBD
+**Plans**: 3 plans across 2 waves
+- [ ] 49-01-PLAN.md — SC1/SC2 ground truth: committed `SuspendAbiGroundTruthTest` pinning the suspend
+  descriptor and the real `COROUTINE_SUSPENDED` accessor, plus `49-VERDICT.md`
+- [ ] 49-02-PLAN.md — SC3/SC4: `KFunctionDecl.isSuspend` wired into both front-ends with a differential
+  test, plus per-front-end pinning of the suspend-function-TYPE scope boundary
+- [ ] 49-03-PLAN.md — CLOSING: both-legs blanket gate, attribution-filtered scope proof,
+  `49-GATE-EVIDENCE.md` with a measured verdict per SC, and the SUSPEND-01 bookkeeping call
 
 #### Phase 50: kettle-runtime — Real Type Bindings & Future Adapter
 **Goal**: A new, standalone `kettle-runtime` Scala 3 module exists, binding the real Kotlin CPS types (not
@@ -344,7 +350,7 @@ stated, falsifiable acceptance bar, necessarily last since it depends on every p
 30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4, complete); 36 → 37 → 38 → 39 → 40 → 40.1 → 41 (v1.5, complete,
 SHIPPED 2026-09-17); 42 → 43 (v1.6 Documentation track) and 44 → 45 → 46 → 47 → 48 (v1.6 Test Suite Speed
 track, parallel to the Documentation track, not sequential after it — 47 and 48 were the dedicated
-gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23). 49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, roadmap created 2026-09-23, not yet started).
+gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23). 49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, roadmap created 2026-09-23; Phase 49 planned 2026-09-23 — 3 plans, 2 waves, none executed yet).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -398,7 +404,7 @@ gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, comple
 | 46. dotc Context-Reuse Canary Spike                   | v1.6      | 3/3            | Complete    | 2026-09-22 |
 | 47. JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04) | v1.6      | 3/3            | Complete    | 2026-09-22 |
 | 48. Configuration-Cache Full-Gate Fix (SPEED-05)      | v1.6      | 4/4            | Complete    | 2026-09-23 |
-| 49. Ground-Truth Spike & Suspend Detection            | v1.7      | 0/TBD          | Not started | -          |
+| 49. Ground-Truth Spike & Suspend Detection            | v1.7      | 0/3            | In Progress | -          |
 | 50. kettle-runtime — Type Bindings & Future Adapter   | v1.7      | 0/TBD          | Not started | -          |
 | 51. Suspend ABI Construction — Base Mapping           | v1.7      | 0/TBD          | Not started | -          |
 | 52. Suspend Extension Functions                       | v1.7      | 0/TBD          | Not started | -          |

@@ -1,8 +1,29 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.7
-milestone_name: Suspend Function Support (roadmap created, ready to plan Phase 49)
-status: "ROADMAP CREATED 2026-09-23 for v1.7 Suspend Function Support: 7 phases (49-55), all 8/8 v1
+milestone_name: Suspend Function Support (Phase 49 planned, ready to execute)
+status: "PHASE 49 PLANNED 2026-09-23 — 3 plans across 2 waves, committed, zero executed. 49-01
+  (wave 1) owns SC1/SC2: a new committed `SuspendAbiGroundTruthTest` in kettle-compiler-plugin pinning the
+  real suspend descriptor via ASM over kctfork-compiled output, plus the real `COROUTINE_SUSPENDED`
+  accessor, plus `49-VERDICT.md`. 49-02 (wave 1, no file overlap with 49-01) owns SC3/SC4: the
+  `KFunctionDecl.isSuspend` field, the two one-line extractor reads, a `KModuleNormalizer.functionFields`
+  line the research missed, and a new `SuspendDetectionDifferentialTest` that both proves the two
+  front-ends agree on a real suspend fun AND pins, SEPARATELY per front-end, what each currently does with
+  a suspend function TYPE. 49-03 (wave 2, CLOSING) runs the full both-legs `scripts/blanket-gate.sh`
+  (justified on reach: this phase changes shared `KFunctionDecl`), computes scope from attribution-filtered
+  git, writes `49-GATE-EVIDENCE.md` with a measured verdict per SC, and makes the SUSPEND-01 call. Three
+  planning-session measurements are baked into the plans so the executor does not re-derive them: (a) the
+  suspend descriptor is `(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;` for both a genuinely-
+  suspending and a synchronous-fast-path fixture and for a primitive return; (b) `IntrinsicsKt` declares
+  NO `getCOROUTINE_SUSPENDED` forwarder — it inherits it from the PACKAGE-PRIVATE
+  `IntrinsicsKt__IntrinsicsKt`, which is why plain `Class.getMethod(...).invoke(null)` throws
+  `IllegalAccessException` while a normal compiled call through the public facade and
+  `MethodHandles.publicLookup()` both work (49-RESEARCH.md predicted a forwarder; it was wrong); (c) every
+  `KFunctionDecl(` call site in the repo is named past the third parameter, so inserting `isSuspend` after
+  `isOperator` breaks nothing. SC4 is deliberately NOT gated on the two front-ends agreeing — they really
+  diverge, and the plan says so. NEXT STEP: /gsd:execute-phase 49.
+
+  Previously: ROADMAP CREATED 2026-09-23 for v1.7 Suspend Function Support: 7 phases (49-55), all 8/8 v1
   requirements mapped 1:1 (SUSPEND-01 -> 49; SUSPEND-06/07 -> 50; SUSPEND-02 -> 51; SUSPEND-03 -> 52;
   SUSPEND-04 -> 53; SUSPEND-05 -> 54; SUSPEND-08 -> 55), zero orphaned requirements. Phase 49 is a
   dedicated ground-truth spike (mirroring CSPIKE-01/TSPIKE-01/02/GENINFER-01/v1.6 Phase 46) settling the
@@ -203,7 +224,9 @@ status: "ROADMAP CREATED 2026-09-23 for v1.7 Suspend Function Support: 7 phases 
   SPEED-03 (45-01, wave 1), SPEED-04 (45-02, wave 1), SPEED-05 (45-03, wave 2) and the CLOSING gate/
   bookkeeping plan (45-04, wave 3). Zero plans executed yet; SPEED-03/04/05 all still `[ ]`/Pending.
   NEXT STEP: `/gsd:execute-phase 45`."
-stopped_at: Phase 47 CLOSED 2026-09-22 (plan 47-03, CLOSING -- 47-GATE-EVIDENCE.md SC1 PASS, SC2 PASS,
+stopped_at: Phase 49 PLANNED 2026-09-23 (3 plans, 2 waves, committed; zero executed; SUSPEND-01 still
+  `[ ]`/Pending, ROADMAP Progress row 0/3 In Progress); next step is `/gsd:execute-phase 49`.
+  Previously: Phase 47 CLOSED 2026-09-22 (plan 47-03, CLOSING -- 47-GATE-EVIDENCE.md SC1 PASS, SC2 PASS,
   SC3 N/A, SC4 PASS; the phase closed its gap by measurement alone and changed no repo file at all,
   `SCOPE-NON-PLANNING-FILES-CHANGED: 0`; `NATIVE-ISOLATED-SPEEDUP-RATIO: 1.143` on a native aarch64 JDK
   against `CONTROL-ISOLATED-SPEEDUP-RATIO: 0.939` on the auto-detected x86_64 JDK, `ARCH-RATIO-FLIPS: yes`,
@@ -226,8 +249,41 @@ stopped_at: Phase 47 CLOSED 2026-09-22 (plan 47-03, CLOSING -- 47-GATE-EVIDENCE.
   Validated); Phase 42 CLOSED 2026-09-17 (plan 42-04, CLOSING -- 42-GATE-EVIDENCE.md all four SC PASS,
   DOCS-01/02/03 Validated); Phase 45 PLANNED 2026-09-18 (4 plans, 3 waves, committed; zero executed); next step is
   `/gsd:execute-phase 45` (Test Suite Speed track)
-last_updated: "2026-09-22T16:40:00.000Z"
-last_activity: 2026-09-22 — Executed plan 47-03 (CLOSING, autonomous, 3 tasks) top to bottom, closing
+last_updated: "2026-09-23T00:00:00.000Z"
+last_activity: 2026-09-23 — Planned Phase 49 (Ground-Truth Spike & Suspend Detection, SUSPEND-01) via
+  `/gsd:plan-phase 49`. Read 49-CONTEXT.md (pure spike/infra phase, everything at Claude's discretion),
+  49-RESEARCH.md and 49-VALIDATION.md, then verified every load-bearing claim against the real source and
+  the real pinned jars rather than trusting the research: the three edit sites and their exact line anchors
+  (`KotlinDecls.kt:175`, `IrModuleExtractor.kt:405`, `MetadataMemberExtractor.kt:12/118`), that
+  `KModuleNormalizer.normalizeFunction` needs NO change (it uses `copy()`) while `functionFields` at line
+  239 DOES need one — a place 49-RESEARCH.md's own Open Question 1 never reached — and that no
+  `KFunctionDecl(` call site in the repo passes arguments positionally past the third parameter. Also
+  re-measured, for real, the two facts the plans bake in: `javap` on the pinned
+  `kotlin-stdlib-2.4.0.jar` shows `IntrinsicsKt` declaring only a private constructor and INHERITING
+  `getCOROUTINE_SUSPENDED()Ljava/lang/Object;` from the package-private `IntrinsicsKt__IntrinsicsKt` —
+  refuting 49-RESEARCH.md's predicted delegated forwarder — and a real compiled Java caller plus
+  `MethodHandles.publicLookup().findStatic(...)` both resolving it through the public facade while plain
+  core reflection throws `IllegalAccessException` without `setAccessible(true)`. That asymmetry is the
+  single most load-bearing fact Phase 50 inherits, so it is written into 49-01's task text verbatim rather
+  than left for the executor to trip over. Three plans written and committed: 49-01 (wave 1, SC1/SC2,
+  ASM-based ground truth + `49-VERDICT.md`), 49-02 (wave 1, SC3/SC4, the `isSuspend` wiring + the
+  differential test) and 49-03 (wave 2, CLOSING, both-legs blanket gate + gate evidence + the SUSPEND-01
+  bookkeeping call). 49-01 and 49-02 share no files, hence the same wave, each carrying the standing note
+  that genuine concurrency needs separate worktrees and `GRADLE_USER_HOME`. Only 49-03 may touch
+  REQUIREMENTS/ROADMAP/STATE, and its guards are attribution-filtered (`git log --grep` over the phase's
+  own commits, a second `$BK` anchor so the planning commit's own ROADMAP edit cannot false-fail the
+  no-premature-bookkeeping check, `|| true` on every `grep -c`, and no wildcarded git pathspecs) per the
+  lessons Phases 46/47/48 paid for. SC4 is written as an explicitly two-sided, measured criterion: the IR
+  front-end sees `kotlin.coroutines.SuspendFunction1` and the metadata front-end sees `kotlin/Function2`
+  for the same `suspend (Int) -> String` parameter, both unrefused and both wrong in different ways, and
+  49-03 is explicitly forbidden from rendering an SC4 verdict that claims they behave identically.
+  ROADMAP.md hand-edited (Phase 49's `**Plans**: TBD` replaced with the real 3-plan/2-wave list, Progress
+  row `0/TBD | Not started` -> `0/3 | In Progress` with column widths byte-checked against rows 47/48, and
+  the stale `not yet started` clause in the Execution-order paragraph corrected) and STATE.md hand-edited
+  here — never via a `gsd-tools` state/roadmap-mutating subcommand, per this project's standing rule.
+  NEXT STEP: `/gsd:execute-phase 49`.
+
+  Previously: 2026-09-22 — Executed plan 47-03 (CLOSING, autonomous, 3 tasks) top to bottom, closing
   Phase 47 and moving SPEED-04 from Pending to Validated. Task 1 (`52912d2e`, test) proved the frozen
   boundary from git rather than asserting it, with every number attribution-filtered to Phase 47's OWN
   commits (`git log --grep`) so that Phase 48's two concurrent commits in `7f19de51..HEAD` (`bb33170e`,
