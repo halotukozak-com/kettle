@@ -1,0 +1,209 @@
+48-03 Task 2 — SC4: a second byte-identical invocation in each kept gate worktree genuinely REUSES the entry
+
+Measured: 2026-09-23T13:04:10Z
+Git HEAD sha: afa632a7 (48-03 Task 1's evidence commit; the worktrees themselves are detached at 89022e80,
+  the sha Task 1's gate ran)
+Base sha: d6ae7b49
+Gradle: 9.6.1 · Java: openjdk 21.0.10 2026-01-20 (OpenJDK Runtime Environment Homebrew)
+Wall clock (both legs, concurrent): 00:52:22  (3142 s; start 2026-09-23T12:11:48Z, end 2026-09-23T13:04:10Z)
+
+## ROADMAP SC4 (verbatim)
+
+Quoted word-for-word from `.planning/ROADMAP.md`, `### Phase 48: Configuration-Cache Full-Gate Fix
+(SPEED-05)`, **Success Criteria** item 4:
+
+    4. A second consecutive real invocation of the same gate genuinely reuses the configuration cache
+       (`Reusing configuration cache.` in the log, not a rejected-and-rebuilt entry) — closing SC4's own
+       unresolved FAIL from Phase 45.
+
+## Before (cited, not re-measured)
+
+Quoted from `.planning/phases/45-test-execution-speedups-flake-fix-junit5-parallel-configuration-cache/45-GATE-EVIDENCE.md`,
+its `## Machine-readable` block (line 391):
+
+    CC-RUN2-REUSED-CACHE: no
+
+Phase 45's second consecutive build did not print `Reusing configuration cache.` — the entry was rebuilt
+rather than reused, and SC4 was left an unresolved FAIL.
+
+## Why not simply run the gate twice
+
+Gradle stores its configuration-cache entry **project-locally**, under
+`<projectDir>/.gradle/configuration-cache` — confirmed on disk below, in each kept worktree. But
+`scripts/blanket-gate.sh:154-163` (`setup_worktree`) runs `git worktree remove --force` + `rm -rf` +
+`git worktree prune` + `git worktree add` on EVERY invocation, so a second run of the gate begins in a
+brand-new, empty directory with no entry in it and necessarily prints
+`Calculating task graph as no cached configuration is available`. That miss would measure the harness's
+worktree lifecycle, not the fix — it is exactly the false negative `48-RESEARCH.md` §Common Pitfalls,
+Pitfall 3 ("SC4's literal invocation cannot show reuse unless the worktree is kept") names. The only shape
+in which this repo's gate harness can demonstrate reuse at all is the one used here: run the gate once with
+`KETTLE_GATE_KEEP_WORKTREES=1`, then re-issue the identical per-leg Gradle command inside the kept worktree
+with the same `GRADLE_USER_HOME`. `scripts/blanket-gate.sh` was therefore NOT re-invoked for this task.
+
+## Invocation parity
+
+Run 1 is Task 1's gate leg; its argument set is quoted from the gate's own `args=` line in
+`.gate-worktrees/logs/summary.txt`, and its shape from `scripts/blanket-gate.sh:180-186`. Run 2 is this
+task, issued by hand.
+
+| | run 1 (gate, Task 1) | run 2 (this task) |
+|---|---|---|
+| tasks + args, lts | `check --rerun-tasks --configuration-cache -PscalaTestVersion=3.3.8 --max-workers=5` | `check --rerun-tasks --configuration-cache -PscalaTestVersion=3.3.8 --max-workers=5` |
+| tasks + args, latest | `check --rerun-tasks --configuration-cache -PscalaTestVersion=3.9.0 --max-workers=5` | `check --rerun-tasks --configuration-cache -PscalaTestVersion=3.9.0 --max-workers=5` |
+| working dir, lts | `.gate-worktrees/lts` | `.gate-worktrees/lts` (the SAME directory, never recreated) |
+| working dir, latest | `.gate-worktrees/latest` | `.gate-worktrees/latest` (the SAME directory, never recreated) |
+| `GRADLE_USER_HOME`, lts | `.gate-worktrees/gradle-home-lts` | `.gate-worktrees/gradle-home-lts` |
+| `GRADLE_USER_HOME`, latest | `.gate-worktrees/gradle-home-latest` | `.gate-worktrees/gradle-home-latest` |
+| other env | none (the script sets only `GRADLE_USER_HOME`) | none |
+
+The two argument sets are identical: nothing added, nothing removed, nothing reordered. In particular
+`--rerun-tasks` is carried by both — plan 45-03 recorded it as a start parameter that participates in the
+configuration-cache key, so dropping it on run 2 would itself have forced a miss — `--console=plain` was NOT
+added, and `--max-workers=5` was read out of the gate's own `args=` line (via `GATE-MAX-WORKERS` in
+`evidence/48-03-blanket-gate.txt`) rather than recomputed from `ncpu/2`. The `-PscalaTestVersion` values
+were read from `gradle.properties` (`kettleScalaLtsVersion=3.3.8`, `kettleScalaLatestVersion=3.9.0`), the
+same source the script reads.
+
+Run 2's literal command, both legs launched concurrently and then `wait`-ed, as the gate itself does:
+
+    ( cd "$R/.gate-worktrees/lts" && GRADLE_USER_HOME="$R/.gate-worktrees/gradle-home-lts" \
+        ./gradlew check --rerun-tasks --configuration-cache -PscalaTestVersion="3.3.8" \
+        --max-workers="5" ) > "$R/.gate-worktrees/logs/lts-run2.log" 2>&1 &
+    ( cd "$R/.gate-worktrees/latest" && GRADLE_USER_HOME="$R/.gate-worktrees/gradle-home-latest" \
+        ./gradlew check --rerun-tasks --configuration-cache -PscalaTestVersion="3.9.0" \
+        --max-workers="5" ) > "$R/.gate-worktrees/logs/latest-run2.log" 2>&1 &
+
+## On-disk entry before run 2
+
+The entry Task 1's gate run stored was still present in each kept worktree immediately before run 2:
+
+    $ ls -la .gate-worktrees/lts/.gradle/configuration-cache
+    drwxr-xr-x@ 19 bartlomiejkozak  staff  608 Sep 22 19:55 6b68b003-0cca-48bf-be2c-d71ef4e16f64
+    -rw-r--r--@  1 bartlomiejkozak  staff   17 Sep 22 20:51 configuration-cache.lock
+    drwx------@  3 bartlomiejkozak  staff   96 Sep 22 19:55 esgncx2uuf03436txcrmy6bxa
+    -rw-r--r--@  1 bartlomiejkozak  staff    0 Sep 22 20:51 gc.properties
+
+    $ ls -la .gate-worktrees/latest/.gradle/configuration-cache
+    drwxr-xr-x@ 19 bartlomiejkozak  staff  608 Sep 22 19:55 ba16d3a5-08ab-4434-b67b-be6632ad0ec1
+    drwx------@  3 bartlomiejkozak  staff   96 Sep 22 19:55 borvk2v3w9kj1g5m5l3kdvx70
+    -rw-r--r--@  1 bartlomiejkozak  staff   17 Sep 22 20:52 configuration-cache.lock
+    -rw-r--r--@  1 bartlomiejkozak  staff    0 Sep 22 20:52 gc.properties
+
+    $ du -sh .gate-worktrees/{lts,latest}/.gradle/configuration-cache
+    500K  .gate-worktrees/lts/.gradle/configuration-cache
+    500K  .gate-worktrees/latest/.gradle/configuration-cache
+
+Both directories carry a Sep 22 19:55 entry id — written by Task 1's gate run, not by anything since.
+
+## Run 2 — lts
+
+`.gate-worktrees/logs/lts-run2.log`, first line, verbatim and in context:
+
+    1: Reusing configuration cache.
+    2: > Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+    3: > Task :kettle-compiler-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+
+and the run's own close, verbatim:
+
+    2913: Configuration cache entry reused.
+
+    [Incubating] Problems report is available at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts/build/reports/problems/problems-report.html
+
+    BUILD SUCCESSFUL in 51m 29s
+    124 actionable tasks: 124 executed
+    Configuration cache entry reused.
+
+Zero occurrences of `no cached configuration is available`, zero
+`Configuration cache entry discarded`, zero `problems … storing the configuration cache`, zero
+`is incompatible with the configuration cache`. Exit status 0. Executed 124 of 124 actionable tasks, so the
+build really ran end to end rather than short-circuiting — the reuse claim rests on a completed run, not on
+a first-line grep.
+
+## Run 2 — latest
+
+`.gate-worktrees/logs/latest-run2.log`, first line, verbatim and in context:
+
+    1: Reusing configuration cache.
+    2: > Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+    3: > Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+
+and the run's own close, verbatim:
+
+    2929: Configuration cache entry reused.
+
+    [Incubating] Problems report is available at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest/build/reports/problems/problems-report.html
+
+    BUILD SUCCESSFUL in 52m 21s
+    124 actionable tasks: 124 executed
+    Configuration cache entry reused.
+
+Same zero counts as the lts leg. Exit status 0. Executed 124 of 124 actionable tasks.
+
+## Discarded runs
+
+One discarded attempt, recorded in full.
+
+**Attempt 1 (start 2026-09-23T11:05:38Z, end 2026-09-23T12:09:46Z, 3848 s, `lts-exit=1 latest-exit=1`).**
+Byte-identical command, same kept worktrees, same `GRADLE_USER_HOME`s. Its configuration-cache behaviour
+was already exactly what SC4 asks for — both legs printed `Reusing configuration cache.` on line 2 and
+`Configuration cache entry reused.` at the close, with zero `no cached configuration is available`, zero
+discarded entries and zero storing problems — but both legs then reported `BUILD FAILED` on the SAME single
+test:
+
+    ConsumerTransformCachingTest > a dependency jar content-hash change re-runs the transform for that jar(Path, Path, Path, Path) FAILED
+    63 tests completed, 1 failed
+    > Task :kettle-gradle-plugin:test FAILED
+
+The JUnit XML shows zero assertion failures. The sole exception is
+`org.junit.platform.commons.JUnitException: Failed to close extension context`, caused by
+`java.io.IOException: Failed to delete temp directory /var/folders/.../junit-6675098883063451280. The
+following paths could not be deleted … <root>, caches, caches/9.6.1`, with suppressed
+`DirectoryNotEmptyException`s on each. That is a `@TempDir` TEARDOWN race: this test's own nested Gradle
+TestKit daemon (spawned by its `GradleRunner.withTestKitDir(gradleUserHome)` into an isolated `@TempDir`
+Gradle user home) was still holding `caches/9.6.1` open when JUnit tried to delete the directory. It is a
+tracked, pre-existing, concurrency-and-memory-pressure artifact of running two full `check` legs at once,
+diagnosed identically three times before in this repo's own records:
+`.planning/milestones/v1.2-phases/23-.../23-GATE-EVIDENCE.md:377`,
+`.planning/milestones/v1.3-phases/27-sbt-delivery/27-GATE-EVIDENCE.md:272-273` (re-ran the class in
+isolation: `BUILD SUCCESSFUL`, all 4 green) and
+`.planning/phases/44-.../evidence/44-03-blanket-gate-run.txt:215` (diagnostic single-leg re-run: all 4
+methods PASSED). It is not a Kettle regression and has no connection to the configuration cache — this
+plan's own `<important_context>` classifies exactly this ("daemon or project-lock contention can still kill
+a leg. That is a retry, never a finding"). Both attempt-1 logs are preserved unmodified at
+`.gate-worktrees/logs/{lts,latest}-run2-attempt1-discarded.log`.
+
+Mitigation applied before attempt 2, matching Phase 27's diagnosis of the same flake: killed 10 orphaned
+`sbt.color=false` server JVMs left parentless (`ppid=1`) by earlier test runs, and removed 41 stale
+`junit-*` directories under `$TMPDIR`. No Gradle daemon was stopped and no argument was changed — attempt 2
+ran the same byte-identical command in the same worktrees, and reused the same entry (the discarded run
+closed with `Configuration cache entry reused.`, so the stored entry survived it intact; the `ls` output
+under `## On-disk entry before run 2` was taken before attempt 1 and the same entry ids are still present
+after attempt 2).
+
+## Machine-readable
+
+REUSE-METHOD: kept-worktree-second-invocation
+REUSE-ARGS-IDENTICAL: yes
+REUSE-GRADLE-HOME-IDENTICAL: yes
+REUSE-WORKTREE-IDENTICAL: yes
+CC-RUN2-REUSED-CACHE-LTS: yes
+CC-RUN2-REUSED-CACHE-LATEST: yes
+CC-RUN2-NOCACHE-MESSAGES-LTS: 0
+CC-RUN2-NOCACHE-MESSAGES-LATEST: 0
+CC-RUN2-DISCARDED-LTS: 0
+CC-RUN2-DISCARDED-LATEST: 0
+CC-RUN2-PROBLEMS-LTS: 0
+CC-RUN2-PROBLEMS-LATEST: 0
+CC-RUN2-EXIT-LTS: 0
+CC-RUN2-EXIT-LATEST: 0
+CC-RUN2-EXECUTED-LTS: 124
+CC-RUN2-EXECUTED-LATEST: 124
+CC-RUN2-WALL-CLOCK-SECONDS: 3142
+
+## Verdict: PASS
+
+All sixteen gating values hold: all three `REUSE-*-IDENTICAL` are `yes`, both
+`CC-RUN2-REUSED-CACHE-*` are `yes`, both `CC-RUN2-NOCACHE-MESSAGES-*`, `CC-RUN2-DISCARDED-*`,
+`CC-RUN2-PROBLEMS-*` and `CC-RUN2-EXIT-*` are `0`, and both legs executed 124 of 124 actionable tasks under
+a 3142 s concurrent wall clock. Phase 45's `CC-RUN2-REUSED-CACHE: no` is answered on both legs by a real,
+completed, byte-identical second invocation that reused the stored entry instead of rebuilding it.
