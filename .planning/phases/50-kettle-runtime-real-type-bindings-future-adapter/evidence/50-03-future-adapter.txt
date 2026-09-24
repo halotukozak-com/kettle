@@ -1,0 +1,103 @@
+50-03: FutureContinuation, the Future adapter over the raw CPS protocol
+========================================================================
+
+## Tests (latest, scala 3.9.0, -PscalaTestVersion=3.9.0)
+
+dev.kettle.runtime.FutureContinuationOutcomesTest: 5/5, 0 failures, 0 errors
+  - implements the real kotlin Continuation interface(): PASS
+  - synchronous success completes before callSuspend returns(): PASS
+  - synchronous throw fails the future with the original exception(): PASS
+  - suspension then success on another thread(): PASS
+  - suspension then failure on another thread(): PASS
+
+dev.kettle.runtime.DoubleResumeWithTest: 5/5, 0 failures, 0 errors
+  - a compiled callee resuming twice keeps the first outcome and logs once(): PASS
+  - success then failure from a background thread(): PASS
+  - failure then success keeps the failure(): PASS
+  - resuming and also returning a value keeps the resumed value(): PASS
+  - a single resume logs nothing(): PASS
+
+dev.kettle.runtime.CoroutineSuspendedIdentityTest: 5/5, 0 failures, 0 errors (regression, unaffected by this plan)
+
+## Tests (LTS, scala 3.3.8, default -- also the leg exercised by `:kettle-runtime:check`)
+
+dev.kettle.runtime.FutureContinuationOutcomesTest: 5/5, 0 failures, 0 errors
+  - implements the real kotlin Continuation interface(): PASS (0.0s)
+  - synchronous success completes before callSuspend returns(): PASS (0.003s)
+  - synchronous throw fails the future with the original exception(): PASS (0.001s)
+  - suspension then success on another thread(): PASS (0.004s)
+  - suspension then failure on another thread(): PASS (0.008s)
+
+dev.kettle.runtime.DoubleResumeWithTest: 5/5, 0 failures, 0 errors
+  - a compiled callee resuming twice keeps the first outcome and logs once(): PASS (0.014s)
+  - success then failure from a background thread(): PASS (0.004s)
+  - failure then success keeps the failure(): PASS (0.009s)
+  - resuming and also returning a value keeps the resumed value(): PASS (0.161s)
+  - a single resume logs nothing(): PASS (0.002s)
+
+dev.kettle.runtime.CoroutineSuspendedIdentityTest: 5/5, 0 failures, 0 errors
+  - sentinel is the object IntrinsicsKt getCOROUTINE_SUSPENDED returns(): PASS (0.001s)
+  - sentinel is stable across reads(): PASS (0.001s)
+  - a genuinely suspending compiled function returns the bound sentinel(): PASS (0.009s)
+  - a synchronously completing compiled function does not return the sentinel(): PASS (0.013s)
+  - matching uses reference identity, not equals(): PASS (0.027s)
+
+Module total on LTS via `./gradlew :kettle-runtime:check --rerun-tasks`: 15/15 tests, 0 failures, 0 errors.
+`checkRuntimePurity` stays green -- no new dependency, no project dependency.
+
+## Bytecode
+
+`javap -p -cp kettle-runtime/build/classes/scala/main dev.kettle.runtime.FutureContinuation`:
+
+```
+Compiled from "FutureContinuation.scala"
+public final class dev.kettle.runtime.FutureContinuation<T> implements kotlin.coroutines.Continuation<T> {
+  private final scala.concurrent.Promise<T> promise;
+  public dev.kettle.runtime.FutureContinuation();
+  public scala.concurrent.Future<T> future();
+  public kotlin.coroutines.CoroutineContext getContext();
+  public void resumeWith(java.lang.Object);
+  public void dev$kettle$runtime$FutureContinuation$$complete(scala.util.Try<T>);
+  public static <T> scala.concurrent.Future<T> callSuspend(scala.Function1<kotlin.coroutines.Continuation<T>, java.lang.Object>);
+}
+```
+
+Confirms: the class genuinely `implements kotlin.coroutines.Continuation<T>` (not a reimplementation), the real
+erased interface method `resumeWith(java.lang.Object)` (not a `kotlin.Result` parameter -- `Result` is an inline
+class and this signature is the JVM's actual, unmangled shape), and a `public static` `callSuspend` forwarder
+taking a `scala.Function1<Continuation<T>, Object>`.
+
+Source-level checks against `FutureContinuation.scala`:
+- contains `tryComplete`: yes (1 occurrence)
+- contains `promise.success(`, `promise.failure(`, `promise.complete(`, `System.err`, or `kotlinx`: none found
+
+## Logged warnings
+
+Captured from a verbose run of `DoubleResumeWithTest` (`java.util.logging`'s default console handler surfaces
+records at WARNING and above):
+
+```
+WARNING: continuation already completed; ignoring second outcome Failure(java.lang.RuntimeException: second)
+WARNING: continuation already completed; ignoring second outcome Success(1)
+WARNING: continuation already completed; ignoring second outcome Success(2)
+```
+
+(The compiled-callee test's second outcome -- `Failure(java.lang.RuntimeException: second)` -- produces the
+same message text as the "success then failure" test's second outcome, so it does not appear as a distinct
+line above; `WarningCapture`'s own per-test record count, asserted in the test itself, is what actually pins
+"exactly one WARNING" per test, not this console grep.)
+
+## Machine-readable
+
+ADAPTER-IMPLEMENTS-REAL-CONTINUATION: yes
+ADAPTER-RESUMEWITH-ERASED-OBJECT: yes
+OUTCOMES-TESTS-LTS: 5/5
+OUTCOMES-TESTS-LATEST: 5/5
+DOUBLE-RESUME-TESTS-LTS: 5/5
+DOUBLE-RESUME-TESTS-LATEST: 5/5
+OUTCOME-SYNC-SUCCESS: PASS
+OUTCOME-SYNC-THROW: PASS
+OUTCOME-ASYNC-SUCCESS: PASS
+OUTCOME-ASYNC-FAILURE: PASS
+DOUBLE-RESUME-COMPILED-CALLEE: PASS
+MODULE-TESTS-LTS: 15/15
