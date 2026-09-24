@@ -1,0 +1,99 @@
+Phase 50 Plan 02 -- Continuation/CoroutineSuspended binding, measured 2026-09-24
+
+## Direct form (measured)
+
+Re-measured this plan's own deviation from 50-RESEARCH.md Pattern 3 by writing
+`CoroutineSuspended.scala` temporarily with `val instance: CoroutineSuspended =
+IntrinsicsKt.getCOROUTINE_SUSPENDED()` and running `./gradlew :kettle-runtime:compileScala`:
+
+```
+[Error] .../kettle-runtime/src/main/scala/dev/kettle/runtime/CoroutineSuspended.scala:8:51:
+value getCOROUTINE_SUSPENDED is not a member of object kotlin.coroutines.intrinsics.IntrinsicsKt
+one error found
+```
+
+This matches 50-RESEARCH.md Pattern 3's failure and 49-VERDICT.md SC2's finding: the public facade
+`IntrinsicsKt` inherits `getCOROUTINE_SUSPENDED` from the package-private `IntrinsicsKt__IntrinsicsKt`;
+scalac does not expose static members inherited from a Java superclass, so the direct call form does not
+compile. The temporary file was replaced with the real `MethodHandles.publicLookup().findStatic` binding
+before any test ran.
+
+## Tests (LTS)
+
+`./gradlew :kettle-runtime:test --rerun-tasks --tests 'dev.kettle.runtime.CoroutineSuspendedIdentityTest'`
+on the default LTS leg (`kettleScalaLtsVersion=3.3.8`): BUILD SUCCESSFUL.
+
+`kettle-runtime/build/test-results/test/TEST-dev.kettle.runtime.CoroutineSuspendedIdentityTest.xml`:
+```
+tests="5" skipped="0" failures="0" errors="0"
+```
+All 5 cases green: sentinel-is-the-real-accessor-result, sentinel-stable-across-reads,
+genuinely-suspending-function-returns-the-sentinel, synchronously-completing-function-does-not,
+matching-uses-reference-identity-not-equals.
+
+One Task 1 test bug found and fixed en route (Rule 1): the "does not return the sentinel" case originally
+asserted `assertSame(42, result)` -- reference identity on independently-boxed `Integer`s is not
+guaranteed even though 42 is within the JDK's Integer cache range, and indeed failed on the first GREEN
+run (`expected: Integer@66c92293<42> but was: Integer@332796d3<42>`). The behavior spec only requires
+"returns boxed 42" (equality), not identity, so the assertion was changed to `assertEquals(42, result)`.
+
+## Tests (latest)
+
+`./gradlew :kettle-runtime:test --rerun-tasks -PscalaTestVersion=3.9.0 --tests
+'dev.kettle.runtime.CoroutineSuspendedIdentityTest'`: BUILD SUCCESSFUL.
+
+`kettle-runtime/build/test-results/test/TEST-dev.kettle.runtime.CoroutineSuspendedIdentityTest.xml`:
+```
+tests="5" skipped="0" failures="0" errors="0"
+```
+
+Build re-run a final time on the default LTS leg afterward (`./gradlew :kettle-runtime:test --rerun-tasks
+--tests 'dev.kettle.runtime.CoroutineSuspendedIdentityTest'`, again 5/5 green) so `build/` is left on the
+LTS leg for the class-file/bytecode checks below.
+
+## Class files
+
+`kettle-runtime/build/classes/scala/main/dev/kettle/runtime`:
+```
+Continuation$package$.class
+Continuation$package.class
+Continuation$package.tasty
+CoroutineSuspended$package$.class
+CoroutineSuspended$package$CoroutineSuspended$.class
+CoroutineSuspended$package.class
+CoroutineSuspended$package.tasty
+```
+No `Continuation.class` (it is a pure type alias, erased at compile time -- no reimplemented interface).
+No `CoroutineSuspended.class` (the opaque type has no separate nominal class file -- only the package
+object's own classes exist, matching an `opaque type` erased to its underlying representation).
+
+## Bytecode
+
+`javap -c -p -constants -cp kettle-runtime/build/classes/scala/main
+'dev.kettle.runtime.CoroutineSuspended$package$CoroutineSuspended$'`, filtered to the load-bearing lines:
+```
+      13: ldc           #34                 // class kotlin/coroutines/intrinsics/IntrinsicsKt
+      15: ldc           #36                 // String getCOROUTINE_SUSPENDED
+      22: invokevirtual #46                 // Method java/lang/invoke/MethodHandles$Lookup.findStatic:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/MethodHandle;
+       5: if_acmpne     12
+```
+`findStatic` is called against the class literal `kotlin/coroutines/intrinsics/IntrinsicsKt` with the
+string `getCOROUTINE_SUSPENDED` -- the exact symbolic reference 49-VERDICT.md SC2 names. `unapply`
+compiles to `if_acmpne`, the JVM reference-comparison instruction `eq` produces -- proof the matcher uses
+identity, not `equals()` (which would compile to an `invokevirtual`/`invokeinterface` call instead).
+
+`javap -c -p -cp kettle-runtime/build/classes/kotlin/test dev.kettle.runtime.CoroutineSuspendedIdentityTest`,
+occurrences of `kotlin/coroutines/intrinsics/IntrinsicsKt.getCOROUTINE_SUSPENDED`: 1 (the test's own
+`COROUTINE_SUSPENDED` property read in the first test case, confirming Kotlin compiles that property read
+to the same `invokestatic` accessor SC2 names).
+
+## Machine-readable
+
+SENTINEL-DIRECT-FORM-COMPILES: no
+SENTINEL-BINDING-ROUTE: publicLookup-findStatic
+SENTINEL-IDENTITY-TESTS-LTS: 5/5
+SENTINEL-IDENTITY-TESTS-LATEST: 5/5
+NO-REIMPLEMENTED-CONTINUATION: yes
+NO-NOMINAL-SENTINEL-CLASS: yes
+SENTINEL-UNAPPLY-USES-IF_ACMP: yes
+TEST-INVOKESTATIC-GETCOROUTINE_SUSPENDED-COUNT: 1
