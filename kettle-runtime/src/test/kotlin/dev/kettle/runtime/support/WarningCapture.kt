@@ -8,7 +8,7 @@ import java.util.logging.Logger
 
 // Holds a strong reference to the logger: java.util.logging keeps loggers only weakly.
 class WarningCapture : AutoCloseable {
-    private val logger = Logger.getLogger(FutureContinuation::class.java.name)
+    private val logger = Logger.getLogger(classOf<FutureContinuation<*>>().name)
     val records: MutableList<LogRecord> = Collections.synchronizedList(mutableListOf())
     private val handler =
         object : Handler() {

@@ -7,6 +7,10 @@ import kotlin.coroutines.Continuation
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
+inline fun <reified T> classOf(): Class<T> = T::class.java
+
+inline fun <reified T : Any> primitiveClassOf(): Class<T> = T::class.javaPrimitiveType!!
+
 // Calls a compiled suspend function the way a derived facade does: static call, trailing Continuation.
 // invokeWithArguments rethrows the callee's exception as-is (Method.invoke would wrap it).
 object SuspendFixture {
@@ -19,7 +23,7 @@ object SuspendFixture {
         MethodHandles.publicLookup().findStatic(
             facade,
             name,
-            MethodType.methodType(Any::class.java, arrayOf(*params, Continuation::class.java)),
+            MethodType.methodType(classOf<Any>(), arrayOf(*params, classOf<Continuation<*>>())),
         )
 }
 
