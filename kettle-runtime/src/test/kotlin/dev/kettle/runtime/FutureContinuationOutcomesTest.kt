@@ -1,7 +1,6 @@
 package dev.kettle.runtime
 
 import dev.kettle.runtime.support.SuspendFixture
-import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
@@ -43,7 +42,7 @@ class FutureContinuationOutcomesTest {
     @Test
     fun `synchronous throw fails the future with the original exception`() {
         val handle = SuspendFixture.handle("syncThrow")
-        val future = assertDoesNotThrow { callFixture<Int>(handle) }
+        val future = callFixture<Int>(handle)
         assertTrue(future.isCompleted())
         val thrown = assertThrows(IllegalStateException::class.java) { await(future) }
         assertEquals("boom", thrown.message)

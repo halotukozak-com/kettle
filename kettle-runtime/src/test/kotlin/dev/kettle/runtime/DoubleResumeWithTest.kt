@@ -2,7 +2,6 @@ package dev.kettle.runtime
 
 import dev.kettle.runtime.support.SuspendFixture
 import dev.kettle.runtime.support.WarningCapture
-import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -91,11 +90,9 @@ class DoubleResumeWithTest {
     fun `resuming and also returning a value keeps the resumed value`() {
         WarningCapture().use { capture ->
             val future =
-                assertDoesNotThrow {
-                    FutureContinuation.callSuspend<Int> { c: Continuation<Int> ->
-                        c.resumeWith(Result.success(1))
-                        2
-                    }
+                FutureContinuation.callSuspend<Int> { c: Continuation<Int> ->
+                    c.resumeWith(Result.success(1))
+                    2
                 }
             assertEquals(1, await(future))
             assertEquals(1, capture.records.size)
