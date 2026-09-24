@@ -1,0 +1,285 @@
+package dev.kettle.emitter.classfile
+
+import dev.kettle.model.scala3.Scala3ClassDef
+import dev.kettle.model.scala3.Scala3DefDef
+import dev.kettle.model.scala3.Scala3Param
+import dev.kettle.model.scala3.Scala3SourceUnit
+import dev.kettle.model.scala3.Scala3TypeRef
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Opcodes
+import java.nio.file.Files
+import java.nio.file.Path
+
+/**
+ * A class/interface's own suspend member, abstract or concrete, gets a verify-only
+ * [RuntimeBackingKind.SUSPEND_FORWARD] spec against its own real root class -- never a facade, never a
+ * write. See [RuntimeBackingSpec.suspendForwarders] and [SuspendRuntimeBacking].
+ */
+class ClassMemberSuspendRuntimeBackingTest {
+    private val pkg = "kettle.sample"
+
+    private fun writeClass(tmp: Path, internalName: String, bytes: ByteArray): Path {
+        val file = tmp.resolve("$internalName.class")
+        Files.createDirectories(file.parent)
+        Files.write(file, bytes)
+        return file
+    }
+
+    private fun writeSidecar(tmp: Path, spec: RuntimeBackingSpec): Path {
+        val file = tmp.resolve("${spec.rootInternalName}.${spec.kind.name.lowercase()}.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
+        Files.createDirectories(file.parent)
+        Files.write(file, RuntimeBackingSpec.render(spec).toByteArray())
+        return file
+    }
+
+    /** `kettle/sample/Counter`, an instance method `answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;`. */
+    private fun counterBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Counter", null, "java/lang/Object", null)
+        val answer = cw.visitMethod(
+            Opcodes.ACC_PUBLIC,
+            "answer",
+            "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            null,
+            null,
+        )
+        answer.visitCode()
+        answer.visitLdcInsn("x")
+        answer.visitInsn(Opcodes.ARETURN)
+        answer.visitMaxs(0, 0)
+        answer.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    private fun answerDef(): Scala3DefDef = Scala3DefDef(
+        name = "answer",
+        returnType = Scala3TypeRef.INT,
+        trailingUsingParam = Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
+        isSuspend = true,
+        jvmOwnerIsStatic = false,
+    )
+
+    @Test
+    fun `allFor gives a plain class with a concrete suspend member one SUSPEND_FORWARD spec on its own root`() {
+        val plainDef = Scala3DefDef(name = "size", returnType = Scala3TypeRef.INT, jvmOwnerIsStatic = false)
+        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "Counter", classParent = Scala3TypeRef.OBJECT, methods = listOf(answerDef(), plainDef))
+        val unit = Scala3SourceUnit(pkg, "Counter", classDef)
+
+        val specs = RuntimeBackingSpec.allFor(unit)
+        val spec = specs.single()
+        assertEquals(RuntimeBackingKind.SUSPEND_FORWARD, spec.kind)
+        assertEquals("kettle/sample/Counter", spec.rootInternalName)
+        assertEquals("", spec.moduleInternalName)
+
+        val forwarder = spec.suspendForwarders.single()
+        assertEquals("answer", forwarder.name)
+        assertEquals("answer", forwarder.hostName)
+        assertEquals("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;", forwarder.descriptor)
+        assertEquals(forwarder.descriptor, forwarder.hostDescriptor)
+        assertEquals("kettle/sample/Counter", forwarder.hostInternalName)
+        assertEquals(false, forwarder.hostIsStatic)
+        assertEquals(RuntimeBackingSpec.HostNameResolution.EXACT, forwarder.hostNameResolution)
+    }
+
+    @Test
+    fun `a trait's abstract and default suspend members are BOTH included`() {
+        val countDef = Scala3DefDef(
+            name = "count",
+            returnType = Scala3TypeRef.INT,
+            trailingUsingParam = Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
+            isSuspend = true,
+            isAbstract = true,
+            jvmOwnerIsStatic = false,
+        )
+        val greetDef = Scala3DefDef(
+            name = "greet",
+            returnType = Scala3TypeRef.STRING,
+            params = listOf(Scala3Param("name", Scala3TypeRef.STRING)),
+            trailingUsingParam = Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
+            isSuspend = true,
+            jvmOwnerIsStatic = false,
+        )
+        val classDef = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "UserDao",
+            isTrait = true,
+            methods = listOf(countDef, greetDef),
+        )
+        val unit = Scala3SourceUnit(pkg, "UserDao", classDef)
+
+        val spec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.SUSPEND_FORWARD }
+        assertEquals(listOf("count", "greet"), spec.suspendForwarders.map { it.name })
+        assertEquals(
+            "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            spec.suspendForwarders.single { it.name == "count" }.descriptor,
+        )
+        assertEquals(
+            "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            spec.suspendForwarders.single { it.name == "greet" }.descriptor,
+        )
+    }
+
+    @Test
+    fun `a class with no suspend member gets no SUSPEND_FORWARD spec`() {
+        val plainDef = Scala3DefDef(name = "size", returnType = Scala3TypeRef.INT, jvmOwnerIsStatic = false)
+        val classDef = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "Widget",
+            classParent = Scala3TypeRef.OBJECT,
+            methods = listOf(plainDef),
+        )
+        val unit = Scala3SourceUnit(pkg, "Widget", classDef)
+
+        assertTrue(RuntimeBackingSpec.allFor(unit).none { it.kind == RuntimeBackingKind.SUSPEND_FORWARD })
+    }
+
+    @Test
+    fun `the pass verifies a matching real root class, reports it verified, and leaves the bytes untouched`(
+        @TempDir tmp: Path,
+    ) {
+        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "Counter", classParent = Scala3TypeRef.OBJECT, methods = listOf(answerDef()))
+        val unit = Scala3SourceUnit(pkg, "Counter", classDef)
+        val spec = RuntimeBackingSpec.allFor(unit).single()
+
+        val classBytes = counterBytes()
+        val classFile = writeClass(tmp, "kettle/sample/Counter", classBytes)
+        val sidecar = writeSidecar(tmp, spec)
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        assertTrue(report.backed.isEmpty(), "unexpected backed: ${report.backed}")
+        assertEquals(
+            listOf("kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+            report.verified,
+        )
+        assertTrue(Files.readAllBytes(classFile).contentEquals(classBytes))
+        assertTrue(Files.notExists(sidecar))
+    }
+
+    @Test
+    fun `a descriptor mismatch is a located skip, never a crash, never a write`(@TempDir tmp: Path) {
+        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "Counter", classParent = Scala3TypeRef.OBJECT, methods = listOf(answerDef()))
+        val unit = Scala3SourceUnit(pkg, "Counter", classDef)
+        val spec = RuntimeBackingSpec.allFor(unit).single()
+
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Counter", null, "java/lang/Object", null)
+        val answer = cw.visitMethod(Opcodes.ACC_PUBLIC, "answer", "()Ljava/lang/Object;", null, null)
+        answer.visitCode()
+        answer.visitLdcInsn("x")
+        answer.visitInsn(Opcodes.ARETURN)
+        answer.visitMaxs(0, 0)
+        answer.visitEnd()
+        cw.visitEnd()
+        val classBytes = cw.toByteArray()
+
+        val classFile = writeClass(tmp, "kettle/sample/Counter", classBytes)
+        writeSidecar(tmp, spec)
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertEquals(1, report.skipped.size, "skips were: ${report.skipped}")
+        val reason = report.skipped.single()
+        assertTrue(reason.contains("suspend forwarder"), "reason was: $reason")
+        assertTrue(
+            reason.contains("kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+            "reason was: $reason",
+        )
+        assertTrue(report.verified.isEmpty())
+        assertTrue(Files.readAllBytes(classFile).contentEquals(classBytes))
+    }
+
+    @Test
+    fun `a static host method where an instance member is expected is a located skip`(@TempDir tmp: Path) {
+        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "Counter", classParent = Scala3TypeRef.OBJECT, methods = listOf(answerDef()))
+        val unit = Scala3SourceUnit(pkg, "Counter", classDef)
+        val spec = RuntimeBackingSpec.allFor(unit).single()
+
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Counter", null, "java/lang/Object", null)
+        val answer = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+            "answer",
+            "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            null,
+            null,
+        )
+        answer.visitCode()
+        answer.visitLdcInsn("x")
+        answer.visitInsn(Opcodes.ARETURN)
+        answer.visitMaxs(0, 0)
+        answer.visitEnd()
+        cw.visitEnd()
+        val classBytes = cw.toByteArray()
+
+        writeClass(tmp, "kettle/sample/Counter", classBytes)
+        writeSidecar(tmp, spec)
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertEquals(1, report.skipped.size, "skips were: ${report.skipped}")
+        assertTrue(report.skipped.single().contains("an instance method"), "reason was: ${report.skipped.single()}")
+    }
+
+    @Test
+    fun `an abstract interface member is verified from its declaration alone`(@TempDir tmp: Path) {
+        val countDef = Scala3DefDef(
+            name = "count",
+            returnType = Scala3TypeRef.INT,
+            trailingUsingParam = Scala3Param("\$completion", Scala3TypeRef.continuation(Scala3TypeRef.INT)),
+            isSuspend = true,
+            isAbstract = true,
+            jvmOwnerIsStatic = false,
+        )
+        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "UserDao", isTrait = true, methods = listOf(countDef))
+        val unit = Scala3SourceUnit(pkg, "UserDao", classDef)
+        val spec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.SUSPEND_FORWARD }
+
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT,
+            "kettle/sample/UserDao",
+            null,
+            "java/lang/Object",
+            null,
+        )
+        val count = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT,
+            "count",
+            "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            null,
+            null,
+        )
+        count.visitEnd()
+        cw.visitEnd()
+        val classBytes = cw.toByteArray()
+
+        writeClass(tmp, "kettle/sample/UserDao", classBytes)
+        writeSidecar(tmp, spec.copy(rootInternalName = "kettle/sample/UserDao"))
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
+        assertEquals(
+            listOf("kettle/sample/UserDao.count(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+            report.verified,
+        )
+    }
+
+    @Test
+    fun `a SUSPEND_FORWARD spec with suspendForwarders round-trips through the sidecar`() {
+        val classDef = Scala3ClassDef(packageName = pkg, simpleName = "Counter", classParent = Scala3TypeRef.OBJECT, methods = listOf(answerDef()))
+        val unit = Scala3SourceUnit(pkg, "Counter", classDef)
+        val spec = RuntimeBackingSpec.allFor(unit).single()
+
+        val parsed = RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec))
+        assertEquals(spec, parsed)
+    }
+}
