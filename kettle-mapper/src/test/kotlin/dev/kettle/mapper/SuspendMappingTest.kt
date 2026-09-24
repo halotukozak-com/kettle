@@ -20,8 +20,11 @@ private const val PKG = "kettle.sample"
 private val INT_REF = KTypeRef("kotlin", "Int")
 private val STRING_REF = KTypeRef("kotlin", "String")
 private val UNIT_REF = KTypeRef("kotlin", "Unit")
+private val DOUBLE_REF = KTypeRef("kotlin", "Double")
 private val LOGGER_REF = KTypeRef(PKG, "Logger")
 private val T_REF = KTypeRef.typeParameter("T")
+private val METERS_REF =
+    KTypeRef(PKG, "Meters", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Double"))
 
 /**
  * SUSPEND-02 coverage at the MAPPER level ONLY (51-02): hand-built [KModule] fixtures run straight through
@@ -199,5 +202,46 @@ class SuspendMappingTest {
         assertEquals(listOf("x"), method.params.map { it.name })
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.trailingUsingParam?.type)
         assertTrue(method.isSuspend)
+    }
+
+    /**
+     * SUSPEND-04 negative control (53-03): [KFunctionDecl.map] is the SAME call site for top-level, object,
+     * AND class/interface members ([KotlinToScala3Mapper.mapClassDef]'s `functions.flatMap { it.map(...) }`),
+     * so the existing `isSuspend && valueClassMangledHost` refusal (51-02) already fires here too -- re-measured
+     * on a class-body member rather than assumed from the top-level/extension precedent.
+     */
+    @Test
+    fun `a suspend class member taking a value class is refused with SUSPEND_VALUE_CLASS_COMPOUNDING, and the class keeps its other members`() {
+        val lengthSuspend = KFunctionDecl(
+            "lengthSuspend",
+            DOUBLE_REF,
+            valueParameters = listOf(KValueParam("m", METERS_REF)),
+            isSuspend = true,
+        )
+        val ok = KFunctionDecl("ok", INT_REF, isSuspend = true)
+        val track = KClassDecl(PKG, "Track", KDeclKind.CLASS, functions = listOf(lengthSuspend, ok))
+        val file = KFileDecl(PKG, "Suspend.kt", classes = listOf(track))
+        val result = mapModule(KModule(listOf(file)))
+
+        val unsupported = result.unsupported.single()
+        assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
+        assertTrue(unsupported.render().contains("lengthSuspend"))
+        val methods = result.units.single { it.unit.classDef?.simpleName == "Track" }.unit.classDef!!.methods
+        assertEquals(listOf("ok"), methods.map { it.name })
+    }
+
+    @Test
+    fun `a suspend interface member returning a value class is refused the same way`() {
+        val lengthSuspend = KFunctionDecl("lengthSuspend", METERS_REF, isSuspend = true)
+        val ok = KFunctionDecl("ok", INT_REF, isSuspend = true)
+        val track = KClassDecl(PKG, "Track", KDeclKind.INTERFACE, functions = listOf(lengthSuspend, ok))
+        val file = KFileDecl(PKG, "Suspend.kt", classes = listOf(track))
+        val result = mapModule(KModule(listOf(file)))
+
+        val unsupported = result.unsupported.single()
+        assertEquals(UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING, unsupported.construct)
+        assertTrue(unsupported.render().contains("lengthSuspend"))
+        val methods = result.units.single { it.unit.classDef?.simpleName == "Track" }.unit.classDef!!.methods
+        assertEquals(listOf("ok"), methods.map { it.name })
     }
 }

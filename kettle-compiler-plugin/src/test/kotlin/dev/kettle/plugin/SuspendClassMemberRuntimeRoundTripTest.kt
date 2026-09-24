@@ -6,6 +6,7 @@ import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -123,6 +124,23 @@ class SuspendClassMemberRuntimeRoundTripTest {
                     Thread({ gate.awaitOpen(); cont.resume("cached-later:" + key + "@" + Thread.currentThread().name) }, "kettle-resumer").start()
                 }
                 override fun describe(): String = "cached"
+            }
+        """
+
+        // SUSPEND-04 negative control (53-03 Task 1), measured not assumed: a class-body suspend member
+        // taking a @JvmInline value class parameter, plus its non-suspend twin -- kept separate from the
+        // clean FIXTURE_SOURCE above so `out.kettleWarnings.isEmpty()` (asserted by `run`) stays meaningful.
+        //language=kotlin
+        const val VALUE_CLASS_MEMBER_FIXTURE_SOURCE = """
+            package kettle.sample
+
+            @JvmInline
+            value class Meters(val value: Double)
+
+            class Track {
+                fun lengthPlusOne(m: Meters): Double = m.value + 1.0
+                suspend fun lengthPlusOneSuspend(m: Meters): Double = m.value + 1.0
+                suspend fun ok(): Int = 1
             }
         """
 
@@ -921,5 +939,82 @@ class SuspendClassMemberRuntimeRoundTripTest {
             """.trimIndent(),
         )
         assertEquals("cached", result)
+    }
+
+    /**
+     * SUSPEND-04 value-class class-member edge (53-03 Task 1), MEASURED, not assumed from `51-RESEARCH.md`'s
+     * argument: `suspend fun lengthPlusOneSuspend(m: Meters): Double`, a class-body suspend member taking a
+     * `@JvmInline value class` parameter. [KotlinToScala3Mapper.mapClassDef]'s own `functions.flatMap { it.map
+     * (...) }` is the SAME call site the existing top-level/extension `SUSPEND_VALUE_CLASS_COMPOUNDING`
+     * refusal (51-02) already guards inside `KFunctionDecl.map` -- there is no member-specific bypass. Outcome
+     * A (per this plan's own classification): refused with a located warning naming
+     * `lengthPlusOneSuspend`, tracked `SUSPEND-02`, no runtime-backing skip, no verified entry, and a real
+     * consumer call site fails to resolve. The non-suspend twin `lengthPlusOne` is recorded as-is (kotlinc
+     * compiles it fine, real ASM confirms its mangled `lengthPlusOne-<hash>` host method) -- not asserted
+     * working end-to-end, since `Meters`'s own synthetic constructor is private off a real `Track` receiver
+     * and constructing one is outside this edge's own scope. No `src/main` change.
+     */
+    @Test
+    fun `value-class class member -- a suspend member taking a value class is refused, its non-suspend twin compiles`(
+        @TempDir tmp: Path,
+    ) {
+        val out = fixture(tmp, VALUE_CLASS_MEMBER_FIXTURE_SOURCE)
+        val warning = out.kettleWarnings.singleOrNull { it.contains("lengthPlusOneSuspend") }
+        assertTrue(
+            warning != null,
+            "expected a Kettle warning naming lengthPlusOneSuspend (SUSPEND_VALUE_CLASS_COMPOUNDING); got: ${out.kettleWarnings}",
+        )
+        assertTrue(
+            warning!!.contains("SUSPEND-02"),
+            "expected the warning to be tracked as SUSPEND-02; got: $warning",
+        )
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.none { it.contains("lengthPlusOneSuspend") },
+            "expected NO runtime-backing skip for lengthPlusOneSuspend -- refused up front at the mapper " +
+                "level; skips were: ${out.attribution.runtimeBacking.skipped}",
+        )
+        assertTrue(
+            out.attribution.runtimeBacking.verified.none { it.contains("lengthPlusOneSuspend") },
+            "expected NO verified entry for lengthPlusOneSuspend; verified were: ${out.attribution.runtimeBacking.verified}",
+        )
+
+        // The non-suspend twin is recorded as-is, not asserted broken: kotlinc's own real host class carries
+        // a real, mangled lengthPlusOne-<hash> method for it.
+        val trackShape = compiledClasses(out.classesDir)["kettle/sample/Track"]
+        val lengthPlusOneEntry = trackShape?.methods?.keys?.singleOrNull { it.startsWith("lengthPlusOne-") }
+        assertTrue(
+            lengthPlusOneEntry != null,
+            "expected kotlinc's real host class to carry a mangled lengthPlusOne-<hash> method; methods " +
+                "were: ${trackShape?.methods?.keys}",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("MissingLengthPlusOneSuspend"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "MissingLengthPlusOneSuspend.scala" to
+                    //language=Scala
+                    """
+                    package kettle.consumer.suspend
+                    import kettle.sample.Track
+
+                    object MissingLengthPlusOneSuspend:
+                      def run: String =
+                        val t = new Track()
+                        t.lengthPlusOneSuspend(???).toString
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar, kettleRuntimeJar),
+            options = emptyList(),
+        )
+        assertFalse(
+            compiled.success,
+            "expected lengthPlusOneSuspend to be absent from the derived Track facade (call site must fail " +
+                "to resolve):\n" + compiled.output,
+        )
+        assertTrue(
+            compiled.output.contains("lengthPlusOneSuspend"),
+            "expected the diagnostic to name lengthPlusOneSuspend:\n" + compiled.output,
+        )
     }
 }
