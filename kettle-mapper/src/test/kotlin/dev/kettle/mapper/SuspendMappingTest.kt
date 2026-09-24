@@ -153,4 +153,51 @@ class SuspendMappingTest {
         assertEquals(2, methods.size)
         assertTrue(methods.none { it.isSuspend })
     }
+
+    /** SUSPEND-03: a suspend extension function composes receiverParam and the trailing Continuation on one def. */
+    @Test
+    fun `a suspend extension function maps receiverParam and trailingUsingParam together on one def`() {
+        val fn = KFunctionDecl(
+            "doubledSuspend",
+            INT_REF,
+            extensionReceiver = KValueParam("self", INT_REF),
+            isSuspend = true,
+        )
+        val file = KFileDecl(PKG, "Suspend.kt", topLevelFunctions = listOf(fn))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        val method = result.units.single().unit.objectDef!!.methods.single()
+        assertTrue(method.isSuspend)
+        assertTrue(method.isExtension)
+        assertEquals("self", method.receiverParam?.name)
+        assertEquals(Scala3TypeRef.INT, method.receiverParam?.type)
+        assertTrue(method.params.isEmpty())
+        assertEquals("\$completion", method.trailingUsingParam?.name)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.trailingUsingParam?.type)
+        assertEquals(Scala3TypeRef.INT, method.returnType)
+    }
+
+    /** The mapper-produced analogue of VarargOverloadDisambiguationSuspendTest's hand-built `described` def. */
+    @Test
+    fun `a suspend extension function with a leading context param and own params keeps all three clauses`() {
+        val fn = KFunctionDecl(
+            "described",
+            STRING_REF,
+            valueParameters = listOf(KValueParam("x", INT_REF)),
+            extensionReceiver = KValueParam("self", STRING_REF),
+            contextParameters = listOf(KValueParam("logger", LOGGER_REF)),
+            isSuspend = true,
+        )
+        val file = KFileDecl(PKG, "Suspend.kt", topLevelFunctions = listOf(fn))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        val method = result.units.single().unit.objectDef!!.methods.single()
+        assertEquals(listOf("logger"), method.contextParams.map { it.name })
+        assertEquals("self", method.receiverParam?.name)
+        assertEquals(listOf("x"), method.params.map { it.name })
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.trailingUsingParam?.type)
+        assertTrue(method.isSuspend)
+    }
 }
