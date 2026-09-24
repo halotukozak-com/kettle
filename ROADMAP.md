@@ -369,7 +369,14 @@ to fall out of the base mapping for free.
      JVM overload resolution alone.
   2. Both overloads are proven independently callable from real Scala code, executed on a real JVM, each
      returning its own correct result.
-**Plans**: TBD
+**Plans**: 3 plans across 3 waves
+- [ ] 54-01-PLAN.md — Wave 0 below the pipeline: mapper-unit pair survival (incl. the `overloadKey` collision
+  regression for `tally(List<String>)`/`suspend tally(List<Int>)`) and AstDecoder proof over Kettle's own
+  emitted TASTY (two DEFDEFs per name, GIVEN/ORtype split, distinct descriptors, scalac accepts both)
+- [ ] 54-02-PLAN.md — Real pipeline: pinned-kotlinc ground truth, SC1 signed-name TASTY inspection of the real
+  derived facade, IR-vs-metadata front-end differential, Continuation-param edge case measured (A/B/C), SC2
+  real-JVM execution of both members of every pair on both CPS outcomes
+- [ ] 54-03-PLAN.md — CLOSING: clean six-module gate, 54-GATE-EVIDENCE.md, SUSPEND-05 bookkeeping by hand
 
 #### Phase 55: Milestone Acceptance — Real End-to-End Proof
 **Goal**: A real, purpose-built, honestly-labeled Kotlin fixture is compiled, derived, and called from real
@@ -457,7 +464,7 @@ plans, SUSPEND-04 Validated; Phase 54 is next, not yet started).
 | 51. Suspend ABI Construction — Base Mapping           | v1.7      | 4/4            | Complete    | 2026-09-24 |
 | 52. Suspend Extension Functions                       | v1.7      | 2/2            | Complete    | 2026-09-24 |
 | 53. Suspend Class/Interface Members                   | v1.7      | 3/3            | Complete    | 2026-09-24 |
-| 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 0/TBD          | Not started | -          |
+| 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 0/3            | Planned     | -          |
 | 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
