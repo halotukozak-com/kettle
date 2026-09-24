@@ -1,8 +1,51 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.7
-milestone_name: Suspend Function Support (Phase 50 closed, SUSPEND-06/07 Validated; Phase 51 in progress, 51-03/4 plans done)
-status: "51-03 EXECUTED 2026-09-24 (wave 3 of 4, depends_on 51-01/51-02) -- gives suspend forwarding its own
+milestone_name: Suspend Function Support (Phase 51 closed, SUSPEND-02 Validated; Phase 52 next)
+status: "PHASE 51 CLOSED 2026-09-24 -- 4/4 plans complete (51-01, 51-02, 51-03, 51-04), all four ROADMAP
+  success criteria measured PASS, SUSPEND-02 Validated. This closes the PHASE, not the milestone: v1.7 has
+  seven phases (49-55) and four remain unstarted; Phase 52 is next. SC1 PASS: a derived Scala 3 facade for a
+  plain top-level `suspend fun` carries a trailing `using Continuation[T]` parameter and a `T |
+  CoroutineSuspended`-shaped return type in its pickled TASTY (51-01's `UnionReturnTypeShapeAcceptanceTest`
+  4/4, `TrailingUsingClauseGroundTruthTest` 2/2, 51-02's `SuspendMappingTest` 8/8, all re-run clean), and this
+  plan's own end-to-end `SuspendAbiConstructionAcceptanceTest` re-confirms the SAME shape through a real
+  kotlinc -> Kettle plugin -> real scalac -> real JVM pipeline. SC2 PASS: `RuntimeBackingKind.SUSPEND_FORWARD`
+  reads the real post-lowering descriptor via ASM and fails loud on mismatch (51-03's `SuspendRuntimeBackingTest`
+  6/6, re-run clean) -- this plan's own Task 2 independently re-confirmed the exact \"fails loud, a located
+  skip\" behavior on a genuine, newly-measured real-fixture mismatch (suspend+value-class, see SC4). SC3
+  PASS: `suspend fun answer(): Int` returns 42 on a real JVM via `kettle-runtime`'s own
+  `FutureContinuation.callSuspend` adapter -- this project's own named highest-probability regression class
+  (forced-boxing/erasure-descriptor mismatch) closed by real execution, not typechecking; the
+  primitive-vs-reference-return differential (`answer()`/`greetString()`) and a non-zero-arity case
+  (`triple(x)`) all PASS too. Measured (not assumed): an arity-0 suspend function's own empty ordinary-params
+  clause still needs an explicit `()` before the trailing `(using c)` -- `answer(using c)` alone fails real
+  scalac (\"Missing arguments\"). SC4 PASS, all three compounding scenarios independently measured: suspend +
+  context-param (`greetSuspend`, a leading `using` clause PLUS the trailing suspend continuation on the SAME
+  function) PROVEN CORRECT via real execution (`\"hello bob\"`); suspend + default-argument's 51-02
+  mapper-unit-level `SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING` refusal CONFIRMED to reach a real end-to-end
+  compile (a located `Kettle:` warning naming `greetDefault`/SUSPEND-02, the function simply ABSENT from the
+  derived facade); suspend + value-class-parameter (`addMeter`) MEASURED FIRST with no refusal -- a real,
+  located runtime-backing skip (`SuspendRuntimeBacking.verify`'s EXACT host-name lookup cannot find kotlinc's
+  own value-class-mangled host method name), a genuine suspend-value-class-specific failure, so ONE new,
+  named refusal was added (`UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING`, mirroring
+  `SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING`'s own precedent exactly) rather than shipping a signature with no
+  working forwarder behind it. The closing gate re-ran `:kettle-model:test :kettle-mapper:test
+  :kettle-tasty-emitter:test :kettle-compiler-plugin:test --rerun-tasks` genuinely clean (not cache-reused,
+  28/28 tasks executed): 139/262/522/478 tests, 0 failures/errors/skipped across all four modules.
+  `51-GATE-EVIDENCE.md` records all four SC verdicts with real, quoted evidence, a frozen-boundary scope proof
+  (every one of this phase's files sits under `kettle-model/`, `kettle-mapper/`, `kettle-tasty-emitter/`,
+  `kettle-compiler-plugin/`, or `.planning/`; zero `REQUIREMENTS.md` edits by plans 51-01/02/03), and three
+  new findings (the `answer()(using c)` call-shape measurement, `SuspendRuntimeBacking.verify`'s EXACT-only
+  lookup gap, suspend+context-param composing with zero special-casing). Disclosed, external, unrelated
+  interference: a live IntelliJ Scala-compile-server process was observed mid-session lightly modifying
+  several `kettle-runtime` test files (the same phenomenon `50-GATE-EVIDENCE.md` already documented) -- left
+  untouched, unstaged, not committed by this plan. All three planning files (`REQUIREMENTS.md`/`ROADMAP.md`/
+  `STATE.md`) hand-edited, exactly SUSPEND-02 touched, no `gsd-tools` state/roadmap/requirements-mutating
+  subcommand invoked anywhere in this plan's execution. NEXT STEP: `/gsd:plan-phase 52` (Suspend Extension
+  Functions, SUSPEND-03 -- composes EXT-01/02's receiver-as-leading-parameter mechanism with this phase's new
+  trailing `Continuation` `using` parameter).
+
+  Previously: 51-03 EXECUTED 2026-09-24 (wave 3 of 4, depends_on 51-01/51-02) -- gives suspend forwarding its own
   explicitly-named `RuntimeBackingKind.SUSPEND_FORWARD` (SC2), while genuinely MEASURING first (Task 1, a real
   hand-built isSuspend/trailingUsingParam Scala3DefDef routed through the then-unmodified
   `RuntimeBackingSpec.allFor` -> `ModuleFacadeRuntimeBacking.apply` pipeline) whether the pre-existing ordinary
