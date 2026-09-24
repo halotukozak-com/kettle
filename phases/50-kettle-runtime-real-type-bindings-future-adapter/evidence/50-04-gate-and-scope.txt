@@ -1,0 +1,337 @@
+50-04: kettle-runtime measured from clean on both Scala legs, whole-build configuration proven with the
+new module, and this phase's reach computed from git. Tools: Gradle 9.6.1, Java 21, Kotlin 2.4.0 (pinned),
+Scala 3 matrix LTS 3.3.8 / latest 3.9.0 (from gradle.properties).
+
+`git status --porcelain` before this run showed only the pre-existing, unrelated untracked
+`.planning/phases/49-ground-truth-spike-suspend-detection/49-VERIFICATION.md` -- left untouched throughout.
+
+## Latest leg
+
+```
+./gradlew :kettle-runtime:clean :kettle-runtime:build --rerun-tasks -PscalaTestVersion=3.9.0
+```
+
+Full task list: `checkRuntimePurity`, `clean`, `processResources` NO-SOURCE, `compileKotlin` NO-SOURCE,
+`processTestResources` NO-SOURCE, `compileJava` NO-SOURCE, `compileScala`, `classes`, `jar`, `assemble`,
+`compileTestKotlin`, `compileTestJava` NO-SOURCE, `compileTestScala` NO-SOURCE, `testClasses`, `test`,
+`check`, `build`. Result: `BUILD SUCCESSFUL in 13s`, 6 actionable tasks executed, configuration cache
+entry stored.
+
+Per-class JUnit XML (`kettle-runtime/build/test-results/test/TEST-*.xml`, read before the LTS leg
+overwrote them):
+
+```
+TEST-dev.kettle.runtime.CoroutineSuspendedIdentityTest.xml   tests="5" skipped="0" failures="0" errors="0"
+TEST-dev.kettle.runtime.DoubleResumeWithTest.xml             tests="5" skipped="0" failures="0" errors="0"
+TEST-dev.kettle.runtime.FutureContinuationOutcomesTest.xml   tests="5" skipped="0" failures="0" errors="0"
+```
+
+`FutureContinuationOutcomesTest` testcases (all present, no `<failure>`/`<error>` child -> PASS):
+
+```
+synchronous success completes before callSuspend returns()
+suspension then failure on another thread()
+synchronous throw fails the future with the original exception()
+implements the real kotlin Continuation interface()
+suspension then success on another thread()
+```
+
+-> `OUTCOME-SYNC-SUCCESS` PASS ("synchronous success completes before callSuspend returns()"),
+`OUTCOME-SYNC-THROW` PASS ("synchronous throw fails the future with the original exception()"),
+`OUTCOME-ASYNC-FAILURE` PASS ("suspension then failure on another thread()") -- all present on the
+latest leg.
+
+## LTS leg
+
+```
+./gradlew :kettle-runtime:clean :kettle-runtime:build --rerun-tasks
+```
+
+Same full task list as the latest leg (config-cache entry for `scalaTestVersion=3.9.0` could not be
+reused since the property changed back to the LTS default). Result: `BUILD SUCCESSFUL in 17s`, 6
+actionable tasks executed, configuration cache entry stored. `build/` now holds this LTS leg's own
+compiled output for the Step 3 bytecode checks below.
+
+Per-class JUnit XML:
+
+```
+TEST-dev.kettle.runtime.CoroutineSuspendedIdentityTest.xml   tests="5" skipped="0" failures="0" errors="0"
+TEST-dev.kettle.runtime.DoubleResumeWithTest.xml             tests="5" skipped="0" failures="0" errors="0"
+TEST-dev.kettle.runtime.FutureContinuationOutcomesTest.xml   tests="5" skipped="0" failures="0" errors="0"
+```
+
+Same five `FutureContinuationOutcomesTest` testcases, same all-PASS result, on this leg too ->
+`OUTCOME-SYNC-SUCCESS`/`OUTCOME-SYNC-THROW`/`OUTCOME-ASYNC-FAILURE` all PASS on the LTS leg as well.
+
+## Whole-build dry runs
+
+```
+./gradlew check --dry-run
+```
+`BUILD SUCCESSFUL in 3s`, configuration cache entry stored -- every project in the repo (including the
+newly-included `kettle-runtime`) configures.
+
+```
+grep -c ':kettle-runtime:checkRuntimePurity' 50-04-check-dry.log
+```
+-> `1` (the task appears exactly once in the whole-build `check` dry-run task graph).
+
+```
+./gradlew build --dry-run -PscalaTestVersion=3.9.0
+```
+`BUILD SUCCESSFUL in 3s`, configuration cache entry stored -- whole-build `build` graph (superset of
+`check`) also configures cleanly with the latest Scala leg selected.
+
+## Dependencies
+
+```
+for c in compileClasspath runtimeClasspath testCompileClasspath testRuntimeClasspath; do
+  ./gradlew -q :kettle-runtime:dependencies --configuration $c | grep -c kotlinx-coroutines || true
+done
+```
+```
+compileClasspath: 0
+runtimeClasspath: 0
+testCompileClasspath: 0
+testRuntimeClasspath: 0
+```
+-> `COROUTINES-HITS-TOTAL: 0` -- zero `kotlinx-coroutines` anywhere on any of the module's own four
+classpaths.
+
+```
+grep -c 'project(":' kettle-runtime/build.gradle.kts || true
+```
+-> `RUNTIME-PROJECT-DEPS: 0` -- the build file declares no `project(...)` dependency at all.
+
+## Bytecode
+
+```
+C=kettle-runtime/build/classes/scala/main
+ls "$C/dev/kettle/runtime"
+```
+```
+Continuation$package$.class
+Continuation$package.class
+Continuation$package.tasty
+CoroutineSuspended$package$.class
+CoroutineSuspended$package$CoroutineSuspended$.class
+CoroutineSuspended$package.class
+CoroutineSuspended$package.tasty
+FutureContinuation$.class
+FutureContinuation.class
+FutureContinuation.tasty
+```
+No `Continuation.class` at all -- `Continuation[T]` compiles to nothing but the containing package
+object's own class files; it is a pure type alias, never a reimplemented class.
+
+```
+javap -c -p -constants -cp "$C" 'dev.kettle.runtime.CoroutineSuspended$package$CoroutineSuspended$' \
+  | grep -E 'IntrinsicsKt|getCOROUTINE_SUSPENDED|findStatic|if_acmp'
+```
+```
+      13: ldc           #36                 // class kotlin/coroutines/intrinsics/IntrinsicsKt
+      15: ldc           #38                 // String getCOROUTINE_SUSPENDED
+      22: invokevirtual #48                 // Method java/lang/invoke/MethodHandles$Lookup.findStatic:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/MethodHandle;
+       5: if_acmpne     12
+```
+The singleton is reached via `MethodHandles.Lookup.findStatic` against the class literal
+`kotlin/coroutines/intrinsics/IntrinsicsKt` and the string constant `getCOROUTINE_SUSPENDED` ->
+`SENTINEL-VIA-INTRINSICSKT-ACCESSOR: yes`. `unapply` compiles to `if_acmpne` (JVM reference comparison,
+not `invokevirtual ...equals`) -> `SENTINEL-UNAPPLY-USES-IF_ACMP: yes`.
+
+```
+javap -p -cp "$C" dev.kettle.runtime.FutureContinuation
+```
+```
+Compiled from "FutureContinuation.scala"
+public final class dev.kettle.runtime.FutureContinuation<T> implements kotlin.coroutines.Continuation<T> {
+  private final scala.concurrent.Promise<T> promise;
+  public dev.kettle.runtime.FutureContinuation();
+  public scala.concurrent.Future<T> future();
+  public kotlin.coroutines.CoroutineContext getContext();
+  public void resumeWith(java.lang.Object);
+  public void dev$kettle$runtime$FutureContinuation$$complete(scala.util.Try<T>);
+  public static <T> scala.concurrent.Future<T> callSuspend(scala.Function1<kotlin.coroutines.Continuation<T>, java.lang.Object>);
+}
+```
+`FutureContinuation<T>` genuinely `implements kotlin.coroutines.Continuation<T>` -- the real JDK/kotlin-
+stdlib interface, not a reimplemented class -> `NO-REIMPLEMENTED-CONTINUATION: yes`,
+`ADAPTER-IMPLEMENTS-REAL-CONTINUATION: yes`.
+
+## Version-literal guard
+
+Script body copied verbatim from `.github/workflows/ci.yml`'s "Assert no Kotlin or Scala 3 version
+literal is hardcoded outside gradle.properties" step, run in this repo:
+
+```
+KOTLIN=$(grep -E '^kettleKotlinVersion=' gradle.properties | cut -d= -f2)
+LTS=$(grep -E '^kettleScalaLtsVersion=' gradle.properties | cut -d= -f2)
+LATEST=$(grep -E '^kettleScalaLatestVersion=' gradle.properties | cut -d= -f2)
+OFFENDERS=$(grep -rnF -e "$KOTLIN" -e "$LTS" -e "$LATEST" \
+  settings.gradle.kts build.gradle.kts gradle/libs.versions.toml \
+  .github/workflows/ci.yml kettle-*/build.gradle.kts \
+  | grep -v '^gradle/libs.versions.toml:.*\(tastyCore\|kotlinMetadataJvm\|tastyQuery\)' || true)
+if [ -n "$OFFENDERS" ]; then exit 1; fi
+```
+Exit code `0`, `OFFENDERS` empty -- `kettle-runtime/build.gradle.kts` (matched by the `kettle-*/
+build.gradle.kts` glob) contains no hardcoded Kotlin/Scala 3 version literal; it reads both via
+`findProperty(...)`, per 50-01's own key-decisions. -> `VERSION-LITERAL-GUARD: PASS`.
+
+## Scope proof
+
+Run under real `bash` (this machine's interactive shell is `zsh`, which does not word-split an unquoted
+`for c in $VAR` loop the way this script's `bash`-authored commands assume -- confirmed by a first,
+failed zsh attempt that tried to `git show` a single argument containing all commit hashes joined by
+literal newlines; re-run under `bash <<'SCRIPT' ... SCRIPT` fixed it, no `git clean`, no wildcarded
+pathspec used anywhere below).
+
+```
+BASE=fceda99c80b21afa3215f688e1374682f894b15b
+PHASE_RE='^[a-z]+\((50|50-0[1-4]|phase-50)\):'
+PLAN_RE='^[a-z]+\(50-0[1-3]\):'
+git log --format='%h %s' -E --grep="$PHASE_RE" "$BASE"..HEAD
+```
+```
+f1e932a3 docs(50-03): complete Future adapter (FutureContinuation) plan
+b9a7e2bb docs(50-03): record the Future adapter test and bytecode evidence
+d044d523 feat(50-03): add FutureContinuation, the Future adapter over the raw CPS protocol
+ca16d991 test(50-03): add failing CPS-outcome and double-resumeWith tests for FutureContinuation
+9a132206 docs(50-02): complete Continuation/CoroutineSuspended binding plan
+dc686aff docs(50-02): record the sentinel binding measurements
+1cf6a2f1 feat(50-02): bind Continuation and COROUTINE_SUSPENDED to the real kotlin-stdlib types
+a52b57f4 test(50-02): add suspend fixtures and a failing COROUTINE_SUSPENDED identity test
+7101c6d8 docs(50-01): complete kettle-runtime build spike plan
+b97a9472 docs(50-01): record the purity guard's clean run and both violation runs
+aeeaa18e build(50-01): add checkRuntimePurity guard to kettle-runtime check
+ec90600a docs(50-01): record the kettle-runtime build spike
+07c1e49e build(50-01): add kettle-runtime module with the scala plugin and a Ping smoke test
+df13adac docs(50): apply plan-checker fixes to Phase 50 plans
+ee87847e docs(50): create phase plan
+```
+
+```
+PHASE_COMMITS=$(git log --format=%H -E --grep="$PHASE_RE" "$BASE"..HEAD)
+PHASE_FILES=$(for c in $PHASE_COMMITS; do git show --name-only --format= "$c"; done | sort -u)
+printf '%s\n' "$PHASE_FILES"
+```
+```
+.planning/ROADMAP.md
+.planning/STATE.md
+.planning/phases/50-kettle-runtime-real-type-bindings-future-adapter/50-01-PLAN.md
+.planning/phases/50-kettle-runtime-real-type-bindings-future-adapter/50-01-SUMMARY.md
+.planning/phases/50-kettle-runtime-real-type-bindings-future-adapter/50-02-PLAN.md
+.planning/phases/50-kettle-runtime-real-type-bindings-future-adapter/50-02-SUMMARY.md
+.planning/phases/50-kettle-runtime-real-type-bindings-future-adapter/50-03-PLAN.md
+.planning/phases/50-kettle-runtime-real-type-bindings-future-adapter/50-03-SUMMARY.md
+.planning/phases/50-kettle-runtime-real-type-bindings-future-adapter/50-04-PLAN.md
+.planning/phases/50-kettle-runtime-real-type-bindings-future-adapter/50-VALIDATION.md
+.planning/phases/50-kettle-runtime-real-type-bindings-future-adapter/evidence/50-01-build-spike.txt
+.planning/phases/50-kettle-runtime-real-type-bindings-future-adapter/evidence/50-02-sentinel-binding.txt
+.planning/phases/50-kettle-runtime-real-type-bindings-future-adapter/evidence/50-03-future-adapter.txt
+kettle-runtime/build.gradle.kts
+kettle-runtime/src/main/scala/dev/kettle/runtime/Continuation.scala
+kettle-runtime/src/main/scala/dev/kettle/runtime/CoroutineSuspended.scala
+kettle-runtime/src/main/scala/dev/kettle/runtime/FutureContinuation.scala
+kettle-runtime/src/main/scala/dev/kettle/runtime/Ping.scala
+kettle-runtime/src/test/kotlin/dev/kettle/runtime/CoroutineSuspendedIdentityTest.kt
+kettle-runtime/src/test/kotlin/dev/kettle/runtime/DoubleResumeWithTest.kt
+kettle-runtime/src/test/kotlin/dev/kettle/runtime/FutureContinuationOutcomesTest.kt
+kettle-runtime/src/test/kotlin/dev/kettle/runtime/PingTest.kt
+kettle-runtime/src/test/kotlin/dev/kettle/runtime/fixture/SuspendFixture.kt
+kettle-runtime/src/test/kotlin/dev/kettle/runtime/support/RuntimeTestSupport.kt
+kettle-runtime/src/test/kotlin/dev/kettle/runtime/support/WarningCapture.kt
+settings.gradle.kts
+```
+(`Ping.scala`/`PingTest.kt` appear because `git show --name-only` lists every file a commit's diff
+touched across this phase's history, including 50-01's throwaway smoke pair later deleted by 50-02 --
+both are gone from the working tree today, confirmed by the Step 3 `ls` above showing no `Ping*.class`.)
+
+26 unique files touched by this phase's own 15 attributed commits, all under exactly three prefixes:
+`kettle-runtime/` (12 files), `.planning/` (13 files), and the single top-level `settings.gradle.kts`
+line -- zero files anywhere else in the repo, zero engine-module files.
+
+```
+SCOPE-PHASE-COMMIT-COUNT: 15
+SCOPE-PHASE-FILES: 26
+SCOPE-RUNTIME-MODULE-FILES: 12
+SCOPE-ENGINE-FILES: 0
+SCOPE-OTHER-MODULE-FILES: 0
+SCOPE-OUTSIDE-ALLOWED-FILES: 0
+```
+
+```
+PLAN_FILES=$(for c in $(git log --format=%H -E --grep="$PLAN_RE" "$BASE"..HEAD); do git show --name-only --format= "$c"; done | sort -u)
+SCOPE-REQUIREMENTS-EDITS-BY-PLANS-01-03: $(printf '%s\n' "$PLAN_FILES" | grep -c '^\.planning/REQUIREMENTS\.md$' || true)
+SCOPE-ROADMAP-STATE-EDITS-BY-PLANS-01-03: $(printf '%s\n' "$PLAN_FILES" | grep -cE '^\.planning/(ROADMAP|STATE)\.md$' || true)
+```
+```
+SCOPE-REQUIREMENTS-EDITS-BY-PLANS-01-03: 0
+SCOPE-ROADMAP-STATE-EDITS-BY-PLANS-01-03: 1
+```
+Zero of plans 50-01/02/03's own commits touched `REQUIREMENTS.md` (matches all three SUMMARY.md files'
+own explicit "REQUIREMENTS.md left untouched -- SUSPEND-0N stays Pending" key-decisions). The
+`ROADMAP-STATE` count of 1 is `.planning/STATE.md` only (`ROADMAP.md` is not in this attributed file
+set at all) -- each plan's own closing `docs(50-0N): complete ... plan` commit hand-edits `STATE.md`'s
+status block per this phase's own `important_context` instruction (confirmed individually below), which
+is disclosed, not a violation:
+
+```
+commit f1e932a3: docs(50-03): complete Future adapter (FutureContinuation) plan -> .planning/STATE.md
+commit 9a132206: docs(50-02): complete Continuation/CoroutineSuspended binding plan -> .planning/STATE.md
+commit 7101c6d8: docs(50-01): complete kettle-runtime build spike plan -> .planning/STATE.md
+```
+
+```
+git log --format='%h %s' "$BASE"..HEAD | grep -vE '\((50|50-0[1-4]|phase-50)\):' > 50-04-foreign.txt || true
+SCOPE-FOREIGN-COMMITS: $(grep -c . 50-04-foreign.txt || true)
+```
+```
+SCOPE-FOREIGN-COMMITS: 0
+```
+No other phase's commits share this range with Phase 50's.
+
+## Boundary observations
+
+`SCOPE-OUTSIDE-ALLOWED-FILES: 0` -- every file this phase's commits touched is under `kettle-runtime/`,
+`.planning/`, or is the single `settings.gradle.kts` include line, so this plan's own `important_context`
+reasoning for skipping the full both-legs `scripts/blanket-gate.sh` holds; no `## Blanket gate` section
+or `GATE-OVERALL` key is written below. `SCOPE-REQUIREMENTS-EDITS-BY-PLANS-01-03: 0` -- no earlier plan
+ticked SUSPEND-06/07 prematurely; all three (50-01, 50-02, 50-03) SUMMARY.md files independently record
+leaving `REQUIREMENTS.md` untouched by design, deferring the bookkeeping call to this plan. No other
+finding.
+
+## Machine-readable
+
+```
+BUILD-LTS: PASS
+BUILD-LATEST: PASS
+IDENTITY-TESTS-LTS: 5/5
+IDENTITY-TESTS-LATEST: 5/5
+OUTCOMES-TESTS-LTS: 5/5
+OUTCOMES-TESTS-LATEST: 5/5
+DOUBLE-RESUME-TESTS-LTS: 5/5
+DOUBLE-RESUME-TESTS-LATEST: 5/5
+OUTCOME-SYNC-SUCCESS: PASS
+OUTCOME-SYNC-THROW: PASS
+OUTCOME-ASYNC-FAILURE: PASS
+WHOLE-BUILD-CHECK-DRYRUN: PASS
+WHOLE-BUILD-BUILD-DRYRUN-LATEST: PASS
+DRYRUN-INCLUDES-RUNTIME-PURITY: yes
+PURITY: PASS
+COROUTINES-HITS-TOTAL: 0
+RUNTIME-PROJECT-DEPS: 0
+VERSION-LITERAL-GUARD: PASS
+SENTINEL-VIA-INTRINSICSKT-ACCESSOR: yes
+SENTINEL-UNAPPLY-USES-IF_ACMP: yes
+NO-REIMPLEMENTED-CONTINUATION: yes
+ADAPTER-IMPLEMENTS-REAL-CONTINUATION: yes
+SCOPE-PHASE-COMMIT-COUNT: 15
+SCOPE-PHASE-FILES: 26
+SCOPE-RUNTIME-MODULE-FILES: 12
+SCOPE-ENGINE-FILES: 0
+SCOPE-OTHER-MODULE-FILES: 0
+SCOPE-OUTSIDE-ALLOWED-FILES: 0
+SCOPE-REQUIREMENTS-EDITS-BY-PLANS-01-03: 0
+SCOPE-ROADMAP-STATE-EDITS-BY-PLANS-01-03: 1
+SCOPE-FOREIGN-COMMITS: 0
+```
