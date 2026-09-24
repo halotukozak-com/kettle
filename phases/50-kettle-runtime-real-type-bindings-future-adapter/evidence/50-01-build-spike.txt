@@ -1,0 +1,122 @@
+Wave 0 smoke-build spike for :kettle-runtime (2026-09-24)
+Repo: /Users/bartlomiejkozak/IdeaProjects/kettle, Gradle wrapper 9.6.1
+kettleScalaLtsVersion=3.3.8, kettleScalaLatestVersion=3.9.0, kettleKotlinVersion=2.4.0
+
+## RED
+
+`./gradlew :kettle-runtime:compileTestKotlin` with PingTest.kt present and Ping.scala absent:
+
+```
+> Task :kettle-runtime:compileTestKotlin
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-runtime/src/test/kotlin/dev/kettle/runtime/PingTest.kt:8:78 Unresolved reference 'Ping'.
+
+> Task :kettle-runtime:compileTestKotlin FAILED
+```
+
+Failed exactly as expected: unresolved reference to `Ping`. No plugin/toolchain resolution error.
+
+## Run 1 (store)
+
+`./gradlew :kettle-runtime:test` (Ping.scala present, LTS leg by default):
+
+```
+> Task :kettle-runtime:test
+
+PingTest > scala main is callable from a kotlin test() PASSED
+
+BUILD SUCCESSFUL in 8s
+4 actionable tasks: 3 executed, 1 from cache
+Configuration cache entry stored.
+```
+
+## Run 2 (reuse)
+
+`./gradlew :kettle-runtime:test` (identical invocation, no changes):
+
+```
+Reusing configuration cache.
+> Task :kettle-runtime:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-runtime:processResources NO-SOURCE
+> Task :kettle-runtime:processTestResources NO-SOURCE
+> Task :kettle-runtime:compileKotlin NO-SOURCE
+> Task :kettle-runtime:compileJava NO-SOURCE
+> Task :kettle-runtime:compileScala UP-TO-DATE
+> Task :kettle-runtime:classes UP-TO-DATE
+> Task :kettle-runtime:jar UP-TO-DATE
+> Task :kettle-runtime:compileTestKotlin UP-TO-DATE
+> Task :kettle-runtime:compileTestJava NO-SOURCE
+> Task :kettle-runtime:compileTestScala NO-SOURCE
+> Task :kettle-runtime:testClasses UP-TO-DATE
+> Task :kettle-runtime:test UP-TO-DATE
+
+BUILD SUCCESSFUL in 1s
+4 actionable tasks: 4 up-to-date
+Configuration cache entry reused.
+```
+
+`grep -c 'Reusing configuration cache' run2.log` = 1. Second run genuinely reused the stored entry.
+
+## Latest leg
+
+`./gradlew :kettle-runtime:test --rerun-tasks -PscalaTestVersion=3.9.0`:
+
+```
+Calculating task graph as configuration cache cannot be reused because Gradle property 'scalaTestVersion' has changed.
+> Task :kettle-runtime:compileScala
+> Task :kettle-runtime:test
+
+PingTest > scala main is callable from a kotlin test() PASSED
+
+BUILD SUCCESSFUL in 11s
+4 actionable tasks: 4 executed
+Configuration cache entry stored.
+```
+
+Test result XML (`kettle-runtime/build/test-results/test/*.xml`) right after this run:
+`tests="1" skipped="0" failures="0" errors="0"`
+
+## LTS leg
+
+`./gradlew :kettle-runtime:test --rerun-tasks` (no override, defaults to kettleScalaLtsVersion):
+
+```
+Calculating task graph as configuration cache cannot be reused because Gradle property 'scalaTestVersion' has changed.
+> Task :kettle-runtime:compileScala
+> Task :kettle-runtime:test
+
+PingTest > scala main is callable from a kotlin test() PASSED
+
+BUILD SUCCESSFUL in 10s
+4 actionable tasks: 4 executed
+Configuration cache entry stored.
+```
+
+Test result XML right after this run: `tests="1" skipped="0" failures="0" errors="0"`
+
+## Resolved Scala library
+
+`./gradlew :kettle-runtime:dependencies --configuration compileClasspath` (LTS leg, default):
+```
++--- org.scala-lang:scala3-library_3:3.3.8
+\--- org.jetbrains.kotlin:kotlin-stdlib:2.4.0
+```
+
+`./gradlew :kettle-runtime:dependencies --configuration compileClasspath -PscalaTestVersion=3.9.0` (latest leg):
+```
++--- org.scala-lang:scala3-library_3:3.9.0
+```
+
+`scalaVersion` extension property pulled `scala3-library_3` onto `compileClasspath` automatically on both
+legs, matching the planner's pre-flight finding. No manual `scala3-library_3` dependency line was added.
+
+## Machine-readable
+
+SPIKE-RED-UNRESOLVED-PING: yes
+SPIKE-PRIMARY-PATH: PASS
+SPIKE-CC-SECOND-RUN-REUSED: yes
+SPIKE-LTS-TESTS: 1
+SPIKE-LTS-FAILURES: 0
+SPIKE-LATEST-TESTS: 1
+SPIKE-LATEST-FAILURES: 0
+SPIKE-LTS-SCALA-LIBRARY: org.scala-lang:scala3-library_3:3.3.8
+SPIKE-LATEST-SCALA-LIBRARY: org.scala-lang:scala3-library_3:3.9.0
