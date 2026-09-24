@@ -15,8 +15,13 @@ import java.nio.file.Path
  */
 object RuntimeBackingPass {
     /** What the pass did. [backed] lists every class file rewritten (root and module); [skipped] is
-     * human-readable reasons, safe to print in a build log. */
-    data class Report(val backed: List<Path> = emptyList(), val skipped: List<String> = emptyList())
+     * human-readable reasons, safe to print in a build log; [verified] lists every member whose real
+     * descriptor was confirmed without writing any bytes. */
+    data class Report(
+        val backed: List<Path> = emptyList(),
+        val skipped: List<String> = emptyList(),
+        val verified: List<String> = emptyList(),
+    )
 
     /** Walks [rootDir], applies every `.kettle-backing` sidecar found, and deletes each sidecar afterwards. */
     fun run(rootDir: Path): Report {
@@ -24,6 +29,7 @@ object RuntimeBackingPass {
 
         val backedFiles = mutableListOf<Path>()
         val skippedReasons = mutableListOf<String>()
+        val verifiedMembers = mutableListOf<String>()
 
         val sidecars = Files.walk(rootDir).use { stream ->
             stream
@@ -178,16 +184,16 @@ object RuntimeBackingPass {
                         }
 
                         RuntimeBackingKind.SUSPEND_FORWARD -> {
-                            // Never spec.kind for any spec THIS phase (51) constructs -- a suspend
-                            // forwarder for a top-level/object/companion member lands on
-                            // spec.suspendForwarders on a MODULE_FACADE spec instead (backed by the
-                            // MODULE_FACADE branch below, see RuntimeBackingKind.SUSPEND_FORWARD's own
-                            // KDoc). Reserved for a future Phase 53 direct-root-patched, genuine
-                            // class-body-member kind; until one exists, a sidecar somehow carrying this
-                            // kind is a safe, located no-op, never a crash.
-                            skippedReasons += "kettle: ${spec.rootInternalName} carries " +
-                                "RuntimeBackingKind.SUSPEND_FORWARD as its own kind, which no current pass " +
-                                "backs directly -- see RuntimeBackingSpec.suspendForwarders instead; skipped"
+                            // A class or interface's own suspend members are called straight through TASTY
+                            // onto the real root class, so this only checks each descriptor against
+                            // kotlinc's output and never writes.
+                            val rootBytes = Files.readAllBytes(rootClassFile)
+                            for (forwarder in spec.suspendForwarders) {
+                                when (val reason = SuspendRuntimeBacking.verify(forwarder, rootBytes)) {
+                                    null -> verifiedMembers += "${forwarder.hostInternalName}.${forwarder.hostName}${forwarder.hostDescriptor}"
+                                    else -> skippedReasons += reason
+                                }
+                            }
                         }
 
                         RuntimeBackingKind.MODULE_FACADE -> {
@@ -240,6 +246,6 @@ object RuntimeBackingPass {
             }
         }
 
-        return Report(backedFiles, skippedReasons)
+        return Report(backedFiles, skippedReasons, verifiedMembers)
     }
 }

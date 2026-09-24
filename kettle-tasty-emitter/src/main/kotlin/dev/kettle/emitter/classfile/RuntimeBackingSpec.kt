@@ -53,18 +53,14 @@ import dev.kettle.util.nullable
  * `INVOKESPECIAL`s kotlinc's own real, already-compiled marker+mask `<init>` instead — see
  * [CtorDefaultForwarderRuntimeBacking].
  *
- * [RuntimeBackingKind.SUSPEND_FORWARD] is a NAMED classification for a suspend function's own real
- * forwarder ([RuntimeBackingSpec.suspendForwarders]) — never [spec.kind] for any spec this phase (51)
- * constructs (a suspend forwarder for a top-level/object/companion member lands on THIS SAME spec's own
- * [MODULE_FACADE] kind, exactly the way [defaultForwarders]/[operatorAliases] already sit alongside
- * [MODULE_FACADE]/[CASE_CLASS] without their own dedicated kind). It exists so a suspend-specific mismatch is
- * diagnosed as such in a build log (SC2's "fails loud, a located skip"), and so the sidecar format can
- * round-trip a spec that DOES carry this kind, should a future phase (53's genuine class-body member case,
- * direct-root-patched like [DEFAULT_FORWARD]) need one. See [SuspendRuntimeBacking] for the shared
- * verify-then-emit logic, reusing [ModuleFacadeRuntimeBacking]'s own `loadArgs`/`INVOKESTATIC`/
- * `INVOKEVIRTUAL` shape unchanged (51-03's own measurement found the ordinary [Forwarder] body-emission
- * mechanism already correct for a suspend forwarder's real ABI — one extra trailing reference parameter, an
- * `Object` return — needing no new emission code, only this distinct classification).
+ * [RuntimeBackingKind.SUSPEND_FORWARD] names TWO related but distinct shapes sharing [suspendForwarders]:
+ * as [spec.kind], a class or interface root's OWN suspend members (abstract and concrete alike), verified
+ * directly against the real root class and never written — see [SuspendRuntimeBacking] and
+ * [RuntimeBackingPass]'s own branch. As a list ON a [MODULE_FACADE]/[CASE_CLASS] spec (never its own
+ * `kind`), a top-level/object/companion suspend member's facade forwarder, backed the same way an ordinary
+ * [forwarders] entry is (reusing [ModuleFacadeRuntimeBacking]'s `loadArgs`/`INVOKESTATIC`/`INVOKEVIRTUAL`
+ * shape unchanged — a suspend forwarder's real ABI needs no new emission code, only this distinct
+ * classification so a mismatch is diagnosed as suspend-specific in a build log).
  */
 enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD, SUSPEND_FORWARD }
 
@@ -129,14 +125,12 @@ data class RuntimeBackingSpec(
     val entryNames: List<String> = emptyList(),
     val forwarders: List<Forwarder> = emptyList(),
     /**
-     * One [Forwarder] per suspend member among the SAME object's methods that [forwarders] already covers
-     * for non-suspend members — top-level/object/companion suspend functions only, per this phase's (51) own
-     * scope; a genuine class-body suspend member (direct-root-patched, no facade) is Phase 53's job. Kept as
-     * a SEPARATE list (rather than folded into [forwarders]) purely so a suspend-specific mismatch is
-     * diagnosed as such ([RuntimeBackingKind.SUSPEND_FORWARD], [SuspendRuntimeBacking]) — the body-emission
-     * shape it drives is otherwise IDENTICAL to an ordinary [Forwarder]'s (measured by 51-03: a suspend
-     * ABI is just one extra trailing reference parameter and an `Object` return, both already handled by the
-     * existing `loadArgs`/`INVOKESTATIC`/`INVOKEVIRTUAL` mechanism with zero new emission code).
+     * One [Forwarder] per suspend member. On a [MODULE_FACADE]/[CASE_CLASS] spec, one per top-level/
+     * object/companion suspend member among the SAME object's methods that [forwarders] already covers for
+     * non-suspend members. On a [RuntimeBackingKind.SUSPEND_FORWARD] spec, one per class/interface-body
+     * suspend member declared directly on [rootInternalName] (abstract or concrete), verified against that
+     * real root class and never written. Kept as a SEPARATE list from [forwarders] purely so a suspend-
+     * specific mismatch is diagnosed as such — see [RuntimeBackingKind.SUSPEND_FORWARD]'s own KDoc.
      */
     val suspendForwarders: List<Forwarder> = emptyList(),
     /**
@@ -615,6 +609,26 @@ data class RuntimeBackingSpec(
                     )
                 }
 
+            // A class/interface's OWN suspend members (abstract and concrete alike) are called straight
+            // through TASTY onto their real root class, exactly like defaultForwardSpec/operatorAliasSpec
+            // above -- no facade indirection. Its own SUSPEND_FORWARD spec, independent of ownSpec's branch,
+            // never filters on isAbstract: an interface's abstract suspend member needs the exact same
+            // real-descriptor verification a concrete one does.
+            val suspendMemberSpec = classDef
+                ?.methods
+                ?.filter { it.isSuspend }
+                ?.mapNotNull { def -> classMemberSuspendForwarder(def, host = rootInternalName) }
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { entries ->
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.SUSPEND_FORWARD,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = "",
+                        simpleName = unit.rootName,
+                        suspendForwarders = entries,
+                    )
+                }
+
             // Companion-facade gap: a PLAIN (non-case, non-enum) class's own companion object previously
             // got NO runtime backing at all -- `Point$.class` was written as a completely empty stub
             // (`ClassFileEditor`'s zero-member shape) with no `MODULE$` field, so ANY companion member
@@ -653,6 +667,7 @@ data class RuntimeBackingSpec(
                 defaultForwardSpec,
                 operatorAliasSpec,
                 ctorDefaultForwardSpec,
+                suspendMemberSpec,
                 companionFacadeSpec,
             ) + (objectDef?.let { nestedSpecsFor(it) }.orEmpty())
         }
@@ -1154,6 +1169,27 @@ data class RuntimeBackingSpec(
                     companionFieldName = companionFieldName,
                 )
             }.getOrNull()
+        }
+
+        /**
+         * Builds one [Forwarder] for [def] (a class/interface-body suspend member, `def.isSuspend`) that
+         * verifies straight against [host], its own real root class -- no receiver indirection, no mask:
+         * unlike [buildDefaultForwarder]/[buildOperatorAlias] this never lands a NEW method anywhere, it only
+         * checks kotlinc's real compiled descriptor (see [SuspendRuntimeBacking]). Returns null when [def]'s
+         * descriptor is not computable, mirroring every other builder in this file's never-throw contract.
+         */
+        private fun classMemberSuspendForwarder(def: Scala3DefDef, host: String): Forwarder? {
+            val descriptors = runCatching { VarargOverloadDisambiguation.descriptorsOf(def) }.getOrNull() ?: return null
+            return Forwarder(
+                name = def.name,
+                descriptor = descriptors.facade,
+                hostDescriptor = descriptors.host,
+                varargElementInternalName = descriptors.varargElementInternalName,
+                hostInternalName = host,
+                hostIsStatic = false,
+                hostName = def.jvmMethodName ?: def.name,
+                hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+            )
         }
 
         /**
