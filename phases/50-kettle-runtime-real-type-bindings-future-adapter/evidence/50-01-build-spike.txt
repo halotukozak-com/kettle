@@ -109,6 +109,58 @@ Test result XML right after this run: `tests="1" skipped="0" failures="0" errors
 `scalaVersion` extension property pulled `scala3-library_3` onto `compileClasspath` automatically on both
 legs, matching the planner's pre-flight finding. No manual `scala3-library_3` dependency line was added.
 
+## Purity guard
+
+Clean run (guard as committed, no violations present):
+
+```
+$ ./gradlew :kettle-runtime:checkRuntimePurity
+> Task :kettle-runtime:checkRuntimePurity
+
+BUILD SUCCESSFUL in 14s
+1 actionable task: 1 executed
+Configuration cache entry stored.
+```
+
+Baseline coroutines hits on the four module classpaths (clean tree, before either violation):
+```
+COROUTINES-HITS-compileClasspath: 0
+COROUTINES-HITS-runtimeClasspath: 0
+COROUTINES-HITS-testCompileClasspath: 0
+COROUTINES-HITS-testRuntimeClasspath: 0
+```
+
+Violation A — added `testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0")` to the
+`dependencies {}` block, ran `./gradlew :kettle-runtime:checkRuntimePurity`:
+
+```
+> Task :kettle-runtime:checkRuntimePurity FAILED
+
+Execution failed for task ':kettle-runtime:checkRuntimePurity' (registered in build file 'kettle-runtime/build.gradle.kts').
+> :kettle-runtime must depend only on kotlin-stdlib and the Scala 3 library. Forbidden artifacts: [kotlinx-coroutines-core-jvm-1.8.0.jar]; project dependencies: []
+
+BUILD FAILED in 10s
+```
+
+Reverted with `git checkout -- kettle-runtime/build.gradle.kts`; `git diff --quiet` confirmed clean.
+
+Violation B — added `testImplementation(project(":kettle-model"))` to the `dependencies {}` block, ran
+`./gradlew :kettle-runtime:checkRuntimePurity`:
+
+```
+> Task :kettle-runtime:checkRuntimePurity FAILED
+
+Execution failed for task ':kettle-runtime:checkRuntimePurity' (registered in build file 'kettle-runtime/build.gradle.kts').
+> :kettle-runtime must depend only on kotlin-stdlib and the Scala 3 library. Forbidden artifacts: []; project dependencies: [:kettle-model]
+
+BUILD FAILED in 7s
+```
+
+Reverted with `git checkout -- kettle-runtime/build.gradle.kts`; `git diff --quiet` confirmed clean.
+
+Final check: `./gradlew :kettle-runtime:check` passes on the reverted tree (checkRuntimePurity + test both
+green), and `git diff --quiet -- kettle-runtime/build.gradle.kts` exits 0.
+
 ## Machine-readable
 
 SPIKE-RED-UNRESOLVED-PING: yes
@@ -120,3 +172,11 @@ SPIKE-LATEST-TESTS: 1
 SPIKE-LATEST-FAILURES: 0
 SPIKE-LTS-SCALA-LIBRARY: org.scala-lang:scala3-library_3:3.3.8
 SPIKE-LATEST-SCALA-LIBRARY: org.scala-lang:scala3-library_3:3.9.0
+PURITY-CLEAN: PASS
+PURITY-BITES-ON-COROUTINES: yes
+PURITY-BITES-ON-PROJECT-DEP: yes
+PURITY-REVERTED-CLEAN: yes
+COROUTINES-HITS-compileClasspath: 0
+COROUTINES-HITS-runtimeClasspath: 0
+COROUTINES-HITS-testCompileClasspath: 0
+COROUTINES-HITS-testRuntimeClasspath: 0
