@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
+import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -25,6 +26,19 @@ private val LOGGER_REF = KTypeRef(PKG, "Logger")
 private val T_REF = KTypeRef.typeParameter("T")
 private val METERS_REF =
     KTypeRef(PKG, "Meters", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Double"))
+private val LIST_OF_STRING_REF = KTypeRef("kotlin.collections", "List", typeArguments = listOf(STRING_REF))
+private val LIST_OF_INT_REF = KTypeRef("kotlin.collections", "List", typeArguments = listOf(INT_REF))
+private val CONTINUATION_OF_INT_REF = KTypeRef("kotlin.coroutines", "Continuation", typeArguments = listOf(INT_REF))
+
+/** Asserts exactly one suspend/one non-suspend member named [name] survived mapping, returns (suspend, plain). */
+private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3DefDef, Scala3DefDef> {
+    val matches = methods.filter { it.name == name }
+    assertEquals(2, matches.size, "expected exactly two members named $name, got: $matches")
+    assertEquals(1, matches.count { it.isSuspend }, "expected exactly one suspend member named $name")
+    val suspendDef = matches.single { it.isSuspend }
+    val plainDef = matches.single { !it.isSuspend }
+    return suspendDef to plainDef
+}
 
 /**
  * SUSPEND-02 coverage at the MAPPER level ONLY (51-02): hand-built [KModule] fixtures run straight through
@@ -243,5 +257,111 @@ class SuspendMappingTest {
         assertTrue(unsupported.render().contains("lengthSuspend"))
         val methods = result.units.single { it.unit.classDef?.simpleName == "Track" }.unit.classDef!!.methods
         assertEquals(listOf("ok"), methods.map { it.name })
+    }
+
+    @Test
+    fun `a same-named suspend and non-suspend top-level pair with differing own params both survive mapping`() {
+        val plain = KFunctionDecl("load", STRING_REF, valueParameters = listOf(KValueParam("id", INT_REF)))
+        val suspend = KFunctionDecl(
+            "load",
+            STRING_REF,
+            valueParameters = listOf(KValueParam("id", INT_REF), KValueParam("tag", STRING_REF)),
+            isSuspend = true,
+        )
+        val file = KFileDecl(PKG, "Suspend.kt", topLevelFunctions = listOf(plain, suspend))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
+        val (suspendDef, plainDef) = pairNamed(result.units.single().unit.objectDef!!.methods, "load")
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), suspendDef.trailingUsingParam?.type)
+        assertEquals(listOf("id", "tag"), suspendDef.params.map { it.name })
+        assertNull(plainDef.trailingUsingParam)
+        assertTrue(!plainDef.isSuspend)
+        assertEquals(listOf("id"), plainDef.params.map { it.name })
+    }
+
+    @Test
+    fun `a suspend and non-suspend pair whose own params erase identically collide on overloadKey yet both are kept`() {
+        val plain = KFunctionDecl("tally", INT_REF, valueParameters = listOf(KValueParam("xs", LIST_OF_STRING_REF)))
+        val suspend = KFunctionDecl(
+            "tally",
+            INT_REF,
+            valueParameters = listOf(KValueParam("xs", LIST_OF_INT_REF)),
+            isSuspend = true,
+        )
+        val file = KFileDecl(PKG, "Suspend.kt", topLevelFunctions = listOf(plain, suspend))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
+        val (suspendDef, plainDef) = pairNamed(result.units.single().unit.objectDef!!.methods, "tally")
+        assertEquals(
+            JvmErasure.overloadKey(suspendDef),
+            JvmErasure.overloadKey(plainDef),
+            "overloadKey ignores the trailing Continuation, so both own-param lists erase to the same key",
+        )
+        assertNull(plainDef.defaultForward)
+        assertNull(suspendDef.defaultForward)
+    }
+
+    @Test
+    fun `a non-suspend twin taking an ordinary Continuation param and a zero-arg suspend fun both survive mapping`() {
+        val plain = KFunctionDecl(
+            "edge",
+            STRING_REF,
+            valueParameters = listOf(KValueParam("c", CONTINUATION_OF_INT_REF)),
+        )
+        val suspend = KFunctionDecl("edge", INT_REF, isSuspend = true)
+        val file = KFileDecl(PKG, "Suspend.kt", topLevelFunctions = listOf(plain, suspend))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
+        val (suspendDef, plainDef) = pairNamed(result.units.single().unit.objectDef!!.methods, "edge")
+        assertEquals(1, plainDef.params.size)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), plainDef.params.single().type)
+        assertNull(plainDef.trailingUsingParam)
+        assertTrue(suspendDef.params.isEmpty())
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), suspendDef.trailingUsingParam?.type)
+    }
+
+    @Test
+    fun `a same-named suspend and non-suspend class member pair both survive mapClassDef`() {
+        val plain = KFunctionDecl("get", INT_REF)
+        val suspend = KFunctionDecl(
+            "get",
+            INT_REF,
+            valueParameters = listOf(KValueParam("x", INT_REF)),
+            isSuspend = true,
+        )
+        val svc = KClassDecl(PKG, "Svc", KDeclKind.CLASS, functions = listOf(plain, suspend))
+        val file = KFileDecl(PKG, "Suspend.kt", classes = listOf(svc))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
+        val methods = result.units.single { it.unit.classDef?.simpleName == "Svc" }.unit.classDef!!.methods
+        pairNamed(methods, "get")
+    }
+
+    @Test
+    fun `a same-named suspend and non-suspend interface member pair both survive mapClassDef`() {
+        val plain = KFunctionDecl("get", INT_REF, isAbstract = true)
+        val suspend = KFunctionDecl(
+            "get",
+            INT_REF,
+            valueParameters = listOf(KValueParam("x", INT_REF)),
+            isSuspend = true,
+            isAbstract = true,
+        )
+        val svc = KClassDecl(PKG, "Svc", KDeclKind.INTERFACE, functions = listOf(plain, suspend))
+        val file = KFileDecl(PKG, "Suspend.kt", classes = listOf(svc))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
+        val methods = result.units.single { it.unit.classDef?.simpleName == "Svc" }.unit.classDef!!.methods
+        pairNamed(methods, "get")
     }
 }
