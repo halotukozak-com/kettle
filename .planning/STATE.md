@@ -1,8 +1,30 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.7
-milestone_name: Suspend Function Support (Phase 50 closed, SUSPEND-06/07 Validated; Phase 51 next)
-status: "PHASE 50 CLOSED 2026-09-24 — 4/4 plans complete (50-01, 50-02, 50-03, 50-04), all four ROADMAP
+milestone_name: Suspend Function Support (Phase 50 closed, SUSPEND-06/07 Validated; Phase 51 in progress, 51-01/4 plans done)
+status: "51-01 EXECUTED 2026-09-24 (wave 1 of 4, no dependencies) -- the pure kettle-model/kettle-tasty-emitter TASTY-
+  emitter primitives Phase 51 needs, zero kettle-mapper change. Task 1 (`TrailingUsingClauseGroundTruthTest`)
+  measured the trailing-using-clause `SPLITCLAUSE` placement against real scalac 3.8.4 BEFORE any pickler code
+  depended on it: it follows the SAME self-delimiting-unless-both-non-empty rule the existing leading `using`
+  clause already uses, for both an empty and a non-empty own params clause. Task 2 added `Scala3DefDef.
+  isSuspend`/`trailingUsingParam` (cross-validated by an init invariant) and `Scala3TypeRef.COROUTINE_SUSPENDED`/
+  `continuation()`, plus `Scala3TreePickler`'s new `orTypePicked()` writer (`TastyFormat.ORtype`, modeled 1:1 on
+  the existing `andTypePicked`) and the trailing-using-clause DEFDEF assembly -- proven via
+  `UnionReturnTypeShapeAcceptanceTest` (real scalac accepts arity-0/arity-N/primitive-T suspend-shaped defs and
+  a real consumer pattern-matching the union result), with zero regression to `IntersectionBoundShapeAcceptance
+  Test`. Task 3 made `VarargOverloadDisambiguation.descriptorsOf` hardcode `Ljava/lang/Object;` for a suspend
+  return (matching `49-VERDICT.md`'s own measured descriptor) and append the trailing `Continuation` descriptor
+  to both facade and host, zero divergence. Two Rule-1 bugs were found and fixed within Task 2 before its own
+  commit (never landed broken): a trailing-clause ordering bug (SPLITCLAUSE placed after, not before, the
+  trailing PARAM) caught by the new acceptance test itself, and a name-table intern-order regression (hoisting
+  the conditional return-type write into an early `val` shifted every DEFDEF's later name-table indices) caught
+  by the plan's own full `:kettle-model:test :kettle-tasty-emitter:test` verification command -- both documented
+  in `51-01-SUMMARY.md`. Per this plan's own `<output>` instruction, `REQUIREMENTS.md`/`ROADMAP.md`'s Progress
+  table were NOT touched and no `gsd-tools requirements/roadmap/state`-mutating subcommand was invoked --
+  SUSPEND-02 bookkeeping is deferred to the phase's closing plan (51-04). NEXT STEP: continue with 51-02
+  (mapper wiring) per the existing wave plan; 51-04 closes the phase and makes the SUSPEND-02 bookkeeping call.
+
+  Previously: PHASE 50 CLOSED 2026-09-24 — 4/4 plans complete (50-01, 50-02, 50-03, 50-04), all four ROADMAP
   success criteria measured PASS, SUSPEND-06 and SUSPEND-07 both Validated. This closes the PHASE, not the
   milestone: v1.7 has seven phases (49-55) and five remain unstarted; Phase 51 is next. SC1 PASS: a new
   `kettle-runtime` module (Scala 3, hand-written, compiled by real scalac) builds cleanly from clean on
