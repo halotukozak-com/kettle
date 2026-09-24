@@ -1297,10 +1297,24 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v1.7 Suspend Function Support — roadmap created (2026-09-23).** 7 phases (49-55) defined in ROADMAP.md,
-zero planned/executed yet. Requirements: 8/8 mapped, all Pending. NEXT STEP: `/gsd:plan-phase 49`
-(Ground-Truth Spike & Suspend Detection — SUSPEND-01). Everything below this point is v1.6-and-earlier
-history, retained for continuity.
+**v1.7 Suspend Function Support — Phase 50 (kettle-runtime, SUSPEND-06/07), plan 50-01 executed
+(2026-09-24).** Phase 49 (SUSPEND-01) is CLOSED (see YAML `status`/`stopped_at` above). Phase 50 has 4 plans
+(50-01..50-04) planned and committed. Plan 50-01 (Wave 0 build spike) is now executed: `:kettle-runtime`
+module stands up with Gradle's built-in scala plugin co-applied with kotlin.jvm, both Scala legs (LTS 3.3.8 /
+latest 3.9.0) pass under the persisted configuration cache, and a `checkRuntimePurity` guard (proven on two
+real, reverted violations) is wired into `:kettle-runtime:check`. Evidence in
+`.planning/phases/50-kettle-runtime-real-type-bindings-future-adapter/evidence/50-01-build-spike.txt` and
+`50-01-SUMMARY.md`. SUSPEND-06 deliberately left Pending in REQUIREMENTS.md (this plan's own
+`important_context` instructs skipping that bookkeeping; only 50-04's closing step ticks it, after 50-02
+lands the real bindings). Per 50-01's own instructions, this plan does not invoke any `gsd-tools`
+state/roadmap/requirements-mutating subcommand; this note is the only planning-doc hand-edit made after
+50-01 (ROADMAP.md and REQUIREMENTS.md are untouched by design — see 50-01's own `important_context`, which
+defers both to plan 50-04's closing bookkeeping step). NEXT STEP: continue Phase 50 execution with plan
+50-02.
+
+Everything below this point (including the stale "Phase 49 of 55 — Not started" block immediately following)
+is v1.6-and-earlier / pre-50-01 history, retained for continuity and NOT corrected here — see the YAML
+`status`/`stopped_at` fields above and this note for the current, accurate position.
 
 Phase: 49 of 55 (Ground-Truth Spike & Suspend Detection) — Not started
 Plan: 0 of TBD in current phase
