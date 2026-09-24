@@ -330,7 +330,9 @@ independently.
 #### Phase 53: Suspend Class/Interface Members
 **Goal**: A `suspend fun` declared on a Kotlin class or interface, called (not implemented) from Scala,
 works identically to the top-level/member case — covering the dominant real-world shape (Room/Retrofit-style
-DAO and service interfaces).
+DAO and service interfaces), plus interface default (concrete-bodied) suspend methods and `open`/`override`
+suspend class members under virtual dispatch (scope explicitly widened beyond the original SC1/SC2 during
+`/gsd:discuss-phase 53`, 2026-09-24 — see `53-CONTEXT.md`).
 **Depends on**: Phase 51
 **Requirements**: SUSPEND-04
 **Success Criteria** (what must be TRUE):
@@ -340,6 +342,12 @@ DAO and service interfaces).
   2. A derived Scala 3 facade for a `suspend fun` declared as an abstract member of a Kotlin `interface` (the
      dominant Room/Retrofit-style DAO/service shape) is callable from Scala against a real implementing
      instance, executed on a real JVM.
+  3. A `suspend fun` declared as a default (concrete-bodied) member of a Kotlin `interface` — a real JVM
+     default method — is callable from Scala against a real implementing instance, both directly and via an
+     override, executed on a real JVM.
+  4. An `open suspend fun` declared on a Kotlin class, overridden in a real subclass, dispatches virtually —
+     calling it through the base type from Scala executes the subclass's override, not the base
+     implementation — proven on a real JVM.
 **Plans**: TBD
 
 #### Phase 54: Overloaded Suspend/Non-Suspend Pairs
