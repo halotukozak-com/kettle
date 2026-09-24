@@ -1,8 +1,39 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.7
-milestone_name: Suspend Function Support (Phase 53 closed, SUSPEND-04 Validated; Phase 54 next)
-status: "PHASE 53 CLOSED 2026-09-24 -- 3/3 plans complete (53-01, 53-02, 53-03), all four ROADMAP success
+milestone_name: Suspend Function Support (Phase 54 closed, SUSPEND-05 Validated; Phase 55 next)
+status: "PHASE 54 CLOSED 2026-09-24 -- 3/3 plans complete (54-01, 54-02, 54-03), both ROADMAP success
+  criteria measured PASS, SUSPEND-05 Validated. This closes the PHASE, not the milestone: v1.7 has seven
+  phases (49-55) and one remains unstarted; Phase 55 is next. kotlinc rejects a suspend/non-suspend pair with
+  identical own params (`Conflicting overloads`, real diagnostic), so every legal pair kotlinc actually
+  compiles differs in its own declared params -- confirming 54-01's structural assumption and correcting
+  RESEARCH.md's \"matching ordinary parameter lists\" framing of the natural case. 54-01's Wave 0 pinned the
+  `JvmErasure.overloadKey` isSuspend-blindness as a named regression (the `tally(List<String>)`/`suspend
+  tally(List<Int>)` pair collides on the same key but both members survive, `resolveDefaultOverloadCollisions`
+  never drops a real member on a key collision) and proved, via `AstDecoder` over Kettle's own emitted TASTY,
+  that every pair name carries exactly two DEFDEF nodes with diverging GIVEN/ORtype shape and distinct host
+  descriptors, scalac-accepted. 54-02 proved the same on the real pipeline: `TastyInspector.signedNamesOf`
+  (additive, +7 lines, the only `src/main` change in the whole phase) found exactly two distinct signed names
+  per pair on the real kotlinc-derived facade for every shape (top-level `load`/`tally`/`fetch`, class member
+  `Svc.get`/`Svc.describe`, interface member `Api.ping`), and real JVM execution returned each overload's own
+  correct result on both CPS outcomes (did-not-suspend and genuinely-suspended-and-resumed). The flagged
+  Continuation-param `edge` edge case (a non-suspend sibling sharing its suspend twin's parameter descriptor,
+  differing only in return type) measured Outcome A on both the pickler level and the real pipeline: zero
+  Kettle warnings, zero runtime-backing skips, two distinct real signed names, real JVM execution of both
+  members. The closing gate (six modules, `--rerun-tasks`) ran with exactly one failure -- a pre-existing,
+  already-disclosed-by-`53-GATE-EVIDENCE.md`, out-of-scope `kettle-runtime` `FutureContinuation` Unit-boxing
+  finding, reproduced by Phase 53's own test class, not any Phase 54-authored test: 139/271/534/518/244/37
+  tests, 0 failures/errors across five modules, that one disclosed finding in `kettle-compiler-plugin`, 1
+  pre-existing env-gated skip in `kettle-testkit`. Every Phase 54-authored test (`SuspendOverloadRuntimeRoundTripTest`
+  12/12, the extended `SuspendMappingTest` 17/17, `SuspendOverloadShapeAcceptanceTest` 4/4) is green.
+  `54-GATE-EVIDENCE.md` records both SC verdicts with real, quoted evidence, the Wave 0 ground truth, the
+  edge-case outcome, and a frozen-boundary scope proof (`src/main` changes confined to the one additive
+  `TastyInspector.kt` file; zero `REQUIREMENTS.md`/`STATE.md` edits by 54-01/54-02, `ROADMAP.md` touched only
+  by 54-01's own progress row). All planning files hand-edited, no `gsd-tools` state/roadmap/requirements-
+  mutating subcommand invoked anywhere in this plan's execution. NEXT STEP: `/gsd:plan-phase 55` (Milestone
+  Acceptance -- Real End-to-End Proof, SUSPEND-08).
+
+  Previously: PHASE 53 CLOSED 2026-09-24 -- 3/3 plans complete (53-01, 53-02, 53-03), all four ROADMAP success
   criteria measured PASS, SUSPEND-04 Validated. This closes the PHASE, not the milestone: v1.7 has seven
   phases (49-55) and two remain unstarted; Phase 54 is next. Wave 0 ground truth (53-01): kotlinc's real
   descriptors/access-flags were measured for every class/interface-body suspend member shape (concrete class
@@ -1535,8 +1566,36 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v1.7 Suspend Function Support — Phase 53 CLOSED (3/3 plans, SUSPEND-04 Validated, SC1-SC4 all PASS),
-Phase 54 (Overloaded Suspend/Non-Suspend Pairs, SUSPEND-05) is next (2026-09-24).**
+**v1.7 Suspend Function Support — Phase 54 CLOSED (3/3 plans, SUSPEND-05 Validated, SC1-SC2 both PASS),
+Phase 55 (Milestone Acceptance — Real End-to-End Proof, SUSPEND-08) is next (2026-09-24).**
+kotlinc rejects a suspend/non-suspend pair sharing identical own params (`Conflicting overloads`, a real
+diagnostic 54-02 measured verbatim), so every legal pair this phase's fixtures exercise differs in its own
+declared params — correcting `54-RESEARCH.md`'s "matching ordinary parameter lists" framing of the natural
+case. 54-01's Wave 0 pinned `JvmErasure.overloadKey`'s isSuspend-blindness as a named regression (the
+erasure-colliding `tally(List<String>)`/`suspend tally(List<Int>)` pair shares one key but both members
+survive, since `resolveDefaultOverloadCollisions` never drops a real member on a key collision) and proved,
+via `AstDecoder` over Kettle's own emitted TASTY, that every pair name carries exactly two DEFDEF nodes with
+diverging GIVEN/ORtype shape and distinct scalac-accepted host descriptors. 54-02 proved the same on the real
+pipeline: the new `TastyInspector.signedNamesOf` (additive, +7 lines — the ONLY `src/main` change in the
+whole phase) found exactly two distinct signed names per pair on the real kotlinc-derived facade for every
+shape (top-level `load`/`tally`/`fetch`, class member `Svc.get`/`Svc.describe`, interface member `Api.ping`),
+and real JVM execution returned each overload's own correct result on both CPS outcomes. The flagged
+Continuation-param `edge` edge case (a non-suspend sibling sharing its suspend twin's parameter descriptor,
+differing only in return type) measured Outcome A on both the pickler level and the real pipeline: zero
+Kettle warnings, zero runtime-backing skips, two distinct real signed names, real JVM execution of both
+members. The closing gate (six modules, `--rerun-tasks`) produced exactly one failure — a pre-existing,
+already-disclosed-by-`53-GATE-EVIDENCE.md`, out-of-scope `kettle-runtime` `FutureContinuation` Unit-boxing
+finding reproduced by Phase 53's own test class, not any Phase 54-authored test: 139/271/534/518/244/37
+tests, 0 failures/errors across five modules, that one disclosed finding in `kettle-compiler-plugin`, 1
+pre-existing env-gated skip in `kettle-testkit`. `54-GATE-EVIDENCE.md` records both SC verdicts with real,
+quoted evidence, the Wave 0 ground truth, the edge-case outcome, and a frozen-boundary scope proof
+(`src/main` changes confined to the one additive `TastyInspector.kt` file).
+SUSPEND-05 is now Validated (7/8 total requirements).
+NEXT STEP: `/gsd:plan-phase 55` (Milestone Acceptance — Real End-to-End Proof, SUSPEND-08).
+
+*Previously (2026-09-24, superseded by the above):* v1.7 Suspend Function Support — Phase 53 CLOSED (3/3
+plans, SUSPEND-04 Validated, SC1-SC4 all PASS), Phase 54 (Overloaded Suspend/Non-Suspend Pairs, SUSPEND-05)
+is next (2026-09-24).
 Phase 53 (Suspend Class/Interface Members) widened its own scope during `/gsd:discuss-phase 53` to cover
 interface default methods (SC3) and open/override virtual dispatch (SC4) alongside the original concrete
 class member (SC1) and abstract interface DAO/service member (SC2). 53-01's Wave 0 measured kotlinc's real

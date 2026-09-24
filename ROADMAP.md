@@ -202,7 +202,7 @@ requirements).
   SUSPEND-02 Validated)
 - [x] Phase 52: Suspend Extension Functions (SC1 PASS, SC2 PASS — SUSPEND-03 Validated)
 - [x] Phase 53: Suspend Class/Interface Members (SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS — SUSPEND-04 Validated)
-- [ ] Phase 54: Overloaded Suspend/Non-Suspend Pairs
+- [x] Phase 54: Overloaded Suspend/Non-Suspend Pairs (SC1 PASS, SC2 PASS — SUSPEND-05 Validated)
 - [ ] Phase 55: Milestone Acceptance — Real End-to-End Proof
 
 #### Phase 49: Ground-Truth Spike & Suspend Detection
@@ -374,10 +374,11 @@ to fall out of the base mapping for free.
   regression for `tally(List<String>)`/`suspend tally(List<Int>)`) and AstDecoder proof over Kettle's own
   emitted TASTY (two DEFDEFs per name, GIVEN/ORtype split, distinct descriptors, scalac accepts both) —
   COMPLETE 2026-09-24
-- [ ] 54-02-PLAN.md — Real pipeline: pinned-kotlinc ground truth, SC1 signed-name TASTY inspection of the real
+- [x] 54-02-PLAN.md — Real pipeline: pinned-kotlinc ground truth, SC1 signed-name TASTY inspection of the real
   derived facade, IR-vs-metadata front-end differential, Continuation-param edge case measured (A/B/C), SC2
-  real-JVM execution of both members of every pair on both CPS outcomes
-- [ ] 54-03-PLAN.md — CLOSING: clean six-module gate, 54-GATE-EVIDENCE.md, SUSPEND-05 bookkeeping by hand
+  real-JVM execution of both members of every pair on both CPS outcomes — COMPLETE 2026-09-24
+- [x] 54-03-PLAN.md — CLOSING: clean six-module gate, 54-GATE-EVIDENCE.md, SUSPEND-05 bookkeeping by hand —
+  COMPLETE 2026-09-24
 
 #### Phase 55: Milestone Acceptance — Real End-to-End Proof
 **Goal**: A real, purpose-built, honestly-labeled Kotlin fixture is compiled, derived, and called from real
@@ -406,7 +407,8 @@ stated, falsifiable acceptance bar, necessarily last since it depends on every p
 SHIPPED 2026-09-17); 42 → 43 (v1.6 Documentation track) and 44 → 45 → 46 → 47 → 48 (v1.6 Test Suite Speed
 track, parallel to the Documentation track, not sequential after it — 47 and 48 were the dedicated
 gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23). 49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, roadmap created 2026-09-23; Phase 49 CLOSED 2026-09-23 — 3/3 plans, SUSPEND-01 Validated; Phase 50 CLOSED 2026-09-24 — 4/4 plans, SUSPEND-06/07 Validated; Phase 51 CLOSED 2026-09-24 — 4/4 plans, SUSPEND-02 Validated; Phase 52 CLOSED 2026-09-24 — 2/2 plans, SUSPEND-03 Validated; Phase 53 CLOSED 2026-09-24 — 3/3
-plans, SUSPEND-04 Validated; Phase 54 is next, not yet started).
+plans, SUSPEND-04 Validated; Phase 54 CLOSED 2026-09-24 — 3/3 plans, SUSPEND-05 Validated; Phase 55 is next,
+not yet started).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -465,7 +467,7 @@ plans, SUSPEND-04 Validated; Phase 54 is next, not yet started).
 | 51. Suspend ABI Construction — Base Mapping           | v1.7      | 4/4            | Complete    | 2026-09-24 |
 | 52. Suspend Extension Functions                       | v1.7      | 2/2            | Complete    | 2026-09-24 |
 | 53. Suspend Class/Interface Members                   | v1.7      | 3/3            | Complete    | 2026-09-24 |
-| 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 1/3            | In Progress | -          |
+| 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 3/3            | Complete    | 2026-09-24 |
 | 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
