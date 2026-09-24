@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicReference
+import scala.concurrent.Future
 import scala.concurrent.duration.DurationInt
 
 // SC3: each real CPS outcome gets its own dedicated test, against the compiled fixtures from 50-02.
@@ -20,8 +21,8 @@ class FutureContinuationOutcomesTest:
         assertSame(EmptyCoroutineContext.INSTANCE, new FutureContinuation[Int]().getContext)
 
     @Test
-    def `synchronous success completes before callSuspend returns`(): Unit =
-        val future = FutureContinuation.callSuspend[Integer] { c ?=>
+    def `synchronous success completes before fromSuspend returns`(): Unit =
+        val future = Future.fromSuspend[Integer] { c ?=>
             SuspendFixtureKt.syncSuccess(41, c).asInstanceOf[Integer | CoroutineSuspended]
         }
         assertTrue(future.isCompleted)
@@ -30,7 +31,7 @@ class FutureContinuationOutcomesTest:
 
     @Test
     def `synchronous throw fails the future with the original exception`(): Unit =
-        val future = FutureContinuation.callSuspend[Integer] { c ?=>
+        val future = Future.fromSuspend[Integer] { c ?=>
             SuspendFixtureKt.syncThrow(c).asInstanceOf[Integer | CoroutineSuspended]
         }
         assertTrue(future.isCompleted)
@@ -41,7 +42,7 @@ class FutureContinuationOutcomesTest:
     def `suspension then success on another thread`(): Unit =
         val gate = new CountDownLatch(1)
         val resumer = new AtomicReference[Thread]()
-        val future = FutureContinuation.callSuspend[Integer] { c ?=>
+        val future = Future.fromSuspend[Integer] { c ?=>
             SuspendFixtureKt.asyncSuccess(42, gate, resumer, c).asInstanceOf[Integer | CoroutineSuspended]
         }
         assertFalse(future.isCompleted)
@@ -54,7 +55,7 @@ class FutureContinuationOutcomesTest:
     def `suspension then failure on another thread`(): Unit =
         val gate = new CountDownLatch(1)
         val resumer = new AtomicReference[Thread]()
-        val future = FutureContinuation.callSuspend[Integer] { c ?=>
+        val future = Future.fromSuspend[Integer] { c ?=>
             SuspendFixtureKt.asyncFailure(gate, resumer, c).asInstanceOf[Integer | CoroutineSuspended]
         }
         assertFalse(future.isCompleted)

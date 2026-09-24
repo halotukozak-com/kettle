@@ -17,7 +17,7 @@ import java.nio.file.Paths
 /**
  * Phase 51's closing acceptance proof (SUSPEND-02): `suspend fun` support, tested end to end -- real kotlinc
  * 2.4.0 -> real Kettle plugin -> real scalac -> real JVM, driven through `kettle-runtime`'s own real
- * `dev.kettle.runtime.FutureContinuation.callSuspend` adapter (Phase 50's output). Every prior 51-0N plan
+ * `Future.fromSuspend` extension (Phase 50's output). Every prior 51-0N plan
  * (51-01 pickler primitives, 51-02 mapper wiring, 51-03 runtime backing) is proven only at the unit/golden-byte
  * level -- ROADMAP SC3/SC4 both require REAL execution, which is what this class proves.
  *
@@ -41,7 +41,7 @@ class SuspendAbiConstructionAcceptanceTest {
             )
         }
 
-        // kettle-runtime is needed only on the CONSUMER's own classpath, to call FutureContinuation.callSuspend
+        // kettle-runtime is needed only on the CONSUMER's own classpath, to call Future.fromSuspend
         // -- never on the derived facade's own compile classpath (the trailing `using` clause references
         // kotlin.coroutines.Continuation[T] directly, per 51-CONTEXT.md's locked decision).
         val kettleRuntimeJar: Path by lazy {
@@ -156,12 +156,13 @@ class SuspendAbiConstructionAcceptanceTest {
             """
             package kettle.consumer.suspend
             import kettle.sample.answer
-            import dev.kettle.runtime.FutureContinuation
+            import dev.kettle.runtime.fromSuspend
+            import scala.concurrent.Future
             import scala.concurrent.Await
             import scala.concurrent.duration.Duration
 
             object PrimitiveReturn:
-              def run: Int = Await.result(FutureContinuation.callSuspend(answer()), Duration.Inf)
+              def run: Int = Await.result(Future.fromSuspend(answer()), Duration.Inf)
             """.trimIndent(),
         )
         assertEquals(42, result, "expected suspend fun answer(): Int to return 42; got: $result")
@@ -178,12 +179,13 @@ class SuspendAbiConstructionAcceptanceTest {
             """
             package kettle.consumer.suspend
             import kettle.sample.greetString
-            import dev.kettle.runtime.FutureContinuation
+            import dev.kettle.runtime.fromSuspend
+            import scala.concurrent.Future
             import scala.concurrent.Await
             import scala.concurrent.duration.Duration
 
             object ReferenceReturn:
-              def run: String = Await.result(FutureContinuation.callSuspend(greetString()), Duration.Inf)
+              def run: String = Await.result(Future.fromSuspend(greetString()), Duration.Inf)
             """.trimIndent(),
         )
         assertEquals("hi", result, "expected suspend fun greetString(): String to return \"hi\"; got: $result")
@@ -200,12 +202,13 @@ class SuspendAbiConstructionAcceptanceTest {
             """
             package kettle.consumer.suspend
             import kettle.sample.triple
-            import dev.kettle.runtime.FutureContinuation
+            import dev.kettle.runtime.fromSuspend
+            import scala.concurrent.Future
             import scala.concurrent.Await
             import scala.concurrent.duration.Duration
 
             object NonZeroArity:
-              def run: Int = Await.result(FutureContinuation.callSuspend(triple(7)), Duration.Inf)
+              def run: Int = Await.result(Future.fromSuspend(triple(7)), Duration.Inf)
             """.trimIndent(),
         )
         assertEquals(21, result, "expected suspend fun triple(7): Int to return 7 * 3 = 21; got: $result")
@@ -222,7 +225,8 @@ class SuspendAbiConstructionAcceptanceTest {
             """
             package kettle.consumer.suspend
             import kettle.sample.{Logger, greetSuspend}
-            import dev.kettle.runtime.FutureContinuation
+            import dev.kettle.runtime.fromSuspend
+            import scala.concurrent.Future
             import scala.concurrent.Await
             import scala.concurrent.duration.Duration
 
@@ -230,7 +234,7 @@ class SuspendAbiConstructionAcceptanceTest {
               def run: String =
                 val l = new Logger { def log(msg: String): Unit = () }
                 given Logger = l
-                Await.result(FutureContinuation.callSuspend(greetSuspend("bob")), Duration.Inf)
+                Await.result(Future.fromSuspend(greetSuspend("bob")), Duration.Inf)
             """.trimIndent(),
         )
         assertEquals(
