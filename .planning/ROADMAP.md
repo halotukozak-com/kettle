@@ -257,7 +257,15 @@ derived facade references it.
   4. A deliberate double-`resumeWith` test exercises the adapter's chosen, explicitly documented policy
      (swallow-and-log or propagate) rather than crashing an unhandled background thread by accident of
      whichever `Promise` method happens to throw.
-**Plans**: TBD
+**Plans**: 4 plans across 4 waves
+- [ ] 50-01-PLAN.md — Wave 0 build spike: `:kettle-runtime` module (scala plugin + Kotlin tests, both legs,
+  configuration cache) plus a falsified `checkRuntimePurity` guard (zero kotlinx-coroutines, zero project deps)
+- [ ] 50-02-PLAN.md — SC2: `Continuation[T]` alias + `CoroutineSuspended` bound to the real sentinel via the
+  `IntrinsicsKt` accessor, `eq` regression test, real compiled suspend fixtures (TDD)
+- [ ] 50-03-PLAN.md — SC3/SC4: `FutureContinuation` adapter, one test per CPS outcome incl. async failure,
+  deliberate double-`resumeWith` tests for the log-and-drop policy (TDD)
+- [ ] 50-04-PLAN.md — CLOSING: clean both-legs build, whole-build dry runs, git scope proof, per-SC verdicts,
+  SUSPEND-06/07 bookkeeping by hand
 
 #### Phase 51: Suspend ABI Construction — Base Mapping
 **Goal**: A plain top-level or member `suspend fun` derives a Scala 3 facade matching its real compiled JVM
