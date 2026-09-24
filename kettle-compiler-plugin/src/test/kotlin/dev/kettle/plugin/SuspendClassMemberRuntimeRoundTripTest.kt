@@ -711,4 +711,215 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 "full verified list was: $verified",
         )
     }
+
+    @Test
+    fun `SC3 did-not-suspend -- default method called directly on an implementing class that does not override it`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "GreetDirect",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object GreetDirect:
+              def run: String =
+                val f = FutureContinuation.callSuspend(new DefaultGreeting().greet("bob"))
+                val completedOnReturn = f.isCompleted
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("true:hello, bob", result)
+    }
+
+    @Test
+    fun `SC3 did-not-suspend -- default method called through the interface type`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "GreetViaInterface",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object GreetViaInterface:
+              def run: String =
+                val g: Greeting = new DefaultGreeting()
+                val f = FutureContinuation.callSuspend(g.greet("bob"))
+                val completedOnReturn = f.isCompleted
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("true:hello, bob", result)
+    }
+
+    @Test
+    fun `SC3 did-not-suspend -- overridden default method dispatches to the override through the interface type`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "GreetOverride",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object GreetOverride:
+              def run: String =
+                val g: Greeting = new LoudGreeting()
+                val f = FutureContinuation.callSuspend(g.greet("bob"))
+                val completedOnReturn = f.isCompleted
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("true:HELLO, BOB", result)
+    }
+
+    @Test
+    fun `SC3 did-suspend-and-resumed -- default method that suspends`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "GreetLater",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object GreetLater:
+              def run: String =
+                val gate = new Gate()
+                val g: Greeting = new DefaultGreeting()
+                val f = FutureContinuation.callSuspend(g.greetLater(gate, "bob"))
+                val completedOnReturn = f.isCompleted
+                gate.open()
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("false:later, bob@kettle-resumer", result)
+    }
+
+    @Test
+    fun `SC3 control -- non-suspend default method on the same interface`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "PlainGreet",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+
+            object PlainGreet:
+              def run: String = (new DefaultGreeting(): Greeting).plainGreet("bob")
+            """.trimIndent(),
+        )
+        assertEquals("plain, bob", result)
+    }
+
+    @Test
+    fun `SC4 did-not-suspend -- open suspend fun through the base type runs the subclass override`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "RepoOverride",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object RepoOverride:
+              def run: String =
+                val r: Repo = new CachedRepo()
+                val f = FutureContinuation.callSuspend(r.load("k"))
+                val completedOnReturn = f.isCompleted
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("true:cached:k|base:k", result)
+    }
+
+    @Test
+    fun `SC4 did-not-suspend -- the base implementation still runs on a real base instance`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "RepoBase",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object RepoBase:
+              def run: String =
+                val r: Repo = new Repo()
+                val f = FutureContinuation.callSuspend(r.load("k"))
+                val completedOnReturn = f.isCompleted
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("true:base:k", result)
+    }
+
+    @Test
+    fun `SC4 did-suspend-and-resumed -- a suspending override dispatched through the base type`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "RepoLater",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object RepoLater:
+              def run: String =
+                val gate = new Gate()
+                val r: Repo = new CachedRepo()
+                val f = FutureContinuation.callSuspend(r.loadLater(gate, "k"))
+                val completedOnReturn = f.isCompleted
+                gate.open()
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("false:cached-later:k@kettle-resumer", result)
+    }
+
+    @Test
+    fun `SC4 control -- non-suspend open override dispatch through the base type`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "RepoDescribe",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+
+            object RepoDescribe:
+              def run: String = (new CachedRepo(): Repo).describe()
+            """.trimIndent(),
+        )
+        assertEquals("cached", result)
+    }
 }
