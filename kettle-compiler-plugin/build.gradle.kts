@@ -51,6 +51,10 @@ dependencies {
     // Phase 20: the differential test needs the real metadata front-end alongside the shipped IR-plugin
     // oracle. This module has no purity guard of its own to violate.
     testImplementation(project(":kettle-metadata-frontend"))
+    // 51-04: SuspendAbiConstructionAcceptanceTest drives a derived suspend facade through kettle-runtime's own
+    // real FutureContinuation.callSuspend adapter -- the first kettle-compiler-plugin test needing
+    // kettle-runtime on a CONSUMER's classpath (never on the derived facade's own compile classpath).
+    testImplementation(project(":kettle-runtime"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 
