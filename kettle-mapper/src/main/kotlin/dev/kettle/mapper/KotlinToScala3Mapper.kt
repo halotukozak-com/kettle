@@ -1304,6 +1304,25 @@ class KotlinToScala3Mapper {
                     )
                 }
 
+                // 51-04's own real end-to-end measurement: SuspendRuntimeBacking.verify (51-03) performs an
+                // EXACT host-name/descriptor lookup only for a suspend forwarder, never consulting
+                // hostNameResolution/KOTLIN_VALUE_CLASS_MANGLED the way an ordinary forwarder does -- so a
+                // value-class-erased suspend function's real, kotlinc-mangled host method name is never found
+                // and its forwarder is silently SKIPPED, even though the function's own TASTY signature would
+                // otherwise still be emitted (a real, measured NoSuchMethodError-shaped trap). Refused here,
+                // before emission, mirroring the suspend+default-argument refusal immediately above.
+                if (isSuspend && valueClassMangledHost) {
+                    refuseAndAbort(
+                        UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING,
+                        "function",
+                        fullName,
+                        "is a suspend function AND takes or returns a @JvmInline value class; the real compiled " +
+                            "host method's name-mangled form is not resolvable by the suspend forwarder's exact " +
+                            "host-name lookup (measured: a real, located runtime-backing skip, SUSPEND-02 SC4) -- " +
+                            "refusing rather than emitting a signature with no working forwarder behind it",
+                    )
+                }
+
                 // An `Any`/type-parameter RETURN position stays refused even when a parameter erased.
                 // Measured (`BOX_VS_ERASE_MATRIX`): `fun asAny(m: Meters): Any` compiles to
                 // `asAny-WBzxQrk(D)Ljava/lang/Object;` -- the parameter erases to `D`, but the returned value class

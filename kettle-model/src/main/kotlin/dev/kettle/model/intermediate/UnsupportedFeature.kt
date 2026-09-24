@@ -61,6 +61,19 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * compounding scenario rather than risking an unverified emitted shape.
      */
     SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING("suspend function with a default-valued parameter", "SUSPEND-02"),
+
+    /**
+     * A `suspend fun` whose own erased shape is ALSO a value-class-mangled host (a `@JvmInline value class`
+     * parameter or return in a direct, non-nullable position). 51-04's own real end-to-end measurement found
+     * `SuspendRuntimeBacking.verify` (51-03) performs an EXACT host-name/descriptor lookup only -- unlike the
+     * ordinary-forwarder path, it never consults `Forwarder.hostNameResolution`/`KOTLIN_VALUE_CLASS_MANGLED` --
+     * so a value-class-erased suspend function's real compiled host method (kotlinc's own `<name>-<hash>`
+     * mangled name) is never found, and the suspend forwarder is silently SKIPPED (a real, located
+     * `"kettle: suspend forwarder ..."` diagnostic) even though the function's own TASTY signature is still
+     * emitted -- leaving a callable-looking Scala member with no working forwarder behind it. Refused here
+     * instead, before emission, mirroring [SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING]'s own precedent exactly.
+     */
+    SUSPEND_VALUE_CLASS_COMPOUNDING("suspend function with a @JvmInline value class parameter or return", "SUSPEND-02"),
     REIFIED_TYPE_PARAMETER("reified type parameter", "FUTURE-01"),
     VALUE_CLASS("@JvmInline value class", "FUTURE-05"),
     DELEGATED_PROPERTY("delegated property", "FIDELITY-04"),
