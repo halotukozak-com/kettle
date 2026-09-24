@@ -27,19 +27,28 @@ internal object VarargOverloadDisambiguation {
      * descriptor is not a reference array (`^\[L.+;$`) -- `ANEWARRAY`, the instruction the forwarder body
      * adapter needs to rebuild the array from a `Seq`, only builds reference arrays, so no forwarder can be
      * emitted for it at all. `typeParamBounds` is computed internally, so no caller has to supply it.
+     *
+     * [Scala3DefDef.isSuspend]: the return component is hardcoded [Scala3TypeRef.OBJECT], never derived
+     * from [Scala3DefDef.returnType]'s own erasure rule (real dotc's own `T | CoroutineSuspended` erasure is
+     * unconditionally `Object` for every `T`, matching the real compiled Kotlin ABI -- 49-VERDICT.md's own
+     * measured `ABI-DESCRIPTOR-PRIMITIVE-RETURN`), and [Scala3DefDef.trailingUsingParam]'s own type is
+     * appended AFTER [own] (and after the vararg-Seq substitution, if any) for BOTH [facade] and [host] --
+     * no divergence between them for the trailing/return components, unlike vararg's own Seq/Array split.
      */
     fun descriptorsOf(def: Scala3DefDef): ForwarderDescriptors? {
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
         val own = def.params.map { it.type }
-        val host = JvmDescriptors.methodDescriptor(leading + own, def.returnType, typeParamBounds)
+        val trailing = listOfNotNull(def.trailingUsingParam?.type)
+        val effectiveReturn = if (def.isSuspend) Scala3TypeRef.OBJECT else def.returnType
+        val host = JvmDescriptors.methodDescriptor(leading + own + trailing, effectiveReturn, typeParamBounds)
         val varargParam = def.params.lastOrNull()?.takeIf { it.isVararg }
             ?: return ForwarderDescriptors(host, host, null)
         val arrayDescriptor = JvmDescriptors.descriptorOf(varargParam.type, typeParamBounds)
         if (!(arrayDescriptor.startsWith("[L") && arrayDescriptor.endsWith(";"))) return null
         val facade = JvmDescriptors.methodDescriptor(
-            leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ,
-            def.returnType,
+            leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ + trailing,
+            effectiveReturn,
             typeParamBounds,
         )
         return ForwarderDescriptors(facade, host, arrayDescriptor.removePrefix("[L").removeSuffix(";"))
