@@ -1288,6 +1288,22 @@ class KotlinToScala3Mapper {
                     )
                 }
 
+                // The interaction between the trailing Continuation parameter and kotlinc's own
+                // `<name>$default` mask-based overload synthesis has not been measured against a real
+                // fixture (SUSPEND-02 SC4) -- refusing the whole function rather than emitting an unverified
+                // shape, mirroring the valueClassMangledHost+default precedent immediately above.
+                if (isSuspend && valueParameters.any { it.hasDefault }) {
+                    refuseAndAbort(
+                        UnsupportedConstruct.SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING,
+                        "function",
+                        fullName,
+                        "is a suspend function AND has a default-valued parameter; the interaction between the " +
+                            "trailing Continuation parameter and kotlinc's own \$default overload synthesis has not " +
+                            "been measured against a real fixture (SUSPEND-02 SC4) -- refusing rather than emitting " +
+                            "an unverified shape",
+                    )
+                }
+
                 // An `Any`/type-parameter RETURN position stays refused even when a parameter erased.
                 // Measured (`BOX_VS_ERASE_MATRIX`): `fun asAny(m: Meters): Any` compiles to
                 // `asAny-WBzxQrk(D)Ljava/lang/Object;` -- the parameter erases to `D`, but the returned value class

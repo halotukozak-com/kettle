@@ -9,6 +9,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3TypeRef
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -118,4 +119,38 @@ class SuspendMappingTest {
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.trailingUsingParam?.type)
     }
 
+    @Test
+    fun `a suspend function with a default-valued parameter is refused, and the module still maps every other declaration`() {
+        val broken = KFunctionDecl(
+            "greet",
+            STRING_REF,
+            valueParameters = listOf(KValueParam("name", STRING_REF, hasDefault = true)),
+            isSuspend = true,
+        )
+        val fine = KFunctionDecl("plain", INT_REF)
+        val file = KFileDecl(PKG, "Suspend.kt", topLevelFunctions = listOf(broken, fine))
+        val result = mapModule(KModule(listOf(file)))
+
+        val unsupported = result.unsupported.single()
+        assertEquals(UnsupportedConstruct.SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING, unsupported.construct)
+        assertTrue(unsupported.render().contains("greet"))
+        val methods = result.units.single().unit.objectDef!!.methods
+        assertEquals(listOf("plain"), methods.map { it.name })
+    }
+
+    @Test
+    fun `a non-suspend function with a default-valued parameter is unaffected -- default-forward synthesis still fires`() {
+        val fn = KFunctionDecl(
+            "greet",
+            STRING_REF,
+            valueParameters = listOf(KValueParam("name", STRING_REF, hasDefault = true)),
+        )
+        val file = KFileDecl(PKG, "Suspend.kt", topLevelFunctions = listOf(fn))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        val methods = result.units.single().unit.objectDef!!.methods
+        assertEquals(2, methods.size)
+        assertTrue(methods.none { it.isSuspend })
+    }
 }
