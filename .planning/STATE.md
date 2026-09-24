@@ -1464,20 +1464,33 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v1.7 Suspend Function Support — Phase 50 CLOSED (all 4 plans, SUSPEND-06/07 Validated, independently
-re-verified 4/4), Phase 51 (Suspend ABI Construction — Base Mapping, SUSPEND-02) context gathered
-(2026-09-24).** `51-CONTEXT.md` captures two locked decisions: the derived facade's trailing `using`
-parameter references `kotlin.coroutines.Continuation[T]` directly (not `dev.kettle.runtime.Continuation[T]`
-— it's a bare alias, so referencing the real kotlin-stdlib type avoids forcing every suspend-signature
-consumer onto `kettle-runtime`'s classpath); and the three SC4 compounding scenarios (suspend+context-param,
-suspend+default-arg, suspend+value-class) are weighted equally — a named, located refusal is a fully
-acceptable outcome for any of them, per ROADMAP's own wording. Codebase scout confirmed: `isSuspend`
-(added Phase 49) is read by both front-ends but completely unconsumed by kettle-mapper/kettle-tasty-emitter;
-the union-type (`|`) TASTY emission is genuinely new territory (zero existing code); `RuntimeBackingPass`'s
-sidecar/ASM mechanism already exists and a new `SUSPEND_FORWARD` kind is additive, not a new mechanism.
-NEXT STEP: `/gsd:plan-phase 51` (research then plan).
+**v1.7 Suspend Function Support — Phase 51 CLOSED (all 4 plans, SUSPEND-02 Validated, independently
+re-verified 4/4), Phase 52 (Suspend Extension Functions, SUSPEND-03) context gathered (2026-09-24).**
+Phase 51 delivered the base ABI mapping: a derived suspend facade gets a trailing `using
+kotlin.coroutines.Continuation[T]` clause and a `T | CoroutineSuspended` return type, erasing
+unconditionally to `Object` (real, measured, not assumed). Two named refusals shipped:
+`SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING` and `SUSPEND_VALUE_CLASS_COMPOUNDING` (the latter's real cause —
+`SuspendRuntimeBacking.verify`'s exact-name host lookup can't resolve kotlinc's value-class-mangled
+method name — was measured, not guessed). `51-GATE-EVIDENCE.md`/`51-VERIFICATION.md` both green.
+After closing, `kettle-runtime`'s `FutureContinuation.callSuspend` was reopened by explicit user
+instruction and changed from a plain function parameter to a Scala 3 context function
+(`Continuation[T] ?=> T | CoroutineSuspended`), verified safe for existing Kotlin callers via a real
+scratch compile+run before touching the already-shipped module (context functions erase to the same
+`scala.Function1` shape as plain functions). `SuspendAbiConstructionAcceptanceTest.kt`'s four call sites
+were simplified to `callSuspend(f())` (dropping manual `using` threading and, once confirmed safe via a
+second scratch test, explicit `[T]` type arguments too — inference works in every real fixture). Also
+this window: `classOf<T>()`/`primitiveClassOf<T>()` reified test helpers added to `kettle-runtime` and
+`kettle-compiler-plugin` test support, replacing `::class.java`/`javaPrimitiveType!!` call sites
+repo-wide, per explicit user direction (readability, not deduplication — user's own stated rationale).
+`52-CONTEXT.md` found zero founder-level gray areas: the phase composes two already-independent,
+already-proven mechanisms (extension-receiver-as-leading-param from EXT-01/02, and Phase 51's trailing
+`using Continuation` clause) with no new design surface; `VarargOverloadDisambiguationSuspendTest.kt`
+already proves the exact composed descriptor shape at unit level.
+NEXT STEP: `/gsd:plan-phase 52` (research then plan).
 
-*Previously (2026-09-24, superseded by the above):* v1.7 Suspend Function Support — Phase 50 (kettle-runtime,
+*Previously (2026-09-24, superseded by the above):* v1.7 Suspend Function Support — Phase 50 CLOSED (all 4 plans, SUSPEND-06/07 Validated, independently
+re-verified 4/4), Phase 51 (Suspend ABI Construction — Base Mapping, SUSPEND-02) context gathered
+(2026-09-24). v1.7 Suspend Function Support — Phase 50 (kettle-runtime,
 SUSPEND-06/07), plan 50-03 executed. Phase 49 (SUSPEND-01) is CLOSED (see YAML `status`/`stopped_at` above). Phase 50 has 4 plans
 (50-01..50-04) planned and committed. Plan 50-01 (Wave 0 build spike) is executed: `:kettle-runtime` module
 stands up with Gradle's built-in scala plugin co-applied with kotlin.jvm, both Scala legs (LTS 3.3.8 /
