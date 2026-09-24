@@ -501,6 +501,58 @@ internal object ModuleFacadeRuntimeBacking {
                 }
             }
 
+            // One thin forwarder per suspend member -- IDENTICAL loadArgs/INVOKESTATIC|INVOKEVIRTUAL/
+            // emitReturn body shape the spec.forwarders loop above already uses (51-03's own measurement: a
+            // suspend forwarder's real ABI, one extra trailing reference parameter and an Object return, is
+            // already handled correctly by this SAME mechanism with zero new emission code). Verified by
+            // SuspendRuntimeBacking.verify FIRST, whose own skip reason is "suspend forwarder"-prefixed, so a
+            // suspend-specific real-descriptor mismatch is diagnosable as such in a build log (SC2).
+            for (forwarder in spec.suspendForwarders) {
+                val reason = SuspendRuntimeBacking.verify(forwarder, hostClassBytes(forwarder.hostInternalName))
+                if (reason != null) {
+                    skippedMembers += reason
+                    continue
+                }
+                val (facadeParamDescriptors, returnDescriptor) = splitDescriptor(forwarder.descriptor)
+                method(forwarder.name, forwarder.descriptor) {
+                    if (forwarder.hostIsStatic) {
+                        loadArgs(facadeParamDescriptors, firstSlot = 1)
+                        visitMethodInsn(
+                            Opcodes.INVOKESTATIC,
+                            forwarder.hostInternalName,
+                            forwarder.hostName,
+                            forwarder.hostDescriptor,
+                            false,
+                        )
+                    } else {
+                        if (forwarder.companionOuterInternalName != null && forwarder.companionFieldName != null) {
+                            visitFieldInsn(
+                                Opcodes.GETSTATIC,
+                                forwarder.companionOuterInternalName,
+                                forwarder.companionFieldName,
+                                "L${forwarder.hostInternalName};",
+                            )
+                        } else {
+                            visitFieldInsn(
+                                Opcodes.GETSTATIC,
+                                forwarder.hostInternalName,
+                                "INSTANCE",
+                                "L${forwarder.hostInternalName};",
+                            )
+                        }
+                        loadArgs(facadeParamDescriptors, firstSlot = 1)
+                        visitMethodInsn(
+                            Opcodes.INVOKEVIRTUAL,
+                            forwarder.hostInternalName,
+                            forwarder.hostName,
+                            forwarder.hostDescriptor,
+                            false,
+                        )
+                    }
+                    emitReturn(returnDescriptor)
+                }
+            }
+
             // One new reduced-arity INSTANCE method per trailing-
             // default-suffix overload (default-value half) -- identical body shape to CaseClassRuntimeBacking's own use of
             // DefaultForwarderRuntimeBacking, just landing on THIS (facade/module/companion) class

@@ -52,8 +52,21 @@ import dev.kettle.util.nullable
  * `<init>$default` (a JVM `<init>` can never be `INVOKESTATIC`d), so the new constructor overload's body
  * `INVOKESPECIAL`s kotlinc's own real, already-compiled marker+mask `<init>` instead — see
  * [CtorDefaultForwarderRuntimeBacking].
+ *
+ * [RuntimeBackingKind.SUSPEND_FORWARD] is a NAMED classification for a suspend function's own real
+ * forwarder ([RuntimeBackingSpec.suspendForwarders]) — never [spec.kind] for any spec this phase (51)
+ * constructs (a suspend forwarder for a top-level/object/companion member lands on THIS SAME spec's own
+ * [MODULE_FACADE] kind, exactly the way [defaultForwarders]/[operatorAliases] already sit alongside
+ * [MODULE_FACADE]/[CASE_CLASS] without their own dedicated kind). It exists so a suspend-specific mismatch is
+ * diagnosed as such in a build log (SC2's "fails loud, a located skip"), and so the sidecar format can
+ * round-trip a spec that DOES carry this kind, should a future phase (53's genuine class-body member case,
+ * direct-root-patched like [DEFAULT_FORWARD]) need one. See [SuspendRuntimeBacking] for the shared
+ * verify-then-emit logic, reusing [ModuleFacadeRuntimeBacking]'s own `loadArgs`/`INVOKESTATIC`/
+ * `INVOKEVIRTUAL` shape unchanged (51-03's own measurement found the ordinary [Forwarder] body-emission
+ * mechanism already correct for a suspend forwarder's real ABI — one extra trailing reference parameter, an
+ * `Object` return — needing no new emission code, only this distinct classification).
  */
-enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD }
+enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD, SUSPEND_FORWARD }
 
 /**
  * How a [RuntimeBackingSpec.DefaultForwarder]'s new method body obtains the leading RECEIVER argument it
@@ -115,6 +128,17 @@ data class RuntimeBackingSpec(
     val accessors: List<Accessor> = emptyList(),
     val entryNames: List<String> = emptyList(),
     val forwarders: List<Forwarder> = emptyList(),
+    /**
+     * One [Forwarder] per suspend member among the SAME object's methods that [forwarders] already covers
+     * for non-suspend members — top-level/object/companion suspend functions only, per this phase's (51) own
+     * scope; a genuine class-body suspend member (direct-root-patched, no facade) is Phase 53's job. Kept as
+     * a SEPARATE list (rather than folded into [forwarders]) purely so a suspend-specific mismatch is
+     * diagnosed as such ([RuntimeBackingKind.SUSPEND_FORWARD], [SuspendRuntimeBacking]) — the body-emission
+     * shape it drives is otherwise IDENTICAL to an ordinary [Forwarder]'s (measured by 51-03: a suspend
+     * ABI is just one extra trailing reference parameter and an `Object` return, both already handled by the
+     * existing `loadArgs`/`INVOKESTATIC`/`INVOKEVIRTUAL` mechanism with zero new emission code).
+     */
+    val suspendForwarders: List<Forwarder> = emptyList(),
     /**
      * MODULE_FACADE only: the JVM internal name of the real class this Kotlin `object` extends,
      * when it is not the trivial `java.lang.Object` default — e.g. `arrow/core/Option` for
@@ -375,6 +399,7 @@ data class RuntimeBackingSpec(
         private const val KIND_DEFAULT_FORWARD = "default_forward"
         private const val KIND_OPERATOR_ALIAS = "operator_alias"
         private const val KIND_CTOR_DEFAULT_FORWARD = "ctor_default_forward"
+        private const val KIND_SUSPEND_FORWARD = "suspend_forward"
 
         /** kotlinc's real marker FQN for a defaulted-constructor synthetic overload (javap-measured). */
         private const val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
@@ -428,6 +453,7 @@ data class RuntimeBackingSpec(
                         moduleInternalName = moduleInternalName,
                         simpleName = unit.rootName,
                         forwarders = facade.forwarders,
+                        suspendForwarders = facade.suspendForwarders,
                         defaultForwarders = facade.defaultForwarders,
                         operatorAliases = facade.operatorAliases,
                         fieldForwarders = facade.fieldForwarders,
@@ -458,6 +484,7 @@ data class RuntimeBackingSpec(
                             Accessor(it.name, JvmDescriptors.descriptorOf(it.type))
                         },
                         forwarders = facade?.forwarders.orEmpty(),
+                        suspendForwarders = facade?.suspendForwarders.orEmpty(),
                         defaultForwarders = facade?.defaultForwarders.orEmpty(),
                         operatorAliases = facade?.operatorAliases.orEmpty(),
                         fieldForwarders = facade?.fieldForwarders.orEmpty(),
@@ -611,6 +638,7 @@ data class RuntimeBackingSpec(
                     moduleInternalName = moduleInternalName,
                     simpleName = unit.rootName,
                     forwarders = facade.forwarders,
+                    suspendForwarders = facade.suspendForwarders,
                     defaultForwarders = facade.defaultForwarders,
                     operatorAliases = facade.operatorAliases,
                     fieldForwarders = facade.fieldForwarders,
@@ -669,6 +697,7 @@ data class RuntimeBackingSpec(
                     moduleInternalName = "$nestedRootInternalName$",
                     simpleName = nested.simpleName,
                     forwarders = facade.forwarders,
+                    suspendForwarders = facade.suspendForwarders,
                     defaultForwarders = facade.defaultForwarders,
                     operatorAliases = facade.operatorAliases,
                     varargCollisionDiagnostics = facade.varargCollisionDiagnostics,
@@ -740,6 +769,7 @@ data class RuntimeBackingSpec(
             val operatorAliases: List<OperatorAlias> = emptyList(),
             val fieldForwarders: List<FieldForwarder> = emptyList(),
             val varargCollisionDiagnostics: List<String> = emptyList(),
+            val suspendForwarders: List<Forwarder> = emptyList(),
         )
 
         /**
@@ -811,7 +841,11 @@ data class RuntimeBackingSpec(
                     // `method(...)` builder -- but it prints a confusing, wrong "expected ... but that host
                     // declares under ...: []" skip reason for every default/operator-aliased top-level
                     // function or plain-object/companion member, real signal noise in a real build log.
-                    assume(def.defaultForward == null && def.operatorAlias == null)
+                    // A suspend def (def.isSuspend) is routed into suspendForwarders below instead --
+                    // NAMED distinctly (RuntimeBackingKind.SUSPEND_FORWARD) so a suspend-specific mismatch is
+                    // diagnosed as such, even though the body-emission shape this block would produce is
+                    // otherwise identical (51-03's own measurement).
+                    assume(def.defaultForward == null && def.operatorAlias == null && !def.isSuspend)
                     val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     assume(host.isNotEmpty())
                     // Kotlin context parameters erase to ORDINARY LEADING JVM method parameters -- measured by
@@ -848,6 +882,34 @@ data class RuntimeBackingSpec(
                         companionOuterInternalName = companionOuterInternalName,
                         companionFieldName = companionFieldNameFor(host),
                         // A value-class-erased `fun` forwards to kotlinc's name-mangled method.
+                        hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+                    )
+                }
+            }
+            // One Forwarder per suspend member -- the SAME Forwarder-building shape as methodForwarders
+            // above (a suspend function's real ABI diverges from an ordinary one only by one extra trailing
+            // reference parameter and an Object return, both already carried in def's own descriptor via
+            // VarargOverloadDisambiguation.descriptorsOf's suspend-aware branch, 51-01) -- kept as a SEPARATE
+            // list so RuntimeBackingKind.SUSPEND_FORWARD's own verify step can diagnose a suspend-specific
+            // mismatch distinctly, per SC2 ("fails loud, a located skip").
+            val suspendForwarders = objectDef.methods.mapNotNull { def ->
+                nullable {
+                    assume(def.isSuspend)
+                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                    assume(host.isNotEmpty())
+                    val descriptors = assumeNotNull(
+                        runCatching { VarargOverloadDisambiguation.descriptorsOf(def) }.getOrAbort(),
+                    )
+                    Forwarder(
+                        name = varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name,
+                        descriptor = descriptors.facade,
+                        hostDescriptor = descriptors.host,
+                        varargElementInternalName = descriptors.varargElementInternalName,
+                        hostInternalName = host,
+                        hostIsStatic = def.jvmOwnerIsStatic,
+                        hostName = def.jvmMethodName ?: def.name,
+                        companionOuterInternalName = companionOuterInternalName,
+                        companionFieldName = companionFieldNameFor(host),
                         hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
                     )
                 }
@@ -993,11 +1055,12 @@ data class RuntimeBackingSpec(
                 objectDef.jvmFacadeInternalName.ifEmpty { objectDef.simpleName },
             )
             return FacadeForwarders(
-                collisionsResolved.forwarders,
-                defaultForwarders,
-                operatorAliases,
-                fieldForwarders,
-                collisionsResolved.varargCollisionDiagnostics,
+                forwarders = collisionsResolved.forwarders,
+                defaultForwarders = defaultForwarders,
+                operatorAliases = operatorAliases,
+                fieldForwarders = fieldForwarders,
+                varargCollisionDiagnostics = collisionsResolved.varargCollisionDiagnostics,
+                suspendForwarders = suspendForwarders,
             )
         }
 
@@ -1164,6 +1227,36 @@ data class RuntimeBackingSpec(
                     ?: ch.toString()
             }.joinToString("")
 
+        /** Renders one [Forwarder] line under [directive] (`"forwarder"` or `"suspendforwarder"`) --
+         *  shared by [spec.forwarders] and [spec.suspendForwarders], which carry the identical [Forwarder]
+         *  shape and only ever differ by which directive names them in the sidecar. */
+        private fun forwarderLine(directive: String, forwarder: Forwarder): String {
+            val (name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, hostNameResolution) = forwarder
+            val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
+                " companion $companionOuterInternalName $companionFieldName"
+            } else {
+                ""
+            }
+            // An optional " vararg <hostDescriptor> <elementInternalName>" token (after any companion
+            // suffix, before mangled) carries the real host's array-shaped descriptor when it diverges
+            // from this facade's own Seq-shaped one -- see Forwarder.hostDescriptor.
+            val varargSuffix = if (forwarder.varargElementInternalName != null) {
+                " $FORWARDER_VARARG ${forwarder.hostDescriptor} ${forwarder.varargElementInternalName}"
+            } else {
+                ""
+            }
+            // An optional trailing " mangled" token (always LAST) marks a forwarder whose real host
+            // method name must be resolved by a value-class name-mangle .class scan. Absent => EXACT, so
+            // every existing sidecar parses unchanged.
+            val mangledSuffix = if (hostNameResolution == HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED) {
+                " $FORWARDER_MANGLED"
+            } else {
+                ""
+            }
+            return "$directive $name $hostName $descriptor $hostInternalName " +
+                (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + mangledSuffix
+        }
+
         /** Renders [spec] as the deterministic `.kettle-backing` sidecar text, ending in a newline. */
         fun render(spec: RuntimeBackingSpec): String {
             val lines = mutableListOf<String>()
@@ -1176,6 +1269,7 @@ data class RuntimeBackingSpec(
                 RuntimeBackingKind.DEFAULT_FORWARD -> KIND_DEFAULT_FORWARD
                 RuntimeBackingKind.OPERATOR_ALIAS -> KIND_OPERATOR_ALIAS
                 RuntimeBackingKind.CTOR_DEFAULT_FORWARD -> KIND_CTOR_DEFAULT_FORWARD
+                RuntimeBackingKind.SUSPEND_FORWARD -> KIND_SUSPEND_FORWARD
             }
             lines += "root ${spec.rootInternalName}"
             lines += "module ${spec.moduleInternalName}"
@@ -1191,30 +1285,13 @@ data class RuntimeBackingSpec(
             }
             spec.parentInternalName?.let { lines += "parent $it" }
             for (forwarder in spec.forwarders) {
-                val (name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, hostNameResolution) = forwarder
-                val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
-                    " companion $companionOuterInternalName $companionFieldName"
-                } else {
-                    ""
-                }
-                // An optional " vararg <hostDescriptor> <elementInternalName>" token (after any companion
-                // suffix, before mangled) carries the real host's array-shaped descriptor when it diverges
-                // from this facade's own Seq-shaped one -- see Forwarder.hostDescriptor.
-                val varargSuffix = if (forwarder.varargElementInternalName != null) {
-                    " $FORWARDER_VARARG ${forwarder.hostDescriptor} ${forwarder.varargElementInternalName}"
-                } else {
-                    ""
-                }
-                // An optional trailing " mangled" token (always LAST) marks a forwarder whose real host
-                // method name must be resolved by a value-class name-mangle .class scan. Absent => EXACT, so
-                // every existing sidecar parses unchanged.
-                val mangledSuffix = if (hostNameResolution == HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED) {
-                    " $FORWARDER_MANGLED"
-                } else {
-                    ""
-                }
-                lines += "forwarder $name $hostName $descriptor $hostInternalName " +
-                    (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + mangledSuffix
+                lines += forwarderLine("forwarder", forwarder)
+            }
+            // One line per suspend forwarder -- IDENTICAL 5-or-8-part (+vararg/mangled) shape to an ordinary
+            // `forwarder` line, under a distinct `suspendforwarder` directive so a suspend-specific forwarder
+            // round-trips through the sidecar as such (see RuntimeBackingKind.SUSPEND_FORWARD's own KDoc).
+            for (forwarder in spec.suspendForwarders) {
+                lines += forwarderLine("suspendforwarder", forwarder)
             }
             // One line per vararg descriptor collision [resolveVarargDescriptorCollisions] reported.
             for (diagnostic in spec.varargCollisionDiagnostics) {
@@ -1288,6 +1365,50 @@ data class RuntimeBackingSpec(
         }
 
         /** Parses [text] back into a [RuntimeBackingSpec]. Inverse of [render]. */
+        /** Parses one [Forwarder] line's body (everything after its directive token, e.g. `"forwarder "` /
+         *  `"suspendforwarder "`) -- shared by [Forwarder]/[suspendForwarders]'s directives, whose bodies are
+         *  byte-identical; [originalLine] is only for error messages. */
+        private fun parseForwarder(originalLine: String, body: String): Forwarder {
+            val rawParts = body.split(" ")
+            // Strip an optional trailing " mangled" token first, then an optional trailing
+            // " vararg <hostDescriptor> <element>" triple, so an existing 5-or-8-part line still
+            // parses identically.
+            val mangled = rawParts.lastOrNull() == FORWARDER_MANGLED
+            val afterMangled = if (mangled) rawParts.dropLast(1) else rawParts
+            val hasVararg = afterMangled.size >= 3 &&
+                afterMangled[afterMangled.size - 3] == FORWARDER_VARARG
+            val parts = if (hasVararg) afterMangled.dropLast(3) else afterMangled
+            val varargHostDescriptor = if (hasVararg) afterMangled[afterMangled.size - 2] else null
+            val varargElement = if (hasVararg) afterMangled[afterMangled.size - 1] else null
+            require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$originalLine'" }
+            val hostIsStatic = when (parts[4]) {
+                HOST_STATIC -> true
+                HOST_INSTANCE -> false
+                else -> throw IllegalArgumentException("malformed forwarder line '$originalLine'")
+            }
+            // An optional "companion <outer> <field>" suffix -- a companion's
+            // singleton is reached via a named static field on its OUTER class, never via an
+            // INSTANCE field on the companion class itself.
+            val (companionOuter, companionField) = if (parts.size == 8) {
+                require(parts[5] == "companion") { "malformed forwarder line '$originalLine'" }
+                parts[6] to parts[7]
+            } else {
+                null to null
+            }
+            return Forwarder(
+                parts[0],
+                parts[2],
+                parts[3],
+                hostIsStatic,
+                hostName = parts[1],
+                companionOuterInternalName = companionOuter,
+                companionFieldName = companionField,
+                hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+                hostDescriptor = varargHostDescriptor ?: parts[2],
+                varargElementInternalName = varargElement,
+            )
+        }
+
         fun parse(text: String): RuntimeBackingSpec {
             val lines = text.trimEnd('\n').split("\n")
             require(lines.isNotEmpty() && lines[0] == FORMAT_HEADER) {
@@ -1301,6 +1422,7 @@ data class RuntimeBackingSpec(
             val accessors = mutableListOf<Accessor>()
             val entries = mutableListOf<String>()
             val forwarders = mutableListOf<Forwarder>()
+            val suspendForwarders = mutableListOf<Forwarder>()
             val defaultForwarders = mutableListOf<DefaultForwarder>()
             val operatorAliases = mutableListOf<OperatorAlias>()
             val copyOverloads = mutableListOf<CopyOverload>()
@@ -1320,6 +1442,7 @@ data class RuntimeBackingSpec(
                             KIND_DEFAULT_FORWARD -> RuntimeBackingKind.DEFAULT_FORWARD
                             KIND_OPERATOR_ALIAS -> RuntimeBackingKind.OPERATOR_ALIAS
                             KIND_CTOR_DEFAULT_FORWARD -> RuntimeBackingKind.CTOR_DEFAULT_FORWARD
+                            KIND_SUSPEND_FORWARD -> RuntimeBackingKind.SUSPEND_FORWARD
                             else -> throw IllegalArgumentException("unknown kind '$value' in line '$line'")
                         }
                     }
@@ -1353,44 +1476,14 @@ data class RuntimeBackingSpec(
                     }
 
                     line.startsWith("forwarder ") -> {
-                        val rawParts = line.removePrefix("forwarder ").split(" ")
-                        // Strip an optional trailing " mangled" token first, then an optional trailing
-                        // " vararg <hostDescriptor> <element>" triple, so an existing 5-or-8-part line still
-                        // parses identically.
-                        val mangled = rawParts.lastOrNull() == FORWARDER_MANGLED
-                        val afterMangled = if (mangled) rawParts.dropLast(1) else rawParts
-                        val hasVararg = afterMangled.size >= 3 &&
-                            afterMangled[afterMangled.size - 3] == FORWARDER_VARARG
-                        val parts = if (hasVararg) afterMangled.dropLast(3) else afterMangled
-                        val varargHostDescriptor = if (hasVararg) afterMangled[afterMangled.size - 2] else null
-                        val varargElement = if (hasVararg) afterMangled[afterMangled.size - 1] else null
-                        require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$line'" }
-                        val hostIsStatic = when (parts[4]) {
-                            HOST_STATIC -> true
-                            HOST_INSTANCE -> false
-                            else -> throw IllegalArgumentException("malformed forwarder line '$line'")
-                        }
-                        // An optional "companion <outer> <field>" suffix -- a companion's
-                        // singleton is reached via a named static field on its OUTER class, never via an
-                        // INSTANCE field on the companion class itself.
-                        val (companionOuter, companionField) = if (parts.size == 8) {
-                            require(parts[5] == "companion") { "malformed forwarder line '$line'" }
-                            parts[6] to parts[7]
-                        } else {
-                            null to null
-                        }
-                        forwarders += Forwarder(
-                            parts[0],
-                            parts[2],
-                            parts[3],
-                            hostIsStatic,
-                            hostName = parts[1],
-                            companionOuterInternalName = companionOuter,
-                            companionFieldName = companionField,
-                            hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
-                            hostDescriptor = varargHostDescriptor ?: parts[2],
-                            varargElementInternalName = varargElement,
-                        )
+                        forwarders += parseForwarder(line, line.removePrefix("forwarder "))
+                    }
+
+                    // IDENTICAL 5-or-8-part (+vararg/mangled) shape to "forwarder " -- see
+                    // RuntimeBackingSpec.suspendForwarders' own KDoc for why this is a separate list/directive
+                    // rather than folded into "forwarder ".
+                    line.startsWith("suspendforwarder ") -> {
+                        suspendForwarders += parseForwarder(line, line.removePrefix("suspendforwarder "))
                     }
 
                     line.startsWith("collision ") -> {
@@ -1515,6 +1608,7 @@ data class RuntimeBackingSpec(
                 accessors = accessors,
                 entryNames = entries,
                 forwarders = forwarders,
+                suspendForwarders = suspendForwarders,
                 parentInternalName = parent,
                 defaultForwarders = defaultForwarders,
                 operatorAliases = operatorAliases,

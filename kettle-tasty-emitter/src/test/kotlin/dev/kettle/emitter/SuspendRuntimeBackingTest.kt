@@ -2,12 +2,14 @@ package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
+import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3Param
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.testkit.ClassFileFacts
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -114,10 +116,14 @@ class SuspendRuntimeBackingTest {
         val specs = RuntimeBackingSpec.allFor(unit)
         val spec = specs.single()
 
-        // Assertion 1: VarargOverloadDisambiguation.descriptorsOf, routed through the EXISTING (unmodified)
-        // methodForwarders block, already computed the real suspend descriptor for BOTH the facade and host
-        // side of the one forwarder this spec carries -- no vararg-style facade/host divergence.
-        val forwarder = spec.forwarders.single { it.name == "answer" }
+        // Assertion 1: VarargOverloadDisambiguation.descriptorsOf, routed through the (originally
+        // unmodified) methodForwarders block, already computed the real suspend descriptor for BOTH the
+        // facade and host side of the one forwarder this spec carries -- no vararg-style facade/host
+        // divergence. Looked up across BOTH spec.forwarders/spec.suspendForwarders: Task 2's own
+        // classification change (landed in this same file after this measurement was first taken) now routes
+        // an isSuspend def into spec.suspendForwarders instead -- the SAME Forwarder value, only reclassified
+        // -- so this assertion stays a valid regression proof of the descriptor fact either way.
+        val forwarder = (spec.forwarders + spec.suspendForwarders).single { it.name == "answer" }
         assertEquals("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;", forwarder.descriptor)
         assertEquals(forwarder.descriptor, forwarder.hostDescriptor)
 
@@ -147,5 +153,190 @@ class SuspendRuntimeBackingTest {
         val verifyOutput = StringWriter()
         CheckClassAdapter.verify(ClassReader(result.value.moduleBytes), false, PrintWriter(verifyOutput))
         assertTrue(verifyOutput.toString().isBlank(), "CheckClassAdapter output was: $verifyOutput")
+    }
+
+    // ---- Task 2: RuntimeBackingKind.SUSPEND_FORWARD + suspendForwarders wiring (SC2) ----
+
+    private fun suspendAnswerForwarder(): RuntimeBackingSpec.Forwarder = RuntimeBackingSpec.Forwarder(
+        name = "answer",
+        descriptor = "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+        hostInternalName = "kettle/sample/SuspKt",
+        hostIsStatic = true,
+    )
+
+    @Test
+    fun `a suspend forwarder is emitted via the SUSPEND_FORWARD classification, identical body shape to an ordinary forwarder`(
+        @org.junit.jupiter.api.io.TempDir tmp: Path,
+    ) {
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = $$"kettle/sample/Susp$package",
+            moduleInternalName = $$"kettle/sample/Susp$package$",
+            simpleName = "Susp",
+            suspendForwarders = listOf(suspendAnswerForwarder()),
+        )
+        val hostBytes = stubSuspKtBytes()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host == "kettle/sample/SuspKt") hostBytes else null
+        }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+
+        write(tmp, "kettle/sample/SuspKt", hostBytes)
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
+        val module = moduleClass.getField("MODULE\$").get(null)
+        val continuationClass = loader.loadClass("kotlin.coroutines.Continuation")
+        val returned = moduleClass
+            .getMethod("answer", Int::class.javaPrimitiveType, continuationClass)
+            .invoke(module, 1, null)
+        assertEquals("sentinel", returned)
+    }
+
+    @Test
+    fun `a suspend forwarder whose real descriptor does not match the host is SKIPPED with a suspend-specific reason, never crashes, never emitted`() {
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = $$"kettle/sample/Susp$package",
+            moduleInternalName = $$"kettle/sample/Susp$package$",
+            simpleName = "Susp",
+            suspendForwarders = listOf(suspendAnswerForwarder()),
+        )
+        // Deliberately-broken host: declares NO method matching the expected suspend descriptor at all --
+        // the negative control proving a real, located suspend-specific skip, never silent wrong-bytecode
+        // emission (this plan's own acceptance bar).
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            "kettle/sample/SuspKt",
+            null,
+            "java/lang/Object",
+            null,
+        )
+        cw.visitEnd()
+        val brokenHostBytes = cw.toByteArray()
+
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host == "kettle/sample/SuspKt") brokenHostBytes else null
+        }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals(1, result.value.skippedMembers.size, "skips were: ${result.value.skippedMembers}")
+        val reason = result.value.skippedMembers.single()
+        assertTrue(reason.contains("suspend forwarder"), "reason was: $reason")
+
+        val facadeClass = ClassFileFacts.read(result.value.moduleBytes)
+        assertTrue(facadeClass.methods.none { it.name == "answer" }, "must never be emitted: ${facadeClass.methods}")
+    }
+
+    @Test
+    fun `an ordinary (non-suspend) forwarder on the same spec is unaffected by suspendForwarders processing`(
+        @org.junit.jupiter.api.io.TempDir tmp: Path,
+    ) {
+        val ordinaryForwarder = RuntimeBackingSpec.Forwarder(
+            name = "greet",
+            descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+            hostInternalName = "kettle/sample/SuspKt",
+            hostIsStatic = true,
+        )
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            "kettle/sample/SuspKt",
+            null,
+            "java/lang/Object",
+            null,
+        )
+        val greet = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+            "greet",
+            "(Ljava/lang/String;)Ljava/lang/String;",
+            null,
+            null,
+        )
+        greet.visitCode()
+        greet.visitVarInsn(Opcodes.ALOAD, 0)
+        greet.visitInsn(Opcodes.ARETURN)
+        greet.visitMaxs(0, 0)
+        greet.visitEnd()
+        val answer = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+            "answer",
+            "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            null,
+            null,
+        )
+        answer.visitCode()
+        answer.visitLdcInsn("sentinel")
+        answer.visitInsn(Opcodes.ARETURN)
+        answer.visitMaxs(0, 0)
+        answer.visitEnd()
+        cw.visitEnd()
+        val hostBytes = cw.toByteArray()
+
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = $$"kettle/sample/Susp$package",
+            moduleInternalName = $$"kettle/sample/Susp$package$",
+            simpleName = "Susp",
+            forwarders = listOf(ordinaryForwarder),
+            suspendForwarders = listOf(suspendAnswerForwarder()),
+        )
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            if (host == "kettle/sample/SuspKt") hostBytes else null
+        }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+
+        write(tmp, "kettle/sample/SuspKt", hostBytes)
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
+        val module = moduleClass.getField("MODULE\$").get(null)
+
+        assertEquals("hi", moduleClass.getMethod("greet", String::class.java).invoke(module, "hi"))
+        val continuationClass = loader.loadClass("kotlin.coroutines.Continuation")
+        assertEquals(
+            "sentinel",
+            moduleClass.getMethod("answer", Int::class.javaPrimitiveType, continuationClass).invoke(module, 1, null),
+        )
+    }
+
+    @Test
+    fun `RuntimeBackingKind SUSPEND_FORWARD round-trips through the sidecar format`() {
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.SUSPEND_FORWARD,
+            rootInternalName = "kettle/sample/Susp",
+            moduleInternalName = $$"kettle/sample/Susp$",
+            simpleName = "Susp",
+        )
+        val rendered = RuntimeBackingSpec.render(spec)
+        assertTrue(rendered.contains("kind suspend_forward"), "rendered was: $rendered")
+        val parsed = RuntimeBackingSpec.parse(rendered)
+        assertEquals(RuntimeBackingKind.SUSPEND_FORWARD, parsed.kind)
+    }
+
+    @Test
+    fun `spec suspendForwarders round-trips through the sidecar format alongside ordinary forwarders`() {
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = $$"kettle/sample/Susp$package",
+            moduleInternalName = $$"kettle/sample/Susp$package$",
+            simpleName = "Susp",
+            forwarders = listOf(
+                RuntimeBackingSpec.Forwarder(
+                    name = "greet",
+                    descriptor = "(Ljava/lang/String;)Ljava/lang/String;",
+                    hostInternalName = "kettle/sample/SuspKt",
+                    hostIsStatic = true,
+                ),
+            ),
+            suspendForwarders = listOf(suspendAnswerForwarder()),
+        )
+        val parsed = RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec))
+        assertEquals(spec.forwarders, parsed.forwarders)
+        assertEquals(spec.suspendForwarders, parsed.suspendForwarders)
     }
 }

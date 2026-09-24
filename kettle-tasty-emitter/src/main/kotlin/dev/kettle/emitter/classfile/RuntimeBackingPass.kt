@@ -177,6 +177,19 @@ object RuntimeBackingPass {
                             }
                         }
 
+                        RuntimeBackingKind.SUSPEND_FORWARD -> {
+                            // Never spec.kind for any spec THIS phase (51) constructs -- a suspend
+                            // forwarder for a top-level/object/companion member lands on
+                            // spec.suspendForwarders on a MODULE_FACADE spec instead (backed by the
+                            // MODULE_FACADE branch below, see RuntimeBackingKind.SUSPEND_FORWARD's own
+                            // KDoc). Reserved for a future Phase 53 direct-root-patched, genuine
+                            // class-body-member kind; until one exists, a sidecar somehow carrying this
+                            // kind is a safe, located no-op, never a crash.
+                            skippedReasons += "kettle: ${spec.rootInternalName} carries " +
+                                "RuntimeBackingKind.SUSPEND_FORWARD as its own kind, which no current pass " +
+                                "backs directly -- see RuntimeBackingSpec.suspendForwarders instead; skipped"
+                        }
+
                         RuntimeBackingKind.MODULE_FACADE -> {
                             when (
                                 val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
