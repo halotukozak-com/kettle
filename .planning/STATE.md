@@ -1,8 +1,39 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.7
-milestone_name: Suspend Function Support (Phase 51 closed, SUSPEND-02 Validated; Phase 52 next)
-status: "PHASE 51 CLOSED 2026-09-24 -- 4/4 plans complete (51-01, 51-02, 51-03, 51-04), all four ROADMAP
+milestone_name: Suspend Function Support (Phase 52 closed, SUSPEND-03 Validated; Phase 53 next)
+status: "PHASE 52 CLOSED 2026-09-24 -- 2/2 plans complete (52-01, 52-02), both ROADMAP success criteria
+  measured PASS, SUSPEND-03 Validated. This closes the PHASE, not the milestone: v1.7 has seven phases
+  (49-55) and three remain unstarted; Phase 53 is next. SC1 PASS: a derived Scala 3 facade for a Kotlin
+  `suspend` extension function places the receiver as the leading parameter (EXT-01/02) and the
+  `Continuation` as the trailing `using` parameter, matching the real compiled descriptor -- measured both
+  at the mapper-unit level (52-01's `SuspendMappingTest` 8 -> 10, two new receiver+Continuation composition
+  cases) and via real ASM readback (52-01's `SuspendExtensionRuntimeRoundTripTest` SC1: five suspend
+  extension function descriptors byte-identical between kotlinc's own host class and the Kettle facade,
+  covering arity-0, receiver+own-params, and a three-way context+receiver+continuation composition). SC2
+  PASS: the composition is proven by real JVM execution, both the did-not-suspend fast path (three shapes:
+  `21.doubledSuspend()` -> `42`, `\"bob\".greetSuspend(\"hello\")` -> `\"hello, bob\"`,
+  `\"bob\".shoutSuspend()` -> `\"BOB!\"` with a `given Logger`) and the did-suspend-and-resumed path (two
+  shapes, a consumer-opened `Gate`/`CountDownLatch` deterministically forcing genuine suspension:
+  `21.doubledLater(gate)` -> `\"false:42\"`, `\"hi\".echoLater(gate, \"!\")` -> `\"false:hi!@kettle-resumer\"`,
+  the `false:` prefix proving the sentinel path was taken). This plan's own Task 1 MEASURED (not reasoned
+  about) the one receiver-side compounding edge planning flagged -- a `@JvmInline` value class as the
+  RECEIVER of a suspend extension function, which bypasses `valueClassMangledHost` -- against its non-suspend
+  twin (`fun Meters.plusOne()` vs `suspend fun Meters.plusOneSuspend()`): outcome C, both refused IDENTICALLY
+  by `receiverParam`'s own unconditional `unrepresentableReason(receiver.type)` value-class check, tracked as
+  the pre-existing FUTURE-05 gap, never SUSPEND-02/03 -- a real, located, non-crashing refusal for both, zero
+  runtime-backing skips, zero `src/main` change anywhere in this phase. The closing gate re-ran
+  `:kettle-model:test :kettle-mapper:test :kettle-tasty-emitter:test :kettle-compiler-plugin:test
+  --rerun-tasks` genuinely clean (not cache-reused, 28/28 tasks executed): 139/264/522/485 tests, 0
+  failures/errors/skipped across all four modules. `52-GATE-EVIDENCE.md` records both SC verdicts with real,
+  quoted evidence, the value-class-receiver outcome, and a frozen-boundary scope proof (every file this
+  phase's own plan-execution commits touched sits under `kettle-mapper/src/test/` or
+  `kettle-compiler-plugin/src/test/`; zero `REQUIREMENTS.md`/`ROADMAP.md`/`STATE.md` edits by 52-01). All
+  three planning files (`REQUIREMENTS.md`/`ROADMAP.md`/`STATE.md`) hand-edited, exactly SUSPEND-03 touched,
+  no `gsd-tools` state/roadmap/requirements-mutating subcommand invoked anywhere in this plan's execution.
+  NEXT STEP: `/gsd:plan-phase 53` (Suspend Class/Interface Members, SUSPEND-04).
+
+  Previously: PHASE 51 CLOSED 2026-09-24 -- 4/4 plans complete (51-01, 51-02, 51-03, 51-04), all four ROADMAP
   success criteria measured PASS, SUSPEND-02 Validated. This closes the PHASE, not the milestone: v1.7 has
   seven phases (49-55) and four remain unstarted; Phase 52 is next. SC1 PASS: a derived Scala 3 facade for a
   plain top-level `suspend fun` carries a trailing `using Continuation[T]` parameter and a `T |
@@ -1464,8 +1495,8 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v1.7 Suspend Function Support — Phase 51 CLOSED (all 4 plans, SUSPEND-02 Validated, independently
-re-verified 4/4), Phase 52 (Suspend Extension Functions, SUSPEND-03) context gathered (2026-09-24).**
+**v1.7 Suspend Function Support — Phase 52 CLOSED (both plans, SUSPEND-03 Validated, SC1+SC2 both PASS),
+Phase 53 (Suspend Class/Interface Members, SUSPEND-04) is next (2026-09-24).**
 Phase 51 delivered the base ABI mapping: a derived suspend facade gets a trailing `using
 kotlin.coroutines.Continuation[T]` clause and a `T | CoroutineSuspended` return type, erasing
 unconditionally to `Object` (real, measured, not assumed). Two named refusals shipped:
@@ -1486,7 +1517,15 @@ repo-wide, per explicit user direction (readability, not deduplication — user'
 already-proven mechanisms (extension-receiver-as-leading-param from EXT-01/02, and Phase 51's trailing
 `using Continuation` clause) with no new design surface; `VarargOverloadDisambiguationSuspendTest.kt`
 already proves the exact composed descriptor shape at unit level.
-NEXT STEP: `/gsd:plan-phase 52` (research then plan).
+Phase 52 then executed both its plans: 52-01 proved SC1 (receiver-leading, `Continuation`-trailing, matching
+kotlinc's real compiled descriptor) and SC2 (real JVM execution on both the did-not-suspend and
+did-suspend-and-resumed paths) with zero `src/main` changes. 52-02 (this closing plan) measured the one
+receiver-side compounding edge planning flagged — a `@JvmInline` value class as an extension function's
+RECEIVER — against its non-suspend twin, and resolved it as outcome C: both twins refused identically by the
+pre-existing, already-named FUTURE-05 value-class-receiver gap, not a SUSPEND-03-specific one, so no
+`src/main` change was needed here either. `52-GATE-EVIDENCE.md` records both SC verdicts PASS. SUSPEND-03 is
+now Validated (5/8 total requirements).
+NEXT STEP: `/gsd:plan-phase 53` (Suspend Class/Interface Members, SUSPEND-04).
 
 *Previously (2026-09-24, superseded by the above):* v1.7 Suspend Function Support — Phase 50 CLOSED (all 4 plans, SUSPEND-06/07 Validated, independently
 re-verified 4/4), Phase 51 (Suspend ABI Construction — Base Mapping, SUSPEND-02) context gathered

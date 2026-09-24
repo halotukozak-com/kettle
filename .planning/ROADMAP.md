@@ -200,7 +200,7 @@ requirements).
   SC4 PASS — SUSPEND-06/07 Validated)
 - [x] Phase 51: Suspend ABI Construction — Base Mapping (SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS —
   SUSPEND-02 Validated)
-- [ ] Phase 52: Suspend Extension Functions
+- [x] Phase 52: Suspend Extension Functions (SC1 PASS, SC2 PASS — SUSPEND-03 Validated)
 - [ ] Phase 53: Suspend Class/Interface Members
 - [ ] Phase 54: Overloaded Suspend/Non-Suspend Pairs
 - [ ] Phase 55: Milestone Acceptance — Real End-to-End Proof
@@ -321,10 +321,11 @@ independently.
      paths — not assumed to "just work" from the standalone extension-function and standalone suspend-
      function cases each already passing in isolation.
 **Plans**: 2 plans across 2 waves
-- [ ] 52-01-PLAN.md — Composition proof: mapper-unit receiver+Continuation test, real-pipeline SC1 descriptor
+- [x] 52-01-PLAN.md — Composition proof: mapper-unit receiver+Continuation test, real-pipeline SC1 descriptor
   equality vs kotlinc's host, real-JVM SC2 did-not-suspend (3 shapes) and did-suspend-and-resumed (2 shapes)
-- [ ] 52-02-PLAN.md — CLOSING: value-class-receiver + suspend measurement vs non-suspend twin, clean gate,
-  52-GATE-EVIDENCE.md, SUSPEND-03 bookkeeping by hand
+  — COMPLETE 2026-09-24
+- [x] 52-02-PLAN.md — CLOSING: value-class-receiver + suspend measurement vs non-suspend twin, clean gate,
+  52-GATE-EVIDENCE.md, SUSPEND-03 bookkeeping by hand — COMPLETE 2026-09-24
 
 #### Phase 53: Suspend Class/Interface Members
 **Goal**: A `suspend fun` declared on a Kotlin class or interface, called (not implemented) from Scala,
@@ -381,7 +382,7 @@ stated, falsifiable acceptance bar, necessarily last since it depends on every p
 30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4, complete); 36 → 37 → 38 → 39 → 40 → 40.1 → 41 (v1.5, complete,
 SHIPPED 2026-09-17); 42 → 43 (v1.6 Documentation track) and 44 → 45 → 46 → 47 → 48 (v1.6 Test Suite Speed
 track, parallel to the Documentation track, not sequential after it — 47 and 48 were the dedicated
-gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23). 49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, roadmap created 2026-09-23; Phase 49 CLOSED 2026-09-23 — 3/3 plans, SUSPEND-01 Validated; Phase 50 CLOSED 2026-09-24 — 4/4 plans, SUSPEND-06/07 Validated; Phase 51 CLOSED 2026-09-24 — 4/4 plans, SUSPEND-02 Validated; Phase 52 is next, not yet started).
+gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23). 49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, roadmap created 2026-09-23; Phase 49 CLOSED 2026-09-23 — 3/3 plans, SUSPEND-01 Validated; Phase 50 CLOSED 2026-09-24 — 4/4 plans, SUSPEND-06/07 Validated; Phase 51 CLOSED 2026-09-24 — 4/4 plans, SUSPEND-02 Validated; Phase 52 CLOSED 2026-09-24 — 2/2 plans, SUSPEND-03 Validated; Phase 53 is next, not yet started).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -438,7 +439,7 @@ gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, comple
 | 49. Ground-Truth Spike & Suspend Detection            | v1.7      | 3/3            | Complete    | 2026-09-23 |
 | 50. kettle-runtime — Type Bindings & Future Adapter   | v1.7      | 4/4            | Complete    | 2026-09-24 |
 | 51. Suspend ABI Construction — Base Mapping           | v1.7      | 4/4            | Complete    | 2026-09-24 |
-| 52. Suspend Extension Functions                       | v1.7      | 0/2            | Planned     | -          |
+| 52. Suspend Extension Functions                       | v1.7      | 2/2            | Complete    | 2026-09-24 |
 | 53. Suspend Class/Interface Members                   | v1.7      | 0/TBD          | Not started | -          |
 | 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 0/TBD          | Not started | -          |
 | 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 0/TBD          | Not started | -          |

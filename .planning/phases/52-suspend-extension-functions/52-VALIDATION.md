@@ -1,9 +1,9 @@
 ---
 phase: 52
 slug: suspend-extension-functions
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-09-24
 ---
 
@@ -41,9 +41,10 @@ created: 2026-09-24
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 52-0X-0Y | TBD | TBD | SUSPEND-03 (SC1) | unit (mapper) | `./gradlew :kettle-mapper:test --tests "dev.kettle.mapper.SuspendMappingTest"` (extend, or new sibling test) | ❌ W0 | ⬜ pending |
-| 52-0X-0Y | TBD | TBD | SUSPEND-03 (SC2, did-not-suspend) | integration (real kotlinc → plugin → scalac → JVM) | `./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.SuspendExtensionRuntimeRoundTripTest"` (new) | ❌ W0 | ⬜ pending |
-| 52-0X-0Y | TBD | TBD | SUSPEND-03 (SC2, did-suspend-and-resumed) | integration (real kotlinc → plugin → scalac → JVM) | same new test class, an additional `@Test` method | ❌ W0 | ⬜ pending |
+| 52-01-01 | 52-01 | 1 | SUSPEND-03 (SC1) | unit (mapper) | `./gradlew :kettle-mapper:test --tests "dev.kettle.mapper.SuspendMappingTest"` | ✅ | ✅ green |
+| 52-01-02 | 52-01 | 1 | SUSPEND-03 (SC1 + SC2, did-not-suspend) | integration (real kotlinc → plugin → scalac → JVM) | `./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.SuspendExtensionRuntimeRoundTripTest"` | ✅ | ✅ green |
+| 52-01-03 | 52-01 | 1 | SUSPEND-03 (SC2, did-suspend-and-resumed) | integration (real kotlinc → plugin → scalac → JVM) | same test class, two additional `@Test` methods | ✅ | ✅ green |
+| 52-02-01 | 52-02 | 2 | SUSPEND-03 (value-class-receiver measurement) | integration (real kotlinc → plugin → scalac → JVM) | `./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.SuspendExtensionRuntimeRoundTripTest"` (new value-class-receiver `@Test`) | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -74,11 +75,12 @@ created: 2026-09-24
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** complete — all 4 tasks (52-01-01/02/03, 52-02-01) ran green; see `52-GATE-EVIDENCE.md` for the
+closing gate's full, real-measured evidence.
