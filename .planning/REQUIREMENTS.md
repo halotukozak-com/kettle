@@ -25,10 +25,10 @@ Requirements` and PROJECT.md's `COROUTINES-01` deferred entry.
 
 ### ABI Mapping
 
-- [ ] **SUSPEND-02**: A derived Scala 3 facade for a plain top-level or member `suspend fun` matches the
+- [x] **SUSPEND-02**: A derived Scala 3 facade for a plain top-level or member `suspend fun` matches the
   real compiled JVM ABI: `Continuation[T]` threaded as a trailing `using` (context) parameter, return type
   expressed as the union `T | COROUTINE_SUSPENDED`, both verified against the exact pinned Kotlin compiler
-  version's real compiled output (not assumed)
+  version's real compiled output (not assumed) — Validated 2026-09-24 via `51-GATE-EVIDENCE.md`
 - [ ] **SUSPEND-03**: A derived Scala 3 facade for a Kotlin `suspend` extension function correctly composes
   the existing receiver-as-leading-parameter mechanism (EXT-01/02) with the new trailing `Continuation`
   `using` parameter (SUSPEND-02) — proven under composition, not assumed by analogy
@@ -109,7 +109,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | SUSPEND-01 | Phase 49 | Validated |
-| SUSPEND-02 | Phase 51 | Pending |
+| SUSPEND-02 | Phase 51 | Validated |
 | SUSPEND-03 | Phase 52 | Pending |
 | SUSPEND-04 | Phase 53 | Pending |
 | SUSPEND-05 | Phase 54 | Pending |
@@ -121,12 +121,14 @@ Which phases cover which requirements. Filled during roadmap creation.
 - v1 requirements: 8 total
 - Mapped to phases: 8
 - Unmapped: 0 ✓
-- Validated: 3 (SUSPEND-01, SUSPEND-06, SUSPEND-07)
-- Pending: 5 (SUSPEND-02..05, SUSPEND-08)
+- Validated: 4 (SUSPEND-01, SUSPEND-02, SUSPEND-06, SUSPEND-07)
+- Pending: 4 (SUSPEND-03..05, SUSPEND-08)
 
 ---
 *Requirements defined: 2026-09-23*
-*Last updated: 2026-09-24 after Phase 50 closed — SUSPEND-06/07 Validated via `50-GATE-EVIDENCE.md`
+*Last updated: 2026-09-24 after Phase 51 closed — SUSPEND-02 Validated via `51-GATE-EVIDENCE.md`
+(4/8 total), SUSPEND-03..05/08 still Pending, each mapped to its own not-yet-started phase (52-55).*
+*Previously: 2026-09-24 after Phase 50 closed — SUSPEND-06/07 Validated via `50-GATE-EVIDENCE.md`
 (3/8 total), SUSPEND-02..05/08 still Pending, each mapped to its own not-yet-started phase (51-55).*
 *Previously: 2026-09-23 after Phase 49 closed — SUSPEND-01 Validated (1/8), SUSPEND-02..08 still Pending,
 each mapped to its own not-yet-started phase (50-55).*
