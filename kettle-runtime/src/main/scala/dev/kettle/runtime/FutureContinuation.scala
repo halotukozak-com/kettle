@@ -30,9 +30,14 @@ object FutureContinuation:
 
     // Runs a raw CPS call. A returned value or a synchronous throw completes the future immediately; the
     // COROUTINE_SUSPENDED sentinel leaves completion to a later resumeWith.
-    def callSuspend[T](call: Continuation[T] => T | CoroutineSuspended): Future[T] =
+    //
+    // `call` is a context function: a derived suspend facade takes its Continuation as a `using` clause, so
+    // a Scala caller can write `callSuspend[T](myDerivedSuspendFun(args))` with the Continuation supplied
+    // ambiently, instead of threading it by hand. Erases to the same scala.Function1 shape as a plain
+    // function, so Kotlin callers (which can't express `given`) are unaffected either way.
+    def callSuspend[T](call: Continuation[T] ?=> T | CoroutineSuspended): Future[T] =
         val continuation = FutureContinuation[T]()
-        Try(call(continuation)) match
+        Try(call(using continuation)) match
             case Success(CoroutineSuspended()) => ()
             case outcome => continuation.complete(outcome.map(_.asInstanceOf[T]))
         continuation.future
