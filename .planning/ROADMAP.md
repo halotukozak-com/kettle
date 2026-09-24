@@ -196,7 +196,8 @@ requirements).
 
 - [x] Phase 49: Ground-Truth Spike & Suspend Detection (SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS —
   SUSPEND-01 Validated)
-- [ ] Phase 50: kettle-runtime — Real Type Bindings & Future Adapter
+- [x] Phase 50: kettle-runtime — Real Type Bindings & Future Adapter (SC1 PASS, SC2 PASS, SC3 PASS,
+  SC4 PASS — SUSPEND-06/07 Validated)
 - [ ] Phase 51: Suspend ABI Construction — Base Mapping
 - [ ] Phase 52: Suspend Extension Functions
 - [ ] Phase 53: Suspend Class/Interface Members
@@ -258,14 +259,17 @@ derived facade references it.
      (swallow-and-log or propagate) rather than crashing an unhandled background thread by accident of
      whichever `Promise` method happens to throw.
 **Plans**: 4 plans across 4 waves
-- [ ] 50-01-PLAN.md — Wave 0 build spike: `:kettle-runtime` module (scala plugin + Kotlin tests, both legs,
-  configuration cache) plus a falsified `checkRuntimePurity` guard (zero kotlinx-coroutines, zero project deps)
-- [ ] 50-02-PLAN.md — SC2: `Continuation[T]` alias + `CoroutineSuspended` bound to the real sentinel via the
-  `IntrinsicsKt` accessor, `eq` regression test, real compiled suspend fixtures (TDD)
-- [ ] 50-03-PLAN.md — SC3/SC4: `FutureContinuation` adapter, one test per CPS outcome incl. async failure,
-  deliberate double-`resumeWith` tests for the log-and-drop policy (TDD)
-- [ ] 50-04-PLAN.md — CLOSING: clean both-legs build, whole-build dry runs, git scope proof, per-SC verdicts,
-  SUSPEND-06/07 bookkeeping by hand
+- [x] 50-01-PLAN.md — Wave 0 build spike: `:kettle-runtime` module (scala plugin + Kotlin tests, both legs,
+  configuration cache) plus a falsified `checkRuntimePurity` guard (zero kotlinx-coroutines, zero project
+  deps) — both proven working and falsified-then-reverted
+- [x] 50-02-PLAN.md — SC2: `Continuation[T]` alias + `CoroutineSuspended` bound to the real sentinel via the
+  `IntrinsicsKt` accessor, `eq` regression test, real compiled suspend fixtures (TDD) — 5/5 both legs,
+  `findStatic`/`if_acmpne` bytecode-confirmed
+- [x] 50-03-PLAN.md — SC3/SC4: `FutureContinuation` adapter, one test per CPS outcome incl. async failure,
+  deliberate double-`resumeWith` tests for the log-and-drop policy (TDD) — 10/10 both legs, real
+  `kotlin.coroutines.Continuation<T>` interface confirmed
+- [x] 50-04-PLAN.md — CLOSING: clean both-legs build, whole-build dry runs, git scope proof, per-SC verdicts,
+  SUSPEND-06/07 bookkeeping by hand — all four SC PASS, both requirements ticked
 
 #### Phase 51: Suspend ABI Construction — Base Mapping
 **Goal**: A plain top-level or member `suspend fun` derives a Scala 3 facade matching its real compiled JVM
@@ -362,7 +366,7 @@ stated, falsifiable acceptance bar, necessarily last since it depends on every p
 30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4, complete); 36 → 37 → 38 → 39 → 40 → 40.1 → 41 (v1.5, complete,
 SHIPPED 2026-09-17); 42 → 43 (v1.6 Documentation track) and 44 → 45 → 46 → 47 → 48 (v1.6 Test Suite Speed
 track, parallel to the Documentation track, not sequential after it — 47 and 48 were the dedicated
-gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23). 49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, roadmap created 2026-09-23; Phase 49 CLOSED 2026-09-23 — 3/3 plans, SUSPEND-01 Validated; Phase 50 is next, not yet started).
+gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23). 49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, roadmap created 2026-09-23; Phase 49 CLOSED 2026-09-23 — 3/3 plans, SUSPEND-01 Validated; Phase 50 CLOSED 2026-09-24 — 4/4 plans, SUSPEND-06/07 Validated; Phase 51 is next, not yet started).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -417,7 +421,7 @@ gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, comple
 | 47. JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04) | v1.6      | 3/3            | Complete    | 2026-09-22 |
 | 48. Configuration-Cache Full-Gate Fix (SPEED-05)      | v1.6      | 4/4            | Complete    | 2026-09-23 |
 | 49. Ground-Truth Spike & Suspend Detection            | v1.7      | 3/3            | Complete    | 2026-09-23 |
-| 50. kettle-runtime — Type Bindings & Future Adapter   | v1.7      | 0/TBD          | Not started | -          |
+| 50. kettle-runtime — Type Bindings & Future Adapter   | v1.7      | 4/4            | Complete    | 2026-09-24 |
 | 51. Suspend ABI Construction — Base Mapping           | v1.7      | 0/TBD          | Not started | -          |
 | 52. Suspend Extension Functions                       | v1.7      | 0/TBD          | Not started | -          |
 | 53. Suspend Class/Interface Members                   | v1.7      | 0/TBD          | Not started | -          |
