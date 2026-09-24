@@ -21,21 +21,22 @@ final class FutureContinuation[T] extends Continuation[T]:
 
     // Kotlin does not enforce single resumption. The first outcome wins; any later one is logged as a warning
     // and dropped, never thrown back into whichever thread delivered it.
-    private def complete(outcome: Try[T]): Unit =
+    private[runtime] def complete(outcome: Try[T]): Unit =
         if !promise.tryComplete(outcome) then
             FutureContinuation.log.warning(s"continuation already completed; ignoring second outcome $outcome")
 
 object FutureContinuation:
     private val log = Logger.getLogger(classOf[FutureContinuation[?]].getName)
 
+extension (companion: Future.type)
     // Runs a raw CPS call. A returned value or a synchronous throw completes the future immediately; the
     // COROUTINE_SUSPENDED sentinel leaves completion to a later resumeWith.
     //
     // `call` is a context function: a derived suspend facade takes its Continuation as a `using` clause, so
-    // a Scala caller can write `callSuspend[T](myDerivedSuspendFun(args))` with the Continuation supplied
+    // a Scala caller can write `Future.fromSuspend(myDerivedSuspendFun(args))` with the Continuation supplied
     // ambiently, instead of threading it by hand. Erases to the same scala.Function1 shape as a plain
     // function, so Kotlin callers (which can't express `given`) are unaffected either way.
-    def callSuspend[T](call: Continuation[T] ?=> T | CoroutineSuspended): Future[T] =
+    def fromSuspend[T](call: Continuation[T] ?=> T | CoroutineSuspended): Future[T] =
         given continuation: FutureContinuation[T] = FutureContinuation[T]()
         Try(call) match
             case Success(CoroutineSuspended()) => ()

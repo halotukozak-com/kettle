@@ -11,6 +11,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.SECONDS
 import java.util.concurrent.atomic.AtomicReference
 import java.util.logging.Level
+import scala.concurrent.Future
 import scala.concurrent.duration.DurationInt
 import scala.util.Using
 
@@ -26,7 +27,7 @@ class DoubleResumeWithTest:
             val done = new CountDownLatch(1)
             val escaped = new AtomicReference[Throwable]()
             val future =
-                FutureContinuation.callSuspend[Integer] { c ?=>
+                Future.fromSuspend[Integer] { c ?=>
                     SuspendFixtureKt.resumesTwice(done, escaped, c).asInstanceOf[Integer | CoroutineSuspended]
                 }
             assertTrue(done.await(5, SECONDS))
@@ -76,7 +77,7 @@ class DoubleResumeWithTest:
     @Test
     def `resuming and also returning a value keeps the resumed value`(): Unit = Using.resource(new WarningCapture(loggerName)) { capture =>
             val future =
-                FutureContinuation.callSuspend[Int] { c ?=>
+                Future.fromSuspend[Int] { c ?=>
                     c.resumeWith(1)
                     2
                 }
