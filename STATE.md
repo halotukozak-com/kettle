@@ -1342,8 +1342,21 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v1.7 Suspend Function Support — Phase 50 (kettle-runtime, SUSPEND-06/07), plan 50-03 executed
-(2026-09-24).** Phase 49 (SUSPEND-01) is CLOSED (see YAML `status`/`stopped_at` above). Phase 50 has 4 plans
+**v1.7 Suspend Function Support — Phase 50 CLOSED (all 4 plans, SUSPEND-06/07 Validated, independently
+re-verified 4/4), Phase 51 (Suspend ABI Construction — Base Mapping, SUSPEND-02) context gathered
+(2026-09-24).** `51-CONTEXT.md` captures two locked decisions: the derived facade's trailing `using`
+parameter references `kotlin.coroutines.Continuation[T]` directly (not `dev.kettle.runtime.Continuation[T]`
+— it's a bare alias, so referencing the real kotlin-stdlib type avoids forcing every suspend-signature
+consumer onto `kettle-runtime`'s classpath); and the three SC4 compounding scenarios (suspend+context-param,
+suspend+default-arg, suspend+value-class) are weighted equally — a named, located refusal is a fully
+acceptable outcome for any of them, per ROADMAP's own wording. Codebase scout confirmed: `isSuspend`
+(added Phase 49) is read by both front-ends but completely unconsumed by kettle-mapper/kettle-tasty-emitter;
+the union-type (`|`) TASTY emission is genuinely new territory (zero existing code); `RuntimeBackingPass`'s
+sidecar/ASM mechanism already exists and a new `SUSPEND_FORWARD` kind is additive, not a new mechanism.
+NEXT STEP: `/gsd:plan-phase 51` (research then plan).
+
+*Previously (2026-09-24, superseded by the above):* v1.7 Suspend Function Support — Phase 50 (kettle-runtime,
+SUSPEND-06/07), plan 50-03 executed. Phase 49 (SUSPEND-01) is CLOSED (see YAML `status`/`stopped_at` above). Phase 50 has 4 plans
 (50-01..50-04) planned and committed. Plan 50-01 (Wave 0 build spike) is executed: `:kettle-runtime` module
 stands up with Gradle's built-in scala plugin co-applied with kotlin.jvm, both Scala legs (LTS 3.3.8 /
 latest 3.9.0) pass under the persisted configuration cache, and a `checkRuntimePurity` guard (proven on two
