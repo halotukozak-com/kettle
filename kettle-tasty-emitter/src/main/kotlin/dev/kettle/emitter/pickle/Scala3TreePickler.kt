@@ -492,6 +492,33 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             }
         }
 
+        // The trailing `using Continuation[T]` clause -- a suspend-derived DEFDEF only. Built the SAME way
+        // contextClause/contextSplitClause are (identical PARAM(name, type, GIVEN) inner shape), just
+        // parameterized by def.trailingUsingParam instead of def.contextParams, and positioned AFTER
+        // `clause` (the ordinary own params) rather than before it. The SPLITCLAUSE rule mirrors
+        // contextSplitClause's own "only between two non-empty clauses" rule -- measured directly for this
+        // TRAILING position by TrailingUsingClauseGroundTruthTest (51-01-PLAN.md Task 1), not assumed by
+        // analogy: TRAILING_USING_NONEMPTY_OWN_CLAUSE_TAGS there is [..own PARAMs.., SPLITCLAUSE, PARAM],
+        // the identical shape this contextSplitClause-style rule already produces.
+        val trailingUsingClause = def.trailingUsingParam?.let { tp ->
+            val inner = concatPicked(
+                listOf(
+                    plain(buffer { it.writeNat(names.utf8(tp.name)) }),
+                    selfAwareTpt(tp.type, owner, methodTypeParamLabels),
+                    plain(buffer { it.writeByte(TastyFormat.GIVEN()) }),
+                ),
+            )
+            lengthFramedPicked(TastyFormat.PARAM(), inner)
+        } ?: plain(ByteArray(0))
+
+        val trailingSplitClause = plain(
+            if (def.trailingUsingParam != null && def.params.isNotEmpty()) {
+                buffer { it.writeByte(TastyFormat.SPLITCLAUSE()) }
+            } else {
+                ByteArray(0)
+            },
+        )
+
         // A minimal placeholder rhs, written strictly between the
         // return-type `tpt` and the flags block -- the byte-order contract `TreeUnpickler.createMemberSymbol`
         // reads (name -> params -> tpt -> rhs (MAY be empty) -> modifiers). It is a single `UNITconst` byte
@@ -564,7 +591,23 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                     receiverClause,
                     splitClause,
                     clause,
-                    selfAwareTpt(def.returnType, owner, methodTypeParamLabels),
+                    trailingSplitClause,
+                    trailingUsingClause,
+                    // A suspend-derived DEFDEF's return type pickles as ORtype(<returnType>,
+                    // CoroutineSuspended) instead of the bare type -- every other DEFDEF keeps selfAwareTpt's
+                    // existing, unchanged path. orTypePicked is modeled 1:1 on the already-shipped
+                    // andTypePicked (both operands through selfAwareTypeRef with semantic = true, mirroring
+                    // upperBoundTree's own semantic=true convention for a semantic, non-tree-position type).
+                    // Evaluated INLINE here, not as an earlier `val` -- this DEFDEF's own name must intern
+                    // BEFORE its return type (the golden name-table order every other slot in this list
+                    // already preserves; hoisting this into a val declared before `content` would intern the
+                    // return type FIRST instead, shifting every later name-table index for every DEFDEF,
+                    // suspend or not).
+                    if (def.isSuspend) {
+                        orTypePicked(def.returnType, Scala3TypeRef.COROUTINE_SUSPENDED, owner, methodTypeParamLabels)
+                    } else {
+                        selfAwareTpt(def.returnType, owner, methodTypeParamLabels)
+                    },
                     rhs,
                     flags,
                     annotations,
@@ -909,6 +952,29 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             concatPicked(listOf(acc, selfAwareTypeRef(r, owner, methodTypeParamLabels))),
         )
     }
+
+    /**
+     * `ORtype(left, right)` — [andTypePicked]'s union-type counterpart, used ONLY for a suspend-derived
+     * DEFDEF's return type (`T | CoroutineSuspended`). Modeled 1:1 on [andTypePicked]: swap
+     * `TastyFormat.ANDtype()` for `TastyFormat.ORtype()`, both operands through [selfAwareTypeRef] with
+     * `semantic = true` (matching [upperBoundTree]'s own `semantic=true` convention for a semantic,
+     * non-tree-position type). Exactly two operands, never a fold — a suspend return is always a binary
+     * union, unlike [andTypePicked]'s multi-bound intersection.
+     */
+    private fun orTypePicked(
+        left: Scala3TypeRef,
+        right: Scala3TypeRef,
+        owner: Scala3ClassDef?,
+        methodTypeParamLabels: Map<String, String>,
+    ): Picked = lengthFramedPicked(
+        TastyFormat.ORtype(),
+        concatPicked(
+            listOf(
+                selfAwareTypeRef(left, owner, methodTypeParamLabels, semantic = true),
+                selfAwareTypeRef(right, owner, methodTypeParamLabels, semantic = true),
+            ),
+        ),
+    )
 
     /**
      * `TYPEPARAM name TYPEBOUNDS(lo, hi) PRIVATE LOCAL [COVARIANT|CONTRAVARIANT]`.
