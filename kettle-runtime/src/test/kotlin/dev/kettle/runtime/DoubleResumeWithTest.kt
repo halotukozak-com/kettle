@@ -2,6 +2,7 @@ package dev.kettle.runtime
 
 import dev.kettle.runtime.support.SuspendFixture
 import dev.kettle.runtime.support.WarningCapture
+import dev.kettle.runtime.support.classOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -32,8 +33,8 @@ class DoubleResumeWithTest {
             val handle =
                 SuspendFixture.handle(
                     "resumesTwice",
-                    CountDownLatch::class.java,
-                    AtomicReference::class.java,
+                    classOf<CountDownLatch>(),
+                    classOf<AtomicReference<*>>(),
                 )
             val future = callFixture<Int>(handle, done, escaped)
             assertTrue(done.await(5, SECONDS))
@@ -80,7 +81,7 @@ class DoubleResumeWithTest {
             thread.start()
             thread.join()
             assertNull(uncaught.get())
-            val thrown = assertThrows(RuntimeException::class.java) { await(futureContinuation.future()) }
+            val thrown = assertThrows(classOf<RuntimeException>()) { await(futureContinuation.future()) }
             assertEquals("first", thrown.message)
             assertEquals(1, capture.records.size)
         }

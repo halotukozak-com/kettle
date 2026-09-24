@@ -1,6 +1,8 @@
 package dev.kettle.runtime
 
 import dev.kettle.runtime.support.SuspendFixture
+import dev.kettle.runtime.support.classOf
+import dev.kettle.runtime.support.primitiveClassOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
@@ -26,13 +28,13 @@ class FutureContinuationOutcomesTest {
 
     @Test
     fun `implements the real kotlin Continuation interface`() {
-        assertTrue(Continuation::class.java.isAssignableFrom(FutureContinuation::class.java))
+        assertTrue(classOf<Continuation<*>>().isAssignableFrom(classOf<FutureContinuation<*>>()))
         assertSame(EmptyCoroutineContext, FutureContinuation<Int>().context)
     }
 
     @Test
     fun `synchronous success completes before callSuspend returns`() {
-        val handle = SuspendFixture.handle("syncSuccess", Int::class.javaPrimitiveType!!)
+        val handle = SuspendFixture.handle("syncSuccess", primitiveClassOf<Int>())
         val future = callFixture<Int>(handle, 41)
         assertTrue(future.isCompleted())
         val result: Int = await(future)
@@ -44,7 +46,7 @@ class FutureContinuationOutcomesTest {
         val handle = SuspendFixture.handle("syncThrow")
         val future = callFixture<Int>(handle)
         assertTrue(future.isCompleted())
-        val thrown = assertThrows(IllegalStateException::class.java) { await(future) }
+        val thrown = assertThrows(classOf<IllegalStateException>()) { await(future) }
         assertEquals("boom", thrown.message)
     }
 
@@ -55,9 +57,9 @@ class FutureContinuationOutcomesTest {
         val handle =
             SuspendFixture.handle(
                 "asyncSuccess",
-                Int::class.javaPrimitiveType!!,
-                CountDownLatch::class.java,
-                AtomicReference::class.java,
+                primitiveClassOf<Int>(),
+                classOf<CountDownLatch>(),
+                classOf<AtomicReference<*>>(),
             )
         val future = callFixture<Int>(handle, 42, gate, resumer)
         assertFalse(future.isCompleted())
@@ -74,13 +76,13 @@ class FutureContinuationOutcomesTest {
         val handle =
             SuspendFixture.handle(
                 "asyncFailure",
-                CountDownLatch::class.java,
-                AtomicReference::class.java,
+                classOf<CountDownLatch>(),
+                classOf<AtomicReference<*>>(),
             )
         val future = callFixture<Int>(handle, gate, resumer)
         assertFalse(future.isCompleted())
         gate.countDown()
-        val thrown = assertThrows(RuntimeException::class.java) { await(future) }
+        val thrown = assertThrows(classOf<RuntimeException>()) { await(future) }
         assertEquals("async boom", thrown.message)
         assertNotSame(Thread.currentThread(), resumer.get())
     }
