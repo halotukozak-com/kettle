@@ -38,17 +38,17 @@ created: 2026-09-24
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 50-0X-0X (Wave 0 spike) | TBD | 0 | SUSPEND-06 (SC1 precondition) | build smoke-test | `./gradlew :kettle-runtime:build` against a one-file `Ping` object + trivial Kotlin JUnit5 test | ❌ W0 | ⬜ pending |
-| 50-0X-0X | TBD | 1 | SUSPEND-06 (SC1) | build + dependency check | `./gradlew :kettle-runtime:build` + `./gradlew :kettle-runtime:dependencies --configuration compileClasspath` grep asserting no `kotlinx-coroutines-core` entry | ❌ W0 | ⬜ pending |
-| 50-0X-0X | TBD | 1 | SUSPEND-06 (SC2) | unit | `./gradlew :kettle-runtime:test --tests "dev.kettle.runtime.CoroutineSuspendedIdentityTest"` | ❌ W0 | ⬜ pending |
-| 50-0X-0X | TBD | 1/2 | SUSPEND-07 (SC3) | unit (real-bytecode-backed) | `./gradlew :kettle-runtime:test --tests "dev.kettle.runtime.FutureContinuationOutcomesTest"` | ❌ W0 | ⬜ pending |
-| 50-0X-0X | TBD | 1/2 | SUSPEND-07 (SC4) | unit | `./gradlew :kettle-runtime:test --tests "dev.kettle.runtime.DoubleResumeWithTest"` | ❌ W0 | ⬜ pending |
+| 50-01-T1 (Wave 0 spike) | 50-01 | 1 | SUSPEND-06 (SC1 precondition) | build smoke-test | `./gradlew :kettle-runtime:test --rerun-tasks` (both legs) against `Ping.scala` + `PingTest.kt`, CC store/reuse | ❌ W0 | ⬜ pending |
+| 50-01-T2 | 50-01 | 1 | SUSPEND-06 (SC1) | build + dependency guard | `./gradlew :kettle-runtime:checkRuntimePurity` (scans the 4 module classpaths for kotlinx-coroutines + project deps; falsified twice) | ❌ W0 | ⬜ pending |
+| 50-02-T1/T2 | 50-02 | 2 | SUSPEND-06 (SC2) | unit | `./gradlew :kettle-runtime:test --tests "dev.kettle.runtime.CoroutineSuspendedIdentityTest"` | ❌ W0 | ⬜ pending |
+| 50-03-T1/T2 | 50-03 | 3 | SUSPEND-07 (SC3) | unit (real-bytecode-backed) | `./gradlew :kettle-runtime:test --tests "dev.kettle.runtime.FutureContinuationOutcomesTest"` | ❌ W0 | ⬜ pending |
+| 50-03-T1/T2 | 50-03 | 3 | SUSPEND-07 (SC4) | unit | `./gradlew :kettle-runtime:test --tests "dev.kettle.runtime.DoubleResumeWithTest"` | ❌ W0 | ⬜ pending |
+| 50-04-T1..T3 | 50-04 | 4 | SUSPEND-06/07 (phase gate) | clean build + agreement checks | `./gradlew :kettle-runtime:clean :kettle-runtime:build --rerun-tasks` (both legs) + `./gradlew check --dry-run` | ❌ W0 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-*Exact task IDs/waves finalized by the planner against the real plan split — this table's row set (SC1-SC4
-plus the Wave 0 build spike) is fixed by RESEARCH.md's own "Phase Requirements → Test Map" and Open
-Questions 1/2.*
+*Fixtures are ordinary `src/test/kotlin` sources compiled by the module's pinned kotlinc, not kctfork strings:
+kctfork/kotlin-compiler put kotlinx-coroutines on testRuntimeClasspath, which SC1 forbids.*
 
 ---
 
@@ -62,9 +62,8 @@ Questions 1/2.*
   source is written. If the spike fails, fall back to `ScalaOracle`'s proven reflective-`dotc.Driver`
   pattern (RESEARCH.md Alternatives Considered).
 - [ ] `settings.gradle.kts` — needs the new `include("kettle-runtime")` entry.
-- [ ] `kettle-runtime/src/test/kotlin/dev/kettle/runtime/support/PlainKotlinCompiler.kt` — thin kctfork
-  wrapper (RESEARCH.md Pattern 2), zero existing verbatim precedent (closest is `KettleCompilation.kt`,
-  which must NOT be depended on directly since it pulls in the Kettle-specific plugin registrar).
+- [ ] `kettle-runtime/src/test/kotlin/dev/kettle/runtime/fixture/SuspendFixture.kt` +
+  `support/RuntimeTestSupport.kt` (50-02) — replaces the planned kctfork `PlainKotlinCompiler.kt` wrapper.
 - [ ] Framework install: none beyond what's already pinned (`libs.kctfork.core`, `libs.junit.jupiter`,
   `libs.junit.platform.launcher` all already exist in `gradle/libs.versions.toml`).
 
