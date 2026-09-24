@@ -39,3 +39,52 @@ tasks.test {
         exceptionFormat = TestExceptionFormat.FULL
     }
 }
+
+// Scans only the module's own four classpaths: the Kotlin plugin's compiler tooling configurations carry
+// kotlinx-coroutines legitimately and are not part of what this module ships or tests against.
+val forbiddenRuntimeArtifacts = listOf("kotlinx-coroutines")
+
+val checkRuntimePurity =
+    tasks.register("checkRuntimePurity") {
+        group = "verification"
+        description = "Fails if :kettle-runtime resolves kotlinx-coroutines or depends on another project."
+        val classpathNames = listOf("compileClasspath", "runtimeClasspath", "testCompileClasspath", "testRuntimeClasspath")
+        val classpaths =
+            files(
+                configurations.getByName("compileClasspath"),
+                configurations.getByName("runtimeClasspath"),
+                configurations.getByName("testCompileClasspath"),
+                configurations.getByName("testRuntimeClasspath"),
+            )
+        inputs.files(classpaths).withPropertyName("runtimeClasspaths")
+        val projectDependencies =
+            classpathNames
+                .asSequence()
+                .map { configurations.getByName(it) }
+                .flatMap { it.allDependencies.withType<ProjectDependency>().asSequence() }
+                .map { it.path }
+                .distinct()
+                .sorted()
+                .toList()
+        val forbidden = forbiddenRuntimeArtifacts
+        doLast {
+            val offenders =
+                classpaths.files
+                    .asSequence()
+                    .map { it.name }
+                    .filter { fileName -> forbidden.any { fileName.contains(it) } }
+                    .distinct()
+                    .sorted()
+                    .toList()
+            if (offenders.isNotEmpty() || projectDependencies.isNotEmpty()) {
+                throw GradleException(
+                    ":kettle-runtime must depend only on kotlin-stdlib and the Scala 3 library. " +
+                        "Forbidden artifacts: $offenders; project dependencies: $projectDependencies",
+                )
+            }
+        }
+    }
+
+tasks.named("check") {
+    dependsOn(checkRuntimePurity)
+}
