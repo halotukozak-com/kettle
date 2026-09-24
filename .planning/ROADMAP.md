@@ -455,7 +455,7 @@ gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, comple
 | 50. kettle-runtime — Type Bindings & Future Adapter   | v1.7      | 4/4            | Complete    | 2026-09-24 |
 | 51. Suspend ABI Construction — Base Mapping           | v1.7      | 4/4            | Complete    | 2026-09-24 |
 | 52. Suspend Extension Functions                       | v1.7      | 2/2            | Complete    | 2026-09-24 |
-| 53. Suspend Class/Interface Members                   | v1.7      | 0/3            | Planned     | -          |
+| 53. Suspend Class/Interface Members                   | v1.7      | 1/3            | In Progress | -          |
 | 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 0/TBD          | Not started | -          |
 | 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 0/TBD          | Not started | -          |
 
