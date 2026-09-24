@@ -320,7 +320,11 @@ independently.
   2. The composition is proven via real JVM execution — both the did-not-suspend and did-suspend-and-resumed
      paths — not assumed to "just work" from the standalone extension-function and standalone suspend-
      function cases each already passing in isolation.
-**Plans**: TBD
+**Plans**: 2 plans across 2 waves
+- [ ] 52-01-PLAN.md — Composition proof: mapper-unit receiver+Continuation test, real-pipeline SC1 descriptor
+  equality vs kotlinc's host, real-JVM SC2 did-not-suspend (3 shapes) and did-suspend-and-resumed (2 shapes)
+- [ ] 52-02-PLAN.md — CLOSING: value-class-receiver + suspend measurement vs non-suspend twin, clean gate,
+  52-GATE-EVIDENCE.md, SUSPEND-03 bookkeeping by hand
 
 #### Phase 53: Suspend Class/Interface Members
 **Goal**: A `suspend fun` declared on a Kotlin class or interface, called (not implemented) from Scala,
@@ -434,7 +438,7 @@ gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, comple
 | 49. Ground-Truth Spike & Suspend Detection            | v1.7      | 3/3            | Complete    | 2026-09-23 |
 | 50. kettle-runtime — Type Bindings & Future Adapter   | v1.7      | 4/4            | Complete    | 2026-09-24 |
 | 51. Suspend ABI Construction — Base Mapping           | v1.7      | 4/4            | Complete    | 2026-09-24 |
-| 52. Suspend Extension Functions                       | v1.7      | 0/TBD          | Not started | -          |
+| 52. Suspend Extension Functions                       | v1.7      | 0/2            | Planned     | -          |
 | 53. Suspend Class/Interface Members                   | v1.7      | 0/TBD          | Not started | -          |
 | 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 0/TBD          | Not started | -          |
 | 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 0/TBD          | Not started | -          |
