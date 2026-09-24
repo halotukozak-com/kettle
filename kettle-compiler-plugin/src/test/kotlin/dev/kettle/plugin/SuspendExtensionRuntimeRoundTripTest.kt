@@ -267,4 +267,58 @@ class SuspendExtensionRuntimeRoundTripTest {
         )
         assertEquals("true:BOB!", result)
     }
+
+    @Test
+    fun `SC2 did-suspend-and-resumed -- a primitive-returning suspend extension genuinely suspends and resumes on another thread`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "DoubledLater",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.{Gate, doubledLater}
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object DoubledLater:
+              def run: String =
+                val gate = new Gate()
+                val f = FutureContinuation.callSuspend(21.doubledLater(gate))
+                val completedOnReturn = f.isCompleted
+                gate.open()
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("false:42", result)
+    }
+
+    @Test
+    fun `SC2 did-suspend-and-resumed -- a reference-returning suspend extension with own params resumes with the real value`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "EchoLater",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.{Gate, echoLater}
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object EchoLater:
+              def run: String =
+                val gate = new Gate()
+                val f = FutureContinuation.callSuspend("hi".echoLater(gate, "!"))
+                val completedOnReturn = f.isCompleted
+                gate.open()
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("false:hi!@kettle-resumer", result)
+    }
 }
