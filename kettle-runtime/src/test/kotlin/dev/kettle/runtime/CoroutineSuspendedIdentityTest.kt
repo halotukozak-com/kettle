@@ -3,6 +3,7 @@ package dev.kettle.runtime
 import dev.kettle.runtime.support.DiscardingContinuation
 import dev.kettle.runtime.support.ScalaSentinel
 import dev.kettle.runtime.support.SuspendFixture
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -47,7 +48,9 @@ class CoroutineSuspendedIdentityTest {
             SuspendFixture
                 .handle("syncSuccess", Int::class.javaPrimitiveType!!)
                 .invokeWithArguments(41, DiscardingContinuation)
-        assertSame(42, result)
+        // Boxed Int equality, not reference identity: the MethodHandle's own boxing is not guaranteed to
+        // reuse the same Integer instance as a Kotlin-side literal.
+        assertEquals(42, result)
         assertFalse(ScalaSentinel.matches(result))
     }
 
