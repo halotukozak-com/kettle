@@ -42,14 +42,24 @@ Requirements` and PROJECT.md's `COROUTINES-01` deferred entry.
 
 ### Runtime Bridge
 
-- [ ] **SUSPEND-06**: A new `kettle-runtime` module provides `Continuation[T]` bound to the real
+- [x] **SUSPEND-06**: A new `kettle-runtime` module provides `Continuation[T]` bound to the real
   `kotlin.coroutines.Continuation` interface and `COROUTINE_SUSPENDED` bound to the real
-  `kotlin.coroutines.intrinsics` sentinel — real, callable JVM types, not reimplementations
-- [ ] **SUSPEND-07**: `kettle-runtime` provides a `Future`-based adapter that drives a raw CPS call to
+  `kotlin.coroutines.intrinsics` sentinel — real, callable JVM types, not reimplementations — Validated
+  2026-09-24 via `50-GATE-EVIDENCE.md`'s `## Bookkeeping call` (backed by SC1+SC2, both PASS): `kotlin-
+  runtime` builds cleanly on both Scala legs with zero `kotlinx-coroutines-core` on any classpath,
+  `Continuation[T]` compiles to no `.class` file (a pure alias), and `COROUTINE_SUSPENDED` is bound via
+  `MethodHandles.publicLookup().findStatic` against the real `IntrinsicsKt.getCOROUTINE_SUSPENDED()`,
+  reference-identity (`if_acmpne`) confirmed by both bytecode and a 5/5-both-legs regression test
+- [x] **SUSPEND-07**: `kettle-runtime` provides a `Future`-based adapter that drives a raw CPS call to
   completion: correctly distinguishes the "did not suspend" (real value, including boxed-primitive
   unboxing) and "did suspend, resumed later" (`COROUTINE_SUSPENDED` sentinel, reference-identity check)
   paths, and correctly propagates failure on BOTH the synchronous-throw path and the
-  `resumeWith(Result.failure(...))`-after-suspension path
+  `resumeWith(Result.failure(...))`-after-suspension path — Validated 2026-09-24 via
+  `50-GATE-EVIDENCE.md`'s `## Bookkeeping call` (backed by SC3+SC4, both PASS): `FutureContinuation`
+  genuinely `implements kotlin.coroutines.Continuation<T>`, each of the three required CPS outcomes has
+  its own dedicated passing test on both legs, and the double-`resumeWith` policy (first outcome wins,
+  later ones logged and dropped via the non-throwing `Promise.tryComplete`) is documented in source and
+  covered by a 5/5-both-legs test
 
 ### Validation
 
@@ -103,20 +113,22 @@ Which phases cover which requirements. Filled during roadmap creation.
 | SUSPEND-03 | Phase 52 | Pending |
 | SUSPEND-04 | Phase 53 | Pending |
 | SUSPEND-05 | Phase 54 | Pending |
-| SUSPEND-06 | Phase 50 | Pending |
-| SUSPEND-07 | Phase 50 | Pending |
+| SUSPEND-06 | Phase 50 | Validated |
+| SUSPEND-07 | Phase 50 | Validated |
 | SUSPEND-08 | Phase 55 | Pending |
 
 **Coverage:**
 - v1 requirements: 8 total
 - Mapped to phases: 8
 - Unmapped: 0 ✓
-- Validated: 1 (SUSPEND-01)
-- Pending: 7 (SUSPEND-02..08)
+- Validated: 3 (SUSPEND-01, SUSPEND-06, SUSPEND-07)
+- Pending: 5 (SUSPEND-02..05, SUSPEND-08)
 
 ---
 *Requirements defined: 2026-09-23*
-*Last updated: 2026-09-23 after Phase 49 closed — SUSPEND-01 Validated (1/8), SUSPEND-02..08 still Pending,
+*Last updated: 2026-09-24 after Phase 50 closed — SUSPEND-06/07 Validated via `50-GATE-EVIDENCE.md`
+(3/8 total), SUSPEND-02..05/08 still Pending, each mapped to its own not-yet-started phase (51-55).*
+*Previously: 2026-09-23 after Phase 49 closed — SUSPEND-01 Validated (1/8), SUSPEND-02..08 still Pending,
 each mapped to its own not-yet-started phase (50-55).*
 *Previously: 2026-09-23 after roadmap creation — 7 phases (49-55), all 8 v1 requirements mapped 1:1,
 zero orphaned requirements. See `.planning/ROADMAP.md` for full phase goals/success criteria.*

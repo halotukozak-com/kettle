@@ -1,8 +1,53 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.7
-milestone_name: Suspend Function Support (Phase 49 closed, SUSPEND-01 Validated; Phase 50 next)
-status: "PHASE 49 CLOSED 2026-09-23 — 3/3 plans complete (49-01, 49-02, 49-03), all four ROADMAP success
+milestone_name: Suspend Function Support (Phase 50 closed, SUSPEND-06/07 Validated; Phase 51 next)
+status: "PHASE 50 CLOSED 2026-09-24 — 4/4 plans complete (50-01, 50-02, 50-03, 50-04), all four ROADMAP
+  success criteria measured PASS, SUSPEND-06 and SUSPEND-07 both Validated. This closes the PHASE, not the
+  milestone: v1.7 has seven phases (49-55) and five remain unstarted; Phase 51 is next. SC1 PASS: a new
+  `kettle-runtime` module (Scala 3, hand-written, compiled by real scalac) builds cleanly from clean on
+  both Scala legs (LTS 3.3.8 / latest 3.9.0, 15/15 tests each), configures as part of the whole repo build
+  (`check`/`build --dry-run` both green with `:kettle-runtime:checkRuntimePurity` in the graph), and stays
+  pure (`COROUTINES-HITS-TOTAL: 0`, `RUNTIME-PROJECT-DEPS: 0`, both falsified-then-reverted by 50-01's own
+  guard). SC2 PASS: `Continuation[T]` is a pure alias of `kotlin.coroutines.Continuation[T]` (no `.class`
+  file), and `COROUTINE_SUSPENDED` is bound to the real `IntrinsicsKt.getCOROUTINE_SUSPENDED()` singleton
+  via `MethodHandles.publicLookup().findStatic` -- javap-confirmed, plus a 5/5-both-legs reference-identity
+  (`if_acmpne`, not `equals()`) regression test -- because scalac does not expose a static member a Java
+  class only INHERITS from a package-private superclass (the direct call form does not compile; re-measured
+  by 50-02 itself). SC3 PASS: `FutureContinuation`, which genuinely `implements
+  kotlin.coroutines.Continuation<T>` (no reimplemented class), resolves all three real CPS outcomes
+  (synchronous success, synchronous throw, asynchronous failure delivered later via
+  `resumeWith(Result.failure(...))` on a different thread) each with its own dedicated passing test, 5/5 on
+  both legs. SC4 PASS: a deliberate double-`resumeWith` test (5/5, both legs) exercises the adapter's
+  documented swallow-and-log policy (\"the first outcome wins, any later one is logged as a warning and
+  dropped\", built on the non-throwing `Promise.tryComplete`, never a throwing `Promise` method). The
+  closing gate (`50-GATE-EVIDENCE.md`, `evidence/50-04-gate-and-scope.txt`) re-measured every one of these
+  facts from a genuinely clean tree on both legs rather than citing the construction plans' own numbers,
+  and computed this phase's reach from attribution-filtered git rather than asserting it:
+  `SCOPE-ENGINE-FILES: 0` (zero `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` files touched),
+  `SCOPE-OUTSIDE-ALLOWED-FILES: 0` (every one of this phase's 26 touched files sits under `kettle-runtime/`,
+  `.planning/`, or the single `settings.gradle.kts` include line), `SCOPE-REQUIREMENTS-EDITS-BY-PLANS-01-03:
+  0` (no earlier plan ticked SUSPEND-06/07 prematurely). Four new findings recorded in one line each: (1)
+  scalac cannot see a static member a Java class only inherits from a package-private superclass, so the
+  binding goes through `MethodHandles.publicLookup().findStatic` instead of a direct compiled call; (2) the
+  build-spike research's `scalaVersion = scalaVersion` pattern is a circular Gradle evaluation, not a valid
+  shape; (3) `kctfork`/`kotlin-compiler` would have pulled `kotlinx-coroutines` onto `testRuntimeClasspath`
+  transitively, so the suspend fixtures are ordinary compiled Kotlin test sources instead; (4) a top-level
+  opaque type's companion compiles to the mangled class name
+  `CoroutineSuspended$package$CoroutineSuspended$`, a Phase 51 emitter-naming note, not a defect. What
+  this phase did NOT do, named explicitly: no `kettle-mapper`/`kettle-tasty-emitter` file references
+  `kettle-runtime`; no derived facade calls it; it is not published to `kettleTestRepo`; no
+  `ExecutionContext`/`Future`-wrapper generation exists (deferred `SUSPENDCTX-01`/`SUSPENDFUTURE-01`); no
+  milestone-completion tooling ran and v1.7 is not declared shipped anywhere. All three planning files
+  (`REQUIREMENTS.md`/`ROADMAP.md`/`STATE.md`) hand-edited, exactly SUSPEND-06/07 touched, no `gsd-tools`
+  state/roadmap/requirements-mutating subcommand invoked anywhere in this plan's execution. A live IntelliJ
+  Scala-compile-server session was observed editing `CoroutineSuspended.scala` outside this session's
+  control during this closing plan's own build runs (an unstaged, uncommitted local diff, module still
+  compiled and all tests still passed); logged to this phase's own `deferred-items.md`, left untouched, not
+  staged, not committed. NEXT STEP: `/gsd:plan-phase 51` (Suspend ABI Construction -- Base Mapping,
+  SUSPEND-02 -- consumes this phase's own `kettle-runtime` type names directly).
+
+  Previously: PHASE 49 CLOSED 2026-09-23 — 3/3 plans complete (49-01, 49-02, 49-03), all four ROADMAP success
   criteria measured PASS, SUSPEND-01 Validated. This closes the PHASE, not the milestone: v1.7 has seven
   phases (49-55) and six remain unstarted; Phase 50 is next. SC1 PASS: the suspend descriptor
   `(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;` is byte-identical across a genuinely-suspending
