@@ -36,8 +36,8 @@ object FutureContinuation:
     // ambiently, instead of threading it by hand. Erases to the same scala.Function1 shape as a plain
     // function, so Kotlin callers (which can't express `given`) are unaffected either way.
     def callSuspend[T](call: Continuation[T] ?=> T | CoroutineSuspended): Future[T] =
-        val continuation = FutureContinuation[T]()
-        Try(call(using continuation)) match
+        given continuation: FutureContinuation[T] = FutureContinuation[T]()
+        Try(call) match
             case Success(CoroutineSuspended()) => ()
             case outcome => continuation.complete(outcome.map(_.asInstanceOf[T]))
         continuation.future

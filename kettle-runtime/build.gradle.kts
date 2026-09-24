@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.scala.ScalaCompile
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
@@ -30,6 +31,14 @@ dependencies {
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+// Test sources are Kotlin (real suspend fun fixtures, which Scala cannot express -- Kotlin's own
+// compiler forbids calling `suspend fun` outside a coroutine) and Scala (everything that calls them, plus
+// this module's own Scala API). The two compilers don't share ordering/classpath the way java+scala do.
+tasks.named<ScalaCompile>("compileTestScala") {
+    dependsOn(tasks.named("compileTestKotlin"))
+    classpath += files(tasks.named("compileTestKotlin").map { it.outputs.files })
 }
 
 tasks.test {
