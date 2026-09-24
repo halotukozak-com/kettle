@@ -293,7 +293,16 @@ live.
      independently measured against a real fixture: either proven correct via real JVM execution, or
      explicitly refused with a named, located diagnostic — no combination is left to the mechanical rule
      unverified.
-**Plans**: TBD
+**Plans**: 4 plans across 4 waves
+- [ ] 51-01-PLAN.md — Pickler & descriptor primitives: Scala3DefDef.isSuspend/trailingUsingParam, ORtype
+  writer, trailing using-clause DEFDEF assembly, real-scalac SPLITCLAUSE ground truth, suspend-aware
+  VarargOverloadDisambiguation.descriptorsOf (SC1)
+- [ ] 51-02-PLAN.md — Mapper wiring: isSuspend gates trailingUsingParam/isSuspend in KFunctionDecl.map,
+  suspend+default-argument named refusal (SC1 mapper half, SC4 scenario 1 of 3)
+- [ ] 51-03-PLAN.md — Runtime backing: RuntimeBackingKind.SUSPEND_FORWARD, real ASM descriptor verification
+  against the compiled host (SC2)
+- [ ] 51-04-PLAN.md — CLOSING: real-JVM-execution proof for SC3 (primitive return) and all three SC4
+  compounding scenarios, gate evidence, SUSPEND-02 bookkeeping
 
 #### Phase 52: Suspend Extension Functions
 **Goal**: A Kotlin `suspend` extension function derives a Scala 3 facade that correctly composes the
