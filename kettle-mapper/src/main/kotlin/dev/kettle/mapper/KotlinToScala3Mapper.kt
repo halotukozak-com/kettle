@@ -1320,6 +1320,18 @@ class KotlinToScala3Mapper {
                     )
                 }
 
+                // The trailing `using Continuation[T]` clause 51-01 built the pickler-side machinery for --
+                // T is the function's own real (possibly value-class-erased) return type, never the
+                // pickler's own `T | CoroutineSuspended` wrap (that stays Scala3TreePickler's job). `$completion`
+                // is a fixed, Kettle-synthesized identifier that can never collide with a Kotlin-sourced name
+                // (Kotlin identifiers cannot start with `$` followed by a reserved word this way in source, and
+                // this is never a real Kotlin-sourced parameter name).
+                val trailingUsingParam = if (isSuspend) {
+                    Scala3Param("\$completion", Scala3TypeRef.continuation(erasedReturn ?: returnType.toScala3()))
+                } else {
+                    null
+                }
+
                 val primary = Scala3DefDef(
                     name = name,
                     returnType = erasedReturn ?: returnType.toScala3(),
@@ -1333,6 +1345,8 @@ class KotlinToScala3Mapper {
                     valueClassMangledHost = valueClassMangledHost,
                     isAbstract = isAbstract,
                     jvmMethodName = jvmMethodName,
+                    trailingUsingParam = trailingUsingParam,
+                    isSuspend = isSuspend,
                 )
 
                 // Default-value overloads: non-abstract, no context parameter, and EITHER no

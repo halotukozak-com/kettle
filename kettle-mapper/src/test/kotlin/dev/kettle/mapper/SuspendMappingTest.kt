@@ -1,0 +1,121 @@
+package dev.kettle.mapper
+
+import dev.kettle.mapper.map
+import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KFileDecl
+import dev.kettle.model.intermediate.KFunctionDecl
+import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KTypeParam
+import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.scala3.Scala3TypeRef
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+private const val PKG = "kettle.sample"
+private val INT_REF = KTypeRef("kotlin", "Int")
+private val STRING_REF = KTypeRef("kotlin", "String")
+private val UNIT_REF = KTypeRef("kotlin", "Unit")
+private val LOGGER_REF = KTypeRef(PKG, "Logger")
+private val T_REF = KTypeRef.typeParameter("T")
+
+/**
+ * SUSPEND-02 coverage at the MAPPER level ONLY (51-02): hand-built [KModule] fixtures run straight through
+ * [KotlinToScala3Mapper], no TASTY bytes involved and no scalac invoked -- this is the first point in the
+ * whole pipeline where `isSuspend` changes `KFunctionDecl.map`'s output at all. Structured exactly like
+ * [ContextParameterMappingTest]. TASTY/JVM proof is 51-03/51-04's job.
+ */
+class SuspendMappingTest {
+    private fun mapModule(module: KModule) = module.map()
+
+    @Test
+    fun `a suspend function with zero params and a primitive return maps isSuspend and a Continuation completion param`() {
+        val fn = KFunctionDecl("answer", INT_REF, isSuspend = true)
+        val file = KFileDecl(PKG, "Suspend.kt", topLevelFunctions = listOf(fn))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        val method = result.units.single().unit.objectDef!!.methods.single()
+        assertTrue(method.isSuspend)
+        assertEquals(Scala3TypeRef.INT, method.returnType)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.trailingUsingParam?.type)
+        assertEquals("\$completion", method.trailingUsingParam?.name)
+    }
+
+    @Test
+    fun `a suspend generic function maps params and typeParams unchanged with a Continuation of the type param`() {
+        val fn = KFunctionDecl(
+            "identity",
+            T_REF,
+            typeParameters = listOf(KTypeParam("T")),
+            valueParameters = listOf(KValueParam("x", T_REF)),
+            isSuspend = true,
+        )
+        val file = KFileDecl(PKG, "Suspend.kt", topLevelFunctions = listOf(fn))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        val method = result.units.single().unit.objectDef!!.methods.single()
+        assertEquals(listOf("T"), method.typeParams.map { it.name })
+        assertEquals(listOf("x"), method.params.map { it.name })
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.typeParam("T")), method.trailingUsingParam?.type)
+    }
+
+    @Test
+    fun `a suspend function returning Unit maps a Continuation of Unit`() {
+        val fn = KFunctionDecl("fireAndForget", UNIT_REF, isSuspend = true)
+        val file = KFileDecl(PKG, "Suspend.kt", topLevelFunctions = listOf(fn))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        val method = result.units.single().unit.objectDef!!.methods.single()
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.UNIT), method.trailingUsingParam?.type)
+    }
+
+    @Test
+    fun `a non-suspend function maps byte-for-byte as before -- regression`() {
+        val fn = KFunctionDecl("plain", INT_REF)
+        val file = KFileDecl(PKG, "Suspend.kt", topLevelFunctions = listOf(fn))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        val method = result.units.single().unit.objectDef!!.methods.single()
+        assertTrue(!method.isSuspend)
+        assertNull(method.trailingUsingParam)
+    }
+
+    @Test
+    fun `a suspend function with a leading context parameter maps both contextParams and trailingUsingParam together`() {
+        val fn = KFunctionDecl(
+            "described",
+            STRING_REF,
+            contextParameters = listOf(KValueParam("logger", LOGGER_REF)),
+            isSuspend = true,
+        )
+        val file = KFileDecl(PKG, "Suspend.kt", topLevelFunctions = listOf(fn))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        val method = result.units.single().unit.objectDef!!.methods.single()
+        assertEquals(listOf("logger"), method.contextParams.map { it.name })
+        assertTrue(method.isSuspend)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.STRING), method.trailingUsingParam?.type)
+    }
+
+    @Test
+    fun `a suspend object-member function maps identically to the top-level case`() {
+        val fn = KFunctionDecl("answer", INT_REF, isSuspend = true)
+        val helpers = KClassDecl(PKG, "Helpers", KDeclKind.OBJECT, functions = listOf(fn))
+        val file = KFileDecl(PKG, "Suspend.kt", classes = listOf(helpers))
+        val result = mapModule(KModule(listOf(file)))
+
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
+        val method = result.units.single().unit.objectDef!!.methods.single()
+        assertTrue(method.isSuspend)
+        assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), method.trailingUsingParam?.type)
+    }
+
+}
