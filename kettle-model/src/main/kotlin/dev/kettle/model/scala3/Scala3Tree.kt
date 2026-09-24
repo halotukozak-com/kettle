@@ -77,6 +77,18 @@ data class Scala3TypeRef(
         val MIRROR_SUM: Scala3TypeRef = Scala3TypeRef("", "Sum", owner = MIRROR)
         val CHILD_ANNOTATION: Scala3TypeRef = Scala3TypeRef("scala.annotation.internal", "Child")
 
+        /** The real, production dotted name a suspend-derived DEFDEF's return type unions against --
+         *  `kettle-runtime`'s own opaque type (Phase 50), referenced by name only (mirrors [MIRROR]'s own
+         *  bare package-rooted reference pattern; see 51-RESEARCH.md's "Resolved" section for why the
+         *  mangled companion this type's own `object` compiles to does not affect this type-position use). */
+        val COROUTINE_SUSPENDED: Scala3TypeRef = Scala3TypeRef("dev.kettle.runtime", "CoroutineSuspended")
+
+        /** `kotlin.coroutines.Continuation[T]`, referenced directly rather than via `kettle-runtime`'s own
+         *  bare alias (51-CONTEXT.md's locked decision) -- a Scala consumer needs no `kettle-runtime` on its
+         *  classpath just to declare/call a derived suspend signature. */
+        fun continuation(result: Scala3TypeRef): Scala3TypeRef =
+            Scala3TypeRef("kotlin.coroutines", "Continuation", typeArguments = listOf(result))
+
         fun array(element: Scala3TypeRef): Scala3TypeRef =
             Scala3TypeRef("scala", "Array", typeArguments = listOf(element))
 
@@ -314,9 +326,35 @@ data class Scala3DefDef(
     /** Mirrors [dev.kettle.model.intermediate.KFunctionDecl.jvmMethodName] — the real compiled JVM method
      *  name when `@JvmName` made it diverge from the Kotlin source name, else null. */
     val jvmMethodName: String? = null,
+    /**
+     * Non-null ONLY on a suspend-derived DEFDEF: the trailing `using Continuation[T]` clause slot, written
+     * by `Scala3TreePickler.defDef()` strictly AFTER [params] (the ordinary own clause) and BEFORE
+     * [returnType] — the opposite end of the DEFDEF from [contextParams], which stays leading-only and
+     * semantically distinct (real Kotlin `context(...)`, never suspend's `Continuation`). Its own
+     * `SPLITCLAUSE`-vs-none separator follows the SAME rule [contextParams]' own leading clause already
+     * uses (measured against a trailing clause specifically by `TrailingUsingClauseGroundTruthTest`,
+     * 51-01-PLAN.md Task 1).
+     */
+    val trailingUsingParam: Scala3Param? = null,
+    /**
+     * True ONLY on a suspend-derived DEFDEF, cross-validated against [trailingUsingParam] below. Drives two
+     * special cases nowhere else touches:
+     *  - `Scala3TreePickler.defDef()`: pickles [returnType] wrapped as `ORtype(<returnType>,
+     *    CoroutineSuspended)` instead of the bare type.
+     *  - `VarargOverloadDisambiguation.descriptorsOf`: the computed descriptor's return component is
+     *    hardcoded `Ljava/lang/Object;`, never derived from [returnType]'s own erasure rule (real dotc's
+     *    own `T | CoroutineSuspended` erasure is unconditionally `Object` for every `T` — see
+     *    51-RESEARCH.md's real-`dotc`-source proof), and [trailingUsingParam] is appended AFTER [params]
+     *    when building the descriptor, mirroring how [contextParams] is already prepended BEFORE
+     *    [receiverParam]/[params].
+     */
+    val isSuspend: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3DefDef needs a name" }
+        require((trailingUsingParam != null) == isSuspend) {
+            "$name: trailingUsingParam and isSuspend must be set together"
+        }
         require(!valueClassMangledHost || operatorAlias == null) {
             "$name carries valueClassMangledHost alongside an operatorAlias -- a synthesized forwarder is exactly one kind"
         }
