@@ -99,8 +99,10 @@ class SuspendAbiConstructionAcceptanceTest {
             suspend fun otherValueClassFixtureFunction(): Int = 1
             """
 
-        fun fixture(tmp: Path, @Language("kotlin") source: String = FIXTURE_SOURCE): KettleEmittedOutput =
-            KettleEmittedClasspath.from(tmp, "Suspend.kt" to source.trimIndent())
+        fun fixture(
+            tmp: Path,
+            @Language("kotlin") source: String = FIXTURE_SOURCE
+        ): KettleEmittedOutput = KettleEmittedClasspath.from(tmp, "Suspend.kt" to source.trimIndent())
 
         fun compileConsumer(
             tmp: Path,
@@ -127,7 +129,8 @@ class SuspendAbiConstructionAcceptanceTest {
             val out = fixture(tmp)
             assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
             assertTrue(
-                out.attribution.runtimeBacking.skipped.isEmpty(),
+                out.attribution.runtimeBacking.skipped
+                    .isEmpty(),
                 "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
             )
             val compiled = compileConsumer(tmp, name, source, out.classesDir)
@@ -158,7 +161,7 @@ class SuspendAbiConstructionAcceptanceTest {
             import scala.concurrent.duration.Duration
 
             object PrimitiveReturn:
-              def run: Int = Await.result(FutureContinuation.callSuspend[Int](answer()), Duration.Inf)
+              def run: Int = Await.result(FutureContinuation.callSuspend(answer()), Duration.Inf)
             """.trimIndent(),
         )
         assertEquals(42, result, "expected suspend fun answer(): Int to return 42; got: $result")
@@ -180,7 +183,7 @@ class SuspendAbiConstructionAcceptanceTest {
             import scala.concurrent.duration.Duration
 
             object ReferenceReturn:
-              def run: String = Await.result(FutureContinuation.callSuspend[String](greetString()), Duration.Inf)
+              def run: String = Await.result(FutureContinuation.callSuspend(greetString()), Duration.Inf)
             """.trimIndent(),
         )
         assertEquals("hi", result, "expected suspend fun greetString(): String to return \"hi\"; got: $result")
@@ -202,7 +205,7 @@ class SuspendAbiConstructionAcceptanceTest {
             import scala.concurrent.duration.Duration
 
             object NonZeroArity:
-              def run: Int = Await.result(FutureContinuation.callSuspend[Int](triple(7)), Duration.Inf)
+              def run: Int = Await.result(FutureContinuation.callSuspend(triple(7)), Duration.Inf)
             """.trimIndent(),
         )
         assertEquals(21, result, "expected suspend fun triple(7): Int to return 7 * 3 = 21; got: $result")
@@ -227,7 +230,7 @@ class SuspendAbiConstructionAcceptanceTest {
               def run: String =
                 val l = new Logger { def log(msg: String): Unit = () }
                 given Logger = l
-                Await.result(FutureContinuation.callSuspend[String](greetSuspend("bob")), Duration.Inf)
+                Await.result(FutureContinuation.callSuspend(greetSuspend("bob")), Duration.Inf)
             """.trimIndent(),
         )
         assertEquals(
@@ -313,7 +316,8 @@ class SuspendAbiConstructionAcceptanceTest {
             "expected the warning to be tracked as SUSPEND-02; got: $warning",
         )
         assertTrue(
-            out.attribution.runtimeBacking.skipped.none { it.contains("addMeter") },
+            out.attribution.runtimeBacking.skipped
+                .none { it.contains("addMeter") },
             "expected NO runtime-backing skip for addMeter -- it must be refused up front at the mapper level, " +
                 "never emitted with a broken/skipped forwarder behind it; skips were: ${out.attribution.runtimeBacking.skipped}",
         )

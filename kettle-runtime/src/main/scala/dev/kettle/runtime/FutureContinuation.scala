@@ -17,7 +17,7 @@ final class FutureContinuation[T] extends Continuation[T]:
     // kotlin.Result is an inline class: a success arrives as the bare value, a failure as a Result.Failure box.
     override def resumeWith(result: Any): Unit = result match
         case failure: Result.Failure => complete(Failure(failure.exception))
-        case value => complete(Success(value.asInstanceOf[T]))
+        case value: T @unchecked => complete(Success(value))
 
     // Kotlin does not enforce single resumption. The first outcome wins; any later one is logged as a warning
     // and dropped, never thrown back into whichever thread delivered it.
