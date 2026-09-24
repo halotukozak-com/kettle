@@ -34,9 +34,11 @@ Requirements` and PROJECT.md's `COROUTINES-01` deferred entry.
   `using` parameter (SUSPEND-02) — proven under composition, not assumed by analogy — Validated 2026-09-24
   via `52-GATE-EVIDENCE.md` (SC1 + SC2 PASS: descriptor equality against kotlinc's real host method, real-JVM
   execution on both CPS outcomes)
-- [ ] **SUSPEND-04**: A derived Scala 3 facade for a `suspend fun` declared on a class or interface, called
+- [x] **SUSPEND-04**: A derived Scala 3 facade for a `suspend fun` declared on a class or interface, called
   (not implemented) from Scala, works identically to the top-level/member case (SUSPEND-02) — covering the
-  dominant real-world shape (Room/Retrofit-style DAO and service interfaces)
+  dominant real-world shape (Room/Retrofit-style DAO and service interfaces) — Validated 2026-09-24 via
+  `53-GATE-EVIDENCE.md` (SC1-SC4 PASS: concrete class member, abstract interface member, interface default
+  method, open/override virtual dispatch, all executed on a real JVM on both CPS outcomes)
 - [ ] **SUSPEND-05**: Overloaded suspend/non-suspend pairs sharing the same declared name derive as two
   distinguishable, independently callable Scala members — new TASTY-emitter territory (two same-name
   members differing only by a trailing `using` clause and a union return type), proven via a dedicated test,
@@ -113,7 +115,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 | SUSPEND-01 | Phase 49 | Validated |
 | SUSPEND-02 | Phase 51 | Validated |
 | SUSPEND-03 | Phase 52 | Validated |
-| SUSPEND-04 | Phase 53 | Pending |
+| SUSPEND-04 | Phase 53 | Validated |
 | SUSPEND-05 | Phase 54 | Pending |
 | SUSPEND-06 | Phase 50 | Validated |
 | SUSPEND-07 | Phase 50 | Validated |
@@ -123,12 +125,14 @@ Which phases cover which requirements. Filled during roadmap creation.
 - v1 requirements: 8 total
 - Mapped to phases: 8
 - Unmapped: 0 ✓
-- Validated: 5 (SUSPEND-01, SUSPEND-02, SUSPEND-03, SUSPEND-06, SUSPEND-07)
-- Pending: 3 (SUSPEND-04, SUSPEND-05, SUSPEND-08)
+- Validated: 6 (SUSPEND-01, SUSPEND-02, SUSPEND-03, SUSPEND-04, SUSPEND-06, SUSPEND-07)
+- Pending: 2 (SUSPEND-05, SUSPEND-08)
 
 ---
 *Requirements defined: 2026-09-23*
-*Last updated: 2026-09-24 after Phase 52 closed — SUSPEND-03 Validated via `52-GATE-EVIDENCE.md`
+*Last updated: 2026-09-24 after Phase 53 closed — SUSPEND-04 Validated via `53-GATE-EVIDENCE.md`
+(6/8 total), SUSPEND-05/08 still Pending, each mapped to its own not-yet-started phase (54-55).*
+*Previously: 2026-09-24 after Phase 52 closed — SUSPEND-03 Validated via `52-GATE-EVIDENCE.md`
 (5/8 total), SUSPEND-04/05/08 still Pending, each mapped to its own not-yet-started phase (53-55).*
 *Previously: 2026-09-24 after Phase 51 closed — SUSPEND-02 Validated via `51-GATE-EVIDENCE.md`
 (4/8 total), SUSPEND-03..05/08 still Pending, each mapped to its own not-yet-started phase (52-55).*

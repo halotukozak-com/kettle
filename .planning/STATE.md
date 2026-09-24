@@ -1,8 +1,48 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.7
-milestone_name: Suspend Function Support (Phase 52 closed, SUSPEND-03 Validated; Phase 53 next)
-status: "PHASE 52 CLOSED 2026-09-24 -- 2/2 plans complete (52-01, 52-02), both ROADMAP success criteria
+milestone_name: Suspend Function Support (Phase 53 closed, SUSPEND-04 Validated; Phase 54 next)
+status: "PHASE 53 CLOSED 2026-09-24 -- 3/3 plans complete (53-01, 53-02, 53-03), all four ROADMAP success
+  criteria measured PASS, SUSPEND-04 Validated. This closes the PHASE, not the milestone: v1.7 has seven
+  phases (49-55) and two remain unstarted; Phase 54 is next. Wave 0 ground truth (53-01): kotlinc's real
+  descriptors/access-flags were measured for every class/interface-body suspend member shape (concrete class
+  member, abstract interface member, generic interface member, interface default member, open/override
+  pair), and every Scala call site scalac derived from Kettle's TASTY was confirmed to resolve on kotlinc's
+  real class hierarchy -- CONFIRMING RESEARCH.md's \"pure verification, zero new bytecode\" premise. One
+  correction to RESEARCH.md: `Greeting$DefaultImpls` IS emitted by the pinned toolchain's default
+  `-jvm-default=enable` mode (RESEARCH.md wrongly claimed it was not) -- harmless, since every Scala call
+  site resolves directly against the real default method, never `DefaultImpls`. 53-01 then closed the
+  reserved `RuntimeBackingKind.SUSPEND_FORWARD` hook with a verify-only spec (`RuntimeBackingSpec.allFor`'s
+  `classMemberSuspendForwarder`) + pass branch (`RuntimeBackingPass`'s new `Report.verified`), test-first,
+  8/8 green, zero new runtime-backing skips anywhere in the existing suite. 53-02 proved all four SC shapes
+  by real JVM execution, both CPS outcomes: SC1 concrete class member (`Counter`, 4/4 tests PASS); SC2
+  abstract interface DAO member (`UserDao`/`InMemoryUserDao`/`SlowUserDao`/`Store<T>`, 4/5 tests PASS, one
+  real, located, non-blocking finding -- a Unit-returning suspend member resumes with `kotlin.Unit`, not
+  Scala's `()`, a `kettle-runtime` `FutureContinuation.callSuspend` adapter-layer gap, out of this phase's
+  own scope, never weakened or dropped); SC3 interface default method (`Greeting`/`DefaultGreeting`/
+  `LoudGreeting`, 5/5 tests PASS, unoverridden and overridden, plus a non-suspend control); SC4 open/override
+  virtual dispatch (`Repo`/`CachedRepo`, 4/4 tests PASS, the first proof anywhere in the repo that an
+  overridden method, suspend or not, dispatches to the subclass through a Kettle-derived facade). This plan
+  (53-03) then measured the one compounding edge planning flagged for re-measurement -- a class/interface
+  suspend member taking or returning a `@JvmInline` value class -- against its non-suspend twin, both at the
+  mapper-unit level and on a real fixture (`Track.lengthPlusOneSuspend(m: Meters)`): resolved as Outcome A,
+  the existing 51-02 `SUSPEND_VALUE_CLASS_COMPOUNDING` refusal already covers class/interface members with
+  ZERO `src/main` change, because `mapClassDef` routes every member through the exact same `KFunctionDecl.
+  map` call site a top-level/extension function uses. The closing gate (six modules, wider than Phase 52's
+  four, because this phase touched `kettle-tasty-emitter`'s `RuntimeBackingSpec`/`RuntimeBackingPass`) ran
+  genuinely clean on its second attempt (the first hit a disclosed, transient, unrelated `kettle-runtime`
+  classpath race from a concurrent, out-of-scope edit session, re-run and resolved): 139/266/530/506/244/37
+  tests, 0 failures/errors across five modules, exactly the one already-disclosed SC2 Unit-return finding in
+  `kettle-compiler-plugin`, 1 pre-existing env-gated skip in `kettle-testkit`. `53-GATE-EVIDENCE.md` records
+  all four SC verdicts with real, quoted evidence (SC2 PASS carries the disclosed limitation, argued
+  explicitly, not silently dropped), the Wave 0 ground truth, the value-class outcome, and a frozen-boundary
+  scope proof (`src/main` changes confined to `RuntimeBackingSpec.kt`/`RuntimeBackingPass.kt`; zero
+  `REQUIREMENTS.md`/`STATE.md` edits by 53-01/53-02, `ROADMAP.md` touched only by each plan's own progress
+  row). All three planning files hand-edited, no `gsd-tools` state/roadmap/requirements-mutating subcommand
+  invoked anywhere in this plan's execution. NEXT STEP: `/gsd:plan-phase 54` (Overloaded Suspend/Non-Suspend
+  Pairs, SUSPEND-05).
+
+  Previously: PHASE 52 CLOSED 2026-09-24 -- 2/2 plans complete (52-01, 52-02), both ROADMAP success criteria
   measured PASS, SUSPEND-03 Validated. This closes the PHASE, not the milestone: v1.7 has seven phases
   (49-55) and three remain unstarted; Phase 53 is next. SC1 PASS: a derived Scala 3 facade for a Kotlin
   `suspend` extension function places the receiver as the leading parameter (EXT-01/02) and the
@@ -1495,8 +1535,38 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v1.7 Suspend Function Support — Phase 52 CLOSED (both plans, SUSPEND-03 Validated, SC1+SC2 both PASS),
-Phase 53 (Suspend Class/Interface Members, SUSPEND-04) is next (2026-09-24).**
+**v1.7 Suspend Function Support — Phase 53 CLOSED (3/3 plans, SUSPEND-04 Validated, SC1-SC4 all PASS),
+Phase 54 (Overloaded Suspend/Non-Suspend Pairs, SUSPEND-05) is next (2026-09-24).**
+Phase 53 (Suspend Class/Interface Members) widened its own scope during `/gsd:discuss-phase 53` to cover
+interface default methods (SC3) and open/override virtual dispatch (SC4) alongside the original concrete
+class member (SC1) and abstract interface DAO/service member (SC2). 53-01's Wave 0 measured kotlinc's real
+descriptors/access-flags for every shape and confirmed every Scala call site Kettle's TASTY produces resolves
+on kotlinc's real class hierarchy — CONFIRMING RESEARCH.md's "pure verification, zero new bytecode" premise
+— then closed the reserved `RuntimeBackingKind.SUSPEND_FORWARD` hook with a verify-only spec + pass branch,
+test-first (one correction along the way: `Greeting$DefaultImpls` IS emitted by the pinned toolchain, harmless
+since every call site resolves against the real default method directly). 53-02 proved all four SC shapes by
+real JVM execution on both CPS outcomes: SC1 (`Counter`, 4/4 PASS), SC2 (`UserDao`/`Store<T>`, 4/5 PASS, one
+real, located, non-blocking finding — a Unit-returning suspend member resumes with `kotlin.Unit` not Scala's
+`()`, a `kettle-runtime` adapter-layer gap out of this phase's scope, never weakened), SC3 (`Greeting`
+default method, 5/5 PASS, unoverridden and overridden), SC4 (`Repo`/`CachedRepo` open/override, 4/4 PASS —
+the first proof anywhere in the repo that an overridden method dispatches to the subclass through a
+Kettle-derived facade). 53-03 (this closing plan) measured the one compounding edge planning flagged — a
+class/interface suspend member taking/returning a `@JvmInline` value class — against its non-suspend twin,
+resolved as Outcome A: the existing 51-02 `SUSPEND_VALUE_CLASS_COMPOUNDING` refusal already covers
+class/interface members with ZERO `src/main` change, since `mapClassDef` routes every member through the
+same `KFunctionDecl.map` call site a top-level/extension function uses. The closing gate (six modules) ran
+genuinely clean on its second attempt (the first hit a disclosed, transient, unrelated `kettle-runtime`
+classpath race from a concurrent out-of-scope edit session): 139/266/530/506/244/37 tests, 0 failures/errors
+across five modules, exactly the one already-disclosed SC2 Unit-return finding in `kettle-compiler-plugin`.
+`53-GATE-EVIDENCE.md` records all four SC verdicts with real, quoted evidence (SC2 PASS carries the disclosed
+limitation, argued explicitly, not dropped), the Wave 0 ground truth, the value-class outcome, and a
+frozen-boundary scope proof (`src/main` changes confined to `RuntimeBackingSpec.kt`/`RuntimeBackingPass.kt`).
+SUSPEND-04 is now Validated (6/8 total requirements).
+NEXT STEP: `/gsd:plan-phase 54` (Overloaded Suspend/Non-Suspend Pairs, SUSPEND-05).
+
+*Previously (2026-09-24, superseded by the above):* v1.7 Suspend Function Support — Phase 52 CLOSED (both
+plans, SUSPEND-03 Validated, SC1+SC2 both PASS), Phase 53 (Suspend Class/Interface Members, SUSPEND-04) is
+next (2026-09-24).
 Phase 51 delivered the base ABI mapping: a derived suspend facade gets a trailing `using
 kotlin.coroutines.Continuation[T]` clause and a `T | CoroutineSuspended` return type, erasing
 unconditionally to `Object` (real, measured, not assumed). Two named refusals shipped:
