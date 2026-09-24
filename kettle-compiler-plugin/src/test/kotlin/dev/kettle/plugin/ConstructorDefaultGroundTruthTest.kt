@@ -2,6 +2,7 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
+import dev.kettle.plugin.support.primitiveClassOf
 import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import org.intellij.lang.annotations.Language
@@ -300,9 +301,9 @@ class ConstructorDefaultGroundTruthTest {
             val sized = loader.loadClass("kettle.sample.Sized")
             val marker = loader.loadClass(MARKER_FQN)
             val ctor = sized.getDeclaredConstructor(
-                Int::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType,
+                primitiveClassOf<Int>(),
+                primitiveClassOf<Int>(),
+                primitiveClassOf<Int>(),
                 marker,
             )
             ctor.isAccessible = true
