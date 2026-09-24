@@ -1,3 +1,5 @@
 package dev.kettle.runtime
 
-type Continuation[T] = kotlin.coroutines.Continuation[T]
+import scala.annotation.unchecked.uncheckedVariance
+
+type Continuation[-T] = kotlin.coroutines.Continuation[T @uncheckedVariance]

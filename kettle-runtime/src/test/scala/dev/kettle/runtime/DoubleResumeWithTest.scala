@@ -26,14 +26,13 @@ class DoubleResumeWithTest:
             val done = new CountDownLatch(1)
             val escaped = new AtomicReference[Throwable]()
             val future =
-                FutureContinuation.callSuspend[Int] { c ?=>
-                    SuspendFixtureKt
-                        .resumesTwice(done, escaped, c.asInstanceOf[Continuation[Any]])
-                        .asInstanceOf[Int | CoroutineSuspended]
+                FutureContinuation.callSuspend[Integer] { c ?=>
+                    SuspendFixtureKt.resumesTwice(done, escaped, c).asInstanceOf[Integer | CoroutineSuspended]
                 }
             assertTrue(done.await(5, SECONDS))
             assertNull(escaped.get())
-            assertEquals(1, await(future))
+            val result: Int = await[Integer](future)
+            assertEquals(1, result)
             assertEquals(1, capture.records.size)
             assertEquals(Level.WARNING, capture.records.head.getLevel)
             assertTrue(capture.records.head.getMessage.contains("already completed"))
