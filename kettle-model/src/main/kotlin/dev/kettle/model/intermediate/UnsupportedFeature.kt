@@ -52,6 +52,15 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      */
     CONTEXT_RECEIVER_OR_RAISE("unrepresentable context/Raise construct", "FUTURE-02"),
     SUSPEND_FUNCTION("suspend function", "FUTURE-03"),
+
+    /**
+     * A `suspend fun` that ALSO carries a Kotlin default-valued parameter. The trailing synthetic
+     * `Continuation` parameter this milestone's suspend-mapping machinery appends and kotlinc's own
+     * `<name>$default` mask-based overload synthesis have never been measured together — SC4
+     * (`.planning/ROADMAP.md` Phase 51) explicitly sanctions a named, located refusal for this exact
+     * compounding scenario rather than risking an unverified emitted shape.
+     */
+    SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING("suspend function with a default-valued parameter", "SUSPEND-02"),
     REIFIED_TYPE_PARAMETER("reified type parameter", "FUTURE-01"),
     VALUE_CLASS("@JvmInline value class", "FUTURE-05"),
     DELEGATED_PROPERTY("delegated property", "FIDELITY-04"),
