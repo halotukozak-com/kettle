@@ -2,8 +2,10 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.KettleEmittedOutput
+import dev.kettle.testkit.ScalaCompileResult
 import dev.kettle.testkit.ScalaOracle
 import org.intellij.lang.annotations.Language
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -126,6 +128,38 @@ class SuspendClassMemberRuntimeRoundTripTest {
 
         fun fixture(tmp: Path, @Language("kotlin") source: String = FIXTURE_SOURCE): KettleEmittedOutput =
             KettleEmittedClasspath.from(tmp, "SuspendMembers.kt" to source.trimIndent())
+
+        fun compileConsumer(
+            tmp: Path,
+            name: String,
+            @Language("Scala") source: String,
+            classesDir: Path,
+            werror: Boolean = true,
+        ): ScalaCompileResult {
+            val consumerOut = Files.createDirectories(tmp.resolve(name))
+            return ScalaOracle.compile(
+                mapOf("$name.scala" to source),
+                consumerOut,
+                extraClasspath = listOf(classesDir, kotlinStdlibJar, kettleRuntimeJar),
+                options = if (werror) listOf("-Werror") else emptyList(),
+            )
+        }
+
+        fun run(tmp: Path, name: String, @Language("Scala") source: String): Any? {
+            val out = fixture(tmp)
+            assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+            assertTrue(
+                out.attribution.runtimeBacking.skipped.isEmpty(),
+                "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
+            )
+            val compiled = compileConsumer(tmp, name, source, out.classesDir)
+            assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
+            return ScalaOracle.invokeObjectMethod(
+                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar),
+                "kettle.consumer.suspend.$name",
+                "run",
+            )
+        }
 
         /** One class's shape, as ASM measured it, without visiting any method bodies. */
         data class ClassShape(val superName: String?, val interfaces: List<String>, val methods: Map<String, Int>)
@@ -416,6 +450,265 @@ class SuspendClassMemberRuntimeRoundTripTest {
         assertTrue(
             repoLoadSite!!.startsWith("INVOKEVIRTUAL"),
             "expected r.load(\"k\") to be INVOKEVIRTUAL on Repo; was: $repoLoadSite",
+        )
+    }
+
+    @Test
+    fun `SC1 did-not-suspend -- arity-0 primitive-returning class member returns 42`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "CounterAnswer",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object CounterAnswer:
+              def run: String =
+                val f = FutureContinuation.callSuspend(new Counter(40).answer())
+                val completedOnReturn = f.isCompleted
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("true:42", result)
+    }
+
+    @Test
+    fun `SC1 did-not-suspend -- class member reading constructor state with a param`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "CounterPlus",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object CounterPlus:
+              def run: String =
+                val f = FutureContinuation.callSuspend(new Counter(40).plus(2))
+                val completedOnReturn = f.isCompleted
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("true:42", result)
+    }
+
+    @Test
+    fun `SC1 did-not-suspend -- reference-returning class member`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "CounterLabel",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object CounterLabel:
+              def run: String =
+                val f = FutureContinuation.callSuspend(new Counter(40).label("n="))
+                val completedOnReturn = f.isCompleted
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("true:n=40", result)
+    }
+
+    @Test
+    fun `SC1 did-suspend-and-resumed -- class member suspends and resumes on another thread`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "CounterLater",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object CounterLater:
+              def run: String =
+                val gate = new Gate()
+                val f = FutureContinuation.callSuspend(new Counter(40).answerLater(gate))
+                val completedOnReturn = f.isCompleted
+                gate.open()
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("false:80", result)
+    }
+
+    @Test
+    fun `SC2 did-not-suspend -- abstract interface member through the interface type`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "DaoCount",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object DaoCount:
+              def run: String =
+                val dao: UserDao = new InMemoryUserDao()
+                val f = FutureContinuation.callSuspend(dao.count())
+                val completedOnReturn = f.isCompleted
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("true:3", result)
+    }
+
+    @Test
+    fun `SC2 did-not-suspend -- abstract interface member with a param`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "DaoFind",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object DaoFind:
+              def run: String =
+                val f = FutureContinuation.callSuspend((new InMemoryUserDao(): UserDao).findName(7))
+                val completedOnReturn = f.isCompleted
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("true:user7", result)
+    }
+
+    @Test
+    fun `SC2 did-not-suspend -- Unit-returning abstract interface member`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "DaoDeleteAll",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object DaoDeleteAll:
+              def run: String =
+                val f = FutureContinuation.callSuspend((new InMemoryUserDao(): UserDao).deleteAll())
+                val completedOnReturn = f.isCompleted
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("true:()", result)
+    }
+
+    @Test
+    fun `SC2 did-not-suspend -- generic interface member through Store of String`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "StoreGet",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object StoreGet:
+              def run: String =
+                val store: Store[String] = new StringStore()
+                val f = FutureContinuation.callSuspend(store.get(5))
+                val completedOnReturn = f.isCompleted
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("true:item5", result)
+    }
+
+    @Test
+    fun `SC2 did-suspend-and-resumed -- abstract interface member whose implementation suspends`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "DaoSlow",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.FutureContinuation
+            import scala.concurrent.Await
+            import scala.concurrent.duration.DurationInt
+
+            object DaoSlow:
+              def run: String =
+                val gate = new Gate()
+                val dao: UserDao = new SlowUserDao(gate)
+                val f = FutureContinuation.callSuspend(dao.findName(7))
+                val completedOnReturn = f.isCompleted
+                gate.open()
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("false:slow7@kettle-resumer", result)
+    }
+
+    @Test
+    fun `runtime backing verified every class and interface suspend member in the fixture`(@TempDir tmp: Path) {
+        val out = fixture(tmp)
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "expected no runtime-backing skips; got: ${out.attribution.runtimeBacking.skipped}",
+        )
+        val verified = out.attribution.runtimeBacking.verified.toSet()
+        val expectedKeys = listOf(
+            "kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/Counter.plus(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/Counter.label(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/Counter.answerLater(Lkettle/sample/Gate;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/UserDao.count(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/UserDao.findName(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/UserDao.deleteAll(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/InMemoryUserDao.count(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/InMemoryUserDao.findName(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/InMemoryUserDao.deleteAll(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/SlowUserDao.count(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/SlowUserDao.findName(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/SlowUserDao.deleteAll(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/Store.get(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/StringStore.get(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/Greeting.greet(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/Greeting.greetLater(Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/LoudGreeting.greet(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/Repo.load(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/Repo.loadLater(Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/CachedRepo.load(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            "kettle/sample/CachedRepo.loadLater(Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+        )
+        expectedKeys.forEach { key ->
+            assertTrue(
+                verified.contains(key),
+                "expected verified list to contain '$key'; full verified list was: $verified",
+            )
+        }
+        assertTrue(
+            verified.none { it.contains("DefaultGreeting") },
+            "expected no verified entry naming DefaultGreeting (it declares no suspend member of its own); " +
+                "full verified list was: $verified",
         )
     }
 }
