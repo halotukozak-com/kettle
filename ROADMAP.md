@@ -348,7 +348,14 @@ suspend class members under virtual dispatch (scope explicitly widened beyond th
   4. An `open suspend fun` declared on a Kotlin class, overridden in a real subclass, dispatches virtually —
      calling it through the base type from Scala executes the subclass's override, not the base
      implementation — proven on a real JVM.
-**Plans**: TBD
+**Plans**: 3 plans across 3 waves
+- [ ] 53-01-PLAN.md — Wave 0 ground truth (real kotlinc member descriptors vs Kettle-TASTY-derived Scala call
+  sites, DefaultImpls fact), then TDD verify-only RuntimeBackingKind.SUSPEND_FORWARD direct-root spec + pass
+  branch + Report.verified
+- [ ] 53-02-PLAN.md — Real-JVM proofs on both CPS paths: SC1 class member, SC2 interface DAO member, SC3
+  interface default (unoverridden + overridden), SC4 open/override dispatch through the base type
+- [ ] 53-03-PLAN.md — CLOSING: value-class class-member measurement vs non-suspend twin, clean six-module gate,
+  53-GATE-EVIDENCE.md, SUSPEND-04 bookkeeping by hand
 
 #### Phase 54: Overloaded Suspend/Non-Suspend Pairs
 **Goal**: Two same-named members sharing a declared name — one `suspend fun`, one ordinary `fun` — derive as
@@ -448,7 +455,7 @@ gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, comple
 | 50. kettle-runtime — Type Bindings & Future Adapter   | v1.7      | 4/4            | Complete    | 2026-09-24 |
 | 51. Suspend ABI Construction — Base Mapping           | v1.7      | 4/4            | Complete    | 2026-09-24 |
 | 52. Suspend Extension Functions                       | v1.7      | 2/2            | Complete    | 2026-09-24 |
-| 53. Suspend Class/Interface Members                   | v1.7      | 0/TBD          | Not started | -          |
+| 53. Suspend Class/Interface Members                   | v1.7      | 0/3            | Planned     | -          |
 | 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 0/TBD          | Not started | -          |
 | 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 0/TBD          | Not started | -          |
 
