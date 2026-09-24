@@ -1,8 +1,45 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.7
-milestone_name: Suspend Function Support (Phase 50 closed, SUSPEND-06/07 Validated; Phase 51 in progress, 51-02/4 plans done)
-status: "51-02 EXECUTED 2026-09-24 (wave 2 of 4, depends_on 51-01) -- wires `isSuspend` into `KotlinToScala3Mapper.
+milestone_name: Suspend Function Support (Phase 50 closed, SUSPEND-06/07 Validated; Phase 51 in progress, 51-03/4 plans done)
+status: "51-03 EXECUTED 2026-09-24 (wave 3 of 4, depends_on 51-01/51-02) -- gives suspend forwarding its own
+  explicitly-named `RuntimeBackingKind.SUSPEND_FORWARD` (SC2), while genuinely MEASURING first (Task 1, a real
+  hand-built isSuspend/trailingUsingParam Scala3DefDef routed through the then-unmodified
+  `RuntimeBackingSpec.allFor` -> `ModuleFacadeRuntimeBacking.apply` pipeline) whether the pre-existing ordinary
+  `Forwarder`/`ModuleFacadeRuntimeBacking` mechanism already sufficed now that 51-01's
+  `VarargOverloadDisambiguation.descriptorsOf` is suspend-aware. MEASURED: yes, unmodified, zero new emission
+  code needed -- proven by a real reflective invocation through a freshly loaded facade class plus a clean
+  `CheckClassAdapter.verify` pass. That measured conclusion (not an assumption) drove Task 2's entire scope
+  down to a thin classification layer: `RuntimeBackingKind.SUSPEND_FORWARD` + `KIND_SUSPEND_FORWARD` sidecar
+  token (both `render`/`parse` `kind` when-blocks), `RuntimeBackingSpec.suspendForwarders: List<Forwarder>`
+  (reusing `Forwarder` unchanged) threaded through all FOUR `facadeForwarders()` call sites (not only the two
+  the plan text named -- top-level/object facade, data-class companion facade, plain-class companion facade,
+  standalone nested singleton, since omitting the latter two would have silently dropped suspend forwarders
+  for squarely in-scope object/companion members), a new `\"suspendforwarder\"` sidecar directive (shared
+  render/parse helpers factored out of the pre-existing `\"forwarder\"` directive), a new
+  `SuspendRuntimeBacking.verify` (modeled on `DefaultForwarderRuntimeBacking.verify`) gating real emission
+  against the real compiled host class with every skip reason `\"kettle: suspend forwarder ...\"`-prefixed, and
+  a new `spec.suspendForwarders` loop in `ModuleFacadeRuntimeBacking.apply` reusing the pre-existing
+  `loadArgs`/`INVOKESTATIC`/`INVOKEVIRTUAL`/`emitReturn` body shape verbatim. A deliberately-broken-descriptor
+  negative control proves a real, located, suspend-specific skip on mismatch, never silent wrong-bytecode
+  emission. Two Rule auto-fixes along the way, both in Task 2 before its own commit: (1) [Rule 3] adding the
+  new enum value broke `RuntimeBackingPass.kt`'s own exhaustive `when (spec.kind)` (a hard compile ERROR in
+  this project's Kotlin version, not a warning) -- fixed with a safe, located no-op skip branch, since no spec
+  this phase constructs ever carries `SUSPEND_FORWARD` as its own `spec.kind`; (2) [Rule 1] Task 1's own
+  already-committed measurement test needed its forwarder lookup widened from `spec.forwarders` to
+  `spec.forwarders + spec.suspendForwarders` once Task 2's reclassification landed in the same file -- same
+  descriptor fact, same `Forwarder` value, just relocated. Full `:kettle-tasty-emitter:test` green (518/518
+  including 6 new/updated `SuspendRuntimeBackingTest` cases); `:kettle-model:test`/`:kettle-mapper:test`
+  unaffected (untouched modules). Per this plan's own `<output>` instruction, `REQUIREMENTS.md`/`ROADMAP.md`'s
+  Progress table were NOT touched and no `gsd-tools requirements/roadmap/state`-mutating subcommand was
+  invoked -- SUSPEND-02 bookkeeping remains deferred to the phase's closing plan (51-04). Still NO real
+  end-to-end JVM execution proof through the full pipeline (kettle-compiler-plugin/kettle-mapper/real
+  kotlinc/real scalac together) -- deliberately out of this plan's own kettle-tasty-emitter-unit-level scope;
+  that is 51-04's job. The direct-dispatch (genuine class-body instance member) case stays explicitly NOT
+  built here, left named and open for Phase 53 per `51-RESEARCH.md`'s own scope clarification. NEXT STEP:
+  continue with 51-04 (phase close: full-pipeline proof, SUSPEND-02 bookkeeping call).
+
+  Previously: 51-02 EXECUTED 2026-09-24 (wave 2 of 4, depends_on 51-01) -- wires `isSuspend` into `KotlinToScala3Mapper.
   KFunctionDecl.map`, the FIRST point in the whole pipeline where `isSuspend` changes emitted mapper output at
   all. Task 1: a suspend function now maps to a `Scala3DefDef` carrying `isSuspend = true` and a fixed,
   dollar-completion-named `trailingUsingParam` of type `Continuation[T]` (T being the function's own real,
