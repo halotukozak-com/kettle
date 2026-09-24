@@ -27,6 +27,13 @@ class TastyInspector private constructor(val context: Contexts.Context) {
     /** String rendering of [cls]'s parent types — sufficient for asserting hierarchy linkage. */
     fun parentNames(cls: Symbols.ClassSymbol): List<String> = cls.parents(context).toKotlinList().map { it.toString() }
 
+    /** Erased signed names of every term member of [cls] declared as [name], in declaration order. */
+    fun signedNamesOf(cls: Symbols.ClassSymbol, name: String): List<String> =
+        cls.declarations(context).toKotlinList()
+            .filterIsInstance<Symbols.TermSymbol>()
+            .filter { it.name().toString() == name }
+            .map { it.signedName(context).toString() }
+
     companion object {
         /** The JDK's own `java.base` module, required for resolving java.lang.* references. */
         fun javaBaseModulePath(): Path = FileSystems.getFileSystem(URI.create("jrt:/")).getPath("modules", "java.base")
