@@ -519,4 +519,229 @@ class SuspendOverloadRuntimeRoundTripTest {
             )
         }
     }
+
+    // ---- Task 2: SC2 -- both members of every pair, real JVM execution, both CPS outcomes -------------
+
+    @Test
+    fun `SC2 -- top-level load pair, plain and suspend each return their own result`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "Load",
+            //language=Scala
+            $$"""
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.fromSuspend
+            import scala.concurrent.{Await, Future}
+            import scala.concurrent.duration.DurationInt
+
+            object Load:
+              def run: String =
+                val plain = load(7)
+                val f = Future.fromSuspend(load(7, "x"))
+                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("sync:7|true:async:7x", result)
+    }
+
+    @Test
+    fun `SC2 -- erasure-colliding tally pair dispatches by element type`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "Tally",
+            //language=Scala
+            $$"""
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.fromSuspend
+            import scala.concurrent.{Await, Future}
+            import scala.concurrent.duration.DurationInt
+            import java.util.{List as JList}
+
+            object Tally:
+              def run: String =
+                val plain = tally(JList.of("a", "b", "c"))
+                val f = Future.fromSuspend(tally(JList.of(1, 2, 3)))
+                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("3|true:6", result)
+    }
+
+    @Test
+    fun `SC2 -- top-level fetch pair, suspend member genuinely suspends and resumes`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "Fetch",
+            //language=Scala
+            $$"""
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.fromSuspend
+            import scala.concurrent.{Await, Future}
+            import scala.concurrent.duration.DurationInt
+
+            object Fetch:
+              def run: String =
+                val plain = fetch(5)
+                val gate = new Gate()
+                val f = Future.fromSuspend(fetch(5, gate))
+                val completedOnReturn = f.isCompleted
+                gate.open()
+                s"$plain|$completedOnReturn:${Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("sync-fetch:5|false:async-fetch:5@kettle-resumer", result)
+    }
+
+    @Test
+    fun `SC2 -- class member get pair`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "SvcGet",
+            //language=Scala
+            $$"""
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.fromSuspend
+            import scala.concurrent.{Await, Future}
+            import scala.concurrent.duration.DurationInt
+
+            object SvcGet:
+              def run: String =
+                val s = new Svc(40)
+                val plain = s.get()
+                val f = Future.fromSuspend(s.get(2))
+                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("40|true:42", result)
+    }
+
+    @Test
+    fun `SC2 -- class member describe pair, suspend member genuinely suspends and resumes`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "SvcDescribe",
+            //language=Scala
+            $$"""
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.fromSuspend
+            import scala.concurrent.{Await, Future}
+            import scala.concurrent.duration.DurationInt
+
+            object SvcDescribe:
+              def run: String =
+                val s = new Svc(40)
+                val plain = s.describe()
+                val gate = new Gate()
+                val f = Future.fromSuspend(s.describe(gate))
+                val completedOnReturn = f.isCompleted
+                gate.open()
+                s"$plain|$completedOnReturn:${Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("plain:40|false:suspended:40@kettle-resumer", result)
+    }
+
+    @Test
+    fun `SC2 -- interface pair dispatched through the interface type`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "ApiPing",
+            //language=Scala
+            $$"""
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.fromSuspend
+            import scala.concurrent.{Await, Future}
+            import scala.concurrent.duration.DurationInt
+
+            object ApiPing:
+              def run: String =
+                val api: Api = new ApiImpl()
+                val plain = api.ping()
+                val f = Future.fromSuspend(api.ping(3))
+                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+            """.trimIndent(),
+        )
+        assertEquals("pong|true:pong3", result)
+    }
+
+    @Test
+    fun `SC2 -- consumer call sites target two distinct real host methods`(
+        @TempDir tmp: Path,
+    ) {
+        val out = fixture(tmp)
+        assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
+
+        //language=Scala
+        val loadSource = $$"""
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.fromSuspend
+            import scala.concurrent.{Await, Future}
+            import scala.concurrent.duration.DurationInt
+
+            object Load:
+              def run: String =
+                val plain = load(7)
+                val f = Future.fromSuspend(load(7, "x"))
+                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+        """.trimIndent()
+        val loadCompiled = compileConsumer(tmp, "Load", loadSource, out.classesDir)
+        assertTrue(loadCompiled.success, "Load consumer failed:\n" + loadCompiled.output)
+        val loadSites = callSites(loadCompiled.outDir)
+        println("Load call sites: $loadSites")
+        assertTrue(
+            loadSites.any { it.endsWith(".load (I)Ljava/lang/String;") },
+            "expected a plain load call site; sites were: $loadSites",
+        )
+        assertTrue(
+            loadSites.any { it.endsWith(".load (ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;") },
+            "expected a suspend load call site; sites were: $loadSites",
+        )
+
+        //language=Scala
+        val svcGetSource = $$"""
+            package kettle.consumer.suspend
+            import kettle.sample.*
+            import dev.kettle.runtime.fromSuspend
+            import scala.concurrent.{Await, Future}
+            import scala.concurrent.duration.DurationInt
+
+            object SvcGet:
+              def run: String =
+                val s = new Svc(40)
+                val plain = s.get()
+                val f = Future.fromSuspend(s.get(2))
+                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+        """.trimIndent()
+        val svcGetCompiled = compileConsumer(tmp, "SvcGet", svcGetSource, out.classesDir)
+        assertTrue(svcGetCompiled.success, "SvcGet consumer failed:\n" + svcGetCompiled.output)
+        val svcGetSites = callSites(svcGetCompiled.outDir)
+        println("SvcGet call sites: $svcGetSites")
+        assertTrue(
+            svcGetSites.any { it.endsWith(".get ()I") },
+            "expected a plain Svc.get call site; sites were: $svcGetSites",
+        )
+        assertTrue(
+            svcGetSites.any { it.endsWith(".get (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;") },
+            "expected a suspend Svc.get call site; sites were: $svcGetSites",
+        )
+    }
 }
