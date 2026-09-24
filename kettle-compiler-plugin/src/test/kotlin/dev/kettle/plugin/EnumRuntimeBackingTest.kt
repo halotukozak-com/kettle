@@ -2,6 +2,7 @@ package dev.kettle.plugin
 
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.plugin.support.RuntimeContract
+import dev.kettle.plugin.support.primitiveClassOf
 import dev.kettle.testkit.ClassFileFacts
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -92,7 +93,7 @@ class EnumRuntimeBackingTest {
         val green = moduleClass.getMethod("valueOf", String::class.java).invoke(module, "GREEN")
         assertSame(colorClass.getField("GREEN").get(null), green)
 
-        val red = moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType).invoke(module, 0)
+        val red = moduleClass.getMethod("fromOrdinal", primitiveClassOf<Int>()).invoke(module, 0)
         assertSame(nativeRed, red)
 
         assertEquals(0, moduleClass.getMethod("ordinal", colorClass).invoke(module, nativeRed))
