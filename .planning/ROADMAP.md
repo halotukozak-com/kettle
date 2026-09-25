@@ -396,7 +396,13 @@ stated, falsifiable acceptance bar, necessarily last since it depends on every p
   4. A cross-thread asynchronous-failure case (`resumeWith(Result.failure(...))` called from a different
      thread than the original call) surfaces correctly as `Future.failed` through `kettle-runtime`'s
      adapter.
-**Plans**: TBD
+**Plans**: 2 plans across 2 waves
+- [ ] 55-01-PLAN.md — Purpose-built toy warehouse-ledger fixture through the real kotlinc -> Kettle -> -Werror
+  scalac -> JVM pipeline: derivation cleanliness, no-kotlinx run classpath, fast path, genuine
+  `suspendCoroutine` suspend/resume, cross-thread `resumeWith(Result.failure)` -> failed Future; scoped runs
+  on both Scala legs (3.9.0 + 3.3.8) with per-leg evidence
+- [ ] 55-02-PLAN.md — CLOSING: milestone-end `scripts/blanket-gate.sh` on both legs (every failure
+  classified), 55-GATE-EVIDENCE.md with SC1-SC4 verdicts, SUSPEND-08 + milestone bookkeeping by hand
 
 
 ## Progress
@@ -468,7 +474,7 @@ not yet started).
 | 52. Suspend Extension Functions                       | v1.7      | 2/2            | Complete    | 2026-09-24 |
 | 53. Suspend Class/Interface Members                   | v1.7      | 3/3            | Complete    | 2026-09-24 |
 | 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 3/3            | Complete    | 2026-09-24 |
-| 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 0/TBD          | Not started | -          |
+| 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 0/2            | Planned     | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
