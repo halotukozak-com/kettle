@@ -1,5 +1,57 @@
 # Milestones
 
+## v1.7 Suspend Function Support (Shipped: 2026-09-25)
+
+**Phases completed:** 7 phases (49, 50, 51, 52, 53, 54, 55), 21 plans
+**Timeline:** 2026-09-23 → 2026-09-25 (2 days)
+**Scale:** 139 files changed, +30,175/-148 lines over the milestone's git range; 125 commits.
+
+**Delivered:** A real Scala 3 facade for any plain Kotlin `suspend fun`, matching the compiled JVM's real
+CPS-transformed calling convention — `Continuation[T]` as a trailing `using` parameter, `T |
+COROUTINE_SUSPENDED` union return — plus a new, deliberately minimal `kettle-runtime` Scala 3 module (no
+`kotlinx-coroutines`, no dependency on any other Kettle module, enforced by a dedicated Gradle purity guard)
+so Scala code can actually invoke the derived facade. Covers top-level/member functions, extension
+functions, class/interface members (including interface default methods and open/override virtual dispatch
+— scope explicitly widened during Phase 53's discuss-phase), and overloaded suspend/non-suspend name pairs.
+Closed with a real, purpose-built end-to-end fixture proving the fast path, genuine
+`kotlin.coroutines.suspendCoroutine` suspend/resume, and cross-thread `resumeWith(Result.failure(...))` →
+`Future.failed` propagation, all on real `scalac`/JVM, both Scala 3 matrix legs. Milestone audit `tech_debt`
+(no critical blockers) — 8/8 requirements Validated across three independent sources, 7/7 phases
+independently verified, 8/8 checked cross-phase mechanisms wired correctly, zero broken flows.
+
+**Key accomplishments:**
+- Ground-truth detection (Phase 49): both front-ends (`IrModuleExtractor`, `MetadataMemberExtractor`) now
+  read `isSuspend` and thread it through a new `KFunctionDecl.isSuspend` field instead of silently
+  discarding the signal.
+- `kettle-runtime` module (Phase 50): real `Continuation[T]`/`COROUTINE_SUSPENDED` bindings (bound to the
+  actual `kotlin.coroutines` types, not reimplementations) and a `Future.fromSuspend` adapter correctly
+  distinguishing all real CPS outcomes, including cross-thread failure propagation.
+- Base ABI mapping (Phase 51): a plain top-level/member `suspend fun` derives a facade matching the real
+  compiled JVM ABI, verified against the exact pinned kotlinc version's real output, not assumed.
+- Suspend extension functions (Phase 52): correctly composes the existing receiver-as-leading-parameter
+  mechanism with the new trailing `Continuation` `using` parameter.
+- Suspend class/interface members (Phase 53): concrete, abstract, interface default methods, and
+  open/override virtual dispatch all proven on a real JVM — the scope explicitly widened beyond the
+  original ROADMAP wording after a discuss-phase user decision, zero new mapper/pickler code needed for the
+  open/override case.
+- Overloaded suspend/non-suspend pairs (Phase 54): two same-named members — one `suspend fun`, one ordinary
+  `fun` — proven to derive as two distinguishable, independently callable Scala members via direct TASTY
+  inspection, not assumed from JVM overload resolution alone.
+- Milestone acceptance (Phase 55): a purpose-built, honestly-labeled toy warehouse-ledger fixture (not one
+  of the four `examples/consumer-showcase` libraries) compiled, derived, and consumed on both Scala 3
+  matrix legs, plus the repo-wide `scripts/blanket-gate.sh` closing gate every prior phase deliberately
+  deferred here.
+
+**Outcome:** 8/8 v1.7 requirements Validated; milestone audit `tech_debt` (no critical blockers) — see
+`v1.7-MILESTONE-AUDIT.md` for the full report. Tech debt carried forward: `kettle-runtime`'s
+`Future.fromSuspend` doesn't unbox Kotlin's real `Unit` singleton (single root cause, disclosed identically
+across Phases 53/54/55, genuinely out of scope for all three); `JvmErasure.overloadKey` excludes the
+suspend `using` parameter (confirmed harmless today, a latent trap for a future feature); one out-of-pipeline
+`kettle-gradle-plugin` network-outage-class gate finding (LTS leg only, independently scrutinized and judged
+non-blocking).
+
+---
+
 ## v1.6 Docs & Test Speed (Shipped: 2026-09-23)
 
 **Phases completed:** 7 phases (42, 43, 44, 45, 46, 47, 48), 25 plans

@@ -1,8 +1,21 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.7
-milestone_name: Suspend Function Support (all 7 phases closed, 8/8 requirements Validated; ready for milestone audit)
-status: "PHASE 55 CLOSED 2026-09-25 -- 2/2 plans complete (55-01, 55-02), all four ROADMAP success criteria
+milestone_name: Suspend Function Support (SHIPPED 2026-09-25, fully archived; next milestone not yet scoped)
+status: "MILESTONE v1.7 COMPLETE 2026-09-25 -- audit (tech_debt, no critical blockers, 8/8 requirements
+  Validated) then archived by hand: .planning/milestones/v1.7-ROADMAP.md / v1.7-REQUIREMENTS.md /
+  v1.7-MILESTONE-AUDIT.md written, phase directories 49-55 moved to .planning/milestones/v1.7-phases/,
+  live ROADMAP.md's v1.7 phase-detail section collapsed to a one-line SHIPPED summary, live
+  REQUIREMENTS.md deleted (fresh file for the next milestone), PROJECT.md given a full evolution review
+  (8 new Validated requirements, v1.7 Context/Key-Decisions entries, current-milestone section removed).
+  No gsd-tools milestone/state/roadmap-mutating subcommand was invoked -- every edit was direct Edit/Write,
+  per this project's own confirmed-repeatedly convention that those subcommands corrupt STATE.md/
+  ROADMAP.md. Tech debt carried forward (tracked in PROJECT.md's Active section, no REQ-ID yet): the
+  kettle-runtime Future.fromSuspend Unit-boxing gap, the JvmErasure.overloadKey latent trap, and one
+  out-of-pipeline kettle-gradle-plugin network-outage-class gate finding (LTS leg only, judged non-blocking).
+  NEXT STEP: /gsd:new-milestone.
+
+  Previously: PHASE 55 CLOSED 2026-09-25 -- 2/2 plans complete (55-01, 55-02), all four ROADMAP success criteria
   measured PASS, SUSPEND-08 Validated. This closes the LAST phase of v1.7: all seven phases (49-55) are
   closed and all 8/8 requirements are Validated. The milestone itself is ready for the audit -> complete ->
   cleanup lifecycle, which this plan did not run. 55-01 built a purpose-built, honestly-labeled toy
@@ -1519,30 +1532,40 @@ last_activity: 2026-09-23 — Executed plan 49-03 (CLOSING, autonomous, 3 tasks)
   passing. See `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`. NEXT STEP: plan 40.1-03
   (real http4k execution proof).
 progress:
-  # v1.7 (Suspend Function Support) -- all 7 phases (49-55) closed 2026-09-25, 21/21 plans, 8/8 requirements
-  # Validated; ready for /gsd:audit-milestone.
+  # v1.7 (Suspend Function Support) SHIPPED 2026-09-25 -- all 7 phases (49-55), 21/21 plans, 8/8
+  # requirements Validated. Archived to .planning/milestones/v1.7-ROADMAP.md / v1.7-REQUIREMENTS.md /
+  # v1.7-MILESTONE-AUDIT.md; phase dirs moved to .planning/milestones/v1.7-phases/.
+  # Next milestone not yet scoped -- zeroed until /gsd:new-milestone creates a fresh ROADMAP.md.
   # Prior milestone (v1.6 Docs & Test Speed) SHIPPED 2026-09-23 -- all 7 phases (42-48), 25/25 plans,
   # 11/11 requirements Validated. Archived to .planning/milestones/v1.6-ROADMAP.md /
   # v1.6-REQUIREMENTS.md / v1.6-MILESTONE-AUDIT.md.
-  total_phases: 7
-  completed_phases: 7
-  total_plans: 21
-  completed_plans: 21
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-09-23, v1.7 Current Milestone section added)
+See: .planning/PROJECT.md (updated 2026-09-25, full v1.7 evolution review — 8 new Validated requirements,
+  v1.7 Context/Key-Decisions entries, current-milestone section removed pending next scoping)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v1.7 Suspend Function Support — roadmap created 2026-09-23, ready to plan Phase 49
-  (Ground-Truth Spike & Suspend Detection). Domain research complete (`.planning/research/SUMMARY.md` +
-  STACK/ARCHITECTURE/PITFALLS.md); REQUIREMENTS.md defined (8 v1 requirements, SUSPEND-01..08); ROADMAP.md
-  now has 7 phases (49-55), 8/8 requirements mapped, zero orphans. History below retained for continuity.
+**Current focus:** No active milestone — v1.7 Suspend Function Support SHIPPED 2026-09-25 and fully
+  archived. Next milestone not yet scoped; run `/gsd:new-milestone` to start one.
+
+**v1.7 (Suspend Function Support) shipped 2026-09-25** — all 7 phases CLOSED (49-55), 21/21 plans, 8/8
+  requirements Validated. Delivered plain `suspend fun` ABI mapping ("Level 1") across every shape:
+  top-level/member, extension functions, class/interface members (including interface default methods and
+  open/override virtual dispatch, scope explicitly widened during Phase 53's discuss-phase), overloaded
+  suspend/non-suspend name pairs, and a new `kettle-runtime` Scala-only bridge module. Milestone audit
+  `tech_debt` (no critical blockers) — see `.planning/MILESTONES.md` and
+  `.planning/milestones/v1.7-ROADMAP.md`/`v1.7-REQUIREMENTS.md`/`v1.7-MILESTONE-AUDIT.md` for the full
+  archived record.
 
 **v1.6 (Docs & Test Speed) shipped 2026-09-23** — all 7 phases CLOSED (42-48), 25/25 plans, 11/11
   requirements Validated. Two independent, parallel tracks: Documentation (Phases 42-43, `docs/*.md` current
@@ -1598,9 +1621,23 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v1.7 Suspend Function Support — Phase 55 CLOSED (2/2 plans, SUSPEND-08 Validated, SC1-SC4 all PASS); all
-seven v1.7 phases closed, 8/8 requirements Validated — milestone ready for /gsd:audit-milestone
-(2026-09-25).**
+**No active milestone — v1.7 Suspend Function Support MILESTONE COMPLETE 2026-09-25, fully archived. NEXT
+STEP: `/gsd:new-milestone`.**
+
+Audit (`v1.7-MILESTONE-AUDIT.md`, status `tech_debt`, no critical blockers) found 8/8 requirements Validated
+across three independent sources, 7/7 phases independently verified (including a verification gap this
+audit found and closed for Phase 53), 8/8 checked cross-phase mechanisms wired correctly, zero broken flows.
+Archived entirely by hand (no `gsd-tools` milestone/state/roadmap-mutating subcommand): `.planning/ROADMAP.md`
+kept as the live roadmap with v1.7's phase-detail section collapsed to a one-line SHIPPED summary pointing
+to `.planning/milestones/v1.7-ROADMAP.md`; `.planning/REQUIREMENTS.md` archived to
+`.planning/milestones/v1.7-REQUIREMENTS.md` then deleted (fresh file awaits the next milestone); phase
+directories 49-55 moved to `.planning/milestones/v1.7-phases/`; `.planning/MILESTONES.md` and `.planning/
+PROJECT.md` both given a full entry/evolution review. See `.planning/milestones/v1.7-MILESTONE-AUDIT.md`
+for the full audit report and this session's earlier Phase 55 closing narrative (below, prefixed
+"Previously") for the milestone's own technical content.
+
+**Previously — v1.7 Suspend Function Support, Phase 55 CLOSED (2/2 plans, SUSPEND-08 Validated, SC1-SC4 all
+PASS); all seven v1.7 phases closed, 8/8 requirements Validated (2026-09-25):**
 55-01 built a purpose-built, honestly-labeled toy warehouse-ledger Kotlin fixture (`kettle.sample.warehouse`:
 `LoadingDock`, `binLabel`, `StockLedger`), stdlib `kotlin.coroutines.suspendCoroutine`-only, compiled through
 the real kotlinc -> Kettle plugin -> `TastyAttributionPass` -> real `-Werror` scalac -> real JVM pipeline,

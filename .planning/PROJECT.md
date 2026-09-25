@@ -25,36 +25,13 @@ libraries during v1.4, plus one urgently-inserted supertype fix — per-unit der
 F-bound erasure, companion-object field/method backing, a default-parameter bridge, generic-array varargs,
 and a module-facade supertype bug — then rewrote `examples/consumer-showcase` against the real API for
 each, closing three end-to-end and honestly disclosing two still-blocked by real, out-of-scope engine
-defects rather than forcing them.
-
-## Current Milestone: v1.7 Suspend Function Support
-
-**Goal:** Kettle can derive a real Scala 3 facade for an arbitrary Kotlin `suspend fun` — matching the
-compiled JVM's real, CPS-transformed calling convention rather than the silent, unsound pass-through both
-front-ends currently do (confirmed 2026-09-23: neither `IrModuleExtractor` nor `MetadataMemberExtractor`
-ever reads `isSuspend`; the `SUSPEND_FUNCTION`/`FUTURE-03` registry entry exists but is never checked
-anywhere in the pipeline) — plus a new `kettle-runtime` bridge library so Scala code can actually invoke the
-derived facade.
-
-**Target scope (explicit user decision, 2026-09-23):** "Level 1" — any plain `suspend fun` regardless of
-signature, mapped mechanically to its real compiled ABI (`Continuation[T]` as a context parameter, return
-type `T | COROUTINE_SUSPENDED`). Full `kotlinx-coroutines` primitives (`CoroutineScope`, `launch`/`async`,
-`Flow`, structured concurrency, cancellation, dispatchers) are explicitly OUT of this milestone's scope —
-that is a materially larger, separate future effort (reimplementing a meaningful slice of a concurrency
-runtime, not a TASTY-mapping problem), tracked as a deferred idea below, not abandoned.
-
-**Target features:**
-- Both front-ends detect `isSuspend` (Kotlin IR's `IrSimpleFunction.isSuspend`, metadata's
-  `KmFunction.isSuspend`) instead of silently discarding the signal
-- Derived Scala 3 signature reflects the real compiled JVM ABI: `Continuation[T]` threaded as a `using`
-  context parameter (mirroring CTXREC-01's existing context-receiver mapping), return type
-  `T | COROUTINE_SUSPENDED`
-- New `kettle-runtime` module: `Continuation[T]` type bound to the real `kotlin.coroutines.Continuation`,
-  the real `COROUTINE_SUSPENDED` sentinel, and a convenience adapter turning a raw CPS call into a
-  `Future`-based one for ergonomic use
-- Real, end-to-end proof: a real `suspend fun` (or a small vendored set) compiled, derived, and called from
-  real Scala 3 code, executed on a real JVM, both the "did not suspend" and "did suspend, resumed later"
-  paths exercised for real, not just the ABI shape asserted statically
+defects rather than forcing them. **v1.7** added a fourth architecturally distinct capability layered onto
+the existing three generation paths: a real Scala 3 facade for any plain Kotlin `suspend fun`, matching the
+compiled JVM's real CPS-transformed calling convention (`Continuation[T]` as a trailing `using` parameter,
+`T | COROUTINE_SUSPENDED` return), plus a new `kettle-runtime` bridge module so Scala code can actually
+invoke the derived facade — covering top-level/member functions, extension functions, class/interface
+members (including interface default methods and open/override dispatch), and overloaded suspend/non-suspend
+name pairs, proven end-to-end against a purpose-built fixture on both Scala 3 matrix legs.
 
 ## Core Value
 
@@ -590,6 +567,27 @@ See `.planning/milestones/v1.6-ROADMAP.md`, `.planning/milestones/v1.6-REQUIREME
 - ✓ `dotc` `Context` reuse spiked for `ScalaOracle`, canary-gated, single test class scope — verdict
   **NO-GO** (both canaries RED under reuse on both Scala legs), mechanism not applied repo-wide — v1.6
   (Phase 46, SPEED-06) — the gate firing correctly is the requirement's own satisfaction condition
+- ✓ Both front-ends detect Kotlin `suspend fun` via a new `KFunctionDecl.isSuspend` field instead of
+  silently discarding the signal — v1.7 (Phase 49, SUSPEND-01)
+- ✓ New `kettle-runtime` Scala 3 module provides real `Continuation[T]`/`COROUTINE_SUSPENDED` bindings (not
+  reimplementations — bound to the real `kotlin.coroutines` types via `MethodHandles`), zero
+  `kotlinx-coroutines` on any classpath — v1.7 (Phase 50, SUSPEND-06)
+- ✓ `kettle-runtime`'s `Future.fromSuspend` adapter drives a raw CPS call to completion, correctly
+  distinguishing "did not suspend" vs. "did suspend, resumed later," propagating failure on both the
+  synchronous-throw and post-suspension `resumeWith(Result.failure(...))` paths — v1.7 (Phase 50, SUSPEND-07)
+- ✓ A plain top-level/member `suspend fun` derives a Scala 3 facade matching the real compiled JVM ABI
+  (`Continuation[T]` trailing `using` param, `T | COROUTINE_SUSPENDED` union return) — v1.7 (Phase 51,
+  SUSPEND-02)
+- ✓ Suspend extension functions compose EXT-01/02's receiver-as-leading-param with the trailing
+  `Continuation` `using` param — v1.7 (Phase 52, SUSPEND-03)
+- ✓ Suspend class/interface members (concrete, abstract, interface default methods, open/override virtual
+  dispatch) work identically to the top-level case — v1.7 (Phase 53, SUSPEND-04)
+- ✓ Overloaded suspend/non-suspend pairs sharing a declared name derive as two distinguishable,
+  independently callable Scala members — v1.7 (Phase 54, SUSPEND-05)
+- ✓ Real end-to-end proof: a purpose-built, honestly-labeled Kotlin fixture compiled, derived, and called
+  from real Scala 3 code, executed on a real JVM, exercising the fast path, genuine `suspendCoroutine`
+  suspend/resume, and cross-thread failure propagation, on both Scala 3 matrix legs — v1.7 (Phase 55,
+  SUSPEND-08)
 
 ### Active
 
@@ -610,12 +608,26 @@ See `.planning/milestones/v1.6-ROADMAP.md`, `.planning/milestones/v1.6-REQUIREME
   `Option(req.query(...))`) — a deliberate Phase 41 scope choice, worth revisiting if a future phase
   touches this example again
 
+**Not yet scoped to any milestone** — surfaced by v1.7's own milestone audit (`.planning/v1.7-MILESTONE-
+AUDIT.md`), no REQ-ID yet:
+- [ ] `kettle-runtime`'s `FutureContinuation.fromSuspend[T]` never unboxes/discards Kotlin's real `Unit`
+  singleton — a `Unit`-returning suspend call's "did not suspend" fast path resumes with
+  `kotlin.Unit.INSTANCE` instead of Scala's `()`. Single root cause (Phase 50's module), disclosed
+  identically by Phases 53/54/55, genuinely out of scope for all three (none of their `src/main` touches
+  `FutureContinuation.scala`) — needs its own future phase if it should be fixed
+- [ ] `kettle-mapper`'s `JvmErasure.overloadKey` excludes `Scala3DefDef.trailingUsingParam`, so a suspend
+  function and a same-own-params non-suspend twin produce an identical key. Confirmed harmless today (only
+  consulted by `resolveDefaultOverloadCollisions`, and suspend+default is refused earlier unconditionally)
+  but a latent trap for any future suspend-shaped synthesized-overload feature — worth a KDoc note
+
 ### Deferred to v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights)
 
 - **COROUTINES-01**: full `kotlinx-coroutines` primitive support — `CoroutineScope`, `launch`/`async`,
-  `Flow`, structured concurrency, cancellation, dispatchers. Explicit user decision (2026-09-23): v1.7 scopes
-  to plain `suspend fun` ABI mapping only ("Level 1"); this is a materially larger, separate future effort
-  (a meaningful slice of a concurrency runtime, not a TASTY-mapping problem) — deferred, not abandoned.
+  `Flow`, structured concurrency, cancellation, dispatchers. Explicit user decision (2026-09-23): v1.7 scoped
+  to plain `suspend fun` ABI mapping only ("Level 1"), shipped 2026-09-25; this is a materially larger,
+  separate future effort (a meaningful slice of a concurrency runtime, not a TASTY-mapping problem) —
+  deferred, not abandoned. v1.7 delivered the ABI-mapping foundation (`Continuation[T]`, the union return,
+  `kettle-runtime`) a future coroutines milestone would build on directly.
 - **SCALACLI-02**: a true scala-cli-native wrapper/launcher — a materially different, unprecedented-in-this-
   project control-flow shape; pursue only if a future TSPIKE proves a substitution mechanism feasible AND
   there is demonstrated user demand (v1.3, deferred by locked scope decision)
@@ -821,6 +833,29 @@ See `.planning/milestones/v1.6-ROADMAP.md`, `.planning/milestones/v1.6-REQUIREME
   Remaining tech debt (pre-existing leftover archival directories from v1.3/v1.4/v1.5, `STATE.md`'s
   non-strict-YAML frontmatter, the stale evidence-dir regeneration hazard, two mechanical phases without
   `VALIDATION.md`) routed to `/gsd:cleanup`, none blocking.
+- **v1.7 shipped 2026-09-25** — 7 phases (49-55), 21 plans; 125 commits, 139 files changed,
+  +30,175/-148 lines, timeline 2026-09-23 → 2026-09-25 (2 days) since v1.6. New production module
+  `kettle-runtime` added (Phase 50) — Kettle's first Scala-only module, deliberately kept minimal
+  (kotlin-stdlib + Scala 3 library only, no `kotlinx-coroutines`, no dependency on any other Kettle module,
+  enforced by a dedicated `checkRuntimePurity` Gradle guard) since it ships onto real consumers' runtime
+  classpaths. Delivered plain `suspend fun` ABI mapping ("Level 1") across every shape: top-level/member,
+  extension functions, class/interface members (including interface default methods and open/override
+  virtual dispatch — scope explicitly widened during Phase 53's discuss-phase beyond the original ROADMAP
+  wording), overloaded suspend/non-suspend name pairs, and a real end-to-end proof on both Scala 3 matrix
+  legs. See `.planning/MILESTONES.md` for the full shipped summary and `.planning/milestones/v1.7-ROADMAP.md`/
+  `v1.7-REQUIREMENTS.md`/`v1.7-MILESTONE-AUDIT.md` for the archived record.
+- **v1.7 milestone audit** (`.planning/milestones/v1.7-MILESTONE-AUDIT.md`): status `tech_debt` (no
+  critical blockers) — 8/8 requirements Validated across three independent sources, 7/7 phases independently
+  verified (including a verification gap this audit found and closed for Phase 53, whose own
+  `VERIFICATION.md` had been skipped earlier in the session), 8/8 checked cross-phase mechanisms wired
+  correctly, zero broken flows. The milestone-end `scripts/blanket-gate.sh` (deferred here by every prior
+  phase) surfaced one already-disclosed pre-existing finding (the Unit-boxing gap, unrelated to this
+  milestone's own pipeline) plus one out-of-pipeline `kettle-gradle-plugin` network-outage-class failure on
+  the LTS leg only (Maven Central/Gradle Plugin Portal HTTP 429s/DNS failures during sbt/mill/scala-cli
+  fixture probes) — independently scrutinized by this audit and judged non-blocking, not a masked
+  regression (clean on the other leg, zero assertion-style failures, module untouched by this milestone's
+  diff). Tech debt carried forward: the Unit-boxing gap, a confirmed-harmless `JvmErasure.overloadKey`
+  latent trap, and cosmetic documentation drift (`callSuspend` → renamed `Future.fromSuspend` mid-milestone).
 
 ## Constraints
 
@@ -917,9 +952,14 @@ See `.planning/milestones/v1.6-ROADMAP.md`, `.planning/milestones/v1.6-REQUIREME
 | JUnit5 class-level parallelism's win/loss is JVM-architecture-conditional, not a fixed property of the config (Phase 47) | Phase 45's "0.95x slowdown" measurement was real but incomplete — it didn't control for the test JVM's `os.arch`/JDK selection or Gradle's own competing project-level parallelism; controlling both flipped the sign | ✓ Good — real win proven on native aarch64 with `--no-parallel`, real (smaller) win published for this repo's actual default config too, neither number hidden |
 | Configuration-cache's structural fix REMOVES `kettleConsumerTool` entirely rather than wrapping/relocating its `Configuration` reference (Phase 48) | Three prior wrapping shapes (Phase 45) and two more (Phase 48 research) all measured failing — the `Configuration` itself is unserializable however it's referenced from cached task state; the real fix has to change WHAT gets resolved (moved to test-execution time), not how it's wrapped | ✓ Good — real both-legs gate PASS + genuine cache-reuse proof; fix (D), a project dependency, was measured working too but rejected on the FC-1.2 isolation constraint, not for failing |
 | `dotc` `Context`-reuse spike (SPEED-06) canary-gated and scoped to a single test class, never a repo-wide default (Phase 46, per v1.5's own test-speed research recommendation) | A real, measured 5-6x per-compile speedup exists, but the canary going RED under reuse on both Scala legs (cross-compile symbol-table leakage) is a genuine correctness risk this project's own "measured, not forced" discipline requires refusing | ✓ Good — NO-GO recorded and respected; the gate firing correctly, not the speedup, is what the requirement asked for |
+| v1.7 scoped to plain `suspend fun` ABI mapping only ("Level 1"), full `kotlinx-coroutines` support deferred to v2 (user decision, 2026-09-23) | Full coroutines support is a materially larger, separate effort (a meaningful slice of a concurrency runtime, not a TASTY-mapping problem); the ABI-mapping foundation is a coherent, shippable slice on its own | ✓ Good — 7 phases shipped cleanly in 2 days, 8/8 requirements Validated, zero scope creep back into coroutines primitives |
+| `kettle-runtime` built as a new, deliberately minimal, Scala-only module with a dedicated `checkRuntimePurity` Gradle guard (Phase 50) | It ships onto real consumers' own runtime classpaths, unlike every other Kettle module (build-time only) — must never pull in `kotlinx-coroutines` or depend on any other Kettle module | ✓ Good — held through the whole milestone, guard never tripped by any of Phases 51-55 |
+| Phase 53's scope explicitly widened beyond ROADMAP's literal SC1/SC2 wording to include interface default (concrete-bodied) methods and open/override virtual dispatch (user decision, during Phase 53 discuss-phase) | The narrower reading would have left the dominant real-world shape (Room/Retrofit-style DAO/service interfaces with default methods and overridable members) unproven | ✓ Good — both widened criteria (SC3/SC4) measured PASS via real JVM execution, zero new mapper/pickler code needed for SC4 (Kettle tracks no `isOpen`/modality field — every derived method is unconditionally non-final) |
+| `kettle-runtime`'s own test suite rewritten from Kotlin (`MethodHandles` reflection) to direct Scala mid-milestone (user-initiated, during Phase 53 side-work) | Kotlin's suspend-call-site restriction is a front-end-only rule, not a bytecode restriction — a compiled `suspend fun` is an ordinary static method callable directly from Scala, so the reflection layer was unnecessary indirection Scala test code doesn't need | ✓ Good — same coverage, zero `MethodHandles` usage in kettle-runtime's own tests, `Continuation[-T]` contravariance and `Future.fromSuspend` naming adopted after real measurement against the full acceptance suite |
+| The Unit-boxing gap (`kettle-runtime`'s `Future.fromSuspend` never unboxes Kotlin's real `Unit` singleton) disclosed and left unfixed across Phases 53/54/55 rather than patched ad hoc | It is a single, genuine, out-of-scope adapter-layer concern (Phase 50's module) — none of Phases 51-55's own `src/main` touches it; patching it inside an unrelated phase would violate that phase's own frozen boundary | ✓ Good — the milestone audit independently confirmed it's the SAME root cause recurring, not three bugs, and correctly classified it as non-blocking tech debt, not a requirement failure |
 
 ---
-*Last updated: 2026-09-23 — v1.6 Docs & Test Speed shipped: 7 phases (42-48), 11/11 requirements Validated,
-milestone audit `passed` after two gap-closure phases (47, 48) paid down the debt a first audit found
-honestly Pending. Next milestone (confirmed direction, not yet scoped): a full documentation pass, then
-Kotlin `suspend` function support.*
+*Last updated: 2026-09-25 — v1.7 Suspend Function Support shipped: 7 phases (49-55), 8/8 requirements
+Validated, milestone audit `tech_debt` (no critical blockers — one disclosed out-of-scope `kettle-runtime`
+adapter gap, one confirmed-harmless mapper latent trap, one out-of-pipeline network-outage-class gate
+finding, all non-blocking). Next milestone: not yet scoped — run `/gsd:new-milestone`.*
