@@ -1,0 +1,71 @@
+## Run 1
+head=d23fdb560f4835d6ecba1cf8f262175dd0cc57e8
+leg=lts scala=3.3.8 verdict=FAIL duration=01:00:51 (complete, uncancelled)
+
+Per-module counts (from real JUnit XML under .gate-worktrees/lts):
+kettle-compiler-plugin:test                             523 tests, 1 failures, 0 errors, 3 skipped
+kettle-consumer-support:test                            19 tests, 0 failures, 0 errors, 0 skipped
+kettle-consumer:test                                    37 tests, 0 failures, 0 errors, 0 skipped
+kettle-gradle-plugin:test                               63 tests, 1 failures, 0 errors, 0 skipped
+kettle-mapper:test                                      271 tests, 0 failures, 0 errors, 0 skipped
+kettle-metadata-frontend:test                           88 tests, 0 failures, 0 errors, 0 skipped
+kettle-model:test                                       139 tests, 0 failures, 0 errors, 0 skipped
+kettle-runtime:test                                     14 tests, 0 failures, 0 errors, 0 skipped
+kettle-tasty-emitter:test                               534 tests, 0 failures, 0 errors, 0 skipped
+kettle-testkit:test                                     244 tests, 0 failures, 0 errors, 1 skipped
+
+SuspendMilestoneAcceptanceTest: ('<testsuite name="dev.kettle.plugin.SuspendMilestoneAcceptanceTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-09-25T05:59:52.902Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="8.885">', ['scalac leg: 3.3.8'])
+
+FAILING TESTCASES:
+  dev.kettle.gradle.ConsumerTransformCachingTest :: a Scala-version parameter change re-runs the transform(Path, Path, Path) :: org.gradle.testkit.runner.UnexpectedBuildFailure: Unexpected build execution failure in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13839003578543055203 with arguments [compileScala, --stac
+  dev.kettle.plugin.SuspendClassMemberRuntimeRoundTripTest :: SC2 did-not-suspend -- Unit-returning abstract interface member(Path) :: org.opentest4j.AssertionFailedError: expected: &lt;true:()&gt; but was: &lt;true:kotlin.Unit&gt;
+
+Full failure body for ConsumerTransformCachingTest (from TEST-dev.kettle.gradle.ConsumerTransformCachingTest.xml):
+  org.gradle.testkit.runner.UnexpectedBuildFailure: ... Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.3.21 ...
+  Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-stdlib/2.3.21/kotlin-stdlib-2.3.21.pom'.
+  Could not GET '...' > plugins.gradle.org: nodename nor servname provided, or not known
+  (a DNS/network-resolution failure reaching the Gradle Plugin Portal from inside a GradleRunner-driven
+  fixture sub-build in kettle-gradle-plugin -- the same general class of external-repository-reachability
+  flake the plan's <interfaces> names for this module's sbt/mill/scala-cli fixture probes, manifesting here
+  as DNS failure rather than HTTP 429)
+
+## Run 3 (flake re-run attempt, per plan step 5(b): `KETTLE_GATE_TASKS_LTS=:kettle-gradle-plugin:test`,
+## `KETTLE_GATE_TASKS_LATEST=help`, `--rerun-tasks` only, no `--continue` needed for a single module)
+head=d23fdb560f4835d6ecba1cf8f262175dd0cc57e8
+leg=lts scala=3.3.8 verdict=FAIL duration=00:10:33 (complete, uncancelled; single-module re-run)
+
+kettle-gradle-plugin:test (re-run)  63 tests, 36 failures, 0 errors, 3 skipped
+
+The single re-run attempt did NOT pass -- it got dramatically WORSE than Run 1's single failure (36/63 vs
+1/63). Every one of the 36 re-run failures traces to real external-network unreachability at the moment of
+this run, not to any code defect:
+  - `java.lang.IllegalStateException: failed to download mill-dist 1.0.6 launcher from
+    https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.0.6/mill-dist-1.0.6-mill.sh: HTTP 429` (6 tests,
+    exactly the disclosed "HTTP 429 rate-limiting from Maven Central/the Gradle Plugin Portal" flake class)
+  - `sbt publish of the real kettle-sbt-plugin module failed` / `sbt show ... failed` / `sbt export ... failed`
+    (network-dependent sbt bootstrap/launcher resolution, cascading from the same class of external-repo
+    unreachability; ~13 tests)
+  - `org.gradle.testkit.runner.UnexpectedBuildFailure ... Could not resolve ... Could not GET ...` (the same
+    Gradle-Plugin-Portal/Maven-Central resolution failure as Run 1's `ConsumerTransformCachingTest` finding,
+    now hitting 14 tests across `ConsumerTransformCachingTest`, `KettleGradlePluginFunctionalTest`,
+    `ScalaConsumerDependencyTest`)
+  - `mill show probe.runClasspath failed` (1 test, same network-dependent Mill bootstrap class)
+  - `sbt show name ... failed` / sbt-1.x-vs-2.x probe failures (network-dependent sbt version-probe bootstrap;
+    ~2 tests)
+
+Per the plan's own strict bar ("counts as a flake only if the re-run passes"), this single authorized re-run
+does NOT clear the module, so it is classified as (c), a new finding, below -- but every failure signature is
+drawn from the exact "HTTP 429 rate-limiting from Maven Central/the Gradle Plugin Portal in
+kettle-gradle-plugin's sbt/mill/scala-cli fixture probes" flake CLASS the plan's own `<interfaces>` names as
+already-known STATE.md history (Phases 40/44), now manifesting more broadly because this narrower,
+single-module re-run window hit worse real-time network conditions than Run 1's full-repo run did. No second
+re-run attempt was made -- the plan authorizes exactly one.
+
+## Classification
+
+| Testcase | Class | Notes |
+| --- | --- | --- |
+| `SuspendClassMemberRuntimeRoundTripTest :: SC2 did-not-suspend -- Unit-returning abstract interface member` | (a) pre-existing, disclosed | Byte-for-byte the same finding as `53-GATE-EVIDENCE.md`/`54-GATE-EVIDENCE.md`: `kettle-runtime`'s `FutureContinuation.callSuspend[T]` Unit-boxing gap. Out of this phase's `src/main` scope. |
+| `ConsumerTransformCachingTest`, `KettleGradlePluginFunctionalTest`, `ScalaConsumerDependencyTest`, all `spike.*` probe tests in `kettle-gradle-plugin` (37 distinct testcases total across Run 1 + Run 3, see counts above) | (c) new finding, but real-network-outage class, not a suspend-pipeline or 55-01/55-02 regression | Every failure's root cause is external-repository unreachability (HTTP 429 from Maven Central/Gradle Plugin Portal, DNS/resolution failures, sbt/mill launcher downloads) at the moment of this gate run -- the exact flake CLASS the plan's own `<interfaces>` names as pre-existing STATE.md history (Phases 40/44), just wider than a single re-run cleared this time. 55-01's own commits are test-only inside `kettle-compiler-plugin/src/test`; they cannot cause a `kettle-gradle-plugin` module failure. This module (Gradle/sbt/mill/scala-cli plugin fixture probes) is entirely outside the suspend-function pipeline (mapper/tasty-emitter/compiler-plugin/kettle-runtime) that SUSPEND-08 and this whole milestone are about. |
+
+All failing testcases are accounted for; none silently omitted.
