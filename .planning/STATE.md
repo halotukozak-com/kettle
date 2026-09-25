@@ -1,8 +1,40 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.7
-milestone_name: Suspend Function Support (Phase 54 closed, SUSPEND-05 Validated; Phase 55 next)
-status: "PHASE 54 CLOSED 2026-09-24 -- 3/3 plans complete (54-01, 54-02, 54-03), both ROADMAP success
+milestone_name: Suspend Function Support (all 7 phases closed, 8/8 requirements Validated; ready for milestone audit)
+status: "PHASE 55 CLOSED 2026-09-25 -- 2/2 plans complete (55-01, 55-02), all four ROADMAP success criteria
+  measured PASS, SUSPEND-08 Validated. This closes the LAST phase of v1.7: all seven phases (49-55) are
+  closed and all 8/8 requirements are Validated. The milestone itself is ready for the audit -> complete ->
+  cleanup lifecycle, which this plan did not run. 55-01 built a purpose-built, honestly-labeled toy
+  warehouse-ledger fixture (`kettle.sample.warehouse`: `LoadingDock`, `binLabel`, `StockLedger`) using only
+  stdlib `kotlin.coroutines.suspendCoroutine` -- no `kotlinx-coroutines` anywhere -- compiled through the real
+  kotlinc -> Kettle plugin -> `TastyAttributionPass` -> real `-Werror` scalac -> real JVM pipeline, proving all
+  four SC1-4: derivation cleanliness (zero warnings, zero runtime-backing skips) and consumption on both Scala
+  3 matrix legs (3.3.8 LTS, 3.9.0 default); the did-not-suspend fast path (`true:WIDGET-7/bin-3|true:13`); a
+  genuine `suspendCoroutine` suspend/resume across a real background thread
+  (`false:WIDGET-7:42@kettle-dock-worker`); and a cross-thread `resumeWith(Result.failure(...))` surfacing as
+  a failed `Future` through the real DERIVED facade, not a raw fixture reference
+  (`false:true:java.lang.IllegalStateException:shipment rejected for WIDGET-7@kettle-dock-worker|cause=null|
+  crossThread=true`). This closing plan (55-02) ran `scripts/blanket-gate.sh` for real for the first time this
+  milestone (every prior phase 51-54 deliberately deferred it here): both legs completed uncancelled
+  `./gradlew check --rerun-tasks --continue` (lts 3.3.8 in Run 1, latest 3.9.0 in Run 2 after Run 1's
+  fail-fast cancellation), `SuspendMilestoneAcceptanceTest` 5/5 green on both legs every run. The gate's only
+  failure inside the suspend/coroutine pipeline was the one already-disclosed, pre-existing `kettle-runtime`
+  `FutureContinuation` Unit-boxing finding (see below); a separate, out-of-pipeline `kettle-gradle-plugin`
+  network-outage-class flake (HTTP 429/DNS resolution failures reaching Maven Central/the Gradle Plugin
+  Portal during sbt/mill/scala-cli fixture probes) was measured on the lts leg and fully disclosed in
+  `55-GATE-EVIDENCE.md`, judged not to block SUSPEND-08 since it never touches suspend-function code and
+  55-01's commits (test-only, confined to `kettle-compiler-plugin/src/test`) cannot have caused it.
+  `55-GATE-EVIDENCE.md` records all four SC verdicts with quoted real evidence, the blanket-gate classification
+  table, a frozen-boundary scope proof (zero `src/main` changes anywhere in the whole phase), and the
+  SUSPEND-08-CALL: TICK bookkeeping call. All planning files hand-edited, no `gsd-tools`
+  state/roadmap/requirements-mutating subcommand invoked anywhere in this plan's execution. The one
+  carried-forward open item for the milestone audit: the pre-existing `kotlin.Unit` vs `()` adapter gap in
+  `kettle-runtime` `FutureContinuation`, first disclosed in `53-GATE-EVIDENCE.md`, still open -- this
+  proof-only phase does not fix it (out of its own `src/main` scope). NEXT STEP: `/gsd:audit-milestone`
+  (v1.7 Suspend Function Support).
+
+  Previously: PHASE 54 CLOSED 2026-09-24 -- 3/3 plans complete (54-01, 54-02, 54-03), both ROADMAP success
   criteria measured PASS, SUSPEND-05 Validated. This closes the PHASE, not the milestone: v1.7 has seven
   phases (49-55) and one remains unstarted; Phase 55 is next. kotlinc rejects a suspend/non-suspend pair with
   identical own params (`Conflicting overloads`, real diagnostic), so every legal pair kotlinc actually
@@ -1487,16 +1519,16 @@ last_activity: 2026-09-23 — Executed plan 49-03 (CLOSING, autonomous, 3 tasks)
   passing. See `.planning/phases/40.1-query-facade-supertype-fix/40.1-02-SUMMARY.md`. NEXT STEP: plan 40.1-03
   (real http4k execution proof).
 progress:
-  # v1.7 (Suspend Function Support) ROADMAP CREATED 2026-09-23 -- 7 phases (49-55), plan counts TBD
-  # (filled in as each phase is planned). Zero phases planned/executed yet.
+  # v1.7 (Suspend Function Support) -- all 7 phases (49-55) closed 2026-09-25, 21/21 plans, 8/8 requirements
+  # Validated; ready for /gsd:audit-milestone.
   # Prior milestone (v1.6 Docs & Test Speed) SHIPPED 2026-09-23 -- all 7 phases (42-48), 25/25 plans,
   # 11/11 requirements Validated. Archived to .planning/milestones/v1.6-ROADMAP.md /
   # v1.6-REQUIREMENTS.md / v1.6-MILESTONE-AUDIT.md.
   total_phases: 7
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  completed_phases: 7
+  total_plans: 21
+  completed_plans: 21
+  percent: 100
 ---
 
 # Project State
@@ -1566,8 +1598,28 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v1.7 Suspend Function Support — Phase 54 CLOSED (3/3 plans, SUSPEND-05 Validated, SC1-SC2 both PASS),
-Phase 55 (Milestone Acceptance — Real End-to-End Proof, SUSPEND-08) is next (2026-09-24).**
+**v1.7 Suspend Function Support — Phase 55 CLOSED (2/2 plans, SUSPEND-08 Validated, SC1-SC4 all PASS); all
+seven v1.7 phases closed, 8/8 requirements Validated — milestone ready for /gsd:audit-milestone
+(2026-09-25).**
+55-01 built a purpose-built, honestly-labeled toy warehouse-ledger Kotlin fixture (`kettle.sample.warehouse`:
+`LoadingDock`, `binLabel`, `StockLedger`), stdlib `kotlin.coroutines.suspendCoroutine`-only, compiled through
+the real kotlinc -> Kettle plugin -> `TastyAttributionPass` -> real `-Werror` scalac -> real JVM pipeline,
+proving derivation cleanliness and consumption on both Scala 3 matrix legs, the did-not-suspend fast path, a
+genuine cross-thread `suspendCoroutine` suspend/resume, and a cross-thread `resumeWith(Result.failure(...))`
+surfacing as a failed `Future` through the real derived facade. This closing plan (55-02) ran
+`scripts/blanket-gate.sh` for real for the first time this milestone: both legs completed a full, uncancelled
+`./gradlew check` (lts 3.3.8, latest 3.9.0), `SuspendMilestoneAcceptanceTest` 5/5 green on both legs every
+run. The gate's only suspend-pipeline failure was the one already-disclosed, pre-existing `kettle-runtime`
+`FutureContinuation` Unit-boxing finding; a separate, out-of-pipeline `kettle-gradle-plugin` network-outage
+flake was also measured and fully disclosed in `55-GATE-EVIDENCE.md`, judged non-blocking since it never
+touches suspend-function code. SUSPEND-08 is now Validated (8/8 total requirements). One carried-forward open
+item for the milestone audit: the pre-existing `kettle-runtime` `FutureContinuation` Unit-boxing gap
+(`53-GATE-EVIDENCE.md`), still open, out of this proof-only phase's scope.
+NEXT STEP: `/gsd:audit-milestone` (v1.7 Suspend Function Support).
+
+*Previously (2026-09-24, superseded by the above):* v1.7 Suspend Function Support — Phase 54 CLOSED (3/3
+plans, SUSPEND-05 Validated, SC1-SC2 both PASS), Phase 55 (Milestone Acceptance — Real End-to-End Proof,
+SUSPEND-08) is next (2026-09-24).
 kotlinc rejects a suspend/non-suspend pair sharing identical own params (`Conflicting overloads`, a real
 diagnostic 54-02 measured verbatim), so every legal pair this phase's fixtures exercise differs in its own
 declared params — correcting `54-RESEARCH.md`'s "matching ordinary parameter lists" framing of the natural
@@ -2692,6 +2744,11 @@ Recent decisions affecting current work:
 None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior milestones.
 
 ### Blockers/Concerns
+
+**OPEN, carried to the v1.7 milestone audit:** kettle-runtime `FutureContinuation` returns Kotlin's
+`kotlin.Unit.INSTANCE` instead of Scala `()` for a Unit-returning suspend call
+(`SuspendClassMemberRuntimeRoundTripTest` "Unit-returning abstract interface member", red on both legs of
+the Phase 55 blanket gate). First disclosed in 53-GATE-EVIDENCE.md; not fixed in v1.7 feature phases.
 
 **RESOLVED (40-01..40-07, 2026-09-16):** Phase 40's own foundational spike (plan 40-01 Task 3) measured
 `40-RESEARCH.md`'s Open Question 1 by REAL compile + REAL JVM execution: `VERDICT: C` — dotc erases a Scala
