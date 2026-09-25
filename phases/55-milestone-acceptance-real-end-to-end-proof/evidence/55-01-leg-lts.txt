@@ -1,0 +1,15 @@
+Command: ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.SuspendMilestoneAcceptanceTest" --rerun -PscalaTestVersion=3.3.8
+Date: 2026-09-25 (UTC)
+Source XML: kettle-compiler-plugin/build/test-results/test/TEST-dev.kettle.plugin.SuspendMilestoneAcceptanceTest.xml
+
+JUnit summary attributes: tests="5" skipped="0" failures="0" errors="0"
+
+Test cases:
+<testcase name="fixture derives cleanly through the real Kettle pipeline(Path)"
+<testcase name="did-not-suspend fast path returns the real value(Path)"
+<testcase name="genuinely suspends and resumes later on another thread(Path)"
+<testcase name="cross-thread resumeWith failure surfaces as a failed Future(Path)"
+<testcase name="the fixture and its consumer run without kotlinx-coroutines(Path)"
+
+Distinct scalac leg lines (grep -o 'scalac leg: [0-9.]*' <xml> | sort -u):
+scalac leg: 3.3.8
