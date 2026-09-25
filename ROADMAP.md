@@ -36,7 +36,7 @@ robustness fix, http4k's typed `Lens` API's `owner = null` emission bug plus a b
 erasure mismatch, two companion-surface backing gaps (`Status`/`Response`), an unexposed Kotlin
 `$default`/`OverloadMarker` default-parameter bridge, and a `kotlin.Array<T>` generic-vararg gap — then removes
 every workaround from `examples/consumer-showcase` so its code is genuinely Kotlin-idiomatic end-to-end.
-**v1.7** targets the one remaining silent, unsound gap both front-ends share: neither ever reads `isSuspend`, so a Kotlin `suspend fun` derives as if it were an ordinary function instead of matching its real, CPS-transformed JVM ABI (`Continuation[T]` appended as a trailing context parameter, return type `T | COROUTINE_SUSPENDED`) — plus a new `kettle-runtime` bridge module so Scala code can actually invoke the derived facade. Scoped to "Level 1": any plain `suspend fun` mapped mechanically to its compiled ABI, with full `kotlinx-coroutines` primitives (`CoroutineScope`, `launch`/`async`, `Flow`, structured concurrency) explicitly deferred.
+**v1.7** closed the one remaining silent, unsound gap both front-ends shared: neither ever read `isSuspend`, so a Kotlin `suspend fun` derived as if it were an ordinary function instead of matching its real, CPS-transformed JVM ABI (`Continuation[T]` appended as a trailing context parameter, return type `T | COROUTINE_SUSPENDED`) — plus a new `kettle-runtime` bridge module so Scala code can actually invoke the derived facade. Scoped to "Level 1": any plain `suspend fun` mapped mechanically to its compiled ABI, with full `kotlinx-coroutines` primitives (`CoroutineScope`, `launch`/`async`, `Flow`, structured concurrency) explicitly deferred to v2.
 
 ## Milestones
 
@@ -49,7 +49,7 @@ every workaround from `examples/consumer-showcase` so its code is genuinely Kotl
 - ✅ **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (SHIPPED 2026-09-12)
 - ✅ **v1.5 Engine Gap Closure** — Phases 36-41 + 40.1 inserted (SHIPPED 2026-09-17)
 - ✅ **v1.6 Docs & Test Speed** — Phases 42-48 (SHIPPED 2026-09-23)
-- 🚧 **v1.7 Suspend Function Support** — Phases 49-55 (in progress)
+- ✅ **v1.7 Suspend Function Support** — Phases 49-55 (SHIPPED 2026-09-25)
 
 ## Phases
 
@@ -185,226 +185,31 @@ closed by Phases 47/48 before this milestone shipped).
 
 </details>
 
-### 🚧 v1.7 Suspend Function Support (In Progress)
+<details>
+<summary>✅ v1.7 Suspend Function Support (Phases 49-55) — SHIPPED 2026-09-25</summary>
 
-**Milestone Goal:** Kettle can derive a real Scala 3 facade for an arbitrary Kotlin `suspend fun` — matching
-the compiled JVM's real, CPS-transformed calling convention rather than the silent, unsound pass-through both
-front-ends currently do — plus a new `kettle-runtime` bridge library so Scala code can actually invoke the
-derived facade. "Level 1" scope only: any plain `suspend fun`, mapped mechanically to its real compiled ABI;
-full `kotlinx-coroutines` primitives are explicitly out of scope (tracked as `COROUTINES-01`/`FLOW-01` v2
-requirements).
+- [x] Phase 49: Ground-Truth Spike & Suspend Detection (3/3 plans) — completed 2026-09-23,
+  SUSPEND-01 Validated
+- [x] Phase 50: kettle-runtime — Real Type Bindings & Future Adapter (4/4 plans) — completed 2026-09-24,
+  SUSPEND-06/07 Validated
+- [x] Phase 51: Suspend ABI Construction — Base Mapping (4/4 plans) — completed 2026-09-24,
+  SUSPEND-02 Validated
+- [x] Phase 52: Suspend Extension Functions (2/2 plans) — completed 2026-09-24, SUSPEND-03 Validated
+- [x] Phase 53: Suspend Class/Interface Members (3/3 plans) — completed 2026-09-24, SUSPEND-04 Validated
+  (scope widened during discuss-phase to include interface default methods and open/override dispatch)
+- [x] Phase 54: Overloaded Suspend/Non-Suspend Pairs (3/3 plans) — completed 2026-09-24,
+  SUSPEND-05 Validated
+- [x] Phase 55: Milestone Acceptance — Real End-to-End Proof (2/2 plans) — completed 2026-09-25,
+  SUSPEND-08 Validated
 
-- [x] Phase 49: Ground-Truth Spike & Suspend Detection (SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS —
-  SUSPEND-01 Validated)
-- [x] Phase 50: kettle-runtime — Real Type Bindings & Future Adapter (SC1 PASS, SC2 PASS, SC3 PASS,
-  SC4 PASS — SUSPEND-06/07 Validated)
-- [x] Phase 51: Suspend ABI Construction — Base Mapping (SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS —
-  SUSPEND-02 Validated)
-- [x] Phase 52: Suspend Extension Functions (SC1 PASS, SC2 PASS — SUSPEND-03 Validated)
-- [x] Phase 53: Suspend Class/Interface Members (SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS — SUSPEND-04 Validated)
-- [x] Phase 54: Overloaded Suspend/Non-Suspend Pairs (SC1 PASS, SC2 PASS — SUSPEND-05 Validated)
-- [x] Phase 55: Milestone Acceptance — Real End-to-End Proof (SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS — SUSPEND-08 Validated)
+Full goals, requirements, success criteria and plan lists: [
+`.planning/milestones/v1.7-ROADMAP.md`](milestones/v1.7-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v1.7-MILESTONE-AUDIT.md`](milestones/v1.7-MILESTONE-AUDIT.md) (status: tech_debt, no
+critical blockers — 8/8 requirements Validated; tech debt carried forward: a disclosed out-of-scope
+`kettle-runtime` Unit-boxing gap, a confirmed-harmless `JvmErasure.overloadKey` latent trap, and an
+out-of-pipeline network-outage-class gate finding on the LTS leg).
 
-#### Phase 49: Ground-Truth Spike & Suspend Detection
-**Goal**: Settle the real, measured suspend-fn ABI/TASTY facts this milestone depends on (ABI shape
-invariance, the real `COROUTINE_SUSPENDED` accessor, the suspend-function-TYPE scope boundary) before any
-mapper/pickler code is written, and wire the trivial, low-risk `isSuspend` detection into both front-ends —
-mirroring this project's own established pre-construction spike pattern (CSPIKE-01, TSPIKE-01/02,
-GENINFER-01, v1.6 Phase 46).
-**Depends on**: Nothing (first phase of the milestone)
-**Requirements**: SUSPEND-01
-**Success Criteria** (what must be TRUE):
-  1. A written verdict, backed by real `javap`/compiled-output evidence on the exact pinned Kotlin 2.4.0
-     toolchain, records that the suspend ABI shape (`Continuation<T>` appended last, return erased to
-     `Object`) is byte-identical across a synchronous-fast-path fixture and a genuinely-suspending fixture —
-     tail-call-optimization/suspension-point shape does not change the external signature.
-  2. The real, public JVM accessor for `COROUTINE_SUSPENDED` is confirmed via direct `javap` decompilation
-     against the pinned `kotlin-stdlib` jar and pinned in the same verdict doc, distinguishing it from any
-     private/internal path.
-  3. `IrModuleExtractor` and `MetadataMemberExtractor` both read `isSuspend` off their respective pre-lowering
-     sources, and `KFunctionDecl` carries the new `isSuspend: Boolean = false` field; a differential-
-     equivalence test confirms both front-ends agree `isSuspend = true` for the same real fixture.
-  4. A fixture with a `suspend (...) -> ...`-typed parameter (a suspend function TYPE, not a suspend fun
-     declaration) is measured to degrade through the existing `KOTLIN_FUNCTION_TYPE` path exactly as it did
-     before this milestone — not silently absorbed as "suspend support" for a structurally different
-     construct.
-**Plans**: 3 plans across 2 waves
-- [x] 49-01-PLAN.md — SC1/SC2 ABI + sentinel ground truth (both PASS: suspend descriptor
-  suspension-shape-invariant across all fixtures; real accessor pinned to
-  `IntrinsicsKt.getCOROUTINE_SUSPENDED()`, public-facade/package-private-declaring-class split named)
-- [x] 49-02-PLAN.md — SC3 isSuspend wiring + SC4 scope-boundary pinning (both PASS: both front-ends proven
-  reading `isSuspend` on one real compile, 7/7; suspend-function-TYPE divergence measured and pinned —
-  IR sees `SuspendFunction1`, metadata sees `Function2`, neither refused, neither fixed)
-- [x] 49-03-PLAN.md — CLOSING: blanket gate, gate evidence, SUSPEND-01 bookkeeping (SUSPEND-01 ticked;
-  gate's own disclosed external-429 failures confined to the untouched `kettle-gradle-plugin` module,
-  corroborated clean on a genuinely unstressed first invocation — full triage in `49-GATE-EVIDENCE.md`)
-
-#### Phase 50: kettle-runtime — Real Type Bindings & Future Adapter
-**Goal**: A new, standalone `kettle-runtime` Scala 3 module exists, binding the real Kotlin CPS types (not
-reimplementations) and exposing a `Future`-based adapter that handles all three real CPS outcomes —
-independent of the mapper/pickler chain, so it can be built and proven correct in isolation before any
-derived facade references it.
-**Depends on**: Phase 49 (needs the real `COROUTINE_SUSPENDED` accessor finding)
-**Requirements**: SUSPEND-06, SUSPEND-07
-**Success Criteria** (what must be TRUE):
-  1. A new `kettle-runtime` module (hand-written Scala 3, compiled by real `scalac`, depending only on
-     `kotlin-stdlib` + the Scala 3 standard library — zero `kotlinx-coroutines-core` anywhere) exists and
-     builds cleanly as part of the repo's own build.
-  2. `Continuation[T]` and the `COROUTINE_SUSPENDED` sentinel are bound to the REAL
-     `kotlin.coroutines.Continuation` interface and the real singleton via its real accessor — a
-     reference-identity (`eq`) regression test against `IntrinsicsKt.getCOROUTINE_SUSPENDED()` passes.
-  3. The `Future`-based adapter correctly resolves all three real CPS outcomes — synchronous success,
-     synchronous throw, and asynchronous failure delivered later via `resumeWith(Result.failure(...))` on a
-     different thread — each proven by its own dedicated test, not just the happy path.
-  4. A deliberate double-`resumeWith` test exercises the adapter's chosen, explicitly documented policy
-     (swallow-and-log or propagate) rather than crashing an unhandled background thread by accident of
-     whichever `Promise` method happens to throw.
-**Plans**: 4 plans across 4 waves
-- [x] 50-01-PLAN.md — Wave 0 build spike: `:kettle-runtime` module (scala plugin + Kotlin tests, both legs,
-  configuration cache) plus a falsified `checkRuntimePurity` guard (zero kotlinx-coroutines, zero project
-  deps) — both proven working and falsified-then-reverted
-- [x] 50-02-PLAN.md — SC2: `Continuation[T]` alias + `CoroutineSuspended` bound to the real sentinel via the
-  `IntrinsicsKt` accessor, `eq` regression test, real compiled suspend fixtures (TDD) — 5/5 both legs,
-  `findStatic`/`if_acmpne` bytecode-confirmed
-- [x] 50-03-PLAN.md — SC3/SC4: `FutureContinuation` adapter, one test per CPS outcome incl. async failure,
-  deliberate double-`resumeWith` tests for the log-and-drop policy (TDD) — 10/10 both legs, real
-  `kotlin.coroutines.Continuation<T>` interface confirmed
-- [x] 50-04-PLAN.md — CLOSING: clean both-legs build, whole-build dry runs, git scope proof, per-SC verdicts,
-  SUSPEND-06/07 bookkeeping by hand — all four SC PASS, both requirements ticked
-
-#### Phase 51: Suspend ABI Construction — Base Mapping
-**Goal**: A plain top-level or member `suspend fun` derives a Scala 3 facade matching its real compiled JVM
-ABI end-to-end — new union-return-type and trailing-`using`-clause TASTY emission, a new runtime-backing
-forwarder kind that verifies the real post-compile descriptor, and explicit measurement (pass or named
-refusal) of each compounding feature this project's own bug history shows is exactly where composition bugs
-live.
-**Depends on**: Phase 49 (ABI/TASTY ground truth), Phase 50 (kettle-runtime's real type names to reference)
-**Requirements**: SUSPEND-02
-**Success Criteria** (what must be TRUE):
-  1. A derived Scala 3 facade for a plain top-level `suspend fun` (varying arity, genericity, and
-     `Unit`/reference/primitive return) carries a trailing `using Continuation[T]` parameter and a
-     `T | CoroutineSuspended`-shaped return type in its pickled TASTY, confirmed via a golden-byte +
-     real-scalac-readback acceptance test.
-  2. A new `RuntimeBackingPass` `SUSPEND_FORWARD` kind reads the REAL post-lowering method descriptor via ASM
-     and fails loud (a located skip) on any mismatch between the assumed and the real compiled shape.
-  3. A PRIMITIVE-returning suspend fixture (e.g. `suspend fun answer(): Int`) executes correctly end-to-end
-     on a real JVM — this project's own highest-probability regression class (forced-boxing/erasure-
-     descriptor mismatch) is proven closed via real execution, not merely typechecked.
-  4. Each of suspend+context-param, suspend+default-argument, and suspend+value-class-parameter is
-     independently measured against a real fixture: either proven correct via real JVM execution, or
-     explicitly refused with a named, located diagnostic — no combination is left to the mechanical rule
-     unverified.
-**Plans**: 4 plans across 4 waves
-- [x] 51-01-PLAN.md — Pickler & descriptor primitives: Scala3DefDef.isSuspend/trailingUsingParam, ORtype
-  writer, trailing using-clause DEFDEF assembly, real-scalac SPLITCLAUSE ground truth, suspend-aware
-  VarargOverloadDisambiguation.descriptorsOf (SC1) — COMPLETE 2026-09-24
-- [x] 51-02-PLAN.md — Mapper wiring: isSuspend gates trailingUsingParam/isSuspend in KFunctionDecl.map,
-  suspend+default-argument named refusal (SC1 mapper half, SC4 scenario 1 of 3) — COMPLETE 2026-09-24
-- [x] 51-03-PLAN.md — Runtime backing: RuntimeBackingKind.SUSPEND_FORWARD, real ASM descriptor verification
-  against the compiled host (SC2) — COMPLETE 2026-09-24
-- [x] 51-04-PLAN.md — CLOSING: real-JVM-execution proof for SC3 (primitive return) and all three SC4
-  compounding scenarios, gate evidence, SUSPEND-02 bookkeeping — COMPLETE 2026-09-24, all four SC PASS,
-  SUSPEND-02 Validated via `51-GATE-EVIDENCE.md`
-
-#### Phase 52: Suspend Extension Functions
-**Goal**: A Kotlin `suspend` extension function derives a Scala 3 facade that correctly composes the
-already-shipped receiver-as-leading-parameter mechanism (EXT-01/02) with the new trailing `Continuation`
-`using` parameter — proven under real composition, not assumed by analogy from the two mechanisms working
-independently.
-**Depends on**: Phase 51
-**Requirements**: SUSPEND-03
-**Success Criteria** (what must be TRUE):
-  1. A derived Scala 3 facade for a Kotlin `suspend` extension function places the receiver as the leading
-     parameter (per EXT-01/02) and the `Continuation` as the trailing `using` parameter, matching the real
-     compiled descriptor.
-  2. The composition is proven via real JVM execution — both the did-not-suspend and did-suspend-and-resumed
-     paths — not assumed to "just work" from the standalone extension-function and standalone suspend-
-     function cases each already passing in isolation.
-**Plans**: 2 plans across 2 waves
-- [x] 52-01-PLAN.md — Composition proof: mapper-unit receiver+Continuation test, real-pipeline SC1 descriptor
-  equality vs kotlinc's host, real-JVM SC2 did-not-suspend (3 shapes) and did-suspend-and-resumed (2 shapes)
-  — COMPLETE 2026-09-24
-- [x] 52-02-PLAN.md — CLOSING: value-class-receiver + suspend measurement vs non-suspend twin, clean gate,
-  52-GATE-EVIDENCE.md, SUSPEND-03 bookkeeping by hand — COMPLETE 2026-09-24
-
-#### Phase 53: Suspend Class/Interface Members
-**Goal**: A `suspend fun` declared on a Kotlin class or interface, called (not implemented) from Scala,
-works identically to the top-level/member case — covering the dominant real-world shape (Room/Retrofit-style
-DAO and service interfaces), plus interface default (concrete-bodied) suspend methods and `open`/`override`
-suspend class members under virtual dispatch (scope explicitly widened beyond the original SC1/SC2 during
-`/gsd:discuss-phase 53`, 2026-09-24 — see `53-CONTEXT.md`).
-**Depends on**: Phase 51
-**Requirements**: SUSPEND-04
-**Success Criteria** (what must be TRUE):
-  1. A derived Scala 3 facade for a `suspend fun` declared as a concrete member of a Kotlin `class` is
-     callable from Scala and executes correctly on a real JVM, both the did-not-suspend and did-suspend
-     paths.
-  2. A derived Scala 3 facade for a `suspend fun` declared as an abstract member of a Kotlin `interface` (the
-     dominant Room/Retrofit-style DAO/service shape) is callable from Scala against a real implementing
-     instance, executed on a real JVM.
-  3. A `suspend fun` declared as a default (concrete-bodied) member of a Kotlin `interface` — a real JVM
-     default method — is callable from Scala against a real implementing instance, both directly and via an
-     override, executed on a real JVM.
-  4. An `open suspend fun` declared on a Kotlin class, overridden in a real subclass, dispatches virtually —
-     calling it through the base type from Scala executes the subclass's override, not the base
-     implementation — proven on a real JVM.
-**Plans**: 3 plans across 3 waves
-- [x] 53-01-PLAN.md — Wave 0 ground truth (real kotlinc member descriptors vs Kettle-TASTY-derived Scala call
-  sites, DefaultImpls fact), then TDD verify-only RuntimeBackingKind.SUSPEND_FORWARD direct-root spec + pass
-  branch + Report.verified — COMPLETE 2026-09-24
-- [x] 53-02-PLAN.md — Real-JVM proofs on both CPS paths: SC1 class member, SC2 interface DAO member, SC3
-  interface default (unoverridden + overridden), SC4 open/override dispatch through the base type — COMPLETE 2026-09-24
-- [x] 53-03-PLAN.md — CLOSING: value-class class-member measurement vs non-suspend twin, clean six-module gate,
-  53-GATE-EVIDENCE.md, SUSPEND-04 bookkeeping by hand — COMPLETE 2026-09-24
-
-#### Phase 54: Overloaded Suspend/Non-Suspend Pairs
-**Goal**: Two same-named members sharing a declared name — one `suspend fun`, one ordinary `fun` — derive as
-two distinguishable, independently callable Scala members, proven via a dedicated test rather than assumed
-to fall out of the base mapping for free.
-**Depends on**: Phase 51 (and the shapes proven in Phases 52/53, for realistic name-collision coverage)
-**Requirements**: SUSPEND-05
-**Success Criteria** (what must be TRUE):
-  1. A Kotlin type with two same-named members — one `suspend fun f(...)`, one non-suspend `fun f(...)` —
-     derives as two distinguishable Scala members, confirmed via direct TASTY inspection, not assumed from
-     JVM overload resolution alone.
-  2. Both overloads are proven independently callable from real Scala code, executed on a real JVM, each
-     returning its own correct result.
-**Plans**: 3 plans across 3 waves
-- [x] 54-01-PLAN.md — Wave 0 below the pipeline: mapper-unit pair survival (incl. the `overloadKey` collision
-  regression for `tally(List<String>)`/`suspend tally(List<Int>)`) and AstDecoder proof over Kettle's own
-  emitted TASTY (two DEFDEFs per name, GIVEN/ORtype split, distinct descriptors, scalac accepts both) —
-  COMPLETE 2026-09-24
-- [x] 54-02-PLAN.md — Real pipeline: pinned-kotlinc ground truth, SC1 signed-name TASTY inspection of the real
-  derived facade, IR-vs-metadata front-end differential, Continuation-param edge case measured (A/B/C), SC2
-  real-JVM execution of both members of every pair on both CPS outcomes — COMPLETE 2026-09-24
-- [x] 54-03-PLAN.md — CLOSING: clean six-module gate, 54-GATE-EVIDENCE.md, SUSPEND-05 bookkeeping by hand —
-  COMPLETE 2026-09-24
-
-#### Phase 55: Milestone Acceptance — Real End-to-End Proof
-**Goal**: A real, purpose-built, honestly-labeled Kotlin fixture is compiled, derived, and called from real
-Scala 3 code, executed on a real JVM, exercising both real CPS outcomes end-to-end — this milestone's own
-stated, falsifiable acceptance bar, necessarily last since it depends on every prior phase.
-**Depends on**: Phases 49, 50, 51, 52, 53, 54 (all)
-**Requirements**: SUSPEND-08
-**Success Criteria** (what must be TRUE):
-  1. A purpose-built, honestly-labeled Kotlin fixture exercising `suspend fun` (not one of the four existing
-     `examples/consumer-showcase` libraries, none of which exercise it) is compiled, derived, and consumed
-     from real Scala 3 code, real-`scalac`-compiled, on both Scala 3 matrix legs.
-  2. The "did not suspend" fast path is exercised on a real JVM and returns the correct real value.
-  3. The "genuinely suspends and resumes later" path — via `kotlin.coroutines.suspendCoroutine`, stdlib-only,
-     no `kotlinx-coroutines` dependency pulled in — is exercised on a real JVM.
-  4. A cross-thread asynchronous-failure case (`resumeWith(Result.failure(...))` called from a different
-     thread than the original call) surfaces correctly as `Future.failed` through `kettle-runtime`'s
-     adapter.
-**Plans**: 2 plans across 2 waves
-- [x] 55-01-PLAN.md — Purpose-built toy warehouse-ledger fixture through the real kotlinc -> Kettle -> -Werror
-  scalac -> JVM pipeline: derivation cleanliness, no-kotlinx run classpath, fast path, genuine
-  `suspendCoroutine` suspend/resume, cross-thread `resumeWith(Result.failure)` -> failed Future; scoped runs
-  on both Scala legs (3.9.0 + 3.3.8) with per-leg evidence — COMPLETE 2026-09-25
-- [x] 55-02-PLAN.md — CLOSING: milestone-end `scripts/blanket-gate.sh` on both legs (every failure
-  classified), 55-GATE-EVIDENCE.md with SC1-SC4 verdicts, SUSPEND-08 + milestone bookkeeping by hand —
-  COMPLETE 2026-09-25
-
+</details>
 
 ## Progress
 
@@ -413,10 +218,9 @@ stated, falsifiable acceptance bar, necessarily last since it depends on every p
 30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4, complete); 36 → 37 → 38 → 39 → 40 → 40.1 → 41 (v1.5, complete,
 SHIPPED 2026-09-17); 42 → 43 (v1.6 Documentation track) and 44 → 45 → 46 → 47 → 48 (v1.6 Test Suite Speed
 track, parallel to the Documentation track, not sequential after it — 47 and 48 were the dedicated
-gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23). 49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, roadmap created 2026-09-23; Phase 49 CLOSED 2026-09-23 — 3/3 plans, SUSPEND-01 Validated; Phase 50 CLOSED 2026-09-24 — 4/4 plans, SUSPEND-06/07 Validated; Phase 51 CLOSED 2026-09-24 — 4/4 plans, SUSPEND-02 Validated; Phase 52 CLOSED 2026-09-24 — 2/2 plans, SUSPEND-03 Validated; Phase 53 CLOSED 2026-09-24 — 3/3
-plans, SUSPEND-04 Validated; Phase 54 CLOSED 2026-09-24 — 3/3 plans, SUSPEND-05 Validated; Phase 55 CLOSED
-2026-09-25 — 2/2 plans, SUSPEND-08 Validated; all seven v1.7 phases closed, milestone ready for
-/gsd:audit-milestone).
+gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23);
+49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, complete, SHIPPED 2026-09-25 — 7/7 phases, 21/21 plans, 8/8
+requirements Validated, milestone audit `tech_debt`, no critical blockers).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
