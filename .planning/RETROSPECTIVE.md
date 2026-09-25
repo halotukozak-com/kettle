@@ -617,6 +617,112 @@
 
 ---
 
+## Milestone: v1.7 — Suspend Function Support
+
+**Shipped:** 2026-09-25
+**Phases:** 7 (49-55) | **Plans:** 21 | **Timeline:** 2026-09-23 → 2026-09-25 (2 days)
+
+### What Was Built
+- Both front-ends now read `isSuspend` instead of silently discarding it, threaded through a new shared
+  `KFunctionDecl.isSuspend` field (Phase 49).
+- A new, deliberately minimal `kettle-runtime` Scala 3 module — Kettle's first Scala-only production module
+  — with real `Continuation[T]`/`COROUTINE_SUSPENDED` bindings and a `Future`-based CPS adapter, guarded by
+  a dedicated `checkRuntimePurity` Gradle task (zero `kotlinx-coroutines`, zero dependency on any other
+  Kettle module — Phase 50).
+- Base ABI mapping for plain top-level/member `suspend fun`s (Phase 51), then composed without forking onto
+  extension functions (Phase 52), class/interface members including interface default methods and
+  open/override virtual dispatch (Phase 53, scope explicitly widened mid-phase), and overloaded
+  suspend/non-suspend name pairs (Phase 54) — all four riding the exact same `KFunctionDecl.map`/
+  `VarargOverloadDisambiguation.descriptorsOf` call sites, confirmed by the milestone's own integration
+  check, not forked per phase.
+- A real, purpose-built end-to-end fixture (Phase 55) proving the whole chain on both Scala 3 matrix legs,
+  plus the repo-wide `scripts/blanket-gate.sh` closing gate every prior phase deliberately deferred here.
+
+### What Worked
+- **Composition proven, not assumed, at every layer** — Phase 52 (extension functions), Phase 53
+  (class/interface members), and Phase 54 (overload pairs) each independently measured that the base
+  mapping (Phase 51) composed correctly with an existing mechanism, rather than assuming it from the two
+  working in isolation. The milestone's own integration check later confirmed all four riding one shared
+  code path, not four forks.
+- **Discuss-phase scope-widening captured and honored downstream** — Phase 53's scope was explicitly
+  widened beyond ROADMAP's literal SC1/SC2 wording (interface default methods, open/override dispatch)
+  during discuss-phase; both widened criteria were planned, measured, and PASSED, with zero new
+  mapper/pickler code needed for the open/override case (Kettle tracks no modality field — every derived
+  method is unconditionally non-final).
+- **A user-initiated side-quest (kettle-runtime's own test suite, Kotlin → Scala) executed cleanly
+  mid-milestone without derailing the main phase sequence** — triggered by a user question about
+  `MethodHandles` usage, resolved via real measurement (Kotlin's suspend-call-site restriction is
+  front-end-only, not a bytecode restriction), landed as three clean, independently green commits
+  (`Continuation[-T]` contravariance, `Future.fromSuspend` rename across 49 call sites, `Using.resource`
+  cleanup), then the main workflow resumed exactly where it left off.
+- **Independent verification held for every phase this time — after one real miss.** Phases 49, 50, 51, 52,
+  54, and 55 all got a genuinely independent `gsd-verifier` pass before being trusted. Phase 53 initially
+  did NOT (see below) — caught and closed before the milestone audit proceeded, not after.
+
+### What Was Inefficient
+- **A context-compaction summary misattributed a commit hash, creating a false "already verified" belief
+  for an entire phase.** After a context compaction mid-session, the carried-forward summary claimed Phase
+  53 had been independently verified via commit `c86fdb81` — that commit was actually Phase 52's
+  verification, not Phase 53's. The error went undetected through Phase 54's execution, Phase 55's full
+  execution, and into the start of the milestone audit itself, only caught when the audit's own
+  file-existence check (`53-VERIFICATION.md` missing on disk) contradicted the summary's claim. This is a
+  NEW failure mode not seen in any prior milestone's retrospective: compaction summaries are model output
+  and can hallucinate specific identifiers (commit hashes) with high confidence, not just lose detail.
+- **`gsd-tools` state-mutating subcommands remain confirmed-untrusted, a sixth-plus consecutive milestone**
+  — `roadmap update-plan-progress` mangled the progress table (dropped the milestone column, broke
+  alignment) on every single invocation this milestone (49 through 55), hand-fixed every time; every
+  REQUIREMENTS.md/ROADMAP.md/STATE.md mutation was direct Edit/Write throughout, including at milestone
+  close.
+- **`~/.claude/hooks/gsd-context-monitor.js` (a global, third-party dotfile, not part of this repo) had a
+  real `SyntaxError`** (duplicate `const cwd` declaration, a regression between `get-shit-done-cc` v1.21.0
+  and v1.25.1) that silently disabled the context-usage warning hook for an unknown portion of the session
+  before being found and fixed — an infrastructure gap outside this project's own control, not logged
+  against any phase.
+
+### Patterns Established
+- **A compaction summary's claimed evidence (commit hashes, file paths, verification status) must be
+  spot-checked against the real repository before being trusted, exactly like an executor's own
+  self-report** — the same "trust but verify" discipline this project already applies to subagents now
+  extends to the orchestrator's own carried-forward memory across a context compaction boundary.
+- **A missing verification artifact found at milestone-audit time gets closed immediately, in-session,
+  before the audit's own three-source cross-reference proceeds** — continuing the pattern named in v1.4/
+  v1.5's retrospectives (Lesson 8), but this time the gap was caught by the audit workflow itself doing its
+  own file-existence check, not by a human noticing.
+- **A deliberately minimal, purity-guarded runtime module for code that ships onto consumer classpaths** —
+  `kettle-runtime`'s `checkRuntimePurity` Gradle task (zero `kotlinx-coroutines`, zero dependency on any
+  other Kettle module) is a new, reusable pattern for any future Kettle module that ships build-output
+  rather than build-time tooling.
+
+### Key Lessons
+1. Context-compaction summaries are model output, not a database read — a claimed commit hash, file path,
+   or "already verified" status must be spot-checked against the real repo before being trusted, the same
+   as any subagent's self-report. This bit the project for the first time this milestone (Phase 53's
+   verification gap going unnoticed for two full phases' worth of work) and should now be a standing check
+   immediately after any compaction, not just at natural verification points.
+2. Composition between a base mechanism and each new consuming phase should be measured per-phase, not
+   assumed from the base mechanism's own isolated test passing — confirmed three times this milestone
+   (Phases 52/53/54), each independently proving composition via a real fixture rather than analogy.
+3. `gsd-tools` state-mutating subcommands stay untrusted for a sixth-plus consecutive milestone — this is
+   now simply how this project operates, not a recurring surprise; every phase this milestone budgeted for
+   the hand-fix from the start rather than discovering the need reactively.
+4. A user's own side-quest, triggered by a genuine technical question mid-workflow, can be fully resolved
+   (measured, decided, implemented, committed) without losing the thread of the main autonomous workflow —
+   as long as the resumption point is explicit and nothing about the paused phase's own state was assumed
+   stale.
+
+### Cost Observations
+- 125 commits, 139 files changed, +30,175/-148 lines over the milestone's git range (2026-09-23 →
+  2026-09-25, 2 days) — the fastest-shipping milestone since v1.0, driven by a tight, already-locked scope
+  ("Level 1" suspend mapping only, explicitly excluding `kotlinx-coroutines`) and a strong base-mechanism
+  (Phase 51) that every later phase reused rather than reimplemented.
+- One new production module (`kettle-runtime`) added — the first Scala-only (no Kotlin source) production
+  module in the project's history.
+- Extensive background-agent parallelism (researcher, planner, plan-checker, multiple wave executors, and
+  independent verifiers all run as async subagents tracked via task-notification) kept the orchestrator's
+  own context budget low across a dense 2-day, 7-phase, 21-plan milestone.
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -630,6 +736,7 @@
 | v1.4 | multiple | 7 (30-35 + 34.1) | First milestone since v1.2 Phase 22 to lift the frozen-engine boundary, deliberately; introduced decimal-phase INSERTION for a genuine mid-milestone finding (34.1, via `/gsd:insert-phase`) and the mid-phase plan-renumbering convention that goes with it; the ENTIRE milestone hand-archived at close (no `gsd-tools milestone complete`) after v1.3's own corruption incident with that exact command; a retroactive `gsd-verifier` run closed a real verification gap (34.1) discovered only at milestone-audit time |
 | v1.5 | multiple | 7 (36-41 + 40.1) | Second confirmed use of decimal-phase INSERTION (40.1) for an urgent mid-milestone `VerifyError` finding; `gsd-tools milestone complete` was invoked anyway (the workflow's own default) and corrupted `STATE.md`'s history block on first use — caught via `git diff`, hand-reverted, THIRD milestone in a row this exact command class has failed; a retroactive `VERIFICATION.md` backfill closed a real gap (Phase 38) discovered only at milestone-audit time, the SECOND consecutive milestone this exact pattern recurred (v1.4 Phase 34.1, v1.5 Phase 38); established resuming an interrupted background plan by re-verifying the last-confirmed step rather than restarting blindly |
 | v1.6 | multiple | 7 (42-48) | First milestone with two INDEPENDENT, parallel tracks (Documentation, Test Suite Speed) planned/executed concurrently rather than sequenced; first milestone audit to return `tech_debt`-then-`passed` via user-directed gap closure rather than accepting the debt (two new dedicated gap-closure phases, 47/48, created mid-milestone from the audit itself, formalized via `/gsd:plan-milestone-gaps`); established attribution-filtered git guards (`--grep`-scoped commit-message filtering, not range-anchored) as the standing fix for concurrent-phase git-guard false-positives, discovered at the Phase 46→47 boundary and recurring once more at Phase 47→48 before generalizing; `gsd-tools` state-mutating subcommands avoided entirely by hand-editing throughout, including the milestone-close step itself |
+| v1.7 | one (dense, 2 days) | 7 (49-55) | First milestone to ship a new Scala-only (no Kotlin source) production module (`kettle-runtime`), purity-guarded by a dedicated `checkRuntimePurity` Gradle task; FIRST confirmed instance of a context-compaction summary hallucinating a specific commit hash, creating a false "already verified" belief for an entire phase (Phase 53) that went undetected through two subsequent phases until the audit workflow's own file-existence check caught it; three separate phases (52/53/54) each independently proved composition between a shared base mechanism and their own new consuming shape rather than assuming it; a user-initiated mid-milestone side-quest (rewriting `kettle-runtime`'s own test suite from Kotlin to Scala, plus an API refinement pass) resolved cleanly via real measurement without losing the main workflow's thread; fastest-shipping milestone since v1.0 (2 days, 125 commits) |
 
 ### Cumulative Quality
 
@@ -642,6 +749,7 @@
 | v1.4 | 224 classes / 1614 tests (full 8-module both-legs gate at Phase 35's closing gate, both `3.3.8`/`3.9.0` legs, `UNATTRIBUTED DELTAS: 0`) | Rung-3 for every ticked requirement — real fixture + real re-run against the actual triggering library for every engine fix, real derive → real scalac compile → real JVM execution for the milestone-acceptance and matrix-bump requirements, all 15 requirements | Engine `src/main` LIFTED deliberately (first time since v1.2 Phase 22) for Phases 30-34.1 — every fix's own frozen-boundary claim held (exactly the files each phase's own plan declared); Phase 35 then re-proved ZERO Kettle engine `src/main` drift across all 10 modules, a stricter bar than any single fix phase's own result |
 | v1.5 | 268 classes / 1800 tests (full 8-module both-legs gate at Phase 41's own plan 41-05 closing gate, both `3.3.8`/`3.9.0` legs, 0 failures/0 errors, delta vs. v1.4's Phase 38 baseline fully attributed to Phases 39/40/40.1's own new test files) | Rung-3 for 8/9 requirements (real derive → real scalac compile → real JVM execution, both matrix legs); EXAMPLE-02 itself measured 3/5 ROADMAP criteria PASS, 2/5 honestly PARTIAL against real, disclosed, out-of-scope blockers — not rounded up | Engine `src/main` LIFTED for Phases 36-40.1 (the fix work itself); Phase 41's own closing rewrite held ZERO Kettle engine `src/main` files touched across all five of its own plans — the example project's own `Main.scala` was the only file, matching v1.4 Phase 34's own real-library milestone-acceptance precedent |
 | v1.6 | 270 classes / 1808 tests (whole-project both-legs blanket gate at Phase 48's own closing gate, `--configuration-cache --rerun-tasks`, 0 failures both legs) | Not a fidelity milestone — no rung-3 Kotlin-construct proof required; SPEED-04/05/06's own bar was real, measured infrastructure behavior (real JVM-architecture A/B timing, a real forced-execution zero-CC-problems run, a real both-legs gate PASS + genuine cache-reuse replay), never simulated or assumed | Engine `src/main` (`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`/`kettle-consumer`) FROZEN the entire milestone, zero exceptions — the strictest result since v1.2 Phase 22, expected by design since v1.6 is pure infra/docs; the only `src/main` touched anywhere was `kettle-gradle-plugin/build.gradle.kts` (Phase 48's `kettleConsumerTool` deletion) |
+| v1.7 | Milestone-end `scripts/blanket-gate.sh` on both Scala 3 legs (Phase 55's own closing gate) — every suspend-specific test green; one already-disclosed pre-existing `kettle-runtime` Unit-boxing finding (unrelated to this milestone's own pipeline) plus one independently-scrutinized, judged-non-blocking `kettle-gradle-plugin` network-outage-class finding on the LTS leg only | Rung-3 for all 8 requirements — real kotlinc → real Kettle plugin → real derived TASTY → real `-Werror` scalac consumer → real JVM execution, both Scala 3 matrix legs, for every suspend shape (top-level, extension, class/interface member, overloaded pair) plus the milestone's own dedicated end-to-end fixture | New production module `kettle-runtime` added (Phase 50) — Scala-only, zero `kotlinx-coroutines`, zero dependency on any other Kettle module, enforced by a dedicated `checkRuntimePurity` Gradle task; every other engine module's `src/main` touched only where each phase's own plan declared (base mapping Phase 51, verify-only runtime backing Phase 53, zero `src/main` change for Phases 52/54/55 beyond one additive `kettle-testkit` method) |
 
 ### Top Lessons (Verified Across Milestones)
 
@@ -685,3 +793,10 @@
     explicitly (accept debt and ship vs. close it first), not a formality to route past automatically —
     v1.6's own "pay down debt first" choice produced two real root-cause fixes (Phases 47/48) rather than
     two forced ticks or two permanently-deferred gaps.
+11. A context-compaction summary's claimed evidence is model output and can hallucinate specific
+    identifiers with high confidence, not just lose detail — v1.7's summary claimed a real commit hash
+    (`c86fdb81`) as Phase 53's independent verification when that commit actually belonged to Phase 52,
+    and the error survived two full phases of subsequent work before the milestone-audit workflow's own
+    file-existence check caught it. The same "trust but verify" discipline already applied to subagent
+    self-reports now needs to apply to the orchestrator's own carried-forward memory across a compaction
+    boundary, checked at the first natural opportunity (here, milestone audit) rather than assumed durable.
