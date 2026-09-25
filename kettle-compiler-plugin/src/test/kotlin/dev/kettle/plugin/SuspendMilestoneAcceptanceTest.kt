@@ -208,4 +208,34 @@ class SuspendMilestoneAcceptanceTest {
         )
         assertEquals("false:WIDGET-7:42@kettle-dock-worker", result)
     }
+
+    @Test
+    fun `cross-thread resumeWith failure surfaces as a failed Future`(@TempDir tmp: Path) {
+        val result = run(
+            tmp,
+            "CrossThreadFailure",
+            //language=Scala
+            $$"""
+            package kettle.consumer.acceptance
+            import kettle.sample.warehouse.*
+            import dev.kettle.runtime.fromSuspend
+            import scala.concurrent.{Await, Future}
+            import scala.concurrent.duration.DurationInt
+
+            object CrossThreadFailure:
+              def run: String =
+                val ledger = new StockLedger(12)
+                val dock = new LoadingDock()
+                val f = Future.fromSuspend(ledger.rejectShipment("WIDGET-7", dock))
+                val completedOnReturn = f.isCompleted
+                dock.signalArrival()
+                val e = Await.result(f.failed, 10.seconds)
+                val caller = Thread.currentThread().getName
+                val failed = f.value.exists(_.isFailure)
+                val crossThread = !e.getMessage.endsWith("@" + caller)
+                s"$completedOnReturn:$failed:${e.getClass.getName}:${e.getMessage}|cause=${e.getCause}|crossThread=$crossThread"
+            """.trimIndent(),
+        )
+        assertEquals("false:true:java.lang.IllegalStateException:shipment rejected for WIDGET-7@kettle-dock-worker|cause=null|crossThread=true", result)
+    }
 }
