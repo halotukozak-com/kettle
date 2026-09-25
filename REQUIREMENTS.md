@@ -69,11 +69,14 @@ Requirements` and PROJECT.md's `COROUTINES-01` deferred entry.
 
 ### Validation
 
-- [ ] **SUSPEND-08**: A real, end-to-end proof — a purpose-built, honestly-labeled Kotlin fixture (not one
+- [x] **SUSPEND-08**: A real, end-to-end proof — a purpose-built, honestly-labeled Kotlin fixture (not one
   of the four existing `examples/consumer-showcase` libraries, none of which exercise `suspend fun`) is
   compiled, derived, and called from real Scala 3 code, executed on a real JVM, exercising BOTH the "did not
   suspend" fast path and the "genuinely suspends and resumes later" path (via `kotlin.coroutines
-  .suspendCoroutine`, stdlib-only, no `kotlinx-coroutines` dependency pulled in)
+  .suspendCoroutine`, stdlib-only, no `kotlinx-coroutines` dependency pulled in) — Validated 2026-09-25 via
+  `55-GATE-EVIDENCE.md` (SC1-SC4 PASS: a purpose-built toy warehouse-ledger fixture compiled through kotlinc
+  + Kettle and consumed by -Werror scalac on both 3.3.8 and 3.9.0; fast path, genuine suspendCoroutine
+  suspend/resume, and cross-thread resumeWith(Result.failure) -> failed Future, all executed on a real JVM)
 
 ## v2 Requirements
 
@@ -121,18 +124,20 @@ Which phases cover which requirements. Filled during roadmap creation.
 | SUSPEND-05 | Phase 54 | Validated |
 | SUSPEND-06 | Phase 50 | Validated |
 | SUSPEND-07 | Phase 50 | Validated |
-| SUSPEND-08 | Phase 55 | Pending |
+| SUSPEND-08 | Phase 55 | Validated |
 
 **Coverage:**
 - v1 requirements: 8 total
 - Mapped to phases: 8
 - Unmapped: 0 ✓
-- Validated: 7 (SUSPEND-01, SUSPEND-02, SUSPEND-03, SUSPEND-04, SUSPEND-05, SUSPEND-06, SUSPEND-07)
-- Pending: 1 (SUSPEND-08)
+- Validated: 8 (SUSPEND-01, SUSPEND-02, SUSPEND-03, SUSPEND-04, SUSPEND-05, SUSPEND-06, SUSPEND-07, SUSPEND-08)
+- Pending: 0
 
 ---
 *Requirements defined: 2026-09-23*
-*Last updated: 2026-09-24 after Phase 54 closed — SUSPEND-05 Validated via `54-GATE-EVIDENCE.md`
+*Last updated: 2026-09-25 after Phase 55 closed — SUSPEND-08 Validated via `55-GATE-EVIDENCE.md` (8/8 total);
+every v1.7 requirement Validated, milestone ready for audit.*
+*Previously: 2026-09-24 after Phase 54 closed — SUSPEND-05 Validated via `54-GATE-EVIDENCE.md`
 (7/8 total), SUSPEND-08 still Pending, mapped to its own not-yet-started Phase 55.*
 *Previously: 2026-09-24 after Phase 53 closed — SUSPEND-04 Validated via `53-GATE-EVIDENCE.md`
 (6/8 total), SUSPEND-05/08 still Pending, each mapped to its own not-yet-started phase (54-55).*

@@ -203,7 +203,7 @@ requirements).
 - [x] Phase 52: Suspend Extension Functions (SC1 PASS, SC2 PASS — SUSPEND-03 Validated)
 - [x] Phase 53: Suspend Class/Interface Members (SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS — SUSPEND-04 Validated)
 - [x] Phase 54: Overloaded Suspend/Non-Suspend Pairs (SC1 PASS, SC2 PASS — SUSPEND-05 Validated)
-- [ ] Phase 55: Milestone Acceptance — Real End-to-End Proof
+- [x] Phase 55: Milestone Acceptance — Real End-to-End Proof (SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS — SUSPEND-08 Validated)
 
 #### Phase 49: Ground-Truth Spike & Suspend Detection
 **Goal**: Settle the real, measured suspend-fn ABI/TASTY facts this milestone depends on (ABI shape
@@ -401,8 +401,9 @@ stated, falsifiable acceptance bar, necessarily last since it depends on every p
   scalac -> JVM pipeline: derivation cleanliness, no-kotlinx run classpath, fast path, genuine
   `suspendCoroutine` suspend/resume, cross-thread `resumeWith(Result.failure)` -> failed Future; scoped runs
   on both Scala legs (3.9.0 + 3.3.8) with per-leg evidence — COMPLETE 2026-09-25
-- [ ] 55-02-PLAN.md — CLOSING: milestone-end `scripts/blanket-gate.sh` on both legs (every failure
-  classified), 55-GATE-EVIDENCE.md with SC1-SC4 verdicts, SUSPEND-08 + milestone bookkeeping by hand
+- [x] 55-02-PLAN.md — CLOSING: milestone-end `scripts/blanket-gate.sh` on both legs (every failure
+  classified), 55-GATE-EVIDENCE.md with SC1-SC4 verdicts, SUSPEND-08 + milestone bookkeeping by hand —
+  COMPLETE 2026-09-25
 
 
 ## Progress
@@ -413,8 +414,9 @@ stated, falsifiable acceptance bar, necessarily last since it depends on every p
 SHIPPED 2026-09-17); 42 → 43 (v1.6 Documentation track) and 44 → 45 → 46 → 47 → 48 (v1.6 Test Suite Speed
 track, parallel to the Documentation track, not sequential after it — 47 and 48 were the dedicated
 gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23). 49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, roadmap created 2026-09-23; Phase 49 CLOSED 2026-09-23 — 3/3 plans, SUSPEND-01 Validated; Phase 50 CLOSED 2026-09-24 — 4/4 plans, SUSPEND-06/07 Validated; Phase 51 CLOSED 2026-09-24 — 4/4 plans, SUSPEND-02 Validated; Phase 52 CLOSED 2026-09-24 — 2/2 plans, SUSPEND-03 Validated; Phase 53 CLOSED 2026-09-24 — 3/3
-plans, SUSPEND-04 Validated; Phase 54 CLOSED 2026-09-24 — 3/3 plans, SUSPEND-05 Validated; Phase 55 is next,
-not yet started).
+plans, SUSPEND-04 Validated; Phase 54 CLOSED 2026-09-24 — 3/3 plans, SUSPEND-05 Validated; Phase 55 CLOSED
+2026-09-25 — 2/2 plans, SUSPEND-08 Validated; all seven v1.7 phases closed, milestone ready for
+/gsd:audit-milestone).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -474,7 +476,7 @@ not yet started).
 | 52. Suspend Extension Functions                       | v1.7      | 2/2            | Complete    | 2026-09-24 |
 | 53. Suspend Class/Interface Members                   | v1.7      | 3/3            | Complete    | 2026-09-24 |
 | 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 3/3            | Complete    | 2026-09-24 |
-| 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 1/2            | In Progress | -          |
+| 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 2/2            | Complete    | 2026-09-25 |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —

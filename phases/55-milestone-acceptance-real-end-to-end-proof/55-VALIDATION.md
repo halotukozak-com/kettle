@@ -1,9 +1,9 @@
 ---
 phase: 55
 slug: milestone-acceptance-real-end-to-end-proof
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-09-25
 ---
 
@@ -38,10 +38,11 @@ created: 2026-09-25
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 55-0X-0Y | TBD | TBD | SUSPEND-08 (SC1, both legs, real pipeline) | integration | `./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.SuspendMilestoneAcceptanceTest*"` (run twice: default + `-PscalaTestVersion=3.3.8`) | ❌ W0 | ⬜ pending |
-| 55-0X-0Y | TBD | TBD | SUSPEND-08 (SC2, fast path) | integration | same test class, dedicated `@Test` method | ❌ W0 | ⬜ pending |
-| 55-0X-0Y | TBD | TBD | SUSPEND-08 (SC3, genuine suspend/resume) | integration | same test class, dedicated `@Test` method | ❌ W0 | ⬜ pending |
-| 55-0X-0Y | TBD | TBD | SUSPEND-08 (SC4, cross-thread failure) | integration | same test class, dedicated `@Test` method | ❌ W0 | ⬜ pending |
+| 55-01-01 | 55-01 | 1 | SUSPEND-08 (SC1/SC2/SC3, derivation + fast path + suspend/resume, default leg) | integration | `./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.SuspendMilestoneAcceptanceTest" --rerun` | ✅ | ✅ green |
+| 55-01-02 | 55-01 | 1 | SUSPEND-08 (SC4 cross-thread failure, plus both legs incl. `-PscalaTestVersion=3.3.8`) | integration | `./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.SuspendMilestoneAcceptanceTest" --rerun -PscalaTestVersion=3.3.8` | ✅ | ✅ green |
+| 55-02-01 | 55-02 | 2 | SUSPEND-08 (milestone-end blanket gate, both legs, isolated worktrees) | integration | `KETTLE_GATE_ALLOW_DIRTY=1 KETTLE_GATE_KEEP_WORKTREES=1 KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --continue" ./scripts/blanket-gate.sh` (plus a re-run of the cancelled leg and one flake re-run, see `55-GATE-EVIDENCE.md`) | ✅ | ✅ green (`SuspendMilestoneAcceptanceTest` 5/5 both legs; one pre-existing disclosed finding + one disclosed out-of-pipeline network flake, neither blocking) |
+| 55-02-02 | 55-02 | 2 | SUSPEND-08 (SC1-SC4 rendered gate evidence) | doc | `grep -c "^### Verdict:" 55-GATE-EVIDENCE.md` (= 4) | ✅ | ✅ green |
+| 55-02-03 | 55-02 | 2 | SUSPEND-08 bookkeeping (hand-edited REQUIREMENTS/ROADMAP/STATE) | doc | `grep -n "SUSPEND-08-CALL:" 55-GATE-EVIDENCE.md` and `grep -n "\- \[x\] \*\*SUSPEND-08\*\*" REQUIREMENTS.md` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -49,12 +50,12 @@ created: 2026-09-25
 
 ## Wave 0 Requirements
 
-- [ ] `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendMilestoneAcceptanceTest.kt` (or two
-      files, per the planner's own split-vs-single judgment) — covers SUSPEND-08 SC1-SC4, following the
+- [x] `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendMilestoneAcceptanceTest.kt` — built as a
+      single file (55-01's own judgment), covers SUSPEND-08 SC1-SC4, following the
       `SuspendOverloadRuntimeRoundTripTest.kt`/`SuspendClassMemberRuntimeRoundTripTest.kt` harness pattern.
-- [ ] No new fixtures/conftest/shared setup files needed — `KettleEmittedClasspath`, `ScalaOracle`, and
-      `dev.kettle.testkit.*` helpers are already present and require zero modification.
-- [ ] Framework install: none — JUnit 5 + the existing `scalaOracle` Gradle configuration are already wired
+- [x] No new fixtures/conftest/shared setup files needed — `KettleEmittedClasspath`, `ScalaOracle`, and
+      `dev.kettle.testkit.*` helpers were reused unmodified.
+- [x] Framework install: none — JUnit 5 + the existing `scalaOracle` Gradle configuration were already wired
       at the `kettle-compiler-plugin` module level.
 
 ---
@@ -67,11 +68,12 @@ created: 2026-09-25
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved 2026-09-25 (55-02, CLOSING plan) — all five Per-Task Verification Map rows green,
+SUSPEND-08 ticked Validated via `55-GATE-EVIDENCE.md`.
