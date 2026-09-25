@@ -1,0 +1,41 @@
+## Run 1
+==================== BLANKET GATE SUMMARY ====================
+head=d23fdb560f4835d6ecba1cf8f262175dd0cc57e8
+args=check --rerun-tasks --continue --max-workers=5
+leg=lts     scala=3.3.8     verdict=FAIL duration=01:00:51 start=2026-09-25T05:33:52Z end=2026-09-25T06:34:43Z
+  log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/lts.log
+  worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts
+leg=latest  scala=3.9.0  verdict=CANCELLED duration=01:01:05 start=2026-09-25T05:33:52Z end=2026-09-25T06:34:57Z
+  log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/latest.log
+  worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest
+wall-clock-both-legs=01:01:05
+OVERALL: FAIL
+==============================================================
+
+## Run 2 (re-run of the cancelled latest leg alone)
+==================== BLANKET GATE SUMMARY ====================
+head=d23fdb560f4835d6ecba1cf8f262175dd0cc57e8
+args=lts=help latest=check --rerun-tasks --continue --max-workers=5
+leg=lts     scala=3.3.8     verdict=PASS duration=00:00:05 start=2026-09-25T06:36:08Z end=2026-09-25T06:36:13Z
+  log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/lts.log
+  worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts
+leg=latest  scala=3.9.0  verdict=FAIL duration=00:43:54 start=2026-09-25T06:36:08Z end=2026-09-25T07:20:02Z
+  log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/latest.log
+  worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest
+wall-clock-both-legs=00:43:54
+OVERALL: FAIL
+==============================================================
+
+## Run 3 (flake re-run of :kettle-gradle-plugin:test alone on the lts leg, latest reduced to no-op `help`)
+==================== BLANKET GATE SUMMARY ====================
+head=d23fdb560f4835d6ecba1cf8f262175dd0cc57e8
+args=lts=:kettle-gradle-plugin:test latest=help --rerun-tasks --max-workers=5
+leg=lts     scala=3.3.8     verdict=FAIL duration=00:10:33 start=2026-09-25T07:21:04Z end=2026-09-25T07:31:37Z
+  log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/lts.log
+  worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts
+leg=latest  scala=3.9.0  verdict=PASS duration=00:00:04 start=2026-09-25T07:21:04Z end=2026-09-25T07:21:08Z
+  log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/latest.log
+wall-clock-both-legs=00:10:33
+OVERALL: FAIL
+==============================================================
+(latest=help is a no-op PASS, not a real check result; the real, complete latest check result is Run 2 above.)

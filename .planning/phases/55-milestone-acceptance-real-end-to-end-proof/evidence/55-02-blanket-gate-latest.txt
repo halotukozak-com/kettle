@@ -1,0 +1,31 @@
+## Run 2 (re-run of the cancelled latest leg alone; lts leg reduced to no-op `help` so it cannot cancel)
+head=d23fdb560f4835d6ecba1cf8f262175dd0cc57e8
+leg=latest scala=3.9.0 verdict=FAIL duration=00:43:54 (complete, uncancelled)
+
+Per-module counts (from real JUnit XML under .gate-worktrees/latest):
+kettle-compiler-plugin:test                             523 tests, 1 failures, 0 errors, 0 skipped
+kettle-consumer-support:test                            19 tests, 0 failures, 0 errors, 0 skipped
+kettle-consumer:test                                    37 tests, 0 failures, 0 errors, 0 skipped
+kettle-gradle-plugin:test                               63 tests, 0 failures, 0 errors, 0 skipped
+kettle-mapper:test                                      271 tests, 0 failures, 0 errors, 0 skipped
+kettle-metadata-frontend:test                           88 tests, 0 failures, 0 errors, 0 skipped
+kettle-model:test                                       139 tests, 0 failures, 0 errors, 0 skipped
+kettle-runtime:test                                     14 tests, 0 failures, 0 errors, 0 skipped
+kettle-tasty-emitter:test                               534 tests, 0 failures, 0 errors, 0 skipped
+kettle-testkit:test                                     244 tests, 0 failures, 0 errors, 1 skipped
+
+SuspendMilestoneAcceptanceTest: ('<testsuite name="dev.kettle.plugin.SuspendMilestoneAcceptanceTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-09-25T06:47:59.692Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="6.099">', ['scalac leg: 3.9.0'])
+
+FAILING TESTCASES:
+  dev.kettle.plugin.SuspendClassMemberRuntimeRoundTripTest :: SC2 did-not-suspend -- Unit-returning abstract interface member(Path) :: org.opentest4j.AssertionFailedError: expected: &lt;true:()&gt; but was: &lt;true:kotlin.Unit&gt;
+
+Note: kettle-gradle-plugin was clean on this leg (0 failures) -- the lts-only ConsumerTransformCachingTest
+network-resolution failure (see 55-02-blanket-gate-lts.txt Run 1) did not reproduce here.
+
+## Classification
+
+| Testcase | Class | Notes |
+| --- | --- | --- |
+| `SuspendClassMemberRuntimeRoundTripTest :: SC2 did-not-suspend -- Unit-returning abstract interface member` | (a) pre-existing, disclosed | Byte-for-byte the same finding as `53-GATE-EVIDENCE.md`/`54-GATE-EVIDENCE.md`: `kettle-runtime`'s `FutureContinuation.callSuspend[T]` Unit-boxing gap. Out of this phase's `src/main` scope. This is the ONLY failure on this leg. |
+
+All failing testcases are accounted for; none silently omitted.
