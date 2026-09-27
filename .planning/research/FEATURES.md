@@ -1,253 +1,195 @@
-# Feature Research: Kotlin `suspend fun` Level-1 ABI Support (v1.7)
+# Feature Research
 
-**Domain:** Kotlin-to-Scala-3-TASTY derivation — adding mechanical `suspend fun` ABI mapping (no
-kotlinx-coroutines primitives) to Kettle's existing compiler-plugin and consumer-side front-ends, plus a new
-`kettle-runtime` bridge module.
-**Researched:** 2026-09-23
-**Confidence:** MEDIUM-HIGH (JVM ABI mechanics: HIGH, confirmed via official Kotlin docs/YouTrack/JetBrains
-compiler source references and a Baeldung-documented Java-interop pattern that is structurally the same
-problem Kettle's `kettle-runtime` needs to solve. Real-world usage-shape prevalence: MEDIUM, WebSearch-verified
-against widely-known, representative libraries — Room, Retrofit, Ktor — not exhaustively surveyed against
-Kettle's own four showcase libraries, which turn out NOT to exercise `suspend` themselves, a genuine gap
-called out below.)
+**Domain:** Kotlin→Scala 3 TASTY compiler — v2.0 "Deferred-to-v2 Closure" milestone, non-coroutines backlog
+**Researched:** 2026-09-27
+**Confidence:** MEDIUM (item-level confidence noted individually; several items have no confirmed real-library
+trigger and are flagged LOW)
+
+## Framing
+
+All 10 items are **residual-fidelity gaps** in an already-shipping compiler, not net-new product features in
+the usual sense. "Table stakes" here means: *a real, unmodified, already-published Kotlin library's ordinary
+public API surface would hit this gap during normal consumption* (the same bar `examples/consumer-showcase`
+already holds itself to). "Differentiator" means: *closing it is real correctness/completeness work, but the
+triggering shape is rare enough in real Kotlin code that most consumers would never notice its absence.*
+"Anti-feature/process item" is used for the one item (#10) that is not a fidelity feature at all but an
+internal validation-rigor proof.
 
 ## Feature Landscape
 
-### How `suspend fun` actually appears in real Kotlin libraries
-
-Every shape below is a **real, common pattern** in production Kotlin libraries, not a hypothetical. Grounding:
-Room (`androidx.room`), Retrofit's coroutine adapter, Ktor's client/server suspend surface, and the Kotlin
-language spec/compiler source itself (`coroutines-codegen.md`, JetBrains/kotlin).
-
-1. **Top-level / member `suspend fun`, arbitrary signature** — the base case. e.g. Room DAO methods
-   (`@Query(...) suspend fun getUserById(id: Int): User?`), Retrofit service methods
-   (`@GET("users") suspend fun getUsers(): List<User>`). This is the shape the milestone's "any plain
-   `suspend fun`" scope decision is built around.
-2. **`suspend` functions declared in an `interface`/`abstract class`, meant to be CALLED (not implemented) by
-   the consumer** — Room `@Dao interface UserDao { suspend fun insert(u: User) }`, Retrofit's generated proxy
-   implementing a `suspend fun`-bearing service interface. From the Scala caller's point of view this is
-   indistinguishable from case 1 once Kettle has already-derived member-function machinery in place — the
-   `suspend` ABI transform applies per-method regardless of whether the enclosing type is a class or
-   interface.
-3. **`suspend` functions declared in an `interface`/`abstract class`, meant to be IMPLEMENTED/overridden by
-   the Scala caller** (so that Kotlin runtime code later calls back into Scala-authored logic) — e.g. a
-   pluggable strategy/engine interface (`interface HttpClientEngine { suspend fun execute(...): Response }`
-   in Ktor's real architecture). This is a genuinely different, harder direction: Scala code would need to
-   produce a real CPS-compatible override (participate correctly in `resumeWith`/state-machine calling
-   convention from the Kotlin caller's side), not just call an already-compiled Kotlin method. See
-   Anti-Features.
-4. **`suspend` extension functions** — very common (`suspend fun HttpClient.get(url): HttpResponse`-shaped
-   APIs are the norm in coroutine-first Kotlin libraries). ABI-wise this is the receiver-as-leading-positional-
-   parameter shape Kettle already derives for ordinary extension functions (EXT-01/02), PLUS the trailing
-   `Continuation` parameter.
-5. **Suspend properties — DO NOT EXIST.** Confirmed via official Kotlin documentation and JetBrains YouTrack
-   (`KT-15555`, still open as a feature request, not shipped): "Property getters and setters, constructors,
-   and some operator functions... cannot have the suspend modifier." **This is not a gap in Kettle — there is
-   nothing to map.** Worth stating explicitly in the milestone's own scope documentation so nobody later
-   files this as a missing feature. HIGH confidence (official docs + open language-design YouTrack ticket).
-6. **Suspend lambdas passed as parameters** (`fun <T> retry(times: Int, block: suspend () -> T): T`-shaped
-   higher-order functions) — real and common (retry/backoff helpers, `withTimeout`-style wrappers, custom
-   coroutine-adjacent utility libraries), but this is a **suspend function TYPE**, not a `suspend fun`
-   declaration — the compiled shape is a `kotlin.jvm.functions.FunctionN` whose LAST type parameter is
-   `Continuation<? super T>` and whose declared arity is bumped by one, with a `kotlin.Metadata`-level flag
-   marking it as a suspend-lambda type so kotlinc's callers treat `invoke` specially. Consuming this from Scala
-   (i.e., Scala CONSTRUCTING a value that Kotlin code can call as a suspend lambda) is a distinct, harder
-   mapping problem than mapping a `suspend fun` DECLARATION — see Anti-Features.
-7. **Overloaded suspend / non-suspend pairs, same declared name** — real (a library offering both a blocking
-   and a suspending variant, or Kotlin-generated `$default`-bridge overloads combined with `suspend`). At the
-   JVM level these are ALREADY distinct signatures (the suspend variant carries an extra trailing
-   `Continuation` parameter), so overload resolution is not ambiguous at the bytecode level — the risk is
-   entirely in how Kettle's own TASTY emission represents two derived Scala members that end up looking
-   identical except for a trailing `using` clause and a different return type.
-
-### Table Stakes (must hold for the milestone's "usable, not just technically correct" bar)
+### Table Stakes (A Real Kotlin Library Would Trigger These)
 
 | Feature | Why Expected | Complexity | Notes |
 |---------|--------------|------------|-------|
-| `isSuspend` detection in both front-ends | Root cause of the whole gap — confirmed neither `IrModuleExtractor` nor `MetadataMemberExtractor` reads it today | LOW | Already an explicit target feature in PROJECT.md; both signals (`IrSimpleFunction.isSuspend`, `KmFunction.isSuspend`) are simple booleans already exposed by the underlying APIs Kettle already depends on |
-| Top-level / member `suspend fun` → `Continuation[T]` `using` param + `T \| COROUTINE_SUSPENDED` return | The base case every other shape builds on; matches real compiled JVM ABI exactly (confirmed via JetBrains compiler docs: every suspend fun gets a hidden trailing `Continuation` param and its state machine returns either the real value or the `COROUTINE_SUSPENDED` sentinel) | LOW-MEDIUM | Directly mirrors CTXREC-01's existing context-receiver-to-`using`-clause mechanism — same shape, different source signal. Union-return-type emission (`T \| COROUTINE_SUSPENDED`) is new pickler work but Scala 3 natively supports union types |
-| Suspend extension functions | Extremely common in coroutine-first library APIs (Ktor-style `suspend fun Receiver.member(...)`) | LOW-MEDIUM | Composes two already-separate mechanisms: EXT-01/02's receiver-as-leading-param + the new Continuation-context-param mapping. Verify parameter ORDER (receiver first positional, Continuation trailing `using`) holds under composition — not yet proven, just plausible |
-| `suspend fun` on classes/interfaces, called (not implemented) by Scala | Room/Retrofit-shaped DAOs and service interfaces are a dominant real-world `suspend` usage pattern | LOW-MEDIUM | Rides existing member-function derivation; only the per-method signature transform is new |
-| Correct 2-path return handling: "did not suspend" (real value, sometimes a boxed primitive) vs "did suspend" (`COROUTINE_SUSPENDED` sentinel) | Without this the derived facade is unusable — a caller can't tell whether to read the return value or wait for `resumeWith` | MEDIUM | Must be a reference-equality check against the REAL `kotlin.coroutines.intrinsics.CoroutineSingletons.COROUTINE_SUSPENDED` singleton (JVM erases the return type to `Object`); primitive-returning suspend funs (e.g. Room's `suspend fun count(): Int`, a real, common shape) come back boxed and must be unboxed correctly by the adapter |
-| Exception propagation on BOTH failure paths | A `suspend fun` can fail either by throwing synchronously (before any suspension point) OR by the runtime later calling `continuation.resumeWith(Result.failure(e))` (after suspension) — both are real, both must surface as a failed `Future`, and this exact asymmetry is a documented real foot-gun in the Java-interop literature (Baeldung's coroutine-from-Java guide) | MEDIUM | Genuinely easy to miss one path when only testing the happy case; needs explicit dual-path test coverage |
-| `kettle-runtime`'s `Continuation[T]` bound to the real `kotlin.coroutines.Continuation` + real `COROUTINE_SUSPENDED` sentinel | Without binding to the REAL Kotlin runtime types (not reimplementations), the derived facade is not actually callable against real compiled Kotlin bytecode | LOW | A type/value binding, not new logic — same "erase-to-underlying + real class" discipline Kettle already applies elsewhere (e.g. value classes) |
-| `kettle-runtime` `Future`-based convenience adapter (construct `Continuation`, drive the call, resolve/fail a `Future`) | The bare mechanical ABI (raw `Continuation` `using` param + union return) is real but NOT independently usable — a caller would otherwise have to hand-implement `Continuation.resumeWith` and the sentinel check themselves for every single call site | MEDIUM | This is the actual ergonomics deliverable; structurally the same problem Baeldung's Kotlin-suspend-from-Java guide solves for Java callers today (custom `Continuation` → `CompletableFuture`), just retargeted to Scala's `Future`/`Promise` |
-| Overloaded suspend/non-suspend pairs derive as two distinguishable, both-callable Scala members | Real pattern (blocking + suspending variant of the same API); JVM already disambiguates via the extra trailing param, so this should "just work" once the base mapping is right, but needs explicit verification | LOW-MEDIUM | Flag for a dedicated regression test — not guaranteed by the ABI alone, TASTY emission for two same-name members differing only in a trailing `using` clause + return-type union is new emitter territory |
-| Real end-to-end proof: real `suspend fun`, both "did not suspend" and "did suspend, resumed later" paths, real JVM | Matches the milestone's own explicit acceptance bar in PROJECT.md | N/A (validation, not a feature) | **Gap found this research pass:** none of the four libraries already in `examples/consumer-showcase` (Arrow, http4k, kotlinx-datetime, OkHttp) meaningfully exercise `suspend fun` in their core public API surface — Arrow's coroutine integration lives in a separate `arrow-fx-coroutines` module not currently vendored, http4k/OkHttp are callback/blocking-oriented, kotlinx-datetime has none. The milestone will likely need either a small purpose-built fixture library or a new real target (e.g. a minimal Room-shaped or Retrofit-shaped real dependency) rather than reusing the existing showcase set as-is — worth flagging for roadmap phase sequencing |
+| BOUNDS-02 method-level F-bound erasure (`fun <T : Comparable<T>> …`) | Kotlin's OWN stdlib signature for `Iterable<T>.sorted()` is `fun <T : Comparable<T>> Iterable<T>.sorted(): List<T>` (confirmed, kotlinlang.org API docs) — one of the most-called extension functions in the entire ecosystem. `maxOf`/`minOf`/`coerceIn`/`sortedBy`/`compareTo`-chains all share the shape. Any Scala consumer calling `.sorted()` transitively through kotlin-stdlib on ANY Kotlin type hits this erasure residual. | MEDIUM | Same root cause as BOUNDS-01 (`JvmErasure` erasing the bounded type-param to `Object` in forwarders) — no new blocker, "just" the fix already scoped for BOUNDS-01. High leverage: fixing the shared erasure mechanism likely closes this AND BOUNDS-01's forwarder half together. |
+| Value class implementing an interface (`kotlin.time.Duration : Comparable<Duration>`) | `kotlin.time.Duration` is a stdlib `@JvmInline value class` implementing `Comparable<Duration>` (confirmed via JetBrains/kotlin source + kotlinlang.org docs) — used pervasively for timeouts, delays, measurement across the whole ecosystem (Ktor, coroutines, OkHttp Kotlin extensions, etc.). Any API returning/accepting `Duration`, or any comparison (`d1 < d2`), exercises the currently-refused interface-implementing-value-class sub-case. | MEDIUM-HIGH | Rides the existing VALCLASS-01/02 erase-to-underlying mechanism (v1.1 Phase 17) but needs the interface-vtable/bridge-method side that mechanism explicitly does not yet handle. |
+| `kotlin.Result<T>` value class (generic/nullable/`Any`-underlying position) | `Result<T>`'s underlying storage is `Any?` (a boxed success value or a wrapped `Throwable`), not a primitive/String — the exact "non-primitive underlying type" deep-cut sub-case. `runCatching { … }` returning `Result<T>` is idiomatic, common Kotlin, and directly adjacent to the suspend-fun ABI mapping this project already ships (v1.7) since `Continuation.resumeWith(Result<T>)` is the JVM's real coroutine resumption contract. | HIGH | Depends on VALCLASS-01/02 AND intersects `kettle-runtime`'s existing `FutureContinuation`/suspend-mapping code (v1.7) — closing this has a second payoff (cleaner coroutine interop), not just isolated value-class correctness. |
+| Value class as a generic type argument (`List<UserId>`) | The "typed ID" idiom (`@JvmInline value class UserId(val value: UUID)` collected in `List<UserId>`) is a widely-documented, widely-used Kotlin DDD pattern (Lord Codes, Medium/DDD-in-Kotlin writeups, multiple independent sources) — any domain-modeling Kotlin library exposing collections of ID-like value classes hits this on the CONSUMER path specifically. | MEDIUM | Consumer-path-only gap; the IR-plugin path already has its own pre-existing limit here (per PROJECT.md), so the target is IR-path parity, not new capability. Shares the `APPLIEDtpt`/162 tag family already root-caused and fixed once (A1FIX-01, v1.4 Phase 34.1) — likely a port, not a fresh investigation. |
+| Nested-plain-class `val` accessor-name gap (`Owner$Nested.name()` vs real `getName()`) | EVERY ordinary Kotlin class (nested or not) compiles `val`/`var` properties to real JVM `getX()`/`setX()` accessors — this is not an edge case of Kotlin's property model, it's the default for 100% of nested non-data classes with properties. Any real library with a nested helper/builder/config class with properties hits this. | LOW | Isolated shared-mapper/emitter naming-convention bug (frozen since v1.2 Phase 24) — narrow blast radius, no dependency on generics/erasure machinery. |
+| Interface/abstract member default parameter values | Kotlin *does* permit default parameter values on a body-less interface member declaration (confirmed: Kotlin generates the same `$default` bridge mechanism for interface abstract signatures as for concrete ones) — this is a real, legal, unremarkable Kotlin idiom (e.g., configurable-callback interfaces, plugin/listener SPIs with optional-parameter hooks) that a real consumer would write without knowing it's unsupported. | MEDIUM | Direct extension of DEFARG-01/02/03's existing `$default`-bridge mechanism (v1.1 Phase 14) plus the interface-forwarding mechanism DELEG-01/FUTURE-11 already exercise — no new architectural concept, "just" the abstract/no-body case. |
 
-### Differentiators (real ergonomic value beyond the bare minimum, not required to be "usable")
+### Differentiators (Real, But Rare — Closing Them Is Completeness/Robustness, Not Urgent Correctness)
 
 | Feature | Value Proposition | Complexity | Notes |
 |---------|--------------------|------------|-------|
-| Auto-generated `Future`-returning convenience wrapper per derived `suspend fun` (not just a manually-invoked `kettle-runtime` helper) | Removes the need for every call site to manually construct a `Continuation` via the runtime adapter — closer to "just call it like a normal async method" | MEDIUM | A codegen/emission-side addition on top of the table-stakes raw ABI facade; genuinely improves DX but is additive, not required for correctness |
-| Configurable `ExecutionContext`/executor for where the `Future` resolves | Lets callers control threading instead of being locked into whatever thread `resumeWith` happens to be called from (which depends entirely on the underlying suspend fun's own internal dispatch, itself out of Level-1's control) | LOW-MEDIUM | Nice-to-have API surface on the `kettle-runtime` adapter |
-| Clear, located diagnostic for any suspend shape still refused (rather than a silent gap re-appearing) | Directly continues this project's own "refuse more, ship less, never silent" discipline already applied to every other construct | LOW | Consistent with existing `UnsupportedConstruct` registry pattern already used project-wide |
+| BOUNDS-01 all-interface intersection bound RUNTIME round-trip (`where T : A, T : B`, both interfaces) | Emission-side (typecheck) already ships (v1.1 Phase 15) — this closes the last mile so a value assignable to both interfaces dispatches correctly through the type parameter at runtime, matching real kotlinc erasure (erase to first bound + bridge methods for the rest) instead of Kettle's own forwarder collapsing to `Object`. | HIGH | No confirmed real-published-library public API found using an ALL-interface multiple-bound generic signature (searched; only found the trivial Java `<T extends Object & Comparable<? super T>>` shape, which has a class bound, not the "all-interface" case this bug is specifically about). Genuinely rare in idiomatic Kotlin. Recommend a purpose-built fixture as the primary validation target, not a real-library hunt. |
+| BOUNDS-02 class-level F-bound (`class Sorter<T : Comparable<T>>`) | Closes the CRTP/"curiously recurring generic pattern" builder shape (`class Builder<T : Builder<T>>`) — a known, named pattern (confirmed via CRGP/F-bounded-polymorphism sources, cites Log4j-style builders) but noticeably less common in idiomatic Kotlin than in Java, where fluent builder inheritance is more prevalent. | HIGH | This is the item with the genuinely NEW blocker: a dotc `[E046]` cyclic-reference error needing a `TYPEREFsymbol` + prefix writer the pickler does not have today — no existing Kettle mechanism to extend, this is new pickler engineering. Higher risk/cost than its real-world trigger frequency justifies rushing; sequence after the method-level (table-stakes) half. |
+| `PermittedSubclasses` (JVM attribute) consumption | Would let Kettle recover sealed-hierarchy exhaustiveness straight from real JVM bytecode (JEP 409) even without/inconsistent with Kotlin `@Metadata` — a genuine robustness improvement and forward-looking bet (Kotlin/JDK ecosystem is trending toward JDK 17+ as the floor over time). | LOW-MEDIUM | Researched and found NO evidence any of this project's own real validation libraries (Arrow, http4k, kotlinx-datetime, OkHttp) — or other major Kotlin libraries checked (kotlinx.coroutines, Ktor, Exposed) — currently publish with `jvmTarget>=17` by default; most Kotlin libraries still target 1.8/11 for broad compatibility (confirmed: unset `jvmTarget` defaults to 1.8). The capture-side work (EXTRACT-02, v1.2 Phase 20) is already done; only the consumption wiring remains, so cost is genuinely low even though urgency is low. Validate via a purpose-built `jvmTarget=17`-compiled fixture jar, since no real dependency currently forces this. |
+| Inner class of a generic outer, consumer path (`Outer<T>.Inner`) | Real pattern (custom `Iterable`/collection-style types define an inner `Iterator` referencing the outer's type parameter), but the IR-plugin path already handles it correctly (v1.1 Phase 13, INNER-01) — this closes a path-PARITY gap, not a net-new capability. | MEDIUM | Consumer-path-only; no confirmed named real-published library reproducing this exact shape was found (searched; Kotlin's own stdlib collection types are compiler-intrinsic, not a useful external trigger). Recommend porting the already-proven INNER-01 mechanism from `kettle-compiler-plugin`'s IR path into `kettle-metadata-frontend`, validated with a purpose-built fixture matching INNER-01's original test shape. |
 
-### Anti-Features (explicitly OUT of Level-1 scope — do not imply support)
+### Anti-Feature / Process-Validation Item (Not a Fidelity Feature)
 
-These are the genuine foot-guns: capabilities a caller might reasonably assume are included once they see
-"suspend function support," but that Level 1's bare-`Continuation`-ABI design cannot honestly provide.
-
-| Feature | Why It Looks Like It Should Be Included | Why It's Genuinely Out of Scope for Level 1 | What To Do Instead |
-|---------|------------------------------------------|-----------------------------------------------|---------------------|
-| `kotlinx-coroutines` builders (`launch`, `async`, `runBlocking`), `CoroutineScope`, structured concurrency | "Suspend function support" sounds like it should let you use coroutines idiomatically | Explicitly and already excluded by the milestone's own scope decision — reimplementing a meaningful slice of a concurrency runtime, not a TASTY-mapping problem | Document plainly: Level 1 gives ABI-level callability only; full coroutine ergonomics is a separate, deferred future milestone (already tracked) |
-| `Flow<T>` (cold streams, `suspend collect(FlowCollector)`) | Flow is extremely common alongside `suspend fun` in the same real libraries (Room, Retrofit-adjacent APIs) — users will assume both come together | Flow needs cold-stream/backpressure/cancellation semantics that are a materially larger, separate mapping problem than a single suspending call; explicitly named out-of-scope by the milestone context | State explicitly: Flow is NOT covered; do not derive a callable facade for `Flow`-returning methods that implies it works — either refuse cleanly with a diagnostic or leave it in the existing silent-gap state only if explicitly disclosed, never implied working |
-| Structured-concurrency guarantees (parent/child cancellation propagation, `Job` hierarchy) | Real coroutine code assumes cancellation propagates through a `Job` tree | A bare `Continuation` driven by `kettle-runtime` has no `Job` and no `CoroutineScope` — any suspend fun that internally relies on structured concurrency (spawns children, expects a cancellable parent scope) may behave differently or incompletely when invoked this way | Document as a known limitation: functions that are "leaf" suspend calls (pure computation, single I/O op) are the safe/intended target; functions relying on child-coroutine spawning internally are NOT guaranteed correct even though they'll compile and often run |
-| Cancellation (`CancellationException` semantics, cooperative cancellation checks) | "Async support" implies cancel-ability | No `Job` is provided by the bare adapter, so there's nothing to cancel; a `Future` doesn't have a native cancel-and-propagate-into-Kotlin-coroutine mechanism | Do not expose a `.cancel()` on the `Future` adapter that pretends to do anything meaningful inside the Kotlin call; if a cancel API is offered at all, document exactly what it does (probably nothing to the in-flight Kotlin-side computation) |
-| Dispatcher / thread-context propagation (`Dispatchers.Main`/`IO`/`Default`) | Real coroutine code is dispatcher-aware; users will assume `withContext(Dispatchers.IO)`-style behavior "just works" | `kettle-runtime`'s bridge Continuation will carry a minimal/`EmptyCoroutineContext`-shaped context by default, not a real `ContinuationInterceptor`; a suspend fun that itself calls `withContext(...)` still generally works (kotlinx-coroutines' own dispatch machinery handles context-less callers reasonably in most cases per the JVM continuation-passing design), but this is exactly the kind of behavior that should be MEASURED, not assumed, before any claim is made | Explicitly test and document actual behavior against a real suspend fun that internally dispatches, rather than asserting it statically; do not promise dispatcher-aware behavior as a feature |
-| Scala constructing a suspend LAMBDA to pass INTO Kotlin (`suspend () -> T`-typed parameters) | Real higher-order Kotlin APIs take suspend lambdas (retry/backoff helpers etc.); looks like a natural companion to "suspend function support" | This is the REVERSE direction of Level 1's actual target — synthesizing a JVM value that correctly implements Kotlin's suspend-`FunctionN` ABI (special arity/Continuation-typed trailing param + `kotlin.Metadata` suspend-lambda flag) from a Scala closure is a genuinely separate, harder mapping problem, not covered by "map a `suspend fun` declaration" | Explicitly refuse/skip function-typed suspend parameters for now (already the effective status quo); revisit only as a future, explicitly-scoped addition, never imply it works because a sibling `suspend fun` mapping shipped |
-| Scala IMPLEMENTING/overriding a Kotlin `suspend fun` member so Kotlin code can call back into it | Interfaces meant to be implemented by callers ARE a real, common `suspend` shape (case 3 above) | Requires the Scala override to participate correctly in the CPS calling convention FROM the Kotlin caller's side (i.e., be a valid target of `resumeWith`-driven invocation, potentially itself needing to suspend) — the reverse of "call an already-compiled Kotlin suspend method," and not what the milestone's target features (Continuation-as-context-param on DERIVED methods, `kettle-runtime` calling adapter) are built to do | Document as explicitly unsupported: Level 1 covers CALLING Kotlin-defined `suspend fun`s from Scala, not Scala-authored implementations of Kotlin suspend interface members |
-| Suspend properties, suspend constructors, suspend operator overloads (`suspend operator fun getValue`) | Sound like natural extensions of "suspend everywhere" | **These don't exist in the Kotlin language at all** — confirmed via official docs and open YouTrack feature requests (`KT-15555` properties, `KT-27871` suspend operators, still unshipped as of this research) | Nothing to build; explicitly note in scope docs so these are never mistaken for missing coverage |
+| Item | Why It Looks Like a Feature | Why It Isn't One | What To Do Instead |
+|------|------------------------------|-------------------|---------------------|
+| DELIVER-02 Zinc per-file granularity proof | Reads like "improve incremental compilation," inviting scope creep into building new Zinc-integration mechanism. | The underlying substitution/caching mechanism (jar-hash + Kettle-version + Scala-version content-hash cache, v1.2 Phase 23) is already shipped and already satisfies the narrower REQUIREMENTS.md wording (non-blocking per PROJECT.md). What's missing is only a MEASUREMENT: does a real dependency-version bump invalidate exactly the expected `.tasty` units under Zinc's own name-hash/API-diff tracking, not Kettle's coarser transform-cache granularity. | Treat as a spike/proof phase (reusing TSPIKE-01's sbt scratch-project harness from v1.3 Phase 26), not a build task. Success criterion is a measurement result (a table of "changed dependency → recompiled files"), not new production code. If it reveals a real gap, THAT becomes a follow-up item — don't pre-build a fix for an unconfirmed problem. |
 
 ## Feature Dependencies
 
 ```
-isSuspend detection (both front-ends)
-    └──requires──> nothing new (both underlying signals already exposed by existing dependencies)
+BOUNDS-01 (runtime forwarder fix)
+    └──shares root cause with──> BOUNDS-02 method-level (same JvmErasure erasedGlb residual)
 
-Continuation[T] using-param + T|COROUTINE_SUSPENDED return mapping
-    └──reuses──> CTXREC-01 (existing context-receiver → using-clause mechanism)
-    └──requires──> isSuspend detection
+BOUNDS-02 class-level (new TYPEREFsymbol/prefix-writer pickler work)
+    └──independent of──> BOUNDS-01 / BOUNDS-02 method-level (different blocker entirely)
+    └──builds on precedent of──> A1FIX-01 (v1.4 Phase 34.1's semantic-flag TASTY tag-selection fix) —
+        precedent for "add a missing pickler capability," not a reusable mechanism
 
-Suspend extension functions
-    └──requires──> Continuation-context-param mapping (above)
-    └──reuses──> EXT-01/02 (existing receiver-as-leading-positional-param mechanism)
+Value-class deep cut (interface-implementing, generic/nullable/Any-underlying, nested, kotlin.Result)
+    └──requires──> VALCLASS-01/02 (v1.1 Phase 17 erase-to-underlying + mangled-name forwarder) as foundation
+    └──kotlin.Result sub-case also touches──> kettle-runtime's FutureContinuation (v1.7) — shared surface,
+        not a hard dependency
 
-Suspend member functions on classes/interfaces (called, not implemented)
-    └──requires──> Continuation-context-param mapping (above)
-    └──reuses──> existing member-function derivation (unchanged shape otherwise)
+Unsigned-arithmetic correctness (+/-/comparison semantics)
+    └──requires──> VALCLASS-02 (v1.1 Phase 17, raw round-trip only) as foundation — this item is explicitly
+        "finish what VALCLASS-02 started," not a new mechanism
 
-Overloaded suspend/non-suspend pairs
-    └──requires──> Continuation-context-param mapping (above)
-    └──requires──> TASTY emitter support for two same-name members differing only by trailing
-                    using-clause + return-type union (NEW emitter-side work, not yet proven)
+Default args on abstract members
+    └──requires──> DEFARG-01/02/03 ($default bridge mechanism, v1.1 Phase 14)
+    └──requires──> DELEG-01/FUTURE-11 (interface-forwarding/default-method mechanisms) for the no-body case
 
-kettle-runtime: Continuation[T] / COROUTINE_SUSPENDED real-type bindings
-    └──requires──> nothing new (a binding, mirrors existing "erase-to-underlying + real class"
-                    discipline used for value classes)
+PermittedSubclasses consumption
+    └──requires──> EXTRACT-02 (v1.2 Phase 20, ASM capture — already done)
+    └──enhances──> SEALED-01/02/03 (v1.0, sealed-hierarchy detection) as an alternate detection source
 
-kettle-runtime: Future-based adapter
-    └──requires──> kettle-runtime type bindings (above)
-    └──requires──> correct 2-path return handling (sentinel check + primitive unboxing)
-    └──requires──> dual exception-path handling (synchronous throw AND resumeWith(failure))
+Nested-plain-class val accessor-name gap
+    └──independent── (isolated shared-mapper/emitter naming fix, no upstream dependency)
 
-Real end-to-end proof (both suspend/no-suspend paths, real JVM)
-    └──requires──> ALL of the above
-    └──requires──> a real (or purpose-built fixture) target library with genuine suspend fun usage
-                    — GAP: none of the 4 existing consumer-showcase libraries qualify, see Table Stakes
+Inner class of generic outer (consumer path)
+    └──requires porting──> INNER-01 (v1.1 Phase 13, IR-plugin path's existing, proven mechanism)
 
-Anti-features (Flow, structured concurrency, dispatchers, suspend-lambda-as-parameter,
-Scala-implements-Kotlin-suspend-interface) ──conflicts with── implying Level-1 completeness
-    └──must be explicitly documented as NOT covered, not silently absent
+Value class in generic position / APPLIEDtpt (consumer path)
+    └──requires porting──> A1FIX-01 (v1.4 Phase 34.1's semantic:Boolean flag mechanism, IR-plugin path)
+    └──matches limit of──> IR-plugin path's own pre-existing APPLIEDtpt boundary (parity target, not a new
+        capability ceiling)
+
+DELIVER-02 Zinc granularity proof
+    └──requires──> transform-cache mechanism (v1.2 Phase 23) + TSPIKE-01 sbt harness (v1.3 Phase 26) — both
+        already shipped; this is measurement only
 ```
 
 ### Dependency Notes
 
-- **Continuation-context-param mapping reuses CTXREC-01:** the milestone context itself already frames this
-  as "mirroring CTXREC-01's existing context-receiver mapping" — confirmed as the right mental model here;
-  both are "thread an extra implicit value as a trailing `using` parameter" mechanisms.
-- **Suspend extension functions require composing two previously-independent mechanisms** (EXT-01/02 receiver
-  handling + the new Continuation mapping) that have never been combined before — this composition should be
-  its own explicit test surface, not assumed to fall out for free.
-- **The overload-pair case needs new TASTY-emitter work**, not just mapper work — two members sharing a name
-  but differing only in a trailing `using` clause and a union return type is not a shape any existing
-  construct (default arguments, operator overloads) has exercised; treat it as its own small research/design
-  question rather than assuming it "just works" by analogy.
-- **The real-library validation target is a genuine open gap**, not a solved problem: Kettle's own existing
-  four-library showcase set (Arrow, http4k, kotlinx-datetime, OkHttp) does not include a library with a real
-  `suspend fun` surface. Whoever scopes phases for this milestone needs to either (a) identify a new real,
-  unmodified target library with genuine `suspend` usage (Room and Retrofit-adapter-shaped APIs are the most
-  representative, well-documented real-world patterns found in this research), or (b) build a small, honestly-
-  labeled vendored fixture — consistent with this project's own stated preference for real-library validation
-  over synthetic examples where feasible, but the milestone context doesn't currently name a candidate.
+- **Shared-root-cause pairing (BOUNDS-01 + BOUNDS-02 method-level):** Both are the SAME `JvmErasure`
+  forwarder-erasure bug wearing two different type-signature shapes (intersection bound vs. self-bound). A
+  single erasure-mechanism fix plausibly closes both — sequence them as one phase/theme, not two, and measure
+  BOTH real triggers (a purpose-built intersection-bound fixture AND a real `.sorted()`/`maxOf` call) against
+  the same fix before declaring it closed.
+- **BOUNDS-02 class-level is architecturally separate:** its blocker (dotc `[E046]`, needing new pickler
+  machinery) has zero mechanism overlap with the erasure fix above — don't let scheduling convenience (both
+  are "BOUNDS-02") imply they're one unit of work. It is the single highest-risk item in this list.
+- **Two consumer-path items are ports, not exploration:** #8 (inner class of generic outer) and #9 (value
+  class in generic position) both have an ALREADY-WORKING reference implementation on the IR-plugin path
+  (INNER-01, A1FIX-01). The research question for these two is "why does the metadata-frontend/ASM path not
+  reach the same code path," not "how does this construct work" — cheaper and lower-risk than the other
+  items despite touching real generics machinery.
+- **Value-class deep cut and unsigned arithmetic share a foundation but are separable:** VALCLASS-01/02 is the
+  common ancestor, but "implement an interface" (vtable/bridge concern) and "correct unsigned arithmetic"
+  (operator-semantics concern) are orthogonal extensions of it — safe to parallelize across two different
+  phases/plans without contention.
 
-## MVP Definition
+## MVP Definition (Within This Milestone's Non-Coroutines Scope)
 
-### Launch With (Level 1, this milestone)
+### Close First (highest real-world leverage per unit of risk)
 
-- [ ] `isSuspend` detection in both front-ends — the root-cause fix, everything else depends on it
-- [ ] Top-level/member `suspend fun` → `Continuation[T]` `using` param + `T | COROUTINE_SUSPENDED` return —
-      the base mapping every other shape composes with
-- [ ] Suspend extension functions — real, common shape, low incremental cost once the base mapping exists
-- [ ] Suspend functions on classes/interfaces called (not implemented) by Scala — the dominant real-world
-      shape (Room/Retrofit-style)
-- [ ] `kettle-runtime`: real `Continuation[T]`/`COROUTINE_SUSPENDED` bindings
-- [ ] `kettle-runtime`: `Future`-based adapter with correct 2-path return handling, primitive unboxing, and
-      dual exception-path propagation — without this the raw ABI mapping is technically correct but not
-      actually usable
-- [ ] Real end-to-end proof on both the "did not suspend" and "did suspend, resumed later" paths, real JVM —
-      the milestone's own explicit acceptance bar; needs a real-or-fixture target library decision first
+- [ ] BOUNDS-02 method-level erasure residual — closes kotlin-stdlib's own `sorted()`/`maxOf`/`minOf` family,
+  the single most ubiquitous real trigger in this entire list
+- [ ] Nested-plain-class `val` accessor-name gap — lowest complexity, isolated, unblocks any nested-class-
+  with-properties consumption silently failing today
+- [ ] Value class implementing an interface (starting with `Comparable`, covering `kotlin.time.Duration`) —
+  real stdlib type, high real-world frequency, natural first deep-cut sub-case since `Comparable` is also
+  BOUNDS-02's own bound target (shared test fixtures possible)
 
-### Add After Validation (if Level 1 proves solid)
+### Close Next (real but requires the above as foundation, or path-parity ports)
 
-- [ ] Overloaded suspend/non-suspend pairs — likely fine given the JVM ABI already disambiguates, but treat as
-      its own explicit test/verification pass rather than assumed
-- [ ] Auto-generated `Future`-returning convenience wrapper per derived suspend method (vs. manual adapter
-      invocation) — pure ergonomics, not required for "usable"
-- [ ] Configurable `ExecutionContext` on the runtime adapter
+- [ ] `kotlin.Result<T>` (generic/nullable/Any-underlying value class) — pairs naturally with the coroutines
+  workstream this milestone also includes (shared `kettle-runtime` surface)
+- [ ] Default args on abstract members — direct, low-novelty extension of an existing, well-understood
+  mechanism
+- [ ] Value class in generic position / `APPLIEDtpt` (consumer path) and inner class of generic outer
+  (consumer path) — both are IR-path-parity ports with an existing reference implementation to copy from
+- [ ] Unsigned-arithmetic correctness semantics
 
-### Future Consideration (explicitly deferred, tracked separately, not this milestone)
+### Defer Within Scope, Sequence Last (real but higher risk or lower urgency)
 
-- [ ] Full `kotlinx-coroutines` primitives (`CoroutineScope`, `launch`/`async`, structured concurrency,
-      cancellation, dispatchers) — already named as a separate future milestone in PROJECT.md
-- [ ] `Flow<T>` support — a materially larger, separate cold-stream mapping problem
-- [ ] Scala constructing suspend-lambda values to pass into Kotlin higher-order APIs — reverse-direction
-      problem, not addressed by this milestone's design
-- [ ] Scala implementing/overriding Kotlin `suspend fun` interface members for Kotlin to call back into —
-      also reverse-direction, needs its own CPS-compatible-override design
+- [ ] BOUNDS-01 runtime round-trip — genuinely rare real trigger; do after the shared BOUNDS-02 method-level
+  fix since they likely resolve together
+- [ ] `PermittedSubclasses` consumption — capture side already done, but zero currently-known real trigger;
+  low cost, low urgency, fine to slot wherever convenient
+- [ ] BOUNDS-02 class-level F-bound — highest-risk single item (new pickler capability required); budget it
+  its own dedicated phase, don't bundle with anything else
+- [ ] DELIVER-02 Zinc granularity proof — a measurement spike, not a build task; can run independently of
+  everything else and doesn't block any other item
 
 ## Feature Prioritization Matrix
 
 | Feature | User Value | Implementation Cost | Priority |
 |---------|------------|----------------------|----------|
-| `isSuspend` detection (both front-ends) | HIGH | LOW | P1 |
-| Base `suspend fun` → Continuation/union mapping | HIGH | MEDIUM | P1 |
-| Suspend extension functions | HIGH | LOW-MEDIUM | P1 |
-| Suspend member functions (class/interface, called) | HIGH | LOW-MEDIUM | P1 |
-| `kettle-runtime` type bindings | HIGH | LOW | P1 |
-| `kettle-runtime` `Future` adapter (2-path + exceptions) | HIGH | MEDIUM | P1 |
-| Real end-to-end proof (+ target-library decision) | HIGH | MEDIUM (mostly validation effort + finding/building a target) | P1 |
-| Overloaded suspend/non-suspend pairs | MEDIUM | LOW-MEDIUM | P2 |
-| Auto-generated `Future` wrapper convenience surface | MEDIUM | MEDIUM | P2 |
-| Configurable `ExecutionContext` | LOW-MEDIUM | LOW | P3 |
-| Suspend-lambda-as-parameter mapping | LOW (explicitly deferred) | HIGH | P3 / deferred |
-| Scala-implements-Kotlin-suspend-interface | LOW (explicitly deferred) | HIGH | P3 / deferred |
+| BOUNDS-02 method-level erasure | HIGH | MEDIUM | P1 |
+| Nested-class `val` accessor-name gap | MEDIUM | LOW | P1 |
+| Value class implementing interface (`Comparable`/`Duration`) | HIGH | MEDIUM-HIGH | P1 |
+| `kotlin.Result<T>` value class | MEDIUM-HIGH | HIGH | P2 |
+| Default args on abstract members | MEDIUM | MEDIUM | P2 |
+| Value class in generic position (consumer path) | MEDIUM | MEDIUM | P2 |
+| Inner class of generic outer (consumer path) | LOW-MEDIUM | MEDIUM | P2 |
+| Unsigned-arithmetic correctness | MEDIUM | MEDIUM | P2 |
+| BOUNDS-01 runtime round-trip | LOW | HIGH | P3 |
+| `PermittedSubclasses` consumption | LOW | LOW-MEDIUM | P3 |
+| BOUNDS-02 class-level F-bound | LOW-MEDIUM | HIGH | P3 |
+| DELIVER-02 Zinc granularity proof | LOW (internal rigor) | LOW | P3 |
 
-**Priority key:**
-- P1: Must have — this is the milestone's actual deliverable
-- P2: Should have if time allows, doesn't block "usable" bar
-- P3: Explicitly deferred / future milestone
+**Priority key:** P1: closes a gap real, unmodified Kotlin library code plausibly hits today. P2: real but
+needs P1 groundwork or is a lower-frequency real trigger. P3: rare real trigger, high cost, or (DELIVER-02)
+not a fidelity feature at all — sequence for schedule convenience, not urgency.
+
+## Candidate Real-Library Validation Targets (Beyond Arrow/http4k/kotlinx-datetime/OkHttp)
+
+| Item | Candidate | Confidence | Why |
+|------|-----------|------------|-----|
+| BOUNDS-02 method-level | **kotlin-stdlib itself** (`Iterable<T>.sorted()`, `maxOf`, `minOf`, `coerceIn`) | HIGH | Confirmed exact signature `fun <T : Comparable<T>> Iterable<T>.sorted(): List<T>` on kotlinlang.org; transitively exercised by nearly every existing example already, no new dependency needed |
+| Value class implementing interface | **`kotlin.time.Duration`** (stdlib, `@JvmInline value class … : Comparable<Duration>`) | HIGH | Confirmed via JetBrains/kotlin source (`Duration.kt`) and kotlinlang.org API docs; zero new dependency, and Duration is already commonly returned by Ktor/coroutines-adjacent APIs |
+| `kotlin.Result<T>` | **stdlib `runCatching { … }` / any suspend-fun caller already in `kettle-runtime`'s v1.7 surface** | HIGH | `Result<T>`'s wire contract IS the coroutine `Continuation.resumeWith` contract this project already ships against; no new library needed, reuse existing suspend fixtures |
+| Value class in generic position / typed IDs | **A purpose-built fixture modeled on the "typed ID" idiom** (no single canonical published library found; the pattern is a coding convention, not a specific library's public API) | MEDIUM | Multiple independent sources (Lord Codes, DDD-in-Kotlin writeups) confirm the idiom is widespread, but it's per-project convention, not centralized in one dependency — a fixture is more representative than any one real jar |
+| Unsigned-arithmetic correctness | **`kotlinx-io`'s `CRC32Sink`** (real `UInt` xor/shift/`UIntArray`-table checksum implementation) | MEDIUM | Found via web search describing kotlinx-io's CRC32 support using UInt operations; recommend direct verification of the current `kotlinx-io` source/version before committing it as a phase's acceptance target, since this wasn't fetched from primary source |
+| Unsigned-arithmetic correctness (alternate) | **`com.ionspin.kotlin:bignum`** (arbitrary-precision arithmetic, internally `UIntArray`/`ULong`-based, public API converts from/to `UInt`/`ULong`) | MEDIUM | Confirmed via GitHub README/changelog: uses `ULong`/`UInt` inline classes heavily and exposes `fromULong()`/`fromUInt()`; good candidate for exercising boxed unsigned arithmetic in generic/collection contexts, though its top-level arithmetic operators are on `BigInteger`/`BigDecimal`, not raw `UInt`/`ULong` themselves — verify the specific call sites that hit `UInt`/`ULong` operators directly before locking it in |
+| BOUNDS-01 (all-interface intersection bound) | None found — no confirmed real published library exposes an all-interface multiple-bound generic in its public API | LOW | Searched specifically; only found the Java `Collections.max`-style shape, which has a class bound (`Object`), not "all-interface." Recommend a purpose-built fixture as the primary target rather than searching further. |
+| BOUNDS-02 class-level F-bound (CRTP builder) | None found in the Kotlin ecosystem specifically (CRGP/F-bounded builder pattern is well-documented for Java/Log4j, not confirmed for a real published Kotlin library) | LOW | The pattern is real and named, but idiomatic Kotlin tends to favor other builder styles (DSL-with-lambda-receivers) over Java-style CRTP builders; a purpose-built fixture is the honest choice here |
+| `PermittedSubclasses` consumption | None of this project's own current validation libraries (Arrow, http4k, kotlinx-datetime, OkHttp) trigger it; no other major library confirmed to default to `jvmTarget>=17` | LOW | Confirmed via search: default `jvmTarget` when unset is 1.8; most published libraries target 1.8/11 for compatibility. Recommend a purpose-built fixture explicitly compiled with `jvmTarget=17` |
+| Inner class of generic outer (consumer path) | None found as a clean, named external target; Kotlin's own stdlib collection/iterator types are compiler-intrinsic, not useful as an external consumer-path trigger | LOW | Recommend reusing/adapting INNER-01's original v1.1 Phase 13 fixture shape rather than hunting for a real library |
+| Default args on abstract members | No specific named real library confirmed, but the shape (optional-parameter SPI/listener interface methods) is a common enough Kotlin idiom that almost any plugin-style library is plausible; not independently verified against a specific real jar | LOW-MEDIUM | Treat as a fixture-first item; if time allows, spot-check whether Arrow or http4k (already in-repo) happen to expose any interface method with a default parameter as a bonus real-world data point |
 
 ## Sources
 
-- [Coroutines under the hood — kt.academy](https://kt.academy/article/cc-under-the-hood) — MEDIUM confidence,
-  cross-checked against JetBrains compiler-team documentation below
-- [JetBrains/kotlin `coroutines-codegen.md` — official compiler backend documentation](https://github.com/JetBrains/kotlin/blob/master/compiler/backend/src/org/jetbrains/kotlin/codegen/coroutines/coroutines-codegen.md)
-  — HIGH confidence, authoritative source for the `Continuation`/`COROUTINE_SUSPENDED` compiled-signature
-  transform
-- [How does suspension work in Kotlin coroutines? — kt.academy](https://kt.academy/article/cc-suspension) —
-  MEDIUM confidence
-- [`suspendCoroutine` — official kotlinlang.org stdlib API docs](https://kotlinlang.org/api/latest/jvm/stdlib/kotlin.coroutines/suspend-coroutine.html)
-  — HIGH confidence, official docs
-- [Support suspend get/set of properties — KT-15555, JetBrains YouTrack](https://youtrack.jetbrains.com/issue/KT-15555/Support-suspend-get-set-of-properties)
-  — HIGH confidence, confirms suspend properties are a real, still-unshipped feature request, not an
-  existing language construct
-- [Support getValue/setValue suspend operators — KT-27871, JetBrains YouTrack](https://youtrack.jetbrains.com/issue/KT-27871)
-  — HIGH confidence, confirms suspend operator overloads also don't exist yet
-- [Calling Kotlin Suspending Functions from Java — Baeldung on Kotlin](https://www.baeldung.com/kotlin/suspend-functions-from-java)
-  — MEDIUM-HIGH confidence; directly analogous problem to `kettle-runtime`'s `Future` adapter (custom
-  `Continuation` → completable future pattern), same "resumeWith on success/failure, check against the
-  suspended sentinel" shape Kettle needs
-- Room DAO / Retrofit / Ktor suspend-fun usage patterns — MEDIUM confidence, WebSearch-verified against
-  widely-known, representative real-world coroutine-first Kotlin libraries (Android's official Room
-  documentation shape, Retrofit's documented coroutine adapter usage)
-- `.planning/research/unsupported-construct-triage.md` (this repo) — Bucket D1 (`SUSPEND_FUNCTION`/
-  `FUTURE-03`), the project's own prior internal analysis this research builds on directly
-- `.planning/PROJECT.md` (this repo) — Current Milestone v1.7 scope decision, CTXREC-01/EXT-01/02 existing
-  mechanisms cited as reuse targets
-- `examples/consumer-showcase/` directory listing (this repo) — confirms the real-library validation style
-  Kettle uses, and surfaces the gap that none of its 4 current libraries exercise `suspend fun`
+- [Kotlin `Iterable<T>.sorted()` API docs](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.collections/sorted.html) — confirms `fun <T : Comparable<T>>` F-bound shape (BOUNDS-02 method-level real trigger)
+- [`kotlin.time.Duration` API docs](https://kotlinlang.org/api/latest/jvm/stdlib/kotlin.time/-duration/) and [source](https://github.com/JetBrains/kotlin/blob/master/libraries/stdlib/src/kotlin/time/Duration.kt) — confirms `@JvmInline value class … : Comparable<Duration>`
+- [Kotlin unsigned integer types docs](https://kotlinlang.org/docs/unsigned-integer-types.html) and [UInt.kt](https://github.com/JetBrains/kotlin/blob/master/libraries/stdlib/unsigned/src/kotlin/UInt.kt)/[ULong.kt](https://github.com/JetBrains/kotlin/blob/master/libraries/stdlib/unsigned/src/kotlin/ULong.kt) sources
+- [kotlin-multiplatform-bignum GitHub](https://github.com/ionspin/kotlin-multiplatform-bignum) — unsigned-heavy arbitrary-precision arithmetic library candidate
+- [Kotlin interfaces documentation](https://kotlinlang.org/docs/interfaces.html) — `DefaultImpls`/JVM-8-default-method mechanism for interface default args
+- [JEP 409: Sealed Classes](https://openjdk.org/jeps/409) and [KEEP sealed-interface-freedom proposal](https://github.com/Kotlin/KEEP/blob/master/proposals/sealed-interface-freedom.md) — `PermittedSubclasses` JVM attribute semantics and Kotlin's own plan to recognize it
+- [Kotlin Gradle project configuration docs](https://kotlinlang.org/docs/gradle-configure-project.html) — confirms default `jvmTarget` (1.8 when unset)
+- Curiously Recurring Generic Pattern / F-bounded polymorphism discussion threads (Kotlin Discussions forum, Wikipedia CRTP article) — confirms the pattern's real-but-Java-leaning usage profile
+- Typed-ID / value-class DDD idiom writeups (Lord Codes "Enforcing type safety of IDs in Kotlin"; multiple independent Medium/dev.to DDD-in-Kotlin articles) — confirms `List<ValueClassId>` as a widespread real pattern
+- `.planning/PROJECT.md` (this repository) — full "Deferred to v2" backlog text, root-cause descriptions, and prior-milestone precedent for each item (primary source for all "expected behavior" framing above)
 
 ---
-*Feature research for: Kettle v1.7 — Kotlin `suspend fun` Level-1 ABI support*
-*Researched: 2026-09-23*
+*Feature research for: Kettle v2.0 "Deferred-to-v2 Closure" milestone — non-coroutines backlog*
+*Researched: 2026-09-27*
