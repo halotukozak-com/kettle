@@ -1,406 +1,587 @@
-# Architecture Research: Suspend-Function ABI Mapping in Kettle
+# Architecture Research: v2.0 Deferred-to-v2 Closure
 
-**Domain:** Kotlin-to-Scala-3-TASTY compiler/toolchain — adding `suspend fun` support to an existing
-two-front-end, shared-IR pipeline
-**Researched:** 2026-09-23
-**Confidence:** HIGH for integration points and the IR-vs-bytecode asymmetry (grounded in real file:line
-citations and the official Kotlin language spec); MEDIUM for the trailing-`using`-clause TASTY shape and
-long-term CPS-ABI stability (flagged explicitly below, needs phase-specific spike).
+**Domain:** Integration-point mapping for the v2.0 backlog against Kettle's existing module architecture
+(Kotlin→Scala-3-TASTY compiler, 3 generation paths, 4 delivery layers)
+**Researched:** 2026-09-27
+**Confidence:** HIGH for every item backed by a read source file/line (all except COROUTINES-01, SCALACLI-02,
+METALS-01, DELIVER-02's own proof-shape, which are necessarily forward-looking design calls — marked MEDIUM)
 
-## Standard Architecture
+## Method
 
-### System Overview (suspend-relevant slice only)
+Every claim below is grounded in a real file read this session, not inferred from `PROJECT.md` prose alone.
+Exact paths and line numbers are cited so the roadmapper/phase-planner can jump straight to the integration
+point. `PROJECT.md`'s own "Deferred to v2" section groups items by user-facing theme; this document regroups
+them by which module(s) they actually touch, since that is what determines safe build order.
+
+## System Overview (current, pre-v2.0)
 
 ```
-┌────────────────────────────┐   ┌───────────────────────────────────┐
-│ kettle-compiler-plugin      │   │ kettle-metadata-frontend            │
-│ IrGenerationExtension       │   │ (@Metadata + ASM, no source)        │
-│ runs AFTER Fir2Ir, BEFORE   │   │ KmFunction (logical/declared shape) │
-│ JVM lowering — sees the     │   │  + ClassNode/ASM (real compiled     │
-│ ORIGINAL logical signature, │   │    bytecode, available separately)  │
-│ no Continuation param yet   │   │                                     │
-│ IrModuleExtractor           │   │ MetadataMemberExtractor             │
-│  .extractFunction()         │   │  .extractFunction()                 │
-│  L368-407                   │   │  L70-124                            │
-└──────────────┬───────────────┘   └───────────────┬─────────────────────┘
-               │  isSuspend flag read here            │  isSuspend flag read here
-               └─────────────────┬─────────────────────┘
-                                  ▼
-                     KFunctionDecl (kettle-model)
-                     NEW: isSuspend: Boolean = false
-                     returnType stays the LOGICAL T (unchanged)
-                                  ▼
-                     KotlinToScala3Mapper (kettle-mapper)
-                     NEW branch: when isSuspend, synthesize
-                       - trailing using-param Continuation[T]
-                       - union return type T | COROUTINE_SUSPENDED
-                                  ▼
-                     Scala3DefDef (kettle-model, scala3 shapes)
-                     NEW: Scala3TypeRef union-type shape (does not exist yet)
-                     contextParams reused, BUT positioned trailing (new)
-                                  ▼
-                     Scala3TreePickler (kettle-tasty-emitter)
-                     NEW pickler branch: ORtype-shaped return,
-                     trailing-clause using param
-                                  ▼
-                ┌─────────────────┴─────────────────┐
-                ▼                                     ▼
-   TastyAttributionPass (post-compile,          kettle-runtime (NEW module)
-   real .class files exist for BOTH paths)      Continuation[T] bound to real
-   RuntimeBackingPass: NEW forwarder kind         kotlin.coroutines.Continuation,
-   places Continuation arg in the REAL LAST      real COROUTINE_SUSPENDED sentinel,
-   JVM parameter slot kotlinc's own backend      Future-based convenience adapter
-   actually produced (verified via ASM here,
-   not assumed)
+┌──────────────────────────── GENERATION (3 paths) ─────────────────────────────┐
+│  Path 1: kettle-compiler-plugin  (Kotlin IR, full compiler access)            │
+│  Path 2: kettle-metadata-frontend (ASM + kotlin-metadata-jvm, no kotlinc)     │
+│  Path 3: Scala 2 → TASTY (NOT STARTED, out of v2.0 scope)                     │
+└────────────────────┬───────────────────────────┬──────────────────────────────┘
+                      │ both produce              │
+                      ▼                           ▼
+              kettle-model (pure-Kotlin IR, checkModelPurity-guarded)
+                      │
+                      ▼
+              kettle-mapper (KotlinToScala3Mapper.kt, JvmErasure.kt, Scala3TypeMapping.kt,
+                              CaseClassSynthesis.kt, EnumSynthesis.kt, SealedHierarchySynthesis.kt)
+                      │
+                      ▼
+              kettle-tasty-emitter (Scala3TreePickler.kt, RuntimeBackingSpec.kt, JvmDescriptors.kt,
+                                     TastyFileWriter, TastyAttributionPass)
+                      │
+                      ▼
+              kettle-consumer (ConsumerMain, DerivedJarAssembler) — headless CLI, path-2-only
+                      │
+┌─────────────────────┴──────────────────── DELIVERY (4 layers) ────────────────────────────┐
+│  kettle-gradle-plugin (KettleDerivedJarTransform, artifact transform)                      │
+│  kettle-sbt-plugin (KettleClasspathOverride.scala, managedClasspath override)             │
+│  kettle-mill-plugin (KettleClasspathOverride.scala, compileClasspath/runClasspath target) │
+│  scala-cli: no native layer — documented export→sbt/mill redirect only                    │
+│  shared: kettle-consumer-support (KotlinJarClassifier, DerivedJarCache) — every non-Gradle │
+│          layer delegates classification/caching here, never reimplements it               │
+└──────────────────────────────────────────────────────────────────────────────────────────┘
+
+  SEPARATE, v1.7-added, zero-dependency runtime bridge (ships on CONSUMERS' classpath, not build-time):
+              kettle-runtime (Continuation.scala, CoroutineSuspended.scala, FutureContinuation.scala)
+              — guarded by checkRuntimePurity (kettle-runtime/build.gradle.kts): forbids
+                "kotlinx-coroutines" on ANY of its 4 classpaths + forbids ANY project() dependency.
 ```
 
-### Component Responsibilities
+## Per-Item Integration Analysis
 
-| Component | Responsibility (suspend-relevant) | Real location |
-|-----------|-----------------------------------|----------------|
-| `IrModuleExtractor.extractFunction` | Read `IrSimpleFunction.isSuspend` off the PRE-lowering IR; everything else (params/return type) is already the logical, non-CPS shape | `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:368-407` |
-| `MetadataMemberExtractor.extractFunction` | Read `KmFunction.isSuspend` off metadata; already imports the sibling `kotlin.metadata.isOperator` at L12/L118 for the exact same pattern | `kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataMemberExtractor.kt:70-124` |
-| `JvmSignatureFacts.kt` | Already exposes `KmFunction.erasedDescriptor()` off `KmFunction.signature` — the REAL, post-CPS-transform JVM descriptor, unused today for suspend but structurally the metadata path's existing bridge to ground truth | `kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/JvmSignatureFacts.kt:16-18` |
-| `KFunctionDecl` | Carries the shared IR; needs exactly ONE new field, `isSuspend: Boolean = false` | `kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt:141-211` |
-| `KotlinToScala3Mapper` (function-mapping region) | Decides the SCALA-FACING shape: synthesizes the `Continuation[T]` context param and the union return type from `isSuspend` + the already-extracted logical `returnType` — no new source fact needed beyond the flag | `kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt:~1140-1230` (existing `contextParams` construction) |
-| `Scala3DefDef.contextParams` | Existing leading-`using`-clause mechanism (CTXREC-01); reusable for the PARAM shape but NOT for position — see Asymmetry section | `kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt:228-376` |
-| `Scala3TypeRef` | Has NO union/`OrType` representation today — confirmed by reading the whole type: only named-ref, type-param-ref, or owner-qualified nested ref | `kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt:33-96` |
-| `Scala3TreePickler` | Existing GIVEN-flagged-PARAM machinery for `using` clauses is real but structurally LEADING-only per its own doc comment (`[<contextParams> [SPLITCLAUSE]] [<receiverParam>]`) | `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt:353-419` |
-| `RuntimeBackingPass` / `.kettle-backing` sidecar mechanism | Already bridges divergence between Kettle's pickled/Scala-facing parameter order and the REAL JVM call order for other constructs (`DEFAULT_FORWARD`, `CASE_CLASS`, `OPERATOR_ALIAS`, vararg disambiguation) — the natural home for a new suspend forwarder kind | `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingPass.kt:1-120+` |
-| `TastyAttributionPass` | Confirms in its own doc comment that it runs AFTER full kotlinc compilation — "the compiler plugin's `IrGenerationExtension` fires before bytecode generation, so a class file kotlinc is about to write cannot be patched from there" — meaning real post-CPS-transform bytecode IS available to Kettle later, on BOTH paths, just not at extraction time | `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/TastyAttributionPass.kt:1-29` |
-| `kettle-runtime` (NEW) | Bridge library the FINAL Scala consumer links against at compile+run time — real `Continuation[T]`/`COROUTINE_SUSPENDED` bound to the real Kotlin stdlib types, plus a `Future`-based adapter | does not exist yet — see below |
+### 1. COROUTINES-01 — full kotlinx-coroutines support
 
-## Where `isSuspend` Detection Belongs
+**The purity-guard question, answered directly:** `kettle-runtime/build.gradle.kts`'s `checkRuntimePurity`
+task (read in full this session) scans exactly 4 classpaths (`compileClasspath`, `runtimeClasspath`,
+`testCompileClasspath`, `testRuntimeClasspath`) belonging to **`:kettle-runtime` itself**, and fails the
+build if any resolved artifact name contains `"kotlinx-coroutines"` OR if any `ProjectDependency` appears on
+those classpaths. This is a **one-directional, module-local constraint**: it says nothing about what may
+depend *on* `kettle-runtime`. A new sibling module that itself has `kotlinx-coroutines-core` on its own
+classpath and separately declares `implementation(project(":kettle-runtime"))` does not trip this guard at
+all — the guard only ever inspects its own module's 4 configurations.
 
-- **Compiler-plugin path:** add `isSuspend = function.isSuspend` to the `KFunctionDecl(...)` construction
-  in `IrModuleExtractor.extractFunction` (`kettle-compiler-plugin/.../IrModuleExtractor.kt:385-406`). One
-  line. `IrSimpleFunction.isSuspend` is a real property on the pre-lowering IR node; nothing else in that
-  function needs to change — `returnType`/`valueParameters` are already read from the logical, non-CPS
-  shape and that is exactly what Kettle wants to keep as the "T" in `Continuation[T]`.
-- **Metadata path:** add `isSuspend = fn.isSuspend` to the `KFunctionDecl(...)` construction in
-  `MetadataMemberExtractor.extractFunction` (`kettle-metadata-frontend/.../MetadataMemberExtractor.kt:96-120`).
-  `kotlin.metadata.isSuspend` is a real extension property on `KmFunction`, confirmed by reading
-  `kotlin/metadata/Attributes.kt:272` inside the project's own pinned
-  `kotlin-metadata-jvm-2.4.0-sources.jar` (`~/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/
-  kotlin-metadata-jvm/2.4.0/.../kotlin-metadata-jvm-2.4.0-sources.jar`) — structurally identical to the
-  `isOperator` extension already imported and used one line below it in the same file (`isOperator =
-  fn.isOperator`, L118). Same one-line pattern.
+**Recommendation: a new, separate module — `kettle-coroutines-runtime`** (or similar name) — NOT a
+relaxation of `kettle-runtime`'s guard.
 
-Both extractors need NO other structural change — no new parameter-kind handling, no descriptor reading.
-`KFunctionDecl.returnType` for a suspend function is ALREADY the correct logical `T` on both paths today
-(neither front-end currently reads the CPS-transformed descriptor at all — confirmed: `IrModuleExtractor`
-never touches ASM/bytecode by construction, and `MetadataMemberExtractor` never calls
-`JvmSignatureFacts.erasedDescriptor()`).
+- `kettle-runtime` stays byte-unchanged and untouched by v2.0's coroutines work. Its whole design point
+  (stated in its own KDoc and in `PROJECT.md`'s Key Decisions table) is that it ships onto every consumer's
+  runtime classpath even when that consumer never touches coroutines — reconsidering the guard to admit
+  `kotlinx-coroutines-core` would force that dependency onto every existing `suspend fun`-only consumer,
+  which is exactly the regression the guard exists to prevent, and would contradict a shipped, audited,
+  Key-Decisions-table architectural commitment ("held through the whole milestone, guard never tripped by
+  any of Phases 51-55").
+- `kettle-coroutines-runtime` is added as its own new Gradle subproject (new `include(...)` line in
+  `settings.gradle.kts`, new `kettle-coroutines-runtime/build.gradle.kts`), Scala-only like `kettle-runtime`,
+  depending on BOTH `kettle-runtime` (reuses `Continuation[T]`/`COROUTINE_SUSPENDED` bindings and the
+  `FutureContinuation` CPS-adapter pattern as the template for a `Job`/`Deferred`/`Flow`-shaped adapter) and
+  a real `kotlinx-coroutines-core` artifact (needed to give Scala real, not reimplemented, `CoroutineScope`/
+  `Job`/`Deferred`/`Flow` bindings — the same "bind to the real type via `MethodHandles`/real Kotlin classes,
+  never reimplement" precedent `kettle-runtime` itself set for `Continuation`).
+- Consumers who only use plain `suspend fun` (v1.7's scope) never pull in `kotlinx-coroutines-core` — it
+  arrives only when a derived facade actually needs `kettle-coroutines-runtime` on the classpath, i.e. when
+  the delivery layer detects the consumed jar itself depends on `kotlinx-coroutines-core` (already
+  detectable via each delivery layer's existing dependency-graph walk).
 
-## `KFunctionDecl` Needs Exactly One New Field
+**Where else this touches, beyond the runtime module (three separate layers, sequence matters — see Build
+Order):**
+- **Extraction/mapper fidelity for `kotlinx-coroutines-core`'s OWN API surface.** `kotlinx-coroutines-core`
+  is itself a plain, already-published Kotlin jar with `@Metadata` — the *existing* consumer-side path
+  (`kettle-metadata-frontend` + `kettle-mapper` + `kettle-tasty-emitter`, unchanged) can already, in
+  principle, derive TASTY for its `CoroutineScope`/`Job`/`Deferred`/`Flow`/`FlowCollector` interfaces the
+  same way it derives Arrow/http4k/OkHttp today — no new generation module needed. What IS new: `launch`/
+  `async`/`Flow`'s builder functions take a `suspend CoroutineScope.() -> T` LAMBDA parameter (a
+  suspend-function-typed argument, not a suspend function ITSELF) — v1.7's SUSPEND-01..08 work covered
+  suspend function/method DECLARATIONS, never a function TYPE parameter shaped this way. This is new
+  `kettle-mapper`/`kettle-tasty-emitter` mapping work (a new `Scala3TypeRef` shape for a suspend function
+  type, likely erasing to `kotlin.jvm.functions.Function2<CoroutineScope, Continuation<T>, Any?>` per the
+  same real-compiled-ABI research SUSPEND-02 already did) — genuinely new fidelity surface, not just a
+  bridge, and the highest-uncertainty piece of this whole item.
+- **Delivery — no changes needed.** Every existing delivery layer (`kettle-gradle-plugin`,
+  `kettle-sbt-plugin`, `kettle-mill-plugin`) already substitutes any Kotlin jar carrying `@Metadata` found on
+  the classpath, `kotlinx-coroutines-core` included, without modification.
 
-```kotlin
-data class KFunctionDecl(
-    ...
-    val isSuspend: Boolean = false,   // NEW
-)
-```
+**Confidence:** MEDIUM overall (the purity-guard resolution itself is HIGH — read directly off the guard's
+source; the suspend-lambda-as-parameter mapping need is a reasoned inference from SUSPEND-02's precedent,
+not yet spiked).
 
-Defaulted `false` so every existing call site (hand-built fixtures, both extractors before this milestone's
-patch) compiles unchanged — matching the project's own established convention for every other additive flag
-on this type (`isOperator`, `hasDefault`, etc.).
+### 2. SCALACLI-02 — scala-cli native wrapper
 
-**Do NOT** add a `Continuation` parameter or a union-return-type field to `KFunctionDecl` itself. The
-source-model IR should stay a language-neutral FACT ("this Kotlin declaration is suspend"), not a
-Scala-target SHAPE decision. The shape decision — "represent as a trailing `using Continuation[T]` param and
-a `T | COROUTINE_SUSPENDED` return" — is exactly the kind of decision the mapper already owns for every
-comparable case (value-class erasure, default-argument bridging, vararg `T*` translation all live in
-`KotlinToScala3Mapper`/`Scala3TypeMapping`, never in the extractors or in `KFunctionDecl` itself).
+**No code touched, no new architectural angle found.** `PROJECT.md`'s Out-of-Scope section states this
+plainly: v1.3's TSPIKE research (`26-SPIKE-VERDICT.md`) established scala-cli has **no post-resolution
+extension point at all** — an architectural fact about scala-cli itself, not a gap in Kettle's own design
+that a different module shape could route around. Nothing in this session's reading of Kettle's own delivery
+layers (`kettle-gradle-plugin`/`kettle-sbt-plugin`/`kettle-mill-plugin`, all of which hook their HOST tool's
+own dependency-resolution/pre-step per the project's own stated constraint) suggests scala-cli exposes an
+equivalent hook Kettle simply hasn't found yet — the blocker is on scala-cli's side.
 
-## Does This Reuse CTXREC-01's Context-Parameter Machinery? Partially — With One Real Gap
+**Recommendation:** stays closed for v2.0 unless a fresh scala-cli release genuinely adds an extension
+point (worth one WebSearch-style external check at phase-planning time, given scala-cli ships frequently),
+in which case it would be a wholly new delivery-layer module (`kettle-scalacli-plugin`, mirroring the
+sbt/mill shape) — not a rework of any existing module. Absent that, no phase should be spent here; the
+existing `export --sbt`/`--mill` redirect (SCALACLI-01, already shipped) remains the answer.
 
-**What reuses cleanly:** the GIVEN-flagged-`PARAM` shape itself. `Scala3Param(name, type)` plus a `GIVEN`
-flag byte is exactly what `Continuation[T]` needs — `Scala3TreePickler.kt:401-409` already writes
-`buffer { it.writeByte(TastyFormat.GIVEN()) }` generically for every entry in `contextParams`, with zero
-awareness of what the parameter's TYPE is. A `Scala3TypeRef` for `Continuation` applied to `T` (an ordinary
-generic type reference) is representable today with no new `Scala3TypeRef` capability — `typeArguments` is
-already a plain `List<Scala3TypeRef>`.
+**Confidence:** HIGH (this is a re-confirmation of an already-settled, already-researched verdict, not a new
+finding).
 
-**What does NOT reuse cleanly — position.** Two independently-confirmed facts collide:
+### 3. METALS-01 — Metals/BSP-visible derived symbols
 
-1. Kotlin's real CPS transform (confirmed against the official Kotlin language spec,
-   `kotlinlang.org/spec/asynchronous-programming-with-coroutines.html`, HIGH confidence) appends
-   `Continuation<T>` as the LAST parameter of the compiled method, after every ordinary value parameter, and
-   changes the compiled return type to `kotlin.Any?` with `COROUTINE_SUSPENDED` as a possible runtime value.
-2. Kettle's existing context-parameter machinery is structurally LEADING-only. Both the extractor's own
-   ordering comment ("They precede `extensionReceiver` and `valueParameters` in both IR order and the
-   compiled JVM method descriptor", `KotlinDecls.kt:154`) and the pickler's own documented DEFDEF shape
-   (`DEFDEF <name> <typeParams> [<contextParams> [SPLITCLAUSE]] [<receiverParam>] ...`,
-   `Scala3TreePickler.kt:353-359`) put `contextParams` FIRST, unconditionally.
+**Integration point:** neither `kettle-sbt-plugin` nor `kettle-mill-plugin` currently does anything
+BSP-specific — both only override `managedClasspath`/`compileClasspath`+`runClasspath`
+(`kettle-sbt-plugin/src/main/scala/dev/kettle/sbt/KettleClasspathOverride.scala`,
+`kettle-mill-plugin/src/dev/kettle/mill/KettleClasspathOverride.scala`, both read this session). The real,
+already-flagged risk (`PROJECT.md`) is that sbt's and Mill's BSP export path is computed independently of
+the classpath override each plugin performs — sbt's `bloopInstall`/BSP server export and Mill's own
+`mill.bsp` export may each snapshot dependency info through a DIFFERENT code path than the one
+`KettleClasspathOverride.substitute` patches, so an IDE navigating via BSP could see the ORIGINAL
+plain-Kotlin jar, not the derived one, even though compilation itself is correct.
 
-So "just add `Continuation[T]` to `contextParameters`" is not a correct description of the reuse: it would
-put the `using` clause in the WRONG position relative to Kotlin's real ABI if that same clause list were
-also used to drive the real JVM call. The resolution this research found (see next section) is that Kettle
-does not need the PICKLED clause position and the REAL JVM call order to be the same list at all — it
-already has a proven mechanism for exactly this kind of divergence.
+**What a fix needs, concretely:** a per-tool spike (not a code change yet) measuring whether sbt's own BSP
+export (`sbt bloopInstall` or `sbt --client` BSP mode) reads `externalDependencyClasspath`/`managedClasspath`
+AFTER `KettlePlugin`'s override is applied, or reads dependency resolution reports directly (bypassing the
+override entirely) — and the Mill-side equivalent for `mill.bsp.BSP/install`. If either tool's BSP export
+bypasses the override, the fix is tool-specific (a second, BSP-scoped override hook per tool — there is no
+shared abstraction for this the way `kettle-consumer-support` shares classification/caching, because BSP
+export is a build-tool-internal mechanism neither sbt nor Mill exposes a common API for).
 
-**Concretely for a plan/phase:** either (a) add a genuinely new `Scala3DefDef.trailingContextParam:
-Scala3Param?` (or similar) plus a new, narrow pickler branch that emits a using clause AFTER the ordinary
-`params` clause — new emitter work, small in scope since GIVEN is a per-PARAM flag already, not a
-per-clause-position one, so the existing byte-level encoding likely generalizes; this needs a direct spike
-against real scalac output before locking it in (MEDIUM confidence only) — or (b) keep the `using` clause
-LEADING (zero pickler change, pure CTXREC-01 reuse) and rely entirely on the runtime-backing forwarder to
-reorder the argument at the real call site. Option (b) is lower-risk for the pickler but means the derived
-Scala signature reads `def f(using c: Continuation[Int])(x: String): Int | Suspended` instead of the more
-idiomatic `def f(x: String)(using c: Continuation[Int]): ...` — a real, disclosable UX tradeoff, not a
-technical blocker either way. This is the single highest-value item to spike early (see Build Order).
+**New component:** likely none beyond a new `substitute`-equivalent call site inside each of
+`KettlePlugin.scala`/`KettleModule.scala`, IF the spike finds the override needs to run twice (once for
+compile/runtime classpaths, once for whatever the BSP exporter reads). No new module.
 
-## The Union Return Type Is Genuinely New Work, Not Reuse
+**Confidence:** MEDIUM (the risk statement is HIGH-confidence, sourced from `PROJECT.md`'s own explicit
+flag; the fix shape is a reasoned prediction pending the spike this item still needs).
 
-`Scala3TypeRef` (`kettle-model/.../Scala3Tree.kt:33-96`) has exactly three shapes today: a named top-level
-reference, a type-parameter reference, and an owner-qualified nested reference. There is no union/`OrType`
-variant anywhere in the type. A repo-wide search for `ORtype`/`OrType`/union in `kettle-tasty-emitter`
-returned zero hits. This means:
+### 4. DOCTOR-01 — `kettle doctor`/`--dry-run` diagnostic
 
-- `Scala3TypeRef` (or a new sibling type, e.g. `Scala3OrType(left, right)`) needs a new shape.
-- `Scala3TreePickler` needs a new branch writing whatever TASTY tag Scala 3 uses for a union type at a
-  return-type position — this project's own convention (per the A1 tag-confusion fix in v1.4, Phase 34.1)
-  is to verify the exact tag against real scalac output before committing, not assume from training data.
-  This is a real "needs deeper research" flag for whichever phase implements the return-type half.
-- `COROUTINE_SUSPENDED` itself needs a concrete Scala 3 type to appear on the right side of the union — the
-  natural candidate is a type exposed by the new `kettle-runtime` module (e.g.
-  `dev.kettle.runtime.Suspended` or a re-export of the real sentinel's type), so `kettle-model`/
-  `kettle-mapper` can reference it as an ordinary `Scala3TypeRef` without kettle-model itself depending on
-  `kettle-runtime` — probably via a synthesized `Scala3TypeRef("dev.kettle.runtime", "Suspended")` constant,
-  mirroring how `Scala3TypeRef.MIRROR`/`.PRODUCT` are already hardcoded well-known-type constants in the
-  same file.
+**Integration point: `kettle-consumer-support`** (`kettle-consumer-support/src/main/kotlin/dev/kettle/
+consumer/support/KotlinJarClassifier.kt` and `DerivedJarCache.kt`, both read this session). This module
+already exists FOR EXACTLY this purpose — it is Kettle's one tool-agnostic module, created in v1.3
+specifically to be shared unchanged by every delivery layer (`SHARE-01/02/03`, `PROJECT.md` Key Decisions:
+"jar-classification and cache-key logic ... lives in one new, tool-agnostic module, never copy-pasted per
+tool"). `KotlinJarClassifier` already answers "is this a Kotlin runtime jar to pass through" / "does this
+carry `@Metadata`" — i.e., already computes exactly the per-dependency substitution DECISION `doctor` needs
+to report; `DerivedJarCache.lookup` already answers "would this be a cache hit or a fresh derive."
 
-## Resolving the IR-vs-Bytecode Asymmetry (evidence-based, not hand-waved)
+**What's new:** a `KettleDoctorReport` (or similar) function added to `kettle-consumer-support` that, given a
+classpath + cache root, walks it using the EXISTING `KotlinJarClassifier`/`DerivedJarCache` calls and returns
+a structured "would substitute / would skip / cache hit / cache miss, and why" result — no new classification
+or caching logic, purely a read-only reporting wrapper around what already exists. Each delivery layer then
+gets a thin new entry point that calls this and prints it:
+- `kettle-gradle-plugin`: a new Gradle task (e.g. `kettleDoctor`) alongside the existing
+  `KettleDerivedJarTransform`.
+- `kettle-sbt-plugin`: a new sbt task in `KettlePlugin.scala`, calling the same
+  `KettleClasspathOverride`-adjacent logic in dry-run mode (reusing its existing
+  `KotlinJarClassifier`/`DerivedJarCache` delegation, never re-deriving).
+- `kettle-mill-plugin`: a new Mill target in `KettleModule.scala`, same pattern.
 
-The milestone brief's framing is correct that an asymmetry exists, but the evidence gathered here narrows
-WHERE it actually lives — it is NOT present at the final "does Kettle ever see the real ABI" question, only
-at the EXTRACTION-TIME "what does Kettle assume when building the pickled Scala signature" question.
+This is the textbook case for `kettle-consumer-support`'s own reason for existing — the risk flagged in
+`PROJECT.md` ("needs to work uniformly across ALL delivery layers") is exactly what SHARE-01/02/03 already
+solved for classification/caching; `doctor` is additive reporting on top of that same shared logic, not a
+new cross-cutting mechanism.
 
-**Confirmed facts:**
+**New component:** one new function/class inside `kettle-consumer-support` (not a new module), plus one new
+thin task/target per delivery layer (mirroring how each layer already wires the shared classifier/cache).
 
-1. `IrModuleExtractor` runs inside `IrGenerationExtension.generate`, which fires "after Fir2Ir and BEFORE
-   any JVM lowering" (`KettleIrGenerationExtension.kt:10-13`, the project's own explicit, load-bearing
-   comment). At this point no `.class` file exists at all for this compilation unit — `IrModuleExtractor`
-   has categorically no way to read a real descriptor, confirmed structurally (zero ASM import anywhere in
-   `kettle-compiler-plugin`'s extraction code).
-2. `MetadataMemberExtractor` reads `KmFunction.returnType`/`valueParameters` — Kotlin metadata's own
-   DECLARED/logical surface, which is the SAME pre-transform logical shape the IR path sees (this is
-   `kotlin-metadata-jvm`'s documented contract, not something Kettle controls). So on the "declaration
-   surface" the two front-ends are actually SYMMETRIC, not asymmetric — both see the logical, non-CPS
-   signature.
-3. Where they diverge: the metadata front-end ALSO has `AsmClassFacts`/`ClassNode` (real ASM-parsed
-   bytecode) available in the same pipeline, PLUS `JvmSignatureFacts.erasedDescriptor()` — already reading
-   `KmFunction.signature?.descriptor`, the real compiled descriptor kotlinc's `JvmMethodSignature` records —
-   currently unused for suspend detection but architecturally live and proven (it already backs
-   `jvmMethodName`/`@JvmName` divergence detection at `MetadataMemberExtractor.kt:119`). The IR path has NO
-   equivalent read available at `IrGenerationExtension.generate` time.
-4. **The asymmetry is real, but scoped to extraction time only.** Confirmed by
-   `TastyAttributionPass.kt:16-18`'s own doc comment: "This runs AFTER compilation, which is the whole
-   reason it is a separate component... the compiler plugin's `IrGenerationExtension` fires before bytecode
-   generation, so a class file kotlinc is about to write cannot be patched from there." And
-   `KettleGradlePlugin.kt`'s documented task graph: `compileKotlin -> kettleAttachTastyMain -> classes ->
-   jar` — `TastyAttributionPass` (which runs `RuntimeBackingPass` first, per its own ordering comment) fires
-   strictly AFTER `compileKotlin`, i.e. after kotlinc's OWN JVM backend has already performed the real CPS
-   lowering and written the real, post-transform `.class` file to disk — for BOTH front-ends, since
-   `TastyAttributionPass`/`RuntimeBackingPass` are shared, front-end-agnostic post-compile ASM passes in
-   `kettle-tasty-emitter`.
+**Confidence:** HIGH — grounded directly in the module's own already-shipped design intent and its two real
+source files.
 
-**Conclusion — does the compiler-plugin path need to SYNTHESIZE the post-transform shape?**
+### 5. BOUNDS-01 / BOUNDS-02 — intersection bounds & F-bounds
 
-Yes, but only for the PICKLED TASTY SIGNATURE (built by the mapper from the extracted `isSuspend` flag,
-at a moment before real bytecode exists) — Kettle must hardcode the known, spec-documented CPS rule
-(`Continuation<T>` last param, `Any?` return, `COROUTINE_SUSPENDED` sentinel) at mapping time on BOTH paths,
-because the mapper always runs before RuntimeBackingPass/TastyAttributionPass regardless of front-end.
+Confirmed as ONE shared underlying mechanism split across two exact files, both read this session:
 
-No, for the RUNTIME-BACKING FORWARDER that actually issues the real JVM call — this can and should VERIFY
-against the real compiled descriptor via ASM at `RuntimeBackingPass` time, uniformly on both paths, exactly
-the same way `DEFAULT_FORWARD`/`CASE_CLASS`/`OPERATOR_ALIAS` forwarders already do today. This is the
-concrete mitigation for drift risk: a new `SUSPEND_FORWARD` (or similarly named) `RuntimeBackingKind` should
-read the REAL post-lowering method descriptor off the real `.class` file (via ASM, the same mechanism
-`AsmClassFacts` already uses) rather than trusting the mapper's hardcoded assumption blindly, and should
-FAIL LOUD (a located skip, this project's established convention — "refuse more, ship less") if the real
-descriptor doesn't match the assumed shape (e.g. a future Kotlin version changes the ABI). This converts an
-assumption into a checked invariant with a real, measurable failure mode instead of a silent miscompile —
-consistent with how this project already treats every other backend-assumption risk (the VALCLASS-01
-mangled-name-forwarder mechanism is exactly this same pattern: assume the rule, then verify it against a
-real `.class` scan).
+- **`kettle-mapper/src/main/kotlin/dev/kettle/mapper/JvmErasure.kt`** (and its documented, hand-kept-in-sync
+  duplicate `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt`) — the
+  `descriptorOf` `DeepRecursiveFunction`'s `ref.isTypeParamRef` branch (lines 68-71) erases ANY bounded type
+  parameter to its FIRST bound's own raw erasure via `typeParamBounds[ref.simpleName]`, or to
+  `Ljava/lang/Object;` if unbounded — this is Kettle's own choice, independent of what dotc's `erasedGlb`
+  would compute for a MULTIPLE-interface-bound case. `overloadKey` (line 104) is the only current consumer.
+- **`kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt`**'s `mapTypeParam` — its
+  `FBOUNDED_METHOD_TYPE_PARAMETER` guard was ALREADY narrowed in v1.5 Phase 37 (confirmed via
+  `37-06-SUMMARY.md`, read this session) from "any self-referencing method type param" to "self-referencing
+  AND `remainingBounds.size > 1`" — i.e., the SINGLE-bound F-bound case (`fun <T : Comparable<T>> maxOf`) is
+  **already shipped** (Phase 37/FBOUND-01). What remains refused, confirmed by that same summary's own
+  rationale comment, is exactly the MULTI-bound case: "the real remaining divergence (`erasedGlb`'s
+  lexicographic tie-break vs Kotlin's first-bound erasure)." **This IS BOUNDS-01's own "all-interface
+  intersection-bound" case** — they are the same erasure-divergence mechanism, one at the class level
+  (BOUNDS-01) and one at the method level (BOUNDS-02's remaining half), not two separate bugs.
+- **`kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt`**'s
+  `classLevelTypeParam` (line 988) — writes a class-level `TYPEPARAM`'s `TYPEBOUNDS` via a direct `typeRef`
+  call. For `class Sorter<T : Comparable<T>>`, this self-references `T` inside its own upper bound; A1's
+  fix (Phase 34.1) resolved the earlier tag-confusion (`MatchError: 162`) but UNMASKED a genuine dotc
+  `[E046]` "Cyclic reference while unpickling definition" (confirmed reproducing IDENTICALLY on Scala 3.9.0,
+  `.planning/research/unsupported-construct-triage.md` § A9, read this session) — this needs a
+  `TYPEREFsymbol` + prefix-writer capability `classLevelTypeParam` does not currently have (a self-reference
+  needs to be written as a genuine back-reference to the type parameter's own not-yet-fully-resolved symbol,
+  not eagerly resolved via a fresh `typeRef` call the way an ordinary bound is).
 
-**Drift risk assessment:** the CPS transform rule (append `Continuation<T>` last, erase return to `Any?`,
-`COROUTINE_SUSPENDED` sentinel) has been stable and documented in the official Kotlin language spec since
-Kotlin's coroutines went stable (1.3) through the current K2 backend — MEDIUM-HIGH confidence this is a
-durable contract, not an implementation accident, because it is part of the public, cross-implementation
-ABI (`kotlinx-coroutines` itself, and every JVM-interop caller, depends on this exact shape). One forward
-risk surfaced during this research and worth flagging for later, NOT in Level-1 scope: KEEP-0443 proposes a
-`CoroutineContext` context parameter addition to suspend functions in a future Kotlin version — if adopted,
-it would add a second synthesized parameter alongside `Continuation<T>`, which the checked-forwarder design
-above would catch (a descriptor mismatch) rather than silently miscompile.
+**Build-order dependency, explicitly confirmed:** BOUNDS-02's class-level `[E046]` blocker (the
+`Scala3TreePickler.classLevelTypeParam` fix) is **architecturally independent** of BOUNDS-01/BOUNDS-02's
+method-level erasure residual (`JvmErasure.descriptorOf` + `mapTypeParam`'s multi-bound guard) — one is a
+pickler-emission-time TASTY-shape bug (dotc can't UNPICKLE it), the other is a forwarder-erasure DESIGN
+choice (dotc and kotlinc erase multi-bound generics differently, and Kettle's forwarder must pick one). They
+do NOT block each other and can be split into two separate phases/plans. However, both live in the
+`kettle-mapper`↔`kettle-tasty-emitter` boundary and both need the SAME kind of real-scalac ground-truth
+measurement (what does dotc's own `erasedGlb` actually compute, byte-for-byte, for a two-interface-bound
+case) before either is implemented — a single shared research/spike plan measuring both is reasonable, even
+if the two fixes land in separate phases.
 
-## `kettle-runtime`: Shape, Location, and Dependency Graph
+**New component:** none — both are contained fixes inside three already-identified, already-open-for-editing
+files. No new module.
 
-**It is NOT like `kettle-consumer-support`.** Read in full: `kettle-consumer-support` is explicitly designed
-to have "ZERO project-internal dependencies and, critically, ZERO build-tool API dependencies" (its own
-`build.gradle.kts` comment) — it is pure `java.util.zip`/`java.nio.file`/`java.security` code, consumed by
-Kettle's OWN delivery-layer BUILD PLUGINS (`kettle-gradle-plugin`, `kettle-sbt-plugin`, `kettle-mill-plugin`)
-at BUILD TIME, never by end-user application code, and never depends on Kotlin or Scala runtime types at
-all. `kettle-runtime` is architecturally the opposite: it must be a library the FINAL SCALA 3 APPLICATION
-links against and calls at RUNTIME, and it must depend on the real `kotlin-stdlib` (for the real
-`kotlin.coroutines.Continuation`/`COROUTINE_SUSPENDED`) and be itself compiled/published for Scala 3
-consumption (Scala sources, or a thin Scala facade over the Kotlin stdlib types, needs to be resolvable from
-`scalac`/sbt/Mill/Gradle the same way any ordinary library dependency is).
+**Confidence:** HIGH for all three integration points (each backed by a direct file read); MEDIUM for the
+exact shape of the eventual fix (both need a real-dotc-behavior spike first, per this project's own "measured
+not assumed" discipline — no fix should be attempted before that measurement, mirroring the Phase 37
+precedent).
 
-The closer real precedent in this codebase is NOT any existing module — none of the 10 current modules
-(`kettle-util`, `kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-metadata-frontend`,
-`kettle-compiler-plugin`, `kettle-consumer`, `kettle-consumer-support`, `kettle-gradle-plugin`,
-`kettle-testkit`, per `settings.gradle.kts:35-46`) ships code meant to be LINKED BY THE GENERATED OUTPUT
-ITSELF. Every existing module operates on Kettle's own build/derivation pipeline; none is a runtime
-dependency of the Scala code Kettle emits. `kettle-runtime` is a new architectural category for this
-project: a genuine "shim/adapter library" published as an ordinary Maven/ivy artifact that a downstream
-Scala 3 project must add as `libraryDependencies += ...` (or Gradle/Mill equivalent) alongside the derived
-jar — closer in spirit to how `kotlinx-coroutines-core` itself is an ordinary runtime dependency, not a
-build-tool integration.
+### 6. Value-class deep-cut & unsigned-arithmetic semantics
 
-**Recommended module contents (kettle-runtime):**
-- A thin type binding `Continuation[T]` — very likely NOT a fresh Scala trait but a direct type alias/import
-  of `kotlin.coroutines.Continuation` (Kotlin stdlib classes are directly usable from Scala 3 — Kettle's
-  whole reason to exist is that a derived facade already assumes Kotlin JVM classes are callable from
-  Scala). This keeps the runtime module from re-implementing anything; it exists to give Scala callers an
-  ergonomic import path and possibly a Scala-idiomatic constructor (`Continuation.apply(onResult: Try[T] =>
-  Unit)` or similar), not to reimplement the interface.
-- `COROUTINE_SUSPENDED` bound to the real `kotlin.coroutines.intrinsics.CoroutineSingletons.COROUTINE_SUSPENDED`
-  (or the equivalent public accessor Kotlin stdlib exposes) — needs a real verification spike (see Build
-  Order) to confirm the exact public JVM-visible accessor for this sentinel, since it is normally reached
-  in Kotlin source via a compiler intrinsic, not a plain field read.
-- A `Future`-based convenience adapter: `def callSuspend[T](f: Continuation[T] => (T | Suspended)): Future[T]`
-  or similar — implements a real `Continuation[T]` whose `resumeWith` completes a `Promise[T]`, letting a
-  Scala caller invoke a derived suspend facade without hand-writing a `Continuation` themselves. This is
-  pure new Scala (or cross-compiled) code with no existing precedent in the codebase to reuse.
-- Build shape: a normal `kettle-runtime` Gradle module added to `settings.gradle.kts`, BUT unlike every
-  other module it should be built as SCALA 3 source (or built with the Kotlin plugin and cross-published —
-  less idiomatic since its public API is meant to be ergonomic Scala 3, e.g. using union types itself for
-  `COROUTINE_SUSPENDED` matching). Recommend a `scala` (not `kotlin`) Gradle plugin for this one module,
-  depending on `kotlin-stdlib` as an ordinary `implementation`/`api` dependency — this is a real precedent
-  break from every other module (all 10 are Kotlin), and should be called out explicitly as a new build
-  pattern in whichever phase creates it.
-- It must NOT depend on `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` — it is consumed by END-USER
-  Scala code, never by Kettle's own derivation pipeline. The dependency direction is: derived TASTY
-  (produced by Kettle) REFERENCES `dev.kettle.runtime.*` type names (via `Scala3TypeRef`), and the end
-  user's own build resolves `kettle-runtime` as an ordinary library dependency alongside the derived jar —
-  Kettle itself (the `kettle-mapper`/`kettle-tasty-emitter` modules) only needs to know the PACKAGE/CLASS
-  NAMES of `kettle-runtime`'s public types (to build `Scala3TypeRef` constants pointing at them), not an
-  actual Gradle `implementation(project(":kettle-runtime"))` dependency. This mirrors how `Scala3TypeRef.MIRROR`
-  etc. already reference `scala.deriving.Mirror` by name only, with zero build dependency on that Scala
-  stdlib class.
+**Integration point: `kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt`** — every
+value-class-shape refusal (generic/nullable/`Any` position ~line 653-663 and ~1332-1340, vararg-of-value-class
+~1250, value-class+default-param ~1281-1286, suspend+value-class compounding ~1314-1319) is a
+`refuseAndAbortIfUnrepresentable`/`refuseAndAbort` call **inside this single shared mapper file** — confirmed
+this session by direct grep, not inferred. This means the value-class deep-cut is **shared-mapper work,
+reached identically by BOTH the compiler-plugin path and the consumer path** — it is NOT front-end-specific
+despite `PROJECT.md` bundling it near consumer-path items in the backlog prose (that prose describes where
+gaps were FOUND, not where the fix lives). Any deep-cut fix (nested value class, interface-implementing value
+class, non-primitive underlying type, `kotlin.Result`) needs to walk this same `valueClassMangledHost`
+tracking already present in the function and extend the existing mangled-name-forwarder mechanism
+(`RuntimeBackingSpec.kt` in `kettle-tasty-emitter`, the "erase-everywhere" mechanism from v1.1 Phase 17,
+confirmed still the frozen design choice per `PROJECT.md`'s Key Decisions table) rather than introducing a
+second value-class representation.
 
-## Suggested Build Order
+**Unsigned-arithmetic semantics** rides the exact same VALCLASS-01/02 mechanism (per `PROJECT.md`: "rides
+VALCLASS-01's mechanism unchanged") — fixing correct `+`/`-`/comparison (not just round-trip) means emitting
+real operator forwarders for `UInt`/`ULong`/etc. the same way ordinary `operator fun` forwarders are already
+emitted (`KotlinToScala3Mapper.kt`'s existing `isOperator`/`operatorAlias` machinery, same file, confirmed
+present at line ~1454). This is additive forwarder generation, not new architecture.
 
-1. **Spike: verify the real compiled ABI shape and the `COROUTINE_SUSPENDED` accessor** against a real,
-   minimal `suspend fun` compiled with the project's pinned kotlinc, read via `javap`/ASM — exactly the
-   project's own established "measured, not assumed" discipline (used for VALCLASS-01, the A1 TASTY tag
-   fix, GENINFER-01, etc.). This settles: (a) is `Continuation<T>` really always the trailing JVM param for
-   every suspend shape Level-1 cares about (plain function, extension function, member function,
-   suspend-with-default-params); (b) what is the real, stable, public JVM accessor for
-   `COROUTINE_SUSPENDED`; (c) confirm `KmFunction.isSuspend`/`erasedDescriptor()` actually report what's
-   expected on the metadata path, differentially against the same fixture. This should run BEFORE writing
-   any extractor/mapper code — it de-risks steps 2-5 rather than discovering a wrong assumption after they're
-   built.
-2. **`KFunctionDecl.isSuspend` + both extractors** (the two one-line changes above) — trivially testable in
-   isolation via each front-end's own existing extraction unit tests, no dependency on anything else in this
-   list. Differential-equivalence testing (the project's own existing EXTRACT-01 harness, which already
-   proves the two front-ends converge on the same `KModule`) is the natural place to also assert both paths
-   now agree on `isSuspend`.
-3. **`kettle-runtime` module skeleton** — can be built and unit-tested completely independently of the
-   mapper/pickler work (it's a standalone library with no Kettle-pipeline dependency), so it does not block
-   step 2 and can run in parallel. Needs step 1's `COROUTINE_SUSPENDED`-accessor finding first, though — a
-   real dependency, not merely a nice-to-have order.
-4. **Mapper: union return type + `Scala3TypeRef` union shape** — this is the highest-uncertainty new work
-   (no existing TASTY tag precedent in this codebase) and should be spiked with a hand-written `.tasty` +
-   real scalac round-trip BEFORE wiring it into `KotlinToScala3Mapper`, exactly like the A1 tag-confusion fix
-   was diagnosed via direct TASTY-byte inspection in v1.4. Depends on step 3 only for the `Suspended`
-   right-hand type's fully-qualified name (a string constant), not a build dependency.
-5. **Mapper + pickler: `Continuation[T]` using-clause positioning** — depends on step 4's `Scala3TypeRef`
-   shape work being settled (need a concrete way to reference `kettle-runtime`'s `Continuation` type) and on
-   resolving the leading-vs-trailing clause question above. This is the second highest-uncertainty item;
-   consider spiking positioning independently of the union-return-type spike since they are orthogonal
-   TASTY questions (param-clause shape vs. return-type shape).
-6. **`RuntimeBackingPass`: new suspend forwarder kind** — depends on steps 4 and 5 being locked (needs to
-   know the exact pickled signature it's bridging FROM) and on step 1's real-descriptor findings (needs to
-   know the exact real signature it's bridging TO). This is where the IR-vs-bytecode asymmetry gets its
-   concrete mitigation: read the real post-lowering descriptor via ASM here and fail loud on mismatch,
-   rather than trust the mapper's assumption blindly.
-7. **End-to-end proof** — a real `suspend fun` (or small vendored set) derived, compiled, and called from
-   real Scala 3 code via `kettle-runtime`, on a real JVM, exercising both the "did not suspend" and "did
-   suspend, resumed later" paths — this is the milestone's own stated acceptance bar and necessarily last,
-   since it depends on every prior step.
+**New component:** none. Both items are contained kettle-mapper + kettle-tasty-emitter fixes.
 
-Steps 2 and 3 can run in parallel with each other. Step 1 blocks everything else and should be a short,
-dedicated spike phase, not folded into a construction phase — consistent with this project's own established
-pattern (CSPIKE-01, TSPIKE-01/02, GENINFER-01 were all separately-scoped measurement phases before
-construction).
+**Confidence:** HIGH (all locations directly read).
 
-## Anti-Patterns to Avoid
+### 7. Default args on abstract members
 
-### Anti-Pattern 1: Reading the real compiled descriptor at extraction time on the compiler-plugin path
+**Integration point:** `kettle-mapper` (function/parameter mapping, same neighborhood as the existing
+`DEFARG-01/02/03` work from v1.1 Phase 14, which shipped concrete-member defaults only) plus
+`kettle-tasty-emitter`'s `RuntimeBackingSpec.kt`/default-forwarder machinery (`buildDefaultForwarder`,
+referenced in the companion-forwarder code read this session at `RuntimeBackingSpec.kt` ~line 979). An
+abstract member has NO method body to synthesize a `$default$N` bridge from (Kotlin's own convention puts
+the default VALUE computation in the calling convention's synthetic bridge on a CONCRETE class, not on the
+abstract declaration) — this needs new logic deciding what an abstract-with-defaults declaration erases to
+when there is no concrete implementation to hang the default-computing bridge off of. Shared-mapper work,
+same class of problem DEFAULTBRIDGE-01 (v1.5 Phase 39) already solved for the concrete case — that phase's
+fix is the direct precedent to extend, not a fresh design.
 
-**What people might do:** try to make `IrModuleExtractor` somehow "peek ahead" at what the JVM backend will
-produce, or delay extraction until after compilation.
-**Why it's wrong:** `IrGenerationExtension.generate` runs inside a single kotlinc invocation, strictly before
-JVM lowering — there is no file to peek at, and restructuring the compiler-plugin hook timing is far outside
-this milestone's scope (and would break the "runs after Fir2Ir and BEFORE any JVM lowering" contract every
-other Kettle feature already depends on).
-**Instead:** hardcode the known, spec-verified CPS rule in the mapper (extraction-time synthesis), and
-verify it post-compile in `RuntimeBackingPass` via ASM, exactly as this research concludes above.
+**New component:** none.
 
-### Anti-Pattern 2: Putting `Continuation[T]`/union-return synthesis logic in `KFunctionDecl` or the extractors
+**Confidence:** MEDIUM (integration point is HIGH-confidence; the exact fix shape needs the DEFAULTBRIDGE-01
+precedent re-read at planning time, not done this session for time reasons).
 
-**What people might do:** add `continuationParam`/`unionReturnType` fields directly to `KFunctionDecl`,
-computed at extraction time.
-**Why it's wrong:** breaks the project's own established layering — `KFunctionDecl` is meant to be a
-language-neutral FACT record ("this function is suspend"), and every comparable target-shape decision
-(value-class erasure, vararg `T*`, default-argument bridging) already lives in `KotlinToScala3Mapper`/
-`Scala3TypeMapping`, not in the extractors. Doing it in the extractor would also mean duplicating the
-Continuation-synthesis logic on BOTH front-ends instead of once in the shared mapper.
-**Instead:** one flag (`isSuspend`) on `KFunctionDecl`, computed identically and trivially on both paths; all
-shape decisions in the mapper, which already runs once, downstream of both front-ends.
+### 8. EXTRACT-02's PermittedSubclasses (captured, unconsumed)
 
-### Anti-Pattern 3: Building any part of kotlinx-coroutines (`CoroutineScope`, `launch`, `Flow`, dispatchers)
+**Integration point:** capture already lives in `kettle-metadata-frontend/src/main/kotlin/dev/kettle/
+metadata/AsmClassFacts.kt` (confirmed this session, line 42's own KDoc: "The `PermittedSubclasses` attribute
+... captured ... never throws"). This is **front-end-specific and consumer-path-only** — the compiler-plugin
+path has full IR access and doesn't need a JVM-attribute-level signal for sealed-hierarchy completeness at
+all, so this genuinely only matters to `kettle-metadata-frontend`. Consuming it would mean cross-referencing
+`AsmClassFacts`'s captured list against `kettle-mapper`'s `SealedHierarchySynthesis.kt` exhaustiveness logic
+— using `PermittedSubclasses` as an authoritative Java-17+-classfile-level completeness check for a sealed
+hierarchy's member set, as a fallback/cross-check when Kotlin's own `@Metadata` sealed-subclass list might be
+incomplete or absent (pre-Java-17 bytecode, per the item's own history: "real Arrow's Java-8 bytecode carries
+no such attribute, so nothing forces consumption").
 
-Explicitly out of scope per the milestone brief and reconfirmed here: none of the integration points above
-require it. `kettle-runtime`'s job is ONLY to make the raw CPS ABI callable from Scala, not to provide a
-concurrency framework.
+**New component:** none — wiring an already-captured fact into an already-existing consumer (
+`SealedHierarchySynthesis.kt`), both already-open files.
+
+**Confidence:** HIGH (capture location directly read); MEDIUM on the exact consumption design (no real
+library case yet identified where `@Metadata` and `PermittedSubclasses` actually disagree — may end up
+being a "prove it can't happen, document it" outcome rather than new code, matching this project's own
+"measured, not forced" precedent, e.g. SPEED-06's NO-GO).
+
+### 9. Nested-plain-class `val` accessor-name gap
+
+**Integration point, confirmed as a genuinely shared-mapper naming choice, NOT a front-end population gap**
+(directly quoting the v1.2 Phase 24 finding re-confirmed this session): `KPropertyDecl.jvmGetterName`
+(`kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt:245`) is populated correctly by
+BOTH front-ends — confirmed the consumer-path population site,
+`kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataMemberExtractor.kt:178`
+(`jvmGetterName = property.getterName()`), reads it faithfully off real Kotlin metadata. The gap is that
+`KotlinToScala3Mapper.kt`'s `KPropertyDecl.map` (line 1494, read this session) threads `jvmGetterName` into
+`Scala3ValDef` but the DOWNSTREAM consumer of that field — the ordinary (non-companion) class-member property
+accessor emission path — does not currently choose the JVM-real getter name (`getName()`) for a NESTED
+class's property the way it apparently does for a TOP-LEVEL one; only `RuntimeBackingSpec.kt`'s
+COMPANION-object value-forwarder path (confirmed reading `jvmGetterName` at lines ~940/966, itself a v1.5
+COMPANION-01/02 addition) currently consumes this field for forwarder-naming purposes. The fix is most likely
+extending that SAME forwarder-emission pattern (an alternate-named forwarder pointing at the same underlying
+declaration, the identical mechanism `jvmMethodName`'s `@JvmName` forwarder already uses at
+`KotlinToScala3Mapper.kt:1481-1483`) to ordinary nested-class properties, not a front-end change.
+
+**New component:** none — extends an already-proven forwarder-emission pattern (used three times already:
+`@JvmName` methods, companion constants, companion factories) to one more case.
+
+**Confidence:** HIGH on WHERE the gap is (re-confirmed against the v1.2 Phase 24 written record + this
+session's own read of the current `jvmGetterName` call sites); MEDIUM on the exact forwarder shape needed
+until a real spike confirms the top-level case's own mechanism to mirror.
+
+### 10. Inner class of a generic outer (previously described as "consumer path")
+
+**Correction to the backlog's own framing, confirmed by direct code read:** the refusal lives in
+`kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt`'s `innerRefusalReason` (line
+247-251): `inner.isOuterGeneric -> "an inner class of a generic outer captures the outer's type parameters,
+which Kettle does not represent..."`. This is **shared-mapper code, reached identically by both generation
+paths** — it was FOUND during v1.2 Phase 24's consumer-path validation work (hence `PROJECT.md`'s "(consumer
+path)" annotation), but the refusal itself is not consumer-path-specific; the compiler-plugin path hits the
+exact same guard for the exact same Kotlin shape. Fixing it means: (1) `kettle-mapper` — `KClassDecl`'s
+inner-class mapping needs to fold the outer's type parameters into the inner class's own class-level
+`TYPEPARAM` list (extending the existing v1.1 Phase 13 INNER-01 "fold outer into inner's primary
+constructor" mechanism to also fold outer TYPE parameters, not just the outer VALUE); (2) `kettle-tasty-
+emitter` — `Scala3TreePickler.kt`'s `classLevelTypeParam` (the SAME function BOUNDS-02's class-level fix
+touches, item 5 above) needs to correctly reference the folded-in outer type parameters from the inner
+class's own type-parameter list.
+
+**Build-order implication:** because this and BOUNDS-02's class-level fix both touch
+`Scala3TreePickler.classLevelTypeParam`, sequencing them in the SAME phase (or immediately adjacent phases
+with a shared regression suite) reduces risk of one fix's golden-byte movement masking the other's — but
+they are not a hard prerequisite of each other; either can land first.
+
+**New component:** none.
+
+**Confidence:** HIGH.
+
+### 11. Value class in a generic position (`List<UserId>`) / `class X : Interface<Concrete>`
+
+Confirmed shared-mapper, same as items 6 and 10: `KotlinToScala3Mapper.kt` lines ~653-663 refuse a value
+class at a generic/`Any`/type-parameter position via `refuseAndAbortIfUnrepresentable`. `class X :
+Interface<Concrete>` is explicitly the A1 family's own `APPLIEDtpt`(162) tag-confusion shape (`PROJECT.md`
+Deferred-to-v2 entry cites this literally) — A1's OWN fix (Phase 34.1) already resolved this tag-selection
+bug at all four then-known call sites (`identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`,
+`selfAwareCtorParamTpt`'s applied branch, `classParentApply`, confirmed via `unsupported-construct-triage.md`
+lines 84-94, read this session). What's flagged as still-deferred here is specifically the CONSUMER-PATH's
+own remaining refusal matching "the pre-existing IR-plugin path's own limits, not a new gap" (`PROJECT.md`) —
+i.e., this item may already be substantially addressed by A1FIX-01/02 and needs a fresh MEASUREMENT (does
+the consumer path's refusal still fire post-A1, or was it already silently subsumed?) before any new code is
+written. This is a strong candidate for a short verification/spike plan rather than an implementation plan.
+
+**New component:** none; likely a verification task, possibly a no-op "already fixed, remove the stale
+refusal" fix.
+
+**Confidence:** MEDIUM — the A1 fix's scope is HIGH-confidence (directly documented), but whether it fully
+subsumes this specific backlog item needs a fresh real-scalac measurement this research did not run.
+
+### 12. DELIVER-02 — Zinc per-file granularity proof
+
+**Integration points, confirmed by direct read:**
+- `kettle-consumer-support/src/main/kotlin/dev/kettle/consumer/support/DerivedJarCache.kt` — cache identity
+  is the triple `(jarContentHash, kettleVersion, scalaVersion)`, keyed on the SHA-256 of the ENTIRE original
+  jar's bytes (`entryFile`, confirmed this session). This is whole-jar granularity by design — a single
+  changed class anywhere in a dependency invalidates and regenerates the WHOLE derived jar as one unit.
+- `kettle-sbt-plugin/src/main/scala/dev/kettle/sbt/KettleClasspathOverride.scala` — `substitute` (read this
+  session) replaces a classpath ENTRY (a whole jar `Attributed[File]`) with the derived jar; sbt/Zinc then
+  sees one opaque classpath jar, same as any ordinary library dependency.
+
+**What the proof actually needs to measure:** NOT a change to Kettle's own cache-key granularity (that
+tradeoff is already the settled, documented, non-blocking v1.2 decision — "the narrower REQUIREMENTS.md
+wording is satisfied," per `PROJECT.md`). The open question is downstream: when a dependency-version bump
+changes ONE class inside the derived jar, does sbt's own Zinc incremental-compilation name-hashing correctly
+recompile only the consumer SOURCE FILES that actually reference the changed class's API (Zinc's own
+class-level API-change tracking, independent of Kettle), or does swapping in a wholly-new derived jar file
+(new SHA-256, new cache entry, per `DerivedJarCache`'s own granularity) cause Zinc to treat the ENTIRE
+dependency as changed and recompile everything transitively touching it regardless of which specific classes
+moved? This is a real-scratch-project measurement (mirroring the TSPIKE-01/02 methodology from v1.3 Phase
+26 — read Zinc's own `inc_compile.zip`/analysis store or `-Yjar-compression-level`-style diagnostics after
+two consecutive builds differing by one derived class) — no Kettle code changes are implied by the
+measurement itself; a positive result closes the item as "verified, no code change needed" (the likely
+outcome, since Zinc's per-file tracking operates on the CONSUMER's compiled `.class` API dependencies, not
+on Kettle's own jar-assembly granularity) and a negative result would need new work in
+`kettle-sbt-plugin` only (finer-grained classpath entries are not a realistic target — jars are the atomic
+unit sbt's classpath model works with).
+
+**New component:** none; a spike/measurement plan, sbt-specific, does not touch Mill or Gradle (Zinc is
+sbt's own incremental compiler; this item's granularity concern per `PROJECT.md` is written specifically
+against "Zinc/Bloop incremental compilation").
+
+**Confidence:** HIGH on integration points; MEDIUM on outcome (a reasoned prediction of the likely spike
+result, not yet measured).
+
+### 13. v1.7 tech debt: `Future.fromSuspend`'s Unit-boxing gap
+
+**Integration point, confirmed exactly:** `kettle-runtime/src/main/scala/dev/kettle/runtime/
+FutureContinuation.scala` (read in full this session) — the `fromSuspend[T]` extension method's fast path,
+`case outcome => continuation.complete(outcome.map(_.asInstanceOf[T]))`, and `resumeWith`'s
+`case value: T @unchecked => complete(Success(value))` both pass through whatever object the underlying
+Kotlin suspend call returns. For a `Unit`-returning Kotlin `suspend fun`, that object is Kotlin's real
+`kotlin.Unit.INSTANCE` singleton, not Scala's `()` — the `asInstanceOf[T]`/pattern match never re-maps it, so
+`Future[Unit]` completes holding the WRONG runtime value (still type-correct at compile time since both are
+`Unit`-typed from Scala's perspective, but a real object-identity/singleton mismatch at runtime).
+
+**The fix, precisely scoped:** a single `if T =:= Unit / value.isInstanceOf[kotlin.Unit] then ()` normalization
+step inserted at the point each of these two call sites hands the value to `complete`/`Success`. This is the
+ONLY file this item touches — no `kettle-mapper`, no `kettle-tasty-emitter` change, since the derived TASTY
+facade's ABI shape itself is already correct (SUSPEND-02 proved this); the bug is purely in this ONE
+Scala-side adapter's own value handling. Zero interaction with any other v2.0 item — fully independent,
+safe to land first or last.
+
+**New component:** none.
+
+**Confidence:** HIGH.
+
+### 14. v1.7 tech debt: `JvmErasure.overloadKey`'s `trailingUsingParam` exclusion
+
+**Integration point, confirmed exactly:** `kettle-mapper/src/main/kotlin/dev/kettle/mapper/JvmErasure.kt`,
+`overloadKey` (line 104-106, read in full this session): `(listOfNotNull(def.receiverParam) +
+def.contextParams + def.params)` — deliberately omits `def.trailingUsingParam` (the field defined at
+`kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt:338`, confirmed this session, set only on
+a suspend-derived `DEFDEF` per line 355's own `require`). The fix is a one-line addition —
+`listOfNotNull(def.receiverParam, def.trailingUsingParam) + def.contextParams + def.params` (or equivalent
+ordering-preserving change) — to the SAME `overloadKey` function BOUNDS-01/02's method-level fix (item 5)
+also touches, but for a DIFFERENT reason (BOUNDS touches `descriptorOf`'s type-parameter-erasure branch;
+this touches `overloadKey`'s own parameter-list assembly) — no actual code overlap, just file-adjacency.
+
+**Build-order implication:** currently confirmed HARMLESS (per `PROJECT.md`: "only consulted by
+`resolveDefaultOverloadCollisions`, and suspend+default is refused earlier unconditionally") — this can land
+in ANY phase, including a pure hygiene/cleanup phase, with zero risk of interacting with COROUTINES-01's own
+new suspend-lambda-parameter mapping (item 1), since that work is additive to `kettle-mapper`'s TYPE-mapping
+side, not to `overloadKey`'s collision-detection side. Recommended to land EARLY and cheaply (same
+file-touch class as item 13), since both are pure debt paydown with no design uncertainty.
+
+**New component:** none.
+
+**Confidence:** HIGH.
+
+## Cross-Cutting Observations for the Roadmapper
+
+### A recurring mis-framing worth correcting before phase-planning
+
+Three backlog items `PROJECT.md` frames as "(consumer path)" — inner class of a generic outer (item 10),
+value class in a generic position (item 11), and implicitly the value-class deep-cut (item 6) — are, per
+this session's direct code reads, **shared-mapper refusals reached identically by both generation paths**.
+They were FOUND during consumer-path validation work (v1.2 Phase 24), not CAUSED by anything
+front-end-specific. This matters for phase scoping: a fix phase for any of these should plan its acceptance
+proof against BOTH the compiler-plugin path (e.g. `examples/feature-showcase`/`arrow-showcase`) and the
+consumer path (e.g. `examples/consumer-showcase`), matching this project's own "measured against both paths
+where the fix is shared" discipline (already the pattern for BOUNDS-01/02, VALCLASS-01/02, A1FIX-01/02) —
+NOT scoped as consumer-path-only work.
+
+### Shared file hotspots across multiple backlog items
+
+| File | Items that touch it |
+|------|---------------------|
+| `kettle-mapper/JvmErasure.kt` | BOUNDS-01/02 (method-level erasure), item 14 (`overloadKey`) |
+| `kettle-mapper/KotlinToScala3Mapper.kt` | BOUNDS-02 (`mapTypeParam`), value-class deep-cut, unsigned arithmetic, default-args-on-abstract, inner-class-of-generic-outer, value-class-in-generic-position |
+| `kettle-tasty-emitter/Scala3TreePickler.kt` (`classLevelTypeParam`) | BOUNDS-02 class-level `[E046]`, inner-class-of-generic-outer's type-param folding |
+| `kettle-tasty-emitter/RuntimeBackingSpec.kt` | default-args-on-abstract, nested-`val`-accessor gap (extending the existing forwarder pattern) |
+
+Two genuine file-level collision risks worth calling out to the phase-planner: `JvmErasure.kt` and
+`KotlinToScala3Mapper.kt` are each touched by 2+ independent items. Landing BOUNDS work and the value-class/
+inner-class work in the SAME phase risks entangled diffs that make golden-byte-movement attribution (this
+project's own established regression-detection method, used at every prior milestone) ambiguous. Prefer
+sequencing them as separate phases even though they share a file, each with its own closing gate, rather than
+folding them together for "efficiency."
+
+### New modules needed across the whole backlog
+
+Exactly ONE new module is needed for the entire v2.0 backlog: **`kettle-coroutines-runtime`**
+(COROUTINES-01's runtime bridge, item 1). Every other item is a fix inside an already-existing module's
+already-open file. This is a notably smaller new-module footprint than v1.7 (which added `kettle-runtime`)
+or v1.5 (which added `kettle-util`) — most of v2.0's backlog is genuinely closing residuals inside the
+existing architecture, not extending it, with COROUTINES-01 as the one deliberate exception the milestone
+brief itself flags as "materially larger... a meaningful slice of a concurrency runtime."
+
+## Suggested Build Order (dependency-driven, for the roadmapper)
+
+Grouped into waves; items within a wave have no ordering dependency on each other and could in principle be
+parallel phases, but the project's own established discipline (never touch a closed phase's frozen boundary
+concurrently, sequential plan execution within a phase) argues for sequential phases even within a wave.
+
+**Wave 0 — pure debt paydown, zero design uncertainty, do first (cheap, de-risks nothing else but costs
+almost nothing):**
+- Item 13 (`Future.fromSuspend` Unit-boxing) — `kettle-runtime` only, fully isolated.
+- Item 14 (`overloadKey`'s `trailingUsingParam` exclusion) — `kettle-mapper` only, fully isolated, confirmed
+  harmless today.
+
+**Wave 1 — required ground-truth spikes, before ANY of Wave 2/3's fixes are attempted (matches this
+project's own "measured, not assumed" discipline — Phase 37's own precedent for exactly this class of bug):**
+- A real-dotc-`erasedGlb` measurement for multi-interface-bound erasure (feeds BOTH BOUNDS-01's class-level
+  case and BOUNDS-02's method-level residual, item 5) — one shared spike, not two.
+- A real-scalac re-measurement of whether A1FIX-01/02 already subsumed item 11's consumer-path refusal
+  (cheap, may close the item with zero new code).
+- METALS-01's sbt/Mill BSP-export-path probe (item 3) — needed before deciding whether a fix is even
+  required.
+- DELIVER-02's Zinc-per-file measurement (item 12) — needed before deciding whether a fix is even required.
+
+**Wave 2 — contained fixes with no cross-item file contention:**
+- Item 8 (EXTRACT-02 PermittedSubclasses consumption) — `kettle-metadata-frontend` + `SealedHierarchySynthesis.kt`, isolated.
+- Item 9 (nested-`val` accessor-name gap) — extends the existing forwarder pattern, isolated once its own
+  small spike (mirroring the top-level case's mechanism) confirms the shape.
+- Item 7 (default args on abstract members) — extends DEFAULTBRIDGE-01's precedent, isolated.
+- DOCTOR-01 (item 4) — additive to `kettle-consumer-support`, zero interaction with any fidelity work.
+
+**Wave 3 — the `JvmErasure`/`KotlinToScala3Mapper`/`Scala3TreePickler` cluster (sequence internally, per the
+File Hotspots note above, even though none is a hard prerequisite of another):**
+- BOUNDS-01 + BOUNDS-02's method-level residual (item 5, erasure half) — consumes Wave 1's `erasedGlb` spike.
+- BOUNDS-02's class-level `[E046]` blocker (item 5, pickler half) — independent of the erasure half; can run
+  before, after, or as a separate phase.
+- Inner-class-of-a-generic-outer (item 10) — shares `classLevelTypeParam` with BOUNDS-02's class-level fix;
+  sequence immediately adjacent to it for shared regression-suite reuse, not necessarily before it.
+- Value-class deep-cut + unsigned-arithmetic semantics (item 6) — same file (`KotlinToScala3Mapper.kt`) as
+  the above but a different code region; safe to run before or after, just not literally concurrently.
+- Value-class-in-generic-position (item 11) — likely a short verification/no-op after Wave 1's spike; land
+  wherever convenient once that spike's result is known.
+
+**Wave 4 — COROUTINES-01 (item 1), scoped LAST given its size and its own dependency on prior waves:**
+- Depends on nothing else being fixed first at the CODE level (kettle-runtime stays untouched; the new
+  `kettle-coroutines-runtime` module is additive), but is the single largest, least-measured item in the
+  backlog (a "meaningful slice of a concurrency runtime," per the milestone's own framing) and should not
+  compete for the same reviewer/context budget as the BOUNDS/value-class cluster in Wave 3, since
+  `launch`/`async`/`Flow`'s suspend-lambda-parameter mapping is itself new fidelity surface that may surface
+  its OWN new generics/erasure residuals (e.g. `Flow<T>`'s own variance, `CoroutineScope`'s own
+  intersection-type receiver shape) that could retroactively depend on Wave 3's bounds work having already
+  landed. Scoping it last, after Wave 3's own erasure/bounds work is settled, reduces the chance of
+  COROUTINES-01 rediscovering and re-fixing the SAME `erasedGlb`-class divergence Wave 3 already closed.
+- SCALACLI-02 (item 2) stays out of the build order entirely — no code work is scoped for v2.0 unless an
+  external scala-cli change is found; treat as a standing "check at milestone start, no phase unless GO."
 
 ## Sources
 
-- `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleIrGenerationExtension.kt` (repo, read in full)
-- `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt` (repo, read in full)
-- `kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataMemberExtractor.kt` (repo, read in full)
-- `kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/JvmSignatureFacts.kt` (repo, read in full)
-- `kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/AsmClassFacts.kt` (repo, read in full)
-- `kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt` (repo, read in full)
-- `kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt` (repo, read lines 1-135)
-- `kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt` (repo, read relevant regions
-  ~600-670, ~1140-1260)
-- `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` (repo, grepped for
-  `contextParams`/`GIVEN`, lines 353-419)
-- `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingPass.kt` (repo, read
-  lines 1-120)
-- `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/TastyAttributionPass.kt` (repo, read
-  lines 1-40)
-- `kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleGradlePlugin.kt` (repo, grepped for task
-  ordering)
-- `kettle-consumer-support/build.gradle.kts` (repo, read in full)
-- `settings.gradle.kts` (repo, read in full)
-- `.planning/PROJECT.md`, "Current Milestone: v1.7" section (repo)
-- `kotlin/metadata/Attributes.kt` inside the project's own pinned `kotlin-metadata-jvm-2.4.0-sources.jar`
-  (`~/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-metadata-jvm/2.4.0/...`), confirming
-  `KmFunction.isSuspend` exists at line 272 — HIGH confidence, read directly from the pinned dependency, not
-  training data
-- [Kotlin language specification — Asynchronous programming with coroutines](https://kotlinlang.org/spec/asynchronous-programming-with-coroutines.html)
-  — official source confirming the CPS transform rule (`Continuation<T>` appended last,
-  return type erased to `kotlin.Any?`, `COROUTINE_SUSPENDED` marker) — HIGH confidence
-- [KEEP-0443: suspend + CoroutineContext context parameter](https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0443-suspend-CoroutineContext-context-parameter.md)
-  — a proposed future Kotlin ABI change flagged as a forward drift risk, NOT in Level-1 scope — MEDIUM
-  confidence (a proposal, not a shipped feature, as of this research)
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/.planning/PROJECT.md` (full read, this session) — milestone
+  brief, backlog items, architecture bullets, Key Decisions table.
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-runtime/build.gradle.kts` (full read) —
+  `checkRuntimePurity` guard mechanics.
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-runtime/src/main/scala/dev/kettle/runtime/
+  FutureContinuation.scala` (full read) — Unit-boxing gap's exact location.
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-mapper/src/main/kotlin/dev/kettle/mapper/
+  JvmErasure.kt` (full read) — `descriptorOf`, `overloadKey`.
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-mapper/src/main/kotlin/dev/kettle/mapper/
+  KotlinToScala3Mapper.kt` (targeted reads: lines 225-270, 640-670, 1170-1350, 1450-1510) —
+  `innerRefusalReason`, value-class refusals, `jvmMethodName`/`@JvmName` forwarder pattern, `KPropertyDecl.map`.
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/
+  pickle/Scala3TreePickler.kt` (targeted read: lines 980-1020) — `classLevelTypeParam`.
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/
+  classfile/RuntimeBackingSpec.kt` (targeted read: lines 930-980) — `jvmGetterName` consumer sites.
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-model/src/main/kotlin/dev/kettle/model/intermediate/
+  KotlinDecls.kt` and `kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt` (targeted reads) —
+  `jvmGetterName`, `trailingUsingParam` field definitions.
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/
+  AsmClassFacts.kt` and `MetadataMemberExtractor.kt` (targeted reads) — `PermittedSubclasses` capture,
+  `jvmGetterName` population.
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-consumer-support/src/main/kotlin/dev/kettle/consumer/
+  support/DerivedJarCache.kt` (full read) — cache-key granularity.
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-sbt-plugin/src/main/scala/dev/kettle/sbt/
+  KettleClasspathOverride.scala` (targeted read) — sbt substitution mechanism.
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/settings.gradle.kts` — module inclusion list (confirms
+  `kettle-sbt-plugin`/`kettle-mill-plugin` are separate, non-Gradle-included builds).
+- `.planning/research/unsupported-construct-triage.md` §§ A1, A6, A7, A9, A10 (targeted read) — BOUNDS-02
+  class-level `[E046]` history, A1 fix scope, remaining erasure divergence.
+- `.planning/milestones/v1.5-phases/37-lens-f-bound-erasure-fixes/37-06-SUMMARY.md` (targeted read) —
+  FBOUND-01's exact narrowing (single-bound shipped, multi-bound still refused), confirming BOUNDS-01/02's
+  remaining scope.
+- `.planning/milestones/v1.2-phases/24-arrow-plain-jar-validation-+-v1.1-fidelity-reach/24-06-SUMMARY.md`,
+  `24-REACH-LEDGER.md` (targeted read) — nested-`val`-accessor gap's own "frozen shared-mapper/emitter
+  choice, not a front-end gap" finding, re-confirmed against this session's own code read.
 
 ---
-*Architecture research for: Kettle v1.7 Suspend Function Support*
-*Researched: 2026-09-23*
+*Architecture research for: Kettle v2.0 Deferred-to-v2 Closure*
+*Researched: 2026-09-27*

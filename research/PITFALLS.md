@@ -1,428 +1,563 @@
-# Pitfalls Research: Kotlin Suspend-Function ABI Support (v1.7)
+# Pitfalls Research — v2.0 "Deferred-to-v2 Closure"
 
-**Domain:** Adding `suspend fun` / CPS-ABI mapping to Kettle's two-front-end (Kotlin-IR compiler plugin +
-consumer-side metadata/ASM reader) → shared `kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` pipeline,
-plus a new `kettle-runtime` bridge module.
-**Researched:** 2026-09-23
-**Confidence:** MEDIUM-HIGH overall — the JVM/CPS ABI facts are HIGH confidence (JetBrains's own
-`coroutines-codegen.md` internal doc, `kotlinlang.org` API docs, real `TastyFormat.scala` bytes read
-from this machine's own cached `tasty-core_3` sources jar, and this project's own source code read
-directly). The *architectural risk analysis* connecting those facts to Kettle's specific two-front-end
-shape is this researcher's own synthesis — MEDIUM confidence, flagged per-item below, and every synthesis
-item names the concrete ground-truth measurement that would raise it to HIGH before implementation.
+**Domain:** Kotlin→Scala-3-TASTY compiler (Kettle) — closing a 15-item backlog deferred across v1.1-v1.7
+**Researched:** 2026-09-27
+**Confidence:** HIGH for items grounded in Kettle's own measured findings (BOUNDS-01/02, value-class,
+default-args, EXTRACT-02, nested-`val`, inner-class, Zinc, v1.7 tech debt); MEDIUM-HIGH for COROUTINES-01
+(established kotlinx-coroutines/JVM prior art, no Kettle-specific measurement exists yet); MEDIUM for the
+E046/TASTY self-referential-encoding mechanism (corroborated by upstream dotty issues, exact fix shape
+unverified until a real spike). Every "Critical Pitfall" below is anchored either to a real Kettle
+`unsupported-construct-triage.md`/`PROJECT.md` finding (cited by ID) or to a specific external
+issue/doc (cited by URL) — none is generic "watch out for bugs" advice.
 
 ## Critical Pitfalls
 
-### Pitfall 1: Assuming ABI shape varies with tail-call optimization or "does this function ever suspend"
+### Pitfall 1: COROUTINES-01 — treating `Job`/structured concurrency as an ABI-mapping problem (it isn't)
 
 **What goes wrong:**
-An implementer builds detection logic (in the IR front-end, the metadata front-end, or the mapper) that
-tries to determine whether a given `suspend fun` "really" suspends or is tail-call-optimized, and lets that
-determination change the EMITTED Scala 3 signature — e.g. skipping the `Continuation` parameter or using a
-plain (non-union) return type for functions that "provably never suspend."
+v1.7 succeeded because plain `suspend fun` really is just an ABI-mapping problem: a compiled `suspend fun`
+is an ordinary static/virtual method taking `Continuation[T]` and returning `T | COROUTINE_SUSPENDED` — no
+runtime state machine needed on Kettle's side, just a faithful facade + `kettle-runtime`'s adapter. Teams
+that carry this same mental model into `launch`/`async`/`CoroutineScope` assume the same "facade + thin
+adapter" shape will work for the whole coroutines primitive set. It won't: `Job` is a live, mutable,
+*stateful* parent-child tree (`CoroutineContext[Job]`, `SupervisorJob`, `children`, `cancel(cause)`,
+`join()`) that kotlinx-coroutines' own dispatcher machinery walks at runtime — there is no "just forward the
+call to kotlinc's compiled bytecode" shortcut here, because the thing being bridged is a *long-lived runtime
+object graph*, not a single method call.
 
 **Why it happens:**
-Kotlin's own backend genuinely DOES two different things internally for tail-call-optimized suspend
-functions (no continuation class, no state machine, near-zero-cost dispatch) vs. state-machine ones — it's
-natural to assume this internal difference leaks into the external, callable JVM signature, especially
-right after this project's own A1 tag-confusion family taught the lesson "the same source construct can
-pickle differently depending on position."
+The project's own precedent (BODY-01/02: "method bodies emitted as body-less DEFDEF, runtime dispatches to
+kotlinc's own compiled bytecode") and v1.7's SUSPEND-06/07 both trained the team to reach for "thin
+Scala-visible facade over real Kotlin bytecode" as the default mechanism. That pattern is correct for a
+single suspend call; it silently fails to cover cancellation propagating from a Scala-side cancel of a
+derived `Job` facade into still-running Kotlin-side children, because nothing in a facade-only design
+subscribes Scala call sites into the real `Job`'s cancellation graph — the facade would only ever forward
+the *initial* call, not participate in the tree afterward.
 
 **How to avoid:**
-It does NOT leak. JetBrains's own `coroutines-codegen.md` states this explicitly: "no difference in
-external method signatures between functions that provably never suspend versus those that do... the
-bytecode signature remains consistent." EVERY suspend function — tail-call-optimized or not, ultimately
-synchronous or not — compiles to `fun f(..., $completion: Continuation<T>): Any?` at the JVM boundary. Apply
-ONE mechanical transformation rule (append `Continuation[T]` as the last parameter, erase return to
-`T | COROUTINE_SUSPENDED`) unconditionally to every `isSuspend` declaration; do not special-case based on
-suspend-point analysis. This matches the milestone's own "Level 1... mapped mechanically" scope framing —
-the mechanical-mapping choice is *correct*, not a simplification to later revisit.
+Before any phase plan is written, spike a minimal round-trip: derive a facade for `CoroutineScope.launch {
+delay(...) }`, cancel the returned `Job` from Scala code, and assert (real JVM execution, not a typecheck)
+that the child coroutine's own cancellation-check point (e.g. `delay`) actually throws
+`CancellationException` and stops — exactly the same "measured, not assumed" discipline v1.2's CSPIKE-01
+and v1.5's TSPIKE-01/02 already established as this project's own norm. Explicitly scope COROUTINES-01 in
+the roadmap as "expose real `kotlinx-coroutines` runtime objects through Scala-callable facades" (the
+runtime objects already implement the Job tree correctly; Kettle need not reimplement it), not "reimplement
+coroutine semantics" — the risk is scope-creep into building a second concurrency runtime.
 
 **Warning signs:**
-Any code path that inspects a suspend function's *body* (call graph, suspension-point analysis, tail-call
-detection) to decide the *signature* to emit is over-engineering against a distinction that provably does
-not exist at the ABI level.
+Any plan draft that describes `launch`/`async` as "just another suspend-shaped forwarder"; any design that
+does not mention `CoroutineContext.Element`/`Job` as first-class Scala-visible types; a spike that only
+compiles but is never executed against a real cancellation scenario.
 
-**Phase to address:** Ground-truth research/spike phase, before any mapper code is written — a single
-written verdict line ("ABI shape is suspend-point-shape-invariant, confirmed by both a synchronous-fast-path
-and a real-suspend fixture compiling to byte-identical descriptors") is enough to close this permanently, in
-the same style as this project's own `*-VERDICT.md` convention.
+**Phase to address:**
+Ground-truth spike, first phase of the coroutines theme — before any construct-specific mapper/emitter work,
+mirroring CSPIKE-01/TSPIKE-01's precedent of measuring the foundation before building on it.
 
 ---
 
-### Pitfall 2: Treating "which Kotlin compiler version" as the real ABI-drift risk surface
+### Pitfall 2: COROUTINES-01 — `CancellationException` swallowed by generic error-handling paths
 
 **What goes wrong:**
-Effort goes into defending against subtle Continuation-position/return-type drift across Kotlin 1.9.25 →
-2.4.0 (this project's own real tested matrix), when the actual historical breaking change in this exact
-ABI shape happened *outside* that range and has a different, easily-detectable signature.
+kotlinx-coroutines models cancellation *as an exception* (`CancellationException`) that must be allowed to
+propagate unchanged through every intermediate frame; catching it generically (`catch (e: Throwable)` /
+`catch (e: Exception)`) and not rethrowing breaks the whole cancellation tree silently — no crash, no test
+failure, just a coroutine that keeps running after its scope was cancelled. This is documented as a
+top-tier, real-world production bug class in the kotlinx-coroutines ecosystem itself (see Sources).
 
 **Why it happens:**
-"ABI drift across compiler versions" sounds like a spectrum-of-subtle-differences problem, prompting
-version-range-conditional logic in the mapper. The real history is closer to a step function.
+`kettle-runtime`'s existing `FutureContinuation`/`Future.fromSuspend` adapter (Phase 50) already has a
+"distinguish did-not-suspend vs. did-suspend, propagate failure on both paths" contract (SUSPEND-07) — a
+plausible, easy mistake when extending this adapter to `Job`/`Deferred` is to route `Job.cancel(cause)`
+through the *same* generic failure-propagation path used for ordinary suspend-function exceptions, which
+would surface cancellation as an ordinary Scala-visible failure (or, worse, get caught by a
+`Future`-combinator's `recover`/`transform` block expecting to swallow errors) instead of the
+structured-concurrency-specific "quiet, expected, don't log as an error" semantics kotlinx-coroutines gives
+it.
 
 **How to avoid:**
-The one confirmed, real breaking change in this ABI's history is the "experimental coroutines" era
-(`kotlin.coroutines.experimental.*`, Kotlin 1.1–1.2, opt-in `-Xcoroutines=enable`) vs. "release coroutines"
-(`kotlin.coroutines.*`, stable since 1.3, experimental support dropped entirely in 1.6). That's a full
-PACKAGE rename, not a subtle shape change. Coroutines are listed among Kotlin's stable, backward-compatible
-components since 1.3 — inside this project's actual 1.9.25–2.4.0 matrix, the core
-`(..., Continuation<T>): Any?` shape is HIGH-confidence stable. The one thing genuinely worth a defensive
-check: when either front-end reads a `Continuation`-typed reference (IR type or `@Metadata`/ASM-read
-descriptor), verify its package is `kotlin.coroutines.Continuation`, not
-`kotlin.coroutines.experimental.Continuation` — if the latter ever appears (an ancient dependency, or a
-`.klib`/multiplatform artifact somehow in scope), REFUSE with a located diagnostic rather than silently
-emitting a broken facade. Don't build compiler-*version*-range conditionals; build a package-*identity*
-guard instead, which is cheap and catches the one real historical break directly.
+Any Scala-visible `Try`/`Future`-shaped wrapper Kettle emits over `Deferred<T>`/`Job` must special-case
+`CancellationException` (and its Kotlin-side `also rethrow` convention) distinctly from ordinary failure,
+matching kotlinx-coroutines' own `Job.invokeOnCompletion`/`CompletionHandler` cause-classification rather
+than inventing a new one. Write the fixture so cancellation-during-await is a first-class test case, not an
+afterthought discovered later (unlike the Unit-boxing gap, which shipped three times across Phases 53/54/55
+before being flagged as tech debt — the same *class* of "adapter edge case missed because the happy-path
+fixture didn't exercise it" mistake this project has already paid for once).
 
-**Warning signs:** Any `if (kotlinVersion >= X)` branching around suspend-function mapping is a smell — the
-real invariant to check is the Continuation type's fully-qualified name, not a version number.
+**Warning signs:**
+A fixture suite with suspend-success and suspend-failure cases but no suspend-*cancelled* case; any adapter
+code with a single `catch`/`recoverWith` branch handling both ordinary exceptions and cancellation.
 
-**Phase to address:** Front-end detection phase (wiring `isSuspend`) — add the package-identity guard
-alongside the `isSuspend` read itself, as a one-line refuse-with-diagnostic, not a separate phase.
+**Phase to address:**
+Construct-specific implementation phase for `Job`/`Deferred`/`CoroutineScope`, verified by a dedicated
+cancellation-path fixture (not folded into the general "does it call through" happy-path test).
 
 ---
 
-### Pitfall 3: Assuming either front-end observes the real, post-transform compiled ABI "for free"
+### Pitfall 3: COROUTINES-01 — dispatcher/thread-affinity mismatch at the Continuation-resumption boundary
 
 **What goes wrong:**
-An implementer assumes the metadata/consumer front-end (which already reads real compiled `.class` bytecode
-via ASM for other purposes — erased descriptors, mangled names, per `EXTRACT-02`) will "just see" the real
-`(..., Continuation<T>): Any?` descriptor for a suspend function the same way it sees other JVM-level facts,
-while the IR/compiler-plugin front-end is the only one that has to predict it. Both assumptions are wrong in
-different ways, and treating them as parallel is the actual mistake.
+`CoroutineContext` elements (notably `ThreadContextElement`, and dispatcher selection itself —
+`Dispatchers.Default`/`IO`/`Main`) are propagated by kotlinx-coroutines' own machinery based on *which
+dispatcher actually resumes the continuation*, not lexical call-site position. If Kettle's facade resumes a
+derived `Continuation` from a Scala-side thread that isn't running inside a real kotlinx-coroutines
+dispatcher loop (e.g., a raw `MethodHandles`-based direct call, similar to what v1.7's *first* draft of
+`kettle-runtime`'s tests did before being rewritten to direct Scala calls per Phase 53's own decision),
+context elements silently fail to restore/propagate, and code relying on them (thread-local-like state,
+MDC/logging context, `CoroutineName`) breaks with no compile-time or obvious runtime signal.
 
 **Why it happens:**
-The milestone context itself frames the asymmetry as "IR before transform" vs. "bytecode after transform,"
-which is true for *what the two front-ends' underlying data sources represent overall*, but is misleading
-for suspend functions specifically: Kotlin's own `@Metadata` (`KmFunction`) does NOT carry the
-Continuation-appended, `Any?`-returning shape — WebSearch-verified across multiple independent sources
-(kotlinlang.org's own `kotlinx-metadata-jvm` docs discussion, and a real Spring Framework engineering PR
-that explicitly had to hard-code "a suspend function always compiles to a JVM method whose last parameter
-is `kotlin.coroutines.Continuation`" as a fact NOT derivable from `KmFunction.valueParameters`/`returnType`
-alone). `KmFunction` reflects the *declared, Kotlin-source-level* signature (real parameter list, real
-return type `T`, `isSuspend = true` as a separate flag) for BOTH front-ends' underlying data — MEDIUM
-confidence (WebSearch-verified, not independently confirmed against this project's own
-`kotlin-metadata-jvm` dependency by direct inspection during this research pass).
+v1.7 already had to explicitly correct this exact class of assumption once: Phase 53's own decision log notes
+the runtime test suite was moved from `MethodHandles` reflection to direct Scala calls specifically because
+"a compiled `suspend fun` is an ordinary static method callable directly from Scala." That is true for a
+*single* suspend call with no dispatcher hop, but `launch`/`withContext`/dispatcher switches genuinely do
+hop real OS/JVM threads, and Kettle's existing `kettle-runtime` module has no dispatcher-awareness at all
+today (deliberately minimal, `checkRuntimePurity`-guarded, no `kotlinx-coroutines` dependency).
 
 **How to avoid:**
-Neither front-end gets the real ABI shape from its "natural" reader (`IrSimpleFunction` / `KmFunction`) —
-both must apply the SAME mechanical transformation rule described in Pitfall 1. The genuine asymmetry is in
-how EASILY each front-end can obtain independent ground truth to verify that rule against:
-- The **metadata/consumer front-end already has ASM access to the real, already-compiled `.class` file** in
-  production code (not just tests) — it can read the REAL compiled method descriptor
-  (`(I...)Lkotlin/coroutines/Continuation;)Ljava/lang/Object;`) directly via ASM instead of re-deriving it,
-  the same way it already resolves other JVM-only facts. Consider making this front-end's suspend-function
-  handling READ the real descriptor as its primary source of truth rather than deriving it mechanically —
-  this gives it free protection against any unanticipated interaction (e.g. with value-class parameter
-  mangling) that the mechanical rule might get subtly wrong.
-- The **IR/compiler-plugin front-end has no such option in production code** — it runs before the JVM
-  backend's coroutine-lowering phase, so it cannot read its own eventual compiled output at extraction time.
-  It must derive the ABI mechanically and earn confidence entirely through up-front ground-truth testing.
-  BUT the SAME Gradle build that runs the plugin also eventually produces the real compiled `.class` file
-  (that IS the point of the compiler-plugin path) — so a TEST (not production code) can compile a real
-  suspend-fn fixture and javap/ASM-read the actual post-build output as an oracle, cross-checked against
-  what the plugin's IR-extraction-time prediction would emit. This is exactly this project's own established
-  "Ground-truth freeze tests" pattern (`*IrProbeTest`/`*GroundTruthTest`, precedent: `EXT-01`, `CTXREC-01`)
-  applied to a new construct — write it BEFORE the mapper implementation, not after.
+Do not attempt to reimplement dispatcher/thread-affinity logic in `kettle-runtime` at all — the correct
+integration point is exposing the *real* `kotlinx-coroutines` `Dispatchers`/`CoroutineContext` objects as
+Scala-callable values and letting the real kotlinx-coroutines scheduler own thread affinity end-to-end,
+exactly as `kettle-runtime`'s existing `Continuation[T]`/`COROUTINE_SUSPENDED` bindings are "real bindings...
+not reimplementations" (SUSPEND-06). Any new adapter code must be measured with a dispatcher-hop fixture
+(e.g., `withContext(Dispatchers.Default) { ... }` called from Scala, asserting the continuation resumes on
+a `Dispatchers.Default` worker thread, not the caller's thread) before being called done.
 
-**Warning signs:** A plan that says "the metadata front-end mechanically derives the suspend ABI the same
-way the IR front-end does" without discussing why it wouldn't just read ASM directly is leaving free
-ground-truth on the table. A plan that treats the IR front-end's mechanical derivation as low-risk because
-"the metadata front-end will catch it" is wrong — they're not cross-validating each other; they're two
-independent predictions unless a test explicitly wires one against real compiled output.
+**Warning signs:**
+A design for `launch`/`async` support that never mentions `Dispatchers` as a distinct Scala-visible
+concern; any test that only asserts a *result value*, never *which thread* resumed.
 
-**Phase to address:** Ground-truth research/spike phase for the IR side (a same-build javap/ASM oracle
-test); front-end detection/mapping implementation phase for the metadata side (design decision: read ASM
-directly vs. derive mechanically, made explicitly, not by default).
+**Phase to address:**
+Same construct-implementation phase as Pitfall 2 — the dispatcher-hop fixture should be a required rung-3
+proof for that phase's closing gate, not deferred.
 
 ---
 
-### Pitfall 4: Scope-boundary confusion between suspend function *declarations* and suspend function *types*
+### Pitfall 4: COROUTINES-01 — treating cold `Flow` as a Reactive-Streams `Publisher`
 
 **What goes wrong:**
-Real-world validation (this project always validates against real libraries, per its own retrospective
-pattern) surfaces a Kotlin API like `fun registerCallback(cb: suspend () -> Unit)` or
-`fun onEach(action: suspend (T) -> Unit): Flow<T>` — a suspend function TYPE used as a parameter — and
-someone either (a) tries to make Level 1's mechanical mapping cover it, discovering mid-implementation that
-it's an entirely different transformation, or (b) it silently falls through the existing
-`KOTLIN_FUNCTION_TYPE`/`FunctionN` mapping (already shipped, FIDELITY-07) with the `suspend` modifier
-silently dropped — the exact "silent, unsound pass-through" bug class this milestone exists to eliminate,
-just for a different construct than the one in scope.
+`Flow` is cold (re-executed per collector) and uses suspend-based backpressure with no `Subscription` object
+to leak or manage; Reactive Streams `Publisher`/`Subscriber` is push-based with an explicit
+request/cancel-via-`Subscription` protocol. A design that maps `Flow<T>` to something Scala/Java-interop
+code would recognize as "a Publisher" (or that reuses Reactive-Streams-shaped cancellation/backpressure
+reasoning) will produce a facade whose cancellation and multiple-collection semantics don't match either
+side's real contract — kotlinx-coroutines' own maintainers documented this exact mismatch as the reason a
+*dedicated* `kotlinx-coroutines-reactive` adapter module (`Flow.asPublisher()`/`Publisher.asFlow()`) exists
+rather than a 1:1 type identification.
 
 **Why it happens:**
-"Suspend function support" reads as one feature; it's actually two structurally unrelated ones. A `suspend
-fun` DECLARATION gets its OWN signature transformed (Pitfall 1's rule). A suspend function TYPE used as a
-value/parameter (`suspend (T) -> R`) is a completely different mechanism — Kotlin represents it as a regular
-`FunctionN`-family SAM type with the Continuation folded into ITS invoke signature, unrelated to whether the
-declaring function itself is marked `isSuspend`. This milestone's target scope (per PROJECT.md: "any plain
-`suspend fun`... mapped mechanically") is explicitly about declarations, but nothing stops a real library's
-higher-order-function surface from being the first thing a validation pass hits.
+Both models are "streams of values arriving over time" at a glance, and Scala/JVM engineers commonly reach
+for Reactive-Streams-shaped intuition (`onNext`/`onComplete`/`request(n)`) when asked to expose an
+async-stream type across a language boundary, because that is the dominant JVM idiom for this shape.
 
 **How to avoid:**
-Explicitly scope-fence this at spec time: Level 1 covers `IrSimpleFunction.isSuspend`/`KmFunction.isSuspend`
-DECLARATIONS only. Any parameter/property/return whose TYPE is a suspend function type (not the declaring
-function itself) should hit the EXISTING `KOTLIN_FUNCTION_TYPE` refusal/mapping path, and that path should
-be checked (not assumed) to still correctly refuse — or correctly ignore — a `suspend`-flagged function type
-rather than mapping it as if `suspend` weren't present. Write one throwaway fixture with a suspend-typed
-higher-order parameter early (research/spike stage) specifically to confirm this boundary behaves as
-intended, not because it's in scope to fix, but because it's the single most likely thing to be
-mis-triaged as "this milestone's bug" mid-implementation otherwise.
+Expose `Flow<T>`'s real Kotlin-compiled shape (a `suspend fun collect(collector: FlowCollector<T>)`-based
+interface) as a Scala-callable facade using the *same* suspend-ABI mechanism v1.7 already proved
+(`FlowCollector.emit` is itself a `suspend fun` and composes with SUSPEND-03's extension-function
+mechanism), rather than inventing a Reactive-Streams-shaped Scala API. If Reactive-Streams interop is ever
+wanted, treat it as a distinct, explicitly-scoped future feature riding the *real* `kotlinx-coroutines-reactive`
+library's own adapters — never a Kettle-invented equivalent.
 
-**Warning signs:** A real-library validation fixture that has `suspend (...) -> ...`-typed parameters
-(common in Kotlin idioms — Ktor routing handlers, coroutine callback APIs) failing or silently mis-deriving,
-being investigated as a Level-1 regression instead of a separately-scoped, pre-existing
-`KOTLIN_FUNCTION_TYPE` gap.
+**Warning signs:**
+Any Flow-support design that introduces new Scala-visible `Subscription`/`request(n)`/backpressure
+vocabulary not present in Kotlin's real `Flow`/`FlowCollector` interfaces.
 
-**Phase to address:** Research/spike phase (define + fixture the boundary); validation/E2E phase (confirm a
-real library's suspend-typed higher-order surface degrades the SAME way it did before this milestone, no
-worse).
+**Phase to address:**
+Flow-specific construct phase (likely the last/most complex slice of the coroutines theme, sequenced after
+`Job`/`CoroutineScope`/dispatchers are proven, since `Flow` composes suspend-lambda-with-receiver dispatch
+which itself depends on those foundations working first).
 
 ---
 
-### Pitfall 5: Compounding-feature interactions not independently ground-truthed
+### Pitfall 5: BOUNDS-01/BOUNDS-02 — "first bound only" erasure is a real, already-measured landmine, not a hypothetical
 
 **What goes wrong:**
-The mapper/emitter correctly handles a bare `suspend fun f(x: Int): String`, but silently mis-emits (wrong
-parameter order, wrong descriptor) for `suspend fun`s that ALSO use context parameters (`CTXREC-01`),
-default arguments (`DEFAULTBRIDGE-01`'s `$default` bridge convention), an extension receiver (`EXT-01`), or
-a `@JvmInline value class` parameter (`VALCLASS-01`/mangled names) — each of which already independently
-reorders or injects synthetic parameters into the real compiled signature, and each of which required its
-OWN dedicated ground-truth measurement phase when it shipped.
+Kettle's own `JvmErasure.descriptorOf`/`JvmDescriptors.descriptorOf` erase a bounded type parameter to its
+**first** listed bound's raw erasure (deliberately, matching kotlinc's own single-bound erasure rule) — but
+this was measured to diverge from Scala's own multi-interface-bound erasure algorithm (`erasedGlb`, which
+computes a greatest-lower-bound across *all* bounds and is not commutative in bound order) whenever a type
+parameter has **more than one interface bound with no class bound** (`BOUNDS-01`'s exact shape). A fix that
+naively extends "first bound" to "compute a glb like Scala does" without checking it against real kotlinc
+output will silently swap which JVM method signature the forwarder targets — compiling clean, then failing
+at the JVM linkage step with `NoSuchMethodError`/`AbstractMethodError`, exactly the failure mode already
+confirmed for the *single*-bound case (`A7`: `kettle/sample/MaxOf$.maxOf` — real, measured, in
+`.planning/research/unsupported-construct-triage.md` § A7).
 
 **Why it happens:**
-Every one of those four features was hard-won, one at a time, over four separate milestones (v1.0's
-CTXREC-01, v1.1's EXT-01/value-class work, v1.5's DEFAULTBRIDGE-01) — this project's own history is direct
-evidence that "two independently-correct features composed" is exactly where this codebase's bugs have
-repeatedly lived (A5/COMPANION, A6/LENS, A7/FBOUND, A10/AppliedIntRepo were all found via real-library
-composition, not isolated construct testing). There is no reason to expect suspend + any of these four to be
-exempt, and Kotlin's own compiler applies the Continuation-append transformation as the LAST step of
-backend lowering — meaning it has to interact with whatever synthetic parameters the OTHER four features
-already injected, in an order this project has never had to reason about before.
+There are three independent erasure authorities in play — kotlinc's real compiled bytecode (ground truth),
+dotc's `erasedGlb` (what a hand-written Scala 3 forwarder's own signature would erase to), and Kettle's own
+`JvmErasure`/`JvmDescriptors` (a **deliberately duplicated**, hand-maintained pair of tables per the
+project's own code comment: "a deliberate, documented duplicate... The two must be kept in sync by hand").
+Any BOUNDS-01/02 fix that updates one erasure table's algorithm without re-verifying it against a real
+`javap`-dumped kotlinc multi-bound method (the same technique that found A7 in the first place) risks fixing
+the *symptom* for one construct shape while reintroducing a mismatch for another.
 
 **How to avoid:**
-Do not assume "Level 1... arbitrary plain suspend fun" implicitly means "suspend fun with no other advanced
-feature." Make the scope decision EXPLICIT: either (a) ground-truth-measure each real combination
-(suspend+context-param, suspend+default-arg, suspend+extension-receiver, suspend+value-class-param) before
-claiming it's covered by "arbitrary," each via its own small fixture + javap/ASM real-descriptor read, same
-discipline as the standalone case; or (b) explicitly REFUSE combinations not yet measured, with a located
-diagnostic naming the specific unsupported combination — this project's own precedented, user-blessed
-"refuse more, ship less" pattern (v1.1, v1.2 CPARITY-06) — rather than letting the mechanical rule apply
-blindly to a combination nobody checked. Silent wrong-order emission is strictly worse than a clean refusal;
-a `suspend fun` with default arguments is a genuinely common real-world Kotlin shape (many public APIs use
-both), so this is not a hypothetical edge case to defer casually.
+Before writing the fix, measure real kotlinc-compiled bytecode for `fun <T> f(x: T) where T : A, T : B`
+(and the class-level equivalent) via `javap -v`, record the exact erased descriptor kotlinc chose, and treat
+*that* — not dotc's `erasedGlb` — as ground truth (this project's forwarders must match the real JVM method
+that exists, not Scala's own erasure convention for a symmetric problem). Update **both** `JvmErasure.kt`
+(`kettle-mapper`) and `JvmDescriptors.kt` (`kettle-tasty-emitter`) in the same change — the file header's own
+warning that they must be hand-kept-in-sync is a real, already-load-bearing constraint, not boilerplate.
 
-**Warning signs:** A real-library validation target (per this project's own "just try it" gap-finding
-pattern) has a `suspend fun` with a default parameter or an extension receiver, and it's the FIRST time
-that combination is exercised — treat this as an expected, not surprising, finding.
+**Warning signs:**
+A fix that touches only one of the two duplicated erasure files; a fix that derives the new descriptor from
+Scala/dotc semantics rather than a `javap` dump of real kotlinc output; a green compile with no accompanying
+real-JVM-execution proof (this exact bug class — A7 — compiles clean and fails only at call time).
 
-**Phase to address:** Ground-truth research phase (measure each combination or explicitly descope it);
-mapper implementation phase (refuse un-measured combinations with a named diagnostic, not silence).
+**Phase to address:**
+Dedicated ground-truth spike at the start of the generics/bounds theme (measure real kotlinc erasure for
+2-bound, 3-bound, and mixed class+interface-bound shapes via `javap` before writing any mapper/emitter
+change) — this is exactly the kind of foundation-before-construct-work spike CSPIKE-01/TSPIKE-01/02 already
+modeled for this project.
 
 ---
 
-### Pitfall 6: `resumeWith` failure-path mishandling in the `kettle-runtime` `Future` bridge
+### Pitfall 6: BOUNDS-02 — a partial fix for one call site leaves sibling call sites broken (the A1-family precedent)
 
 **What goes wrong:**
-`kettle-runtime`'s `Future`-based adapter is built assuming the only two outcomes of calling a derived
-suspend facade are "returned synchronously" (fast path) and "returned `COROUTINE_SUSPENDED`, later resumed
-successfully" — and the bridge's own `Continuation` implementation's `resumeWith` only handles the success
-case, silently swallowing, misrepresenting, or crashing on an asynchronous FAILURE delivered later via
-`Continuation.resumeWith(Result.failure(throwable))`.
+The class-level F-bound blocker was *already* "fixed" once (A1FIX-01, Phase 34.1) and immediately unmasked a
+**new**, previously-hidden blocker (the E046 cyclic-reference error, `A9`) — and A1FIX-01 itself grew from a
+planned 3 call sites to a real 4th (`classParentApply`) discovered only by building the real showcase, not
+by static analysis. `LENS-01`'s `owner = null` bug (`A6`) is a structurally similar "type-parameter-bound
+pickling" defect at a *different* call site (`selfAwareConstructorLevelTypeParam` /
+`upperBoundTreePicked`) than the one A1FIX-01 touched, and per this project's own memory
+(`project_kettle_lens01_already_refused`), a mapper-level `refuse` already intercepts LENS-01's trigger
+shape *before* emission — so a "fix" that only removes the refuse without also fixing the underlying
+`owner`-threading bug will simply move the failure from a caught-and-refused diagnostic to a raw crash.
 
 **Why it happens:**
-Kotlin's own CPS protocol genuinely has three outcomes for a suspending call, not two: synchronous success,
-synchronous throw (an ordinary JVM exception propagating out of the direct call before any suspension —
-easy to get right, it's just a normal `try`/`catch`), and asynchronous failure (the callee suspends,
-returns `COROUTINE_SUSPENDED`, and LATER calls `resumeWith(Result.failure(...))` — possibly from a
-completely different thread, arbitrarily later). `Continuation<T>.resumeWith` takes a `kotlin.Result<T>`,
-not a bare `T` — a bridge that pattern-matches only on the success branch of that `Result` (or assumes
-`resumeWith` is only ever called with success because "that's the happy path being tested") will not surface
-the failure at all, or will surface it as a wrong/generic error once the direct-call exception handler is no
-longer on the stack to catch it.
+Type-parameter-bound pickling in this codebase is threaded through multiple, structurally similar but
+independently-coded call sites (`identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`,
+`selfAwareCtorParamTpt`'s applied branch, `classParentApply`, `selfAwareConstructorLevelTypeParam` /
+`upperBoundTreePicked`) — exactly the shape that produced the A1 "tag-confusion family" needing a
+`semantic: Boolean` flag threaded through *four* call sites once the real fourth site was found mid-phase.
+F-bounds and multi-bound generics are rare enough in typical Kotlin code that most call sites were never
+exercised by the v1.0/v1.1 test suite, so latent divergences between sibling call sites survive undetected
+until a real-library construct (like http4k's `Lens` API) exercises the untested one.
 
 **How to avoid:**
-`kettle-runtime`'s `Continuation[T]` implementation backing the `Future` adapter must handle BOTH branches
-of the real `kotlin.Result<T>` explicitly: `isSuccess` → `Promise.success(value)`,
-`isFailure`/`exceptionOrNull()` → `Promise.failure(throwable)`. The synchronous-throw path (an exception
-raised before ever suspending) is separate and needs its own `try`/`catch` around the direct call itself,
-since that exception surfaces as an ordinary JVM throw on the calling thread, not via `resumeWith` at all.
-Test both explicitly, with real fixtures (see Pitfall 10) — a fixture that suspends and then resumes with a
-thrown exception on a background thread is the one this project has the least precedent handling (nothing
-in Kettle's existing test suite exercises cross-thread, later-delivered failures).
+Before declaring BOUNDS-02 done, grep every call site that threads a type-parameter bound through the
+pickler (the same five/six named above) and write a fixture for each shape (class-level F-bound,
+method-level F-bound, constructor-level type-param bound referencing an enclosing class type-param, applied
+supertype bound) rather than fixing only the one shape the roadmap names. Treat `LENS-01`'s existing refuse
+as a real, dedicated task — "remove the refuse AND make it work," per the memory note — not a two-line
+diff.
 
-**Warning signs:** A `kettle-runtime` test suite with only "suspends and succeeds later" and "returns
-synchronously" cases, no "suspends and FAILS later" case, is missing a real, common, and Kotlin-idiomatic
-outcome (e.g. any suspend function wrapping a network/IO call).
+**Warning signs:**
+A fix verified against only the `Sorter<T : Comparable<T>>` shape named in the ROADMAP, with no fixture for
+the constructor-level/enclosing-type-param-bound shape (`LensInjector<IN, OUT> { fun <R : OUT> invoke... }`);
+closing BOUNDS-02 without re-running `A1ClassLevelFBoundShapeAcceptanceTest` and a new LENS-01-shaped test in
+the same gate.
 
-**Phase to address:** `kettle-runtime` implementation phase; validation/E2E phase (a real vendored fixture
-that suspends then fails asynchronously, per Pitfall 10's mechanism).
+**Phase to address:**
+Implementation phase for BOUNDS-02, closing gate must include both the originally-named F-bound fixture AND
+a LENS-01-shaped regression fixture, not just the roadmap's literal named example.
 
 ---
 
-### Pitfall 7: Sentinel-comparison and sentinel-binding correctness
+### Pitfall 7: BOUNDS-02 — a naive E046 fix breaks TASTY's forward-reference/laziness contract for *other*, unrelated symbols
 
 **What goes wrong:**
-Two related but distinct bugs: (a) `kettle-runtime` re-implements `COROUTINE_SUSPENDED` as its own new
-singleton (e.g. a Scala `case object`) instead of binding the REAL Kotlin runtime singleton, breaking
-reference identity against what real compiled suspend functions actually return; (b) even when correctly
-bound, the binding accesses it the wrong way — as a raw static field read — when the real compiled access
-path is a synthetic Kotlin top-level-property ACCESSOR METHOD.
+E046 ("Cyclic Reference Involving") fires when the `TreeUnpickler` tries to fully resolve
+(`completeFromClassfile`/type-complete) a symbol whose own bound-type refers back to itself, before that
+symbol's own denotation has finished being constructed — confirmed as a real, still-open upstream dotty
+issue class (`lampepfl/dotty#3919`, `#10136`) independent of Kettle. TASTY's actual mechanism for this is a
+`TYPEREFsymbol` node (a *reference* to a symbol via `qual.sym` with an explicit *prefix*, deliberately not a
+fully-resolved type) rather than eagerly inlining the bound — the whole point of `TYPEREFsymbol` is to let
+the unpickler defer completion until the reference is actually dereferenced, breaking the cycle. A naive fix
+that instead tries to write the bound as a fully-expanded/inlined type (or reuses an existing "write the
+type eagerly" helper because it's simpler) will still hit the cycle, or will "fix" the F-bound case while
+regressing ordinary (non-self-referential) bound pickling elsewhere, because the pickler doesn't currently
+have *any* code path that defers-and-writes-a-symbol-reference-with-prefix for this position (per the
+project's own diagnosis: "needs a `TYPEREFsymbol`+prefix writer this pickler doesn't have").
 
 **Why it happens:**
-(a) is an easy trap for anyone designing the Scala-side API in isolation without checking the real Kotlin
-runtime class first — "the sentinel" sounds like something to model freshly in idiomatic Scala. (b) happens
-because `COROUTINE_SUSPENDED` is declared as a Kotlin top-level `val` in `kotlin.coroutines.intrinsics`, and
-Kotlin's own convention (which this project already has extensive, correct experience with — every
-top-level Kotlin `val`/`fun` compiles to a static member of a synthesized file-facade class) compiles it to
-a call like `kotlin.coroutines.intrinsics.IntrinsicsKt.getCOROUTINE_SUSPENDED()` (WebSearch-verified,
-MEDIUM confidence — consistent with, but not independently re-derived from, this project's own established
-top-level-property-facade handling), NOT a directly-readable public static field. A hand-written binding
-that assumes `GETSTATIC` on some `COROUTINE_SUSPENDED` field will not link.
+Kettle's existing type-bound pickling machinery was built against ordinary, non-self-referential bounds
+(the v1.1 `TYPEBOUNDS` work), where eager resolution never cycles. F-bounds are the *first* shape in this
+project's history where the bound's own resolution depends on the symbol being bounded — a genuinely new
+requirement, not a variant of an existing one, and it's easy to underestimate the size of "write a
+`TYPEREFsymbol`+prefix" as "just change how one type gets pickled" when it actually requires threading a
+real owner/prefix through the same write path Pitfall 6 already flags as multi-call-site.
 
 **How to avoid:**
-Bind `kettle-runtime`'s sentinel reference to the REAL class, via the real accessor, ground-truthed with
-`javap`/reflection against the actual `kotlin-stdlib` jar on the classpath (same discipline as every other
-new-shape measurement this project does) rather than assumed. Once correctly bound to the real singleton,
-reference-identity comparison is automatically correct for free: `COROUTINE_SUSPENDED` is a plain Kotlin
-`object`/`val` with no custom `equals`, so default `Any`/`Object` equality (which both Kotlin's `==` and
-Scala's default `==`/`equals` fall back to for a type with no overridden `equals`) IS reference identity —
-there is no live bug here IF the binding itself is correct, but this is exactly the kind of correctness
-that's easy to assume rather than verify with a real "is this really the same object" identity-preserving
-test.
+Study `TastyFormat.scala`'s own `TYPEREFsymbol` definition and at least one real dotc-emitted TASTY dump of
+an F-bounded class (`scalac -Xprint-tasty`/manual hexdump of a hand-written `class C[T <: C[T]]` compiled by
+*real* scalac) as the ground-truth shape before writing Kettle's own writer — mirroring this project's own
+precedent of measuring real compiler output (`javap`, real TASTY dumps) rather than reasoning from the spec
+alone. Add a regression fixture for an *ordinary*, non-self-referential bounded type parameter to the same
+closing gate, to catch a fix that only special-cases the self-referential path and accidentally changes the
+common path's pickled bytes (a golden-byte-movement check, per this project's own "zero golden-byte
+movement" bar used for GENINFER-02/VALCLASS-01 in v1.1).
 
-**Warning signs:** Any `kettle-runtime` source that defines its own `object`/value for
-`COROUTINE_SUSPENDED` rather than importing/binding the real `kotlin.coroutines.intrinsics` one is the bug,
-full stop — check for this specifically during code review, since it will compile and even superficially
-"work" in a same-JVM unit test that never crosses a real compiled suspend-function boundary.
+**Warning signs:**
+A fix description that doesn't reference `TYPEREFsymbol` or a real dotc-compiled comparison TASTY dump; any
+golden-byte-diff on non-F-bound existing test fixtures after the change lands.
 
-**Phase to address:** `kettle-runtime` implementation phase — a single `javap`-backed ground-truth check
-before writing the binding; a reference-identity assertion test (`theSentinel eq
-IntrinsicsKt.getCOROUTINE_SUSPENDED()` or equivalent) as a permanent regression pin.
+**Phase to address:**
+Same BOUNDS-02 implementation phase as Pitfall 6, but sequenced as its own dedicated plan/spike (measure the
+real TASTY shape first) before the writer is coded — this is squarely a "ground-truth spike before
+implementation" item per the quality gate's own guidance.
 
 ---
 
-### Pitfall 8: Double-resume and cross-thread safety in the bridge's `Continuation` implementation
+### Pitfall 8: Value-class deep-cut — `kotlin.Result` is compiler magic, not an ordinary value class
 
 **What goes wrong:**
-Kotlin's `Continuation` contract forbids calling `resumeWith` more than once, but does NOT enforce this at
-the type level — it's a documented, caller-trusted invariant. A misbehaving or unusual real-world suspend
-function (or, more mundanely, a test double written while validating this milestone) that calls
-`resumeWith` twice will make `kettle-runtime`'s bridge either throw an uncaught exception on a background
-thread (if backed by a `scala.concurrent.Promise`, whose `complete`/`success`/`failure` throw
-`IllegalStateException` on an already-completed promise) or silently corrupt state (if backed by a naive
-mutable var).
+`kotlin.Result<T>` is an `expect`/`inline`-class-shaped type with special-cased compiler treatment (it's
+used as a suspend function's own CPS-transformed return-channel convention in some Kotlin compiler
+internals, and its boxing/unboxing rules are NOT the same as a user-defined `@JvmInline value class`). A fix
+that treats "add `kotlin.Result` to the value-class deep-cut list" as "just another interface-implementing
+value class with a non-primitive underlying type" (per how it's grouped in the ROADMAP backlog wording) risks
+either producing a facade that never matches kotlinc's real compiled representation, or one that works for
+simple cases but breaks the moment `Result` interacts with this project's *already shipped* suspend-function
+machinery (v1.7's CPS-transform ABI, which itself has its own `T | COROUTINE_SUSPENDED` union-return
+convention that is a DIFFERENT mechanism from `Result`'s own success/failure encoding, easy to conflate).
 
 **Why it happens:**
-`resumeWith` can legitimately be called from an arbitrary later thread (a `java.util.Timer` thread, an
-executor thread, anything the suspending function's own internals chose) — this is normal, not exceptional,
-CPS behavior, and it's exactly why `kettle-runtime`'s bridge exists (to make that asynchronous callback
-ergonomically consumable as a `Future`). The failure mode isn't the cross-thread call itself (Scala's
-`Promise` is already thread-safe for that); it's an UNCAUGHT exception surfacing on a thread the calling
-Scala code has no visibility into or control over if `resumeWith` is ever invoked more than once by a buggy
-callee.
+The ROADMAP backlog groups `kotlin.Result` alongside ordinary value-class deep-cut items (generic/nullable
+position, non-primitive underlying type, nested/interface-implementing value classes) because it happens to
+be `@JvmInline value class Result<T> internal constructor(...)` under the hood — but its *usage* surface
+(as a suspend-call outcome type, `runCatching`, `getOrThrow`) is much more special-cased in real Kotlin code
+than a typical user value class, so treating it as "just another deep-cut case" undercounts the actual work
+and risk.
 
 **How to avoid:**
-Use `scala.concurrent.Promise` (already thread-safe for the legitimate single-completion case) and
-explicitly decide, up front, what happens on a double-`resumeWith`: swallow-and-log (defensive, matches "a
-well-behaved suspend fun never does this, so this is belt-and-suspenders") vs. let it propagate loudly. Pick
-deliberately rather than by accident of whichever `Promise` method happens to throw. Document the choice —
-this is exactly the kind of "looks done but isn't" gap that a happy-path-only test suite will never surface.
+Scope `kotlin.Result` as its own fixture, separate from the other deep-cut shapes, and explicitly test its
+interaction with v1.7's suspend-facade mechanism (a `suspend fun f(): Result<T>` — does the union-return
+convention and Result's own boxing collide?) before declaring the general value-class mechanism sufficient
+for it.
 
-**Warning signs:** A `kettle-runtime` `Continuation` implementation with no explicit handling for
-"`resumeWith` called when already completed" — check by grep for `Promise.complete`/`.success`/`.failure`
-calls with no surrounding `Try`/`isCompleted` guard.
+**Warning signs:**
+A single generic "value class deep-cut" fixture family with `kotlin.Result` as just one more row, with no
+dedicated suspend-interaction test.
 
-**Phase to address:** `kettle-runtime` implementation phase.
+**Phase to address:**
+Value-class/numeric-semantics theme, as a distinct plan within that phase group — sequenced after (or
+alongside, with explicit cross-check) any suspend/coroutines work in the same milestone, since the two
+surfaces can interact.
 
 ---
 
-### Pitfall 9: Forced-boxing/erasure-descriptor mismatch for suspend-function return types
+### Pitfall 9: Unsigned-arithmetic semantics — assuming raw signed pass-through generalizes from `+`/`-` to comparison/division
 
 **What goes wrong:**
-Kettle's derived TASTY/classfile-backing for a suspend function's return type does NOT force the JVM
-descriptor to `Ljava/lang/Object;` for every case — e.g. it reuses whatever generic erasure logic already
-exists for a primitive-returning method elsewhere in the mapper (which might correctly emit an unboxed `I`
-descriptor for an ordinary, non-suspend `Int`-returning method), producing a facade/forwarder whose
-descriptor does not match the REAL compiled Kotlin method, which unconditionally boxes and returns
-`Ljava/lang/Object;` for EVERY suspend function regardless of declared return type (because the function
-must be able to return the `COROUTINE_SUSPENDED` object reference too).
+For `UInt`/`ULong`/etc., `+` and `-` genuinely ARE bit-identical to the underlying signed two's-complement
+operation (wraparound arithmetic is representation-invariant) — so a raw pass-through, which is exactly what
+v1.1 already shipped ("raw round-trip only"), happens to produce correct results for those two operators by
+coincidence. The classic mistake is generalizing that coincidence to comparison (`<`, `<=`, `compareTo`) and
+division/remainder, which are NOT representation-invariant: a naive signed `<` on the underlying `Int`
+compares `0x80000000` (`UInt.MAX_VALUE/2 + 1`, a huge positive unsigned value) as *less than* `0x00000001`
+(a signed-negative vs. signed-positive comparison), which is backwards for unsigned semantics. Signed
+division/remainder similarly differ from `Integer.divideUnsigned`/`remainderUnsigned` whenever the
+dividend's high bit is set.
 
 **Why it happens:**
-This is structurally the SAME bug class this project has hit repeatedly and already has a name for:
-`COMPANION-01/02`, `FBOUND-01`, and `A10` (`AppliedIntRepo`'s `NoSuchMethodError`) were all real,
-independently-discovered `NoSuchMethodError`/`VerifyError` bugs caused by Kettle's own erasure/
-descriptor-computation logic (`JvmErasure`, `RuntimeBackingSpec`) not matching the REAL compiled descriptor
-in some special-cased position. Suspend-function return types are a textbook new instance of "the JVM
-descriptor Kettle should compute is NOT simply the erasure of the Kotlin declared type" — it's always
-`Object`, unconditionally, a rule with no precedent elsewhere in this codebase's existing erasure logic
-(which generally tries to preserve primitive-ness where the real bytecode does too).
+"Unsigned arithmetic on a signed-only host representation" is a well-known JVM-wide gotcha (Java itself
+added `Integer.compareUnsigned`/`divideUnsigned`/`toUnsignedString` in Java 8 specifically because the
+naive signed operators are wrong for these cases) — but because `+`/`-` are the exception where the naive
+approach *happens* to work, and those are usually the first operators anyone tests, the wrongness of the
+naive approach for comparison/division is easy to miss until a boundary-value test (an operand ≥
+`Int.MAX_VALUE` when read as unsigned) is specifically written.
 
 **How to avoid:**
-Explicitly special-case suspend-function return-type erasure in whatever code computes forwarder/facade
-descriptors (`JvmErasure` and any `RuntimeBackingSpec` path that touches a suspend member): ALWAYS
-`Ljava/lang/Object;`, never the primitive/specific descriptor of the declared return type, regardless of
-what T is. Add a dedicated regression fixture with a PRIMITIVE-returning suspend function (e.g. `suspend fun
-answer(): Int`) specifically because primitive-return cases are exactly where a "preserve primitive-ness"
-default would silently produce the wrong descriptor — this is the single highest-value fixture to add given
-this project's own bug history.
+This project's own established mechanism — "method bodies emitted as body-less DEFDEF, runtime dispatches
+to kotlinc's own compiled bytecode" — already sidesteps this entire class of bug IF the forwarder actually
+calls Kotlin's real compiled operator method (which itself correctly implements unsigned comparison,
+verified in real Kotlin stdlib source as a sign-bit-flip-then-signed-compare trick, mathematically
+equivalent to `compareUnsigned`) rather than reimplementing the semantics or substituting the underlying
+signed type's own operator. The actual risk is therefore in the *forwarder/mangled-name-resolution*
+mechanism (VALCLASS-01's real `.class`-scan mangled-name forwarder) failing to route comparison/division
+call sites to the real Kotlin-compiled method — verify with a boundary-value fixture (operands straddling
+`Int.MAX_VALUE`/`Long.MAX_VALUE` as unsigned magnitudes) executed on a real JVM, not a typecheck-only test.
 
-**Warning signs:** A `NoSuchMethodError`/`VerifyError` on JVM execution of a primitive-returning suspend
-function facade specifically (while a `String`/reference-returning one works) is the exact symptom this
-project has seen before under a different name; treat it as a strong signal this bucket recurred, not a
-one-off.
+**Warning signs:**
+A fixture suite whose unsigned test values are all small positive numbers (never exercising the sign-bit
+boundary); any new code that computes comparison/division results in Kettle-side Kotlin/Scala rather than
+forwarding to the real compiled Kotlin operator method.
 
-**Phase to address:** Mapper/emitter implementation phase — one dedicated primitive-return fixture,
-proven via real JVM execution (this project's own rung-3 bar), not typecheck-only.
+**Phase to address:**
+Value-class/numeric-semantics theme — verify with a dedicated boundary-value rung-3 fixture as this phase's
+own closing-gate proof, mirroring VALCLASS-01/02's own "erase-to-underlying + real mangled-name forwarder"
+precedent rather than introducing new arithmetic-reimplementation code.
 
 ---
 
-### Pitfall 10: Over- or under-applying the A1 "semantic flag" TASTY-emission lesson to the new union type
+### Pitfall 10: Default argument values on abstract (interface) members — no concrete body to dispatch `$default` from
 
 **What goes wrong:**
-Two opposite mistakes, both plausible given this project's very recent, very expensive A1 tag-confusion
-history (`APPLIEDtpt`/162 vs `APPLIEDtype`/161, a full dedicated milestone phase, v1.4 Phase 34.1): (a)
-assuming `ORtype` needs the SAME tree-tag/semantic-tag split that `APPLIEDtype`/`APPLIEDtpt` needed, and
-burning research time hunting for a non-existent `ORtpt` opcode; or (b) over-correcting the other way —
-assuming OR/AND types are simple enough to need NO position-sensitive handling at all, and not checking
-whether the union's own OPERANDS (in particular, `COROUTINE_SUSPENDED`'s own type reference, a stable
-singleton-object path) still need correct semantic-vs-tree-position handling where THEY are nested.
+v1.1's DEFARG-01/02/03 and v1.5's DEFAULTBRIDGE-01 both handle Kotlin's `$default`/`OverloadMarker`
+convention for **concrete** members (there's a real method body kotlinc compiles the default-filling
+forwarder into). An interface member with a default parameter value has no single compiled body to route
+to — kotlinc's own convention synthesizes the default-filling logic differently depending on target
+(historically a `DefaultImpls` companion class pre-Kotlin-1.4-style interfaces, or a JVM `default` method
+carrying the fill-in logic directly on newer targets) — and a fix that reuses DEFAULTBRIDGE-01's existing
+concrete-member mechanism unmodified will look for a forwarder target that doesn't exist in the abstract
+case, either silently skipping (matching this project's existing "skip and disclose, never assume" pattern)
+or, worse, emitting a forwarder to the wrong synthesized target for the specific kotlinc version that
+compiled the dependency.
 
 **Why it happens:**
-This researcher independently read this machine's own cached `tasty-core_3-3.8.4-sources.jar` (the real
-dotc TASTY format constants) and confirmed: `ANDtype` = 165 and `ORtype` = 167 each have exactly ONE opcode
-— the format's own reserved-but-unused slots at 166 and 168 confirm there is deliberately no separate
-`-tpt` variant for either, unlike `APPLIEDtype`(161)/`APPLIEDtpt`(162), `REFINEDtype`(159)/`REFINEDtpt`(160),
-or `TYPEBOUNDS`(163)/`TYPEBOUNDStpt`(164) which DO have paired variants. Kettle's own already-shipped
-`ANDtype` support (v1.1 Phase 15, `MULTIPLE_UPPER_BOUNDS`) confirms this in production code too — both its
-`andType` (tree-position) and `andTypePicked` (self-aware/generic-position) helper functions route through
-the SAME single `TastyFormat.ANDtype()` tag with no branch on a `-tpt` variant. So (a) is a real, avoidable
-time-sink: `ORtype`'s own tag selection is genuinely simpler than `APPLIEDtype`'s was, and treating it as
-equally fraught would be over-caution. BUT the recursive call pickling each OPERAND inside the AND/OR still
-threads a `semantic: Boolean` flag through — meaning each operand's OWN shape (if it happens to be an
-applied/generic type, or a qualified path reference) still needs correct position-sensitive handling,
-inherited from whatever context the union itself appears in (return-type/`tpt` position for this
-milestone's specific use, per the `DEFDEF` grammar's `<returnType>` slot).
+The backlog wording ("default argument values on abstract members") groups this with the already-shipped
+concrete-member case, inviting the assumption that it's the same mechanism applied one level up the
+modality ladder — but the *compiled-bytecode shape* genuinely differs by modality and by which Kotlin/JVM
+target the dependency was compiled with, a real "config-scope blindness"-shaped trap (assuming one shape
+covers all when a differently-configured build produces a different shape).
 
-**How to avoid:** Reuse the ALREADY-SHIPPED `andType`/`andTypePicked` pattern as the direct template for
-`orType`/`orTypePicked` (same single-opcode, no `-tpt`-variant shape) — do not budget separate research time
-hunting for a nonexistent `ORtpt` tag. DO still write a real golden-byte + real-scalac-readback acceptance
-test (this project's own established `IntersectionBoundShapeAcceptanceTest`-style pattern, applied to a new
-`UnionReturnTypeShapeAcceptanceTest` or equivalent) BEFORE assuming full symmetry with `ANDtype`, since this
-project's own "measured, not assumed" discipline exists precisely because superficially-similar new TASTY
-shapes have surprised it before (the reserved-slot fact reduces risk here; it does not eliminate the value
-of a real readback test).
+**How to avoid:**
+`javap`-dump a real interface with a default-valued abstract member compiled at more than one relevant
+Kotlin target/version (mirroring the metadata-version-skew tolerance work already done for EXTRACT-04) before
+assuming DEFAULTBRIDGE-01's mechanism generalizes unchanged.
 
-**Warning signs:** A plan or research pass that proposes threading a `semantic`/position flag through TWO
-NEW opcodes (`ORtype` tree- and type-position variants) instead of one is solving a problem this format
-doesn't have. Conversely, a plan that reuses `andType`'s shape for `orType` WITHOUT a real scalac-readback
-test because "it's obviously the same as AND" is skipping the one cheap check that would catch a mistake if
-this researcher's opcode-table reading turns out to have missed some other TASTY-side subtlety (e.g.
-dotc's own type-checker treating `T | COROUTINE_SUSPENDED` specially somewhere `T & B` wouldn't be, since
-union types participate in exhaustiveness/pattern-match narrowing in ways intersection types don't).
+**Warning signs:**
+A fix verified against only one kotlinc version's compiled output; reusing DEFAULTBRIDGE-01's forwarder
+lookup code path with no interface/abstract-specific branch.
 
-**Phase to address:** TASTY-emitter implementation phase, directly modeled on the already-shipped `ANDtype`
-phase's own shape; one golden-byte + real-scalac-readback acceptance test before declaring it done.
+**Phase to address:**
+Mapper/consumer-path-residuals theme — ground-truth `javap` measurement first, implementation second.
+
+---
+
+### Pitfall 11: `EXTRACT-02`'s `PermittedSubclasses` consumption may collide with the existing metadata-based sealed-hierarchy detection
+
+**What goes wrong:**
+Kettle already derives sealed hierarchies correctly (SEALED-01/02/03, shipped v1.0) using Kotlin
+`@Metadata`'s own sealed-subclass information — `PermittedSubclasses` is a *separate*, JVM-bytecode-level
+(Java 17+ `sealed`-adjacent) attribute that was captured but never consumed because real Arrow's own Java-8
+bytecode never carries it. Wiring it up now risks two independent sources of "which classes may extend this
+sealed type" disagreeing for a jar compiled with a newer Kotlin/JVM target that *does* emit
+`PermittedSubclasses` alongside `@Metadata` — e.g. if the two lists differ in ordering, in module-visibility
+scoping, or if `PermittedSubclasses` includes JVM-synthetic permits `@Metadata` doesn't know about.
+
+**Why it happens:**
+The item has sat "captured but unconsumed" since v1.2 specifically because nothing forced it — no real jar in
+this project's validation set actually needed it — meaning there is currently zero real evidence for what a
+genuine divergence between the two sources would look like or how common it is.
+
+**How to avoid:**
+Find or construct a real (or minimal-but-realistic) Kotlin-compiled jar targeting a JVM version high enough
+to emit `PermittedSubclasses`, and diff its `@Metadata` sealed-subclass list against the bytecode attribute
+directly before writing any consumption logic — treat disagreement as the expected case to design for, not
+an edge case to discover later.
+
+**Warning signs:**
+Consumption logic that unconditionally trusts `PermittedSubclasses` over the existing `@Metadata`-based path
+(or vice versa) with no reconciliation/precedence rule stated anywhere.
+
+**Phase to address:**
+Mapper/consumer-path-residuals theme — needs its own small ground-truth jar before implementation, per the
+quality gate's "measure X via a ground-truth spike before implementing Y" bar.
+
+---
+
+### Pitfall 12: Inner class of a generic outer (consumer path) — the `$outer` reference must carry the outer's type arguments, not just its raw type
+
+**What goes wrong:**
+v1.1's INNER-01 (single-level inner class, non-generic outer) folds the outer instance into the inner
+class's primary constructor with no pickler change. A generic outer (`class Outer<T> { inner class Inner
+{ fun get(): T } }`) needs the `$outer` reference's *static* type to be `Outer[T]` (parameterized), not raw
+`Outer` — if the consumer-path fix reuses INNER-01's mechanism unchanged, the naive version will erase the
+outer reference to the raw type (matching this milestone's own erasure-divergence theme, Pitfall 5), and any
+Scala-side use of `Inner.get()`'s declared return type `T` will require an unchecked/erased cast at the JVM
+boundary, risking a `ClassCastException` if the actual outer's `T` doesn't match what the call site expects
+statically — the same generic/erasure-boundary hazard as the BOUNDS items, but on the consumer (bytecode +
+`@Metadata`-only) path where there's no compiler IR to lean on for extra type information.
+
+**Why it happens:**
+INNER-01 was proven correct for the shape it targeted (non-generic outer); "inner class of a generic outer"
+sounds like a straightforward generalization but actually reintroduces the erasure/variance concerns that
+make BOUNDS-01/02 hard, this time compounded by the consumer path's narrower information source
+(`@Metadata` + ASM, not full compiler IR).
+
+**How to avoid:**
+Treat this as a genuinely new construct requiring its own real-kotlinc-compiled fixture (a generic outer
+class with an inner class referencing the outer's type parameter), `javap`-verified for the exact descriptor
+kotlinc gives the synthetic `$outer`-referencing constructor parameter/field, before assuming INNER-01's
+existing mechanism just needs "consumer-path plumbing."
+
+**Warning signs:**
+A fix description that calls this "just INNER-01 on the consumer path" with no mention of the outer's own
+type parameters; no real-JVM-execution test using the inner class's outer-type-parameter-typed member.
+
+**Phase to address:**
+Mapper/consumer-path-residuals theme, sequenced to reuse whatever erasure-measurement discipline BOUNDS-01/02
+establishes earlier in the same milestone (shared root-cause class: generic erasure at a forwarder/reference
+boundary).
+
+---
+
+### Pitfall 13: `DELIVER-02`'s Zinc per-file granularity proof — proving the wrong granularity looks like success
+
+**What goes wrong:**
+The requirement's *narrower* wording ("a dependency-version bump invalidates exactly the right targets") is
+already satisfied at **transform-cache-invalidation** granularity (Kettle's own `DerivedJarCache`, keyed by
+jar hash + Kettle version + Scala version) — but the deferred item specifically asks for proof at **Zinc's
+own per-file incremental-compilation** granularity, a different layer entirely (Zinc decides which of the
+*consumer's own* `.scala` files to recompile based on its name-hash/API dependency tracking, downstream of
+whatever jar Kettle's transform produced). A test that re-runs the existing transform-cache test and asserts
+"the right thing got invalidated" without ever inspecting Zinc's own recompilation set (e.g., via
+`sbt`'s `--debug` incremental-compiler logging or a deliberately multi-file consumer project where only
+files that transitively depend on the changed Kotlin API should recompile) will look like it proves the
+requirement while actually re-proving the already-satisfied, narrower claim.
+
+**Why it happens:**
+"Cache invalidated correctly" and "Zinc recompiled the minimal correct file set" are easy to conflate because
+both are downstream of the same triggering event (a dependency-version bump) and both are usually
+observed indirectly (via build success/failure) rather than by directly inspecting which layer made which
+decision.
+
+**How to avoid:**
+Design the proof around a multi-file sbt consumer project where changing ONE Kotlin API surface should cause
+Zinc to recompile only the Scala files that reference it, not the whole project — assert on Zinc's own
+incremental-compilation analysis output (or an equivalent observable, e.g. comparing `.class` file
+mtimes/compile-analysis-store contents before/after), not merely "the build succeeded and produced correct
+output."
+
+**Warning signs:**
+A "proof" that only re-runs `DerivedJarCache`'s existing test; no assertion that references Zinc's own
+incremental-analysis internals or recompilation set.
+
+**Phase to address:**
+Mapper/consumer-path-residuals theme (or its own small closing task) — this is a proof-only item, so the
+main risk is entirely in designing the right observable, not in writing new production code.
+
+---
+
+### Pitfall 14: v1.7 tech debt — fixing the Unit-boxing gap or `overloadKey`'s exclusion without checking interaction with COROUTINES-01's new surface
+
+**What goes wrong:**
+Both carried-forward tech-debt items are explicitly flagged in `PROJECT.md` as "confirmed harmless **today**"
+— `JvmErasure.overloadKey`'s exclusion of `Scala3DefDef.trailingUsingParam` is safe only because "suspend +
+default is refused earlier unconditionally," a precondition that a NEW coroutines-shaped overload family
+(e.g. `launch`'s multiple context-parameter overloads, or any COROUTINES-01-introduced synthesized-overload
+feature) could invalidate. Likewise the `FutureContinuation.fromSuspend[T]` Unit-boxing gap is scoped as a
+single-adapter-layer concern today, but COROUTINES-01 will almost certainly build new adapters *on top of*
+`FutureContinuation` (per the milestone brief's own framing: "v1.7 delivered the ABI-mapping foundation... a
+future coroutines milestone would build on directly") — any new adapter inheriting `FutureContinuation`'s
+existing Unit-boxing bug without being told about it will silently reproduce the same defect a third
+time, exactly the pattern already observed recurring across Phases 53/54/55.
+
+**Why it happens:**
+Tech-debt items get scoped and "confirmed harmless" against the codebase *as it existed at the time of that
+finding* — the precondition ("suspend+default refused unconditionally") is a fact about the code today, not
+an invariant enforced by a test that would fail loudly if a future phase's new code violated it.
+
+**How to avoid:**
+Fix (or explicitly re-verify and re-document) both tech-debt items as an early phase in this milestone,
+*before* any COROUTINES-01 construct work that builds on `kettle-runtime`/`FutureContinuation` — don't let a
+third recurrence of the Unit-boxing gap ship. If `overloadKey`'s exclusion is left as-is, add a real
+regression test that asserts the "suspend+default refused unconditionally" precondition still holds,
+so a future COROUTINES-01 change that violates it fails loudly instead of silently reintroducing the latent
+collision the KDoc note only warns about.
+
+**Warning signs:**
+COROUTINES-01 implementation work starting before this milestone's own tech-debt-closure phase; any new
+`kettle-runtime` adapter built by copy-pasting `FutureContinuation`'s existing Unit-handling code rather than
+fixing it once at the source.
+
+**Phase to address:**
+First phase of the milestone (grouped with, or immediately before, the coroutines ground-truth spike in
+Pitfall 1) — fix the two carried-forward tech-debt items before anything is built on top of the module they
+live in.
 
 ---
 
@@ -430,112 +565,107 @@ phase's own shape; one golden-byte + real-scalac-readback acceptance test before
 
 | Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
 |----------|-------------------|-----------------|------------------|
-| Skip the primitive-return-type suspend fixture (Pitfall 9), test only `String`/reference-returning suspend functions | Faster first green test | A real, silent `NoSuchMethodError` on the first real Kotlin library with a primitive-returning suspend API (common — `suspend fun count(): Int`-shaped APIs are everywhere) | Never — this project's own bug history makes this the single highest-probability regression |
-| Declare `kettle-runtime`'s `Continuation[T]` invariant instead of matching real Kotlin's `Continuation<in T>` contravariance | Simpler Scala 3 type signature to write first | Scala callers implementing a custom `Continuation[T]` (e.g. to hand-drive a facade without the `Future` adapter) find the API less permissive than idiomatic Kotlin usage; a real usability gap, not a correctness bug | Acceptable to ship invariant-first IF the derived facades only ever consume `kettle-runtime`'s OWN `Future`-adapter-constructed continuations (users never write their own) — revisit if a future milestone exposes raw `Continuation` construction to users |
-| Skip the compounding-feature ground-truth measurements (Pitfall 5) and ship "Level 1" scoped strictly to zero-arg-list-shape suspend functions with no context params/defaults/value classes | Smaller, faster milestone | Silent wrong-order emission risk if the mapper's mechanical rule is applied blindly outside the measured cases, OR a confusing "why did this refuse" experience if refusal diagnostics aren't equally thorough | Acceptable ONLY if paired with an explicit, tested refusal (not silent skip) for every un-measured combination — the shortcut is skipping the MEASUREMENT, never skipping the REFUSAL |
+| Treating `launch`/`async`/`Flow` as "another suspend-shaped forwarder" reusing v1.7's mechanism unchanged | Fast to plan, reuses proven code | Misses the stateful `Job`-tree/cancellation semantics entirely (Pitfall 1) | Never — this is the milestone's own stated risk ("a meaningful slice of a concurrency runtime, not a TASTY-mapping problem") |
+| Fixing BOUNDS-01/02 by updating only one of the two hand-duplicated erasure tables (`kettle-mapper`'s `JvmErasure` / `kettle-tasty-emitter`'s `JvmDescriptors`) | Half the diff, looks done faster | Reintroduces the exact class of divergence A7 already found once | Never — the file's own header comment states this explicitly |
+| Reusing DEFAULTBRIDGE-01's concrete-member forwarder lookup unmodified for abstract-member defaults | Zero new mapper code | Silently misses interface/`DefaultImpls`-shaped compiled targets on some Kotlin versions | Only after a real multi-version `javap` measurement proves the shape is actually identical |
+| Consuming `PermittedSubclasses` with unconditional trust over `@Metadata`'s existing sealed-subclass list | Simple, one data source "wins" | Silent divergence on a real jar with disagreeing sources, no test ever exercised it | Only if a real ground-truth jar is found/built and measured to always agree (unlikely to be provably true without measurement) |
+| Proving Zinc per-file granularity by re-running the existing transform-cache test | Reuses existing test infra | Proves a different, already-satisfied claim while leaving the actual requirement unverified | Never — this is exactly the pitfall the requirement was deferred to close |
 
 ## Integration Gotchas
 
-Front-end-specific mistakes connecting the two suspend-ABI-observing front-ends to the shared pipeline.
+Pitfalls specific to integrating with THIS project's own existing mechanisms (not third-party services).
 
-| Integration | Common Mistake | Correct Approach |
-|-------------|-----------------|-------------------|
-| IR/compiler-plugin front-end | Deriving the post-transform ABI mechanically with no same-build cross-check against the real compiled `.class` output | Add a same-build javap/ASM oracle TEST (production code stays IR-only, by design — see the closed architectural-door note on Scala 3 plugins physically not applying here, but that's about delivery, not about ground-truthing a test) |
-| Metadata/consumer front-end | Re-deriving the suspend ABI mechanically even though this front-end already has ASM access to the real compiled descriptor in PRODUCTION code | Prefer reading the real compiled descriptor directly via the existing ASM integration (already used for `EXTRACT-02`'s erased-descriptor/mangled-name reads) over re-deriving it — free protection against unanticipated interactions |
-| Both front-ends' `isSuspend` wiring | Assuming `KmFunction.isSuspend`/`IrSimpleFunction.isSuspend` alone is sufficient without separately confirming NEITHER exposes the Continuation-appended parameter list "for free" (Pitfall 3) | Explicitly document, in code comments or a ground-truth test, that BOTH front-ends see the pre-transform declared shape and BOTH need the SAME mechanical rule applied downstream in the mapper — don't duplicate divergent transformation logic per front-end |
-| `kettle-mapper` (shared) | Writing suspend-ABI transformation logic twice, once per front-end's own IR/model shape, instead of once against the shared `kettle-model` intermediate representation | Confirm the transformation (append Continuation, union return) is a SINGLE `kettle-mapper` function operating on the shared IR, matching this project's own "front-end-agnostic mapper" architecture already proven by `CTXREC-01`/`EXT-01` |
-
-## Performance Traps
-
-Not a primary concern for Level 1 (mechanical, non-Dispatcher-aware mapping), but one real trap exists.
-
-| Trap | Symptoms | Prevention | When It Breaks |
-|------|----------|------------|-----------------|
-| `kettle-runtime`'s `Future` adapter creating a false impression of asynchrony for a suspend function that does SYNCHRONOUS blocking I/O internally (e.g. `Thread.sleep()` rather than a real suspension point) | The calling thread blocks for the full duration despite the API returning a `Future`; surprising latency/thread-starvation under load if many such calls run on a constrained thread pool | Document clearly in `kettle-runtime`'s own API docs that wrapping a call in `Future` does not retroactively make synchronous callee code non-blocking — only genuinely suspending functions (real `COROUTINE_SUSPENDED` returns) benefit | Any real Kotlin library whose "suspend" functions are suspend-in-name-only (a known real-world Kotlin anti-pattern, not something Kettle can detect or fix) |
-
-## Security Mistakes
-
-No traditional security surface (no network/auth/data handling in this milestone's own scope), but two
-availability/robustness issues in the same spirit — an uncaught background-thread exception or a resource
-leak is this domain's closest analog to a security mistake (it's an availability defect a caller cannot see
-coming).
-
-| Mistake | Risk | Prevention |
-|---------|------|------------|
-| Double-`resumeWith` left unhandled in `kettle-runtime`'s bridge (Pitfall 8) | An uncaught `IllegalStateException` on an arbitrary background thread the calling code has no visibility into — effectively an unrecoverable, silent crash of whatever thread pool the misbehaving suspend function's internals used | Explicit, deliberate handling (swallow-and-log or propagate) of an already-completed `Promise`, chosen and documented, not left to whichever `Promise` method happens to throw |
-| `kettle-runtime`'s bridge holding a strong reference to the `Continuation`/`Promise` pair indefinitely if a suspend function never resumes (e.g. a genuinely broken or hung callee) | A resource leak (unbounded held references) for any facade caller that doesn't independently apply a timeout | Out of Level 1's own explicit scope (no `Dispatchers`/cancellation is in scope per PROJECT.md), but worth ONE line in `kettle-runtime`'s docs: callers needing a timeout must wrap the returned `Future` themselves (`Future.firstCompletedOf` with a timeout future, or similar) — Kettle does not provide cancellation |
-
-## UX Pitfalls
-
-API-ergonomics mistakes for `kettle-runtime` consumers specifically (this milestone's "users" are Scala 3
-developers calling derived suspend facades).
-
-| Pitfall | User Impact | Better Approach |
-|---------|-------------|-------------------|
-| Exposing the raw `Continuation[T] using`-parameter signature as the ONLY callable form, with no `Future`-returning convenience wrapper actually wired to real derived facades | Every caller has to hand-write a `Continuation` implementation just to invoke a trivial suspend function — technically correct, practically unusable, and exactly the gap the milestone's own `kettle-runtime` module exists to close | Confirm the `Future` adapter is actually reachable FROM a real derived facade (not just tested in isolation against a hand-written fixture) — this is the milestone's own stated "Real, end-to-end proof" bar, not optional polish |
-| Silently accepting a suspend function combined with an un-measured feature (context params, defaults — Pitfall 5) rather than refusing with a clear message | A user gets a facade that compiles and links but calls the WRONG underlying method/parameter position at runtime — a `NoSuchMethodError`/`VerifyError`/silently-wrong-argument bug that's extremely hard to self-diagnose from the Scala side | Refuse with a diagnostic naming the exact unsupported combination (this project's own precedented pattern), so the failure is a clear compile/derivation-time message, not a runtime mystery |
+| Existing mechanism | Common mistake when extending it | Correct approach |
+|---------------------|-----------------------------------|-------------------|
+| `kettle-runtime`'s `FutureContinuation`/`Future.fromSuspend` (Phase 50) | Building a new coroutines adapter on top without first fixing the known Unit-boxing gap it will inherit | Fix/re-verify the gap first (Pitfall 14), then build new adapters on the corrected base |
+| `checkRuntimePurity` Gradle guard on `kettle-runtime` (no `kotlinx-coroutines`, no other Kettle module dependency) | Assuming COROUTINES-01 can add `kotlinx-coroutines` as a `kettle-runtime` dependency for convenience | `kettle-runtime` ships onto consumers' runtime classpaths — any new coroutines-adapter code must respect the same purity guard, or the guard needs an explicit, deliberate, user-confirmed relaxation decision first |
+| `JvmErasure`/`JvmDescriptors` hand-duplicated erasure tables | Updating the algorithm in a way not mirrored in both files | Change both in the same commit/plan; the duplication is deliberate (documented) but only safe if kept genuinely in sync |
+| Mapper-level `refuse` diagnostics (e.g. LENS-01's existing refuse) | Removing a refuse to "unblock" a construct without fixing the underlying defect it was refusing | Per project memory: refuses at this layer already intercept the bug pre-emission — removing one without also fixing the root cause just moves the failure to a raw crash |
+| Frozen-boundary discipline (`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main`) | Assuming a "small" bounds/value-class fix stays inside one module | BOUNDS-01/02 and value-class deep-cut fixes have historically touched multiple modules (mapper AND emitter) — scope the frozen-boundary claim per-phase honestly, don't assume single-module |
+| `--rerun-tasks` cadence convention (routine checks skip it, closing gates use it) | Applying this convention unchanged to COROUTINES-01's concurrency fixtures, which may need real-time-dependent (`delay`, dispatcher-hop) assertions Gradle's cache has no way to know are flaky vs. genuinely fixed | Concurrency fixtures need explicit re-run-for-flakiness verification (run N times, not just once), a different reliability concern than Gradle's cache-freshness convention addresses |
 
 ## "Looks Done But Isn't" Checklist
 
-- [ ] **Suspend detection wired in both front-ends:** Often missing the actual USE of the flag downstream —
-  verify `isSuspend` is not just READ but actually CHANGES the emitted signature (this milestone's own
-  starting bug was exactly "the flag exists in the registry but is never checked anywhere").
-- [ ] **`Continuation` type binding:** Often bound to a freshly-derived Kettle facade of
-  `kotlin.coroutines.Continuation` (going through the normal derivation pipeline) instead of a REAL,
-  hand-verified binding to the actual stdlib interface — verify with `javap`/real-JVM linkage that the
-  emitted TASTY reference resolves to the genuine `kotlin-stdlib` class, not a derived shadow of it.
-- [ ] **`COROUTINE_SUSPENDED` sentinel:** Often re-implemented as a fresh Scala value instead of bound to
-  the real singleton via its real accessor method — verify with a reference-identity (`eq`) test against
-  the real `IntrinsicsKt.getCOROUTINE_SUSPENDED()` call, not just a structural-equality test that would pass
-  even for a wrong binding.
-- [ ] **Union return type erasure:** Often correctly picklet in TASTY but wrong at the classfile-descriptor
-  level for the forwarder/facade (Pitfall 9) — verify with a PRIMITIVE-returning suspend fixture
-  specifically, via real JVM execution, not typecheck-only.
-- [ ] **Async failure path:** Often only the "suspends and succeeds later" path is tested — verify a real
-  fixture that suspends and later FAILS (via `resumeWith(Result.failure(...))`) on a different thread
-  surfaces correctly through `kettle-runtime`'s `Future` adapter as `Future.failed`, not silently lost.
-- [ ] **Real end-to-end suspend proof:** Often only the ABI SHAPE is asserted statically (types line up,
-  compiles clean) without an actual JVM execution proving BOTH the fast path (returns without suspending)
-  AND the slow path (genuinely suspends, resumes later, possibly cross-thread) — this milestone's own stated
-  acceptance bar explicitly calls this out, matching this project's decade-long "rung-3, not typecheck-only"
-  discipline.
+- [ ] **COROUTINES-01 cancellation:** Often missing a real cancellation-during-await test — verify a
+  fixture that cancels a `Job` from Scala mid-flight and asserts (real JVM execution) that a Kotlin-side
+  `delay`/cancellation-check point actually throws and the coroutine tree stops, not just "the happy path
+  returns the right value."
+- [ ] **COROUTINES-01 dispatchers:** Often missing a which-thread-resumed assertion — verify a
+  `withContext(Dispatchers.Default)`-shaped fixture asserts the resuming thread, not only the result value.
+- [ ] **BOUNDS-01/02 erasure fixes:** Often missing the *sibling* call-site fixtures (constructor-level
+  bound referencing an enclosing type param, applied-supertype bound, method-level vs. class-level) — verify
+  against the full list of type-parameter-bound pickling call sites, not just the roadmap's one named
+  example.
+- [ ] **Unsigned arithmetic:** Often missing boundary-value tests (operands ≥ `Int.MAX_VALUE`/`Long.MAX_VALUE`
+  read as unsigned) — verify comparison and division specifically at that boundary, not just small positive
+  numbers.
+- [ ] **Value-class deep-cut, `kotlin.Result`:** Often missing an interaction test with v1.7's suspend-facade
+  ABI — verify `suspend fun f(): Result<T>` specifically, not just `Result` in isolation.
+- [ ] **`EXTRACT-02` `PermittedSubclasses`:** Often missing a real jar where `@Metadata` and the bytecode
+  attribute could disagree — verify against a jar compiled at a JVM target high enough to emit the
+  attribute, not only jars that never carry it (like Arrow's real Java-8 bytecode).
+- [ ] **`DELIVER-02` Zinc proof:** Often missing an assertion on Zinc's own incremental-analysis output —
+  verify the proof inspects Zinc's recompilation decision directly, not just build success.
 
 ## Recovery Strategies
 
 | Pitfall | Recovery Cost | Recovery Steps |
-|---------|-----------------|------------------|
-| Union-type TASTY emission wrong in a subtle position (Pitfall 10) | LOW | This touches the SAME pickler file (`Scala3TreePickler.kt`) and follows the SAME already-proven fix pattern (a `semantic`-style flag threaded through the relevant call sites) as the A1 family — this project already has a working playbook and a golden-byte differential-equivalence harness to confirm zero unintended movement elsewhere |
-| Descriptor mismatch causing a `NoSuchMethodError`/`VerifyError` at runtime (Pitfall 9) | LOW-MEDIUM | Exactly matches this project's own repeated `COMPANION-01/02`/`FBOUND-01`/`A10` fix shape: locate the specific `JvmErasure`/`RuntimeBackingSpec` code path computing the wrong descriptor, add the special case, add a regression fixture, re-run rung-3 against the real triggering shape |
-| A real-library combination surfaces an un-measured suspend+other-feature interaction post-ship (Pitfall 5) | LOW | This project's own precedented outcome for exactly this situation: a located, honest refusal with a clear diagnostic is an acceptable interim ship state (matches "refuse more, ship less"); track as a numbered follow-up item, do not treat as a milestone blocker unless it's the milestone's own stated acceptance-bar library |
-| `kettle-runtime`'s bridge crashes a background thread on double-resume (Pitfall 8) | LOW | Contained to one module, one class; add the guard, add a regression test that deliberately double-resumes a test `Continuation`, done |
+|---------|----------------|------------------|
+| COROUTINES-01 shipped as ABI-only, cancellation doesn't propagate | HIGH | Would require reopening the construct phase's frozen boundary to add real `Job`-tree wiring — cheaper to catch via Pitfall 1's spike than to recover post-ship |
+| BOUNDS-01/02 fix updates only one erasure table | LOW | Grep both files, port the change, re-run the shared fixture suite — mechanical once caught |
+| E046 fix regresses ordinary (non-F-bound) bound pickling | MEDIUM | Golden-byte diff on the existing non-F-bound fixtures should catch this at the SAME gate that verifies the fix works — recovery is reverting the writer change and re-measuring the real TASTY shape (Pitfall 7) |
+| `PermittedSubclasses` consumption disagrees with `@Metadata` on a real jar found post-ship | MEDIUM | Add an explicit precedence rule (which source wins) and a regression fixture pinning the chosen behavior; likely a follow-up phase, not a full revert |
+| Unit-boxing gap reproduced a third time in a new COROUTINES-01 adapter | LOW (if caught early) / MEDIUM (if shipped) | Fix once at `FutureContinuation`'s source rather than patching each adapter; per Pitfall 14, doing this BEFORE new adapters exist avoids the cost entirely |
 
 ## Pitfall-to-Phase Mapping
 
 | Pitfall | Prevention Phase | Verification |
-|---------|-------------------|----------------|
-| 1. TCO/never-suspends doesn't change ABI | Ground-truth research/spike phase | A written verdict line + byte-identical descriptor comparison between a TCO and non-TCO fixture |
-| 2. Package-identity guard, not version-range logic | Front-end detection phase | A refuse-with-diagnostic unit test feeding a `kotlin.coroutines.experimental.Continuation`-shaped fixture (synthetic, since no real dependency in the matrix uses it) |
-| 3. Front-end ground-truth asymmetry | IR research/spike phase (oracle test) + metadata front-end implementation phase (ASM-read design decision) | A same-build javap/ASM cross-check test (IR side); an explicit code comment/design note recording the ASM-vs-derive decision (metadata side) |
-| 4. Suspend-function-TYPE scope boundary | Research/spike phase (fixture the boundary) | A fixture with a `suspend (...) -> ...`-typed parameter, confirmed to degrade identically to pre-milestone behavior |
-| 5. Compounding-feature interactions | Ground-truth research phase (measure or explicitly refuse each) | A fixture per combination (context param, default arg, extension receiver, value class), each either passing real JVM execution or refusing with a named diagnostic |
-| 6. `resumeWith` failure-path handling | `kettle-runtime` implementation phase | A fixture that suspends then fails asynchronously on a background thread, asserted as `Future.failed` |
-| 7. Sentinel binding + comparison | `kettle-runtime` implementation phase | A `javap`-backed real-class binding + a reference-identity (`eq`) regression test |
-| 8. Double-resume/cross-thread safety | `kettle-runtime` implementation phase | A deliberate double-`resumeWith` unit test with an explicit, documented outcome |
-| 9. Forced-boxing descriptor mismatch | Mapper/TASTY-emitter implementation phase | A primitive-returning suspend fixture, proven via real JVM execution (rung-3), not typecheck-only |
-| 10. Union-type TASTY tag selection | TASTY-emitter implementation phase | A golden-byte + real-scalac-readback acceptance test, modeled directly on the shipped `IntersectionBoundShapeAcceptanceTest` |
+|---------|--------------------|----------------|
+| 1: `Job`/structured-concurrency isn't ABI-mapping | Coroutines theme, ground-truth spike (first phase) | Real JVM execution: cancel a Scala-derived `Job`, assert a Kotlin-side child coroutine's cancellation-check point throws and stops |
+| 2: `CancellationException` swallowed | Coroutines theme, construct-implementation phase | Dedicated cancellation-path fixture distinct from success/failure fixtures |
+| 3: dispatcher/thread-affinity mismatch | Coroutines theme, same construct-implementation phase | Fixture asserts which thread resumed after a `withContext` dispatcher hop |
+| 4: `Flow` treated as Reactive-Streams `Publisher` | Coroutines theme, Flow-specific phase (sequenced last) | Facade reuses SUSPEND-03's extension-function mechanism for `FlowCollector.emit`; no new Reactive-Streams vocabulary introduced |
+| 5: "first bound only" erasure divergence | Generics/bounds theme, ground-truth spike (before implementation) | `javap` dump of real kotlinc multi-bound output compared against both `JvmErasure`/`JvmDescriptors` outputs |
+| 6: partial fix leaves sibling call sites broken | Generics/bounds theme, BOUNDS-02 implementation phase | Fixture for every named type-parameter-bound pickling call site, not just the roadmap's one example; re-run `A1ClassLevelFBoundShapeAcceptanceTest` |
+| 7: naive E046 fix breaks forward-reference contract | Generics/bounds theme, dedicated spike before BOUNDS-02's writer is coded | Real dotc-compiled TASTY dump of an F-bounded class as ground truth; golden-byte check on non-F-bound fixtures |
+| 8: `kotlin.Result` isn't an ordinary value class | Value-class/numeric theme | Dedicated `suspend fun f(): Result<T>` interaction fixture, separate from other deep-cut cases |
+| 9: unsigned comparison/division correctness | Value-class/numeric theme | Boundary-value fixture (operands ≥ `Int.MAX_VALUE`/`Long.MAX_VALUE` unsigned) on real JVM |
+| 10: abstract-member default args, no concrete `$default` target | Mapper/consumer-residuals theme | `javap` measurement across ≥2 Kotlin/JVM target versions before implementation |
+| 11: `PermittedSubclasses` vs. `@Metadata` disagreement | Mapper/consumer-residuals theme | Ground-truth jar compiled at a JVM target that emits the attribute, diffed against `@Metadata`'s sealed list |
+| 12: generic-outer inner class erasure | Mapper/consumer-residuals theme | Real-JVM-execution test using the inner class's outer-type-parameter-typed member, `javap`-verified descriptor |
+| 13: Zinc granularity proof proves the wrong layer | Mapper/consumer-residuals theme (proof-only) | Multi-file sbt consumer project, assertion on Zinc's own incremental-analysis output, not build success alone |
+| 14: tech-debt recurrence in new adapters | First phase of milestone (before any COROUTINES-01 construct work) | Fix/re-verify both v1.7 tech-debt items; add a regression test pinning `overloadKey`'s "suspend+default always refused" precondition |
 
 ## Sources
 
-- [Kotlin coroutines-codegen.md (JetBrains, official compiler-internal doc)](https://github.com/JetBrains/kotlin/blob/master/compiler/backend/src/org/jetbrains/kotlin/codegen/coroutines/coroutines-codegen.md) — HIGH confidence: Continuation-param-as-final-parameter, `Any?` return erasure, tail-call-vs-state-machine internal distinction with NO external signature difference, `==` identity check on `COROUTINE_SUSPENDED`, API-version-gated `nullOutSpilledVariable()` detail.
-- [kotlinlang.org: Stability of Kotlin components](https://kotlinlang.org/docs/components-stability.html) — coroutines listed as a stable, backward-compatible component since 1.3.
-- [kotlinlang.org: `suspendCoroutine`](https://kotlinlang.org/api/latest/jvm/stdlib/kotlin.coroutines/suspend-coroutine.html) — confirms `kotlin.coroutines.suspendCoroutine` ships in `kotlin-stdlib`, not `kotlinx-coroutines`, and that `resume`/`resumeWithException` may be called synchronously or later from a different thread.
-- [Bytecode behind coroutines in Kotlin (jonnyzzz.com)](https://jonnyzzz.com/blog/2017/04/26/corotines-or-state-machine/) and search-aggregated confirmation of `IntrinsicsKt.getCOROUTINE_SUSPENDED()` as the real compiled access path for the sentinel — MEDIUM confidence (WebSearch-aggregated, not independently `javap`-verified during this research pass; flagged in Pitfall 7 as needing a real ground-truth check before implementation).
-- [kotlinx-metadata-jvm `KmFunction`/`isSuspend`/`valueParameters` docs](https://kotlinlang.org/api/kotlinx-metadata-jvm/kotlin-metadata-jvm/kotlin.metadata/-km-function/) plus a real Spring Framework engineering PR ([spring-framework#37299](https://github.com/spring-projects/spring-framework/pull/37299)) that independently had to hard-code the same "Continuation isn't in `KmFunction`'s own parameter list" fact — MEDIUM confidence, cross-source agreement, used as the basis for Pitfall 3.
-- This project's own real source, read directly during this research pass: `kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt` (`SUSPEND_FUNCTION`/`FUTURE-03` registry entry), `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt` (existing `ANDtype`/context-parameter/`using`-clause machinery, directly reusable), and this machine's own cached `tasty-core_3-3.8.4-sources.jar` → `dotty/tools/tasty/TastyFormat.scala` (real opcode table: `ANDtype=165`, reserved `166`, `ORtype=167`, reserved `168` — confirming no `-tpt` variant exists for either, unlike `APPLIEDtype=161`/`APPLIEDtpt=162`) — HIGH confidence, primary-source read, not training-data recall.
-- `.planning/PROJECT.md` (this project's own Key Decisions table, requirements history, and v1.7 milestone brief) and `.planning/RETROSPECTIVE.md` (Top Lessons 1-10, and the A1/COMPANION/FBOUND/A10 bug-history narrative) — HIGH confidence, this project's own record.
-- `.planning/research/unsupported-construct-triage.md` — HIGH confidence, this project's own record, source of the D1/`SUSPEND_FUNCTION` locked-scope note and the "realistic deliverable is `kettle-runtime` manual interop helpers" framing this milestone now acts on.
+- Kettle project-internal, HIGH confidence (this project's own real, measured findings):
+  - `/Users/bartlomiejkozak/IdeaProjects/kettle/.planning/PROJECT.md` (Deferred-to-v2 backlog, v1.1-v1.7
+    milestone history, tech-debt entries, Key Decisions log)
+  - `/Users/bartlomiejkozak/IdeaProjects/kettle/.planning/research/unsupported-construct-triage.md`
+    (§ A6 `LENS-01` owner=null; § A7 `FBOUNDED_METHOD_TYPE_PARAMETER`; § A9 the E046 cyclic-reference finding;
+    § A10 generic-bridge boxing `NoSuchMethodError`)
+  - `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-mapper/src/main/kotlin/dev/kettle/mapper/JvmErasure.kt`
+    and `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt`/
+    `RuntimeBackingSpec.kt` (the "first bound only" erasure mechanism and its own in-code warning about the
+    hand-duplicated tables and the unaddressed `erasedGlb` divergence)
+  - User auto-memory: `project_kettle_lens01_already_refused` (LENS-01's pre-emission refuse must be removed
+    AND fixed, not just unblocked)
+- External, MEDIUM-HIGH confidence (established kotlinx-coroutines/JVM ecosystem prior art):
+  - [Cancellation and timeouts — kotlinx.coroutines official docs](https://kotlinlang.org/docs/coroutines-cancellation.html)
+  - [Kotlin Coroutine Structured Concurrency Pitfalls in Production — dev.to](https://dev.to/software_mvp-factory/kotlin-coroutine-structured-concurrency-pitfalls-in-production-2el5)
+  - [Reactive Streams and Kotlin Flows — Roman Elizarov (kotlinx-coroutines lead)](https://elizarov.medium.com/reactive-streams-and-kotlin-flows-bfd12772cda4)
+  - [Structured concurrency and cancellation — reactive-streams-jvm#482](https://github.com/reactive-streams/reactive-streams-jvm/issues/482)
+  - [JvmSuppressWildcards — Kotlin stdlib docs](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-suppress-wildcards/)
+- External, MEDIUM confidence (TASTY/dotc self-referential-type mechanism — corroborated but not
+  Kettle-specific-verified):
+  - [E046: Cyclic Reference Involving — Scala 3 error index](https://nightly.scala-lang.org/docs/reference/error-codes/E046.html)
+  - [Cyclic reference while unpickling definition — lampepfl/dotty#3919](https://github.com/lampepfl/dotty/issues/3919)
+  - [Illegal cyclic type reference or not — lampepfl/dotty#10136](https://github.com/lampepfl/dotty/issues/10136)
+  - [`TastyFormat.scala` — `TYPEREFsymbol`/`RECtype` definitions, scala/scala3](https://github.com/lampepfl/dotty/blob/master/tasty/src/dotty/tools/tasty/TastyFormat.scala)
+- Unsigned-arithmetic-on-JVM correctness (well-established JVM platform fact, HIGH confidence, no citation
+  needed beyond `java.lang.Integer`/`Long`'s own `compareUnsigned`/`divideUnsigned`/`remainderUnsigned`
+  methods added in Java 8 specifically to address this class of bug).
 
 ---
-*Pitfalls research for: Kotlin suspend-function ABI mapping onto Kettle's two-front-end TASTY-generation
-architecture (v1.7 milestone)*
-*Researched: 2026-09-23*
+*Pitfalls research for: Kettle v2.0 "Deferred-to-v2 Closure" milestone*
+*Researched: 2026-09-27*
