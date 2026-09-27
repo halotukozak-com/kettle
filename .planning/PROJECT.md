@@ -33,6 +33,35 @@ invoke the derived facade — covering top-level/member functions, extension fun
 members (including interface default methods and open/override dispatch), and overloaded suspend/non-suspend
 name pairs, proven end-to-end against a purpose-built fixture on both Scala 3 matrix legs.
 
+## Current Milestone: v2.0 Deferred-to-v2 Closure
+
+**Goal:** Work through the entire "Deferred to v2" backlog accumulated across v1.1-v1.7 (explicit user
+decisions, not oversights — see the section below) one item at a time, closing each with the same
+"measured, not assumed" discipline as every prior milestone: a real fixture/spike before any fix, real
+scalac/JVM proof after.
+
+**Target scope (explicit user decision, 2026-09-27):** The full backlog, including `COROUTINES-01` (full
+`kotlinx-coroutines` primitive support — `CoroutineScope`, `launch`/`async`, `Flow`, structured concurrency,
+cancellation, dispatchers), even though it is materially larger than every other item on the list (a
+meaningful slice of a concurrency runtime, not a TASTY-mapping problem). Given the size spread, phases will
+likely need to be grouped by theme (tooling ergonomics, generics/erasure residuals, value-class/numeric
+semantics, small mapper/consumer-path gaps, v1.7-audit tech debt) rather than one item per phase uniformly.
+
+**Target features (from the Deferred-to-v2 backlog, full list below):**
+- Coroutines & tooling ergonomics: `COROUTINES-01`, `SCALACLI-02`, `METALS-01`, `DOCTOR-01`
+- Generics & bounds: `BOUNDS-01` (all-interface intersection-bound runtime), `BOUNDS-02` (F-bounded type
+  parameters, both the still-open class-level `[E046]` cyclic-reference blocker and the method-level
+  erasure residual)
+- Value-class & numeric semantics: the value-class deep-cut (generic/nullable/`Any` position, non-primitive
+  underlying type, nested value class, interface-implementing value class, `kotlin.Result`), unsigned-
+  arithmetic semantics (correct `+`/`-`/comparison, not just raw round-trip)
+- Mapper/consumer-path residuals: default argument values on abstract members, `EXTRACT-02`'s
+  `PermittedSubclasses` (captured-but-unconsumed), the nested-plain-class `val` accessor-name gap, inner
+  class of a generic outer (consumer path), value class in generic position / `APPLIEDtpt` (consumer path),
+  `DELIVER-02`'s Zinc per-file granularity proof
+- v1.7 milestone-audit tech debt: `kettle-runtime`'s `Future.fromSuspend` `Unit`-boxing gap, `JvmErasure
+  .overloadKey`'s exclusion of the suspend `using` parameter
+
 ## Core Value
 
 A Scala 3 project can add a Kotlin library as a dependency — whether built with Kettle (compiler-plugin path)
@@ -959,7 +988,5 @@ AUDIT.md`), no REQ-ID yet:
 | The Unit-boxing gap (`kettle-runtime`'s `Future.fromSuspend` never unboxes Kotlin's real `Unit` singleton) disclosed and left unfixed across Phases 53/54/55 rather than patched ad hoc | It is a single, genuine, out-of-scope adapter-layer concern (Phase 50's module) — none of Phases 51-55's own `src/main` touches it; patching it inside an unrelated phase would violate that phase's own frozen boundary | ✓ Good — the milestone audit independently confirmed it's the SAME root cause recurring, not three bugs, and correctly classified it as non-blocking tech debt, not a requirement failure |
 
 ---
-*Last updated: 2026-09-25 — v1.7 Suspend Function Support shipped: 7 phases (49-55), 8/8 requirements
-Validated, milestone audit `tech_debt` (no critical blockers — one disclosed out-of-scope `kettle-runtime`
-adapter gap, one confirmed-harmless mapper latent trap, one out-of-pipeline network-outage-class gate
-finding, all non-blocking). Next milestone: not yet scoped — run `/gsd:new-milestone`.*
+*Last updated: 2026-09-27 — v2.0 Deferred-to-v2 Closure started: scope confirmed as the full "Deferred to
+v2" backlog (14 items across 5 themes, including `COROUTINES-01`), defining requirements next.*

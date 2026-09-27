@@ -1,7 +1,7 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.7
-milestone_name: Suspend Function Support (SHIPPED 2026-09-25, fully archived; next milestone not yet scoped)
+milestone: v2.0
+milestone_name: Deferred-to-v2 Closure (started 2026-09-27; defining requirements)
 status: "MILESTONE v1.7 COMPLETE 2026-09-25 -- audit (tech_debt, no critical blockers, 8/8 requirements
   Validated) then archived by hand: .planning/milestones/v1.7-ROADMAP.md / v1.7-REQUIREMENTS.md /
   v1.7-MILESTONE-AUDIT.md written, phase directories 49-55 moved to .planning/milestones/v1.7-phases/,
@@ -1621,8 +1621,14 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**No active milestone — v1.7 Suspend Function Support MILESTONE COMPLETE 2026-09-25, fully archived. NEXT
-STEP: `/gsd:new-milestone`.**
+**v2.0 Deferred-to-v2 Closure — started 2026-09-27, defining requirements. Scope confirmed with the user:
+the full "Deferred to v2" backlog (14 items across 5 themes: coroutines & tooling ergonomics, generics &
+bounds, value-class & numeric semantics, mapper/consumer-path residuals, v1.7-audit tech debt), including
+`COROUTINES-01` despite it being materially larger than every other item. Phase: Not started (defining
+requirements). NEXT STEP: define REQUIREMENTS.md, then `/gsd:new-milestone`'s roadmap step.**
+
+**Previously — no active milestone, v1.7 Suspend Function Support MILESTONE COMPLETE 2026-09-25, fully
+archived:**
 
 Audit (`v1.7-MILESTONE-AUDIT.md`, status `tech_debt`, no critical blockers) found 8/8 requirements Validated
 across three independent sources, 7/7 phases independently verified (including a verification gap this
