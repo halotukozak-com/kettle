@@ -1,0 +1,246 @@
+sbt=1.10.7 scala=3.9.0 kettle=0.1.0-SNAPSHOT kotlin=2.4.0
+
+=== kettle leg ===
+--- build.sbt @ 1.0 ---
+ThisBuild / scalaVersion := "3.9.0"
+name := "kettle-zinc-probe"
+resolvers += "fixture-repo" at "file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/fixture-repo/"
+libraryDependencies += "com.example" % "kettle-zincbump-fixture" % "1.0"
+libraryDependencies += "org.jetbrains.kotlin" % "kotlin-stdlib" % "2.4.0"
+
+--- build.sbt @ 1.1 ---
+ThisBuild / scalaVersion := "3.9.0"
+name := "kettle-zinc-probe"
+resolvers += "fixture-repo" at "file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/fixture-repo/"
+libraryDependencies += "com.example" % "kettle-zincbump-fixture" % "1.1"
+libraryDependencies += "org.jetbrains.kotlin" % "kotlin-stdlib" % "2.4.0"
+
+--- src/main/scala/kettle/consumer/zinc/DirectUser.scala ---
+package kettle.consumer.zinc
+
+import kettle.zincbump.Greeting
+
+object DirectUser:
+  def describe: String =
+    Greeting("hi", 1).copy(volume = 2) match
+      case Greeting(text, volume) => text + ":" + volume
+
+--- src/main/scala/kettle/consumer/zinc/LedgerUser.scala ---
+package kettle.consumer.zinc
+
+import kettle.zincbump.Ledger
+
+object LedgerUser:
+  def count: Int =
+    Ledger(3) match
+      case Ledger(entries) => entries
+
+--- src/main/scala/kettle/consumer/zinc/TransitiveUser.scala ---
+package kettle.consumer.zinc
+
+object TransitiveUser:
+  def run: String = DirectUser.describe + "/done"
+
+--- src/main/scala/kettle/consumer/zinc/Independent.scala ---
+package kettle.consumer.zinc
+
+object Independent:
+  def value: Int = 42
+
+--- baseline @ 1.0: /opt/homebrew/bin/sbt -Dsbt.color=false -Dsbt.supershell=false -Dsbt.ci=true -Dsbt.global.base=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/gb -Dsbt.boot.directory=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/boot -Dsbt.ivy.home=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/ivy -batch export Compile / fullClasspath compile ---
+copying runtime jar...
+[info] [launcher] getting org.scala-sbt sbt 1.10.7  (this may take some time)...
+[info] [launcher] getting Scala 2.12.20 (for sbt)...
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading settings for project kettle-leg-build from plugins.sbt...
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/project
+[info] loading settings for project kettle-leg from build.sbt...
+[info] set current project to kettle-zinc-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/)
+[info] Executing in batch mode. For better performance use sbt's shell
+[info] Kettle: deriving [compile] kettle-zincbump-fixture-1.0.jar (cache miss key=8bf5c62ca37acda6be040b2fd5f338efc854ff2483d3a4a42a51d1aa742c646f)
+Kettle: derived /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/target/kettle-derived/8bf5c62ca37acda6be040b2fd5f338efc854ff2483d3a4a42a51d1aa742c646f-0.1.0-SNAPSHOT-3.9.0.jar — patched=2 created=0 backed=4 skipped=0
+[info] compiling 4 Scala sources to /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/target/scala-3.9.0/classes ...
+[info] done compiling
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/target/scala-3.9.0/classes:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-cache/8bf5c62ca37acda6be040b2fd5f338efc854ff2483d3a4a42a51d1aa742c646f-0.1.0-SNAPSHOT-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+[info] Kettle: cache hit [compile] kettle-zincbump-fixture-1.0.jar -> 8bf5c62ca37acda6be040b2fd5f338efc854ff2483d3a4a42a51d1aa742c646f-0.1.0-SNAPSHOT-3.9.0.jar
+[success] Total time: 1 s, completed Sep 28, 2026, 3:03:02 PM
+
+--- no-op false-positive control: /opt/homebrew/bin/sbt -Dsbt.color=false -Dsbt.supershell=false -Dsbt.ci=true -Dsbt.global.base=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/gb -Dsbt.boot.directory=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/boot -Dsbt.ivy.home=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/ivy -batch compile ---
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading settings for project kettle-leg-build from plugins.sbt...
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/project
+[info] loading settings for project kettle-leg from build.sbt...
+[info] set current project to kettle-zinc-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/)
+[info] Executing in batch mode. For better performance use sbt's shell
+[info] Kettle: cache hit [compile] kettle-zincbump-fixture-1.0.jar -> 8bf5c62ca37acda6be040b2fd5f338efc854ff2483d3a4a42a51d1aa742c646f-0.1.0-SNAPSHOT-3.9.0.jar
+[success] Total time: 1 s, completed Sep 28, 2026, 3:03:14 PM
+
+--- bump to 1.1: /opt/homebrew/bin/sbt -Dsbt.color=false -Dsbt.supershell=false -Dsbt.ci=true -Dsbt.global.base=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/gb -Dsbt.boot.directory=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/boot -Dsbt.ivy.home=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/ivy -batch export Compile / fullClasspath compile last Compile / compileIncremental ---
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading settings for project kettle-leg-build from plugins.sbt...
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/project
+[info] loading settings for project kettle-leg from build.sbt...
+[info] set current project to kettle-zinc-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/)
+[info] Executing in batch mode. For better performance use sbt's shell
+[info] Kettle: deriving [compile] kettle-zincbump-fixture-1.1.jar (cache miss key=1f61e806ccad74939242391bb25a24dfeb99fa87508b1d9315afb7f500dc3eb8)
+Kettle: derived /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/target/kettle-derived/1f61e806ccad74939242391bb25a24dfeb99fa87508b1d9315afb7f500dc3eb8-0.1.0-SNAPSHOT-3.9.0.jar — patched=2 created=0 backed=4 skipped=0
+[info] compiling 2 Scala sources to /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/target/scala-3.9.0/classes ...
+[info] done compiling
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/target/scala-3.9.0/classes:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-cache/1f61e806ccad74939242391bb25a24dfeb99fa87508b1d9315afb7f500dc3eb8-0.1.0-SNAPSHOT-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+[info] Kettle: cache hit [compile] kettle-zincbump-fixture-1.1.jar -> 1f61e806ccad74939242391bb25a24dfeb99fa87508b1d9315afb7f500dc3eb8-0.1.0-SNAPSHOT-3.9.0.jar
+[success] Total time: 2 s, completed Sep 28, 2026, 3:04:12 PM
+[debug] [zinc] IncrementalCompile -----------
+[debug] IncrementalCompile.incrementalCompile
+[debug] previous = Stamps for: 8 products, 4 sources, 2 libraries
+[debug] current source = Set(${BASE}/src/main/scala/kettle/consumer/zinc/DirectUser.scala, ${BASE}/src/main/scala/kettle/consumer/zinc/LedgerUser.scala, ${BASE}/src/main/scala/kettle/consumer/zinc/TransitiveUser.scala, ${BASE}/src/main/scala/kettle/consumer/zinc/Independent.scala)
+[debug] > initialChanges = InitialChanges(Changes(added = Set(), removed = Set(), changed = Set(), unmodified = ...),Set(),Set(),API Changes: Set())
+[debug] No changes
+
+--- no-op snapshot (baseline vs after no-op compile) ---
+name            before(tasty ns, class ns)          after(tasty ns, class ns)           changed
+DirectUser      1790600581524546287,1790600581520228010 1790600581524546287,1790600581520228010 false
+LedgerUser      1790600581546920301,1790600581544796913 1790600581546920301,1790600581544796913 false
+TransitiveUser  1790600581551923249,1790600581551586538 1790600581551923249,1790600581551586538 false
+Independent     1790600581536935780,1790600581536019566 1790600581536935780,1790600581536019566 false
+
+--- bump snapshot (after no-op vs after bump) ---
+name            before(tasty ns, class ns)          after(tasty ns, class ns)           changed
+DirectUser      1790600581524546287,1790600581520228010 1790600649038988202,1790600649028553554 true
+LedgerUser      1790600581546920301,1790600581544796913 1790600649152582658,1790600649148707176 true
+TransitiveUser  1790600581551923249,1790600581551586538 1790600581551923249,1790600581551586538 false
+Independent     1790600581536935780,1790600581536019566 1790600581536935780,1790600581536019566 false
+
+--- zincLog (lines containing Invalidat/invalidat/source changes/compiling/Library/library/binary) ---
+[info] compiling 2 Scala sources to /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/target/scala-3.9.0/classes ...
+[info] done compiling
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/target/scala-3.9.0/classes:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-cache/1f61e806ccad74939242391bb25a24dfeb99fa87508b1d9315afb7f500dc3eb8-0.1.0-SNAPSHOT-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+
+cpBefore:
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/target/scala-3.9.0/classes
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-cache/8bf5c62ca37acda6be040b2fd5f338efc854ff2483d3a4a42a51d1aa742c646f-0.1.0-SNAPSHOT-3.9.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+cpAfter:
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-leg/target/scala-3.9.0/classes
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-cache/1f61e806ccad74939242391bb25a24dfeb99fa87508b1d9315afb7f500dc3eb8-0.1.0-SNAPSHOT-3.9.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+
+
+=== control leg ===
+--- build.sbt @ 1.0 ---
+ThisBuild / scalaVersion := "3.9.0"
+name := "control-zinc-probe"
+resolvers += "fixture-repo" at "file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/fixture-repo/"
+libraryDependencies += "com.example" % "kettle-zincbump-fixture" % "1.0"
+libraryDependencies += "org.jetbrains.kotlin" % "kotlin-stdlib" % "2.4.0"
+
+--- build.sbt @ 1.1 ---
+ThisBuild / scalaVersion := "3.9.0"
+name := "control-zinc-probe"
+resolvers += "fixture-repo" at "file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/fixture-repo/"
+libraryDependencies += "com.example" % "kettle-zincbump-fixture" % "1.1"
+libraryDependencies += "org.jetbrains.kotlin" % "kotlin-stdlib" % "2.4.0"
+
+--- src/main/scala/kettle/consumer/zinc/DirectUser.scala ---
+package kettle.consumer.zinc
+
+object DirectUser:
+  def describe: String = kettle.zincbump.Greeting("hi", 2).render()
+
+--- src/main/scala/kettle/consumer/zinc/LedgerUser.scala ---
+package kettle.consumer.zinc
+
+object LedgerUser:
+  def count: Int = kettle.zincbump.Ledger(3).total()
+
+--- src/main/scala/kettle/consumer/zinc/TransitiveUser.scala ---
+package kettle.consumer.zinc
+
+object TransitiveUser:
+  def run: String = DirectUser.describe + "/done"
+
+--- src/main/scala/kettle/consumer/zinc/Independent.scala ---
+package kettle.consumer.zinc
+
+object Independent:
+  def value: Int = 42
+
+--- baseline @ 1.0: /opt/homebrew/bin/sbt -Dsbt.color=false -Dsbt.supershell=false -Dsbt.ci=true -Dsbt.global.base=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/gb -Dsbt.boot.directory=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/boot -Dsbt.ivy.home=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/ivy -batch export Compile / fullClasspath compile ---
+copying runtime jar...
+[info] [launcher] getting org.scala-sbt sbt 1.10.7  (this may take some time)...
+[info] [launcher] getting Scala 2.12.20 (for sbt)...
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-leg/project
+[info] loading settings for project control-leg from build.sbt...
+[info] set current project to control-zinc-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-leg/)
+[info] Executing in batch mode. For better performance use sbt's shell
+[info] compiling 4 Scala sources to /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-leg/target/scala-3.9.0/classes ...
+[info] done compiling
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-leg/target/scala-3.9.0/classes:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/fixture-repo/com/example/kettle-zincbump-fixture/1.0/kettle-zincbump-fixture-1.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+[success] Total time: 1 s, completed Sep 28, 2026, 3:05:51 PM
+
+--- bump to 1.1: /opt/homebrew/bin/sbt -Dsbt.color=false -Dsbt.supershell=false -Dsbt.ci=true -Dsbt.global.base=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/gb -Dsbt.boot.directory=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/boot -Dsbt.ivy.home=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/ivy -batch export Compile / fullClasspath compile last Compile / compileIncremental ---
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-leg/project
+[info] loading settings for project control-leg from build.sbt...
+[info] set current project to control-zinc-probe (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-leg/)
+[info] Executing in batch mode. For better performance use sbt's shell
+[info] compiling 2 Scala sources to /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-leg/target/scala-3.9.0/classes ...
+[info] done compiling
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-leg/target/scala-3.9.0/classes:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/fixture-repo/com/example/kettle-zincbump-fixture/1.1/kettle-zincbump-fixture-1.1.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+[success] Total time: 1 s, completed Sep 28, 2026, 3:06:39 PM
+[debug] [zinc] IncrementalCompile -----------
+[debug] IncrementalCompile.incrementalCompile
+[debug] previous = Stamps for: 8 products, 4 sources, 2 libraries
+[debug] current source = Set(${BASE}/src/main/scala/kettle/consumer/zinc/DirectUser.scala, ${BASE}/src/main/scala/kettle/consumer/zinc/LedgerUser.scala, ${BASE}/src/main/scala/kettle/consumer/zinc/TransitiveUser.scala, ${BASE}/src/main/scala/kettle/consumer/zinc/Independent.scala)
+[debug] > initialChanges = InitialChanges(Changes(added = Set(), removed = Set(), changed = Set(), unmodified = ...),Set(),Set(),API Changes: Set())
+[debug] No changes
+
+--- bump snapshot (baseline vs after bump) ---
+name            before(tasty ns, class ns)          after(tasty ns, class ns)           changed
+DirectUser      1790600746095744216,1790600746037800022 1790600796220299192,1790600796193907986 true
+LedgerUser      1790600746231183892,1790600746224288641 1790600796303630251,1790600796302874788 true
+TransitiveUser  1790600746426157938,1790600746420959447 1790600746426157938,1790600746420959447 false
+Independent     1790600746180674994,1790600746174393830 1790600746180674994,1790600746174393830 false
+
+--- zincLog (lines containing Invalidat/invalidat/source changes/compiling/Library/library/binary) ---
+[info] compiling 2 Scala sources to /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-leg/target/scala-3.9.0/classes ...
+[info] done compiling
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-leg/target/scala-3.9.0/classes:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/fixture-repo/com/example/kettle-zincbump-fixture/1.1/kettle-zincbump-fixture-1.1.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+
+cpBefore:
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-leg/target/scala-3.9.0/classes
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/fixture-repo/com/example/kettle-zincbump-fixture/1.0/kettle-zincbump-fixture-1.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+cpAfter:
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-leg/target/scala-3.9.0/classes
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/fixture-repo/com/example/kettle-zincbump-fixture/1.1/kettle-zincbump-fixture-1.1.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/control-isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+
+
+--- Kettle-leg derived jar comparison (before = 1.0, after = 1.1) ---
+before: 8bf5c62ca37acda6be040b2fd5f338efc854ff2483d3a4a42a51d1aa742c646f-0.1.0-SNAPSHOT-3.9.0.jar (/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-cache/8bf5c62ca37acda6be040b2fd5f338efc854ff2483d3a4a42a51d1aa742c646f-0.1.0-SNAPSHOT-3.9.0.jar)
+after:  1f61e806ccad74939242391bb25a24dfeb99fa87508b1d9315afb7f500dc3eb8-0.1.0-SNAPSHOT-3.9.0.jar (/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9635630556199985069/kettle-cache/1f61e806ccad74939242391bb25a24dfeb99fa87508b1d9315afb7f500dc3eb8-0.1.0-SNAPSHOT-3.9.0.jar)
+Ledger.tasty sha256 before:   bfa4944bb177c9de680cf2de7d1c9e85e519af03d621148b5a6f94a5ba2fe71f
+Ledger.tasty sha256 after:    bfa4944bb177c9de680cf2de7d1c9e85e519af03d621148b5a6f94a5ba2fe71f
+Greeting.tasty sha256 before: eac6762b1b01b061ebf8896cfb22708fffef4923c935e04a9fe4a1d5fd0fa104
+Greeting.tasty sha256 after:  1dbba3046fe64bf458d35feb45d261427086c96b475cc30fa76ac10575eae38c
+
+ZINC-KETTLE-NOOP-RECOMPILED: (none)
+ZINC-KETTLE-BUMP-RECOMPILED: DirectUser, LedgerUser
+ZINC-CONTROL-BUMP-RECOMPILED: DirectUser, LedgerUser
+ZINC-KETTLE-EXTRA-VS-CONTROL: (none)
+ZINC-KETTLE-DERIVED-JAR-PATH-CHANGED: yes
+ZINC-KETTLE-DERIVED-LEDGER-TASTY-IDENTICAL: yes
+ZINC-VERDICT: GO
