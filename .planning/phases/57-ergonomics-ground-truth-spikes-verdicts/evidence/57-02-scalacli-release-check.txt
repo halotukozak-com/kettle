@@ -1,0 +1,132 @@
+SCALACLI-02 -- fresh, execution-day scala-cli release/docs check for a post-resolution extension point.
+
+Definition used for the verdict (verbatim): a "post-resolution extension point" is a supported scala-cli
+mechanism that lets third-party code observe and REPLACE already-resolved dependency jars on the
+compile/run classpath after coursier resolution and before compilation, without the user listing
+replacement jars by hand. NOT counted: `--extra-jars`/`//> using jar` (manual, pre-existing), scalac
+compiler plugins (`--compiler-plugin`/`//> using plugin`; they run after the classpath is fixed, the same
+closed door as the consumer-side compiler plugin in REQUIREMENTS.md's Out of Scope table), `export
+--sbt|--mill` (already used by Phase 29's redirect), custom repositories (a GAV-identical shadow repo is
+TSPIKE-02's measured NO-GO).
+
+Check timestamp: 2026-09-28T10:51:59Z.
+
+================================================================================
+1. Local -- installed scala-cli CLI
+================================================================================
+
+$ scala-cli version
+Scala CLI version: 1.16.0
+Scala version (default): 3.8.4
+Your Scala CLI version is outdated. The newest version is 1.17.1
+
+$ scala-cli --help-full 2>&1 | grep -inE "plugin|hook|extension|resolution|resolve|classpath|extra-jars|dependency"
+7:  dependency-update      Update dependency directives in the project
+96:    - if a main class was passed with the '--main-class' option alongside an extra '--classpath'
+
+(Full local `--help-full` output has 97 lines -- top-level scala-cli has no global `--plugin`/`--hook`
+option and no top-level subcommand named anything resembling a post-resolution hook. The only "Other
+commands" beyond the documented ones are internal/hidden: `add-path`, `bloop`/`bloop exit`/`bloop
+output`/`bloop start`, `bsp`, `default-file`, `install-home`, `pgp pull`/`pgp push`, `github secret
+create`/`list`. None of these is a third-party extension point over resolved dependencies -- `bloop`/`bsp`
+are Kettle's own already-measured BSP surface (METALS-01's own subject, a separate item), `pgp *` is
+signing, `default-file`/`install-home`/`add-path` are installer plumbing.)
+
+================================================================================
+2. Remote -- GitHub releases (VirtusLab/scala-cli)
+================================================================================
+
+Source: https://api.github.com/repos/VirtusLab/scala-cli/releases (fetched 2026-09-28T10:51:59Z, HTTP 200;
+the JSON API mirror of https://github.com/VirtusLab/scala-cli/releases, used for reliable machine-readable
+publish dates and full release-note bodies -- the same data the human-facing releases page renders).
+
+Latest release: v1.17.1, published 2026-09-17T10:19:08Z.
+
+Every release from v1.12.2 (research's own prior check boundary) through v1.17.1, with publish date:
+
+  v1.17.1  2026-09-17T10:19:08Z
+  v1.17.0  2026-09-08T12:54:58Z
+  v1.16.0  2026-08-03T12:44:55Z  <- the version Phase 29 measured (29-GATE-EVIDENCE.md: "scala-cli 1.16.0")
+  v1.15.0  2026-06-29T13:45:33Z
+  v1.14.0  2026-05-14T22:12:18Z
+  v1.13.0  2026-04-15T12:08:31Z
+  v1.12.5  2026-03-19T06:08:49Z
+  v1.12.4  2026-03-03T09:35:31Z
+  v1.12.3  2026-02-25T23:54:29Z
+  v1.12.2  2026-02-05T23:36:10Z
+
+Every release body between v1.12.2 and v1.17.1 was scanned for the keyword set
+(plugin|hook|extension point|classpath manipulation|dependency resolution|post-resolution|BSP classpath|IDE
+classpath), case-insensitive. Two matches, BOTH false positives, quoted verbatim -- neither concerns
+scala-cli itself gaining a plugin/hook/extension mechanism:
+
+  v1.14.0: "Bump @babel/plugin-transform-modules-systemjs from 7.28.5 to 7.29.4 in /website by
+           @dependabot[bot]" -- a website build dependency bump, unrelated to scala-cli's own CLI/resolver.
+  v1.12.3: "Update sbt, scripted-plugin to 1.12.2 by @scala-steward" -- an sbt plugin used by scala-cli's
+           OWN test harness, not a feature scala-cli exposes to third parties.
+
+No release note in this window mentions a plugin/hook/extension point over resolved dependencies, a
+classpath-manipulation API, or a BSP/IDE classpath hook.
+
+================================================================================
+3. Remote -- reference docs (cli-options, directives)
+================================================================================
+
+Source: https://scala-cli.virtuslab.org/docs/reference/cli-options (fetched 2026-09-28T10:51:59Z via
+redirect to the versioned URL, HTTP 200 after following the 301).
+
+Every option/directive matching the keyword set, quoted, with a stated verdict against the definition:
+
+  --compiler-plugin (aliases -P, --plugin) / `//> using plugin org:name:ver` -- "Add compiler plugin
+    dependencies". A scalac compiler plugin: runs AFTER the classpath is already resolved and fixed, same
+    as any scalac invocation -- explicitly excluded by the definition (same closed door as the
+    consumer-side compiler plugin REQUIREMENTS.md's Out-of-Scope table already names). Does NOT meet the
+    definition.
+  --javac-plugin -- "Javac plugin dependencies or files". Same category as above, for javac instead of
+    scalac. Does NOT meet the definition.
+  --repository, -r (aliases --repo, --predefined-repository) -- "Add repositories for dependency
+    resolution." A custom Maven/Ivy repository URL for coursier to pull FROM during resolution -- this is
+    exactly TSPIKE-02's already-measured GAV-identical-shadow-repo NO-GO, explicitly excluded by the
+    definition. Does NOT meet the definition.
+  --extra-jars, --extra-compile-only-jars, --extra-source-jars / `//> using jar|jars|test.jar|source.jar
+    <path>` -- manually add jar(s) to the classpath. Explicitly excluded by the definition (the user lists
+    replacement jars by hand). Does NOT meet the definition.
+  --sloth (aliases --lazyvalgrade, --patch-lazy-vals) / `//> using ... Sloth` -- "Patch Scala 3.0-3.7.x lazy
+    val bytecode on the classpath for JDK 26+ compatibility". NEW since Phase 29/TSPIKE-02's own research
+    (not present in the v1.3-era CLI) -- the closest candidate found this session. Examined against the
+    definition and found NOT to meet it: it is a single, fixed, scala-cli-internal bytecode PATCH for one
+    specific known JDK-26 lazy-val-bytecode incompatibility, applied automatically by scala-cli itself --
+    not a supported mechanism through which third-party code can observe and substitute ARBITRARY resolved
+    jars for its own purposes. There is no API surface for a third party to register its own
+    classpath-rewrite logic; `--sloth`/`--sloth-agent` only toggle scala-cli's own built-in patcher on or
+    off. Does NOT meet the definition.
+  --strict-bloop-json-check, --runner -- both marked `[Internal]` in the docs, concern Bloop JSON validation
+    and the stack-trace-friendly runner wrapper respectively; neither is a resolution-time extension point.
+    Does NOT meet the definition.
+
+Source: https://scala-cli.virtuslab.org/docs/reference/directives (fetched 2026-09-28T10:51:59Z via
+redirect, HTTP 200).
+
+  "Custom JAR" directive (`//> using jar|jars|test.jar|test.jars|source.jar|source.jars <path>`) --
+    manually add jar(s) to the classpath, the directive form of `--extra-jars` above. Explicitly excluded
+    by the definition. Does NOT meet the definition.
+  "Compiler plugins" directive (`//> using plugin org:name:ver`) -- the directive form of
+    `--compiler-plugin` above. Does NOT meet the definition.
+  "Repository" directive -- the directive form of `--repository` above. Does NOT meet the definition.
+  "Sloth"/"SlothAgent" directives -- the directive form of `--sloth`/`--sloth-agent` above. Does NOT meet
+    the definition.
+
+No option or directive in either reference page, beyond the ones already excluded by the definition or
+examined and rejected above, matches the keyword set at all.
+
+================================================================================
+Machine-readable summary
+================================================================================
+
+SCALACLI-CHECK-DATE: 2026-09-28
+SCALACLI-INSTALLED-VERSION: 1.16.0
+SCALACLI-LATEST-RELEASE: v1.17.1 (2026-09-17)
+SCALACLI-RELEASES-REVIEWED: v1.12.2..v1.17.1
+SCALACLI-SOURCES-CHECKED: local `scala-cli version`/`--help-full`; https://github.com/VirtusLab/scala-cli/releases (queried via its JSON API mirror, api.github.com/repos/VirtusLab/scala-cli/releases, all reachable, HTTP 200); https://scala-cli.virtuslab.org/docs/reference/cli-options (reachable, HTTP 200 after 301 redirect); https://scala-cli.virtuslab.org/docs/reference/directives (reachable, HTTP 200 after 301 redirect) -- no source was unreachable
+SCALACLI-POST-RESOLUTION-EXTENSION-POINT: none-found
+SCALACLI-VERDICT: NO-GO (stays out of scope)
