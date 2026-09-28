@@ -175,7 +175,7 @@ class KettleDoctorReportTest {
         for (row in lines.drop(1)) {
             assertTrue(row.matches(rowPattern), "row did not match ROW_PATTERN, was: $row")
         }
-        assertEquals("kettle-doctor: tool=sbt scope=compile entries=2 substitute=0 skip=2", lines[0])
+        assertEquals("kettle-doctor: tool=sbt scope=compile entries=2 substitute=1 skip=1", lines[0])
     }
 
     // --- ROW_PATTERN is the public constant every other module parses with --------------------------
