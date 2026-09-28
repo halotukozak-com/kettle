@@ -1,0 +1,120 @@
+Phase 59 / 59-04 -- real kotlin-stdlib Comparable-bounded method evidence: javap of the real stdlib jar's
+facade/part-class shape, plus the measured outcome of calling the stdlib's own top-level symbols directly
+from Scala 3 (both legs), alongside the Kettle-derived F-bounded wrapper proof.
+
+Measured: 2026-09-28T15:58:57Z. HEAD: e76739263672aa81c7732e381538d3c2a5c7c811.
+
+================================================================================
+PART 1 -- stdlib jar and version
+================================================================================
+
+$ echo $J
+/Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
+
+Resolved by StdlibComparableAcceptanceTest itself via
+Class.forName("kotlin.jvm.internal.Intrinsics").protectionDomain.codeSource.location -- printed on both
+Scala legs as "STDLIB-JAR-PATH: ..." in the test's own system-out, identical on both legs.
+
+================================================================================
+PART 2 -- javap of the real stdlib jar's facade/part classes
+================================================================================
+
+$ javap -cp "$J" kotlin.collections.CollectionsKt kotlin.comparisons.ComparisonsKt
+public final class kotlin.collections.CollectionsKt extends kotlin.collections.CollectionsKt___CollectionsKt {
+}
+public final class kotlin.comparisons.ComparisonsKt extends kotlin.comparisons.ComparisonsKt___ComparisonsKt {
+}
+
+Both public facades declare NO methods of their own -- every method is inherited from a part superclass.
+
+$ javap -cp "$J" kotlin.collections.CollectionsKt___CollectionsKt | head -2
+Compiled from "_Collections.kt"
+class kotlin.collections.CollectionsKt___CollectionsKt extends kotlin.collections.CollectionsKt___CollectionsJvmKt {
+
+No "public" modifier -- the part class itself is package-private (default visibility), only reachable from
+inside the kotlin.collections package.
+
+$ javap -cp "$J" -p -s kotlin.collections.CollectionsKt___CollectionsKt | grep -A1 " sorted(java.lang.Iterable"
+  public static final <T extends java.lang.Comparable<? super T>> java.util.List<T> sorted(java.lang.Iterable<? extends T>);
+    descriptor: (Ljava/lang/Iterable;)Ljava/util/List;
+
+$ javap -cp "$J" -p -s kotlin.comparisons.ComparisonsKt___ComparisonsJvmKt | grep -A1 " maxOf(T, T)\| minOf(T, T)"
+  public static final <T extends java.lang.Comparable<? super T>> T maxOf(T, T);
+    descriptor: (Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;
+  public static final <T extends java.lang.Comparable<? super T>> T minOf(T, T);
+    descriptor: (Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;
+
+All three are single-bound (T extends java.lang.Comparable<? super T>), matching Kettle's already-supported
+FBOUND-01 shape exactly -- confirms 59-RESEARCH.md's javap finding.
+
+================================================================================
+PART 3 -- StdlibComparableAcceptanceTest, both Scala legs
+================================================================================
+
+$ ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.StdlibComparableAcceptanceTest"
+(Scala leg: kettleScalaLatestVersion = 3.9.0)
+StdlibComparableAcceptanceTest > real stdlib sorted, maxOf and minOf execute from Scala through F-bounded Kettle methods(Path) PASSED
+StdlibComparableAcceptanceTest > the stdlib's own multi-file facade statics are not reachable from Scala directly(Path) PASSED
+StdlibComparableAcceptanceTest > the stdlib-shaped Iterable extension sorts from Scala with dot syntax(Path) PASSED
+BUILD SUCCESSFUL
+TEST-dev.kettle.plugin.StdlibComparableAcceptanceTest.xml: tests="3" skipped="0" failures="0" errors="0"
+
+$ ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.StdlibComparableAcceptanceTest" -PscalaTestVersion=3.3.8
+StdlibComparableAcceptanceTest > real stdlib sorted, maxOf and minOf execute from Scala through F-bounded Kettle methods(Path) PASSED
+StdlibComparableAcceptanceTest > the stdlib's own multi-file facade statics are not reachable from Scala directly(Path) PASSED
+StdlibComparableAcceptanceTest > the stdlib-shaped Iterable extension sorts from Scala with dot syntax(Path) PASSED
+BUILD SUCCESSFUL
+TEST-dev.kettle.plugin.StdlibComparableAcceptanceTest.xml: tests="3" skipped="0" failures="0" errors="0"
+
+Both legs green, zero skips.
+
+================================================================================
+PART 4 -- FacadeCall / PartCall scalac output, transcribed verbatim from the XML system-out, both legs
+================================================================================
+
+--- latest (3.9.0), FacadeCall ---
+-- [E008] Not Found Error: <scratch>/FacadeCall.scala:3:53
+3 |  def run: String = kotlin.collections.CollectionsKt.sorted(java.util.List.of[java.lang.Integer](3, 1, 2)).toString + kotlin.comparisons.ComparisonsKt.maxOf[java.lang.Integer](3, 7) + kotlin.comparisons.ComparisonsKt.minOf[String]("pear", "apple")
+  |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   value sorted is not a member of object kotlin.collections.CollectionsKt
+1 error found
+
+--- latest (3.9.0), PartCall ---
+-- [E173] Reference Error: <scratch>/PartCall.scala:3:39
+3 |  def run: String = kotlin.collections.CollectionsKt___CollectionsKt.sorted(java.util.List.of[java.lang.Integer](3, 1, 2)).toString
+  |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |object CollectionsKt___CollectionsKt cannot be accessed as a member of kotlin.collections.type from object PartCall.
+  |  private[collections] object CollectionsKt___CollectionsKt can only be accessed from package kotlin.collections in package kotlin.
+1 error found
+
+--- LTS (3.3.8), FacadeCall ---
+-- [E008] Not Found Error: <scratch>/FacadeCall.scala:3:53
+3 |  def run: String = kotlin.collections.CollectionsKt.sorted(java.util.List.of[java.lang.Integer](3, 1, 2)).toString + kotlin.comparisons.ComparisonsKt.maxOf[java.lang.Integer](3, 7) + kotlin.comparisons.ComparisonsKt.minOf[String]("pear", "apple")
+  |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   value sorted is not a member of object kotlin.collections.CollectionsKt
+1 error found
+
+--- LTS (3.3.8), PartCall ---
+-- [E173] Reference Error: <scratch>/PartCall.scala:3:39
+3 |  def run: String = kotlin.collections.CollectionsKt___CollectionsKt.sorted(java.util.List.of[java.lang.Integer](3, 1, 2)).toString
+  |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |object CollectionsKt___CollectionsKt cannot be accessed as a member of kotlin.collections.type from object PartCall.
+  |  private[collections] object CollectionsKt___CollectionsKt can only be accessed from package kotlin.collections in package kotlin.
+1 error found
+
+Byte-for-byte identical rejection on both legs -- the planner's scala-cli 3.9.0 probe generalizes to the
+repo-pinned LTS leg too. The Control test (classOf[kotlin.collections.CollectionsKt].getName) compiled and
+ran to "kotlin.collections.CollectionsKt" on both legs, proving the jar was genuinely on the classpath and
+the two failures above are member-visibility rejections, not a missing-dependency artifact.
+
+================================================================================
+PART 5 -- machine-readable summary
+================================================================================
+
+STDLIB-JAR: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.0/4e9f4b531dce5c7dee58ed2de9a8b9a763c8dc6c/kotlin-stdlib-2.4.0.jar
+STDLIB-SHAPE: sorted/maxOf/minOf are single-bound <T extends java.lang.Comparable<? super T>> on package-private multi-file parts behind a public inheriting facade
+STDLIB-VIA-KETTLE-FBOUND: [1, 2, 3]|7|apple (both legs)
+STDLIB-VIA-KETTLE-EXTENSION: [1, 2, 3] (both legs)
+STDLIB-DIRECT-CALL-FACADE: value sorted is not a member of object kotlin.collections.CollectionsKt (latest) / value sorted is not a member of object kotlin.collections.CollectionsKt (3.3.8)
+STDLIB-DIRECT-CALL-PART: private[collections] object CollectionsKt___CollectionsKt can only be accessed from package kotlin.collections (latest) / private[collections] object CollectionsKt___CollectionsKt can only be accessed from package kotlin.collections (3.3.8)
+STDLIB-DIRECT-CALL: unreachable - Scala 3 does not expose a Java static member inherited from a superclass through the subclass's own type, and the underlying part class is itself package-private, so neither the facade nor the part is callable from ordinary Scala static-call syntax on either leg
