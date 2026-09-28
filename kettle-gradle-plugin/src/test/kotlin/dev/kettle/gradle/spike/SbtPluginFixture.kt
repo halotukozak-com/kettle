@@ -167,6 +167,7 @@ object SbtPluginFixture {
         fixtureRepo: Path,
         scalaVersion: String,
         kotlinVersion: String,
+        extraPluginsSbtLines: String = "",
     ): Path {
         val transformSource = """
             package kettle.consumer.transform
@@ -196,6 +197,7 @@ object SbtPluginFixture {
             projectDir = projectDir,
             pluginRepo = pluginRepo,
             scalaVersion = scalaVersion,
+            extraPluginsSbtLines = extraPluginsSbtLines,
             buildSbtBody = buildSbtBody,
             extraSourceFiles = mapOf(
                 "src/main/scala/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
