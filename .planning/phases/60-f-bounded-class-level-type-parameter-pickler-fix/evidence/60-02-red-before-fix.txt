@@ -1,0 +1,97 @@
+Phase 60 Plan 02 -- RED baseline for ClassLevelFBoundShapeAcceptanceTest (renamed from
+A1ClassLevelFBoundShapeAcceptanceTest, extended with a real Builder CRTP shape + scoping control), before
+the TYPEREFsymbol writer exists.
+
+Date: 2026-09-28
+HEAD sha (before this task's own commit): e7ebbd71
+Leg: 3.9.0 (default)
+
+Command: ./gradlew :kettle-tasty-emitter:test --tests "dev.kettle.emitter.ClassLevelFBoundShapeAcceptanceTest"
+Result: 5 tests completed, 4 failed, 1 passed -- exactly the expected RED shape.
+
+================================================================================================
+PASSED: a non-self-referential class-level applied bound writes no TYPEREFsymbol
+================================================================================================
+Labeled[T <: java.lang.Comparable[String]] never triggers the self-reference path today (T does not
+appear inside its own bound), so it already has no TYPEREFsymbol anywhere -- unaffected by the crash.
+
+================================================================================================
+FAILED: Sorter's class-level type parameter pickles with the native address-based self-reference shape
+================================================================================================
+Kettle's rendered TYPEPARAM T:
+TYPEPARAM(133) name="T"
+  TYPEBOUNDS(163)
+    TYPEREF(117) name="Nothing"
+      TERMREFpkg(64) name="scala"
+    APPLIEDtype(161)
+      TYPEREF(117) name="Comparable"
+        TERMREFpkg(64) name="java.lang"
+      TYPEREF(117) name="T"
+        THIS(90)
+          TYPEREF(117) name="Sorter"
+            TERMREFpkg(64) name="kettle.fbound"
+  PRIVATE(6)
+  LOCAL(22)
+
+expected: [133, 163, 117, 64, 161, 117, 64, 116, 90, 116, 64, 6, 22]
+actual:   [133, 163, 117, 64, 161, 117, 64, 117, 90, 117, 64, 6, 22]
+
+Kettle writes tag 117 (TYPEREF, by-name) at both self-reference positions; native dotc writes tag 116
+(TYPEREFsymbol, address-based) at the same two positions. This is the exact tag-confusion this plan's
+writer must close.
+
+================================================================================================
+FAILED: Builder's CRTP class-level type parameter pickles with the native address-based shape
+================================================================================================
+Kettle's rendered TYPEPARAM T:
+TYPEPARAM(133) name="T"
+  TYPEBOUNDS(163)
+    TYPEREF(117) name="Nothing"
+      TERMREFpkg(64) name="scala"
+    APPLIEDtype(161)
+      TYPEREF(117) name="Builder"
+        TERMREFpkg(64) name="kettle.fbound"
+      TYPEREF(117) name="T"
+        THIS(90)
+          TYPEREF(117) name="Builder"
+            TERMREFpkg(64) name="kettle.fbound"
+  PRIVATE(6)
+  LOCAL(22)
+
+expected: [133, 163, 117, 64, 161, 116, 64, 116, 90, 61, 6, 22]
+actual:   [133, 163, 117, 64, 161, 117, 64, 117, 90, 117, 64, 6, 22]
+
+Same tag confusion as Sorter: Kettle writes 117 (by-name) at both the bound's HEAD (the applied bound's
+own type constructor, referencing Builder itself) and the bound's ARGUMENT (self-referencing T)
+positions.
+
+================================================================================================
+FAILED: real scalac compiles a consumer of Kettle's class-level f-bounded Sorter
+================================================================================================
+-- Error: .../UseSorter.scala:8:15
+Could not read definition type T in .../dep-sorter/kettle/fbound/Sorter.tasty. Caused by:
+dotty.tools.dotc.core.UnpicklingError: Could not read definition class Sorter ... Caused by:
+java.lang.AssertionError: assertion failed: Cyclic reference while unpickling definition at address 9
+-- [E046] Cyclic Error: .../UseSorter.scala:8:44
+   Cyclic reference involving type T
+2 errors found
+
+================================================================================================
+FAILED: real scalac compiles a Scala subclass and consumer of Kettle's CRTP Builder
+================================================================================================
+-- Error: .../UseBuilder.scala:3:25
+Could not read definition type T in .../dep-builder/kettle/fbound/Builder.tasty. Caused by:
+dotty.tools.dotc.core.UnpicklingError: Could not read definition class Builder ... Caused by:
+java.lang.AssertionError: assertion failed: Cyclic reference while unpickling definition at address 9
+-- [E046] Cyclic Error: .../UseBuilder.scala:6:15
+   Cyclic reference involving type T
+-- [E046] Cyclic Error: .../UseBuilder.scala:6:45
+   Cyclic reference involving type T
+3 errors found
+
+================================================================================================
+Summary
+================================================================================================
+The RED state matches plan expectations exactly: the two shape tests fail because Kettle writes tag 117
+where native dotc writes 116, and the two compile tests fail with the same E046 "Cyclic reference"
+diagnostic 60-01's re-measurement already confirmed still current. No unexpected pass/fail combination.
