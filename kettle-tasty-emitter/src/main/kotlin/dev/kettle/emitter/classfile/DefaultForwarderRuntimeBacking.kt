@@ -61,9 +61,8 @@ internal object DefaultForwarderRuntimeBacking {
      * Verifies [forwarder]'s real `<name>$default` genuinely exists on [hostClassBytes] as a STATIC method
      * with the expected descriptor — the DESCRIPTOR SAFETY RULE every other runtime-backing file in this
      * package follows: never trust a computed descriptor over the real class file. Returns a human-readable
-     * skip reason, or null when it is safe to emit. This is also where an ABSTRACT member's `$default`
-     * genuinely not existing is caught (the mapper already refuses to generate an overload for an abstract
-     * function, so this is a defensive backstop, not the primary gate) — SKIPPED with a reason, never a crash.
+     * skip reason, or null when it is safe to emit. A missing `$default` on the given host is a defensive
+     * backstop, never a crash — [apply] retries against `$DefaultImpls` before finally skipping.
      */
     fun verify(forwarder: RuntimeBackingSpec.DefaultForwarder, hostClassBytes: ByteArray?): String? = reason {
         assume(hostClassBytes != null) {
@@ -123,7 +122,7 @@ internal object DefaultForwarderRuntimeBacking {
      * orders differ, and appending dummies at the end would call `$default` with permuted arguments — a
      * silently wrong result whenever the permuted parameters share a JVM type, a `VerifyError` otherwise.
      */
-    fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.DefaultForwarder) {
+    fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.DefaultForwarder, hostIsInterface: Boolean = false) {
         val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor)
 
         when (forwarder.receiverSource) {
@@ -193,7 +192,7 @@ internal object DefaultForwarderRuntimeBacking {
             forwarder.hostInternalName,
             $$"$${forwarder.name}$default",
             forwarder.defaultMethodDescriptor,
-            false,
+            hostIsInterface,
         )
         visitInsn(Type.getReturnType(forwarder.defaultMethodDescriptor).getOpcode(Opcodes.IRETURN))
     }
@@ -201,21 +200,42 @@ internal object DefaultForwarderRuntimeBacking {
     /**
      * [RuntimeBackingKind.DEFAULT_FORWARD] only: augments [rootClassBytes] (kotlinc's real, already-compiled
      * root class) directly with one new INSTANCE method per [RuntimeBackingSpec.defaultForwarders] entry —
-     * for an ordinary Kotlin class member method's trailing-default-suffix overload, which is called
+     * for an ordinary Kotlin class/interface member's trailing-default-suffix overload, which is called
      * straight through TASTY onto its own real root class with no facade indirection at all. Each entry is
-     * independently [verify]d against [rootClassBytes] itself (the `$default` it targets lives on the very
-     * class being patched) before being emitted; a failing one is SKIPPED with a reason, never emitted as
-     * bytecode that lies, and never aborts the others.
+     * first [verify]d against [rootClassBytes] itself (the `$default` it targets normally lives on the very
+     * class/interface being patched); when that fails, it is retried against
+     * `<rootInternalName>$DefaultImpls` via [hostClassBytes] — kotlinc's own `-Xjvm-default=disable` legacy
+     * shape moves an interface's static `$default` bridge there instead (measured: `AbstractMemberDefault
+     * GroundTruthTest`). A forwarder failing BOTH still emitted as bytecode that lies, and never aborts the
+     * others.
+     *
+     * The augmented method's `INVOKESTATIC` is interface-flagged exactly when its FINAL host (after any
+     * `$DefaultImpls` retry) is an interface — always `false` for the `$DefaultImpls` fallback itself,
+     * which is an ordinary final class, never an interface.
      */
-    fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<Applied> {
+    fun apply(
+        spec: RuntimeBackingSpec,
+        rootClassBytes: ByteArray,
+        hostClassBytes: (String) -> ByteArray? = { null },
+    ): BackingResult<Applied> {
         require(spec.kind == RuntimeBackingKind.DEFAULT_FORWARD) {
             "DefaultForwarderRuntimeBacking.apply called with kind=${spec.kind} -- not a DEFAULT_FORWARD spec"
         }
+        val rootIsInterface = ClassReader(rootClassBytes).access and Opcodes.ACC_INTERFACE != 0
         val skipped = mutableListOf<String>()
-        val ok = spec.defaultForwarders.filter { forwarder ->
-            val reason = verify(forwarder, rootClassBytes)
-            if (reason != null) skipped += reason
-            reason == null
+        val ok = spec.defaultForwarders.mapNotNull { forwarder ->
+            val rootReason = verify(forwarder, rootClassBytes)
+                ?: return@mapNotNull forwarder to
+                    (rootIsInterface && forwarder.hostInternalName == spec.rootInternalName)
+            val defaultImplsHost = $$"$${spec.rootInternalName}$DefaultImpls"
+            val fallback = forwarder.copy(hostInternalName = defaultImplsHost)
+            val fallbackReason = verify(fallback, hostClassBytes(defaultImplsHost))
+            if (fallbackReason == null) {
+                fallback to false
+            } else {
+                skipped += rootReason
+                null
+            }
         }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
@@ -225,9 +245,9 @@ internal object DefaultForwarderRuntimeBacking {
         }
 
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = emptyList()) {
-            for (forwarder in ok) {
+            for ((forwarder, hostIsInterface) in ok) {
                 method(forwarder.name, forwarder.descriptor) {
-                    this.emitBody(forwarder)
+                    this.emitBody(forwarder, hostIsInterface = hostIsInterface)
                 }
             }
         }

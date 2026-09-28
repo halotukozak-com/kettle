@@ -103,10 +103,20 @@ object RuntimeBackingPass {
                             // trailing-default-suffix overload patches its own real root class directly --
                             // no facade indirection, unlike MODULE_FACADE/CASE_CLASS/ENUM's own
                             // defaultForwarders (which land on a Kettle-authored companion/module class and
-                            // are applied inside THEIR OWN branches above, not here).
+                            // are applied inside THEIR OWN branches above, not here). The same host-bytes
+                            // reader CASE_CLASS uses above lets an interface member's forwarder fall back to
+                            // a real `$DefaultImpls` sibling class when kotlinc's own `-Xjvm-default=disable`
+                            // moved its `$default` bridge there instead of the interface itself.
                             when (
-                                val result =
-                                    DefaultForwarderRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                                val result = DefaultForwarderRuntimeBacking.apply(
+                                    spec,
+                                    Files.readAllBytes(rootClassFile),
+                                ) { host ->
+                                    rootDir
+                                        .resolve("$host.class")
+                                        .takeIf(Files::exists)
+                                        ?.let(Files::readAllBytes)
+                                }
                             ) {
                                 is BackingResult.Backed -> {
                                     Files.write(rootClassFile, result.value.rootBytes)
