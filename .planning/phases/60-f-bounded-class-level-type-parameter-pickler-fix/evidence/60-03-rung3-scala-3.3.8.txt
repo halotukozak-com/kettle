@@ -1,0 +1,23 @@
+Date: 2026-09-28T19:44:15Z
+HEAD sha: f4e608ba
+Leg: 3.3.8 (LTS, via -PscalaTestVersion=3.3.8)
+Command: ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.FBoundAcceptanceTest" -PscalaTestVersion=3.3.8
+
+Test results (TEST-dev.kettle.plugin.FBoundAcceptanceTest.xml): tests="6" skipped="0" failures="0" errors="0"
+
+a class-level applied bound that is one of several bounds is refused with a located diagnostic -- PASSED
+a class-level multi-bound of PLAIN (non-applied) traits is unaffected -- PASSED
+a CRTP class-level f-bound Builder compiles, derives and executes from real Scala 3 -- PASSED
+a class-level f-bounded Sorter compiles, derives and executes from real Scala 3 -- PASSED
+a non-self-referential class-level applied bound compiles, derives and executes from real Scala 3 -- PASSED
+a single-bound f-bounded method type parameter compiles and executes from real Scala 3 -- PASSED
+
+RUNG3 lines (copied verbatim from the XML <system-out>):
+[FBoundAcceptanceTest] RUNG3 3.3.8 Labeled run=1
+[FBoundAcceptanceTest] RUNG3 3.3.8 Builder run=5 inherited=7 scalaSide=11
+[FBoundAcceptanceTest] RUNG3 3.3.8 Sorter run=5
+
+Ranked diagnostic line (copied verbatim from the XML <system-out>):
+[FBoundAcceptanceTest] Ranked diagnostic: w: Kettle: type parameter kettle.sample.Ranked.T: class-level bound 'java.lang.Comparable[T]' is one of several bounds or references another type parameter; Kettle cannot yet emit this shape for a real Scala consumer [at FBound.kt:7] [class-level applied type-parameter bound; tracked as BOUNDS-02 residual (v2)]
+
+SC1-CRTP-EXECUTES: yes
