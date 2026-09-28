@@ -1,0 +1,171 @@
+DEFARG-04 patched-forwarder javap evidence: Kettle's own augmented bar()/two(String)/baz() methods
+Date: 2026-09-28
+Targets: jvm1.8, jvm21, jvm21-disable (informational, -Xjvm-default=disable)
+JDK used for javap: openjdk version "21.0.10" 2026-01-20, OpenJDK Runtime Environment Homebrew (build 21.0.10)
+Scala legs run against this class-file shape: kettleScalaLatestVersion (3.9.0, default) and
+kettleScalaLtsVersion (3.3.8, -PscalaTestVersion=3.3.8) -- both pass
+AbstractMemberDefaultArgumentAcceptanceTest unchanged.
+Source of these class files: AbstractMemberDefaultArgumentAcceptanceTest's own
+`assertPatchedBytecode`, copying the REAL, Kettle-patched `kettle/sample/Svc.class`/`Base.class` out of
+`KettleEmittedClasspath.from`'s `classesDir` (real kotlinc 2.4.0 -> real Kettle IrGenerationExtension ->
+real RuntimeBackingPass augmentation) to
+`kettle-compiler-plugin/build/ground-truth/abstract-default-patched/<target>`.
+
+================================================================================
+## jvm1.8
+================================================================================
+
+--- kettle/sample/Svc.class (Kettle-augmented; bar$default/two$default themselves are kotlinc's own, unchanged) ---
+public interface kettle.sample.Svc {
+  public abstract java.lang.String bar(int);
+
+  public static java.lang.String bar$default(kettle.sample.Svc, int, int, java.lang.Object);
+    [kotlinc-compiled body, unchanged by Kettle -- see 58-01's own evidence file for the full transcript]
+
+  public abstract java.lang.String two(java.lang.String, int);
+
+  public static java.lang.String two$default(kettle.sample.Svc, java.lang.String, int, int, java.lang.Object);
+    [kotlinc-compiled body, unchanged by Kettle]
+
+  public default java.lang.String bar();
+    Code:
+       0: aload_0
+       1: iconst_0
+       2: ldc           #34                 // int 1
+       4: aconst_null
+       5: invokestatic  #59                 // InterfaceMethod bar$default:(Lkettle/sample/Svc;IILjava/lang/Object;)Ljava/lang/String;
+       8: areturn
+
+  public default java.lang.String two(java.lang.String);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: iconst_0
+       3: ldc           #30                 // int 2
+       5: aconst_null
+       6: invokestatic  #62                 // InterfaceMethod two$default:(Lkettle/sample/Svc;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;
+       9: areturn
+}
+
+--- kettle/sample/Base.class (Kettle-augmented) ---
+public abstract class kettle.sample.Base {
+  public abstract int baz(int);
+
+  public static int baz$default(kettle.sample.Base, int, int, java.lang.Object);
+    [kotlinc-compiled body, unchanged by Kettle]
+
+  public int baz();
+    Code:
+       0: aload_0
+       1: iconst_0
+       2: ldc           #30                 // int 1
+       4: aconst_null
+       5: invokestatic  #47                 // Method baz$default:(Lkettle/sample/Base;IILjava/lang/Object;)I
+       8: ireturn
+}
+
+================================================================================
+## jvm21
+================================================================================
+
+--- kettle/sample/Svc.class (Kettle-augmented) ---
+public interface kettle.sample.Svc {
+  public abstract java.lang.String bar(int);
+  public static java.lang.String bar$default(...);  [unchanged, kotlinc-compiled]
+  public abstract java.lang.String two(java.lang.String, int);
+  public static java.lang.String two$default(...);  [unchanged, kotlinc-compiled]
+
+  public default java.lang.String bar();
+    Code:
+       0: aload_0
+       1: iconst_0
+       2: ldc           #34                 // int 1
+       4: aconst_null
+       5: invokestatic  #59                 // InterfaceMethod bar$default:(Lkettle/sample/Svc;IILjava/lang/Object;)Ljava/lang/String;
+       8: areturn
+
+  public default java.lang.String two(java.lang.String);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: iconst_0
+       3: ldc           #30                 // int 2
+       5: aconst_null
+       6: invokestatic  #62                 // InterfaceMethod two$default:(Lkettle/sample/Svc;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;
+       9: areturn
+}
+
+--- kettle/sample/Base.class (Kettle-augmented) ---
+public abstract class kettle.sample.Base {
+  public abstract int baz(int);
+  public static int baz$default(...);  [unchanged, kotlinc-compiled]
+
+  public int baz();
+    Code:
+       0: aload_0
+       1: iconst_0
+       2: ldc           #30                 // int 1
+       4: aconst_null
+       5: invokestatic  #47                 // Method baz$default:(Lkettle/sample/Base;IILjava/lang/Object;)I
+       8: ireturn
+}
+
+================================================================================
+## jvm21-disable (informational -- -Xjvm-default=disable, the $DefaultImpls fallback leg)
+================================================================================
+
+--- kettle/sample/Svc.class (Kettle-augmented) ---
+public interface kettle.sample.Svc {
+  public abstract java.lang.String bar(int);
+  public abstract java.lang.String two(java.lang.String, int);
+
+  public default java.lang.String bar();
+    Code:
+       0: aload_0
+       1: iconst_0
+       2: ldc           #16                 // int 1
+       4: aconst_null
+       5: invokestatic  #40                 // Method kettle/sample/Svc$DefaultImpls.bar$default:(Lkettle/sample/Svc;IILjava/lang/Object;)Ljava/lang/String;
+       8: areturn
+
+  public default java.lang.String two(java.lang.String);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: iconst_0
+       3: ldc           #12                 // int 2
+       5: aconst_null
+       6: invokestatic  #45                 // Method kettle/sample/Svc$DefaultImpls.two$default:(Lkettle/sample/Svc;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;
+       9: areturn
+}
+
+Note: on this leg the interface itself no longer declares a static `bar$default`/`two$default` at all
+(58-01's own measured fact) -- Kettle's DefaultForwarderRuntimeBacking.apply retried against
+`kettle/sample/Svc$DefaultImpls` (via the `hostClassBytes` reader RuntimeBackingPass now threads through,
+the same idiom CASE_CLASS already used) and found the real bridge there, emitting a `Method` (not
+`InterfaceMethod`) INVOKESTATIC -- `$DefaultImpls` is an ordinary final class, never an interface.
+
+--- kettle/sample/Base.class (Kettle-augmented) ---
+public abstract class kettle.sample.Base {
+  public abstract int baz(int);
+  public static int baz$default(...);  [unchanged, kotlinc-compiled -- unaffected by the interface-only flag]
+
+  public int baz();
+    Code:
+       0: aload_0
+       1: iconst_0
+       2: ldc           #30                 // int 1
+       4: aconst_null
+       5: invokestatic  #47                 // Method baz$default:(Lkettle/sample/Base;IILjava/lang/Object;)I
+       8: ireturn
+}
+
+================================================================================
+## Machine-readable
+================================================================================
+PATCHED-FORWARDER[jvm1.8]: kettle/sample/Svc.bar$default itf=true
+PATCHED-FORWARDER[jvm1.8]: kettle/sample/Base.baz$default itf=false
+PATCHED-FORWARDER[jvm21]: kettle/sample/Svc.bar$default itf=true
+PATCHED-FORWARDER[jvm21]: kettle/sample/Base.baz$default itf=false
+PATCHED-FORWARDER[jvm21-disable]: kettle/sample/Svc$DefaultImpls.bar$default itf=false
+PATCHED-FORWARDER[jvm21-disable]: kettle/sample/Base.baz$default itf=false
