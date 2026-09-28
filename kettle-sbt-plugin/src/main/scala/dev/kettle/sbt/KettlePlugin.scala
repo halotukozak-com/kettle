@@ -2,6 +2,9 @@ package dev.kettle.sbt
 
 import sbt._
 import sbt.Keys._
+import dev.kettle.consumer.support.{DerivedJarCache, KettleDoctorReport}
+
+import scala.collection.JavaConverters._
 
 /**
  * SBT-01/02/03: a Scala 3 sbt project adds ONE `addSbtPlugin(...)` line and its plain Kotlin
@@ -26,6 +29,8 @@ object KettlePlugin extends AutoPlugin {
     val kettleToolRepo =
       settingKey[String]("resolver URL the kettle tool artifacts resolve from; empty disables injection")
     val kettleCacheRoot = settingKey[File]("on-disk DerivedJarCache root")
+    val kettleDoctor =
+      taskKey[Unit]("prints which dependencies Kettle would substitute and why, without deriving anything")
   }
   import autoImport._
 
@@ -78,6 +83,27 @@ object KettlePlugin extends AutoPlugin {
       )
     }
 
+  /**
+   * `sbt kettleDoctor`: read-only, print-only. Reads a FRESH `Classpaths.managedJars(config, ...)` call --
+   * exactly [[scopedOverride]]'s own construction -- so it never touches `managedClasspath.value` and
+   * never triggers substitution/derivation itself.
+   */
+  private def kettleDoctorSetting: Setting[_] =
+    kettleDoctor := {
+      val types = classpathTypes.value
+      val report = update.value
+      val log = streams.value.log
+      val cache = new DerivedJarCache(kettleCacheRoot.value)
+      val version = scalaVersion.value
+      Seq(Compile -> "compile", Runtime -> "runtime").foreach { case (config, scope) =>
+        val files = Classpaths.managedJars(config, types, report).map(_.data)
+        KettleDoctorReport
+          .report("sbt", scope, files.asJava, KettleBuildInfo.kettleVersion, version, cache)
+          .split("\n")
+          .foreach(log.info(_))
+      }
+    }
+
   override lazy val projectSettings: Seq[Setting[_]] = Seq(
     ivyConfigurations += KettleTool,
     kettleToolRepo :=
@@ -97,5 +123,6 @@ object KettlePlugin extends AutoPlugin {
     kettleToolClasspath := Classpaths.managedJars(KettleTool, classpathTypes.value, update.value).map(_.data),
     scopedOverride(Compile),
     scopedOverride(Runtime),
+    kettleDoctorSetting,
   )
 }
