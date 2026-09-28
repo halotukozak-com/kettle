@@ -58,13 +58,19 @@ other item — confirmed by explicit user decision 2026-09-27.
 
 ### Mapper & Consumer-Path Residuals
 
-- [ ] **DEFARG-04**: Default argument values on abstract members (interface/abstract-class methods) are
-  supported, extending v1.1's concrete-member-only default-argument mechanism.
-- [ ] **EXTRACT-07**: `PermittedSubclasses` captured by the consumer-side extractor (from `.class` bytecode
+- [x] **DEFARG-04**: Default argument values on abstract members (interface/abstract-class methods) are
+  supported, extending v1.1's concrete-member-only default-argument mechanism. — Validated 2026-09-28 via
+  `58-GATE-EVIDENCE.md` (SC1 PASS: real JVM at jvmTarget 1.8 and 21, javap-verified interface-flagged
+  INVOKESTATIC forwarder, both Scala legs)
+- [x] **EXTRACT-07**: `PermittedSubclasses` captured by the consumer-side extractor (from `.class` bytecode
   via ASM, EXTRACT-02) is actually consumed — sealed-hierarchy exhaustiveness checking holds for a real
-  JVM-17+-targeted Kotlin library on the consumer path, not just captured-and-discarded.
-- [ ] **FIDELITY-15**: A nested plain (non-`data`) class's `val` property accessor name matches kotlinc's
-  real compiled getter convention (`getName()`), not Kettle's own divergent naming choice.
+  JVM-17+-targeted Kotlin library on the consumer path, not just captured-and-discarded. — Validated
+  2026-09-28 via `58-GATE-EVIDENCE.md` (SC2 PASS: real http4k-core JVM-21 bytecode measurement, zero
+  disagreements, explicit tested precedence rule against ASM-patched fixtures)
+- [x] **FIDELITY-15**: A nested plain (non-`data`) class's `val` property accessor name matches kotlinc's
+  real compiled getter convention (`getName()`), not Kettle's own divergent naming choice. — Validated
+  2026-09-28 via `58-GATE-EVIDENCE.md` (SC3 PASS: real JVM execution on both front-end paths, javap-verified
+  getDoubled() INVOKEVIRTUAL passthrough)
 - [ ] **INNER-02**: An inner class of a generic outer class is constructible from Scala on the consumer
   path, matching the already-shipped IR-plugin-path mechanism (INNER-01).
 
@@ -75,8 +81,10 @@ other item — confirmed by explicit user decision 2026-09-27.
   runtime-backing symbols navigable in Metals — record a written verdict (GO/NO-GO per delivery layer,
   matching this project's own TSPIKE precedent), implement only if GO. — Validated 2026-09-28 via
   `57-VERDICT.md` (sbt native BSP GO, sbt Bloop GO, Mill BSP NO-GO)
-- [ ] **DOCTOR-01**: A uniform `kettle doctor`/`--dry-run` diagnostic subcommand works across all delivery
-  layers (Gradle, sbt, Mill), listing which dependencies would be substituted with derived jars and why.
+- [x] **DOCTOR-01**: A uniform `kettle doctor`/`--dry-run` diagnostic subcommand works across all delivery
+  layers (Gradle, sbt, Mill), listing which dependencies would be substituted with derived jars and why. —
+  Validated 2026-09-28 via `58-GATE-EVIDENCE.md` (SC4 PASS: real three-tool subprocess proof,
+  DOCTOR-SHAPE-IDENTICAL: yes, Gradle's cache=TOOL_MANAGED disclosed as a same-shape design difference)
 - [x] **DELIVER-02**: [measurement] A dependency-version bump invalidates exactly the right build targets
   under Zinc's own per-file incremental-compilation granularity (sbt), not just the already-proven
   transform-cache granularity — a real, measured proof, not assumed to follow from the transform-cache
@@ -157,12 +165,12 @@ Which phases cover which requirements. Filled during roadmap creation.
 | VALCLASS-05 | Phase 62 | Pending |
 | VALCLASS-06 | Phase 61 | Pending |
 | UNSIGNED-01 | Phase 63 | Pending |
-| DEFARG-04 | Phase 58 | Pending |
-| EXTRACT-07 | Phase 58 | Pending |
-| FIDELITY-15 | Phase 58 | Pending |
+| DEFARG-04 | Phase 58 | Validated |
+| EXTRACT-07 | Phase 58 | Validated |
+| FIDELITY-15 | Phase 58 | Validated |
 | INNER-02 | Phase 61 | Pending |
 | METALS-01 | Phase 57 | Validated |
-| DOCTOR-01 | Phase 58 | Pending |
+| DOCTOR-01 | Phase 58 | Validated |
 | DELIVER-02 | Phase 57 | Validated |
 | SCALACLI-02 | Phase 57 | Validated |
 | COROUTINES-02 | Phase 65 | Pending |
@@ -175,8 +183,9 @@ Which phases cover which requirements. Filled during roadmap creation.
 - v1 requirements: 22 total
 - Mapped to phases: 22
 - Unmapped: 0 — zero orphaned requirements
-- Validated: 5 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02)
-- Pending: 17
+- Validated: 9 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
+  FIDELITY-15, DOCTOR-01)
+- Pending: 13
 
 Ground-truth spikes (not independently ticked, feed the requirements above): the shared BOUNDS erasure
 spike → Phase 57 (feeds Phases 59-60); the COROUTINES-01 ABI/purity/Job-cancellation spike → Phase 64
@@ -191,7 +200,9 @@ every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-09-28 after Phase 57 closed — METALS-01 (sbt native BSP GO, sbt Bloop GO, Mill BSP
+*Last updated: 2026-09-28 after Phase 58 closed — DEFARG-04 (SC1 PASS), EXTRACT-07 (SC2 PASS), FIDELITY-15
+(SC3 PASS) and DOCTOR-01 (SC4 PASS) all Validated via `58-GATE-EVIDENCE.md` (9/22), Phase 59 next.*
+*Previously: 2026-09-28 after Phase 57 closed — METALS-01 (sbt native BSP GO, sbt Bloop GO, Mill BSP
 NO-GO), DELIVER-02 (GO) and SCALACLI-02 (NO-GO, stays out of scope) all Validated via `57-VERDICT.md`
 (5/22), Phase 58 next.*
 *Previously: 2026-09-28 after Phase 56 closed — RUNTIME-01 and ERASURE-01 Validated via

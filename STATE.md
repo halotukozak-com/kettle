@@ -1,8 +1,33 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: Deferred-to-v2 Closure (Phase 57 closed, METALS-01/DELIVER-02/SCALACLI-02 Validated; Phase 58 next)
-status: "PHASE 57 CLOSED 2026-09-28 -- 4/4 plans complete (57-01..57-04), SC1-SC4 all PASS. This closes
+milestone_name: Deferred-to-v2 Closure (Phase 58 closed, DEFARG-04/EXTRACT-07/FIDELITY-15/DOCTOR-01 Validated; Phase 59 next)
+status: "PHASE 58 CLOSED 2026-09-28 -- 7/7 plans complete (58-01..58-07), SC1-SC4 all PASS. This closes
+  the PHASE, not the milestone: v2.0 has 14 phases (56-69); Phase 59 is next. DEFARG-04: the abstract-member
+  $default host is the interface itself (measured, both jvmTarget 1.8/21), backed by an interface-aware
+  INVOKESTATIC forwarder with a $DefaultImpls fallback -- Validated. EXTRACT-07: KClassDecl.permittedSubclasses
+  now carries the real ASM PermittedSubclasses attribute on the consumer path, cross-checked against
+  @Metadata via an explicit refuse-on-disagreement precedence rule, zero real disagreements measured across
+  http4k-core/okhttp/kotlinx-datetime/arrow-core -- Validated. FIDELITY-15: nested plain-class val/var now
+  reads/writes through PLAIN_ACCESSORS on both front-end paths, javap-confirmed GETFIELD/PUTFIELD plus a
+  computed-property INVOKEVIRTUAL passthrough to kotlinc's own getDoubled() -- Validated. DOCTOR-01: a shared
+  KettleDoctorReport line format now backs gradle/sbt/mill kettleDoctor, DOCTOR-SHAPE-IDENTICAL: yes across a
+  real three-subprocess proof (Gradle's cache=TOOL_MANAGED disclosed as a same-shape design difference from
+  sbt/mill's real HIT/MISS), plus the kettle-sbt-plugin Scala 2.12 fix confirmed already in place -- Validated.
+  The both-legs blanket gate ran for real: LTS leg BUILD SUCCESSFUL (134/134 actionable tasks, zero
+  failures); latest leg BUILD FAILED on one single, fully-classified, transient/environmental failure
+  (ConsumerTransformCachingTest's JUnit5 extension-context temp-dir cleanup race, confirmed clean on
+  immediate re-run, not caused by any Phase 58 file) -- and independently confirmed the Phase-57-disclosed
+  DifferentialEquivalenceTest/NestedClassifierDifferentialTest bound-ordering failure is now GONE (Phase 59
+  plan 59-01's fix, commit 442bd7fc, verified for real by this gate). `58-GATE-EVIDENCE.md` records SC1-SC4
+  all PASS and a frozen-boundary proof attribution-filtered to Phase 58's own 26 commits (since Phases
+  57/59/60 executed concurrently on the same branch throughout this plan's own window), with the same
+  disclosed git-index-race finding 57-GATE-EVIDENCE.md already named (two real Phase 58 DOCTOR-01 src/main
+  files landed inside Phase 57's own closing commit `0ae54158`, not reverted per this project's own
+  established concurrent-execution precedent). NEXT STEP: /gsd:plan-phase 59 (Bounds & Intersection-Type
+  Erasure Fix).
+
+  Previously: PHASE 57 CLOSED 2026-09-28 -- 4/4 plans complete (57-01..57-04), SC1-SC4 all PASS. This closes
   the PHASE, not the milestone: v2.0 has 14 phases (56-69); Phase 58 is next. METALS-01: sbt native BSP
   VISIBLE (GO, already propagates, no code needed), sbt Bloop VISIBLE (GO, already propagates, no code
   needed), Mill BSP NOT_VISIBLE (NO-GO, no tool-supported hook evidenced -- Mill's own BSP server resolves
@@ -32,10 +57,18 @@ status: "PHASE 57 CLOSED 2026-09-28 -- 4/4 plans complete (57-01..57-04), SC1-SC
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 57 CLOSED 2026-09-28 (plan 57-04, CLOSING -- 57-VERDICT.md + 57-GATE-EVIDENCE.md SC1-SC4
-  PASS)
+stopped_at: Phase 58 CLOSED 2026-09-28 (plan 58-07, CLOSING -- 58-GATE-EVIDENCE.md SC1-SC4 PASS)
 last_updated: "2026-09-28T00:00:00.000Z"
-last_activity: 2026-09-28 — Executed plan 57-04 (CLOSING), Phase 57 closed. Wrote 57-VERDICT.md (four
+last_activity: 2026-09-28 — Executed plan 58-07 (CLOSING), Phase 58 closed. Ran the both-legs blanket gate
+  (LTS leg BUILD SUCCESSFUL 134/134, zero failures; latest leg's one failure fully classified as transient/
+  environmental and confirmed clean on immediate re-run; the Phase-57-disclosed bound-ordering failure
+  confirmed GONE, independently verifying Phase 59 plan 59-01's fix), wrote 58-GATE-EVIDENCE.md (SC1-SC4 all
+  PASS, frozen-boundary proof attribution-filtered to Phase 58's own 26 commits), updated 58-VALIDATION.md
+  (real task IDs, all rows green, Wave 0 complete), and ticked DEFARG-04/EXTRACT-07/FIDELITY-15/DOCTOR-01
+  [x]/Validated in REQUIREMENTS.md (9/22 total). All planning-doc edits hand-made, no gsd-tools
+  state/roadmap/requirements-mutating subcommand invoked.
+
+  Previously: 2026-09-28 — Executed plan 57-04 (CLOSING), Phase 57 closed. Wrote 57-VERDICT.md (four
   written verdicts transcribed from 57-01/57-02/57-03's committed evidence: METALS-01 per-layer sbt native
   BSP GO / sbt Bloop GO / Mill BSP NO-GO, DELIVER-02 GO, SCALACLI-02 NO-GO checked 2026-09-28, bounds
   erasure ground truth RECORDED), ran the both-legs blanket gate (both legs FAIL for the single disclosed
@@ -44,12 +77,12 @@ last_activity: 2026-09-28 — Executed plan 57-04 (CLOSING), Phase 57 closed. Wr
   METALS-01/DELIVER-02/SCALACLI-02 [x]/Validated in REQUIREMENTS.md (5/22 total). All three planning-doc
   edits hand-made, no gsd-tools state/roadmap/requirements-mutating subcommand invoked.
 progress:
-  # Phase 57 CLOSED 2026-09-28 -- 4/4 plans (57-01..57-04); Phase 58 next.
+  # Phase 58 CLOSED 2026-09-28 -- 7/7 plans (58-01..58-07); Phase 59 next.
   total_phases: 14
-  completed_phases: 2
-  total_plans: 6
-  completed_plans: 6
-  percent: 14
+  completed_phases: 3
+  total_plans: 13
+  completed_plans: 13
+  percent: 21
 ---
 
 # Project State
@@ -127,9 +160,13 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 57 CLOSED (4/4 plans, METALS-01/DELIVER-02/SCALACLI-02 Validated,
-SC1-SC4 PASS), Phase 58 (Contained Mapper & Consumer-Path Fixes) is next (2026-09-28). NEXT STEP:
-`/gsd:plan-phase 58`.**
+**v2.0 Deferred-to-v2 Closure — Phase 58 CLOSED (7/7 plans, DEFARG-04/EXTRACT-07/FIDELITY-15/DOCTOR-01
+Validated, SC1-SC4 PASS), Phase 59 (Bounds & Intersection-Type Erasure Fix) is next (2026-09-28). NEXT
+STEP: `/gsd:plan-phase 59`.**
+
+**Previously — v2.0 Deferred-to-v2 Closure, Phase 57 CLOSED 2026-09-28:** Phase 57 CLOSED (4/4 plans,
+METALS-01/DELIVER-02/SCALACLI-02 Validated, SC1-SC4 PASS), Phase 58 (Contained Mapper & Consumer-Path
+Fixes) was next (2026-09-28). NEXT STEP was `/gsd:plan-phase 58`.
 
 **Previously — v2.0 Deferred-to-v2 Closure, Phase 56 CLOSED 2026-09-28:** Phase 56 CLOSED (2/2 plans,
 RUNTIME-01 + ERASURE-01 Validated, SC1-SC3 PASS), Phase 57 (Ergonomics Ground-Truth Spikes & Verdicts) was
@@ -1305,6 +1342,16 @@ Recent decisions affecting current work:
 
 None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior milestones.
 
+**Added (58-07, 2026-09-28):**
+- The Scala-implementor `<name>$` static-forwarder gap (`58-GATE-EVIDENCE.md` SC1, `58-02-SUMMARY.md` New
+  findings): a Scala class directly extending any Kotlin interface with a concrete member fails at runtime
+  with `NoSuchMethodError: '...<name>$(<Host>)'` — pre-existing for every Kotlin interface, not specific to
+  default arguments. Not yet assigned to a phase; worth routing to a future consumer-path/mapper phase.
+- `scripts/blanket-gate.sh` removes a PASSing leg's own worktree before a closing plan can harvest its
+  per-module JUnit XML (`KETTLE_GATE_KEEP_WORKTREES` defaults to `"0"`) — a real process gap for future
+  closing-plan authors (`58-GATE-EVIDENCE.md` New findings #3): set `KETTLE_GATE_KEEP_WORKTREES=1` if a
+  PASSing leg's own detailed per-module counts are wanted post-hoc.
+
 ### Blockers/Concerns
 
 **RESOLVED (56-01/56-02, 2026-09-28):** kettle-runtime `FutureContinuation` returned Kotlin's
@@ -1684,11 +1731,11 @@ Last session: 2026-09-16T16:55:00.000Z
   distinguishing it from the still-remaining 40-05..40-07) -- all hand-edited per this project's own
   discipline (`gsd-tools state advance-plan` still cannot parse this repo's own `STATE.md` format, confirmed
   again this session), frontmatter re-read to confirm it still parses as valid YAML before committing.
-Stopped at: Phase 58 context gathered
+Stopped at: Phase 58 CLOSED 2026-09-28 (plan 58-07, CLOSING -- 58-GATE-EVIDENCE.md SC1-SC4 PASS)
   execute, starting with wave 4 (40-05, the forwarder `ACC_VARARGS` + Seq->Array bridge + synthetic rung-3
   GREEN proof). See .planning/phases/40-generic-array-vararg-support/40-04-SUMMARY.md and
   .planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md.
-Resume file: .planning/phases/58-contained-mapper-consumer-path-fixes/58-CONTEXT.md
+Resume file: None
 
 Last session: 2026-09-16T14:45:00.000Z
   Executed plan 40-05 (autonomous, 3 tasks) top to bottom. Task 1 (`4af54efc`) gave
