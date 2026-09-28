@@ -1,0 +1,25 @@
+59-01 RED evidence — metadata front end never sets KTypeRef.isInterface
+Date: 2026-09-28
+HEAD commit: 388a981e3e3666567e1f54894bc0cbb82d1d53cf
+
+UNIT-RED:
+- MetadataTypeMappingTest > `isInterface matches the IR front end for interfaces, classes, annotations and Kotlin built-ins`
+  org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+- MetadataTypeMappingTest > `a type parameter's upper bounds carry isInterface so the mapper can sort a class bound first`
+  org.opentest4j.AssertionFailedError: expected: <[true, false]> but was: <[false, false]>
+
+Command: ./gradlew :kettle-metadata-frontend:test --tests "dev.kettle.metadata.MetadataTypeMappingTest"
+Result: 8 tests completed, 2 failed (the two isInterface tests above; the pre-existing 6 tests still pass)
+
+DIFFERENTIAL-RED:
+- DifferentialEquivalenceTest > `the IR oracle and the metadata front-end produce structurally equal KModules for the same compile`
+  java.lang.AssertionError: metadata-path KModule diverges from the IR-oracle KModule
+- DifferentialEquivalenceTest > `per-construct attribution -- each of the five locked rung-3 constructs matches independently`
+  org.opentest4j.AssertionFailedError: class EnglishGreeter diverges between the IR oracle and the metadata path ==> expected superInterfaces=[kettle.core.Greeter] with isInterface=true on the Greeter ref, actual isInterface=false
+- NestedClassifierDifferentialTest > `the IR oracle and the metadata front-end produce structurally equal KModules for the same compile`
+  java.lang.AssertionError: metadata-path KModule diverges from the IR-oracle KModule
+- NestedClassifierDifferentialTest > `per-construct attribution -- Node's own nested Impl, Wrapper's nested-supertype, and both Tree leaves match independently`
+  org.opentest4j.AssertionFailedError: class Node diverges between the IR oracle and the metadata path
+
+Command: ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.DifferentialEquivalenceTest" --tests "dev.kettle.plugin.NestedClassifierDifferentialTest"
+Result: 9 tests completed, 4 failed (exactly the 4 above; DifferentialEquivalenceTest's diagnostics/falsifiability/MEASURED-DIVERGENCE tests and NestedClassifierDifferentialTest's diagnostics/falsifiability tests all still pass)
