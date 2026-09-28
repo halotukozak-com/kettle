@@ -9,11 +9,19 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.Future
 import scala.concurrent.duration.DurationInt
+import scala.util.Success
 
 // SC3: each real CPS outcome gets its own dedicated test, against the compiled fixtures from 50-02.
 class FutureContinuationOutcomesTest:
   private def await[T](future: scala.concurrent.Future[T]): T =
     scala.concurrent.Await.result(future, 5.seconds)
+
+  // Reads the raw stored value through a Future[Any]-typed expression. Reading it through a Unit-typed
+  // expression instead would let Scala's own Unit-adaptation silently substitute BoxedUnit.UNIT regardless
+  // of what object is actually stored, producing a false green.
+  private def rawValue(future: Future[?]): Any =
+    scala.concurrent.Await.ready(future, 5.seconds)
+    (future: Future[Any]).value.get.get
 
   @Test
   def `implements the real kotlin Continuation interface`(): Unit =
@@ -63,3 +71,36 @@ class FutureContinuationOutcomesTest:
     val thrown = assertThrows(classOf[RuntimeException], () => await(future))
     assertEquals("async boom", thrown.getMessage)
     assertNotSame(Thread.currentThread(), resumer.get())
+
+  @Test
+  def `synchronous Unit success resumes with Scala's unit singleton, not kotlin Unit`(): Unit =
+    val future = Future.fromSuspend[Unit] { c ?=>
+      SuspendFixtureKt.syncUnit(c.asInstanceOf[Continuation[Any]]).asInstanceOf[Unit | CoroutineSuspended]
+    }
+    assertTrue(future.isCompleted)
+    val raw = rawValue(future)
+    assertSame(scala.runtime.BoxedUnit.UNIT, raw)
+    assertNotSame(kotlin.Unit.INSTANCE, raw)
+
+  @Test
+  def `suspended Unit success resumed on another thread resumes with Scala's unit singleton`(): Unit =
+    val gate = new CountDownLatch(1)
+    val resumer = new AtomicReference[Thread]()
+    val future = Future.fromSuspend[Unit] { c ?=>
+      SuspendFixtureKt.asyncUnit(gate, resumer, c.asInstanceOf[Continuation[Any]]).asInstanceOf[Unit | CoroutineSuspended]
+    }
+    assertFalse(future.isCompleted)
+    gate.countDown()
+    val raw = rawValue(future)
+    assertSame(scala.runtime.BoxedUnit.UNIT, raw)
+    assertNotSame(kotlin.Unit.INSTANCE, raw)
+    assertNotSame(Thread.currentThread(), resumer.get())
+
+  @Test
+  def `only the kotlin Unit singleton itself is converted, not a value that merely equals it`(): Unit =
+    val alwaysEqual = new Object:
+      override def equals(other: Any): Boolean = true
+      override def hashCode: Int = 0
+    val continuation = new FutureContinuation[Any]()
+    continuation.complete(Success(alwaysEqual))
+    assertSame(alwaysEqual, rawValue(continuation.future))
