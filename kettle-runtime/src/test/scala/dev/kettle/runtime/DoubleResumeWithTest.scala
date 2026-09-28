@@ -27,10 +27,9 @@ class DoubleResumeWithTest:
     Using.resource(new WarningCapture(loggerName)) { capture =>
       val done = new CountDownLatch(1)
       val escaped = new AtomicReference[Throwable]()
-      val future =
-        Future.fromSuspend[Integer] { c ?=>
-          SuspendFixtureKt.resumesTwice(done, escaped, c).asInstanceOf[Integer | CoroutineSuspended]
-        }
+      val future = Future.fromSuspend[Integer] { c ?=>
+        SuspendFixtureKt.resumesTwice(done, escaped, c).asInstanceOf[Integer | CoroutineSuspended]
+      }
       assertTrue(done.await(5, SECONDS))
       assertNull(escaped.get())
       val result: Int = await[Integer](future)

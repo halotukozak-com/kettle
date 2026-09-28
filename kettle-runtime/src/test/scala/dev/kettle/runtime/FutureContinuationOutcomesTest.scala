@@ -74,8 +74,8 @@ class FutureContinuationOutcomesTest:
 
   @Test
   def `synchronous Unit success resumes with Scala's unit singleton, not kotlin Unit`(): Unit =
-    val future = Future.fromSuspend[Unit] { c ?=>
-      SuspendFixtureKt.syncUnit(c.asInstanceOf[Continuation[Any]]).asInstanceOf[Unit | CoroutineSuspended]
+    val future = Future.fromSuspend[kotlin.Unit] { c ?=>
+      SuspendFixtureKt.syncUnit(c).asInstanceOf[kotlin.Unit | CoroutineSuspended]
     }
     assertTrue(future.isCompleted)
     val raw = rawValue(future)
@@ -86,8 +86,8 @@ class FutureContinuationOutcomesTest:
   def `suspended Unit success resumed on another thread resumes with Scala's unit singleton`(): Unit =
     val gate = new CountDownLatch(1)
     val resumer = new AtomicReference[Thread]()
-    val future = Future.fromSuspend[Unit] { c ?=>
-      SuspendFixtureKt.asyncUnit(gate, resumer, c.asInstanceOf[Continuation[Any]]).asInstanceOf[Unit | CoroutineSuspended]
+    val future = Future.fromSuspend[kotlin.Unit] { c ?=>
+      SuspendFixtureKt.asyncUnit(gate, resumer, c).asInstanceOf[kotlin.Unit | CoroutineSuspended]
     }
     assertFalse(future.isCompleted)
     gate.countDown()
@@ -98,7 +98,7 @@ class FutureContinuationOutcomesTest:
 
   @Test
   def `only the kotlin Unit singleton itself is converted, not a value that merely equals it`(): Unit =
-    val alwaysEqual = new Object:
+    object alwaysEqual:
       override def equals(other: Any): Boolean = true
       override def hashCode: Int = 0
     val continuation = new FutureContinuation[Any]()
