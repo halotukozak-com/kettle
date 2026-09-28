@@ -1,0 +1,166 @@
+Phase 60 / 60-01 -- native CRTP class-level f-bound ground truth (Builder[T <: Builder[T]]),
+plus a re-measurement of Sorter[T <: Comparable[T]]'s ctor-copy, both legs.
+
+Date: 2026-09-28
+HEAD sha (after this plan's own Task 1 + Task 2 commits): 56c249863249c9e41ab253ca8fd92c49899e04f3
+Both legs measured: 3.9.0 (default), 3.3.8 (LTS)
+
+Command: ./gradlew :kettle-tasty-emitter:test --tests "dev.kettle.emitter.FBoundGroundTruthTest"
+         (then again with -PscalaTestVersion=3.3.8)
+Result: 5/5 tests PASSED on both legs. Tag sequences and address targets are byte-structurally identical
+between the two legs (only interned-name-table indices differ, which flatTags/AstAddress.definitionAt do
+not observe by name -- confirmed by direct system-out comparison below).
+
+================================================================================================
+Shape 1: Sorter[T <: Comparable[T]] -- class-level TYPEPARAM (argument-position self-reference)
+================================================================================================
+
+3.9.0 render:
+TYPEPARAM(133) name="T"
+  TYPEBOUNDS(163)
+    TYPEREF(117) name="Nothing"
+      TERMREFpkg(64) name="scala"
+    APPLIEDtype(161)
+      TYPEREF(117) name="Comparable"
+        TERMREFpkg(64) name="java.lang"
+      TYPEREFsymbol(116) name="lang"        <- display name is a decoding-noise artifact (see AstDecoder's
+        THIS(90)                               own caveat: nameRef on TYPEREFsymbol is an ADDRESS, not a
+          TYPEREFsymbol(116) name="T"          name-table index; only AstAddress.definitionAt gives the
+            TERMREFpkg(64) name="kettle.ref"   real target, below)
+targets (AstAddress.definitionAt on every TYPEREFsymbol, preorder): [TYPEPARAM T, TYPEDEF Sorter]
+
+3.3.8 render: byte-structurally identical (same tags, same targets, only display-name noise differs).
+
+Tags: [133, 163, 117, 64, 161, 117, 64, 116, 90, 116, 64, 6, 22]  (unchanged from the pre-existing
+NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS measurement -- re-confirmed, not re-derived)
+
+Address targets: the outer TYPEREFsymbol (the whole self-reference to `T`) resolves to `T`'s own TYPEPARAM
+definition; the inner TYPEREFsymbol (THIS's own qualifier) resolves to `Sorter`'s own TYPEDEF. Both are
+address-based, deferred references into not-yet-fully-defined symbols -- exactly what E046 needs and what
+Kettle's current by-name `typeRef` owner branch does not write.
+
+================================================================================================
+Shape 2: Sorter[T <: Comparable[T]] -- ctor-copy TYPEPARAM (primaryConstructor's own re-pickle of T)
+================================================================================================
+
+3.9.0 render:
+TYPEPARAM(133) name="T"
+  TYPEBOUNDStpt(164)
+    SHAREDtype(61) name="java.lang.Object"          <- SHAREDtype's own nat is a byte address too (per
+    APPLIEDtpt(162)                                     AstDecoder's own documented caveat), display name
+      IDENTtpt(111) name="Comparable"                   is noise
+        SHAREDtype(61) name="compareTo"
+      IDENTtpt(111) name="T"
+        TYPEREFdirect(63)
+targets (AstAddress.definitionAt on every TYPEREFdirect/TYPEREFsymbol, preorder): [TYPEPARAM T]
+
+3.3.8 render: byte-structurally identical.
+
+Tags: [133, 164, 61, 162, 111, 61, 111, 63]
+
+A completely DIFFERENT production than the class-level copy: `TYPEBOUNDStpt`/`IDENTtpt` (tree-position,
+mirroring a generic method's own type-parameter bound), not `TYPEBOUNDS`/`APPLIEDtype`. The self-reference
+to `T` is a single `TYPEREFdirect` (63, address-only, no trailing prefix) targeting `T`'s own TYPEPARAM --
+the SAME mechanism (`selfReference`/`Picked`/`Patch`) Kettle's `selfAwareConstructorLevelTypeParam` already
+uses today for method-level self-referencing type parameters. This is why the RED pin's own cyclic-reference
+crash is isolated to the class-level (TEMPLATE) copy: the ctor-level copy already writes an address-based
+self-reference and does not cycle.
+
+================================================================================================
+Shape 3: Builder[T <: Builder[T]] -- class-level TYPEPARAM (CRTP: bound HEAD is the self-reference)
+================================================================================================
+
+3.9.0 render:
+TYPEPARAM(133) name="T"
+  TYPEBOUNDS(163)
+    TYPEREF(117) name="Nothing"
+      TERMREFpkg(64) name="scala"
+    APPLIEDtype(161)
+      TYPEREFsymbol(116) name="T"              <- HEAD of the applied bound (Builder itself); display name
+        TERMREFpkg(64) name="kettle.ref"          is noise, real target below
+      TYPEREFsymbol(116) name="<init>"         <- the bound's type ARGUMENT (T)
+        THIS(90)
+          SHAREDtype(61) name="scala.Int"
+targets (AstAddress.definitionAt on every TYPEREFsymbol, preorder): [TYPEDEF Builder, TYPEPARAM T]
+
+3.3.8 render: byte-structurally identical.
+
+Tags: [133, 163, 117, 64, 161, 116, 64, 116, 90, 61, 6, 22]
+
+The genuinely NEW structural fact this shape adds: the bound's HEAD (`Builder`, an `APPLIEDtype`'s first
+child) is ITSELF a `TYPEREFsymbol`, prefixed only by `TERMREFpkg` -- no `THIS` chain at all, unlike Sorter's
+inner-argument self-reference (which IS THIS-prefixed). A top-level class can reference its own
+not-yet-complete TYPEDEF symbol directly, qualified only by its enclosing package, with no owner-THIS
+indirection needed. The bound's ARGUMENT (`T`, the APPLIEDtype's second child) is ALSO a `TYPEREFsymbol`,
+this time THIS-prefixed -- structurally the same shape as Sorter's own inner-T self-reference.
+
+================================================================================================
+Shape 4: Builder[T <: Builder[T]] -- ctor-copy TYPEPARAM
+================================================================================================
+
+3.9.0 render:
+TYPEPARAM(133) name="T"
+  TYPEBOUNDStpt(164)
+    SHAREDtype(61) name="java.lang.Object"
+    APPLIEDtpt(162)
+      IDENTtpt(111) name="Builder"
+        SHAREDtype(61) name="scala.Int"
+      IDENTtpt(111) name="T"
+        TYPEREFdirect(63)
+targets (AstAddress.definitionAt on every TYPEREFdirect/TYPEREFsymbol, preorder): [TYPEPARAM T]
+
+3.3.8 render: byte-structurally identical.
+
+Tags: [133, 164, 61, 162, 111, 61, 111, 63]
+
+Byte-structurally IDENTICAL to Sorter's own ctor-copy tag sequence -- the CRTP head (`Builder`) is written
+as a plain by-name `IDENTtpt`, NOT address-based, in the ctor-copy production (unlike the class-level copy's
+own address-based HEAD reference in Shape 3). Only the self-referencing `T` argument gets the address-based
+`TYPEREFdirect` treatment here, same as Sorter's ctor copy.
+
+================================================================================================
+Execution
+================================================================================================
+
+`real scalac accepts and executes the native class-level f-bound -- both legs`: SorterProbe.run == 5. PASSED
+both legs (pre-existing, re-confirmed).
+
+`real scalac accepts and executes the native CRTP f-bound -- both legs`: BuilderProbe.run
+(`new Builder[Counter](2).total(new Counter(3))` == 2 + 3 == 5) == 5. PASSED both legs (new).
+
+================================================================================================
+Decision lines for plan 02 (WRITER-SHAPE, one per line)
+================================================================================================
+
+WRITER-SHAPE self-reference: TYPEREFsymbol(116) -> <target> , prefix THIS(90) -> TYPEREFsymbol(116) -> <target> -> TERMREFpkg(64)
+(Sorter's own argument-position self-reference: the outer TYPEREFsymbol addresses T's own TYPEPARAM; its
+THIS-chained prefix's own TYPEREFsymbol addresses Sorter's own TYPEDEF, terminated by a plain TERMREFpkg
+package qualifier. This is the shape needed for any class-level bound argument that self-references T.)
+
+WRITER-SHAPE CRTP-HEAD-TAG: 116, target = the owning class's own TYPEDEF, prefix TERMREFpkg(64) only (no THIS)
+(Builder's own bound HEAD -- the applied type constructor position, not the argument -- is a TYPEREFsymbol
+addressing the owning class's own TYPEDEF, prefixed by nothing but TERMREFpkg. This is a DIFFERENT prefix
+shape than the argument-position self-reference above: no THIS chain, because the class-level TYPEPARAM's
+own bound HEAD referencing its OWN enclosing class needs no owner-qualification indirection -- it addresses
+the class directly, package-qualified only.)
+
+WRITER-SHAPE CTOR-COPY: [133, 164, 61, 162, 111, 61, 111, 63] ; self-reference form: TYPEREFdirect ; Kettle today writes TYPEREFdirect via selfAwareConstructorLevelTypeParam
+(Both Sorter's and Builder's ctor-copy TYPEPARAM are byte-structurally identical: TYPEBOUNDStpt/IDENTtpt
+production, a single TYPEREFdirect address-only self-reference targeting T's own TYPEPARAM. Kettle's
+existing selfAwareConstructorLevelTypeParam/selfReference machinery already produces this shape today and
+does not need to change -- confirmed by direct measurement, not inference: this is why the RED pin's crash
+is isolated to the class-level copy alone.)
+
+WRITER-SHAPE SCOPE: only a class-level TYPEPARAM whose own bound references itself (or, if CRTP-HEAD-TAG=116, the owner class) changes; every other class-type-parameter reference stays by-name
+(Both measured shapes confirm the self-reference-triggered address-based form is narrowly scoped: Sorter's
+bound-argument self-reference and Builder's bound-HEAD self-reference both need the new TYPEREFsymbol
+writer; the ctor-copy production already handles its own self-reference via the existing TYPEREFdirect
+mechanism and needs no change; no other class-type-parameter reference in either fixture's own TASTY output
+is address-based.)
+
+## New findings
+
+None. AstAddress.definitionAt resolved every measured TYPEREFsymbol/TYPEREFdirect address to a genuine
+TYPEPARAM or TYPEDEF definition node on the first attempt, on both legs, for all four shapes -- no base-offset
+correction was needed. Both legs' tag sequences and address targets are identical for every shape measured,
+consistent with A9's own "wording did not drift" finding for the RED diagnostic.
