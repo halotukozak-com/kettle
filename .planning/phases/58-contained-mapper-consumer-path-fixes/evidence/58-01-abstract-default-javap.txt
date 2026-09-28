@@ -1,0 +1,497 @@
+DEFARG-04 ground-truth spike: abstract-member `$default` bridge placement
+Date: 2026-09-28
+kotlinc pin (gradle.properties, kettleKotlinVersion): 2.4.0
+JDK used for javap: openjdk version "21.0.10" 2026-01-20, OpenJDK Runtime Environment Homebrew (build 21.0.10)
+Test class: dev.kettle.plugin.AbstractMemberDefaultGroundTruthTest
+Fixture (compiled once per leg via KettleCompilation.compile, real in-process kotlinc):
+
+  package kettle.sample
+
+  interface Svc {
+      fun bar(x: Int = 5): String
+      fun two(a: String, b: Int = 3): String
+  }
+
+  class SvcImpl : Svc {
+      override fun bar(x: Int): String = "impl:" + x
+      override fun two(a: String, b: Int): String = a + b
+  }
+
+  abstract class Base {
+      abstract fun baz(x: Int = 7): Int
+  }
+
+  class BaseImpl : Base() {
+      override fun baz(x: Int): Int = x * 2
+  }
+
+Legs and exact flags:
+  jvm1.8:        jvmTarget = "1.8", extraArgs = []
+  jvm21:         jvmTarget = "21",  extraArgs = []
+  jvm21-disable: jvmTarget = "21",  extraArgs = ["-Xjvm-default=disable"]  (the plain `-jvm-default=disable`
+                 spelling was rejected by this pinned kotlinc's command-line parser; `-Xjvm-default=disable`
+                 is the spelling that compiled successfully -- informational leg only, per plan.)
+
+================================================================================
+## jvm1.8
+================================================================================
+
+--- kettle/sample/Svc.class ---
+Compiled from "AbstractDefaults.kt"
+public interface kettle.sample.Svc {
+  public abstract java.lang.String bar(int);
+
+  public static java.lang.String bar$default(kettle.sample.Svc, int, int, java.lang.Object);
+    Code:
+       0: aload_3
+       1: ifnull        14
+       4: new           #11                 // class java/lang/UnsupportedOperationException
+       7: dup
+       8: ldc           #13                 // String Super calls with default arguments not supported in this target, function: bar
+      10: invokespecial #17                 // Method java/lang/UnsupportedOperationException."<init>":(Ljava/lang/String;)V
+      13: athrow
+      14: iload_2
+      15: iconst_1
+      16: iand
+      17: ifeq          22
+      20: iconst_5
+      21: istore_1
+      22: aload_0
+      23: iload_1
+      24: invokeinterface #19,  2           // InterfaceMethod bar:(I)Ljava/lang/String;
+      29: areturn
+
+  public abstract java.lang.String two(java.lang.String, int);
+
+  public static java.lang.String two$default(kettle.sample.Svc, java.lang.String, int, int, java.lang.Object);
+    Code:
+       0: aload         4
+       2: ifnull        15
+       5: new           #11                 // class java/lang/UnsupportedOperationException
+       8: dup
+       9: ldc           #25                 // String Super calls with default arguments not supported in this target, function: two
+      11: invokespecial #17                 // Method java/lang/UnsupportedOperationException."<init>":(Ljava/lang/String;)V
+      14: athrow
+      15: iload_3
+      16: iconst_2
+      17: iand
+      18: ifeq          23
+      21: iconst_3
+      22: istore_2
+      23: aload_0
+      24: aload_1
+      25: iload_2
+      26: invokeinterface #27,  3           // InterfaceMethod two:(Ljava/lang/String;I)Ljava/lang/String;
+      31: areturn
+}
+
+--- kettle/sample/Svc$DefaultImpls.class ---
+Compiled from "AbstractDefaults.kt"
+public final class kettle.sample.Svc$DefaultImpls {
+  public static java.lang.String bar$default(kettle.sample.Svc, int, int, java.lang.Object);
+    Code:
+       0: aload_0
+       1: iload_1
+       2: iload_2
+       3: aload_3
+       4: invokestatic  #10                 // InterfaceMethod kettle/sample/Svc.bar$default:(Lkettle/sample/Svc;IILjava/lang/Object;)Ljava/lang/String;
+       7: areturn
+
+  public static java.lang.String two$default(kettle.sample.Svc, java.lang.String, int, int, java.lang.Object);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: iload_2
+       3: iload_3
+       4: aload         4
+       6: invokestatic  #14                 // InterfaceMethod kettle/sample/Svc.two$default:(Lkettle/sample/Svc;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;
+       9: areturn
+}
+
+--- kettle/sample/SvcImpl.class ---
+Compiled from "AbstractDefaults.kt"
+public final class kettle.sample.SvcImpl implements kettle.sample.Svc {
+  public kettle.sample.SvcImpl();
+    Code:
+       0: aload_0
+       1: invokespecial #10                 // Method java/lang/Object."<init>":()V
+       4: return
+
+  public java.lang.String bar(int);
+    Code:
+       0: new           #17                 // class java/lang/StringBuilder
+       3: dup
+       4: invokespecial #18                 // Method java/lang/StringBuilder."<init>":()V
+       7: ldc           #20                 // String impl:
+       9: invokevirtual #24                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      12: iload_1
+      13: invokevirtual #27                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+      16: invokevirtual #31                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+      19: areturn
+
+  public java.lang.String two(java.lang.String, int);
+    Code:
+       0: aload_1
+       1: ldc           #37                 // String a
+       3: invokestatic  #43                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+       6: new           #17                 // class java/lang/StringBuilder
+       9: dup
+      10: invokespecial #18                 // Method java/lang/StringBuilder."<init>":()V
+      13: aload_1
+      14: invokevirtual #24                 // Method java/lang/StringBuilder.append:(Ljava/lang/String;)Ljava/lang/StringBuilder;
+      17: iload_2
+      18: invokevirtual #27                 // Method java/lang/StringBuilder.append:(I)Ljava/lang/StringBuilder;
+      21: invokevirtual #31                 // Method java/lang/StringBuilder.toString:()Ljava/lang/String;
+      24: areturn
+}
+
+--- kettle/sample/Base.class ---
+Compiled from "AbstractDefaults.kt"
+public abstract class kettle.sample.Base {
+  public kettle.sample.Base();
+    Code:
+       0: aload_0
+       1: invokespecial #8                  // Method java/lang/Object."<init>":()V
+       4: return
+
+  public abstract int baz(int);
+
+  public static int baz$default(kettle.sample.Base, int, int, java.lang.Object);
+    Code:
+       0: aload_3
+       1: ifnull        14
+       4: new           #16                 // class java/lang/UnsupportedOperationException
+       7: dup
+       8: ldc           #18                 // String Super calls with default arguments not supported in this target, function: baz
+      10: invokespecial #21                 // Method java/lang/UnsupportedOperationException."<init>":(Ljava/lang/String;)V
+      13: athrow
+      14: iload_2
+      15: iconst_1
+      16: iand
+      17: ifeq          23
+      20: bipush        7
+      22: istore_1
+      23: aload_0
+      24: iload_1
+      25: invokevirtual #23                 // Method baz:(I)I
+      28: ireturn
+}
+
+--- kettle/sample/BaseImpl.class ---
+Compiled from "AbstractDefaults.kt"
+public final class kettle.sample.BaseImpl extends kettle.sample.Base {
+  public kettle.sample.BaseImpl();
+    Code:
+       0: aload_0
+       1: invokespecial #8                  // Method kettle/sample/Base."<init>":()V
+       4: return
+
+  public int baz(int);
+    Code:
+       0: iload_1
+       1: iconst_2
+       2: imul
+       3: ireturn
+}
+
+  major version: 52
+
+================================================================================
+## jvm21
+================================================================================
+
+--- kettle/sample/Svc.class ---
+Compiled from "AbstractDefaults.kt"
+public interface kettle.sample.Svc {
+  public abstract java.lang.String bar(int);
+
+  public static java.lang.String bar$default(kettle.sample.Svc, int, int, java.lang.Object);
+    Code:
+       0: aload_3
+       1: ifnull        14
+       4: new           #11                 // class java/lang/UnsupportedOperationException
+       7: dup
+       8: ldc           #13                 // String Super calls with default arguments not supported in this target, function: bar
+      10: invokespecial #17                 // Method java/lang/UnsupportedOperationException."<init>":(Ljava/lang/String;)V
+      13: athrow
+      14: iload_2
+      15: iconst_1
+      16: iand
+      17: ifeq          22
+      20: iconst_5
+      21: istore_1
+      22: aload_0
+      23: iload_1
+      24: invokeinterface #19,  2           // InterfaceMethod bar:(I)Ljava/lang/String;
+      29: areturn
+
+  public abstract java.lang.String two(java.lang.String, int);
+
+  public static java.lang.String two$default(kettle.sample.Svc, java.lang.String, int, int, java.lang.Object);
+    Code:
+       0: aload         4
+       2: ifnull        15
+       5: new           #11                 // class java/lang/UnsupportedOperationException
+       8: dup
+       9: ldc           #25                 // String Super calls with default arguments not supported in this target, function: two
+      11: invokespecial #17                 // Method java/lang/UnsupportedOperationException."<init>":(Ljava/lang/String;)V
+      14: athrow
+      15: iload_3
+      16: iconst_2
+      17: iand
+      18: ifeq          23
+      21: iconst_3
+      22: istore_2
+      23: aload_0
+      24: aload_1
+      25: iload_2
+      26: invokeinterface #27,  3           // InterfaceMethod two:(Ljava/lang/String;I)Ljava/lang/String;
+      31: areturn
+}
+
+--- kettle/sample/Svc$DefaultImpls.class ---
+Compiled from "AbstractDefaults.kt"
+public final class kettle.sample.Svc$DefaultImpls {
+  public static java.lang.String bar$default(kettle.sample.Svc, int, int, java.lang.Object);
+    Code:
+       0: aload_0
+       1: iload_1
+       2: iload_2
+       3: aload_3
+       4: invokestatic  #10                 // InterfaceMethod kettle/sample/Svc.bar$default:(Lkettle/sample/Svc;IILjava/lang/Object;)Ljava/lang/String;
+       7: areturn
+
+  public static java.lang.String two$default(kettle.sample.Svc, java.lang.String, int, int, java.lang.Object);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: iload_2
+       3: iload_3
+       4: aload         4
+       6: invokestatic  #14                 // InterfaceMethod kettle/sample/Svc.two$default:(Lkettle/sample/Svc;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;
+       9: areturn
+}
+
+--- kettle/sample/SvcImpl.class ---
+Compiled from "AbstractDefaults.kt"
+public final class kettle.sample.SvcImpl implements kettle.sample.Svc {
+  public kettle.sample.SvcImpl();
+    Code:
+       0: aload_0
+       1: invokespecial #10                 // Method java/lang/Object."<init>":()V
+       4: return
+
+  public java.lang.String bar(int);
+    Code:
+       0: iload_1
+       1: invokedynamic #26,  0             // InvokeDynamic #0:makeConcatWithConstants:(I)Ljava/lang/String;
+       6: areturn
+
+  public java.lang.String two(java.lang.String, int);
+    Code:
+       0: aload_1
+       1: ldc           #32                 // String a
+       3: invokestatic  #38                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+       6: aload_1
+       7: iload_2
+       8: invokedynamic #42,  0             // InvokeDynamic #1:makeConcatWithConstants:(Ljava/lang/String;I)Ljava/lang/String;
+      13: areturn
+}
+
+--- kettle/sample/Base.class ---
+Compiled from "AbstractDefaults.kt"
+public abstract class kettle.sample.Base {
+  public kettle.sample.Base();
+    Code:
+       0: aload_0
+       1: invokespecial #8                  // Method java/lang/Object."<init>":()V
+       4: return
+
+  public abstract int baz(int);
+
+  public static int baz$default(kettle.sample.Base, int, int, java.lang.Object);
+    Code:
+       0: aload_3
+       1: ifnull        14
+       4: new           #16                 // class java/lang/UnsupportedOperationException
+       7: dup
+       8: ldc           #18                 // String Super calls with default arguments not supported in this target, function: baz
+      10: invokespecial #21                 // Method java/lang/UnsupportedOperationException."<init>":(Ljava/lang/String;)V
+      13: athrow
+      14: iload_2
+      15: iconst_1
+      16: iand
+      17: ifeq          23
+      20: bipush        7
+      22: istore_1
+      23: aload_0
+      24: iload_1
+      25: invokevirtual #23                 // Method baz:(I)I
+      28: ireturn
+}
+
+--- kettle/sample/BaseImpl.class ---
+Compiled from "AbstractDefaults.kt"
+public final class kettle.sample.BaseImpl extends kettle.sample.Base {
+  public kettle.sample.BaseImpl();
+    Code:
+       0: aload_0
+       1: invokespecial #8                  // Method kettle/sample/Base."<init>":()V
+       4: return
+
+  public int baz(int);
+    Code:
+       0: iload_1
+       1: iconst_2
+       2: imul
+       3: ireturn
+}
+
+  major version: 65
+
+================================================================================
+## jvm21-disable
+================================================================================
+
+--- kettle/sample/Svc.class ---
+Compiled from "AbstractDefaults.kt"
+public interface kettle.sample.Svc {
+  public abstract java.lang.String bar(int);
+
+  public abstract java.lang.String two(java.lang.String, int);
+}
+
+--- kettle/sample/Svc$DefaultImpls.class ---
+Compiled from "AbstractDefaults.kt"
+public final class kettle.sample.Svc$DefaultImpls {
+  public static java.lang.String bar$default(kettle.sample.Svc, int, int, java.lang.Object);
+    Code:
+       0: aload_3
+       1: ifnull        14
+       4: new           #8                  // class java/lang/UnsupportedOperationException
+       7: dup
+       8: ldc           #10                 // String Super calls with default arguments not supported in this target, function: bar
+      10: invokespecial #14                 // Method java/lang/UnsupportedOperationException."<init>":(Ljava/lang/String;)V
+      13: athrow
+      14: iload_2
+      15: iconst_1
+      16: iand
+      17: ifeq          22
+      20: iconst_5
+      21: istore_1
+      22: aload_0
+      23: iload_1
+      24: invokeinterface #20,  2           // InterfaceMethod kettle/sample/Svc.bar:(I)Ljava/lang/String;
+      29: areturn
+
+  public static java.lang.String two$default(kettle.sample.Svc, java.lang.String, int, int, java.lang.Object);
+    Code:
+       0: aload         4
+       2: ifnull        15
+       5: new           #8                  // class java/lang/UnsupportedOperationException
+       8: dup
+       9: ldc           #24                 // String Super calls with default arguments not supported in this target, function: two
+      11: invokespecial #14                 // Method java/lang/UnsupportedOperationException."<init>":(Ljava/lang/String;)V
+      14: athrow
+      15: iload_3
+      16: iconst_2
+      17: iand
+      18: ifeq          23
+      21: iconst_3
+      22: istore_2
+      23: aload_0
+      24: aload_1
+      25: iload_2
+      26: invokeinterface #28,  3           // InterfaceMethod kettle/sample/Svc.two:(Ljava/lang/String;I)Ljava/lang/String;
+      31: areturn
+}
+
+--- kettle/sample/SvcImpl.class ---
+Compiled from "AbstractDefaults.kt"
+public final class kettle.sample.SvcImpl implements kettle.sample.Svc {
+  public kettle.sample.SvcImpl();
+    Code:
+       0: aload_0
+       1: invokespecial #10                 // Method java/lang/Object."<init>":()V
+       4: return
+
+  public java.lang.String bar(int);
+    Code:
+       0: iload_1
+       1: invokedynamic #26,  0             // InvokeDynamic #0:makeConcatWithConstants:(I)Ljava/lang/String;
+       6: areturn
+
+  public java.lang.String two(java.lang.String, int);
+    Code:
+       0: aload_1
+       1: ldc           #32                 // String a
+       3: invokestatic  #38                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+       6: aload_1
+       7: iload_2
+       8: invokedynamic #42,  0             // InvokeDynamic #1:makeConcatWithConstants:(Ljava/lang/String;I)Ljava/lang/String;
+      13: areturn
+}
+
+--- kettle/sample/Base.class ---
+Compiled from "AbstractDefaults.kt"
+public abstract class kettle.sample.Base {
+  public kettle.sample.Base();
+    Code:
+       0: aload_0
+       1: invokespecial #8                  // Method java/lang/Object."<init>":()V
+       4: return
+
+  public abstract int baz(int);
+
+  public static int baz$default(kettle.sample.Base, int, int, java.lang.Object);
+    Code:
+       0: aload_3
+       1: ifnull        14
+       4: new           #16                 // class java/lang/UnsupportedOperationException
+       7: dup
+       8: ldc           #18                 // String Super calls with default arguments not supported in this target, function: baz
+      10: invokespecial #21                 // Method java/lang/UnsupportedOperationException."<init>":(Ljava/lang/String;)V
+      13: athrow
+      14: iload_2
+      15: iconst_1
+      16: iand
+      17: ifeq          23
+      20: bipush        7
+      22: istore_1
+      23: aload_0
+      24: iload_1
+      25: invokevirtual #23                 // Method baz:(I)I
+      28: ireturn
+}
+
+--- kettle/sample/BaseImpl.class ---
+Compiled from "AbstractDefaults.kt"
+public final class kettle.sample.BaseImpl extends kettle.sample.Base {
+  public kettle.sample.BaseImpl();
+    Code:
+       0: aload_0
+       1: invokespecial #8                  // Method kettle/sample/Base."<init>":()V
+       4: return
+
+  public int baz(int);
+    Code:
+       0: iload_1
+       1: iconst_2
+       2: imul
+       3: ireturn
+}
+
+  major version: 65
+
+================================================================================
+## Machine-readable
+================================================================================
+ABSTRACT-DEFAULT-HOST[jvm1.8]: kettle/sample/Svc
+ABSTRACT-DEFAULT-HOST[jvm21]: kettle/sample/Svc
+ABSTRACT-DEFAULT-HOST[jvm21-disable]: kettle/sample/Svc$DefaultImpls
+ABSTRACT-CLASS-DEFAULT-HOST[jvm1.8]: kettle/sample/Base
+ABSTRACT-CLASS-DEFAULT-HOST[jvm21]: kettle/sample/Base
+ABSTRACT-DEFAULT-DESCRIPTOR: bar$default(Lkettle/sample/Svc;IILjava/lang/Object;)Ljava/lang/String; (identical on every leg -- the jvm-target and -Xjvm-default flags change WHICH class declares the bridge, never its descriptor)
+IMPLEMENTOR-CARRIES-DEFAULT: no
+DEFARG04-HYPOTHESIS: A
+DEFAULTIMPLS-SEEN: yes
