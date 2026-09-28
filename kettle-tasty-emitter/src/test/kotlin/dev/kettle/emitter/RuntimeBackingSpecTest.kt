@@ -434,6 +434,81 @@ class RuntimeBackingSpecTest {
         assertTrue(Files.readString(outerSidecarPath).contains("root kettle/sample/Either"))
     }
 
+    // ---- FIDELITY-15: nested plain (non-case) classes ----
+
+    private val nestedInner = Scala3ClassDef(
+        packageName = pkg,
+        simpleName = "Inner",
+        classParent = Scala3TypeRef.OBJECT,
+        values = listOf(
+            Scala3ValDef("count", Scala3TypeRef.INT),
+            Scala3ValDef("label", Scala3TypeRef.STRING, isMutable = true),
+        ),
+        owner = Scala3TypeRef(pkg, "Outer"),
+    )
+    private val outerObjectDefWithPlainInner = Scala3ObjectDef(
+        packageName = pkg,
+        simpleName = "Outer",
+        nestedClasses = listOf(nestedInner),
+    )
+    private val outerClassDef =
+        Scala3ClassDef(packageName = pkg, simpleName = "Outer", classParent = Scala3TypeRef.OBJECT)
+    private val outerUnit = Scala3SourceUnit(pkg, "Outer", outerClassDef, outerObjectDefWithPlainInner)
+
+    @Test
+    fun `allFor gives a nested plain class a PLAIN_ACCESSORS spec, dollar-joined JVM name`() {
+        val specs = RuntimeBackingSpec.allFor(outerUnit)
+        val nestedSpec = specs.single { it.kind == RuntimeBackingKind.PLAIN_ACCESSORS }
+        assertEquals($$"kettle/sample/Outer$Inner", nestedSpec.rootInternalName)
+        assertEquals("", nestedSpec.moduleInternalName)
+        assertEquals("Inner", nestedSpec.simpleName)
+        assertEquals(
+            listOf(
+                RuntimeBackingSpec.Accessor("count", "I"),
+                RuntimeBackingSpec.Accessor("label", "Ljava/lang/String;", isMutable = true),
+            ),
+            nestedSpec.accessors,
+        )
+    }
+
+    @Test
+    fun `allFor gives a nested plain class with no properties no spec at all`() {
+        val emptyInner = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "Empty",
+            classParent = Scala3TypeRef.OBJECT,
+            owner = Scala3TypeRef(pkg, "Outer"),
+        )
+        val objectDef = Scala3ObjectDef(packageName = pkg, simpleName = "Outer", nestedClasses = listOf(emptyInner))
+        val unit = Scala3SourceUnit(pkg, "Outer", outerClassDef, objectDef)
+        assertTrue(RuntimeBackingSpec.allFor(unit).none { it.kind == RuntimeBackingKind.PLAIN_ACCESSORS })
+    }
+
+    @Test
+    fun `allFor gives a nested trait with values no PLAIN_ACCESSORS spec`() {
+        val traitWithValues = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "Traity",
+            isTrait = true,
+            values = listOf(Scala3ValDef("x", Scala3TypeRef.INT)),
+            owner = Scala3TypeRef(pkg, "Outer"),
+        )
+        val objectDef =
+            Scala3ObjectDef(packageName = pkg, simpleName = "Outer", nestedClasses = listOf(traitWithValues))
+        val unit = Scala3SourceUnit(pkg, "Outer", outerClassDef, objectDef)
+        assertTrue(RuntimeBackingSpec.allFor(unit).none { it.kind == RuntimeBackingKind.PLAIN_ACCESSORS })
+    }
+
+    @Test
+    fun `the pre-existing nested case class still gets the same CASE spec after generalizing to plain classes`() {
+        val specs = RuntimeBackingSpec.allFor(eitherUnit)
+        val nestedSpec = specs.single { it.kind == RuntimeBackingKind.CASE_CLASS }
+        assertEquals($$"kettle/sample/Either$Left", nestedSpec.rootInternalName)
+        assertEquals($$"kettle/sample/Either$Left$", nestedSpec.moduleInternalName)
+        assertEquals("Left", nestedSpec.simpleName)
+        assertEquals(listOf(RuntimeBackingSpec.Accessor("value", "I")), nestedSpec.accessors)
+    }
+
     // ---- forwarders/accessors this project's own example project surfaced as missing ----
 
     @Test

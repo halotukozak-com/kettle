@@ -14,6 +14,7 @@ import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3ObjectDef
 import dev.kettle.model.scala3.Scala3SourceUnit
 import dev.kettle.model.scala3.Scala3TypeRef
+import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.assume
 import dev.kettle.util.assumeNotNull
 import dev.kettle.util.getOrAbort
@@ -514,17 +515,7 @@ data class RuntimeBackingSpec(
                 // Box<out T>(val value: T)`). A companion's own extra methods, if this class DOES have
                 // one, get their OWN separate spec below (`companionFacadeSpec`) -- independent of this
                 // `ownSpec` branch, since a plain class can have both properties AND a companion.
-                classDef.values.isNotEmpty() -> {
-                    RuntimeBackingSpec(
-                        kind = RuntimeBackingKind.PLAIN_ACCESSORS,
-                        rootInternalName = rootInternalName,
-                        moduleInternalName = "",
-                        simpleName = unit.rootName,
-                        accessors = classDef.values.map {
-                            Accessor(it.name, JvmDescriptors.descriptorOf(it.type), isMutable = it.isMutable)
-                        },
-                    )
-                }
+                classDef.values.isNotEmpty() -> plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values)
 
                 else -> {
                     null
@@ -725,30 +716,61 @@ data class RuntimeBackingSpec(
         }
 
         /**
-         * One [RuntimeBackingSpec] per nested case class in [objectDef], recursing into each one's own
-         * companion. [JvmDescriptors.internalNameOf] does the `$`-joining — byte-identical to kotlinc's own
-         * real nested-class JVM naming (see that function's own KDoc). Also yields one spec per STANDALONE
-         * nested singleton — see [standaloneNestedModuleSpecsFor].
+         * The PLAIN_ACCESSORS spec for a class's own constructor `val`/`var` properties — shared by the
+         * top-level `ownSpec` branch above and [nestedSpecsFor] below, so a nested plain class gets exactly
+         * the same accessor resolution ([PlainAccessorRuntimeBacking]) a top-level one already does.
+         */
+        private fun plainAccessorsSpec(
+            rootInternalName: String,
+            simpleName: String,
+            values: List<Scala3ValDef>,
+        ): RuntimeBackingSpec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.PLAIN_ACCESSORS,
+            rootInternalName = rootInternalName,
+            moduleInternalName = "",
+            simpleName = simpleName,
+            accessors = values.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type), isMutable = it.isMutable) },
+        )
+
+        /**
+         * One [RuntimeBackingSpec] per nested case OR plain class in [objectDef], recursing into each one's
+         * own companion. A nested case class gets a [RuntimeBackingKind.CASE_CLASS] spec; a nested plain
+         * (non-case, non-enum, non-trait) class with constructor properties gets [plainAccessorsSpec] instead
+         * — the same PLAIN_ACCESSORS mechanism a top-level plain class already gets. [JvmDescriptors.internalNameOf]
+         * does the `$`-joining — byte-identical to kotlinc's own real nested-class JVM naming (see that
+         * function's own KDoc). Also yields one spec per STANDALONE nested singleton — see
+         * [standaloneNestedModuleSpecsFor].
          */
         private fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
-            objectDef.nestedClasses.filter { it.isCase }.flatMap { cls ->
+            objectDef.nestedClasses.flatMap { cls ->
                 val nestedRef = Scala3TypeRef("", cls.simpleName, owner = requireNotNull(cls.owner))
                 val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
-                val ownSpec = RuntimeBackingSpec(
-                    kind = RuntimeBackingKind.CASE_CLASS,
-                    rootInternalName = nestedRootInternalName,
-                    moduleInternalName = "$nestedRootInternalName$",
-                    simpleName = cls.simpleName,
-                    accessors = cls.caseAccessors.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type)) },
-                    // Partial `copy` is TOP-LEVEL-data-class only (see
-                    // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
-                    // class never carries a Scala3DefDef.copyOverload, so no entry is produced here.
-                    copyOverloads = cls.methods.mapNotNull { m ->
-                        m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
-                    },
-                )
+                val ownSpecs = when {
+                    cls.isCase -> listOf(
+                        RuntimeBackingSpec(
+                            kind = RuntimeBackingKind.CASE_CLASS,
+                            rootInternalName = nestedRootInternalName,
+                            moduleInternalName = "$nestedRootInternalName$",
+                            simpleName = cls.simpleName,
+                            accessors = cls.caseAccessors.map {
+                                Accessor(it.name, JvmDescriptors.descriptorOf(it.type))
+                            },
+                            // Partial `copy` is TOP-LEVEL-data-class only (see
+                            // CaseClassSynthesis.classMembers' `synthesizePartialCopy` KDoc) -- a nested case
+                            // class never carries a Scala3DefDef.copyOverload, so no entry is produced here.
+                            copyOverloads = cls.methods.mapNotNull { m ->
+                                m.copyOverload?.let { CopyOverload(it.suppliedIndices) }
+                            },
+                        ),
+                    )
+
+                    !cls.isEnum && !cls.isTrait && cls.values.isNotEmpty() ->
+                        listOf(plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values))
+
+                    else -> emptyList()
+                }
                 val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
-                listOf(ownSpec) + (nestedCompanion?.let { nestedSpecsFor(it) }.orEmpty())
+                ownSpecs + (nestedCompanion?.let { nestedSpecsFor(it) }.orEmpty())
             } + standaloneNestedModuleSpecsFor(objectDef)
 
         /**
