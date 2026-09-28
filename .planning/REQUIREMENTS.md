@@ -15,14 +15,18 @@ other item — confirmed by explicit user decision 2026-09-27.
 
 ### Tech Debt Paydown (v1.7 carryover — done first, before COROUTINES-01 builds on kettle-runtime)
 
-- [ ] **RUNTIME-01**: `kettle-runtime`'s `Future.fromSuspend[T]` correctly unboxes Kotlin's real `Unit`
+- [x] **RUNTIME-01**: `kettle-runtime`'s `Future.fromSuspend[T]` correctly unboxes Kotlin's real `Unit`
   singleton on the "did not suspend" fast path, instead of resuming with `kotlin.Unit.INSTANCE`
   (`toString() == "kotlin.Unit"`) where Scala's `()` is expected — closes the gap disclosed identically in
-  Phases 53/54/55's own gate evidence.
-- [ ] **ERASURE-01**: `JvmErasure.overloadKey` (kettle-mapper) accounts for `Scala3DefDef.trailingUsingParam`
+  Phases 53/54/55's own gate evidence. — Validated 2026-09-28 via `56-GATE-EVIDENCE.md` (SC1 + SC3 PASS: fast
+  and resumed paths hold scala.runtime.BoxedUnit.UNIT by reference identity; the real derived-facade Unit
+  test now returns `true:()` on both legs)
+- [x] **ERASURE-01**: `JvmErasure.overloadKey` (kettle-mapper) accounts for `Scala3DefDef.trailingUsingParam`
   so a suspend function and a same-own-params non-suspend twin never produce an identical key — closes the
   latent trap Phase 54 confirmed harmless "today" but flagged as unsafe for any future suspend-shaped
-  synthesized-overload feature (including `COROUTINES-02`'s own reverse-direction bridge).
+  synthesized-overload feature (including `COROUTINES-02`'s own reverse-direction bridge). — Validated
+  2026-09-28 via `56-GATE-EVIDENCE.md` (SC2 + SC3 PASS: overloadKey appends the trailing Continuation; the
+  pinned tally pair now gets distinct keys)
 
 ### Generics & Bounds
 
@@ -139,8 +143,8 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| RUNTIME-01 | Phase 56 | Pending |
-| ERASURE-01 | Phase 56 | Pending |
+| RUNTIME-01 | Phase 56 | Validated |
+| ERASURE-01 | Phase 56 | Validated |
 | BOUNDS-01 | Phase 59 | Pending |
 | BOUNDS-02 | Phase 60 | Pending |
 | VALCLASS-03 | Phase 62 | Pending |
@@ -166,6 +170,8 @@ Which phases cover which requirements. Filled during roadmap creation.
 - v1 requirements: 22 total
 - Mapped to phases: 22
 - Unmapped: 0 — zero orphaned requirements
+- Validated: 2 (RUNTIME-01, ERASURE-01)
+- Pending: 20
 
 Ground-truth spikes (not independently ticked, feed the requirements above): the shared BOUNDS erasure
 spike → Phase 57 (feeds Phases 59-60); the COROUTINES-01 ABI/purity/Job-cancellation spike → Phase 64
@@ -180,5 +186,7 @@ every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-09-27 — roadmap created: 22/22 v1 requirements mapped across 14 phases (56-69), zero
+*Last updated: 2026-09-28 after Phase 56 closed — RUNTIME-01 and ERASURE-01 Validated via
+`56-GATE-EVIDENCE.md` (2/22), Phase 57 next.*
+*Previously: 2026-09-27 — roadmap created: 22/22 v1 requirements mapped across 14 phases (56-69), zero
 orphaned requirements. See `.planning/ROADMAP.md`'s Phase Details for full goals/success criteria per phase.*

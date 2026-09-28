@@ -50,7 +50,8 @@ every workaround from `examples/consumer-showcase` so its code is genuinely Kotl
 - ✅ **v1.5 Engine Gap Closure** — Phases 36-41 + 40.1 inserted (SHIPPED 2026-09-17)
 - ✅ **v1.6 Docs & Test Speed** — Phases 42-48 (SHIPPED 2026-09-23)
 - ✅ **v1.7 Suspend Function Support** — Phases 49-55 (SHIPPED 2026-09-25)
-- 🚧 **v2.0 Deferred-to-v2 Closure** — Phases 56-69 (roadmap created 2026-09-27, not yet started)
+- 🚧 **v2.0 Deferred-to-v2 Closure** — Phases 56-69 (roadmap created 2026-09-27; Phase 56 CLOSED 2026-09-28 —
+  2/2 plans, RUNTIME-01 + ERASURE-01 Validated; Phase 57 is next)
 
 ## Phases
 
@@ -220,7 +221,7 @@ ground-truth spike before any fix touching erasure/pickler/runtime-object-graph 
 proof after. Includes `COROUTINES-01` (full `kotlinx-coroutines` primitive support) despite it being
 materially larger than every other item, per explicit user decision 2026-09-27.
 
-- [ ] Phase 56: Tech-Debt Paydown (kettle-runtime + JvmErasure)
+- [x] Phase 56: Tech-Debt Paydown (kettle-runtime + JvmErasure) (SC1-SC3 PASS — RUNTIME-01, ERASURE-01 Validated)
 - [ ] Phase 57: Ergonomics Ground-Truth Spikes & Verdicts
 - [ ] Phase 58: Contained Mapper & Consumer-Path Fixes
 - [ ] Phase 59: Bounds & Intersection-Type Erasure Fix
@@ -252,8 +253,8 @@ builds directly on top of this exact surface.
 **Plans**: 2 plans
 
 Plans:
-- [ ] 56-01-PLAN.md — RUNTIME-01 `FutureContinuation.complete` Unit normalization + ERASURE-01 `overloadKey` trailing Continuation, both test-first
-- [ ] 56-02-PLAN.md — CLOSING: both-legs seven-module gate, 56-GATE-EVIDENCE.md, hand-edited bookkeeping
+- [x] 56-01-PLAN.md — RUNTIME-01 `FutureContinuation.complete` Unit normalization + ERASURE-01 `overloadKey` trailing Continuation, both test-first — COMPLETE 2026-09-28
+- [x] 56-02-PLAN.md — CLOSING: both-legs seven-module gate, 56-GATE-EVIDENCE.md, hand-edited bookkeeping — COMPLETE 2026-09-28
 
 #### Phase 57: Ergonomics Ground-Truth Spikes & Verdicts
 **Goal**: Resolve four "measure first" backlog items with written, falsifiable verdicts before any
@@ -492,9 +493,10 @@ track, parallel to the Documentation track, not sequential after it — 47 and 4
 gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23);
 49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, complete, SHIPPED 2026-09-25 — 7/7 phases, 21/21 plans, 8/8
 requirements Validated, milestone audit `tech_debt`, no critical blockers). 56 → 57 → 58 → 59 → 60 → 61 → 62 →
-63 → 64 → 65 → 66 → 67 → 68 → 69 (v2.0, roadmap created 2026-09-27, not yet started — 56-58 are
-parallel-safe with each other, sequenced by number only; 59-69 are a strict dependency chain per the
-shared-file-hotspot/golden-byte-attribution and pre-construction-spike discipline explained below).
+63 → 64 → 65 → 66 → 67 → 68 → 69 (v2.0, roadmap created 2026-09-27 — 56-58 are parallel-safe with each other,
+sequenced by number only; 59-69 are a strict dependency chain per the shared-file-hotspot/golden-byte-
+attribution and pre-construction-spike discipline explained below. Phase 56 CLOSED 2026-09-28 — 2/2 plans,
+RUNTIME-01 + ERASURE-01 Validated; Phase 57 is next).
 
 | Phase                                             | Milestone | Plans Complete | Status      | Completed  |
 |---------------------------------------------------|-----------|----------------|-------------|------------|
@@ -555,7 +557,7 @@ shared-file-hotspot/golden-byte-attribution and pre-construction-spike disciplin
 | 53. Suspend Class/Interface Members                   | v1.7      | 3/3            | Complete    | 2026-09-24 |
 | 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 3/3            | Complete    | 2026-09-24 |
 | 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 2/2            | Complete    | 2026-09-25 |
-| 56. Tech-Debt Paydown (kettle-runtime + JvmErasure)   | v2.0      | 0/2            | Planned     | - |
+| 56. Tech-Debt Paydown (kettle-runtime + JvmErasure)   | v2.0      | 2/2            | Complete    | 2026-09-28 |
 | 57. Ergonomics Ground-Truth Spikes & Verdicts         | v2.0      | 0/TBD          | Not started | - |
 | 58. Contained Mapper & Consumer-Path Fixes            | v2.0      | 0/TBD          | Not started | - |
 | 59. Bounds & Intersection-Type Erasure Fix            | v2.0      | 0/TBD          | Not started | - |
