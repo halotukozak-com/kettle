@@ -1,0 +1,380 @@
+Phase 57 / 57-02 -- real kotlinc + javap ground truth for two-interface-bound (and mixed
+class+interface-bound) type-parameter erasure, at both method level and class level. This feeds Phases
+59-60 (BOUNDS-01/BOUNDS-02); it is NOT itself a ticked requirement (see REQUIREMENTS.md "Ground-Truth
+Spikes"). Zero BOUNDS-shaped mapper/emitter code was written to produce this -- JvmErasure.kt,
+JvmDescriptors.kt, KotlinToScala3Mapper.kt and Scala3TreePickler.kt were read-only references, never
+edited.
+
+Measured: 2026-09-28T10:46:48Z.
+
+kotlinc's real compiled bytecode is GROUND TRUTH throughout this file. dotc's own erasure (the "dotc
+reference" section) is measured too, but is explicitly NON-AUTHORITATIVE -- it exists only to make the
+divergence between the two compilers' erasure algorithms visible, per PITFALLS.md Pitfall 5 and
+ARCHITECTURE.md Section 5.
+
+Probe source: Bounds.kt (this directory). Ten declarations, ALL accepted by kotlinc with zero
+diagnostics/rejections at both measured kotlinc versions -- nothing was removed from the fixture.
+
+================================================================================
+PART 1 -- kotlinc 2.0.21 (installed, /opt/homebrew/bin/kotlinc)
+================================================================================
+
+$ /opt/homebrew/bin/kotlinc -version
+info: kotlinc-jvm 2.0.21 (JRE 21.0.10)
+
+$ /opt/homebrew/bin/kotlinc Bounds.kt -d "$OUT"
+(exit 0, no diagnostics)
+
+=== MethodAB ===
+$ javap -p -s -classpath $OUT MethodAB
+Compiled from "Bounds.kt"
+public final class MethodAB {
+  public static final MethodAB INSTANCE;
+    descriptor: LMethodAB;
+  private MethodAB();
+    descriptor: ()V
+
+  public final <T extends A & B> T pick(T);
+    descriptor: (LA;)LA;
+
+  static {};
+    descriptor: ()V
+}
+
+$ javap -v -classpath $OUT MethodAB | grep -E "Signature|descriptor"
+    descriptor: LMethodAB;
+    descriptor: (LA;)LA;
+    Signature: #13                          // <T::LA;:LB;>(TT;)TT;
+    descriptor: ()V
+
+=== MethodBA ===
+$ javap -p -s -classpath $OUT MethodBA
+Compiled from "Bounds.kt"
+public final class MethodBA {
+  public static final MethodBA INSTANCE;
+    descriptor: LMethodBA;
+  private MethodBA();
+    descriptor: ()V
+
+  public final <T extends B & A> T pick(T);
+    descriptor: (LB;)LB;
+
+  static {};
+    descriptor: ()V
+}
+
+$ javap -v -classpath $OUT MethodBA | grep -E "Signature|descriptor"
+    descriptor: LMethodBA;
+    descriptor: (LB;)LB;
+    Signature: #13                          // <T::LB;:LA;>(TT;)TT;
+    descriptor: ()V
+
+=== ClassAB ===
+$ javap -p -s -classpath $OUT ClassAB
+Compiled from "Bounds.kt"
+public final class ClassAB<T extends A & B> {
+  private final T value;
+    descriptor: LA;
+  public ClassAB(T);
+    descriptor: (LA;)V
+
+  public final T getValue();
+    descriptor: ()LA;
+
+  public final T echo(T);
+    descriptor: (LA;)LA;
+}
+
+$ javap -v -classpath $OUT ClassAB | grep -E "Signature|descriptor"
+    descriptor: (LA;)V
+    Signature: #8                           // (TT;)V
+    descriptor: ()LA;
+    Signature: #28                          // ()TT;
+    descriptor: (LA;)LA;
+    Signature: #31                          // (TT;)TT;
+Signature: #3                           // <T::LA;:LB;>Ljava/lang/Object;
+
+=== ClassBA ===
+$ javap -p -s -classpath $OUT ClassBA
+Compiled from "Bounds.kt"
+public final class ClassBA<T extends B & A> {
+  private final T value;
+    descriptor: LB;
+  public ClassBA(T);
+    descriptor: (LB;)V
+
+  public final T getValue();
+    descriptor: ()LB;
+
+  public final T echo(T);
+    descriptor: (LB;)LB;
+}
+
+$ javap -v -classpath $OUT ClassBA | grep -E "Signature|descriptor"
+    descriptor: (LB;)V
+    Signature: #8                           // (TT;)V
+    descriptor: ()LB;
+    Signature: #28                          // ()TT;
+    descriptor: (LB;)LB;
+    Signature: #31                          // (TT;)TT;
+Signature: #3                           // <T::LB;:LA;>Ljava/lang/Object;
+
+=== MethodMixedInterfaceFirst (source: where T : A, T : Base -- interface A declared FIRST) ===
+$ javap -p -s -classpath $OUT MethodMixedInterfaceFirst
+Compiled from "Bounds.kt"
+public final class MethodMixedInterfaceFirst {
+  public static final MethodMixedInterfaceFirst INSTANCE;
+    descriptor: LMethodMixedInterfaceFirst;
+  private MethodMixedInterfaceFirst();
+    descriptor: ()V
+
+  public final <T extends Base & A> T pick(T);
+    descriptor: (LBase;)LBase;
+
+  static {};
+    descriptor: ()V
+}
+
+$ javap -v -classpath $OUT MethodMixedInterfaceFirst | grep -E "Signature|descriptor"
+    descriptor: LMethodMixedInterfaceFirst;
+    descriptor: (LBase;)LBase;
+    Signature: #13                          // <T:LBase;:LA;>(TT;)TT;
+    descriptor: ()V
+
+Note: kotlinc's own public signature rendering ("<T extends Base & A>") and the real class-file Signature
+attribute ("<T:LBase;:LA;>") BOTH reorder the class bound (Base) to the front, even though the Kotlin source
+declared the interface bound (A) first. The erased descriptor follows that reordering, not source order.
+
+=== MethodMixedClassFirst (source: where T : Base, T : A -- class bound Base declared FIRST) ===
+$ javap -p -s -classpath $OUT MethodMixedClassFirst
+Compiled from "Bounds.kt"
+public final class MethodMixedClassFirst {
+  public static final MethodMixedClassFirst INSTANCE;
+    descriptor: LMethodMixedClassFirst;
+  private MethodMixedClassFirst();
+    descriptor: ()V
+
+  public final <T extends Base & A> T pick(T);
+    descriptor: (LBase;)LBase;
+
+  static {};
+    descriptor: ()V
+}
+
+$ javap -v -classpath $OUT MethodMixedClassFirst | grep -E "Signature|descriptor"
+    descriptor: LMethodMixedClassFirst;
+    descriptor: (LBase;)LBase;
+    Signature: #13                          // <T:LBase;:LA;>(TT;)TT;
+    descriptor: ()V
+
+Identical descriptor to MethodMixedInterfaceFirst -- confirms the class bound always wins the erasure slot
+regardless of where it appears in the where-clause.
+
+=== MethodFBoundPlusInterface (source: where T : Comparable<T>, T : A -- both are interfaces, Comparable
+first) ===
+$ javap -p -s -classpath $OUT MethodFBoundPlusInterface
+Compiled from "Bounds.kt"
+public final class MethodFBoundPlusInterface {
+  public static final MethodFBoundPlusInterface INSTANCE;
+    descriptor: LMethodFBoundPlusInterface;
+  private MethodFBoundPlusInterface();
+    descriptor: ()V
+
+  public final <T extends java.lang.Comparable<? super T> & A> T pick(T);
+    descriptor: (Ljava/lang/Comparable;)Ljava/lang/Comparable;
+
+  static {};
+    descriptor: ()V
+}
+
+$ javap -v -classpath $OUT MethodFBoundPlusInterface | grep -E "Signature|descriptor"
+    descriptor: LMethodFBoundPlusInterface;
+    descriptor: (Ljava/lang/Comparable;)Ljava/lang/Comparable;
+    Signature: #13                          // <T::Ljava/lang/Comparable<-TT;>;:LA;>(TT;)TT;
+    descriptor: ()V
+
+Both bounds here are interfaces (no class bound), so declaration order wins again: Comparable (declared
+first) erases, matching the AB/BA pure-interface pattern above, not the class-bound-wins pattern. Note this
+exact shape (a multi-bound where one bound self-references T) is the one Kettle's mapper still REFUSES
+(`FBOUNDED_METHOD_TYPE_PARAMETER`, `KotlinToScala3Mapper.kt`) -- kotlinc itself compiles it fine; the refusal
+is Kettle's own choice, not a kotlinc limitation.
+
+=== ControlUnbounded ===
+$ javap -p -s -classpath $OUT ControlUnbounded
+Compiled from "Bounds.kt"
+public final class ControlUnbounded {
+  public static final ControlUnbounded INSTANCE;
+    descriptor: LControlUnbounded;
+  private ControlUnbounded();
+    descriptor: ()V
+
+  public final <T> T pick(T);
+    descriptor: (Ljava/lang/Object;)Ljava/lang/Object;
+
+  static {};
+    descriptor: ()V
+}
+
+$ javap -v -classpath $OUT ControlUnbounded | grep -E "Signature|descriptor"
+    descriptor: LControlUnbounded;
+    descriptor: (Ljava/lang/Object;)Ljava/lang/Object;
+    Signature: #13                          // <T:Ljava/lang/Object;>(TT;)TT;
+    descriptor: ()V
+
+Matches Phase 37's own unbounded control (`37-05-kotlinc-javap-erasure.txt` Probe2) exactly:
+(Ljava/lang/Object;)Ljava/lang/Object; -- setup confirmed sane.
+
+=== ControlSingleBound ===
+$ javap -p -s -classpath $OUT ControlSingleBound
+Compiled from "Bounds.kt"
+public final class ControlSingleBound {
+  public static final ControlSingleBound INSTANCE;
+    descriptor: LControlSingleBound;
+  private ControlSingleBound();
+    descriptor: ()V
+
+  public final <T extends A> T pick(T);
+    descriptor: (LA;)LA;
+
+  static {};
+    descriptor: ()V
+}
+
+$ javap -v -classpath $OUT ControlSingleBound | grep -E "Signature|descriptor"
+    descriptor: LControlSingleBound;
+    descriptor: (LA;)LA;
+    Signature: #13                          // <T::LA;>(TT;)TT;
+    descriptor: ()V
+
+Matches Phase 37's own single-bound control shape (`37-05-kotlinc-javap-erasure.txt` Probe3, `(LNamed;)LNamed;`
+for a `Named`-bound type param) exactly in kind: `(L<Bound>;)L<Bound>;` -- setup confirmed sane.
+
+================================================================================
+PART 2 -- kotlinc 2.4.0 (repo-pinned version, downloaded this session)
+================================================================================
+
+Obtained via:
+$ mkdir -p build/kettle-kotlinc && curl -fL -o build/kettle-kotlinc/kotlin-compiler-2.4.0.zip https://github.com/JetBrains/kotlin/releases/download/v2.4.0/kotlin-compiler-2.4.0.zip && unzip -q -o build/kettle-kotlinc/kotlin-compiler-2.4.0.zip -d build/kettle-kotlinc/2.4.0
+(download succeeded: 83.0M received, exit 0)
+
+$ build/kettle-kotlinc/2.4.0/kotlinc/bin/kotlinc -version
+info: kotlinc-jvm 2.4.0 (JRE 21.0.10)
+
+The full run.sh transcript under 2.4.0 reproduces, class for class, the SAME public signatures and the SAME
+`descriptor:`/`Signature:` lines as Part 1 under 2.0.21 -- every single one, verbatim, for all nine probe
+classes (MethodAB, MethodBA, ClassAB, ClassBA, MethodMixedInterfaceFirst, MethodMixedClassFirst,
+MethodFBoundPlusInterface, ControlUnbounded, ControlSingleBound). The only differences between the two full
+transcripts are cosmetic: the kotlinc binary path, the mktemp-generated scratch directory path, and the
+constant-pool index numbers the JVM classfile writer happened to assign (`#48` vs `#49`, `#47` vs `#48`) --
+none of these affect any `descriptor:` or `Signature:` VALUE. Representative side-by-side (MethodAB, the
+canonical two-interface-bound method shape):
+
+  2.0.21: public final <T extends A & B> T pick(T);           descriptor: (LA;)LA;
+  2.4.0 : public final <T extends A & B> T pick(T);           descriptor: (LA;)LA;
+
+  2.0.21: Signature: #13   // <T::LA;:LB;>(TT;)TT;
+  2.4.0 : Signature: #13   // <T::LA;:LB;>(TT;)TT;
+
+Every one of the other eight probe classes matches identically between versions as well (checked line by
+line against the real run.sh output of both versions; not spot-checked).
+
+================================================================================
+PART 3 -- dotc reference (NON-AUTHORITATIVE -- measured only to expose the divergence)
+================================================================================
+
+Source (ScalaRef.scala, this directory):
+  object ScalaRefAB { def pick[T <: A & B](t: T): T = t }
+  object ScalaRefBA { def pick[T <: B & A](t: T): T = t }
+  class ScalaRefClassAB[T <: A & B](val value: T)
+
+Compiled against the kotlinc-2.4.0-produced Bounds.kt classes (A.class, B.class, Base.class, kept in a
+scratch dir):
+
+$ scala-cli compile --server=false -S 3.9.0 --extra-jars <kotlinc-out-dir> -d <scala-out-dir> ScalaRef.scala
+(compiled cleanly, exit 0 -- ScalaRefAB.class, ScalaRefAB$.class, ScalaRefBA.class, ScalaRefBA$.class,
+ScalaRefClassAB.class produced)
+
+$ javap -p -s -classpath <scala-out-dir>:<kotlinc-out-dir> 'ScalaRefAB$' 'ScalaRefBA$' ScalaRefClassAB
+Compiled from "ScalaRef.scala"
+public final class ScalaRefAB$ {
+  public static final ScalaRefAB$ MODULE$;
+    descriptor: LScalaRefAB$;
+  private ScalaRefAB$();
+    descriptor: ()V
+
+  public static {};
+    descriptor: ()V
+
+  private java.lang.Object writeReplace();
+    descriptor: ()Ljava/lang/Object;
+
+  public <T extends A & B> T pick(T);
+    descriptor: (LA;)LA;
+}
+Compiled from "ScalaRef.scala"
+public final class ScalaRefBA$ {
+  public static final ScalaRefBA$ MODULE$;
+    descriptor: LScalaRefBA$;
+  private ScalaRefBA$();
+    descriptor: ()V
+
+  public static {};
+    descriptor: ()V
+
+  private java.lang.Object writeReplace();
+    descriptor: ()Ljava/lang/Object;
+
+  public <T extends A & B> T pick(T);
+    descriptor: (LA;)LA;
+}
+Compiled from "ScalaRef.scala"
+public class ScalaRefClassAB<T extends A & B> {
+  private final T value;
+    descriptor: LA;
+  public ScalaRefClassAB(T);
+    descriptor: (LA;)V
+
+  public T value();
+    descriptor: ()LA;
+}
+
+**The measured divergence.** `ScalaRefBA` was declared `T <: B & A` (B first, matching kotlinc's `MethodBA`
+source order exactly) -- yet dotc's `erasedGlb` STILL erases it to `(LA;)LA;`, the identical descriptor as
+`ScalaRefAB`'s `T <: A & B`. dotc's erasure is **order-INDEPENDENT** for this pair (both erase to A,
+alphabetically/lexicographically first), while kotlinc's real bytecode is **order-DEPENDENT**
+(`MethodAB` -> `(LA;)LA;`, `MethodBA` -> `(LB;)LB;`, each following its own declared order). This is exactly
+the divergence PITFALLS.md Pitfall 5 predicted ("erasedGlb ... is not commutative in bound order" for
+kotlinc, contrasted with dotc's own lexicographic tie-break) -- now confirmed with real compiled bytecode on
+both sides, not asserted from research alone.
+
+`ScalaRefClassAB`'s `(LA;)LA;`/`(LA;)V` matches kotlinc's real `ClassAB` exactly -- but only because A
+happens to be both declaration-first (kotlinc's rule) AND alphabetically-first (dotc's rule) in that
+particular shape; the coincidence does not hold for the BA-ordered twin.
+
+================================================================================
+PART 4 -- machine-readable summary (every value transcribed verbatim from the real output above)
+================================================================================
+
+BOUNDS-KOTLINC-VERSIONS: 2.0.21, 2.4.0
+BOUNDS-CROSS-VERSION-AGREEMENT: yes - every descriptor and Signature value identical across both versions for all nine probe classes; only cosmetic differences (binary path, scratch dir, constant-pool index numbers) observed
+BOUNDS-METHOD-AB-PICK: (LA;)LA;
+BOUNDS-METHOD-BA-PICK: (LB;)LB;
+BOUNDS-CLASS-AB-INIT: (LA;)V
+BOUNDS-CLASS-AB-FIELD-VALUE: LA;
+BOUNDS-CLASS-AB-GETVALUE: ()LA;
+BOUNDS-CLASS-AB-ECHO: (LA;)LA;
+BOUNDS-CLASS-BA-INIT: (LB;)V
+BOUNDS-CLASS-BA-FIELD-VALUE: LB;
+BOUNDS-CLASS-BA-GETVALUE: ()LB;
+BOUNDS-CLASS-BA-ECHO: (LB;)LB;
+BOUNDS-METHOD-MIXED-INTERFACE-FIRST-PICK: (LBase;)LBase;
+BOUNDS-METHOD-MIXED-CLASS-FIRST-PICK: (LBase;)LBase;
+BOUNDS-METHOD-FBOUND-PLUS-INTERFACE-PICK: (Ljava/lang/Comparable;)Ljava/lang/Comparable;
+BOUNDS-CONTROL-UNBOUNDED-PICK: (Ljava/lang/Object;)Ljava/lang/Object;
+BOUNDS-CONTROL-SINGLE-BOUND-PICK: (LA;)LA;
+BOUNDS-ERASURE-RULE: kotlinc's real classfile Signature attribute always structurally reorders a type parameter's bound list to put any CLASS bound first, followed by interface bounds in their ORIGINAL source declaration order (MethodMixedInterfaceFirst and MethodMixedClassFirst both produce "<T:LBase;:LA;>" regardless of which order the where-clause named them); the single erased (non-generic) descriptor recorded on the compiled method/field/constructor always equals the erasure of whichever bound sits in that reordered FIRST slot -- i.e. the class bound's own raw erasure when a class bound is present (MethodMixedInterfaceFirst/ClassFirst both erase to LBase;), else the FIRST-DECLARED interface bound's raw erasure in source order when all bounds are interfaces (MethodAB erases to LA;, MethodBA to LB;, MethodFBoundPlusInterface to Ljava/lang/Comparable; because Comparable was declared before A). Declaration order is decisive among interface-only bounds but is irrelevant once a class bound is present.
+BOUNDS-MATCHES-KETTLE-FIRST-BOUND-DESIGN: partial - Kettle's mapper (KotlinToScala3Mapper.kt, read-only this session) currently derives its typeParamBounds entry from `def.typeParams.associate { it.name to it.upperBound }`, i.e. literally the FIRST-DECLARED bound in Kotlin source order with no class-bound-precedence check. This matches kotlinc's real erasure exactly for the pure-interface-only shapes measured here (MethodAB/MethodBA: first-declared interface bound wins both ways) and for MethodMixedClassFirst (class bound happens to be declared first there too) -- but for MethodMixedInterfaceFirst (interface A declared before class bound Base in source), Kettle's literal-first-declared design would pick A's erasure while kotlinc's real bytecode picks Base's erasure: a genuine, previously unmeasured divergence risk for any future BOUNDS-01/02 fix that accepts a mixed class+interface multi-bound with the class bound declared second. This risk is NOT triggered today: KotlinToScala3Mapper.kt's existing `ownerIsClass` applied-bound guard and the `remainingBounds.size > 1 && boundReferencesTypeParam` guard already refuse the shapes most likely to combine with this ordering issue, and no current code path constructs a mixed class+interface-bound `typeParamBounds` entry from a non-first-declared class bound -- but Phase 59/60 MUST check bound declaration order against KIND (class vs interface), not just position, before trusting `upperBound` alone for any mixed-bound shape.
+DOTC-REFERENCE-AB-PICK: (LA;)LA;
+DOTC-REFERENCE-BA-PICK: (LA;)LA;
+DOTC-REFERENCE-CLASS-AB-INIT: (LA;)V
+DOTC-DIVERGES-FROM-KOTLINC: yes - ScalaRefBA (source order T <: B & A, mirroring kotlinc's MethodBA) erases via dotc's erasedGlb to (LA;)LA;, while kotlinc's real MethodBA bytecode erases to (LB;)LB; for the identical bound order; dotc's erasure is order-independent (lexicographic: A before B) while kotlinc's is order-dependent (first-declared bound wins). ScalaRefClassAB/ClassAB agree only coincidentally (A is both first-declared and alphabetically first there).
