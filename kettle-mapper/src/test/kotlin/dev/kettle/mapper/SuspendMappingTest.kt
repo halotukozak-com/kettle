@@ -13,6 +13,7 @@ import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.scala3.Scala3DefDef
 import dev.kettle.model.scala3.Scala3TypeRef
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -282,7 +283,7 @@ class SuspendMappingTest {
     }
 
     @Test
-    fun `a suspend and non-suspend pair whose own params erase identically collide on overloadKey yet both are kept`() {
+    fun `a suspend and non-suspend pair whose own params erase identically get distinct overloadKeys and both are kept`() {
         val plain = KFunctionDecl("tally", INT_REF, valueParameters = listOf(KValueParam("xs", LIST_OF_STRING_REF)))
         val suspend = KFunctionDecl(
             "tally",
@@ -296,11 +297,10 @@ class SuspendMappingTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: " + result.diagnostics)
         assertTrue(result.unsupported.isEmpty(), "unexpected unsupported: " + result.unsupported)
         val (suspendDef, plainDef) = pairNamed(result.units.single().unit.objectDef!!.methods, "tally")
-        assertEquals(
-            JvmErasure.overloadKey(suspendDef),
-            JvmErasure.overloadKey(plainDef),
-            "overloadKey ignores the trailing Continuation, so both own-param lists erase to the same key",
-        )
+        val suspendKey = JvmErasure.overloadKey(suspendDef)
+        val plainKey = JvmErasure.overloadKey(plainDef)
+        assertNotEquals(plainKey, suspendKey, "the trailing Continuation must distinguish the suspend twin")
+        assertEquals(plainKey.dropLast(1) + "Lkotlin/coroutines/Continuation;)", suspendKey)
         assertNull(plainDef.defaultForward)
         assertNull(suspendDef.defaultForward)
     }
@@ -324,6 +324,8 @@ class SuspendMappingTest {
         assertNull(plainDef.trailingUsingParam)
         assertTrue(suspendDef.params.isEmpty())
         assertEquals(Scala3TypeRef.continuation(Scala3TypeRef.INT), suspendDef.trailingUsingParam?.type)
+        assertEquals("edge(Lkotlin/coroutines/Continuation;)", JvmErasure.overloadKey(plainDef))
+        assertEquals(JvmErasure.overloadKey(plainDef), JvmErasure.overloadKey(suspendDef))
     }
 
     @Test
