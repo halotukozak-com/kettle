@@ -1,0 +1,90 @@
+DEFARG-04 RED evidence: failing tests for abstract-member default-parameter support
+Date: 2026-09-28
+Command:
+  ./gradlew :kettle-mapper:test --tests '*DefaultArgumentMappingTest*' \
+            :kettle-tasty-emitter:test --tests '*DefaultForwarderRuntimeBackingTest*' \
+            :kettle-compiler-plugin:test --tests '*AbstractMemberDefaultArgumentAcceptanceTest*' \
+            --continue
+Exit code: 1 (all three test tasks failed as expected)
+
+================================================================================
+kettle-mapper:test -- DefaultArgumentMappingTest
+================================================================================
+Reason: KotlinToScala3Mapper.KFunctionDecl.map's `if (isAbstract || contextParams.isNotEmpty())` gate still
+returns only ONE def (the deferred full-arity one) for an abstract member -- the reduced-arity concrete
+overload is not yet synthesized, so `overloads.map { ... }` sees one entry instead of two and the
+`assertEquals(listOf(listOf("x"), emptyList()), ...)` assertion fails.
+
+DefaultArgumentMappingTest > an interface member with a default parameter gets a deferred full-arity def
+plus a concrete reduced-arity overload() FAILED
+    org.opentest4j.AssertionFailedError at DefaultArgumentMappingTest.kt:222
+
+DefaultArgumentMappingTest > an abstract-class member with a default parameter behaves the same as an
+interface member() FAILED
+    org.opentest4j.AssertionFailedError at DefaultArgumentMappingTest.kt:249
+
+(8 pre-existing tests in this class, including the renamed
+`class-member extension functions still get no overload at all` and the new
+`an abstract member with a context parameter still gets exactly one def`, PASS unchanged.)
+
+================================================================================
+kettle-tasty-emitter:test -- DefaultForwarderRuntimeBackingTest
+================================================================================
+Reason: DefaultForwarderRuntimeBacking.emitBody's INVOKESTATIC always passes the literal `false` for the
+ASM `isInterface` flag -- an interface root's augmented `bar()` method still calls `bar$default` with
+itf=false instead of itf=true.
+
+DefaultForwarderRuntimeBackingTest > a DEFAULT_FORWARD spec applied to an interface root emits a
+non-abstract method whose INVOKESTATIC is interface-flagged() FAILED
+    org.opentest4j.AssertionFailedError: expected an interface-flagged INVOKESTATIC on an interface host
+    ==> expected: <true> but was: <false>
+        at DefaultForwarderRuntimeBackingTest.kt:370
+
+(The class-root regression guard,
+`the same DEFAULT_FORWARD spec applied to a CLASS root still emits itf = false -- regression guard`,
+already PASSES today -- it pins behaviour that must stay unchanged.)
+
+================================================================================
+kettle-compiler-plugin:test -- AbstractMemberDefaultArgumentAcceptanceTest
+================================================================================
+Reason: with the mapper gate unrelaxed, Kettle emits no reduced-arity `bar()`/`baz()`/`two(String)` overload
+for Svc/Base at all -- a real scalac 3.x consumer reports "missing argument" for every omitted-argument
+call site. All four tests in this class fail this way (two ParameterizedTest cases, jvmTarget=1.8 and
+jvmTarget=21, plus the -Xjvm-default=disable leg and the Scala-implementor sub-case).
+
+AbstractMemberDefaultArgumentAcceptanceTest > Scala calls interface and abstract-class default-valued
+members without the omitted argument(String, Path) > [1] 1.8 FAILED
+    org.opentest4j.AssertionFailedError: consumer compilation against Kettle TASTY failed:
+    -- [E171] Type Error: .../Consumer-jvm1.8.scala:11:17
+       missing argument for parameter x of method bar in class SvcImpl: (x: Int): String
+    -- [E171] Type Error: .../Consumer-jvm1.8.scala:12:16
+       missing argument for parameter x of method bar in trait Svc: (x: Int): String
+    -- [E171] Type Error: .../Consumer-jvm1.8.scala:13:17
+       missing argument for parameter b of method two in class SvcImpl: (a: String, b: Int): String
+    -- [E171] Type Error: .../Consumer-jvm1.8.scala:14:18
+       missing argument for parameter x of method baz in class BaseImpl: (x: Int): Int
+    -- [E171] Type Error: .../Consumer-jvm1.8.scala:15:17
+       missing argument for parameter x of method baz in class Base: (x: Int): Int
+    5 errors found ==> expected: <true> but was: <false>
+
+AbstractMemberDefaultArgumentAcceptanceTest > Scala calls interface and abstract-class default-valued
+members without the omitted argument(String, Path) > [2] 21 FAILED
+    org.opentest4j.AssertionFailedError: consumer compilation against Kettle TASTY failed (same 5 errors as
+    the 1.8 leg above)
+
+AbstractMemberDefaultArgumentAcceptanceTest > -Xjvm-default=disable still resolves via the Svc DefaultImpls
+fallback(Path) FAILED
+    org.opentest4j.AssertionFailedError: consumer compilation against Kettle TASTY failed (same 5 errors)
+
+AbstractMemberDefaultArgumentAcceptanceTest > a Scala class implementing the interface calls the defaulted
+overload(Path) FAILED
+    org.opentest4j.AssertionFailedError: consumer compilation against Kettle TASTY failed:
+    -- [E171] Type Error: .../ScalaImplementorCheck.scala:8:6
+       missing argument for parameter x of method bar in trait Svc: (x: Int): String
+
+================================================================================
+Summary
+================================================================================
+Every new behavior pinned in Task 1 fails on the current (pre-58-02) code for the expected reason: the
+mapper's isAbstract gate, the emitter's hardcoded itf=false, and the resulting absence of a Scala-callable
+reduced-arity member on Svc/Base. No unrelated pre-existing test regressed.
