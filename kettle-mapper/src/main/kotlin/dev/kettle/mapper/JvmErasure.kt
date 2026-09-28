@@ -59,9 +59,10 @@ internal object JvmErasure {
     /**
      * The exact JVM descriptor [ref] erases to.
      *
-     * A BOUNDED type parameter erases to its first bound's own raw erasure (mirrors
-     * `JvmDescriptors.descriptorOf` exactly, including its non-recursion rule: the bound is resolved with
-     * an EMPTY map, so [typeParamBounds] is never forwarded through the recursive call).
+     * A BOUNDED type parameter erases to the raw erasure of the bound the caller supplies: the mapper's
+     * `upperBound`, which puts a class bound first and otherwise keeps declaration order, matching kotlinc
+     * (mirrors `JvmDescriptors.descriptorOf` exactly, including its non-recursion rule: the bound is
+     * resolved with an EMPTY map, so [typeParamBounds] is never forwarded through the recursive call).
      */
     val descriptorOf =
         DeepRecursiveFunction<Pair<Scala3TypeRef, Map<String, Scala3TypeRef>>, String> { (ref, typeParamBounds) ->

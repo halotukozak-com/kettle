@@ -1,0 +1,28 @@
+Erasure-table sync check for JvmErasure.kt (kettle-mapper) and JvmDescriptors.kt (kettle-tasty-emitter)
+against the 57-02 kotlinc+javap ground truth (evidence/57-02-kotlinc-javap-bounds-erasure.txt PART 4).
+
+Date: 2026-09-28
+HEAD at time of this run: 05fd130c07e9a589c2f5ae401a43b825d06dddd2 (test(59-02) commit; source/evidence
+commit follows this one)
+Default leg Scala version (kettleScalaLatestVersion): 3.9.0
+LTS leg Scala version (kettleScalaLtsVersion): 3.3.8
+Both legs green for JvmErasureTest and JvmDescriptorsTest.
+
+Note on package: Scala3TypeRef's own constructor invariant requires a non-empty package for any plain
+top-level type (it is empty only for a type-parameter ref or an owner-qualified ref), so the 57-02 fixture's
+real default-package shapes (bare `A`, `B`, `Base`) cannot be reproduced literally through JvmErasure or
+JvmDescriptors -- every shape below is pinned under a real package ("bounds") instead. MATCH below means
+"the same bound wins the erasure slot, matching kotlinc's own class-first / declaration-order rule", not
+byte-identical package-qualified text -- the kotlinc column is quoted verbatim from 57-02 and always uses
+the bare default-package spelling.
+
+ERASURE-SYNC BOUNDS-METHOD-AB-PICK: kotlinc=(LA;)LA; JvmErasure=(Lbounds/A;)Lbounds/A; JvmDescriptors=(Lbounds/A;)Lbounds/A; pipeline=(Lbounds/A;)Lbounds/A; MATCH=yes
+ERASURE-SYNC BOUNDS-METHOD-BA-PICK: kotlinc=(LB;)LB; JvmErasure=(Lbounds/B;)Lbounds/B; JvmDescriptors=(Lbounds/B;)Lbounds/B; pipeline=(Lbounds/B;)Lbounds/B; MATCH=yes
+ERASURE-SYNC BOUNDS-METHOD-MIXED-INTERFACE-FIRST-PICK: kotlinc=(LBase;)LBase; JvmErasure=(Lbounds/Base;)Lbounds/Base; JvmDescriptors=(Lbounds/Base;)Lbounds/Base; pipeline=(Lbounds/Base;)Lbounds/Base; MATCH=yes
+ERASURE-SYNC BOUNDS-METHOD-MIXED-CLASS-FIRST-PICK: kotlinc=(LBase;)LBase; JvmErasure=(Lbounds/Base;)Lbounds/Base; JvmDescriptors=(Lbounds/Base;)Lbounds/Base; pipeline=(Lbounds/Base;)Lbounds/Base; MATCH=yes
+ERASURE-SYNC BOUNDS-METHOD-FBOUND-PLUS-INTERFACE-PICK: kotlinc=(Ljava/lang/Comparable;)Ljava/lang/Comparable; JvmErasure=(Ljava/lang/Comparable;)Ljava/lang/Comparable; JvmDescriptors=(Ljava/lang/Comparable;)Ljava/lang/Comparable; pipeline=refused (FBOUNDED_METHOD_TYPE_PARAMETER) MATCH=yes
+ERASURE-SYNC BOUNDS-CONTROL-UNBOUNDED-PICK: kotlinc=(Ljava/lang/Object;)Ljava/lang/Object; JvmErasure=(Ljava/lang/Object;)Ljava/lang/Object; JvmDescriptors=(Ljava/lang/Object;)Ljava/lang/Object; pipeline=not applicable (table-level only, no multi-bound shape) MATCH=yes
+ERASURE-SYNC BOUNDS-CONTROL-SINGLE-BOUND-PICK: kotlinc=(LA;)LA; JvmErasure=(Lbounds/A;)Lbounds/A; JvmDescriptors=(Lbounds/A;)Lbounds/A; pipeline=not applicable (table-level only, no multi-bound shape) MATCH=yes
+
+ERASURE-SYNC-ALL-MATCH: yes
+ERASURE-FALSIFIABILITY: without isInterface, MethodMixedInterfaceFirst pipeline = (Lbounds/A;)Lbounds/A; (bare-package equivalent (LA;)LA;) -- proves the class-first sort, not accident, produces (LBase;)LBase; when the flags are set
