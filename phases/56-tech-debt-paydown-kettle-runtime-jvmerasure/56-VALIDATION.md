@@ -1,9 +1,9 @@
 ---
 phase: 56
 slug: tech-debt-paydown-kettle-runtime-jvmerasure
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: complete
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-09-28
 ---
 
@@ -40,10 +40,10 @@ created: 2026-09-28
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 56-0X-0Y | TBD | TBD | RUNTIME-01 (did-not-suspend fast path resumes with real `()`) | unit/integration | `./gradlew :kettle-runtime:test --tests "dev.kettle.runtime.FutureContinuationOutcomesTest"` | ❌ W0 (extend) | ⬜ pending |
-| 56-0X-0Y | TBD | TBD | RUNTIME-01 (regression, existing non-Unit CPS outcomes) | unit/integration | `./gradlew :kettle-runtime:test` | ✅ | ⬜ pending |
-| 56-0X-0Y | TBD | TBD | ERASURE-01 (overloadKey includes trailingUsingParam) | unit | `./gradlew :kettle-mapper:test --tests "dev.kettle.mapper.SuspendMappingTest"` | ✅ (flip assertion) | ⬜ pending |
-| 56-0X-0Y | TBD | TBD | SC3 (full v1.7 suspend regression, zero golden-byte movement) | integration | full seven-module command, both legs | ✅ | ⬜ pending |
+| 56-01-01 | 56-01 | 1 | RUNTIME-01 (did-not-suspend fast path resumes with real `()`) | unit/integration | `./gradlew :kettle-runtime:test --tests "dev.kettle.runtime.FutureContinuationOutcomesTest"` | ✅ | ✅ green |
+| 56-01-01 | 56-01 | 1 | RUNTIME-01 (regression, existing non-Unit CPS outcomes) | unit/integration | `./gradlew :kettle-runtime:test` | ✅ | ✅ green |
+| 56-01-02 | 56-01 | 1 | ERASURE-01 (overloadKey includes trailingUsingParam) | unit | `./gradlew :kettle-mapper:test --tests "dev.kettle.mapper.SuspendMappingTest"` | ✅ (flipped assertion) | ✅ green |
+| 56-02-01 | 56-02 | 2 | SC3 (full v1.7 suspend regression, zero golden-byte movement) | integration | `./gradlew :kettle-model:test :kettle-mapper:test :kettle-tasty-emitter:test :kettle-runtime:test :kettle-compiler-plugin:test :kettle-testkit:test :kettle-consumer:test --rerun-tasks`, both legs | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -51,12 +51,13 @@ created: 2026-09-28
 
 ## Wave 0 Requirements
 
-- [ ] A new `Unit`-returning fixture function in
-      `kettle-runtime/src/test/kotlin/dev/kettle/runtime/fixture/SuspendFixture.kt` — none of the existing
-      fixtures (`syncSuccess`, `syncThrow`, `asyncSuccess`, `asyncFailure`, `resumesTwice`) returns `Unit`.
-- [ ] A new test case in `FutureContinuationOutcomesTest.scala` (or a new dedicated file) asserting
-      reference identity (`eq`) between the resumed value and Scala's real `()`, not `isInstanceOf`/`==`.
-- [ ] Framework install: none — JUnit 5 already wired in both modules.
+- [x] A new `Unit`-returning fixture function in
+      `kettle-runtime/src/test/kotlin/dev/kettle/runtime/fixture/SuspendFixture.kt` — added `syncUnit()` and
+      `asyncUnit(gate, resumer)`, none of the pre-existing fixtures returned `Unit`.
+- [x] A new test case in `FutureContinuationOutcomesTest.scala` asserting reference identity (`assertSame`,
+      AnyRef `eq`) between the resumed value and Scala's real `()`, not `isInstanceOf`/`==` — three new cases
+      added (sync, async cross-thread, equals-trap negative control).
+- [x] Framework install: none needed — JUnit 5 already wired in both modules.
 
 *No Wave 0 gap for ERASURE-01 — the exact test to extend already exists (`SuspendMappingTest.kt:284-306`).*
 
@@ -70,11 +71,11 @@ created: 2026-09-28
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved 2026-09-28

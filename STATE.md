@@ -1,8 +1,38 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: Deferred-to-v2 Closure (roadmap created 2026-09-27, 14 phases 56-69)
-status: "ROADMAP CREATED 2026-09-27 -- v2.0 Deferred-to-v2 Closure roadmap drafted: 14 phases (56-69),
+milestone_name: Deferred-to-v2 Closure (Phase 56 closed, RUNTIME-01 + ERASURE-01 Validated; Phase 57 next)
+status: "PHASE 56 CLOSED 2026-09-28 -- 2/2 plans complete (56-01, 56-02), all three ROADMAP success
+  criteria measured PASS, RUNTIME-01 and ERASURE-01 Validated. This closes the PHASE, not the milestone:
+  v2.0 has 14 phases (56-69); Phase 57 is next. 56-01 fixed both v1.7-carryover tech-debt items test-first:
+  `FutureContinuation.complete` (the single choke point both `fromSuspend`'s did-not-suspend fast path and
+  the suspended `resumeWith` path funnel through -- fixed there, not in `resumeWith` alone, since the fast
+  path never calls `resumeWith`) now converts a `kotlin.Unit.INSTANCE`-identical resumed value to Scala's
+  real `()` via an `eq`-based (AnyRef reference-identity) check, never `isInstanceOf`/`==`/`equals`, proven
+  by three new `FutureContinuationOutcomesTest` `assertSame(scala.runtime.BoxedUnit.UNIT, ...)` identity
+  tests reading through a `Future[Any]`-typed helper (immune to Scala's own Unit-adaptation). This closing
+  plan's own both-legs gate confirmed the real, previously-failing, real-JVM end-to-end proof
+  (`SuspendClassMemberRuntimeRoundTripTest :: SC2 did-not-suspend -- Unit-returning abstract interface
+  member`, disclosed identically by Phases 53/54/55) now returns `true:()`, not `true:kotlin.Unit`, on both
+  legs -- `kettle-compiler-plugin` drops from 1 failure to 0. Separately, `JvmErasure.overloadKey` now
+  appends `listOfNotNull(def.trailingUsingParam)` after the existing own-params list, so a suspend fn and a
+  same-own-params non-suspend twin never collide on the erased-signature key; the pinned `tally`-pair
+  regression test flipped from `assertEquals` to `assertNotEquals` with an exact-shape pin. One new finding
+  along the way: the `edge` pair (`edge(c: Continuation<Int>)` vs zero-arg `suspend fun edge()`) now
+  converges on ONE `overloadKey` post-fix (both erase identically), which is harmless and pinned by the
+  test's own added assertion, since `resolveDefaultOverloadCollisions` only ever drops a
+  `defaultForward`-carrying synthesized overload, never a real user-declared collision. This closing plan's
+  own clean `--rerun-tasks` seven-module gate ran on both Scala legs (default 3.9.0, LTS 3.3.8): both
+  `BUILD SUCCESSFUL`, zero failures anywhere -- `kettle-runtime` grew 14 -> 17 tests (the three new identity
+  tests), `kettle-compiler-plugin` stayed at 523 tests but dropped its one failure to zero, every other
+  module byte-identical to `55-GATE-EVIDENCE.md`'s own baseline, zero golden-byte movement anywhere.
+  `56-GATE-EVIDENCE.md` records all three SC verdicts (PASS) with quoted real evidence, both-legs gate
+  counts, a frozen-boundary proof that `src/main` changes across the whole phase are confined to exactly
+  `FutureContinuation.scala` and `JvmErasure.kt`, and the RUNTIME-01/ERASURE-01 bookkeeping call (both
+  TICK). All planning-doc edits hand-made, no `gsd-tools` state/roadmap/requirements-mutating subcommand
+  invoked. NEXT STEP: /gsd:plan-phase 57 (Ergonomics Ground-Truth Spikes & Verdicts).
+
+  Previously: ROADMAP CREATED 2026-09-27 -- v2.0 Deferred-to-v2 Closure roadmap drafted: 14 phases (56-69),
   22/22 requirements mapped in ROADMAP.md's Phase Details (RUNTIME-01/ERASURE-01 -> 56;
   METALS-01/DELIVER-02/SCALACLI-02 -> 57; DEFARG-04/EXTRACT-07/FIDELITY-15/DOCTOR-01 -> 58; BOUNDS-01
   -> 59; BOUNDS-02 -> 60; INNER-02/VALCLASS-06 -> 61; VALCLASS-03/04/05 -> 62; UNSIGNED-01 -> 63;
@@ -594,7 +624,8 @@ status: "ROADMAP CREATED 2026-09-27 -- v2.0 Deferred-to-v2 Closure roadmap draft
   SPEED-03 (45-01, wave 1), SPEED-04 (45-02, wave 1), SPEED-05 (45-03, wave 2) and the CLOSING gate/
   bookkeeping plan (45-04, wave 3). Zero plans executed yet; SPEED-03/04/05 all still `[ ]`/Pending.
   NEXT STEP: `/gsd:execute-phase 45`."
-stopped_at: Phase 49 CLOSED 2026-09-23 (plan 49-03, CLOSING -- 49-GATE-EVIDENCE.md SC1 PASS, SC2 PASS,
+stopped_at: Phase 56 CLOSED 2026-09-28 (plan 56-02, CLOSING -- 56-GATE-EVIDENCE.md SC1-SC3 PASS)
+  Previously: Phase 49 CLOSED 2026-09-23 (plan 49-03, CLOSING -- 49-GATE-EVIDENCE.md SC1 PASS, SC2 PASS,
   SC3 PASS, SC4 PASS; SUSPEND-01 Validated, `[x]` count 0 -> 1; ROADMAP Progress row 3/3 Complete). This
   closes the PHASE only, not the milestone: v1.7 now has one phase closed (49, 3/3 plans) and six
   not-yet-started (50-55); the milestone is NOT declared shipped here. Next step is `/gsd:plan-phase 50`.
@@ -623,8 +654,21 @@ stopped_at: Phase 49 CLOSED 2026-09-23 (plan 49-03, CLOSING -- 49-GATE-EVIDENCE.
   Validated); Phase 42 CLOSED 2026-09-17 (plan 42-04, CLOSING -- 42-GATE-EVIDENCE.md all four SC PASS,
   DOCS-01/02/03 Validated); Phase 45 PLANNED 2026-09-18 (4 plans, 3 waves, committed; zero executed); next step is
   `/gsd:execute-phase 45` (Test Suite Speed track)
-last_updated: "2026-09-23T00:00:00.000Z"
-last_activity: 2026-09-23 — Executed plan 49-03 (CLOSING, autonomous, 3 tasks) top to bottom, closing
+last_updated: "2026-09-28T00:00:00.000Z"
+last_activity: 2026-09-28 — Executed plan 56-02 (CLOSING), Phase 56 closed. Ran the clean seven-module
+  `--rerun-tasks` gate on both Scala legs (default 3.9.0, LTS 3.3.8): both BUILD SUCCESSFUL, zero failures
+  anywhere. `kettle-runtime` grew 14 -> 17 tests (56-01's three new `FutureContinuationOutcomesTest` identity
+  cases); `kettle-compiler-plugin`'s one pre-existing failure
+  (`SuspendClassMemberRuntimeRoundTripTest :: SC2 did-not-suspend -- Unit-returning abstract interface
+  member`, disclosed identically by Phases 53/54/55) is now gone -- confirmed `true:()` on both legs, direct
+  JUnit XML inspection. Every other module's count byte-identical to `55-GATE-EVIDENCE.md`'s own baseline;
+  zero golden-byte movement. Wrote `56-GATE-EVIDENCE.md` (SC1/SC2/SC3 all PASS, quoted real evidence,
+  frozen-boundary proof `src/main` changes are confined to `FutureContinuation.scala` and `JvmErasure.kt`).
+  Ticked RUNTIME-01 and ERASURE-01 `[x]`/Validated in REQUIREMENTS.md, Phase 56 Complete 2/2 in ROADMAP.md,
+  this file pointed to Phase 57. Every planning-doc edit direct Edit/Write, no `gsd-tools`
+  state/roadmap/requirements-mutating subcommand invoked.
+
+  Previously: 2026-09-23 — Executed plan 49-03 (CLOSING, autonomous, 3 tasks) top to bottom, closing
   Phase 49 and moving SUSPEND-01 from Pending to Validated. Task 1 (`5e282172`, docs) ran
   `scripts/blanket-gate.sh` -- five real invocations disclosed in full rather than the cleanest one kept:
   Run 1 (default `KEEP_WORKTREES=0`) reached a genuinely clean, unstressed `OVERALL: PASS` on both legs
@@ -1553,16 +1597,17 @@ progress:
   # v1.7 (Suspend Function Support) SHIPPED 2026-09-25 -- all 7 phases (49-55), 21/21 plans, 8/8
   # requirements Validated. Archived to .planning/milestones/v1.7-ROADMAP.md / v1.7-REQUIREMENTS.md /
   # v1.7-MILESTONE-AUDIT.md; phase dirs moved to .planning/milestones/v1.7-phases/.
-  # v2.0 (Deferred-to-v2 Closure) ROADMAP CREATED 2026-09-27 -- 14 phases (56-69), 0 plans yet (TBD per
-  # phase during /gsd:plan-phase); counters below zeroed until execution begins.
+  # v2.0 (Deferred-to-v2 Closure) ROADMAP CREATED 2026-09-27 -- 14 phases (56-69). Phase 56 CLOSED
+  # 2026-09-28 -- 2/2 plans, RUNTIME-01 + ERASURE-01 Validated; Phase 57 next. Remaining phases' plan
+  # counts still TBD per phase during /gsd:plan-phase.
   # Prior milestone (v1.6 Docs & Test Speed) SHIPPED 2026-09-23 -- all 7 phases (42-48), 25/25 plans,
   # 11/11 requirements Validated. Archived to .planning/milestones/v1.6-ROADMAP.md /
   # v1.6-REQUIREMENTS.md / v1.6-MILESTONE-AUDIT.md.
   total_phases: 14
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  completed_phases: 1
+  total_plans: 2
+  completed_plans: 2
+  percent: 7
 ---
 
 # Project State
@@ -1640,11 +1685,15 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — ROADMAP CREATED 2026-09-27. 22 v1 requirements defined (RUNTIME-01/
-ERASURE-01, BOUNDS-01/02, VALCLASS-03/04/05/06, UNSIGNED-01, DEFARG-04, EXTRACT-07, FIDELITY-15,
-INNER-02, METALS-01, DOCTOR-01, DELIVER-02, SCALACLI-02, COROUTINES-02/03/04/05/06), mapped 1:1 across
-14 phases (56-69, zero orphaned requirements) — see `.planning/ROADMAP.md`'s Phase Details. Phase: Not
-started (Phase 56 is next). NEXT STEP: `/gsd:plan-phase 56`.**
+**v2.0 Deferred-to-v2 Closure — Phase 56 CLOSED (2/2 plans, RUNTIME-01 + ERASURE-01 Validated, SC1-SC3
+PASS), Phase 57 (Ergonomics Ground-Truth Spikes & Verdicts) is next (2026-09-28). NEXT STEP:
+`/gsd:plan-phase 57`.**
+
+**Previously — v2.0 Deferred-to-v2 Closure, ROADMAP CREATED 2026-09-27:** 22 v1 requirements defined
+(RUNTIME-01/ERASURE-01, BOUNDS-01/02, VALCLASS-03/04/05/06, UNSIGNED-01, DEFARG-04, EXTRACT-07,
+FIDELITY-15, INNER-02, METALS-01, DOCTOR-01, DELIVER-02, SCALACLI-02, COROUTINES-02/03/04/05/06), mapped
+1:1 across 14 phases (56-69, zero orphaned requirements) — see `.planning/ROADMAP.md`'s Phase Details.
+Phase: Not started (Phase 56 was next at that point). NEXT STEP was `/gsd:plan-phase 56`.
 
 **Previously — v2.0 Deferred-to-v2 Closure, requirements defined 2026-09-27, roadmap not yet drafted:**
 Scope confirmed with the user: the full "Deferred to v2" backlog (14 items across 5 themes: coroutines &
@@ -2812,10 +2861,12 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
 
 ### Blockers/Concerns
 
-**OPEN, carried to the v1.7 milestone audit:** kettle-runtime `FutureContinuation` returns Kotlin's
+**RESOLVED (56-01/56-02, 2026-09-28):** kettle-runtime `FutureContinuation` returned Kotlin's
 `kotlin.Unit.INSTANCE` instead of Scala `()` for a Unit-returning suspend call
 (`SuspendClassMemberRuntimeRoundTripTest` "Unit-returning abstract interface member", red on both legs of
-the Phase 55 blanket gate). First disclosed in 53-GATE-EVIDENCE.md; not fixed in v1.7 feature phases.
+the Phase 55 blanket gate; first disclosed in 53-GATE-EVIDENCE.md, carried open through the v1.7 milestone
+audit as `RUNTIME-01`). Fixed by `FutureContinuation.complete`'s `eq`-based Unit-singleton normalization;
+the same real end-to-end test now returns `true:()` on both legs, confirmed by `56-GATE-EVIDENCE.md`.
 
 **RESOLVED (40-01..40-07, 2026-09-16):** Phase 40's own foundational spike (plan 40-01 Task 3) measured
 `40-RESEARCH.md`'s Open Question 1 by REAL compile + REAL JVM execution: `VERDICT: C` — dotc erases a Scala
