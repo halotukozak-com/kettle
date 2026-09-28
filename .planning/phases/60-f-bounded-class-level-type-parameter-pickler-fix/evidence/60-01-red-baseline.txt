@@ -1,0 +1,68 @@
+Phase 60 / 60-01 -- RED baseline re-measurement (before any src/main change in this phase).
+
+Date: 2026-09-28
+BASE sha: 78073d0d19b2893dfa7bf5f012da0061da17b1b5
+
+## Leg 3.9.0 (default)
+
+Command: ./gradlew :kettle-tasty-emitter:test --rerun-tasks
+Test result: A1ClassLevelFBoundShapeAcceptanceTest PASSED (pin holds); FBoundGroundTruthTest PASSED (both tests)
+
+Captured compiler output ([A1ClassLevelFBoundShapeAcceptanceTest] real compiler output:):
+ScalaCompileResult(success=false, errorCount=2, output=-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src2995522335268643094/UseSorter.scala:8:15
+8 |  def widen(s: kettle.a1fbound.Sorter[NumC]): kettle.a1fbound.Sorter[NumC] = s
+  |               ^
+  |Could not read definition type T in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-720432793004623926/dep/kettle/a1fbound/Sorter.tasty. Caused by the following exception:
+  |dotty.tools.dotc.core.UnpicklingError: Could not read definition class Sorter in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-720432793004623926/dep/kettle/a1fbound/Sorter.tasty. Caused by the following exception:
+  |java.lang.AssertionError: assertion failed: Cyclic reference while unpickling definition at address 9 in unit /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src2995522335268643094/UseSorter.scala
+  |
+  |Run with -Ydebug-unpickling to see full stack trace.
+-- [E046] Cyclic Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src2995522335268643094/UseSorter.scala:8:46
+8 |  def widen(s: kettle.a1fbound.Sorter[NumC]): kettle.a1fbound.Sorter[NumC] = s
+  |                                              ^
+  |                               Cyclic reference involving type T
+  |
+  |                                Run with -explain-cyclic for more details.
+  |
+  | longer explanation available when compiling with `-explain`
+2 errors found
+, outDir=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-720432793004623926/out)
+
+RED-DIAGNOSTIC 3.9.0: java.lang.AssertionError: assertion failed: Cyclic reference while unpickling definition at address 9 in unit /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src2995522335268643094/UseSorter.scala
+
+## Leg 3.3.8 (LTS)
+
+Command: ./gradlew :kettle-tasty-emitter:test --tests "dev.kettle.emitter.A1ClassLevelFBoundShapeAcceptanceTest" --tests "dev.kettle.emitter.FBoundGroundTruthTest" -PscalaTestVersion=3.3.8
+Test result: A1ClassLevelFBoundShapeAcceptanceTest PASSED (pin holds); FBoundGroundTruthTest PASSED (both tests)
+
+Captured compiler output ([A1ClassLevelFBoundShapeAcceptanceTest] real compiler output:):
+ScalaCompileResult(success=false, errorCount=2, output=-- Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src2851561161256012796/UseSorter.scala:8:15
+8 |  def widen(s: kettle.a1fbound.Sorter[NumC]): kettle.a1fbound.Sorter[NumC] = s
+  |               ^
+  |Could not read definition type T in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-5697443433689912175/dep/kettle/a1fbound/Sorter.class. Caused by the following exception:
+  |dotty.tools.dotc.core.UnpicklingError: Could not read definition class Sorter in /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-5697443433689912175/dep/kettle/a1fbound/Sorter.class. Caused by the following exception:
+  |java.lang.AssertionError: assertion failed: Cyclic reference while unpickling definition at address 9 in unit /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src2851561161256012796/UseSorter.scala
+  |
+  |Run with -Ydebug-unpickling to see full stack trace.
+-- [E046] Cyclic Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src2851561161256012796/UseSorter.scala:8:46
+8 |  def widen(s: kettle.a1fbound.Sorter[NumC]): kettle.a1fbound.Sorter[NumC] = s
+  |                                              ^
+  |                               Cyclic reference involving type T
+  |
+  |                                Run with -explain-cyclic for more details.
+  |
+  | longer explanation available when compiling with `-explain`
+2 errors found
+, outDir=/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-5697443433689912175/out)
+
+RED-DIAGNOSTIC 3.3.8: java.lang.AssertionError: assertion failed: Cyclic reference while unpickling definition at address 9 in unit /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src2851561161256012796/UseSorter.scala
+
+## Verdict
+
+RED-MATCHES-TRIAGE-A9: yes
+(Both legs' "Cyclic reference while unpickling definition at address 9" / [E046] "Cyclic reference involving type T"
+match the triage doc's A9 text verbatim, ignoring temp paths and line/column numbers. Wording is identical between
+the two legs too, consistent with A9's own "Scala 3.9.0 reading" note that wording did not drift.)
+
+RED-STILL-CURRENT: yes
+(Both legs still show the cyclic-reference failure; neither leg shows "scala.MatchError: 162".)
