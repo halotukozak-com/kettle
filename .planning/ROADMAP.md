@@ -369,7 +369,12 @@ same files simultaneously)
 3. Zero golden-byte movement on every existing non-self-referential `TYPEBOUNDS` fixture.
 4. A LENS-01-shaped regression fixture (a constructor-level type-parameter bound referencing an
    enclosing class type parameter) is re-verified in the same closing gate, not just the roadmap's one
-   named CRTP example. **Plans**: TBD
+   named CRTP example. **Plans**: 4 plans
+Plans:
+- [ ] 60-01-PLAN.md — Ground truth first: re-measure the Sorter RED baseline and emitter-suite baseline, measure native CRTP `Builder[T <: Builder[T]]` TASTY + every TYPEREFsymbol address target, both legs (wave 1)
+- [ ] 60-02-PLAN.md — TDD: TYPEREFsymbol writer for a class-level self-referencing bound on the existing Picked/Patch machinery, native tag/address match, zero golden movement (wave 2)
+- [ ] 60-03-PLAN.md — Narrow CLASS_LEVEL_APPLIED_FBOUND to writer-supported shapes; rung-3 CRTP Builder/Sorter execute via the compiler plugin (SC1); real http4k EnumParam check (wave 3)
+- [ ] 60-04-PLAN.md — CLOSING: SC4 regression re-verification of the already-fixed enclosing-bound shape, both-legs blanket gate, 60-GATE-EVIDENCE.md, hand-edited bookkeeping (wave 4)
 
 #### Phase 61: Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position
 
@@ -598,7 +603,7 @@ Bloop GO, Mill BSP NO-GO), DELIVER-02 (GO) and SCALACLI-02 (NO-GO, stays out of 
 | 57. Ergonomics Ground-Truth Spikes & Verdicts                      | v2.0      | 4/4            | Complete    | 2026-09-28 |
 | 58. Contained Mapper & Consumer-Path Fixes                         | v2.0      | 0/7            | Planned     | -          |
 | 59. Bounds & Intersection-Type Erasure Fix                         | v2.0      | 0/5            | Planned     | -          |
-| 60. F-Bounded Class-Level Type Parameter Pickler Fix               | v2.0      | 0/TBD          | Not started | -          |
+| 60. F-Bounded Class-Level Type Parameter Pickler Fix               | v2.0      | 0/4            | Planned     | -          |
 | 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 0/TBD          | Not started | -          |
 | 62. Value-Class Deep-Cut                                           | v2.0      | 0/TBD          | Not started | -          |
 | 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/TBD          | Not started | -          |
