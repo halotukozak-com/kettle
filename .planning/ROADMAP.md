@@ -249,7 +249,11 @@ builds directly on top of this exact surface.
      test proves a suspend fn and a same-own-params non-suspend twin never produce an identical key.
   3. The full v1.7 suspend-fixture regression suite (Phases 51-55) stays green with zero golden-byte
      movement on every non-Unit-returning path.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 56-01-PLAN.md — RUNTIME-01 `FutureContinuation.complete` Unit normalization + ERASURE-01 `overloadKey` trailing Continuation, both test-first
+- [ ] 56-02-PLAN.md — CLOSING: both-legs seven-module gate, 56-GATE-EVIDENCE.md, hand-edited bookkeeping
 
 #### Phase 57: Ergonomics Ground-Truth Spikes & Verdicts
 **Goal**: Resolve four "measure first" backlog items with written, falsifiable verdicts before any
@@ -551,7 +555,7 @@ shared-file-hotspot/golden-byte-attribution and pre-construction-spike disciplin
 | 53. Suspend Class/Interface Members                   | v1.7      | 3/3            | Complete    | 2026-09-24 |
 | 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 3/3            | Complete    | 2026-09-24 |
 | 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 2/2            | Complete    | 2026-09-25 |
-| 56. Tech-Debt Paydown (kettle-runtime + JvmErasure)   | v2.0      | 0/TBD          | Not started | - |
+| 56. Tech-Debt Paydown (kettle-runtime + JvmErasure)   | v2.0      | 0/2            | Planned     | - |
 | 57. Ergonomics Ground-Truth Spikes & Verdicts         | v2.0      | 0/TBD          | Not started | - |
 | 58. Contained Mapper & Consumer-Path Fixes            | v2.0      | 0/TBD          | Not started | - |
 | 59. Bounds & Intersection-Type Erasure Fix            | v2.0      | 0/TBD          | Not started | - |
