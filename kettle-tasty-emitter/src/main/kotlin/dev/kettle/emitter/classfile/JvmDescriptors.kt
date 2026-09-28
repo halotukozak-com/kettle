@@ -18,7 +18,7 @@ import dev.kettle.model.scala3.Scala3TypeRef
  * itself erases generics: `scala.Array[T]` keeps its element type as part of the descriptor (`[T`), every
  * other applied type (`Box[String]`) drops its type arguments and erases to its raw head's descriptor.
  *
- * A type-parameter ref erases to its first bound's own raw erasure when the caller supplies a
+ * A type-parameter ref erases to the caller-supplied bound's raw erasure when the caller supplies a
  * `typeParamBounds` map naming it, else to `Ljava/lang/Object;` (the default for every caller that does
  * not pass a map). See [descriptorOf]'s own KDoc for the exact rule.
  */
@@ -99,8 +99,9 @@ object JvmDescriptors {
     /**
      * The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails.
      *
-     * A BOUNDED type parameter erases to its first bound's own raw erasure, measured against real
-     * kotlinc+javap:
+     * A BOUNDED type parameter erases to the raw erasure of the bound the caller supplies: the mapper's
+     * `upperBound`, which puts a class bound first and otherwise keeps declaration order, matching kotlinc,
+     * measured against real kotlinc+javap:
      *   `fun <T : Comparable<T>> maxOf(a: T, b: T): T`
      *     -> `(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;`
      * An UNBOUNDED parameter, or any caller that does not supply [typeParamBounds], keeps the default
@@ -119,8 +120,8 @@ object JvmDescriptors {
                 typeParamBounds[ref.simpleName]?.let { descriptorOf(it, emptyMap()) } ?: OBJECT_DESCRIPTOR
             }
 
-            // 08-07: a nested ref reaches a real descriptor position now -- runtime backing for a Kotlin
-            // nested case class (Either$Left) needs it. `internalNameOf` already recurses the owner chain.
+            // A nested ref reaches a real descriptor position -- runtime backing for a Kotlin nested case
+            // class (Either$Left) needs it. `internalNameOf` already recurses the owner chain.
             ref.isNested -> {
                 "L${internalNameOf(ref)};"
             }
@@ -134,11 +135,9 @@ object JvmDescriptors {
                         }
                         "[" + descriptorOf(ref.typeArguments[0])
                     } else {
-                        // 08-06: an ordinary applied type (Box<String>, Either<A, B>) is now representable
-                        // (Scala3TypeMapping maps type arguments recursively). The JVM erases an ordinary
-                        // generic type by dropping its type arguments entirely -- unlike Array, whose element
-                        // type is part of its own descriptor -- so the erased descriptor is just the raw
-                        // (unapplied) head's.
+                        // An ordinary applied type (Box<String>, Either<A, B>) erases by dropping its type
+                        // arguments entirely -- unlike Array, whose element type is part of its own
+                        // descriptor -- so the erased descriptor is just the raw (unapplied) head's.
                         descriptorOf(ref.copy(typeArguments = emptyList()))
                     }
                 } else {
