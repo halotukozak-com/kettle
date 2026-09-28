@@ -231,7 +231,7 @@ materially larger than every other item, per explicit user decision 2026-09-27.
 - [x] Phase 56: Tech-Debt Paydown (kettle-runtime + JvmErasure) (SC1-SC3 PASS — RUNTIME-01, ERASURE-01 Validated)
 - [x] Phase 57: Ergonomics Ground-Truth Spikes & Verdicts (METALS-01 sbt GO/Mill NO-GO, DELIVER-02 GO, SCALACLI-02 NO-GO, bounds ground truth recorded)
 - [x] Phase 58: Contained Mapper & Consumer-Path Fixes (SC1-SC4 PASS — DEFARG-04, EXTRACT-07, FIDELITY-15, DOCTOR-01 Validated)
-- [ ] Phase 59: Bounds & Intersection-Type Erasure Fix
+- [x] Phase 59: Bounds & Intersection-Type Erasure Fix (SC1/SC3/SC4 PASS, SC2 PARTIAL — BOUNDS-01 Validated)
 - [ ] Phase 60: F-Bounded Class-Level Type Parameter Pickler Fix
 - [ ] Phase 61: Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position
 - [ ] Phase 62: Value-Class Deep-Cut
@@ -346,11 +346,11 @@ Phase 57 (needs the real kotlinc multi-bound erasure ground truth)
 4. Zero golden-byte movement on every existing non-multi-bound generic fixture. 
 **Plans**: 5 plans
 Plans:
-- [ ] 59-01-PLAN.md — Metadata front end populates KTypeRef.isInterface (class-first bound sort on the consumer path; repairs the IR-vs-metadata differential tests `8ff33b52` left red), test-first
-- [ ] 59-02-PLAN.md — SC3: new JvmErasureTest + extended JvmDescriptorsTest pinned to 57-02's javap descriptors (table-level and through the mapper), synchronized comment-only edit to both erasure tables
-- [ ] 59-03-PLAN.md — SC1: real-JVM intersection-bound dispatch (Kotlin-built value, aligned-order and mixed-bound direct calls) plus the pinned, disclosed erasedGlb open case
-- [ ] 59-04-PLAN.md — SC2: real stdlib sorted/maxOf/minOf executed through Kettle-derived F-bounded methods; direct Scala reach of the stdlib's own symbols measured and pinned
-- [ ] 59-05-PLAN.md — CLOSING: both-legs blanket gate, 59-GATE-EVIDENCE.md (SC1-SC4 verdicts, structurally-open section), hand-edited bookkeeping
+- [x] 59-01-PLAN.md — Metadata front end populates KTypeRef.isInterface (class-first bound sort on the consumer path; repairs the IR-vs-metadata differential tests `8ff33b52` left red), test-first — COMPLETE 2026-09-28
+- [x] 59-02-PLAN.md — SC3: new JvmErasureTest + extended JvmDescriptorsTest pinned to 57-02's javap descriptors (table-level and through the mapper), synchronized comment-only edit to both erasure tables — COMPLETE 2026-09-28
+- [x] 59-03-PLAN.md — SC1: real-JVM intersection-bound dispatch (Kotlin-built value, aligned-order and mixed-bound direct calls) plus the pinned, disclosed erasedGlb open case — COMPLETE 2026-09-28
+- [x] 59-04-PLAN.md — SC2: real stdlib sorted/maxOf/minOf executed through Kettle-derived F-bounded methods; direct Scala reach of the stdlib's own symbols measured and pinned — COMPLETE 2026-09-28
+- [x] 59-05-PLAN.md — CLOSING: both-legs blanket gate, 59-GATE-EVIDENCE.md (SC1-SC4 verdicts, structurally-open section), hand-edited bookkeeping — COMPLETE 2026-09-28
 
 #### Phase 60: F-Bounded Class-Level Type Parameter Pickler Fix
 
@@ -602,7 +602,7 @@ Bloop GO, Mill BSP NO-GO), DELIVER-02 (GO) and SCALACLI-02 (NO-GO, stays out of 
 | 56. Tech-Debt Paydown (kettle-runtime + JvmErasure)                | v2.0      | 2/2            | Complete    | 2026-09-28 |
 | 57. Ergonomics Ground-Truth Spikes & Verdicts                      | v2.0      | 4/4            | Complete    | 2026-09-28 |
 | 58. Contained Mapper & Consumer-Path Fixes                         | v2.0      | 7/7            | Complete    | 2026-09-28 |
-| 59. Bounds & Intersection-Type Erasure Fix                         | v2.0      | 0/5            | Planned     | -          |
+| 59. Bounds & Intersection-Type Erasure Fix                         | v2.0      | 5/5            | Complete    | 2026-09-28 |
 | 60. F-Bounded Class-Level Type Parameter Pickler Fix               | v2.0      | 0/4            | Planned     | -          |
 | 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 0/TBD          | Not started | -          |
 | 62. Value-Class Deep-Cut                                           | v2.0      | 0/TBD          | Not started | -          |

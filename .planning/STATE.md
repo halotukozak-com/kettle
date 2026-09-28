@@ -1,8 +1,31 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: Deferred-to-v2 Closure (Phase 58 closed, DEFARG-04/EXTRACT-07/FIDELITY-15/DOCTOR-01 Validated; Phase 59 next)
-status: "PHASE 58 CLOSED 2026-09-28 -- 7/7 plans complete (58-01..58-07), SC1-SC4 all PASS. This closes
+milestone_name: Deferred-to-v2 Closure (Phase 59 closed, BOUNDS-01 Validated; Phase 60 next)
+status: "PHASE 59 CLOSED 2026-09-28 -- 5/5 plans complete (59-01..59-05), SC1 PASS, SC2 PARTIAL, SC3 PASS,
+  SC4 PASS. This closes the PHASE, not the milestone: v2.0 has 14 phases (56-69); Phase 60 is next. The
+  metadata front end now populates KTypeRef.isInterface the same way the IR front end does (commit
+  442bd7fc), repairing the 4 Phase-57-disclosed DifferentialEquivalenceTest/NestedClassifierDifferentialTest
+  failures `8ff33b52` left red -- confirmed gone again by this plan's own gate. Both JvmErasure.kt
+  (kettle-mapper) and JvmDescriptors.kt (kettle-tasty-emitter) are pinned to Phase 57's real kotlinc+javap
+  multi-bound ground truth (ERASURE-SYNC-ALL-MATCH: yes), synchronized in a single comment-only commit
+  (`17d84ece`). Real-JVM intersection-bound dispatch is proven for the Kotlin-built safe pattern, the
+  aligned-order direct call, and every mixed class+interface bound order; the Scala-direct call/construction
+  whose declared bound order does not match dotc's lexicographic erasedGlb tie-break remains a structurally
+  open, measured, pinned NoSuchMethodError residual (dotc's own commutative erasedGlb algorithm, not
+  Kettle's emission side) -- BOUNDS-01 Validated with that residual named. Real kotlin-stdlib
+  sorted/maxOf/minOf execute correctly through Kettle's F-bounded wrapper path (SC2's table-stakes half,
+  PASS); the stdlib's own top-level symbols stay structurally unreachable from Scala (inheriting facade +
+  package-private part, both legs) -- SC2 PARTIAL, a scope decision for a future milestone, not a bug --
+  BOUNDS-02's method-level half is measured, its class-level half is Phase 60's own scope, so BOUNDS-02
+  stays Pending. The both-legs blanket gate ran for real: BOTH legs BUILD SUCCESSFUL, 134/134 actionable
+  tasks each, zero failures, zero re-runs needed -- a cleaner result than Phase 58's own immediately-prior
+  gate. `59-GATE-EVIDENCE.md` records SC1/SC3/SC4 PASS, SC2 PARTIAL, and a frozen-boundary proof
+  attribution-filtered to Phase 59's own 13 commits (since Phase 60/61 executed concurrently on the same
+  branch throughout this plan's own window). NEXT STEP: /gsd:plan-phase 60 (F-Bounded Class-Level Type
+  Parameter Pickler Fix).
+
+  Previously: PHASE 58 CLOSED 2026-09-28 -- 7/7 plans complete (58-01..58-07), SC1-SC4 all PASS. This closes
   the PHASE, not the milestone: v2.0 has 14 phases (56-69); Phase 59 is next. DEFARG-04: the abstract-member
   $default host is the interface itself (measured, both jvmTarget 1.8/21), backed by an interface-aware
   INVOKESTATIC forwarder with a $DefaultImpls fallback -- Validated. EXTRACT-07: KClassDecl.permittedSubclasses
@@ -57,9 +80,17 @@ status: "PHASE 58 CLOSED 2026-09-28 -- 7/7 plans complete (58-01..58-07), SC1-SC
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 58 CLOSED 2026-09-28 (plan 58-07, CLOSING -- 58-GATE-EVIDENCE.md SC1-SC4 PASS)
+stopped_at: Phase 59 CLOSED 2026-09-28 (plan 59-05, CLOSING -- 59-GATE-EVIDENCE.md SC1/SC3/SC4 PASS, SC2 PARTIAL)
 last_updated: "2026-09-28T00:00:00.000Z"
-last_activity: 2026-09-28 — Executed plan 58-07 (CLOSING), Phase 58 closed. Ran the both-legs blanket gate
+last_activity: 2026-09-28 — Executed plan 59-05 (CLOSING), Phase 59 closed. Ran the both-legs blanket gate
+  (BOTH legs BUILD SUCCESSFUL, 134/134 actionable tasks each, zero failures, zero re-runs needed -- a
+  cleaner result than Phase 58's own immediately-prior gate), wrote 59-GATE-EVIDENCE.md (SC1/SC3/SC4 PASS,
+  SC2 PARTIAL, frozen-boundary proof attribution-filtered to Phase 59's own 13 commits), and ticked
+  BOUNDS-01 [x]/Validated (with its own residual named) in REQUIREMENTS.md (10/22 total); BOUNDS-02 stays
+  [ ]/Pending with a method-level-half status note (class-level half is Phase 60's own scope). All
+  planning-doc edits hand-made, no gsd-tools state/roadmap/requirements-mutating subcommand invoked.
+
+  Previously: 2026-09-28 — Executed plan 58-07 (CLOSING), Phase 58 closed. Ran the both-legs blanket gate
   (LTS leg BUILD SUCCESSFUL 134/134, zero failures; latest leg's one failure fully classified as transient/
   environmental and confirmed clean on immediate re-run; the Phase-57-disclosed bound-ordering failure
   confirmed GONE, independently verifying Phase 59 plan 59-01's fix), wrote 58-GATE-EVIDENCE.md (SC1-SC4 all
@@ -77,12 +108,12 @@ last_activity: 2026-09-28 — Executed plan 58-07 (CLOSING), Phase 58 closed. Ra
   METALS-01/DELIVER-02/SCALACLI-02 [x]/Validated in REQUIREMENTS.md (5/22 total). All three planning-doc
   edits hand-made, no gsd-tools state/roadmap/requirements-mutating subcommand invoked.
 progress:
-  # Phase 58 CLOSED 2026-09-28 -- 7/7 plans (58-01..58-07); Phase 59 next.
+  # Phase 59 CLOSED 2026-09-28 -- 5/5 plans (59-01..59-05); Phase 60 next.
   total_phases: 14
-  completed_phases: 3
-  total_plans: 13
-  completed_plans: 13
-  percent: 21
+  completed_phases: 4
+  total_plans: 18
+  completed_plans: 18
+  percent: 29
 ---
 
 # Project State
@@ -160,9 +191,12 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 58 CLOSED (7/7 plans, DEFARG-04/EXTRACT-07/FIDELITY-15/DOCTOR-01
-Validated, SC1-SC4 PASS), Phase 59 (Bounds & Intersection-Type Erasure Fix) is next (2026-09-28). NEXT
-STEP: `/gsd:plan-phase 59`.**
+**v2.0 Deferred-to-v2 Closure — Phase 59 CLOSED (5/5 plans, BOUNDS-01 Validated), Phase 60 (F-Bounded
+Class-Level Type Parameter Pickler Fix) is next (2026-09-28). NEXT STEP: `/gsd:plan-phase 60`.**
+
+**Previously — v2.0 Deferred-to-v2 Closure, Phase 58 CLOSED 2026-09-28:** Phase 58 CLOSED (7/7 plans,
+DEFARG-04/EXTRACT-07/FIDELITY-15/DOCTOR-01 Validated, SC1-SC4 PASS), Phase 59 (Bounds & Intersection-Type
+Erasure Fix) was next (2026-09-28). NEXT STEP was `/gsd:plan-phase 59`.
 
 **Previously — v2.0 Deferred-to-v2 Closure, Phase 57 CLOSED 2026-09-28:** Phase 57 CLOSED (4/4 plans,
 METALS-01/DELIVER-02/SCALACLI-02 Validated, SC1-SC4 PASS), Phase 58 (Contained Mapper & Consumer-Path
@@ -1352,7 +1386,25 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
   closing-plan authors (`58-GATE-EVIDENCE.md` New findings #3): set `KETTLE_GATE_KEEP_WORKTREES=1` if a
   PASSing leg's own detailed per-module counts are wanted post-hoc.
 
+**Added (59-05, 2026-09-28):**
+- Future ground-truth spike candidate: a method-level facade/host descriptor split (the same mechanism
+  `VarargOverloadDisambiguation` already uses) to bridge dotc's own lexicographic `erasedGlb` choice for
+  all-interface bounds on OBJECT MEMBERS only (`59-GATE-EVIDENCE.md`, Structurally open) — could not help
+  constructors or instance methods on kotlinc-compiled classes. Not yet assigned to a phase.
+- `scripts/blanket-gate.sh` again removed both PASSing legs' worktrees before this closing plan could
+  harvest per-module JUnit XML — the identical, still-unfixed process gap `58-GATE-EVIDENCE.md` New
+  findings #3 already named (`59-GATE-EVIDENCE.md` New findings #2): set `KETTLE_GATE_KEEP_WORKTREES=1`
+  ahead of the run, not after, if per-module XML is wanted post-hoc.
+
 ### Blockers/Concerns
+
+**OPEN (59-05, 2026-09-28):** BOUNDS-02 method-level: kotlin-stdlib's own top-level functions
+(`sorted`/`maxOf`/`minOf`) are unreachable from Scala via Java interop (an inheriting multi-file facade
+plus a package-private part class, measured on both Scala legs, see `59-GATE-EVIDENCE.md` SC2/Structurally
+open). Needs a user decision before Phase 60 closes BOUNDS-02: derive kotlin-stdlib's own facades (reverses
+the deliberate pass-through design `StdlibPassThroughTest.kt` protects) or accept as permanently out of
+scope. The table-stakes method-level F-bound path itself (real stdlib bytecode through a Kettle-derived
+wrapper) is fully proven and not blocked by this.
 
 **RESOLVED (56-01/56-02, 2026-09-28):** kettle-runtime `FutureContinuation` returned Kotlin's
 `kotlin.Unit.INSTANCE` instead of Scala `()` for a Unit-returning suspend call
@@ -1731,7 +1783,7 @@ Last session: 2026-09-16T16:55:00.000Z
   distinguishing it from the still-remaining 40-05..40-07) -- all hand-edited per this project's own
   discipline (`gsd-tools state advance-plan` still cannot parse this repo's own `STATE.md` format, confirmed
   again this session), frontmatter re-read to confirm it still parses as valid YAML before committing.
-Stopped at: Phase 58 CLOSED 2026-09-28 (plan 58-07, CLOSING -- 58-GATE-EVIDENCE.md SC1-SC4 PASS)
+Stopped at: Phase 59 CLOSED 2026-09-28 (plan 59-05, CLOSING -- 59-GATE-EVIDENCE.md SC1/SC3/SC4 PASS, SC2 PARTIAL)
   execute, starting with wave 4 (40-05, the forwarder `ACC_VARARGS` + Seq->Array bridge + synthetic rung-3
   GREEN proof). See .planning/phases/40-generic-array-vararg-support/40-04-SUMMARY.md and
   .planning/phases/40-generic-array-vararg-support/40-SPIKE-FINDINGS.md.
