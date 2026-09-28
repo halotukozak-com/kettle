@@ -38,13 +38,13 @@ private[sbt] object KettleClasspathOverride {
     entries.map { entry =>
       val f = entry.data
 
-      if !f.isFile || !f.getName.endsWith(".jar") then {
+      if (!f.isFile || !f.getName.endsWith(".jar")) {
         entry
-      } else if KotlinJarClassifier.INSTANCE.isKotlinRuntimeJar(f) then {
+      } else if (KotlinJarClassifier.INSTANCE.isKotlinRuntimeJar(f)) {
         // kotlin-stdlib and friends -- the 24-03 denylist, called (never re-implemented) via
         // kettle-consumer-support. Pass through byte-unchanged.
         entry
-      } else if !KotlinJarClassifier.INSTANCE.carriesKotlinMetadata(f) then {
+      } else if (!KotlinJarClassifier.INSTANCE.carriesKotlinMetadata(f)) {
         // No @Metadata -- nothing to derive. Delivery is by substitution, so a jar with nothing to
         // derive stays the original jar unchanged (mirrors KettleDerivedJarTransform's own no-op path).
         entry
@@ -70,7 +70,7 @@ private[sbt] object KettleClasspathOverride {
               out.getAbsolutePath,
             ) ++ entries.map(_.data.getAbsolutePath) // the FULL ORIGINAL classpath as ConsumerMain's roots
             val exit = Fork.java(ForkOptions(), args)
-            if exit != 0 then sys.error(s"Kettle: ConsumerMain exited $exit deriving ${f.getName}")
+            if (exit != 0) sys.error(s"Kettle: ConsumerMain exited $exit deriving ${f.getName}")
             cache.store(hash, kettleVersion, scalaVersion, java.nio.file.Files.readAllBytes(out.toPath))
         }
         // The substituted entry IS the DerivedJarCache file (content-addressed <sha256>-<kettleVersion>-
