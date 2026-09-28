@@ -71,7 +71,10 @@ class MetadataClassExtractionTest {
 
         val decl = extractor.extractClass(classFile, kmClass)!!
 
-        assertEquals(listOf(KTypeRef(packageName = "kettle.core", simpleName = "Greeter")), decl.superInterfaces)
+        assertEquals(
+            listOf(KTypeRef(packageName = "kettle.core", simpleName = "Greeter", isInterface = true)),
+            decl.superInterfaces,
+        )
         assertNull(decl.superClass)
     }
 
