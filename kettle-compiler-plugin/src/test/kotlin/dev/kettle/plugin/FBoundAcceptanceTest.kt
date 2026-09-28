@@ -12,19 +12,10 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * **Class-level self-reference: REFUSED.** `classLevelTypeParam`'s bound-writing path writes the
- * tree-position `APPLIEDtpt` (162) tag for ANY class-level APPLIED upper bound (self-referential or not,
- * e.g. `Comparable<T>`), where real scalac's class-level `TYPEBOUNDS` hi-slot expects the semantic
- * `APPLIEDtype` (161) tag -- `scala.MatchError: 162` at real-consumer unpickle time. Refuse-with-diagnostic
- * was chosen over fixing the tag for now, mirroring the class-level erasure-divergence descope for plain
- * bounds. `KotlinToScala3Mapper.mapTypeParam`'s `ownerIsClass` guard refuses the whole class-level
- * type-parameter clause the moment ANY of its upper bounds is an APPLIED type -- `Sorter` and `Ranked`
- * below -- while a sibling declaration with only PLAIN (non-applied) class-level bounds still ships
- * (`PlainMultiBound` below, mirroring `IntersectionBoundShapeAcceptanceTest`).
- *
- * **Method-level self-reference: SINGLE-bound SUPPORTED, MULTI-bound still REFUSED.** See the dedicated
- * KDoc paragraph on the method-level `@Test` below for the measured pre-fix failure mode (`JvmErasure`
- * erasure of a bounded method type-param to `Object` in the module forwarder) and the fix.
+ * Class-level F-bounds: a single self-referencing bound (`Sorter`, the CRTP `Builder`) and a
+ * non-self-referential applied bound (`Labeled`) derive and execute from real Scala 3. A class-level
+ * applied bound that is one of several bounds (`Ranked`) stays refused with a located diagnostic.
+ * Method-level: see the single-bound test's own KDoc.
  */
 class FBoundAcceptanceTest {
     private companion object {
@@ -50,6 +41,16 @@ class FBoundAcceptanceTest {
             object MaxOf {
                 fun <T : Comparable<T>> maxOf(a: T, b: T): T = if (a >= b) a else b
             }
+
+            open class Builder<T : Builder<T>>(val count: Int) {
+                fun total(other: T): Int = count + other.count
+            }
+
+            class Counter(count: Int) : Builder<Counter>(count)
+
+            class Labeled<T : Comparable<String>>(val value: T) {
+                fun rank(other: String): Int = value.compareTo(other)
+            }
             """
 
         /** Same idiom as `DefaultArgumentAcceptanceTest`: a real consumer needs `kotlin-stdlib` transitively. */
@@ -66,22 +67,23 @@ class FBoundAcceptanceTest {
     private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "FBound.kt" to FIXTURE_SOURCE.trimIndent())
 
     @Test
-    fun `a class-level applied f-bound is refused with a located diagnostic, not emitted broken`(
+    fun `a class-level applied bound that is one of several bounds is refused with a located diagnostic`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
         val warningsText = out.kettleWarnings.joinToString("\n")
 
         assertTrue(
-            out.kettleWarnings.any { it.contains("Sorter") && it.contains("[at FBound.kt:") },
-            "expected a located diagnostic naming Sorter + a source line; got:\n$warningsText",
+            out.kettleWarnings.any { it.contains("Ranked") && it.contains("[at FBound.kt:") },
+            "expected a located diagnostic naming Ranked + a source line; got:\n$warningsText",
         )
+        println("[FBoundAcceptanceTest] Ranked diagnostic: " + out.kettleWarnings.first { it.contains("Ranked") })
 
         // The module still compiled -- KettleEmittedClasspath.from itself asserts attribution.total > 0 --
         // and the sibling, non-type-parameterized declaration still emitted real TASTY.
         assertTrue(
             out.files.contains("kettle/sample/Plain.tasty"),
-            "the sibling Plain declaration must still emit TASTY despite Sorter's refusal; files were: ${out.files}",
+            "the sibling Plain declaration must still emit TASTY despite Ranked's refusal; files were: ${out.files}",
         )
         assertFalse(
             out.kettleWarnings.any { it.contains("Plain.") || it.contains(".Plain:") },
@@ -90,22 +92,7 @@ class FBoundAcceptanceTest {
     }
 
     @Test
-    fun `an applied f-bound component inside a class-level multi-bound is also refused (Comparable of T triggers the same guard)`(
-        @TempDir tmp: Path,
-    ) {
-        val out = fixture(tmp)
-        val warningsText = out.kettleWarnings.joinToString("\n")
-
-        assertTrue(
-            out.kettleWarnings.any { it.contains("Ranked") && it.contains("[at FBound.kt:") },
-            "expected Ranked's where T : Comparable<T>, T : Serializable clause to be refused too -- " +
-                "Comparable<T> is applied, so the same class-level guard must catch it (do not partially " +
-                "emit); got:\n$warningsText",
-        )
-    }
-
-    @Test
-    fun `a class-level multi-bound of PLAIN (non-applied) traits is unaffected (Phase 15 shape)`(
+    fun `a class-level multi-bound of PLAIN (non-applied) traits is unaffected`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
@@ -113,8 +100,8 @@ class FBoundAcceptanceTest {
 
         assertFalse(
             out.kettleWarnings.any { it.contains("PlainMultiBound") },
-            "a class-level bound consisting ONLY of plain (non-applied) traits (Phase 15's shipped shape) " +
-                "must NOT be refused by the new applied-bound guard; got:\n$warningsText",
+            "a class-level bound consisting ONLY of plain (non-applied) traits must NOT be refused by the " +
+                "applied-bound guard; got:\n$warningsText",
         )
         assertTrue(
             out.files.contains("kettle/sample/PlainMultiBound.tasty"),
@@ -127,48 +114,167 @@ class FBoundAcceptanceTest {
         // cannot observe their working-tree state directly.
     }
 
-    // ---- Task 2: the method-level f-bound fork -------------------------------------------------------
+    @Test
+    fun `a CRTP class-level f-bound Builder compiles, derives and executes from real Scala 3`(
+        @TempDir tmp: Path,
+    ) {
+        val out = fixture(tmp)
+        val warningsText = out.kettleWarnings.joinToString("\n")
+
+        assertTrue(
+            out.kettleWarnings.none { it.contains("Builder") || it.contains("Counter") },
+            "expected zero Kettle warnings naming Builder or Counter; got:\n$warningsText",
+        )
+        assertTrue(
+            out.files.contains("kettle/sample/Builder.tasty"),
+            "Builder must emit real TASTY; files were: ${out.files}",
+        )
+        assertTrue(
+            out.files.contains("kettle/sample/Counter.tasty"),
+            "Counter must emit real TASTY; files were: ${out.files}",
+        )
+        val skipped = out.attribution.runtimeBacking.skipped
+        assertTrue(
+            skipped.none { it.contains("Builder") || it.contains("Counter") },
+            "expected no runtime-backing skip naming Builder or Counter; got: $skipped",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("builder-consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "RunBuilder.scala" to
+                    """
+                    package kettle.consumer
+                    final class Leaf(n: Int) extends kettle.sample.Builder[Leaf](n)
+                    object RunBuilder:
+                      def run: Int = new kettle.sample.Builder[kettle.sample.Counter](2).total(new kettle.sample.Counter(3))
+                      def inherited: Int = new kettle.sample.Counter(3).total(new kettle.sample.Counter(4))
+                      def scalaSide: Int = new Leaf(1).total(new Leaf(10))
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+        )
+        assertTrue(
+            compiled.success,
+            "expected the Builder consumer to compile against Kettle-derived Builder/Counter:\n" + compiled.output,
+        )
+        assertFalse(
+            compiled.output.contains("Cyclic reference"),
+            "expected no Cyclic reference while compiling the Builder consumer:\n" + compiled.output,
+        )
+
+        val classpath = listOf(compiled.outDir, out.classesDir, kotlinStdlibJar)
+        val run = ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.RunBuilder", "run")
+        val inherited = ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.RunBuilder", "inherited")
+        val scalaSide = ScalaOracle.invokeObjectMethod(classpath, "kettle.consumer.RunBuilder", "scalaSide")
+        println(
+            "[FBoundAcceptanceTest] RUNG3 ${ScalaOracle.scalaVersion} Builder run=$run inherited=$inherited scalaSide=$scalaSide",
+        )
+
+        assertEquals(5, run, "expected new Builder[Counter](2).total(new Counter(3)) == 5; got: $run")
+        assertEquals(7, inherited, "expected new Counter(3).total(new Counter(4)) == 7; got: $inherited")
+        assertEquals(11, scalaSide, "expected new Leaf(1).total(new Leaf(10)) == 11; got: $scalaSide")
+    }
+
+    @Test
+    fun `a class-level f-bounded Sorter compiles, derives and executes from real Scala 3`(
+        @TempDir tmp: Path,
+    ) {
+        val out = fixture(tmp)
+        val warningsText = out.kettleWarnings.joinToString("\n")
+
+        assertTrue(
+            out.kettleWarnings.none { it.contains("Sorter") },
+            "expected zero Kettle warnings naming Sorter; got:\n$warningsText",
+        )
+        assertTrue(
+            out.files.contains("kettle/sample/Sorter.tasty"),
+            "Sorter must emit real TASTY; files were: ${out.files}",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("sorter-consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "RunSorter.scala" to
+                    """
+                    package kettle.consumer
+                    final class Num(val n: Int) extends java.lang.Comparable[Num]:
+                      def compareTo(o: Num): Int = n - o.n
+                    object RunSorter:
+                      def run: Int = new kettle.sample.Sorter[Num](new Num(9)).pick(new Num(4))
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+        )
+        assertTrue(
+            compiled.success,
+            "expected the Sorter consumer to compile against Kettle-derived Sorter:\n" + compiled.output,
+        )
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.RunSorter",
+            "run",
+        )
+        println("[FBoundAcceptanceTest] RUNG3 ${ScalaOracle.scalaVersion} Sorter run=$result")
+        assertEquals(5, result, "expected new Sorter[Num](new Num(9)).pick(new Num(4)) == 5; got: $result")
+    }
+
+    @Test
+    fun `a non-self-referential class-level applied bound compiles, derives and executes from real Scala 3`(
+        @TempDir tmp: Path,
+    ) {
+        val out = fixture(tmp)
+        val warningsText = out.kettleWarnings.joinToString("\n")
+
+        assertTrue(
+            out.kettleWarnings.none { it.contains("Labeled") },
+            "expected zero Kettle warnings naming Labeled; got:\n$warningsText",
+        )
+        assertTrue(
+            out.files.contains("kettle/sample/Labeled.tasty"),
+            "Labeled must emit real TASTY; files were: ${out.files}",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("labeled-consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "RunLabeled.scala" to
+                    """
+                    package kettle.consumer
+                    object RunLabeled:
+                      def run: Int = new kettle.sample.Labeled[String]("b").rank("a")
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+        )
+        assertTrue(
+            compiled.success,
+            "expected the Labeled consumer to compile against Kettle-derived Labeled:\n" + compiled.output,
+        )
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.RunLabeled",
+            "run",
+        )
+        println("[FBoundAcceptanceTest] RUNG3 ${ScalaOracle.scalaVersion} Labeled run=$result")
+        assertEquals(1, result, "expected new Labeled[String](\"b\").rank(\"a\") == 1; got: $result")
+    }
+
+    // ---- The method-level f-bound fork -------------------------------------------------------
 
     /**
-     * **Method-level self-reference: the SINGLE-bound case is SUPPORTED.** The failure mode before any
-     * guard existed: `fun <T : Comparable<T>> maxOf(a: T, b: T): T` -- `RuntimeBackingSpec` built the
-     * `MaxOf$` facade forwarder for the `JvmErasure`-erased descriptor
-     * `maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;`, but kotlinc's real compiled method is
-     * the BOUND-erased `maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;` -- an
-     * exact descriptor mismatch, so `runtimeBacking.skipped` listed `MaxOf.maxOf`:
-     * `"kettle/sample/MaxOf$.maxOf expected kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;, but that host declares under 'maxOf': [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]"`.
-     * A real Scala consumer's `maxOf[Int](3, 7)` also failed to TYPECHECK against the emitted bound
-     * (`Int` does not conform to `kotlin.Comparable[Int]`), independently confirming the same underlying
-     * gap. Kettle's mapper refused the whole declaration with a located `FBOUNDED_METHOD_TYPE_PARAMETER`
-     * diagnostic rather than expose the runtime trap.
-     *
-     * **The fix.** A `typeParamBounds: Map<String, Scala3TypeRef>` parameter was threaded into the
-     * bound-aware `JvmDescriptors`/`JvmErasure` `descriptorOf` duplicate pair, supplied at
-     * `RuntimeBackingSpec`'s method-forwarder call site via `def.typeParams.associate { it.name to
-     * it.upperBound }` -- a bounded method type parameter now erases to its bound's own raw erasure,
-     * matching kotlinc's real descriptor. `KotlinToScala3Mapper.mapTypeParam`'s
-     * `FBOUNDED_METHOD_TYPE_PARAMETER` guard was narrowed to `remainingBounds.size > 1`, so this exact
-     * single-bound shape is no longer refused. Arrow's sibling-bound `Atomic.update <V, U: V, R>` remains
-     * unaffected (`U`'s bound is `V`, not `U`) -- confirmed green by
-     * `ArrowExtensionFunctionAcceptanceTest`/`ArrowModuleCompileSmokeTest`. The MULTI-bound case (`where
-     * T : Comparable<T>, T : Serializable`) remains refused -- Kotlin's first-bound erasure vs Scala's
-     * lexicographic `TypeErasure.erasedGlb` tie-break is a real, still-unfixed divergence -- see
-     * `FBoundedMethodTypeParamNarrowingTest` in `kettle-mapper`.
-     *
-     * **Why the consumer calls `maxOf[java.lang.Integer]`, not `maxOf[Int]` (measured this session, real
-     * dotc).** This is a genuine, unrelated Scala 3 type-system fact, not a Kettle gap: `scala.Int` (an
-     * `AnyVal`) is never itself a subtype of `java.lang.Comparable[Int]` -- only its BOXED form
-     * `java.lang.Integer` implements `Comparable[Integer]`. `maxOf[Int](3, 7)` fails
-     * `-- Type argument Int does not conform to upper bound Comparable[Int]` against a REAL, unmodified
-     * `T <: java.lang.Comparable[T]` bound (confirmed with a standalone `dotty.tools.dotc` probe against a
-     * hand-written `def maxOf[T <: java.lang.Comparable[T]]`, no Kettle involved at all); even Scala's own
-     * classic `java.util.Collections.max(List(1,2,3).asJava)` idiom fails identically for the same reason.
-     * `maxOf[java.lang.Integer](3, 7)` is the correct, idiomatic way to call ANY `Comparable`-bounded
-     * Java/Kotlin generic method from Scala with integer literals -- auto-boxing applies at the call site,
-     * and the declared `Int` return type auto-unboxes the result, so the proof is unweakened.
+     * A method type parameter with a single self-referencing bound (`fun <T : Comparable<T>>
+     * maxOf(...)`) compiles and executes from real Scala 3: the forwarder's descriptor erases to the
+     * bound's own raw erasure, matching kotlinc's real method. Calls use `java.lang.Integer`, since
+     * `scala.Int` is never itself a subtype of `Comparable[Int]` -- only its boxed form is.
      */
     @Test
-    fun `a single-bound f-bounded method type parameter compiles and executes from real Scala 3 (FBOUND-01)`(
+    fun `a single-bound f-bounded method type parameter compiles and executes from real Scala 3`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
@@ -178,7 +284,7 @@ class FBoundAcceptanceTest {
         assertEquals(
             0,
             out.kettleWarnings.count { it.contains("MaxOf") },
-            "expected zero Kettle warnings naming MaxOf (FBOUND-01: the single-bound case is supported); got:\n$warningsText",
+            "expected zero Kettle warnings naming MaxOf (the single-bound case is supported); got:\n$warningsText",
         )
 
         // (b) anti-vacuity: the declaration really emitted real TASTY.
@@ -188,15 +294,11 @@ class FBoundAcceptanceTest {
         )
 
         // (c) no runtime-backing skip naming MaxOf.maxOf -- the module-facade forwarder's descriptor now
-        // matches kotlinc's real, bound-erased method. The measured pre-fix skip string is quoted here so a
-        // regression is instantly recognizable.
+        // matches kotlinc's real, bound-erased method.
         val skipped = out.attribution.runtimeBacking.skipped
         assertTrue(
             skipped.none { it.contains("MaxOf.maxOf") },
-            "expected no runtime-backing skip naming MaxOf.maxOf (the PRE-Phase-37 failure mode was: " +
-                "\"kettle/sample/MaxOf\$.maxOf expected kettle/sample/MaxOf.maxOf(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;, " +
-                "but that host declares under 'maxOf': [maxOf(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;]\"); " +
-                "got: $skipped",
+            "expected no runtime-backing skip naming MaxOf.maxOf; got: $skipped",
         )
 
         // (d) a real Scala 3 consumer COMPILES against the emitted MaxOf.
@@ -215,7 +317,7 @@ class FBoundAcceptanceTest {
         )
         assertTrue(
             compiled.success,
-            "expected kettle.sample.MaxOf.maxOf[java.lang.Integer](3, 7) to compile against the FBOUND-01-fixed forwarder:\n" +
+            "expected kettle.sample.MaxOf.maxOf[java.lang.Integer](3, 7) to compile against the bound-erased forwarder:\n" +
                 compiled.output,
         )
 
