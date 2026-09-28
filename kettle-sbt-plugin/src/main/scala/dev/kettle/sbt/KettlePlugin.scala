@@ -23,7 +23,8 @@ object KettlePlugin extends AutoPlugin {
 
   object autoImport {
     val kettleToolClasspath = taskKey[Seq[File]]("resolved kettle-consumer tool jars, isolated")
-    val kettleToolRepo = settingKey[String]("resolver URL the kettle tool artifacts resolve from; empty disables injection")
+    val kettleToolRepo =
+      settingKey[String]("resolver URL the kettle tool artifacts resolve from; empty disables injection")
     val kettleCacheRoot = settingKey[File]("on-disk DerivedJarCache root")
   }
   import autoImport._
@@ -79,18 +80,21 @@ object KettlePlugin extends AutoPlugin {
 
   override lazy val projectSettings: Seq[Setting[_]] = Seq(
     ivyConfigurations += KettleTool,
-    kettleToolRepo := sys.env.getOrElse("KETTLE_TOOL_REPO",
-      sys.props.getOrElse("kettle.tool.repo", KettleBuildInfo.defaultToolRepo)),
-    kettleCacheRoot := sys.env.get("KETTLE_CACHE_DIR").map(file)
-      .orElse(sys.props.get("kettle.cache.dir").map(file))
-      .getOrElse(new File(new File(System.getProperty("user.home")), ".kettle/consumer-cache")),
+    kettleToolRepo :=
+      sys.env.getOrElse("KETTLE_TOOL_REPO", sys.props.getOrElse("kettle.tool.repo", KettleBuildInfo.defaultToolRepo)),
+    kettleCacheRoot :=
+      sys.env
+        .get("KETTLE_CACHE_DIR")
+        .map(file)
+        .orElse(sys.props.get("kettle.cache.dir").map(file))
+        .getOrElse(new File(new File(System.getProperty("user.home")), ".kettle/consumer-cache")),
     // 27-RESEARCH Pitfall A: `resolvers ++=` APPENDS to the default chain; a `:=` on the full-resolver
     // key would REPLACE it and break Maven Central resolution for the consumer's own dependencies.
-    resolvers ++= (if (kettleToolRepo.value.isEmpty) Seq.empty
-                   else Seq("kettle-tool-repo" at kettleToolRepo.value)),
+    resolvers ++=
+      (if kettleToolRepo.value.isEmpty then Seq.empty
+       else Seq("kettle-tool-repo".at(kettleToolRepo.value))),
     libraryDependencies += "dev.kettle" % "kettle-consumer" % KettleBuildInfo.kettleVersion % KettleTool.name,
-    kettleToolClasspath :=
-      Classpaths.managedJars(KettleTool, classpathTypes.value, update.value).map(_.data),
+    kettleToolClasspath := Classpaths.managedJars(KettleTool, classpathTypes.value, update.value).map(_.data),
     scopedOverride(Compile),
     scopedOverride(Runtime),
   )

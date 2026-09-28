@@ -1,7 +1,7 @@
 package dev.kettle.mill
 
 import mill.*
-import dev.kettle.consumer.support.{KotlinJarClassifier, DerivedJarCache}
+import dev.kettle.consumer.support.{DerivedJarCache, KotlinJarClassifier}
 
 /**
  * MILL-01's actual production substitution mechanism: given a resolved classpath (a `Seq[PathRef]`,
@@ -79,15 +79,15 @@ private[mill] object KettleClasspathOverride {
     entries.map { pr =>
       val p = pr.path
       val f = p.toIO
-      if (!os.isFile(p) || !p.last.endsWith(".jar")) {
+      if !os.isFile(p) || !p.last.endsWith(".jar") then {
         pr
-      } else if (carriesTasty(p)) {
+      } else if carriesTasty(p) then {
         // Already a Kettle-derived jar -- see the object scaladoc, step 0. Never re-derive.
         pr
-      } else if (KotlinJarClassifier.INSTANCE.isKotlinRuntimeJar(f)) {
+      } else if KotlinJarClassifier.INSTANCE.isKotlinRuntimeJar(f) then {
         // kotlin-stdlib and friends -- pass through byte-unchanged.
         pr
-      } else if (!KotlinJarClassifier.INSTANCE.carriesKotlinMetadata(f)) {
+      } else if !KotlinJarClassifier.INSTANCE.carriesKotlinMetadata(f) then {
         // No @Metadata -- nothing to derive.
         pr
       } else {
@@ -104,7 +104,7 @@ private[mill] object KettleClasspathOverride {
             mill.util.Jvm.callProcess(
               mainClass = KettleConsumer.MainClass, // a STRING -- never an imported type
               classPath = toolClasspath,
-              mainArgs  = Seq(p.toString, out.toString) ++ roots,
+              mainArgs = Seq(p.toString, out.toString) ++ roots,
             )(using ctx)
             cache.store(hash, kettleVersion, scalaVersion, os.read.bytes(out))
         }
@@ -123,8 +123,8 @@ private[mill] object KettleClasspathOverride {
     try {
       val e = zf.entries()
       var found = false
-      while (!found && e.hasMoreElements) {
-        if (e.nextElement().getName.endsWith(".tasty")) found = true
+      while !found && e.hasMoreElements do {
+        if e.nextElement().getName.endsWith(".tasty") then found = true
       }
       found
     } finally zf.close()

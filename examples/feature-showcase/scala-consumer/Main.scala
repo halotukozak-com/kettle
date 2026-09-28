@@ -13,7 +13,7 @@
 
 import com.example.features.*
 
-@main def run(): Unit =
+@main def run(): Unit = {
   println("=== Core Shapes ===")
 
   // data class -> case class: construction, equals/toString, positional unapply-with-binding, copy().
@@ -41,9 +41,9 @@ import com.example.features.*
   val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))
   for shape <- shapes do
     val description = shape match
-      case Circle(radius)           => s"circle, area = ${area(shape)}"
+      case Circle(radius) => s"circle, area = ${area(shape)}"
       case Rectangle(width, height) => s"rectangle, area = ${area(shape)}"
-      case Triangle(base, height)   => s"triangle, area = ${area(shape)}"
+      case Triangle(base, height) => s"triangle, area = ${area(shape)}"
     println(s"  ${describeShape(shape)} -> $description")
 
   // Kotlin `enum class` -> real Scala 3 `enum`.
@@ -67,10 +67,13 @@ import com.example.features.*
   val boxedCircleInferred: Box[Circle] = new Box(Circle(1.0))
   val boxedCircleBare: Box[Circle] = Box(Circle(1.0))
   assert(
-    boxedCircleExplicit.value.radius == 1.0 && boxedCircleInferred.value.radius == 1.0 && boxedCircleBare.value.radius == 1.0,
+    boxedCircleExplicit.value.radius == 1.0 && boxedCircleInferred.value.radius == 1.0 &&
+      boxedCircleBare.value.radius == 1.0,
     s"GENINFER-02 Box inference: got ${boxedCircleExplicit.value.radius}, ${boxedCircleInferred.value.radius}, ${boxedCircleBare.value.radius}",
   )
-  println(s"new Box(Circle(1.0)) [inferred] = $boxedCircleInferred, Box(Circle(1.0)) [bare, inferred] = $boxedCircleBare")
+  println(
+    s"new Box(Circle(1.0)) [inferred] = $boxedCircleInferred, Box(Circle(1.0)) [bare, inferred] = $boxedCircleBare",
+  )
   val pair = Pair(Tag("k"), Circle(2.0))
   val pairShown = pair.a.name + ":" + pair.b.radius
   assert(pairShown == "k:2.0", s"GENINFER-02 two-type-param inference: got $pairShown")
@@ -130,7 +133,7 @@ import com.example.features.*
 
   // FUTURE-07 (functional half): function literal with receiver -- the receiver is an explicit leading
   // positional parameter (`b => b.append(...)`), not Kotlin's own implicit-receiver DSL sugar.
-  val built = build(b => { b.append("hello "); b.append("world") })
+  val built = build { b => b.append("hello "); b.append("world") }
   println(s"""build(b => { b.append("hello "); b.append("world") }) = $built""")
 
   // FUTURE-10 (function-type half): a Kotlin top-level function reference (`::square`), built entirely on
@@ -239,3 +242,4 @@ import com.example.features.*
 
   println()
   println("Done.")
+}

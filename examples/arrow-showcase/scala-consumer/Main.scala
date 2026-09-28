@@ -33,11 +33,11 @@
 import com.example.showcase.*
 import arrow.core.Either
 import arrow.core.Ior
-import arrow.core.{Option, Some, None}
+import arrow.core.{None, Option, Some}
 import scala.deriving.Mirror
 import scala.compiletime.constValueTuple
 
-@main def run(): Unit =
+@main def run(): Unit = {
   println("=== Kettle's own features ===")
 
   // data class -> Scala 3 case class: construction, equals/toString, positional unapply-with-binding.
@@ -67,9 +67,9 @@ import scala.compiletime.constValueTuple
   val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))
   for shape <- shapes do
     val description = shape match
-      case Circle(radius)           => s"circle, area = ${area(shape)}"
+      case Circle(radius) => s"circle, area = ${area(shape)}"
       case Rectangle(width, height) => s"rectangle, area = ${area(shape)}"
-      case Triangle(base, height)   => s"triangle, area = ${area(shape)}"
+      case Triangle(base, height) => s"triangle, area = ${area(shape)}"
     println(s"  ${describeShape(shape)} -> $description")
 
   // generic classes with declaration-site variance. Plain classes (not case classes) construct with `new`.
@@ -112,8 +112,8 @@ import scala.compiletime.constValueTuple
     val described = d match
       case Direction.NORTH => "N"
       case Direction.SOUTH => "S"
-      case Direction.EAST  => "E"
-      case Direction.WEST  => "W"
+      case Direction.EAST => "E"
+      case Direction.WEST => "W"
     println(s"  $d ($described) -> opposite(d) = ${opposite(d)}")
 
   println()
@@ -172,7 +172,7 @@ import scala.compiletime.constValueTuple
     val result: Option[String] = lookupGreeting(name)
     val described = result match
       case Some(value) => s"Some($value)"
-      case None        => "None"
+      case None => "None"
     println(s"  lookupGreeting($name) = $described")
 
   // Ior<String, Int> -- all three branches, exhaustive match. Three fixed-value functions rather than one
@@ -181,10 +181,11 @@ import scala.compiletime.constValueTuple
   val iorResults: List[Ior[String, Int]] = List(noScores(), oneScore(5), bothScores(3, 4))
   for result <- iorResults do
     val described = result match
-      case Ior.Left(note)        => s"Left($note)"
-      case Ior.Right(total)      => s"Right($total)"
+      case Ior.Left(note) => s"Left($note)"
+      case Ior.Right(total) => s"Right($total)"
       case Ior.Both(note, total) => s"Both($note, $total)"
     println(s"  $described")
 
   println()
   println("Done.")
+}

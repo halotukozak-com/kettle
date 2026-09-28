@@ -12,54 +12,54 @@ import scala.concurrent.duration.DurationInt
 
 // SC3: each real CPS outcome gets its own dedicated test, against the compiled fixtures from 50-02.
 class FutureContinuationOutcomesTest:
-    private def await[T](future: scala.concurrent.Future[T]): T =
-        scala.concurrent.Await.result(future, 5.seconds)
+  private def await[T](future: scala.concurrent.Future[T]): T =
+    scala.concurrent.Await.result(future, 5.seconds)
 
-    @Test
-    def `implements the real kotlin Continuation interface`(): Unit =
-        assertTrue(classOf[Continuation[Any]].isAssignableFrom(classOf[FutureContinuation[Any]]))
-        assertSame(EmptyCoroutineContext.INSTANCE, new FutureContinuation[Int]().getContext)
+  @Test
+  def `implements the real kotlin Continuation interface`(): Unit =
+    assertTrue(classOf[Continuation[Any]].isAssignableFrom(classOf[FutureContinuation[Any]]))
+    assertSame(EmptyCoroutineContext.INSTANCE, new FutureContinuation[Int]().getContext)
 
-    @Test
-    def `synchronous success completes before fromSuspend returns`(): Unit =
-        val future = Future.fromSuspend[Integer] { c ?=>
-            SuspendFixtureKt.syncSuccess(41, c).asInstanceOf[Integer | CoroutineSuspended]
-        }
-        assertTrue(future.isCompleted)
-        val result: Int = await[Integer](future)
-        assertEquals(42, result)
+  @Test
+  def `synchronous success completes before fromSuspend returns`(): Unit =
+    val future = Future.fromSuspend[Integer] { c ?=>
+      SuspendFixtureKt.syncSuccess(41, c).asInstanceOf[Integer | CoroutineSuspended]
+    }
+    assertTrue(future.isCompleted)
+    val result: Int = await[Integer](future)
+    assertEquals(42, result)
 
-    @Test
-    def `synchronous throw fails the future with the original exception`(): Unit =
-        val future = Future.fromSuspend[Integer] { c ?=>
-            SuspendFixtureKt.syncThrow(c).asInstanceOf[Integer | CoroutineSuspended]
-        }
-        assertTrue(future.isCompleted)
-        val thrown = assertThrows(classOf[IllegalStateException], () => await(future))
-        assertEquals("boom", thrown.getMessage)
+  @Test
+  def `synchronous throw fails the future with the original exception`(): Unit =
+    val future = Future.fromSuspend[Integer] { c ?=>
+      SuspendFixtureKt.syncThrow(c).asInstanceOf[Integer | CoroutineSuspended]
+    }
+    assertTrue(future.isCompleted)
+    val thrown = assertThrows(classOf[IllegalStateException], () => await(future))
+    assertEquals("boom", thrown.getMessage)
 
-    @Test
-    def `suspension then success on another thread`(): Unit =
-        val gate = new CountDownLatch(1)
-        val resumer = new AtomicReference[Thread]()
-        val future = Future.fromSuspend[Integer] { c ?=>
-            SuspendFixtureKt.asyncSuccess(42, gate, resumer, c).asInstanceOf[Integer | CoroutineSuspended]
-        }
-        assertFalse(future.isCompleted)
-        gate.countDown()
-        val result: Int = await[Integer](future)
-        assertEquals(84, result)
-        assertNotSame(Thread.currentThread(), resumer.get())
+  @Test
+  def `suspension then success on another thread`(): Unit =
+    val gate = new CountDownLatch(1)
+    val resumer = new AtomicReference[Thread]()
+    val future = Future.fromSuspend[Integer] { c ?=>
+      SuspendFixtureKt.asyncSuccess(42, gate, resumer, c).asInstanceOf[Integer | CoroutineSuspended]
+    }
+    assertFalse(future.isCompleted)
+    gate.countDown()
+    val result: Int = await[Integer](future)
+    assertEquals(84, result)
+    assertNotSame(Thread.currentThread(), resumer.get())
 
-    @Test
-    def `suspension then failure on another thread`(): Unit =
-        val gate = new CountDownLatch(1)
-        val resumer = new AtomicReference[Thread]()
-        val future = Future.fromSuspend[Integer] { c ?=>
-            SuspendFixtureKt.asyncFailure(gate, resumer, c).asInstanceOf[Integer | CoroutineSuspended]
-        }
-        assertFalse(future.isCompleted)
-        gate.countDown()
-        val thrown = assertThrows(classOf[RuntimeException], () => await(future))
-        assertEquals("async boom", thrown.getMessage)
-        assertNotSame(Thread.currentThread(), resumer.get())
+  @Test
+  def `suspension then failure on another thread`(): Unit =
+    val gate = new CountDownLatch(1)
+    val resumer = new AtomicReference[Thread]()
+    val future = Future.fromSuspend[Integer] { c ?=>
+      SuspendFixtureKt.asyncFailure(gate, resumer, c).asInstanceOf[Integer | CoroutineSuspended]
+    }
+    assertFalse(future.isCompleted)
+    gate.countDown()
+    val thrown = assertThrows(classOf[RuntimeException], () => await(future))
+    assertEquals("async boom", thrown.getMessage)
+    assertNotSame(Thread.currentThread(), resumer.get())

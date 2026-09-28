@@ -1,7 +1,7 @@
 package dev.kettle.sbt
 
 import sbt._
-import dev.kettle.consumer.support.{KotlinJarClassifier, DerivedJarCache}
+import dev.kettle.consumer.support.{DerivedJarCache, KotlinJarClassifier}
 
 /**
  * SBT-01's actual production substitution mechanism: given a classpath (a `Seq[Attributed[File]]`,
@@ -38,13 +38,13 @@ private[sbt] object KettleClasspathOverride {
     entries.map { entry =>
       val f = entry.data
 
-      if (!f.isFile || !f.getName.endsWith(".jar")) {
+      if !f.isFile || !f.getName.endsWith(".jar") then {
         entry
-      } else if (KotlinJarClassifier.INSTANCE.isKotlinRuntimeJar(f)) {
+      } else if KotlinJarClassifier.INSTANCE.isKotlinRuntimeJar(f) then {
         // kotlin-stdlib and friends -- the 24-03 denylist, called (never re-implemented) via
         // kettle-consumer-support. Pass through byte-unchanged.
         entry
-      } else if (!KotlinJarClassifier.INSTANCE.carriesKotlinMetadata(f)) {
+      } else if !KotlinJarClassifier.INSTANCE.carriesKotlinMetadata(f) then {
         // No @Metadata -- nothing to derive. Delivery is by substitution, so a jar with nothing to
         // derive stays the original jar unchanged (mirrors KettleDerivedJarTransform's own no-op path).
         entry
@@ -60,15 +60,17 @@ private[sbt] object KettleClasspathOverride {
             hit
           case None =>
             log.info(s"Kettle: deriving [$scopeName] ${f.getName} (cache miss key=$hash)")
-            val out = new File(workDir, s"${hash}-${kettleVersion}-${scalaVersion}.jar")
+            val out = new File(workDir, s"$hash-$kettleVersion-$scalaVersion.jar")
             IO.createDirectory(workDir)
             val args = Seq(
-              "-cp", toolClasspath.map(_.getAbsolutePath).mkString(java.io.File.pathSeparator),
+              "-cp",
+              toolClasspath.map(_.getAbsolutePath).mkString(java.io.File.pathSeparator),
               KettlePlugin.ConsumerMainClass, // a STRING -- never an imported type (27-RESEARCH Pitfall B)
-              f.getAbsolutePath, out.getAbsolutePath
+              f.getAbsolutePath,
+              out.getAbsolutePath,
             ) ++ entries.map(_.data.getAbsolutePath) // the FULL ORIGINAL classpath as ConsumerMain's roots
             val exit = Fork.java(ForkOptions(), args)
-            if (exit != 0) sys.error(s"Kettle: ConsumerMain exited $exit deriving ${f.getName}")
+            if exit != 0 then sys.error(s"Kettle: ConsumerMain exited $exit deriving ${f.getName}")
             cache.store(hash, kettleVersion, scalaVersion, java.nio.file.Files.readAllBytes(out.toPath))
         }
         // The substituted entry IS the DerivedJarCache file (content-addressed <sha256>-<kettleVersion>-

@@ -40,7 +40,9 @@ trait KettleModule extends ScalaModule {
 
   /** On-disk DerivedJarCache root. */
   def kettleCacheRoot: os.Path =
-    sys.env.get("KETTLE_CACHE_DIR").map(os.Path(_))
+    sys.env
+      .get("KETTLE_CACHE_DIR")
+      .map(os.Path(_))
       .orElse(sys.props.get("kettle.cache.dir").map(os.Path(_)))
       .getOrElse(os.home / ".kettle" / "consumer-cache")
 
@@ -56,7 +58,7 @@ trait KettleModule extends ScalaModule {
    * verbatim in the SUMMARY; build.mill's own `repositories` override needed the identical fix.
    */
   override def repositories: Task.Simple[Seq[String]] = Task {
-    if (kettleToolRepo.isEmpty) super.repositories()
+    if kettleToolRepo.isEmpty then super.repositories()
     else super.repositories() ++ Seq(kettleToolRepo)
   }
 
@@ -67,7 +69,7 @@ trait KettleModule extends ScalaModule {
    */
   def kettleToolClasspath: T[Seq[PathRef]] = Task {
     defaultResolver().classpath(
-      Seq(mvn"dev.kettle:kettle-consumer:${KettleBuildInfo.kettleVersion}")
+      Seq(mvn"dev.kettle:kettle-consumer:${KettleBuildInfo.kettleVersion}"),
     )
   }
 
@@ -84,29 +86,29 @@ trait KettleModule extends ScalaModule {
    */
   override def compileClasspath: T[Seq[PathRef]] = Task {
     KettleClasspathOverride.substitute(
-      entries       = super.compileClasspath(),
+      entries = super.compileClasspath(),
       toolClasspath = kettleToolClasspath().map(_.path),
       kettleVersion = KettleBuildInfo.kettleVersion,
-      scalaVersion  = scalaVersion(),
-      cacheRoot     = kettleCacheRoot,
-      dest          = Task.dest,
-      targetName    = "compileClasspath",
-      log           = Task.log,
-      ctx           = Task.ctx(),
+      scalaVersion = scalaVersion(),
+      cacheRoot = kettleCacheRoot,
+      dest = Task.dest,
+      targetName = "compileClasspath",
+      log = Task.log,
+      ctx = Task.ctx(),
     )
   }
 
   override def runClasspath: T[Seq[PathRef]] = Task {
     KettleClasspathOverride.substitute(
-      entries       = super.runClasspath(),
+      entries = super.runClasspath(),
       toolClasspath = kettleToolClasspath().map(_.path),
       kettleVersion = KettleBuildInfo.kettleVersion,
-      scalaVersion  = scalaVersion(),
-      cacheRoot     = kettleCacheRoot,
-      dest          = Task.dest,
-      targetName    = "runClasspath",
-      log           = Task.log,
-      ctx           = Task.ctx(),
+      scalaVersion = scalaVersion(),
+      cacheRoot = kettleCacheRoot,
+      dest = Task.dest,
+      targetName = "runClasspath",
+      log = Task.log,
+      ctx = Task.ctx(),
     )
   }
 }
