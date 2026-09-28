@@ -1537,26 +1537,17 @@ class KotlinToScala3Mapper {
         // `remainingBounds` filter above still refuses a multi-bound with one unrepresentable bound.
         val mapped = remainingBounds.map { it.toScala3() }
 
-        // `classLevelTypeParam` (untouched here; the tag fix is deferred to v2)
-        // writes the tree-position `APPLIEDtpt`
-        // (162) tag for ANY class-level APPLIED upper bound (e.g. `Comparable<T>`), where real scalac's
-        // class-level `TYPEBOUNDS` hi-slot expects the semantic `APPLIEDtype` (161) tag -- causing
-        // `scala.MatchError: 162` while a real Scala consumer unpickles the class. This is general to any
-        // applied class-level bound, self-referential or not -- refuse the WHOLE clause (not just the
-        // applied component) rather than emit a broken-for-consumers shape, per a deliberate
-        // refuse-and-defer decision. A class-level bound consisting ONLY of
-        // plain (non-applied) traits is unaffected. METHOD-level owners are
-        // handled by a SEPARATE, narrower self-reference guard below -- an applied method-level bound that
-        // does NOT reference its own type parameter (e.g. a sibling-typed bound `U : V`) is fine.
-        if (ownerIsClass) {
-            val appliedBound = mapped.firstOrNull { it.isApplied }
-            if (appliedBound != null) {
+        // A single self-referencing class bound (`Sorter<T : Comparable<T>>`) is pickled with address-based
+        // references; several bounds, or a bound naming another type parameter, have no measured TASTY form yet.
+        if (ownerIsClass && mapped.any { it.isApplied }) {
+            val appliedBound = mapped.first { it.isApplied }
+            if (remainingBounds.size > 1 || remainingBounds.any { boundReferencesOtherTypeParam(it, name) }) {
                 refuseAndAbort(
                     UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND,
                     "type parameter",
                     "$ownerFullName.$name",
-                    "class-level bound '$appliedBound' has type arguments; Kettle cannot yet emit this " +
-                        "shape for a real Scala consumer (BOUNDS-02 residual, v2)",
+                    "class-level bound '$appliedBound' is one of several bounds or references another type parameter; " +
+                        "Kettle cannot yet emit this shape for a real Scala consumer",
                 )
             }
         }
@@ -1568,7 +1559,7 @@ class KotlinToScala3Mapper {
         // kotlinc's real, bound-erased method. This was fixed for the SINGLE-bound case: a
         // `typeParamBounds: Map<String, Scala3TypeRef>` threaded into the bound-aware `descriptorOf`/
         // `JvmErasure.descriptorOf` duplicate pair, via `def.typeParams.associate { it.name to
-        // it.upperBound }` at `RuntimeBackingSpec`'s method-forwarder call site, now erases a single bound
+        // it.upperBound }` at `VarargOverloadDisambiguation`'s method-forwarder call site, now erases a single bound
         // to that bound's OWN raw erasure (`Ljava/lang/Comparable;`), matching kotlinc's real
         // `(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;` descriptor -- confirmed by
         // fresh kotlinc+javap ground truth. The single-bound case is therefore SUPPORTED; the guard below
@@ -1619,6 +1610,11 @@ class KotlinToScala3Mapper {
     /** True when [bound] transitively refers to the type parameter named [paramName] in one of its own type arguments. */
     private fun boundReferencesTypeParam(bound: KTypeRef, paramName: String): Boolean = bound.typeArguments.any { arg ->
         (arg.isTypeParameterRef && arg.simpleName == paramName) || boundReferencesTypeParam(arg, paramName)
+    }
+
+    /** True when [bound] transitively refers to a type parameter other than [paramName] in its type arguments. */
+    private fun boundReferencesOtherTypeParam(bound: KTypeRef, paramName: String): Boolean = bound.typeArguments.any { arg ->
+        (arg.isTypeParameterRef && arg.simpleName != paramName) || boundReferencesOtherTypeParam(arg, paramName)
     }
 
     private fun KVariance.toScala3(): Scala3Variance = when (this) {
