@@ -100,8 +100,9 @@ internal object JvmErasure {
 
     /** Name + erased parameter descriptors — the JVM's own overload identity. The RETURN type is
      *  deliberately excluded: the JVM permits two methods differing only in return type, but scalac will
-     *  not let a consumer disambiguate them, and Kettle must not emit a pair a consumer cannot call. */
+     *  not let a consumer disambiguate them, and Kettle must not emit a pair a consumer cannot call. A
+     *  suspend def's trailing `using` Continuation is a real JVM parameter and is included here too. */
     fun overloadKey(def: Scala3DefDef): String = def.name +
-        (listOfNotNull(def.receiverParam) + def.contextParams + def.params)
+        (listOfNotNull(def.receiverParam) + def.contextParams + def.params + listOfNotNull(def.trailingUsingParam))
             .joinToString("", "(", ")") { descriptorOf(it.type to emptyMap()) }
 }
