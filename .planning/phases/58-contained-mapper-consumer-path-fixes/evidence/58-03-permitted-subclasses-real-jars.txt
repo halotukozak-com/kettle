@@ -1,0 +1,53 @@
+EXTRACT-07: PermittedSubclasses consumer-path cross-check -- real-bytecode evidence
+Date: 2026-09-28
+
+Real published jar coordinates resolved for this measurement (kettle-testkit/build.gradle.kts):
+  org.http4k:http4k-core:6.58.0.0            (+ kotlin-stdlib, org.jetbrains:annotations)
+  com.squareup.okhttp3:okhttp-jvm:5.5.0       (+ com.squareup.okio:okio-jvm, kotlin-stdlib)
+  org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0 (+ kotlin-stdlib)
+  io.arrow-kt:arrow-core:2.2.3 (Gradle variant-selects arrow-core-jvm) (+ kotlin-stdlib)
+
+--- PermittedSubclassesRealLibraryTest (JUnit XML system-out, verbatim) ---
+PERMITTED[http4k-core]: sealed=8 withAttribute=8 maxMajor=65 disagreements=0
+PERMITTED[okhttp]: sealed=6 withAttribute=0 maxMajor=52 disagreements=0
+PERMITTED[kotlinx-datetime]: sealed=24 withAttribute=0 maxMajor=52 disagreements=0
+PERMITTED[arrow-core]: sealed=5 withAttribute=0 maxMajor=52 disagreements=0
+
+http4k-core is the one real published library in this set compiled targeting JVM 17+
+(org/http4k/core/BodyMode.class measures major version 65 via `javap -v`, confirmed before writing the
+"at least one jar has withAttribute > 0" assertion). Its 8 sealed classes all carry a real
+PermittedSubclasses attribute, and it agrees with @Metadata's own sealed-subclass list in every case
+(disagreements=0). okhttp/kotlinx-datetime/arrow-core's own sealed classes are all pre-17 bytecode
+(major version 52, JVM 8) so they legitimately carry no PermittedSubclasses attribute at all --
+withAttribute=0 is the expected, correct outcome for those three, not a gap.
+
+--- PermittedSubclassesDisagreementTest (kettle-consumer, real + ASM-patched dataEnumSealedFixture) ---
+`real fixture -- Shape and Polygon keep sealing with PermittedSubclasses consumed` -- PASSED
+  (the real, unmodified fixture's Shape/Polygon extract with non-empty PermittedSubclasses, agree with
+  @Metadata, and stay sealed in the mapped output; zero PermittedSubclasses-related refusals)
+`a PermittedSubclasses list missing a real child refuses to seal Shape` -- PASSED
+  (an ASM-patched copy with one entry removed from Shape.class's own PermittedSubclasses attribute
+  produces exactly one SEALED_HIERARCHY_NOT_EMITTABLE refusal for kettle.dataenum.Shape naming the
+  removed entry; Shape is emitted unsealed)
+`a PermittedSubclasses list with an unknown extra entry refuses to seal Shape` -- PASSED
+  (an ASM-patched copy with kettle/dataenum/Phantom added produces exactly one refusal naming
+  kettle/dataenum/Phantom; Shape is emitted unsealed)
+Original fixture jar SHA-256 asserted identical before/after every test -- never mutated.
+
+--- DataEnumSealedProofTest (real scalac, real JVM, unaffected by this plan) ---
+`level 1 sealed match is exhaustive with no fallback branch -- Shape` -- PASSED
+`level 2 sealed match is exhaustive with no fallback branch -- Polygon, combined with level 1` -- PASSED
+`omitting the Triangle branch fails -Werror compilation with an exhaustivity diagnostic` -- PASSED
+All 10/10 DataEnumSealedProofTest cases pass unchanged; the real JVM-21 dataEnumSealedFixture hierarchy
+still derives sealed and a real -Werror scalac match still enforces exhaustiveness against the real
+bytecode attribute.
+
+--- The precedence rule ---
+1. Attribute absent (pre-17 bytecode) -> @Metadata's own sealed-subclass list is authoritative, unchanged.
+2. Attribute present and equal as a set to @Metadata's list (translated Outer.Inner -> Outer$Inner) ->
+   sealed, unchanged.
+3. Attribute present and different -> the hierarchy is refused (SEALED_HIERARCHY_NOT_EMITTABLE) naming the
+   mismatching entries and emitted as an ordinary open type; Kettle never picks a side.
+
+PERMITTED-DISAGREEMENTS-TOTAL: 0
+EXTRACT07-OUTCOME: no real disagreement found; rule documented and pinned
