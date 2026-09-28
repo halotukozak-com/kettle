@@ -1,6 +1,15 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.classfile.JvmDescriptors
+import dev.kettle.mapper.map
+import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KFileDecl
+import dev.kettle.model.intermediate.KFunctionDecl
+import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KTypeParam
+import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3TypeRef
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -275,7 +284,99 @@ class JvmDescriptorsTest {
         assertEquals("Ljava/lang/Object;", JvmDescriptors.descriptorOf(uRef, typeParamBounds = typeParamBounds))
     }
 
+    // kotlinc javap ground truth for multi-bound method type parameters; JvmErasureTest pins the identical
+    // strings.
+    /*
+     * kotlinc javap ground truth, default package (quoted verbatim):
+     *   MethodAB -> (LA;)LA;                        MethodBA -> (LB;)LB;
+     *   MethodMixedInterfaceFirst -> (LBase;)LBase; MethodMixedClassFirst -> (LBase;)LBase;
+     *   MethodFBoundPlusInterface -> (Ljava/lang/Comparable;)Ljava/lang/Comparable;
+     *   ControlUnbounded -> (Ljava/lang/Object;)Ljava/lang/Object; ControlSingleBound -> (LA;)LA;
+     *
+     * Scala3TypeRef cannot represent a package-less top-level type (a plain ref's own invariant requires a
+     * non-empty package unless it is a type-parameter ref or owner-qualified), so every shape below is
+     * pinned under a real package ("bounds") instead -- only the package prefix differs from the numbers
+     * above.
+     */
+    @ParameterizedTest
+    @MethodSource("boundTable")
+    fun `methodDescriptor pins the kotlinc multi-bound ground truth, table-level`(
+        name: String,
+        bound: Scala3TypeRef?,
+        expected: String,
+    ) {
+        val t = Scala3TypeRef.typeParam("T")
+        val typeParamBounds = bound?.let { mapOf("T" to it) } ?: emptyMap()
+        assertEquals(expected, JvmDescriptors.methodDescriptor(listOf(t), t, typeParamBounds = typeParamBounds), name)
+    }
+
+    @ParameterizedTest
+    @MethodSource("pipelineTable")
+    fun `the live VarargOverloadDisambiguation pipeline reproduces the same descriptor for each multi-bound shape`(
+        shapeName: String,
+        bounds: List<KTypeRef>,
+        expected: String,
+    ) {
+        val result = mapPickShape(shapeName, bounds)
+        assertTrue(result.unsupported.isEmpty(), "unexpected refusal: ${result.unsupported}")
+        val def = result.units.single().unit.classDef!!.methods.single { it.name == "pick" }
+        val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
+        assertEquals(expected, descriptors?.host, shapeName)
+        assertEquals(descriptors?.host, descriptors?.facade, "no vararg in this shape -- facade must equal host")
+    }
+
     companion object {
+        private val A = KTypeRef("bounds", "A", isInterface = true)
+        private val B = KTypeRef("bounds", "B", isInterface = true)
+        private val BASE = KTypeRef("bounds", "Base", isInterface = false)
+
+        private fun mapPickShape(shapeName: String, bounds: List<KTypeRef>) = KModule(
+            listOf(
+                KFileDecl(
+                    "bounds",
+                    "$shapeName.kt",
+                    classes = listOf(
+                        KClassDecl(
+                            "bounds",
+                            shapeName,
+                            KDeclKind.CLASS,
+                            functions = listOf(
+                                KFunctionDecl(
+                                    name = "pick",
+                                    returnType = KTypeRef.typeParameter("T"),
+                                    typeParameters = listOf(KTypeParam("T", upperBounds = bounds)),
+                                    valueParameters = listOf(KValueParam("t", KTypeRef.typeParameter("T"))),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ).map()
+
+        @JvmStatic
+        fun boundTable(): List<Array<Any?>> = listOf(
+            arrayOf("MethodAB", Scala3TypeRef("bounds", "A"), "(Lbounds/A;)Lbounds/A;"),
+            arrayOf("MethodBA", Scala3TypeRef("bounds", "B"), "(Lbounds/B;)Lbounds/B;"),
+            arrayOf("MethodMixedInterfaceFirst", Scala3TypeRef("bounds", "Base"), "(Lbounds/Base;)Lbounds/Base;"),
+            arrayOf("MethodMixedClassFirst", Scala3TypeRef("bounds", "Base"), "(Lbounds/Base;)Lbounds/Base;"),
+            arrayOf(
+                "MethodFBoundPlusInterface",
+                Scala3TypeRef("java.lang", "Comparable", typeArguments = listOf(Scala3TypeRef.typeParam("T"))),
+                "(Ljava/lang/Comparable;)Ljava/lang/Comparable;",
+            ),
+            arrayOf("ControlUnbounded", null, "(Ljava/lang/Object;)Ljava/lang/Object;"),
+            arrayOf("ControlSingleBound", Scala3TypeRef("bounds", "A"), "(Lbounds/A;)Lbounds/A;"),
+        )
+
+        @JvmStatic
+        fun pipelineTable(): List<Array<Any?>> = listOf(
+            arrayOf("MethodAB", listOf(A, B), "(Lbounds/A;)Lbounds/A;"),
+            arrayOf("MethodBA", listOf(B, A), "(Lbounds/B;)Lbounds/B;"),
+            arrayOf("MethodMixedInterfaceFirst", listOf(A, BASE), "(Lbounds/Base;)Lbounds/Base;"),
+            arrayOf("MethodMixedClassFirst", listOf(BASE, A), "(Lbounds/Base;)Lbounds/Base;"),
+        )
+
         @JvmStatic
         fun primitiveTable(): List<Array<Any>> = listOf(
             arrayOf("scala.Int", "I"),
