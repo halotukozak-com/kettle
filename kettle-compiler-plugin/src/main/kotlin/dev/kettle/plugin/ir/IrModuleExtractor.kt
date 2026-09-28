@@ -585,6 +585,7 @@ class IrModuleExtractor {
             typeArguments = typeArguments,
             isTypeParameterRef = false,
             isNullable = isNullable(),
+            isInterface = classSymbol.owner.kind == ClassKind.INTERFACE,
             isValueClass = classSymbol.owner.isValue,
             // A source `@JvmInline value class` (and `kotlin.UInt`/`ULong`/`UByte`/`UShort`, which expose
             // an IR-identical shape) carries its single underlying field as its primary constructor's one

@@ -35,6 +35,12 @@ data class KTypeRef(
     val isTypeParameterRef: Boolean = false,
     val isNullable: Boolean = false,
     /**
+     * True when this reference resolves to a Kotlin/Java interface rather than a class. Used to reorder a
+     * type parameter's multiple upper bounds the way kotlinc itself does: a class bound always sorts before
+     * interface bounds, regardless of `where`-clause declaration order (real kotlinc ground truth).
+     */
+    val isInterface: Boolean = false,
+    /**
      * True when this reference resolves to a Kotlin `@JvmInline value class`. A value class's real
      * compiled ABI is fundamentally incompatible with Kettle's ordinary-class mapping: its primary
      * constructor's real `<init>` is PRIVATE+SYNTHETIC (construction goes through a static

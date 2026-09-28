@@ -1521,10 +1521,14 @@ class KotlinToScala3Mapper {
         ownerIsClass: Boolean = false,
         ownerIsMethod: Boolean = false,
     ): Scala3TypeParam? = nullable {
+        // Real kotlinc always erases a multi-bound type parameter with a class bound first, regardless of
+        // `where`-clause declaration order -- interface bounds keep their relative declaration order after
+        // it (ground-truth kotlinc+javap check). `sortedBy` is a stable sort, so this only moves a class
+        // bound forward; interface-only or class-only bound lists are unaffected.
         val remainingBounds = upperBounds.filter { bound ->
             bound.refuseAndAbortIfUnrepresentable("type parameter", "$ownerFullName.$name")
             bound.toScala3().dottedName != "java.lang.Object"
-        }
+        }.sortedBy { it.isInterface }
 
         // A type parameter with 2+ representable upper bounds becomes a Scala 3
         // intersection bound (`T <: A & B`) -- the first bound in `upperBound`, bounds 2..n in
