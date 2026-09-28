@@ -1,6 +1,7 @@
 package dev.kettle.gradle
 
 import dev.kettle.gradle.consumer.KettleDerivedJarTransform
+import dev.kettle.gradle.consumer.KettleDoctorTask
 import dev.kettle.model.KettlePluginCoordinates
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -37,6 +38,13 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
             project.dependencies.create("org.jetbrains.kotlin:kotlin-stdlib:$KETTLE_KOTLIN_VERSION"),
         )
 
+        val scalaVersionProvider = project.provider {
+            project.extensions
+                .findByType(ScalaPluginExtension::class.java)
+                ?.scalaVersion
+                ?.orNull ?: "unknown"
+        }
+
         project.dependencies.attributesSchema { it.attribute(kettleDerived) }
         project.dependencies.artifactTypes.getByName(ArtifactTypeDefinition.JAR_TYPE) {
             it.attributes.attribute(kettleDerived, false)
@@ -50,17 +58,19 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
                 .attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.JAR_TYPE)
             spec.parameters { params ->
                 params.kettleVersion.set(KETTLE_VERSION)
-                params.scalaVersion.set(
-                    project.provider {
-                        project.extensions
-                            .findByType(ScalaPluginExtension::class.java)
-                            ?.scalaVersion
-                            ?.orNull ?: "unknown"
-                    },
-                )
+                params.scalaVersion.set(scalaVersionProvider)
                 params.toolClasspath.from(toolClasspath)
                 params.resolutionClasspath.from(resolutionClasspath)
             }
+        }
+
+        // The read-only kettleDoctor task -- never resolves dev.kettle.derived=true, so registering it
+        // never triggers KettleDerivedJarTransform.
+        val kettleDoctor = project.tasks.register("kettleDoctor", KettleDoctorTask::class.java) { task ->
+            task.group = "help"
+            task.description = "Prints would-substitute/would-skip decisions for the compile and runtime classpaths."
+            task.kettleVersion.set(KETTLE_VERSION)
+            task.scalaVersion.set(scalaVersionProvider)
         }
 
         // Both compileClasspath AND runtimeClasspath -- each Configuration has its own independent
@@ -72,6 +82,22 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
                 project.configurations.named(name) { config ->
                     config.attributes { it.attribute(kettleDerived, true) }
                 }
+            }
+            kettleDoctor.configure { task ->
+                task.compileEntries.from(
+                    project.configurations.named("compileClasspath").map { config ->
+                        config.incoming.artifactView { view ->
+                            view.attributes { it.attribute(kettleDerived, false) }
+                        }.files
+                    },
+                )
+                task.runtimeEntries.from(
+                    project.configurations.named("runtimeClasspath").map { config ->
+                        config.incoming.artifactView { view ->
+                            view.attributes { it.attribute(kettleDerived, false) }
+                        }.files
+                    },
+                )
             }
         }
     }
