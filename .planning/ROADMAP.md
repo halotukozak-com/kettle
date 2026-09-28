@@ -275,7 +275,13 @@ items that may already be closed or need no code at all.
   4. A real kotlinc-compiled, `javap`-dumped erasure descriptor for a genuine two-interface-bound
      method-level and class-level type parameter is recorded as ground truth (feeding Phases 59-60), with
      zero BOUNDS-shaped mapper/emitter code written in this phase.
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 57-01-PLAN.md — METALS-01 BSP-export probes: sbt native BSP, sbt Bloop, Mill BSP (JSON-RPC), per-layer verdict draft (wave 1)
+- [ ] 57-02-PLAN.md — Two-interface-bound kotlinc/javap erasure ground truth (method + class level) + SCALACLI-02 dated re-check (wave 1)
+- [ ] 57-03-PLAN.md — DELIVER-02 Zinc recompile-set probe: two-version fixture, Kettle leg vs no-Kettle control (wave 2)
+- [ ] 57-04-PLAN.md — CLOSING: 57-VERDICT.md, both-legs blanket gate, 57-GATE-EVIDENCE.md, hand-edited bookkeeping (wave 3)
 
 #### Phase 58: Contained Mapper & Consumer-Path Fixes
 **Goal**: Close four independent, low-file-contention residuals by extending already-proven mechanisms
@@ -558,7 +564,7 @@ RUNTIME-01 + ERASURE-01 Validated; Phase 57 is next).
 | 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 3/3            | Complete    | 2026-09-24 |
 | 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 2/2            | Complete    | 2026-09-25 |
 | 56. Tech-Debt Paydown (kettle-runtime + JvmErasure)   | v2.0      | 2/2            | Complete    | 2026-09-28 |
-| 57. Ergonomics Ground-Truth Spikes & Verdicts         | v2.0      | 0/TBD          | Not started | - |
+| 57. Ergonomics Ground-Truth Spikes & Verdicts         | v2.0      | 0/4            | Planned     | - |
 | 58. Contained Mapper & Consumer-Path Fixes            | v2.0      | 0/TBD          | Not started | - |
 | 59. Bounds & Intersection-Type Erasure Fix            | v2.0      | 0/TBD          | Not started | - |
 | 60. F-Bounded Class-Level Type Parameter Pickler Fix  | v2.0      | 0/TBD          | Not started | - |
