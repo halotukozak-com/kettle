@@ -1,0 +1,198 @@
+package dev.kettle.mapper
+
+import dev.kettle.mapper.map
+import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KDeclKind
+import dev.kettle.model.intermediate.KFileDecl
+import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KTypeParam
+import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.UnsupportedConstruct
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+private const val PKG = "dev.kettle.mapper.classfbound"
+
+/** Reference to the type parameter named [name] of an enclosing declaration. */
+private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(name)
+
+/**
+ * Pins the class-level applied-bound guard's boundary: a single bound that references only its own
+ * type parameter (or none) is emitted; several bounds, or a bound naming another type parameter, stay
+ * refused.
+ */
+class ClassLevelFBoundNarrowingTest {
+    private fun fileWith(vararg classes: KClassDecl): KModule =
+        KModule(listOf(KFileDecl(PKG, "Fixture.kt", classes = classes.toList())))
+
+    private fun mapModule(module: KModule) = module.map()
+
+    private fun classRefusals(result: MappedModule) = result.unsupported.filter {
+        it.construct == UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND
+    }
+
+    @Test
+    fun `Sorter with a self-referencing Comparable bound is not refused`() {
+        // class Sorter<T : Comparable<T>>
+        val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = listOf(tp("T")), isInterface = true)
+        val decl = KClassDecl(
+            PKG,
+            "Sorter",
+            KDeclKind.CLASS,
+            typeParameters = listOf(KTypeParam("T", upperBounds = listOf(comparableOfT))),
+        )
+
+        val result = mapModule(fileWith(decl))
+
+        assertTrue(classRefusals(result).isEmpty(), "self-referencing single bound must not be refused: ${result.unsupported}")
+        val classDef = result.units.single().unit.classDef
+        requireNotNull(classDef)
+        val typeParam = classDef.typeParams.single { it.name == "T" }
+        assertTrue(typeParam.upperBound.isApplied, "Sorter's own upper bound must stay applied")
+    }
+
+    @Test
+    fun `Builder with a self-referencing owner-class bound is not refused`() {
+        // class Builder<T : Builder<T>>
+        val builderOfT = KTypeRef(PKG, "Builder", typeArguments = listOf(tp("T")))
+        val decl = KClassDecl(
+            PKG,
+            "Builder",
+            KDeclKind.CLASS,
+            typeParameters = listOf(KTypeParam("T", upperBounds = listOf(builderOfT))),
+        )
+
+        val result = mapModule(fileWith(decl))
+
+        assertTrue(classRefusals(result).isEmpty(), "CRTP self-referencing bound must not be refused: ${result.unsupported}")
+        val classDef = result.units.single().unit.classDef
+        requireNotNull(classDef)
+        val typeParam = classDef.typeParams.single { it.name == "T" }
+        assertTrue(typeParam.upperBound.isApplied, "Builder's own upper bound must stay applied")
+    }
+
+    @Test
+    fun `EnumBox with a self-referencing Enum bound is not refused`() {
+        // class EnumBox<T : Enum<T>>
+        val enumOfT = KTypeRef("kotlin", "Enum", typeArguments = listOf(tp("T")))
+        val decl = KClassDecl(
+            PKG,
+            "EnumBox",
+            KDeclKind.CLASS,
+            typeParameters = listOf(KTypeParam("T", upperBounds = listOf(enumOfT))),
+        )
+
+        val result = mapModule(fileWith(decl))
+
+        assertTrue(classRefusals(result).isEmpty(), "self-referencing Enum bound must not be refused: ${result.unsupported}")
+        val classDef = result.units.single().unit.classDef
+        requireNotNull(classDef)
+        val typeParam = classDef.typeParams.single { it.name == "T" }
+        assertTrue(typeParam.upperBound.isApplied, "EnumBox's own upper bound must stay applied")
+    }
+
+    @Test
+    fun `Labeled with a bound not referencing any type parameter is not refused`() {
+        // class Labeled<T : Comparable<String>>
+        val comparableOfString = KTypeRef(
+            "kotlin",
+            "Comparable",
+            typeArguments = listOf(KTypeRef("kotlin", "String")),
+            isInterface = true,
+        )
+        val decl = KClassDecl(
+            PKG,
+            "Labeled",
+            KDeclKind.CLASS,
+            typeParameters = listOf(KTypeParam("T", upperBounds = listOf(comparableOfString))),
+        )
+
+        val result = mapModule(fileWith(decl))
+
+        assertTrue(classRefusals(result).isEmpty(), "a bound with no type-parameter reference must not be refused: ${result.unsupported}")
+        val classDef = result.units.single().unit.classDef
+        requireNotNull(classDef)
+        val typeParam = classDef.typeParams.single { it.name == "T" }
+        assertTrue(typeParam.upperBound.isApplied, "Labeled's own upper bound must stay applied")
+    }
+
+    @Test
+    fun `Named with a plain non-applied bound is unaffected`() {
+        // class Named<T : CharSequence>
+        val charSequence = KTypeRef("kotlin", "CharSequence")
+        val decl = KClassDecl(
+            PKG,
+            "Named",
+            KDeclKind.CLASS,
+            typeParameters = listOf(KTypeParam("T", upperBounds = listOf(charSequence))),
+        )
+
+        val result = mapModule(fileWith(decl))
+
+        assertTrue(classRefusals(result).isEmpty(), "a plain non-applied bound must not be refused: ${result.unsupported}")
+        val classDef = result.units.single().unit.classDef
+        requireNotNull(classDef)
+        val typeParam = classDef.typeParams.single { it.name == "T" }
+        assertTrue(!typeParam.upperBound.isApplied, "Named's own upper bound must stay non-applied")
+    }
+
+    @Test
+    fun `Ranked with several bounds including an applied one is refused`() {
+        // class Ranked<T> where T : Comparable<T>, T : java.io.Serializable
+        val comparableOfT = KTypeRef("kotlin", "Comparable", typeArguments = listOf(tp("T")), isInterface = true)
+        val serializable = KTypeRef("java.io", "Serializable", isInterface = true)
+        val decl = KClassDecl(
+            PKG,
+            "Ranked",
+            KDeclKind.CLASS,
+            typeParameters = listOf(KTypeParam("T", upperBounds = listOf(comparableOfT, serializable))),
+        )
+
+        val result = mapModule(fileWith(decl))
+
+        val refusals = classRefusals(result)
+        assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
+        assertTrue(refusals.single().declarationName.endsWith(".T"))
+    }
+
+    @Test
+    fun `Paired with a bound naming a sibling type parameter is refused`() {
+        // class Paired<A, B : Comparable<A>>
+        val comparableOfA = KTypeRef("kotlin", "Comparable", typeArguments = listOf(tp("A")), isInterface = true)
+        val decl = KClassDecl(
+            PKG,
+            "Paired",
+            KDeclKind.CLASS,
+            typeParameters = listOf(KTypeParam("A"), KTypeParam("B", upperBounds = listOf(comparableOfA))),
+        )
+
+        val result = mapModule(fileWith(decl))
+
+        val refusals = classRefusals(result)
+        assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
+        assertTrue(refusals.single().declarationName.endsWith(".B"))
+    }
+
+    @Test
+    fun `Handler with a Self bound naming sibling type parameters is refused (the http4k RoutingHandler shape)`() {
+        // class Handler<R, F, Self : Matcher<R, F>>
+        val matcherOfRF = KTypeRef(PKG, "Matcher", typeArguments = listOf(tp("R"), tp("F")))
+        val decl = KClassDecl(
+            PKG,
+            "Handler",
+            KDeclKind.CLASS,
+            typeParameters = listOf(
+                KTypeParam("R"),
+                KTypeParam("F"),
+                KTypeParam("Self", upperBounds = listOf(matcherOfRF)),
+            ),
+        )
+
+        val result = mapModule(fileWith(decl))
+
+        val refusals = classRefusals(result)
+        assertEquals(1, refusals.size, "exactly one CLASS_LEVEL_APPLIED_FBOUND refusal expected: ${result.unsupported}")
+        assertTrue(refusals.single().declarationName.endsWith(".Self"))
+    }
+}
