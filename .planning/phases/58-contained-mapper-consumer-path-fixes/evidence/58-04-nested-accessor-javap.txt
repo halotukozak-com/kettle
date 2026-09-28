@@ -1,0 +1,110 @@
+58-04 javap evidence — FIDELITY-15, nested plain-class runtime backing
+Date: 2026-09-28
+Both Scala legs run for real:
+  - latest (kettleScalaLatestVersion, default): NestedPlainClassPropertyAcceptanceTest 2/2 PASSED,
+    NestedPlainAccessorConsumerProofTest 1/1 PASSED
+  - LTS (-PscalaTestVersion=3.3.8): NestedPlainClassPropertyAcceptanceTest 2/2 PASSED,
+    NestedPlainAccessorConsumerProofTest 1/1 PASSED
+
+Before/after summary:
+  BEFORE: real-JVM execution threw
+    java.lang.NoSuchMethodError: 'void kettle.sample.Outer$Inner.label_$eq(java.lang.String)'
+  (see evidence/58-04-red.txt) -- RuntimeBackingSpec.nestedSpecsFor's `filter { it.isCase }` gave a nested
+  plain class zero runtime backing, so none of count()/label()/label_$eq()/doubled() existed on the real,
+  kotlinc-compiled Outer$Inner.class.
+  AFTER: PlainAccessorRuntimeBacking patches all four methods directly onto the real Outer$Inner.class --
+  count()/label() resolve to a same-named field (GETFIELD), label_$eq(...) resolves to the same-named
+  field (PUTFIELD), and doubled() -- a computed property with NO backing field -- resolves through
+  kotlinc's own real compiled getDoubled() (INVOKEVIRTUAL).
+
+Verbatim javap -p -c of the patched kettle/sample/Outer$Inner.class
+(kettle-compiler-plugin/build/ground-truth/nested-plain-accessor/Outer$Inner.class):
+
+Compiled from "Outer.kt"
+public final class kettle.sample.Outer$Inner {
+  private final int count;
+
+  private java.lang.String label;
+
+  public kettle.sample.Outer$Inner(int, java.lang.String);
+    Code:
+       0: aload_2
+       1: ldc           #9                  // String label
+       3: invokestatic  #15                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+       6: aload_0
+       7: invokespecial #18                 // Method java/lang/Object."<init>":()V
+      10: aload_0
+      11: iload_1
+      12: putfield      #22                 // Field count:I
+      15: aload_0
+      16: aload_2
+      17: putfield      #25                 // Field label:Ljava/lang/String;
+      20: return
+
+  public final int getCount();
+    Code:
+       0: aload_0
+       1: getfield      #22                 // Field count:I
+       4: ireturn
+
+  public final java.lang.String getLabel();
+    Code:
+       0: aload_0
+       1: getfield      #25                 // Field label:Ljava/lang/String;
+       4: areturn
+
+  public final void setLabel(java.lang.String);
+    Code:
+       0: aload_1
+       1: ldc           #35                 // String <set-?>
+       3: invokestatic  #15                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+       6: aload_0
+       7: aload_1
+       8: putfield      #25                 // Field label:Ljava/lang/String;
+      11: return
+
+  public final int getDoubled();
+    Code:
+       0: aload_0
+       1: getfield      #22                 // Field count:I
+       4: iconst_2
+       5: imul
+       6: ireturn
+
+  public int count();
+    Code:
+       0: aload_0
+       1: getfield      #22                 // Field count:I
+       4: ireturn
+
+  public java.lang.String label();
+    Code:
+       0: aload_0
+       1: getfield      #25                 // Field label:Ljava/lang/String;
+       4: areturn
+
+  public int doubled();
+    Code:
+       0: aload_0
+       1: invokevirtual #64                 // Method getDoubled:()I
+       4: ireturn
+
+  public void label_$eq(java.lang.String);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: putfield      #25                 // Field label:Ljava/lang/String;
+       5: return
+}
+
+Machine-readable summary lines:
+NESTED-ACCESSOR count: getfield
+NESTED-ACCESSOR doubled: invokevirtual kettle/sample/Outer$Inner.getDoubled:()I
+NESTED-ACCESSOR label_$eq: putfield
+
+LTS leg (-PscalaTestVersion=3.3.8) command and result:
+./gradlew :kettle-compiler-plugin:test --tests '*NestedPlainClassPropertyAcceptanceTest*' :kettle-testkit:test --tests '*NestedPlainAccessorConsumerProofTest*' -PscalaTestVersion=3.3.8
+  NestedPlainAccessorConsumerProofTest > a nested plain class's constructor val is readable from Scala over the real derived jar(Path) PASSED
+  NestedPlainClassPropertyAcceptanceTest > a nested plain class's constructor val, var and computed val all work from Scala on a real JVM(Path) PASSED
+  NestedPlainClassPropertyAcceptanceTest > the patched Outer Inner class file has real accessor methods, and doubled reads through kotlinc's own getDoubled(Path) PASSED
+  BUILD SUCCESSFUL
