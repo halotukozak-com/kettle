@@ -1,0 +1,1132 @@
+sbt=1.10.7 sbt-bloop=2.0.18 scala=3.9.0 kettle=0.1.0-SNAPSHOT
+
+--- build.sbt ---
+ThisBuild / scalaVersion := "3.9.0"
+name := "kettle-sbt-delivery-dataenum-consumer"
+resolvers += "fixture-repo" at "file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/fixture-repo/"
+libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0"
+libraryDependencies += "org.jetbrains.kotlin" % "kotlin-stdlib" % "2.4.0"
+Compile / run / fork := true
+
+--- project/plugins.sbt ---
+resolvers += "kettle-plugin-repo" at "file:///Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/"
+addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")
+addSbtPlugin("ch.epfl.scala" % "sbt-bloop" % "2.0.18")
+
+
+--- (a) sbt export Compile / fullClasspath ---
+copying runtime jar...
+[info] [launcher] getting org.scala-sbt sbt 1.10.7  (this may take some time)...
+[info] [launcher] getting Scala 2.12.20 (for sbt)...
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading settings for project project-build from plugins.sbt...
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/project
+[info] loading settings for project project from build.sbt...
+[info] set current project to kettle-sbt-delivery-dataenum-consumer (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/)
+[info] Kettle: deriving [compile] kettle-dataenum-fixture-1.0.jar (cache miss key=f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48)
+Kettle: derived /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/target/kettle-derived/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.9.0.jar — patched=9 created=0 backed=14 skipped=0
+[info] compiling 1 Scala source to /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/target/scala-3.9.0/classes ...
+[info] done compiling
+/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/target/scala-3.9.0/classes:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/kettle-cache/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+
+
+--- (b) sbt show Compile / bspBuildTargetScalacOptionsItem ---
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading settings for project project-build from plugins.sbt...
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/project
+[info] loading settings for project project from build.sbt...
+[info] set current project to kettle-sbt-delivery-dataenum-consumer (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/)
+[info] Kettle: cache hit [compile] kettle-dataenum-fixture-1.0.jar -> f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.9.0.jar
+[info] ScalacOptionsItem(BuildTargetIdentifier(file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/#project/Compile), Vector(), Vector(file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/target/scala-3.9.0/classes/, file:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar, file:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/kettle-cache/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.9.0.jar, file:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar, file:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar, file:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar), Some(file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/target/scala-3.9.0/classes/))
+[success] Total time: 1 s, completed Sep 28, 2026, 1:02:16 PM
+
+
+--- (b) sbt inspect tree Compile / bspBuildTargetScalacOptionsItem ---
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading settings for project project-build from plugins.sbt...
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/project
+[info] loading settings for project project from build.sbt...
+[info] set current project to kettle-sbt-delivery-dataenum-consumer (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/)
+[info] Compile / bspBuildTargetScalacOptionsItem = Task[sbt.internal.bsp.ScalacOption..
+[info]   +-Compile / bspInternalDependencyConfigurations = Vector((ProjectRef(file:/p..
+[info]   | +-Global / bspFullWorkspace = BspFullWorkspace(Map(BuildTargetIdentifier(f..
+[info]   | +-Compile / configuration = compile
+[info]   | +-Compile / internalDependencyConfigurations = List((ProjectRef(file:/priv..
+[info]   | | +-Global / buildDependencies = sbt.internal.BuildDependencies@c1e14f
+[info]   | | +-Compile / configuration = compile
+[info]   | | +-Global / internalConfigurationMap = sbt.Defaults$$$Lambda/0x0000000125..
+[info]   | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5hfrs7nv_r..
+[info]   | | 
+[info]   | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5hfrs7nv_rrj..
+[info]   | 
+[info]   +-Compile / bspTargetIdentifier = BuildTargetIdentifier(file:/private/var/fo..
+[info]   | +-Compile / configuration = compile
+[info]   | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5hfrs7nv_rrj..
+[info]   | 
+[info]   +-Compile / classDirectory = target/scala-3.9.0/classes
+[info]   | +-Compile / configuration = compile
+[info]   | +-crossTarget = target/scala-3.9.0
+[info]   | 
+[info]   +-Compile / externalDependencyClasspath = Task[scala.collection.Seq[sbt.inte..
+[info]   | +-Compile / externalDependencyClasspath / streams = Task[sbt.std.TaskStrea..
+[info]   | | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal.util.Init$..
+[info]   | | 
+[info]   | +-Compile / managedClasspath = Task[scala.collection.Seq[sbt.internal.util..
+[info]   | | +-Global / classpathTypes = Set(eclipse-plugin, maven-plugin, bundle, sc..
+[info]   | | +-kettleCacheRoot = /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/jun..
+[info]   | | +-kettleToolClasspath = Task[scala.collection.Seq[java.io.File]]
+[info]   | | | +-Global / classpathTypes = Set(eclipse-plugin, maven-plugin, bundle, ..
+[info]   | | | +-update = Task[sbt.librarymanagement.UpdateReport]
+[info]   | | |   +-Global / appConfiguration = sbt.internal.XMainConfiguration$Modifi..
+[info]   | | |   +-Global / assumedEvictionErrorLevel = info
+[info]   | | |   +-Global / assumedVersionScheme = always
+[info]   | | |   +-Global / assumedVersionSchemeJava = always
+[info]   | | |   +-Global / compatibilityWarningOptions = sbt.internal.librarymanagem..
+[info]   | | |   +-conflictWarning = ConflictWarning(ProjectRef(uri("file:/private/va..
+[info]   | | |   | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5hfr..
+[info]   | | |   | 
+[info]   | | |   +-crossTarget = target/scala-3.9.0
+[info]   | | |   | +-Global / crossPaths = true
+[info]   | | |   | +-pluginCrossBuild / sbtBinaryVersion = 1.0
+[info]   | | |   | | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | | |   | | 
+[info]   | | |   | +-Global / sbtPlugin = false
+[info]   | | |   | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | | |   | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | |   | +-target = target
+[info]   | | |   |   +-baseDirectory = 
+[info]   | | |   |     +-thisProject = Project(id project, base: /private/var/folders..
+[info]   | | |   |     
+[info]   | | |   +-dependencyCacheDirectory = Task[java.io.File]
+[info]   | | |   | +-Global / state = Task[sbt.State]
+[info]   | | |   | 
+[info]   | | |   +-dependencyResolution = Task[sbt.librarymanagement.DependencyResolu..
+[info]   | | |   | +-csrConfiguration = Task[lmcoursier.CoursierConfiguration]
+[info]   | | |   | | +-allCredentials = Task[scala.collection.Seq[sbt.librarymanageme..
+[info]   | | |   | | | +-Global / credentials = Task[scala.collection.Seq[sbt.library..
+[info]   | | |   | | | +-allCredentials / streams = Task[sbt.std.TaskStreams[sbt.inte..
+[info]   | | |   | | | | +-Global / streamsManager = Task[sbt.std.Streams[sbt.interna..
+[info]   | | |   | | | | 
+[info]   | | |   | | | +-Global / credentials = Task[scala.collection.Seq[sbt.library..
+[info]   | | |   | | | 
+[info]   | | |   | | +-allExcludeDependencies = List()
+[info]   | | |   | | | +-Global / excludeDependencies = List()
+[info]   | | |   | | | +-Global / isMetaBuild = false
+[info]   | | |   | | | +-Global / reresolveSbtArtifacts = true
+[info]   | | |   | | | +-Global / sbtDependency = org.scala-sbt:sbt:1.10.7
+[info]   | | |   | | | 
+[info]   | | |   | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$Mo..
+[info]   | | |   | | +-Global / autoScalaLibrary = true
+[info]   | | |   | | +-Global / conflictManager = ConflictManager(latest-revision, *,..
+[info]   | | |   | | +-csrCacheDirectory = /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws400..
+[info]   | | |   | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$..
+[info]   | | |   | | | +-ivyPaths = IvyPaths(/private/var/folders/09/pbm5hfrs7nv_rrjg..
+[info]   | | |   | | | | +-Global / appConfiguration = sbt.internal.XMainConfiguratio..
+[info]   | | |   | | | | +-baseDirectory = 
+[info]   | | |   | | | |   +-thisProject = Project(id project, base: /private/var/fol..
+[info]   | | |   | | | |   
+[info]   | | |   | | | +-Global / useCoursier = true
+[info]   | | |   | | | 
+[info]   | | |   | | +-csrConfiguration / streams = Task[sbt.std.TaskStreams[sbt.inte..
+[info]   | | |   | | | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal...
+[info]   | | |   | | | 
+[info]   | | |   | | +-Global / csrExtraCredentials = Task[scala.collection.Seq[lmcou..
+[info]   | | |   | | +-csrExtraProjects = Task[scala.collection.Seq[lmcoursier.defini..
+[info]   | | |   | | | +-csrInterProjectDependencies = Task[scala.collection.Seq[lmco..
+[info]   | | |   | | | | +-Global / settingsData = Task[sbt.internal.util.Settings[sb..
+[info]   | | |   | | | | +-Global / state = Task[sbt.State]
+[info]   | | |   | | | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/p..
+[info]   | | |   | | | | 
+[info]   | | |   | | | +-projectDescriptors = Task[scala.collection.immutable.Map[org..
+[info]   | | |   | | |   +-Global / buildDependencies = sbt.internal.BuildDependencie..
+[info]   | | |   | | |   +-projectDescriptors / streams = Task[sbt.std.TaskStreams[sb..
+[info]   | | |   | | |   | +-Global / streamsManager = Task[sbt.std.Streams[sbt.inter..
+[info]   | | |   | | |   | 
+[info]   | | |   | | |   +-Global / settingsData = Task[sbt.internal.util.Settings[sb..
+[info]   | | |   | | |   +-thisProjectRef = ProjectRef(file:/private/var/folders/09/p..
+[info]   | | |   | | |   
+[info]   | | |   | | +-csrFallbackDependencies = Task[scala.collection.Seq[lmcoursier..
+[info]   | | |   | | | +-Global / settingsData = Task[sbt.internal.util.Settings[sbt...
+[info]   | | |   | | | +-Global / state = Task[sbt.State]
+[info]   | | |   | | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm..
+[info]   | | |   | | | 
+[info]   | | |   | | +-csrInterProjectDependencies = Task[scala.collection.Seq[lmcour..
+[info]   | | |   | | | +-Global / settingsData = Task[sbt.internal.util.Settings[sbt...
+[info]   | | |   | | | +-Global / state = Task[sbt.State]
+[info]   | | |   | | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm..
+[info]   | | |   | | | 
+[info]   | | |   | | +-Global / csrLogger = Task[scala.Option[lmcoursier.definitions...
+[info]   | | |   | | +-Global / csrMavenDependencyOverride = false
+[info]   | | |   | | +-Global / csrMavenProfiles = Set()
+[info]   | | |   | | +-Global / csrReconciliations = Vector((ModuleMatchers(exclude=S..
+[info]   | | |   | | +-csrRecursiveResolvers = Task[scala.collection.Seq[sbt.librarym..
+[info]   | | |   | | | +-Global / settingsData = Task[sbt.internal.util.Settings[sbt...
+[info]   | | |   | | | +-Global / state = Task[sbt.State]
+[info]   | | |   | | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm..
+[info]   | | |   | | | 
+[info]   | | |   | | +-Global / csrSameVersions = List(Set(InclExclRule(org.scala-lan..
+[info]   | | |   | | +-dependencyOverrides = Vector()
+[info]   | | |   | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$..
+[info]   | | |   | | | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | | |   | | | +-Global / sbtPlugin = false
+[info]   | | |   | | | 
+[info]   | | |   | | +-ivyPaths = IvyPaths(/private/var/folders/09/pbm5hfrs7nv_rrjgm6..
+[info]   | | |   | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$..
+[info]   | | |   | | | +-baseDirectory = 
+[info]   | | |   | | |   +-thisProject = Project(id project, base: /private/var/folde..
+[info]   | | |   | | |   
+[info]   | | |   | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | | |   | | +-scalaModuleInfo = Some(ScalaModuleInfo(3.9.0, 3, Vector(), tru..
+[info]   | | |   | | | +-Global / scalaArtifacts = Vector(scala-library, scala-compil..
+[info]   | | |   | | | +-Global / scalaOrganization = org.scala-lang
+[info]   | | |   | | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | | |   | | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | |   | | | 
+[info]   | | |   | | +-Global / scalaOrganization = org.scala-lang
+[info]   | | |   | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | |   | | +-updateConfiguration = UpdateConfiguration(None, false, Quiet, ..
+[info]   | | |   | |   +-Global / docArtifactTypes = Vector(doc, docs, javadoc, javad..
+[info]   | | |   | |   +-Global / ivyLoggingLevel = Quiet
+[info]   | | |   | |   +-Global / offline = false
+[info]   | | |   | |   +-retrieveConfiguration = None
+[info]   | | |   | |   | +-Global / configurationsToRetrieve = None
+[info]   | | |   | |   | +-ThisBuild / managedDirectory = lib_managed
+[info]   | | |   | |   | +-Global / retrieveManaged = false
+[info]   | | |   | |   | +-Global / retrieveManagedSync = false
+[info]   | | |   | |   | +-Global / retrievePattern = [type]s/[organisation]/[module]..
+[info]   | | |   | |   | 
+[info]   | | |   | |   +-Global / sourceArtifactTypes = Vector(src, source, sources)
+[info]   | | |   | |   
+[info]   | | |   | +-ivyConfiguration = Task[sbt.librarymanagement.ivy.IvyConfigurati..
+[info]   | | |   | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$Mo..
+[info]   | | |   | | +-crossTarget = target/scala-3.9.0
+[info]   | | |   | | | +-Global / crossPaths = true
+[info]   | | |   | | | +-pluginCrossBuild / sbtBinaryVersion = 1.0
+[info]   | | |   | | | | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | | |   | | | | 
+[info]   | | |   | | | +-Global / sbtPlugin = false
+[info]   | | |   | | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | | |   | | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | |   | | | +-target = target
+[info]   | | |   | | |   +-baseDirectory = 
+[info]   | | |   | | |     +-thisProject = Project(id project, base: /private/var/fol..
+[info]   | | |   | | |     
+[info]   | | |   | | +-fullResolvers = Task[scala.collection.Seq[sbt.librarymanagemen..
+[info]   | | |   | | | +-bootResolvers = Task[scala.Option[scala.collection.Seq[sbt.l..
+[info]   | | |   | | | | +-Global / appConfiguration = sbt.internal.XMainConfiguratio..
+[info]   | | |   | | | | 
+[info]   | | |   | | | +-Global / buildStructure = Task[sbt.internal.BuildStructure]
+[info]   | | |   | | | +-externalResolvers = Task[scala.collection.Seq[sbt.libraryman..
+[info]   | | |   | | | | +-appResolvers = Some(Vector(FileRepository(local, Patterns(..
+[info]   | | |   | | | | | +-Global / appConfiguration = sbt.internal.XMainConfigurat..
+[info]   | | |   | | | | | +-Global / useJCenter = false
+[info]   | | |   | | | | | 
+[info]   | | |   | | | | +-resolvers = Vector(kettle-tool-repo: file:/Users/bartlomie..
+[info]   | | |   | | | | | +-kettleToolRepo = file:/Users/bartlomiejkozak/IdeaProject..
+[info]   | | |   | | | | | 
+[info]   | | |   | | | | +-Global / useJCenter = false
+[info]   | | |   | | | | 
+[info]   | | |   | | | +-Global / includePluginResolvers = false
+[info]   | | |   | | | +-overrideBuildResolvers = false
+[info]   | | |   | | | | +-Global / appConfiguration = sbt.internal.XMainConfiguratio..
+[info]   | | |   | | | | 
+[info]   | | |   | | | +-projectResolver = Task[sbt.librarymanagement.Resolver]
+[info]   | | |   | | | | +-projectDescriptors = Task[scala.collection.immutable.Map[o..
+[info]   | | |   | | | |   +-Global / buildDependencies = sbt.internal.BuildDependenc..
+[info]   | | |   | | | |   +-projectDescriptors / streams = Task[sbt.std.TaskStreams[..
+[info]   | | |   | | | |   | +-Global / streamsManager = Task[sbt.std.Streams[sbt.int..
+[info]   | | |   | | | |   | 
+[info]   | | |   | | | |   +-Global / settingsData = Task[sbt.internal.util.Settings[..
+[info]   | | |   | | | |   +-thisProjectRef = ProjectRef(file:/private/var/folders/09..
+[info]   | | |   | | | |   
+[info]   | | |   | | | +-Global / sbtPlugin = false
+[info]   | | |   | | | +-Global / sbtResolvers = Vector(public: https://repo1.maven.o..
+[info]   | | |   | | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm..
+[info]   | | |   | | | 
+[info]   | | |   | | +-ivyConfiguration / streams = Task[sbt.std.TaskStreams[sbt.inte..
+[info]   | | |   | | | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal...
+[info]   | | |   | | | 
+[info]   | | |   | | +-ivyPaths = IvyPaths(/private/var/folders/09/pbm5hfrs7nv_rrjgm6..
+[info]   | | |   | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$..
+[info]   | | |   | | | +-baseDirectory = 
+[info]   | | |   | | |   +-thisProject = Project(id project, base: /private/var/folde..
+[info]   | | |   | | |   
+[info]   | | |   | | +-Global / moduleConfigurations = List()
+[info]   | | |   | | +-otherResolvers = Task[scala.collection.Seq[sbt.librarymanageme..
+[info]   | | |   | | | +-Global / publishTo = Task[scala.Option[sbt.librarymanagement..
+[info]   | | |   | | | 
+[info]   | | |   | | +-update / checksums = Vector(sha1)
+[info]   | | |   | | +-Global / updateOptions = UpdateOptions(
+[info]   circularDependencyLe..
+[info]   | | |   | | 
+[info]   | | |   | +-Global / useCoursier = true
+[info]   | | |   | 
+[info]   | | |   +-Global / evictionErrorLevel = error
+[info]   | | |   +-Global / executionRoots = Task[scala.collection.Seq[sbt.internal.u..
+[info]   | | |   +-Global / forceUpdatePeriod = None
+[info]   | | |   +-ivyModule = Task[sbt.internal.librarymanagement.IvySbt#sbt.interna..
+[info]   | | |   | +-ivySbt = Task[sbt.internal.librarymanagement.IvySbt]
+[info]   | | |   | | +-Global / credentials = Task[scala.collection.Seq[sbt.libraryma..
+[info]   | | |   | | +-ivyConfiguration = Task[sbt.librarymanagement.ivy.IvyConfigura..
+[info]   | | |   | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$..
+[info]   | | |   | | | +-crossTarget = target/scala-3.9.0
+[info]   | | |   | | | | +-Global / crossPaths = true
+[info]   | | |   | | | | +-pluginCrossBuild / sbtBinaryVersion = 1.0
+[info]   | | |   | | | | | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | | |   | | | | | 
+[info]   | | |   | | | | +-Global / sbtPlugin = false
+[info]   | | |   | | | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | | |   | | | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | |   | | | | +-target = target
+[info]   | | |   | | | |   +-baseDirectory = 
+[info]   | | |   | | | |     +-thisProject = Project(id project, base: /private/var/f..
+[info]   | | |   | | | |     
+[info]   | | |   | | | +-fullResolvers = Task[scala.collection.Seq[sbt.librarymanagem..
+[info]   | | |   | | | | +-bootResolvers = Task[scala.Option[scala.collection.Seq[sbt..
+[info]   | | |   | | | | | +-Global / appConfiguration = sbt.internal.XMainConfigurat..
+[info]   | | |   | | | | | 
+[info]   | | |   | | | | +-Global / buildStructure = Task[sbt.internal.BuildStructure]
+[info]   | | |   | | | | +-externalResolvers = Task[scala.collection.Seq[sbt.librarym..
+[info]   | | |   | | | | | +-appResolvers = Some(Vector(FileRepository(local, Pattern..
+[info]   | | |   | | | | | | +-Global / appConfiguration = sbt.internal.XMainConfigur..
+[info]   | | |   | | | | | | +-Global / useJCenter = false
+[info]   | | |   | | | | | | 
+[info]   | | |   | | | | | +-resolvers = Vector(kettle-tool-repo: file:/Users/bartlom..
+[info]   | | |   | | | | | | +-kettleToolRepo = file:/Users/bartlomiejkozak/IdeaProje..
+[info]   | | |   | | | | | | 
+[info]   | | |   | | | | | +-Global / useJCenter = false
+[info]   | | |   | | | | | 
+[info]   | | |   | | | | +-Global / includePluginResolvers = false
+[info]   | | |   | | | | +-overrideBuildResolvers = false
+[info]   | | |   | | | | | +-Global / appConfiguration = sbt.internal.XMainConfigurat..
+[info]   | | |   | | | | | 
+[info]   | | |   | | | | +-projectResolver = Task[sbt.librarymanagement.Resolver]
+[info]   | | |   | | | | | +-projectDescriptors = Task[scala.collection.immutable.Map..
+[info]   | | |   | | | | |   +-Global / buildDependencies = sbt.internal.BuildDepende..
+[info]   | | |   | | | | |   +-projectDescriptors / streams = Task[sbt.std.TaskStream..
+[info]   | | |   | | | | |   | +-Global / streamsManager = Task[sbt.std.Streams[sbt.i..
+[info]   | | |   | | | | |   | 
+[info]   | | |   | | | | |   +-Global / settingsData = Task[sbt.internal.util.Setting..
+[info]   | | |   | | | | |   +-thisProjectRef = ProjectRef(file:/private/var/folders/..
+[info]   | | |   | | | | |   
+[info]   | | |   | | | | +-Global / sbtPlugin = false
+[info]   | | |   | | | | +-Global / sbtResolvers = Vector(public: https://repo1.maven..
+[info]   | | |   | | | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/p..
+[info]   | | |   | | | | 
+[info]   | | |   | | | +-ivyConfiguration / streams = Task[sbt.std.TaskStreams[sbt.in..
+[info]   | | |   | | | | +-Global / streamsManager = Task[sbt.std.Streams[sbt.interna..
+[info]   | | |   | | | | 
+[info]   | | |   | | | +-ivyPaths = IvyPaths(/private/var/folders/09/pbm5hfrs7nv_rrjg..
+[info]   | | |   | | | | +-Global / appConfiguration = sbt.internal.XMainConfiguratio..
+[info]   | | |   | | | | +-baseDirectory = 
+[info]   | | |   | | | |   +-thisProject = Project(id project, base: /private/var/fol..
+[info]   | | |   | | | |   
+[info]   | | |   | | | +-Global / moduleConfigurations = List()
+[info]   | | |   | | | +-otherResolvers = Task[scala.collection.Seq[sbt.librarymanage..
+[info]   | | |   | | | | +-Global / publishTo = Task[scala.Option[sbt.librarymanageme..
+[info]   | | |   | | | | 
+[info]   | | |   | | | +-update / checksums = Vector(sha1)
+[info]   | | |   | | | +-Global / updateOptions = UpdateOptions(
+[info]   circularDependency..
+[info]   | | |   | | | 
+[info]   | | |   | | +-ivySbt / streams = Task[sbt.std.TaskStreams[sbt.internal.util...
+[info]   | | |   | |   +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal...
+[info]   | | |   | |   
+[info]   | | |   | +-moduleSettings = Task[sbt.librarymanagement.ModuleSettings]
+[info]   | | |   |   +-allDependencies = Task[scala.collection.Seq[sbt.librarymanagem..
+[info]   | | |   |   | +-externalResolvers = Task[scala.collection.Seq[sbt.libraryman..
+[info]   | | |   |   | | +-appResolvers = Some(Vector(FileRepository(local, Patterns(..
+[info]   | | |   |   | | | +-Global / appConfiguration = sbt.internal.XMainConfigurat..
+[info]   | | |   |   | | | +-Global / useJCenter = false
+[info]   | | |   |   | | | 
+[info]   | | |   |   | | +-resolvers = Vector(kettle-tool-repo: file:/Users/bartlomie..
+[info]   | | |   |   | | | +-kettleToolRepo = file:/Users/bartlomiejkozak/IdeaProject..
+[info]   | | |   |   | | | 
+[info]   | | |   |   | | +-Global / useJCenter = false
+[info]   | | |   |   | | 
+[info]   | | |   |   | +-libraryDependencies = List(org.scala-lang:scala3-library:3.9..
+[info]   | | |   |   | | +-Global / autoScalaLibrary = true
+[info]   | | |   |   | | +-Global / managedScalaInstance = true
+[info]   | | |   |   | | +-Global / sbtPlugin = false
+[info]   | | |   |   | | +-Global / scalaHome = None
+[info]   | | |   |   | | +-Global / scalaOrganization = org.scala-lang
+[info]   | | |   |   | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | |   |   | | 
+[info]   | | |   |   | +-Global / managedScalaInstance = true
+[info]   | | |   |   | +-pluginCrossBuild / sbtDependency = org.scala-sbt:sbt:1.10.7
+[info]   | | |   |   | | +-Global / appConfiguration = sbt.internal.XMainConfiguratio..
+[info]   | | |   |   | | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | | |   |   | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | | |   |   | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | |   |   | | 
+[info]   | | |   |   | +-projectDependencies = Task[scala.collection.Seq[sbt.librarym..
+[info]   | | |   |   | | +-Global / buildDependencies = sbt.internal.BuildDependencie..
+[info]   | | |   |   | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | | |   |   | | +-Global / settingsData = Task[sbt.internal.util.Settings[sb..
+[info]   | | |   |   | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/p..
+[info]   | | |   |   | | 
+[info]   | | |   |   | +-Global / sbtPlugin = false
+[info]   | | |   |   | +-Global / scalaHome = None
+[info]   | | |   |   | +-scalaModuleInfo = Some(ScalaModuleInfo(3.9.0, 3, Vector(), t..
+[info]   | | |   |   | | +-Global / scalaArtifacts = Vector(scala-library, scala-comp..
+[info]   | | |   |   | | +-Global / scalaOrganization = org.scala-lang
+[info]   | | |   |   | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | | |   |   | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | |   |   | | 
+[info]   | | |   |   | +-Global / scalaOrganization = org.scala-lang
+[info]   | | |   |   | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | |   |   | +-semanticdbCompilerPlugin = org.scalameta:semanticdb-scalac:4..
+[info]   | | |   |   | | +-Global / semanticdbVersion = 4.9.9
+[info]   | | |   |   | | 
+[info]   | | |   |   | +-Global / semanticdbEnabled = false
+[info]   | | |   |   | 
+[info]   | | |   |   +-allExcludeDependencies = List()
+[info]   | | |   |   | +-Global / excludeDependencies = List()
+[info]   | | |   |   | +-Global / isMetaBuild = false
+[info]   | | |   |   | +-Global / reresolveSbtArtifacts = true
+[info]   | | |   |   | +-Global / sbtDependency = org.scala-sbt:sbt:1.10.7
+[info]   | | |   |   | 
+[info]   | | |   |   +-Global / conflictManager = ConflictManager(latest-revision, *,..
+[info]   | | |   |   +-Global / defaultConfiguration = Some(compile)
+[info]   | | |   |   +-dependencyOverrides = Vector()
+[info]   | | |   |   | +-Global / appConfiguration = sbt.internal.XMainConfiguration$..
+[info]   | | |   |   | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | | |   |   | +-Global / sbtPlugin = false
+[info]   | | |   |   | 
+[info]   | | |   |   +-ivyConfigurations = List(compile, runtime, test, provided, opt..
+[info]   | | |   |   | +-Global / autoCompilerPlugins = true
+[info]   | | |   |   | +-Global / internalConfigurationMap = sbt.Defaults$$$Lambda/0x..
+[info]   | | |   |   | +-Global / managedScalaInstance = true
+[info]   | | |   |   | +-Global / scalaHome = None
+[info]   | | |   |   | +-thisProject = Project(id project, base: /private/var/folders..
+[info]   | | |   |   | +-Global / useCoursier = true
+[info]   | | |   |   | 
+[info]   | | |   |   +-Global / ivyValidate = false
+[info]   | | |   |   +-Global / ivyXML = 
+[info]   | | |   |   +-moduleSettings / streams = Task[sbt.std.TaskStreams[sbt.intern..
+[info]   | | |   |   | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal...
+[info]   | | |   |   | 
+[info]   | | |   |   +-projectID = kettle-sbt-delivery-dataenum-consumer:kettle-sbt-d..
+[info]   | | |   |   | +-Global / apiURL = None
+[info]   | | |   |   | +-artifacts = List(Artifact(kettle-sbt-delivery-dataenum-consu..
+[info]   | | |   |   | | +-Compile / packageBin / artifact = Artifact(kettle-sbt-deli..
+[info]   | | |   |   | | | +-Global / artifactClassifier = None
+[info]   | | |   |   | | | +-Compile / configuration = compile
+[info]   | | |   |   | | | 
+[info]   | | |   |   | | +-Global / publishArtifact = true
+[info]   | | |   |   | | +-Compile / packageDoc / artifact = Artifact(kettle-sbt-deli..
+[info]   | | |   |   | | | +-Zero / packageDoc / artifactClassifier = Some(javadoc)
+[info]   | | |   |   | | | +-Compile / configuration = compile
+[info]   | | |   |   | | | 
+[info]   | | |   |   | | +-Global / publishArtifact = true
+[info]   | | |   |   | | +-Compile / packageSrc / artifact = Artifact(kettle-sbt-deli..
+[info]   | | |   |   | | | +-Zero / packageSrc / artifactClassifier = Some(sources)
+[info]   | | |   |   | | | +-Compile / configuration = compile
+[info]   | | |   |   | | | 
+[info]   | | |   |   | | +-Global / publishArtifact = true
+[info]   | | |   |   | | +-Test / packageBin / artifact = Artifact(kettle-sbt-deliver..
+[info]   | | |   |   | | | +-Global / artifactClassifier = None
+[info]   | | |   |   | | | +-Test / configuration = test
+[info]   | | |   |   | | | 
+[info]   | | |   |   | | +-Zero / Test / publishArtifact = false
+[info]   | | |   |   | | +-Test / packageDoc / artifact = Artifact(kettle-sbt-deliver..
+[info]   | | |   |   | | | +-Zero / packageDoc / artifactClassifier = Some(javadoc)
+[info]   | | |   |   | | | +-Test / configuration = test
+[info]   | | |   |   | | | 
+[info]   | | |   |   | | +-Zero / Test / publishArtifact = false
+[info]   | | |   |   | | +-Test / packageSrc / artifact = Artifact(kettle-sbt-deliver..
+[info]   | | |   |   | | | +-Zero / packageSrc / artifactClassifier = Some(sources)
+[info]   | | |   |   | | | +-Test / configuration = test
+[info]   | | |   |   | | | 
+[info]   | | |   |   | | +-Zero / Test / publishArtifact = false
+[info]   | | |   |   | | +-makePom / artifact = Artifact(kettle-sbt-delivery-dataenum..
+[info]   | | |   |   | | | +-moduleName = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | | |   +-normalizedName = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | | |     +-name = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | | |     
+[info]   | | |   |   | | +-makePom / publishArtifact = true
+[info]   | | |   |   | |   +-Global / publishArtifact = true
+[info]   | | |   |   | |   +-Global / publishMavenStyle = true
+[info]   | | |   |   | |   
+[info]   | | |   |   | +-moduleName = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | | +-normalizedName = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | |   +-name = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | |   
+[info]   | | |   |   | +-organization = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | | +-normalizedName = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | | | +-name = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | | | 
+[info]   | | |   |   | | +-thisProject = Project(id project, base: /private/var/folde..
+[info]   | | |   |   | | 
+[info]   | | |   |   | +-pluginCrossBuild / sbtBinaryVersion = 1.0
+[info]   | | |   |   | | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | | |   |   | | 
+[info]   | | |   |   | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | | |   |   | +-crossVersion = Binary(, )
+[info]   | | |   |   | +-Global / releaseNotesURL = None
+[info]   | | |   |   | +-Global / sbtPlugin = false
+[info]   | | |   |   | +-Global / version = 0.1.0-SNAPSHOT
+[info]   | | |   |   | +-Global / versionScheme = None
+[info]   | | |   |   | 
+[info]   | | |   |   +-projectInfo = ModuleInfo(kettle-sbt-delivery-dataenum-consumer..
+[info]   | | |   |   | +-description = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | | +-name = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | | 
+[info]   | | |   |   | +-Global / developers = List()
+[info]   | | |   |   | +-Global / homepage = None
+[info]   | | |   |   | +-Global / licenses = List()
+[info]   | | |   |   | +-name = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | +-organizationHomepage = None
+[info]   | | |   |   | | +-Global / homepage = None
+[info]   | | |   |   | | 
+[info]   | | |   |   | +-organizationName = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | | +-organization = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | |   +-normalizedName = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | |   | +-name = kettle-sbt-delivery-dataenum-consumer
+[info]   | | |   |   | |   | 
+[info]   | | |   |   | |   +-thisProject = Project(id project, base: /private/var/fol..
+[info]   | | |   |   | |   
+[info]   | | |   |   | +-Global / scmInfo = None
+[info]   | | |   |   | +-Global / startYear = None
+[info]   | | |   |   | 
+[info]   | | |   |   +-scalaModuleInfo = Some(ScalaModuleInfo(3.9.0, 3, Vector(), tru..
+[info]   | | |   |     +-Global / scalaArtifacts = Vector(scala-library, scala-compil..
+[info]   | | |   |     +-Global / scalaOrganization = org.scala-lang
+[info]   | | |   |     +-ThisBuild / scalaBinaryVersion = 3
+[info]   | | |   |     +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | |   |     
+[info]   | | |   +-Global / libraryDependencySchemes = List()
+[info]   | | |   +-Global / publishMavenStyle = true
+[info]   | | |   +-Global / sbtPlugin = false
+[info]   | | |   +-Global / scalaHome = None
+[info]   | | |   +-Global / scalaOrganization = org.scala-lang
+[info]   | | |   +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | |   +-Global / settingsData = Task[sbt.internal.util.Settings[sbt.Scope]]
+[info]   | | |   +-Global / state = Task[sbt.State]
+[info]   | | |   +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5hfrs7..
+[info]   | | |   +-transitiveUpdate = Task[scala.collection.Seq[sbt.librarymanagement..
+[info]   | | |   | +- = 
+[info]   | | |   | +-Global / loadedBuild = sbt.internal.LoadedBuild@7df6d663
+[info]   | | |   | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5hfr..
+[info]   | | |   | 
+[info]   | | |   +- = 
+[info]   | | |   +-Global / skip = Task[Boolean]
+[info]   | | |   +-update / streams = Task[sbt.std.TaskStreams[sbt.internal.util.Init..
+[info]   | | |   | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal.util..
+[info]   | | |   | 
+[info]   | | |   +-update / unresolvedWarningConfiguration = Task[sbt.librarymanageme..
+[info]   | | |   | +-dependencyPositions = Task[scala.collection.immutable.Map[sbt.li..
+[info]   | | |   |   +-dependencyPositions / streams = Task[sbt.std.TaskStreams[sbt.i..
+[info]   | | |   |   | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal...
+[info]   | | |   |   | 
+[info]   | | |   |   +-libraryDependencies = List(org.scala-lang:scala3-library:3.9.0..
+[info]   | | |   |   | +-Global / autoScalaLibrary = true
+[info]   | | |   |   | +-Global / managedScalaInstance = true
+[info]   | | |   |   | +-Global / sbtPlugin = false
+[info]   | | |   |   | +-Global / scalaHome = None
+[info]   | | |   |   | +-Global / scalaOrganization = org.scala-lang
+[info]   | | |   |   | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | |   |   | 
+[info]   | | |   |   +-Global / state = Task[sbt.State]
+[info]   | | |   |   +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5h..
+[info]   | | |   |   +-updateCacheName = Task[java.lang.String]
+[info]   | | |   |     +-Global / crossPaths = true
+[info]   | | |   |     +-ThisBuild / scalaBinaryVersion = 3
+[info]   | | |   |     
+[info]   | | |   +-updateCacheName = Task[java.lang.String]
+[info]   | | |   | +-Global / crossPaths = true
+[info]   | | |   | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | | |   | 
+[info]   | | |   +-updateConfiguration = UpdateConfiguration(None, false, Quiet, unkn..
+[info]   | | |     +-Global / docArtifactTypes = Vector(doc, docs, javadoc, javadocs)
+[info]   | | |     +-Global / ivyLoggingLevel = Quiet
+[info]   | | |     +-Global / offline = false
+[info]   | | |     +-retrieveConfiguration = None
+[info]   | | |     | +-Global / configurationsToRetrieve = None
+[info]   | | |     | +-ThisBuild / managedDirectory = lib_managed
+[info]   | | |     | +-Global / retrieveManaged = false
+[info]   | | |     | +-Global / retrieveManagedSync = false
+[info]   | | |     | +-Global / retrievePattern = [type]s/[organisation]/[module]/(sc..
+[info]   | | |     | 
+[info]   | | |     +-Global / sourceArtifactTypes = Vector(src, source, sources)
+[info]   | | |     
+[info]   | | +-managedClasspath / streams = Task[sbt.std.TaskStreams[sbt.internal.uti..
+[info]   | | | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal.util.Ini..
+[info]   | | | 
+[info]   | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | +-target = target
+[info]   | | | +-baseDirectory = 
+[info]   | | |   +-thisProject = Project(id project, base: /private/var/folders/09/pb..
+[info]   | | |   
+[info]   | | +-update = Task[sbt.librarymanagement.UpdateReport]
+[info]   | |   +-Global / appConfiguration = sbt.internal.XMainConfiguration$Modified..
+[info]   | |   +-Global / assumedEvictionErrorLevel = info
+[info]   | |   +-Global / assumedVersionScheme = always
+[info]   | |   +-Global / assumedVersionSchemeJava = always
+[info]   | |   +-Global / compatibilityWarningOptions = sbt.internal.librarymanagemen..
+[info]   | |   +-conflictWarning = ConflictWarning(ProjectRef(uri("file:/private/var/..
+[info]   | |   | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5hfrs7..
+[info]   | |   | 
+[info]   | |   +-crossTarget = target/scala-3.9.0
+[info]   | |   | +-Global / crossPaths = true
+[info]   | |   | +-pluginCrossBuild / sbtBinaryVersion = 1.0
+[info]   | |   | | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | |   | | 
+[info]   | |   | +-Global / sbtPlugin = false
+[info]   | |   | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | |   | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | |   | +-target = target
+[info]   | |   |   +-baseDirectory = 
+[info]   | |   |     +-thisProject = Project(id project, base: /private/var/folders/0..
+[info]   | |   |     
+[info]   | |   +-dependencyCacheDirectory = Task[java.io.File]
+[info]   | |   | +-Global / state = Task[sbt.State]
+[info]   | |   | 
+[info]   | |   +-dependencyResolution = Task[sbt.librarymanagement.DependencyResoluti..
+[info]   | |   | +-csrConfiguration = Task[lmcoursier.CoursierConfiguration]
+[info]   | |   | | +-allCredentials = Task[scala.collection.Seq[sbt.librarymanagement..
+[info]   | |   | | | +-Global / credentials = Task[scala.collection.Seq[sbt.libraryma..
+[info]   | |   | | | +-allCredentials / streams = Task[sbt.std.TaskStreams[sbt.intern..
+[info]   | |   | | | | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal...
+[info]   | |   | | | | 
+[info]   | |   | | | +-Global / credentials = Task[scala.collection.Seq[sbt.libraryma..
+[info]   | |   | | | 
+[info]   | |   | | +-allExcludeDependencies = List()
+[info]   | |   | | | +-Global / excludeDependencies = List()
+[info]   | |   | | | +-Global / isMetaBuild = false
+[info]   | |   | | | +-Global / reresolveSbtArtifacts = true
+[info]   | |   | | | +-Global / sbtDependency = org.scala-sbt:sbt:1.10.7
+[info]   | |   | | | 
+[info]   | |   | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$Modi..
+[info]   | |   | | +-Global / autoScalaLibrary = true
+[info]   | |   | | +-Global / conflictManager = ConflictManager(latest-revision, *, *)
+[info]   | |   | | +-csrCacheDirectory = /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000..
+[info]   | |   | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$Mo..
+[info]   | |   | | | +-ivyPaths = IvyPaths(/private/var/folders/09/pbm5hfrs7nv_rrjgm6..
+[info]   | |   | | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$..
+[info]   | |   | | | | +-baseDirectory = 
+[info]   | |   | | | |   +-thisProject = Project(id project, base: /private/var/folde..
+[info]   | |   | | | |   
+[info]   | |   | | | +-Global / useCoursier = true
+[info]   | |   | | | 
+[info]   | |   | | +-csrConfiguration / streams = Task[sbt.std.TaskStreams[sbt.intern..
+[info]   | |   | | | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal.ut..
+[info]   | |   | | | 
+[info]   | |   | | +-Global / csrExtraCredentials = Task[scala.collection.Seq[lmcours..
+[info]   | |   | | +-csrExtraProjects = Task[scala.collection.Seq[lmcoursier.definiti..
+[info]   | |   | | | +-csrInterProjectDependencies = Task[scala.collection.Seq[lmcour..
+[info]   | |   | | | | +-Global / settingsData = Task[sbt.internal.util.Settings[sbt...
+[info]   | |   | | | | +-Global / state = Task[sbt.State]
+[info]   | |   | | | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm..
+[info]   | |   | | | | 
+[info]   | |   | | | +-projectDescriptors = Task[scala.collection.immutable.Map[org.a..
+[info]   | |   | | |   +-Global / buildDependencies = sbt.internal.BuildDependencies@..
+[info]   | |   | | |   +-projectDescriptors / streams = Task[sbt.std.TaskStreams[sbt...
+[info]   | |   | | |   | +-Global / streamsManager = Task[sbt.std.Streams[sbt.interna..
+[info]   | |   | | |   | 
+[info]   | |   | | |   +-Global / settingsData = Task[sbt.internal.util.Settings[sbt...
+[info]   | |   | | |   +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm..
+[info]   | |   | | |   
+[info]   | |   | | +-csrFallbackDependencies = Task[scala.collection.Seq[lmcoursier.F..
+[info]   | |   | | | +-Global / settingsData = Task[sbt.internal.util.Settings[sbt.Sc..
+[info]   | |   | | | +-Global / state = Task[sbt.State]
+[info]   | |   | | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5h..
+[info]   | |   | | | 
+[info]   | |   | | +-csrInterProjectDependencies = Task[scala.collection.Seq[lmcoursi..
+[info]   | |   | | | +-Global / settingsData = Task[sbt.internal.util.Settings[sbt.Sc..
+[info]   | |   | | | +-Global / state = Task[sbt.State]
+[info]   | |   | | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5h..
+[info]   | |   | | | 
+[info]   | |   | | +-Global / csrLogger = Task[scala.Option[lmcoursier.definitions.Ca..
+[info]   | |   | | +-Global / csrMavenDependencyOverride = false
+[info]   | |   | | +-Global / csrMavenProfiles = Set()
+[info]   | |   | | +-Global / csrReconciliations = Vector((ModuleMatchers(exclude=Set..
+[info]   | |   | | +-csrRecursiveResolvers = Task[scala.collection.Seq[sbt.libraryman..
+[info]   | |   | | | +-Global / settingsData = Task[sbt.internal.util.Settings[sbt.Sc..
+[info]   | |   | | | +-Global / state = Task[sbt.State]
+[info]   | |   | | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5h..
+[info]   | |   | | | 
+[info]   | |   | | +-Global / csrSameVersions = List(Set(InclExclRule(org.scala-lang,..
+[info]   | |   | | +-dependencyOverrides = Vector()
+[info]   | |   | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$Mo..
+[info]   | |   | | | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | |   | | | +-Global / sbtPlugin = false
+[info]   | |   | | | 
+[info]   | |   | | +-ivyPaths = IvyPaths(/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt..
+[info]   | |   | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$Mo..
+[info]   | |   | | | +-baseDirectory = 
+[info]   | |   | | |   +-thisProject = Project(id project, base: /private/var/folders..
+[info]   | |   | | |   
+[info]   | |   | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | |   | | +-scalaModuleInfo = Some(ScalaModuleInfo(3.9.0, 3, Vector(), true,..
+[info]   | |   | | | +-Global / scalaArtifacts = Vector(scala-library, scala-compiler..
+[info]   | |   | | | +-Global / scalaOrganization = org.scala-lang
+[info]   | |   | | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | |   | | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | |   | | | 
+[info]   | |   | | +-Global / scalaOrganization = org.scala-lang
+[info]   | |   | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | |   | | +-updateConfiguration = UpdateConfiguration(None, false, Quiet, un..
+[info]   | |   | |   +-Global / docArtifactTypes = Vector(doc, docs, javadoc, javadocs)
+[info]   | |   | |   +-Global / ivyLoggingLevel = Quiet
+[info]   | |   | |   +-Global / offline = false
+[info]   | |   | |   +-retrieveConfiguration = None
+[info]   | |   | |   | +-Global / configurationsToRetrieve = None
+[info]   | |   | |   | +-ThisBuild / managedDirectory = lib_managed
+[info]   | |   | |   | +-Global / retrieveManaged = false
+[info]   | |   | |   | +-Global / retrieveManagedSync = false
+[info]   | |   | |   | +-Global / retrievePattern = [type]s/[organisation]/[module]/(..
+[info]   | |   | |   | 
+[info]   | |   | |   +-Global / sourceArtifactTypes = Vector(src, source, sources)
+[info]   | |   | |   
+[info]   | |   | +-ivyConfiguration = Task[sbt.librarymanagement.ivy.IvyConfiguration]
+[info]   | |   | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$Modi..
+[info]   | |   | | +-crossTarget = target/scala-3.9.0
+[info]   | |   | | | +-Global / crossPaths = true
+[info]   | |   | | | +-pluginCrossBuild / sbtBinaryVersion = 1.0
+[info]   | |   | | | | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | |   | | | | 
+[info]   | |   | | | +-Global / sbtPlugin = false
+[info]   | |   | | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | |   | | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | |   | | | +-target = target
+[info]   | |   | | |   +-baseDirectory = 
+[info]   | |   | | |     +-thisProject = Project(id project, base: /private/var/folde..
+[info]   | |   | | |     
+[info]   | |   | | +-fullResolvers = Task[scala.collection.Seq[sbt.librarymanagement...
+[info]   | |   | | | +-bootResolvers = Task[scala.Option[scala.collection.Seq[sbt.lib..
+[info]   | |   | | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$..
+[info]   | |   | | | | 
+[info]   | |   | | | +-Global / buildStructure = Task[sbt.internal.BuildStructure]
+[info]   | |   | | | +-externalResolvers = Task[scala.collection.Seq[sbt.librarymanag..
+[info]   | |   | | | | +-appResolvers = Some(Vector(FileRepository(local, Patterns(iv..
+[info]   | |   | | | | | +-Global / appConfiguration = sbt.internal.XMainConfiguratio..
+[info]   | |   | | | | | +-Global / useJCenter = false
+[info]   | |   | | | | | 
+[info]   | |   | | | | +-resolvers = Vector(kettle-tool-repo: file:/Users/bartlomiejk..
+[info]   | |   | | | | | +-kettleToolRepo = file:/Users/bartlomiejkozak/IdeaProjects/..
+[info]   | |   | | | | | 
+[info]   | |   | | | | +-Global / useJCenter = false
+[info]   | |   | | | | 
+[info]   | |   | | | +-Global / includePluginResolvers = false
+[info]   | |   | | | +-overrideBuildResolvers = false
+[info]   | |   | | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$..
+[info]   | |   | | | | 
+[info]   | |   | | | +-projectResolver = Task[sbt.librarymanagement.Resolver]
+[info]   | |   | | | | +-projectDescriptors = Task[scala.collection.immutable.Map[org..
+[info]   | |   | | | |   +-Global / buildDependencies = sbt.internal.BuildDependencie..
+[info]   | |   | | | |   +-projectDescriptors / streams = Task[sbt.std.TaskStreams[sb..
+[info]   | |   | | | |   | +-Global / streamsManager = Task[sbt.std.Streams[sbt.inter..
+[info]   | |   | | | |   | 
+[info]   | |   | | | |   +-Global / settingsData = Task[sbt.internal.util.Settings[sb..
+[info]   | |   | | | |   +-thisProjectRef = ProjectRef(file:/private/var/folders/09/p..
+[info]   | |   | | | |   
+[info]   | |   | | | +-Global / sbtPlugin = false
+[info]   | |   | | | +-Global / sbtResolvers = Vector(public: https://repo1.maven.org..
+[info]   | |   | | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5h..
+[info]   | |   | | | 
+[info]   | |   | | +-ivyConfiguration / streams = Task[sbt.std.TaskStreams[sbt.intern..
+[info]   | |   | | | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal.ut..
+[info]   | |   | | | 
+[info]   | |   | | +-ivyPaths = IvyPaths(/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt..
+[info]   | |   | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$Mo..
+[info]   | |   | | | +-baseDirectory = 
+[info]   | |   | | |   +-thisProject = Project(id project, base: /private/var/folders..
+[info]   | |   | | |   
+[info]   | |   | | +-Global / moduleConfigurations = List()
+[info]   | |   | | +-otherResolvers = Task[scala.collection.Seq[sbt.librarymanagement..
+[info]   | |   | | | +-Global / publishTo = Task[scala.Option[sbt.librarymanagement.R..
+[info]   | |   | | | 
+[info]   | |   | | +-update / checksums = Vector(sha1)
+[info]   | |   | | +-Global / updateOptions = UpdateOptions(
+[info]   circularDependencyLeve..
+[info]   | |   | | 
+[info]   | |   | +-Global / useCoursier = true
+[info]   | |   | 
+[info]   | |   +-Global / evictionErrorLevel = error
+[info]   | |   +-Global / executionRoots = Task[scala.collection.Seq[sbt.internal.uti..
+[info]   | |   +-Global / forceUpdatePeriod = None
+[info]   | |   +-ivyModule = Task[sbt.internal.librarymanagement.IvySbt#sbt.internal...
+[info]   | |   | +-ivySbt = Task[sbt.internal.librarymanagement.IvySbt]
+[info]   | |   | | +-Global / credentials = Task[scala.collection.Seq[sbt.librarymana..
+[info]   | |   | | +-ivyConfiguration = Task[sbt.librarymanagement.ivy.IvyConfigurati..
+[info]   | |   | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$Mo..
+[info]   | |   | | | +-crossTarget = target/scala-3.9.0
+[info]   | |   | | | | +-Global / crossPaths = true
+[info]   | |   | | | | +-pluginCrossBuild / sbtBinaryVersion = 1.0
+[info]   | |   | | | | | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | |   | | | | | 
+[info]   | |   | | | | +-Global / sbtPlugin = false
+[info]   | |   | | | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | |   | | | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | |   | | | | +-target = target
+[info]   | |   | | | |   +-baseDirectory = 
+[info]   | |   | | | |     +-thisProject = Project(id project, base: /private/var/fol..
+[info]   | |   | | | |     
+[info]   | |   | | | +-fullResolvers = Task[scala.collection.Seq[sbt.librarymanagemen..
+[info]   | |   | | | | +-bootResolvers = Task[scala.Option[scala.collection.Seq[sbt.l..
+[info]   | |   | | | | | +-Global / appConfiguration = sbt.internal.XMainConfiguratio..
+[info]   | |   | | | | | 
+[info]   | |   | | | | +-Global / buildStructure = Task[sbt.internal.BuildStructure]
+[info]   | |   | | | | +-externalResolvers = Task[scala.collection.Seq[sbt.libraryman..
+[info]   | |   | | | | | +-appResolvers = Some(Vector(FileRepository(local, Patterns(..
+[info]   | |   | | | | | | +-Global / appConfiguration = sbt.internal.XMainConfigurat..
+[info]   | |   | | | | | | +-Global / useJCenter = false
+[info]   | |   | | | | | | 
+[info]   | |   | | | | | +-resolvers = Vector(kettle-tool-repo: file:/Users/bartlomie..
+[info]   | |   | | | | | | +-kettleToolRepo = file:/Users/bartlomiejkozak/IdeaProject..
+[info]   | |   | | | | | | 
+[info]   | |   | | | | | +-Global / useJCenter = false
+[info]   | |   | | | | | 
+[info]   | |   | | | | +-Global / includePluginResolvers = false
+[info]   | |   | | | | +-overrideBuildResolvers = false
+[info]   | |   | | | | | +-Global / appConfiguration = sbt.internal.XMainConfiguratio..
+[info]   | |   | | | | | 
+[info]   | |   | | | | +-projectResolver = Task[sbt.librarymanagement.Resolver]
+[info]   | |   | | | | | +-projectDescriptors = Task[scala.collection.immutable.Map[o..
+[info]   | |   | | | | |   +-Global / buildDependencies = sbt.internal.BuildDependenc..
+[info]   | |   | | | | |   +-projectDescriptors / streams = Task[sbt.std.TaskStreams[..
+[info]   | |   | | | | |   | +-Global / streamsManager = Task[sbt.std.Streams[sbt.int..
+[info]   | |   | | | | |   | 
+[info]   | |   | | | | |   +-Global / settingsData = Task[sbt.internal.util.Settings[..
+[info]   | |   | | | | |   +-thisProjectRef = ProjectRef(file:/private/var/folders/09..
+[info]   | |   | | | | |   
+[info]   | |   | | | | +-Global / sbtPlugin = false
+[info]   | |   | | | | +-Global / sbtResolvers = Vector(public: https://repo1.maven.o..
+[info]   | |   | | | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm..
+[info]   | |   | | | | 
+[info]   | |   | | | +-ivyConfiguration / streams = Task[sbt.std.TaskStreams[sbt.inte..
+[info]   | |   | | | | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal...
+[info]   | |   | | | | 
+[info]   | |   | | | +-ivyPaths = IvyPaths(/private/var/folders/09/pbm5hfrs7nv_rrjgm6..
+[info]   | |   | | | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$..
+[info]   | |   | | | | +-baseDirectory = 
+[info]   | |   | | | |   +-thisProject = Project(id project, base: /private/var/folde..
+[info]   | |   | | | |   
+[info]   | |   | | | +-Global / moduleConfigurations = List()
+[info]   | |   | | | +-otherResolvers = Task[scala.collection.Seq[sbt.librarymanageme..
+[info]   | |   | | | | +-Global / publishTo = Task[scala.Option[sbt.librarymanagement..
+[info]   | |   | | | | 
+[info]   | |   | | | +-update / checksums = Vector(sha1)
+[info]   | |   | | | +-Global / updateOptions = UpdateOptions(
+[info]   circularDependencyLe..
+[info]   | |   | | | 
+[info]   | |   | | +-ivySbt / streams = Task[sbt.std.TaskStreams[sbt.internal.util.In..
+[info]   | |   | |   +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal.ut..
+[info]   | |   | |   
+[info]   | |   | +-moduleSettings = Task[sbt.librarymanagement.ModuleSettings]
+[info]   | |   |   +-allDependencies = Task[scala.collection.Seq[sbt.librarymanagemen..
+[info]   | |   |   | +-externalResolvers = Task[scala.collection.Seq[sbt.librarymanag..
+[info]   | |   |   | | +-appResolvers = Some(Vector(FileRepository(local, Patterns(iv..
+[info]   | |   |   | | | +-Global / appConfiguration = sbt.internal.XMainConfiguratio..
+[info]   | |   |   | | | +-Global / useJCenter = false
+[info]   | |   |   | | | 
+[info]   | |   |   | | +-resolvers = Vector(kettle-tool-repo: file:/Users/bartlomiejk..
+[info]   | |   |   | | | +-kettleToolRepo = file:/Users/bartlomiejkozak/IdeaProjects/..
+[info]   | |   |   | | | 
+[info]   | |   |   | | +-Global / useJCenter = false
+[info]   | |   |   | | 
+[info]   | |   |   | +-libraryDependencies = List(org.scala-lang:scala3-library:3.9.0..
+[info]   | |   |   | | +-Global / autoScalaLibrary = true
+[info]   | |   |   | | +-Global / managedScalaInstance = true
+[info]   | |   |   | | +-Global / sbtPlugin = false
+[info]   | |   |   | | +-Global / scalaHome = None
+[info]   | |   |   | | +-Global / scalaOrganization = org.scala-lang
+[info]   | |   |   | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | |   |   | | 
+[info]   | |   |   | +-Global / managedScalaInstance = true
+[info]   | |   |   | +-pluginCrossBuild / sbtDependency = org.scala-sbt:sbt:1.10.7
+[info]   | |   |   | | +-Global / appConfiguration = sbt.internal.XMainConfiguration$..
+[info]   | |   |   | | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | |   |   | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | |   |   | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | |   |   | | 
+[info]   | |   |   | +-projectDependencies = Task[scala.collection.Seq[sbt.libraryman..
+[info]   | |   |   | | +-Global / buildDependencies = sbt.internal.BuildDependencies@..
+[info]   | |   |   | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | |   |   | | +-Global / settingsData = Task[sbt.internal.util.Settings[sbt...
+[info]   | |   |   | | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm..
+[info]   | |   |   | | 
+[info]   | |   |   | +-Global / sbtPlugin = false
+[info]   | |   |   | +-Global / scalaHome = None
+[info]   | |   |   | +-scalaModuleInfo = Some(ScalaModuleInfo(3.9.0, 3, Vector(), tru..
+[info]   | |   |   | | +-Global / scalaArtifacts = Vector(scala-library, scala-compil..
+[info]   | |   |   | | +-Global / scalaOrganization = org.scala-lang
+[info]   | |   |   | | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | |   |   | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | |   |   | | 
+[info]   | |   |   | +-Global / scalaOrganization = org.scala-lang
+[info]   | |   |   | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | |   |   | +-semanticdbCompilerPlugin = org.scalameta:semanticdb-scalac:4.9.9
+[info]   | |   |   | | +-Global / semanticdbVersion = 4.9.9
+[info]   | |   |   | | 
+[info]   | |   |   | +-Global / semanticdbEnabled = false
+[info]   | |   |   | 
+[info]   | |   |   +-allExcludeDependencies = List()
+[info]   | |   |   | +-Global / excludeDependencies = List()
+[info]   | |   |   | +-Global / isMetaBuild = false
+[info]   | |   |   | +-Global / reresolveSbtArtifacts = true
+[info]   | |   |   | +-Global / sbtDependency = org.scala-sbt:sbt:1.10.7
+[info]   | |   |   | 
+[info]   | |   |   +-Global / conflictManager = ConflictManager(latest-revision, *, *)
+[info]   | |   |   +-Global / defaultConfiguration = Some(compile)
+[info]   | |   |   +-dependencyOverrides = Vector()
+[info]   | |   |   | +-Global / appConfiguration = sbt.internal.XMainConfiguration$Mo..
+[info]   | |   |   | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | |   |   | +-Global / sbtPlugin = false
+[info]   | |   |   | 
+[info]   | |   |   +-ivyConfigurations = List(compile, runtime, test, provided, optio..
+[info]   | |   |   | +-Global / autoCompilerPlugins = true
+[info]   | |   |   | +-Global / internalConfigurationMap = sbt.Defaults$$$Lambda/0x00..
+[info]   | |   |   | +-Global / managedScalaInstance = true
+[info]   | |   |   | +-Global / scalaHome = None
+[info]   | |   |   | +-thisProject = Project(id project, base: /private/var/folders/0..
+[info]   | |   |   | +-Global / useCoursier = true
+[info]   | |   |   | 
+[info]   | |   |   +-Global / ivyValidate = false
+[info]   | |   |   +-Global / ivyXML = 
+[info]   | |   |   +-moduleSettings / streams = Task[sbt.std.TaskStreams[sbt.internal..
+[info]   | |   |   | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal.ut..
+[info]   | |   |   | 
+[info]   | |   |   +-projectID = kettle-sbt-delivery-dataenum-consumer:kettle-sbt-del..
+[info]   | |   |   | +-Global / apiURL = None
+[info]   | |   |   | +-artifacts = List(Artifact(kettle-sbt-delivery-dataenum-consume..
+[info]   | |   |   | | +-Compile / packageBin / artifact = Artifact(kettle-sbt-delive..
+[info]   | |   |   | | | +-Global / artifactClassifier = None
+[info]   | |   |   | | | +-Compile / configuration = compile
+[info]   | |   |   | | | 
+[info]   | |   |   | | +-Global / publishArtifact = true
+[info]   | |   |   | | +-Compile / packageDoc / artifact = Artifact(kettle-sbt-delive..
+[info]   | |   |   | | | +-Zero / packageDoc / artifactClassifier = Some(javadoc)
+[info]   | |   |   | | | +-Compile / configuration = compile
+[info]   | |   |   | | | 
+[info]   | |   |   | | +-Global / publishArtifact = true
+[info]   | |   |   | | +-Compile / packageSrc / artifact = Artifact(kettle-sbt-delive..
+[info]   | |   |   | | | +-Zero / packageSrc / artifactClassifier = Some(sources)
+[info]   | |   |   | | | +-Compile / configuration = compile
+[info]   | |   |   | | | 
+[info]   | |   |   | | +-Global / publishArtifact = true
+[info]   | |   |   | | +-Test / packageBin / artifact = Artifact(kettle-sbt-delivery-..
+[info]   | |   |   | | | +-Global / artifactClassifier = None
+[info]   | |   |   | | | +-Test / configuration = test
+[info]   | |   |   | | | 
+[info]   | |   |   | | +-Zero / Test / publishArtifact = false
+[info]   | |   |   | | +-Test / packageDoc / artifact = Artifact(kettle-sbt-delivery-..
+[info]   | |   |   | | | +-Zero / packageDoc / artifactClassifier = Some(javadoc)
+[info]   | |   |   | | | +-Test / configuration = test
+[info]   | |   |   | | | 
+[info]   | |   |   | | +-Zero / Test / publishArtifact = false
+[info]   | |   |   | | +-Test / packageSrc / artifact = Artifact(kettle-sbt-delivery-..
+[info]   | |   |   | | | +-Zero / packageSrc / artifactClassifier = Some(sources)
+[info]   | |   |   | | | +-Test / configuration = test
+[info]   | |   |   | | | 
+[info]   | |   |   | | +-Zero / Test / publishArtifact = false
+[info]   | |   |   | | +-makePom / artifact = Artifact(kettle-sbt-delivery-dataenum-c..
+[info]   | |   |   | | | +-moduleName = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | | |   +-normalizedName = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | | |     +-name = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | | |     
+[info]   | |   |   | | +-makePom / publishArtifact = true
+[info]   | |   |   | |   +-Global / publishArtifact = true
+[info]   | |   |   | |   +-Global / publishMavenStyle = true
+[info]   | |   |   | |   
+[info]   | |   |   | +-moduleName = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | | +-normalizedName = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | |   +-name = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | |   
+[info]   | |   |   | +-organization = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | | +-normalizedName = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | | | +-name = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | | | 
+[info]   | |   |   | | +-thisProject = Project(id project, base: /private/var/folders..
+[info]   | |   |   | | 
+[info]   | |   |   | +-pluginCrossBuild / sbtBinaryVersion = 1.0
+[info]   | |   |   | | +-Zero / pluginCrossBuild / sbtVersion = 1.10.7
+[info]   | |   |   | | 
+[info]   | |   |   | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | |   |   | +-crossVersion = Binary(, )
+[info]   | |   |   | +-Global / releaseNotesURL = None
+[info]   | |   |   | +-Global / sbtPlugin = false
+[info]   | |   |   | +-Global / version = 0.1.0-SNAPSHOT
+[info]   | |   |   | +-Global / versionScheme = None
+[info]   | |   |   | 
+[info]   | |   |   +-projectInfo = ModuleInfo(kettle-sbt-delivery-dataenum-consumer, ..
+[info]   | |   |   | +-description = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | | +-name = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | | 
+[info]   | |   |   | +-Global / developers = List()
+[info]   | |   |   | +-Global / homepage = None
+[info]   | |   |   | +-Global / licenses = List()
+[info]   | |   |   | +-name = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | +-organizationHomepage = None
+[info]   | |   |   | | +-Global / homepage = None
+[info]   | |   |   | | 
+[info]   | |   |   | +-organizationName = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | | +-organization = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | |   +-normalizedName = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | |   | +-name = kettle-sbt-delivery-dataenum-consumer
+[info]   | |   |   | |   | 
+[info]   | |   |   | |   +-thisProject = Project(id project, base: /private/var/folde..
+[info]   | |   |   | |   
+[info]   | |   |   | +-Global / scmInfo = None
+[info]   | |   |   | +-Global / startYear = None
+[info]   | |   |   | 
+[info]   | |   |   +-scalaModuleInfo = Some(ScalaModuleInfo(3.9.0, 3, Vector(), true,..
+[info]   | |   |     +-Global / scalaArtifacts = Vector(scala-library, scala-compiler..
+[info]   | |   |     +-Global / scalaOrganization = org.scala-lang
+[info]   | |   |     +-ThisBuild / scalaBinaryVersion = 3
+[info]   | |   |     +-ThisBuild / scalaVersion = 3.9.0
+[info]   | |   |     
+[info]   | |   +-Global / libraryDependencySchemes = List()
+[info]   | |   +-Global / publishMavenStyle = true
+[info]   | |   +-Global / sbtPlugin = false
+[info]   | |   +-Global / scalaHome = None
+[info]   | |   +-Global / scalaOrganization = org.scala-lang
+[info]   | |   +-ThisBuild / scalaVersion = 3.9.0
+[info]   | |   +-Global / settingsData = Task[sbt.internal.util.Settings[sbt.Scope]]
+[info]   | |   +-Global / state = Task[sbt.State]
+[info]   | |   +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5hfrs7nv..
+[info]   | |   +-transitiveUpdate = Task[scala.collection.Seq[sbt.librarymanagement.U..
+[info]   | |   | +- = 
+[info]   | |   | +-Global / loadedBuild = sbt.internal.LoadedBuild@7df6d663
+[info]   | |   | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5hfrs7..
+[info]   | |   | 
+[info]   | |   +- = 
+[info]   | |   +-Global / skip = Task[Boolean]
+[info]   | |   +-update / streams = Task[sbt.std.TaskStreams[sbt.internal.util.Init$S..
+[info]   | |   | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal.util.I..
+[info]   | |   | 
+[info]   | |   +-update / unresolvedWarningConfiguration = Task[sbt.librarymanagement..
+[info]   | |   | +-dependencyPositions = Task[scala.collection.immutable.Map[sbt.libr..
+[info]   | |   |   +-dependencyPositions / streams = Task[sbt.std.TaskStreams[sbt.int..
+[info]   | |   |   | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal.ut..
+[info]   | |   |   | 
+[info]   | |   |   +-libraryDependencies = List(org.scala-lang:scala3-library:3.9.0, ..
+[info]   | |   |   | +-Global / autoScalaLibrary = true
+[info]   | |   |   | +-Global / managedScalaInstance = true
+[info]   | |   |   | +-Global / sbtPlugin = false
+[info]   | |   |   | +-Global / scalaHome = None
+[info]   | |   |   | +-Global / scalaOrganization = org.scala-lang
+[info]   | |   |   | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | |   |   | 
+[info]   | |   |   +-Global / state = Task[sbt.State]
+[info]   | |   |   +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5hfr..
+[info]   | |   |   +-updateCacheName = Task[java.lang.String]
+[info]   | |   |     +-Global / crossPaths = true
+[info]   | |   |     +-ThisBuild / scalaBinaryVersion = 3
+[info]   | |   |     
+[info]   | |   +-updateCacheName = Task[java.lang.String]
+[info]   | |   | +-Global / crossPaths = true
+[info]   | |   | +-ThisBuild / scalaBinaryVersion = 3
+[info]   | |   | 
+[info]   | |   +-updateConfiguration = UpdateConfiguration(None, false, Quiet, unknow..
+[info]   | |     +-Global / docArtifactTypes = Vector(doc, docs, javadoc, javadocs)
+[info]   | |     +-Global / ivyLoggingLevel = Quiet
+[info]   | |     +-Global / offline = false
+[info]   | |     +-retrieveConfiguration = None
+[info]   | |     | +-Global / configurationsToRetrieve = None
+[info]   | |     | +-ThisBuild / managedDirectory = lib_managed
+[info]   | |     | +-Global / retrieveManaged = false
+[info]   | |     | +-Global / retrieveManagedSync = false
+[info]   | |     | +-Global / retrievePattern = [type]s/[organisation]/[module]/(scal..
+[info]   | |     | 
+[info]   | |     +-Global / sourceArtifactTypes = Vector(src, source, sources)
+[info]   | |     
+[info]   | +-Compile / unmanagedClasspath = Task[scala.collection.Seq[sbt.internal.ut..
+[info]   |   +-Global / buildDependencies = sbt.internal.BuildDependencies@c1e14f
+[info]   |   +-Compile / configuration = compile
+[info]   |   +-Global / settingsData = Task[sbt.internal.util.Settings[sbt.Scope]]
+[info]   |   +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5hfrs7nv_r..
+[info]   |   +-Compile / unmanagedClasspath / streams = Task[sbt.std.TaskStreams[sbt...
+[info]   |     +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal.util.Ini..
+[info]   |     
+[info]   +-Compile / scalacOptions = Task[scala.collection.Seq[java.lang.String]]
+[info]   | +-Global / autoCompilerPlugins = true
+[info]   | +-Global / buildDependencies = sbt.internal.BuildDependencies@c1e14f
+[info]   | +-Compile / configuration = compile
+[info]   | +-Compile / earlyOutput = ${BASE}/target/scala-3.9.0/early/early.jar
+[info]   | | +-Compile / earlyOutput / artifactPath = target/scala-3.9.0/early/early...
+[info]   | | | +-Compile / configuration = compile
+[info]   | | | +-crossTarget = target/scala-3.9.0
+[info]   | | | 
+[info]   | | +-ThisBuild / fileConverter = sbt.internal.inc.MappedFileConverter@2c30c..
+[info]   | | 
+[info]   | +-ThisBuild / exportPipelining = false
+[info]   | +-ThisBuild / fileConverter = sbt.internal.inc.MappedFileConverter@2c30c81d
+[info]   | +-Global / sbtPlugin = false
+[info]   | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | +-Compile / scalacOptions / streams = Task[sbt.std.TaskStreams[sbt.interna..
+[info]   | | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal.util.Init$..
+[info]   | | 
+[info]   | +-Global / semanticdbEnabled = false
+[info]   | +-Compile / semanticdbOptions = List(-Xsemanticdb, -semanticdb-target, /pr..
+[info]   | | +-Compile / configuration = compile
+[info]   | | +-ThisBuild / scalaVersion = 3.9.0
+[info]   | | +-Compile / semanticdbTargetRoot = target/scala-3.9.0/meta
+[info]   | |   +-Compile / classDirectory = target/scala-3.9.0/classes
+[info]   | |   | +-Compile / configuration = compile
+[info]   | |   | +-crossTarget = target/scala-3.9.0
+[info]   | |   | 
+[info]   | |   +-Compile / configuration = compile
+[info]   | |   +-crossTarget = target/scala-3.9.0
+[info]   | |   +-Global / semanticdbIncludeInJar = false
+[info]   | |   
+[info]   | +-Global / settingsData = Task[sbt.internal.util.Settings[sbt.Scope]]
+[info]   | +-thisProjectRef = ProjectRef(file:/private/var/folders/09/pbm5hfrs7nv_rrj..
+[info]   | +-update = Task[sbt.librarymanagement.UpdateReport]
+[info]   | 
+[info]   +-Global / settingsData = Task[sbt.internal.util.Settings[sbt.Scope]]
+[info]   
+
+
+--- (c) sbt bloopInstall ---
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading settings for project project-build from plugins.sbt...
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/project
+[info] loading settings for project project from build.sbt...
+[info] set current project to kettle-sbt-delivery-dataenum-consumer (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/)
+[info] Kettle: cache hit [runtime] kettle-dataenum-fixture-1.0.jar -> f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.9.0.jar
+[info] Kettle: cache hit [compile] kettle-dataenum-fixture-1.0.jar -> f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.9.0.jar
+[success] Generated .bloop/project-test.json
+[success] Generated .bloop/project.json
+[success] Total time: 6 s, completed Sep 28, 2026, 1:02:41 PM
+
+
+--- (c) Bloop JSON file: project.json ---
+extracted classpath:
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/kettle-cache/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.9.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar
+/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+
+--- (c) sbt inspect tree Compile / bloopGenerate ---
+[info] welcome to sbt 1.10.7 (Homebrew Java 21.0.10)
+[info] loading settings for project project-build from plugins.sbt...
+[info] loading project definition from /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/project
+[info] loading settings for project project from build.sbt...
+[info] set current project to kettle-sbt-delivery-dataenum-consumer (in build file:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-13236467546649555692/project/)
+[info] Compile / bloopGenerate = Task[sbt.Result[scala.Option[java.io.File]]]
+[info]   +-Compile / bloopGenerate / streams = Task[sbt.std.TaskStreams[sbt.internal...
+[info]   | +-Global / streamsManager = Task[sbt.std.Streams[sbt.internal.util.Init$Sc..
+[info]   | 
+[info]   +-Global / bloopGlobalUniqueId = 173279510
+[info]   +-Global / bloopIsMetaBuild = false
+[info]   +-Global / bspEnabled = true
+[info]   +-Compile / configuration = compile
+[info]   +-Compile / productDirectories = Task[scala.collection.Seq[java.io.File]]
+[info]   | +-Compile / classDirectory = target/scala-3.9.0/classes
+[info]   |   +-Compile / configuration = compile
+[info]   |   +-crossTarget = target/scala-3.9.0
+[info]   |   
+[info]   +-Global / settingsData = Task[sbt.internal.util.Settings[sbt.Scope]]
+[info]   +-thisProject = Project(id project, base: /private/var/folders/09/pbm5hfrs7n..
+[info]   
+
+
+BSP-SBT-CONTROL-COMPILE-CLASSPATH: VISIBLE
+BSP-SBT-NATIVE: VISIBLE
+BSP-SBT-NATIVE-OBSERVABLE: show Compile / bspBuildTargetScalacOptionsItem
+BSP-SBT-NATIVE-TREE-REACHES-MANAGEDCLASSPATH: yes
+BSP-SBT-BLOOP: VISIBLE
+BSP-SBT-BLOOP-TREE-REACHES-MANAGEDCLASSPATH: no
