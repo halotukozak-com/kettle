@@ -175,6 +175,34 @@ class KotlinToScala3MapperTest {
         assertEquals(listOf(Scala3TypeRef(PKG, "Baz")), tp.additionalUpperBounds)
     }
 
+    // kotlinc always reorders a multi-bound type parameter's erased bound list so a CLASS bound comes first,
+    // regardless of `where`-clause declaration order; interface bounds keep their relative declaration order
+    // after it. Here the interface bound is declared FIRST and the class bound SECOND -- the class bound must
+    // still end up as `upperBound` (the erasure-driving primary bound), matching real kotlinc, not our
+    // mapper's naive source order.
+    @Test
+    fun `a class bound sorts first regardless of where-clause declaration order, matching kotlinc`() {
+        val classBound = KTypeRef(PKG, "Baz", isInterface = false)
+        val interfaceBound = KTypeRef(PKG, "Bar", isInterface = true)
+        val decl = KClassDecl(
+            PKG,
+            "Box",
+            KDeclKind.CLASS,
+            superClass = ANY_REF,
+            typeParameters = listOf(
+                KTypeParam(
+                    "A",
+                    KVariance.INVARIANT,
+                    upperBounds = listOf(interfaceBound, classBound),
+                ),
+            ),
+        )
+        val unit = mapOne(decl)
+        val tp = unit.classDef!!.typeParams.single()
+        assertEquals(Scala3TypeRef(PKG, "Baz"), tp.upperBound)
+        assertEquals(listOf(Scala3TypeRef(PKG, "Bar")), tp.additionalUpperBounds)
+    }
+
     // A multi-bound where one bound is individually unrepresentable is still refused with the propagated
     // per-bound diagnostic (the per-bound `unrepresentableReason` filter above the intersection build is
     // unchanged).
