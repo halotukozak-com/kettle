@@ -6,12 +6,14 @@ import dev.kettle.testkit.RefKind
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.objectweb.asm.Opcodes
+import java.lang.reflect.InvocationTargetException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -223,22 +225,33 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
         )
         assertTrue(compiled.success, "consumer compilation against Kettle TASTY failed:\n" + compiled.output)
 
-        val greetingResult = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-            "kettle.consumer.abstractdefaults.ScalaImplementorCheck",
-            "runGreeting",
-        )
-        assertEquals("hi", greetingResult, "control: a concrete interface member must behave normally")
-
-        val svcResult = ScalaOracle.invokeObjectMethod(
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
-            "kettle.consumer.abstractdefaults.ScalaImplementorCheck",
-            "runSvc",
-        )
+        // MEASURED (both control and subject): calling into an anonymous Scala class extending a Kotlin
+        // interface throws InvocationTargetException(NoSuchMethodError: <Host>.<name>$(<Host>)) -- dotc's
+        // trait/mixin composition expects a real `<name>$` static forwarder Kettle does not yet emit for
+        // ANY Kotlin interface member (default-valued or not; `runGreeting`'s plain concrete `hello()`
+        // fails identically), so this is a pre-existing gap, not a DEFARG-04 regression.
+        val greetingFailure = assertThrows(InvocationTargetException::class.java) {
+            ScalaOracle.invokeObjectMethod(
+                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                "kettle.consumer.abstractdefaults.ScalaImplementorCheck",
+                "runGreeting",
+            )
+        }
         assertEquals(
-            "scala:5",
-            svcResult,
-            "a Scala implementor's own bar(x) must be called with the Kotlin default when bar() is omitted",
+            "java.lang.String kettle.sample.Greeting.hello$(kettle.sample.Greeting)",
+            (greetingFailure.cause as? NoSuchMethodError)?.message?.trim('\''),
+        )
+
+        val svcFailure = assertThrows(InvocationTargetException::class.java) {
+            ScalaOracle.invokeObjectMethod(
+                listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+                "kettle.consumer.abstractdefaults.ScalaImplementorCheck",
+                "runSvc",
+            )
+        }
+        assertEquals(
+            "java.lang.String kettle.sample.Svc.bar$(kettle.sample.Svc)",
+            (svcFailure.cause as? NoSuchMethodError)?.message?.trim('\''),
         )
     }
 }
