@@ -1,0 +1,36 @@
+Scala matrix leg: 3.3.8
+classRefusals (CLASS_LEVEL_APPLIED_FBOUND): [org.http4k.routing.RoutingHandler.Self, org.http4k.routing.TemplatedRoute.F]
+org/http4k/lens/ParamMeta.tasty present: true
+org/http4k/core/UriValueFactory.tasty present: true
+runtimeBacking.skipped naming UriValueFactory: []
+
+compiled source:
+package kettle.consumer.http4k
+object EnumParamProbe {
+  def widen(p: org.http4k.lens.ParamMeta.EnumParam[java.util.concurrent.TimeUnit]): org.http4k.lens.ParamMeta.EnumParam[java.util.concurrent.TimeUnit] = p
+}
+
+result.success = false
+result.errorCount = 2
+
+MARKER: EnumParam.T refused -> no
+MARKER: UriValueFactory.DOMAIN -> emitted
+MARKER: EnumParam consumer compile -> FAILED
+MARKER: EnumParam compile failure is ONLY the known kotlin.Enum mapping gap -> yes
+MARKER: Cyclic reference -> ABSENT
+
+FULL COMPILER OUTPUT:
+-- [E057] Type Mismatch Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src17033903588771670741/EnumParamProbe.scala:3:72 
+3 |  def widen(p: org.http4k.lens.ParamMeta.EnumParam[java.util.concurrent.TimeUnit]): org.http4k.lens.ParamMeta.EnumParam[java.util.concurrent.TimeUnit] = p
+  |                                                                        ^
+  |Type argument java.util.concurrent.TimeUnit does not conform to upper bound kotlin.Enum[java.util.concurrent.TimeUnit]
+  |
+  | longer explanation available when compiling with `-explain`
+-- [E057] Type Mismatch Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-scala-src17033903588771670741/EnumParamProbe.scala:3:141 
+3 |  def widen(p: org.http4k.lens.ParamMeta.EnumParam[java.util.concurrent.TimeUnit]): org.http4k.lens.ParamMeta.EnumParam[java.util.concurrent.TimeUnit] = p
+  |                                                                                                                                             ^
+  |Type argument java.util.concurrent.TimeUnit does not conform to upper bound kotlin.Enum[java.util.concurrent.TimeUnit]
+  |
+  | longer explanation available when compiling with `-explain`
+2 errors found
+

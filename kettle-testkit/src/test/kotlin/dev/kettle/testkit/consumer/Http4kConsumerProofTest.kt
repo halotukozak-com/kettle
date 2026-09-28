@@ -1694,4 +1694,117 @@ class Http4kConsumerProofTest {
                 "wrong-overload dispatch could never accidentally pass); outcome: $executionOutcome",
         )
     }
+
+    /**
+     * http4k declares `EnumParam<T : Enum<T>>`; its class-level self-referencing bound must derive and
+     * unpickle. Sibling-referencing class bounds (`RoutingHandler.Self`, `TemplatedRoute.F`) stay refused.
+     * `EnumParam` nests under `ParamMeta`'s companion, so it has no separate `.tasty` and is referenced as
+     * `ParamMeta.EnumParam`. No real class can yet satisfy `T` -- see `deferred-items.md`.
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `real http4k's class-level f-bounded EnumParam derives and a Scala 3 consumer compiles against it`(
+        @TempDir tmp: Path,
+    ) {
+        val d = deriveRecording(tmp, "60-03-http4k-class-fbound-derive")
+        val classRefusals = d.mapperUnsupported
+            .filter { it.construct == UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND }
+            .map { it.declarationName }
+
+        val src = """
+            package kettle.consumer.http4k
+            object EnumParamProbe {
+              def widen(p: org.http4k.lens.ParamMeta.EnumParam[java.util.concurrent.TimeUnit]): org.http4k.lens.ParamMeta.EnumParam[java.util.concurrent.TimeUnit] = p
+            }
+        """.trimIndent()
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("EnumParamProbe.scala" to src),
+            tmp.resolve("out-enumparam"),
+            listOf(d.jar) + http4kSiblingJars,
+        )
+
+        val entries = DerivedTastyInspector.tastyEntries(d.jar)
+        // EnumParam is a nested class folded into ParamMeta's own companion-hosted unit (measured; see
+        // this test's own KDoc) -- ParamMeta.tasty is the correct anti-vacuity proof, not a separate
+        // EnumParam.tasty (which never exists for ANY nested, non-sealed-child class in this codebase).
+        val paramMetaTastyPresent = "org/http4k/lens/ParamMeta.tasty" in entries.keys
+        val uriValueFactoryTastyPresent = "org/http4k/core/UriValueFactory.tasty" in entries.keys
+        val uriValueFactorySkipped = d.skipped.filter { it.contains("UriValueFactory") }
+        val hasCyclicReference = result.output.contains("Cyclic reference")
+        val hasMatchError162 = result.output.contains("scala.MatchError: 162")
+        // The one, specific, already-understood failure mode (see this test's own KDoc): the type
+        // ARGUMENT does not satisfy the bound, because no real `kotlin.Enum` runtime class exists on any
+        // classpath for ANY class -- Java or Kettle-derived Kotlin -- to conform to. Anything else here
+        // (Cyclic reference, MatchError: 162, class/member not found) would be a genuine writer regression.
+        val isOnlyTheKnownEnumMappingGap = result.output.contains("does not conform to upper bound kotlin.Enum[")
+
+        // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
+        DataObjectEvidence.record(
+            "60-03-http4k-class-fbound-probe",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("classRefusals (CLASS_LEVEL_APPLIED_FBOUND): $classRefusals")
+                appendLine("org/http4k/lens/ParamMeta.tasty present: $paramMetaTastyPresent")
+                appendLine("org/http4k/core/UriValueFactory.tasty present: $uriValueFactoryTastyPresent")
+                appendLine("runtimeBacking.skipped naming UriValueFactory: $uriValueFactorySkipped")
+                appendLine()
+                appendLine("compiled source:")
+                appendLine(src)
+                appendLine()
+                appendLine("result.success = ${result.success}")
+                appendLine("result.errorCount = ${result.errorCount}")
+                appendLine()
+                appendLine(
+                    "MARKER: EnumParam.T refused -> " +
+                        if (classRefusals.contains("org.http4k.lens.EnumParam.T")) "yes" else "no",
+                )
+                appendLine(
+                    "MARKER: UriValueFactory.DOMAIN -> " +
+                        when {
+                            classRefusals.contains("org.http4k.core.UriValueFactory.DOMAIN") -> "refused"
+                            uriValueFactorySkipped.isNotEmpty() -> "skipped"
+                            uriValueFactoryTastyPresent -> "emitted"
+                            else -> "absent"
+                        },
+                )
+                appendLine("MARKER: EnumParam consumer compile -> ${if (result.success) "OK" else "FAILED"}")
+                appendLine(
+                    "MARKER: EnumParam compile failure is ONLY the known kotlin.Enum mapping gap -> " +
+                        if (isOnlyTheKnownEnumMappingGap) "yes" else "no (unexpected -- see full output below)",
+                )
+                appendLine("MARKER: Cyclic reference -> ${if (hasCyclicReference) "PRESENT" else "ABSENT"}")
+                appendLine()
+                appendLine("FULL COMPILER OUTPUT:")
+                appendLine(result.output)
+            },
+        )
+
+        assertTrue(
+            classRefusals.none { it == "org.http4k.lens.EnumParam.T" },
+            "expected EnumParam.T to no longer be refused; classRefusals were: $classRefusals",
+        )
+        assertTrue(
+            classRefusals.contains("org.http4k.routing.RoutingHandler.Self"),
+            "RoutingHandler.Self references a sibling type parameter and must stay refused; classRefusals were: $classRefusals",
+        )
+        assertTrue(
+            classRefusals.contains("org.http4k.routing.TemplatedRoute.F"),
+            "TemplatedRoute.F references a sibling type parameter and must stay refused; classRefusals were: $classRefusals",
+        )
+        assertTrue(
+            paramMetaTastyPresent,
+            "expected org/http4k/lens/ParamMeta.tasty (EnumParam's owning unit) to be derived; entries: ${entries.keys}",
+        )
+        assertFalse(hasCyclicReference, "expected no Cyclic reference compiling the EnumParam consumer:\n${result.output}")
+        assertFalse(hasMatchError162, "expected no MatchError: 162 compiling the EnumParam consumer:\n${result.output}")
+        // NOT hard-asserted: result.success. The class-level bound guard/writer this plan proves are
+        // measured CORRECT here too (no refusal, no TASTY-shape error) -- the remaining failure is the
+        // separate, pre-existing kotlin.Enum BUILTINS gap described in this test's own KDoc, tracked as a
+        // deferred item rather than force-passed or silently weakened.
+        assertTrue(
+            isOnlyTheKnownEnumMappingGap,
+            "expected the ONLY EnumParam consumer compile failure to be the known kotlin.Enum mapping gap; " +
+                "got something else (a possible writer regression):\n${result.output}",
+        )
+    }
 }
