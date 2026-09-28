@@ -35,6 +35,12 @@ class DefaultArgumentMappingTest {
         return mapModule(KModule(listOf(file)))
     }
 
+    private fun mapAbstractHolder(fn: KFunctionDecl, kind: KDeclKind, holderName: String): MappedModule {
+        val holder = KClassDecl(PKG, holderName, kind, functions = listOf(fn), isAbstract = true)
+        val file = KFileDecl(PKG, "$holderName.kt", classes = listOf(holder))
+        return mapModule(KModule(listOf(file)))
+    }
+
     private fun MappedModule.methods(): List<Scala3DefDef> = units
         .single()
         .unit.classDef!!
@@ -179,7 +185,7 @@ class DefaultArgumentMappingTest {
     }
 
     @Test
-    fun `abstract members, extension functions and contextual functions still get no overload at all`() {
+    fun `class-member extension functions still get no overload at all`() {
         // Pins the still-excluded sub-case: a class-member extension function (mapHolder's own
         // jvmOwnerIsStatic = false shape), not the top-level/file-facade shape the test below covers. The
         // gate is `receiverParam == null || jvmOwnerIsStatic`; for this shape both operands are false, so
@@ -197,6 +203,77 @@ class DefaultArgumentMappingTest {
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         assertEquals(1, result.methods().count { it.name == "ext" })
+    }
+
+    @Test
+    fun `an interface member with a default parameter gets a deferred full-arity def plus a concrete reduced-arity overload`() {
+        val result = mapAbstractHolder(
+            KFunctionDecl(
+                "bar",
+                STRING_REF,
+                valueParameters = listOf(KValueParam("x", INT_REF, hasDefault = true)),
+                isAbstract = true,
+            ),
+            KDeclKind.INTERFACE,
+            holderName = "Svc",
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.methods().filter { it.name == "bar" }
+        assertEquals(
+            listOf(listOf("x"), emptyList()),
+            overloads.map { m -> m.params.map { it.name } },
+        )
+        val full = overloads.single { it.params.map { p -> p.name } == listOf("x") }
+        assertTrue(full.isAbstract, "the full-arity def must stay deferred")
+        assertEquals(null, full.defaultForward)
+        val reduced = overloads.single { it.params.isEmpty() }
+        assertTrue(!reduced.isAbstract, "the reduced-arity def must be concrete")
+        assertEquals(1, reduced.defaultForward?.mask)
+        assertEquals(listOf("x"), reduced.defaultForward?.droppedParams?.map { it.name })
+    }
+
+    @Test
+    fun `an abstract-class member with a default parameter behaves the same as an interface member`() {
+        val result = mapAbstractHolder(
+            KFunctionDecl(
+                "baz",
+                INT_REF,
+                valueParameters = listOf(KValueParam("x", INT_REF, hasDefault = true)),
+                isAbstract = true,
+            ),
+            KDeclKind.CLASS,
+            holderName = "Base",
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val overloads = result.methods().filter { it.name == "baz" }
+        assertEquals(
+            listOf(listOf("x"), emptyList()),
+            overloads.map { m -> m.params.map { it.name } },
+        )
+        val full = overloads.single { it.params.map { p -> p.name } == listOf("x") }
+        assertTrue(full.isAbstract, "the full-arity def must stay deferred")
+        assertEquals(null, full.defaultForward)
+        val reduced = overloads.single { it.params.isEmpty() }
+        assertTrue(!reduced.isAbstract, "the reduced-arity def must be concrete")
+        assertEquals(1, reduced.defaultForward?.mask)
+        assertEquals(listOf("x"), reduced.defaultForward?.droppedParams?.map { it.name })
+    }
+
+    @Test
+    fun `an abstract member with a context parameter still gets exactly one def`() {
+        val result = mapAbstractHolder(
+            KFunctionDecl(
+                "ctxDefault",
+                INT_REF,
+                valueParameters = listOf(KValueParam("x", INT_REF, hasDefault = true)),
+                contextParameters = listOf(KValueParam("ctx", MARKER_REF)),
+                isAbstract = true,
+            ),
+            KDeclKind.INTERFACE,
+            holderName = "CtxSvc",
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        assertEquals(1, result.methods().count { it.name == "ctxDefault" })
     }
 
     @Test
