@@ -338,6 +338,44 @@ val arrowGlueFixtureElements =
     }
 artifacts.add(arrowGlueFixtureElements.name, arrowGlueFixtureJar)
 
+// Phase 57 / 57-03 (DELIVER-02): the ZINC-BUMP fixture. Two PARALLEL plain-kotlinc source sets, same
+// package (kettle.zincbump), built into two SEPARATE jars -- V1 and V2 differ in exactly one class
+// (Greeting), letting the Zinc recompile-set probe publish them as com.example:kettle-zincbump-fixture:1.0
+// and :1.1.
+val zincBumpFixtureV1: SourceSet = sourceSets.create("zincBumpFixtureV1")
+
+val zincBumpFixtureV1Jar =
+    tasks.register<Jar>("zincBumpFixtureV1Jar") {
+        group = "build"
+        description = "Packages the zinc-bump fixture (kettle.zincbump.*), version 1 (before the bump)."
+        archiveClassifier.set("zinc-bump-fixture-v1")
+        from(zincBumpFixtureV1.output)
+    }
+
+val zincBumpFixtureV1Elements =
+    configurations.create("zincBumpFixtureV1Elements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(zincBumpFixtureV1Elements.name, zincBumpFixtureV1Jar)
+
+val zincBumpFixtureV2: SourceSet = sourceSets.create("zincBumpFixtureV2")
+
+val zincBumpFixtureV2Jar =
+    tasks.register<Jar>("zincBumpFixtureV2Jar") {
+        group = "build"
+        description = "Packages the zinc-bump fixture (kettle.zincbump.*), version 2 (after the bump)."
+        archiveClassifier.set("zinc-bump-fixture-v2")
+        from(zincBumpFixtureV2.output)
+    }
+
+val zincBumpFixtureV2Elements =
+    configurations.create("zincBumpFixtureV2Elements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(zincBumpFixtureV2Elements.name, zincBumpFixtureV2Jar)
+
 // Phase 24 / 24-04 (CVALID-02, the version-skew slice): an eighth, PARALLEL plain-kotlinc library (package
 // kettle.skew, distinct from every prior fixture package). ONE source set, compiled to a jar TWICE:
 //  * skewFixtureJar        -- the ordinary pinned Kotlin Gradle Plugin build (kotlinc == kettleKotlinVersion, @Metadata
@@ -752,6 +790,8 @@ dependencies {
     // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO dev.kettle here.
     "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:2.2.3")
     "arrowGlueFixtureImplementation"(kotlin("stdlib"))
+    "zincBumpFixtureV1Implementation"(kotlin("stdlib"))
+    "zincBumpFixtureV2Implementation"(kotlin("stdlib"))
 }
 
 tasks.test {

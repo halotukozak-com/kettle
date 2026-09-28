@@ -113,6 +113,23 @@ val arrowGlueFixture =
         isTransitive = false
     }
 
+// Phase 57 / 57-03 (DELIVER-02): two resolvable, non-transitive configurations pointing at
+// kettle-testkit's zincBumpFixtureV1Elements/zincBumpFixtureV2Elements -- the two plain-kotlinc jars
+// (package kettle.zincbump, differing in exactly one class) the Zinc recompile-set probe publishes as
+// com.example:kettle-zincbump-fixture:1.0 and :1.1.
+val zincBumpFixtureV1 =
+    configurations.create("zincBumpFixtureV1") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+val zincBumpFixtureV2 =
+    configurations.create("zincBumpFixtureV2") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
 dependencies {
     // compileOnly, NOT implementation: the Kotlin Gradle Plugin supplies these classes in any project that
     // applies it. Keeping them off this plugin's own runtime classpath is also what makes GradleRunner's
@@ -140,6 +157,9 @@ dependencies {
     add("kotlinStdlibProbe", "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
 
     add("arrowGlueFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "arrowGlueFixtureElements")))
+
+    add("zincBumpFixtureV1", project(mapOf("path" to ":kettle-testkit", "configuration" to "zincBumpFixtureV1Elements")))
+    add("zincBumpFixtureV2", project(mapOf("path" to ":kettle-testkit", "configuration" to "zincBumpFixtureV2Elements")))
 }
 
 // 03-10's functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
@@ -271,6 +291,8 @@ tasks.test {
     inputs.files(consumerFixture).withPropertyName("consumerFixtureJar")
     inputs.files(kotlinStdlibProbe).withPropertyName("kotlinStdlibProbeJar")
     inputs.files(arrowGlueFixture).withPropertyName("arrowGlueFixtureJar")
+    inputs.files(zincBumpFixtureV1).withPropertyName("zincBumpFixtureV1Jar")
+    inputs.files(zincBumpFixtureV2).withPropertyName("zincBumpFixtureV2Jar")
     // Captured at configuration time as FileCollections: a CommandLineArgumentProvider is part of the task
     // state the configuration cache serializes, and reading script-level vals from inside it drags the
     // build-script object along (and a raw Configuration is itself unserializable). Every `.asPath` below
@@ -280,6 +302,8 @@ tasks.test {
     val consumerFixtureFiles = files(consumerFixture)
     val kotlinStdlibProbeFiles = files(kotlinStdlibProbe)
     val arrowGlueFixtureFiles = files(arrowGlueFixture)
+    val zincBumpFixtureV1Files = files(zincBumpFixtureV1)
+    val zincBumpFixtureV2Files = files(zincBumpFixtureV2)
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -296,6 +320,12 @@ tasks.test {
     )
     jvmArgumentProviders.add(
         CommandLineArgumentProvider { listOf("-Dkettle.arrowGlueFixture.jar=${arrowGlueFixtureFiles.asPath}") },
+    )
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider { listOf("-Dkettle.zincBumpFixtureV1.jar=${zincBumpFixtureV1Files.asPath}") },
+    )
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider { listOf("-Dkettle.zincBumpFixtureV2.jar=${zincBumpFixtureV2Files.asPath}") },
     )
     testLogging {
         events("passed", "failed", "skipped")
