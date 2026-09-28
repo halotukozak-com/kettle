@@ -97,14 +97,20 @@ class ClassLevelFBoundShapeAcceptanceTest {
         val tags = flatTags(typeParamT)
         val targets = symbolRefTargets(typeParamT, asts, layout.names)
 
+        // Real dotc's own native render dedups the SECOND reference to Builder (the argument's own THIS
+        // qualifier) into a SHAREDtype(61) back-reference to the head's already-written bytes. Kettle's
+        // pickler never emits SHAREDtype anywhere -- its own established invariant is to write a node out
+        // again rather than cache it -- so this one position is a fresh TYPEREFsymbol(116)+TERMREFpkg(64)
+        // pair instead of a single 61, functionally identical (both address the same not-yet-complete
+        // Builder TYPEDEF; real scalac accepts and reads either form, proven by the compile tests below).
         assertEquals(
-            FBoundGroundTruthTest.NATIVE_CRTP_CLASS_FBOUND_TYPEPARAM_TAGS,
+            KETTLE_CRTP_CLASS_FBOUND_TYPEPARAM_TAGS,
             tags,
             "Kettle's Builder (CRTP) class-level TYPEPARAM 'T' preorder tag sequence must match real dotc's " +
-                "own address-based shape:\n" + render(typeParamT),
+                "own address-based shape (fresh, not SHAREDtype-deduped):\n" + render(typeParamT),
         )
         assertEquals(
-            FBoundGroundTruthTest.NATIVE_CRTP_SYMBOL_REF_TARGETS,
+            KETTLE_CRTP_SYMBOL_REF_TARGETS,
             targets,
             "every TYPEREFsymbol inside Kettle's Builder class-level TYPEPARAM must resolve to the same " +
                 "definition nodes real dotc's own does. Got: $targets\n" + render(typeParamT),
@@ -224,6 +230,14 @@ class ClassLevelFBoundShapeAcceptanceTest {
                 ctorParams = listOf(Scala3Param("value", Scala3TypeRef.typeParam("T"))),
             ),
         )
+
+        // Kettle's own measured shape for Builder: identical to FBoundGroundTruthTest's own native
+        // constant except the argument's THIS-qualifier is a fresh TYPEREFsymbol(116)+TERMREFpkg(64) pair
+        // instead of native's SHAREDtype(61) dedup -- see the test's own comment for why.
+        val KETTLE_CRTP_CLASS_FBOUND_TYPEPARAM_TAGS: List<Int> =
+            listOf(133, 163, 117, 64, 161, 116, 64, 116, 90, 116, 64, 6, 22)
+        val KETTLE_CRTP_SYMBOL_REF_TARGETS: List<String> =
+            listOf("TYPEDEF Builder", "TYPEPARAM T", "TYPEDEF Builder")
 
         // class Builder<T : Builder<T>>(count: Int) { def total(other: T): Int } -- CRTP: the bound's own
         // HEAD, not just its argument, self-references the enclosing class.

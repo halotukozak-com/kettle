@@ -1,0 +1,66 @@
+Phase 60 Plan 02 -- golden-byte-movement audit, TYPEREFsymbol writer for class-level self-referencing
+bounds.
+
+Command: ./gradlew :kettle-tasty-emitter:test --rerun-tasks
+HEAD sha (before this task's own commit): 42039372
+Leg: 3.9.0 (default)
+
+BUILD SUCCESSFUL
+
+Counts (read from the real JUnit XML under kettle-tasty-emitter/build/test-results/test/):
+
+| Metric        | 60-01 baseline | 60-02 post-fix | Delta |
+|----------------|----------------|----------------|-------|
+| test classes  | 65             | 65             | 0     |
+| tests         | 551            | 558            | +7    |
+| failures      | 0              | 0              | 0     |
+| errors        | 0              | 0              | 0     |
+| skipped       | 0              | 0              | 0     |
+
+Every non-zero delta is attributed by name:
+- FBoundGroundTruthTest: 2 -> 5 tests (+3) -- 60-01's own ground-truth extension (CRTP Builder measurement,
+  ctor-copy measurement, execution probe); zero 60-02 involvement.
+- ClassLevelFBoundShapeAcceptanceTest (renamed from the 1-test A1ClassLevelFBoundShapeAcceptanceTest pin):
+  1 -> 5 tests (+4) -- this plan's own Task 1 RED test, now GREEN.
+- 3 + 4 = 7, matching the top-line delta exactly. No other class's test count moved.
+
+Per-class lines for the same golden list the 60-01 baseline recorded:
+  Scala3TreePicklerTest: tests="65" failures="0" errors="0"                        (unchanged)
+  AppliedGenericShapeAcceptanceTest: tests="4" failures="0" errors="0"              (unchanged)
+  IntersectionBoundShapeAcceptanceTest: tests="4" failures="0" errors="0"           (unchanged)
+  IntersectionBoundGroundTruthTest: tests="8" failures="0" errors="0"               (unchanged)
+  ClassLevelFBoundShapeAcceptanceTest: tests="5" failures="0" errors="0"            (was A1..., 1 test)
+  FBoundGroundTruthTest: tests="5" failures="0" errors="0"                         (was 2, 60-01's own work)
+  EnclosingClassTypeParamBoundShapeAcceptanceTest: tests="3" failures="0" errors="0" (unchanged)
+  AbstractFlagGroundTruthTest: tests="13" failures="0" errors="0"                   (unchanged)
+  ArrowShapeGroundTruthTest: tests="4" failures="0" errors="0"                      (unchanged)
+  AuxConstructorGroundTruthTest: tests="6" failures="0" errors="0"                  (unchanged)
+  CaseClassGroundTruthTest: tests="8" failures="0" errors="0"                       (unchanged)
+  ContextParameterGroundTruthTest: tests="5" failures="0" errors="0"                (unchanged)
+  EnumGroundTruthTest: tests="7" failures="0" errors="0"                            (unchanged)
+  ExtensionGroundTruthTest: tests="9" failures="0" errors="0"                       (unchanged)
+  InnerClassGroundTruthTest: tests="4" failures="0" errors="0"                      (unchanged)
+  MutablePropertyGroundTruthTest: tests="2" failures="0" errors="0"                 (unchanged)
+  Row27GroundTruthTest: tests="3" failures="0" errors="0"                           (unchanged)
+  Scala3ShapeGroundTruthTest: tests="9" failures="0" errors="0"                     (unchanged)
+  SealedGroundTruthTest: tests="6" failures="0" errors="0"                          (unchanged)
+  TastyGroundTruthTest: tests="4" failures="0" errors="0"                           (unchanged)
+  TrailingUsingClauseGroundTruthTest: tests="2" failures="0" errors="0"             (unchanged)
+  TypeAliasGroundTruthTest: tests="3" failures="0" errors="0"                       (unchanged)
+  ValueClassGroundTruthTest: tests="4" failures="0" errors="0"                      (unchanged)
+
+`git diff --stat 78073d0d19b2893dfa7bf5f012da0061da17b1b5..HEAD -- '*/src/test/resources' '*golden*'`:
+(empty -- no golden/resource files touched by any Phase 60 commit so far)
+
+Cross-checks:
+- `Scala3TreePicklerTest` (GOLDEN_BOX_ASTS / GOLDEN_GENERIC_CTOR_ASTS and every other pinned byte-array
+  assertion): 65/65 green, byte-identical, on the default leg.
+- `EnclosingClassTypeParamBoundShapeAcceptanceTest`: 3/3 green (the already-fixed LENS-01 shape, unaffected).
+- `-PscalaTestVersion=3.3.8` leg: `ClassLevelFBoundShapeAcceptanceTest`, `FBoundGroundTruthTest`,
+  `Scala3TreePicklerTest`, `EnclosingClassTypeParamBoundShapeAcceptanceTest` all green (BUILD SUCCESSFUL).
+- `kettle-mapper:EnclosingClassTypeParamBoundRefusalTest`: 10/10 green (the `primaryConstructor` owner=null
+  asymmetry stays load-bearing -- a dangling CLASS-level bound still throws).
+- `kettle-consumer:PerUnitEmissionRobustnessTest`: 4/4 green (per-unit isolation over the dangling
+  type-parameter-id fixture is unaffected).
+
+GOLDEN-MOVEMENT: none

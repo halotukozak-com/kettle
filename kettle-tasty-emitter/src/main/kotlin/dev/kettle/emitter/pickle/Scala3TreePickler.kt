@@ -37,6 +37,10 @@ import dotty.tools.tasty.TastyFormat
  * needs. A non-generic class or method emits byte-for-byte the same output as if this machinery didn't
  * exist.
  *
+ * A third, narrower exception: [classLevelTypeParam] writes a class-level bound that references itself
+ * (or the owning class) as `TYPEREFsymbol` addresses into its own `TYPEPARAM`/`TYPEDEF`, because the
+ * by-name form cycles real dotc's unpickler while it is still completing that very symbol.
+ *
  * Objects, companion pairs and the `$package` facade are supported the same way, but the encoding is
  * derived rather than byte-measured — proven by `ObjectShapeAcceptanceTest`'s real-scalac round trip.
  *
@@ -98,10 +102,14 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     private fun pickleClass(cls: Scala3ClassDef): Picked {
         val nameRef = names.utf8(cls.simpleName)
+        // A scope for this class's own TYPEDEF/TYPEPARAM labels, so a self-referencing class-level bound
+        // (Sorter<T : Comparable<T>>, Builder<T : Builder<T>>) can address them -- see classLevelTypeParam.
+        val scopeId = patchScopeCounter++
+        val classLabel = "class$scopeId"
         // Evaluated top to bottom on purpose, matching real scalac's TEMPLATE child order: case-accessor
         // PARAMs precede the parents, which precede the primary constructor DEFDEF, which precedes the
         // remaining members.
-        val typeParams = cls.typeParams.map { classLevelTypeParam(it, cls) }
+        val typeParams = cls.typeParams.map { classLevelTypeParam(it, cls, classLabel, "$classLabel:${it.name}") }
         val caseAccessors = cls.caseAccessors.map { caseAccessor(it, cls) }
         val parents = pickleParents(cls)
         val constructor = primaryConstructor(cls)
@@ -116,7 +124,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val template = lengthFramedPicked(
             TastyFormat.TEMPLATE(),
             concatPicked(
-                listOf(plain(concat(typeParams)), plain(concat(caseAccessors)), plain(parents), constructor) +
+                listOf(concatPicked(typeParams), plain(concat(caseAccessors)), plain(parents), constructor) +
                     members,
             ),
         )
@@ -135,10 +143,13 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             if (cls.isAbstract) it.writeByte(TastyFormat.ABSTRACT())
         }
         val annotations = concat(cls.annotations.map { annotation(it, cls) })
-        return lengthFramedPicked(
+        val typedef = lengthFramedPicked(
             TastyFormat.TYPEDEF(),
             concatPicked(listOf(plain(buffer { it.writeNat(nameRef) }), template, plain(flags), plain(annotations))),
         )
+        // Labelled at its own tag byte so a self-referencing class-level bound's TYPEREFsymbol prefix
+        // (classSymbolRef) can address this class's own not-yet-complete TYPEDEF.
+        return typedef.copy(labels = typedef.labels + (classLabel to 0))
     }
 
     /**
@@ -984,26 +995,116 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * and upper bounds. Computing `bounds` as a `val` before the name buffer would intern the bounds
      * first and shift every later index; the name ref is captured into its own `val` up front so it is
      * guaranteed to intern first regardless of how the rest of this function is edited later.
+     *
+     * A self-referencing bound (`Sorter<T : Comparable<T>>`, `Builder<T : Builder<T>>`) routes through
+     * [selfBoundType] instead of the plain [typeRef]/[upperBoundTree] chain: the by-name form needs this
+     * class's own symbol fully resolved while still completing its own bound, which cycles real dotc's
+     * unpickler ([E046]). [selfLabel] labels this node's own start so a sibling self-reference can address
+     * it; [classLabel] is this class's own TYPEDEF label, already set by [pickleClass].
      */
-    private fun classLevelTypeParam(param: Scala3TypeParam, owner: Scala3ClassDef): ByteArray {
+    private fun classLevelTypeParam(
+        param: Scala3TypeParam,
+        owner: Scala3ClassDef,
+        classLabel: String,
+        selfLabel: String,
+    ): Picked {
         val nameRef = names.utf8(param.name)
-        val bounds = lengthFramed(
-            TastyFormat.TYPEBOUNDS(),
-            typeRef(param.lowerBound, owner, semantic = true) + upperBoundTree(param, owner, semantic = true),
-        )
-        val flags = buffer {
-            it.writeByte(TastyFormat.PRIVATE())
-            it.writeByte(TastyFormat.LOCAL())
-            when (param.variance) {
-                Scala3Variance.COVARIANT -> it.writeByte(TastyFormat.COVARIANT())
-                Scala3Variance.CONTRAVARIANT -> it.writeByte(TastyFormat.CONTRAVARIANT())
-                Scala3Variance.INVARIANT -> Unit // invariance is the ABSENCE of a flag
+        val node = if (!boundReferencesSelf(param, owner)) {
+            plain(
+                lengthFramed(
+                    TastyFormat.TYPEPARAM(),
+                    buffer { it.writeNat(nameRef) } +
+                        lengthFramed(
+                            TastyFormat.TYPEBOUNDS(),
+                            typeRef(param.lowerBound, owner, semantic = true) +
+                                upperBoundTree(param, owner, semantic = true),
+                        ) +
+                        classLevelTypeParamFlags(param),
+                ),
+            )
+        } else {
+            require(param.additionalUpperBounds.isEmpty()) {
+                "a self-referencing class-level bound with several upper bounds has no measured TASTY form"
             }
+            val bounds = lengthFramedPicked(
+                TastyFormat.TYPEBOUNDS(),
+                concatPicked(
+                    listOf(
+                        plain(typeRef(param.lowerBound, owner, semantic = true)),
+                        selfBoundType(param.upperBound, param.name, owner, classLabel, selfLabel),
+                    ),
+                ),
+            )
+            lengthFramedPicked(
+                TastyFormat.TYPEPARAM(),
+                concatPicked(
+                    listOf(plain(buffer { it.writeNat(nameRef) }), bounds, plain(classLevelTypeParamFlags(param))),
+                ),
+            )
         }
-        return lengthFramed(
-            TastyFormat.TYPEPARAM(),
-            buffer { it.writeNat(nameRef) } + bounds + flags,
-        )
+        return node.copy(labels = node.labels + (selfLabel to 0))
+    }
+
+    /** The `PRIVATE LOCAL [COVARIANT|CONTRAVARIANT]` flag set every class-level `TYPEPARAM` carries. */
+    private fun classLevelTypeParamFlags(param: Scala3TypeParam): ByteArray = buffer {
+        it.writeByte(TastyFormat.PRIVATE())
+        it.writeByte(TastyFormat.LOCAL())
+        when (param.variance) {
+            Scala3Variance.COVARIANT -> it.writeByte(TastyFormat.COVARIANT())
+            Scala3Variance.CONTRAVARIANT -> it.writeByte(TastyFormat.CONTRAVARIANT())
+            Scala3Variance.INVARIANT -> Unit // invariance is the ABSENCE of a flag
+        }
+    }
+
+    /**
+     * True when [param]'s own bound (or an additional bound) self-references [param] itself, or names
+     * [owner] directly (the CRTP head-position shape, `Builder<T : Builder<T>>`) — the two class-level
+     * shapes real dotc requires an address-based `TYPEREFsymbol` for.
+     */
+    private fun boundReferencesSelf(param: Scala3TypeParam, owner: Scala3ClassDef): Boolean {
+        fun refs(ref: Scala3TypeRef): Boolean =
+            (ref.isTypeParamRef && ref.simpleName == param.name) ||
+                namesOwnerClass(ref, owner) ||
+                ref.typeArguments.any { refs(it) }
+        return refs(param.upperBound) || param.additionalUpperBounds.any { refs(it) }
+    }
+
+    /** True when [ref] names [owner] itself — same package, simple name and owner qualifier. */
+    private fun namesOwnerClass(ref: Scala3TypeRef, owner: Scala3ClassDef): Boolean =
+        !ref.isTypeParamRef && ref.packageName == owner.packageName && ref.simpleName == owner.simpleName &&
+            ref.owner == owner.owner
+
+    /**
+     * [typeRef]'s `Picked` twin for a self-referencing class-level bound: a plain reference stays by-name,
+     * but a reference to [selfName] (the type parameter being defined) or to [owner] itself becomes an
+     * address-based [TastyFormat.TYPEREFsymbol]. Recurses into an applied type's own head and arguments so
+     * both `Comparable<T>` (argument self-reference) and `Builder<T>` (head self-reference) resolve.
+     */
+    private fun selfBoundType(
+        ref: Scala3TypeRef,
+        selfName: String,
+        owner: Scala3ClassDef,
+        classLabel: String,
+        selfLabel: String,
+    ): Picked {
+        if (ref.isTypeParamRef && ref.simpleName == selfName) {
+            return classTypeParamSymbolRef(owner, classLabel, selfLabel)
+        }
+        if (ref.isApplied) {
+            requireSupportedReference(ref)
+            val head = ref.copy(typeArguments = emptyList())
+            return lengthFramedPicked(
+                SEMANTIC_APPLIED_TYPE_TAG,
+                concatPicked(
+                    listOf(selfBoundType(head, selfName, owner, classLabel, selfLabel)) +
+                        ref.typeArguments.map { selfBoundType(it, selfName, owner, classLabel, selfLabel) },
+                ),
+            )
+        }
+        if (namesOwnerClass(ref, owner)) {
+            return classSymbolRef(owner, classLabel)
+        }
+        return plain(typeRef(ref, owner, semantic = true))
     }
 
     /**
@@ -1111,13 +1212,9 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val enclosing = requireNotNull(owner) {
             "type-parameter reference '${ref.simpleName}' has no enclosing class to qualify it"
         }
-        // 08-07: the enclosing qualifier is no longer hardcoded to a package-rooted TYPEREF/TERMREFpkg
-        // pair -- a NESTED enclosing class (Either.Left) has no top-level arrow.core.Left to qualify
-        // against. Routed through the EXISTING typeRef()/ownerReference() writers instead: for a top-level
-        // enclosing class this produces byte-IDENTICAL output to the old hardcoded form (proven by
-        // GOLDEN_BOX_ASTS staying unchanged); for a nested enclosing class it produces
-        // `TYPEREF A -> THIS -> TYPEREF Left -> THIS -> TYPEREF Either$ -> TERMREFpkg arrow.core`, using
-        // only tags already written elsewhere in this file (see the <interfaces> note this implements).
+        // The enclosing qualifier routes through the EXISTING typeRef()/ownerReference() writers rather
+        // than a hardcoded package-rooted pair, so a NESTED enclosing class (Either.Left) resolves too:
+        // `TYPEREF A -> THIS -> TYPEREF Left -> THIS -> TYPEREF Either$ -> TERMREFpkg arrow.core`.
         val enclosingRef = if (enclosing.owner != null) {
             Scala3TypeRef("", enclosing.simpleName, owner = enclosing.owner)
         } else {
@@ -1208,11 +1305,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         }
     }
 
-    // ---- method-owned type-parameter self-reference --------------------------------------
-    //
-    // See defDef()'s own KDoc for why this exists. Everything below is used ONLY by defDef() and is
-    // fully resolved before it returns a plain ByteArray -- no other function in this file, and no
-    // caller of defDef(), ever sees a Picked or a Patch.
+    // ---- address-based self-references ----
 
     /**
      * A pending address write: at [placeholderOffset] (relative to whatever [Picked] this patch is
@@ -1412,6 +1505,41 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val placeholderOffset = identPrefix.size + refTag.size
         val bytes = identPrefix + refTag + addrPlaceholder()
         return Picked(bytes, patches = listOf(Patch(placeholderOffset, label)))
+    }
+
+    /**
+     * `TYPEREFsymbol(<address of [owner]'s own TYPEDEF>) -> qual_Type` — an address-based reference to a
+     * class's own not-yet-complete symbol, qualified by nothing but its enclosing package or module. This
+     * is the CRTP bound-HEAD shape (`Builder<T : Builder<T>>`'s own `Builder`): real dotc needs no `THIS`
+     * indirection here, unlike [classTypeParamSymbolRef]'s own argument-position prefix.
+     */
+    private fun classSymbolRef(owner: Scala3ClassDef, classLabel: String): Picked {
+        val refTag = buffer { it.writeByte(TastyFormat.TYPEREFsymbol()) }
+        val placeholderOffset = refTag.size
+        val ownerQualifier = owner.owner
+        val qual = if (ownerQualifier != null) {
+            ownerReference(ownerQualifier)
+        } else {
+            buffer {
+                it.writeByte(TastyFormat.TERMREFpkg())
+                it.writeNat(names.qualified(owner.packageName))
+            }
+        }
+        return Picked(refTag + addrPlaceholder() + qual, patches = listOf(Patch(placeholderOffset, classLabel)))
+    }
+
+    /**
+     * `TYPEREFsymbol(<address of the TYPEPARAM labelled [selfLabel]>) -> THIS -> classSymbolRef` — the
+     * argument-position self-reference shape (`Comparable<T>`'s inner `T`, or `Builder<T>`'s own `T`): an
+     * address to the type parameter's own symbol, prefixed by the enclosing class reached through [owner]'s
+     * own not-yet-complete symbol. Matches real dotc's measured `TYPEREFsymbol -> THIS -> TYPEREFsymbol ->
+     * TERMREFpkg` shape.
+     */
+    private fun classTypeParamSymbolRef(owner: Scala3ClassDef, classLabel: String, selfLabel: String): Picked {
+        val refTag = buffer { it.writeByte(TastyFormat.TYPEREFsymbol()) }
+        val selfRef = Picked(refTag + addrPlaceholder(), patches = listOf(Patch(refTag.size, selfLabel)))
+        val thisTag = plain(buffer { it.writeByte(TastyFormat.THIS()) })
+        return concatPicked(listOf(selfRef, thisTag, classSymbolRef(owner, classLabel)))
     }
 
     // ---- buffer plumbing (same idiom as ClassPickler) --------------------------------
