@@ -11,8 +11,8 @@ stress test against Arrow, made the Scala/Kotlin version matrix configurable, an
 requirements, finished default argument values, added new constructs (`typealias`, interface delegation, `inner class`,
 complex type bounds), shipped value-class / unsigned pass-through, and resolved the generic-constructor
 type-inference gap — with two genuinely hard sub-cases (BOUNDS-01/BOUNDS-02) formally deferred to v2 rather
-than forced. **v1.2** added a third TASTY-generation path: a consumer points Kettle at an already-published,
-*plain* Kotlin jar (`.class` + `kotlin-metadata-jvm`, no cooperation from the library author) and gets
+than forced. **v1.2** added a third TASTY-generation path: a consumer points Kettle at an already-published, *plain*
+Kotlin jar (`.class` + `kotlin-metadata-jvm`, no cooperation from the library author) and gets
 Kettle-quality TASTY out — a new `@Metadata`+bytecode extraction front-end feeding the unchanged
 `kettle-mapper` / `kettle-tasty-emitter` cores, a derived-jar emitter (the dependency's `.class` files patched
 with a `TASTY` attribute + the generated `.tasty` + runtime-backing classes), and a Gradle artifact-transform
@@ -35,8 +35,13 @@ already-diagnosed items from the same generics/erasure and robustness surface �
 robustness fix, http4k's typed `Lens` API's `owner = null` emission bug plus a bounded-method-type-parameter
 erasure mismatch, two companion-surface backing gaps (`Status`/`Response`), an unexposed Kotlin
 `$default`/`OverloadMarker` default-parameter bridge, and a `kotlin.Array<T>` generic-vararg gap — then removes
-every workaround from `examples/consumer-showcase` so its code is genuinely Kotlin-idiomatic end-to-end.
-**v1.7** closed the one remaining silent, unsound gap both front-ends shared: neither ever read `isSuspend`, so a Kotlin `suspend fun` derived as if it were an ordinary function instead of matching its real, CPS-transformed JVM ABI (`Continuation[T]` appended as a trailing context parameter, return type `T | COROUTINE_SUSPENDED`) — plus a new `kettle-runtime` bridge module so Scala code can actually invoke the derived facade. Scoped to "Level 1": any plain `suspend fun` mapped mechanically to its compiled ABI, with full `kotlinx-coroutines` primitives (`CoroutineScope`, `launch`/`async`, `Flow`, structured concurrency) explicitly deferred to v2.
+every workaround from `examples/consumer-showcase` so its code is genuinely Kotlin-idiomatic end-to-end. **v1.7** closed
+the one remaining silent, unsound gap both front-ends shared: neither ever read `isSuspend`, so a Kotlin `suspend fun`
+derived as if it were an ordinary function instead of matching its real, CPS-transformed JVM ABI (`Continuation[T]`
+appended as a trailing context parameter, return type `T | COROUTINE_SUSPENDED`) — plus a new `kettle-runtime` bridge
+module so Scala code can actually invoke the derived facade. Scoped to "Level 1": any plain `suspend fun` mapped
+mechanically to its compiled ABI, with full `kotlinx-coroutines` primitives (`CoroutineScope`, `launch`/`async`, `Flow`,
+structured concurrency) explicitly deferred to v2.
 
 ## Milestones
 
@@ -51,7 +56,8 @@ every workaround from `examples/consumer-showcase` so its code is genuinely Kotl
 - ✅ **v1.6 Docs & Test Speed** — Phases 42-48 (SHIPPED 2026-09-23)
 - ✅ **v1.7 Suspend Function Support** — Phases 49-55 (SHIPPED 2026-09-25)
 - 🚧 **v2.0 Deferred-to-v2 Closure** — Phases 56-69 (roadmap created 2026-09-27; Phase 56 CLOSED 2026-09-28 —
-  2/2 plans, RUNTIME-01 + ERASURE-01 Validated; Phase 57 is next)
+  2/2 plans, RUNTIME-01 + ERASURE-01 Validated; Phase 57 CLOSED 2026-09-28 — 4/4 plans, METALS-01/
+  DELIVER-02/SCALACLI-02 Validated; Phase 58 is next)
 
 ## Phases
 
@@ -82,7 +88,8 @@ Full goals, requirements, success criteria and plan lists: [
 - [x] Phase 13: Inner Classes (3/3 plans) — completed 2026-09-03
 - [x] Phase 14: Default Argument Values (Full) (5/5 plans) — completed 2026-09-03
 - [x] Phase 15: Complex Type-Parameter Bounds (3/3 plans) — completed 2026-09-03 (BOUNDS-01 deferred to v2)
-- [x] Phase 16: Generic-Constructor Type Inference & F-Bounds (4/4 plans) — completed 2026-09-03 (BOUNDS-02 deferred to v2)
+- [x] Phase 16: Generic-Constructor Type Inference & F-Bounds (4/4 plans) — completed 2026-09-03 (BOUNDS-02 deferred to
+  v2)
 - [x] Phase 17: Value Classes & Unsigned Primitives (4/4 plans) — completed 2026-09-04
 - [x] Phase 18: Milestone Validation (4/4 plans) — completed 2026-09-04
 
@@ -99,8 +106,8 @@ Full goals, requirements, success criteria and plan lists: [
 - [x] Phase 21: Data / Enum / Sealed + Derived-Jar Assembly (6/6 plans) — completed 2026-09-05
 - [x] Phase 22: Extensions / Context Params / Mirror / Version-Skew Policy (7/7 plans) — completed 2026-09-05
 - [x] Phase 23: Gradle Artifact-Transform Delivery + Caching (5/5 plans) — completed 2026-09-06
-- [x] Phase 24: Arrow Plain-Jar Validation + v1.1 Fidelity Reach (7/7 plans) — completed 2026-09-06
-  (CVALID-01/02 + CPARITY-06 closed here — the milestone's falsifiable acceptance bar)
+- [x] Phase 24: Arrow Plain-Jar Validation + v1.1 Fidelity Reach (7/7 plans) — completed 2026-09-06 (CVALID-01/02 +
+  CPARITY-06 closed here — the milestone's falsifiable acceptance bar)
 
 Full goals, requirements, success criteria and plan lists: [
 `.planning/milestones/v1.2-ROADMAP.md`](milestones/v1.2-ROADMAP.md). Milestone audit: [
@@ -149,8 +156,8 @@ Full goals, requirements, success criteria and plan lists: [
 - [x] Phase 39: Default-Parameter Bridge Exposure (4/4 plans) — completed 2026-09-16
 - [x] Phase 40: Generic-Array Vararg Support (11/11 plans) — completed 2026-09-16
 - [x] Phase 40.1: Query$ Facade Supertype Fix (INSERTED) (4/4 plans) — completed 2026-09-16
-- [x] Phase 41: Milestone Acceptance — Consumer-Showcase Rewrite (5/5 plans) — completed 2026-09-17
-  (SC1-3 PASS / SC4-5 PARTIAL, EXAMPLE-02 left honestly Pending — the milestone's own falsifiable
+- [x] Phase 41: Milestone Acceptance — Consumer-Showcase Rewrite (5/5 plans) — completed 2026-09-17 (SC1-3 PASS / SC4-5
+  PARTIAL, EXAMPLE-02 left honestly Pending — the milestone's own falsifiable
   acceptance bar, measured not forced)
 
 Full goals, requirements, success criteria and plan lists: [
@@ -197,8 +204,8 @@ closed by Phases 47/48 before this milestone shipped).
 - [x] Phase 51: Suspend ABI Construction — Base Mapping (4/4 plans) — completed 2026-09-24,
   SUSPEND-02 Validated
 - [x] Phase 52: Suspend Extension Functions (2/2 plans) — completed 2026-09-24, SUSPEND-03 Validated
-- [x] Phase 53: Suspend Class/Interface Members (3/3 plans) — completed 2026-09-24, SUSPEND-04 Validated
-  (scope widened during discuss-phase to include interface default methods and open/override dispatch)
+- [x] Phase 53: Suspend Class/Interface Members (3/3 plans) — completed 2026-09-24, SUSPEND-04 Validated (scope widened
+  during discuss-phase to include interface default methods and open/override dispatch)
 - [x] Phase 54: Overloaded Suspend/Non-Suspend Pairs (3/3 plans) — completed 2026-09-24,
   SUSPEND-05 Validated
 - [x] Phase 55: Milestone Acceptance — Real End-to-End Proof (2/2 plans) — completed 2026-09-25,
@@ -222,7 +229,7 @@ proof after. Includes `COROUTINES-01` (full `kotlinx-coroutines` primitive suppo
 materially larger than every other item, per explicit user decision 2026-09-27.
 
 - [x] Phase 56: Tech-Debt Paydown (kettle-runtime + JvmErasure) (SC1-SC3 PASS — RUNTIME-01, ERASURE-01 Validated)
-- [ ] Phase 57: Ergonomics Ground-Truth Spikes & Verdicts
+- [x] Phase 57: Ergonomics Ground-Truth Spikes & Verdicts (METALS-01 sbt GO/Mill NO-GO, DELIVER-02 GO, SCALACLI-02 NO-GO, bounds ground truth recorded)
 - [ ] Phase 58: Contained Mapper & Consumer-Path Fixes
 - [ ] Phase 59: Bounds & Intersection-Type Erasure Fix
 - [ ] Phase 60: F-Bounded Class-Level Type Parameter Pickler Fix
@@ -237,95 +244,106 @@ materially larger than every other item, per explicit user decision 2026-09-27.
 - [ ] Phase 69: Coroutines Milestone Acceptance
 
 #### Phase 56: Tech-Debt Paydown (kettle-runtime + JvmErasure)
+
 **Goal**: Close both v1.7-carryover tech-debt items — `kettle-runtime`'s `Future.fromSuspend` Unit-boxing
 gap and `JvmErasure.overloadKey`'s missing `trailingUsingParam` — before any `COROUTINES-02..06` work
-builds directly on top of this exact surface.
-**Depends on**: Nothing (first phase of the milestone)
-**Requirements**: RUNTIME-01, ERASURE-01
-**Success Criteria** (what must be TRUE):
-  1. A real JVM execution of a Unit-returning suspend fun's did-not-suspend fast path resumes holding
-     Scala's real `()` singleton, not `kotlin.Unit.INSTANCE` — asserted by reference/identity check, not a
-     type check alone.
-  2. `JvmErasure.overloadKey` includes `trailingUsingParam` in its key computation, and a new regression
-     test proves a suspend fn and a same-own-params non-suspend twin never produce an identical key.
-  3. The full v1.7 suspend-fixture regression suite (Phases 51-55) stays green with zero golden-byte
-     movement on every non-Unit-returning path.
-**Plans**: 2 plans
+builds directly on top of this exact surface. **Depends on**: Nothing (first phase of the milestone)
+**Requirements**: RUNTIME-01, ERASURE-01 **Success Criteria** (what must be TRUE):
+
+1. A real JVM execution of a Unit-returning suspend fun's did-not-suspend fast path resumes holding
+   Scala's real `()` singleton, not `kotlin.Unit.INSTANCE` — asserted by reference/identity check, not a
+   type check alone.
+2. `JvmErasure.overloadKey` includes `trailingUsingParam` in its key computation, and a new regression
+   test proves a suspend fn and a same-own-params non-suspend twin never produce an identical key.
+3. The full v1.7 suspend-fixture regression suite (Phases 51-55) stays green with zero golden-byte
+   movement on every non-Unit-returning path. **Plans**: 2 plans
 
 Plans:
-- [x] 56-01-PLAN.md — RUNTIME-01 `FutureContinuation.complete` Unit normalization + ERASURE-01 `overloadKey` trailing Continuation, both test-first — COMPLETE 2026-09-28
-- [x] 56-02-PLAN.md — CLOSING: both-legs seven-module gate, 56-GATE-EVIDENCE.md, hand-edited bookkeeping — COMPLETE 2026-09-28
+
+- [x] 56-01-PLAN.md — RUNTIME-01 `FutureContinuation.complete` Unit normalization + ERASURE-01 `overloadKey` trailing
+  Continuation, both test-first — COMPLETE 2026-09-28
+- [x] 56-02-PLAN.md — CLOSING: both-legs seven-module gate, 56-GATE-EVIDENCE.md, hand-edited bookkeeping — COMPLETE
+  2026-09-28
 
 #### Phase 57: Ergonomics Ground-Truth Spikes & Verdicts
+
 **Goal**: Resolve four "measure first" backlog items with written, falsifiable verdicts before any
 BOUNDS/erasure implementation work starts, and before spending engineering time on Metals/Zinc/scala-cli
-items that may already be closed or need no code at all.
-**Depends on**: Nothing (parallel-safe with Phase 56; sequenced after it by phase number only)
-**Requirements**: METALS-01, DELIVER-02, SCALACLI-02
-**Success Criteria** (what must be TRUE):
-  1. A real BSP-export probe (sbt `bloopInstall`/`--client`, Mill `mill.bsp`) records, per delivery layer,
-     whether `KettleClasspathOverride`'s substitution is visible on that tool's own BSP-export path — a
-     written GO/NO-GO verdict per layer, implemented only where GO.
-  2. A real multi-file sbt consumer project measures Zinc's own incremental-compilation recompile set
-     after a one-class dependency-version bump, with the observable being Zinc's own recompiled-file/
-     analysis output, not build success alone.
-  3. A fresh, dated check of scala-cli's current release records whether a post-resolution extension
-     point now exists; absent one, SCALACLI-02 stays explicitly out of scope with the check's date
-     recorded.
-  4. A real kotlinc-compiled, `javap`-dumped erasure descriptor for a genuine two-interface-bound
-     method-level and class-level type parameter is recorded as ground truth (feeding Phases 59-60), with
-     zero BOUNDS-shaped mapper/emitter code written in this phase.
-**Plans**: 4 plans
+items that may already be closed or need no code at all. **Depends on**: Nothing (parallel-safe with Phase 56; sequenced
+after it by phase number only)
+**Requirements**: METALS-01, DELIVER-02, SCALACLI-02 **Success Criteria** (what must be TRUE):
+
+1. A real BSP-export probe (sbt `bloopInstall`/`--client`, Mill `mill.bsp`) records, per delivery layer,
+   whether `KettleClasspathOverride`'s substitution is visible on that tool's own BSP-export path — a
+   written GO/NO-GO verdict per layer, implemented only where GO.
+2. A real multi-file sbt consumer project measures Zinc's own incremental-compilation recompile set
+   after a one-class dependency-version bump, with the observable being Zinc's own recompiled-file/
+   analysis output, not build success alone.
+3. A fresh, dated check of scala-cli's current release records whether a post-resolution extension
+   point now exists; absent one, SCALACLI-02 stays explicitly out of scope with the check's date
+   recorded.
+4. A real kotlinc-compiled, `javap`-dumped erasure descriptor for a genuine two-interface-bound
+   method-level and class-level type parameter is recorded as ground truth (feeding Phases 59-60), with
+   zero BOUNDS-shaped mapper/emitter code written in this phase. **Plans**: 4 plans
 
 Plans:
-- [ ] 57-01-PLAN.md — METALS-01 BSP-export probes: sbt native BSP, sbt Bloop, Mill BSP (JSON-RPC), per-layer verdict draft (wave 1)
-- [ ] 57-02-PLAN.md — Two-interface-bound kotlinc/javap erasure ground truth (method + class level) + SCALACLI-02 dated re-check (wave 1)
-- [ ] 57-03-PLAN.md — DELIVER-02 Zinc recompile-set probe: two-version fixture, Kettle leg vs no-Kettle control (wave 2)
-- [ ] 57-04-PLAN.md — CLOSING: 57-VERDICT.md, both-legs blanket gate, 57-GATE-EVIDENCE.md, hand-edited bookkeeping (wave 3)
+
+- [x] 57-01-PLAN.md — METALS-01 BSP-export probes: sbt native BSP, sbt Bloop, Mill BSP (JSON-RPC), per-layer verdict
+  draft (wave 1) — COMPLETE 2026-09-28
+- [x] 57-02-PLAN.md — Two-interface-bound kotlinc/javap erasure ground truth (method + class level) + SCALACLI-02 dated
+  re-check (wave 1) — COMPLETE 2026-09-28
+- [x] 57-03-PLAN.md — DELIVER-02 Zinc recompile-set probe: two-version fixture, Kettle leg vs no-Kettle control (wave 2) — COMPLETE 2026-09-28
+- [x] 57-04-PLAN.md — CLOSING: 57-VERDICT.md, both-legs blanket gate, 57-GATE-EVIDENCE.md, hand-edited bookkeeping (wave
+  3) — COMPLETE 2026-09-28
 
 #### Phase 58: Contained Mapper & Consumer-Path Fixes
+
 **Goal**: Close four independent, low-file-contention residuals by extending already-proven mechanisms
 (DEFAULTBRIDGE-01's bridge pattern, the existing forwarder-emission pattern, `KotlinJarClassifier`/
-`DerivedJarCache`) rather than building anything new.
-**Depends on**: Nothing (parallel-safe with Phases 56-57; sequenced after them by phase number only)
-**Requirements**: DEFARG-04, EXTRACT-07, FIDELITY-15, DOCTOR-01
-**Success Criteria** (what must be TRUE):
-  1. An interface/abstract member with a default parameter value is callable from Scala with the default
-     filled in correctly, verified via `javap` against at least two real Kotlin/JVM target compilations
-     and real JVM execution.
-  2. A consumer-path-derived sealed hierarchy compiled at a JVM target that emits `PermittedSubclasses`
-     has its exhaustiveness checked against the real bytecode attribute, with an explicit, tested
-     precedence rule against `@Metadata`'s own sealed-subclass list.
-  3. A nested (non-`data`) class's `val` property is accessed from Scala via the real kotlinc-compiled
-     `getX()` name, not Kettle's own diverging name — real JVM execution, not typecheck-only.
-  4. `kettle doctor`/`--dry-run` runs on Gradle, sbt, and Mill and prints an identical-shaped
-     substitution-decision report (would-substitute / would-skip / cache-hit / cache-miss, and why) for
-     the same real dependency set.
-**Plans**: 7 plans
+`DerivedJarCache`) rather than building anything new. **Depends on**: Nothing (parallel-safe with Phases 56-57;
+sequenced after them by phase number only)
+**Requirements**: DEFARG-04, EXTRACT-07, FIDELITY-15, DOCTOR-01 **Success Criteria** (what must be TRUE):
+
+1. An interface/abstract member with a default parameter value is callable from Scala with the default
+   filled in correctly, verified via `javap` against at least two real Kotlin/JVM target compilations
+   and real JVM execution.
+2. A consumer-path-derived sealed hierarchy compiled at a JVM target that emits `PermittedSubclasses`
+   has its exhaustiveness checked against the real bytecode attribute, with an explicit, tested
+   precedence rule against `@Metadata`'s own sealed-subclass list.
+3. A nested (non-`data`) class's `val` property is accessed from Scala via the real kotlinc-compiled
+   `getX()` name, not Kettle's own diverging name — real JVM execution, not typecheck-only.
+4. `kettle doctor`/`--dry-run` runs on Gradle, sbt, and Mill and prints an identical-shaped
+   substitution-decision report (would-substitute / would-skip / cache-hit / cache-miss, and why) for
+   the same real dependency set. **Plans**: 7 plans
 
 Plans:
+
 - [ ] 58-01-PLAN.md — DEFARG-04 ground-truth spike: abstract-member `$default` placement, javap at JVM 1.8 + 21 (wave 1)
 - [ ] 58-02-PLAN.md — DEFARG-04 fix: mapper gate relaxation + interface-aware default forwarder, real-JVM proof (wave 2)
-- [ ] 58-03-PLAN.md — EXTRACT-07: KClassDecl.permittedSubclasses, precedence rule, real-bytecode consumer-path proofs (wave 1)
+- [ ] 58-03-PLAN.md — EXTRACT-07: KClassDecl.permittedSubclasses, precedence rule, real-bytecode consumer-path proofs
+  (wave 1)
 - [ ] 58-04-PLAN.md — FIDELITY-15: PLAIN_ACCESSORS backing for nested plain classes, both front-end paths (wave 1)
 - [ ] 58-05-PLAN.md — DOCTOR-01 part 1: shared KettleDoctorReport + Gradle `kettleDoctor` (wave 1)
-- [ ] 58-06-PLAN.md — DOCTOR-01 part 2: sbt + Mill `kettleDoctor`, sbt Scala 2.12 fix, cross-tool identical-shape proof (wave 2)
+- [ ] 58-06-PLAN.md — DOCTOR-01 part 2: sbt + Mill `kettleDoctor`, sbt Scala 2.12 fix, cross-tool identical-shape proof
+  (wave 2)
 - [ ] 58-07-PLAN.md — CLOSING: both-legs blanket gate, 58-GATE-EVIDENCE.md, hand-edited bookkeeping (wave 3)
 
 #### Phase 59: Bounds & Intersection-Type Erasure Fix
+
 **Goal**: Fix the shared `JvmErasure`/`JvmDescriptors` "first bound only" erasure divergence for
 multi-interface-bound and F-bounded method type parameters, matching real kotlinc-compiled forwarder
-targets — not dotc's own `erasedGlb` — closing BOUNDS-01 in full and BOUNDS-02's method-level half.
-**Depends on**: Phase 57 (needs the real kotlinc multi-bound erasure ground truth)
-**Requirements**: BOUNDS-01
-**Success Criteria** (what must be TRUE):
-  1. A purpose-built all-interface intersection-bound value (`where T : A, T : B`) dispatches correctly
-     through the type parameter on a real JVM execution, not just a typecheck.
-  2. kotlin-stdlib's real `.sorted()`/`maxOf`/`minOf` (F-bounded method type parameter) is callable from
-     Scala and returns the correct result on a real JVM.
-  3. Both `JvmErasure.kt` (`kettle-mapper`) and `JvmDescriptors.kt` (`kettle-tasty-emitter`) are updated
-     together in the same change, verified in sync against Phase 57's own `javap` ground truth.
-  4. Zero golden-byte movement on every existing non-multi-bound generic fixture.
+targets — not dotc's own `erasedGlb` — closing BOUNDS-01 in full and BOUNDS-02's method-level half. **Depends on**:
+Phase 57 (needs the real kotlinc multi-bound erasure ground truth)
+**Ground truth**: `.planning/phases/57-ergonomics-ground-truth-spikes-verdicts/evidence/57-02-kotlinc-javap-bounds-erasure.txt` (summarised in `57-VERDICT.md` §4)
+**Requirements**: BOUNDS-01 **Success Criteria** (what must be TRUE):
+
+1. A purpose-built all-interface intersection-bound value (`where T : A, T : B`) dispatches correctly
+   through the type parameter on a real JVM execution, not just a typecheck.
+2. kotlin-stdlib's real `.sorted()`/`maxOf`/`minOf` (F-bounded method type parameter) is callable from
+   Scala and returns the correct result on a real JVM.
+3. Both `JvmErasure.kt` (`kettle-mapper`) and `JvmDescriptors.kt` (`kettle-tasty-emitter`) are updated
+   together in the same change, verified in sync against Phase 57's own `javap` ground truth.
+4. Zero golden-byte movement on every existing non-multi-bound generic fixture. 
 **Plans**: 5 plans
 Plans:
 - [ ] 59-01-PLAN.md — Metadata front end populates KTypeRef.isInterface (class-first bound sort on the consumer path; repairs the IR-vs-metadata differential tests `8ff33b52` left red), test-first
@@ -335,179 +353,175 @@ Plans:
 - [ ] 59-05-PLAN.md — CLOSING: both-legs blanket gate, 59-GATE-EVIDENCE.md (SC1-SC4 verdicts, structurally-open section), hand-edited bookkeeping
 
 #### Phase 60: F-Bounded Class-Level Type Parameter Pickler Fix
+
 **Goal**: Fix the dotc `[E046]` cyclic-reference blocker for class-level F-bounded type parameters
 (`class Sorter<T : Comparable<T>>`) by adding a `TYPEREFsymbol`+prefix writer to `Scala3TreePickler`,
-closing BOUNDS-02 in full — the single highest-risk pickler item in the milestone.
-**Depends on**: Phase 59 (keeps the class-level and method-level erasure/pickler fixes from touching the
+closing BOUNDS-02 in full — the single highest-risk pickler item in the milestone. **Depends on**: Phase 59 (keeps the
+class-level and method-level erasure/pickler fixes from touching the
 same files simultaneously)
-**Requirements**: BOUNDS-02
-**Success Criteria** (what must be TRUE):
-  1. A real CRTP-builder-shaped class-level F-bound (`class Builder<T : Builder<T>>`) compiles, derives,
-     and executes on a real JVM without dotc's `[E046]` error.
-  2. A real dotc-compiled TASTY dump of an equivalent hand-written Scala F-bounded class is studied and
-     matched in `TYPEREFsymbol` shape before the writer is coded — a ground-truth spike, not a spec-only
-     design.
-  3. Zero golden-byte movement on every existing non-self-referential `TYPEBOUNDS` fixture.
-  4. A LENS-01-shaped regression fixture (a constructor-level type-parameter bound referencing an
-     enclosing class type parameter) is re-verified in the same closing gate, not just the roadmap's one
-     named CRTP example.
-**Plans**: TBD
+**Requirements**: BOUNDS-02 **Success Criteria** (what must be TRUE):
+
+1. A real CRTP-builder-shaped class-level F-bound (`class Builder<T : Builder<T>>`) compiles, derives,
+   and executes on a real JVM without dotc's `[E046]` error.
+2. A real dotc-compiled TASTY dump of an equivalent hand-written Scala F-bounded class is studied and
+   matched in `TYPEREFsymbol` shape before the writer is coded — a ground-truth spike, not a spec-only
+   design.
+3. Zero golden-byte movement on every existing non-self-referential `TYPEBOUNDS` fixture.
+4. A LENS-01-shaped regression fixture (a constructor-level type-parameter bound referencing an
+   enclosing class type parameter) is re-verified in the same closing gate, not just the roadmap's one
+   named CRTP example. **Plans**: TBD
 
 #### Phase 61: Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position
+
 **Goal**: Port the already-proven IR-plugin-path mechanisms (INNER-01's outer-folding, A1FIX-01's
 semantic-flag tag selection) across the shared-mapper boundary so the consumer path reaches parity,
-verified with real kotlinc-compiled fixtures against both generation paths.
-**Depends on**: Phase 60 (shares `Scala3TreePickler.classLevelTypeParam`)
-**Requirements**: INNER-02, VALCLASS-06
-**Success Criteria** (what must be TRUE):
-  1. An inner class of a generic outer class (`Outer<T>.Inner`) is constructible from Scala on the
-     consumer path, and a member returning the outer's type parameter `T` is used without an unchecked
-     cast producing a `ClassCastException` on a real JVM.
-  2. A value class in a generic position (`List<UserId>`) and a `class X : Interface<Concrete>` shape
-     both work correctly on whichever generation path is exercised, matching the already-shipped
-     IR-plugin-path mechanism — verified freshly against real scalac post-A1FIX, not assumed
-     already-subsumed.
-  3. Both fixes are proven against both `examples/consumer-showcase` and the compiler-plugin-path example
-     suite, since the refusal is shared-mapper code reached identically by both generation paths.
-**Plans**: TBD
+verified with real kotlinc-compiled fixtures against both generation paths. **Depends on**: Phase 60 (shares
+`Scala3TreePickler.classLevelTypeParam`)
+**Requirements**: INNER-02, VALCLASS-06 **Success Criteria** (what must be TRUE):
+
+1. An inner class of a generic outer class (`Outer<T>.Inner`) is constructible from Scala on the
+   consumer path, and a member returning the outer's type parameter `T` is used without an unchecked
+   cast producing a `ClassCastException` on a real JVM.
+2. A value class in a generic position (`List<UserId>`) and a `class X : Interface<Concrete>` shape
+   both work correctly on whichever generation path is exercised, matching the already-shipped
+   IR-plugin-path mechanism — verified freshly against real scalac post-A1FIX, not assumed
+   already-subsumed.
+3. Both fixes are proven against both `examples/consumer-showcase` and the compiler-plugin-path example
+   suite, since the refusal is shared-mapper code reached identically by both generation paths. **Plans**: TBD
 
 #### Phase 62: Value-Class Deep-Cut
+
 **Goal**: Extend the VALCLASS-01/02 erase-to-underlying + mangled-name-forwarder mechanism to
 interface-implementing, generic/nullable/`Any`-position, nested, and `kotlin.Result` value classes, each
-proven against a real trigger.
-**Depends on**: Phase 61 (same `KotlinToScala3Mapper.kt` region as the recently-touched refusals,
+proven against a real trigger. **Depends on**: Phase 61 (same `KotlinToScala3Mapper.kt` region as the recently-touched
+refusals,
 sequenced for clean golden-byte attribution)
-**Requirements**: VALCLASS-03, VALCLASS-04, VALCLASS-05
-**Success Criteria** (what must be TRUE):
-  1. `kotlin.time.Duration`'s `Comparable<Duration>` interface implementation dispatches correctly
-     (`d1 < d2`) on a real JVM.
-  2. A value class in generic/nullable/`Any` position, with a non-primitive underlying type, or nested
-     inside another value class, derives and executes correctly on a real JVM instead of being refused.
-  3. `kotlin.Result<T>` works as a value-class parameter/return position, with a dedicated
-     `suspend fun f(): Result<T>` fixture proving it does not collide with v1.7's `Continuation`/
-     `T | COROUTINE_SUSPENDED` union-return convention.
-  4. Zero golden-byte movement on the existing VALCLASS-01/02 table-stakes fixtures.
-**Plans**: TBD
+**Requirements**: VALCLASS-03, VALCLASS-04, VALCLASS-05 **Success Criteria** (what must be TRUE):
+
+1. `kotlin.time.Duration`'s `Comparable<Duration>` interface implementation dispatches correctly (`d1 < d2`) on a real
+   JVM.
+2. A value class in generic/nullable/`Any` position, with a non-primitive underlying type, or nested
+   inside another value class, derives and executes correctly on a real JVM instead of being refused.
+3. `kotlin.Result<T>` works as a value-class parameter/return position, with a dedicated
+   `suspend fun f(): Result<T>` fixture proving it does not collide with v1.7's `Continuation`/
+   `T | COROUTINE_SUSPENDED` union-return convention.
+4. Zero golden-byte movement on the existing VALCLASS-01/02 table-stakes fixtures. **Plans**: TBD
 
 #### Phase 63: Unsigned Arithmetic Semantics
+
 **Goal**: Correct `UInt`/`ULong`/`UByte`/`UShort` `+`/`-`/comparison semantics end-to-end, including
 sign-bit-boundary cases, by verifying the mangled-name forwarder routes to Kotlin's own real compiled
-operator method rather than a naive signed substitute.
-**Depends on**: Phase 62 (same file region, sequenced for clean attribution; not a hard prerequisite)
-**Requirements**: UNSIGNED-01
-**Success Criteria** (what must be TRUE):
-  1. A boundary-value comparison (an operand ≥ `Int.MAX_VALUE`/`Long.MAX_VALUE` read as unsigned) returns
-     the correct unsigned result on a real JVM, not the naive-signed-backwards result.
-  2. Unsigned division/remainder at the same sign-bit boundary produces the correct result, forwarding to
-     Kotlin's real compiled unsigned-division method.
-  3. `+`/`-` continue to work correctly (already representation-invariant; regression-only check).
-**Plans**: TBD
+operator method rather than a naive signed substitute. **Depends on**: Phase 62 (same file region, sequenced for clean
+attribution; not a hard prerequisite)
+**Requirements**: UNSIGNED-01 **Success Criteria** (what must be TRUE):
+
+1. A boundary-value comparison (an operand ≥ `Int.MAX_VALUE`/`Long.MAX_VALUE` read as unsigned) returns
+   the correct unsigned result on a real JVM, not the naive-signed-backwards result.
+2. Unsigned division/remainder at the same sign-bit boundary produces the correct result, forwarding to
+   Kotlin's real compiled unsigned-division method.
+3. `+`/`-` continue to work correctly (already representation-invariant; regression-only check). **Plans**: TBD
 
 #### Phase 64: Coroutines Ground-Truth Spike
+
 **Goal**: Measure, via real `javap`/decompilation, the exact compiled ABI shape of a
 suspend-function-TYPE parameter (`block: suspend CoroutineScope.() -> T`) and confirm
 `kotlinx-coroutines-core-jvm` resolves consistently across Gradle/sbt/Mill — the single most load-bearing
 unverified claim in the whole coroutines sub-sequence — plus a minimal real Job-cancellation round-trip
-proof, before any construct-specific code is written.
-**Depends on**: Phase 63 (sequenced last per research: reduces the risk of rediscovering the same erasure
+proof, before any construct-specific code is written. **Depends on**: Phase 63 (sequenced last per research: reduces the
+risk of rediscovering the same erasure
 divergence Phases 59-61 already closed)
 **Requirements**: None — ground-truth spike only, feeds Phases 65-66 (see REQUIREMENTS.md's own
 "Ground-Truth Spikes" section, `COROUTINES-01`)
 **Success Criteria** (what must be TRUE):
-  1. A real `javap` dump of a compiled `launch { ... }`/`async { ... }` call site records the exact
-     erased descriptor of the suspend-lambda parameter, recorded as ground truth (whatever the
-     measurement shows, not assumed in advance).
-  2. `kotlinx-coroutines-core-jvm` is confirmed to resolve to the same real jar via Gradle Module
-     Metadata across Gradle, sbt, and Mill's independent classpath mechanisms.
-  3. A minimal derived `Job` facade's `.cancel()` called from Scala causes a real running Kotlin
-     coroutine's `delay()` to throw `CancellationException` and stop, executed on a real JVM — the
-     mandatory foundation proof before any construct-specific work.
-  4. A written GO/NO-GO verdict for the "thin facade over the real Job tree" architecture is recorded.
-**Plans**: TBD
+
+1. A real `javap` dump of a compiled `launch { ... }`/`async { ... }` call site records the exact
+   erased descriptor of the suspend-lambda parameter, recorded as ground truth (whatever the
+   measurement shows, not assumed in advance).
+2. `kotlinx-coroutines-core-jvm` is confirmed to resolve to the same real jar via Gradle Module
+   Metadata across Gradle, sbt, and Mill's independent classpath mechanisms.
+3. A minimal derived `Job` facade's `.cancel()` called from Scala causes a real running Kotlin
+   coroutine's `delay()` to throw `CancellationException` and stop, executed on a real JVM — the
+   mandatory foundation proof before any construct-specific work.
+4. A written GO/NO-GO verdict for the "thin facade over the real Job tree" architecture is recorded. **Plans**: TBD
 
 #### Phase 65: kettle-coroutines-runtime Module & Real Type Bindings
+
 **Goal**: Stand up the new `kettle-coroutines-runtime` sibling module exposing real
-`kotlinx-coroutines-core` types to Scala, with `kettle-runtime` itself staying byte-unchanged.
-**Depends on**: Phase 64
-**Requirements**: COROUTINES-02
-**Success Criteria** (what must be TRUE):
-  1. `kettle-coroutines-runtime` exists as its own Gradle subproject, depending on `kettle-runtime` plus
-     a real `kotlinx-coroutines-core-jvm` artifact, and `kettle-runtime`'s own `checkRuntimePurity` task
-     still passes unmodified (byte-unchanged `kettle-runtime/build.gradle.kts`).
-  2. Scala code references real `Job`, `CoroutineScope`, `Deferred<T>`, `Dispatchers` types derived via
-     the existing, unmodified consumer pipeline, resolved and typechecked by real scalac.
-  3. No `kotlinx-coroutines` artifact appears on any of `kettle-runtime`'s four purity-guarded
-     classpaths after this phase closes.
-**Plans**: TBD
+`kotlinx-coroutines-core` types to Scala, with `kettle-runtime` itself staying byte-unchanged. **Depends on**: Phase 64
+**Requirements**: COROUTINES-02 **Success Criteria** (what must be TRUE):
+
+1. `kettle-coroutines-runtime` exists as its own Gradle subproject, depending on `kettle-runtime` plus
+   a real `kotlinx-coroutines-core-jvm` artifact, and `kettle-runtime`'s own `checkRuntimePurity` task
+   still passes unmodified (byte-unchanged `kettle-runtime/build.gradle.kts`).
+2. Scala code references real `Job`, `CoroutineScope`, `Deferred<T>`, `Dispatchers` types derived via
+   the existing, unmodified consumer pipeline, resolved and typechecked by real scalac.
+3. No `kotlinx-coroutines` artifact appears on any of `kettle-runtime`'s four purity-guarded
+   classpaths after this phase closes. **Plans**: TBD
 
 #### Phase 66: launch/async Reverse Bridge
+
 **Goal**: Build the new, stdlib-only reverse-direction CPS bridge so Scala code can construct a value
 implementing the compiled shape of a suspend-function-type parameter, letting Scala call `launch`/`async`
-with a real Scala-constructed block.
-**Depends on**: Phase 65
-**Requirements**: COROUTINES-03
-**Success Criteria** (what must be TRUE):
-  1. Scala code calls `CoroutineScope.launch { ... }` / `.async { ... }`, passing a Scala-constructed
-     value for the `suspend CoroutineScope.() -> T` parameter, executed correctly on a real JVM — not
-     just typechecked.
-  2. The bridge is built using only `kotlin.jvm.functions.FunctionN`/`kotlin.coroutines.Continuation`/
-     `IntrinsicsKt` (stdlib), with zero relaxation of `checkRuntimePurity`.
-  3. A real `Deferred<T>.await()` value returned by `async` is consumable from Scala and returns the
-     correct result on a real JVM.
-**Plans**: TBD
+with a real Scala-constructed block. **Depends on**: Phase 65 **Requirements**: COROUTINES-03 **Success Criteria** (what
+must be TRUE):
+
+1. Scala code calls `CoroutineScope.launch { ... }` / `.async { ... }`, passing a Scala-constructed
+   value for the `suspend CoroutineScope.() -> T` parameter, executed correctly on a real JVM — not
+   just typechecked.
+2. The bridge is built using only `kotlin.jvm.functions.FunctionN`/`kotlin.coroutines.Continuation`/
+   `IntrinsicsKt` (stdlib), with zero relaxation of `checkRuntimePurity`.
+3. A real `Deferred<T>.await()` value returned by `async` is consumable from Scala and returns the
+   correct result on a real JVM. **Plans**: TBD
 
 #### Phase 67: Flow/FlowCollector Support
+
 **Goal**: Expose real Kotlin `Flow<T>` as a Scala-callable facade using the suspend-ABI mechanism already
 proven in v1.7 (never a Reactive-Streams-shaped reinvention), with at least one real non-`reified` `Flow`
-operator proven callable.
-**Depends on**: Phase 66
-**Requirements**: COROUTINES-04
-**Success Criteria** (what must be TRUE):
-  1. Scala code implements `FlowCollector<T>` and collects a real Kotlin `Flow<T>` end-to-end on a real
-     JVM.
-  2. At least one non-`reified`-generic `Flow` operator (e.g. `onEach`/`filter`) is exercised end-to-end,
-     verified distinct from a `reified`-generic operator confirmed uncallable from outside Kotlin source.
-  3. No new Reactive-Streams-shaped vocabulary (`Subscription`/`request(n)`) is introduced anywhere in
-     the facade.
-**Plans**: TBD
+operator proven callable. **Depends on**: Phase 66 **Requirements**: COROUTINES-04 **Success Criteria** (what must be
+TRUE):
+
+1. Scala code implements `FlowCollector<T>` and collects a real Kotlin `Flow<T>` end-to-end on a real
+   JVM.
+2. At least one non-`reified`-generic `Flow` operator (e.g. `onEach`/`filter`) is exercised end-to-end,
+   verified distinct from a `reified`-generic operator confirmed uncallable from outside Kotlin source.
+3. No new Reactive-Streams-shaped vocabulary (`Subscription`/`request(n)`) is introduced anywhere in
+   the facade. **Plans**: TBD
 
 #### Phase 68: Structured Concurrency & Cancellation
+
 **Goal**: Prove real, JVM-executed parent-cancels-child structured-concurrency and cancellation
 propagation, including correct `CancellationException` handling distinct from ordinary failure and correct
-dispatcher-hop thread affinity.
-**Depends on**: Phase 67
-**Requirements**: COROUTINES-05
-**Success Criteria** (what must be TRUE):
-  1. Cancelling a parent `Job` from Scala causes a real running child coroutine to observe
-     `CancellationException` and stop, verified via real JVM execution, not a typecheck.
-  2. `CancellationException` is not swallowed by any generic Scala-side error-handling path
-     (`recover`/`transform`) in the bridge — verified by a dedicated cancellation-path fixture distinct
-     from the success/failure fixtures.
-  3. A dispatcher-hop fixture (`withContext(Dispatchers.Default) { ... }` called from Scala) asserts
-     which thread resumes the continuation, not only the result value.
-**Plans**: TBD
+dispatcher-hop thread affinity. **Depends on**: Phase 67 **Requirements**: COROUTINES-05 **Success Criteria** (what must
+be TRUE):
+
+1. Cancelling a parent `Job` from Scala causes a real running child coroutine to observe
+   `CancellationException` and stop, verified via real JVM execution, not a typecheck.
+2. `CancellationException` is not swallowed by any generic Scala-side error-handling path (`recover`/`transform`) in the
+   bridge — verified by a dedicated cancellation-path fixture distinct
+   from the success/failure fixtures.
+3. A dispatcher-hop fixture (`withContext(Dispatchers.Default) { ... }` called from Scala) asserts
+   which thread resumes the continuation, not only the result value. **Plans**: TBD
 
 #### Phase 69: Coroutines Milestone Acceptance
+
 **Goal**: A real, honestly-labeled milestone-acceptance proof for the entire coroutines sub-sequence — a
 real, unmodified, coroutines-using Kotlin library if one is found suitable, else a disclosed purpose-built
 fixture (matching v1.7's own SUSPEND-08 precedent) — compiled, derived, and executed on a real JVM, both
-Scala 3 matrix legs. Closes the whole v2.0 milestone.
-**Depends on**: Phase 68
-**Requirements**: COROUTINES-06
-**Success Criteria** (what must be TRUE):
-  1. A real (or honestly-disclosed purpose-built) coroutines-using Kotlin library/fixture compiles,
-     derives, and executes correctly on both Scala 3 matrix legs.
-  2. The acceptance proof exercises `launch`/`async`, `Flow`, and cancellation together in one coherent
-     scenario, not three isolated micro-tests.
-  3. Milestone-closing bookkeeping (`REQUIREMENTS.md`/`ROADMAP.md`/`STATE.md`) is updated only by this
-     phase's own designated closing plan, hand-edited — per this project's own confirmed-repeatedly
-     convention, no `gsd-tools` state/roadmap/requirements-mutating subcommand is used.
-**Plans**: TBD
+Scala 3 matrix legs. Closes the whole v2.0 milestone. **Depends on**: Phase 68 **Requirements**: COROUTINES-06 **Success
+Criteria** (what must be TRUE):
+
+1. A real (or honestly-disclosed purpose-built) coroutines-using Kotlin library/fixture compiles,
+   derives, and executes correctly on both Scala 3 matrix legs.
+2. The acceptance proof exercises `launch`/`async`, `Flow`, and cancellation together in one coherent
+   scenario, not three isolated micro-tests.
+3. Milestone-closing bookkeeping (`REQUIREMENTS.md`/`ROADMAP.md`/`STATE.md`) is updated only by this
+   phase's own designated closing plan, hand-edited — per this project's own confirmed-repeatedly
+   convention, no `gsd-tools` state/roadmap/requirements-mutating subcommand is used. **Plans**: TBD
 
 ## Progress
 
-**Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18
-(v1.1, complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
+**Execution order:** Phases execute in numeric order: 1 → 2 → ... → 10 (v1.0, complete); 11 → 12 → ... → 18 (v1.1,
+complete); 19 → 20 → 21 → 22 → 23 → 24 (v1.2, complete); 25 → 26 → 27 → 28 → 29 (v1.3, complete);
 30 → 31 → 32 → 33 → 34 → 34.1 → 35 (v1.4, complete); 36 → 37 → 38 → 39 → 40 → 40.1 → 41 (v1.5, complete,
 SHIPPED 2026-09-17); 42 → 43 (v1.6 Documentation track) and 44 → 45 → 46 → 47 → 48 (v1.6 Test Suite Speed
 track, parallel to the Documentation track, not sequential after it — 47 and 48 were the dedicated
@@ -517,103 +531,105 @@ requirements Validated, milestone audit `tech_debt`, no critical blockers). 56 �
 63 → 64 → 65 → 66 → 67 → 68 → 69 (v2.0, roadmap created 2026-09-27 — 56-58 are parallel-safe with each other,
 sequenced by number only; 59-69 are a strict dependency chain per the shared-file-hotspot/golden-byte-
 attribution and pre-construction-spike discipline explained below. Phase 56 CLOSED 2026-09-28 — 2/2 plans,
-RUNTIME-01 + ERASURE-01 Validated; Phase 57 is next).
+RUNTIME-01 + ERASURE-01 Validated; Phase 57 CLOSED 2026-09-28 — 4/4 plans, METALS-01 (sbt native BSP GO, sbt
+Bloop GO, Mill BSP NO-GO), DELIVER-02 (GO) and SCALACLI-02 (NO-GO, stays out of scope) all Validated; Phase
+58 is next).
 
-| Phase                                             | Milestone | Plans Complete | Status      | Completed  |
-|---------------------------------------------------|-----------|----------------|-------------|------------|
-| 1. Foundation & Test Harness                      | v1.0      | 5/5            | Complete    | 2026-08-01 |
-| 2. TASTY Emitter Core                             | v1.0      | 5/5            | Complete    | 2026-08-02 |
-| 3. Kotlin IR Extraction & Core Type Mapping       | v1.0      | 10/10          | Complete    | 2026-08-15 |
-| 4. Data Classes & Enums                           | v1.0      | 13/13          | Complete    | 2026-08-24 |
-| 5. Sealed Hierarchies                             | v1.0      | 6/6            | Complete    | 2026-08-25 |
-| 6. Extension Functions & Objects                  | v1.0      | 6/6            | Complete    | 2026-08-26 |
-| 7. Method-Body IR Translation                     | v1.0      | 2/2            | Complete    | 2026-08-27 |
-| 8. Arrow Real-World Validation                    | v1.0      | 11/11          | Complete    | 2026-08-28 |
-| 9. Configurable Scala & Kotlin Versions           | v1.0      | 4/4            | Complete    | 2026-08-28 |
-| 10. Context Receivers & Mirror Support            | v1.0      | 6/6            | Complete    | 2026-08-28 |
-| 11. Retroactive Formalization & Row 27 Spike      | v1.1      | 3/3            | Complete    | 2026-08-30 |
-| 12. Type Aliases & Interface Delegation           | v1.1      | 3/3            | Complete    | 2026-09-02 |
-| 13. Inner Classes                                 | v1.1      | 3/3            | Complete    | 2026-09-03 |
-| 14. Default Argument Values (Full)                | v1.1      | 5/5            | Complete    | 2026-09-03 |
-| 15. Complex Type-Parameter Bounds                 | v1.1      | 3/3            | Complete*   | 2026-09-03 |
-| 16. Generic-Constructor Type Inference & F-Bounds | v1.1      | 4/4            | Complete*   | 2026-09-03 |
-| 17. Value Classes & Unsigned Primitives           | v1.1      | 4/4            | Complete    | 2026-09-04 |
-| 18. Milestone Validation                          | v1.1      | 4/4            | Complete    | 2026-09-04 |
-| 19. Consumer-Side Feasibility Spike               | v1.2      | 4/4            | Complete    | 2026-09-04 |
-| 20. Core v1.0 Surface Parity from a Plain Jar     | v1.2      | 7/7            | Complete    | 2026-09-05 |
-| 21. Data / Enum / Sealed + Derived-Jar Assembly   | v1.2      | 6/6            | Complete    | 2026-09-05 |
-| 22. Extensions / Context Params / Skew Policy     | v1.2      | 7/7            | Complete    | 2026-09-05 |
-| 23. Gradle Artifact-Transform Delivery + Caching  | v1.2      | 5/5            | Complete    | 2026-09-06 |
-| 24. Arrow Plain-Jar Validation + v1.1 Reach       | v1.2      | 7/7            | Complete    | 2026-09-06 |
-| 25. Shared Consumer-Support Extraction            | v1.3      | 3/3            | Complete    | 2026-09-07 |
-| 26. Foundation Spikes — sbt/Mill Scope-Lock       | v1.3      | 5/5            | Complete    | 2026-09-07 |
-| 27. sbt Delivery                                  | v1.3      | 5/5            | Complete    | 2026-09-08 |
-| 28. Mill Delivery                                 | v1.3      | 6/6            | Complete    | 2026-09-09 |
-| 29. scala-cli — Honest Answer                     | v1.3      | 3/3            | Complete    | 2026-09-09 |
-| 30. Corrupted Classfile — Root-Cause & Fix        | v1.4      | 4/4            | Complete    | 2026-09-09 |
-| 31. Data Object Derivation                        | v1.4      | 6/6            | Complete    | 2026-09-09 |
-| 32. RequestBody Fidelity — ByteArray & Abstract   | v1.4      | 6/6            | Complete    | 2026-09-10 |
-| 33. Multi-File-Class Facade Merging               | v1.4      | 6/6            | Complete    | 2026-09-10 |
-| 34. Milestone Acceptance — Real-Library Showcase  | v1.4      | 5/5            | Complete    | 2026-09-11 |
-| 34.1. A1 Tag-Confusion Family Fix (INSERTED)      | v1.4      | 8/8            | Complete    | 2026-09-12 |
-| 35. Scala 3.9 LTS Matrix Bump                     | v1.4      | 6/6            | Complete    | 2026-09-12 |
-| 36. Per-Unit Derivation Robustness                | v1.5      | 2/2            | Complete    | 2026-09-12 |
-| 37. Lens & F-Bound Erasure Fixes                  | v1.5      | 7/7            | Complete    | 2026-09-13 |
-| 38. Companion-Surface Backing                     | v1.5      | 6/6            | Complete    | 2026-09-14 |
-| 39. Default-Parameter Bridge Exposure             | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 40. Generic-Array Vararg Support                  | v1.5      | 11/11          | Complete    | 2026-09-16 |
-| 40.1. Query$ Facade Supertype Fix                 | v1.5      | 4/4            | Complete    | 2026-09-16 |
-| 41. Milestone Acceptance — Consumer-Showcase Rewrite | v1.5      | 5/5            | Complete    | 2026-09-17 |
-| 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)   | v1.6      | 4/4            | Complete    | 2026-09-17 |
-| 43. Feature Parity Tables (Grounded Audit)            | v1.6      | 4/4            | Complete    | 2026-09-18 |
-| 44. Blanket Gate Consolidation & Worktree Parallelism | v1.6      | 3/3            | Complete    | 2026-09-17 |
-| 45. Test Execution Speedups                           | v1.6      | 4/4            | Complete    | 2026-09-22 |
-| 46. dotc Context-Reuse Canary Spike                   | v1.6      | 3/3            | Complete    | 2026-09-22 |
-| 47. JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04) | v1.6      | 3/3            | Complete    | 2026-09-22 |
-| 48. Configuration-Cache Full-Gate Fix (SPEED-05)      | v1.6      | 4/4            | Complete    | 2026-09-23 |
-| 49. Ground-Truth Spike & Suspend Detection            | v1.7      | 3/3            | Complete    | 2026-09-23 |
-| 50. kettle-runtime — Type Bindings & Future Adapter   | v1.7      | 4/4            | Complete    | 2026-09-24 |
-| 51. Suspend ABI Construction — Base Mapping           | v1.7      | 4/4            | Complete    | 2026-09-24 |
-| 52. Suspend Extension Functions                       | v1.7      | 2/2            | Complete    | 2026-09-24 |
-| 53. Suspend Class/Interface Members                   | v1.7      | 3/3            | Complete    | 2026-09-24 |
-| 54. Overloaded Suspend/Non-Suspend Pairs              | v1.7      | 3/3            | Complete    | 2026-09-24 |
-| 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 2/2            | Complete    | 2026-09-25 |
-| 56. Tech-Debt Paydown (kettle-runtime + JvmErasure)   | v2.0      | 2/2            | Complete    | 2026-09-28 |
-| 57. Ergonomics Ground-Truth Spikes & Verdicts         | v2.0      | 0/4            | Planned     | - |
-| 58. Contained Mapper & Consumer-Path Fixes            | v2.0      | 0/7            | Planned     | - |
-| 59. Bounds & Intersection-Type Erasure Fix            | v2.0      | 0/5            | Planned     | - |
-| 60. F-Bounded Class-Level Type Parameter Pickler Fix  | v2.0      | 0/TBD          | Not started | - |
-| 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0 | 0/TBD | Not started | - |
-| 62. Value-Class Deep-Cut                              | v2.0      | 0/TBD          | Not started | - |
-| 63. Unsigned Arithmetic Semantics                     | v2.0      | 0/TBD          | Not started | - |
-| 64. Coroutines Ground-Truth Spike                     | v2.0      | 0/TBD          | Not started | - |
-| 65. kettle-coroutines-runtime Module & Real Type Bindings | v2.0  | 0/TBD          | Not started | - |
-| 66. launch/async Reverse Bridge                       | v2.0      | 0/TBD          | Not started | - |
-| 67. Flow/FlowCollector Support                        | v2.0      | 0/TBD          | Not started | - |
-| 68. Structured Concurrency & Cancellation             | v2.0      | 0/TBD          | Not started | - |
-| 69. Coroutines Milestone Acceptance                   | v2.0      | 0/TBD          | Not started | - |
+| Phase                                                              | Milestone | Plans Complete | Status      | Completed  |
+|--------------------------------------------------------------------|-----------|----------------|-------------|------------|
+| 1. Foundation & Test Harness                                       | v1.0      | 5/5            | Complete    | 2026-08-01 |
+| 2. TASTY Emitter Core                                              | v1.0      | 5/5            | Complete    | 2026-08-02 |
+| 3. Kotlin IR Extraction & Core Type Mapping                        | v1.0      | 10/10          | Complete    | 2026-08-15 |
+| 4. Data Classes & Enums                                            | v1.0      | 13/13          | Complete    | 2026-08-24 |
+| 5. Sealed Hierarchies                                              | v1.0      | 6/6            | Complete    | 2026-08-25 |
+| 6. Extension Functions & Objects                                   | v1.0      | 6/6            | Complete    | 2026-08-26 |
+| 7. Method-Body IR Translation                                      | v1.0      | 2/2            | Complete    | 2026-08-27 |
+| 8. Arrow Real-World Validation                                     | v1.0      | 11/11          | Complete    | 2026-08-28 |
+| 9. Configurable Scala & Kotlin Versions                            | v1.0      | 4/4            | Complete    | 2026-08-28 |
+| 10. Context Receivers & Mirror Support                             | v1.0      | 6/6            | Complete    | 2026-08-28 |
+| 11. Retroactive Formalization & Row 27 Spike                       | v1.1      | 3/3            | Complete    | 2026-08-30 |
+| 12. Type Aliases & Interface Delegation                            | v1.1      | 3/3            | Complete    | 2026-09-02 |
+| 13. Inner Classes                                                  | v1.1      | 3/3            | Complete    | 2026-09-03 |
+| 14. Default Argument Values (Full)                                 | v1.1      | 5/5            | Complete    | 2026-09-03 |
+| 15. Complex Type-Parameter Bounds                                  | v1.1      | 3/3            | Complete*   | 2026-09-03 |
+| 16. Generic-Constructor Type Inference & F-Bounds                  | v1.1      | 4/4            | Complete*   | 2026-09-03 |
+| 17. Value Classes & Unsigned Primitives                            | v1.1      | 4/4            | Complete    | 2026-09-04 |
+| 18. Milestone Validation                                           | v1.1      | 4/4            | Complete    | 2026-09-04 |
+| 19. Consumer-Side Feasibility Spike                                | v1.2      | 4/4            | Complete    | 2026-09-04 |
+| 20. Core v1.0 Surface Parity from a Plain Jar                      | v1.2      | 7/7            | Complete    | 2026-09-05 |
+| 21. Data / Enum / Sealed + Derived-Jar Assembly                    | v1.2      | 6/6            | Complete    | 2026-09-05 |
+| 22. Extensions / Context Params / Skew Policy                      | v1.2      | 7/7            | Complete    | 2026-09-05 |
+| 23. Gradle Artifact-Transform Delivery + Caching                   | v1.2      | 5/5            | Complete    | 2026-09-06 |
+| 24. Arrow Plain-Jar Validation + v1.1 Reach                        | v1.2      | 7/7            | Complete    | 2026-09-06 |
+| 25. Shared Consumer-Support Extraction                             | v1.3      | 3/3            | Complete    | 2026-09-07 |
+| 26. Foundation Spikes — sbt/Mill Scope-Lock                        | v1.3      | 5/5            | Complete    | 2026-09-07 |
+| 27. sbt Delivery                                                   | v1.3      | 5/5            | Complete    | 2026-09-08 |
+| 28. Mill Delivery                                                  | v1.3      | 6/6            | Complete    | 2026-09-09 |
+| 29. scala-cli — Honest Answer                                      | v1.3      | 3/3            | Complete    | 2026-09-09 |
+| 30. Corrupted Classfile — Root-Cause & Fix                         | v1.4      | 4/4            | Complete    | 2026-09-09 |
+| 31. Data Object Derivation                                         | v1.4      | 6/6            | Complete    | 2026-09-09 |
+| 32. RequestBody Fidelity — ByteArray & Abstract                    | v1.4      | 6/6            | Complete    | 2026-09-10 |
+| 33. Multi-File-Class Facade Merging                                | v1.4      | 6/6            | Complete    | 2026-09-10 |
+| 34. Milestone Acceptance — Real-Library Showcase                   | v1.4      | 5/5            | Complete    | 2026-09-11 |
+| 34.1. A1 Tag-Confusion Family Fix (INSERTED)                       | v1.4      | 8/8            | Complete    | 2026-09-12 |
+| 35. Scala 3.9 LTS Matrix Bump                                      | v1.4      | 6/6            | Complete    | 2026-09-12 |
+| 36. Per-Unit Derivation Robustness                                 | v1.5      | 2/2            | Complete    | 2026-09-12 |
+| 37. Lens & F-Bound Erasure Fixes                                   | v1.5      | 7/7            | Complete    | 2026-09-13 |
+| 38. Companion-Surface Backing                                      | v1.5      | 6/6            | Complete    | 2026-09-14 |
+| 39. Default-Parameter Bridge Exposure                              | v1.5      | 4/4            | Complete    | 2026-09-16 |
+| 40. Generic-Array Vararg Support                                   | v1.5      | 11/11          | Complete    | 2026-09-16 |
+| 40.1. Query$ Facade Supertype Fix                                  | v1.5      | 4/4            | Complete    | 2026-09-16 |
+| 41. Milestone Acceptance — Consumer-Showcase Rewrite               | v1.5      | 5/5            | Complete    | 2026-09-17 |
+| 42. Core Docs Refresh (ARCHITECTURE/USAGE/MODULES)                 | v1.6      | 4/4            | Complete    | 2026-09-17 |
+| 43. Feature Parity Tables (Grounded Audit)                         | v1.6      | 4/4            | Complete    | 2026-09-18 |
+| 44. Blanket Gate Consolidation & Worktree Parallelism              | v1.6      | 3/3            | Complete    | 2026-09-17 |
+| 45. Test Execution Speedups                                        | v1.6      | 4/4            | Complete    | 2026-09-22 |
+| 46. dotc Context-Reuse Canary Spike                                | v1.6      | 3/3            | Complete    | 2026-09-22 |
+| 47. JUnit5 Parallel Wall-Clock Gap Closure (SPEED-04)              | v1.6      | 3/3            | Complete    | 2026-09-22 |
+| 48. Configuration-Cache Full-Gate Fix (SPEED-05)                   | v1.6      | 4/4            | Complete    | 2026-09-23 |
+| 49. Ground-Truth Spike & Suspend Detection                         | v1.7      | 3/3            | Complete    | 2026-09-23 |
+| 50. kettle-runtime — Type Bindings & Future Adapter                | v1.7      | 4/4            | Complete    | 2026-09-24 |
+| 51. Suspend ABI Construction — Base Mapping                        | v1.7      | 4/4            | Complete    | 2026-09-24 |
+| 52. Suspend Extension Functions                                    | v1.7      | 2/2            | Complete    | 2026-09-24 |
+| 53. Suspend Class/Interface Members                                | v1.7      | 3/3            | Complete    | 2026-09-24 |
+| 54. Overloaded Suspend/Non-Suspend Pairs                           | v1.7      | 3/3            | Complete    | 2026-09-24 |
+| 55. Milestone Acceptance — Real End-to-End Proof                   | v1.7      | 2/2            | Complete    | 2026-09-25 |
+| 56. Tech-Debt Paydown (kettle-runtime + JvmErasure)                | v2.0      | 2/2            | Complete    | 2026-09-28 |
+| 57. Ergonomics Ground-Truth Spikes & Verdicts                      | v2.0      | 4/4            | Complete    | 2026-09-28 |
+| 58. Contained Mapper & Consumer-Path Fixes                         | v2.0      | 0/7            | Planned     | -          |
+| 59. Bounds & Intersection-Type Erasure Fix                         | v2.0      | 0/5            | Planned     | -          |
+| 60. F-Bounded Class-Level Type Parameter Pickler Fix               | v2.0      | 0/TBD          | Not started | -          |
+| 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 0/TBD          | Not started | -          |
+| 62. Value-Class Deep-Cut                                           | v2.0      | 0/TBD          | Not started | -          |
+| 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/TBD          | Not started | -          |
+| 64. Coroutines Ground-Truth Spike                                  | v2.0      | 0/TBD          | Not started | -          |
+| 65. kettle-coroutines-runtime Module & Real Type Bindings          | v2.0      | 0/TBD          | Not started | -          |
+| 66. launch/async Reverse Bridge                                    | v2.0      | 0/TBD          | Not started | -          |
+| 67. Flow/FlowCollector Support                                     | v2.0      | 0/TBD          | Not started | -          |
+| 68. Structured Concurrency & Cancellation                          | v2.0      | 0/TBD          | Not started | -          |
+| 69. Coroutines Milestone Acceptance                                | v2.0      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —
 emission shipped; Phase 16 closed with GENINFER-02 shipped and BOUNDS-02 deferred to v2 in full — both
 class-level and method-level f-bounds refused; Phase 17 closed FULL SHIP — VALCLASS-01/02 shipped, value-class
-deep-cut deferred to v2 with located diagnostics; Phase 18 ran the milestone's single both-legs gate
-(3.3.8 + 3.8.4, zero 3.3.8-only regressions found) and discharged every "fast-leg-provisional" tick from
+deep-cut deferred to v2 with located diagnostics; Phase 18 ran the milestone's single both-legs gate (3.3.8 + 3.8.4,
+zero 3.3.8-only regressions found) and discharged every "fast-leg-provisional" tick from
 Phases 14-17 — DEFARG-01/02/03, GENINFER-02, VALCLASS-01/02 all confirmed on both matrix legs, VALID-01
 ticked. v1.1 "Extended Kotlin Fidelity" SHIPPED 2026-09-04: 22/22 tickable requirements Validated, BOUNDS-01/02
 deferred to v2.)
 **v1.2: 6/6 phases, 36 plans complete — SHIPPED 2026-09-06 (started 2026-09-04).** "Consumer-Side TASTY
 Generation" — 22/22 requirements Validated, 0 Pending. Phase 24's closing gate (`24-GATE-EVIDENCE.md`): full
 downstream gate + 5-class differential-equivalence suite green both legs (1492 tests / 0 / 0), real published
-`io.arrow-kt:arrow-core:2.2.3` (zero Kettle in its own build) compiles `-Werror` + executes both legs
-(`-Ycheck:all` both legs, CVALID-01), a real two-kotlinc-major version-skew slice (1.9.25 vs 2.4.0) consumed
-correctly both legs (`-Ycheck:all` both legs, CVALID-02), the v1.1 fidelity surface layered on additively
-("refuse more, ship less" for CPARITY-06 — full detail in `24-REACH-LEDGER.md`), zero pickler-boundary
+`io.arrow-kt:arrow-core:2.2.3` (zero Kettle in its own build) compiles `-Werror` + executes both legs (`-Ycheck:all`
+both legs, CVALID-01), a real two-kotlinc-major version-skew slice (1.9.25 vs 2.4.0) consumed
+correctly both legs (`-Ycheck:all` both legs, CVALID-02), the v1.1 fidelity surface layered on additively ("refuse more,
+ship less" for CPARITY-06 — full detail in `24-REACH-LEDGER.md`), zero pickler-boundary
 exception at Phases 23 and 24. Milestone audit PASSED 2026-09-06 (`.planning/milestones/v1.2-MILESTONE-AUDIT.md`):
 zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring. Archived to
 `.planning/milestones/v1.2-ROADMAP.md` / `v1.2-REQUIREMENTS.md`; git-tagged `v1.2`. Full per-phase detail in
-the archived roadmap and each phase's `*-GATE-EVIDENCE.md`.
-**v1.3: 5/5 phases, 22 plans complete — SHIPPED 2026-09-09 (started 2026-09-07).** "Build-Tool Delivery
+the archived roadmap and each phase's `*-GATE-EVIDENCE.md`. **v1.3: 5/5 phases, 22 plans complete — SHIPPED 2026-09-09 (
+started 2026-09-07).** "Build-Tool Delivery
 Beyond Gradle" — 13/13 requirements Validated, 0 Pending, mapped across Phases 25-29 (SHARE-01/02/03 → 25;
 TSPIKE-01/02 → 26; SBT-01/02/03/04 → 27; MILL-01/02/03 → 28; SCALACLI-01 → 29), zero orphaned requirements.
 Extended v1.2's Gradle-only "one config line, no manual step" delivery experience to sbt (`kettle-sbt-plugin`)
@@ -626,15 +642,15 @@ out-of-process-fork proofs, and real published `io.arrow-kt:arrow-core` compilin
 JVM (Phases 27-28); and gave scala-cli an honest, proven answer instead of silence or a false promise — both
 `scala-cli export --sbt` and `export --mill` redirects measured working end-to-end against the real Phase
 27/28 plugins on real forked JVMs, with `docs/USAGE.md` stating the architectural reason and both
-copy-pasteable recipes (Phase 29). Milestone audit PASSED 2026-09-09
-(`.planning/milestones/v1.3-MILESTONE-AUDIT.md`): zero critical gaps, zero orphaned requirements, zero broken
+copy-pasteable recipes (Phase 29). Milestone audit PASSED 2026-09-09 (`.planning/milestones/v1.3-MILESTONE-AUDIT.md`):
+zero critical gaps, zero orphaned requirements, zero broken
 cross-phase wiring (5/5 integration checks, 2/2 E2E flows). Archived to `.planning/milestones/v1.3-ROADMAP.md`
 / `v1.3-REQUIREMENTS.md`; git-tagged `v1.3`. Full per-phase detail in the archived roadmap and each phase's
-`*-GATE-EVIDENCE.md` / `26-SPIKE-VERDICT.md`.
-**v1.4: 6/7 phases, 35 plans complete — IN PROGRESS (ROADMAP CREATED 2026-09-09).** "Engine Hardening" —
+`*-GATE-EVIDENCE.md` / `26-SPIKE-VERDICT.md`. **v1.4: 6/7 phases, 35 plans complete — IN PROGRESS (ROADMAP CREATED
+2026-09-09).** "Engine Hardening" —
 15/15 requirements mapped across Phases 30-35 + 34.1 (CORRUPT-01/02 → 30 ✅; DATAOBJ-01/02 → 31 ✅;
-BYTEARRAY-01/02 + ABSTRACT-01/02 → 32 ✅; MULTIFILE-01/02 → 33 ✅; EXAMPLE-01 → 34 ✅; A1FIX-01/02 → 34.1 ✅
-(inserted 2026-09-11); SCALA39-01/02 → 35), zero orphaned requirements. Phase 34.1 (A1 Tag-Confusion Family
+BYTEARRAY-01/02 + ABSTRACT-01/02 → 32 ✅; MULTIFILE-01/02 → 33 ✅; EXAMPLE-01 → 34 ✅; A1FIX-01/02 → 34.1 ✅ (inserted
+2026-09-11); SCALA39-01/02 → 35), zero orphaned requirements. Phase 34.1 (A1 Tag-Confusion Family
 Fix) inserted 2026-09-11 by user decision — an isolated-worktree diagnosis root-caused and prototyped a fix
 for the recurring `scala.MatchError: 162` family tracked since Phase 30 as a v1.5 candidate; the user chose
 to pull it into v1.4 now rather than defer. Closed 2026-09-12 (A1FIX-01/02) — see its own closing paragraph
@@ -648,12 +664,12 @@ engine-correctness work. Phase 30 (the most severe, genuinely-corrupted-bytecode
 the milestone's own root-cause-first recommendation and closed 2026-09-09 (CORRUPT-01/02). Phase 31 (Data
 Object Derivation) closed 2026-09-09 (DATAOBJ-01/02). Phase 32 (RequestBody Fidelity) closed 2026-09-10
 (BYTEARRAY-01/02, ABSTRACT-01/02) — the dependency-scoped gate's first use. Phase 33 (Multi-File-Class Facade
-Merging) closed 2026-09-10 (MULTIFILE-01/02) — the dependency-scoped gate's second and last use. Phase 34
-(Milestone Acceptance — Real-Library Consumer Showcase), the milestone's closing acceptance phase depending on
+Merging) closed 2026-09-10 (MULTIFILE-01/02) — the dependency-scoped gate's second and last use. Phase 34 (Milestone
+Acceptance — Real-Library Consumer Showcase), the milestone's closing acceptance phase depending on
 all four preceding fix phases, closed 2026-09-11 (EXAMPLE-01) — `examples/consumer-showcase/` now consumes the
 REAL, unmodified `http4k-core`/`kotlinx-datetime-jvm`/`okhttp-jvm` end-to-end on a real JVM, demonstrably
-exercising all four fixed constructs at runtime and running green under its own committed `verify.sh` gate
-(see `34-GATE-EVIDENCE.md`); this phase REVERTED to the FULL blanket both-legs engine gate (222c/1607t/0f both
+exercising all four fixed constructs at runtime and running green under its own committed `verify.sh` gate (see
+`34-GATE-EVIDENCE.md`); this phase REVERTED to the FULL blanket both-legs engine gate (222c/1607t/0f both
 legs, matching Phase 33's own default-leg baseline exactly), the gate's last scheduled use before Phase 35's
 own full-matrix re-gate; zero `src/main` changes in any Kettle module across the whole phase, zero new (sixth)
 v1.4 engine gap found. Phase 34.1 (A1 Tag-Confusion Family Fix) inserted 2026-09-11 between Phase 34 and
@@ -723,13 +739,13 @@ follow-up fix) COMPLETE 2026-09-12: the 4th and final A1FIX-01 call site flipped
 verified against the real, unmodified `RoutingHttpHandler.tasty` (a controlled hex-diff confirms exactly the
 two bytes `constructorApply`'s own doubled `typeTree` write produces flip `0xA2`→`0xA1`, nothing else);
 `:kettle-tasty-emitter:test` 54c/438t/0f, `UNEXPECTED: 0`; real, exhaustive measurement found the plan's own
-prescribed DSL-import crash reproduction does not hold in `kettle-testkit`'s isolated derivation harness
-(masked identically pre/post-fix by a separate, already-routed `kotlin.Array<T>` gap on
+prescribed DSL-import crash reproduction does not hold in `kettle-testkit`'s isolated derivation harness (masked
+identically pre/post-fix by a separate, already-routed `kotlin.Array<T>` gap on
 `routes(RoutingHttpHandler...)`'s vararg overload) — recorded, not asserted, as evidence for 34.1-06.
 34.1-06 (A1FIX-02's swap) COMPLETE 2026-09-12: `EventApi.handler` rewritten on the real `org.http4k.routing`
 `bind`/`PathMethod.to` DSL (four routes, lens-free `path` param), reversing `34-ROUTING-SPIKE.md`'s
-`VERDICT: RED`. The real end-to-end sbt run needed several stale sbt/Kettle derivation caches cleared
-(`target/`, `~/.kettle/consumer-cache`) before the classParentApply fix was actually reached — confirmed via a
+`VERDICT: RED`. The real end-to-end sbt run needed several stale sbt/Kettle derivation caches cleared (`target/`,
+`~/.kettle/consumer-cache`) before the classParentApply fix was actually reached — confirmed via a
 direct byte check of the freshly-derived `RoutingHttpHandler.tasty` (tag 161, not 162) once caches were fresh.
 Hit exactly the separate, already-known, already-routed-to-v1.5 `kotlin.Array<T>` gap 34.1-05 flagged, on
 `routes(vararg ...)`'s two vararg overloads — routed around at the call-site level (`HttpKt`'s third,
@@ -780,8 +796,8 @@ independently verified (including a retroactive `VERIFICATION.md` backfill for P
 cross-phase flows, zero undisclosed regressions. Two new, unassigned engine findings from Phase 41's own
 Wave-0 spike (`Path$.of(...)`'s `NoSuchMethodError`, the `json(WsMessage$Companion)` completion crash)
 surfaced for the next milestone's scoping rather than silently absorbed. Archived to
-`.planning/milestones/v1.5-ROADMAP.md` / `v1.5-REQUIREMENTS.md` / `v1.5-MILESTONE-AUDIT.md`.
-(Staleness fix, 2026-09-16: this line previously read "5/6 phases, 30 plans complete", stale since before
+`.planning/milestones/v1.5-ROADMAP.md` / `v1.5-REQUIREMENTS.md` / `v1.5-MILESTONE-AUDIT.md`. (Staleness fix, 2026-09-16:
+this line previously read "5/6 phases, 30 plans complete", stale since before
 Phase 40's gap-closure wave and Phase 40.1's insertion both landed — corrected here per this closing plan's
 own Rule-1 staleness-check instruction, matching plan 37-07's own precedent for fixing a contradicting
 summary line rather than treating it as scope creep.) Phase 36 (Per-Unit Derivation Robustness) CLOSED
@@ -817,8 +833,9 @@ full blanket-gate re-sweep was explicitly DEFERRED to a milestone-end v1.5 full 
 instead. **Discharged 2026-09-17 by plan 41-05**: both legs green, 268 classes/1800 tests/0 failures/0
 errors (3.3.8 leg's 3 pre-existing skips matching Phase 37's own baseline exactly) — see
 `.planning/phases/41-milestone-acceptance-consumer-showcase-rewrite/evidence/41-05-blanket-gate-scala-default.txt`
-and `.../evidence/41-05-blanket-gate-scala-3.3.8.txt`. Frozen boundary: FOUR `src/main` files carry DEFAULTBRIDGE-01's own semantic logic
-(`KotlinToScala3Mapper.kt`/`RuntimeBackingSpec.kt`/`DefaultForwarderRuntimeBacking.kt`, the plan's own
+and `.../evidence/41-05-blanket-gate-scala-3.3.8.txt`. Frozen boundary: FOUR `src/main` files carry DEFAULTBRIDGE-01's
+own semantic logic (`KotlinToScala3Mapper.kt`/`RuntimeBackingSpec.kt`/`DefaultForwarderRuntimeBacking.kt`, the plan's
+own
 three-file expectation, plus `OperatorAliasRuntimeBacking.kt`, an exhaustiveness-only auto-fix beyond it),
 commit-level attributed against a much wider raw `git diff` caused by an unrelated, concurrent,
 user-authorized repo-wide cleanup wave (ktlint reformatting, a new `kettle-util` module, comment stripping)
@@ -826,13 +843,14 @@ landing during this phase's own execution window — already disclosed by 39-02/
 Two carried-forward findings named and routed to Phase 41/future (the class/object-member
 extension-function-with-default shape; the `invoke$default`/`jvmMethodName` bonus fix). **Validated: 6/8
 requirements (ROBUST-01, LENS-01, FBOUND-01, COMPANION-01, COMPANION-02, DEFAULTBRIDGE-01); Pending:
-EXAMPLE-02 (Phase 41) — VARARG-01 now Validated too, see below.** Phase 40 (Generic-Array Vararg Support) CLOSED 2026-09-16 via
+EXAMPLE-02 (Phase 41) — VARARG-01 now Validated too, see below.** Phase 40 (Generic-Array Vararg Support) CLOSED
+2026-09-16 via
 its own 40-07 closing plan: plan 40-01 (foundational spike + permanent `varargFixture` infrastructure)
 measured 40-RESEARCH.md's Open Question 1 by real compile + real JVM execution and returned `VERDICT: C` —
 the naive `scala.<repeated>[T]`-pickling approach this phase's own plans 40-04 through 40-07 were originally
 written against does NOT produce a working call site (dotc erases it to `scala.collection.immutable.Seq`,
-not a raw array, and the callee classfile's own `ACC_VARARGS` bit makes no difference). Plan 40-02
-(generalized `kotlin.Array<T>` representability in `Scala3TypeMapping`) proceeded as originally written,
+not a raw array, and the callee classfile's own `ACC_VARARGS` bit makes no difference). Plan 40-02 (generalized
+`kotlin.Array<T>` representability in `Scala3TypeMapping`) proceeded as originally written,
 unaffected by `VERDICT: C` — 40-SPIKE-FINDINGS.md explicitly confirms this mapping fix is real and
 independently useful regardless of the vararg-pickling approach's own re-scope. Plan 40-03
 (`KValueParam.varargElementType` extraction plumbing, orthogonal to `VERDICT: C`'s downstream TASTY-erasure
@@ -852,8 +870,8 @@ collision fires for real: SC1/SC2 rendered PARTIAL — real `T*`/spread syntax C
 unmodified `http4k-core:6.58.0.0` (dotc trusts the `.tasty` `<repeated>[T]` signature) but real JVM execution
 throws `NoSuchMethodError`, because the TASTY pickler (40-04) is not coordinated with the emitter's later
 collision decision (40-05) — a genuine, previously-unmeasured, VARARG-01-owned residual, named and routed in
-`.planning/phases/40-generic-array-vararg-support/deferred-items.md`. SC3 (both matrix legs green) and SC4
-(zero pre-existing assertion weakened) both PASS. Plan 40-07 (closing) rendered all four success criteria in
+`.planning/phases/40-generic-array-vararg-support/deferred-items.md`. SC3 (both matrix legs green) and SC4 (zero
+pre-existing assertion weakened) both PASS. Plan 40-07 (closing) rendered all four success criteria in
 `40-GATE-EVIDENCE.md`, commit-attributed the frozen boundary to 11 `src/main` files (exactly matching this
 phase's own post-re-scope expectation, zero unexplained divergence), and made the closing bookkeeping call:
 **`VARARG-01` is LEFT `[ ]`/Pending** in `REQUIREMENTS.md`, not ticked — SC1/SC2's own measured PARTIAL
@@ -872,8 +890,8 @@ close until this follow-up lands (or Phase 41's own scope is explicitly renegoti
 above was built and proven in four plans: 40-08 (SPIKE) measured `@targetName`-based JVM-name
 disambiguation works across separate compilation, real scalac, real JVM, both matrix legs; 40-09 built the
 TASTY-emission half (`VarargOverloadDisambiguation` + `Scala3TreePickler`'s real
-`@scala.annotation.targetName` annotation); 40-10 built the runtime-backing half
-(`RuntimeBackingSpec.facadeForwarders` naming a colliding forwarder from that same shared decision instead
+`@scala.annotation.targetName` annotation); 40-10 built the runtime-backing half (`RuntimeBackingSpec.facadeForwarders`
+naming a colliding forwarder from that same shared decision instead
 of reverting it), proven end to end on a permanent synthetic fixture; 40-11 (closing) re-ran plan 40-06's
 own real-http4k SC1/SC2 tests, flipped from record-only to hard-asserted execution: the derived
 `org/http4k/routing/Http$package$` facade now declares `routes$vararg$RoutingHttpHandler`/
@@ -887,8 +905,8 @@ exactly THREE `src/main` files (`VarargOverloadDisambiguation.kt` new, `Scala3Tr
 were surfaced and deliberately NOT fixed (out of this wave's own scope, both named in `deferred-items.md`):
 a separate, non-VARARG-01 `IncompatibleClassChangeError` reading `.status` off a value returned through
 `RoutingHandler<R,F,Self>.invoke(Request): R`'s own generic return type (a `RoutingHandler` generics
-question, unrelated to `@targetName` disambiguation), and a pre-existing `TargetNameSpikeTest` flake
-(added by plan 40-08, untouched by 40-11) that surfaces only when `:kettle-tasty-emitter:test` and
+question, unrelated to `@targetName` disambiguation), and a pre-existing `TargetNameSpikeTest` flake (added by plan
+40-08, untouched by 40-11) that surfaces only when `:kettle-tasty-emitter:test` and
 `:kettle-testkit:test` run in the SAME Gradle invocation — a `DerivedTastyLoadSweep` lazy-singleton
 cross-task JVM-sharing hazard, confirmed unrelated to the vararg mechanism (passes 100% of the time in
 isolation or when either module runs alone). Phase 41's own SC3 dependency is now UNBLOCKED for the
@@ -935,12 +953,12 @@ A10 (`AppliedIntRepo` `NoSuchMethodError`), `METALS-01`, `kettle-runtime`, and c
 explicitly deferred, tracked in PROJECT.md and `.planning/research/post-v1.4-candidates.md` /
 `unsupported-construct-triage.md`.
 
-**v1.6 "Docs & Test Speed" roadmap drafted 2026-09-17: 5 phases (42-46), extended 2026-09-22 to 7 phases
-(42-48) by the milestone audit, 11/11 requirements mapped** (DOCS-01/02/03 → 42; DOCS-04/05 → 43;
+**v1.6 "Docs & Test Speed" roadmap drafted 2026-09-17: 5 phases (42-46), extended 2026-09-22 to 7 phases (42-48) by the
+milestone audit, 11/11 requirements mapped** (DOCS-01/02/03 → 42; DOCS-04/05 → 43;
 SPEED-01/02 → 44; SPEED-03 → 45; SPEED-06 → 46; SPEED-04 → 47; SPEED-05 → 48), zero orphaned requirements.
 Two independent, parallel tracks per this milestone's own design: Documentation (Phases 42-43, sequential —
-Phase 43's grounded audit builds on Phase 42's refreshed module inventory) and Test Suite Speed
-(Phases 44-48 — 44/45 sequential within the track to avoid concurrent `build.gradle.kts` edits, 46 fully
+Phase 43's grounded audit builds on Phase 42's refreshed module inventory) and Test Suite Speed (Phases 44-48 — 44/45
+sequential within the track to avoid concurrent `build.gradle.kts` edits, 46 fully
 parallel since it touches only one canary-gated `kettle-testkit` test class, and 47/48 added as dedicated
 gap-closure phases for the two requirements Phase 45 left Pending). SPEED-06 kept as its own dedicated
 phase, deliberately separated from SPEED-01/02/04/05's much lower-risk, mechanical changes, per the v1.5
@@ -1023,7 +1041,6 @@ requirement mapped to more than one phase. `COROUTINES-01`, `FLOW-01`, `SUSPENDL
 `SUSPENDOVERRIDE-01`, `SUSPENDFUTURE-01`, `SUSPENDCTX-01` remain explicitly deferred to v2, tracked in
 `REQUIREMENTS.md`'s own v2 Requirements section.
 
-
 **v2.0 "Deferred-to-v2 Closure" roadmap drafted 2026-09-27: 14 phases (56-69), 22/22 requirements mapped**
 (RUNTIME-01/ERASURE-01 → 56; METALS-01/DELIVER-02/SCALACLI-02 → 57; DEFARG-04/EXTRACT-07/FIDELITY-15/
 DOCTOR-01 → 58; BOUNDS-01 → 59; BOUNDS-02 → 60; INNER-02/VALCLASS-06 → 61; VALCLASS-03/04/05 → 62;
@@ -1051,8 +1068,8 @@ interaction fixture per pitfalls research); Phase 63 closes unsigned-arithmetic 
 file region but safely parallelizable per feature research. Phases 64-69 are `COROUTINES-01`'s own
 six-step sub-sequence, deliberately LAST — a mandatory ground-truth spike (suspend-lambda-parameter ABI
 shape + a real Job-cancellation round-trip, the single most load-bearing unverified claim in this whole
-milestone) before any construct-specific work, then the new `kettle-coroutines-runtime` sibling module
-(COROUTINES-02, `kettle-runtime`'s own `checkRuntimePurity` guard untouched), the reverse-direction
+milestone) before any construct-specific work, then the new `kettle-coroutines-runtime` sibling module (COROUTINES-02,
+`kettle-runtime`'s own `checkRuntimePurity` guard untouched), the reverse-direction
 `launch`/`async` bridge (COROUTINES-03), `Flow`/`FlowCollector` support (COROUTINES-04), structured
 concurrency and cancellation (COROUTINES-05), and a real milestone-acceptance proof (COROUTINES-06,
 closing the whole v2.0 milestone) — sequenced after every generics/erasure item above closes specifically

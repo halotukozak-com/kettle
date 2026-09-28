@@ -70,20 +70,23 @@ other item — confirmed by explicit user decision 2026-09-27.
 
 ### Tooling Ergonomics
 
-- [ ] **METALS-01**: [ground-truth spike first] Determine via a real BSP-export probe whether a classpath
+- [x] **METALS-01**: [ground-truth spike first] Determine via a real BSP-export probe whether a classpath
   override propagates to sbt's and Mill's own independently-computed BSP export paths, making Kettle-derived
   runtime-backing symbols navigable in Metals — record a written verdict (GO/NO-GO per delivery layer,
-  matching this project's own TSPIKE precedent), implement only if GO.
+  matching this project's own TSPIKE precedent), implement only if GO. — Validated 2026-09-28 via
+  `57-VERDICT.md` (sbt native BSP GO, sbt Bloop GO, Mill BSP NO-GO)
 - [ ] **DOCTOR-01**: A uniform `kettle doctor`/`--dry-run` diagnostic subcommand works across all delivery
   layers (Gradle, sbt, Mill), listing which dependencies would be substituted with derived jars and why.
-- [ ] **DELIVER-02**: [measurement] A dependency-version bump invalidates exactly the right build targets
+- [x] **DELIVER-02**: [measurement] A dependency-version bump invalidates exactly the right build targets
   under Zinc's own per-file incremental-compilation granularity (sbt), not just the already-proven
   transform-cache granularity — a real, measured proof, not assumed to follow from the transform-cache
-  result.
-- [ ] **SCALACLI-02**: [re-check only] Confirm via a fresh, dated check whether scala-cli has gained any
+  result. — Validated 2026-09-28 via `57-VERDICT.md` (ZINC-VERDICT: GO, Kettle leg recompile set
+  byte-identical to a no-Kettle control leg)
+- [x] **SCALACLI-02**: [re-check only] Confirm via a fresh, dated check whether scala-cli has gained any
   post-resolution extension point since v1.3's TSPIKE research found none — if still none, this stays
   explicitly out of scope (no forced implementation); if a new extension point exists, escalate to the user
-  for a scope decision before building anything.
+  for a scope decision before building anything. — Validated 2026-09-28 via `57-VERDICT.md` (NO-GO, stays
+  out of scope, checked 2026-09-28)
 
 ### Coroutines Support (COROUTINES-01, the milestone's largest item — built last, in its own sub-sequence)
 
@@ -117,6 +120,8 @@ other item — confirmed by explicit user decision 2026-09-27.
   Phase 64.
 - A shared erasure ground-truth spike (real kotlinc `javap` output for a genuine multi-interface-bound
   fixture) feeds both BOUNDS-01 and BOUNDS-02's method-level half — one spike, not two. Mapped to Phase 57.
+  Recorded 2026-09-28:
+  `.planning/phases/57-ergonomics-ground-truth-spikes-verdicts/evidence/57-02-kotlinc-javap-bounds-erasure.txt`.
 
 ## Out of Scope
 
@@ -156,10 +161,10 @@ Which phases cover which requirements. Filled during roadmap creation.
 | EXTRACT-07 | Phase 58 | Pending |
 | FIDELITY-15 | Phase 58 | Pending |
 | INNER-02 | Phase 61 | Pending |
-| METALS-01 | Phase 57 | Pending |
+| METALS-01 | Phase 57 | Validated |
 | DOCTOR-01 | Phase 58 | Pending |
-| DELIVER-02 | Phase 57 | Pending |
-| SCALACLI-02 | Phase 57 | Pending |
+| DELIVER-02 | Phase 57 | Validated |
+| SCALACLI-02 | Phase 57 | Validated |
 | COROUTINES-02 | Phase 65 | Pending |
 | COROUTINES-03 | Phase 66 | Pending |
 | COROUTINES-04 | Phase 67 | Pending |
@@ -170,8 +175,8 @@ Which phases cover which requirements. Filled during roadmap creation.
 - v1 requirements: 22 total
 - Mapped to phases: 22
 - Unmapped: 0 — zero orphaned requirements
-- Validated: 2 (RUNTIME-01, ERASURE-01)
-- Pending: 20
+- Validated: 5 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02)
+- Pending: 17
 
 Ground-truth spikes (not independently ticked, feed the requirements above): the shared BOUNDS erasure
 spike → Phase 57 (feeds Phases 59-60); the COROUTINES-01 ABI/purity/Job-cancellation spike → Phase 64
@@ -186,7 +191,10 @@ every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-09-28 after Phase 56 closed — RUNTIME-01 and ERASURE-01 Validated via
+*Last updated: 2026-09-28 after Phase 57 closed — METALS-01 (sbt native BSP GO, sbt Bloop GO, Mill BSP
+NO-GO), DELIVER-02 (GO) and SCALACLI-02 (NO-GO, stays out of scope) all Validated via `57-VERDICT.md`
+(5/22), Phase 58 next.*
+*Previously: 2026-09-28 after Phase 56 closed — RUNTIME-01 and ERASURE-01 Validated via
 `56-GATE-EVIDENCE.md` (2/22), Phase 57 next.*
 *Previously: 2026-09-27 — roadmap created: 22/22 v1 requirements mapped across 14 phases (56-69), zero
 orphaned requirements. See `.planning/ROADMAP.md`'s Phase Details for full goals/success criteria per phase.*
