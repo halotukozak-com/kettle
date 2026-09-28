@@ -326,7 +326,13 @@ targets — not dotc's own `erasedGlb` — closing BOUNDS-01 in full and BOUNDS-
   3. Both `JvmErasure.kt` (`kettle-mapper`) and `JvmDescriptors.kt` (`kettle-tasty-emitter`) are updated
      together in the same change, verified in sync against Phase 57's own `javap` ground truth.
   4. Zero golden-byte movement on every existing non-multi-bound generic fixture.
-**Plans**: TBD
+**Plans**: 5 plans
+Plans:
+- [ ] 59-01-PLAN.md — Metadata front end populates KTypeRef.isInterface (class-first bound sort on the consumer path; repairs the IR-vs-metadata differential tests `8ff33b52` left red), test-first
+- [ ] 59-02-PLAN.md — SC3: new JvmErasureTest + extended JvmDescriptorsTest pinned to 57-02's javap descriptors (table-level and through the mapper), synchronized comment-only edit to both erasure tables
+- [ ] 59-03-PLAN.md — SC1: real-JVM intersection-bound dispatch (Kotlin-built value, aligned-order and mixed-bound direct calls) plus the pinned, disclosed erasedGlb open case
+- [ ] 59-04-PLAN.md — SC2: real stdlib sorted/maxOf/minOf executed through Kettle-derived F-bounded methods; direct Scala reach of the stdlib's own symbols measured and pinned
+- [ ] 59-05-PLAN.md — CLOSING: both-legs blanket gate, 59-GATE-EVIDENCE.md (SC1-SC4 verdicts, structurally-open section), hand-edited bookkeeping
 
 #### Phase 60: F-Bounded Class-Level Type Parameter Pickler Fix
 **Goal**: Fix the dotc `[E046]` cyclic-reference blocker for class-level F-bounded type parameters
@@ -575,7 +581,7 @@ RUNTIME-01 + ERASURE-01 Validated; Phase 57 is next).
 | 56. Tech-Debt Paydown (kettle-runtime + JvmErasure)   | v2.0      | 2/2            | Complete    | 2026-09-28 |
 | 57. Ergonomics Ground-Truth Spikes & Verdicts         | v2.0      | 0/4            | Planned     | - |
 | 58. Contained Mapper & Consumer-Path Fixes            | v2.0      | 0/7            | Planned     | - |
-| 59. Bounds & Intersection-Type Erasure Fix            | v2.0      | 0/TBD          | Not started | - |
+| 59. Bounds & Intersection-Type Erasure Fix            | v2.0      | 0/5            | Planned     | - |
 | 60. F-Bounded Class-Level Type Parameter Pickler Fix  | v2.0      | 0/TBD          | Not started | - |
 | 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0 | 0/TBD | Not started | - |
 | 62. Value-Class Deep-Cut                              | v2.0      | 0/TBD          | Not started | - |
