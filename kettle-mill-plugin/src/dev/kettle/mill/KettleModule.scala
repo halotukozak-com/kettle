@@ -2,6 +2,9 @@ package dev.kettle.mill
 
 import mill.*
 import mill.scalalib.*
+import dev.kettle.consumer.support.{DerivedJarCache, KettleDoctorReport}
+
+import scala.jdk.CollectionConverters.*
 
 /**
  * MILL-01/02/03: a Scala 3 Mill module adds ONE build-header import line plus ONE trait mixin
@@ -73,6 +76,13 @@ trait KettleModule extends ScalaModule {
     )
   }
 
+  /** The un-substituted compile classpath, read once so [[kettleDoctor]] can inspect it without going
+   *  through [[compileClasspath]] itself (which would derive). */
+  def kettleRawCompileClasspath: T[Seq[PathRef]] = Task { super.compileClasspath() }
+
+  /** The un-substituted run classpath -- same reason as [[kettleRawCompileClasspath]]. */
+  def kettleRawRunClasspath: T[Seq[PathRef]] = Task { super.runClasspath() }
+
   /**
    * MILL-01: BOTH targets are wired from the start. ROADMAP SC1's explicit "BOTH `compileClasspath`
    * and `runClasspath`" bar exists because a compile-only override is the exact historical Gradle
@@ -86,7 +96,7 @@ trait KettleModule extends ScalaModule {
    */
   override def compileClasspath: T[Seq[PathRef]] = Task {
     KettleClasspathOverride.substitute(
-      entries = super.compileClasspath(),
+      entries = kettleRawCompileClasspath(),
       toolClasspath = kettleToolClasspath().map(_.path),
       kettleVersion = KettleBuildInfo.kettleVersion,
       scalaVersion = scalaVersion(),
@@ -100,7 +110,7 @@ trait KettleModule extends ScalaModule {
 
   override def runClasspath: T[Seq[PathRef]] = Task {
     KettleClasspathOverride.substitute(
-      entries = super.runClasspath(),
+      entries = kettleRawRunClasspath(),
       toolClasspath = kettleToolClasspath().map(_.path),
       kettleVersion = KettleBuildInfo.kettleVersion,
       scalaVersion = scalaVersion(),
@@ -110,6 +120,18 @@ trait KettleModule extends ScalaModule {
       log = Task.log,
       ctx = Task.ctx(),
     )
+  }
+
+  /** Prints which dependencies Kettle would substitute and why, without deriving anything. Reads the
+   *  RAW (pre-substitution) classpaths, so running it never triggers derivation. */
+  def kettleDoctor(): Command[Unit] = Task.Command {
+    val cache = new DerivedJarCache(kettleCacheRoot.toIO)
+    val version = scalaVersion()
+    Seq("compile" -> kettleRawCompileClasspath(), "runtime" -> kettleRawRunClasspath()).foreach {
+      case (scope, entries) =>
+        val files = entries.map(_.path.toIO).asJava
+        println(KettleDoctorReport.report("mill", scope, files, KettleBuildInfo.kettleVersion, version, cache))
+    }
   }
 }
 
