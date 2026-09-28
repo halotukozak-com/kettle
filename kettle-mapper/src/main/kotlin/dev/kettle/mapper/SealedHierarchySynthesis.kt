@@ -2,6 +2,7 @@ package dev.kettle.mapper
 
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KSealedSubclass
+import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.scala3.Scala3Annotation
 import dev.kettle.model.scala3.Scala3TypeRef
 
@@ -109,8 +110,35 @@ internal object SealedHierarchySynthesis {
                             "Scala 3 consumer must never see a sealed hierarchy whose @Child points at a " +
                             "declaration Kettle does not emit, so it is emitted as an ordinary open type instead"
                     }
-                }
+                } ?: permittedSubclassesDisagreement(decl)
             }
         }
     }
+
+    /**
+     * The precedence rule between `@Metadata`'s own sealed-subclass list and the JVM `PermittedSubclasses`
+     * attribute:
+     *  - absent (pre-17 bytecode) -> `@Metadata` is authoritative, unchanged
+     *  - equal as sets -> unchanged
+     *  - different -> refuse to seal, never pick a side: the bytecode list is verifier-enforced and
+     *    `@Metadata` is authoritative for Kotlin's own model, so an unresolved disagreement between the two
+     *    means Kettle cannot know which list is complete, and over-claiming exhaustiveness is worse than an
+     *    ordinary open type.
+     */
+    fun permittedSubclassesDisagreement(decl: KClassDecl): String? {
+        if (decl.permittedSubclasses.isEmpty()) return null
+        val fromMetadata = decl.sealedSubclasses.map { jvmInternalName(it.type) }.toSet()
+        val fromBytecode = decl.permittedSubclasses.toSet()
+        if (fromMetadata == fromBytecode) return null
+        val onlyMetadata = (fromMetadata - fromBytecode).sorted()
+        val onlyBytecode = (fromBytecode - fromMetadata).sorted()
+        return "its @Metadata sealed-subclass list and its JVM PermittedSubclasses attribute disagree " +
+            "(only in @Metadata: $onlyMetadata; only in PermittedSubclasses: $onlyBytecode); Kettle cannot tell " +
+            "which list is complete, so it is emitted as an ordinary open type instead and Scala 3 " +
+            "exhaustiveness checking will not apply to it"
+    }
+
+    private fun jvmInternalName(type: KTypeRef): String =
+        (if (type.packageName.isEmpty()) "" else type.packageName.replace('.', '/') + "/") +
+            type.simpleName.replace('.', '$')
 }
