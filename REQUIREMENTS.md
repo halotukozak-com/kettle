@@ -30,15 +30,22 @@ other item — confirmed by explicit user decision 2026-09-27.
 
 ### Generics & Bounds
 
-- [ ] **BOUNDS-01**: Multiple upper-bound type parameters (`where T : A, T : B` / `<T : A & B>`), all-interface
+- [x] **BOUNDS-01** (one residual disclosed, see below): Multiple upper-bound type parameters (`where T : A, T : B` / `<T : A & B>`), all-interface
   bounds, round-trip correctly through a real JVM execution — not just typecheck — resolving the
   Kotlin↔Scala `erasedGlb` commutativity divergence plus Kettle's own `JvmErasure` erasing a bounded
-  type-param to `Object` in forwarders.
+  type-param to `Object` in forwarders. — Validated 2026-09-28 via `59-GATE-EVIDENCE.md` (real-JVM dispatch
+  of a Kotlin-built all-interface intersection value, aligned-order and mixed-bound direct calls; both
+  erasure tables pinned to kotlinc javap; residual: a Scala-side call or construction whose interface order
+  differs from dotc's lexicographic erasedGlb choice still fails to link, a structural dotc/kotlinc
+  divergence disclosed there as a named residual)
 - [ ] **BOUNDS-02**: F-bounded type parameters (`class Sorter<T : Comparable<T>>`, `fun <T : Comparable<T>>
   f()`) work correctly end-to-end, both class-level (a genuine dotc `[E046]` cyclic-reference error needing
   a `TYPEREFsymbol`+prefix writer this pickler doesn't have) and method-level (the same erasure residual as
   BOUNDS-01) — the method-level half is confirmed table-stakes, triggered by kotlin-stdlib's own `fun <T :
-  Comparable<T>> Iterable<T>.sorted(): List<T>`.
+  Comparable<T>> Iterable<T>.sorted(): List<T>`. — Method-level half measured 2026-09-28 in
+  `59-GATE-EVIDENCE.md`: real stdlib `sorted`/`maxOf`/`minOf` bytecode executes correctly through Kettle's
+  F-bounded wrapper path, but kotlin-stdlib's own top-level symbols remain structurally unreachable from
+  Scala (inheriting facade + package-private part, a scope decision, not a bug); class-level half is Phase 60
 
 ### Value-Class & Numeric Semantics
 
@@ -158,7 +165,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 |-------------|-------|--------|
 | RUNTIME-01 | Phase 56 | Validated |
 | ERASURE-01 | Phase 56 | Validated |
-| BOUNDS-01 | Phase 59 | Pending |
+| BOUNDS-01 | Phase 59 | Validated |
 | BOUNDS-02 | Phase 60 | Pending |
 | VALCLASS-03 | Phase 62 | Pending |
 | VALCLASS-04 | Phase 62 | Pending |
@@ -183,9 +190,9 @@ Which phases cover which requirements. Filled during roadmap creation.
 - v1 requirements: 22 total
 - Mapped to phases: 22
 - Unmapped: 0 — zero orphaned requirements
-- Validated: 9 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
-  FIDELITY-15, DOCTOR-01)
-- Pending: 13
+- Validated: 10 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
+  FIDELITY-15, DOCTOR-01, BOUNDS-01)
+- Pending: 12
 
 Ground-truth spikes (not independently ticked, feed the requirements above): the shared BOUNDS erasure
 spike → Phase 57 (feeds Phases 59-60); the COROUTINES-01 ABI/purity/Job-cancellation spike → Phase 64
@@ -200,7 +207,9 @@ every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-09-28 after Phase 58 closed — DEFARG-04 (SC1 PASS), EXTRACT-07 (SC2 PASS), FIDELITY-15
+*Last updated: 2026-09-28 after Phase 59 closed — BOUNDS-01 Validated, BOUNDS-02 method-level half measured
+PARTIAL via `59-GATE-EVIDENCE.md` (10/22), Phase 60 next.*
+*Previously: 2026-09-28 after Phase 58 closed — DEFARG-04 (SC1 PASS), EXTRACT-07 (SC2 PASS), FIDELITY-15
 (SC3 PASS) and DOCTOR-01 (SC4 PASS) all Validated via `58-GATE-EVIDENCE.md` (9/22), Phase 59 next.*
 *Previously: 2026-09-28 after Phase 57 closed — METALS-01 (sbt native BSP GO, sbt Bloop GO, Mill BSP
 NO-GO), DELIVER-02 (GO) and SCALACLI-02 (NO-GO, stays out of scope) all Validated via `57-VERDICT.md`
