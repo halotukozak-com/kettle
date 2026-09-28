@@ -30,6 +30,16 @@ suspend fun asyncFailure(gate: CountDownLatch, resumer: AtomicReference<Thread>,
     }.start()
 }
 
+suspend fun syncUnit() {}
+
+suspend fun asyncUnit(gate: CountDownLatch, resumer: AtomicReference<Thread>,): Unit = suspendCoroutine { cont ->
+    Thread {
+        gate.await()
+        resumer.set(Thread.currentThread())
+        cont.resumeWith(Result.success(Unit))
+    }.start()
+}
+
 // suspendCoroutine's SafeContinuation rejects a second resume itself; the unintercepted form hands the
 // caller's own continuation over, so a misbehaving callee really does reach it twice.
 suspend fun resumesTwice(done: CountDownLatch, escaped: AtomicReference<Throwable?>,): Int =
