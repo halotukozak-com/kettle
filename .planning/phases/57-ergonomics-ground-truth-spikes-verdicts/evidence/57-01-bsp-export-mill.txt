@@ -1,0 +1,981 @@
+mill=1.0.6 scala=3.9.0 kettle=0.1.0-SNAPSHOT
+
+--- build.mill ---
+//| repositories: ["file:///Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-test-repo/"]
+//| mvnDeps: ["dev.kettle:kettle-mill-plugin_mill1_3:0.1.0-SNAPSHOT"]
+package build
+
+import mill.*
+import mill.scalalib.*
+import dev.kettle.mill.KettleModule
+
+object probe extends ScalaModule, KettleModule {
+  def scalaVersion = "3.9.0"
+  override def repositories = super.repositories() ++ Seq("file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/fixture-repo/")
+  def mvnDeps = Seq(
+    mvn"com.example:kettle-dataenum-fixture:1.0",
+    mvn"org.jetbrains.kotlin:kotlin-stdlib:2.4.0",
+  )
+  def mainClass = Some("kettle.consumer.transform.TransformMain")
+}
+
+
+--- (a) mill show probe.compileClasspath ---
+Downloading mill 1.0.6 from https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.0.6/mill-dist-1.0.6.exe ...
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  3 34.9M    3 1103k    0     0  2483k      0  0:00:14 --:--:--  0:00:14 2480k 25 34.9M   25 9175k    0     0  6396k      0  0:00:05  0:00:01  0:00:04 6393k 46 34.9M   46 16.2M    0     0  6812k      0  0:00:05  0:00:02  0:00:03 6810k 72 34.9M   72 25.2M    0     0  7394k      0  0:00:04  0:00:03  0:00:01 7393k 98 34.9M   98 34.5M    0     0  7987k      0  0:00:04  0:00:04 --:--:-- 7987k100 34.9M  100 34.9M    0     0  7216k      0  0:00:04  0:00:04 --:--:-- 7682k
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-daemon_3/1.0.6/mill-runner-daemon_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-daemon_3/1.0.6/mill-runner-daemon_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/sourcecode_3/0.4.4/sourcecode_3-0.4.4.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mainargs_3/0.7.6/mainargs_3-0.7.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/upickle_3/4.3.0/upickle_3-4.3.0.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-server_3/1.0.6/mill-runner-server_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-eclipse_3/1.0.6/mill-runner-eclipse_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/unroll-annotation_3/0.2.0/unroll-annotation_3-0.2.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mainargs_3/0.7.6/mainargs_3-0.7.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/os-lib-watch_3/0.11.5/os-lib-watch_3-0.11.5.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/os-lib-watch_3/0.11.5/os-lib-watch_3-0.11.5.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-bsp_3/1.0.6/mill-runner-bsp_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/unroll-annotation_3/0.2.0/unroll-annotation_3-0.2.0.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-bsp-worker_3/1.0.6/mill-runner-bsp-worker_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-bsp_3/1.0.6/mill-runner-bsp_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-launcher_3/1.0.6/mill-runner-launcher_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/upickle_3/4.3.0/upickle_3-4.3.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-server_3/1.0.6/mill-runner-server_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/3.7.3/scala3-compiler_3-3.7.3.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/sourcecode_3/0.4.4/sourcecode_3-0.4.4.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-eclipse_3/1.0.6/mill-runner-eclipse_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/os-lib_3/0.11.5/os-lib_3-0.11.5.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/pprint_3/0.9.3/pprint_3-0.9.3.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-moduledefs_3/0.11.10/mill-moduledefs_3-0.11.10.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-bsp-worker_3/1.0.6/mill-runner-bsp-worker_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-idea_3/1.0.6/mill-runner-idea_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-launcher_3/1.0.6/mill-runner-launcher_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/fansi_3/0.5.0/fansi_3-0.5.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-moduledefs_3/0.11.10/mill-moduledefs_3-0.11.10.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/os-lib_3/0.11.5/os-lib_3-0.11.5.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-idea_3/1.0.6/mill-runner-idea_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-eval_3/1.0.6/mill-core-eval_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.7.3/scala3-library_3-3.7.3.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-meta_3/1.0.6/mill-runner-meta_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/pprint_3/0.9.3/pprint_3-0.9.3.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/3.7.3/scala3-compiler_3-3.7.3.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.7.3/scala3-library_3-3.7.3.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-meta_3/1.0.6/mill-runner-meta_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-eval_3/1.0.6/mill-core-eval_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/fansi_3/0.5.0/fansi_3-0.5.0.pom
+Downloading https://repo1.maven.org/maven2/org/jline/jline-terminal-jni/3.29.0/jline-terminal-jni-3.29.0.pom
+Downloading https://repo1.maven.org/maven2/ch/qos/logback/logback-classic/1.5.18/logback-classic-1.5.18.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala-library/2.13.16/scala-library-2.13.16.pom
+Downloading https://repo1.maven.org/maven2/io/github/alexarchambault/native-terminal/native-terminal-no-ffm/0.0.9.1/native-terminal-no-ffm-0.0.9.1.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-util_3/1.0.6/mill-libs-util_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/ujson_3/4.3.0/ujson_3-4.3.0.pom
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-terminal-jni/3.29.0/jline-terminal-jni-3.29.0.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-daemon-server_3/1.0.6/mill-libs-daemon-server_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala-library/2.13.16/scala-library-2.13.16.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-util_3/1.0.6/mill-libs-util_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/geny_3/1.1.1/geny_3-1.1.1.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/os-zip/0.11.5/os-zip-0.11.5.pom
+Downloaded https://repo1.maven.org/maven2/io/github/alexarchambault/native-terminal/native-terminal-no-ffm/0.0.9.1/native-terminal-no-ffm-0.0.9.1.pom
+Downloading https://repo1.maven.org/maven2/org/scala-sbt/compiler-interface/1.10.7/compiler-interface-1.10.7.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/ujson_3/4.3.0/ujson_3-4.3.0.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-client/1.0.6/mill-runner-client-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/geny_3/1.1.1/geny_3-1.1.1.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-daemon-server_3/1.0.6/mill-libs-daemon-server_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/os-zip/0.11.5/os-zip-0.11.5.pom
+Downloading https://repo1.maven.org/maven2/org/jline/jline-reader/3.29.0/jline-reader-3.29.0.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-exec_3/1.0.6/mill-core-exec_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-client/1.0.6/mill-runner-client-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-scalalib_3/1.0.6/mill-libs-scalalib_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-sbt/compiler-interface/1.10.7/compiler-interface-1.10.7.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-codesig_3/1.0.6/mill-runner-codesig_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/ch/qos/logback/logback-classic/1.5.18/logback-classic-1.5.18.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/modules/scala-xml_3/2.4.0/scala-xml_3-2.4.0.pom
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-reader/3.29.0/jline-reader-3.29.0.pom
+Downloaded https://repo1.maven.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-codesig_3/1.0.6/mill-runner-codesig_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-scalalib_3/1.0.6/mill-libs-scalalib_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/ch/epfl/scala/bsp4j/2.2.0-M2/bsp4j-2.2.0-M2.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-jvm_2.13/2.1.25-M18/coursier-jvm_2.13-2.1.25-M18.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-internal-cli_3/1.0.6/mill-core-internal-cli_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/tasty-core_3/3.7.3/tasty-core_3-3.7.3.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-exec_3/1.0.6/mill-core-exec_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/org/snakeyaml/snakeyaml-engine/2.10/snakeyaml-engine-2.10.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-jvm_2.13/2.1.25-M18/coursier-jvm_2.13-2.1.25-M18.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/tasty-core_3/3.7.3/tasty-core_3-3.7.3.pom
+Downloaded https://repo1.maven.org/maven2/ch/epfl/scala/bsp4j/2.2.0-M2/bsp4j-2.2.0-M2.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-internal-cli_3/1.0.6/mill-core-internal-cli_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/org/snakeyaml/snakeyaml-engine/2.10/snakeyaml-engine-2.10.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/upickle-implicits_3/4.3.0/upickle-implicits_3-4.3.0.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-api-daemon_3/1.0.6/mill-core-api-daemon_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.15.0/jna-5.15.0.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-api_3/1.0.6/mill-core-api_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-resolve_3/1.0.6/mill-core-resolve_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/modules/scala-xml_3/2.4.0/scala-xml_3-2.4.0.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/upack_3/4.3.0/upack_3-4.3.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/upickle-implicits_3/4.3.0/upickle-implicits_3-4.3.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-resolve_3/1.0.6/mill-core-resolve_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/upack_3/4.3.0/upack_3-4.3.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-api_3/1.0.6/mill-core-api_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.15.0/jna-5.15.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-api-daemon_3/1.0.6/mill-core-api-daemon_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/org/scala-sbt/test-interface/1.0/test-interface-1.0.pom
+Downloading https://repo1.maven.org/maven2/org/jline/jline-terminal/3.29.0/jline-terminal-3.29.0.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/modules/scala-asm/9.8.0-scala-1/scala-asm-9.8.0-scala-1.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/fansi_3/0.5.1/fansi_3-0.5.1.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-interfaces/3.7.3/scala3-interfaces-3.7.3.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/modules/scala-collection-compat_3/2.12.0/scala-collection-compat_3-2.12.0.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/modules/scala-asm/9.8.0-scala-1/scala-asm-9.8.0-scala-1.pom
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-terminal/3.29.0/jline-terminal-3.29.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/fansi_3/0.5.1/fansi_3-0.5.1.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-sbt/test-interface/1.0/test-interface-1.0.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/modules/scala-collection-compat_3/2.12.0/scala-collection-compat_3-2.12.0.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-interfaces/3.7.3/scala3-interfaces-3.7.3.pom
+Downloading https://repo1.maven.org/maven2/org/jline/jline-parent/3.29.0/jline-parent-3.29.0.pom
+Downloading https://repo1.maven.org/maven2/ch/qos/logback/logback-parent/1.5.18/logback-parent-1.5.18.pom
+Downloading https://repo1.maven.org/maven2/com/google/code/gson/gson-parent/2.10.1/gson-parent-2.10.1.pom
+Downloaded https://repo1.maven.org/maven2/ch/qos/logback/logback-parent/1.5.18/logback-parent-1.5.18.pom
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-parent/3.29.0/jline-parent-3.29.0.pom
+Downloaded https://repo1.maven.org/maven2/com/google/code/gson/gson-parent/2.10.1/gson-parent-2.10.1.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-internal_3/1.0.6/mill-core-internal_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-archive-cache_2.13/2.1.25-M18/coursier-archive-cache_2.13-2.1.25-M18.pom
+Downloading https://repo1.maven.org/maven2/org/eclipse/lsp4j/org.eclipse.lsp4j.generator/0.20.1/org.eclipse.lsp4j.generator-0.20.1.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/upickle-core_3/4.3.0/upickle-core_3-4.3.0.pom
+Downloading https://repo1.maven.org/maven2/io/github/alexarchambault/is-terminal/0.1.2/is-terminal-0.1.2.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/upickle-implicits-named-tuples_3/4.3.0/upickle-implicits-named-tuples_3-4.3.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/upickle-implicits-named-tuples_3/4.3.0/upickle-implicits-named-tuples_3-4.3.0.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-archive-cache_2.13/2.1.25-M18/coursier-archive-cache_2.13-2.1.25-M18.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/fastparse_3/3.1.1/fastparse_3-3.1.1.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-util_2.13/2.1.25-M18/coursier-util_2.13-2.1.25-M18.pom
+Downloaded https://repo1.maven.org/maven2/org/eclipse/lsp4j/org.eclipse.lsp4j.generator/0.20.1/org.eclipse.lsp4j.generator-0.20.1.pom
+Downloading https://repo1.maven.org/maven2/org/jline/jline/3.28.0/jline-3.28.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-internal_3/1.0.6/mill-core-internal_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-env_2.13/2.1.25-M18/coursier-env_2.13-2.1.25-M18.pom
+Downloaded https://repo1.maven.org/maven2/io/github/alexarchambault/is-terminal/0.1.2/is-terminal-0.1.2.pom
+Downloading https://repo1.maven.org/maven2/com/github/plokhotnyuk/jsoniter-scala/jsoniter-scala-core_2.13/2.13.5/jsoniter-scala-core_2.13-2.13.5.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-env_2.13/2.1.25-M18/coursier-env_2.13-2.1.25-M18.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/fastparse_3/3.1.1/fastparse_3-3.1.1.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-util_2.13/2.1.25-M18/coursier-util_2.13-2.1.25-M18.pom
+Downloaded https://repo1.maven.org/maven2/org/jline/jline/3.28.0/jline-3.28.0.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala-reflect/2.13.15/scala-reflect-2.13.15.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-cache_2.13/2.1.25-M18/coursier-cache_2.13-2.1.25-M18.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier_2.13/2.1.25-M18/coursier_2.13-2.1.25-M18.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-constants/1.0.6/mill-core-constants-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/github/plokhotnyuk/jsoniter-scala/jsoniter-scala-core_2.13/2.13.5/jsoniter-scala-core_2.13-2.13.5.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-exec/2.1.25-M18/coursier-exec-2.1.25-M18.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier_2.13/2.1.25-M18/coursier_2.13-2.1.25-M18.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-exec/2.1.25-M18/coursier-exec-2.1.25-M18.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/versions_2.13/0.5.1/versions_2.13-0.5.1.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-paths/2.1.25-M18/coursier-paths-2.1.25-M18.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-constants/1.0.6/mill-core-constants-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/org/jline/jline-native/3.29.0/jline-native-3.29.0.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala-reflect/2.13.15/scala-reflect-2.13.15.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/versions_2.13/0.5.1/versions_2.13-0.5.1.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-paths/2.1.25-M18/coursier-paths-2.1.25-M18.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-cache_2.13/2.1.25-M18/coursier-cache_2.13-2.1.25-M18.pom
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-native/3.29.0/jline-native-3.29.0.pom
+Downloading https://repo1.maven.org/maven2/com/lumidion/sonatype-central-client-requests_3/0.5.0/sonatype-central-client-requests_3-0.5.0.pom
+Downloading https://repo1.maven.org/maven2/org/eclipse/lsp4j/org.eclipse.lsp4j.jsonrpc/0.20.1/org.eclipse.lsp4j.jsonrpc-0.20.1.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-daemon-client/1.0.6/mill-libs-daemon-client-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/org/scala-sbt/util-interface/1.10.7/util-interface-1.10.7.pom
+Downloading https://repo1.maven.org/maven2/org/ow2/asm/asm-tree/9.8/asm-tree-9.8.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/upickle-core_3/4.3.0/upickle-core_3-4.3.0.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-core_2.13/2.1.25-M18/coursier-core_2.13-2.1.25-M18.pom
+Downloaded https://repo1.maven.org/maven2/org/eclipse/lsp4j/org.eclipse.lsp4j.jsonrpc/0.20.1/org.eclipse.lsp4j.jsonrpc-0.20.1.pom
+Downloading https://repo1.maven.org/maven2/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-daemon-client/1.0.6/mill-libs-daemon-client-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/ch/qos/logback/logback-core/1.5.18/logback-core-1.5.18.pom
+Downloaded https://repo1.maven.org/maven2/org/ow2/asm/asm-tree/9.8/asm-tree-9.8.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/requests_3/0.9.0/requests_3-0.9.0.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-sbt/util-interface/1.10.7/util-interface-1.10.7.pom
+Downloading https://repo1.maven.org/maven2/guru/nidi/graphviz-java-min-deps/0.18.1/graphviz-java-min-deps-0.18.1.pom
+Downloaded https://repo1.maven.org/maven2/com/lumidion/sonatype-central-client-requests_3/0.5.0/sonatype-central-client-requests_3-0.5.0.pom
+Downloading https://repo1.maven.org/maven2/org/jgrapht/jgrapht-core/1.4.0/jgrapht-core-1.4.0.pom
+Downloaded https://repo1.maven.org/maven2/ch/qos/logback/logback-core/1.5.18/logback-core-1.5.18.pom
+Downloaded https://repo1.maven.org/maven2/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.pom
+Downloaded https://repo1.maven.org/maven2/org/jgrapht/jgrapht-core/1.4.0/jgrapht-core-1.4.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/requests_3/0.9.0/requests_3-0.9.0.pom
+Downloaded https://repo1.maven.org/maven2/guru/nidi/graphviz-java-min-deps/0.18.1/graphviz-java-min-deps-0.18.1.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib_3/1.0.6/mill-libs-javalib_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib_3/1.0.6/mill-libs-javalib_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-core_2.13/2.1.25-M18/coursier-core_2.13-2.1.25-M18.pom
+Downloading https://repo1.maven.org/maven2/guru/nidi/graphviz-java-parent/0.18.1/graphviz-java-parent-0.18.1.pom
+Downloading https://repo1.maven.org/maven2/org/slf4j/slf4j-parent/2.0.17/slf4j-parent-2.0.17.pom
+Downloading https://repo1.maven.org/maven2/org/jgrapht/jgrapht/1.4.0/jgrapht-1.4.0.pom
+Downloading https://repo1.maven.org/maven2/org/jline/jline-parent/3.28.0/jline-parent-3.28.0.pom
+Downloading https://repo1.maven.org/maven2/org/ow2/ow2/1.5.1/ow2-1.5.1.pom
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-parent/3.28.0/jline-parent-3.28.0.pom
+Downloaded https://repo1.maven.org/maven2/guru/nidi/graphviz-java-parent/0.18.1/graphviz-java-parent-0.18.1.pom
+Downloaded https://repo1.maven.org/maven2/org/ow2/ow2/1.5.1/ow2-1.5.1.pom
+Downloaded https://repo1.maven.org/maven2/org/slf4j/slf4j-parent/2.0.17/slf4j-parent-2.0.17.pom
+Downloaded https://repo1.maven.org/maven2/org/jgrapht/jgrapht/1.4.0/jgrapht-1.4.0.pom
+Downloading https://repo1.maven.org/maven2/org/slf4j/slf4j-bom/2.0.17/slf4j-bom-2.0.17.pom
+Downloading https://repo1.maven.org/maven2/guru/nidi/guru-nidi-parent-pom/1.1.36/guru-nidi-parent-pom-1.1.36.pom
+Downloading https://repo1.maven.org/maven2/org/sonatype/oss/oss-parent/7/oss-parent-7.pom
+Downloaded https://repo1.maven.org/maven2/org/slf4j/slf4j-bom/2.0.17/slf4j-bom-2.0.17.pom
+Downloaded https://repo1.maven.org/maven2/org/sonatype/oss/oss-parent/7/oss-parent-7.pom
+Downloaded https://repo1.maven.org/maven2/guru/nidi/guru-nidi-parent-pom/1.1.36/guru-nidi-parent-pom-1.1.36.pom
+Downloading https://repo1.maven.org/maven2/org/ow2/asm/asm/9.8/asm-9.8.pom
+Downloading https://repo1.maven.org/maven2/com/github/luben/zstd-jni/1.5.7-4/zstd-jni-1.5.7-4.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-proxy-setup/2.1.25-M18/coursier-proxy-setup-2.1.25-M18.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/modules/scala-collection-compat_2.13/2.13.0/scala-collection-compat_2.13-2.13.0.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/dependency_2.13/0.3.2/dependency_2.13-0.3.2.pom
+Downloading https://repo1.maven.org/maven2/com/lumidion/sonatype-central-client-core_3/0.5.0/sonatype-central-client-core_3-0.5.0.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-proxy-setup/2.1.25-M18/coursier-proxy-setup-2.1.25-M18.pom
+Downloaded https://repo1.maven.org/maven2/com/lumidion/sonatype-central-client-core_3/0.5.0/sonatype-central-client-core_3-0.5.0.pom
+Downloaded https://repo1.maven.org/maven2/org/ow2/asm/asm/9.8/asm-9.8.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/modules/scala-collection-compat_2.13/2.13.0/scala-collection-compat_2.13-2.13.0.pom
+Downloaded https://repo1.maven.org/maven2/com/github/luben/zstd-jni/1.5.7-4/zstd-jni-1.5.7-4.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/jniutils/windows-jni-utils/0.3.3/windows-jni-utils-0.3.3.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-testrunner_3/1.0.6/mill-libs-javalib-testrunner_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-rpc_3/1.0.6/mill-libs-rpc_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.17.0/jna-5.17.0.pom
+Downloading https://repo1.maven.org/maven2/org/apache/tika/tika-core/3.2.2/tika-core-3.2.2.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-rpc_3/1.0.6/mill-libs-rpc_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/tika/tika-core/3.2.2/tika-core-3.2.2.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-testrunner_3/1.0.6/mill-libs-javalib-testrunner_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/jniutils/windows-jni-utils/0.3.3/windows-jni-utils-0.3.3.pom
+Downloading https://repo1.maven.org/maven2/com/lumidion/sonatype-central-client-upickle_3/0.5.0/sonatype-central-client-upickle_3-0.5.0.pom
+Downloading https://repo1.maven.org/maven2/guru/nidi/graphviz-java/0.18.1/graphviz-java-0.18.1.pom
+Downloading https://repo1.maven.org/maven2/org/jheaps/jheaps/0.11/jheaps-0.11.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-api_3/1.0.6/mill-libs-javalib-api_3-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.17.0/jna-5.17.0.pom
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-archiver/4.10.0/plexus-archiver-4.10.0.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/dependency_2.13/0.3.2/dependency_2.13-0.3.2.pom
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-container-default/2.1.1/plexus-container-default-2.1.1.pom
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-archiver/4.10.0/plexus-archiver-4.10.0.pom
+Downloaded https://repo1.maven.org/maven2/org/jheaps/jheaps/0.11/jheaps-0.11.pom
+Downloaded https://repo1.maven.org/maven2/guru/nidi/graphviz-java/0.18.1/graphviz-java-0.18.1.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-api_3/1.0.6/mill-libs-javalib-api_3-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/org/eclipse/xtend/org.eclipse.xtend.lib/2.28.0/org.eclipse.xtend.lib-2.28.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lumidion/sonatype-central-client-upickle_3/0.5.0/sonatype-central-client-upickle_3-0.5.0.pom
+Downloaded https://repo1.maven.org/maven2/org/eclipse/xtend/org.eclipse.xtend.lib/2.28.0/org.eclipse.xtend.lib-2.28.0.pom
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-container-default/2.1.1/plexus-container-default-2.1.1.pom
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus/18/plexus-18.pom
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-containers/2.1.1/plexus-containers-2.1.1.pom
+Downloading https://repo1.maven.org/maven2/org/eclipse/xtext/xtext-dev-bom/2.28.0/xtext-dev-bom-2.28.0.pom
+Downloading https://repo1.maven.org/maven2/org/apache/tika/tika-parent/3.2.2/tika-parent-3.2.2.pom
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus/18/plexus-18.pom
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-containers/2.1.1/plexus-containers-2.1.1.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/tika/tika-parent/3.2.2/tika-parent-3.2.2.pom
+Downloaded https://repo1.maven.org/maven2/org/eclipse/xtext/xtext-dev-bom/2.28.0/xtext-dev-bom-2.28.0.pom
+Downloading https://repo1.maven.org/maven2/org/junit/junit-bom/5.10.2/junit-bom-5.10.2.pom
+Downloading https://repo1.maven.org/maven2/org/apache/apache/35/apache-35.pom
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus/6.5/plexus-6.5.pom
+Downloaded https://repo1.maven.org/maven2/org/junit/junit-bom/5.10.2/junit-bom-5.10.2.pom
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus/6.5/plexus-6.5.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/apache/35/apache-35.pom
+Downloading https://repo1.maven.org/maven2/org/apache/cxf/cxf-bom/4.0.8/cxf-bom-4.0.8.pom
+Downloading https://repo1.maven.org/maven2/io/netty/netty-bom/4.2.3.Final/netty-bom-4.2.3.Final.pom
+Downloading https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-bom/1.12.788/aws-java-sdk-bom-1.12.788.pom
+Downloading https://repo1.maven.org/maven2/software/amazon/awssdk/bom/2.32.16/bom-2.32.16.pom
+Downloading https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-bom/2.25.1/log4j-bom-2.25.1.pom
+Downloading https://repo1.maven.org/maven2/com/fasterxml/jackson/jackson-bom/2.19.2/jackson-bom-2.19.2.pom
+Downloaded https://repo1.maven.org/maven2/io/netty/netty-bom/4.2.3.Final/netty-bom-4.2.3.Final.pom
+Downloaded https://repo1.maven.org/maven2/com/fasterxml/jackson/jackson-bom/2.19.2/jackson-bom-2.19.2.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-bom/2.25.1/log4j-bom-2.25.1.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/cxf/cxf-bom/4.0.8/cxf-bom-4.0.8.pom
+Downloading https://repo1.maven.org/maven2/org/eclipse/jetty/jetty-bom/11.0.25/jetty-bom-11.0.25.pom
+Downloading https://repo1.maven.org/maven2/org/testcontainers/testcontainers-bom/1.21.3/testcontainers-bom-1.21.3.pom
+Downloading https://repo1.maven.org/maven2/org/junit/junit-bom/5.13.4/junit-bom-5.13.4.pom
+Downloaded https://repo1.maven.org/maven2/software/amazon/awssdk/bom/2.32.16/bom-2.32.16.pom
+Downloaded https://repo1.maven.org/maven2/org/junit/junit-bom/5.13.4/junit-bom-5.13.4.pom
+Downloaded https://repo1.maven.org/maven2/org/eclipse/jetty/jetty-bom/11.0.25/jetty-bom-11.0.25.pom
+Downloaded https://repo1.maven.org/maven2/org/testcontainers/testcontainers-bom/1.21.3/testcontainers-bom-1.21.3.pom
+Downloaded https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-bom/1.12.788/aws-java-sdk-bom-1.12.788.pom
+Downloading https://repo1.maven.org/maven2/com/fasterxml/jackson/jackson-parent/2.19.3/jackson-parent-2.19.3.pom
+Downloading https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-pom/1.12.788/aws-java-sdk-pom-1.12.788.pom
+Downloading https://repo1.maven.org/maven2/software/amazon/awssdk/aws-sdk-java-pom/2.32.16/aws-sdk-java-pom-2.32.16.pom
+Downloading https://repo1.maven.org/maven2/org/apache/cxf/cxf/4.0.8/cxf-4.0.8.pom
+Downloaded https://repo1.maven.org/maven2/com/fasterxml/jackson/jackson-parent/2.19.3/jackson-parent-2.19.3.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/cxf/cxf/4.0.8/cxf-4.0.8.pom
+Downloaded https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-pom/1.12.788/aws-java-sdk-pom-1.12.788.pom
+Downloaded https://repo1.maven.org/maven2/software/amazon/awssdk/aws-sdk-java-pom/2.32.16/aws-sdk-java-pom-2.32.16.pom
+Downloading https://repo1.maven.org/maven2/com/fasterxml/oss-parent/69/oss-parent-69.pom
+Downloaded https://repo1.maven.org/maven2/com/fasterxml/oss-parent/69/oss-parent-69.pom
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-utils/4.0.1/plexus-utils-4.0.1.pom
+Downloading https://repo1.maven.org/maven2/org/scala-lang/modules/scala-xml_2.13/2.4.0/scala-xml_2.13-2.4.0.pom
+Downloading https://repo1.maven.org/maven2/org/virtuslab/scala-cli/config_3/1.8.5/config_3-1.8.5.pom
+Downloading https://repo1.maven.org/maven2/io/get-coursier/cache-util/2.1.25-M18/cache-util-2.1.25-M18.pom
+Downloading https://repo1.maven.org/maven2/org/slf4j/jul-to-slf4j/1.7.30/jul-to-slf4j-1.7.30.pom
+Downloading https://repo1.maven.org/maven2/io/github/alexarchambault/windows-ansi/windows-ansi/0.0.6/windows-ansi-0.0.6.pom
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/cache-util/2.1.25-M18/cache-util-2.1.25-M18.pom
+Downloaded https://repo1.maven.org/maven2/org/slf4j/jul-to-slf4j/1.7.30/jul-to-slf4j-1.7.30.pom
+Downloaded https://repo1.maven.org/maven2/io/github/alexarchambault/windows-ansi/windows-ansi/0.0.6/windows-ansi-0.0.6.pom
+Downloaded https://repo1.maven.org/maven2/org/virtuslab/scala-cli/config_3/1.8.5/config_3-1.8.5.pom
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-utils/4.0.1/plexus-utils-4.0.1.pom
+Downloading https://repo1.maven.org/maven2/org/apache/xbean/xbean-reflect/3.7/xbean-reflect-3.7.pom
+Downloading https://repo1.maven.org/maven2/io/github/alexarchambault/concurrent-reference-hash-map/1.1.0/concurrent-reference-hash-map-1.1.0.pom
+Downloading https://repo1.maven.org/maven2/io/airlift/aircompressor/0.27/aircompressor-0.27.pom
+Downloading https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom
+Downloading https://repo1.maven.org/maven2/javax/inject/javax.inject/1/javax.inject-1.pom
+Downloaded https://repo1.maven.org/maven2/javax/inject/javax.inject/1/javax.inject-1.pom
+Downloaded https://repo1.maven.org/maven2/io/github/alexarchambault/concurrent-reference-hash-map/1.1.0/concurrent-reference-hash-map-1.1.0.pom
+Downloaded https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/xbean/xbean-reflect/3.7/xbean-reflect-3.7.pom
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-io/3.5.0/plexus-io-3.5.0.pom
+Downloading https://repo1.maven.org/maven2/org/eclipse/xtend/org.eclipse.xtend.lib.macro/2.28.0/org.eclipse.xtend.lib.macro-2.28.0.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-testrunner-entrypoint/1.0.6/mill-libs-javalib-testrunner-entrypoint-1.0.6.pom
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-classworlds/2.6.0/plexus-classworlds-2.6.0.pom
+Downloaded https://repo1.maven.org/maven2/io/airlift/aircompressor/0.27/aircompressor-0.27.pom
+Downloading https://repo1.maven.org/maven2/org/tukaani/xz/1.9/xz-1.9.pom
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/modules/scala-xml_2.13/2.4.0/scala-xml_2.13-2.4.0.pom
+Downloading https://repo1.maven.org/maven2/org/eclipse/xtext/org.eclipse.xtext.xbase.lib/2.28.0/org.eclipse.xtext.xbase.lib-2.28.0.pom
+Downloaded https://repo1.maven.org/maven2/org/tukaani/xz/1.9/xz-1.9.pom
+Downloading https://repo1.maven.org/maven2/org/slf4j/jcl-over-slf4j/1.7.30/jcl-over-slf4j-1.7.30.pom
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-classworlds/2.6.0/plexus-classworlds-2.6.0.pom
+Downloaded https://repo1.maven.org/maven2/org/eclipse/xtend/org.eclipse.xtend.lib.macro/2.28.0/org.eclipse.xtend.lib.macro-2.28.0.pom
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-io/3.5.0/plexus-io-3.5.0.pom
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-testrunner-entrypoint/1.0.6/mill-libs-javalib-testrunner-entrypoint-1.0.6.pom
+Downloaded https://repo1.maven.org/maven2/org/slf4j/jcl-over-slf4j/1.7.30/jcl-over-slf4j-1.7.30.pom
+Downloading https://repo1.maven.org/maven2/org/apache/commons/commons-compress/1.26.2/commons-compress-1.26.2.pom
+Downloading https://repo1.maven.org/maven2/commons-io/commons-io/2.20.0/commons-io-2.20.0.pom
+Downloaded https://repo1.maven.org/maven2/commons-io/commons-io/2.20.0/commons-io-2.20.0.pom
+Downloaded https://repo1.maven.org/maven2/org/eclipse/xtext/org.eclipse.xtext.xbase.lib/2.28.0/org.eclipse.xtext.xbase.lib-2.28.0.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/commons/commons-compress/1.26.2/commons-compress-1.26.2.pom
+Downloading https://repo1.maven.org/maven2/org/apache/commons/commons-parent/85/commons-parent-85.pom
+Downloading https://repo1.maven.org/maven2/io/airlift/airbase/112/airbase-112.pom
+Downloading https://repo1.maven.org/maven2/org/slf4j/slf4j-parent/1.7.30/slf4j-parent-1.7.30.pom
+Downloading https://repo1.maven.org/maven2/org/apache/xbean/xbean/3.7/xbean-3.7.pom
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus/17/plexus-17.pom
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus/17/plexus-17.pom
+Downloaded https://repo1.maven.org/maven2/io/airlift/airbase/112/airbase-112.pom
+Downloaded https://repo1.maven.org/maven2/org/slf4j/slf4j-parent/1.7.30/slf4j-parent-1.7.30.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/xbean/xbean/3.7/xbean-3.7.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/commons/commons-parent/85/commons-parent-85.pom
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus/5.1/plexus-5.1.pom
+Downloading https://repo1.maven.org/maven2/org/apache/commons/commons-parent/69/commons-parent-69.pom
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus/5.1/plexus-5.1.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/commons/commons-parent/69/commons-parent-69.pom
+Downloading https://repo1.maven.org/maven2/org/apache/geronimo/genesis/genesis-java5-flava/2.0/genesis-java5-flava-2.0.pom
+Downloading https://repo1.maven.org/maven2/org/junit/junit-bom/5.13.1/junit-bom-5.13.1.pom
+Downloading https://repo1.maven.org/maven2/org/apache/apache/31/apache-31.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/geronimo/genesis/genesis-java5-flava/2.0/genesis-java5-flava-2.0.pom
+Downloaded https://repo1.maven.org/maven2/org/junit/junit-bom/5.13.1/junit-bom-5.13.1.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/apache/31/apache-31.pom
+Downloading https://repo1.maven.org/maven2/org/junit/junit-bom/5.8.0-M1/junit-bom-5.8.0-M1.pom
+Downloaded https://repo1.maven.org/maven2/org/junit/junit-bom/5.8.0-M1/junit-bom-5.8.0-M1.pom
+Downloading https://repo1.maven.org/maven2/org/apache/geronimo/genesis/genesis-default-flava/2.0/genesis-default-flava-2.0.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/geronimo/genesis/genesis-default-flava/2.0/genesis-default-flava-2.0.pom
+Downloading https://repo1.maven.org/maven2/org/apache/geronimo/genesis/genesis/2.0/genesis-2.0.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/geronimo/genesis/genesis/2.0/genesis-2.0.pom
+Downloading https://repo1.maven.org/maven2/org/apache/apache/6/apache-6.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/apache/6/apache-6.pom
+Downloading https://repo1.maven.org/maven2/commons-codec/commons-codec/1.17.0/commons-codec-1.17.0.pom
+Downloading https://repo1.maven.org/maven2/org/virtuslab/scala-cli/specification-level_3/1.8.5/specification-level_3-1.8.5.pom
+Downloading https://repo1.maven.org/maven2/com/google/guava/guava/30.1-jre/guava-30.1-jre.pom
+Downloading https://repo1.maven.org/maven2/org/apache/commons/commons-lang3/3.14.0/commons-lang3-3.14.0.pom
+Downloading https://repo1.maven.org/maven2/org/fusesource/jansi/jansi/2.4.1/jansi-2.4.1.pom
+Downloaded https://repo1.maven.org/maven2/commons-codec/commons-codec/1.17.0/commons-codec-1.17.0.pom
+Downloaded https://repo1.maven.org/maven2/org/virtuslab/scala-cli/specification-level_3/1.8.5/specification-level_3-1.8.5.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/commons/commons-lang3/3.14.0/commons-lang3-3.14.0.pom
+Downloaded https://repo1.maven.org/maven2/org/fusesource/jansi/jansi/2.4.1/jansi-2.4.1.pom
+Downloaded https://repo1.maven.org/maven2/com/google/guava/guava/30.1-jre/guava-30.1-jre.pom
+Downloading https://repo1.maven.org/maven2/org/apache/commons/commons-parent/64/commons-parent-64.pom
+Downloading https://repo1.maven.org/maven2/org/fusesource/fusesource-pom/1.12/fusesource-pom-1.12.pom
+Downloading https://repo1.maven.org/maven2/com/google/guava/guava-parent/30.1-jre/guava-parent-30.1-jre.pom
+Downloaded https://repo1.maven.org/maven2/org/fusesource/fusesource-pom/1.12/fusesource-pom-1.12.pom
+Downloaded https://repo1.maven.org/maven2/com/google/guava/guava-parent/30.1-jre/guava-parent-30.1-jre.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/commons/commons-parent/64/commons-parent-64.pom
+Downloading https://repo1.maven.org/maven2/org/apache/apache/30/apache-30.pom
+Downloaded https://repo1.maven.org/maven2/org/apache/apache/30/apache-30.pom
+Downloading https://repo1.maven.org/maven2/org/junit/junit-bom/5.10.0/junit-bom-5.10.0.pom
+Downloaded https://repo1.maven.org/maven2/org/junit/junit-bom/5.10.0/junit-bom-5.10.0.pom
+Downloading https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.pom
+Downloading https://repo1.maven.org/maven2/org/checkerframework/checker-qual/3.5.0/checker-qual-3.5.0.pom
+Downloading https://repo1.maven.org/maven2/com/google/errorprone/error_prone_annotations/2.3.4/error_prone_annotations-2.3.4.pom
+Downloading https://repo1.maven.org/maven2/com/google/j2objc/j2objc-annotations/1.3/j2objc-annotations-1.3.pom
+Downloading https://repo1.maven.org/maven2/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.pom
+Downloaded https://repo1.maven.org/maven2/org/checkerframework/checker-qual/3.5.0/checker-qual-3.5.0.pom
+Downloaded https://repo1.maven.org/maven2/com/google/errorprone/error_prone_annotations/2.3.4/error_prone_annotations-2.3.4.pom
+Downloaded https://repo1.maven.org/maven2/com/google/j2objc/j2objc-annotations/1.3/j2objc-annotations-1.3.pom
+Downloaded https://repo1.maven.org/maven2/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.pom
+Downloaded https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.pom
+Downloading https://repo1.maven.org/maven2/com/google/guava/guava-parent/26.0-android/guava-parent-26.0-android.pom
+Downloading https://repo1.maven.org/maven2/com/google/errorprone/error_prone_parent/2.3.4/error_prone_parent-2.3.4.pom
+Downloaded https://repo1.maven.org/maven2/com/google/errorprone/error_prone_parent/2.3.4/error_prone_parent-2.3.4.pom
+Downloaded https://repo1.maven.org/maven2/com/google/guava/guava-parent/26.0-android/guava-parent-26.0-android.pom
+Downloading https://repo1.maven.org/maven2/org/sonatype/oss/oss-parent/9/oss-parent-9.pom
+Downloaded https://repo1.maven.org/maven2/org/sonatype/oss/oss-parent/9/oss-parent-9.pom
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-testrunner_3/1.0.6/mill-libs-javalib-testrunner_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/com/github/plokhotnyuk/jsoniter-scala/jsoniter-scala-core_2.13/2.13.5/jsoniter-scala-core_2.13-2.13.5.jar
+Downloading https://repo1.maven.org/maven2/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar
+Downloading https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-client/1.0.6/mill-runner-client-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/requests_3/0.9.0/requests_3-0.9.0.jar
+Downloaded https://repo1.maven.org/maven2/com/github/plokhotnyuk/jsoniter-scala/jsoniter-scala-core_2.13/2.13.5/jsoniter-scala-core_2.13-2.13.5.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-client/1.0.6/mill-runner-client-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/requests_3/0.9.0/requests_3-0.9.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib_3/1.0.6/mill-libs-javalib_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/cache-util/2.1.25-M18/cache-util-2.1.25-M18.jar
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-archiver/4.10.0/plexus-archiver-4.10.0.jar
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-archiver/4.10.0/plexus-archiver-4.10.0.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/versions_2.13/0.5.1/versions_2.13-0.5.1.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/cache-util/2.1.25-M18/cache-util-2.1.25-M18.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/versions_2.13/0.5.1/versions_2.13-0.5.1.jar
+Downloaded https://repo1.maven.org/maven2/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar
+Downloading https://repo1.maven.org/maven2/guru/nidi/graphviz-java-min-deps/0.18.1/graphviz-java-min-deps-0.18.1.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/modules/scala-collection-compat_3/2.12.0/scala-collection-compat_3-2.12.0.jar
+Downloading https://repo1.maven.org/maven2/org/slf4j/jul-to-slf4j/1.7.30/jul-to-slf4j-1.7.30.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/modules/scala-collection-compat_3/2.12.0/scala-collection-compat_3-2.12.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-eclipse_3/1.0.6/mill-runner-eclipse_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib_3/1.0.6/mill-libs-javalib_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-testrunner_3/1.0.6/mill-libs-javalib-testrunner_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/guru/nidi/graphviz-java-min-deps/0.18.1/graphviz-java-min-deps-0.18.1.jar
+Downloaded https://repo1.maven.org/maven2/org/slf4j/jul-to-slf4j/1.7.30/jul-to-slf4j-1.7.30.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-eclipse_3/1.0.6/mill-runner-eclipse_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/org/eclipse/xtext/org.eclipse.xtext.xbase.lib/2.28.0/org.eclipse.xtext.xbase.lib-2.28.0.jar
+Downloading https://repo1.maven.org/maven2/io/airlift/aircompressor/0.27/aircompressor-0.27.jar
+Downloading https://repo1.maven.org/maven2/org/jline/jline-terminal/3.29.0/jline-terminal-3.29.0.jar
+Downloading https://repo1.maven.org/maven2/org/apache/xbean/xbean-reflect/3.7/xbean-reflect-3.7.jar
+Downloading https://repo1.maven.org/maven2/org/scala-sbt/util-interface/1.10.7/util-interface-1.10.7.jar
+Downloaded https://repo1.maven.org/maven2/org/apache/xbean/xbean-reflect/3.7/xbean-reflect-3.7.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-sbt/util-interface/1.10.7/util-interface-1.10.7.jar
+Downloaded https://repo1.maven.org/maven2/org/eclipse/xtext/org.eclipse.xtext.xbase.lib/2.28.0/org.eclipse.xtext.xbase.lib-2.28.0.jar
+Downloaded https://repo1.maven.org/maven2/io/airlift/aircompressor/0.27/aircompressor-0.27.jar
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-terminal/3.29.0/jline-terminal-3.29.0.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-cache_2.13/2.1.25-M18/coursier-cache_2.13-2.1.25-M18.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-bsp_3/1.0.6/mill-runner-bsp_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala-library/2.13.16/scala-library-2.13.16.jar
+Downloading https://repo1.maven.org/maven2/org/eclipse/xtend/org.eclipse.xtend.lib.macro/2.28.0/org.eclipse.xtend.lib.macro-2.28.0.jar
+Downloading https://repo1.maven.org/maven2/org/apache/commons/commons-lang3/3.14.0/commons-lang3-3.14.0.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-bsp_3/1.0.6/mill-runner-bsp_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/org/eclipse/xtend/org.eclipse.xtend.lib.macro/2.28.0/org.eclipse.xtend.lib.macro-2.28.0.jar
+Downloading https://repo1.maven.org/maven2/ch/qos/logback/logback-core/1.5.18/logback-core-1.5.18.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/geny_3/1.1.1/geny_3-1.1.1.jar
+Downloaded https://repo1.maven.org/maven2/org/apache/commons/commons-lang3/3.14.0/commons-lang3-3.14.0.jar
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-utils/4.0.1/plexus-utils-4.0.1.jar
+Downloaded https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar
+Downloading https://repo1.maven.org/maven2/commons-io/commons-io/2.20.0/commons-io-2.20.0.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/geny_3/1.1.1/geny_3-1.1.1.jar
+Downloading https://repo1.maven.org/maven2/com/google/guava/guava/30.1-jre/guava-30.1-jre.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala-library/2.13.16/scala-library-2.13.16.jar
+Downloading https://repo1.maven.org/maven2/org/ow2/asm/asm/9.8/asm-9.8.jar
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-utils/4.0.1/plexus-utils-4.0.1.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/modules/scala-asm/9.8.0-scala-1/scala-asm-9.8.0-scala-1.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-cache_2.13/2.1.25-M18/coursier-cache_2.13-2.1.25-M18.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/fansi_3/0.5.1/fansi_3-0.5.1.jar
+Downloaded https://repo1.maven.org/maven2/commons-io/commons-io/2.20.0/commons-io-2.20.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-internal-cli_3/1.0.6/mill-core-internal-cli_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/modules/scala-asm/9.8.0-scala-1/scala-asm-9.8.0-scala-1.jar
+Downloading https://repo1.maven.org/maven2/org/apache/commons/commons-compress/1.26.2/commons-compress-1.26.2.jar
+Downloaded https://repo1.maven.org/maven2/org/ow2/asm/asm/9.8/asm-9.8.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/fansi_3/0.5.1/fansi_3-0.5.1.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-internal-cli_3/1.0.6/mill-core-internal-cli_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-moduledefs_3/0.11.10/mill-moduledefs_3-0.11.10.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/jniutils/windows-jni-utils/0.3.3/windows-jni-utils-0.3.3.jar
+Downloaded https://repo1.maven.org/maven2/ch/qos/logback/logback-core/1.5.18/logback-core-1.5.18.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/upickle_3/4.3.0/upickle_3-4.3.0.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier_2.13/2.1.25-M18/coursier_2.13-2.1.25-M18.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-moduledefs_3/0.11.10/mill-moduledefs_3-0.11.10.jar
+Downloading https://repo1.maven.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/jniutils/windows-jni-utils/0.3.3/windows-jni-utils-0.3.3.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/upickle_3/4.3.0/upickle_3-4.3.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-server_3/1.0.6/mill-runner-server_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar
+Downloaded https://repo1.maven.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar
+Downloading https://repo1.maven.org/maven2/org/jline/jline-native/3.29.0/jline-native-3.29.0.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-server_3/1.0.6/mill-runner-server_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/modules/scala-xml_3/2.4.0/scala-xml_3-2.4.0.jar
+Downloaded https://repo1.maven.org/maven2/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-native/3.29.0/jline-native-3.29.0.jar
+Downloading https://repo1.maven.org/maven2/javax/inject/javax.inject/1/javax.inject-1.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-daemon_3/1.0.6/mill-runner-daemon_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/javax/inject/javax.inject/1/javax.inject-1.jar
+Downloading https://repo1.maven.org/maven2/org/virtuslab/scala-cli/specification-level_3/1.8.5/specification-level_3-1.8.5.jar
+Downloaded https://repo1.maven.org/maven2/com/google/guava/guava/30.1-jre/guava-30.1-jre.jar
+Downloaded https://repo1.maven.org/maven2/org/virtuslab/scala-cli/specification-level_3/1.8.5/specification-level_3-1.8.5.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-daemon_3/1.0.6/mill-runner-daemon_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/modules/scala-collection-compat_2.13/2.13.0/scala-collection-compat_2.13-2.13.0.jar
+Downloading https://repo1.maven.org/maven2/org/apache/tika/tika-core/3.2.2/tika-core-3.2.2.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-jvm_2.13/2.1.25-M18/coursier-jvm_2.13-2.1.25-M18.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/modules/scala-xml_3/2.4.0/scala-xml_3-2.4.0.jar
+Downloading https://repo1.maven.org/maven2/org/jheaps/jheaps/0.11/jheaps-0.11.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-jvm_2.13/2.1.25-M18/coursier-jvm_2.13-2.1.25-M18.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/modules/scala-collection-compat_2.13/2.13.0/scala-collection-compat_2.13-2.13.0.jar
+Downloaded https://repo1.maven.org/maven2/org/apache/commons/commons-compress/1.26.2/commons-compress-1.26.2.jar
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-classworlds/2.6.0/plexus-classworlds-2.6.0.jar
+Downloading https://repo1.maven.org/maven2/io/github/alexarchambault/is-terminal/0.1.2/is-terminal-0.1.2.jar
+Downloaded https://repo1.maven.org/maven2/org/jheaps/jheaps/0.11/jheaps-0.11.jar
+Downloading https://repo1.maven.org/maven2/org/virtuslab/scala-cli/config_3/1.8.5/config_3-1.8.5.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/sourcecode_3/0.4.4/sourcecode_3-0.4.4.jar
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-classworlds/2.6.0/plexus-classworlds-2.6.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-daemon-server_3/1.0.6/mill-libs-daemon-server_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier_2.13/2.1.25-M18/coursier_2.13-2.1.25-M18.jar
+Downloaded https://repo1.maven.org/maven2/io/github/alexarchambault/is-terminal/0.1.2/is-terminal-0.1.2.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/sourcecode_3/0.4.4/sourcecode_3-0.4.4.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-api_3/1.0.6/mill-libs-javalib-api_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-codesig_3/1.0.6/mill-runner-codesig_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/tasty-core_3/3.7.3/tasty-core_3-3.7.3.jar
+Downloaded https://repo1.maven.org/maven2/org/virtuslab/scala-cli/config_3/1.8.5/config_3-1.8.5.jar
+Downloading https://repo1.maven.org/maven2/org/snakeyaml/snakeyaml-engine/2.10/snakeyaml-engine-2.10.jar
+Downloaded https://repo1.maven.org/maven2/org/apache/tika/tika-core/3.2.2/tika-core-3.2.2.jar
+Downloading https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/tasty-core_3/3.7.3/tasty-core_3-3.7.3.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-codesig_3/1.0.6/mill-runner-codesig_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-api_3/1.0.6/mill-libs-javalib-api_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/org/eclipse/lsp4j/org.eclipse.lsp4j.generator/0.20.1/org.eclipse.lsp4j.generator-0.20.1.jar
+Downloading https://repo1.maven.org/maven2/com/github/luben/zstd-jni/1.5.7-4/zstd-jni-1.5.7-4.jar
+Downloading https://repo1.maven.org/maven2/org/checkerframework/checker-qual/3.5.0/checker-qual-3.5.0.jar
+Downloaded https://repo1.maven.org/maven2/org/snakeyaml/snakeyaml-engine/2.10/snakeyaml-engine-2.10.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-constants/1.0.6/mill-core-constants-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-daemon-server_3/1.0.6/mill-libs-daemon-server_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-exec/2.1.25-M18/coursier-exec-2.1.25-M18.jar
+Downloaded https://repo1.maven.org/maven2/org/eclipse/lsp4j/org.eclipse.lsp4j.generator/0.20.1/org.eclipse.lsp4j.generator-0.20.1.jar
+Downloaded https://repo1.maven.org/maven2/org/checkerframework/checker-qual/3.5.0/checker-qual-3.5.0.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-exec/2.1.25-M18/coursier-exec-2.1.25-M18.jar
+Downloaded https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-constants/1.0.6/mill-core-constants-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/org/jline/jline-terminal-jni/3.29.0/jline-terminal-jni-3.29.0.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-core_2.13/2.1.25-M18/coursier-core_2.13-2.1.25-M18.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-util_2.13/2.1.25-M18/coursier-util_2.13-2.1.25-M18.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/unroll-annotation_3/0.2.0/unroll-annotation_3-0.2.0.jar
+Downloading https://repo1.maven.org/maven2/io/github/alexarchambault/windows-ansi/windows-ansi/0.0.6/windows-ansi-0.0.6.jar
+Downloaded https://repo1.maven.org/maven2/io/github/alexarchambault/windows-ansi/windows-ansi/0.0.6/windows-ansi-0.0.6.jar
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-terminal-jni/3.29.0/jline-terminal-jni-3.29.0.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/modules/scala-xml_2.13/2.4.0/scala-xml_2.13-2.4.0.jar
+Downloading https://repo1.maven.org/maven2/com/lumidion/sonatype-central-client-upickle_3/0.5.0/sonatype-central-client-upickle_3-0.5.0.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/unroll-annotation_3/0.2.0/unroll-annotation_3-0.2.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-idea_3/1.0.6/mill-runner-idea_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lumidion/sonatype-central-client-upickle_3/0.5.0/sonatype-central-client-upickle_3-0.5.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-scalalib_3/1.0.6/mill-libs-scalalib_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-util_2.13/2.1.25-M18/coursier-util_2.13-2.1.25-M18.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/dependency_2.13/0.3.2/dependency_2.13-0.3.2.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-idea_3/1.0.6/mill-runner-idea_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/io/github/alexarchambault/concurrent-reference-hash-map/1.1.0/concurrent-reference-hash-map-1.1.0.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/dependency_2.13/0.3.2/dependency_2.13-0.3.2.jar
+Downloaded https://repo1.maven.org/maven2/io/github/alexarchambault/concurrent-reference-hash-map/1.1.0/concurrent-reference-hash-map-1.1.0.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/modules/scala-xml_2.13/2.4.0/scala-xml_2.13-2.4.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-api_3/1.0.6/mill-core-api_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/org/slf4j/jcl-over-slf4j/1.7.30/jcl-over-slf4j-1.7.30.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-scalalib_3/1.0.6/mill-libs-scalalib_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/ch/qos/logback/logback-classic/1.5.18/logback-classic-1.5.18.jar
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-io/3.5.0/plexus-io-3.5.0.jar
+Downloaded https://repo1.maven.org/maven2/org/slf4j/jcl-over-slf4j/1.7.30/jcl-over-slf4j-1.7.30.jar
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-io/3.5.0/plexus-io-3.5.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/os-zip/0.11.5/os-zip-0.11.5.jar
+Downloading https://repo1.maven.org/maven2/com/lumidion/sonatype-central-client-requests_3/0.5.0/sonatype-central-client-requests_3-0.5.0.jar
+Downloaded https://repo1.maven.org/maven2/com/lumidion/sonatype-central-client-requests_3/0.5.0/sonatype-central-client-requests_3-0.5.0.jar
+Downloaded https://repo1.maven.org/maven2/ch/qos/logback/logback-classic/1.5.18/logback-classic-1.5.18.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-api_3/1.0.6/mill-core-api_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/os-zip/0.11.5/os-zip-0.11.5.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/pprint_3/0.9.3/pprint_3-0.9.3.jar
+Downloading https://repo1.maven.org/maven2/io/github/alexarchambault/native-terminal/native-terminal-no-ffm/0.0.9.1/native-terminal-no-ffm-0.0.9.1.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/os-lib_3/0.11.5/os-lib_3-0.11.5.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-eval_3/1.0.6/mill-core-eval_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/pprint_3/0.9.3/pprint_3-0.9.3.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-eval_3/1.0.6/mill-core-eval_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/io/github/alexarchambault/native-terminal/native-terminal-no-ffm/0.0.9.1/native-terminal-no-ffm-0.0.9.1.jar
+Downloading https://repo1.maven.org/maven2/org/jline/jline-reader/3.29.0/jline-reader-3.29.0.jar
+Downloading https://repo1.maven.org/maven2/commons-codec/commons-codec/1.17.0/commons-codec-1.17.0.jar
+Downloading https://repo1.maven.org/maven2/ch/epfl/scala/bsp4j/2.2.0-M2/bsp4j-2.2.0-M2.jar
+Downloaded https://repo1.maven.org/maven2/ch/epfl/scala/bsp4j/2.2.0-M2/bsp4j-2.2.0-M2.jar
+Downloaded https://repo1.maven.org/maven2/org/jline/jline-reader/3.29.0/jline-reader-3.29.0.jar
+Downloading https://repo1.maven.org/maven2/org/jgrapht/jgrapht-core/1.4.0/jgrapht-core-1.4.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-internal_3/1.0.6/mill-core-internal_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/commons-codec/commons-codec/1.17.0/commons-codec-1.17.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/fastparse_3/3.1.1/fastparse_3-3.1.1.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/os-lib_3/0.11.5/os-lib_3-0.11.5.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-api-daemon_3/1.0.6/mill-core-api-daemon_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-internal_3/1.0.6/mill-core-internal_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-api-daemon_3/1.0.6/mill-core-api-daemon_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/github/luben/zstd-jni/1.5.7-4/zstd-jni-1.5.7-4.jar
+Downloading https://repo1.maven.org/maven2/org/eclipse/xtend/org.eclipse.xtend.lib/2.28.0/org.eclipse.xtend.lib-2.28.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/ujson_3/4.3.0/ujson_3-4.3.0.jar
+Downloading https://repo1.maven.org/maven2/com/google/j2objc/j2objc-annotations/1.3/j2objc-annotations-1.3.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-core_2.13/2.1.25-M18/coursier-core_2.13-2.1.25-M18.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/os-lib-watch_3/0.11.5/os-lib-watch_3-0.11.5.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/fastparse_3/3.1.1/fastparse_3-3.1.1.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/upickle-implicits-named-tuples_3/4.3.0/upickle-implicits-named-tuples_3-4.3.0.jar
+Downloaded https://repo1.maven.org/maven2/org/eclipse/xtend/org.eclipse.xtend.lib/2.28.0/org.eclipse.xtend.lib-2.28.0.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/os-lib-watch_3/0.11.5/os-lib-watch_3-0.11.5.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/upickle-implicits-named-tuples_3/4.3.0/upickle-implicits-named-tuples_3-4.3.0.jar
+Downloaded https://repo1.maven.org/maven2/com/google/j2objc/j2objc-annotations/1.3/j2objc-annotations-1.3.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/ujson_3/4.3.0/ujson_3-4.3.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/upack_3/4.3.0/upack_3-4.3.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-launcher_3/1.0.6/mill-runner-launcher_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-env_2.13/2.1.25-M18/coursier-env_2.13-2.1.25-M18.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-paths/2.1.25-M18/coursier-paths-2.1.25-M18.jar
+Downloading https://repo1.maven.org/maven2/org/scala-sbt/compiler-interface/1.10.7/compiler-interface-1.10.7.jar
+Downloaded https://repo1.maven.org/maven2/org/jgrapht/jgrapht-core/1.4.0/jgrapht-core-1.4.0.jar
+Downloading https://repo1.maven.org/maven2/org/tukaani/xz/1.9/xz-1.9.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-paths/2.1.25-M18/coursier-paths-2.1.25-M18.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-env_2.13/2.1.25-M18/coursier-env_2.13-2.1.25-M18.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/upack_3/4.3.0/upack_3-4.3.0.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-launcher_3/1.0.6/mill-runner-launcher_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-sbt/compiler-interface/1.10.7/compiler-interface-1.10.7.jar
+Downloading https://repo1.maven.org/maven2/org/eclipse/lsp4j/org.eclipse.lsp4j.jsonrpc/0.20.1/org.eclipse.lsp4j.jsonrpc-0.20.1.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-util_3/1.0.6/mill-libs-util_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-archive-cache_2.13/2.1.25-M18/coursier-archive-cache_2.13-2.1.25-M18.jar
+Downloading https://repo1.maven.org/maven2/org/ow2/asm/asm-tree/9.8/asm-tree-9.8.jar
+Downloading https://repo1.maven.org/maven2/org/fusesource/jansi/jansi/2.4.1/jansi-2.4.1.jar
+Downloaded https://repo1.maven.org/maven2/org/tukaani/xz/1.9/xz-1.9.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-rpc_3/1.0.6/mill-libs-rpc_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-rpc_3/1.0.6/mill-libs-rpc_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-archive-cache_2.13/2.1.25-M18/coursier-archive-cache_2.13-2.1.25-M18.jar
+Downloaded https://repo1.maven.org/maven2/org/eclipse/lsp4j/org.eclipse.lsp4j.jsonrpc/0.20.1/org.eclipse.lsp4j.jsonrpc-0.20.1.jar
+Downloading https://repo1.maven.org/maven2/io/get-coursier/coursier-proxy-setup/2.1.25-M18/coursier-proxy-setup-2.1.25-M18.jar
+Downloading https://repo1.maven.org/maven2/org/scala-sbt/test-interface/1.0/test-interface-1.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/upickle-core_3/4.3.0/upickle-core_3-4.3.0.jar
+Downloaded https://repo1.maven.org/maven2/org/fusesource/jansi/jansi/2.4.1/jansi-2.4.1.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-resolve_3/1.0.6/mill-core-resolve_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-util_3/1.0.6/mill-libs-util_3-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-meta_3/1.0.6/mill-runner-meta_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-meta_3/1.0.6/mill-runner-meta_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-sbt/test-interface/1.0/test-interface-1.0.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-resolve_3/1.0.6/mill-core-resolve_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/io/get-coursier/coursier-proxy-setup/2.1.25-M18/coursier-proxy-setup-2.1.25-M18.jar
+Downloaded https://repo1.maven.org/maven2/org/ow2/asm/asm-tree/9.8/asm-tree-9.8.jar
+Downloading https://repo1.maven.org/maven2/com/lumidion/sonatype-central-client-core_3/0.5.0/sonatype-central-client-core_3-0.5.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-daemon-client/1.0.6/mill-libs-daemon-client-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/3.7.3/scala3-compiler_3-3.7.3.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/upickle-implicits_3/4.3.0/upickle-implicits_3-4.3.0.jar
+Downloading https://repo1.maven.org/maven2/org/jline/jline/3.28.0/jline-3.28.0.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/upickle-core_3/4.3.0/upickle-core_3-4.3.0.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mainargs_3/0.7.6/mainargs_3-0.7.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lumidion/sonatype-central-client-core_3/0.5.0/sonatype-central-client-core_3-0.5.0.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-daemon-client/1.0.6/mill-libs-daemon-client-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-container-default/2.1.1/plexus-container-default-2.1.1.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-bsp-worker_3/1.0.6/mill-runner-bsp-worker_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/upickle-implicits_3/4.3.0/upickle-implicits_3-4.3.0.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.7.3/scala3-library_3-3.7.3.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-runner-bsp-worker_3/1.0.6/mill-runner-bsp-worker_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/org/codehaus/plexus/plexus-container-default/2.1.1/plexus-container-default-2.1.1.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala-reflect/2.13.15/scala-reflect-2.13.15.jar
+Downloading https://repo1.maven.org/maven2/com/google/errorprone/error_prone_annotations/2.3.4/error_prone_annotations-2.3.4.jar
+Downloaded https://repo1.maven.org/maven2/com/google/errorprone/error_prone_annotations/2.3.4/error_prone_annotations-2.3.4.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-testrunner-entrypoint/1.0.6/mill-libs-javalib-testrunner-entrypoint-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/org/jline/jline/3.28.0/jline-3.28.0.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-libs-javalib-testrunner-entrypoint/1.0.6/mill-libs-javalib-testrunner-entrypoint-1.0.6.jar
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-interfaces/3.7.3/scala3-interfaces-3.7.3.jar
+Downloading https://repo1.maven.org/maven2/guru/nidi/graphviz-java/0.18.1/graphviz-java-0.18.1.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mainargs_3/0.7.6/mainargs_3-0.7.6.jar
+Downloading https://repo1.maven.org/maven2/com/lihaoyi/mill-core-exec_3/1.0.6/mill-core-exec_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.7.3/scala3-library_3-3.7.3.jar
+Downloading https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-interfaces/3.7.3/scala3-interfaces-3.7.3.jar
+Downloaded https://repo1.maven.org/maven2/com/lihaoyi/mill-core-exec_3/1.0.6/mill-core-exec_3-1.0.6.jar
+Downloaded https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.1/failureaccess-1.0.1.jar
+Downloaded https://repo1.maven.org/maven2/guru/nidi/graphviz-java/0.18.1/graphviz-java-0.18.1.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala-reflect/2.13.15/scala-reflect-2.13.15.jar
+Downloaded https://repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/3.7.3/scala3-compiler_3-3.7.3.jar
+============================== show probe.compileClasspath ==============================
+[build.mill-59/64] compile
+[build.mill-59] [info] compiling 3 Scala sources to /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/out/mill-build/compile.dest/classes ...
+[build.mill-59] [info] done compiling
+[1/1] show
+[1-25/25] probe.compileClasspath
+[1-25] Kettle: deriving [compileClasspath] kettle-dataenum-fixture-1.0.jar (cache miss key=f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48)
+[1-25] Kettle: derived [compileClasspath] kettle-dataenum-fixture-1.0.jar -> f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.9.0.jar
+[
+  "qref:v1:7564d0c3:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar",
+  "ref:v0:4dffd7cb:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/out/probe/compileClasspath.dest/f73cae8fe7f2021fdecae9be7600da0385e793a6e590d861f3e1d1240095bd48-0.1.0-SNAPSHOT-3.9.0.jar",
+  "qref:v1:6b76f8ae:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar",
+  "qref:v1:5c60fb38:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar",
+  "qref:v1:3108dab7:/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar",
+  "ref:v0:c984eca8:/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/probe/compile-resources"
+]
+[1/1] ============================== show probe.compileClasspath ============================= 38s
+
+
+--- (b) mill --bsp-install ---
+Creating BSP connection file: /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/.bsp/mill-bsp.json
+
+
+--- (b) .bsp/mill-bsp.json ---
+{"name":"mill-bsp","argv":["/private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/xdg/mill/download/1.0.6","--bsp","--ticker","false","--color","false","--jobs","10"],"millVersion":"1.0.6","bspVersion":"2.2.0-M2","languages":["java","scala","kotlin"]}
+
+--- (c) mill resolve probe._ ---
+============================== resolve probe._ ==============================
+[1/1] resolve
+probe.console
+probe.prepareOffline
+probe.repl
+probe.run
+probe.runBackground
+probe.runLocal
+probe.runMain
+probe.runMainBackground
+probe.runMainLocal
+probe.scalacHelp
+probe.showModuleDeps
+probe.showMvnDepsTree
+probe.allForkEnv
+probe.allLocalMainClasses
+probe.allMvnDeps
+probe.allScalacOptions
+probe.allSourceFiles
+probe.allSources
+probe.ammoniteReplClasspath
+probe.ammoniteVersion
+probe.artifactId
+probe.artifactName
+probe.artifactNameParts
+probe.artifactScalaVersion
+probe.artifactSuffix
+probe.artifactTypes
+probe.assembly
+probe.bomMvnDeps
+probe.bspBuildTargetCompileMerged
+probe.bspCompiledClassesAndSemanticDbFiles
+probe.checkGradleModules
+probe.compile
+probe.compileClasspath
+probe.compileGeneratedSources
+probe.compileMvnDeps
+probe.compileResources
+probe.compiledClassesAndSemanticDbFiles
+probe.consoleScalacOptions
+probe.crossFullScalaVersion
+probe.depManagement
+probe.docJar
+probe.docJarUseArgsFile
+probe.docResources
+probe.docSources
+probe.finalMainClass
+probe.finalMainClassOpt
+probe.forkArgs
+probe.forkCmdArgs
+probe.forkEnv
+probe.forkShellArgs
+probe.forkWorkingDir
+probe.generatedSources
+probe.jar
+probe.javaHome
+probe.javacOptions
+probe.javadocGenerated
+probe.javadocOptions
+probe.jvmId
+probe.jvmIndexVersion
+probe.kettleToolClasspath
+probe.launcher
+probe.localClasspath
+probe.localCompileClasspath
+probe.localRunClasspath
+probe.mainClass
+probe.mandatoryJavacOptions
+probe.mandatoryMvnDeps
+probe.mandatoryScalacOptions
+probe.manifest
+probe.manifest0
+probe.mvnDeps
+probe.platformSuffix
+probe.prependShellScript
+probe.prependShellScript0
+probe.propagateEnv
+probe.repositories
+probe.resolvedAmmoniteReplMvnDeps
+probe.resolvedIvyAssembly
+probe.resolvedMvnDeps
+probe.resolvedRunMvnDeps
+probe.resolvedSemanticDbJavaPluginMvnDeps
+probe.resources
+probe.runClasspath
+probe.runMvnDeps
+probe.runUseArgsFile
+probe.scalaCompilerClasspath
+probe.scalaDocClasspath
+probe.scalaDocGenerated
+probe.scalaDocOptions
+probe.scalaDocPluginClasspath
+probe.scalaDocPluginMvnDeps
+probe.scalaLibraryMvnDeps
+probe.scalaOrganization
+probe.scalaVersion
+probe.scalacOptions
+probe.scalacPluginClasspath
+probe.scalacPluginMvnDeps
+probe.semanticDbData
+probe.semanticDbDataDetailed
+probe.semanticDbEnablePluginScalacOptions
+probe.semanticDbJavaVersion
+probe.semanticDbPluginClasspath
+probe.semanticDbPluginMvnDeps
+probe.semanticDbScalaVersion
+probe.semanticDbVersion
+probe.sourceJar
+probe.sources
+probe.transitiveCompileClasspath
+probe.transitiveJars
+probe.transitiveLocalClasspath
+probe.unmanagedClasspath
+probe.upstreamAssembly
+probe.upstreamAssemblyClasspath
+probe.upstreamCompileOutput
+probe.upstreamIvyAssemblyClasspath
+probe.upstreamLocalAssemblyClasspath
+probe.zincAuxiliaryClassFileExtensions
+probe.zincIncrementalCompilation
+probe.zincReportCachedProblems
+[1/1] ============================== resolve probe._ ============================== 5s
+
+
+--- (c) bsp-named task lines ---
+probe.bspBuildTargetCompileMerged
+probe.bspCompiledClassesAndSemanticDbFiles
+
+--- (c) bsp-shaped classpath task cross-check ---
+none-listed
+
+--- (d) real BSP JSON-RPC session: primary (--bsp) ---
+command: [/Users/bartlomiejkozak/IdeaProjects/kettle/build/kettle-mill-launcher/mill, --bsp]
+target picked: file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/probe (all targets: [file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build, file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-synthetic-root-target, file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/probe])
+transcript:
+--> {"jsonrpc":"2.0","id":1,"method":"build/initialize","params":{"displayName":"kettle-bsp-probe","version":"0.0.1","bspVersion":"2.1.0","rootUri":"file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/","capabilities":{"languageIds":["scala","java"]}}}
+<-- {"jsonrpc":"2.0","id":1,"result":{"displayName":"mill-bsp","version":"1.0.6","bspVersion":"2.2.0-M2","capabilities":{"compileProvider":{"languageIds":["java","scala","kotlin"]},"testProvider":{"languageIds":["java","scala","kotlin"]},"runProvider":{"languageIds":["java","scala","kotlin"]},"debugProvider":{"languageIds":[]},"inverseSourcesProvider":true,"dependencySourcesProvider":true,"dependencyModulesProvider":true,"resourcesProvider":true,"outputPathsProvider":true,"buildTargetChangedProvider":true,"jvmRunEnvironmentProvider":true,"jvmTestEnvironmentProvider":true,"canReload":true,"jvmCompileClasspathProvider":false}}}
+--> {"jsonrpc":"2.0","method":"build/initialized","params":{}}
+--> {"jsonrpc":"2.0","id":2,"method":"workspace/buildTargets","params":{}}
+<-- {"jsonrpc":"2.0","method":"build/taskStart","params":{"taskId":{"id":"518493591"},"eventTime":1790594770178,"message":"Compiling target mill-build/","dataKind":"compile-task","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594772377,"message":"Compiling target mill-build/ (1%)","total":96,"progress":1,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594772400,"message":"Compiling target mill-build/ (2%)","total":96,"progress":2,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594772441,"message":"Compiling target mill-build/ (3%)","total":96,"progress":3,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594772443,"message":"Compiling target mill-build/ (3%)","total":96,"progress":3,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594772484,"message":"Compiling target mill-build/ (4%)","total":96,"progress":4,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594772489,"message":"Compiling target mill-build/ (5%)","total":96,"progress":5,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594772493,"message":"Compiling target mill-build/ (6%)","total":96,"progress":6,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594772493,"message":"Compiling target mill-build/ (6%)","total":96,"progress":6,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594774189,"message":"Compiling target mill-build/ (7%)","total":96,"progress":7,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594774429,"message":"Compiling target mill-build/ (8%)","total":96,"progress":8,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594776974,"message":"Compiling target mill-build/ (9%)","total":96,"progress":9,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594776990,"message":"Compiling target mill-build/ (9%)","total":96,"progress":9,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594776997,"message":"Compiling target mill-build/ (10%)","total":96,"progress":10,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594776999,"message":"Compiling target mill-build/ (11%)","total":96,"progress":11,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594776999,"message":"Compiling target mill-build/ (12%)","total":96,"progress":12,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777002,"message":"Compiling target mill-build/ (12%)","total":96,"progress":12,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777007,"message":"Compiling target mill-build/ (13%)","total":96,"progress":13,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777007,"message":"Compiling target mill-build/ (14%)","total":96,"progress":14,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777007,"message":"Compiling target mill-build/ (15%)","total":96,"progress":15,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777007,"message":"Compiling target mill-build/ (15%)","total":96,"progress":15,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777060,"message":"Compiling target mill-build/ (16%)","total":96,"progress":16,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777068,"message":"Compiling target mill-build/ (17%)","total":96,"progress":17,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777094,"message":"Compiling target mill-build/ (18%)","total":96,"progress":18,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777094,"message":"Compiling target mill-build/ (18%)","total":96,"progress":18,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777095,"message":"Compiling target mill-build/ (19%)","total":93,"progress":18,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777217,"message":"Compiling target mill-build/ (20%)","total":93,"progress":19,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777224,"message":"Compiling target mill-build/ (21%)","total":93,"progress":20,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777319,"message":"Compiling target mill-build/ (22%)","total":93,"progress":21,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777320,"message":"Compiling target mill-build/ (22%)","total":93,"progress":21,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777320,"message":"Compiling target mill-build/ (23%)","total":93,"progress":22,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777320,"message":"Compiling target mill-build/ (24%)","total":93,"progress":23,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777321,"message":"Compiling target mill-build/ (25%)","total":93,"progress":24,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777321,"message":"Compiling target mill-build/ (25%)","total":93,"progress":24,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777321,"message":"Compiling target mill-build/ (26%)","total":90,"progress":24,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777329,"message":"Compiling target mill-build/ (27%)","total":90,"progress":25,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777330,"message":"Compiling target mill-build/ (28%)","total":90,"progress":26,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777332,"message":"Compiling target mill-build/ (30%)","total":90,"progress":27,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777332,"message":"Compiling target mill-build/ (30%)","total":90,"progress":27,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777378,"message":"Compiling target mill-build/ (31%)","total":90,"progress":28,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777390,"message":"Compiling target mill-build/ (32%)","total":90,"progress":29,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777422,"message":"Compiling target mill-build/ (33%)","total":90,"progress":30,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777423,"message":"Compiling target mill-build/ (33%)","total":90,"progress":30,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777515,"message":"Compiling target mill-build/ (34%)","total":90,"progress":31,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594777532,"message":"Compiling target mill-build/ (35%)","total":90,"progress":32,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594778070,"message":"Compiling target mill-build/ (36%)","total":90,"progress":33,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594778074,"message":"Compiling target mill-build/ (36%)","total":90,"progress":33,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594778075,"message":"Compiling target mill-build/ (37%)","total":90,"progress":34,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594778075,"message":"Compiling target mill-build/ (38%)","total":90,"progress":35,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781668,"message":"Compiling target mill-build/ (40%)","total":90,"progress":36,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781686,"message":"Compiling target mill-build/ (40%)","total":90,"progress":36,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781689,"message":"Compiling target mill-build/ (41%)","total":90,"progress":37,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781690,"message":"Compiling target mill-build/ (42%)","total":90,"progress":38,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781690,"message":"Compiling target mill-build/ (43%)","total":90,"progress":39,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781690,"message":"Compiling target mill-build/ (43%)","total":90,"progress":39,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781690,"message":"Compiling target mill-build/ (44%)","total":90,"progress":40,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781691,"message":"Compiling target mill-build/ (45%)","total":90,"progress":41,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781716,"message":"Compiling target mill-build/ (46%)","total":90,"progress":42,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781719,"message":"Compiling target mill-build/ (46%)","total":90,"progress":42,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781720,"message":"Compiling target mill-build/ (47%)","total":90,"progress":43,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781722,"message":"Compiling target mill-build/ (48%)","total":90,"progress":44,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781752,"message":"Compiling target mill-build/ (50%)","total":90,"progress":45,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781753,"message":"Compiling target mill-build/ (50%)","total":90,"progress":45,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781753,"message":"Compiling target mill-build/ (51%)","total":90,"progress":46,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781757,"message":"Compiling target mill-build/ (52%)","total":90,"progress":47,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781770,"message":"Compiling target mill-build/ (53%)","total":90,"progress":48,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781771,"message":"Compiling target mill-build/ (53%)","total":90,"progress":48,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781776,"message":"Compiling target mill-build/ (54%)","total":90,"progress":49,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781777,"message":"Compiling target mill-build/ (55%)","total":90,"progress":50,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781802,"message":"Compiling target mill-build/ (56%)","total":90,"progress":51,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781803,"message":"Compiling target mill-build/ (56%)","total":90,"progress":51,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781848,"message":"Compiling target mill-build/ (57%)","total":90,"progress":52,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594781854,"message":"Compiling target mill-build/ (58%)","total":90,"progress":53,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782073,"message":"Compiling target mill-build/ (60%)","total":90,"progress":54,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782076,"message":"Compiling target mill-build/ (60%)","total":90,"progress":54,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782076,"message":"Compiling target mill-build/ (62%)","total":87,"progress":54,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782096,"message":"Compiling target mill-build/ (63%)","total":87,"progress":55,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782097,"message":"Compiling target mill-build/ (64%)","total":87,"progress":56,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782152,"message":"Compiling target mill-build/ (65%)","total":87,"progress":57,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782153,"message":"Compiling target mill-build/ (65%)","total":87,"progress":57,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782153,"message":"Compiling target mill-build/ (67%)","total":84,"progress":57,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782153,"message":"Compiling target mill-build/ (70%)","total":81,"progress":57,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782157,"message":"Compiling target mill-build/ (71%)","total":81,"progress":58,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782162,"message":"Compiling target mill-build/ (72%)","total":81,"progress":59,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782207,"message":"Compiling target mill-build/ (74%)","total":81,"progress":60,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782208,"message":"Compiling target mill-build/ (74%)","total":81,"progress":60,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782212,"message":"Compiling target mill-build/ (75%)","total":81,"progress":61,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782214,"message":"Compiling target mill-build/ (76%)","total":81,"progress":62,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782364,"message":"Compiling target mill-build/ (77%)","total":81,"progress":63,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782365,"message":"Compiling target mill-build/ (77%)","total":81,"progress":63,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782571,"message":"Compiling target mill-build/ (79%)","total":81,"progress":64,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594782622,"message":"Compiling target mill-build/ (80%)","total":81,"progress":65,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783005,"message":"Compiling target mill-build/ (81%)","total":81,"progress":66,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783007,"message":"Compiling target mill-build/ (81%)","total":81,"progress":66,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783041,"message":"Compiling target mill-build/ (82%)","total":81,"progress":67,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783042,"message":"Compiling target mill-build/ (83%)","total":81,"progress":68,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783296,"message":"Compiling target mill-build/ (85%)","total":81,"progress":69,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783297,"message":"Compiling target mill-build/ (85%)","total":81,"progress":69,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783302,"message":"Compiling target mill-build/ (86%)","total":81,"progress":70,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783304,"message":"Compiling target mill-build/ (87%)","total":81,"progress":71,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783324,"message":"Compiling target mill-build/ (88%)","total":81,"progress":72,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783324,"message":"Compiling target mill-build/ (88%)","total":81,"progress":72,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783340,"message":"Compiling target mill-build/ (90%)","total":81,"progress":73,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783342,"message":"Compiling target mill-build/ (91%)","total":81,"progress":74,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783507,"message":"Compiling target mill-build/ (92%)","total":81,"progress":75,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783509,"message":"Compiling target mill-build/ (92%)","total":81,"progress":75,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783515,"message":"Compiling target mill-build/ (93%)","total":81,"progress":76,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783517,"message":"Compiling target mill-build/ (95%)","total":81,"progress":77,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783586,"message":"Compiling target mill-build/ (96%)","total":81,"progress":78,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783586,"message":"Compiling target mill-build/ (96%)","total":81,"progress":78,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783813,"message":"Compiling target mill-build/ (97%)","total":81,"progress":79,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594783845,"message":"Compiling target mill-build/ (98%)","total":81,"progress":80,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskProgress","params":{"taskId":{"id":"518493591"},"eventTime":1790594784487,"message":"Compiling target mill-build/ (100%)","total":81,"progress":81,"dataKind":"compile-progress","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"}}}}
+<-- {"jsonrpc":"2.0","method":"build/taskFinish","params":{"taskId":{"id":"518493591"},"eventTime":1790594784491,"message":"Compiled mill-build/","status":1,"dataKind":"compile-report","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"},"originId":"","errors":0,"warnings":0}}}
+<-- {"jsonrpc":"2.0","method":"build/publishDiagnostics","params":{"textDocument":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/out/mill-bsp-out/mill-build/generatedScriptSources.dest/support/build_/BuildFileImpl.scala"},"buildTarget":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"},"originId":"","diagnostics":[],"reset":true}}
+<-- {"jsonrpc":"2.0","method":"build/publishDiagnostics","params":{"textDocument":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/out/mill-bsp-out/mill-build/generatedScriptSources.dest/support/build_/MillMiscInfo.scala"},"buildTarget":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"},"originId":"","diagnostics":[],"reset":true}}
+<-- {"jsonrpc":"2.0","method":"build/publishDiagnostics","params":{"textDocument":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/out/mill-bsp-out/mill-build/generatedScriptSources.dest/wrapped/build_/build.mill"},"buildTarget":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"},"originId":"","diagnostics":[],"reset":true}}
+<-- {"jsonrpc":"2.0","method":"build/publishDiagnostics","params":{"textDocument":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/build.mill"},"buildTarget":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"},"originId":"","diagnostics":[],"reset":true}}
+<-- {"jsonrpc":"2.0","method":"build/taskFinish","params":{"taskId":{"id":"518493591"},"eventTime":1790594784981,"message":"Compiled mill-build/","status":1,"dataKind":"compile-report","data":{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"},"originId":"","errors":0,"warnings":0}}}
+<-- {"jsonrpc":"2.0","id":2,"result":{"targets":[{"id":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build"},"displayName":"mill-build/","baseDirectory":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build","tags":["library","application"],"languageIds":["java","scala"],"dependencies":[],"capabilities":{"canCompile":true,"canTest":false,"canRun":true,"canDebug":false},"dataKind":"scala","data":{"scalaOrganization":"org.scala-lang","scalaVersion":"3.7.3","scalaBinaryVersion":"3","platform":1,"jars":["file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/3.7.3/scala3-compiler_3-3.7.3.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.7.3/scala3-library_3-3.7.3.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-interfaces/3.7.3/scala3-interfaces-3.7.3.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/tasty-core_3/3.7.3/tasty-core_3-3.7.3.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/modules/scala-asm/9.8.0-scala-1/scala-asm-9.8.0-scala-1.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-sbt/compiler-interface/1.10.7/compiler-interface-1.10.7.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/jline/jline-reader/3.29.0/jline-reader-3.29.0.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/jline/jline-terminal/3.29.0/jline-terminal-3.29.0.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/jline/jline-terminal-jni/3.29.0/jline-terminal-jni-3.29.0.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/2.13.16/scala-library-2.13.16.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-sbt/util-interface/1.10.7/util-interface-1.10.7.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/jline/jline-native/3.29.0/jline-native-3.29.0.jar"],"jvmBuildTarget":{"javaHome":"file:///usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home/","javaVersion":"21.0.10"}}},{"id":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-synthetic-root-target"},"displayName":"mill-synthetic-root","baseDirectory":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project","tags":["manual"],"languageIds":[],"dependencies":[],"capabilities":{"canCompile":false,"canTest":false,"canRun":false,"canDebug":false}},{"id":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/probe"},"displayName":"probe","baseDirectory":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/probe","tags":["library","application"],"languageIds":["java","scala"],"dependencies":[],"capabilities":{"canCompile":true,"canTest":false,"canRun":true,"canDebug":false},"dataKind":"scala","data":{"scalaOrganization":"org.scala-lang","scalaVersion":"3.9.0","scalaBinaryVersion":"3","platform":1,"jars":["file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/3.9.0/scala3-compiler_3-3.9.0.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-interfaces/3.9.0/scala3-interfaces-3.9.0.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/tasty-core_3/3.9.0/tasty-core_3-3.9.0.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/modules/scala-asm/9.9.0-scala-1/scala-asm-9.9.0-scala-1.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-sbt/compiler-interface/1.12.0/compiler-interface-1.12.0.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-sbt/util-interface/1.11.5/util-interface-1.11.5.jar"],"jvmBuildTarget":{"javaHome":"file:///usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home/","javaVersion":"21.0.10"}}}]}}
+--> {"jsonrpc":"2.0","id":3,"method":"buildTarget/scalacOptions","params":{"targets":[{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/probe"}]}}
+<-- {"jsonrpc":"2.0","id":3,"result":{"items":[{"target":{"uri":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/probe"},"options":[],"classpath":["file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala3-library_3/3.9.0/scala3-library_3-3.9.0.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/fixture-repo/com/example/kettle-dataenum-fixture/1.0/kettle-dataenum-fixture-1.0.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/scala-lang/scala-library/3.9.0/scala-library-3.9.0.jar","file:///var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/isolation/csr/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar","file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/probe/compile-resources"],"classDirectory":"file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/out/mill-bsp-out/probe/compile.dest/classes"}]}}
+
+--- stderr ---
+Mill is running in BSP mode, using a separate output directory 'out/mill-bsp-out'. If you would like to reuse the regular `out/` directory, set the 'MILL_NO_SEPARATE_BSP_OUTPUT_DIR' environment variable. This will reduce the CPU usage of the BSP server but make it less responsive.
+[bsp] Trying to load BSP server...
+[bsp] BSP server started
+[1-buildInitialize] Entered buildInitialize
+[1-buildInitialize] buildInitialize took 5 msec
+[2-onBuildInitialized] Build initialized
+[bsp-init-build.mill-59] [info] compiling 3 Scala sources to /private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/out/mill-bsp-out/mill-build/compile.dest/classes ...
+[bsp-init-build.mill-59] [info] done compiling
+[bsp-init] 1.0.6
+[bsp-watch] Watching for changes to 4 paths (via fsnotify) and 5 other values...
+[3-workspaceBuildTargets] Entered workspaceBuildTargets
+[3-workspaceBuildTargets] Evaluating 1 task
+[3-workspaceBuildTargets] Done
+[3-workspaceBuildTargets] Evaluating 1 task
+[3-workspaceBuildTargets] Done
+[3-workspaceBuildTargets] workspaceBuildTargets took 4676 msec
+[4-scalacOptions] Entered buildTargetScalacOptions
+[4-scalacOptions] Evaluating 1 task
+[4-scalacOptions] Done
+[4-scalacOptions] buildTargetScalacOptions took 406 msec
+
+
+BSP-MILL-CONTROL-COMPILE-CLASSPATH: VISIBLE
+BSP-MILL-INSTALL-COMMAND: --bsp-install
+BSP-MILL-TARGETS: file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-build,file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/mill-synthetic-root-target,file:///private/var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/junit-9768779080005851345/project/probe
+BSP-MILL: NOT_VISIBLE
+BSP-MILL-OBSERVABLE: json-rpc buildTarget/scalacOptions
+BSP-MILL-TASK: none-listed

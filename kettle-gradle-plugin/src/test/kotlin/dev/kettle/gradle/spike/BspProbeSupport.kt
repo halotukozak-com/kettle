@@ -59,6 +59,11 @@ fun jarUris(text: String): List<String> {
  * deliberately `false` here (unlike every other launcher in this package) -- stderr text interleaved into
  * the framed stdout stream would corrupt `Content-Length` parsing, so stderr is drained on its own thread
  * instead.
+ *
+ * Every caller in this package drives the SAME session script over a [request]/[notify] sequence:
+ * `build/initialize` -> `build/initialized` -> `workspace/buildTargets` -> `buildTarget/scalacOptions` for
+ * the target under measurement, then [close]. The classpath this project's METALS-01 probes classify is
+ * `buildTarget/scalacOptions`'s own `classpath` field on that final response.
  */
 internal class BspStdioSession(builder: ProcessBuilder) : AutoCloseable {
     private val process = builder.redirectErrorStream(false).start()
