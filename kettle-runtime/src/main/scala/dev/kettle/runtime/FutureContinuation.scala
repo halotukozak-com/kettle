@@ -21,9 +21,13 @@ final class FutureContinuation[T] extends Continuation[T]:
 
   // Kotlin does not enforce single resumption. The first outcome wins; any later one is logged as a warning
   // and dropped, never thrown back into whichever thread delivered it.
+  // A Unit-returning suspend fun resumes with Kotlin's own Unit singleton; Scala callers expect ().
   private[runtime] def complete(outcome: Try[T]): Unit =
-    if !promise.tryComplete(outcome) then
-      FutureContinuation.log.warning(s"continuation already completed; ignoring second outcome $outcome")
+    val normalized = outcome match
+      case Success(value) if value.asInstanceOf[AnyRef] eq kotlin.Unit.INSTANCE => Success(().asInstanceOf[T])
+      case other => other
+    if !promise.tryComplete(normalized) then
+      FutureContinuation.log.warning(s"continuation already completed; ignoring second outcome $normalized")
 
 object FutureContinuation:
   private val log = Logger.getLogger(classOf[FutureContinuation[?]].getName)
