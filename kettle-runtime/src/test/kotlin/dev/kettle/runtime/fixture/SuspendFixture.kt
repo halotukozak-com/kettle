@@ -14,33 +14,25 @@ suspend fun asyncSuccess(
     x: Int,
     gate: CountDownLatch,
     resumer: AtomicReference<Thread>,
-): Int =
-    suspendCoroutine { cont ->
-        Thread {
-            gate.await()
-            resumer.set(Thread.currentThread())
-            cont.resumeWith(Result.success(x * 2))
-        }.start()
-    }
+): Int = suspendCoroutine { cont ->
+    Thread {
+        gate.await()
+        resumer.set(Thread.currentThread())
+        cont.resumeWith(Result.success(x * 2))
+    }.start()
+}
 
-suspend fun asyncFailure(
-    gate: CountDownLatch,
-    resumer: AtomicReference<Thread>,
-): Int =
-    suspendCoroutine { cont ->
-        Thread {
-            gate.await()
-            resumer.set(Thread.currentThread())
-            cont.resumeWith(Result.failure(RuntimeException("async boom")))
-        }.start()
-    }
+suspend fun asyncFailure(gate: CountDownLatch, resumer: AtomicReference<Thread>,): Int = suspendCoroutine { cont ->
+    Thread {
+        gate.await()
+        resumer.set(Thread.currentThread())
+        cont.resumeWith(Result.failure(RuntimeException("async boom")))
+    }.start()
+}
 
 // suspendCoroutine's SafeContinuation rejects a second resume itself; the unintercepted form hands the
 // caller's own continuation over, so a misbehaving callee really does reach it twice.
-suspend fun resumesTwice(
-    done: CountDownLatch,
-    escaped: AtomicReference<Throwable?>,
-): Int =
+suspend fun resumesTwice(done: CountDownLatch, escaped: AtomicReference<Throwable?>,): Int =
     suspendCoroutineUninterceptedOrReturn { cont ->
         Thread {
             try {

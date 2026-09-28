@@ -1,16 +1,14 @@
 package kettle.consumer.showcase
 
 import arrow.core.{Either, Ior}
-import arrow.core.{Option as ArrowOption, Some as ArrowSome, None as ArrowNone}
+import arrow.core.{None as ArrowNone, Option as ArrowOption, Some as ArrowSome}
 import scala.language.implicitConversions
 
 opaque type Described <: String = String
 
 given [A: Describe]: Conversion[A, Described] = _.describe
 
-extension (sc: StringContext)
-  def describe(args: Described*): String = sc.s(args *)
-
+extension (sc: StringContext) def describe(args: Described*): String = sc.s(args*)
 
 // A tiny type class for the "convert one value to a display String" spots below, plus a describe"..."
 // interpolator (via Described/Conversion) that applies it inline instead of pre-computing .describe vals.
@@ -46,5 +44,4 @@ object Describe:
         case ArrowNone => "None"
 
   given describeString: Describe[String] with
-    extension (s: String)
-      def describe: String = s
+    extension (s: String) def describe: String = s

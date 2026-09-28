@@ -23,7 +23,7 @@ package kettle.consumer.showcase
 // throughout; nothing here needs scala.Either.
 
 import arrow.core.{Either, Ior}
-import arrow.core.{Option as ArrowOption, Some as ArrowSome, None as ArrowNone}
+import arrow.core.{None as ArrowNone, Option as ArrowOption, Some as ArrowSome}
 import org.http4k.core.{Method, Request, Response, Status}
 import org.http4k.routing.{bind, path, routes}
 import org.http4k.server.SunHttp
@@ -32,12 +32,10 @@ import org.http4k.server.asServer
 import java.net.URI
 import java.net.http.{HttpClient, HttpRequest, HttpResponse}
 import java.time.{LocalDateTime as JLocalDateTime, ZoneId}
-import kotlinx.datetime.{LocalDateTime as KxLocalDateTime, DayOfWeek as KxDayOfWeek}
+import kotlinx.datetime.{DayOfWeek as KxDayOfWeek, LocalDateTime as KxLocalDateTime}
 import kotlinx.datetime.atStartOfDayIn
 import java.util.concurrent.atomic.AtomicInteger
 import scala.collection.mutable
-
-
 
 import Describe.given
 
@@ -50,8 +48,10 @@ object ArrowSection:
   def greet(name: String): ArrowOption[String] =
     if name == "kettle" then ArrowSome("Hello from Kettle!") else ArrowNone
 
-  /** Ior: a value that can carry a left note, a right result, or BOTH at once -- unlike Either, a
-   *  successful result doesn't have to discard an accompanying warning. */
+  /**
+   * Ior: a value that can carry a left note, a right result, or BOTH at once -- unlike Either, a
+   *  successful result doesn't have to discard an accompanying warning.
+   */
   def combineScores(scores: List[Int]): Ior[String, Int] =
     if scores.isEmpty then Ior.Left("no scores provided")
     else
@@ -83,7 +83,8 @@ object ArrowSection:
 object DateTimeSection:
   def zone(): ZoneId = ZoneId.systemDefault()
 
-  /** SC4 / DEFAULTBRIDGE-01 (v1.5 Phase 39). DISCLOSED SUBSTITUTION: ROADMAP SC4 names
+  /**
+   * SC4 / DEFAULTBRIDGE-01 (v1.5 Phase 39). DISCLOSED SUBSTITUTION: ROADMAP SC4 names
    *  `Clock.System.now().toLocalDateTime(zone)` literally, but 41-SPIKE.md arm A MEASURED that call
    *  blocked -- "Toplevel definition toLocalDateTime is defined in ... LocalDateTimeKt$package.tasty and
    *  also in ... TimeZoneKt$package.tasty" -- by a SEPARATE, pre-existing, still-open cross-facade
@@ -94,37 +95,46 @@ object DateTimeSection:
    *  `atStartOfDayIn`/`toInstant`'s own FIXED-date inputs (they convert an already-known calendar date, not
    *  "now") -- so this java.time bridge stays as the honest, disclosed partial. What DEFAULTBRIDGE-01
    *  actually fixed is instead demonstrated in full, separately, by `describeClockPath()` below, via the
-   *  shape KotlinxDatetimeConsumerProofTest.kt:752-769 proves end to end. See 41-SPIKE.md arm A. */
+   *  shape KotlinxDatetimeConsumerProofTest.kt:752-769 proves end to end. See 41-SPIKE.md arm A.
+   */
   def nowKx(): KxLocalDateTime =
     val n = JLocalDateTime.now(zone())
     KxLocalDateTime(n.getYear, n.getMonthValue, n.getDayOfMonth, n.getHour, n.getMinute, n.getSecond, n.getNano)
 
-  /** Same bridge, for parsing an incoming JSON date/time string. JSON payloads stay java.time-formatted
+  /**
+   * Same bridge, for parsing an incoming JSON date/time string. JSON payloads stay java.time-formatted
    *  (see HttpSection, unchanged this plan); the server re-parses them into the kotlinx-datetime domain
-   *  type at this one boundary. */
+   *  type at this one boundary.
+   */
   def parseKx(s: String): KxLocalDateTime =
     val n = JLocalDateTime.parse(s)
     KxLocalDateTime(n.getYear, n.getMonthValue, n.getDayOfMonth, n.getHour, n.getMinute, n.getSecond, n.getNano)
 
-  /** MULTIFILE-01/02 proof: the COMMON-part 7-Int factory and the JVM-part java.time.Month factory both
+  /**
+   * MULTIFILE-01/02 proof: the COMMON-part 7-Int factory and the JVM-part java.time.Month factory both
    *  resolve to the SAME merged top-level LocalDateTime -- the exact shape
    *  KotlinxDatetimeConsumerProofTest's "LocalDateTime compiles and executes, exercising both merged
-   *  halves" method already proves against the real jar. Expected: "2024-01-01T00:00|2024-01-01T00:00". */
+   *  halves" method already proves against the real jar. Expected: "2024-01-01T00:00|2024-01-01T00:00".
+   */
   def describeMerge(): String =
     val common = KxLocalDateTime(2024, 1, 1, 0, 0, 0, 0)
     val jvm = KxLocalDateTime(2024, java.time.Month.JANUARY, 1, 0, 0, 0, 0)
     common.toString + "|" + jvm.toString
 
-  /** DayOfWeek via the PROVEN factory form -- never property access (34-RESEARCH.md Open Question 2 /
-   *  Pitfall 4). Expected: "MONDAY". */
+  /**
+   * DayOfWeek via the PROVEN factory form -- never property access (34-RESEARCH.md Open Question 2 /
+   *  Pitfall 4). Expected: "MONDAY".
+   */
   def describeDayOfWeek(): String = KxDayOfWeek(1).toString
 
-  /** SC4 proof fragment: a FIXED-input round trip through the real kotlinx-datetime conversion path this
+  /**
+   * SC4 proof fragment: a FIXED-input round trip through the real kotlinx-datetime conversion path this
    *  section now uses, so the printed value is deterministic and greppable. DISCLOSED SUBSTITUTION:
    *  41-SPIKE.md arm A measured `toLocalDateTime` blocked (see `nowKx()`'s own KDoc), so this instead
    *  exercises the already-proven `atStartOfDayIn` reduced-arity `$default`-bridged call -- a real
    *  DEFAULTBRIDGE-01 (v1.5 Phase 39) demonstration, calling the function at reduced arity with NO
-   *  `OverloadMarker` argument construction. Expected: "clock path proof: 2024-01-01T00:00:00Z". */
+   *  `OverloadMarker` argument construction. Expected: "clock path proof: 2024-01-01T00:00:00Z".
+   */
   def describeClockPath(): String =
     val zone = kotlinx.datetime.TimeZone.of("UTC")
     kotlinx.datetime.LocalDate(2024, 1, 1).atStartOfDayIn(zone).toString
@@ -184,27 +194,34 @@ object Json:
     "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
   def event(e: Event, status: EventStatus): String =
-    s"""{"id":${e.id},"name":${string(e.name)},"startsAt":${string(e.startsAt.toString)},"endsAt":${string(e.endsAt.toString)},"status":${string(status.toString)}}"""
+    s"""{"id":${e.id},"name":${string(e.name)},"startsAt":${string(e.startsAt.toString)},"endsAt":${string(
+        e.endsAt.toString,
+      )},"status":${string(status.toString)}}"""
 
   def error(msg: String): String =
     s"""{"error":${string(msg)}}"""
 
-  /** Deliberately minimal -- a regex field extractor, not a full JSON parser, to avoid an extra dependency
+  /**
+   * Deliberately minimal -- a regex field extractor, not a full JSON parser, to avoid an extra dependency
    *  in an example whose whole point is the libraries above. Good enough for this service's own flat,
-   *  string-valued request bodies. */
+   *  string-valued request bodies.
+   */
   def field(body: String, name: String): Option[String] =
     val pattern = ("\"" + java.util.regex.Pattern.quote(name) + "\"\\s*:\\s*\"([^\"]*)\"").r
     pattern.findFirstMatchIn(body).map(_.group(1))
 
-/** DATAOBJ-01/02 proof: `BodyMode.Memory`/`.Stream` are real Kotlin `data object` singletons -- exercised
+/**
+ * DATAOBJ-01/02 proof: `BodyMode.Memory`/`.Stream` are real Kotlin `data object` singletons -- exercised
  *  here via the exact pattern-match shape `Http4kConsumerProofTest`'s own probe already hard-asserts GREEN
  *  against the real jar. A small standalone demonstration, deliberately separate from EventApi's own
- *  dispatch, the same way `ArrowSection`/`DateTimeSection` are their own small demonstration sections. */
+ *  dispatch, the same way `ArrowSection`/`DateTimeSection` are their own small demonstration sections.
+ */
 object BodyModeDemo:
   def run(): String =
     org.http4k.core.BodyMode.Memory.describe + "|" + org.http4k.core.BodyMode.Stream.describe
 
-/** The REST layer -- real `org.http4k.core.{Request,Response}` served by `org.http4k.server.SunHttp` (http4k's
+/**
+ * The REST layer -- real `org.http4k.core.{Request,Response}` served by `org.http4k.server.SunHttp` (http4k's
  *  own zero-extra-dependency backend). Dispatch is the REAL `org.http4k.routing.{bind, routes}` DSL:
  *  `34-ROUTING-SPIKE.md` originally measured `org.http4k.routing.RoutingHttpHandler` hitting the A1/
  *  `APPLIEDtpt`-162 tag-confusion family (the same `scala.MatchError: 162` reading `RoutingHttpHandler.tasty`
@@ -226,7 +243,8 @@ object BodyModeDemo:
  *  `docs/FEATURE_PARITY.md`) -- a permanent Kotlin inline/reified language boundary, not a Kettle engine
  *  gap (see the comment above `router` below for the full disposition). Still never references http4k's own
  *  catch-all wildcard-matching route type either: that type now COMPILES post-A1FIX-01, but still fails at
- *  real JVM execution time with its own separate, unrelated, still-open bug (34.1-CONTEXT.md). */
+ *  real JVM execution time with its own separate, unrelated, still-open bug (34.1-CONTEXT.md).
+ */
 object EventApi:
   private val store = new EventStore()
 
@@ -254,7 +272,8 @@ object EventApi:
   // unchanged. All `of`/`optional` arguments are supplied explicitly -- these overloads carry no
   // default-parameter bridge (Http4kConsumerProofTest.kt:504-505).
   private val statusLens =
-    org.http4k.lens.LensSpecKt.string(org.http4k.lens.Query)
+    org.http4k.lens.LensSpecKt
+      .string(org.http4k.lens.Query)
       .optional("status", "", java.util.Collections.emptyMap())
 
   // ROADMAP SC5 also names `Body.auto()`. It does not exist as a callable member on the derived facade at
@@ -280,7 +299,8 @@ object EventApi:
   // routed around both via a concrete, unrelated response implementation's own case-class `apply`. Both
   // forms are now proven (Http4kConsumerProofTest.kt:872-880); ROADMAP SC2 names `.create` specifically.
   private def jsonResponse(status: Status, body: String): Response =
-    Response.create(status, "HTTP/1.1")
+    Response
+      .create(status, "HTTP/1.1")
       .header("Content-Type", "application/json; charset=utf-8")
       .body(body)
 
@@ -350,28 +370,35 @@ object EventApi:
   // constructed any http4k routing type at all. Printed once from `Main`, not asserted here.
   def routerClassName: String = router.getClass.getName
 
-  /** SC3 proof fragment: `getRoutes().size()` is the observable plan 40-11 hard-asserted for the real
+  /**
+   * SC3 proof fragment: `getRoutes().size()` is the observable plan 40-11 hard-asserted for the real
    *  `routes(vararg ...)` overload -- a value only a correctly Seq-to-array-bridged, correctly-dispatched
    *  vararg call can produce, and one that does NOT route through the still-broken generic
-   *  `RoutingHandler.invoke()` return type. Expected: "vararg routes proof: 4". */
+   *  `RoutingHandler.invoke()` return type. Expected: "vararg routes proof: 4".
+   */
   def varargRoutesProof: String = s"vararg routes proof: ${router.getRoutes().size()}"
 
-  /** SC1 proof fragment: reads the real, field-backed named constants' own `code`/`description` -- values
+  /**
+   * SC1 proof fragment: reads the real, field-backed named constants' own `code`/`description` -- values
    *  only a genuinely-backed `Status.OK`/`Status.CREATED` can produce. Expected:
-   *  "Status proof: OK=200 OK | CREATED=201 | NOT_FOUND=404". */
+   *  "Status proof: OK=200 OK | CREATED=201 | NOT_FOUND=404".
+   */
   def statusProof: String =
     s"Status proof: OK=${Status.OK.code} ${Status.OK.description} | CREATED=${Status.CREATED.code} | NOT_FOUND=${Status.NOT_FOUND.code}"
 
-  /** SC5 proof fragment: reads the real, kotlinc-baked lens metadata only a genuinely-copied `Query$`
+  /**
+   * SC5 proof fragment: reads the real, kotlinc-baked lens metadata only a genuinely-copied `Query$`
    *  facade state can produce -- the same observable 40.1-03 hard-asserted. Only the QUERY lens is proven
    *  here (see `statusLens`'s own KDoc above for why the PATH lens is never constructed at all). Uses the
    *  idiomatic property spelling (`lens.meta.location`) -- `Http4kConsumerProofTest.kt:585-626` measured
-   *  that `lens.getMeta().getLocation()` does NOT resolve. Expected: "lens proof: query". */
+   *  that `lens.getMeta().getLocation()` does NOT resolve. Expected: "lens proof: query".
+   */
   def lensProof: String = s"lens proof: ${statusLens.meta.location}"
 
 // === 4. The real http4k server above + a plain JDK client exercising EventApi end-to-end ==================
 
-/** The client side -- deliberately plain `java.net.http.HttpClient` (JDK) as the HTTP TRANSPORT, real
+/**
+ * The client side -- deliberately plain `java.net.http.HttpClient` (JDK) as the HTTP TRANSPORT, real
  *  `okhttp3.RequestBody` for request-body construction. This file previously kept `java.net.http.HttpClient`
  *  here because constructing a real `OkHttpClient` (via its `Builder().build()`'s reachable closure) hit a
  *  `scala.MatchError: 162` (TASTY tag `APPLIEDtpt`) reading `okhttp3.Handshake` -- that whole A1 tag-
@@ -384,15 +411,16 @@ object EventApi:
  *  finding `RequestBody.create`'s own overload resolution hits (34-03/README.md "What this found"), which
  *  this plan does not touch. The server's five routes (including query-string filtering) and the full
  *  success/failure exercise below are unchanged from the original OkHttp-based design -- only the HTTP
- *  transport library is different; request bodies are real, derived `okhttp3.RequestBody` instances. */
+ *  transport library is different; request bodies are real, derived `okhttp3.RequestBody` instances.
+ */
 object HttpSection:
-  def run(port: Int): List[String] =
+  def run(port: Int): List[String] = {
     // `asServer` is a real Kotlin top-level extension function on `Function1<Request, Response>` --
     // Kettle derives it as a genuine Scala 3 `extension` method, whose SAM-conversion only applies to a
     // LAMBDA LITERAL at the call site, not to an already-built `scala.Function1` value -- wrapping
     // `EventApi.handler` in a fresh literal here is what makes it eligible.
     val server = ((req: Request) => EventApi.handler(req)).asServer(SunHttp(port)).start()
-    try
+    try {
       val client = HttpClient.newHttpClient()
       val base = s"http://localhost:$port"
       val results = mutable.ListBuffer.empty[String]
@@ -458,7 +486,8 @@ object HttpSection:
       results += s"GET  /events/9999                 -> $missingCode $missingBody"
 
       results.toList
-    finally server.stop()
+    } finally server.stop()
+}
 
 object Main:
   def main(args: Array[String]): Unit =
