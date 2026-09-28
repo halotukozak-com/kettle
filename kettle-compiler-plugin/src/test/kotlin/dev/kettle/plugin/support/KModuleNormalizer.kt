@@ -80,6 +80,8 @@ object KModuleNormalizer {
                 it.copy(location = it.location.zeroLine())
             }.sortedBy { it.params.size },
         location = decl.location.zeroLine(),
+        // Only the metadata path reads class-file attributes; the IR path never populates this field.
+        permittedSubclasses = emptyList(),
     )
 
     private fun normalizeFunction(fn: KFunctionDecl): KFunctionDecl =
