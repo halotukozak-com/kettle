@@ -1,0 +1,180 @@
+59-03 javap evidence -- intersection-bound dispatch on a real JVM (all-interface + mixed class/interface)
+Date: 2026-09-28
+HEAD: a6c6b430
+
+Both Scala legs, IntersectionBoundDispatchAcceptanceTest (5 tests):
+  - default leg (kettleScalaLatestVersion): 5/5 PASSED (failures=0, errors=0)
+  - LTS leg (-PscalaTestVersion=3.3.8): 5/5 PASSED (failures=0, errors=0)
+
+Command:
+  ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.IntersectionBoundDispatchAcceptanceTest"
+  ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.IntersectionBoundDispatchAcceptanceTest" -PscalaTestVersion=3.3.8
+
+================================================================================
+PART 1 -- javap -p -s of the real kotlinc-compiled host classes and Kettle's own module-facade forwarders
+================================================================================
+
+Source: kettle-compiler-plugin/build/ground-truth/intersection-bound/ (copied by the acceptance test's own
+"emits every intersection-bound declaration with no warnings or runtime-backing skips" test method).
+
+=== Describe.class (kotlinc host: object Describe { fun <T> describe(t: T): String where T : Aged, T : Named }) ===
+Compiled from "Bounds.kt"
+public final class kettle.sample.Describe {
+  public static final kettle.sample.Describe INSTANCE;
+    descriptor: Lkettle/sample/Describe;
+  private kettle.sample.Describe();
+    descriptor: ()V
+
+  public final <T extends kettle.sample.Aged & kettle.sample.Named> java.lang.String describe(T);
+    descriptor: (Lkettle/sample/Aged;)Ljava/lang/String;
+
+  static {};
+    descriptor: ()V
+}
+
+=== Describe$.class (Kettle-emitted module-facade forwarder) ===
+public final class kettle.sample.Describe$ {
+  public static final kettle.sample.Describe$ MODULE$;
+    descriptor: Lkettle/sample/Describe$;
+  private kettle.sample.Describe$();
+    descriptor: ()V
+
+  public java.lang.String describe(kettle.sample.Aged);
+    descriptor: (Lkettle/sample/Aged;)Ljava/lang/String;
+
+  public boolean equals(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)Z
+
+  static {};
+    descriptor: ()V
+}
+
+=== DescribeReversed.class (kotlinc host: object DescribeReversed { fun <T> describe(t: T): String where T : Named, T : Aged }) ===
+Compiled from "Bounds.kt"
+public final class kettle.sample.DescribeReversed {
+  public static final kettle.sample.DescribeReversed INSTANCE;
+    descriptor: Lkettle/sample/DescribeReversed;
+  private kettle.sample.DescribeReversed();
+    descriptor: ()V
+
+  public final <T extends kettle.sample.Named & kettle.sample.Aged> java.lang.String describe(T);
+    descriptor: (Lkettle/sample/Named;)Ljava/lang/String;
+
+  static {};
+    descriptor: ()V
+}
+
+=== DescribeReversed$.class (Kettle-emitted module-facade forwarder) ===
+public final class kettle.sample.DescribeReversed$ {
+  public static final kettle.sample.DescribeReversed$ MODULE$;
+    descriptor: Lkettle/sample/DescribeReversed$;
+  private kettle.sample.DescribeReversed$();
+    descriptor: ()V
+
+  public java.lang.String describe(kettle.sample.Named);
+    descriptor: (Lkettle/sample/Named;)Ljava/lang/String;
+
+  public boolean equals(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)Z
+
+  static {};
+    descriptor: ()V
+}
+
+=== MixedPick.class (kotlinc host: object MixedPick { fun <T> pick(t: T): String where T : Aged, T : Animal }) ===
+Compiled from "Bounds.kt"
+public final class kettle.sample.MixedPick {
+  public static final kettle.sample.MixedPick INSTANCE;
+    descriptor: Lkettle/sample/MixedPick;
+  private kettle.sample.MixedPick();
+    descriptor: ()V
+
+  public final <T extends kettle.sample.Animal & kettle.sample.Aged> java.lang.String pick(T);
+    descriptor: (Lkettle/sample/Animal;)Ljava/lang/String;
+
+  static {};
+    descriptor: ()V
+}
+
+=== MixedPick$.class (Kettle-emitted module-facade forwarder) ===
+public final class kettle.sample.MixedPick$ {
+  public static final kettle.sample.MixedPick$ MODULE$;
+    descriptor: Lkettle/sample/MixedPick$;
+  private kettle.sample.MixedPick$();
+    descriptor: ()V
+
+  public java.lang.String pick(kettle.sample.Animal);
+    descriptor: (Lkettle/sample/Animal;)Ljava/lang/String;
+
+  public boolean equals(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)Z
+
+  static {};
+    descriptor: ()V
+}
+
+=== Pick.class (kotlinc host: class Pick<T>(val first: T, val second: T) where T : Named, T : Aged) ===
+Compiled from "Bounds.kt"
+public final class kettle.sample.Pick<T extends kettle.sample.Named & kettle.sample.Aged> {
+  private final T first;
+    descriptor: Lkettle/sample/Named;
+  private final T second;
+    descriptor: Lkettle/sample/Named;
+  public kettle.sample.Pick(T, T);
+    descriptor: (Lkettle/sample/Named;Lkettle/sample/Named;)V
+
+  public final T getFirst();
+    descriptor: ()Lkettle/sample/Named;
+
+  public final T getSecond();
+    descriptor: ()Lkettle/sample/Named;
+
+  public final int total();
+    descriptor: ()I
+
+  public final java.lang.String label();
+    descriptor: ()Ljava/lang/String;
+
+  public kettle.sample.Named first();
+    descriptor: ()Lkettle/sample/Named;
+
+  public kettle.sample.Named second();
+    descriptor: ()Lkettle/sample/Named;
+}
+
+Note: Pick is a plain class, not a Kotlin object -- there is no Kettle-emitted Pick$ forwarder; a Scala
+consumer's `new Pick[Person](...)` calls kotlinc's real <init> directly, and dotc's own caller-side erasure
+decides which <init> descriptor to look up.
+
+================================================================================
+PART 2 -- Real JVM results, both legs
+================================================================================
+
+INTERSECTION-SAFE-PATTERN: PickFactory.make().total()/label() from Scala = 7,ann+bob
+INTERSECTION-ALIGNED-DIRECT: Describe.describe[Person] from Scala = ann:3 (forwarder descriptor (Lkettle/sample/Aged;)Ljava/lang/String;)
+INTERSECTION-MIXED-DIRECT: MixedPick.pick[Dog] from Scala = rex:5 (forwarder descriptor (Lkettle/sample/Animal;)Ljava/lang/String;, kotlinc host descriptor (Lkettle/sample/Animal;)Ljava/lang/String;)
+INTERSECTION-OPEN-CASE-METHOD: DescribeReversed.describe[Person] -> java.lang.NoSuchMethodError: 'java.lang.String kettle.sample.DescribeReversed$.describe(kettle.sample.Aged)'
+INTERSECTION-OPEN-CASE-CONSTRUCTOR: new Pick[Person](...) -> java.lang.NoSuchMethodError: 'void kettle.sample.Pick.<init>(kettle.sample.Aged, kettle.sample.Aged)'
+INTERSECTION-OPEN-CASE: dotc's caller computes Named & Aged's erasure lexicographically (always Aged, "Aged" < "Named"), while kotlinc's real host/forwarder erases to the first-declared interface bound (Named here) -- no Kettle-side reordering of the emitted intersection changes dotc's own commutative erasedGlb tie-break, so this divergence cannot be fixed from Kettle's emission side alone.
+
+================================================================================
+PART 3 -- both Scala legs, exact command and result
+================================================================================
+
+Default leg:
+$ ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.IntersectionBoundDispatchAcceptanceTest"
+IntersectionBoundDispatchAcceptanceTest > a Kotlin-built all-interface intersection-bound value dispatches through T from Scala(Path) PASSED
+IntersectionBoundDispatchAcceptanceTest > a Scala call into an all-interface method bound executes when declaration order matches dotc's choice(Path) PASSED
+IntersectionBoundDispatchAcceptanceTest > a Scala call into a mixed class and interface method bound declared interface-first executes(Path) PASSED
+IntersectionBoundDispatchAcceptanceTest > emits every intersection-bound declaration with no warnings or runtime-backing skips(Path) PASSED
+IntersectionBoundDispatchAcceptanceTest > known limitation - a Scala-side call or construction whose interface order differs from dotc's choice fails to link(Path) PASSED
+JUnit XML: tests="5" skipped="0" failures="0" errors="0"
+
+LTS leg (3.3.8):
+$ ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.IntersectionBoundDispatchAcceptanceTest" -PscalaTestVersion=3.3.8
+IntersectionBoundDispatchAcceptanceTest > a Kotlin-built all-interface intersection-bound value dispatches through T from Scala(Path) PASSED
+IntersectionBoundDispatchAcceptanceTest > a Scala call into an all-interface method bound executes when declaration order matches dotc's choice(Path) PASSED
+IntersectionBoundDispatchAcceptanceTest > a Scala call into a mixed class and interface method bound declared interface-first executes(Path) PASSED
+IntersectionBoundDispatchAcceptanceTest > emits every intersection-bound declaration with no warnings or runtime-backing skips(Path) PASSED
+IntersectionBoundDispatchAcceptanceTest > known limitation - a Scala-side call or construction whose interface order differs from dotc's choice fails to link(Path) PASSED
+JUnit XML: tests="5" skipped="0" failures="0" errors="0"
