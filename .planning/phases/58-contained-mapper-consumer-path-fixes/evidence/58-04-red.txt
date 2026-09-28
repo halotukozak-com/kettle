@@ -1,0 +1,35 @@
+58-04 RED evidence — FIDELITY-15, nested plain (non-case) class property runtime backing
+Captured 2026-09-28, real kotlinc 2.4.0 -> Kettle plugin/metadata-frontend -> real scalac -> real JVM.
+
+Both new test classes fail AT RUNTIME (NoSuchMethodError), not at scalac compile time — matching the
+predicted gap (TASTY declares Scala-shaped accessor names for a nested class's constructor val/var, but
+kotlinc's own compiled Outer$Inner.class never carries them; RuntimeBackingSpec.nestedSpecsFor's
+`filter { it.isCase }` gave a nested PLAIN class zero runtime backing).
+
+---- Compiler-plugin path ----
+
+Class: dev.kettle.plugin.NestedPlainClassPropertyAcceptanceTest
+Command: ./gradlew :kettle-compiler-plugin:test --tests '*NestedPlainClassPropertyAcceptanceTest*'
+
+Test: "a nested plain class's constructor val, var and computed val all work from Scala on a real JVM"
+First failure line:
+    java.lang.NoSuchMethodError: 'void kettle.sample.Outer$Inner.label_$eq(java.lang.String)'
+        at kettle.consumer.nestedprops.NestedProps$.run(NestedProps.scala:7)
+
+Test: "the patched Outer Inner class file has real accessor methods, and doubled reads through kotlinc's own getDoubled"
+First failure line:
+    org.opentest4j.AssertionFailedError: expected a real count()I accessor ==> expected: <true> but was: <false>
+
+---- Consumer path (metadata front-end) ----
+
+Class: dev.kettle.testkit.consumer.NestedPlainAccessorConsumerProofTest
+Command: ./gradlew :kettle-testkit:test --tests '*NestedPlainAccessorConsumerProofTest*'
+
+Test: "a nested plain class's constructor val is readable from Scala over the real derived jar"
+First failure line:
+    java.lang.NoSuchMethodError: 'kettle.nested.Tree kettle.nested.Tree$Branch.left()'
+        at kettle.consumer.nestedaccessor.NestedPlainAccessorConsumer$.run(NestedPlainAccessorConsumer.scala:9)
+
+Both failures are real-JVM NoSuchMethodError, not scalac compile-time errors — the diagnosis is unchanged
+from 58-RESEARCH.md: TASTY typechecks correctly (RuntimeBackingSpec's own scala3 pickling is unaffected),
+but the nested class's own real .class file was never patched with the accessor methods TASTY promises.

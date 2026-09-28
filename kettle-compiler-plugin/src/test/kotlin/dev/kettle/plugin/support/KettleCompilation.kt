@@ -38,11 +38,13 @@ object KettleCompilation {
         outputDir: File? = null,
         onIrModule: (IrModuleFragment) -> Unit = {},
         jvmTarget: String? = null,
+        extraArgs: List<String> = emptyList(),
     ): KettleCompilationResult = run(
         sources.map { (name, text) -> SourceFile.kotlin(name, text) },
         workingDir = workingDir,
         outputDir = outputDir,
         onIrModule = onIrModule,
+        extraArgs = extraArgs,
         jvmTarget = jvmTarget,
     )
 
