@@ -230,7 +230,7 @@ materially larger than every other item, per explicit user decision 2026-09-27.
 
 - [x] Phase 56: Tech-Debt Paydown (kettle-runtime + JvmErasure) (SC1-SC3 PASS — RUNTIME-01, ERASURE-01 Validated)
 - [x] Phase 57: Ergonomics Ground-Truth Spikes & Verdicts (METALS-01 sbt GO/Mill NO-GO, DELIVER-02 GO, SCALACLI-02 NO-GO, bounds ground truth recorded)
-- [ ] Phase 58: Contained Mapper & Consumer-Path Fixes
+- [x] Phase 58: Contained Mapper & Consumer-Path Fixes (SC1-SC4 PASS — DEFARG-04, EXTRACT-07, FIDELITY-15, DOCTOR-01 Validated)
 - [ ] Phase 59: Bounds & Intersection-Type Erasure Fix
 - [ ] Phase 60: F-Bounded Class-Level Type Parameter Pickler Fix
 - [ ] Phase 61: Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position
@@ -318,15 +318,15 @@ sequenced after them by phase number only)
 
 Plans:
 
-- [ ] 58-01-PLAN.md — DEFARG-04 ground-truth spike: abstract-member `$default` placement, javap at JVM 1.8 + 21 (wave 1)
-- [ ] 58-02-PLAN.md — DEFARG-04 fix: mapper gate relaxation + interface-aware default forwarder, real-JVM proof (wave 2)
-- [ ] 58-03-PLAN.md — EXTRACT-07: KClassDecl.permittedSubclasses, precedence rule, real-bytecode consumer-path proofs
-  (wave 1)
-- [ ] 58-04-PLAN.md — FIDELITY-15: PLAIN_ACCESSORS backing for nested plain classes, both front-end paths (wave 1)
-- [ ] 58-05-PLAN.md — DOCTOR-01 part 1: shared KettleDoctorReport + Gradle `kettleDoctor` (wave 1)
-- [ ] 58-06-PLAN.md — DOCTOR-01 part 2: sbt + Mill `kettleDoctor`, sbt Scala 2.12 fix, cross-tool identical-shape proof
-  (wave 2)
-- [ ] 58-07-PLAN.md — CLOSING: both-legs blanket gate, 58-GATE-EVIDENCE.md, hand-edited bookkeeping (wave 3)
+- [x] 58-01-PLAN.md — DEFARG-04 ground-truth spike: abstract-member `$default` placement, javap at JVM 1.8 + 21 (wave 1) — COMPLETE 2026-09-28
+- [x] 58-02-PLAN.md — DEFARG-04 fix: mapper gate relaxation + interface-aware default forwarder, real-JVM proof (wave 2) — COMPLETE 2026-09-28
+- [x] 58-03-PLAN.md — EXTRACT-07: KClassDecl.permittedSubclasses, precedence rule, real-bytecode consumer-path proofs
+  (wave 1) — COMPLETE 2026-09-28
+- [x] 58-04-PLAN.md — FIDELITY-15: PLAIN_ACCESSORS backing for nested plain classes, both front-end paths (wave 1) — COMPLETE 2026-09-28
+- [x] 58-05-PLAN.md — DOCTOR-01 part 1: shared KettleDoctorReport + Gradle `kettleDoctor` (wave 1) — COMPLETE 2026-09-28
+- [x] 58-06-PLAN.md — DOCTOR-01 part 2: sbt + Mill `kettleDoctor`, sbt Scala 2.12 fix, cross-tool identical-shape proof
+  (wave 2) — COMPLETE 2026-09-28
+- [x] 58-07-PLAN.md — CLOSING: both-legs blanket gate, 58-GATE-EVIDENCE.md, hand-edited bookkeeping (wave 3) — COMPLETE 2026-09-28
 
 #### Phase 59: Bounds & Intersection-Type Erasure Fix
 
@@ -601,7 +601,7 @@ Bloop GO, Mill BSP NO-GO), DELIVER-02 (GO) and SCALACLI-02 (NO-GO, stays out of 
 | 55. Milestone Acceptance — Real End-to-End Proof                   | v1.7      | 2/2            | Complete    | 2026-09-25 |
 | 56. Tech-Debt Paydown (kettle-runtime + JvmErasure)                | v2.0      | 2/2            | Complete    | 2026-09-28 |
 | 57. Ergonomics Ground-Truth Spikes & Verdicts                      | v2.0      | 4/4            | Complete    | 2026-09-28 |
-| 58. Contained Mapper & Consumer-Path Fixes                         | v2.0      | 0/7            | Planned     | -          |
+| 58. Contained Mapper & Consumer-Path Fixes                         | v2.0      | 7/7            | Complete    | 2026-09-28 |
 | 59. Bounds & Intersection-Type Erasure Fix                         | v2.0      | 0/5            | Planned     | -          |
 | 60. F-Bounded Class-Level Type Parameter Pickler Fix               | v2.0      | 0/4            | Planned     | -          |
 | 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 0/TBD          | Not started | -          |
@@ -1060,7 +1060,8 @@ second" item (the shared multi-bound/F-bound erasure `javap` ground truth feedin
 METALS-01's BSP-export probe, DELIVER-02's Zinc-granularity measurement, and SCALACLI-02's fresh re-check)
 since none of the four requires any BOUNDS/erasure code to exist yet. Phase 58 closes four independent,
 low-file-contention residuals (DEFARG-04, EXTRACT-07, FIDELITY-15, DOCTOR-01), each extending an
-already-proven mechanism. Phases 59-61 sequence the shared `kettle-mapper`/`JvmErasure`/
+already-proven mechanism. Phase 58 CLOSED 2026-09-28 — 7/7 plans, all four SC PASS (DEFARG-04, EXTRACT-07,
+FIDELITY-15, DOCTOR-01 all Validated via `58-GATE-EVIDENCE.md`); Phase 59 is next. Phases 59-61 sequence the shared `kettle-mapper`/`JvmErasure`/
 `Scala3TreePickler` cluster architecture research found reached identically by BOUNDS-01/02, INNER-02, and
 VALCLASS-06 — three separate phases, not one, to keep golden-byte-movement attribution unambiguous per the
 architecture research's own file-hotspot warning (Phase 59: BOUNDS-01 + BOUNDS-02's shared method-level
