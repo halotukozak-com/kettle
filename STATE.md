@@ -1,8 +1,26 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: Deferred-to-v2 Closure (started 2026-09-27; defining requirements)
-status: "MILESTONE v1.7 COMPLETE 2026-09-25 -- audit (tech_debt, no critical blockers, 8/8 requirements
+milestone_name: Deferred-to-v2 Closure (roadmap created 2026-09-27, 14 phases 56-69)
+status: "ROADMAP CREATED 2026-09-27 -- v2.0 Deferred-to-v2 Closure roadmap drafted: 14 phases (56-69),
+  22/22 requirements mapped in ROADMAP.md's Phase Details (RUNTIME-01/ERASURE-01 -> 56;
+  METALS-01/DELIVER-02/SCALACLI-02 -> 57; DEFARG-04/EXTRACT-07/FIDELITY-15/DOCTOR-01 -> 58; BOUNDS-01
+  -> 59; BOUNDS-02 -> 60; INNER-02/VALCLASS-06 -> 61; VALCLASS-03/04/05 -> 62; UNSIGNED-01 -> 63;
+  COROUTINES-02 -> 65; COROUTINES-03 -> 66; COROUTINES-04 -> 67; COROUTINES-05 -> 68; COROUTINES-06 ->
+  69; Phase 64 is a ground-truth spike feeding 65/66, no requirement of its own), zero orphaned
+  requirements. REQUIREMENTS.md traceability table updated to match (Coverage: 22/22 mapped). Sequencing
+  follows this session's own research (STACK/FEATURES/ARCHITECTURE/PITFALLS.md, all read directly): tech-
+  debt paydown first (kettle-runtime is exactly what COROUTINES-02..06 build on), then required ground-
+  truth spikes before any BOUNDS/erasure code, then contained fixes with no file contention, then the
+  shared kettle-mapper/JvmErasure/Scala3TreePickler cluster sequenced across three separate phases
+  (59/60/61) to preserve golden-byte-movement attribution per the architecture research's own
+  file-hotspot warning, then the value-class/unsigned cluster, then COROUTINES-01's own six-step
+  sub-sequence last (spike, module, reverse bridge, Flow, structured concurrency, milestone acceptance)
+  so it does not compete with or rediscover the bounds/erasure work Phases 59-61 already closed. No
+  gsd-tools roadmap/state/requirements-mutating subcommand invoked -- every edit direct Edit/Write, per
+  this project's own confirmed-repeatedly convention. NEXT STEP: /gsd:plan-phase 56.
+
+  Previously: MILESTONE v1.7 COMPLETE 2026-09-25 -- audit (tech_debt, no critical blockers, 8/8 requirements
   Validated) then archived by hand: .planning/milestones/v1.7-ROADMAP.md / v1.7-REQUIREMENTS.md /
   v1.7-MILESTONE-AUDIT.md written, phase directories 49-55 moved to .planning/milestones/v1.7-phases/,
   live ROADMAP.md's v1.7 phase-detail section collapsed to a one-line SHIPPED summary, live
@@ -1535,11 +1553,12 @@ progress:
   # v1.7 (Suspend Function Support) SHIPPED 2026-09-25 -- all 7 phases (49-55), 21/21 plans, 8/8
   # requirements Validated. Archived to .planning/milestones/v1.7-ROADMAP.md / v1.7-REQUIREMENTS.md /
   # v1.7-MILESTONE-AUDIT.md; phase dirs moved to .planning/milestones/v1.7-phases/.
-  # Next milestone not yet scoped -- zeroed until /gsd:new-milestone creates a fresh ROADMAP.md.
+  # v2.0 (Deferred-to-v2 Closure) ROADMAP CREATED 2026-09-27 -- 14 phases (56-69), 0 plans yet (TBD per
+  # phase during /gsd:plan-phase); counters below zeroed until execution begins.
   # Prior milestone (v1.6 Docs & Test Speed) SHIPPED 2026-09-23 -- all 7 phases (42-48), 25/25 plans,
   # 11/11 requirements Validated. Archived to .planning/milestones/v1.6-ROADMAP.md /
   # v1.6-REQUIREMENTS.md / v1.6-MILESTONE-AUDIT.md.
-  total_phases: 0
+  total_phases: 14
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -1621,11 +1640,16 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — started 2026-09-27, defining requirements. Scope confirmed with the user:
-the full "Deferred to v2" backlog (14 items across 5 themes: coroutines & tooling ergonomics, generics &
-bounds, value-class & numeric semantics, mapper/consumer-path residuals, v1.7-audit tech debt), including
-`COROUTINES-01` despite it being materially larger than every other item. Phase: Not started (defining
-requirements). NEXT STEP: define REQUIREMENTS.md, then `/gsd:new-milestone`'s roadmap step.**
+**v2.0 Deferred-to-v2 Closure — ROADMAP CREATED 2026-09-27. 22 v1 requirements defined (RUNTIME-01/
+ERASURE-01, BOUNDS-01/02, VALCLASS-03/04/05/06, UNSIGNED-01, DEFARG-04, EXTRACT-07, FIDELITY-15,
+INNER-02, METALS-01, DOCTOR-01, DELIVER-02, SCALACLI-02, COROUTINES-02/03/04/05/06), mapped 1:1 across
+14 phases (56-69, zero orphaned requirements) — see `.planning/ROADMAP.md`'s Phase Details. Phase: Not
+started (Phase 56 is next). NEXT STEP: `/gsd:plan-phase 56`.**
+
+**Previously — v2.0 Deferred-to-v2 Closure, requirements defined 2026-09-27, roadmap not yet drafted:**
+Scope confirmed with the user: the full "Deferred to v2" backlog (14 items across 5 themes: coroutines &
+tooling ergonomics, generics & bounds, value-class & numeric semantics, mapper/consumer-path residuals,
+v1.7-audit tech debt), including `COROUTINES-01` despite it being materially larger than every other item.
 
 **Previously — no active milestone, v1.7 Suspend Function Support MILESTONE COMPLETE 2026-09-25, fully
 archived:**

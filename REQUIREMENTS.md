@@ -109,9 +109,10 @@ other item — confirmed by explicit user decision 2026-09-27.
   `javap`/decompilation against real compiled call sites, BEFORE any of COROUTINES-02..06 is implemented —
   this is the single most load-bearing, currently-unverified claim for the entire coroutines sub-sequence
   (flagged LOW-MEDIUM confidence by research). Also measures whether `kotlinx-coroutines-core-jvm` (vs. the
-  unclassified/Multiplatform `-core` artifact) resolves consistently across Gradle/sbt/Mill.
+  unclassified/Multiplatform `-core` artifact) resolves consistently across Gradle/sbt/Mill. Mapped to
+  Phase 64.
 - A shared erasure ground-truth spike (real kotlinc `javap` output for a genuine multi-interface-bound
-  fixture) feeds both BOUNDS-01 and BOUNDS-02's method-level half — one spike, not two.
+  fixture) feeds both BOUNDS-01 and BOUNDS-02's method-level half — one spike, not two. Mapped to Phase 57.
 
 ## Out of Scope
 
@@ -138,36 +139,46 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| RUNTIME-01 | TBD | Pending |
-| ERASURE-01 | TBD | Pending |
-| BOUNDS-01 | TBD | Pending |
-| BOUNDS-02 | TBD | Pending |
-| VALCLASS-03 | TBD | Pending |
-| VALCLASS-04 | TBD | Pending |
-| VALCLASS-05 | TBD | Pending |
-| VALCLASS-06 | TBD | Pending |
-| UNSIGNED-01 | TBD | Pending |
-| DEFARG-04 | TBD | Pending |
-| EXTRACT-07 | TBD | Pending |
-| FIDELITY-15 | TBD | Pending |
-| INNER-02 | TBD | Pending |
-| METALS-01 | TBD | Pending |
-| DOCTOR-01 | TBD | Pending |
-| DELIVER-02 | TBD | Pending |
-| SCALACLI-02 | TBD | Pending |
-| COROUTINES-02 | TBD | Pending |
-| COROUTINES-03 | TBD | Pending |
-| COROUTINES-04 | TBD | Pending |
-| COROUTINES-05 | TBD | Pending |
-| COROUTINES-06 | TBD | Pending |
+| RUNTIME-01 | Phase 56 | Pending |
+| ERASURE-01 | Phase 56 | Pending |
+| BOUNDS-01 | Phase 59 | Pending |
+| BOUNDS-02 | Phase 60 | Pending |
+| VALCLASS-03 | Phase 62 | Pending |
+| VALCLASS-04 | Phase 62 | Pending |
+| VALCLASS-05 | Phase 62 | Pending |
+| VALCLASS-06 | Phase 61 | Pending |
+| UNSIGNED-01 | Phase 63 | Pending |
+| DEFARG-04 | Phase 58 | Pending |
+| EXTRACT-07 | Phase 58 | Pending |
+| FIDELITY-15 | Phase 58 | Pending |
+| INNER-02 | Phase 61 | Pending |
+| METALS-01 | Phase 57 | Pending |
+| DOCTOR-01 | Phase 58 | Pending |
+| DELIVER-02 | Phase 57 | Pending |
+| SCALACLI-02 | Phase 57 | Pending |
+| COROUTINES-02 | Phase 65 | Pending |
+| COROUTINES-03 | Phase 66 | Pending |
+| COROUTINES-04 | Phase 67 | Pending |
+| COROUTINES-05 | Phase 68 | Pending |
+| COROUTINES-06 | Phase 69 | Pending |
 
 **Coverage:**
 - v1 requirements: 22 total
-- Mapped to phases: 0
-- Unmapped: 22 ⚠️ (roadmap creation next)
+- Mapped to phases: 22
+- Unmapped: 0 — zero orphaned requirements
+
+Ground-truth spikes (not independently ticked, feed the requirements above): the shared BOUNDS erasure
+spike → Phase 57 (feeds Phases 59-60); the COROUTINES-01 ABI/purity/Job-cancellation spike → Phase 64
+(feeds Phases 65-66).
+
+Phase sequencing rationale (full detail in `ROADMAP.md`'s closing narrative): tech-debt paydown (56) first
+since COROUTINES-02..06 build on that exact surface; ground-truth spikes (57) and contained fixes (58) next,
+parallel-safe with each other; the shared `kettle-mapper`/`JvmErasure`/`Scala3TreePickler` cluster split
+across three sequential phases (59, 60, 61) to preserve golden-byte-movement attribution; the value-class/
+unsigned cluster next (62, 63); `COROUTINES-01`'s own six-step sub-sequence last (64-69), specifically after
+every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-09-27 after initial definition — 22 v1 requirements across 6 themes (tech-debt paydown,
-generics/bounds, value-class/numeric semantics, mapper/consumer-path residuals, tooling ergonomics,
-coroutines support), full "Deferred to v2" backlog confirmed in scope including COROUTINES-01.*
+*Last updated: 2026-09-27 — roadmap created: 22/22 v1 requirements mapped across 14 phases (56-69), zero
+orphaned requirements. See `.planning/ROADMAP.md`'s Phase Details for full goals/success criteria per phase.*
