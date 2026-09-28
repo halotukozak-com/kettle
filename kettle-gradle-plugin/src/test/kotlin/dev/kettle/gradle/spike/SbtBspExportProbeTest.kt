@@ -1,0 +1,231 @@
+package dev.kettle.gradle.spike
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+import kotlin.streams.asSequence
+
+/**
+ * METALS-01's sbt half: does a real sbt native BSP export, and a real sbt-bloop `bloopInstall` export,
+ * report Kettle's classpath substitution -- or the ORIGINAL, unmodified jar? A positive control from the
+ * SAME project (`export Compile / fullClasspath`) proves any NOT_VISIBLE finding is attributable to the
+ * BSP path itself, not a broken plugin. No BSP-layer result is asserted VISIBLE: NOT_VISIBLE is a recorded
+ * finding, never a test failure.
+ */
+class SbtBspExportProbeTest {
+    @Test
+    @Timeout(value = 40, unit = TimeUnit.MINUTES)
+    fun `sbt native BSP export and sbt-bloop's bloopInstall export are each classified for Kettle substitution visibility`(
+        @TempDir temp: Path,
+    ) {
+        ExternalLauncher.assumeLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+
+        val pluginRepo = SbtPluginFixture.publishOnce()
+        val fixtureRepo = Files.createDirectories(temp.resolve("fixture-repo")).also { publishFixture(it) }
+
+        val scalaVersion = requireNotNull(System.getProperty("kettle.scalaOracle.version"))
+        val kotlinVersion = requireNotNull(System.getProperty("kettle.kotlinVersion"))
+        val kettleVersion = requireNotNull(System.getProperty("kettle.version"))
+
+        val projectDir = Files.createDirectories(temp.resolve("project"))
+        SbtPluginFixture.writeDataEnumConsumer(
+            projectDir = projectDir,
+            pluginRepo = pluginRepo,
+            fixtureRepo = fixtureRepo,
+            scalaVersion = scalaVersion,
+            kotlinVersion = kotlinVersion,
+            extraPluginsSbtLines = """addSbtPlugin("ch.epfl.scala" % "sbt-bloop" % "2.0.18")""",
+        )
+
+        val isolation = ExternalLauncher.isolationRoot(temp.resolve("isolation"))
+        val extraEnv = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
+
+        fun sbt(commands: List<String>) = ExternalLauncher.runSbt(
+            projectDir,
+            isolation,
+            commands,
+            timeoutMinutes = 25,
+            extraEnv = extraEnv,
+        )
+
+        // (a) positive control -- the ONLY classification assertion in this test.
+        val controlResult = sbt(listOf("export Compile / fullClasspath"))
+            .requireSuccess("sbt export Compile / fullClasspath")
+        val controlCp = extractClasspathLine(controlResult.output)
+        val controlVisibility = classifyKettleSubstitution(controlCp)
+        assertEquals(
+            SubstitutionVisibility.VISIBLE,
+            controlVisibility,
+            "positive control (export Compile / fullClasspath) was not VISIBLE -- full classpath: $controlCp",
+        )
+
+        // (b) sbt native BSP.
+        val nativeShowResult = sbt(listOf("show Compile / bspBuildTargetScalacOptionsItem"))
+        val nativeTreeResult = sbt(listOf("inspect tree Compile / bspBuildTargetScalacOptionsItem"))
+        val nativeKeyMissing = Regex("Not a valid key|not found", RegexOption.IGNORE_CASE)
+        val nativeObservable: String
+        val nativeVisibility: SubstitutionVisibility
+        var nativeJsonRpcSection = ""
+        if (nativeShowResult.succeeded && !nativeKeyMissing.containsMatchIn(nativeShowResult.output)) {
+            nativeObservable = "show Compile / bspBuildTargetScalacOptionsItem"
+            nativeVisibility = classifyKettleSubstitution(jarUris(nativeShowResult.output))
+        } else {
+            nativeObservable = "json-rpc buildTarget/scalacOptions"
+            val (visibility, section) = runSbtNativeBspSession(projectDir, isolation, extraEnv, ::sbt)
+            nativeVisibility = visibility
+            nativeJsonRpcSection = section
+        }
+        assertNotEquals(
+            SubstitutionVisibility.ABSENT,
+            nativeVisibility,
+            "sbt native BSP layer: neither the original nor the derived jar appeared anywhere -- the measurement " +
+                "itself is broken, not a NO-GO finding",
+        )
+
+        // (c) sbt-bloop.
+        val bloopInstallResult = sbt(listOf("bloopInstall")).requireSuccess("sbt bloopInstall")
+        val bloopTreeResult = sbt(listOf("inspect tree Compile / bloopGenerate"))
+        val bloopJsonFile = Files.list(projectDir.resolve(".bloop")).use { stream ->
+            stream
+                .asSequence()
+                .filter { !it.toString().endsWith("-test.json") }
+                .filter { Files.readString(it).contains(projectDir.toString()) }
+                .firstOrNull()
+        } ?: error("no non-test .bloop/*.json naming $projectDir was generated by bloopInstall")
+        val bloopJson = Files.readString(bloopJsonFile)
+        val bloopClasspath = extractBloopClasspath(bloopJson)
+        val bloopVisibility = classifyKettleSubstitution(bloopClasspath)
+        assertNotEquals(
+            SubstitutionVisibility.ABSENT,
+            bloopVisibility,
+            "sbt-bloop layer: neither the original nor the derived jar appeared anywhere -- the measurement " +
+                "itself is broken, not a NO-GO finding",
+        )
+
+        val nativeTreeReaches = treeReachesManagedClasspath(nativeTreeResult)
+        val bloopTreeReaches = treeReachesManagedClasspath(bloopTreeResult)
+
+        val buildSbtText = Files.readString(projectDir.resolve("build.sbt"))
+        val pluginsSbtText = Files.readString(projectDir.resolve("project/plugins.sbt"))
+        val header = "sbt=${SbtPluginFixture.SBT_1X} sbt-bloop=2.0.18 scala=$scalaVersion kettle=$kettleVersion\n\n"
+
+        val evidence = buildString {
+            append(header)
+            appendLine("--- build.sbt ---")
+            appendLine(buildSbtText)
+            appendLine("--- project/plugins.sbt ---")
+            appendLine(pluginsSbtText)
+            appendLine()
+            appendLine("--- (a) sbt export Compile / fullClasspath ---")
+            appendLine(controlResult.output)
+            appendLine()
+            appendLine("--- (b) sbt show Compile / bspBuildTargetScalacOptionsItem ---")
+            appendLine(nativeShowResult.output)
+            appendLine()
+            appendLine("--- (b) sbt inspect tree Compile / bspBuildTargetScalacOptionsItem ---")
+            appendLine(nativeTreeResult.output)
+            if (nativeJsonRpcSection.isNotBlank()) {
+                appendLine()
+                appendLine("--- (b) fallback: real BSP JSON-RPC session ---")
+                appendLine(nativeJsonRpcSection)
+            }
+            appendLine()
+            appendLine("--- (c) sbt bloopInstall ---")
+            appendLine(bloopInstallResult.output)
+            appendLine()
+            appendLine("--- (c) Bloop JSON file: ${bloopJsonFile.fileName} ---")
+            appendLine("extracted classpath:")
+            bloopClasspath.forEach { appendLine(it) }
+            appendLine()
+            appendLine("--- (c) sbt inspect tree Compile / bloopGenerate ---")
+            appendLine(bloopTreeResult.output)
+            appendLine()
+            appendLine("BSP-SBT-CONTROL-COMPILE-CLASSPATH: VISIBLE")
+            appendLine("BSP-SBT-NATIVE: ${nativeVisibility.name}")
+            appendLine("BSP-SBT-NATIVE-OBSERVABLE: $nativeObservable")
+            appendLine("BSP-SBT-NATIVE-TREE-REACHES-MANAGEDCLASSPATH: $nativeTreeReaches")
+            appendLine("BSP-SBT-BLOOP: ${bloopVisibility.name}")
+            appendLine("BSP-SBT-BLOOP-TREE-REACHES-MANAGEDCLASSPATH: $bloopTreeReaches")
+        }
+        ExternalLauncher.recordErgonomicsEvidence("57-01-bsp-export-sbt.txt", evidence)
+
+        // Best-effort: never leave a native BSP server outliving the test, whichever path was taken above.
+        sbt(listOf("shutdown"))
+    }
+}
+
+private fun treeReachesManagedClasspath(tree: LaunchResult): String = when {
+    !tree.succeeded -> "unknown"
+    tree.output.contains("managedClasspath") -> "yes"
+    else -> "no"
+}
+
+/** The substring between the first `"classpath"` field's `[` and its matching `]`, every double-quoted
+ *  string within it -- mirrors [MillPluginFixture.showJsonEntries]'s bracket-block approach, scoped to
+ *  the one field a Bloop project config names its resolved classpath. */
+private fun extractBloopClasspath(json: String): List<String> {
+    val fieldStart = json.indexOf("\"classpath\"")
+    check(fieldStart >= 0) { "no \"classpath\" field in bloop config json:\n$json" }
+    val arrayStart = json.indexOf('[', fieldStart)
+    val arrayEnd = json.indexOf(']', arrayStart)
+    check(arrayStart >= 0 && arrayEnd > arrayStart) { "no classpath array bounds in bloop config json:\n$json" }
+    val block = json.substring(arrayStart, arrayEnd)
+    return Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(block).map { it.groupValues[1] }.toList()
+}
+
+/**
+ * The fallback observable for (b): sbt's `show`-based task key was unreachable, so a real BSP server is
+ * driven directly over JSON-RPC instead. `sbt bspConfig` writes `.bsp/sbt.json`'s `argv` -- the exact
+ * command IntelliJ/Metals itself would launch -- which is spawned here directly (bypassing
+ * [ExternalLauncher.runSbt]'s own launcher-flag wiring, since the BSP server IS the launcher).
+ */
+private fun runSbtNativeBspSession(
+    projectDir: Path,
+    isolation: Path,
+    extraEnv: Map<String, String>,
+    sbt: (List<String>) -> LaunchResult,
+): Pair<SubstitutionVisibility, String> {
+    sbt(listOf("bspConfig")).requireSuccess("sbt bspConfig")
+    val bspJson = Files.readString(projectDir.resolve(".bsp/sbt.json"))
+    val argv = parseJsonStringArray(bspJson, "argv")
+    val builder = ProcessBuilder(argv).directory(projectDir.toFile())
+    builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
+    extraEnv.forEach { (k, v) -> builder.environment()[k] = v }
+    val session = BspStdioSession(builder)
+    return try {
+        session.request(
+            1,
+            "build/initialize",
+            """{"displayName":"kettle-bsp-probe","version":"0.0.1","bspVersion":"2.1.0",""" +
+                """"rootUri":"${projectDir.toUri()}","capabilities":{"languageIds":["scala","java"]}}""",
+        )
+        session.notify("build/initialized", "{}")
+        val targetsResponse = session.request(2, "workspace/buildTargets", "{}")
+        val targetUris = Regex(""""uri"\s*:\s*"([^"]+)"""")
+            .findAll(targetsResponse)
+            .map { it.groupValues[1] }
+            .toList()
+        val targetUri = targetUris.firstOrNull { !it.contains("-test") && !it.contains("/test") }
+            ?: targetUris.first()
+        val scalacResponse = session.request(3, "buildTarget/scalacOptions", """{"targets":[{"uri":"$targetUri"}]}""")
+        val visibility = classifyKettleSubstitution(jarUris(scalacResponse))
+        visibility to (session.transcript + "\n--- stderr ---\n" + session.stderr)
+    } finally {
+        session.close()
+    }
+}
+
+private fun parseJsonStringArray(json: String, field: String): List<String> {
+    val fieldStart = json.indexOf("\"$field\"")
+    check(fieldStart >= 0) { "no \"$field\" field in:\n$json" }
+    val arrayStart = json.indexOf('[', fieldStart)
+    val arrayEnd = json.indexOf(']', arrayStart)
+    check(arrayStart >= 0 && arrayEnd > arrayStart) { "no $field array bounds in:\n$json" }
+    val block = json.substring(arrayStart, arrayEnd + 1)
+    return Regex("\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(block).map { it.groupValues[1] }.toList()
+}

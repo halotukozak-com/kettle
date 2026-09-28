@@ -260,6 +260,11 @@ tasks.test {
         "kettle.scalaCliEvidence.dir",
         rootProject.layout.projectDirectory.dir(".planning/phases/29-scala-cli-honest-answer/evidence").asFile.absolutePath,
     )
+    // Evidence for the BSP-export and Zinc recompile-set probes.
+    systemProperty(
+        "kettle.ergonomicsEvidence.dir",
+        rootProject.layout.projectDirectory.dir(".planning/phases/57-ergonomics-ground-truth-spikes-verdicts/evidence").asFile.absolutePath,
+    )
     // The spike probes drive external daemons/lock files -- never let JUnit run two at once.
     systemProperty("junit.jupiter.execution.parallel.enabled", "false")
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")

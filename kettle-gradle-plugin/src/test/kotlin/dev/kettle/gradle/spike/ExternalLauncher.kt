@@ -53,6 +53,10 @@ object ExternalLauncher {
      *  [MILL_EVIDENCE_DIR_PROPERTY] -- their committed evidence files are cited verbatim elsewhere and
      *  must never be rewritten. */
     const val SCALA_CLI_EVIDENCE_DIR_PROPERTY: String = "kettle.scalaCliEvidence.dir"
+
+    /** A SEPARATE evidence dir from every other `*_EVIDENCE_DIR_PROPERTY` above -- Phase 57's own BSP-export
+     *  and Zinc recompile-set probes write here. */
+    const val ERGONOMICS_EVIDENCE_DIR_PROPERTY: String = "kettle.ergonomicsEvidence.dir"
     const val DEFAULT_TIMEOUT_MINUTES: Long = 10L
 
     /** `null` when the system property is unset OR the path it names is not an executable file. */
@@ -131,6 +135,19 @@ object ExternalLauncher {
     ): LaunchResult {
         val resolved = launcher ?: assumeLauncherPresent(MILL_LAUNCHER_PROPERTY)
         val command = listOf(resolved.toString()) + extraFlags + args
+        val builder = millProcessBuilder(projectDir, isolation, command, extraEnv)
+        return launch(command, builder, timeoutMinutes)
+    }
+
+    /** The `ProcessBuilder` half of [runMill], extracted so a caller needing direct control over the
+     *  process (e.g. a long-lived BSP session speaking JSON-RPC over stdin/stdout) can reuse the same
+     *  isolation/env wiring without going through [launch]'s combined-stream read-then-waitFor shape. */
+    fun millProcessBuilder(
+        projectDir: Path,
+        isolation: Path,
+        command: List<String>,
+        extraEnv: Map<String, String> = emptyMap(),
+    ): ProcessBuilder {
         val builder = ProcessBuilder(command)
             .directory(projectDir.toFile())
             .redirectErrorStream(true)
@@ -139,7 +156,7 @@ object ExternalLauncher {
         builder.environment()["XDG_CACHE_HOME"] = isolation.resolve("xdg").toString()
         builder.environment().remove("MILL_VERSION")
         extraEnv.forEach { (k, v) -> builder.environment()[k] = v }
-        return launch(command, builder, timeoutMinutes)
+        return builder
     }
 
     /**
@@ -228,6 +245,19 @@ object ExternalLauncher {
     fun recordScalaCliEvidence(fileName: String, content: String,): Path {
         val dirProperty = requireNotNull(System.getProperty(SCALA_CLI_EVIDENCE_DIR_PROPERTY)) {
             "$SCALA_CLI_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+        }
+        val dir = Path.of(dirProperty)
+        Files.createDirectories(dir)
+        val file = dir.resolve(fileName)
+        Files.writeString(file, content)
+        return file
+    }
+
+    /** Twin of [recordEvidence] that writes to `<kettle.ergonomicsEvidence.dir>/<fileName>` instead --
+     *  keeps Phase 57's evidence out of the other verdict-cited evidence dirs. */
+    fun recordErgonomicsEvidence(fileName: String, content: String,): Path {
+        val dirProperty = requireNotNull(System.getProperty(ERGONOMICS_EVIDENCE_DIR_PROPERTY)) {
+            "$ERGONOMICS_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
         }
         val dir = Path.of(dirProperty)
         Files.createDirectories(dir)
