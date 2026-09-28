@@ -205,6 +205,11 @@ class MetadataClassExtractor(
                 } else {
                     emptyList()
                 }
+                val permittedSubclasses = if (isSealed) {
+                    AsmClassFacts.permittedSubclassesOf(classFile.node)
+                } else {
+                    emptyList()
+                }
 
                 val enumEntries = if (kind == KDeclKind.ENUM_CLASS) {
                     // `@Metadata` alone cannot distinguish a bodied entry: kotlinc compiles a bodied entry to
@@ -262,6 +267,7 @@ class MetadataClassExtractor(
                     enumEntries = enumEntries,
                     isSealed = isSealed,
                     sealedSubclasses = sealedSubclasses,
+                    permittedSubclasses = permittedSubclasses,
                     nested = nested,
                     isCompanion = isCompanion,
                     isAbstract = kmClass.modality == Modality.ABSTRACT || kmClass.modality == Modality.SEALED ||

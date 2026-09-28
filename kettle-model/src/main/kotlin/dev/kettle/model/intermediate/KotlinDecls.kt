@@ -360,6 +360,9 @@ data class KClassDecl(
     /** This class's SECONDARY constructors — see [KSecondaryConstructor]'s own KDoc for why this exists
      *  purely for diagnosis. */
     val secondaryConstructors: List<KSecondaryConstructor> = emptyList(),
+    /** JVM internal names from the class file's `PermittedSubclasses` attribute (JEP 409, Java 17+). Empty
+     *  when the attribute is absent (pre-17 bytecode) or on the IR path. */
+    val permittedSubclasses: List<String> = emptyList(),
 ) {
     init {
         require(simpleName.isNotBlank()) { "KClassDecl needs a simple name" }
@@ -395,6 +398,9 @@ data class KClassDecl(
         }
         require(sealedSubclasses.map { it.type.dottedName }.toSet().size == sealedSubclasses.size) {
             "$simpleName has duplicate sealed subclasses: ${sealedSubclasses.map { it.type.dottedName }}"
+        }
+        require(permittedSubclasses.isEmpty() || isSealed) {
+            "$simpleName carries PermittedSubclasses but is not sealed"
         }
     }
 
