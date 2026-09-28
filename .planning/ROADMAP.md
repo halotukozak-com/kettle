@@ -301,7 +301,16 @@ Plans:
   4. `kettle doctor`/`--dry-run` runs on Gradle, sbt, and Mill and prints an identical-shaped
      substitution-decision report (would-substitute / would-skip / cache-hit / cache-miss, and why) for
      the same real dependency set.
-**Plans**: TBD
+**Plans**: 7 plans
+
+Plans:
+- [ ] 58-01-PLAN.md — DEFARG-04 ground-truth spike: abstract-member `$default` placement, javap at JVM 1.8 + 21 (wave 1)
+- [ ] 58-02-PLAN.md — DEFARG-04 fix: mapper gate relaxation + interface-aware default forwarder, real-JVM proof (wave 2)
+- [ ] 58-03-PLAN.md — EXTRACT-07: KClassDecl.permittedSubclasses, precedence rule, real-bytecode consumer-path proofs (wave 1)
+- [ ] 58-04-PLAN.md — FIDELITY-15: PLAIN_ACCESSORS backing for nested plain classes, both front-end paths (wave 1)
+- [ ] 58-05-PLAN.md — DOCTOR-01 part 1: shared KettleDoctorReport + Gradle `kettleDoctor` (wave 1)
+- [ ] 58-06-PLAN.md — DOCTOR-01 part 2: sbt + Mill `kettleDoctor`, sbt Scala 2.12 fix, cross-tool identical-shape proof (wave 2)
+- [ ] 58-07-PLAN.md — CLOSING: both-legs blanket gate, 58-GATE-EVIDENCE.md, hand-edited bookkeeping (wave 3)
 
 #### Phase 59: Bounds & Intersection-Type Erasure Fix
 **Goal**: Fix the shared `JvmErasure`/`JvmDescriptors` "first bound only" erasure divergence for
@@ -565,7 +574,7 @@ RUNTIME-01 + ERASURE-01 Validated; Phase 57 is next).
 | 55. Milestone Acceptance — Real End-to-End Proof      | v1.7      | 2/2            | Complete    | 2026-09-25 |
 | 56. Tech-Debt Paydown (kettle-runtime + JvmErasure)   | v2.0      | 2/2            | Complete    | 2026-09-28 |
 | 57. Ergonomics Ground-Truth Spikes & Verdicts         | v2.0      | 0/4            | Planned     | - |
-| 58. Contained Mapper & Consumer-Path Fixes            | v2.0      | 0/TBD          | Not started | - |
+| 58. Contained Mapper & Consumer-Path Fixes            | v2.0      | 0/7            | Planned     | - |
 | 59. Bounds & Intersection-Type Erasure Fix            | v2.0      | 0/TBD          | Not started | - |
 | 60. F-Bounded Class-Level Type Parameter Pickler Fix  | v2.0      | 0/TBD          | Not started | - |
 | 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0 | 0/TBD | Not started | - |
