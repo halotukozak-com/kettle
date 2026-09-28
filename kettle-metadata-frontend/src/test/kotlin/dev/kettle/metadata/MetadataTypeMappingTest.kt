@@ -106,4 +106,44 @@ class MetadataTypeMappingTest {
             assertEquals(KVisibility.PUBLIC, Visibility.LOCAL.toKotlin())
         }
     }
+
+    private fun classType(name: String) = KmType().apply { classifier = KmClassifier.Class(name) }
+
+    @Test
+    fun `isInterface matches the IR front end for interfaces, classes, annotations and Kotlin built-ins`() {
+        fun isInterfaceOf(name: String) =
+            context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { classType(name).toKotlin() } }.isInterface
+
+        // Kotlin interface / class on the real core fixture jar.
+        assertTrue(isInterfaceOf("kettle/core/Greeter"))
+        assertFalse(isInterfaceOf("kettle/core/Point"))
+
+        // JDK: an interface, an abstract class, and an annotation (annotations carry ACC_INTERFACE but are
+        // not interfaces here, matching IR's ANNOTATION_CLASS kind).
+        assertTrue(isInterfaceOf("java/io/Serializable"))
+        assertFalse(isInterfaceOf("java/lang/Number"))
+        assertFalse(isInterfaceOf("java/lang/Deprecated"))
+
+        // Kotlin built-in interfaces, never resolved (no physical .class file).
+        assertTrue(isInterfaceOf("kotlin/Comparable"))
+        assertTrue(isInterfaceOf("kotlin/collections/List"))
+        assertTrue(isInterfaceOf("kotlin/Function1"))
+
+        // Kotlin built-in non-interfaces.
+        assertFalse(isInterfaceOf("kotlin/Any"))
+        assertFalse(isInterfaceOf("kotlin/String"))
+        assertFalse(isInterfaceOf("kotlin/Int"))
+    }
+
+    @Test
+    fun `a type parameter's upper bounds carry isInterface so the mapper can sort a class bound first`() {
+        val tp = KmTypeParameter("T", 0, KmVariance.INVARIANT)
+        tp.upperBounds += classType("kettle/core/Greeter")
+        tp.upperBounds += classType("kettle/core/Point")
+        val scope = TypeParameterScope.EMPTY.push(listOf(tp))
+
+        val mapped = context(KSourceLocation.UNKNOWN, scope) { mapper.run { tp.toKotlin() } }
+
+        assertEquals(listOf(true, false), mapped.upperBounds.map { it.isInterface })
+    }
 }
