@@ -1114,9 +1114,11 @@ class KotlinToScala3Mapper {
      * trailing run gets no single-drop sibling (the trailing-run overloads already cover it, and a sibling
      * would collide on erasure with one of them); and only ONE omission per call is representable —
      * arbitrary-subset omission still needs a real Scala default-getter/expression translator, deferred
-     * v2+. ABSTRACT members (`fn.isAbstract`) get no extra overloads either — no real body exists to own a
-     * `$default` forwarder for. An extension receiver or a context parameter also suppresses the extra
-     * overloads (the existing exclusion guard below, inherited unchanged by the single-drop rule): kotlinc's
+     * v2+. An ABSTRACT member (`fn.isAbstract`) gets the SAME overloads as a concrete one: each reduced-
+     * arity overload is pickled as a concrete method backed by kotlinc's own shared `$default` static
+     * bridge, while the unchanged full-arity def alone stays deferred. An extension receiver or a context
+     * parameter also suppresses the extra overloads (the existing exclusion guard below, inherited
+     * unchanged by the single-drop rule): kotlinc's
      * `$default` leading-parameter shape for those combinations was not part of
      * `DefaultArgumentGroundTruthTest`'s measurement, so rather than guess, Kettle degrades to the
      * pre-existing behaviour (full-arity method only, defaults unrepresented) for exactly those functions.
@@ -1384,20 +1386,13 @@ class KotlinToScala3Mapper {
                     isSuspend = isSuspend,
                 )
 
-                // Default-value overloads: non-abstract, no context parameter, and EITHER no
-                // extension receiver OR a JVM-static owner. `jvmOwnerIsStatic` is only
-                // ever `true` at `mapFile`'s own top-level-function call site (file-facade members are JVM statics,
-                // measured fact) -- so this admits exactly a top-level/file-facade extension function (the
-                // real `kotlinx-datetime` `TimeZoneKt.atStartOfDayIn`-style shape) while deliberately continuing to
-                // exclude a class/object/companion-MEMBER extension function (`jvmOwnerIsStatic == false` at every
-                // other call site), whose combination with the leading-parameter default-bridge loading does not by itself
-                // correctly represent a separate object-instance dispatch receiver -- confirmed unchanged by
-                // `DefaultArgumentMappingTest`'s own class-member-extension-function exclusion test (SC4). This
-                // mirrors the operator-alias handling (below), relaxed in the analogous direction: an
-                // extension receiver no longer blocks it either -- only `isAbstract`/a context parameter still do.
-                // `params`/`fn.valueParameters` are the same length and order (the loop above builds `params` by
-                // iterating `fn.valueParameters` 1:1), so index-aligning them is safe.
-                if (isAbstract || contextParams.isNotEmpty()) {
+                // Default-value overloads: no context parameter, and EITHER no extension receiver OR a
+                // JVM-static owner. An ABSTRACT member is now INCLUDED here too -- each synthesized
+                // overload is pickled concrete (`isAbstract = false` below), backed by kotlinc's own
+                // shared `$default` static bridge; only `primary` (the unchanged full-arity def) stays
+                // deferred. `params`/`fn.valueParameters` are the same length and order (the loop above
+                // builds `params` by iterating `fn.valueParameters` 1:1), so index-aligning them is safe.
+                if (contextParams.isNotEmpty()) {
                     return listOf(primary)
                 }
                 val forwarders = mutableListOf<Scala3DefDef>()
@@ -1416,6 +1411,7 @@ class KotlinToScala3Mapper {
                             val mask = (keepCount until params.size).sumOf { 1 shl it }
                             primary.copy(
                                 params = params.subList(0, keepCount).toList(),
+                                isAbstract = false,
                                 defaultForward = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
                             )
                         }
@@ -1433,6 +1429,7 @@ class KotlinToScala3Mapper {
                     (0 until trailingRunStart).asSequence().filter { valueParameters[it].hasDefault }.forEach { index ->
                         forwarders += primary.copy(
                             params = params.filterIndexed { i, _ -> i != index },
+                            isAbstract = false,
                             defaultForward = Scala3DefaultForward(
                                 droppedParams = listOf(params[index]),
                                 mask = 1 shl index,
@@ -1451,7 +1448,12 @@ class KotlinToScala3Mapper {
                 // rename; a separate, larger problem if ever revisited).
                 // An operator alias forwarding to a name-mangled value-class method is out of
                 // table-stakes scope (the alias would need the same .class-scan resolution); skip it.
-                if (isOperator && !valueClassMangledHost) {
+                // Still excludes an ABSTRACT member -- unlike a default-value overload's `$default`
+                // INVOKESTATIC bounce, `OperatorAliasRuntimeBacking.emitBody` always emits a hardcoded,
+                // unconditional `INVOKEVIRTUAL` to the real method, which is invalid bytecode against an
+                // interface's own abstract member (needs `INVOKEINTERFACE`) -- unverified, out of DEFARG-04's
+                // own narrow scope.
+                if (!isAbstract && isOperator && !valueClassMangledHost) {
                     OPERATOR_ALIAS_MAP[name]?.let { aliasName ->
                         // Scala 3's prefix-unary convention (`-v`, `!v`) requires the method be declared with NO
                         // parameter clause AT ALL -- `def unary_-: Vec`, never `def unary_-(): Vec` -- ground-truth
@@ -1477,9 +1479,13 @@ class KotlinToScala3Mapper {
                 // an additional, ordinarily-named Scala member pointing at the SAME declaration -- without this, `create`
                 // is absent from the derived .tasty's own names table and a Scala consumer's `Response.create(...)` fails
                 // to COMPILE, not merely at runtime (measured). Deliberately NOT gated on `fn.isOperator`:
-                // @JvmName divergence is independent of the operator modifier.
-                jvmMethodName?.let { realJvmName ->
-                    forwarders += primary.copy(name = realJvmName)
+                // @JvmName divergence is independent of the operator modifier. Still excludes an ABSTRACT
+                // member for the same reason as the operator alias above: this alternate-named alias is
+                // unverified against an abstract member's real ABI, and out of DEFARG-04's own narrow scope.
+                if (!isAbstract) {
+                    jvmMethodName?.let { realJvmName ->
+                        forwarders += primary.copy(name = realJvmName)
+                    }
                 }
 
                 // Refuse any synthesized overload whose JVM-erased signature collides with an earlier

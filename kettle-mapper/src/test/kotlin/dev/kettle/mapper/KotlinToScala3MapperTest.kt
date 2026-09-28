@@ -545,10 +545,12 @@ class KotlinToScala3MapperTest {
     }
 
     @Test
-    fun `an abstract function still gets no default-argument-overload forwarders and no operator alias`() {
-        // The `fn.isAbstract` gate: an abstract function with a trailing-defaulted parameter gets no extra
-        // forwarder, and an abstract `operator` function gets no extra symbolic alias -- both because
-        // there is no real body to own one.
+    fun `an abstract function gets a concrete default-argument-overload forwarder but still no operator alias`() {
+        // An abstract function with a trailing-defaulted parameter now DOES get an extra, concrete
+        // forwarder (DEFARG-04): kotlinc's own shared `$default` static bridge backs it, so no real Kotlin
+        // body is needed. An abstract `operator` function still gets no extra symbolic alias, because
+        // `OperatorAliasRuntimeBacking` always emits an unconditional `INVOKEVIRTUAL` -- invalid against an
+        // interface's own abstract member (needs `INVOKEINTERFACE`), so that stays out of scope.
         val abstractDefaulted = KFunctionDecl(
             "withDefault",
             INT_REF,
@@ -572,8 +574,11 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(decl)
         val withDefaultOverloads = unit.classDef!!.methods.filter { it.name == "withDefault" }
-        assertEquals(1, withDefaultOverloads.size)
-        assertTrue(withDefaultOverloads.single().isAbstract)
+        assertEquals(2, withDefaultOverloads.size)
+        val fullArity = withDefaultOverloads.single { it.params.size == 2 }
+        assertTrue(fullArity.isAbstract, "the full-arity def must stay deferred")
+        val reduced = withDefaultOverloads.single { it.params.size == 1 }
+        assertFalse(reduced.isAbstract, "the reduced-arity forwarder must be concrete")
         val plusMethods = unit.classDef!!.methods.filter { it.name == "plus" || it.operatorAlias == "plus" }
         assertEquals(1, plusMethods.size, "an abstract operator function must get no extra symbolic alias")
         assertTrue(plusMethods.single().isAbstract)
