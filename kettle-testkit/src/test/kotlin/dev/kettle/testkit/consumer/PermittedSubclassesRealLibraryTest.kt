@@ -1,0 +1,102 @@
+package dev.kettle.testkit.consumer
+
+import dev.kettle.mapper.map
+import dev.kettle.metadata.MetadataModuleExtractor
+import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KModule
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.objectweb.asm.ClassReader
+import org.junit.jupiter.api.Test
+import java.io.File
+import java.nio.file.Path
+import java.util.zip.ZipFile
+
+/**
+ * Measures the `PermittedSubclasses`/`@Metadata` precedence rule on real, unmodified, published Kotlin
+ * libraries: zero disagreements expected, since real kotlinc always emits both lists in agreement. Also
+ * records each library's per-class-version coverage so the outcome is a real measurement, not an assumed one.
+ */
+class PermittedSubclassesRealLibraryTest {
+    private data class WalkedClass(val decl: KClassDecl, val internalName: String)
+
+    private fun walk(decl: KClassDecl, ownerInternalName: String?): List<WalkedClass> {
+        val internalName = if (ownerInternalName != null) {
+            "$ownerInternalName\$${decl.simpleName}"
+        } else {
+            (if (decl.packageName.isEmpty()) "" else decl.packageName.replace('.', '/') + "/") + decl.simpleName
+        }
+        return listOf(WalkedClass(decl, internalName)) + decl.nested.flatMap { walk(it, internalName) }
+    }
+
+    private fun walkClasses(module: KModule): List<WalkedClass> =
+        module.files.flatMap { file -> file.classes.flatMap { walk(it, null) } }
+
+    private fun majorVersionOf(jar: Path, internalName: String): Int? = ZipFile(jar.toFile()).use { zip ->
+        val entry = zip.getEntry("$internalName.class") ?: return@use null
+        val bytes = zip.getInputStream(entry).use { it.readBytes() }
+        ClassReader(bytes).readShort(6).toInt() and 0xFFFF
+    }
+
+    private fun resolveFiles(property: String): List<Path> = (
+        System.getProperty(property) ?: return emptyList()
+    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+
+    /** One measured library: its main jar (extraction target) plus every other resolved jar (classpath). */
+    private data class LibraryProbe(val label: String, val libJar: Path, val classpath: List<Path>)
+
+    private fun probeFor(property: String, label: String, mainJarPrefix: String): LibraryProbe? {
+        val files = resolveFiles(property)
+        if (files.isEmpty()) return null
+        val libJar = files.singleOrNull { it.fileName.toString().startsWith(mainJarPrefix) }
+            ?: error("expected exactly one $mainJarPrefix*.jar in $property, got: $files")
+        return LibraryProbe(label, libJar, files.filterNot { it == libJar })
+    }
+
+    private fun measure(probe: LibraryProbe): String {
+        val result = MetadataModuleExtractor.extractFrom(probe.libJar, probe.classpath)
+        val walked = walkClasses(result.module)
+        val sealed = walked.filter { it.decl.isSealed }
+        val withAttribute = sealed.filter { it.decl.permittedSubclasses.isNotEmpty() }
+        val maxMajor = sealed.mapNotNull { majorVersionOf(probe.libJar, it.internalName) }.maxOrNull() ?: 0
+
+        val mapped = result.module.map()
+        val disagreements = mapped.unsupported.count { it.reason.contains("PermittedSubclasses") }
+
+        assertEquals(
+            0,
+            disagreements,
+            "expected zero PermittedSubclasses disagreements for ${probe.label}, got: " +
+                mapped.unsupported.filter { it.reason.contains("PermittedSubclasses") },
+        )
+
+        val line = "PERMITTED[${probe.label}]: sealed=${sealed.size} withAttribute=${withAttribute.size} " +
+            "maxMajor=$maxMajor disagreements=$disagreements"
+        println(line)
+        return line
+    }
+
+    @Test
+    fun `real published libraries measure zero PermittedSubclasses disagreements`() {
+        val probes = listOfNotNull(
+            probeFor("kettle.http4kJvm.files", "http4k-core", "http4k-core"),
+            probeFor("kettle.okhttpJvm.files", "okhttp", "okhttp-jvm"),
+            probeFor("kettle.kotlinxDatetimeJvm.files", "kotlinx-datetime", "kotlinx-datetime-jvm"),
+            probeFor("kettle.arrowCore.files", "arrow-core", "arrow-core-jvm"),
+        )
+        assertTrue(probes.size >= 3, "expected at least 3 resolved real-library probes, got ${probes.size}")
+
+        val lines = probes.map(::measure)
+
+        val totalWithAttribute = probes.sumOf { probe ->
+            val result = MetadataModuleExtractor.extractFrom(probe.libJar, probe.classpath)
+            walkClasses(result.module).count { it.decl.isSealed && it.decl.permittedSubclasses.isNotEmpty() }
+        }
+        assertTrue(
+            totalWithAttribute > 0,
+            "expected at least one real library to carry a non-empty PermittedSubclasses attribute " +
+                "(measured: org/http4k/core/BodyMode.class is major version 65, JVM 17+ -- see evidence file); " +
+                "got lines: $lines",
+        )
+    }
+}
