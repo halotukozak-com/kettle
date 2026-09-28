@@ -91,7 +91,7 @@ object KettlePlugin extends AutoPlugin {
     // 27-RESEARCH Pitfall A: `resolvers ++=` APPENDS to the default chain; a `:=` on the full-resolver
     // key would REPLACE it and break Maven Central resolution for the consumer's own dependencies.
     resolvers ++=
-      (if kettleToolRepo.value.isEmpty then Seq.empty
+      (if (kettleToolRepo.value.isEmpty) Seq.empty
        else Seq("kettle-tool-repo".at(kettleToolRepo.value))),
     libraryDependencies += "dev.kettle" % "kettle-consumer" % KettleBuildInfo.kettleVersion % KettleTool.name,
     kettleToolClasspath := Classpaths.managedJars(KettleTool, classpathTypes.value, update.value).map(_.data),
