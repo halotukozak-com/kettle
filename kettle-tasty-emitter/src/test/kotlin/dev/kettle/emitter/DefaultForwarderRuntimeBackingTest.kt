@@ -1,12 +1,20 @@
 package dev.kettle.emitter
 
 import dev.kettle.emitter.DefaultForwarderRuntimeBackingTest.Companion.TRAILING_DROP_INSTRUCTIONS
+import dev.kettle.emitter.classfile.BackingResult
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking
 import dev.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import dev.kettle.emitter.classfile.DefaultReceiverSource
+import dev.kettle.emitter.classfile.RuntimeBackingKind
 import dev.kettle.emitter.classfile.RuntimeBackingSpec
+import dev.kettle.testkit.ClassFileFacts
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 
@@ -248,5 +256,128 @@ class DefaultForwarderRuntimeBackingTest {
             ),
             emit(forwarder),
         )
+    }
+
+    /**
+     * [apply]-level proof that the augmented method itself is a real, non-abstract, ACC_PUBLIC JVM default
+     * method, and that its `INVOKESTATIC` carries the correct `itf` flag — an interface host needs `itf ==
+     * true` (the `$default` bridge is itself an interface method); a class host stays `itf == false`.
+     */
+    private fun buildRoot(isInterface: Boolean, internalName: String): ByteArray {
+        val cw = ClassWriter(0)
+        val classAccess = if (isInterface) {
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT or Opcodes.ACC_INTERFACE
+        } else {
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER
+        }
+        cw.visit(Opcodes.V1_8, classAccess, internalName, null, "java/lang/Object", null)
+        if (!isInterface) {
+            val ctor = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+            ctor.visitCode()
+            ctor.visitVarInsn(Opcodes.ALOAD, 0)
+            ctor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            ctor.visitInsn(Opcodes.RETURN)
+            ctor.visitMaxs(1, 1)
+            ctor.visitEnd()
+        }
+        val barAccess = if (isInterface) Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT else Opcodes.ACC_PUBLIC
+        cw.visitMethod(barAccess, "bar", "(I)Ljava/lang/String;", null, null)?.visitEnd()
+        val default = cw.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+            "bar\$default",
+            "(L$internalName;IILjava/lang/Object;)Ljava/lang/String;",
+            null,
+            null,
+        )
+        default.visitCode()
+        default.visitInsn(Opcodes.ACONST_NULL)
+        default.visitInsn(Opcodes.ARETURN)
+        default.visitMaxs(1, 4)
+        default.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** True/false/null (not found) for [name]+[descriptor]'s `INVOKESTATIC ... itf` flag inside [inMethod]. */
+    private fun invokestaticItf(
+        classBytes: ByteArray,
+        inMethod: String,
+        inDescriptor: String,
+        targetName: String,
+    ): Boolean? {
+        var found: Boolean? = null
+        ClassReader(classBytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? {
+                    if (name != inMethod || descriptor != inDescriptor) return null
+                    return object : MethodVisitor(Opcodes.ASM9) {
+                        override fun visitMethodInsn(
+                            opcode: Int,
+                            owner: String,
+                            insnName: String,
+                            insnDescriptor: String,
+                            isInterface: Boolean,
+                        ) {
+                            if (opcode == Opcodes.INVOKESTATIC && insnName == targetName) {
+                                found = isInterface
+                            }
+                        }
+                    }
+                }
+            },
+            0,
+        )
+        return found
+    }
+
+    private fun defaultForwarderSpec(rootInternalName: String): RuntimeBackingSpec = RuntimeBackingSpec(
+        kind = RuntimeBackingKind.DEFAULT_FORWARD,
+        rootInternalName = rootInternalName,
+        moduleInternalName = "",
+        simpleName = "Svc",
+        defaultForwarders = listOf(
+            RuntimeBackingSpec.DefaultForwarder(
+                name = "bar",
+                descriptor = "()Ljava/lang/String;",
+                hostInternalName = rootInternalName,
+                defaultMethodDescriptor = "(L$rootInternalName;IILjava/lang/Object;)Ljava/lang/String;",
+                receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                mask = 1,
+                droppedParamDescriptors = listOf("I"),
+            ),
+        ),
+    )
+
+    @Test
+    fun `a DEFAULT_FORWARD spec applied to an interface root emits a non-abstract method whose INVOKESTATIC is interface-flagged`() {
+        val root = "kettle/sample/Svc"
+        val spec = defaultForwarderSpec(root)
+        val result = DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = true, internalName = root))
+        val backed = result as? BackingResult.Backed ?: error("expected Backed, got $result")
+
+        val facts = ClassFileFacts.read(backed.value.rootBytes)
+        val bar = facts.methods.single { it.name == "bar" && it.descriptor == "()Ljava/lang/String;" }
+        assertTrue(bar.access and Opcodes.ACC_PUBLIC != 0, "expected ACC_PUBLIC")
+        assertFalse(bar.access and Opcodes.ACC_ABSTRACT != 0, "expected a concrete (non-abstract) method")
+
+        val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
+        assertEquals(true, itf, "expected an interface-flagged INVOKESTATIC on an interface host")
+    }
+
+    @Test
+    fun `the same DEFAULT_FORWARD spec applied to a CLASS root still emits itf = false -- regression guard`() {
+        val root = "kettle/sample/Box"
+        val spec = defaultForwarderSpec(root)
+        val result = DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = false, internalName = root))
+        val backed = result as? BackingResult.Backed ?: error("expected Backed, got $result")
+
+        val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
+        assertEquals(false, itf, "a class host's INVOKESTATIC must never be interface-flagged")
     }
 }
