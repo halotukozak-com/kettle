@@ -6,6 +6,7 @@ import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.KVariance
 import dev.kettle.model.intermediate.KVisibility
+import org.objectweb.asm.Opcodes
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClass
 import kotlin.metadata.KmClassifier
@@ -106,6 +107,37 @@ private val KOTLIN_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/Function[0-9
 private fun ClassName.isKnownUnbackedBuiltin(): Boolean =
     this in KOTLIN_BUILTIN_CLASSIFIERS || KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(this)
 
+/** Members of [KOTLIN_BUILTIN_CLASSIFIERS] that are interfaces; they never resolve, so their kind is known
+ * by name. */
+private val KOTLIN_BUILTIN_INTERFACES: Set<ClassName> = setOf(
+    "kotlin/CharSequence",
+    "kotlin/Comparable",
+    "kotlin/Annotation",
+    "kotlin/Iterable",
+    "kotlin/Collection",
+    "kotlin/List",
+    "kotlin/Set",
+    "kotlin/Map",
+    "kotlin/MutableIterable",
+    "kotlin/MutableCollection",
+    "kotlin/MutableList",
+    "kotlin/MutableSet",
+    "kotlin/MutableMap",
+    "kotlin/collections/Iterable",
+    "kotlin/collections/Collection",
+    "kotlin/collections/List",
+    "kotlin/collections/Set",
+    "kotlin/collections/Map",
+    "kotlin/collections/Map.Entry",
+    "kotlin/collections/Iterator",
+    "kotlin/collections/MutableIterator",
+    "kotlin/collections/MutableIterable",
+    "kotlin/collections/MutableCollection",
+    "kotlin/collections/MutableList",
+    "kotlin/collections/MutableSet",
+    "kotlin/collections/MutableMap",
+)
+
 /**
  * Resolution scope for `KmClassifier.TypeParameter(id)`. Metadata identifies a type parameter by a numeric
  * id that is scoped to the declaration that owns it -- `class A<T> { fun <T> foo() }`'s two `T`s have
@@ -205,12 +237,21 @@ class MetadataTypeMapper(private val index: ClasspathIndex, private val diagnost
         }
         val kmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
         val isValueClass = kmClass?.isValue == true
+        // Mirrors the IR front end's `ClassKind.INTERFACE` check. An annotation carries ASM's
+        // ACC_INTERFACE but is not an interface here, matching IR's own ANNOTATION_CLASS kind.
+        val isInterface = when (resolved) {
+            is ResolvedClassifier.KotlinAuthored -> resolved.isInterface
+            is ResolvedClassifier.JavaOrMetadataless ->
+                resolved.isInterface && (resolved.classFile.node.access and Opcodes.ACC_ANNOTATION) == 0
+            null -> name in KOTLIN_BUILTIN_INTERFACES || KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name)
+        }
         return KTypeRef(
             packageName = packageName,
             simpleName = simpleName,
             typeArguments = typeArguments,
             isTypeParameterRef = false,
             isNullable = type.isNullable,
+            isInterface = isInterface,
             isValueClass = isValueClass,
             // `KmClass.inlineClassUnderlyingType`/`.inlineClassUnderlyingPropertyName` is a more direct
             // candidate for this read, but this reads the primary constructor's single parameter instead,
