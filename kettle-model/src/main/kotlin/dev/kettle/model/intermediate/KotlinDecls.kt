@@ -69,6 +69,13 @@ data class KTypeRef(
      * on `!valueClassHasExtraSupertype`.
      */
     val valueClassHasExtraSupertype: Boolean = false,
+    /**
+     * True at a member's RETURN position when it overrides a generic supertype's own bare type
+     * parameter, concretely bound here to one of Kotlin's 8 primitive-backed builtins. Real kotlinc's
+     * specialized override is ALWAYS boxed here (`Integer of()`, never `int of()`) -- a separate
+     * synthetic `Object`-erased bridge absorbs dispatch instead.
+     */
+    val overridesPrimitiveGenericSupertypeMember: Boolean = false,
 ) {
     init {
         require(simpleName.isNotBlank()) { "KTypeRef needs a simple name" }
