@@ -1,0 +1,289 @@
+Phase 60 Plan 04 (CLOSING) -- both-legs blanket gate
+Date: 2026-09-29
+Command: ./scripts/blanket-gate.sh
+Env: KETTLE_GATE_ALLOW_DIRTY=1 KETTLE_GATE_KEEP_WORKTREES=1 (both attempts)
+
+================================================================================================
+Pre-flight
+================================================================================================
+
+git worktree list BEFORE this task's first invocation:
+
+/Users/bartlomiejkozak/IdeaProjects/kettle                                            00dc90d2 [master]
+/Users/bartlomiejkozak/IdeaProjects/kettle-lts                                        1a9eafe3 (detached HEAD)
+/Users/bartlomiejkozak/IdeaProjects/kettle/.claude/worktrees/agent-a11cad7520f52a5f4  8eec0a75 [worktree-agent-a11cad7520f52a5f4]
+/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest                     00dc90d2 (detached HEAD)   <- stale, from an interrupted prior gate run
+/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts                        00dc90d2 (detached HEAD)   <- stale, from an interrupted prior gate run
+
+`ps aux | grep gradlew` confirmed zero live gradle processes before starting (the prior interrupted run had
+already been killed). scripts/blanket-gate.sh's own setup_worktree() is idempotent against a leftover
+worktree from a killed run (`git worktree remove --force` then `git worktree prune` then `git worktree add`
+again), so no manual cleanup was needed -- confirmed: the first invocation below re-created both
+`.gate-worktrees/*` paths cleanly from the then-current HEAD.
+
+`git status --short` before the first invocation showed the working tree carried two pre-existing,
+unrelated modifications not made by this plan or this phase -- `kettle-compiler-plugin/src/test/kotlin/
+dev/kettle/plugin/IntersectionBoundDispatchAcceptanceTest.kt` and `StdlibComparableAcceptanceTest.kt`
+(both already-committed Phase 59 test files, carrying uncommitted IDE reformatting -- the same finding
+`59-GATE-EVIDENCE.md` itself already disclosed) -- plus two untracked directories,
+`.planning/phases/40-generic-array-vararg-support/` and `.planning/phases/40.1-query-facade-supertype-fix/`
+(pre-existing, unrelated to this phase). Neither belongs to Phase 60.
+
+================================================================================================
+Pre-check without KETTLE_GATE_ALLOW_DIRTY (captures the real refusal for the record)
+================================================================================================
+
+$ ./scripts/blanket-gate.sh
+blanket-gate.sh: working tree is not clean:
+ M kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/IntersectionBoundDispatchAcceptanceTest.kt
+ M kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/StdlibComparableAcceptanceTest.kt
+?? .planning/phases/40-generic-array-vararg-support/
+?? .planning/phases/40.1-query-facade-supertype-fix/
+worktrees are created from HEAD, so uncommitted changes would be silently NOT tested; commit/stash first or
+re-run with KETTLE_GATE_ALLOW_DIRTY=1
+(exit 0 -- the pre-flight refusal itself is not an error exit; no worktree was touched by this invocation)
+
+Since the gate's own worktrees are cut from `HEAD` via `git worktree add --detach`, uncommitted working-tree
+changes are never included in either leg's build regardless -- the clean-tree pre-flight check exists only
+to prevent silently-untested local edits from being mistaken for tested ones. Re-run with
+`KETTLE_GATE_ALLOW_DIRTY=1`, per this plan's own instruction, since neither dirty file belongs to Phase 60.
+
+================================================================================================
+ATTEMPT 1
+================================================================================================
+
+$ KETTLE_GATE_ALLOW_DIRTY=1 KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh
+
+blanket-gate.sh starting
+  repo root       : /Users/bartlomiejkozak/IdeaProjects/kettle
+  HEAD sha        : 00dc90d2bb06912318a47c565199afe4eb7346cf   (docs(60-04): SC4 regression re-run and frozen boundary -- this plan's own Task 1 commit)
+  leg lts         : scala=3.3.8 tasks=check
+  leg latest      : scala=3.9.0 tasks=check
+  gradle args     : --rerun-tasks
+  max workers/leg : 5
+  start (UTC)     : 2026-09-29T06:58:03Z
+
+==================== BLANKET GATE SUMMARY ====================
+head=00dc90d2bb06912318a47c565199afe4eb7346cf
+args=check --rerun-tasks --max-workers=5
+leg=lts     scala=3.3.8     verdict=FAIL      duration=00:35:31 start=2026-09-29T06:58:05Z end=2026-09-29T07:33:36Z
+  worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts
+leg=latest  scala=3.9.0     verdict=CANCELLED duration=00:35:50 start=2026-09-29T06:58:05Z end=2026-09-29T07:33:55Z
+  worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest
+wall-clock-both-legs=00:35:50
+OVERALL: FAIL
+==============================================================
+
+Failure classification (from each leg's own console log, read live during the run before the worktrees were
+recycled by attempt 2's own setup_worktree() -- attempt 1's raw .gate-worktrees/logs/*.log files were
+themselves overwritten by attempt 2's own log-reset step before they could be copied out to a separate file;
+every quoted line below was captured verbatim via `grep`/`sed` against the live log during attempt 1's own
+run, before that overwrite, and is reproduced here from this session's own tool output, not from memory):
+
+  lts leg:    85 "FAILED" lines total, all 51 distinct failing test methods confined to ONE Gradle task,
+              `:kettle-gradle-plugin:test` (plus its own "BUILD FAILED"/"> Task ... FAILED" lines).
+  latest leg: 84 "FAILED" lines total, same module, cancelled mid-run once the lts leg's own FAIL was
+              observed (this script's own documented divergence from CI: a leg that fails cancels the other
+              leg early -- `./scripts/blanket-gate.sh: line 202: <pid> Terminated: 15 run_leg latest ...`).
+
+  Every one of the 51 failing test methods lives in `kettle-gradle-plugin` (Gradle/sbt/Mill/scala-cli
+  nested-build integration tests: ArrowTransformAcceptanceTest, ConsumerTransformAcceptanceTest,
+  ConsumerTransformCachingTest (x4), ConsumerTransformSanityProbeTest, ConsumerTransformSubstitutionControlTest,
+  ConsumerTransformVerificationTest, KettleDoctorGradleTest (x2), KettleGradlePluginFunctionalTest (x5),
+  ScalaConsumerDependencyTest (x5), StdlibPassThroughTest, ConsumerToolClasspathResolverTest (x3),
+  KettleDoctorCrossToolTest, MillBspExportProbeTest, MillClasspathOverrideProbeTest, MillPluginCacheNoOpTest,
+  MillPluginHostileNeighborTest (x2), MillPluginSubstitutionTest, SbtBspExportProbeTest,
+  SbtHostileNeighborProbeTest, SbtMajorVersionSplitProbeTest (x2), SbtPluginArrowValidationTest,
+  SbtPluginCacheNoOpTest, SbtPluginHostileNeighborTest (x2), SbtPluginPurityTest (x2),
+  SbtPluginSubstitutionTest, SbtToolClasspathIsolationProbeTest (x2), SbtZincRecompileSetProbeTest,
+  ScalaCliExportMillTest, ScalaCliExportSbtTest, ShadowMavenRepoProbeTest (x2), SpikeHarnessSmokeTest).
+  Every one of these spins up a real nested Gradle/sbt/Mill/scala-cli build that must resolve
+  `org.jetbrains.kotlin:kotlin-stdlib:2.3.21` (and siblings) from the network. The verbatim root cause,
+  identical across every failure inspected (first, middle, and last of the list):
+
+    FAILURE: Build failed with an exception.
+    * What went wrong:
+    A problem occurred configuring root project '<nested-project-name>'.
+    > Could not resolve all artifacts for configuration 'classpath'.
+       > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.3.21.
+         Required by:
+             buildscript of root project '<nested-project-name>'
+          > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.3.21.
+             > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-stdlib/2.3.21/kotlin-stdlib-2.3.21.pom'.
+                > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.3.21/kotlin-stdlib-2.3.21.pom'. Received status code 429 from server: Too Many Requests
+
+  CLASSIFICATION: pre-existing/environmental (network class) -- HTTP 429 "Too Many Requests" from
+  repo.maven.apache.org / plugins.gradle.org, a sustained rate-limit outage, not caused by any Phase 60
+  file. `kettle-gradle-plugin/src/main` is confirmed byte-unchanged by Phase 60 (see 60-04-frozen-boundary.txt's
+  own forbidden-path check and Phase 60's own frozen-boundary file list -- production changes confined to
+  `Scala3TreePickler.kt`/`KotlinToScala3Mapper.kt`, neither of which `kettle-gradle-plugin` depends on for
+  these nested-build resolution steps). Per this plan's own rule, re-run the leg once.
+
+  SC-CRITICAL CLASSES, attempt 1, confirmed green with ZERO failures/skips on BOTH legs (grep-counted from
+  the live console log before overwrite, console-logged classes; XML-confirmed for the four classes with no
+  per-test console logging configured in kettle-mapper/kettle-consumer, matching the disclosed pattern
+  `59-GATE-EVIDENCE.md` already named for that module pair):
+
+    ClassLevelFBoundShapeAcceptanceTest:              5/5  PASSED, both legs
+    FBoundGroundTruthTest:                             5/5  PASSED, both legs
+    Scala3TreePicklerTest:                            65/65 PASSED, both legs
+    IntersectionBoundShapeAcceptanceTest:              4/4  PASSED, both legs
+    IntersectionBoundGroundTruthTest:                  8/8  PASSED, both legs
+    AppliedGenericShapeAcceptanceTest:                 4/4  PASSED, both legs
+    EnclosingClassTypeParamBoundShapeAcceptanceTest:   3/3  PASSED, both legs
+    EnclosingClassTypeParamBoundRefusalTest:          10/10 tests="10" failures="0" errors="0" (JUnit XML), both legs
+    ClassLevelFBoundNarrowingTest:                     8/8  tests="8" failures="0" errors="0" (JUnit XML), both legs
+    FBoundedMethodTypeParamNarrowingTest:               4/4  tests="4" failures="0" errors="0" (JUnit XML), both legs
+    FBoundAcceptanceTest:                              6/6  PASSED, both legs
+    ArrowModuleCompileSmokeTest:                       5/5  PASSED, both legs
+    PerUnitEmissionRobustnessTest:                     4/4  tests="4" failures="0" errors="0" (JUnit XML), both legs
+    Http4kConsumerProofTest:                          13/13 PASSED, both legs
+    A1FixtureProofTest:                                4/4  PASSED, both legs
+    TastyQueryReadBackTest:                            6/6  PASSED, both legs
+
+  ALL 16 SC-critical classes named by this plan's own action step 2 are green with ZERO failures/skips on
+  BOTH legs, despite the module-wide `kettle-gradle-plugin:test` FAIL -- the network outage never touches
+  any of the classes this closing plan's SC1-SC4 verdicts depend on.
+
+================================================================================================
+ATTEMPT 2 (the one re-run this plan's own rule licenses)
+================================================================================================
+
+Between attempt 1's own end (2026-09-29T07:33:55Z) and attempt 2's own start, ONE foreign commit landed on
+`master` from a concurrent session -- disclosed in full below, not a 60-0N commit.
+
+$ KETTLE_GATE_ALLOW_DIRTY=1 KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh
+
+blanket-gate.sh starting
+  repo root       : /Users/bartlomiejkozak/IdeaProjects/kettle
+  HEAD sha        : 1c64da4b478cde5a1c3cd1253bdafb4c0856aeaf
+  leg lts         : scala=3.3.8 tasks=check
+  leg latest      : scala=3.9.0 tasks=check
+  gradle args     : --rerun-tasks
+  max workers/leg : 5
+  start (UTC)     : 2026-09-29T07:35:34Z
+
+==================== BLANKET GATE SUMMARY ====================
+head=1c64da4b478cde5a1c3cd1253bdafb4c0856aeaf
+args=check --rerun-tasks --max-workers=5
+leg=lts     scala=3.3.8     verdict=FAIL      duration=00:32:50 start=2026-09-29T07:35:38Z end=2026-09-29T08:08:28Z
+  worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts
+leg=latest  scala=3.9.0     verdict=CANCELLED duration=00:33:02 start=2026-09-29T07:35:38Z end=2026-09-29T08:08:40Z
+  worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest
+wall-clock-both-legs=00:33:02
+OVERALL: FAIL
+==============================================================
+
+Failure classification, attempt 2 (grep-counted directly from `.gate-worktrees/logs/{lts,latest}.log`,
+copied out before the worktree cleanup below):
+
+  lts leg:    85 "FAILED" lines, latest leg: 84 "FAILED" lines -- the EXACT SAME 51 test methods, in the
+  EXACT SAME `kettle-gradle-plugin` module, with the EXACT SAME `Received status code 429 from server: Too
+  Many Requests` root cause (Maven Central / Gradle Plugin Portal rate-limiting), confirmed line-for-line
+  identical to attempt 1's own failing-test-name list. This is a SUSTAINED outage across a ~75-minute window
+  (both attempts' combined wall clock), not a one-off transient blip -- re-running a second time did not
+  clear it. Per this plan's own rule ("re-run that leg once, disclose both attempts"), this plan stops here
+  and does not attempt a third run; the failure stays classified pre-existing/environmental, disclosed with
+  both attempts' full evidence, not forced to green.
+
+  SC-CRITICAL CLASSES, attempt 2, confirmed green with ZERO failures/skips on BOTH legs (identical method to
+  attempt 1, re-verified independently against the fresh worktree JUnit XML before cleanup):
+
+    ClassLevelFBoundShapeAcceptanceTest:              5/5  PASSED, both legs
+    FBoundGroundTruthTest:                             5/5  PASSED, both legs
+    Scala3TreePicklerTest:                            65/65 PASSED, both legs
+    IntersectionBoundShapeAcceptanceTest:              4/4  PASSED, both legs
+    IntersectionBoundGroundTruthTest:                  8/8  PASSED, both legs
+    AppliedGenericShapeAcceptanceTest:                 4/4  PASSED, both legs
+    EnclosingClassTypeParamBoundShapeAcceptanceTest:   3/3  PASSED, both legs
+    EnclosingClassTypeParamBoundRefusalTest:          10/10 tests="10" failures="0" errors="0" (JUnit XML), both legs
+    ClassLevelFBoundNarrowingTest:                     8/8  tests="8" failures="0" errors="0" (JUnit XML), both legs
+    FBoundedMethodTypeParamNarrowingTest:               4/4  tests="4" failures="0" errors="0" (JUnit XML), both legs
+    FBoundAcceptanceTest:                              6/6  PASSED, both legs
+    ArrowModuleCompileSmokeTest:                       5/5  PASSED, both legs
+    PerUnitEmissionRobustnessTest:                     4/4  tests="4" failures="0" errors="0" (JUnit XML), both legs
+    Http4kConsumerProofTest:                          13/13 PASSED, both legs
+    A1FixtureProofTest:                                4/4  PASSED, both legs
+    TastyQueryReadBackTest:                            6/6  PASSED, both legs
+
+  Identical result to attempt 1: ALL 16 SC-critical classes green with ZERO failures/skips on BOTH legs,
+  BOTH attempts (32/32 leg-class combinations green). GATE-SC-CRITICAL-VERDICT: green on both legs, both
+  attempts -- the sustained kettle-gradle-plugin network outage is fully isolated from every class this
+  plan's own SC1-SC4 verdicts depend on.
+
+================================================================================================
+Foreign commits disclosure (concurrent sessions, not part of this plan or any 60-0N plan)
+================================================================================================
+
+ONE foreign commit landed between attempt 1's start (HEAD=00dc90d2) and attempt 2's start (HEAD=1c64da4b):
+
+  1c64da4b fix(mapper): map kotlin.Enum and 6 other JavaToKotlinClassMap builtins to their real Java targets
+
+  Authored by the project owner (co-authored by a separate, concurrent Claude session), landed directly on
+  `master` while this plan's own attempt 1 gate was running. `git show --stat 1c64da4b`:
+
+    .../deferred-items.md                              | 29 -----------------
+    .../kotlin/dev/kettle/mapper/Scala3TypeMapping.kt  | 36 +++++++++++++---------
+    .../dev/kettle/mapper/Scala3TypeMappingTest.kt     | 20 +++++++++++-
+    .../testkit/consumer/Http4kConsumerProofTest.kt    | 21 +++----------
+
+  This commit fixes the EXACT `kotlin.Enum` BUILTINS gap Phase 60 plan 60-03 discovered and deliberately
+  left as a deferred item (`60-03-SUMMARY.md` New findings #1; the now-deleted `deferred-items.md`), and
+  updates `Http4kConsumerProofTest.kt`'s ONE EnumParam test method (added by 60-03, NOT one of SC4's four
+  regression-scope files/tests) to assert the now-passing behavior instead of the previously-pinned known
+  failure. `git show 1c64da4b -- .../Http4kConsumerProofTest.kt` confirms only that one test method's body
+  changed; the pre-existing SC4 Lens test ("a Scala 3 consumer compiles and executes against real http4k
+  Lens generic methods") is untouched by this commit. It does NOT touch `Scala3TreePickler.kt` or
+  `KotlinToScala3Mapper.kt` (Phase 60's own two production files) -- confirmed by the file list above
+  (`Scala3TypeMapping.kt` is a different file in the same module). This commit is entirely out of Phase 60's
+  own `files_modified` scope, is not tagged `60-0N`, and per this project's own established
+  SCOPE-FOREIGN-COMMITS precedent (`47/57/58/59-GATE-EVIDENCE.md`) is disclosed here, not attributed to
+  Phase 60, and does not change any SC1-SC4 verdict (SC1-SC4 never depended on EnumParam's own consumer
+  compile succeeding -- 60-03's own scope was measured, not forced, on that specific point).
+
+  Both gate attempts' own worktrees are frozen copies of `HEAD` at invocation time (`git worktree add
+  --detach`), so this and every other concurrent commit landing on the shared `master` branch during either
+  attempt's own ~33-36 minute run window is isolated from that attempt's own build -- expected and harmless,
+  per this project's own established parallel-execution precedent.
+
+  By the time this task finished (after attempt 2's own gate run completed), `master` had advanced FOUR
+  more commits beyond `1c64da4b` via other concurrent sessions actively planning Phases 61/62
+  (`c59f5810`, `b30dd30e`, `b55147fa`, `9854cf25` -- all `.planning/phases/6[12]-*` planning-doc-only
+  commits, zero `src/main`/`src/test` files, confirmed by `git show --stat` on each), plus the pre-existing
+  dirty `IntersectionBoundDispatchAcceptanceTest.kt`/`StdlibComparableAcceptanceTest.kt` files this task
+  never touched were cleaned up by a separate concurrent commit (`2c0dd2a1 style: reformat two Phase 59 test
+  files`). None of these five additional commits are 60-0N commits and none touch Phase 60's own production
+  files (`Scala3TreePickler.kt`/`KotlinToScala3Mapper.kt`) or any of the 16 SC-critical test classes' own
+  source files -- confirmed by `git show --stat` on each. This task's own gate evidence stays anchored to
+  attempt 2's own disclosed HEAD (`1c64da4b`), not chased forward against a moving target.
+
+================================================================================================
+Worktree cleanup
+================================================================================================
+
+$ git worktree remove --force .gate-worktrees/latest
+$ git worktree remove --force .gate-worktrees/lts
+$ git worktree list
+/Users/bartlomiejkozak/IdeaProjects/kettle  9854cf25 [master]
+
+Post-cleanup, only the main worktree remains. The pre-run list (top of this file) additionally showed
+`kettle-lts` and `.claude/worktrees/agent-a11cad7520f52a5f4` -- NEITHER was removed by this task (this task
+only ever ran `git worktree remove --force` against the two `.gate-worktrees/*` paths it itself created);
+both vanished independently during this task's own ~75-minute gate-run window, evidently cleaned up by their
+own owning concurrent sessions (`kettle-lts`'s own directory no longer exists on disk at all;
+`.claude/worktrees/agent-a11cad7520f52a5f4/` is now an empty directory with no `.git` worktree registration).
+This is disclosed, not hidden -- this task did not create, remove, or otherwise touch either of those two
+paths at any point.
+
+================================================================================================
+Summary
+================================================================================================
+
+GATE-ATTEMPTS: 2 (attempt 1 @ HEAD=00dc90d2, attempt 2 @ HEAD=1c64da4b, per this plan's own "re-run once"
+rule)
+GATE-OVERALL-BOTH-ATTEMPTS: FAIL (lts leg), CANCELLED (latest leg, cancelled early once lts failed) -- the
+sole cause, both attempts, is a sustained `kettle-gradle-plugin`-only network-429 outage (Maven Central /
+Gradle Plugin Portal rate-limiting), fully classified as pre-existing/environmental, confined to 51 nested-
+build integration tests that need live network resolution, zero relation to any Phase 60 file.
+GATE-SC-CRITICAL-CLASSES: all 16 named classes green with ZERO failures/skips, BOTH legs, BOTH attempts
+(32/32 leg-class combinations).
