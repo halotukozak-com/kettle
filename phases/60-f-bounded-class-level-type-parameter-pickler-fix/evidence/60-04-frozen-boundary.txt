@@ -1,0 +1,150 @@
+Frozen boundary -- Phase 60: F-Bounded Class-Level Type Parameter Pickler Fix
+Date: 2026-09-29
+HEAD: 2523951822da1f4a12d1fd8e9e7d072f7e21cd2c
+BASE (immediately before 60-01's first commit; "docs(60): create phase plan"): 78073d0d19b2893dfa7bf5f012da0061da17b1b5
+
+=== git log --oneline BASE..HEAD ===
+
+$ git log --oneline 78073d0d19b2893dfa7bf5f012da0061da17b1b5..HEAD
+25239518 docs(59-05): complete closing plan summary
+6175d1ad docs(59): close phase 59 — bounds and intersection-type erasure
+2d95d8a3 docs(59-05): both-legs blanket gate + 59-GATE-EVIDENCE.md
+e3b6f5cc docs(60-03): complete guard narrowing + SC1 proof + http4k check plan summary
+549389ec test(60-03): real http4k EnumParam class-level f-bound derives and is consumable
+1f1f208f test(60-03): CRTP Builder and Sorter derive and execute from real Scala 3
+f4e608ba fix(60-03): narrow class-level applied-bound refusal to shapes without a TASTY form
+44a8de4d test(60-03): pin narrowed class-level applied-bound guard boundary (RED)
+1f6e59c6 docs(60-02): complete TYPEREFsymbol writer plan summary
+b9dbd90f fix(60-02): write class-level self-referencing bounds as TYPEREFsymbol addresses
+42039372 test(60-02): class-level f-bound must match native TYPEREFsymbol shape (RED)
+e7ebbd71 docs(60-01): complete ground-truth re-measurement plan summary
+184ea71a test(60-01): measure native CRTP class-level f-bound TASTY and address targets
+56c24986 docs(58-07): complete closing plan summary
+132a4018 docs(58): close phase 58 — contained mapper and consumer-path fixes
+79a36fe6 docs(60-01): re-measure class-level f-bound RED baseline and emitter-suite baseline
+
+16 commits in the raw range. 11 are Phase 60's own (79a36fe6, 184ea71a, e7ebbd71 -- 60-01;
+42039372, b9dbd90f, 1f6e59c6 -- 60-02; 44a8de4d, f4e608ba, 1f1f208f, 549389ec, e3b6f5cc -- 60-03).
+5 are foreign, landed by Phase 58's and Phase 59's own closing plans executing concurrently on the
+same branch/working tree (matching this project's own established SCOPE-FOREIGN-COMMITS precedent --
+47/57/58/59-GATE-EVIDENCE.md): 132a4018/56c24986 (Phase 58's own closing-plan commits), 2d95d8a3/
+6175d1ad/25239518 (Phase 59's own closing-plan commits). Each of the 5 foreign commits touches ONLY
+`.planning/*` files (confirmed individually below), so the `':!.planning'` exclusion filter used
+throughout this evidence file cleanly removes them from every non-planning diff -- no further
+attribution-filtering (per-commit diff-tree union) was needed, unlike 59-GATE-EVIDENCE.md's own raw
+range which DID include foreign `src/main` files.
+
+$ git show --stat 132a4018 | tail -6
+ .planning/REQUIREMENTS.md   |  41 +-
+ .planning/ROADMAP.md        |  25 +-
+ .planning/STATE.md          |  77 ++-
+ .../58-GATE-EVIDENCE.md      | 647 +++++
+ .../58-VALIDATION.md        |  52 +-
+ 5 files changed, 777 insertions(+), 65 deletions(-)
+
+$ git show --stat 56c24986 | tail -2
+ .../58-07-SUMMARY.md | 176 +++++++++++++++++++++
+ 1 file changed, 176 insertions(+)
+
+$ git show --stat 2d95d8a3 | tail -2
+ .../59-GATE-EVIDENCE.md | 605 +++++++++++++++++++++
+ 1 file changed, 605 insertions(+)
+
+$ git show --stat 6175d1ad | tail -5
+ .planning/REQUIREMENTS.md   | 25 ++++---
+ .planning/ROADMAP.md        | 14 ++--
+ .planning/STATE.md          | 78 ++++++++++++++++++----
+ .../59-VALIDATION.md        | 44 ++++++++----
+ 4 files changed, 119 insertions(+), 42 deletions(-)
+
+$ git show --stat 25239518 | tail -2
+ .../59-05-SUMMARY.md | 90 ++++++++++++++++++++++
+ 1 file changed, 90 insertions(+)
+
+All five: 100% .planning/*. Zero overlap with any non-planning path below.
+
+=== git diff --stat BASE..HEAD -- ':!.planning' (every non-planning file this phase changed) ===
+
+$ git diff --stat 78073d0d19b2893dfa7bf5f012da0061da17b1b5..HEAD -- ':!.planning'
+ .../dev/kettle/plugin/FBoundAcceptanceTest.kt      | 258 ++++++++++++------
+ .../dev/kettle/mapper/KotlinToScala3Mapper.kt      |  30 +-
+ .../kettle/mapper/ClassLevelFBoundNarrowingTest.kt | 198 ++++++++++++++
+ .../dev/kettle/emitter/pickle/Scala3TreePickler.kt | 190 ++++++++++---
+ .../A1ClassLevelFBoundShapeAcceptanceTest.kt       | 141 ----------
+ .../emitter/ClassLevelFBoundShapeAcceptanceTest.kt | 302 +++++++++++++++++++++
+ .../dev/kettle/emitter/FBoundGroundTruthTest.kt    | 252 ++++++++++++++---
+ .../dev/kettle/emitter/support/AstAddress.kt       |  19 ++
+ .../testkit/consumer/Http4kConsumerProofTest.kt    | 113 ++++++++
+ 9 files changed, 1191 insertions(+), 312 deletions(-)
+
+Full paths and attribution:
+
+PRODUCTION (2 files, exactly matching this phase's own expected-changes list -- SC1/SC2/SC3):
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt  (60-02: b9dbd90f;
+    the TYPEREFsymbol+prefix writer -- classSymbolRef/classTypeParamSymbolRef/selfBoundType/
+    boundReferencesSelf/namesOwnerClass, classLevelTypeParam returning Picked, pickleClass threading
+    classLabel/selfLabel)
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt  (60-03: f4e608ba; narrowed
+    CLASS_LEVEL_APPLIED_FBOUND guard + new boundReferencesOtherTypeParam; also a stale-comment fix,
+    Rule 1)
+
+TEST (7 files):
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/FBoundGroundTruthTest.kt  (60-01: 184ea71a;
+    Builder CRTP measurement, ctor-copy measurement, symbol-ref-target assertions, corrected KDoc)
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/support/AstAddress.kt  (60-01: 184ea71a; new
+    test-support helper, additive only)
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/A1ClassLevelFBoundShapeAcceptanceTest.kt
+    (60-02: 42039372; DELETED -- renamed/expanded into ClassLevelFBoundShapeAcceptanceTest.kt below;
+    git does not report this as a pure rename since the content grew from 1 KNOWN-GAP pin to 5 real
+    acceptance tests, 141 -> 302 lines)
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ClassLevelFBoundShapeAcceptanceTest.kt
+    (60-02: 42039372/b9dbd90f; new, the renamed+expanded file above)
+  kettle-mapper/src/test/kotlin/dev/kettle/mapper/ClassLevelFBoundNarrowingTest.kt  (60-03: 44a8de4d;
+    new, 8 tests pinning the narrowed guard boundary)
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/FBoundAcceptanceTest.kt  (60-03: 1f1f208f;
+    CRTP Builder/Counter + Labeled fixture additions, merged Ranked-refusal test, 3 new rung-3
+    real-compile-and-execute tests)
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt  (60-03:
+    549389ec; new EnumParam real-library test, additive only -- confirmed by SC4's own step-2 proof
+    above: zero existing line removed or changed)
+
+No other file, anywhere in the repo, changed outside `.planning/` across the whole phase. No commit
+from another phase (Phase 58/59, both confirmed 100% `.planning/*` above) touched anything in this list.
+
+=== golden/test-resource diff (must be empty) ===
+
+$ git diff --stat 78073d0d19b2893dfa7bf5f012da0061da17b1b5..HEAD -- '*/src/test/resources' '*golden*'
+ .../evidence/60-02-golden-movement-scala-3.9.0.txt | 66 ++++++++++++++++++++++
+ 1 file changed, 66 insertions(+)
+
+The one raw match is `.planning/phases/60-f-bounded-class-level-type-parameter-pickler-fix/evidence/
+60-02-golden-movement-scala-3.9.0.txt` -- a Phase 60 planning EVIDENCE document (a `.txt` write-up
+committed by plan 60-02, not a test-resource or ground-truth bytecode fixture), which happens to
+contain the word "golden" in its own filename. Excluding `.planning` (matching Phase 59's own
+precedent for the identical situation):
+
+$ git diff --stat 78073d0d19b2893dfa7bf5f012da0061da17b1b5..HEAD -- '*/src/test/resources' '*golden*' ':!.planning'
+(empty)
+
+Zero real test-resource/golden-byte movement anywhere in the phase.
+
+=== forbidden-path check (kettle-model, kettle-compiler-plugin/src/main, kettle-metadata-frontend/src/main, kettle-consumer/src/main -- expected empty) ===
+
+$ git diff --stat 78073d0d19b2893dfa7bf5f012da0061da17b1b5..HEAD -- kettle-model kettle-compiler-plugin/src/main kettle-metadata-frontend/src/main kettle-consumer/src/main
+(empty)
+
+=== owner = null asymmetry, confirmed intact ===
+
+$ grep -n "selfAwareConstructorLevelTypeParam(param, owner = null, ctorTypeParamLabels)" kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt
+311:            val picked = selfAwareConstructorLevelTypeParam(param, owner = null, ctorTypeParamLabels)
+
+`primaryConstructor`'s own ctor-copy of the class's type parameters still passes `owner = null`
+unconditionally -- unchanged by this phase, per 60-02-SUMMARY.md's own key-decision ("primaryConstructor's
+own ctor-copy of the class type parameters needed NO change"). This is the same load-bearing asymmetry
+`37-GATE-EVIDENCE.md`'s own "Scope Held" section named: a class is not its own enclosing class, and this
+path already resolves a class's own-type-parameter self-reference via `TYPEBOUNDStpt`/`TYPEREFdirect` (a
+production that never cycles), confirmed again by 60-01's own ground-truth measurement.
+
+FROZEN-BOUNDARY: production changes confined to exactly the 2 files this phase's own plans named
+(Scala3TreePickler.kt, KotlinToScala3Mapper.kt); zero golden/test-resource byte movement; zero forbidden-
+path touch; zero foreign-phase non-planning file in the raw range; the owner=null asymmetry is intact.

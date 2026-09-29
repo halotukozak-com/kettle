@@ -1,0 +1,51 @@
+SC4 regression re-run -- Scala 3.9.0 (default leg)
+Date: 2026-09-29
+HEAD: 2523951822da1f4a12d1fd8e9e7d072f7e21cd2c
+BASE (commit before 60-01's first commit; docs(60): create phase plan): 78073d0d19b2893dfa7bf5f012da0061da17b1b5
+Leg: default/latest 3.9.0 (no -PscalaTestVersion override)
+
+Command:
+  ./gradlew :kettle-mapper:test --tests "dev.kettle.mapper.EnclosingClassTypeParamBoundRefusalTest" \
+    :kettle-tasty-emitter:test --tests "dev.kettle.emitter.EnclosingClassTypeParamBoundShapeAcceptanceTest" \
+    :kettle-consumer:test --tests "dev.kettle.consumer.PerUnitEmissionRobustnessTest" \
+    :kettle-testkit:test --tests "dev.kettle.testkit.consumer.Http4kConsumerProofTest" --rerun-tasks
+
+Result: BUILD SUCCESSFUL in 59s, 63 actionable tasks: 63 executed
+
+Per-class results, read from each module's own real JUnit XML:
+
+  kettle-mapper/build/test-results/test/TEST-dev.kettle.mapper.EnclosingClassTypeParamBoundRefusalTest.xml
+    tests="10" skipped="0" failures="0" errors="0"
+
+  kettle-tasty-emitter/build/test-results/test/TEST-dev.kettle.emitter.EnclosingClassTypeParamBoundShapeAcceptanceTest.xml
+    tests="3" skipped="0" failures="0" errors="0"
+
+  kettle-consumer/build/test-results/test/TEST-dev.kettle.consumer.PerUnitEmissionRobustnessTest.xml
+    tests="4" skipped="0" failures="0" errors="0"
+
+  kettle-testkit/build/test-results/test/TEST-dev.kettle.testkit.consumer.Http4kConsumerProofTest.xml
+    tests="13" skipped="0" failures="0" errors="0"
+
+Lens test, pass/fail by name (from the real JUnit XML, zero <failure>/<error> child):
+  <testcase name="a Scala 3 consumer compiles and executes against real http4k Lens generic methods(Path)"
+    classname="dev.kettle.testkit.consumer.Http4kConsumerProofTest" time="1.188"/>
+  -> PASSED
+
+Step-2 "unmodified" proof (this plan's own action step 2, re-run and confirmed against the same BASE):
+
+  $ git diff --stat 78073d0d19b2893dfa7bf5f012da0061da17b1b5..HEAD -- \
+      kettle-mapper/src/test/kotlin/dev/kettle/mapper/EnclosingClassTypeParamBoundRefusalTest.kt \
+      kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnclosingClassTypeParamBoundShapeAcceptanceTest.kt \
+      kettle-consumer/src/test/kotlin/dev/kettle/consumer/PerUnitEmissionRobustnessTest.kt
+  (empty)
+
+  $ git diff 78073d0d19b2893dfa7bf5f012da0061da17b1b5..HEAD -- \
+      kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt | grep '^-' | grep -v '^---'
+  (empty -- no existing line removed or changed; 60-03 only added a new test)
+
+Post-run check: git status --porcelain .planning shows zero regeneration of any evidence file by this run
+(only the two pre-existing, unrelated untracked directories .planning/phases/40-generic-array-vararg-support/
+and .planning/phases/40.1-query-facade-supertype-fix/ remain, both present before this run started, neither
+touched by it).
+
+SC4-REGRESSION 3.9.0: GREEN
