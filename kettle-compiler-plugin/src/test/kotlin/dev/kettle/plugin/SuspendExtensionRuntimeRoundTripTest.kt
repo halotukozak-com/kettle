@@ -79,9 +79,11 @@ class SuspendExtensionRuntimeRoundTripTest {
         """
 
         // Separate fixture, NOT merged into FIXTURE_SOURCE above (which must keep asserting zero warnings).
-        // Measures the one receiver-side compounding edge the mapper source reveals: `receiverParam` is built
-        // from `receiver.type.toScala3()` with no value-class erasure, unlike ordinary parameter/return
-        // positions.
+        // Meters is a table-stakes (non-generic, no interface) value-class receiver: it now erases the same
+        // way a value-class-typed ORDINARY parameter/return does. plusOneSuspend still refuses, but via the
+        // pre-existing, unrelated SUSPEND_VALUE_CLASS_COMPOUNDING guard (a suspend function's own compiled
+        // host name-mangling is not yet resolvable by the suspend forwarder's exact-lookup, regardless of
+        // whether the mangling comes from a parameter or a receiver).
         //language=kotlin
         const val VALUE_CLASS_RECEIVER_FIXTURE_SOURCE = """
             package kettle.sample
@@ -346,33 +348,16 @@ class SuspendExtensionRuntimeRoundTripTest {
     }
 
     /**
-     * Value-class-receiver measurement, MEASURED FIRST with no `src/main` change (see this class's own test
-     * report for the raw facts): `fun Meters.plusOne()` and `suspend fun Meters.plusOneSuspend()` are refused
-     * IDENTICALLY, before either the suspend check or emission ever runs. `receiverParam`'s own
-     * `Scala3TypeMapping.unrepresentableReason(receiver.type)` call (lines 1209-1217) refuses EVERY value-class
-     * receiver unconditionally -- `ref.isValueClass -> "... is a @JvmInline value class ..."` -- with no
-     * suspend-aware branch reachable afterwards. Real, quoted warnings from this fixture:
-     *
-     * ```
-     * w: Kettle: extension function SuspendExtension.plusOne: kettle.sample.Meters is a @JvmInline value
-     * class; its real compiled ABI (a private/synthetic constructor, parameter-position name mangling) is
-     * not representable [at SuspendExtension.kt:6] [@JvmInline value class; tracked as FUTURE-05]
-     * w: Kettle: extension function SuspendExtension.plusOneSuspend: kettle.sample.Meters is a @JvmInline
-     * value class; its real compiled ABI (a private/synthetic constructor, parameter-position name mangling)
-     * is not representable [at SuspendExtension.kt:8] [@JvmInline value class; tracked as FUTURE-05]
-     * ```
-     *
-     * Both are tracked as **FUTURE-05** (a pre-existing value-class-receiver gap), never SUSPEND-02/03 --
-     * this is outcome C: a PRE-EXISTING extension+value-class limit, not a SUSPEND-03 regression. kotlinc's
-     * own host class (`SuspendExtensionKt`) compiles both real, mangled host methods fine
-     * (`plusOne-WBzxQrk (D)D`, `plusOneSuspend-t0GqYWM (DLkotlin/coroutines/Continuation;)Ljava/lang/Object;`)
-     * -- only the Kettle facade omits them, both refused up front at the mapper level (never a runtime-backing
-     * skip, `out.attribution.runtimeBacking.skipped` is empty for both, never a crash, never a silently broken
-     * signature). Not fixed in this phase -- see this plan's own `52-02-SUMMARY.md` for the deferred-followup
-     * flag.
+     * A table-stakes value-class receiver (Meters, no own type params, no interface) now erases the same
+     * way a value-class-typed ordinary parameter/return does -- `plusOne` ships and round-trips on a real
+     * JVM. `plusOneSuspend` still refuses, but through the pre-existing, unrelated
+     * SUSPEND_VALUE_CLASS_COMPOUNDING guard (SUSPEND-02): a suspend function's own compiled host is
+     * name-mangled the same way whether the mangling comes from a parameter or a receiver, and the suspend
+     * forwarder's exact host-name lookup cannot resolve either shape yet -- this was true before and stays
+     * true after erasing the receiver, so it is not a new regression here.
      */
     @Test
-    fun `value-class receiver -- both the non-suspend and suspend twin are refused identically, a pre-existing FUTURE-05 limit, not SUSPEND-03`(
+    fun `value-class receiver -- the non-suspend twin now ships and round-trips, the suspend twin stays refused via SUSPEND-02`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp, VALUE_CLASS_RECEIVER_FIXTURE_SOURCE)
@@ -380,54 +365,74 @@ class SuspendExtensionRuntimeRoundTripTest {
         val plusOneWarning = out.kettleWarnings.singleOrNull { it.contains("plusOne:") }
         val plusOneSuspendWarning = out.kettleWarnings.singleOrNull { it.contains("plusOneSuspend:") }
         assertTrue(
-            plusOneWarning != null,
-            "expected the non-suspend twin plusOne to be refused with a located warning; got: ${out.kettleWarnings}",
+            plusOneWarning == null,
+            "expected the non-suspend twin plusOne to ship, not be refused; got: ${out.kettleWarnings}",
         )
         assertTrue(
             plusOneSuspendWarning != null,
-            "expected the suspend twin plusOneSuspend to be refused with a located warning; got: ${out.kettleWarnings}",
+            "expected the suspend twin plusOneSuspend to stay refused; got: ${out.kettleWarnings}",
         )
         assertTrue(
-            plusOneWarning!!.contains("FUTURE-05") && plusOneSuspendWarning!!.contains("FUTURE-05"),
-            "expected BOTH refusals tracked as the pre-existing FUTURE-05 value-class-receiver gap (never " +
-                "SUSPEND-02/03 -- this is not a suspend-specific regression); got: " +
-                "plusOne='$plusOneWarning', plusOneSuspend='$plusOneSuspendWarning'",
-        )
-        assertTrue(
-            plusOneWarning.contains("@JvmInline value class") && plusOneSuspendWarning!!.contains("@JvmInline value class"),
-            "expected both refusals to name the SAME root cause (a @JvmInline value class receiver, not a " +
-                "suspend-specific one); got: plusOne='$plusOneWarning', plusOneSuspend='$plusOneSuspendWarning'",
+            plusOneSuspendWarning!!.contains("SUSPEND-02"),
+            "expected plusOneSuspend refused via the pre-existing suspend+value-class compounding guard, " +
+                "not a value-class-receiver-specific one; got: '$plusOneSuspendWarning'",
         )
         assertTrue(
             out.attribution.runtimeBacking.skipped.isEmpty(),
-            "expected NO runtime-backing skip for either function -- both refused up front at the mapper " +
-                "level, never emitted with a broken forwarder; skips were: ${out.attribution.runtimeBacking.skipped}",
+            "expected no runtime-backing skip -- plusOne resolves via the ordinary mangled-host forwarder, " +
+                "plusOneSuspend is refused before emission ever runs; skips were: ${out.attribution.runtimeBacking.skipped}",
         )
 
         val facadeMembers = compiledMembers(out.classesDir)["kettle/sample/SuspendExtension\$package\$"]
         assertTrue(
-            facadeMembers != null && facadeMembers.none { it.startsWith("plusOne") },
-            "expected plusOne/plusOneSuspend entirely ABSENT from the derived facade; got: $facadeMembers",
+            facadeMembers != null && facadeMembers.any { it.startsWith("plusOne ") },
+            "expected plusOne present in the derived facade; got: $facadeMembers",
+        )
+        assertTrue(
+            facadeMembers != null && facadeMembers.none { it.startsWith("plusOneSuspend") },
+            "expected plusOneSuspend entirely ABSENT from the derived facade; got: $facadeMembers",
         )
 
         val compiled = compileConsumer(
             tmp,
-            "MissingValueClassReceiver",
+            "ValueClassReceiver",
             //language=Scala
             """
             package kettle.consumer.suspend
-            import kettle.sample.{plusOne, plusOneSuspend}
+            import kettle.sample.plusOne
 
-            object MissingValueClassReceiver:
+            object ValueClassReceiver:
+              def run: Double = plusOne(5.0)()
+            """.trimIndent(),
+            out.classesDir,
+        )
+        assertTrue(compiled.success, "plusOne must resolve from Scala under -Werror:\n" + compiled.output)
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.suspend.ValueClassReceiver",
+            "run",
+        )
+        assertEquals(6.0, result)
+
+        val consumerMissingSuspend = compileConsumer(
+            tmp,
+            "MissingValueClassSuspendReceiver",
+            //language=Scala
+            """
+            package kettle.consumer.suspend
+            import kettle.sample.plusOneSuspend
+
+            object MissingValueClassSuspendReceiver:
               def run: String = "unreachable"
             """.trimIndent(),
             out.classesDir,
             werror = false,
         )
         assertTrue(
-            !compiled.success,
-            "expected plusOne/plusOneSuspend to be entirely absent from the derived facade (import must fail " +
-                "to resolve):\n" + compiled.output,
+            !consumerMissingSuspend.success,
+            "expected plusOneSuspend to be entirely absent from the derived facade (import must fail to " +
+                "resolve):\n" + consumerMissingSuspend.output,
         )
     }
 }

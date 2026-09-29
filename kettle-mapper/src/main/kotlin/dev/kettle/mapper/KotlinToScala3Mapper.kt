@@ -1353,18 +1353,27 @@ class KotlinToScala3Mapper {
                     Scala3Param(name, type.toScala3())
                 }
 
+                // Same direct-position erase as a value parameter -- a receiver is an ordinary leading
+                // parameter at the real compiled ABI, so a table-stakes value class receiver (Meters, no
+                // own type params, no interface) must erase here too, not fall through to class-derivation
+                // representability: erasing is the already-proven, forwarder-backed path; boxing a value
+                // class into a position kotlinc itself never boxes would typecheck from Scala and throw at
+                // runtime, exactly the hazard this whole mechanism exists to avoid.
+                val erasedReceiver = extensionReceiver?.let { Scala3TypeMapping.tableStakesValueClassUnderlying(it.type) }
                 val receiverParam: Scala3Param? = extensionReceiver?.let { receiver ->
-                    // Same machinery as every other type reference: a generic (applied) receiver type such as
-                    // `Either<A, B>` is rejected here, not specially handled — this is a
-                    // pre-existing limit, not specific to extension functions.
-                    val receiverReason = Scala3TypeMapping.unrepresentableReason(receiver.type)
-                    if (receiverReason != null) {
-                        refuseAndAbort(
-                            Scala3TypeMapping.unrepresentableConstruct(receiver.type)!!,
-                            "extension function",
-                            fullName,
-                            receiverReason,
-                        )
+                    if (erasedReceiver == null) {
+                        // Same machinery as every other type reference: a generic (applied) receiver type
+                        // such as `Either<A, B>` is rejected here, not specially handled — this is a
+                        // pre-existing limit, not specific to extension functions.
+                        val receiverReason = Scala3TypeMapping.unrepresentableReason(receiver.type)
+                        if (receiverReason != null) {
+                            refuseAndAbort(
+                                Scala3TypeMapping.unrepresentableConstruct(receiver.type)!!,
+                                "extension function",
+                                fullName,
+                                receiverReason,
+                            )
+                        }
                     }
                     if (valueParameters.any { it.name == receiver.name }) {
                         refuseAndAbort(
@@ -1374,10 +1383,10 @@ class KotlinToScala3Mapper {
                             "its receiver name '${receiver.name}' collides with one of its own parameters",
                         )
                     }
-                    Scala3Param(receiver.name, receiver.type.toScala3())
+                    Scala3Param(receiver.name, erasedReceiver ?: receiver.type.toScala3())
                 }
 
-                var valueClassMangledHost = erasedReturn != null
+                var valueClassMangledHost = erasedReturn != null || erasedReceiver != null
                 val params = valueParameters.mapIndexed { index, vp ->
                     // Same direct-position erase as the return type above.
                     val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(vp.type)

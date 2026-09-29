@@ -415,14 +415,24 @@ object Scala3TypeMapping {
      * the chain down to the first non-value-class underlying and erases to THAT.
      *
      * This is deliberately NOT a branch inside [toScala3]: the erase is position-scoped, applied only at
-     * `KotlinToScala3Mapper.mapFunction`'s return-type and value-parameter sites, so `List<Meters>` /
-     * `Box<Meters>` / `Meters?` / a `Meters` extension receiver all stay refused by construction.
+     * `KotlinToScala3Mapper.mapFunction`'s return-type, value-parameter, and extension-receiver sites (a
+     * receiver is an ordinary leading parameter at the real compiled ABI) -- `List<Meters>` / `Box<Meters>`
+     * / `Meters?` fall through to class-derivation representability instead, since none of those are a
+     * DIRECT non-nullable position this function can erase.
      */
     fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? = nullable {
         // kotlin.Result stays refused unconditionally (see unrepresentableReason's own KDoc) -- its
         // underlying (Any?) would otherwise pass the general representability check below and erase
         // silently, bypassing its dedicated, explicitly-named diagnostic.
         assume(ref.isValueClass && !ref.isNullable && ref.dottedName != "kotlin.Result")
+
+        // A value class declaring its OWN type parameter(s) is never table-stakes-erasable -- its
+        // underlying is declared in terms of that class's own (unsubstituted) type parameter, not the
+        // caller's applied argument, so walking to it here would leak a bare type-parameter reference the
+        // caller never declared. Refused at the class level instead (unrepresentableReason). Regression
+        // guard: generalizing the underlying check below to "any representable type" made a bare `List<T>`
+        // underlying representable on its own terms, so this guard is now load-bearing, not incidental.
+        assume(ref.typeArguments.isEmpty())
 
         // Walk the nested value-class chain (ref -> its underlying -> ITS underlying -> ...) down to the
         // last value class in the chain -- its own underlying is the root. Only a NESTED chain (length > 1)
@@ -435,6 +445,7 @@ object Scala3TypeMapping {
         if (chain.size > 1) {
             chain.forEach { level ->
                 assume(!level.valueClassHasExtraSupertype || level.dottedName in SANCTIONED_UNSIGNED_PRIMITIVES)
+                assume(level.typeArguments.isEmpty())
             }
         }
         val underlying = chain.last().valueClassUnderlying.nn()
