@@ -1,0 +1,111 @@
+Phase 62 (Value-Class Deep-Cut) closing plan 62-07, Task 1 — both-legs blanket gate
+====================================================================================
+
+Pre-flight
+----------
+- `git status --short` (main worktree, before invocation): empty (clean tree).
+- `git worktree list` (before invocation): only the main worktree
+  (`/Users/bartlomiejkozak/IdeaProjects/kettle  373fa79b [master]`) — no `.gate-worktrees/*` checkout
+  present, no concurrent gate in flight.
+- `ps aux | grep gradlew` / `ps aux | grep blanket-gate`: no `blanket-gate.sh` process running; one
+  IDLE Gradle daemon was found bound to the persisted `.gate-worktrees/gradle-home-lts` GRADLE_USER_HOME
+  (expected — that directory is deliberately persisted across gate runs per this script's own header
+  comment, to avoid re-downloading ~2GB of Gradle distribution/dependency cache each time; it is not
+  itself a running gate).
+- Maven Central reachability re-checked fresh, same session: `curl -sI --max-time 10
+  https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.pom`
+  -> `HTTP/2 200`. No rate-limiting risk at invocation time.
+
+Command
+-------
+    KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh
+
+(No `KETTLE_GATE_ALLOW_DIRTY=1` needed — the working tree was already clean.)
+
+HEAD tested: `373fa79b98240a1378626f5dbd3ce52539dd85d3` (tip of 62-06, "docs(62-06): complete
+real-JVM acceptance proof plan with SUMMARY" — the last commit before this closing plan's own Task 1).
+
+Both-legs summary (from the script's own final block, `.gate-worktrees/logs/summary.txt`):
+
+    ==================== BLANKET GATE SUMMARY ====================
+    head=373fa79b98240a1378626f5dbd3ce52539dd85d3
+    args=check --rerun-tasks --max-workers=5
+    leg=lts     scala=3.3.8     verdict=PASS duration=01:03:31 start=2026-09-29T16:29:10Z end=2026-09-29T17:32:41Z
+      log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/lts.log
+      worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts
+    leg=latest  scala=3.9.0  verdict=PASS duration=01:06:29 start=2026-09-29T16:29:10Z end=2026-09-29T17:35:39Z
+      log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/latest.log
+      worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest
+    wall-clock-both-legs=01:06:29
+    OVERALL: PASS
+    ==============================================================
+
+Both legs: `BUILD SUCCESSFUL`, `134 actionable tasks: 134 executed`, zero `FAILED` occurrences anywhere
+in either console log (`grep -c FAILED .gate-worktrees/logs/{lts,latest}.log` = 0/0). This is a genuinely
+clean, both-legs-green gate — no failure classification was needed (no NEW failure, no pre-existing/
+environmental failure, no foreign-commit failure), unlike every one of Phases 57/58/59/60/61's own
+closing gates, each of which disclosed at least one classified failure.
+
+One harmless script-internal warning, unrelated to any test outcome, printed identically on both legs:
+`./scripts/blanket-gate.sh: child setpgid (79377 to 79377): Operation not permitted` — a process-group
+signalling call the script makes defensively; it does not affect either leg's own build result (both
+still ran to `BUILD SUCCESSFUL` with 134/134 actionable tasks).
+
+Per-class table (every SC-critical class this task names, read from real JUnit XML on BOTH legs, not
+console line-counting)
+---------------------------------------------------------------------------------------------------
+
+| Test class                              | lts tests/skip/fail/err | latest tests/skip/fail/err |
+|------------------------------------------|--------------------------|-----------------------------|
+| ValueClassIrProbeTest                    | 14/0/0/0                 | 14/0/0/0                    |
+| ValueClassMappingTest                    | 16/0/0/0                 | 16/0/0/0                    |
+| ValueClassAcceptanceTest                 | 17/0/0/0                 | 17/0/0/0                    |
+| ValueClassConsumerProofTest              | 8/0/0/0                  | 8/0/0/0                     |
+| ValueClassGroundTruthTest                | 5/0/0/0                  | 5/0/0/0                     |
+| ValueClassMetadataExtractionTest (62-03) | 1/0/0/0                  | 1/0/0/0                     |
+| ValueClassRuntimeBackingSpecTest (62-05) | 5/0/0/0                  | 5/0/0/0                     |
+| Scala3TreePicklerTest (golden guard)     | 65/0/0/0                 | 65/0/0/0                    |
+| InnerClassMappingTest (golden guard)     | 7/0/0/0                  | 7/0/0/0                     |
+| ArrowEitherAcceptanceTest (golden guard) | 7/0/0/0                  | 7/0/0/0                     |
+| Http4kConsumerProofTest (golden guard)   | 13/0/0/0                 | 13/0/0/0                    |
+
+Every cell read directly from `<testsuite tests="N" skipped="0" failures="0" errors="0">` in the leg's
+own `build/test-results/test/TEST-<fqcn>.xml`, e.g.
+`.gate-worktrees/lts/kettle-compiler-plugin/build/test-results/test/TEST-dev.kettle.plugin.ValueClassIrProbeTest.xml`.
+All 11 classes x 2 legs = 22 leg-class combinations green, zero failures/skips
+(11 classes x 2 legs, 165 tests each leg, 330 total). Every 62-03/62-05-introduced class
+(`ValueClassMetadataExtractionTest`, `ValueClassRuntimeBackingSpecTest`) is included and green.
+
+Failure classification
+-----------------------
+None needed. Zero failures on either leg — no NEW-and-Phase-62-caused failure, no pre-existing/
+environmental failure requiring a re-run, no foreign-concurrently-landed-commit failure. Per this task's
+own rule ("re-run only for a pre-existing/environmental classification"), a single attempt is sufficient
+and definitive here.
+
+Worktree bookkeeping
+---------------------
+Before this task's first invocation: `git worktree list` showed only the main worktree.
+After the gate's own run (with `KETTLE_GATE_KEEP_WORKTREES=1`), two ephemeral worktrees were kept:
+
+    /Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest  373fa79b (detached HEAD)
+    /Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts     373fa79b (detached HEAD)
+
+Both were harvested for their JUnit XML (per-class table above) and their console logs
+(`.gate-worktrees/logs/{lts,latest}.log`), then removed:
+
+    git worktree remove --force .gate-worktrees/lts
+    git worktree remove --force .gate-worktrees/latest
+
+`git worktree list` after cleanup: only the main worktree — identical to the pre-run list.
+`.gate-worktrees/gradle-home-lts`, `.gate-worktrees/gradle-home-latest`, and `.gate-worktrees/logs` remain
+on disk (not worktree checkouts, deliberately persisted GRADLE_USER_HOME/log directories per the script's
+own header comment) — this matches the state left by every prior closing plan's own gate run
+(56-02, 57-04, 58-07, 59-05, 60-04, 61-07), none of which deleted these persisted directories either.
+
+`git status --short` after cleanup: empty (clean tree), confirming
+`.planning/REQUIREMENTS.md`/`.planning/ROADMAP.md`/`.planning/STATE.md` were untouched by this task.
+
+GATE-VERDICT: real, one attempt, both legs, zero failures, zero classification needed. Every one of the
+11 SC-critical classes this task names is green with zero failures/skips on both legs (22/22
+leg-class combinations). Worktree list restored to its pre-run state.
