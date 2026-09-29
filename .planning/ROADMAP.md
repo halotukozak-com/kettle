@@ -486,7 +486,11 @@ divergence Phases 59-61 already closed)
 3. A minimal derived `Job` facade's `.cancel()` called from Scala causes a real running Kotlin
    coroutine's `delay()` to throw `CancellationException` and stop, executed on a real JVM — the
    mandatory foundation proof before any construct-specific work.
-4. A written GO/NO-GO verdict for the "thin facade over the real Job tree" architecture is recorded. **Plans**: TBD
+4. A written GO/NO-GO verdict for the "thin facade over the real Job tree" architecture is recorded. **Plans**: 1 plan
+
+Plans:
+
+- [ ] 64-01-PLAN.md — CLOSING: re-verify committed evidence internal consistency, 64-GATE-EVIDENCE.md with GO verdict carried forward, hand-edited bookkeeping
 
 #### Phase 65: kettle-coroutines-runtime Module & Real Type Bindings
 
