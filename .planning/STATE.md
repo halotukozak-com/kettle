@@ -1453,17 +1453,22 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
 
 ### Blockers/Concerns
 
-**OPEN (59-05, 2026-09-28; class-level half closed by Phase 60, 2026-09-29):** BOUNDS-02 method-level:
-kotlin-stdlib's own top-level functions (`sorted`/`maxOf`/`minOf`) are unreachable from Scala via Java
-interop (an inheriting multi-file facade plus a package-private part class, measured on both Scala legs,
-see `59-GATE-EVIDENCE.md` SC2/Structurally open). Needs a user decision before BOUNDS-02 can be
-Validated overall: derive kotlin-stdlib's own facades (reverses the deliberate pass-through design
-`StdlibPassThroughTest.kt` protects) or accept as permanently out of scope. The table-stakes method-level
-F-bound path itself (real stdlib bytecode through a Kettle-derived wrapper) is fully proven and not blocked
-by this. Phase 60 closed the CLASS-level half in full (`60-GATE-EVIDENCE.md`, SC1-SC4 all PASS) — this
-entry now names only the remaining method-level decision, per Phase 60's own closing plan's explicit
-bookkeeping rule (an unresolved BOUNDS-02 user-decision entry here blocks ticking BOUNDS-02 overall in
-REQUIREMENTS.md, regardless of Phase 60's own SC1-SC4 verdicts).
+**OPEN (59-05, 2026-09-28; class-level half closed by Phase 60, 2026-09-29; upstream issue filed
+2026-09-29):** BOUNDS-02 method-level: kotlin-stdlib's own top-level functions (`sorted`/`maxOf`/`minOf`)
+are unreachable from Scala via Java interop (an inheriting multi-file facade plus a package-private part
+class, measured on both Scala legs, see `59-GATE-EVIDENCE.md` SC2/Structurally open) — root cause is
+`scalac`'s own static-member resolver looking only at the DECLARING class's visibility (the package-private
+part, `CollectionsKt___CollectionsKt`) rather than resolving through the inheritance chain the way `javac`
+does; the underlying method is genuinely public and callable from Java/Kotlin, just not from Scala 3. The
+user filed this upstream: **https://github.com/scala/scala3/issues/27176** — the decision is now WAIT for
+an upstream `scalac` fix (tracked via that issue) rather than choosing between building Kettle-side stdlib
+facades (reverses the deliberate pass-through design `StdlibPassThroughTest.kt` protects) or accepting
+permanently out of scope. The table-stakes method-level F-bound path itself (real stdlib bytecode through a
+Kettle-derived wrapper) is fully proven and not blocked by this. Phase 60 closed the CLASS-level half in
+full (`60-GATE-EVIDENCE.md`, SC1-SC4 all PASS) — this entry now names only the remaining method-level
+decision. BOUNDS-02 stays Pending in REQUIREMENTS.md until the upstream issue resolves one way or another
+(fixed, or closed as won't-fix, at which point the Kettle-side decision — build a workaround facade, or
+accept permanently out of scope — gets revisited).
 
 **RESOLVED (56-01/56-02, 2026-09-28):** kettle-runtime `FutureContinuation` returned Kotlin's
 `kotlin.Unit.INSTANCE` instead of Scala `()` for a Unit-returning suspend call
