@@ -232,7 +232,7 @@ materially larger than every other item, per explicit user decision 2026-09-27.
 - [x] Phase 57: Ergonomics Ground-Truth Spikes & Verdicts (METALS-01 sbt GO/Mill NO-GO, DELIVER-02 GO, SCALACLI-02 NO-GO, bounds ground truth recorded)
 - [x] Phase 58: Contained Mapper & Consumer-Path Fixes (SC1-SC4 PASS — DEFARG-04, EXTRACT-07, FIDELITY-15, DOCTOR-01 Validated)
 - [x] Phase 59: Bounds & Intersection-Type Erasure Fix (SC1/SC3/SC4 PASS, SC2 PARTIAL — BOUNDS-01 Validated)
-- [ ] Phase 60: F-Bounded Class-Level Type Parameter Pickler Fix
+- [x] Phase 60: F-Bounded Class-Level Type Parameter Pickler Fix (SC1-SC4 PASS — BOUNDS-02 class-level half)
 - [ ] Phase 61: Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position
 - [ ] Phase 62: Value-Class Deep-Cut
 - [ ] Phase 63: Unsigned Arithmetic Semantics
@@ -371,10 +371,10 @@ same files simultaneously)
    enclosing class type parameter) is re-verified in the same closing gate, not just the roadmap's one
    named CRTP example. **Plans**: 4 plans
 Plans:
-- [ ] 60-01-PLAN.md — Ground truth first: re-measure the Sorter RED baseline and emitter-suite baseline, measure native CRTP `Builder[T <: Builder[T]]` TASTY + every TYPEREFsymbol address target, both legs (wave 1)
-- [ ] 60-02-PLAN.md — TDD: TYPEREFsymbol writer for a class-level self-referencing bound on the existing Picked/Patch machinery, native tag/address match, zero golden movement (wave 2)
-- [ ] 60-03-PLAN.md — Narrow CLASS_LEVEL_APPLIED_FBOUND to writer-supported shapes; rung-3 CRTP Builder/Sorter execute via the compiler plugin (SC1); real http4k EnumParam check (wave 3)
-- [ ] 60-04-PLAN.md — CLOSING: SC4 regression re-verification of the already-fixed enclosing-bound shape, both-legs blanket gate, 60-GATE-EVIDENCE.md, hand-edited bookkeeping (wave 4)
+- [x] 60-01-PLAN.md — Ground truth first: re-measure the Sorter RED baseline and emitter-suite baseline, measure native CRTP `Builder[T <: Builder[T]]` TASTY + every TYPEREFsymbol address target, both legs (wave 1) — COMPLETE 2026-09-29
+- [x] 60-02-PLAN.md — TDD: TYPEREFsymbol writer for a class-level self-referencing bound on the existing Picked/Patch machinery, native tag/address match, zero golden movement (wave 2) — COMPLETE 2026-09-29
+- [x] 60-03-PLAN.md — Narrow CLASS_LEVEL_APPLIED_FBOUND to writer-supported shapes; rung-3 CRTP Builder/Sorter execute via the compiler plugin (SC1); real http4k EnumParam check (wave 3) — COMPLETE 2026-09-29
+- [x] 60-04-PLAN.md — CLOSING: SC4 regression re-verification of the already-fixed enclosing-bound shape, both-legs blanket gate, 60-GATE-EVIDENCE.md, hand-edited bookkeeping (wave 4) — COMPLETE 2026-09-29
 
 #### Phase 61: Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position
 
@@ -603,7 +603,7 @@ Bloop GO, Mill BSP NO-GO), DELIVER-02 (GO) and SCALACLI-02 (NO-GO, stays out of 
 | 57. Ergonomics Ground-Truth Spikes & Verdicts                      | v2.0      | 4/4            | Complete    | 2026-09-28 |
 | 58. Contained Mapper & Consumer-Path Fixes                         | v2.0      | 7/7            | Complete    | 2026-09-28 |
 | 59. Bounds & Intersection-Type Erasure Fix                         | v2.0      | 5/5            | Complete    | 2026-09-28 |
-| 60. F-Bounded Class-Level Type Parameter Pickler Fix               | v2.0      | 0/4            | Planned     | -          |
+| 60. F-Bounded Class-Level Type Parameter Pickler Fix               | v2.0      | 4/4            | Complete    | 2026-09-29 |
 | 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 0/TBD          | Not started | -          |
 | 62. Value-Class Deep-Cut                                           | v2.0      | 0/TBD          | Not started | -          |
 | 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/TBD          | Not started | -          |
