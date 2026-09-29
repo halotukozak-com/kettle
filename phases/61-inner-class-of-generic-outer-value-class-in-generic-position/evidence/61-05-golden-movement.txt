@@ -1,0 +1,73 @@
+61-05 golden-byte-movement check -- generic-interface-override boxing (A10) fix
+
+Date: 2026-09-29T09:38:17Z
+HEAD sha (Task 1 + Task 2 already committed; this evidence file and Task 3's own production/test
+  commit follow): 74baad6971a77f5f0e3138bd9d47e9da5805e1c1
+
+## Flipped test -- both legs
+
+kettle-testkit:test ValueClassConsumerProofTest > `class X extending Interface of Concrete now compiles
+  -- the APPLIEDtpt 162 gap is FIXED` -- the AppliedIntRepo real-JVM-execution block, flipped from
+  runCatching/recorded-only to a hard assertEquals(5, ...).
+
+Default leg (Scala 3.9.0), --rerun-tasks:
+  ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.ValueClassConsumerProofTest" --rerun-tasks
+  BUILD SUCCESSFUL -- 6/6 ValueClassConsumerProofTest methods PASSED, including the flipped
+  AppliedIntRepo assertion (MARKER: AppliedIntRepo JVM execution -> 5).
+
+LTS leg (-PscalaTestVersion=3.3.8), --rerun-tasks:
+  ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.ValueClassConsumerProofTest" -PscalaTestVersion=3.3.8 --rerun-tasks
+  BUILD SUCCESSFUL -- 6/6 ValueClassConsumerProofTest methods PASSED.
+
+No NoSuchMethodError on either leg. The pre-existing NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'
+is gone -- the specialized override now pickles java.lang.Integer, matching real kotlinc's own measured
+bytecode (kettle-metadata-frontend/evidence/61-03-a10-wave0-ground-truth.txt).
+
+## Golden-movement check (default leg, --rerun-tasks, sequential -- no concurrent Gradle build)
+
+./gradlew :kettle-mapper:test :kettle-tasty-emitter:test --rerun-tasks
+BUILD SUCCESSFUL in 6m 10s
+
+JUnit XML totals across both modules: tests=862 failures=0 errors=0 skipped=0
+  kettle-mapper:      tests=304 failures=0 errors=0 skipped=0
+  kettle-tasty-emitter: tests=558 failures=0 errors=0 skipped=0
+
+Identical to 61-04-golden-movement.txt's own baseline (862 tests, 0 failures) -- this plan's own new
+test files (OverrideBoxingIrExtractionTest.kt, OverrideBoxingMetadataExtractionTest.kt) live in
+kettle-compiler-plugin and kettle-metadata-frontend, not in either of these two modules, so their
+counts are undisturbed evidence the new boxing trigger touched nothing else in these suites.
+
+Every reference-typed applied-generic-supertype fixture this must_haves line names is exercised
+entirely inside these two modules' own test suites (none of them need a live consumer compile to be
+golden-byte-pinned):
+- okhttp3.Handshake / okhttp3.MediaType: NestedClassMappingTest, UnsupportedFeatureRegistryTest
+  (kettle-mapper) -- present, 0 failures/errors/skips
+- http4k's RoutingHttpHandler: RuntimeBackingSpecTest, VarargOverloadDisambiguationTest
+  (kettle-tasty-emitter) -- present, 0 failures/errors/skips
+- Arrow's Either.Left: NestedClassMappingTest, KotlinToScala3MapperTest, UnsupportedFeatureRegistryTest
+  (kettle-mapper); Scala3TreePicklerTest, RuntimeBackingPassTest, RuntimeBackingSpecTest,
+  JvmDescriptorsTest (kettle-tasty-emitter) -- present, 0 failures/errors/skips
+
+Byte-pin-relevant classes, explicitly confirmed individually:
+- kettle-tasty-emitter TEST-dev.kettle.emitter.ArrowShapeGroundTruthTest.xml -- tests=4 failures=0 errors=0
+- kettle-tasty-emitter TEST-dev.kettle.emitter.NestedClassShapeAcceptanceTest.xml -- tests=4 failures=0 errors=0
+- kettle-tasty-emitter TEST-dev.kettle.emitter.Scala3TreePicklerTest.xml -- tests=65 failures=0 errors=0
+
+None of these fixtures implement a generic interface bound to a primitive-backed type argument at a
+declared-member return position, so none can trigger the new override-boxing rule by construction --
+this run empirically confirms none of their emitted bytes moved.
+
+GOLDEN-MOVEMENT: none
+
+## Detection-scope note
+
+Per 61-03's own DECISION detection-scope line ("full override detection ... confirmed feasible ...
+without new resolution capability"), this fix implements FULL detection on both front-ends -- not a
+same-module-only shortcut with a refuse. The IR front-end reads IrSimpleFunction.overriddenSymbols
+directly (a standard IR API). The metadata front-end resolves each implemented interface's own KmClass
+via the already-existing index.kmClassOf (the same ClasspathIndex spanning the full transitive
+classpath isOuterGeneric already uses) and matches signatures by name+arity. An interface whose KmClass
+does not resolve (non-Kotlin-authored, or genuinely off the classpath) yields no signal for that
+position -- not a refusal, since the ordinary unconditional primitive-erasure path already produces a
+representable (if unfixed, for that narrow shape) result; no cross-jar case requires an explicit refuse
+under this DECISION line.
