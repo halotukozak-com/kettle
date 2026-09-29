@@ -1,5 +1,6 @@
 package dev.kettle.plugin
 
+import dev.kettle.mapper.map
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.plugin.ir.IrModuleExtractor
@@ -387,15 +388,14 @@ class InnerClassIrProbeTest {
     }
 
     @Test
-    fun `a supported inner class fixture produces no Kettle warning, a refused one does`(
+    fun `every supported inner class fixture -- including a generic outer -- produces no Kettle warning`(
         @TempDir tmp: Path,
     ) {
         // NOTE: KettleCompilation (unlike KettleEmittedClasspath) does not expose Kettle's own warning
-        // channel directly -- it only surfaces whatever kotlinc's own message collector reports. As of
-        // 13-02, the extractor's generic-outer refusal goes through that same collector as a located
-        // `w: Kettle: ...` diagnostic, so it IS visible here. Inner/Bare (supported, folded into
-        // primaryConstructorParams) still produce no diagnostic; GInner (refused: generic outer) now does
-        // -- this replaces the pre-13-02 silent drop INNER-01 closes.
+        // channel directly -- it only surfaces whatever kotlinc's own message collector reports; the
+        // mapper's `refuse()` diagnostics go through that same collector. GInner (generic outer) used to
+        // produce a located `w: Kettle: ...` diagnostic here; the mapper now promotes the outer's own type
+        // parameters onto GInner's own declared list instead of refusing, so it produces none either.
         val result = KettleCompilation.compile(
             "Outer.kt" to MONOMORPHIC_FIXTURE,
             "Solo.kt" to NO_ARG_INNER_FIXTURE,
@@ -403,18 +403,41 @@ class InnerClassIrProbeTest {
         )
         assertTrue(result.success, "reference compile failed:\n" + result.messages)
         // Fully-qualified, not bare "Inner"/"Bare" -- "GInner" contains "Inner" as a substring and would
-        // otherwise false-positive against its own (expected) refusal diagnostic below.
-        for (needle in listOf("kettle.sample.Inner", "kettle.sample.Bare")) {
+        // otherwise false-positive.
+        for (needle in listOf("kettle.sample.Inner", "kettle.sample.Bare", "kettle.sample.GInner")) {
             assertFalse(
                 result.messages.contains(needle),
                 "expected no compiler diagnostic mentioning '$needle' -- it is a supported inner-class " +
                     "shape; full messages:\n" + result.messages,
             )
         }
+    }
+
+    @Test
+    fun `an inner class of a generic outer maps cleanly -- promoted type parameters, no located diagnostic`(
+        @TempDir tmp: Path,
+    ) {
+        val (_, modules) = compileFixtures(tmp)
+        val mapped = modules.single().map()
         assertTrue(
-            result.messages.contains("kettle.sample.GInner"),
-            "expected a located Kettle diagnostic refusing GInner (generic outer) -- full messages:\n" +
-                result.messages,
+            mapped.unsupported.isEmpty(),
+            "expected the generic-outer inner class to map with no located diagnostic: ${mapped.diagnostics}",
+        )
+        val gouterObject = mapped.units
+            .map { it.unit }
+            .mapNotNull { it.objectDef }
+            .single { it.simpleName == "GOuter" }
+        val ginner = gouterObject.nestedClasses.single { it.simpleName == "GInner" }
+        assertEquals(
+            listOf("P", "Q"),
+            ginner.typeParams.map { it.name },
+            "GInner's mapped typeParams must lead with the promoted outer parameter, then its own: " +
+                ginner.typeParams.map { it.name },
+        )
+        assertEquals(
+            listOf("P"),
+            ginner.ctorParams.first().type.typeArguments.map { it.simpleName },
+            "the folded outer constructor parameter must apply the promoted type parameter explicitly",
         )
     }
 

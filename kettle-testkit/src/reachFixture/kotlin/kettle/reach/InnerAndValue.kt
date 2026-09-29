@@ -15,9 +15,10 @@ package kettle.reach
 // --- 8. Inner classes ------------------------------------------------------------------------------
 // KmClass.isInner is first-class. MetadataClassExtractor folds the outer instance in as a leading
 // constructor parameter (`OUTER_BASE_NAME = "outer"`, Option B, mirroring IrModuleExtractor). A
-// single-level inner class of a NON-generic outer ships; an inner class of a GENERIC outer
-// (`isOuterGeneric`) is refused by the frozen shared mapper with a located INNER_CLASS diagnostic,
-// exactly as the IR path refuses it.
+// single-level inner class of a NON-generic outer ships. An inner class of a GENERIC outer
+// (`isOuterGeneric`) now SHIPS too: the shared mapper promotes the outer's own type parameters onto the
+// inner class's own declared `typeParameters`, so a Scala consumer supplies the outer's type argument
+// explicitly at construction.
 
 /** Single-level `inner class` of a non-generic outer -- the Option-B happy path. `describe()` reads BOTH
  *  outer state (`tag`) and inner state (`n`), so `"x:5"` proves the folded `$outer` wiring is correct,
@@ -28,12 +29,14 @@ class Outer(val tag: String) {
     }
 }
 
-/** `inner class` of a GENERIC outer -- `isOuterGeneric`. This captures the outer's type parameters, which
- *  Kettle does not represent: the frozen mapper refuses it with a located INNER_CLASS diagnostic, still
- *  refused either way. Recorded as a LOCATED SKIP + Java-interop fallback. */
+/** `inner class` of a GENERIC outer -- `isOuterGeneric`. The outer's own type parameter is promoted onto
+ *  `View`'s own declared `typeParameters`, so a Scala consumer constructs `new View[T](outer)`, supplying
+ *  the outer's type argument explicitly. `seedValue()` returns the outer's captured type parameter BARE --
+ *  the literal ROADMAP SC1 shape -- proving no unchecked cast is needed to read it. */
 class GenericOuter<T>(val seed: T) {
     inner class View {
         fun label(): String = "view:" + seed
+        fun seedValue(): T = seed
     }
 }
 

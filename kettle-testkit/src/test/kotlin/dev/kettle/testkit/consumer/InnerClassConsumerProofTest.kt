@@ -175,14 +175,16 @@ class InnerClassConsumerProofTest {
     }
 
     /**
-     * `GenericOuter.View` -- `isOuterGeneric`. The frozen shared mapper refuses an
-     * inner class of a generic outer with a located `INNER_CLASS` diagnostic (it captures the outer's type
-     * parameters, which Kettle does not represent). Expected outcome: LOCATED SKIP -- a located
-     * front-end/mapper diagnostic OR (absent one) a consumer compile that FAILS LOUDLY; the plain jar still
-     * carries `GenericOuter$View` for Java-interop. NOT fixed here.
+     * `GenericOuter.View` -- `isOuterGeneric`. The shared mapper now PROMOTES the outer's own type
+     * parameter onto `View`'s own declared `typeParameters`, so a Scala consumer constructs
+     * `new GenericOuter.View[String](g)`, supplying the outer's type argument explicitly. Expected
+     * outcome: SHIPPED -- real derived jar, real scalac `-Werror` compile, real JVM execution of BOTH
+     * `label()` (folded outer state) and `seedValue()` (the outer's captured type parameter returned
+     * BARE -- the literal ROADMAP SC1 shape), with NO unchecked cast anywhere in the consumer compile
+     * output.
      */
     @Test
-    fun `an inner class of a generic outer is a LOCATED SKIP, not fixed -- GenericOuter_View isOuterGeneric`(
+    fun `an inner class of a generic outer constructs with an explicit type argument and reads the bare captured type parameter -- SHIPPED`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -194,46 +196,44 @@ class InnerClassConsumerProofTest {
                             it.declarationName.contains("GenericOuter")
                     }.map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
         if (located.isNotEmpty()) {
-            assertTrue(
-                located.all { it.location.fileName != "<unknown>" },
-                "the isOuterGeneric refusal must be LOCATED: $located",
+            throw AssertionError(
+                "GenericOuter.View expected to SHIP (isOuterGeneric is now promoted, not refused) but a " +
+                    "located diagnostic was recorded on Scala ${ScalaOracle.scalaVersion}: $located",
             )
-            assertTrue(
-                located.any { it.reason.contains("generic outer") || it.reason.contains("type parameter") },
-                "expected the refusal reason to name the generic-outer cause: $located",
-            )
-            assertTrue(
-                plainJarHasClass("kettle/reach/GenericOuter\$View"),
-                "Java-interop fallback: plain jar must carry GenericOuter\$View.class",
-            )
-            println(
-                "[InnerClassConsumerProofTest] GenericOuter.View LOCATED SKIP (mapper diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
-            )
-            return
         }
-        // No derive-time diagnostic: prove the consumer compile fails LOUDLY (never a silent gap).
         val src = """
             package kettle.consumer.reach
             import kettle.reach.GenericOuter
             object GenericViewConsumer {
               def run(): String = {
                 val g = new GenericOuter[String]("seed")
-                new GenericOuter.View(g).label()
+                val v = new GenericOuter.View[String](g)
+                v.label() + "|" + v.seedValue()
               }
             }
         """.trimIndent()
         val out = tmp.resolve("generic-view-out")
         val res = ConsumerJarOracle.compile(mapOf("GenericViewConsumer.scala" to src), out, DerivedJarResult(d.jar))
+        if (!res.success) {
+            throw AssertionError(
+                "GenericOuter.View expected to SHIP but the consumer compile FAILED on Scala " +
+                    "${ScalaOracle.scalaVersion}:\n${res.output}",
+            )
+        }
         assertFalse(
-            res.success,
-            "expected GenericOuter.View (isOuterGeneric) to FAIL to compile on Scala ${ScalaOracle.scalaVersion}, but it succeeded:\n${res.output}",
+            res.output.contains("unchecked"),
+            "expected NO unchecked-cast warning in the consumer compile output on Scala " +
+                "${ScalaOracle.scalaVersion}:\n${res.output}",
         )
-        assertTrue(
-            plainJarHasClass("kettle/reach/GenericOuter\$View"),
-            "Java-interop fallback: plain jar must carry GenericOuter\$View.class",
+        val value = ConsumerJarOracle.run(DerivedJarResult(d.jar), out, "kettle.consumer.reach.GenericViewConsumer", "run")
+        assertEquals(
+            "view:seed|seed",
+            value,
+            "expected new GenericOuter.View[String](g).label() + \"|\" + .seedValue() == " +
+                "\"view:seed|seed\" on Scala ${ScalaOracle.scalaVersion}",
         )
         println(
-            "[InnerClassConsumerProofTest] GenericOuter.View LOCATED SKIP (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}",
+            "[InnerClassConsumerProofTest] GenericOuter.View SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value",
         )
     }
 }
