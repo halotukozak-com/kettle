@@ -24,11 +24,12 @@ import java.nio.file.Paths
  * is a later capability's own scope), a NON-PRIMITIVE underlying (`value class Names(val all: List<String>)`,
  * itself now table-stakes erasable), a NESTED value class with no interface anywhere in its chain, and an
  * INTERFACE-implementing value class (single level -- still erases at a direct position; boxed
- * positions/dispatch bridging are this class-derivation capability's own scope). **Still refused**:
- * `kotlin.Result` (its own dedicated diagnostic, unchanged), a generic value class declaring its own type
- * parameter, an `Any`/type-parameter RETURN position (a separate, unrelated guard -- `ValueClassIrProbeTest`'s
- * own `asAny`), and a NESTED chain with an interface-implementing level. `kotlin.UInt`/`ULong`/`UByte`/
- * `UShort` ride the same erasure mechanism.
+ * positions/dispatch bridging are this class-derivation capability's own scope). **Still refused**: a
+ * generic value class declaring its own type parameter (other than `kotlin.Result`, which derives and
+ * round-trips through its own dedicated direct-position box/unbox bridge --
+ * `ResultValueClassRuntimeRoundTripTest`), an `Any`/type-parameter RETURN position (a separate, unrelated
+ * guard -- `ValueClassIrProbeTest`'s own `asAny`), and a NESTED chain with an interface-implementing level.
+ * `kotlin.UInt`/`ULong`/`UByte`/`UShort` ride the same erasure mechanism.
  *
  * **History** (why this test used to assert refusal): a value-class-typed function was mapped as if the
  * value class were an ordinary reference type — TYPECHECKED fine from a real Scala 3 consumer, then
@@ -114,14 +115,6 @@ class ValueClassAcceptanceTest {
 
             fun bumpOrdinal(o: Ordinal): Ordinal = Ordinal(o.v + 1)
             fun sanityI(x: Int): Int = x
-            """
-
-        //language=kotlin
-        const val RESULT_VC_FIXTURE = """
-            package kettle.sample
-
-            fun resultOf(): Result<Int> = Result.success(1)
-            fun sanityR(x: Int): Int = x
             """
 
         //language=kotlin
@@ -643,18 +636,9 @@ class ValueClassAcceptanceTest {
         )
     }
 
-    @Test
-    fun `kotlin Result stays refused with an explicit named kotlin_Result diagnostic and is absent from TASTY`(
-        @TempDir tmp: Path,
-    ) {
-        assertRefusedAndAbsentFromTasty(
-            tmp,
-            RESULT_VC_FIXTURE,
-            "resultOf",
-            "kettle.consumer.vc17result",
-            extraWarningNeedle = "kotlin.Result",
-        )
-    }
+    // kotlin.Result no longer stays refused -- it derives as a real class and its own direct-position
+    // box/unbox bridge round-trips on a real JVM; see ResultValueClassRuntimeRoundTripTest, which
+    // supersedes the stale refusal assertion this test method used to make.
 
     /**
      * The Arrow `@JvmInline value class` refusal count in `ARROW-COVERAGE-BASELINE.md` must not move: none
