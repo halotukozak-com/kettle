@@ -325,6 +325,57 @@ class ValueClassMappingTest {
         assertTrue(result.units.isEmpty(), "Box must not be emitted at all")
     }
 
+    @Test
+    fun `kotlin Result itself derives as a real class with zero class-level diagnostic`() {
+        val result = KClassDecl(
+            packageName = "kotlin",
+            simpleName = "Result",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            typeParameters = listOf(KTypeParam("T")),
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            primaryConstructorParams = listOf(KValueParam("value", KTypeRef("kotlin", "Any", isNullable = true))),
+        )
+        val mapped = mapModuleWithClass(result)
+        assertTrue(
+            mapped.diagnostics.none { it.contains("kotlin.Result") && it.contains("VALUE_CLASS") },
+            "kotlin.Result must not be class-level refused: ${mapped.diagnostics}",
+        )
+        val classDef = mapped.units.single().unit.classDef!!
+        assertTrue(classDef.isAbstract, "kotlin.Result must still derive forced-abstract")
+        // Construction still correctly declines via the pre-existing not-public-constructor path -- Result's
+        // real primary constructor is private, unrelated to this plan's class-level relaxation.
+        assertTrue(
+            mapped.diagnostics.any { it.contains("kotlin.Result") && it.contains("not public") },
+            "construction must still decline via the not-public-constructor diagnostic: ${mapped.diagnostics}",
+        )
+        val objectDef = mapped.units.single().unit.objectDef
+        assertTrue(
+            objectDef == null || objectDef.methods.none { it.name == "apply" },
+            "kotlin.Result's companion must NOT get a synthesized apply -- its constructor is private",
+        )
+    }
+
+    @Test
+    fun `a different generic value class still refuses at the class level -- narrow-scoping guard`() {
+        // Regression: the kotlin.Result class-level relaxation is scoped to its own fullName, not
+        // generalized to any value class declaring its own type parameter.
+        val box = KClassDecl(
+            packageName = PKG,
+            simpleName = "Box",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            typeParameters = listOf(KTypeParam("T")),
+            primaryConstructorParams = listOf(KValueParam("v", KTypeRef.typeParameter("T"))),
+        )
+        val result = mapModuleWithClass(box)
+        assertTrue(
+            result.diagnostics.any { it.contains("Box") && it.contains("FUTURE-05") },
+            "a non-Result generic value class must still be refused at the class level: ${result.diagnostics}",
+        )
+        assertTrue(result.units.isEmpty(), "Box must not be emitted at all")
+    }
+
     // Construction: a public-primary-constructor value class gets a synthesized companion `apply`
     // forwarding entry point; a non-public one gets none, plus a located diagnostic.
 

@@ -783,9 +783,11 @@ class KotlinToScala3Mapper {
             // below -- superClass/superInterfaces/methods/properties -- with two adjustments applied
             // further down: it is forced ABSTRACT (no Scala consumer can `new` it; the real <init> is
             // JVM-private) and an own-declared member with no instance-dispatchable twin is refused
-            // per-member inside KFunctionDecl.map, not here. Only a value class declaring its OWN type
-            // parameter(s) stays refused at the class level -- its box/unbox ABI is not yet derivable.
-            if (isValueClass && typeParameters.isNotEmpty()) {
+            // per-member inside KFunctionDecl.map, not here. A value class declaring its OWN type
+            // parameter(s) still stays refused at the class level -- its box/unbox ABI is not yet
+            // derivable in general -- except kotlin.Result, whose own measured shape (single type
+            // parameter, public box-impl/unbox-impl/constructor-impl) is already fully derivable.
+            if (isValueClass && typeParameters.isNotEmpty() && fullName != "kotlin.Result") {
                 refuseAndAbort(
                     UnsupportedConstruct.VALUE_CLASS,
                     "class",
