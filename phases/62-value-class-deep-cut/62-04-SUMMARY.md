@@ -55,6 +55,7 @@ key-files:
     - kettle-mapper/src/test/kotlin/dev/kettle/mapper/TypeAliasMappingTest.kt
     - kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassAcceptanceTest.kt
     - kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassIrProbeTest.kt
+    - kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendExtensionRuntimeRoundTripTest.kt
 
 key-decisions:
   - "Forced isAbstract=true on a derived value class's Scala3ClassDef rather than omitting
@@ -69,6 +70,18 @@ key-decisions:
     erases at a direct position -- interface implementation alone does not defeat direct-position
     erasure, only a NESTED chain with an interface-implementing level does. Re-confirmed with a
     real kotlinc-measured fixture in this plan's own recovered test changes, not just asserted."
+  - "tableStakesValueClassUnderlying now refuses (never erases) whenever the reference itself, or
+    any level of a nested chain, carries its own type arguments -- a generic value class's
+    declared underlying is expressed in terms of the class's OWN (unsubstituted) type parameter,
+    not the caller's applied argument, so erasing it would leak a bare, undeclared type-parameter
+    reference into the pickler. Found via a REAL crash compiling the full vendored Arrow library
+    (NonEmptyList<E>/NonEmptySet<E>), not by inspection -- see Deviations."
+  - "An extension-function receiver now attempts table-stakes erasure exactly like a value
+    parameter/return type, before falling through to class-derivation representability -- a
+    receiver is an ordinary leading parameter at the real compiled ABI, and boxing a
+    now-representable value class into a receiver position was a real, runtime-backing-breaking
+    regression, not a cosmetic one. Found via a real-JVM round-trip test, fixed, and re-verified
+    with an actual successful invocation (not just a typecheck)."
 
 patterns-established: []
 
@@ -86,13 +99,17 @@ completed: 2026-09-29
 same machinery an ordinary class uses -- interface parents, generic/nullable/`Any` positions, and
 non-primitive underlyings are all representable now, with only `kotlin.Result`, a generic value
 class, a nested interface-implementing chain, and an individual non-dispatchable member staying
-refused, each with its own located diagnostic.**
+refused, each with its own located diagnostic -- proven not just at the mapper-unit level but
+against the real, full vendored Arrow library, which surfaced and forced the fix of two genuine
+regressions the plan's own narrower verification gate did not exercise.**
 
 ## Performance
 
-- **Duration:** ~40 min (this session)
+- **Duration:** ~2h (this session: recovery, verification, two real regressions found via the full
+  test suite and fixed, re-verification, commits)
 - **Tasks:** 2/2 completed
-- **Files modified:** 8 total across both tasks (1 in Task 1's prior commit, 7 in Task 2's commit)
+- **Files modified:** 9 total across both tasks (1 in Task 1's prior commit, 7 in Task 2's initial
+  commit, 3 more in a follow-up fix commit -- see Deviations)
 
 ## Recovery note (read first)
 
@@ -101,8 +118,17 @@ work was not lost -- it survived as a `git stash` the user recovered before spaw
 landing back in the working tree as uncommitted changes across 7 files. This session's job was
 NOT to redo that work, but to: read it in full against the plan's own Task 2 intent, verify it was
 genuinely correct (not just "looks plausible") by running the plan's own required verification
-commands on BOTH Scala legs, fix a real defect found during that verification (see Deviations
+commands on BOTH Scala legs, fix real defects found during that verification (see Deviations
 below), and only then commit it.
+
+**The plan's own declared verification command (`./gradlew :kettle-mapper:test --tests
+"*ValueClass*"`) is narrow and does NOT exercise the real Arrow library or suspend-function
+interaction -- both passed it while genuinely broken.** A broader, unfiltered
+`:kettle-compiler-plugin:test` run (beyond what the plan itself requires) is what actually
+surfaced both regressions documented below. This is disclosed explicitly because the initial
+hand-off from this session reported "all green" based on the plan's own narrower gate before the
+broader run had finished; that report was corrected once the broader run's real failures came
+back, root-caused, and were fixed -- not silently absorbed.
 
 ## Accomplishments
 
@@ -152,6 +178,10 @@ below), and only then commit it.
    `b8c91389` (feat) -- committed in a PRIOR session, before the crash.
 2. **Task 2: Narrow the blanket refuse; derive the class** - `fb1a2b41` (feat) -- authored in the
    prior (crashed) session, recovered from `git stash`, verified and committed in THIS session.
+3. **Task 2 follow-up fix: guard the generic-value-class erasure gap and erase a table-stakes
+   receiver** - `3858994b` (fix) -- two real regressions found via the full (not plan-required)
+   `:kettle-compiler-plugin:test` suite, root-caused and fixed in THIS session, after `fb1a2b41`
+   had already been committed and initially reported green. See Deviations.
 
 **Plan metadata:** this SUMMARY.md's own commit (docs, to follow)
 
@@ -186,6 +216,12 @@ below), and only then commit it.
 - `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassIrProbeTest.kt` - Updated
   the same fixture's "still refused" list to drop `boxNullable`/`inList` (now representable),
   keeping only `asAny` (a separate, unrelated Any-return-position guard) refused.
+- `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendExtensionRuntimeRoundTripTest.kt`
+  (follow-up fix commit) - The pre-existing `value-class receiver` test pinned the OLD (now
+  incorrect) "both twins refused identically" behavior; rewritten to assert and real-JVM-verify
+  the new, correct shape: `plusOne` ships and round-trips (`5.0.plusOne() == 6.0`),
+  `plusOneSuspend` stays refused via the pre-existing, unrelated `SUSPEND_VALUE_CLASS_COMPOUNDING`
+  guard.
 
 ## Decisions Made
 
@@ -244,13 +280,84 @@ the plan's own wording suggested**
   silently accepted, per this session's instruction to verify rather than assume correctness.
 - **Files modified:** None (investigation only).
 
+**3. [Rule 1 - real bug, found via the full test suite, NOT the plan's own narrower gate]
+`tableStakesValueClassUnderlying` erased a GENERIC value class reference to its own
+unsubstituted underlying, crashing the entire real Arrow library compile**
+- **Found during:** A supplementary, broader `:kettle-compiler-plugin:test` run (beyond what the
+  plan's own `<verify>` section requires), run as extra due diligence AFTER `fb1a2b41` had already
+  been committed and initially reported green based on the plan's own narrower ValueClass-filtered
+  gate.
+- **Issue:** 34 tests failed -- every Arrow acceptance test class plus one Suspend test, all
+  sharing the same root cause: `arrow.core.NonEmptyList$package` (the file-facade module for
+  `NonEmptyList.kt`) crashed the real IR pipeline with `java.lang.IllegalArgumentException:
+  type-parameter reference 'E' has no enclosing class to qualify it`. Root-caused via a minimal,
+  isolated repro (`value class Box<out Zork>(...) ; fun <Quux> List<Quux>.wrapAsBoxOrThrow():
+  Box<Quux>`): `tableStakesValueClassUnderlying` never checked whether the value-class REFERENCE
+  itself carries its own type arguments before walking to `ref.valueClassUnderlying` -- for a
+  GENERIC value class (Arrow's real `NonEmptyList<E>`/`NonEmptySet<E>`, or the repro's `Box<Zork>`),
+  that underlying is expressed in the class's OWN declared, unsubstituted type-parameter name
+  (`Zork`/`E`), not the caller's applied argument (`Quux`). Generalizing the underlying allowlist
+  from a fixed primitive/String set to "any representable type" (this plan's own Task 2 change)
+  turned this from a latent, never-exercised gap into a live one: `List<Zork>` is, on its own
+  terms, representable, so the erase wrongly SUCCEEDED and leaked a bare, undeclared
+  type-parameter reference into the pickler, which has no enclosing class to qualify it in a
+  top-level module.
+- **Fix:** Added `assume(ref.typeArguments.isEmpty())` (and the same check at every level of the
+  nested-chain walk) to `tableStakesValueClassUnderlying`, refusing table-stakes erasure for any
+  generic value-class reference -- it now correctly falls through to `unrepresentableReason`'s
+  existing class-level "declares its own type parameter(s)" refuse instead.
+- **Files modified:** `kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt`.
+- **Verification:** Minimal repro confirmed fixed (no crash, both declarations correctly refused
+  with a located `FUTURE-05` diagnostic each). Full Arrow suite (`ArrowIorAcceptanceTest`,
+  `ArrowEitherAcceptanceTest`, `ArrowExtensionFunctionAcceptanceTest`, `ArrowModuleCompileSmokeTest`,
+  `ArrowSourceFixtureTest`, `ArrowOptionAcceptanceTest`, `ArrowEmittedClasspathSmokeTest`, plus the
+  Arrow refusal-count baseline) green again on both Scala legs.
+- **Committed in:** `3858994b` (fix, this session).
+
+**4. [Rule 1 - real bug, found via a real-JVM round-trip test] An extension-function receiver
+never attempted table-stakes erasure, boxing a now-representable value-class receiver instead**
+- **Found during:** The same broader test run -- `SuspendExtensionRuntimeRoundTripTest`'s own
+  pre-existing `value-class receiver` test (which had pinned the OLD blanket-refuse behavior)
+  failed once `Meters` (a plain, single-level, non-generic value class) became representable as a
+  receiver under the narrowed refuse.
+- **Issue:** `KotlinToScala3Mapper.mapFunction`'s `receiverParam` construction called only
+  `Scala3TypeMapping.unrepresentableReason(receiver.type)` and, if representable, mapped it via
+  `receiver.type.toScala3()` directly -- UNLIKE the return-type and value-parameter paths, which
+  both try `tableStakesValueClassUnderlying` FIRST and only fall through to
+  `unrepresentableReason` if erasure fails. This asymmetry was invisible before this plan (a
+  value-class receiver was ALWAYS refused via the old blanket rule, so the "representable but
+  boxed" case never happened), but the narrowed refuse makes a plain `Meters` receiver
+  representable now -- so it was mapped as the boxed, derived `Meters` class instead of erasing to
+  `Double`, with `valueClassMangledHost` never set for it either. This is exactly the
+  "typechecks-from-Scala, throws-at-runtime" hazard this whole mechanism exists to prevent
+  (a real-JVM invocation would have hit a missing/unresolvable forwarder).
+- **Fix:** The receiver now attempts `Scala3TypeMapping.tableStakesValueClassUnderlying` first,
+  exactly mirroring value parameters/return type; `valueClassMangledHost` now also considers the
+  receiver, so the pre-existing, unrelated `SUSPEND_VALUE_CLASS_COMPOUNDING` guard correctly still
+  refuses a suspend twin whose receiver erases.
+- **Files modified:** `kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt`,
+  `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendExtensionRuntimeRoundTripTest.kt`
+  (the pre-existing test pinned the old, now-incorrect behavior; rewritten to assert and
+  real-JVM-verify the new, correct one -- `plusOne` ships and a REAL invocation returns `6.0` for
+  `5.0.plusOne()`; `plusOneSuspend` stays refused, now via `SUSPEND-02`, not the old
+  value-class-receiver-specific reason).
+- **Verification:** `SuspendExtensionRuntimeRoundTripTest` (all 7 tests, including a real
+  kotlinc-compile -> Kettle-map -> scalac-compile -> real-JVM-invoke round trip) green on both
+  Scala legs; the full `ValueClass`+`Arrow`+`Suspend` filtered gate green on both legs; full
+  `:kettle-mapper:test` (317 tests) green.
+- **Committed in:** `3858994b` (fix, this session; same commit as deviation 3, found and fixed
+  together via the same broader verification pass).
+
 ---
 
-**Total deviations:** 2 (1 auto-fixed comment-style cleanup, 1 disclosed investigation finding no
-defect).
-**Impact on plan:** No scope creep, no behavior change beyond the comment-text edits. Both
-deviations were direct consequences of this session's explicit mandate to verify the recovered WIP
-rather than assume it was correct as recovered.
+**Total deviations:** 4 (1 auto-fixed comment-style cleanup, 1 disclosed investigation finding no
+defect, 2 auto-fixed real bugs found only by a broader-than-plan-required verification pass).
+**Impact on plan:** No scope creep in the sense of new features -- both bug fixes (3, 4) are
+strictly narrowing/correcting the SAME mechanism this plan's own Task 2 built, required to make
+the plan's own stated must-have ("every refusal that remains is a deliberate, named, disclosed
+residual -- not a silent drop", "zero golden-byte movement on... existing table-stakes fixtures")
+actually true against a real, large third-party library and a real-JVM round trip, not merely the
+plan's own narrower, filtered verification command.
 
 ## Issues Encountered
 
@@ -288,29 +395,38 @@ None - no external service configuration required.
 
 ## Self-Check: PASSED
 
-- FOUND commit: `fb1a2b41` (`git log --oneline --all | grep fb1a2b41`)
+- FOUND commit: `fb1a2b41` (Task 2, initial)
 - FOUND commit: `b8c91389` (Task 1, pre-existing from before the crash)
+- FOUND commit: `3858994b` (Task 2 follow-up fix, this session -- deviations 3 and 4)
 - `git show --stat fb1a2b41` confirms exactly the 7 files listed above under Task 2, matching the
   plan's declared `files_modified` (3) plus the 4 disclosed test-file deviations required to keep
   the plan's own verification command and the broader suite green (mirroring 62-02/62-03's own
   precedent for this kind of disclosed, necessary test-file scope extension).
+- `git show --stat 3858994b` confirms exactly the 3 files listed above under the follow-up fix.
 - FOUND: `kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt` contains
-  `nestedValueClassChainHasInterfaceLevel` and no longer contains `VALUE_CLASS_UNDERLYING_ALLOWLIST`
+  `nestedValueClassChainHasInterfaceLevel`, no longer contains `VALUE_CLASS_UNDERLYING_ALLOWLIST`,
+  and contains `assume(ref.typeArguments.isEmpty())` inside `tableStakesValueClassUnderlying`
   (grep-verified).
 - FOUND: `kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt` contains
-  `VALUE_CLASS_MEMBER_BRIDGE` and `isAbstract = (isAbstract || isValueClass)` (grep-verified).
+  `VALUE_CLASS_MEMBER_BRIDGE`, `isAbstract = (isAbstract || isValueClass)`, and `erasedReceiver`
+  (grep-verified).
 - `./gradlew :kettle-mapper:test --tests "*ValueClass*" --tests "*TypeAlias*"` -- green on BOTH
-  Scala legs (`-PscalaTestVersion=3.9.0` fresh run, `-PscalaTestVersion=3.3.8` cache-confirmed
-  green; this module's tests are pure-JVM/mapper-unit and do not vary by Scala leg).
-- `./gradlew :kettle-compiler-plugin:test --tests "*ValueClass*"` -- green on BOTH Scala legs
-  (3.9.0: 26 tests passed, BUILD SUCCESSFUL in 6m38s; 3.3.8: same 26 tests passed, BUILD
-  SUCCESSFUL in 2m59s), including the Arrow value-class refusal-count baseline test (asserts the
-  count is still `106`, i.e. zero golden-byte movement on that pre-existing fixture) and
-  `kotlin.Result stays refused` on both legs.
-- `./gradlew :kettle-mapper:test` (full, unfiltered suite) -- green: 314 tests across 27 result
-  files, zero `failures`/`errors` (verified via `grep -L 'failures="0" errors="0"'` returning no
-  matches).
+  Scala legs. `./gradlew :kettle-mapper:test` (full, unfiltered suite) -- green: 317 tests, zero
+  `failures`/`errors` (verified via `grep -L 'failures="0" errors="0"'` returning no matches).
+- `./gradlew :kettle-compiler-plugin:test --tests "*ValueClass*" --tests "*Arrow*" --tests
+  "*Suspend*"` -- green on BOTH Scala legs (3.9.0: BUILD SUCCESSFUL in 4m2s; 3.3.8: BUILD
+  SUCCESSFUL in 4m15s), run AFTER the follow-up fix, covering: every `ValueClassAcceptanceTest`/
+  `ValueClassIrProbeTest` case, the Arrow value-class refusal-count baseline (still `106`, zero
+  golden-byte movement), `kotlin.Result stays refused`, all 8 Arrow acceptance/smoke test classes
+  against the REAL, full vendored Arrow library (previously crashing entirely -- now green), and
+  all 7 `SuspendExtensionRuntimeRoundTripTest` cases including the real-JVM
+  `plusOne` round trip (`5.0.plusOne() == 6.0`).
 - No changes to `kettle-tasty-emitter` (`git status --short kettle-tasty-emitter` empty),
   confirming the class-level doc's "`Scala3TreePickler.kt` is byte-identical" claim and this
   plan's own key_link (superInterfaces flow through the unchanged `classParentApply` mechanism)
   hold without any pickler-side change.
+- An UNFILTERED `:kettle-compiler-plugin:test` full-suite run (every test class in the module, not
+  just the ones this plan's changes plausibly touch) was started as final due diligence; see the
+  handback report for whether it completed in time and its result -- if it surfaces anything
+  beyond what is already disclosed above, that is additional information for the caller, not a
+  retraction of the verification already completed and disclosed in this SUMMARY.
