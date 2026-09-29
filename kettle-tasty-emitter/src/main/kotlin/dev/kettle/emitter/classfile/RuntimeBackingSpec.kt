@@ -62,8 +62,16 @@ import dev.kettle.util.nullable
  * [forwarders] entry is (reusing [ModuleFacadeRuntimeBacking]'s `loadArgs`/`INVOKESTATIC`/`INVOKEVIRTUAL`
  * shape unchanged — a suspend forwarder's real ABI needs no new emission code, only this distinct
  * classification so a mismatch is diagnosed as suspend-specific in a build log).
+ *
+ * [RuntimeBackingKind.VALUE_CLASS] patches a derived `@JvmInline value class`'s companion `apply` --
+ * synthesized by `KotlinToScala3Mapper` only when the class's primary constructor is public -- to
+ * `INVOKESTATIC` the real, kotlinc-compiled static `box-impl` factory and return its result directly. Its
+ * own sidecar filename (`value_class`) is a deliberate ordering choice: it sorts AFTER
+ * [MODULE_FACADE]'s (`module_facade`) in [RuntimeBackingPass]'s alphabetical sidecar walk, so the
+ * companion module class already exists (with `MODULE$`) by the time this AUGMENTS it, rather than
+ * building the module fresh the way [CASE_CLASS]/[ENUM]/[MODULE_FACADE] do -- see [ValueClassRuntimeBacking].
  */
-enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD, SUSPEND_FORWARD }
+enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD, SUSPEND_FORWARD, VALUE_CLASS }
 
 /**
  * How a [RuntimeBackingSpec.DefaultForwarder]'s new method body obtains the leading RECEIVER argument it
@@ -395,6 +403,7 @@ data class RuntimeBackingSpec(
         private const val KIND_OPERATOR_ALIAS = "operator_alias"
         private const val KIND_CTOR_DEFAULT_FORWARD = "ctor_default_forward"
         private const val KIND_SUSPEND_FORWARD = "suspend_forward"
+        private const val KIND_VALUE_CLASS = "value_class"
 
         /** kotlinc's real marker FQN for a defaulted-constructor synthetic overload (javap-measured). */
         private const val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
@@ -653,6 +662,29 @@ data class RuntimeBackingSpec(
                 null
             }
 
+            // A derived value class's companion `apply` -- present in `objectDef.methods` exactly when
+            // KotlinToScala3Mapper synthesized it (a public primary constructor) -- needs its real bytecode
+            // body patched to INVOKESTATIC the root's own box-impl. companionFacadeSpec above already built
+            // the module's base MODULE_FACADE shape (MODULE$ plus any ordinary companion members, which
+            // filters this member out via its own isValueClassConstructor exclusion); this spec AUGMENTS
+            // that already-written module class rather than building it fresh -- see RuntimeBackingKind
+            // .VALUE_CLASS's own KDoc for the sidecar-ordering reasoning this depends on.
+            val valueClassConstructionSpec = classDef
+                ?.takeIf { it.isValueClass }
+                ?.let { cd -> objectDef?.methods?.singleOrNull { it.isValueClassConstructor }?.let { cd to it } }
+                ?.let { (cd, _) ->
+                    val underlying = cd.ctorParams.single()
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.VALUE_CLASS,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = moduleInternalName,
+                        simpleName = unit.rootName,
+                        accessors = listOf(
+                            Accessor(underlying.name, JvmDescriptors.descriptorOf(underlying.type)),
+                        ),
+                    )
+                }
+
             return listOfNotNull(
                 ownSpec,
                 defaultForwardSpec,
@@ -660,6 +692,7 @@ data class RuntimeBackingSpec(
                 ctorDefaultForwardSpec,
                 suspendMemberSpec,
                 companionFacadeSpec,
+                valueClassConstructionSpec,
             ) + (objectDef?.let { nestedSpecsFor(it) }.orEmpty())
         }
 
@@ -882,7 +915,14 @@ data class RuntimeBackingSpec(
                     // NAMED distinctly (RuntimeBackingKind.SUSPEND_FORWARD) so a suspend-specific mismatch is
                     // diagnosed as such, even though the body-emission shape this block would produce is
                     // otherwise identical (51-03's own measurement).
-                    assume(def.defaultForward == null && def.operatorAlias == null && !def.isSuspend)
+                    // A synthesized value-class construction entry (def.isValueClassConstructor) is excluded
+                    // for the exact same reason -- its real host method is `box-impl` on the ROOT class, a
+                    // different name and owner than an ordinary same-named companion forwarder would target,
+                    // which would always fail its own verify() check and print confusing skip noise.
+                    assume(
+                        def.defaultForward == null && def.operatorAlias == null && !def.isSuspend &&
+                            !def.isValueClassConstructor,
+                    )
                     val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
                     assume(host.isNotEmpty())
                     // Kotlin context parameters erase to ORDINARY LEADING JVM method parameters -- measured by
@@ -1328,6 +1368,7 @@ data class RuntimeBackingSpec(
                 RuntimeBackingKind.OPERATOR_ALIAS -> KIND_OPERATOR_ALIAS
                 RuntimeBackingKind.CTOR_DEFAULT_FORWARD -> KIND_CTOR_DEFAULT_FORWARD
                 RuntimeBackingKind.SUSPEND_FORWARD -> KIND_SUSPEND_FORWARD
+                RuntimeBackingKind.VALUE_CLASS -> KIND_VALUE_CLASS
             }
             lines += "root ${spec.rootInternalName}"
             lines += "module ${spec.moduleInternalName}"
@@ -1501,6 +1542,7 @@ data class RuntimeBackingSpec(
                             KIND_OPERATOR_ALIAS -> RuntimeBackingKind.OPERATOR_ALIAS
                             KIND_CTOR_DEFAULT_FORWARD -> RuntimeBackingKind.CTOR_DEFAULT_FORWARD
                             KIND_SUSPEND_FORWARD -> RuntimeBackingKind.SUSPEND_FORWARD
+                            KIND_VALUE_CLASS -> RuntimeBackingKind.VALUE_CLASS
                             else -> throw IllegalArgumentException("unknown kind '$value' in line '$line'")
                         }
                     }
