@@ -257,6 +257,18 @@ object Scala3TypeMapping {
     }
 
     /**
+     * True when [ref]'s own underlying is ITSELF a value class (a genuinely nested chain, not merely the
+     * table-stakes single level [tableStakesValueClassUnderlying] already erases) AND some level of that
+     * chain -- [ref] itself or any intermediate -- implements an interface. Mirrors
+     * [tableStakesValueClassUnderlying]'s own per-level [KTypeRef.valueClassHasExtraSupertype] check so a
+     * shape that mechanism refuses at a direct position stays refused everywhere else too.
+     */
+    private fun nestedValueClassChainHasInterfaceLevel(ref: KTypeRef): Boolean =
+        ref.valueClassUnderlying?.isValueClass == true &&
+            generateSequence(ref) { it.valueClassUnderlying?.takeIf { u -> u.isValueClass } }
+                .any { it.valueClassHasExtraSupertype }
+
+    /**
      * The [UnsupportedConstruct] category [ref] (or one of its type arguments) would be refused under, or
      * null when it is representable. Pairs with [unrepresentableReason]: callers refuse a reference
      * through `unrepresentableReason(ref)?.let { refuse(unrepresentableConstruct(ref)!!, ..., it) }`.
@@ -266,27 +278,42 @@ object Scala3TypeMapping {
         // any other value class, but with an explicit named diagnostic (see unrepresentableReason).
         // Checked by dotted name so it is caught even if a given IR read did not flag `isValueClass` on
         // the stdlib type.
-        ref.dottedName == "kotlin.Result" -> UnsupportedConstruct.VALUE_CLASS
+        ref.dottedName == "kotlin.Result" -> {
+            UnsupportedConstruct.VALUE_CLASS
+        }
 
-        // A @JvmInline value class -- see KTypeRef.isValueClass's own KDoc for the measured ABI reasons
-        // (private/synthetic real constructor, kotlinc's own undocumented parameter-position name
-        // mangling) this is refused rather than silently mapped as an ordinary class.
-        ref.isValueClass -> UnsupportedConstruct.VALUE_CLASS
+        // A @JvmInline value class now derives as a real Scala3ClassDef (KotlinToScala3Mapper.mapClassDef)
+        // and every reference to it -- generic argument, nullable, Any, interface-implementing -- falls
+        // through to ordinary mapping. Only two residuals stay refused here: the class itself declaring
+        // its own type parameter(s) (no derivable box/unbox ABI yet), or a NESTED value-class chain with
+        // an interface-implementing level (the one shape the direct-position erase mechanism already
+        // refuses; this keeps that boundary unchanged rather than silently letting it through).
+        ref.isValueClass && (ref.typeArguments.isNotEmpty() || nestedValueClassChainHasInterfaceLevel(ref)) -> {
+            UnsupportedConstruct.VALUE_CLASS
+        }
 
         // Higher-kinded: an applied type-parameter reference such as `F<A>`. Ordinary applied types
         // (`Box<String>`) ARE representable and fall through to the argument-recursion case below.
-        ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> UnsupportedConstruct.HIGHER_KINDED_TYPE
+        ref.isTypeParameterRef && ref.typeArguments.isNotEmpty() -> {
+            UnsupportedConstruct.HIGHER_KINDED_TYPE
+        }
 
         // kotlin.Array<T> must carry exactly one type argument to map to scala.Array[T] -- see toScala3's
         // GENERIC_ARRAY branch, which requires this arity to call typeArguments.single() safely.
-        ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 -> UnsupportedConstruct.APPLIED_GENERIC_TYPE
+        ref.dottedName == GENERIC_ARRAY && ref.typeArguments.size != 1 -> {
+            UnsupportedConstruct.APPLIED_GENERIC_TYPE
+        }
 
         // An ORDINARY dotted nested-class reference (`Either.Left`) is representable via ownerQualified;
         // only a dot chain with a non-identifier segment stays refused.
-        ref.simpleName.contains('.') && !isPlainDotChain(ref.simpleName) -> UnsupportedConstruct.NESTED_TYPE_REFERENCE
+        ref.simpleName.contains('.') && !isPlainDotChain(ref.simpleName) -> {
+            UnsupportedConstruct.NESTED_TYPE_REFERENCE
+        }
 
         // A type argument is itself a type reference and is subject to every rule above.
-        else -> ref.typeArguments.firstNotNullOfOrNull { unrepresentableConstruct(it) }
+        else -> {
+            ref.typeArguments.firstNotNullOfOrNull { unrepresentableConstruct(it) }
+        }
     }
 
     /**
@@ -314,15 +341,17 @@ object Scala3TypeMapping {
                 "parameter-position name mangling) is not representable"
         }
 
-        // A @JvmInline value class's real compiled ABI (private/synthetic <init>, a static
-        // constructor-impl factory, kotlinc's own undocumented parameter-position name mangling) is
-        // fundamentally incompatible with ordinary-class mapping -- measured directly: a Kettle-emitted
-        // value class TYPECHECKED fine from a real Scala 3 consumer and THREW InvocationTargetException at
-        // runtime the moment a value-class-typed function was actually called. See KTypeRef.isValueClass's
-        // own KDoc.
-        ref.isValueClass -> {
-            "${ref.dottedName} is a @JvmInline value class; its real compiled ABI " +
-                "(a private/synthetic constructor, parameter-position name mangling) is not representable"
+        // See unrepresentableConstruct's own KDoc: a value class now derives as a real Scala3ClassDef and
+        // most references are representable. Only a generic value class or a nested chain with an
+        // interface-implementing level stays refused here.
+        ref.isValueClass && ref.typeArguments.isNotEmpty() -> {
+            "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
+                "box/unbox ABI is not yet representable"
+        }
+
+        ref.isValueClass && nestedValueClassChainHasInterfaceLevel(ref) -> {
+            "${ref.dottedName} is a @JvmInline value class nested inside another, with an interface-" +
+                "implementing level in that chain; not yet representable"
         }
 
         // Higher-kinded: an APPLIED TYPE-PARAMETER reference such as `F<A>`. Scala3TreePickler's
@@ -350,24 +379,6 @@ object Scala3TypeMapping {
     }
 
     /**
-     * The primitive/`String` underlying types a `@JvmInline value class` is allowed to erase to at a direct
-     * non-nullable parameter/return position — the same set as [BUILTINS]'s primitive + `String` rows.
-     * Every other underlying (a collection, another class, a nested value class) keeps the whole value
-     * class refused by the unchanged [unrepresentableReason] chain.
-     */
-    private val VALUE_CLASS_UNDERLYING_ALLOWLIST: Set<String> = setOf(
-        "kotlin.Int",
-        "kotlin.Long",
-        "kotlin.Short",
-        "kotlin.Byte",
-        "kotlin.Boolean",
-        "kotlin.Char",
-        "kotlin.Float",
-        "kotlin.Double",
-        "kotlin.String",
-    )
-
-    /**
      * The four Kotlin stdlib unsigned primitives are themselves `@JvmInline value class`es that ALSO
      * implement `Comparable<T>` (`kotlin.UInt : Comparable<UInt>` etc.). The `iface-impl guard` below
      * would otherwise refuse them. They are explicitly sanctioned: erasing `UInt`/`ULong`/`UByte`/`UShort`
@@ -385,8 +396,20 @@ object Scala3TypeMapping {
     /**
      * The mapped root [Scala3TypeRef] when [ref] is a table-stakes `@JvmInline value class` usable at a
      * DIRECT non-nullable parameter/return position, else null — in which case the caller falls through to
-     * the ordinary [unrepresentableReason] path, which still refuses every non-table-stakes value-class
-     * shape (generic position, nullable, `Any` position, non-primitive root underlying).
+     * the ordinary [unrepresentableReason] path (representable via class derivation, or still refused).
+     *
+     * MEASURED (real kotlinc): `constructor-impl` is IDENTITY for a reference-typed underlying regardless
+     * of WHICH reference type it is -- a hand-built `value class Names(val all: List<String>)` compiles
+     * `fun first(n: Names): String` to a mangled host taking the raw `List<String>` directly, exactly like
+     * a `String`-underlying value class. A DIRECT non-nullable position therefore erases whenever the
+     * underlying itself is representable, not only when it is one of the eight JVM primitives or `String`.
+     *
+     * MEASURED (real kotlinc, single-level interface-implementing): a hand-built
+     * `value class Ordinal(val v: Int) : Comparable<Ordinal>` used at a direct position (`fun
+     * bump(o: Ordinal): Int`) STILL compiles to a mangled host taking the raw `Int` -- interface
+     * implementation does not change the direct-position erasure rule for a SINGLE-level value class. Only
+     * a NESTED chain with an interface-implementing level stays refused here, matching
+     * [nestedValueClassChainHasInterfaceLevel]'s own unchanged boundary.
      *
      * [ref] may itself be nested inside another value class any number of levels deep -- the walk follows
      * the chain down to the first non-value-class underlying and erases to THAT.
@@ -396,23 +419,29 @@ object Scala3TypeMapping {
      * `Box<Meters>` / `Meters?` / a `Meters` extension receiver all stay refused by construction.
      */
     fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? = nullable {
-        assume(ref.isValueClass && !ref.isNullable)
+        // kotlin.Result stays refused unconditionally (see unrepresentableReason's own KDoc) -- its
+        // underlying (Any?) would otherwise pass the general representability check below and erase
+        // silently, bypassing its dedicated, explicitly-named diagnostic.
+        assume(ref.isValueClass && !ref.isNullable && ref.dottedName != "kotlin.Result")
 
         // Walk the nested value-class chain (ref -> its underlying -> ITS underlying -> ...) down to the
-        // last value class in the chain -- its own underlying is the root primitive/String. A value class
-        // that implements an interface (`Ordinal : Comparable<Ordinal>`) is kept refused AT EVERY LEVEL --
-        // kotlinc boxes it whenever it is used AS the interface, which erase-everywhere cannot represent
-        // (even though a direct-position `bump(o: Ordinal)` would still functionally erase). The four
-        // stdlib unsigned primitives are exempt -- see SANCTIONED_UNSIGNED_PRIMITIVES.
-        val chain = generateSequence(ref) { it.valueClassUnderlying?.takeIf { u -> u.isValueClass } }
-        chain.forEach { level ->
-            assume(!level.valueClassHasExtraSupertype || level.dottedName in SANCTIONED_UNSIGNED_PRIMITIVES)
+        // last value class in the chain -- its own underlying is the root. Only a NESTED chain (length > 1)
+        // with an interface-implementing level anywhere in it stays refused -- kotlinc boxes an intermediate
+        // level whenever it is used AS the interface, which erase-everywhere cannot represent. A SINGLE
+        // level (chain length 1) erases regardless of interface implementation -- see this function's own
+        // KDoc for the measured `Ordinal` proof. The four stdlib unsigned primitives are exempt from the
+        // nested check too -- see SANCTIONED_UNSIGNED_PRIMITIVES.
+        val chain = generateSequence(ref) { it.valueClassUnderlying?.takeIf { u -> u.isValueClass } }.toList()
+        if (chain.size > 1) {
+            chain.forEach { level ->
+                assume(!level.valueClassHasExtraSupertype || level.dottedName in SANCTIONED_UNSIGNED_PRIMITIVES)
+            }
         }
         val underlying = chain.last().valueClassUnderlying.nn()
         assume(!underlying.isValueClass)
-        assume(underlying.dottedName in VALUE_CLASS_UNDERLYING_ALLOWLIST)
+        assume(unrepresentableReason(underlying) == null)
 
-        underlying.toScala3() // reuses BUILTINS; underlying is a proven-representable primitive/String
+        underlying.toScala3() // reuses toScala3; underlying is a proven-representable type
     }
 
     /**

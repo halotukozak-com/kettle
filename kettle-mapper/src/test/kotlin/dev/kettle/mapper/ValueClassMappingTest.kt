@@ -2,9 +2,12 @@ package dev.kettle.mapper
 
 import dev.kettle.mapper.Scala3TypeMapping.toScala3
 import dev.kettle.mapper.map
+import dev.kettle.model.intermediate.KClassDecl
+import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.scala3.Scala3TypeRef
@@ -116,7 +119,7 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `a value class at a generic position stays refused`() {
+    fun `a value class at a generic position is now representable, once it derives as a real class`() {
         val result = mapTopLevel(
             KFunctionDecl(
                 "inList",
@@ -126,18 +129,18 @@ class ValueClassMappingTest {
                 ),
             ),
         )
-        assertTrue(result.diagnostics.any { it.contains("inList") }, "inList must be refused: ${result.diagnostics}")
+        assertTrue(result.diagnostics.none { it.contains("inList") }, "inList must not be refused: ${result.diagnostics}")
         assertTrue(
             result.units
                 .single()
                 .unit.objectDef!!
                 .methods
-                .none { it.name == "inList" },
+                .any { it.name == "inList" },
         )
     }
 
     @Test
-    fun `a nullable value class stays refused`() {
+    fun `a nullable value class is now representable, once it derives as a real class`() {
         val result = mapTopLevel(
             KFunctionDecl(
                 "boxNullable",
@@ -146,10 +149,8 @@ class ValueClassMappingTest {
             ),
         )
         assertTrue(
-            result.diagnostics.any {
-                it.contains("boxNullable")
-            },
-            "boxNullable must be refused: ${result.diagnostics}",
+            result.diagnostics.none { it.contains("boxNullable") },
+            "boxNullable must not be refused: ${result.diagnostics}",
         )
     }
 
@@ -239,5 +240,87 @@ class ValueClassMappingTest {
             result.diagnostics.any { it.contains("scaled") && it.contains("FUTURE-05") },
             "a value-class fun with a default param must be refused with a FUTURE-05 diagnostic: ${result.diagnostics}",
         )
+    }
+
+    // Class-level derivation: a KClassDecl with isValueClass=true now derives as a real Scala3ClassDef
+    // instead of hitting the blanket class-level refuse.
+
+    private fun mapModuleWithClass(vararg classes: KClassDecl) =
+        KModule(listOf(KFileDecl(PKG, "VC.kt", classes = classes.toList()))).map()
+
+    @Test
+    fun `an interface-implementing value class derives -- compareTo ships, plus is refused per-member`() {
+        val metersSelfRef = metersRef.copy(valueClassHasExtraSupertype = true)
+        val meters = KClassDecl(
+            packageName = PKG,
+            simpleName = "Meters",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            superInterfaces = listOf(KTypeRef("kotlin", "Comparable", typeArguments = listOf(metersSelfRef))),
+            primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
+            functions = listOf(
+                KFunctionDecl(
+                    "compareTo",
+                    KTypeRef("kotlin", "Int"),
+                    valueParameters = listOf(KValueParam("other", metersSelfRef)),
+                    hasDispatchableTwin = true,
+                ),
+                KFunctionDecl(
+                    "plus",
+                    metersSelfRef,
+                    valueParameters = listOf(KValueParam("other", metersSelfRef)),
+                    hasDispatchableTwin = false,
+                ),
+            ),
+        )
+        val result = mapModuleWithClass(meters)
+        assertTrue(
+            result.diagnostics.any { it.contains("plus") && it.contains("VALCLASS-07") },
+            "plus must be refused per-member with VALCLASS-07: ${result.diagnostics}",
+        )
+        assertTrue(
+            result.diagnostics.none { it.contains("Meters") && it.contains("FUTURE-05") },
+            "Meters itself must NOT be class-level refused: ${result.diagnostics}",
+        )
+        val classDef = result.units.single().unit.classDef!!
+        assertTrue(classDef.isAbstract, "a derived value class must be abstract -- no public constructor")
+        assertTrue(classDef.methods.any { it.name == "compareTo" }, "compareTo must still be emitted")
+        assertTrue(classDef.methods.none { it.name == "plus" }, "plus must not be emitted")
+        assertEquals(1, classDef.traitParents.size)
+        assertEquals("Comparable", classDef.traitParents.single().simpleName)
+    }
+
+    @Test
+    fun `a plain wrapper value class with no interface derives with zero own-member refusals`() {
+        val userId = KClassDecl(
+            packageName = PKG,
+            simpleName = "UserId",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorParams = listOf(KValueParam("value", KTypeRef("kotlin", "String"))),
+        )
+        val result = mapModuleWithClass(userId)
+        assertTrue(result.diagnostics.isEmpty(), "UserId must derive with zero diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        assertTrue(classDef.isAbstract)
+        assertTrue(classDef.methods.isEmpty())
+    }
+
+    @Test
+    fun `a value class declaring its own type parameter is refused at the class level`() {
+        val box = KClassDecl(
+            packageName = PKG,
+            simpleName = "Box",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            typeParameters = listOf(KTypeParam("T")),
+            primaryConstructorParams = listOf(KValueParam("v", KTypeRef.typeParameter("T"))),
+        )
+        val result = mapModuleWithClass(box)
+        assertTrue(
+            result.diagnostics.any { it.contains("Box") && it.contains("FUTURE-05") },
+            "a generic value class must be refused at the class level: ${result.diagnostics}",
+        )
+        assertTrue(result.units.isEmpty(), "Box must not be emitted at all")
     }
 }
