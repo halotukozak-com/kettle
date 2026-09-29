@@ -28,6 +28,13 @@ import kotlin.metadata.visibility
  * supported; `isOuterGeneric` is a located skip (the frozen mapper refuses it, same as the IR path). */
 private const val OUTER_BASE_NAME = "outer"
 
+/** Kotlin's 8 JVM-primitive-backed builtins, in metadata's slash-joined `ClassName` form -- the same set
+ *  `IrModuleExtractor`'s sibling detection and `Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES` key on. */
+private val PRIMITIVE_BACKED_CLASS_NAMES: Set<ClassName> = setOf(
+    "kotlin/Int", "kotlin/Long", "kotlin/Short", "kotlin/Byte",
+    "kotlin/Boolean", "kotlin/Char", "kotlin/Float", "kotlin/Double",
+)
+
 /**
  * `KmClass` -> `KClassDecl`, mirroring `IrModuleExtractor.extractClass` structurally, with the metadata
  * source substituted per field: out-of-scope guard first (`ANNOTATION_CLASS`/`ENUM_ENTRY`/`isValue`), the
@@ -149,6 +156,22 @@ class MetadataClassExtractor(
                     name != null && name != KOTLIN_ANY_CLASS_NAME
                 }
                 val superInterfaces = candidates.filter { !it.isAny && it.isInterface }.map { it.type.toKotlin() }
+                // Mirrors IrModuleExtractor.overridesBareGenericSupertypeReturn via classpath-resolved KmClass
+                // signature matching instead of IR's overriddenSymbols: for each implemented interface actually
+                // resolvable off the classpath (index.kmClassOf -- the SAME machinery isOuterGeneric already
+                // uses, spanning the full transitive classpath, not just this module), find its own declared
+                // members whose RETURN type is a bare reference to ITS OWN type parameter, bound here to a
+                // primitive. A non-Kotlin-authored or genuinely unresolvable interface (kmClassOf == null)
+                // yields no signal for that interface -- not a refusal, since the ordinary unconditional
+                // primitive-erasure path already produces a representable (if unfixed) result.
+                val primitiveBoundOverridePositions = candidates
+                    .filter { !it.isAny && it.isInterface }
+                    .flatMap { candidate ->
+                        val name = (candidate.type.classifier as? KmClassifier.Class)?.name
+                        val interfaceKm = name?.let { index.kmClassOf(it.toAsmInternalName()) }
+                        if (interfaceKm == null) emptySet() else interfaceKm.primitiveBoundOverridePositions(candidate.type)
+                    }
+                    .toSet()
                 val classCandidates = candidates.filter { !it.isAny && !it.isInterface }
                 require(classCandidates.size <= 1) {
                     "${kmClass.name}: a Kotlin class has at most one superclass, got ${
@@ -257,6 +280,14 @@ class MetadataClassExtractor(
                     superInterfaces = superInterfaces,
                     functions = kmClass.functions.mapNotNull { fn ->
                         members.extractFunction(fn, classInternalName, owner = ownerFacts)
+                    }.map { decl ->
+                        if ((decl.name to decl.valueParameters.size) in primitiveBoundOverridePositions) {
+                            decl.copy(
+                                returnType = decl.returnType.copy(overridesPrimitiveGenericSupertypeMember = true),
+                            )
+                        } else {
+                            decl
+                        }
                     },
                     properties = kmClass.properties.mapNotNull { property ->
                         members.extractProperty(property, classInternalName, owner = ownerFacts)
@@ -295,6 +326,32 @@ class MetadataClassExtractor(
         val isTopLevel = resolved?.classFile?.node?.let { AsmClassFacts.nestingOf(it) == null } ?: true
         val type = KmType().apply { classifier = KmClassifier.Class(this@toKSealedSubclass) }.toKotlin()
         return KSealedSubclass(type = type, isObject = isObject, isTopLevel = isTopLevel)
+    }
+
+    /**
+     * Member (name, value-parameter arity) signatures of [this@primitiveBoundOverridePositions] (an
+     * interface's own resolved `KmClass`) whose own declared RETURN type is a bare reference to one of
+     * ITS OWN type parameters, concretely bound here -- via [appliedType]'s own type arguments, matched
+     * positionally against this interface's own `typeParameters` -- to a primitive-backed builtin.
+     * `IrModuleExtractor`'s sibling detection reads `overriddenSymbols` directly; metadata carries no such
+     * link, so this reconstructs the same fact from the resolved interface's own declared signature.
+     *
+     * `internal`, not `private` -- exposed so the signature-matching logic itself can be proven directly
+     * against hand-built `KmClass`/`KmType` inputs, independent of a real classfile round-trip.
+     */
+    internal fun KmClass.primitiveBoundOverridePositions(appliedType: KmType): Set<Pair<String, Int>> {
+        val primitiveBoundParamIds = typeParameters.withIndex().mapNotNull { (index, typeParam) ->
+            val argName = (appliedType.arguments.getOrNull(index)?.type?.classifier as? KmClassifier.Class)?.name
+            typeParam.id.takeIf { argName != null && argName in PRIMITIVE_BACKED_CLASS_NAMES }
+        }.toSet()
+        return functions.mapNotNull { fn ->
+            val classifier = fn.returnType.classifier
+            if (classifier is KmClassifier.TypeParameter && classifier.id in primitiveBoundParamIds) {
+                fn.name to fn.valueParameters.size
+            } else {
+                null
+            }
+        }.toSet()
     }
 
     private fun outerParamName(takenNames: List<String>): String =
