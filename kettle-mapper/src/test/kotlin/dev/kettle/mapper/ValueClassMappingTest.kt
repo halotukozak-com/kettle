@@ -153,6 +153,51 @@ class ValueClassMappingTest {
         )
     }
 
+    private val innerRef =
+        KTypeRef(PKG, "Inner", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Int"))
+    private val outerRef =
+        KTypeRef(PKG, "Outer", isValueClass = true, valueClassUnderlying = innerRef)
+    private val outer2Ref =
+        KTypeRef(PKG, "Outer2", isValueClass = true, valueClassUnderlying = outerRef)
+
+    // RED baseline (Task 1): a nested value class at a direct position is refused with FUTURE-05 today.
+    // Task 2 flips these two assertions to GREEN once tableStakesValueClassUnderlying walks the chain.
+    @Test
+    fun `a two-level nested value class at a direct position is refused today`() {
+        val result = mapTopLevel(
+            KFunctionDecl("wrap", outerRef, valueParameters = listOf(KValueParam("x", outerRef))),
+        )
+        assertTrue(
+            result.diagnostics.any { it.contains("wrap") && it.contains("FUTURE-05") },
+            "wrap must be refused today (nested value class): ${result.diagnostics}",
+        )
+        assertTrue(
+            result.units
+                .single()
+                .unit.objectDef!!
+                .methods
+                .none { it.name == "wrap" },
+        )
+    }
+
+    @Test
+    fun `a three-level nested value class at a direct position is refused today`() {
+        val result = mapTopLevel(
+            KFunctionDecl("wrap2", outer2Ref, valueParameters = listOf(KValueParam("x", outer2Ref))),
+        )
+        assertTrue(
+            result.diagnostics.any { it.contains("wrap2") && it.contains("FUTURE-05") },
+            "wrap2 must be refused today (nested value class): ${result.diagnostics}",
+        )
+        assertTrue(
+            result.units
+                .single()
+                .unit.objectDef!!
+                .methods
+                .none { it.name == "wrap2" },
+        )
+    }
+
     @Test
     fun `a value-class function with a default parameter is a documented refused gap`() {
         val result = mapTopLevel(
