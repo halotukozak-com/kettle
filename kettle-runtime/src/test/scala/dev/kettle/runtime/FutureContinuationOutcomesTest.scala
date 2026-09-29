@@ -73,6 +73,28 @@ class FutureContinuationOutcomesTest:
     assertNotSame(Thread.currentThread(), resumer.get())
 
   @Test
+  def `synchronous crash under a Result-declared return type still fails the future`(): Unit =
+    val future = Future.fromSuspend[kotlin.Result[Integer]] { c ?=>
+      SuspendFixtureKt.resultCrashSync(c).asInstanceOf[kotlin.Result[Integer] | CoroutineSuspended]
+    }
+    assertTrue(future.isCompleted)
+    val thrown = assertThrows(classOf[IllegalStateException], () => await(future))
+    assertEquals("sync result crash", thrown.getMessage)
+
+  @Test
+  def `suspension then crash on another thread under a Result-declared return type still fails the future`(): Unit =
+    val gate = new CountDownLatch(1)
+    val resumer = new AtomicReference[Thread]()
+    val future = Future.fromSuspend[kotlin.Result[Integer]] { c ?=>
+      SuspendFixtureKt.resultCrashAsync(gate, resumer, c).asInstanceOf[kotlin.Result[Integer] | CoroutineSuspended]
+    }
+    assertFalse(future.isCompleted)
+    gate.countDown()
+    val thrown = assertThrows(classOf[RuntimeException], () => await(future))
+    assertEquals("async result crash", thrown.getMessage)
+    assertNotSame(Thread.currentThread(), resumer.get())
+
+  @Test
   def `synchronous Unit success resumes with Scala's unit singleton, not kotlin Unit`(): Unit =
     val future = Future.fromSuspend[kotlin.Unit] { c ?=>
       SuspendFixtureKt.syncUnit(c).asInstanceOf[kotlin.Unit | CoroutineSuspended]
