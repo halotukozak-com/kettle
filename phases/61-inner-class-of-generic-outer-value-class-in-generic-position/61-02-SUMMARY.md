@@ -149,6 +149,13 @@ None — no Rule 1-3 auto-fixes were needed; both tasks executed as specified.
 - **Verification:** `git show ef921842:kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassIrProbeTest.kt | diff - <working-tree-file>` — empty diff. Same for the evidence file. `git show --stat ef921842` confirms zero `src/main` files in the combined commit (only the two test/evidence files this plan owns plus 61-03's own two evidence/test files — no overlap, matching the plan-checker's pre-execution zero-overlap confirmation).
 - **Committed in:** `ef921842` (shared with 61-03).
 
+- **A second, identical-shaped race** happened at the SUMMARY-commit step: this plan staged only its own
+  `61-02-SUMMARY.md`, but 61-03's own closing commit (`f1713775`, "docs(61-03): close A10 ground-truth
+  spike plan with SUMMARY") landed in the shared index moments later and swept this file in alongside
+  61-03's own `61-03-SUMMARY.md` — 61-03's own commit message explicitly discloses this from its side too.
+  Verified byte-identical via `git show f1713775:.../61-02-SUMMARY.md | diff - <working-tree-file>` —
+  empty diff. Disclosed here rather than reverted, same rationale as above.
+
 ### Disclosed, not auto-fixed: transient Gradle EOFException from concurrent parallel builds
 
 - **Found during:** Verification re-runs of `./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.InnerClassIrProbeTest"`.
