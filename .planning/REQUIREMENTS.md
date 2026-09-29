@@ -38,14 +38,21 @@ other item — confirmed by explicit user decision 2026-09-27.
   erasure tables pinned to kotlinc javap; residual: a Scala-side call or construction whose interface order
   differs from dotc's lexicographic erasedGlb choice still fails to link, a structural dotc/kotlinc
   divergence disclosed there as a named residual)
-- [ ] **BOUNDS-02**: F-bounded type parameters (`class Sorter<T : Comparable<T>>`, `fun <T : Comparable<T>>
-  f()`) work correctly end-to-end, both class-level (a genuine dotc `[E046]` cyclic-reference error needing
-  a `TYPEREFsymbol`+prefix writer this pickler doesn't have) and method-level (the same erasure residual as
-  BOUNDS-01) — the method-level half is confirmed table-stakes, triggered by kotlin-stdlib's own `fun <T :
-  Comparable<T>> Iterable<T>.sorted(): List<T>`. — Method-level half measured 2026-09-28 in
-  `59-GATE-EVIDENCE.md`: real stdlib `sorted`/`maxOf`/`minOf` bytecode executes correctly through Kettle's
-  F-bounded wrapper path, but kotlin-stdlib's own top-level symbols remain structurally unreachable from
-  Scala (inheriting facade + package-private part, a scope decision, not a bug); class-level half is Phase 60
+- [ ] **BOUNDS-02** (Class-level half closed, see below): F-bounded type parameters (`class Sorter<T :
+  Comparable<T>>`, `fun <T : Comparable<T>> f()`) work correctly end-to-end, both class-level (a genuine
+  dotc `[E046]` cyclic-reference error needing a `TYPEREFsymbol`+prefix writer this pickler doesn't have)
+  and method-level (the same erasure residual as BOUNDS-01) — the method-level half is confirmed
+  table-stakes, triggered by kotlin-stdlib's own `fun <T : Comparable<T>> Iterable<T>.sorted(): List<T>`. —
+  Class-level half closed 2026-09-29 via `60-GATE-EVIDENCE.md`: a `TYPEREFsymbol`+prefix writer on the
+  existing Picked/Patch machinery closes
+  dotc's `[E046]` cyclic-reference crash for both the argument-position (`Sorter`) and CRTP head-position
+  (`Builder`) self-reference shapes, proven end-to-end through the real compiler-plugin path on both Scala
+  legs with zero golden-byte movement; residual: class-level bounds that are one of several bounds or that
+  name a sibling type parameter stay refused (no measured TASTY form). Still Pending: the method-level
+  half's own stdlib direct-reach decision (real stdlib `sorted`/`maxOf`/`minOf` bytecode executes correctly
+  through Kettle's F-bounded wrapper path, measured 2026-09-28 in `59-GATE-EVIDENCE.md`, but kotlin-stdlib's
+  own top-level symbols remain structurally unreachable from Scala — an open user decision, not yet made,
+  see `STATE.md` Blockers)
 
 ### Value-Class & Numeric Semantics
 
@@ -207,7 +214,10 @@ every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-09-28 after Phase 59 closed — BOUNDS-01 Validated, BOUNDS-02 method-level half measured
+*Last updated: 2026-09-29 after Phase 60 closed — BOUNDS-02 class-level half closed via
+`60-GATE-EVIDENCE.md` (SC1-SC4 all PASS), stays `[ ]`/Pending overall (method-level stdlib direct-reach
+decision still open), Phase 61 next.*
+*Previously: 2026-09-28 after Phase 59 closed — BOUNDS-01 Validated, BOUNDS-02 method-level half measured
 PARTIAL via `59-GATE-EVIDENCE.md` (10/22), Phase 60 next.*
 *Previously: 2026-09-28 after Phase 58 closed — DEFARG-04 (SC1 PASS), EXTRACT-07 (SC2 PASS), FIDELITY-15
 (SC3 PASS) and DOCTOR-01 (SC4 PASS) all Validated via `58-GATE-EVIDENCE.md` (9/22), Phase 59 next.*
