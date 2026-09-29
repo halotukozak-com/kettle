@@ -119,6 +119,33 @@ class ValueClassAcceptanceTest {
             fun resultOf(): Result<Int> = Result.success(1)
             fun sanityR(x: Int): Int = x
             """
+
+        //language=kotlin
+        const val NESTED_VC_FIXTURE = """
+            package kettle.sample
+
+            @JvmInline value class Inner(val v: Int)
+            @JvmInline value class Outer(val i: Inner)
+            @JvmInline value class Outer2(val o: Outer)
+
+            fun wrap(x: Outer): Outer = Outer(Inner(x.i.v + 1))
+            fun unwrap(o: Outer): Int = o.i.v
+            fun wrap2(x: Outer2): Outer2 = Outer2(Outer(Inner(x.o.i.v + 1)))
+            fun unwrap2(o: Outer2): Int = o.o.i.v
+            """
+
+        //language=kotlin
+        const val NESTED_VC_IFACE_INTERMEDIATE_FIXTURE = """
+            package kettle.sample
+
+            @JvmInline value class Inner(val v: Int) : Comparable<Inner> {
+                override fun compareTo(other: Inner): Int = v - other.v
+            }
+            @JvmInline value class Outer(val i: Inner)
+
+            fun wrapIface(x: Outer): Int = x.i.v
+            fun sanityIface(x: Int): Int = x
+            """
     }
 
     @Test
@@ -317,6 +344,54 @@ class ValueClassAcceptanceTest {
         assertEquals(6, result)
     }
 
+    @Test
+    fun `a value class nested inside another value class erases to its root Int at a direct position`(
+        @TempDir tmp: Path,
+    ) {
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NESTED_VC_FIXTURE.trimIndent())
+        assertTrue(
+            out.kettleWarnings.isEmpty(),
+            "no declaration in NESTED_VC_FIXTURE should be refused; got:\n${out.kettleWarnings}",
+        )
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "the nested value-class forwarder must resolve kotlinc's real mangled method, not skip; got:\n" +
+                out.attribution.runtimeBacking.skipped,
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vc62nested
+
+                    object Consumer:
+                      def runTwoLevel: Int = kettle.sample.unwrap(kettle.sample.wrap(5))
+                      def runThreeLevel: Int = kettle.sample.unwrap2(kettle.sample.wrap2(5))
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "the erased Int round-trip must compile under -Werror:\n" + compiled.output)
+
+        val twoLevel = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vc62nested.Consumer",
+            "runTwoLevel",
+        )
+        assertEquals(6, twoLevel)
+
+        val threeLevel = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vc62nested.Consumer",
+            "runThreeLevel",
+        )
+        assertEquals(6, threeLevel)
+    }
+
     // ------------------------------------------------------------------------------------------------------
     // The still-refused deep-cut sub-cases, each proven with a REAL fixture reaching a REAL function --
     // located FUTURE-05 diagnostic AND genuine absence from emitted TASTY.
@@ -386,6 +461,20 @@ class ValueClassAcceptanceTest {
         // `bumpOrdinal(o: Ordinal)` would STILL functionally erase to `(I)I`; it is refused as a deliberate
         // scope decision.)
         assertRefusedAndAbsentFromTasty(tmp, IFACE_VC_FIXTURE, "bumpOrdinal", "kettle.consumer.vc17ordinal")
+    }
+
+    @Test
+    fun `a nested value class with an interface-implementing intermediate level stays refused`(
+        @TempDir tmp: Path,
+    ) {
+        // `Outer(val i: Inner)` where `Inner : Comparable<Inner>` -- the intermediate level's own iface-impl
+        // guard must still fire even though it is reached through an OUTER value class, not directly.
+        assertRefusedAndAbsentFromTasty(
+            tmp,
+            NESTED_VC_IFACE_INTERMEDIATE_FIXTURE,
+            "wrapIface",
+            "kettle.consumer.vc62nestediface",
+        )
     }
 
     @Test

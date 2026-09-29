@@ -318,7 +318,7 @@ class Scala3TypeMappingTest {
     }
 
     @Test
-    fun `a value class whose underlying is itself a value class does not erase`() {
+    fun `a value class whose underlying is itself a value class walks the chain to the root Int`() {
         val nested = KTypeRef(
             "kettle.sample",
             "Outer",
@@ -329,6 +329,27 @@ class Scala3TypeMappingTest {
                 isValueClass = true,
                 valueClassUnderlying = KTypeRef("kotlin", "Int"),
             ),
+        )
+        assertEquals(
+            KTypeRef("kotlin", "Int").toScala3(),
+            Scala3TypeMapping.tableStakesValueClassUnderlying(nested),
+        )
+    }
+
+    @Test
+    fun `a nested value class with an interface-implementing intermediate level does not erase`() {
+        val comparableInner = KTypeRef(
+            "kettle.sample",
+            "Inner",
+            isValueClass = true,
+            valueClassUnderlying = KTypeRef("kotlin", "Int"),
+            valueClassHasExtraSupertype = true,
+        )
+        val nested = KTypeRef(
+            "kettle.sample",
+            "Outer",
+            isValueClass = true,
+            valueClassUnderlying = comparableInner,
         )
         assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(nested))
     }

@@ -383,11 +383,13 @@ object Scala3TypeMapping {
     )
 
     /**
-     * The mapped underlying [Scala3TypeRef] when [ref] is a table-stakes `@JvmInline value class` usable
-     * at a DIRECT non-nullable parameter/return position (single primitive/`String` field), else null —
-     * in which case the caller falls through to the ordinary [unrepresentableReason] path, which still
-     * refuses every non-table-stakes value-class shape (generic position, nullable, `Any` position,
-     * non-primitive underlying, nested value class).
+     * The mapped root [Scala3TypeRef] when [ref] is a table-stakes `@JvmInline value class` usable at a
+     * DIRECT non-nullable parameter/return position, else null — in which case the caller falls through to
+     * the ordinary [unrepresentableReason] path, which still refuses every non-table-stakes value-class
+     * shape (generic position, nullable, `Any` position, non-primitive root underlying).
+     *
+     * [ref] may itself be nested inside another value class any number of levels deep -- the walk follows
+     * the chain down to the first non-value-class underlying and erases to THAT.
      *
      * This is deliberately NOT a branch inside [toScala3]: the erase is position-scoped, applied only at
      * `KotlinToScala3Mapper.mapFunction`'s return-type and value-parameter sites, so `List<Meters>` /
@@ -395,15 +397,20 @@ object Scala3TypeMapping {
      */
     fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? = nullable {
         assume(ref.isValueClass && !ref.isNullable)
-        val underlying = ref.valueClassUnderlying.nn()
-        assume(!underlying.isValueClass) // nested value class -> refuse
-        assume(underlying.dottedName in VALUE_CLASS_UNDERLYING_ALLOWLIST)
-        // A value class that implements an interface (`Ordinal : Comparable<Ordinal>`) is kept refused --
+
+        // Walk the nested value-class chain (ref -> its underlying -> ITS underlying -> ...) down to the
+        // last value class in the chain -- its own underlying is the root primitive/String. A value class
+        // that implements an interface (`Ordinal : Comparable<Ordinal>`) is kept refused AT EVERY LEVEL --
         // kotlinc boxes it whenever it is used AS the interface, which erase-everywhere cannot represent
         // (even though a direct-position `bump(o: Ordinal)` would still functionally erase). The four
-        // stdlib unsigned primitives are exempt: they implement `Comparable` but erasing them is intended
-        // -- see SANCTIONED_UNSIGNED_PRIMITIVES.
-        assume(!ref.valueClassHasExtraSupertype || ref.dottedName in SANCTIONED_UNSIGNED_PRIMITIVES)
+        // stdlib unsigned primitives are exempt -- see SANCTIONED_UNSIGNED_PRIMITIVES.
+        val chain = generateSequence(ref) { it.valueClassUnderlying?.takeIf { u -> u.isValueClass } }
+        chain.forEach { level ->
+            assume(!level.valueClassHasExtraSupertype || level.dottedName in SANCTIONED_UNSIGNED_PRIMITIVES)
+        }
+        val underlying = chain.last().valueClassUnderlying.nn()
+        assume(!underlying.isValueClass)
+        assume(underlying.dottedName in VALUE_CLASS_UNDERLYING_ALLOWLIST)
 
         underlying.toScala3() // reuses BUILTINS; underlying is a proven-representable primitive/String
     }

@@ -160,41 +160,66 @@ class ValueClassMappingTest {
     private val outer2Ref =
         KTypeRef(PKG, "Outer2", isValueClass = true, valueClassUnderlying = outerRef)
 
-    // RED baseline (Task 1): a nested value class at a direct position is refused with FUTURE-05 today.
-    // Task 2 flips these two assertions to GREEN once tableStakesValueClassUnderlying walks the chain.
     @Test
-    fun `a two-level nested value class at a direct position is refused today`() {
+    fun `a two-level nested value class at a direct position round-trips through the underlying Int`() {
         val result = mapTopLevel(
             KFunctionDecl("wrap", outerRef, valueParameters = listOf(KValueParam("x", outerRef))),
         )
-        assertTrue(
-            result.diagnostics.any { it.contains("wrap") && it.contains("FUTURE-05") },
-            "wrap must be refused today (nested value class): ${result.diagnostics}",
-        )
-        assertTrue(
-            result.units
-                .single()
-                .unit.objectDef!!
-                .methods
-                .none { it.name == "wrap" },
-        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single { it.name == "wrap" }
+        val intRef = KTypeRef("kotlin", "Int").toScala3()
+        assertEquals(listOf(intRef), method.params.map { it.type })
+        assertEquals(intRef, method.returnType)
+        assertTrue(method.valueClassMangledHost, "wrap must flag valueClassMangledHost")
     }
 
     @Test
-    fun `a three-level nested value class at a direct position is refused today`() {
+    fun `a three-level nested value class at a direct position round-trips through the underlying Int`() {
         val result = mapTopLevel(
             KFunctionDecl("wrap2", outer2Ref, valueParameters = listOf(KValueParam("x", outer2Ref))),
         )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single { it.name == "wrap2" }
+        val intRef = KTypeRef("kotlin", "Int").toScala3()
+        assertEquals(listOf(intRef), method.params.map { it.type })
+        assertEquals(intRef, method.returnType)
+        assertTrue(method.valueClassMangledHost, "wrap2 must flag valueClassMangledHost")
+    }
+
+    @Test
+    fun `a nested value class with an interface-implementing intermediate level stays refused`() {
+        val comparableInnerRef = innerRef.copy(valueClassHasExtraSupertype = true)
+        val outerOverComparableInner = KTypeRef(
+            PKG,
+            "OuterOverComparableInner",
+            isValueClass = true,
+            valueClassUnderlying = comparableInnerRef,
+        )
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "wrapIface",
+                outerOverComparableInner,
+                valueParameters = listOf(KValueParam("x", outerOverComparableInner)),
+            ),
+        )
         assertTrue(
-            result.diagnostics.any { it.contains("wrap2") && it.contains("FUTURE-05") },
-            "wrap2 must be refused today (nested value class): ${result.diagnostics}",
+            result.diagnostics.any { it.contains("wrapIface") && it.contains("FUTURE-05") },
+            "wrapIface must be refused (interface-implementing intermediate level): ${result.diagnostics}",
         )
         assertTrue(
             result.units
                 .single()
                 .unit.objectDef!!
                 .methods
-                .none { it.name == "wrap2" },
+                .none { it.name == "wrapIface" },
         )
     }
 
