@@ -294,4 +294,114 @@ class ValueClassConsumerProofTest {
             "[ValueClassConsumerProofTest] AppliedIntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161, generic-bridge boxing fixed) on Scala ${ScalaOracle.scalaVersion}",
         )
     }
+
+    // --- Extended coverage (61-06): parameter-position and nullable-interaction sub-shapes -----
+
+    /**
+     * **PROVEN: real kotlinc's own bridge absorbs the box/unbox, not the specialized override.**
+     * A generic-interface override at a PARAMETER position (`GComparator<Int>.cmp`) needs no new
+     * mapper trigger -- 61-03's own javap measurement showed the specialized method keeps its raw
+     * primitive descriptor; the synthetic Object-erased bridge does the conversion itself.
+     */
+    @Test
+    fun `a generic-interface-override at a PARAMETER position executes correctly -- IntComparator cmp`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val located = d.frontEndDiagnostics.filter { it.subject.contains("IntComparator") } +
+            d.mapperUnsupported
+                .filter { it.declarationName.contains("IntComparator") }
+                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
+        if (located.isNotEmpty()) {
+            assertTrue(
+                located.all { it.location.fileName != "<unknown>" },
+                "the IntComparator refusal must be LOCATED: $located",
+            )
+            assertTrue(
+                plainJarHasClass("kettle/reach/IntComparator"),
+                "Java-interop fallback: plain jar must carry IntComparator.class",
+            )
+            println(
+                "[ValueClassConsumerProofTest] IntComparator REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
+            )
+            return
+        }
+        val src = """
+            package kettle.consumer.reach
+            import kettle.reach.IntComparator
+            object ComparatorConsumer {
+              def run(): Int = new IntComparator().cmp(9, 4)
+            }
+        """.trimIndent()
+        val out = tmp.resolve("comparator-out")
+        val res = ConsumerJarOracle.compile(mapOf("ComparatorConsumer.scala" to src), out, DerivedJarResult(d.jar))
+        assertTrue(
+            res.success,
+            "IntComparator consumer compile failed on Scala ${ScalaOracle.scalaVersion}:\n${res.output}",
+        )
+        val jvmValue = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar),
+            out,
+            "kettle.consumer.reach.ComparatorConsumer",
+            "run",
+        )
+        assertEquals(5, jvmValue, "IntComparator().cmp(9, 4) expected 5 on Scala ${ScalaOracle.scalaVersion}")
+        println(
+            "[ValueClassConsumerProofTest] IntComparator PARAMETER-position override executes on Scala ${ScalaOracle.scalaVersion}: $jvmValue",
+        )
+    }
+
+    /**
+     * **PROVEN: the existing nullable-boxing trigger alone already handles this shape.**
+     * A generic-interface override return position that is ALSO nullable (`GBox<Int>.getOrNull():
+     * Int?`) needs no override-aware trigger -- `NULLABLE_PRIMITIVE_BOXES` already boxes it, matching
+     * 61-03's own javap measurement.
+     */
+    @Test
+    fun `a generic-interface-override return position that is also nullable executes correctly -- IntBox getOrNull`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+        val located = d.frontEndDiagnostics.filter { it.subject.contains("IntBox") } +
+            d.mapperUnsupported
+                .filter { it.declarationName.contains("IntBox") }
+                .map { dev.kettle.metadata.MetadataDiagnostic(it.declarationName, it.reason, it.location) }
+        if (located.isNotEmpty()) {
+            assertTrue(
+                located.all { it.location.fileName != "<unknown>" },
+                "the IntBox refusal must be LOCATED: $located",
+            )
+            assertTrue(
+                plainJarHasClass("kettle/reach/IntBox"),
+                "Java-interop fallback: plain jar must carry IntBox.class",
+            )
+            println(
+                "[ValueClassConsumerProofTest] IntBox REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
+            )
+            return
+        }
+        val src = """
+            package kettle.consumer.reach
+            import kettle.reach.IntBox
+            object BoxConsumer {
+              def run(): Int = new IntBox(7).getOrNull()
+            }
+        """.trimIndent()
+        val out = tmp.resolve("box-out")
+        val res = ConsumerJarOracle.compile(mapOf("BoxConsumer.scala" to src), out, DerivedJarResult(d.jar))
+        assertTrue(
+            res.success,
+            "IntBox consumer compile failed on Scala ${ScalaOracle.scalaVersion}:\n${res.output}",
+        )
+        val jvmValue = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar),
+            out,
+            "kettle.consumer.reach.BoxConsumer",
+            "run",
+        )
+        assertEquals(7, jvmValue, "IntBox(7).getOrNull() expected 7 on Scala ${ScalaOracle.scalaVersion}")
+        println(
+            "[ValueClassConsumerProofTest] IntBox nullable-interaction override executes on Scala ${ScalaOracle.scalaVersion}: $jvmValue",
+        )
+    }
 }

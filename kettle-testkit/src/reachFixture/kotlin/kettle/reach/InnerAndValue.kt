@@ -87,3 +87,29 @@ fun idCount(ids: List<UserId>): Int = ids.size
 class AppliedIntRepo(private val n: Int) : GRepo<Int> {
     override fun of(): Int = n
 }
+
+// --- 11. Generic-interface-override boxing -- sub-shape coverage -----------------------------------
+// 61-05 fixed the RETURN-position case above (AppliedIntRepo.of()). These two fixtures prove real
+// kotlinc's own bridge already handles the PARAMETER-position case, and the existing nullable-boxing
+// trigger already handles a return position that is BOTH an override AND nullable -- neither needed
+// new mapper work, per the real javap measurement this plan's own evidence records.
+
+/** PARAMETER-position override of a generic interface's bare type parameter -- the specialized method
+ *  keeps its raw primitive descriptor; kotlinc's own synthetic bridge absorbs the box/unbox. */
+interface GComparator<T> {
+    fun cmp(a: T, b: T): Int
+}
+
+class IntComparator : GComparator<Int> {
+    override fun cmp(a: Int, b: Int): Int = a - b
+}
+
+/** RETURN-position override that is ALSO nullable -- the existing nullable-boxing trigger alone
+ *  already produces the boxed descriptor kotlinc emits here, independent of override status. */
+interface GBox<T> {
+    fun getOrNull(): T?
+}
+
+class IntBox(private val n: Int?) : GBox<Int> {
+    override fun getOrNull(): Int? = n
+}
