@@ -46,7 +46,9 @@ class ConsumerTransformCachingTest {
         .create()
         .withProjectDir(projectDir.toFile())
         .withTestKitDir(gradleUserHome.toFile())
-        .withArguments(*args, "--stacktrace")
+        // no-daemon: a lingering TestKit daemon can still hold a lock under gradleUserHome/caches when
+        // JUnit auto-deletes the @TempDir right after the test method returns, failing cleanup.
+        .withArguments(*args, "--stacktrace", "--no-daemon")
         .forwardOutput()
 
     private fun markerCount(output: String): Int = output.split("Kettle: derived").size - 1

@@ -110,6 +110,7 @@ jobs:
       - name: Build and run feature-showcase (this leg)
         run: |
           set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64" # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17
           ./gradlew \
             :kettle-model:publishAllPublicationsToKettleTestRepoRepository \
             :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository \
@@ -122,6 +123,7 @@ jobs:
       - name: Build and run arrow-showcase (this leg)
         run: |
           set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64" # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17
           ./gradlew \
             :kettle-model:publishAllPublicationsToKettleTestRepoRepository \
             :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository \
