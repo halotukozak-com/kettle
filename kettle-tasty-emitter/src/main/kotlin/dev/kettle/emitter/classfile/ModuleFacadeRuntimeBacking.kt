@@ -588,6 +588,21 @@ internal object ModuleFacadeRuntimeBacking {
                 }
             }
 
+            // One new INSTANCE method per direct-position kotlin.Result box/unbox bridge -- identical
+            // shape to this object's own use of OperatorAliasRuntimeBacking just above, plus the
+            // unbox-impl/box-impl steps real kotlinc never inserts itself at this position. Verified
+            // against the real host's own compiled bytes before being emitted -- never bytecode that lies.
+            for (bridge in spec.resultDirectBridges) {
+                val reason = ResultDirectBridgeRuntimeBacking.verify(bridge, hostClassBytes(bridge.hostInternalName))
+                if (reason != null) {
+                    skippedMembers += reason
+                    continue
+                }
+                method(bridge.name, bridge.descriptor) {
+                    ResultDirectBridgeRuntimeBacking.emitBody(this, bridge)
+                }
+            }
+
             // One new method per getter-less, @JvmField-hoisted companion val -- identical
             // verify-then-emit shape to spec.operatorAliases just above, targeting a real STATIC FIELD
             // instead of a real method. Verified against the real field owner's own compiled bytes

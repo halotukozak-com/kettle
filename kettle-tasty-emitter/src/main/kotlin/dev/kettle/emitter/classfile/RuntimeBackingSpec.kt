@@ -70,8 +70,21 @@ import dev.kettle.util.nullable
  * [MODULE_FACADE]'s (`module_facade`) in [RuntimeBackingPass]'s alphabetical sidecar walk, so the
  * companion module class already exists (with `MODULE$`) by the time this AUGMENTS it, rather than
  * building the module fresh the way [CASE_CLASS]/[ENUM]/[MODULE_FACADE] do -- see [ValueClassRuntimeBacking].
+ *
+ * [RuntimeBackingKind.RESULT_DIRECT_BRIDGE] patches a NEW method whose descriptor is the TASTY-declared
+ * one (real `kotlin.Result[T]` at every bridged position) but whose BODY calls the real, kotlinc-compiled
+ * host method under ITS OWN real descriptor (bare `java.lang.Object` at those same positions -- kotlinc
+ * never boxes a DIRECT, non-nullable `Result<T>` position itself), `INVOKESTATIC kotlin/Result.box-impl`
+ * on its raw return when [RuntimeBackingSpec.ResultDirectBridge.returnBridged], and `INVOKEVIRTUAL
+ * kotlin/Result.unbox-impl` on each marked incoming argument BEFORE the real call — see
+ * [ResultDirectBridgeRuntimeBacking]. As its own dedicated `kind` (this enum entry), it patches a real,
+ * kotlinc-compiled ROOT class directly for a class member method -- no facade indirection, mirroring
+ * [OPERATOR_ALIAS]. A top-level/object/companion function's own bridge instead rides on
+ * [RuntimeBackingSpec.resultDirectBridges], a list carried directly on the SAME [MODULE_FACADE]/[CASE_CLASS]
+ * spec [facadeForwarders]'s ordinary [forwarders] already builds for it, and is applied in the SAME pass
+ * ([ModuleFacadeRuntimeBacking]) -- no extra sidecar-ordering dependency needed there, unlike [VALUE_CLASS].
  */
-enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD, SUSPEND_FORWARD, VALUE_CLASS }
+enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD, SUSPEND_FORWARD, VALUE_CLASS, RESULT_DIRECT_BRIDGE }
 
 /**
  * How a [RuntimeBackingSpec.DefaultForwarder]'s new method body obtains the leading RECEIVER argument it
@@ -188,6 +201,14 @@ data class RuntimeBackingSpec(
      * [CompanionFieldRuntimeBacking] for the `GETSTATIC`-bodied backing it turns each entry into.
      */
     val fieldForwarders: List<FieldForwarder> = emptyList(),
+    /**
+     * One entry per DIRECT-position `kotlin.Result<T>` box/unbox bridge whose new method lands on THIS
+     * spec's own target class: [moduleInternalName] for MODULE_FACADE/CASE_CLASS (a Kettle-authored
+     * facade/companion -- same target [forwarders]/[operatorAliases] already use), or [rootInternalName]
+     * for [RuntimeBackingKind.RESULT_DIRECT_BRIDGE] (a real, kotlinc-compiled root class, a class member
+     * method patched directly). See [ResultDirectBridge] and [ResultDirectBridgeRuntimeBacking].
+     */
+    val resultDirectBridges: List<ResultDirectBridge> = emptyList(),
     /**
      * One diagnostic per Seq-descriptor collision [resolveVarargDescriptorCollisions] found and reverted --
      * two same-named vararg overloads on this facade whose Seq-shaped descriptors collapsed to the same
@@ -308,6 +329,47 @@ data class RuntimeBackingSpec(
         val companionFieldName: String? = null,
     )
 
+    /**
+     * One direct-position `kotlin.Result<T>` box/unbox bridge's runtime backing: a NEW, INSTANCE method
+     * carrying [descriptor] (the TASTY-declared shape, real `kotlin.Result[T]` at every bridged position)
+     * whose body loads every parameter from local slots -- `INVOKEVIRTUAL kotlin/Result.unbox-impl` on each
+     * one whose index is in [paramBridgedIndices] first -- calls the real host method under [hostDescriptor]
+     * (bare `java.lang.Object` at those same positions, [hostInternalName]/[hostName]'s own real, measured
+     * shape), `INVOKESTATIC kotlin/Result.box-impl` on the raw result when [returnBridged], and returns —
+     * see [ResultDirectBridgeRuntimeBacking.emitBody]. Every one of these new methods is an INSTANCE method,
+     * whether it lands on a Kettle-authored facade/module/companion class or directly on a real root class
+     * — [receiverSource] says how the SEPARATE, real receiver this new method calls the host ON is obtained
+     * (or [DefaultReceiverSource.NONE] for a static real host, e.g. a top-level function).
+     */
+    data class ResultDirectBridge(
+        /** This new method's OWN, TASTY-visible name — always [dev.kettle.model.scala3.Scala3DefDef.name] unchanged (no NameTransformer encoding: a bridge is never an operator alias). */
+        val name: String,
+        /** This new method's OWN descriptor — the TASTY-declared shape, real `kotlin.Result[T]` at every bridged position. */
+        val descriptor: String,
+        /** JVM internal name of the class that declares the real host method kotlinc compiled. */
+        val hostInternalName: String,
+        /** The real host method's own name — equal to [name] unless `@JvmName` diverges it. */
+        val hostName: String = name,
+        /** The real host method's own descriptor — [descriptor] with `Ljava/lang/Object;` substituted at [returnBridged]'s return position and at each [paramBridgedIndices] parameter position; every other position is identical to [descriptor]. */
+        val hostDescriptor: String,
+        /** True when the real host's return position needs `box-impl` after the call. */
+        val returnBridged: Boolean,
+        /** 0-based indices into [descriptor]'s own parameter list (never a receiver) that each need `unbox-impl` before the real call. */
+        val paramBridgedIndices: Set<Int> = emptySet(),
+        /** How to obtain the receiver this new method calls the real host method on. */
+        val receiverSource: DefaultReceiverSource,
+        /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [OperatorAlias.companionOuterInternalName]. */
+        val companionOuterInternalName: String? = null,
+        /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [OperatorAlias.companionFieldName]. */
+        val companionFieldName: String? = null,
+    ) {
+        init {
+            require(returnBridged || paramBridgedIndices.isNotEmpty()) {
+                "$name: a ResultDirectBridge needs at least one bridged position (return or a parameter)"
+            }
+        }
+    }
+
     /** One module-class method that forwards into kotlinc's own real bytecode. */
     data class Forwarder(
         /** The Scala-visible method name on the module class. */
@@ -404,6 +466,7 @@ data class RuntimeBackingSpec(
         private const val KIND_CTOR_DEFAULT_FORWARD = "ctor_default_forward"
         private const val KIND_SUSPEND_FORWARD = "suspend_forward"
         private const val KIND_VALUE_CLASS = "value_class"
+        private const val KIND_RESULT_DIRECT_BRIDGE = "result_direct_bridge"
 
         /** kotlinc's real marker FQN for a defaulted-constructor synthetic overload (javap-measured). */
         private const val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
@@ -461,6 +524,7 @@ data class RuntimeBackingSpec(
                         defaultForwarders = facade.defaultForwarders,
                         operatorAliases = facade.operatorAliases,
                         fieldForwarders = facade.fieldForwarders,
+                        resultDirectBridges = facade.resultDirectBridges,
                         varargCollisionDiagnostics = facade.varargCollisionDiagnostics,
                         parentInternalName = obj.classParent
                             .takeIf { it != Scala3TypeRef.OBJECT }
@@ -492,6 +556,7 @@ data class RuntimeBackingSpec(
                         defaultForwarders = facade?.defaultForwarders.orEmpty(),
                         operatorAliases = facade?.operatorAliases.orEmpty(),
                         fieldForwarders = facade?.fieldForwarders.orEmpty(),
+                        resultDirectBridges = facade?.resultDirectBridges.orEmpty(),
                         varargCollisionDiagnostics = facade?.varargCollisionDiagnostics.orEmpty(),
                         // One entry per synthesized reduced-arity `copy` overload among the
                         // synthesized case-class members -- patched directly onto the real root class.
@@ -590,6 +655,29 @@ data class RuntimeBackingSpec(
                     )
                 }
 
+            // [RESULT_DIRECT_BRIDGE]'s own root-direct spec -- a Kotlin class's OWN member method carrying
+            // either new marker field is called straight through TASTY onto its own real root class, exactly
+            // parallel to [operatorAliasSpec] immediately above (ALOAD_THIS: this new method's own `this`
+            // IS the real receiver).
+            val resultDirectBridgeSpec = classDef
+                ?.methods
+                ?.mapNotNull { def ->
+                    buildResultDirectBridge(
+                        def,
+                        host = rootInternalName,
+                        receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                    )
+                }?.takeIf { it.isNotEmpty() }
+                ?.let { entries ->
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.RESULT_DIRECT_BRIDGE,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = "",
+                        simpleName = unit.rootName,
+                        resultDirectBridges = entries,
+                    )
+                }
+
             // [CTOR_DEFAULT_FORWARD]'s own spec -- a Kotlin class's OWN reduced-arity
             // constructor overloads (`classDef.methods` entries named CONSTRUCTOR_NAME, one per omittable
             // defaulted primary-constructor parameter set) likewise patch [rootInternalName] DIRECTLY, no
@@ -656,6 +744,7 @@ data class RuntimeBackingSpec(
                     defaultForwarders = facade.defaultForwarders,
                     operatorAliases = facade.operatorAliases,
                     fieldForwarders = facade.fieldForwarders,
+                    resultDirectBridges = facade.resultDirectBridges,
                     varargCollisionDiagnostics = facade.varargCollisionDiagnostics,
                 )
             } else {
@@ -689,6 +778,7 @@ data class RuntimeBackingSpec(
                 ownSpec,
                 defaultForwardSpec,
                 operatorAliasSpec,
+                resultDirectBridgeSpec,
                 ctorDefaultForwardSpec,
                 suspendMemberSpec,
                 companionFacadeSpec,
@@ -840,6 +930,7 @@ data class RuntimeBackingSpec(
             val fieldForwarders: List<FieldForwarder> = emptyList(),
             val varargCollisionDiagnostics: List<String> = emptyList(),
             val suspendForwarders: List<Forwarder> = emptyList(),
+            val resultDirectBridges: List<ResultDirectBridge> = emptyList(),
         )
 
         /**
@@ -1092,6 +1183,37 @@ data class RuntimeBackingSpec(
                     )
                 }
             }
+            // One ResultDirectBridge per top-level/object/companion function carrying either new marker
+            // field (Scala3DefDef.resultBridgeReturn/resultBridgeParamIndices) -- a direct, non-nullable
+            // kotlin.Result<T> position real kotlinc never boxes itself. Excludes every SYNTHESIZED sibling
+            // (default-forward/operator-alias/suspend/value-class-construction) the same way
+            // methodForwarders' own primary-shaped filter does above -- those siblings call through to a
+            // DIFFERENT real host shape ($default bounce, unaliased operator method, ...), which this
+            // bridge's own bare-Object-descriptor assumption does not hold for. Same receiver-shape decision
+            // as operatorAliases immediately above.
+            val resultDirectBridges = objectDef.methods.mapNotNull { def ->
+                nullable {
+                    assume(
+                        def.defaultForward == null && def.operatorAlias == null && !def.isSuspend &&
+                            !def.isValueClassConstructor,
+                    )
+                    assume(def.resultBridgeReturn || def.resultBridgeParamIndices.isNotEmpty())
+                    val host = def.jvmOwnerInternalName.ifEmpty { objectDef.jvmFacadeInternalName }
+                    assume(host.isNotEmpty())
+                    val receiverSource = when {
+                        def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
+                        companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                        else -> DefaultReceiverSource.GETSTATIC_INSTANCE
+                    }
+                    buildResultDirectBridge(
+                        def,
+                        host = host,
+                        receiverSource = receiverSource,
+                        companionOuterInternalName = companionOuterInternalName,
+                        companionFieldName = companionFieldNameFor(host),
+                    )
+                }
+            }
             // The extension-operator gap: an EXTENSION operator's alias
             // (`def.operatorAlias != null && def.receiverParam != null`) reuses the ORDINARY [Forwarder]
             // shape, not [OperatorAlias] -- its real host method is a STATIC method whose receiver is an
@@ -1138,6 +1260,7 @@ data class RuntimeBackingSpec(
                 fieldForwarders = fieldForwarders,
                 varargCollisionDiagnostics = collisionsResolved.varargCollisionDiagnostics,
                 suspendForwarders = suspendForwarders,
+                resultDirectBridges = resultDirectBridges,
             )
         }
 
@@ -1226,6 +1349,49 @@ data class RuntimeBackingSpec(
                     // Target the real @JvmName-compiled method name, falling back to the
                     // Kotlin operator name (realName) for every non-diverging alias.
                     realMethodName = def.jvmMethodName ?: realName,
+                    receiverSource = receiverSource,
+                    companionOuterInternalName = companionOuterInternalName,
+                    companionFieldName = companionFieldName,
+                )
+            }.getOrNull()
+        }
+
+        /**
+         * Builds one [ResultDirectBridge] for [def] (`def.resultBridgeReturn` and/or
+         * `def.resultBridgeParamIndices` non-empty; returns null when neither marker is set, or when a
+         * type is not descriptor-representable) that lands on [host]. [def]'s own `descriptor` is the
+         * TASTY-declared shape (real `kotlin.Result[T]` at every bridged position); [hostDescriptor]
+         * substitutes `Ljava/lang/Object;` at exactly those same positions, matching kotlinc's own real,
+         * measured direct-position ABI. Mirrors [facadeForwarders]'s own never-throw contract: a
+         * computation failure drops just this one bridge.
+         */
+        private fun buildResultDirectBridge(
+            def: Scala3DefDef,
+            host: String,
+            receiverSource: DefaultReceiverSource,
+            companionOuterInternalName: String? = null,
+            companionFieldName: String? = null,
+        ): ResultDirectBridge? {
+            if (!def.resultBridgeReturn && def.resultBridgeParamIndices.isEmpty()) return null
+            return runCatching {
+                val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
+                val hostParamDescriptors = def.params.mapIndexed { index, param ->
+                    if (index in def.resultBridgeParamIndices) "Ljava/lang/Object;" else JvmDescriptors.descriptorOf(param.type)
+                }
+                val hostReturnDescriptor = if (def.resultBridgeReturn) {
+                    "Ljava/lang/Object;"
+                } else {
+                    JvmDescriptors.descriptorOf(def.returnType)
+                }
+                val hostDescriptor = "(${hostParamDescriptors.joinToString("")})$hostReturnDescriptor"
+                ResultDirectBridge(
+                    name = def.name,
+                    descriptor = descriptor,
+                    hostInternalName = host,
+                    hostName = def.jvmMethodName ?: def.name,
+                    hostDescriptor = hostDescriptor,
+                    returnBridged = def.resultBridgeReturn,
+                    paramBridgedIndices = def.resultBridgeParamIndices,
                     receiverSource = receiverSource,
                     companionOuterInternalName = companionOuterInternalName,
                     companionFieldName = companionFieldName,
@@ -1369,6 +1535,7 @@ data class RuntimeBackingSpec(
                 RuntimeBackingKind.CTOR_DEFAULT_FORWARD -> KIND_CTOR_DEFAULT_FORWARD
                 RuntimeBackingKind.SUSPEND_FORWARD -> KIND_SUSPEND_FORWARD
                 RuntimeBackingKind.VALUE_CLASS -> KIND_VALUE_CLASS
+                RuntimeBackingKind.RESULT_DIRECT_BRIDGE -> KIND_RESULT_DIRECT_BRIDGE
             }
             lines += "root ${spec.rootInternalName}"
             lines += "module ${spec.moduleInternalName}"
@@ -1445,6 +1612,31 @@ data class RuntimeBackingSpec(
                 }
                 lines += "operatoralias $name $descriptor $hostInternalName $realMethodName " +
                     receiverText + companionSuffix
+            }
+            // One line per direct-position kotlin.Result box/unbox bridge. paramBridgedIndices is
+            // comma-joined (ascending) with `-` as the empty-set sentinel, same convention as
+            // `copyoverload`/`defaultforward`; returnBridged is a bare `0`/`1` flag.
+            for (bridge in spec.resultDirectBridges) {
+                val receiverText = when (bridge.receiverSource) {
+                    DefaultReceiverSource.NONE -> RECEIVER_NONE
+                    DefaultReceiverSource.ALOAD_THIS -> RECEIVER_ALOAD_THIS
+                    DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
+                    DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
+                    DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
+                }
+                val companionSuffix = if (bridge.companionOuterInternalName != null && bridge.companionFieldName != null) {
+                    " companion ${bridge.companionOuterInternalName} ${bridge.companionFieldName}"
+                } else {
+                    ""
+                }
+                val paramIndicesText = if (bridge.paramBridgedIndices.isEmpty()) {
+                    "-"
+                } else {
+                    bridge.paramBridgedIndices.sorted().joinToString(",")
+                }
+                lines += "resultdirectbridge ${bridge.name} ${bridge.descriptor} ${bridge.hostInternalName} " +
+                    "${bridge.hostName} ${bridge.hostDescriptor} ${if (bridge.returnBridged) 1 else 0} " +
+                    "$paramIndicesText $receiverText" + companionSuffix
             }
             // One line per reduced-arity constructor overload. Descriptors never
             // contain a space; droppedParamDescriptors is comma-joined (a JVM descriptor never contains a
@@ -1527,6 +1719,7 @@ data class RuntimeBackingSpec(
             val copyOverloads = mutableListOf<CopyOverload>()
             val ctorDefaultForwarders = mutableListOf<CtorDefaultForwarder>()
             val fieldForwarders = mutableListOf<FieldForwarder>()
+            val resultDirectBridges = mutableListOf<ResultDirectBridge>()
             val varargCollisionDiagnostics = mutableListOf<String>()
             var parent: String? = null
 
@@ -1543,6 +1736,7 @@ data class RuntimeBackingSpec(
                             KIND_CTOR_DEFAULT_FORWARD -> RuntimeBackingKind.CTOR_DEFAULT_FORWARD
                             KIND_SUSPEND_FORWARD -> RuntimeBackingKind.SUSPEND_FORWARD
                             KIND_VALUE_CLASS -> RuntimeBackingKind.VALUE_CLASS
+                            KIND_RESULT_DIRECT_BRIDGE -> RuntimeBackingKind.RESULT_DIRECT_BRIDGE
                             else -> throw IllegalArgumentException("unknown kind '$value' in line '$line'")
                         }
                     }
@@ -1671,6 +1865,42 @@ data class RuntimeBackingSpec(
                         )
                     }
 
+                    line.startsWith("resultdirectbridge ") -> {
+                        val parts = line.removePrefix("resultdirectbridge ").split(" ")
+                        require(parts.size == 8 || parts.size == 11) { "malformed resultdirectbridge line '$line'" }
+                        val receiverSource = when (parts[7]) {
+                            RECEIVER_NONE -> DefaultReceiverSource.NONE
+                            RECEIVER_ALOAD_THIS -> DefaultReceiverSource.ALOAD_THIS
+                            RECEIVER_GETSTATIC_COMPANION_FIELD -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+                            RECEIVER_GETSTATIC_INSTANCE -> DefaultReceiverSource.GETSTATIC_INSTANCE
+                            RECEIVER_LOAD_LEADING_PARAM -> DefaultReceiverSource.LOAD_LEADING_PARAM
+                            else -> throw IllegalArgumentException("malformed resultdirectbridge line '$line'")
+                        }
+                        val (companionOuter, companionField) = if (parts.size == 11) {
+                            require(parts[8] == "companion") { "malformed resultdirectbridge line '$line'" }
+                            parts[9] to parts[10]
+                        } else {
+                            null to null
+                        }
+                        val paramBridgedIndices = if (parts[6] == "-") {
+                            emptySet()
+                        } else {
+                            parts[6].split(",").map { it.toInt() }.toSet()
+                        }
+                        resultDirectBridges += ResultDirectBridge(
+                            name = parts[0],
+                            descriptor = parts[1],
+                            hostInternalName = parts[2],
+                            hostName = parts[3],
+                            hostDescriptor = parts[4],
+                            returnBridged = parts[5] == "1",
+                            paramBridgedIndices = paramBridgedIndices,
+                            receiverSource = receiverSource,
+                            companionOuterInternalName = companionOuter,
+                            companionFieldName = companionField,
+                        )
+                    }
+
                     line.startsWith("fieldforwarder ") -> {
                         val parts = line.removePrefix("fieldforwarder ").split(" ")
                         require(parts.size == 4) { "malformed fieldforwarder line '$line'" }
@@ -1715,6 +1945,7 @@ data class RuntimeBackingSpec(
                 copyOverloads = copyOverloads,
                 ctorDefaultForwarders = ctorDefaultForwarders,
                 fieldForwarders = fieldForwarders,
+                resultDirectBridges = resultDirectBridges,
                 varargCollisionDiagnostics = varargCollisionDiagnostics,
             )
         }
