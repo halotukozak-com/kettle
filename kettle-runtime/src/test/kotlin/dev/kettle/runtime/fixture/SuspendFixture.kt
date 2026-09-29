@@ -10,6 +10,22 @@ suspend fun syncSuccess(x: Int): Int = x + 1
 
 suspend fun syncThrow(): Int = throw IllegalStateException("boom")
 
+// Declared-Result-return crash fixtures: pure kettle-runtime-level confirmation that a genuine coroutine
+// crash still fails the Future even when the function's own declared return type is kotlin.Result -- never
+// routed through Kettle's mapper/emitter, exactly like every other fixture in this file.
+suspend fun resultCrashSync(): Result<Int> = throw IllegalStateException("sync result crash")
+
+suspend fun resultCrashAsync(
+    gate: CountDownLatch,
+    resumer: AtomicReference<Thread>,
+): Result<Int> = suspendCoroutine { cont ->
+    Thread {
+        gate.await()
+        resumer.set(Thread.currentThread())
+        cont.resumeWith(Result.failure(RuntimeException("async result crash")))
+    }.start()
+}
+
 suspend fun asyncSuccess(
     x: Int,
     gate: CountDownLatch,
