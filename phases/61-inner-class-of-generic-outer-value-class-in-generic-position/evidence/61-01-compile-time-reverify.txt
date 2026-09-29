@@ -1,0 +1,51 @@
+61-01 RE-VERIFY -- compile-time halves of VALCLASS-06
+Date: 2026-09-29
+HEAD sha at time of writing (shared working tree, other Phase 61 wave-1 plans commit concurrently): f1713775c6d89bac9c847c23d84b3db825128586
+This plan's own test-adding commit: 517c3cac (test(61-01): add IR-plugin-path applied-parent fixture)
+Scope proof for that commit: `git diff --stat 517c3cac~1..517c3cac -- '*/src/main'` prints nothing -- zero production files touched.
+
+Command per leg (run strictly sequentially, one leg fully finished before the next started):
+  ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.ValueClassConsumerProofTest" \
+            :kettle-compiler-plugin:test --tests "dev.kettle.plugin.ValueClassAcceptanceTest" \
+                                          --tests "dev.kettle.plugin.AppliedParentAcceptanceTest" \
+            --rerun-tasks [-PscalaTestVersion=3.3.8 for the LTS leg]
+
+Note: the plan's literal command form (repeating the ":kettle-compiler-plugin:test" task path with a
+separate --tests per occurrence) silently ran only the LAST --tests filter given to that task -- confirmed
+empirically (ValueClassAcceptanceTest's own JUnit XML was absent after that run). Folding both
+--tests filters onto the single task-path occurrence fixed it; both classes' XML reports are present below
+for both legs. One transient concurrent-build-race failure was also hit and cleared on retry, matching this
+project's own established concurrent-execution precedent (not a real bug): a --rerun-tasks build once saw
+spurious "Unresolved reference" errors in unrelated, git-clean files (RuntimeContract.kt et al.) from a
+second Gradle process compiling the same shared working tree at the same moment; a second attempt built
+clean. A second race (a build reporting a NoSuchFileException on its own
+in-progress-results-generic.bin after every individual test had already PASSED) was likewise a
+build-output-directory collision from a concurrently running sibling plan's own Gradle invocation, not a
+real test failure -- cleared on retry with a fresh, uncontended run.
+
+=== LEG: latest (3.9.0, default) ===
+dev.kettle.testkit.consumer.ValueClassConsumerProofTest: tests="6" skipped="0" failures="0" errors="0" time="8.728"
+dev.kettle.plugin.ValueClassAcceptanceTest:               tests="10" skipped="0" failures="0" errors="0" time="16.432"
+dev.kettle.plugin.AppliedParentAcceptanceTest:             tests="1" skipped="0" failures="0" errors="0" time="11.356"
+MARKER: AppliedIntRepo JVM execution -> THREW java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'
+RE-VERIFY latest: GREEN
+
+=== LEG: LTS (3.3.8, -PscalaTestVersion=3.3.8) ===
+dev.kettle.testkit.consumer.ValueClassConsumerProofTest: tests="6" skipped="0" failures="0" errors="0" time="7.107"
+dev.kettle.plugin.ValueClassAcceptanceTest:               tests="10" skipped="0" failures="0" errors="0" time="12.413"
+dev.kettle.plugin.AppliedParentAcceptanceTest:             tests="1" skipped="0" failures="0" errors="0" time="11.529"
+MARKER: AppliedIntRepo JVM execution -> THREW java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'
+RE-VERIFY LTS: GREEN
+
+Summary: both compile-time VALCLASS-06 halves hold, freshly re-run this session, on both legs:
+- `class X : Interface<Concrete>` (APPLIEDtpt/162 -> APPLIEDtype/161) compiles on BOTH front ends --
+  ValueClassConsumerProofTest's metadata-path AppliedIntRepo test (already-fixed) and this plan's own new
+  AppliedParentAcceptanceTest (IR-plugin path, new this session) both pass on both legs.
+- `List<UserId>` (value class in generic position) stays consistently REFUSED with a located FUTURE-05
+  diagnostic on both front ends -- ValueClassConsumerProofTest's idCount test (metadata path) and
+  ValueClassAcceptanceTest's own generic-position test (IR-plugin path) both pass on both legs.
+- The already-known, NOT-fixed-by-this-plan A10 real-JVM boxing defect (NoSuchMethodError on
+  AppliedIntRepo.of()) is re-confirmed present and unchanged, identically on both legs -- recorded, not
+  hidden, per this suite's own "record real reason, never silently absorb" discipline.
+- No new representability code was written for List<UserId>; this plan only re-ran pre-existing tests plus
+  the one new IR-plugin-path fixture named above.
