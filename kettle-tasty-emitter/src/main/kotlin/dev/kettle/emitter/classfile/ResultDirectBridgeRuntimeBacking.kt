@@ -3,6 +3,7 @@ package dev.kettle.emitter.classfile
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
+import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -37,6 +38,66 @@ internal object ResultDirectBridgeRuntimeBacking {
     private const val RESULT_INTERNAL_NAME = "kotlin/Result"
     private const val BOX_IMPL_DESCRIPTOR = "(Ljava/lang/Object;)Lkotlin/Result;"
     private const val UNBOX_IMPL_DESCRIPTOR = "()Ljava/lang/Object;"
+    private const val COROUTINE_SUSPENDED_OWNER = "kotlin/coroutines/intrinsics/IntrinsicsKt"
+    private const val GET_COROUTINE_SUSPENDED_DESCRIPTOR = "()Ljava/lang/Object;"
+
+    /**
+     * Substitutes `Ljava/lang/Object;` at [paramIndices] -- 0-based positions in [descriptor]'s own
+     * parameter list -- the same Object erasure kotlinc applies to a direct, non-nullable
+     * `kotlin.Result<T>` position at an ORDINARY function's own bridge ([emitBody]'s own bare-`Object`
+     * [RuntimeBackingSpec.ResultDirectBridge.hostDescriptor]). Used by a suspend forwarder's own
+     * host-descriptor computation (`RuntimeBackingSpec.facadeForwarders`'s `suspendForwarders` builder):
+     * unlike the ordinary case, a suspend forwarder's real RETURN position never diverges (both facade and
+     * host are already bare `Object` -- see [RuntimeBackingKind.SUSPEND_FORWARD]'s own KDoc) -- only a
+     * bridged PARAMETER position ever needs this substitution there. Returns [descriptor] unchanged when
+     * [paramIndices] is empty, so every non-bridged forwarder's `hostDescriptor` stays byte-identical to
+     * before.
+     */
+    fun substituteObjectAt(descriptor: String, paramIndices: Set<Int>): String {
+        if (paramIndices.isEmpty()) return descriptor
+        val methodType = Type.getMethodType(descriptor)
+        val params = methodType.argumentTypes.mapIndexed { index, type ->
+            if (index in paramIndices) "Ljava/lang/Object;" else type.descriptor
+        }
+        return "(${params.joinToString("")})${methodType.returnType.descriptor}"
+    }
+
+    /** `INVOKEVIRTUAL kotlin/Result.unbox-impl` on the current top-of-stack value -- the identical
+     *  unboxing step [emitBody] performs for an ordinary function's own bridged parameter, reused verbatim
+     *  by a suspend forwarder's own parameter-loading loop ([ModuleFacadeRuntimeBacking]). */
+    fun emitUnboxImpl(mv: MethodVisitor) {
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, RESULT_INTERNAL_NAME, "unbox-impl", UNBOX_IMPL_DESCRIPTOR, false)
+    }
+
+    /**
+     * Emits a suspend forwarder's own synchronous fast-path return sequence -- the exact shape kotlinc's
+     * own compiled `invokeSuspend` already uses for a suspend function whose declared return is a direct,
+     * non-nullable `kotlin.Result<T>` (evidence/62.2-01, `SpikeKt$resultOk$1.invokeSuspend`): `DUP` the raw
+     * returned value, compare it against `COROUTINE_SUSPENDED` -- `ARETURN` unchanged when it genuinely IS
+     * that sentinel (the function suspended), else `box-impl` it into a real `kotlin.Result` first. Reuses
+     * this file's own `box-impl` step ([RESULT_INTERNAL_NAME]/[BOX_IMPL_DESCRIPTOR], the same [emitBody]
+     * uses), just wrapped in the suspend-specific conditional an ordinary function's return-position bridge
+     * never needs -- [ModuleFacadeRuntimeBacking]'s own suspendForwarders loop calls this instead of its
+     * plain `emitReturn` exactly when [RuntimeBackingSpec.Forwarder.resultBridgeReturn] is set.
+     */
+    fun emitSuspendCheckedBoxReturn(mv: MethodVisitor) {
+        with(mv) {
+            visitInsn(Opcodes.DUP)
+            visitMethodInsn(
+                Opcodes.INVOKESTATIC,
+                COROUTINE_SUSPENDED_OWNER,
+                "getCOROUTINE_SUSPENDED",
+                GET_COROUTINE_SUSPENDED_DESCRIPTOR,
+                false,
+            )
+            val notSuspended = Label()
+            visitJumpInsn(Opcodes.IF_ACMPNE, notSuspended)
+            visitInsn(Opcodes.ARETURN)
+            visitLabel(notSuspended)
+            visitMethodInsn(Opcodes.INVOKESTATIC, RESULT_INTERNAL_NAME, "box-impl", BOX_IMPL_DESCRIPTOR, false)
+            visitInsn(Opcodes.ARETURN)
+        }
+    }
 
     /** name+descriptor -> true when declared `ACC_STATIC`, read without visiting any code -- the same
      *  deliberate duplicate idiom [OperatorAliasRuntimeBacking]/[ModuleFacadeRuntimeBacking] already use. */
