@@ -1,0 +1,75 @@
+61-02 Wave-0 ground truth — INNER-02 promoted-type-parameter design
+Date: 2026-09-29T08:51:36Z
+HEAD sha (before this plan's own commit): 76525a8876686061d4f8a6eddef6c84c282928ab
+Measured by: kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/InnerClassIrProbeTest.kt
+  (two new tests, real kotlinc 2.4.0 via KettleCompilation.compile, kctfork 0.13.0 in-process)
+
+## 1. Collision fixture — does real kotlinc permit an inner class's own type parameter to shadow its
+## outer's? (Open Question 1)
+
+Fixture (SHADOWED_TYPE_PARAM_FIXTURE):
+
+    package kettle.sample
+
+    class SOuter<P>(val tag: P) {
+        inner class SInner<P>(val extra: P) {
+            fun pair(): String = "$tag:$extra"
+        }
+    }
+
+Real kotlinc outcome: ACCEPTED. `KettleCompilation.compile` returned `success=true` — the shadowing
+source is NOT a kotlinc compile error. kotlinc's own frontend permits an inner class's own declared type
+parameter to reuse its outer's name with no diagnostic about the name collision itself.
+
+Kettle's own plugin DID emit a diagnostic, but it is the PRE-EXISTING isOuterGeneric refusal (today's
+"an inner class of a generic outer is not represented" warning, unrelated to the shadowing itself — any
+inner class of a generic outer triggers this today, shadowed name or not):
+
+    w: Kettle: inner class kettle.sample.SInner: an inner class of a generic outer captures the outer's
+    type parameters, which Kettle does not represent; only a single-level inner class of a non-generic
+    outer is supported [at SOuter.kt:4] [inner class; tracked as INNER-01]
+
+Extracted `KModule` shape for `SInner`, measured today (before any promotion code exists):
+  - SInner.typeParameters = [P]   (only SInner's own declared type parameter; the outer's captured "P"
+    is invisible at this level — the same "dangling reference, not yet declared" gap GInner already has)
+  - SInner.primaryConstructorParams = [outer, extra]
+
+DECISION collision-handling: needs a rename/substitution pass
+
+Rationale: research's own recommendation (61-RESEARCH.md, Open Question 1 / Pitfall 2) was explicit that
+"refuse via require, no rename machinery needed" is the answer ONLY if kotlinc rejects the shadowing
+source — since real kotlinc genuinely ACCEPTS it (measured above), that condition does not hold. Once
+61-04's promotion implementation adds the outer's captured type parameter(s) into the inner class's own
+`typeParameters` list, a real, reachable case exists where the inner class already declares its own type
+parameter of the SAME name (`SInner`'s own `P` collides with promoted outer `P`) — promoting naively would
+produce two distinct type parameters both named `P` on one emitted Scala 3 class, which is illegal Scala.
+61-04 must not skip this as unreachable; it is a genuine, kotlinc-legal shape a real Scala consumer's
+mapper will encounter.
+
+## 2. Bare-outer-type-param-return fixture — the literal ROADMAP SC1 shape
+
+Fixture (GENERIC_OUTER_BARE_RETURN_FIXTURE):
+
+    package kettle.sample
+
+    class GOuter2<P>(val tag: P) {
+        inner class GInner2<Q>(val extra: Q) {
+            fun outerValue(): P = tag
+        }
+    }
+
+Measured extraction shape for `GInner2.outerValue()`, today (before any promotion code exists):
+  - outerValue().returnType.isTypeParameterRef = true
+  - outerValue().returnType.simpleName = "P"
+  - GInner2.typeParameters = [Q]   (does NOT contain "P" — confirming the gap: nothing today declares
+    "P" as one of GInner2's own type parameters, even though a member already references it bare)
+
+This confirms `IrType.toKotlin()` (IrModuleExtractor.kt ~L570-573) converts ANY IrTypeParameterSymbol
+reference to `KTypeRef.typeParameter(name)` purely by name, with no check that the referenced name is
+actually declared on the enclosing class — exactly as research predicted. The extracted model already
+carries a "dangling" `KTypeRef.typeParameter("P")` reference on `GInner2.outerValue()`'s return type
+today; nothing downstream currently declares "P" as one of `GInner2`'s own `typeParameters` to back it.
+
+DECISION bare-return fixture: GENERIC_OUTER_BARE_RETURN_FIXTURE confirms a member returning the outer's
+captured type parameter is a pre-existing dangling KTypeRef.typeParameter reference, closed by declaring
+it in GInner2.typeParameters (the promotion)

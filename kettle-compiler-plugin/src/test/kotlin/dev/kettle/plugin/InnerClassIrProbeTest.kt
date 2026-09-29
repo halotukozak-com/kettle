@@ -156,6 +156,28 @@ class InnerClassIrProbeTest {
             }
             """
 
+        //language=kotlin
+        const val SHADOWED_TYPE_PARAM_FIXTURE = """
+            package kettle.sample
+
+            class SOuter<P>(val tag: P) {
+                inner class SInner<P>(val extra: P) {
+                    fun pair(): String = "${'$'}tag:${'$'}extra"
+                }
+            }
+            """
+
+        //language=kotlin
+        const val GENERIC_OUTER_BARE_RETURN_FIXTURE = """
+            package kettle.sample
+
+            class GOuter2<P>(val tag: P) {
+                inner class GInner2<Q>(val extra: Q) {
+                    fun outerValue(): P = tag
+                }
+            }
+            """
+
         /**
          * `kettle/sample/Outer$Inner`'s measured `<init>` descriptor: outer type FIRST
          * (`Lkettle/sample/Outer;`), then the declared `n: Int` parameter. This is the headline shape —
@@ -421,6 +443,63 @@ class InnerClassIrProbeTest {
             IrModuleExtractor.RECEIVER_BASE_NAME,
             "IrModuleExtractor.RECEIVER_BASE_NAME drifted from its pinned value -- 13-02's sibling " +
                 "OUTER_BASE_NAME constant follows this precedent",
+        )
+    }
+
+    @Test
+    fun `real kotlinc's own verdict on an inner class type parameter shadowing its outer's name`() {
+        val result = KettleCompilation.compile("SOuter.kt" to SHADOWED_TYPE_PARAM_FIXTURE)
+        println("SHADOWED_TYPE_PARAM_FIXTURE: success=${result.success}")
+        println("SHADOWED_TYPE_PARAM_FIXTURE: messages=\n${result.messages}")
+        // MEASURED, not assumed: real kotlinc ACCEPTS an inner class's own type parameter reusing its
+        // outer's name -- it is not a compile error. The promoted-type-parameter design must therefore
+        // handle this as a real, reachable collision, not a shape kotlinc rules out on its own.
+        assertTrue(result.success, "expected the shadowing source to compile:\n" + result.messages)
+        val sinner = allClasses(result.extractedModules).first { it.fullName == "kettle.sample.SInner" }
+        println("SInner.typeParameters = " + sinner.typeParameters.map { it.name })
+        println("SInner.primaryConstructorParams = " + sinner.primaryConstructorParams.map { it.name })
+        // Today, before any promotion code exists: SInner's own declared "P" is all that is extracted --
+        // the outer's captured "P" is invisible at this level, same shape as GInner's existing gap.
+        assertEquals(
+            listOf("P"),
+            sinner.typeParameters.map { it.name },
+            "SInner.typeParameters drifted; measured: " + sinner.typeParameters.map { it.name },
+        )
+        assertEquals(
+            listOf("outer", "extra"),
+            sinner.primaryConstructorParams.map { it.name },
+            "SInner.primaryConstructorParams drifted; measured: " +
+                sinner.primaryConstructorParams.map { it.name },
+        )
+    }
+
+    @Test
+    fun `a member returning the outer's captured type parameter bare is a dangling type-parameter reference today`(
+        @TempDir tmp: Path,
+    ) {
+        val result = KettleCompilation.compile(
+            "GOuter2.kt" to GENERIC_OUTER_BARE_RETURN_FIXTURE,
+            workingDir = tmp.toFile(),
+            outputDir = Files.createDirectories(tmp.resolve("classes")).toFile(),
+        )
+        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        val ginner2 = allClasses(result.extractedModules).first { it.fullName == "kettle.sample.GInner2" }
+        val outerValue = ginner2.functions.single { it.name == "outerValue" }
+        println("GInner2.outerValue().returnType = " + outerValue.returnType)
+        println("GInner2.typeParameters = " + ginner2.typeParameters.map { it.name })
+        assertTrue(
+            outerValue.returnType.isTypeParameterRef,
+            "outerValue()'s return type drifted; measured: ${outerValue.returnType}",
+        )
+        assertEquals(
+            "P",
+            outerValue.returnType.simpleName,
+            "outerValue()'s return type simpleName drifted; measured: ${outerValue.returnType}",
+        )
+        assertFalse(
+            ginner2.typeParameters.any { it.name == "P" },
+            "GInner2.typeParameters unexpectedly already declares P today; measured: " +
+                ginner2.typeParameters.map { it.name },
         )
     }
 }
