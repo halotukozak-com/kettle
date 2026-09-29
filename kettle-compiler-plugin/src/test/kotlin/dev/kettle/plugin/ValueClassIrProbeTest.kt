@@ -4,6 +4,7 @@ import dev.kettle.metadata.MetadataReader
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ScalaOracle
@@ -533,13 +534,13 @@ class ValueClassIrProbeTest {
         @TempDir tmp: Path,
     ) {
         val (_, classes, modules) = compileFixtures(tmp)
-        // Meters itself is dropped at extraction (IrModuleExtractor.kt:215, irClass.isValue -> return null):
-        // confirm no KClassDecl named Meters reaches the extracted model, while functions REFERENCING it
-        // (stretch/raw) still do, each carrying an isValueClass=true KTypeRef.
+        // Meters's own KClassDecl now reaches extraction (a genuine, ABI-aware declaration replaces the old
+        // silent drop), while functions REFERENCING it (stretch/raw) still carry an isValueClass=true KTypeRef.
         val allClasses = modules.flatMap { it.files }.flatMap { it.classes }
+        val metersDecl = allClasses.singleOrNull { it.fullName == "kettle.sample.Meters" }
         assertTrue(
-            allClasses.none { it.fullName == "kettle.sample.Meters" },
-            "Meters's own KClassDecl must be ABSENT from extraction (dropped at IrModuleExtractor.kt:215); " +
+            metersDecl != null && metersDecl.isValueClass,
+            "Meters's own KClassDecl must now be extracted with isValueClass=true; " +
                 "measured extracted classes: ${allClasses.map { it.fullName }}",
         )
         val fns = allTopLevelFunctions(modules)
@@ -993,5 +994,37 @@ class ValueClassIrProbeTest {
             initAccess["PrivateId"],
             "<init> ACC flags for PubId vs PrivateId:\n$summary",
         )
+    }
+
+    // --- extraction: a value class now reaches a genuine, ABI-aware KClassDecl ---
+
+    @Test
+    fun `Speed's own KClassDecl is extracted with isValueClass true and the correct per-member dispatch signal`(
+        @TempDir tmp: Path,
+    ) {
+        val result = KettleCompilation.compile("Speed.kt" to DISPATCH_VC_FIXTURE, workingDir = tmp.toFile())
+        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+
+        val speedDecl = result.extractedModules
+            .flatMap { it.files }
+            .flatMap { it.classes }
+            .single { it.fullName == "kettle.sample.Speed" }
+
+        assertTrue(speedDecl.isValueClass, "Speed's own KClassDecl must carry isValueClass=true")
+        assertEquals(
+            KVisibility.PUBLIC,
+            speedDecl.primaryConstructorVisibility,
+            "Speed's implicit public primary constructor must carry KVisibility.PUBLIC",
+        )
+
+        val compareTo = speedDecl.functions.single { it.name == "compareTo" }
+        val plus = speedDecl.functions.single { it.name == "plus" }
+        assertTrue(compareTo.hasDispatchableTwin, "compareTo (a real declared interface override) must carry hasDispatchableTwin=true")
+        assertFalse(plus.hasDispatchableTwin, "plus (an ordinary, non-overriding member) must carry hasDispatchableTwin=false")
+
+        for (anyMember in listOf("equals", "hashCode", "toString")) {
+            val fn = speedDecl.functions.single { it.name == anyMember }
+            assertTrue(fn.hasDispatchableTwin, "$anyMember must carry hasDispatchableTwin=true (an Any override is free)")
+        }
     }
 }
