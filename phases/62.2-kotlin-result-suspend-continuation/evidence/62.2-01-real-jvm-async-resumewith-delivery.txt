@@ -1,0 +1,79 @@
+--- plainOk (ordinary T, real suspend) ---
+  direct call return === COROUTINE_SUSPENDED: true
+  resumeWith invoked within timeout: true
+  resumeWith delivered runtime class: class java.lang.Integer
+  resumeWith delivered value (toString): 42
+  delivered instanceof kotlin.Result: false
+  delivered instanceof kotlin.Result$Failure: false
+--- plainCrash (ordinary T, real suspend, crash happens AFTER suspend point) ---
+  direct call return === COROUTINE_SUSPENDED: true
+  resumeWith invoked within timeout: true
+  resumeWith delivered runtime class: class kotlin.Result$Failure
+  resumeWith delivered value (toString): Failure(BoomException: plain crash)
+  delivered instanceof kotlin.Result: false
+  delivered instanceof kotlin.Result$Failure: true
+--- resultOk (Result<T>, real suspend, Result.success body) ---
+  direct call return === COROUTINE_SUSPENDED: true
+  resumeWith invoked within timeout: true
+  resumeWith delivered runtime class: class kotlin.Result
+  resumeWith delivered value (toString): Success(42)
+  delivered instanceof kotlin.Result: true
+  delivered instanceof kotlin.Result$Failure: false
+--- resultFail (Result<T>, real suspend, Result.failure body -- the collision case) ---
+  direct call return === COROUTINE_SUSPENDED: true
+  resumeWith invoked within timeout: true
+  resumeWith delivered runtime class: class kotlin.Result
+  resumeWith delivered value (toString): Failure(BoomException: result failure, not a crash)
+  delivered instanceof kotlin.Result: true
+  delivered instanceof kotlin.Result$Failure: false
+--- resultCrash (Result<T>, real suspend, GENUINE uncaught crash after suspend) ---
+  direct call return === COROUTINE_SUSPENDED: true
+  resumeWith invoked within timeout: true
+  resumeWith delivered runtime class: class kotlin.Result$Failure
+  resumeWith delivered value (toString): Failure(BoomException: genuine crash underneath a Result-returning fn)
+  delivered instanceof kotlin.Result: false
+  delivered instanceof kotlin.Result$Failure: true
+
+=== Analysis (this session) ===
+Real kotlinc 2.4.0 fixture (62.2-00-Spike.kt), compiled with a GENUINE suspension point
+(kotlin.coroutines.suspendCoroutine + a background-thread-scheduled async resumeWith -- guarantees the
+call returns COROUTINE_SUSPENDED and the eventual outcome arrives via a real, asynchronous resumeWith
+callback, not a same-thread synchronous return). Driver (62.2-00-Driver.java) implements
+kotlin.coroutines.Continuation directly in JAVA (unaffected by Kotlin-source-level Result<T> sugar,
+exactly like Scala's FutureContinuation sees the raw erased Any) and logs the exact runtime class of
+whatever resumeWith receives.
+
+DECISION cps-collision-refuted: REFUTED. 62-RESEARCH.md's own "no distinguishing signal" claim was based
+on a fixture with NO real suspension point (a "did not suspend" fast-path-only measurement, see
+62.2-02). On the REAL asynchronous resumeWith delivery path (genuine suspend-then-resume), a
+Result<T>-returning suspend function's legitimate completion (whether the user's own body called
+Result.success(...) or Result.failure(...)) delivers a REAL, already box-impl'd `kotlin.Result` instance
+(runtime class `kotlin.Result`, confirmed `instanceof kotlin.Result == true`, `instanceof
+kotlin.Result$Failure == false`). A genuine crash (an uncaught exception propagating out of
+invokeSuspend, for BOTH an ordinary T-returning function and a Result<T>-returning one) delivers a BARE,
+un-boxed `kotlin.Result$Failure` instance (runtime class `kotlin.Result$Failure`, `instanceof
+kotlin.Result == false`). These two runtime shapes are DIFFERENT JVM classes, not
+bitwise-identical -- kotlin.Result and kotlin.Result$Failure are unrelated types (Result$Failure is not a
+subtype of Result), so `case failure: Result.Failure => ...; case value: T @unchecked => ...` (the
+ALREADY-SHIPPED kettle-runtime FutureContinuation.resumeWith) already, correctly, routes a genuine crash to
+the Failure branch and a legitimate Result<T> completion (success or its own internal failure) to the
+Success branch -- with ZERO new code.
+
+DECISION why-boxed-on-async-path: the real compiled `invokeSuspend` method (on the kotlinc-synthesized
+ContinuationImpl state-machine subclass) explicitly calls `kotlin.Result."box-impl"` on its own function
+body's raw return value BEFORE returning from invokeSuspend (see 62.2-01-javap-suspend-cps-async-and-static.txt,
+SpikeKt$resultOk$1/SpikeKt$resultFail$1's own invokeSuspend bytecode) -- this happens for BOTH success and
+(legitimate) failure bodies. BaseContinuationImpl.resumeWith (stdlib-internal, not in this fixture's own
+compiled output) then wraps invokeSuspend's own return value in an OUTER completion signal before calling
+`completion.resumeWith(...)` (our own Continuation) -- since that outer wrap is itself Result<Any?>-shaped
+and erases identically to its own payload at the ABI boundary, the boxed kotlin.Result instance passes
+through unchanged. A genuine crash instead propagates OUT of invokeSuspend uncaught, is caught by
+BaseContinuationImpl's OWN try/catch (never touches box-impl), and is packaged as a bare Result.failure(...)
+(bare kotlin.Result$Failure) before delivery -- IDENTICAL in shape to how an ORDINARY (non-Result)
+suspend function's own genuine crash is delivered today (unchanged, matches FutureContinuation's own
+Result.Failure branch which was ALREADY written for exactly that ordinary case).
+
+DECISION kettle-runtime-continuation-change-needed: NO NEW Continuation SUBTYPE IS NEEDED for the
+resumeWith/async-delivery disambiguation. FutureContinuation's existing resumeWith is measured-correct,
+unchanged, for a Result<T>-returning suspend function on the real async path. This directly narrows
+Phase 62.2's scope versus 62-RESEARCH.md's/62.2-CONTEXT.md's own carried-forward hypothesis.

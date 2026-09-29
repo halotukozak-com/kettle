@@ -1,0 +1,42 @@
+--- resultOkSync (Result<T>, NO suspension, Result.success body) ---
+  direct synchronous return runtime class: class java.lang.Integer
+  direct synchronous return value (toString): 42
+  value instanceof kotlin.Result: false
+  value instanceof kotlin.Result$Failure: false
+--- resultFailSync (Result<T>, NO suspension, Result.failure body -- did NOT suspend) ---
+  direct synchronous return runtime class: class kotlin.Result$Failure
+  direct synchronous return value (toString): Failure(BoomException: sync failure, not a crash)
+  value instanceof kotlin.Result: false
+  value instanceof kotlin.Result$Failure: true
+--- resultCrashSync --- direct synchronous throw (caught by Future.fromSuspend's Try(call)): BoomException: sync genuine crash
+
+=== Analysis (this session) ===
+Real kotlinc 2.4.0 fixture, suspend functions with NO suspension point at all (resultOkSync/resultFailSync/
+resultCrashSync) -- exercises ONLY the "did not suspend" synchronous fast path: the direct return value of
+calling the compiled static method, which `Future.fromSuspend`'s own `Try(call)` wrapper captures directly,
+WITHOUT ever going through any Continuation.resumeWith call.
+
+DECISION synchronous-fastpath-is-the-real-collision-site: this is the ONLY site (of the two: synchronous
+fast-path vs. asynchronous resumeWith) where the "bare success payload vs. bare Result$Failure" ambiguity
+62-RESEARCH.md described is REAL and still needs a fix. A legitimate Result.success(...) body delivers a
+bare, un-boxed java.lang.Integer directly (NOT a kotlin.Result instance); a legitimate Result.failure(...)
+body delivers a bare kotlin.Result$Failure directly (NOT a kotlin.Result instance either). Neither is
+usable AS a real kotlin.Result[U] by Scala code (no unbox-impl/isSuccess/getOrThrow vtable) without an
+explicit box-impl call.
+
+DECISION synchronous-crash-already-handled: a genuine crash on the synchronous fast path is a real,
+synchronous Java exception thrown directly out of the call -- `Future.fromSuspend`'s own `Try(call)`
+wrapper already catches it BEFORE it ever reaches `continuation.complete`, becoming `Failure(exception)`
+with zero ambiguity. This confirms 62.2-CONTEXT.md's own open question (point 4): no machinery-level crash
+reaches `resumeWith` in a way requiring NEW disambiguation on this path either -- `Try(call)` already owns
+it.
+
+DECISION fix-location: the missing box-impl step belongs wherever the "did not suspend" bare value is
+converted into the function's own declared return type -- either inside the mapper-generated forwarder body
+itself (so the forwarder's own return type is ALREADY a well-formed `Result[U] | CoroutineSuspended` by the
+time `Future.fromSuspend`'s generic code ever sees it, needing ZERO kettle-runtime change), or as a new,
+Result[U]-specialized `Future.fromSuspend`-shaped entry point in kettle-runtime (since T is erased, a
+generic `fromSuspend[T]` cannot runtime-inspect "is T Result[U]" -- the specialization must happen via a
+distinct, more-specific overload or a mapper-inserted forwarder, not a runtime type test). Recommendation:
+insert the box-impl call inside the mapper-generated forwarder (keeps kettle-runtime's Continuation/Future
+machinery completely unchanged, matching what 62.2-01's own finding already implies for the async path).
