@@ -524,7 +524,10 @@ attribution; not a hard prerequisite)
    the correct unsigned result on a real JVM, not the naive-signed-backwards result.
 2. Unsigned division/remainder at the same sign-bit boundary produces the correct result, forwarding to
    Kotlin's real compiled unsigned-division method.
-3. `+`/`-` continue to work correctly (already representation-invariant; regression-only check). **Plans**: TBD
+3. `+`/`-` continue to work correctly (already representation-invariant; regression-only check). **Plans**: 2 plans
+
+- [ ] 63-01-PLAN.md — Port shape 1/2/2b evidence fixtures into a permanent UnsignedArithmeticAcceptanceTest
+- [ ] 63-02-PLAN.md — CLOSING: both-legs blanket gate, 63-GATE-EVIDENCE.md, hand-edited bookkeeping
 
 #### Phase 64: Coroutines Ground-Truth Spike
 
@@ -726,7 +729,7 @@ Continuation), Phase 65, 66, 67, 68, 69 remain not-yet-planned.
 | 62. Value-Class Deep-Cut                                           | v2.0      | 7/7            | Complete    | 2026-09-29 |
 | 62.1. Value-Class Operator/Member Bridging                         | v2.0      | 0/TBD          | Not started | -          |
 | 62.2. kotlin.Result Suspend Continuation                           | v2.0      | 0/TBD          | Not started | -          |
-| 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/TBD          | Not started | -          |
+| 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/2            | Planned     | -          |
 | 64. Coroutines Ground-Truth Spike                                  | v2.0      | 1/1            | Complete    | 2026-09-29 |
 | 65. kettle-coroutines-runtime Module & Real Type Bindings          | v2.0      | 0/TBD          | Not started | -          |
 | 66. launch/async Reverse Bridge                                    | v2.0      | 0/TBD          | Not started | -          |
