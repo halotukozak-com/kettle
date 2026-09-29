@@ -245,9 +245,13 @@ class KotlinToScala3Mapper {
      * hazard measured against real Scala 3 tooling.
      */
     private fun innerRefusalReason(owner: KClassDecl, inner: KClassDecl): String? = when {
-        inner.isOuterGeneric -> {
-            "an inner class of a generic outer captures the outer's type parameters, which Kettle does " +
-                "not represent; only a single-level inner class of a non-generic outer is supported"
+        // Every isOuterGeneric inner class is promoted (promoteOuterTypeParams, called in
+        // mapTopLevelClass BEFORE this refusal pass) before it ever reaches here, so this only guards the
+        // structurally-impossible case where an isInner class's own outer-ctor-param-first invariant did
+        // not hold -- mirrors mapClassDef's isValueClass backstop.
+        inner.isOuterGeneric && inner.primaryConstructorParams.isEmpty() -> {
+            "an inner class of a generic outer is missing its folded outer constructor parameter, so the " +
+                "outer's captured type parameters could not be promoted onto its own declared list"
         }
 
         inner.isData -> {
@@ -266,6 +270,62 @@ class KotlinToScala3Mapper {
         else -> {
             null
         }
+    }
+
+    /**
+     * Promotes [owner]'s own declared type parameters onto [inner]'s own declared `typeParameters` list, so
+     * an inner class of a generic outer is constructible through the SAME class-level type-parameter
+     * machinery every other class already uses. The folded outer constructor parameter (always
+     * [KClassDecl.primaryConstructorParams]'s first entry for an `isInner` class) has its applied type
+     * arguments rewritten to name the promoted parameters explicitly.
+     *
+     * Real kotlinc permits an inner class's own declared type parameter to shadow its outer's name
+     * (measured ground truth, not assumed) -- a promoted name colliding with one of [inner]'s own is
+     * renamed to a fresh name before being appended, with the rename threaded through the renamed
+     * parameter's own upper bounds, any sibling promoted parameter's upper bounds, and the folded outer
+     * constructor parameter's applied type arguments.
+     */
+    private fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClassDecl {
+        if (owner.typeParameters.isEmpty()) return inner
+
+        val innerOwnNames = inner.typeParameters.map { it.name }.toSet()
+        val usedNames = (innerOwnNames + owner.typeParameters.map { it.name }).toMutableSet()
+        val renames = mutableMapOf<String, String>()
+        for (param in owner.typeParameters) {
+            if (param.name !in innerOwnNames) continue
+            var candidate = "${param.name}Outer"
+            while (candidate in usedNames) {
+                candidate += "0"
+            }
+            usedNames += candidate
+            renames[param.name] = candidate
+        }
+
+        fun KTypeRef.renamed(): KTypeRef {
+            val self = if (isTypeParameterRef && simpleName in renames) {
+                copy(simpleName = renames.getValue(simpleName))
+            } else {
+                this
+            }
+            return self.copy(typeArguments = self.typeArguments.map { it.renamed() })
+        }
+
+        val promoted = owner.typeParameters.map { param ->
+            param.copy(
+                name = renames[param.name] ?: param.name,
+                upperBounds = param.upperBounds.map { it.renamed() },
+            )
+        }
+
+        val outerParam = inner.primaryConstructorParams.first()
+        val rewrittenOuterParam = outerParam.copy(
+            type = outerParam.type.copy(typeArguments = promoted.map { KTypeRef.typeParameter(it.name) }),
+        )
+
+        return inner.copy(
+            typeParameters = promoted + inner.typeParameters,
+            primaryConstructorParams = listOf(rewrittenOuterParam) + inner.primaryConstructorParams.drop(1),
+        )
     }
 
     private fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullable {
@@ -287,6 +347,10 @@ class KotlinToScala3Mapper {
                     .asSequence()
                     .filterNot { it.isCompanion }
                     .filter { it.visibility == KVisibility.PUBLIC }
+                    // An inner class of a generic outer is promoted here, BEFORE the refusal pass below --
+                    // the outer's own type parameters become genuinely the inner's own, so a promoted
+                    // class never reaches `refuse`.
+                    .map { if (it.isInner && it.isOuterGeneric) promoteOuterTypeParams(this, it) else it }
                     .toList()
                 // An `inner class` is routed through the SAME companion-hosted
                 // nested-class mechanism as a static nested class — with its outer instance
