@@ -6,6 +6,7 @@ import dev.kettle.model.intermediate.KDeclKind
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KSourceLocation
+import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
 import dev.kettle.model.intermediate.UnsupportedConstruct
@@ -63,21 +64,103 @@ class InnerClassMappingTest {
     }
 
     @Test
-    fun `an inner class of a generic outer is refused with a located INNER_CLASS diagnostic and no nested entry`() {
-        val ginner = KClassDecl(PKG, "GInner", KDeclKind.CLASS, isInner = true, isOuterGeneric = true, location = loc)
-        val gouter = KClassDecl(PKG, "GOuter", KDeclKind.CLASS, superClass = ANY_REF, nested = listOf(ginner))
+    fun `an inner class of a generic outer is promoted -- outer type parameters lead, folded ctor param applies them`() {
+        val ginner = KClassDecl(
+            PKG,
+            "GInner",
+            KDeclKind.CLASS,
+            isInner = true,
+            isOuterGeneric = true,
+            typeParameters = listOf(KTypeParam("Q")),
+            primaryConstructorParams = listOf(
+                KValueParam("outer", KTypeRef(PKG, "GOuter")),
+                KValueParam("extra", INT_REF),
+            ),
+            location = loc,
+        )
+        val gouter = KClassDecl(
+            PKG,
+            "GOuter",
+            KDeclKind.CLASS,
+            superClass = ANY_REF,
+            typeParameters = listOf(KTypeParam("P")),
+            nested = listOf(ginner),
+        )
 
         val result = mapModule(fileWith(gouter))
-        val refusal = result.unsupported.single()
-        assertEquals(UnsupportedConstruct.INNER_CLASS, refusal.construct)
-        assertEquals("inner class", refusal.declarationKind)
-        assertEquals("kettle.sample.GInner", refusal.declarationName)
-        assertEquals(loc, refusal.location)
-        assertTrue(refusal.reason.contains("type parameter"), "reason: ${refusal.reason}")
-        val objectDef = result.units
+        assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
+
+        val mappedInner = result.units
             .single()
-            .unit.objectDef
-        assertTrue(objectDef == null || objectDef.nestedClasses.none { it.simpleName == "GInner" })
+            .unit.objectDef!!
+            .nestedClasses
+            .single { it.simpleName == "GInner" }
+
+        assertEquals(
+            listOf("P", "Q"),
+            mappedInner.typeParams.map { it.name },
+            "the outer's own type parameter must LEAD, the inner's own declared parameters follow",
+        )
+        val outerCtorParam = mappedInner.ctorParams.first()
+        assertEquals("outer", outerCtorParam.name)
+        assertEquals("GOuter", outerCtorParam.type.simpleName)
+        assertEquals(
+            listOf("P"),
+            outerCtorParam.type.typeArguments.map { it.simpleName },
+            "the folded outer constructor parameter must apply the promoted type parameter explicitly",
+        )
+    }
+
+    @Test
+    fun `an inner class's own type parameter shadowing the outer's name is renamed, not refused`() {
+        // Real kotlinc ACCEPTS this shadowing source (measured, 61-02's own ground truth) -- the promoted
+        // outer parameter must be renamed to a fresh, non-colliding name, never left duplicated.
+        val sinner = KClassDecl(
+            PKG,
+            "SInner",
+            KDeclKind.CLASS,
+            isInner = true,
+            isOuterGeneric = true,
+            typeParameters = listOf(KTypeParam("P")),
+            primaryConstructorParams = listOf(
+                KValueParam("outer", KTypeRef(PKG, "SOuter")),
+                KValueParam("extra", KTypeRef(packageName = "", simpleName = "P", isTypeParameterRef = true)),
+            ),
+            location = loc,
+        )
+        val souter = KClassDecl(
+            PKG,
+            "SOuter",
+            KDeclKind.CLASS,
+            superClass = ANY_REF,
+            typeParameters = listOf(KTypeParam("P")),
+            nested = listOf(sinner),
+        )
+
+        val result = mapModule(fileWith(souter))
+        assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
+
+        val mappedInner = result.units
+            .single()
+            .unit.objectDef!!
+            .nestedClasses
+            .single { it.simpleName == "SInner" }
+
+        val typeParamNames = mappedInner.typeParams.map { it.name }
+        assertEquals(2, typeParamNames.size, "renaming must never collapse two distinct parameters into one")
+        assertEquals(typeParamNames.size, typeParamNames.toSet().size, "no duplicate type parameter names: $typeParamNames")
+        assertTrue("P" in typeParamNames, "the inner's own declared P must survive unrenamed: $typeParamNames")
+        val promotedName = typeParamNames.first { it != "P" }
+
+        val outerCtorParam = mappedInner.ctorParams.first()
+        assertEquals(
+            listOf(promotedName),
+            outerCtorParam.type.typeArguments.map { it.simpleName },
+            "the folded outer constructor parameter must apply the RENAMED promoted parameter",
+        )
+        // The inner's own `extra: P` parameter must keep referring to SInner's own P, not the renamed outer one.
+        val extraCtorParam = mappedInner.ctorParams[1]
+        assertEquals("P", extraCtorParam.type.simpleName)
     }
 
     @Test
