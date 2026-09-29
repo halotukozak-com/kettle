@@ -89,6 +89,19 @@ consumer path specifically). Research should determine, with real fixtures on bo
 requirement is already effectively satisfied (just needs a pinning regression test) or whether a real gap
 exists — do not assume either answer in advance.
 
+### User decision (2026-09-29, post-research): A10 IS in scope
+
+`61-RESEARCH.md`'s Open Question 2 asked whether `A10` (a real, reproducible `NoSuchMethodError:
+'int kettle.reach.AppliedIntRepo.of()'` at real JVM execution of `class X : Interface<Concrete>`, a
+generic-bridge boxing mismatch, tracked since Phase 34.1/35, unassigned to any REQUIREMENTS.md ID) belongs
+to this phase's scope. Research recommended NO by default. **The user explicitly chose YES** — A10 must be
+root-caused and fixed as part of this phase's VALCLASS-06 work, not merely documented as an open residual.
+
+This is real, currently root-cause-unknown work — research's own sizing for INNER-02/VALCLASS-06 did NOT
+budget for it. Follow this project's own ground-truth-first discipline (Phase 57/59/60/61's own precedent):
+root-cause A10 with real `javap`-measured evidence BEFORE designing a fix, exactly as Pitfall 7 prescribes
+for E046. Do not assume the fix is small just because the bug report is short.
+
 ### Claude's Discretion
 - Whether INNER-02 and VALCLASS-06 end up needing one combined plan sequence or two independent ones, once
   research clarifies their real (possibly very different) sizes.
