@@ -481,19 +481,13 @@ class Scala3TypeMappingTest {
     }
 
     @Test
-    fun `kotlin Result is refused with an explicit named diagnostic`() {
+    fun `kotlin Result is representable as a direct reference`() {
         val result =
             KTypeRef("kotlin", "Result", typeArguments = listOf(KTypeRef("kotlin", "Int")), isValueClass = true)
-        val reason = Scala3TypeMapping.unrepresentableReason(result)
-        assertFalse(reason == null, "kotlin.Result must be refused")
-        assertTrue(
-            reason!!.contains("kotlin.Result"),
-            "the diagnostic must name kotlin.Result explicitly; got: $reason",
-        )
-        assertEquals(
-            dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS,
-            Scala3TypeMapping.unrepresentableConstruct(result),
-        )
+        assertNull(Scala3TypeMapping.unrepresentableReason(result), "kotlin.Result must be representable now")
+        assertNull(Scala3TypeMapping.unrepresentableConstruct(result))
+        // Still never erases at a table-stakes position -- it must stay a real, identifiable class, not
+        // silently widen to its Any underlying.
         assertNull(
             Scala3TypeMapping.tableStakesValueClassUnderlying(result),
             "kotlin.Result never erases at a table-stakes position",
@@ -501,10 +495,32 @@ class Scala3TypeMappingTest {
     }
 
     @Test
+    fun `kotlin Result is representable as a nullable reference`() {
+        val nullableResult = KTypeRef(
+            "kotlin",
+            "Result",
+            typeArguments = listOf(KTypeRef("kotlin", "Int")),
+            isValueClass = true,
+            isNullable = true,
+        )
+        assertNull(Scala3TypeMapping.unrepresentableReason(nullableResult))
+        assertNull(Scala3TypeMapping.unrepresentableConstruct(nullableResult))
+    }
+
+    @Test
+    fun `kotlin Result is representable as a generic-argument reference`() {
+        val result =
+            KTypeRef("kotlin", "Result", typeArguments = listOf(KTypeRef("kotlin", "Int")), isValueClass = true)
+        val listOfResult = KTypeRef("kotlin.collections", "List", typeArguments = listOf(result))
+        assertNull(Scala3TypeMapping.unrepresentableReason(listOfResult))
+        assertNull(Scala3TypeMapping.unrepresentableConstruct(listOfResult))
+    }
+
+    @Test
     fun `kotlin Result does not erase even with its real Any-underlying populated`() {
         // Regression: kotlin.Result's own underlying (Any?) is, by itself, representable -- widening
         // tableStakesValueClassUnderlying's allowlist to "any representable underlying" must not silently
-        // erase Result to Object; it must stay refused, unconditionally, via its own dedicated diagnostic.
+        // erase Result to Object; it must stay refused, unconditionally, via its own dedicated exclusion.
         val result = KTypeRef(
             "kotlin",
             "Result",
@@ -516,13 +532,22 @@ class Scala3TypeMappingTest {
     }
 
     @Test
-    fun `kotlin Result is refused even when a given IR read did not flag it as a value class`() {
-        val result = KTypeRef("kotlin", "Result", typeArguments = listOf(KTypeRef("kotlin", "Int")))
-        val reason = Scala3TypeMapping.unrepresentableReason(result)
-        assertTrue(reason != null && reason.contains("kotlin.Result"), "got: $reason")
+    fun `a different generic value class stays refused at the reference level -- narrow-scoping guard`() {
+        // Proves the kotlin.Result relaxation is scoped to its own name, not generalized to every value
+        // class declaring its own type parameter -- a concrete instantiation of a DIFFERENT such class
+        // (not kotlin.Result) must still refuse, mirroring Result<Int>'s own shape exactly.
+        val boxOfInt = KTypeRef(
+            "kettle.sample",
+            "Box",
+            isValueClass = true,
+            typeArguments = listOf(KTypeRef("kotlin", "Int")),
+            valueClassUnderlying = KTypeRef.typeParameter("T"),
+        )
+        val reason = Scala3TypeMapping.unrepresentableReason(boxOfInt)
+        assertFalse(reason == null, "a non-Result generic value class must still be refused")
         assertEquals(
             dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS,
-            Scala3TypeMapping.unrepresentableConstruct(result),
+            Scala3TypeMapping.unrepresentableConstruct(boxOfInt),
         )
     }
 
@@ -664,10 +689,17 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `a kotlin Array of an unrepresentable element stays refused`() {
-        // A single-level value class is representable now (see the derivation tests above) -- kotlin.Result
-        // stays refused unconditionally, so it is still a genuinely unrepresentable element here.
-        val resultElement = KTypeRef("kotlin", "Result", typeArguments = listOf(KTypeRef("kotlin", "Int")))
-        val ref = KTypeRef("kotlin", "Array", typeArguments = listOf(resultElement))
+        // kotlin.Result is representable now (see the tests above), so it can no longer stand in as the
+        // unrepresentable element here -- a different generic value class still refuses and proves the
+        // recursive typeArguments check still works.
+        val boxElement = KTypeRef(
+            "kettle.sample",
+            "Box",
+            isValueClass = true,
+            typeArguments = listOf(KTypeRef("kotlin", "Int")),
+            valueClassUnderlying = KTypeRef.typeParameter("T"),
+        )
+        val ref = KTypeRef("kotlin", "Array", typeArguments = listOf(boxElement))
         assertFalse(Scala3TypeMapping.unrepresentableReason(ref) == null)
     }
 
