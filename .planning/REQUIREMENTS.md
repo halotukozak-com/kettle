@@ -62,10 +62,28 @@ other item — confirmed by explicit user decision 2026-09-27.
   `kotlin.time.Duration`) works correctly end-to-end on a real JVM.
 - [ ] **VALCLASS-05**: `kotlin.Result` is supported as a value-class parameter/return position, including
   its interaction with v1.7's suspend-facade ABI (`Continuation[T]`/`Future.fromSuspend`).
-- [ ] **VALCLASS-06**: A value class in a generic position (`List<UserId>`) and a class extending a generic
+- [x] **VALCLASS-06**: A value class in a generic position (`List<UserId>`) and a class extending a generic
   interface with a concrete type argument (`class X : Interface<Concrete>`, the `APPLIEDtpt`/162 shape)
   work correctly, matching the already-shipped IR-plugin-path mechanism on whichever generation path is
-  exercised.
+  exercised. — Validated 2026-09-29 via `61-GATE-EVIDENCE.md` (SC2/SC3 PASS: `class X : Interface<Concrete>`
+  proven on both generation paths, real scalac post-A1FIX, both legs; `List<UserId>`'s own "work correctly"
+  half satisfied as refusal-consistency, freshly re-verified not assumed — representability itself is
+  `VALCLASS-03`'s own, separate, still-Pending scope, owned by Phase 62, not this requirement)
+  [clarified 2026-09-29: `List<UserId>`'s "matching the already-shipped IR-plugin-path mechanism" wording
+  does not describe a shipped representability mechanism on either path — no such mechanism exists for this
+  shape on either front end; both paths simply refuse it consistently, which is what this bullet's own
+  "work correctly" is read to require here]
+- [x] **VALCLASS-08**: A class implementing a generic interface with a primitive type argument that
+  overrides a bare supertype type parameter (`class AppliedIntRepo : GRepo<Int>`) boxes correctly at the
+  override's RETURN position, matching real kotlinc's own specialized-override/synthetic-bridge split
+  (the "A10" generic-bridge boxing defect, previously undisclosed as its own requirement, folded silently
+  into VALCLASS-06's text). — FIXED 2026-09-29 via `61-GATE-EVIDENCE.md` (full, not same-module-only,
+  cross-jar override detection on both front-ends; RETURN-position-only trigger reusing the existing
+  `NULLABLE_PRIMITIVE_BOXES` table; real JVM execution both legs, including the parameter-position and
+  nullable-interaction sub-shapes and a two-level identity-passthrough interface hierarchy; a deeper,
+  type-reshaping interface chain remains unmeasured, see `61-GATE-EVIDENCE.md`'s own Structurally open
+  #3). Minted as `VALCLASS-08`, not `VALCLASS-07` — `VALCLASS-07` was already claimed mid-phase by a
+  concurrent Phase 62-04 commit (`b8c91389`) for an unrelated value-class-member-bridging concern.
 - [ ] **UNSIGNED-01**: Unsigned arithmetic (`+`, `-`, comparison) on `UInt`/`ULong`/`UByte`/`UShort` is
   semantically correct (not just raw pass-through) — including boundary-value cases where an operand's
   signed representation is negative but its unsigned value is not.
@@ -85,8 +103,12 @@ other item — confirmed by explicit user decision 2026-09-27.
   real compiled getter convention (`getName()`), not Kettle's own divergent naming choice. — Validated
   2026-09-28 via `58-GATE-EVIDENCE.md` (SC3 PASS: real JVM execution on both front-end paths, javap-verified
   getDoubled() INVOKEVIRTUAL passthrough)
-- [ ] **INNER-02**: An inner class of a generic outer class is constructible from Scala on the consumer
-  path, matching the already-shipped IR-plugin-path mechanism (INNER-01).
+- [x] **INNER-02**: An inner class of a generic outer class is constructible from Scala on the consumer
+  path, matching the already-shipped IR-plugin-path mechanism (INNER-01). — Validated 2026-09-29 via
+  `61-GATE-EVIDENCE.md` (SC1/SC3 PASS: promoted-type-parameter mapper rewrite, real JVM execution both
+  front-ends both legs, zero unchecked cast, zero golden-byte movement; residual: real kotlinc ACCEPTS an
+  inner class's own type parameter shadowing its outer's name, so a real rename/substitution pass was
+  built rather than a defensive refuse, per 61-02's own ground truth)
 
 ### Tooling Ergonomics
 
@@ -177,12 +199,13 @@ Which phases cover which requirements. Filled during roadmap creation.
 | VALCLASS-03 | Phase 62 | Pending |
 | VALCLASS-04 | Phase 62 | Pending |
 | VALCLASS-05 | Phase 62 | Pending |
-| VALCLASS-06 | Phase 61 | Pending |
+| VALCLASS-06 | Phase 61 | Validated |
+| VALCLASS-08 | Phase 61 | Validated |
 | UNSIGNED-01 | Phase 63 | Pending |
 | DEFARG-04 | Phase 58 | Validated |
 | EXTRACT-07 | Phase 58 | Validated |
 | FIDELITY-15 | Phase 58 | Validated |
-| INNER-02 | Phase 61 | Pending |
+| INNER-02 | Phase 61 | Validated |
 | METALS-01 | Phase 57 | Validated |
 | DOCTOR-01 | Phase 58 | Validated |
 | DELIVER-02 | Phase 57 | Validated |
@@ -194,12 +217,15 @@ Which phases cover which requirements. Filled during roadmap creation.
 | COROUTINES-06 | Phase 69 | Pending |
 
 **Coverage:**
-- v1 requirements: 22 total
-- Mapped to phases: 22
+- v1 requirements: 22 originally defined + 1 minted mid-milestone (`VALCLASS-08`, Phase 61's own closing
+  plan, the A10 generic-bridge override-boxing fix — previously undisclosed as its own requirement,
+  folded silently into VALCLASS-06's text; not `VALCLASS-07`, already claimed by a concurrent Phase 62-04
+  commit for an unrelated concern) = 23 total
+- Mapped to phases: 23
 - Unmapped: 0 — zero orphaned requirements
-- Validated: 10 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
-  FIDELITY-15, DOCTOR-01, BOUNDS-01)
-- Pending: 12
+- Validated: 13 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
+  FIDELITY-15, DOCTOR-01, BOUNDS-01, VALCLASS-06, INNER-02, VALCLASS-08)
+- Pending: 10
 
 Ground-truth spikes (not independently ticked, feed the requirements above): the shared BOUNDS erasure
 spike → Phase 57 (feeds Phases 59-60); the COROUTINES-01 ABI/purity/Job-cancellation spike → Phase 64
@@ -214,7 +240,13 @@ every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-09-29 after Phase 60 closed — BOUNDS-02 class-level half closed via
+*Last updated: 2026-09-29 after Phase 61 closed — INNER-02 Validated (promoted-type-parameter mapper
+rewrite, real JVM both front-ends both legs), VALCLASS-06 Validated (`class X : Interface<Concrete>`
+proven both paths, `List<UserId>` refusal-consistency re-verified, representability left to VALCLASS-03/
+Phase 62), and a NEW requirement `VALCLASS-08` minted and immediately Validated for the A10
+generic-bridge override-boxing fix (full cross-jar detection, both front-ends, real JVM both legs) via
+`61-GATE-EVIDENCE.md` (13/23), Phase 62 next.*
+*Previously: 2026-09-29 after Phase 60 closed — BOUNDS-02 class-level half closed via
 `60-GATE-EVIDENCE.md` (SC1-SC4 all PASS), stays `[ ]`/Pending overall (method-level stdlib direct-reach
 decision still open), Phase 61 next.*
 *Previously: 2026-09-28 after Phase 59 closed — BOUNDS-01 Validated, BOUNDS-02 method-level half measured
