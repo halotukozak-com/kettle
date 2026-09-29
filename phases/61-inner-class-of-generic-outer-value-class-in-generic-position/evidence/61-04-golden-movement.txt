@@ -1,0 +1,52 @@
+61-04 golden-byte-movement check -- INNER-02 promoted-type-parameter implementation
+Date: 2026-09-29T09:13:55Z
+HEAD sha (production+test changes already committed; this evidence file and the closing
+  Task-2 test-file commit come after): e6a607c03409f9392ac959cf42f2559eba82ea44
+  (note: e6a607c0 itself is a foreign, concurrently-landed docs(62) commit unrelated to this
+  plan's own files -- the promotion fix itself is e178bb15)
+
+## Flipped/extended tests -- both legs
+
+Default leg (Scala 3.9.0):
+- kettle-mapper:test InnerClassMappingTest -- 7/7 PASSED (2 new: promotion, collision-rename)
+- kettle-compiler-plugin:test InnerClassIrProbeTest -- 15/15 PASSED (1 flipped, 1 new)
+- kettle-compiler-plugin:test InnerClassDifferentialTest -- 4/4 PASSED (1 flipped)
+- kettle-testkit:test InnerClassConsumerProofTest -- 4/4 PASSED (1 flipped: GenericOuter.View SHIPPED)
+
+LTS leg (-PscalaTestVersion=3.3.8):
+- kettle-compiler-plugin:test InnerClassIrProbeTest -- 15/15 PASSED
+- kettle-compiler-plugin:test InnerClassDifferentialTest -- 4/4 PASSED
+- kettle-testkit:test InnerClassConsumerProofTest -- 4/4 PASSED
+
+## Golden-movement check (default leg, --rerun-tasks, sequential -- no concurrent Gradle build)
+
+./gradlew :kettle-tasty-emitter:test :kettle-mapper:test --rerun-tasks --no-configuration-cache --max-workers=1
+BUILD SUCCESSFUL in 2m 11s
+
+JUnit XML totals across both modules: tests=862 failures=0 errors=0 skipped=0
+
+Every pre-existing nested-class fixture test class present and green, byte-pin-relevant:
+- kettle-tasty-emitter TEST-dev.kettle.emitter.ArrowShapeGroundTruthTest.xml (Arrow's Either.Left /
+  Ior.Both NESTED_CLASS_TYPEDEF_TAGS triple) -- present, 0 failures/errors/skips
+- kettle-tasty-emitter TEST-dev.kettle.emitter.NestedClassShapeAcceptanceTest.xml (the plain
+  Outer.Inner static-nested-class shape) -- present, 0 failures/errors/skips
+- kettle-tasty-emitter TEST-dev.kettle.emitter.Scala3TreePicklerTest.xml -- present, 0
+  failures/errors/skips
+
+GOLDEN-MOVEMENT: none
+
+## Frozen-boundary check (mapper-only, per research's own confirmed finding)
+
+git diff --stat e178bb15~1..e178bb15 -- \
+  kettle-tasty-emitter/src/main \
+  kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt \
+  kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataClassExtractor.kt
+-> (empty; zero lines)
+
+git diff --stat e178bb15~1..e178bb15
+-> .../dev/kettle/mapper/KotlinToScala3Mapper.kt      |  70 +++++++++++++-
+-> .../dev/kettle/mapper/InnerClassMappingTest.kt     | 107 ++++++++++++++++++---
+-> 2 files changed, 162 insertions(+), 15 deletions(-)
+
+Only kettle-mapper/src/main/.../KotlinToScala3Mapper.kt changed under src/main across the whole
+Task-1 commit -- confirms the fix is mapper-only, matching 61-RESEARCH.md's own confirmed sizing.
