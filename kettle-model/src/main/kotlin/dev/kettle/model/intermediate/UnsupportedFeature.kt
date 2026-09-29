@@ -76,6 +76,13 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     SUSPEND_VALUE_CLASS_COMPOUNDING("suspend function with a @JvmInline value class parameter or return", "SUSPEND-02"),
     REIFIED_TYPE_PARAMETER("reified type parameter", "FUTURE-01"),
     VALUE_CLASS("@JvmInline value class", "FUTURE-05"),
+
+    /**
+     * A `@JvmInline value class`'s own declared member with no real instance-dispatchable form on the
+     * compiled class (kotlinc compiles it static-only, since nothing else needs it dispatchable). The
+     * class itself still derives and ships; only this one member is refused, per-member, not the class.
+     */
+    VALUE_CLASS_MEMBER_BRIDGE("@JvmInline value class member with no instance-dispatchable form", "VALCLASS-07"),
     DELEGATED_PROPERTY("delegated property", "FIDELITY-04"),
 
     /**
