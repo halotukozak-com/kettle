@@ -80,15 +80,12 @@ object Scala3TypeMapping {
         "kotlin.Double" to Scala3TypeRef("scala", "Double"),
         "kotlin.String" to Scala3TypeRef("java.lang", "String"),
         "kotlin.CharSequence" to Scala3TypeRef("java.lang", "CharSequence"),
-        // Found via a bound-aware-erasure test fixture -- kotlin.Comparable is a Kotlin-compiler-only
-        // SOURCE-level view (the same shape the kotlin.collections.* rows above already fixed): kotlinc's
-        // real Java-interop "mapped types" table erases it to the REAL java.lang.Comparable at the JVM
-        // level, with no kotlin.Comparable class file anywhere. Without this row, a real `T : Comparable<T>`
-        // bound mapped to `Scala3TypeRef("kotlin", "Comparable", ...)`, which JvmDescriptors/JvmErasure's
-        // (unchanged, correct) applied-type-drop-args erasure then erased to `Lkotlin/Comparable;` -- NOT
-        // kotlinc's real, javap-measured `Ljava/lang/Comparable;` -- so RuntimeBackingSpec still skipped the
-        // module-facade forwarder for the exact self-referencing Comparable shape.
         "kotlin.Comparable" to Scala3TypeRef("java.lang", "Comparable"),
+        "kotlin.Enum" to Scala3TypeRef("java.lang", "Enum"),
+        "kotlin.Throwable" to Scala3TypeRef("java.lang", "Throwable"),
+        "kotlin.Cloneable" to Scala3TypeRef("java.lang", "Cloneable"),
+        "kotlin.Number" to Scala3TypeRef("java.lang", "Number"),
+        "kotlin.Annotation" to Scala3TypeRef("java.lang.annotation", "Annotation"),
         "kotlin.collections.Iterable" to Scala3TypeRef("java.lang", "Iterable"),
         "kotlin.collections.MutableIterable" to Scala3TypeRef("java.lang", "Iterable"),
         "kotlin.collections.Iterator" to Scala3TypeRef("java.util", "Iterator"),
@@ -101,6 +98,11 @@ object Scala3TypeMapping {
         "kotlin.collections.MutableSet" to Scala3TypeRef("java.util", "Set"),
         "kotlin.collections.Map" to Scala3TypeRef("java.util", "Map"),
         "kotlin.collections.MutableMap" to Scala3TypeRef("java.util", "Map"),
+        "kotlin.collections.ListIterator" to Scala3TypeRef("java.util", "ListIterator"),
+        "kotlin.collections.MutableListIterator" to Scala3TypeRef("java.util", "ListIterator"),
+        "kotlin.collections.Map.Entry" to Scala3TypeRef("", "Entry", owner = Scala3TypeRef("java.util", "Map")),
+        "kotlin.collections.MutableMap.MutableEntry" to
+            Scala3TypeRef("", "Entry", owner = Scala3TypeRef("java.util", "Map")),
     )
 
     /**
@@ -413,9 +415,9 @@ object Scala3TypeMapping {
      * so e.g. `kotlin.collections.List<String>` does not lose its argument just because its head is
      * table-mapped.
      *
-     * A nested-class dotted simple name routes through [ownerQualified] instead of the ordinary
-     * top-level/[BUILTINS] path — a dotted name can never be a [BUILTINS] key (every key is a plain,
-     * undotted simple name), so checking it first changes no existing behaviour.
+     * [BUILTINS] is checked BEFORE the generic dotted-simple-name/[ownerQualified] path: a few keys
+     * (`kotlin.collections.Map.Entry`, ...) are themselves nested classifiers, so a dotted name CAN be a
+     * [BUILTINS] key. Anything dotted that misses the table still falls through to [ownerQualified] below.
      */
     fun KTypeRef.toScala3(): Scala3TypeRef {
         val reason = unrepresentableReason(this)
@@ -434,6 +436,14 @@ object Scala3TypeMapping {
             // A type-parameter ref reaching here has already been proven argument-free by unrepresentableReason.
             isTypeParameterRef -> Scala3TypeRef.typeParam(simpleName)
 
+            // Checked BEFORE the generic dotted-simpleName/ownerQualified branch below: a handful of
+            // BUILTINS keys (kotlin.collections.Map.Entry, ...) are themselves nested classifiers, and must
+            // resolve to their real java.util-owner-chain target rather than fall through to a fabricated
+            // kotlin.collections.Map.Entry reference with no real .class file.
+            nullableBox != null -> nullableBox.copy(typeArguments = mappedArguments)
+
+            builtin != null -> builtin.copy(typeArguments = mappedArguments)
+
             simpleName.contains('.') -> ownerQualified(packageName, simpleName, mappedArguments)
 
             // kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
@@ -442,10 +452,6 @@ object Scala3TypeMapping {
                 simpleName = simpleName,
                 typeArguments = mappedArguments,
             )
-
-            nullableBox != null -> nullableBox.copy(typeArguments = mappedArguments)
-
-            builtin != null -> builtin.copy(typeArguments = mappedArguments)
 
             primitiveArrayElement != null -> Scala3TypeRef.array(primitiveArrayElement)
 
