@@ -1452,6 +1452,18 @@ class KotlinToScala3Mapper {
                     Scala3Param(vp.name, mapped, isVararg = vp.isVararg)
                 }
 
+                // A DIRECT, non-nullable kotlin.Result<T> reference -- the position real kotlinc compiles
+                // to a bare java.lang.Object, never box-impl'd. Computed from the ORIGINAL KTypeRef (still
+                // nullability-aware), before .toScala3() drops it -- a nullable or generic-argument-nested
+                // Result position (kotlinc already boxes those itself) deliberately stays unmarked. Result
+                // is always excluded from tableStakesValueClassUnderlying (erasedReturn/erased above are
+                // always null for it), so no interaction with the value-class erase path exists here.
+                val resultBridgeReturn = returnType.dottedName == "kotlin.Result" && !returnType.isNullable
+                val resultBridgeParamIndices = valueParameters.withIndex()
+                    .filter { (_, vp) -> vp.type.dottedName == "kotlin.Result" && !vp.type.isNullable }
+                    .map { it.index }
+                    .toSet()
+
                 // A value-class-mangled function with a Kotlin default parameter is a documented narrow
                 // gap -- the reduced-arity default overload would need its own mangled-name resolution AND kotlinc's
                 // `<name>$default` is itself mangled; deferred. Refuse the whole function with a located diagnostic
@@ -1560,6 +1572,8 @@ class KotlinToScala3Mapper {
                     jvmMethodName = jvmMethodName,
                     trailingUsingParam = trailingUsingParam,
                     isSuspend = isSuspend,
+                    resultBridgeReturn = resultBridgeReturn,
+                    resultBridgeParamIndices = resultBridgeParamIndices,
                 )
 
                 // Default-value overloads: no context parameter, and EITHER no extension receiver OR a
@@ -1589,6 +1603,13 @@ class KotlinToScala3Mapper {
                                 params = params.subList(0, keepCount).toList(),
                                 isAbstract = false,
                                 defaultForward = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
+                                // A dropped-suffix overload's own params list shrinks -- keep only indices
+                                // that still exist, so Scala3DefDef's own indices-in-range invariant never
+                                // trips. RESULT_DIRECT_BRIDGE never bridges a defaultForward sibling anyway
+                                // (it forwards through kotlinc's own $default bounce, a different real host
+                                // ABI entirely) -- this is purely a safety clamp, not a behavior this
+                                // sibling needs.
+                                resultBridgeParamIndices = resultBridgeParamIndices.filter { it < keepCount }.toSet(),
                             )
                         }
                     }
@@ -1610,6 +1631,13 @@ class KotlinToScala3Mapper {
                                 droppedParams = listOf(params[index]),
                                 mask = 1 shl index,
                             ),
+                            // Same safety clamp as the trailing-run overloads above -- one parameter is
+                            // dropped, so every index after it shifts down by one; the dropped index itself
+                            // (never bridged by this sibling) is excluded.
+                            resultBridgeParamIndices = resultBridgeParamIndices
+                                .filter { it != index }
+                                .map { if (it > index) it - 1 else it }
+                                .toSet(),
                         )
                     }
                 }
