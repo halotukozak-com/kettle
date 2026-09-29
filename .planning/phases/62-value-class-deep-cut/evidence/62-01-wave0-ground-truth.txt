@@ -1,0 +1,99 @@
+62-01 Wave-0 ground truth: value-class member-dispatch and constructor-visibility measurement
+Date: 2026-09-29T09:27:48Z
+HEAD at measurement time: e1e538c4182ead0205ea6b411a3bdbca9c99403d
+Compiler: project-pinned kotlin-compiler 2.4.0 (real kctfork in-process compile, not the ambient system kotlinc)
+Test file: kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassIrProbeTest.kt
+  (new tests: "IR overriddenSymbols distinguishes a dispatchable compareTo from a static-only plus on a
+  value class", "real bytecode confirms compareTo has a dispatchable instance twin plus bridge while plus
+  is static-only, and Any's members are real instance overrides", "constructor-visibility ground truth --
+  IR, kotlin-metadata, and real bytecode ACC flags across public, internal, and private primary
+  constructors")
+
+=== Question 1: does IrSimpleFunction.overriddenSymbols reliably distinguish a dispatchable value-class
+member from a static-only one? ===
+
+Fixture (Fact 1's exact shape):
+  @JvmInline value class Speed(val v: Double) : Comparable<Speed> {
+      override fun compareTo(other: Speed): Int = v.compareTo(other.v)
+      fun plus(other: Speed): Speed = Speed(v + other.v)
+  }
+
+Measured, pre-lowering IR (via KettleCompilation's onIrModule seam, IrGenerationExtension.generate --
+BEFORE any JVM lowering, so names are still unmangled):
+  compareTo -> overriddenSymbols.isNotEmpty() == true   (real declared override of Comparable<Speed>.compareTo)
+  plus      -> overriddenSymbols.isNotEmpty() == false  (an ordinary, non-overriding member)
+  equals    -> overriddenSymbols.isNotEmpty() == true   (real, pre-lowering IrSimpleFunction, already an
+                                                          explicit override of Any.equals at this stage)
+  hashCode  -> overriddenSymbols.isNotEmpty() == true
+  toString  -> overriddenSymbols.isNotEmpty() == true
+
+Cross-check, real post-compile bytecode (readClassInfo/ASM on kettle/sample/Speed.class):
+  compareTo-<hash>(D)I         ACC_PUBLIC (instance, dispatchable twin)      -- present
+  compareTo-<hash>(DD)I        ACC_PUBLIC|ACC_STATIC (static twin)          -- present
+  compareTo(Ljava/lang/Object;)I   ACC_PUBLIC|ACC_BRIDGE|ACC_SYNTHETIC       -- present, real bridge
+  plus-<hash>(DD)D              ACC_PUBLIC|ACC_STATIC ONLY -- NO instance-dispatchable twin, NO bridge
+  equals(Ljava/lang/Object;)Z   ACC_PUBLIC, non-static (real instance method, delegates to equals-impl)
+  hashCode()I                   ACC_PUBLIC, non-static
+  toString()Ljava/lang/String;  ACC_PUBLIC, non-static
+
+Both signals (pre-lowering IR overriddenSymbols, and real-bytecode instance-twin+bridge presence) AGREE
+exactly, on every member measured: compareTo/equals/hashCode/toString are all dispatchable; plus is
+static-only.
+
+DECISION member-dispatch-signal: IR overriddenSymbols alone suffices (real-bytecode instance-method-presence scan used here only as a cross-check, and it agrees on every measured member)
+
+DECISION any-members-free: yes, equals/hashCode/toString are real instance overrides, treat as free
+
+=== Question 2: is Kotlin-level primary-constructor visibility (IR / kotlin-metadata) a trustworthy signal
+for the construction-refuse boundary, or does real bytecode already enforce it? ===
+
+Fixtures:
+  @JvmInline value class PubId(val v: String)
+  @JvmInline value class InternalId internal constructor(val v: String)
+  @JvmInline value class PrivateId private constructor(val v: String) {
+      companion object { fun of(v: String) = PrivateId(v) }
+  }
+
+Measured (real compile, all three signals read from the SAME compiled output):
+
+  PubId:      ir=public    metadata=PUBLIC    init=0x1002  constructor-impl=0x9   box-impl=0x1019
+  InternalId: ir=internal  metadata=INTERNAL  init=0x1002  constructor-impl=0x9   box-impl=0x1019
+  PrivateId:  ir=private   metadata=PRIVATE   init=0x1002  constructor-impl=0xa   box-impl=0x1019
+
+  (0x1002 = ACC_PRIVATE|ACC_SYNTHETIC; 0x9 = ACC_PUBLIC|ACC_STATIC; 0xa = ACC_PRIVATE|ACC_STATIC;
+   0x1019 = ACC_PUBLIC|ACC_STATIC|ACC_FINAL|ACC_SYNTHETIC)
+
+Findings:
+  - IR-level (irClass.primaryConstructor?.visibility) and kotlin-metadata-level (KmConstructor.visibility,
+    read directly via kotlin.metadata.jvm.KotlinClassMetadata off the real compiled .class -- the SAME
+    library kettle-metadata-frontend's own MetadataClassExtractor already uses for every other class kind)
+    AGREE with each other exactly, for all three fixtures: public/internal/private map 1:1 between the two
+    signals with no drift.
+  - The real compiled bytecode's `<init>` is UNIFORMLY private+synthetic (0x1002) regardless of the
+    Kotlin-level constructor visibility -- consistent with Fact 1 in 62-RESEARCH.md, now confirmed across
+    all three visibilities, not just the implicit-public case.
+  - `constructor-impl`'s real ACC flags DO differ for `private` (0xa, ACC_PRIVATE|ACC_STATIC) versus
+    public/internal (0x9, ACC_PUBLIC|ACC_STATIC) -- but public and internal are MUTUALLY
+    INDISTINGUISHABLE from each other at this method; `internal` gets no bytecode-level enforcement or
+    even a distinguishing mangled name at constructor-impl (measured: InternalId's constructor-impl is
+    named exactly "constructor-impl", no extra module-name mangle suffix).
+  - CRITICAL: `box-impl` -- the real static factory a synthesized companion-`apply` construction path would
+    actually call -- is UNIFORMLY ACC_PUBLIC|ACC_STATIC|ACC_FINAL|ACC_SYNTHETIC (0x1019) in EVERY case,
+    INCLUDING PrivateId. The JVM itself places no restriction whatsoever on calling PrivateId.box-impl from
+    outside the file/module; Kotlin's own compiler enforces `private constructor` purely at the
+    source/call-site level (an ordinary compile-time check), not at the ABI level.
+
+DECISION constructor-visibility-signal: IR/metadata-level visibility is sufficient and must be enforced by Kettle itself (bytecode does not distinguish) -- box-impl stays real-bytecode-public even for a private constructor, so Kettle's own construction-refuse boundary is the ONLY thing that would stop a synthesized companion factory from calling box-impl on an intentionally-private-constructor value class; IR and kotlin-metadata visibility agree with each other and are both directly reachable and trustworthy.
+
+=== Summary for 62-03/62-04/62-05 ===
+
+- 62-03's extraction: use IrSimpleFunction.overriddenSymbols (pre-lowering) as the per-member
+  dispatchable-vs-static-only signal; no bytecode re-scan needed at extraction time (the bytecode
+  cross-check here was purely a Wave-0 verification, not a proposed production mechanism).
+- 62-03/62-04's representability: equals/hashCode/toString are free -- real, instance-dispatchable
+  overrides already, same bucket as a declared interface override, needing no static-only-member bridging.
+- 62-05's construction-refuse boundary: gate on IR (or kotlin-metadata, front-end-appropriate) primary-
+  constructor visibility != public. Do NOT trust real bytecode access flags for this decision -- box-impl is
+  always public regardless of the Kotlin-level visibility, so skipping the Kotlin-level check would let a
+  synthesized companion factory construct a value class whose primary constructor Kotlin declared private
+  or internal.
