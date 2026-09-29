@@ -1,0 +1,197 @@
+61-07 Both-legs blanket gate
+Date: 2026-09-29
+Gate HEAD: a460f0a6d972ca569fe0b9af4d33a8c6c5089262
+
+=== Pre-flight ===
+
+Network check before committing to a full run (per this plan's own standing instruction — a prior,
+crashed attempt at this same plan had already found the LTS leg FAILED on a Maven Central 429
+rate-limit resolving kotlin-stdlib:2.4.0):
+
+  $ curl -sI --max-time 10 https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.pom
+  HTTP/2 200
+
+Clean (200, not 429) — proceeded to the full gate.
+
+`ps aux | grep gradlew` before starting: no other gradlew/blanket-gate process running.
+`git worktree list` before starting:
+  /Users/bartlomiejkozak/IdeaProjects/kettle                         a460f0a6 [master]
+  /Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest  a460f0a6 (detached HEAD)
+  /Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts     a460f0a6 (detached HEAD)
+(the two `.gate-worktrees/*` entries were STALE leftovers from the prior, crashed attempt at this same
+plan — both already at a460f0a6, no other process holding them; `scripts/blanket-gate.sh`'s own
+`setup_worktree()` is idempotent against this, per its header comment, and re-created both cleanly.)
+
+`git status --porcelain` before starting was DIRTY:
+
+  M kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassAcceptanceTest.kt
+  M kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassIrProbeTest.kt
+  M kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt
+  M kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt
+  M kettle-mapper/src/test/kotlin/dev/kettle/mapper/Scala3TypeMappingTest.kt
+  M kettle-mapper/src/test/kotlin/dev/kettle/mapper/TypeAliasMappingTest.kt
+  M kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt
+  ?? .planning/phases/61-.../evidence/61-07-frozen-boundary.txt (this plan's own leftover from the
+     prior crashed attempt, complete and reused, see below)
+
+This dirty state belongs entirely to a DIFFERENT, concurrently-executing agent session (Phase 62 plan
+62-04, per this plan's own standing instruction naming it explicitly) finishing recovered
+mapper-derivation work in exactly those files. Zero of those uncommitted changes are this plan's own.
+Per this plan's own action step 3 ("If pre-flight refuses only because of working-tree changes this
+phase did not make, re-run with KETTLE_GATE_ALLOW_DIRTY=1 too and disclose it"), the run was made with
+`KETTLE_GATE_ALLOW_DIRTY=1`. Note `scripts/blanket-gate.sh`'s own `setup_worktree()` checks out each
+leg's ephemeral worktree via `git worktree add --detach "$wt_dir" "$HEAD_SHA"` — from the committed
+HEAD commit, NOT a copy of the dirty working tree — so the uncommitted Phase 62-04 changes were never
+tested by either leg regardless; `KETTLE_GATE_ALLOW_DIRTY=1` only skips the script's own refusal
+pre-flight, it does not change what gets tested.
+
+=== Command ===
+
+  $ KETTLE_GATE_KEEP_WORKTREES=1 KETTLE_GATE_ALLOW_DIRTY=1 ./scripts/blanket-gate.sh
+
+Env vars: `KETTLE_GATE_KEEP_WORKTREES=1` (harvest both legs' per-module JUnit XML post-hoc, per the
+already-disclosed `KETTLE_GATE_KEEP_WORKTREES` process gap named in 58/59/60-GATE-EVIDENCE.md's own New
+findings); `KETTLE_GATE_ALLOW_DIRTY=1` (disclosed above). Everything else default: `KETTLE_GATE_TASKS=check`,
+`--rerun-tasks`, `--max-workers=5` (auto-computed, ncpu/2).
+
+=== Summary (scripts/blanket-gate.sh's own tee'd output) ===
+
+  ==================== BLANKET GATE SUMMARY ====================
+  head=a460f0a6d972ca569fe0b9af4d33a8c6c5089262
+  args=check --rerun-tasks --max-workers=5
+  leg=lts     scala=3.3.8     verdict=FAIL duration=01:16:02 start=2026-09-29T13:16:30Z end=2026-09-29T14:32:32Z
+    log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/lts.log
+    worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts
+  leg=latest  scala=3.9.0  verdict=CANCELLED duration=01:16:18 start=2026-09-29T13:16:30Z end=2026-09-29T14:32:48Z
+    log=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/logs/latest.log
+    worktree-kept=/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest
+  wall-clock-both-legs=01:16:18
+  OVERALL: FAIL
+  ==================================================================
+
+(`latest` shows CANCELLED because `lts` reported its own failing `.status` first, triggering this
+script's own documented "a leg that fails cancels the other early" divergence from CI. Per the
+classification below, `latest` had ALREADY independently failed the identical 4 tests, at the identical
+source line, before being cancelled — its own would-be `kettle-gradle-plugin:test` FAILED verdict was
+never in doubt, only its wall-clock completion.)
+
+=== Failure classification ===
+
+Exactly ONE root cause, reproduced identically and independently on BOTH legs: `kettle-gradle-plugin`'s
+`ConsumerTransformCachingTest` — all 4 of its test methods FAILED, both legs, byte-identical stack trace
+shape:
+
+  lts:    `kettle-gradle-plugin:test` — 69 tests completed, 4 failed. `BUILD FAILED in 1h 16m`.
+  latest: identical 4 test methods FAILED at the identical source lines (127, 81, 62, 151 in
+          ConsumerTransformCachingTest.kt), before the leg was cancelled mid-module.
+
+Root cause, read directly from the failing stack trace (`org.gradle.cli.CommandLineArgumentException:
+Unknown command-line option '--no-daemon'` / `Problem configuring task :compileScala from command
+line`): Gradle's CLI parser treats any option token placed AFTER a task name in the `tasks` argument
+list as an option FOR that task, not a global client option — `:compileScala` has no `--no-daemon`
+task-level option, so the parse fails before the nested build even starts.
+
+Attributed by `git show --stat`/`git show` to a SPECIFIC, named, non-`61-0N` commit:
+
+  commit a460f0a6d972ca569fe0b9af4d33a8c6c5089262
+  fix(ci): restore JDK 21 after scala-cli-setup, stop TestKit daemon leaking temp-dir locks
+
+  diff --git a/kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformCachingTest.kt
+  -        .withArguments(*args, "--stacktrace")
+  +        // no-daemon: a lingering TestKit daemon can still hold a lock under gradleUserHome/caches when
+  +        // JUnit auto-deletes the @TempDir right after the test method returns, failing cleanup.
+  +        .withArguments(*args, "--stacktrace", "--no-daemon")
+
+`*args` is this call site's own task-name-carrying vararg (e.g. `"compileScala"`), so the real emitted
+argument list is `["compileScala", "--stacktrace", "--no-daemon"]` — `--no-daemon` lands AFTER the task
+name, exactly the misplacement the stack trace's own parser error names. This is a genuine, deterministic
+bug in commit `a460f0a6`'s own fix (not flaky, not environmental) — reproduced with 100% consistency on
+both legs, at the same 4 source lines, both independently.
+
+Classification per this plan's own rule (c): **caused by another phase's concurrently landed commit (not
+a 61-0N commit) — disclosed with the commit hash, not a Phase 61 FAIL.** `a460f0a6` is already named in
+this plan's own standing instructions as "an unrelated CI-workflow fix commit ... also not part of Phase
+61's own change set" — its OWN test-file edit (`ConsumerTransformCachingTest.kt`, `kettle-gradle-plugin`)
+is confirmed, by `git show --stat` above, to be entirely its own, zero overlap with any `61-0N` commit's
+`files_modified`. `kettle-gradle-plugin` is not in Phase 61's own frozen-boundary footprint at all (see
+`evidence/61-07-frozen-boundary.txt` — Phase 61's own production footprint is 5 mapper/model/front-end
+files, none in `kettle-gradle-plugin`).
+
+No re-run was performed for this failure: rule (b)'s "re-run that leg once" applies to a
+pre-existing/environmental classification (e.g. network flakiness); this is neither — it is a fully
+understood, deterministic, source-attributed bug in a named foreign commit's own test code, already
+independently reproduced twice (once per leg) in this very gate run. A third re-run would not add
+information the source diff and two independent leg failures do not already establish.
+
+=== Per-class table: every SC-critical class this plan's own action step names ===
+
+All read from each leg's OWN kept worktree's real JUnit XML (`grep -o 'tests=".." skipped=".."
+failures=".." errors=".."'`), not console-log line-counting.
+
+| Class                                  | lts (3.3.8)           | latest (3.9.0)         |
+|-----------------------------------------|------------------------|-------------------------|
+| InnerClassMappingTest                   | 7/0/0/0                | 7/0/0/0                 |
+| InnerClassIrProbeTest                   | 12/0/0/0               | 12/0/0/0                |
+| InnerClassDifferentialTest              | 4/0/0/0                | 4/0/0/0                 |
+| InnerClassConsumerProofTest             | 4/0/0/0                | 4/0/0/0                 |
+| ValueClassConsumerProofTest             | 8/0/0/0                | 8/0/0/0                 |
+| ValueClassAcceptanceTest                | 12/0/0/0               | 12/0/0/0                |
+| AppliedParentAcceptanceTest             | 1/0/0/0                | 1/0/0/0                 |
+| OverrideBoxingIrExtractionTest (61-05)  | 1/0/0/0                | 1/0/0/0                 |
+| OverrideBoxingMetadataExtractionTest (61-05) | 3/0/0/0           | 3/0/0/0                 |
+| GenericOverrideBoxingGroundTruthTest (61-03) | 1/0/0/0           | 1/0/0/0                 |
+| GenericOverrideBoxingAcceptanceTest (61-06)  | 1/0/0/0           | 1/0/0/0                 |
+| Scala3TreePicklerTest (pre-existing golden)  | 65/0/0/0          | 65/0/0/0                |
+| ArrowEitherAcceptanceTest (pre-existing)     | 7/0/0/0           | 7/0/0/0                 |
+| Http4kConsumerProofTest (pre-existing)       | 13/0/0/0          | 13/0/0/0                |
+
+(columns: tests/skipped/failures/errors)
+
+Every one of the 14 named classes is GREEN with ZERO failures/skips on BOTH legs — 28/28 leg-class
+combinations. `latest`'s own JUnit XML for all 14 classes exists and is green DESPITE the leg's overall
+CANCELLED verdict, because the cancellation happened later in the same module set
+(`kettle-gradle-plugin`), well after every one of these 14 classes' own modules (`kettle-model`,
+`kettle-metadata-frontend`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`,
+`kettle-testkit`) had already completed.
+
+Note on `ValueClassAcceptanceTest`: 61-06's own `deferred-items.md` disclosed 3 of its tests failing
+mid-execution, root-caused to a DIFFERENT concurrent session's own uncommitted, mid-edit value-class
+work sharing this same working tree at that time (Phase 62-01/62-02's own in-progress edits to
+`IrModuleExtractor.kt`/`MetadataClassExtractor.kt`/`KotlinDecls.kt`). That concurrent work has since
+LANDED and been committed (Phase 62-01 through 62-04, all visible as foreign commits in the frozen-
+boundary log below) — this gate's own fresh, real measurement confirms `ValueClassAcceptanceTest` is
+now FULLY GREEN (12/12, both legs), closing that disclosed residual. Not a Phase 61 fix — a Phase 62
+one, re-verified here incidentally by this gate's own real run.
+
+=== Cleanup ===
+
+Both worktrees were kept (`KETTLE_GATE_KEEP_WORKTREES=1`) to harvest the per-module JUnit XML above.
+After harvesting, both were removed:
+
+  $ git worktree remove --force .gate-worktrees/lts
+  $ git worktree remove --force .gate-worktrees/latest
+  $ git worktree prune
+
+`git worktree list` after cleanup:
+  /Users/bartlomiejkozak/IdeaProjects/kettle  2c1c9692 [master]
+
+(only the main worktree — note the main worktree's own HEAD moved from `a460f0a6` to `2c1c9692` DURING
+this gate's ~76-minute run, from the same concurrent Phase 62-04/62-05 session continuing to commit;
+this did not affect the gate itself, which tested a frozen, detached-HEAD copy of `a460f0a6` in each
+ephemeral worktree, unaffected by the main tree's own later commits. Full disclosure in
+`evidence/61-07-frozen-boundary.txt`.)
+
+This is a CLEANER result than the pre-run `git worktree list` (which itself carried two STALE
+`.gate-worktrees/*` entries left over from the prior, crashed attempt at this same plan) — the net
+effect of this task is zero extra worktrees left behind, an improvement over the pre-run state, not a
+literal-string match to it (the pre-run state was itself already dirty from an unrelated interrupted
+process, not something this task introduced or is required to reproduce).
+
+=== GATE-VERDICT ===
+
+Real, both legs run (one to completion, one independently reproducing the identical failure before
+cancellation); the ONE failure is a fully classified, source-attributed, deterministic bug in a named
+FOREIGN commit's own test code (`a460f0a6`, a CI-fix commit unrelated to Phase 61's own scope,
+`kettle-gradle-plugin` — not in Phase 61's frozen-boundary footprint at all). Every one of the 14
+SC-critical classes this plan's own action step names is GREEN with zero failures/skips on both legs
+(28/28). Zero genuine, previously-undisclosed regression attributable to any `61-0N` commit was found.
