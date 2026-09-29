@@ -1,0 +1,63 @@
+Shape 2: a comparison written DIRECTLY in NEW Scala consumer code against two separately-obtained,
+erased-to-primitive UInt values -- no Kettle-emitted forwarder call happens at the comparison
+expression itself. Measured via the same real end-to-end pipeline as 63-01. Command: `./gradlew
+:kettle-compiler-plugin:test --tests "*UnsignedArithmeticResearchSpikeTest*"`. Spike source:
+63-00-Spike.kt (SHAPE2_FIXTURE + the "shape 2" test method). Full raw output:
+63-00-raw-measured-output.txt.
+
+Fixture (Kotlin, package kettle.sample, DIRECT non-nullable return position -- the
+SANCTIONED_UNSIGNED_PRIMITIVES erase path):
+  fun bigUInt(): UInt = 0x80000000u
+  fun smallUInt(): UInt = 1u
+
+Real Scala consumer:
+  object Consumer:
+    def rawBig: Int = kettle.sample.bigUInt()
+    def rawSmall: Int = kettle.sample.smallUInt()
+    def directLess: Boolean =
+      val x = kettle.sample.bigUInt()
+      val y = kettle.sample.smallUInt()
+      x < y     // Scala's OWN native Int `<` -- no Kettle forwarder is ever reached at this line
+
+kettleWarnings=[] (bigUInt/smallUInt derive/erase cleanly, same SANCTIONED exemption as 63-01).
+
+Measured real-JVM results:
+  rawBig      = -2147483648   (the raw erased Int bit pattern of 0x80000000 == UInt 2147483648u)
+  rawSmall    = 1
+  directLess  = true
+
+Analysis: `x < y` compiles to an ordinary, native Scala/JVM signed Int comparison (if_icmpge) because
+the TASTY-declared type of both `x` and `y` is plain `scala.Int` -- the UInt identity was already
+discarded by the direct-position erase (SANCTIONED_UNSIGNED_PRIMITIVES + tableStakesValueClassUnderlying,
+by DESIGN, the same mechanism 63-01 proves is CORRECT for shape 1). Scala's compiler has zero
+information that these two Ints were ever UInt-typed in Kotlin, so it emits the same signed comparison
+it would for any other pair of Ints. Correct unsigned answer: 2147483648u < 1u => false. Measured
+answer: true -- the naive-signed-backwards result, exactly as CONTEXT.md's own pre-research static
+analysis predicted, now confirmed with a real, executed, measured artifact rather than static
+reasoning alone.
+
+There is NO code path available to intercept this specific expression: `directLess`'s body contains
+zero calls into any Kettle-emitted method (no forwarder, no mangled name, nothing to patch or route
+differently) -- the comparison is 100% native scalac/JVM machinery operating on a plain Int. The ONLY
+way to change this outcome would be to stop erasing UInt to Int at the direct position at all (i.e.
+retract the SANCTIONED_UNSIGNED_PRIMITIVES exemption and give UInt a real Scala-visible boxed
+identity even at a direct, non-nullable parameter/return position) -- a structurally different,
+much larger change that would also have to preserve 63-01's own now-measured-correct forwarder
+mechanism for existing consumers, and was explicitly named by CONTEXT.md as out of this phase's
+locked scope to assume.
+
+DECISION shape2-direct-position-is-broken: CONFIRMED BROKEN, real kotlinc-compiled +
+real-JVM-executed. A Scala consumer's own native comparison of two separately-obtained,
+direct-position-erased UInt values gives the naive-signed-backwards answer (measured: true, correct:
+false). This is not a bug in Kettle's forwarder (there is no forwarder call at this expression to be
+buggy) -- it is an inherent, structural consequence of SANCTIONED_UNSIGNED_PRIMITIVES' own
+by-design erase-at-direct-position exemption, unfixable without reversing that exemption entirely.
+
+DECISION shape2-not-in-roadmap-scope: ROADMAP's own Phase 63 Goal text names the fix mechanism
+explicitly as "verifying the mangled-name forwarder routes to Kotlin's own real compiled operator
+method" -- a description that only matches shape 1 (63-01). Nothing in ROADMAP's Goal or its three
+Success Criteria describes a Scala-authored direct comparison of two obtained UInt values; SC1's
+"boundary-value comparison ... returns the correct unsigned result on a real JVM" is fully satisfiable
+by 63-01's own shape-1 fixtures alone (a Kotlin-authored `uintLess`/`compareTo` called FROM Scala,
+which is exactly what 63-01 measures). Shape 2 is therefore NOT required by ROADMAP's literal text,
+and is not fixable within this phase's own locked scope regardless.

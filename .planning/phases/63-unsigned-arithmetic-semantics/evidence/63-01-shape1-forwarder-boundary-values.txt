@@ -1,0 +1,112 @@
+Shape 1: a comparison/division/remainder written INSIDE a derived Kotlin function's own body,
+forwarder-mediated. Measured via the REAL Kettle pipeline (kotlinc 2.4.0 -- via
+KettlePluginRegistrar's IrGenerationExtension -- Kettle mapper -- Kettle tasty-emitter --
+TastyAttributionPass -- real scalac -- real JVM), using the project's own existing
+KettleEmittedClasspath/ScalaOracle test harness (kettle-compiler-plugin/src/test/kotlin, a real
+end-to-end acceptance-test path, the SAME mechanism ValueClassAcceptanceTest already uses for
+VALCLASS-03/04). Command: `./gradlew :kettle-compiler-plugin:test --tests
+"*UnsignedArithmeticResearchSpikeTest*"`. Spike source: 63-00-Spike.kt. Full raw console-independent
+output (captured via Files.writeString from inside the JVM test process, immune to gradle console
+verbosity): 63-00-raw-measured-output.txt.
+
+Fixture (Kotlin, package kettle.sample):
+  fun uintLess(a: UInt, b: UInt): Boolean = a < b
+  fun uintCompare(a: UInt, b: UInt): Int = a.compareTo(b)
+  fun uintDiv(a: UInt, b: UInt): UInt = a / b
+  fun uintRem(a: UInt, b: UInt): UInt = a % b
+  fun uintPlus(a: UInt, b: UInt): UInt = a + b
+  fun uintMinus(a: UInt, b: UInt): UInt = a - b
+  fun ulongLess(a: ULong, b: ULong): Boolean = a < b
+  fun ulongCompare(a: ULong, b: ULong): Int = a.compareTo(b)
+  fun ulongDiv(a: ULong, b: ULong): ULong = a / b
+  fun ubyteLess(a: UByte, b: UByte): Boolean = a < b
+  fun ushortLess(a: UShort, b: UShort): Boolean = a < b
+
+kettleWarnings=[] (zero refusals -- all eleven functions derive/erase cleanly, matching
+SANCTIONED_UNSIGNED_PRIMITIVES' own documented exemption).
+runtimeBackingSkipped=[] (the mangled-name forwarder resolved kotlinc's real host method for every
+one of the eleven functions -- zero silent skips).
+
+--- Real kotlinc-compiled bytecode of the host class (javap -p -c kettle/sample/VCKt.class), the
+    EXACT method the Kettle forwarder dispatches into by mangled name -- ground truth for what
+    "the forwarder routes to Kotlin's own real compiled operator method" actually means: ---
+
+  public static final boolean uintLess-feOb9K0(int, int):
+    iload_0; iload_1; invokestatic java/lang/Integer.compareUnsigned:(II)I; ifge/iconst_0/iconst_1
+
+  public static final int uintCompare-feOb9K0(int, int):
+    iload_0; iload_1; invokestatic java/lang/Integer.compareUnsigned:(II)I; ireturn
+
+  public static final int uintDiv-feOb9K0(int, int):
+    iload_0; iload_1; invokestatic java/lang/Integer.divideUnsigned:(II)I; ireturn
+
+  public static final int uintRem-feOb9K0(int, int):
+    iload_0; iload_1; invokestatic java/lang/Integer.remainderUnsigned:(II)I; ireturn
+
+  public static final int uintPlus-feOb9K0(int, int):
+    iload_0; iload_1; iadd; invokestatic kotlin/UInt."constructor-impl":(I)I; ireturn
+
+  public static final int uintMinus-feOb9K0(int, int):
+    iload_0; iload_1; isub; invokestatic kotlin/UInt."constructor-impl":(I)I; ireturn
+
+  public static final boolean ulongLess-PWzV0Is(long, long):
+    lload_0; lload_2; invokestatic java/lang/Long.compareUnsigned:(JJ)I; ifge/...
+
+  public static final int ulongCompare-PWzV0Is(long, long):
+    lload_0; lload_2; invokestatic java/lang/Long.compareUnsigned:(JJ)I; ireturn
+
+  public static final long ulongDiv-PWzV0Is(long, long):
+    lload_0; lload_2; invokestatic java/lang/Long.divideUnsigned:(JJ)J; lreturn
+
+  public static final boolean ubyteLess-YVftJsw(byte, byte):
+    iload_0; sipush 255; iand; iload_1; sipush 255; iand;
+    invokestatic kotlin/jvm/internal/Intrinsics.compare:(II)I; ifge/...
+    (zero-extend BOTH bytes to their real unsigned magnitude, THEN a signed Int compare -- correct,
+    since the zero-extended value already equals the true unsigned magnitude)
+
+  public static final boolean ushortLess-HQPci0I(short, short):
+    iload_0; ldc 65535; iand; iload_1; ldc 65535; iand;
+    invokestatic kotlin/jvm/internal/Intrinsics.compare:(II)I; ifge/...
+    (same zero-extend-then-compare shape as UByte)
+
+--- Real Scala consumer (compiled -Werror against the emitted TASTY, executed on a real JVM,
+    boundary values straddling Int.MAX_VALUE/Long.MAX_VALUE read as unsigned) ---
+
+  a = 0x80000000 raw bit pattern == Int.MinValue == UInt 2147483648u (unsigned)
+  uintLessBoundary  = kettle.sample.uintLess(Int.MinValue, 1)      => false   [CORRECT: 2147483648u < 1u is false; naive-signed would give true]
+  uintCompareBoundary = kettle.sample.uintCompare(Int.MinValue, 1) => 1       [CORRECT: positive, a unsigned-greater than b]
+  uintDivBoundary   = kettle.sample.uintDiv(Int.MinValue, 2)       => 1073741824  [CORRECT unsigned: 2147483648/2; naive-signed would give -1073741824]
+  uintRemBoundary   = kettle.sample.uintRem(-2147483647, 10)       => 9       [CORRECT unsigned: 2147483649 mod 10 = 9; naive-signed would give -7]
+  uintPlusRegression  = kettle.sample.uintPlus(Int.MaxValue, 1)    => -2147483648 [regression-only: wraparound bit-identical either interpretation]
+  uintMinusRegression = kettle.sample.uintMinus(0, 1)              => -1     [regression-only: wraparound bit-identical either interpretation]
+  ulongLessBoundary = kettle.sample.ulongLess(Long.MinValue, 1L)   => false  [CORRECT: 9223372036854775808u < 1u is false]
+  ulongCompareBoundary = kettle.sample.ulongCompare(Long.MinValue, 1L) => 1  [CORRECT: positive]
+  ulongDivBoundary  = kettle.sample.ulongDiv(Long.MinValue, 2L)    => 4611686018427387904 [CORRECT unsigned; naive-signed would give -4611686018427387904]
+  ubyteLessBoundary = kettle.sample.ubyteLess(-128.toByte, 1.toByte)   => false [CORRECT: 128u < 1u is false; naive-signed(-128<1) would give true]
+  ushortLessBoundary = kettle.sample.ushortLess(-32768.toShort, 1.toShort) => false [CORRECT: 32768u < 1u is false; naive-signed would give true]
+
+Every one of the eleven boundary-value results matches the CORRECT unsigned semantics, not the
+naive-signed-backwards result. Zero production-code change was needed to observe this -- the
+already-shipped mangled-name-forwarder mechanism (SANCTIONED_UNSIGNED_PRIMITIVES +
+tableStakesValueClassUnderlying + valueClassMangledHost's real-host-name resolution) already routes
+every one of these eleven direct-position operator calls to kotlinc's own real compiled
+Integer.compareUnsigned/divideUnsigned/remainderUnsigned/Long.compareUnsigned/divideUnsigned (or, for
+the two sub-Int-width types, a zero-extend-then-Int-compare sequence that is ALSO correct).
+
+DECISION shape1-correctness: CONFIRMED CORRECT, real kotlinc-compiled + javap-verified +
+real-JVM-executed, zero production-code change. All four SANCTIONED_UNSIGNED_PRIMITIVES types
+(UInt/ULong/UByte/UShort), comparison AND division/remainder, at the exact sign-bit/high-bit boundary
+ROADMAP's own SC1/SC2 name. Pitfall 9's own optimistic prediction ("the forwarder already sidesteps
+this bug class IF it actually calls Kotlin's real compiled operator method") is CORRECT for this
+shape, not merely plausible.
+
+DECISION shape1-plus-minus-regression: CONFIRMED, `+`/`-` remain representation-invariant (bit-identical
+wraparound regardless of signed/unsigned interpretation) -- SC3's own regression-only claim holds.
+
+DECISION forwarder-mechanism-verified-not-reimplemented: the mangled host method
+(`uintLess-feOb9K0` etc.) is kotlinc's own real compiled bytecode -- Kettle's forwarder resolves this
+exact mangled name and dispatches into it (runtimeBackingSkipped=[] proves zero silent skip); Kettle
+itself contains NO unsigned-arithmetic reimplementation anywhere in this path. This is the ground
+truth ROADMAP's Phase 63 Goal text ("verifying the mangled-name forwarder routes to Kotlin's own real
+compiled operator method rather than a naive signed substitute") asks for, now measured rather than
+assumed.
