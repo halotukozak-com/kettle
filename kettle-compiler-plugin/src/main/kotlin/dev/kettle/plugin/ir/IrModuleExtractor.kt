@@ -110,6 +110,12 @@ class IrModuleExtractor {
         const val OUTER_BASE_NAME: String = "outer"
 
         private val PLAIN_IDENTIFIER = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
+
+        /** Kotlin's 8 JVM-primitive-backed builtins -- the same key set `Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES` uses. */
+        private val PRIMITIVE_BACKED_BUILTINS = setOf(
+            "kotlin.Int", "kotlin.Long", "kotlin.Short", "kotlin.Byte",
+            "kotlin.Boolean", "kotlin.Char", "kotlin.Float", "kotlin.Double",
+        )
     }
 
     fun extract(module: IrModuleFragment): KModule = KModule(files = module.files.map { extractFile(it) })
@@ -382,9 +388,18 @@ class IrModuleExtractor {
         // No parameter kind is skipped any more. DispatchReceiver is deliberately ignored (see the KDoc
         // above); the field is retained as the general escape hatch for a future unrepresentable kind.
         val skipped = emptyList<String>()
+        val rawReturnType = function.returnType.toKotlin()
+        val returnType = if (
+            rawReturnType.dottedName in PRIMITIVE_BACKED_BUILTINS &&
+            function.overridesBareGenericSupertypeReturn()
+        ) {
+            rawReturnType.copy(overridesPrimitiveGenericSupertypeMember = true)
+        } else {
+            rawReturnType
+        }
         return KFunctionDecl(
             name = function.name.asString(),
-            returnType = function.returnType.toKotlin(),
+            returnType = returnType,
             typeParameters = function.typeParameters.map { it.toKTypeParam() },
             valueParameters = regular.map { it.toKotlin() },
             extensionReceiver = receiver?.let {
@@ -405,6 +420,22 @@ class IrModuleExtractor {
             isOperator = function.isOperator,
             isSuspend = function.isSuspend,
         )
+    }
+
+    /**
+     * True when [this@overridesBareGenericSupertypeReturn] overrides a member whose own DECLARED return
+     * type (on the overridden symbol's own owner) is a bare reference to one of that owner's own type
+     * parameters -- e.g. `GRepo<T> { fun of(): T }`'s `of`, overridden by `AppliedIntRepo : GRepo<Int>`.
+     * Only [IrSimpleFunction.overriddenSymbols] is read (each function's DIRECT overrides), matching real
+     * kotlinc's own per-level override generation; a deeper (grandparent-interface) override chain is out
+     * of scope, matching this fix's own measured shape.
+     */
+    @OptIn(UnsafeDuringIrConstructionAPI::class)
+    private fun IrSimpleFunction.overridesBareGenericSupertypeReturn(): Boolean = overriddenSymbols.any { symbol ->
+        val overridden = symbol.owner
+        val ownerClass = overridden.parent as? IrClass
+        val classifier = overridden.returnType.classifierOrNull
+        classifier is IrTypeParameterSymbol && ownerClass?.typeParameters?.any { it.symbol == classifier } == true
     }
 
     /**
