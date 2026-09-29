@@ -237,7 +237,7 @@ materially larger than every other item, per explicit user decision 2026-09-27.
   INNER-02 Validated, VALCLASS-06 Validated, A10 FIXED as new requirement VALCLASS-08)
 - [ ] Phase 62: Value-Class Deep-Cut
 - [ ] Phase 63: Unsigned Arithmetic Semantics
-- [ ] Phase 64: Coroutines Ground-Truth Spike
+- [x] Phase 64: Coroutines Ground-Truth Spike (GO verdict recorded 2026-09-29 — out of numeric order, Phase 62/63 still open, see Progress section)
 - [ ] Phase 65: kettle-coroutines-runtime Module & Real Type Bindings
 - [ ] Phase 66: launch/async Reverse Bridge
 - [ ] Phase 67: Flow/FlowCollector Support
@@ -490,7 +490,9 @@ divergence Phases 59-61 already closed)
 
 Plans:
 
-- [ ] 64-01-PLAN.md — CLOSING: re-verify committed evidence internal consistency, 64-GATE-EVIDENCE.md with GO verdict carried forward, hand-edited bookkeeping
+- [x] 64-01-PLAN.md — CLOSING: re-verify committed evidence internal consistency,
+  64-GATE-EVIDENCE.md with GO verdict carried forward, hand-edited bookkeeping — COMPLETE
+  2026-09-29
 
 #### Phase 65: kettle-coroutines-runtime Module & Real Type Bindings
 
@@ -581,7 +583,15 @@ sequenced by number only; 59-69 are a strict dependency chain per the shared-fil
 attribution and pre-construction-spike discipline explained below. Phase 56 CLOSED 2026-09-28 — 2/2 plans,
 RUNTIME-01 + ERASURE-01 Validated; Phase 57 CLOSED 2026-09-28 — 4/4 plans, METALS-01 (sbt native BSP GO, sbt
 Bloop GO, Mill BSP NO-GO), DELIVER-02 (GO) and SCALACLI-02 (NO-GO, stays out of scope) all Validated; Phase
-58 is next).
+58 CLOSED 2026-09-28 — 7/7 plans, DEFARG-04/EXTRACT-07/FIDELITY-15/DOCTOR-01 all Validated; Phase 59 CLOSED
+2026-09-28 — 5/5 plans, BOUNDS-01 Validated (BOUNDS-02's method-level half stays Pending); Phase 60 CLOSED
+2026-09-29 — 4/4 plans, BOUNDS-02's class-level half closed; Phase 61 CLOSED 2026-09-29 — 7/7 plans,
+INNER-02 Validated, VALCLASS-06 Validated, and a new requirement VALCLASS-08 minted and immediately
+Validated for the A10 generic-bridge override-boxing fix; Phase 62 (Value-Class Deep-Cut) is next, still in
+progress. Phase 64 CLOSED 2026-09-29 out of numeric order (1/1 plan, GO verdict recorded for the
+thin-facade-over-the-real-Job-tree architecture via `64-GATE-EVIDENCE.md`) — Phase 64's own file scope is
+disjoint from Phase 62/63's per `64-CONTEXT.md`; Phase 62 (Value-Class Deep-Cut) remains the project's
+primary sequential next phase, still in progress, and Phase 63 has not started.
 
 | Phase                                                              | Milestone | Plans Complete | Status      | Completed  |
 |--------------------------------------------------------------------|-----------|----------------|-------------|------------|
@@ -650,7 +660,7 @@ Bloop GO, Mill BSP NO-GO), DELIVER-02 (GO) and SCALACLI-02 (NO-GO, stays out of 
 | 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 7/7            | Complete    | 2026-09-29 |
 | 62. Value-Class Deep-Cut                                           | v2.0      | 0/TBD          | Not started | -          |
 | 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/TBD          | Not started | -          |
-| 64. Coroutines Ground-Truth Spike                                  | v2.0      | 0/TBD          | Not started | -          |
+| 64. Coroutines Ground-Truth Spike                                  | v2.0      | 1/1            | Complete    | 2026-09-29 |
 | 65. kettle-coroutines-runtime Module & Real Type Bindings          | v2.0      | 0/TBD          | Not started | -          |
 | 66. launch/async Reverse Bridge                                    | v2.0      | 0/TBD          | Not started | -          |
 | 67. Flow/FlowCollector Support                                     | v2.0      | 0/TBD          | Not started | -          |
@@ -1125,4 +1135,7 @@ closing the whole v2.0 milestone) — sequenced after every generics/erasure ite
 so COROUTINES-02..06's own new generics/erasure surface doesn't rediscover a divergence Phases 59-61
 already fixed. No requirement mapped to more than one phase. Per this project's own confirmed-repeatedly
 convention, no `gsd-tools` roadmap/state/requirements-mutating subcommand was used to create this roadmap —
-every edit is direct Write/Edit.
+every edit is direct Write/Edit. Phase 64 itself closed 2026-09-29 ahead of Phases 62/63 in wall-clock time
+(parallel-safe per its own disjoint file scope) — this does not change the stated sequential order above;
+Phase 65 still waits on Phase 62/63 closing per this project's own strict-dependency-chain discipline, not
+on Phase 64 alone.

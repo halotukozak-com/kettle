@@ -30,6 +30,10 @@ status: "PHASE 61 CLOSED 2026-09-29 -- 7/7 plans complete (61-01..61-07), SC1 PA
   mid-phase by a concurrent Phase 62-04 commit for an unrelated value-class-member-bridging concern.
   NEXT STEP: /gsd:plan-phase 62 (Value-Class Deep-Cut).
 
+  Phase 64 also CLOSED 2026-09-29, out of numeric order, parallel-safe (disjoint file
+  scope) -- COROUTINES-01 Recorded, GO verdict via 64-GATE-EVIDENCE.md; does not change the primary
+  sequential pointer above (Phase 62 in progress).
+
   Previously: PHASE 60 CLOSED 2026-09-29 -- 4/4 plans complete (60-01..60-04), SC1 PASS, SC2 PASS, SC3 PASS, SC4
   PASS. This closes the PHASE, not the milestone: v2.0 has 14 phases (56-69); Phase 61 is next. A new
   TYPEREFsymbol+prefix writer in Scala3TreePickler.classLevelTypeParam (extending the existing
@@ -156,7 +160,9 @@ last_activity: 2026-09-29 — Executed plan 61-07 (CLOSING), Phase 61 closed. Ra
   unrelated concern) for the A10 fix, immediately ticked [x]/Validated (13/23 total). Corrected the
   ROADMAP's own Phase 61 Goal text (found imprecise by research, confirmed still imprecise at closing time)
   to describe the real mechanism built, mirroring Phase 60's own precedent. All planning-doc edits
-  hand-made, no gsd-tools state/roadmap/requirements-mutating subcommand invoked.
+  hand-made, no gsd-tools state/roadmap/requirements-mutating subcommand invoked; also closed Phase 64 out
+  of numeric order same day (64-01, CLOSING -- COROUTINES-01 Recorded, GO verdict via
+  64-GATE-EVIDENCE.md).
 
   DEVIATION from this plan's own literal Task 3 instruction: the plan's own action text says
   "total_plans +6, completed_plans +6" but Phase 61 actually executed 7 plans (61-01 through 61-07, all
@@ -194,12 +200,14 @@ last_activity: 2026-09-29 — Executed plan 61-07 (CLOSING), Phase 61 closed. Ra
   METALS-01/DELIVER-02/SCALACLI-02 [x]/Validated in REQUIREMENTS.md (5/22 total). All three planning-doc
   edits hand-made, no gsd-tools state/roadmap/requirements-mutating subcommand invoked.
 progress:
-  # Phase 61 CLOSED 2026-09-29 -- 7/7 plans (61-01..61-07); Phase 62 next.
+  # Phase 61 CLOSED 2026-09-29 -- 7/7 plans (61-01..61-07); Phase 62 next. Also Phase 64 CLOSED
+  # 2026-09-29 out of numeric order (1/1 plan, 64-01) -- see STATE.md's own "Also closed in parallel"
+  # disclosure above; Phase 62 remains the project's primary sequential next phase.
   total_phases: 14
-  completed_phases: 6
-  total_plans: 29
-  completed_plans: 29
-  percent: 43
+  completed_phases: 7
+  total_plans: 30
+  completed_plans: 30
+  percent: 50
 ---
 
 # Project State
@@ -280,6 +288,12 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 **v2.0 Deferred-to-v2 Closure — Phase 61 CLOSED (7/7 plans, INNER-02 Validated, VALCLASS-06 Validated, A10
 FIXED as new requirement VALCLASS-08), Phase 62 (Value-Class Deep-Cut) is next (2026-09-29). NEXT STEP:
 `/gsd:plan-phase 62`.**
+
+**Also closed in parallel — Phase 64 (Coroutines Ground-Truth Spike) CLOSED 2026-09-29, out of numeric
+order (1/1 plan): COROUTINES-01 ground-truth spike Recorded, GO verdict for the thin-facade-over-the-real-Job-tree
+architecture carried forward via `64-GATE-EVIDENCE.md`, for Phase 65+ to consume once Phase
+62/63 close. This does NOT change the project's primary sequential next step above (Phase 62,
+still in progress).**
 
 **Stopped at:** Phase 61's closing plan (61-07) complete — both-legs blanket gate run, `61-GATE-EVIDENCE.md`
 written, REQUIREMENTS/ROADMAP/STATE bookkeeping done by hand. **Resume file:** None.

@@ -161,7 +161,12 @@ other item — confirmed by explicit user decision 2026-09-27.
   this is the single most load-bearing, currently-unverified claim for the entire coroutines sub-sequence
   (flagged LOW-MEDIUM confidence by research). Also measures whether `kotlinx-coroutines-core-jvm` (vs. the
   unclassified/Multiplatform `-core` artifact) resolves consistently across Gradle/sbt/Mill. Mapped to
-  Phase 64.
+  Phase 64. Recorded 2026-09-29 (out of numeric order — Phase 62 still in progress, Phase 63 not started;
+  authorized by 64-CONTEXT.md's disjoint-file-region reasoning): all four required measurements
+  (suspend-lambda ABI shape, cross-build-tool artifact resolution, Job-cancellation round-trip,
+  GO/NO-GO verdict) confirmed via
+  `.planning/phases/64-coroutines-ground-truth-spike/64-GATE-EVIDENCE.md` (measurements themselves
+  committed `a3121122`). GO verdict: thin facade over the real Job tree, for Phases 65-69.
 - A shared erasure ground-truth spike (real kotlinc `javap` output for a genuine multi-interface-bound
   fixture) feeds both BOUNDS-01 and BOUNDS-02's method-level half — one spike, not two. Mapped to Phase 57.
   Recorded 2026-09-28:
@@ -229,7 +234,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 Ground-truth spikes (not independently ticked, feed the requirements above): the shared BOUNDS erasure
 spike → Phase 57 (feeds Phases 59-60); the COROUTINES-01 ABI/purity/Job-cancellation spike → Phase 64
-(feeds Phases 65-66).
+(feeds Phases 65-66) — Recorded 2026-09-29, GO verdict, see `64-GATE-EVIDENCE.md`.
 
 Phase sequencing rationale (full detail in `ROADMAP.md`'s closing narrative): tech-debt paydown (56) first
 since COROUTINES-02..06 build on that exact surface; ground-truth spikes (57) and contained fixes (58) next,
@@ -240,7 +245,13 @@ every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-09-29 after Phase 61 closed — INNER-02 Validated (promoted-type-parameter mapper
+*Last updated: 2026-09-29 after Phase 64 closed (out of numeric order — Phase 62 still in
+progress, Phase 63 not started) — COROUTINES-01 ground-truth spike Recorded (GO verdict for the
+thin-facade-over-the-real-Job-tree architecture; all four required measurements confirmed
+internally consistent) via `64-GATE-EVIDENCE.md`. Does not change the Validated/Pending counts
+(13/23) — ground-truth spikes are not independently ticked. Phase 62 remains the project's
+primary sequential next phase.*
+*Previously: 2026-09-29 after Phase 61 closed — INNER-02 Validated (promoted-type-parameter mapper
 rewrite, real JVM both front-ends both legs), VALCLASS-06 Validated (`class X : Interface<Concrete>`
 proven both paths, `List<UserId>` refusal-consistency re-verified, representability left to VALCLASS-03/
 Phase 62), and a NEW requirement `VALCLASS-08` minted and immediately Validated for the A10
