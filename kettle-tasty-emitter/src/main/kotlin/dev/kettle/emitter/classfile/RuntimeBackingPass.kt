@@ -206,6 +206,36 @@ object RuntimeBackingPass {
                             }
                         }
 
+                        RuntimeBackingKind.VALUE_CLASS -> {
+                            // Deliberately AUGMENTS an already-written companion module class rather than
+                            // building one fresh: companionFacadeSpec's own MODULE_FACADE sidecar
+                            // ("...module_facade...") sorts before this one's ("...value_class...") in the
+                            // sorted walk above, so MODULE$ and any ordinary companion members already exist
+                            // on disk by the time this runs.
+                            val moduleClassFile = rootDir.resolve(spec.moduleInternalName + ".class")
+                            if (!Files.exists(moduleClassFile)) {
+                                skippedReasons +=
+                                    "kettle: ${spec.moduleInternalName}.class not found; value-class " +
+                                    "construction backing skipped"
+                            } else {
+                                when (
+                                    val result = ValueClassRuntimeBacking.apply(
+                                        spec,
+                                        Files.readAllBytes(moduleClassFile),
+                                    )
+                                ) {
+                                    is BackingResult.Backed -> {
+                                        Files.write(moduleClassFile, result.value.moduleBytes)
+                                        backedFiles.add(moduleClassFile)
+                                    }
+
+                                    is BackingResult.Skipped -> {
+                                        skippedReasons += result.reason
+                                    }
+                                }
+                            }
+                        }
+
                         RuntimeBackingKind.MODULE_FACADE -> {
                             when (
                                 val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->

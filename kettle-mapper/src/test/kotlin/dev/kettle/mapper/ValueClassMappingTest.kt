@@ -10,6 +10,7 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.intermediate.KVisibility
 import dev.kettle.model.scala3.Scala3TypeRef
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -322,5 +323,89 @@ class ValueClassMappingTest {
             "a generic value class must be refused at the class level: ${result.diagnostics}",
         )
         assertTrue(result.units.isEmpty(), "Box must not be emitted at all")
+    }
+
+    // Construction: a public-primary-constructor value class gets a synthesized companion `apply`
+    // forwarding entry point; a non-public one gets none, plus a located diagnostic.
+
+    @Test
+    fun `a public-constructor value class gets a synthesized companion apply`() {
+        val userId = KClassDecl(
+            packageName = PKG,
+            simpleName = "UserId",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorParams = listOf(KValueParam("value", KTypeRef("kotlin", "String"))),
+        )
+        val result = mapModuleWithClass(userId)
+        assertTrue(result.diagnostics.isEmpty(), "UserId must derive with zero diagnostics: ${result.diagnostics}")
+        val objectDef = result.units.single().unit.objectDef
+        assertTrue(objectDef != null, "UserId must get a synthesized companion")
+        val applyMember = objectDef!!.methods.singleOrNull { it.name == "apply" }
+        assertTrue(applyMember != null, "UserId's companion must declare an apply member")
+        assertTrue(
+            applyMember!!.isValueClassConstructor,
+            "the synthesized apply must be marked isValueClassConstructor",
+        )
+        assertEquals(1, applyMember.params.size)
+        assertEquals("UserId", applyMember.returnType.simpleName)
+    }
+
+    @Test
+    fun `an internal-constructor value class gets no companion apply and a located construction-refuse diagnostic`() {
+        val userId = KClassDecl(
+            packageName = PKG,
+            simpleName = "UserId",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorVisibility = KVisibility.INTERNAL,
+            primaryConstructorParams = listOf(KValueParam("value", KTypeRef("kotlin", "String"))),
+        )
+        val result = mapModuleWithClass(userId)
+        assertTrue(
+            result.diagnostics.any { it.contains("UserId") && it.contains("not public") },
+            "a non-public-constructor value class must be refused for construction: ${result.diagnostics}",
+        )
+        val objectDef = result.units.single().unit.objectDef
+        assertTrue(
+            objectDef == null || objectDef.methods.none { it.name == "apply" },
+            "UserId's companion must NOT declare an apply member when its constructor is not public",
+        )
+        val classDef = result.units.single().unit.classDef!!
+        assertTrue(classDef.isAbstract, "UserId itself must still derive and ship")
+    }
+
+    @Test
+    fun `a private-constructor value class with an existing companion member keeps that member and gets no apply`() {
+        val userId = KClassDecl(
+            packageName = PKG,
+            simpleName = "UserId",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            primaryConstructorParams = listOf(KValueParam("value", KTypeRef("kotlin", "String"))),
+            nested = listOf(
+                KClassDecl(
+                    packageName = PKG,
+                    simpleName = "Companion",
+                    kind = KDeclKind.OBJECT,
+                    isCompanion = true,
+                    functions = listOf(
+                        KFunctionDecl("describe", KTypeRef("kotlin", "String")),
+                    ),
+                ),
+            ),
+        )
+        val result = mapModuleWithClass(userId)
+        assertTrue(
+            result.diagnostics.any { it.contains("UserId") && it.contains("not public") },
+            "a non-public-constructor value class must be refused for construction: ${result.diagnostics}",
+        )
+        val objectDef = result.units.single().unit.objectDef
+        assertTrue(objectDef != null, "the existing companion must still be mapped")
+        assertTrue(
+            objectDef!!.methods.none { it.name == "apply" },
+            "no apply must be synthesized for a non-public-constructor value class",
+        )
     }
 }

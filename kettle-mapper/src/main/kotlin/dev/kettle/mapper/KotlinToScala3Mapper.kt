@@ -453,6 +453,7 @@ class KotlinToScala3Mapper {
                 val companion = companion
                 var objectDef = when {
                     isData -> mapDataClassCompanion(pkg, this, classDef, companion).nn()
+                    isValueClass -> mapValueClassCompanion(pkg, this, classDef, companion)
                     companion != null -> mapObjectDef(pkg, simpleName, companion, isSynthetic = false).nn()
                     else -> null
                 }
@@ -661,6 +662,79 @@ class KotlinToScala3Mapper {
                 methods = mapped.methods + toAppend,
                 typeAliases = mapped.typeAliases + mirrorTypeAliases,
             )
+        }
+    }
+
+    /**
+     * Builds the companion for a value class: a synthesized `apply(<underlying>: U): V` construction entry
+     * point -- the ONLY construction path a derived value class's real ABI supports (its real `<init>` is
+     * JVM-private; the real static `box-impl` allocator is what `apply` forwards to, patched in by
+     * `kettle-tasty-emitter`'s `ValueClassRuntimeBacking` at emission time).
+     *
+     * Present only when [decl]'s primary constructor is public -- real, measured bytecode shows `box-impl`
+     * stays public even for a `private`-constructor value class, so Kettle's own IR/metadata-level
+     * visibility signal is the ONLY thing that can enforce this boundary. When not public, no `apply` is
+     * synthesized and a located diagnostic is recorded, but the class itself still derives and ships --
+     * only its construction path is refused.
+     *
+     * Merges into an existing Kotlin companion's own mapped members exactly like
+     * [mapDataClassCompanion]'s own `apply`/`unapply` synthesis: a user's own colliding `apply` wins, with
+     * a diagnostic, and this synthesized one is dropped.
+     */
+    private fun mapValueClassCompanion(
+        pkg: String,
+        decl: KClassDecl,
+        classDef: Scala3ClassDef,
+        companion: KClassDecl?,
+    ): Scala3ObjectDef? = nullable {
+        context(decl.location) {
+            val selfType = Scala3TypeRef(pkg, decl.simpleName)
+            val underlying = classDef.ctorParams.singleOrNull()
+            val synthesized = if (underlying == null) {
+                emptyList()
+            } else if (decl.primaryConstructorVisibility == KVisibility.PUBLIC) {
+                listOf(
+                    Scala3DefDef(
+                        name = "apply",
+                        returnType = selfType,
+                        params = listOf(Scala3Param(underlying.name, underlying.type)),
+                        isValueClassConstructor = true,
+                    ),
+                )
+            } else {
+                refuse(
+                    UnsupportedConstruct.VALUE_CLASS,
+                    "class",
+                    decl.fullName,
+                    "its primary constructor is not public; construction is refused even though the class " +
+                        "itself is represented -- only a public-constructor @JvmInline value class can be " +
+                        "constructed from Scala",
+                )
+                emptyList()
+            }
+            if (companion == null) {
+                return if (synthesized.isEmpty()) {
+                    null
+                } else {
+                    Scala3ObjectDef(pkg, decl.simpleName, methods = synthesized)
+                }
+            }
+            val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false).nn()
+            val existingNames = mapped.methods.map { it.name }.toSet()
+            val toAppend = synthesized.filter { member ->
+                val collision = member.name in existingNames
+                if (collision) {
+                    refuse(
+                        UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                        "value class",
+                        decl.fullName,
+                        "its companion already declares '${member.name}'; Kettle's synthesized value-class " +
+                            "construction entry point was not emitted",
+                    )
+                }
+                !collision
+            }
+            return mapped.copy(methods = mapped.methods + toAppend)
         }
     }
 
@@ -933,6 +1007,7 @@ class KotlinToScala3Mapper {
                 // <init> is JVM-private); the same, already-proven pattern EnumSynthesis uses to keep an
                 // enum root un-instantiable while still declaring real constructor parameters.
                 isAbstract = (isAbstract || isValueClass) && !isTrait,
+                isValueClass = isValueClass,
                 annotations = if (emitSealed) {
                     SealedHierarchySynthesis.childAnnotations(sealedSubclasses)
                 } else {

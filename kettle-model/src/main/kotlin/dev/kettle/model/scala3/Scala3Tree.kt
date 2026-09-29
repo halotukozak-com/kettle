@@ -349,6 +349,16 @@ data class Scala3DefDef(
      *    [receiverParam]/[params].
      */
     val isSuspend: Boolean = false,
+    /**
+     * True ONLY on a SYNTHESIZED value-class companion `apply(underlying: U): V` -- the sole construction
+     * entry point a derived `@JvmInline value class` supports, present only when its primary constructor
+     * is public. Adds NO new TASTY shape (an ordinary companion method through the existing pickler
+     * machinery); it exists purely so `RuntimeBackingSpec`/`ValueClassRuntimeBacking` know this method's
+     * real body must `INVOKESTATIC` the root class's `box-impl`, and so the facade-forwarder walk does not
+     * ALSO try to forward it as an ordinary same-named companion method (which never exists on any real
+     * compiled host).
+     */
+    val isValueClassConstructor: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3DefDef needs a name" }
@@ -540,6 +550,14 @@ data class Scala3ClassDef(
     val ctorParams: List<Scala3Param> = emptyList(),
     val caseAccessors: List<Scala3ValDef> = emptyList(),
     val annotations: List<Scala3Annotation> = emptyList(),
+    /**
+     * True for a derived `@JvmInline value class` root -- forced [isAbstract], real `<init>` JVM-private,
+     * constructed (if at all) only through a companion `apply` forwarding to the real `box-impl` static
+     * factory. `RuntimeBackingSpec.allFor` reads this to know a companion `apply` member marked
+     * [Scala3DefDef.isValueClassConstructor] needs its bytecode body patched to `box-impl`, not treated as
+     * an ordinary forwarder.
+     */
+    val isValueClass: Boolean = false,
     /**
      * The COMPANION OBJECT this class is a member of, as an owner-qualified reference target, or null for
      * a top-level class. Pickled as the `THIS -> TYPEREF <owner>$ -> TERMREFpkg <pkg>` qualifier — the same
