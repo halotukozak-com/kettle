@@ -1699,7 +1699,8 @@ class Http4kConsumerProofTest {
      * http4k declares `EnumParam<T : Enum<T>>`; its class-level self-referencing bound must derive and
      * unpickle. Sibling-referencing class bounds (`RoutingHandler.Self`, `TemplatedRoute.F`) stay refused.
      * `EnumParam` nests under `ParamMeta`'s companion, so it has no separate `.tasty` and is referenced as
-     * `ParamMeta.EnumParam`. No real class can yet satisfy `T` -- see `deferred-items.md`.
+     * `ParamMeta.EnumParam`. `java.util.concurrent.TimeUnit` (a real Java enum) now satisfies `T` --
+     * `kotlin.Enum` maps to the real `java.lang.Enum` (see `Scala3TypeMapping.BUILTINS`).
      */
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -1732,11 +1733,6 @@ class Http4kConsumerProofTest {
         val uriValueFactorySkipped = d.skipped.filter { it.contains("UriValueFactory") }
         val hasCyclicReference = result.output.contains("Cyclic reference")
         val hasMatchError162 = result.output.contains("scala.MatchError: 162")
-        // The one, specific, already-understood failure mode (see this test's own KDoc): the type
-        // ARGUMENT does not satisfy the bound, because no real `kotlin.Enum` runtime class exists on any
-        // classpath for ANY class -- Java or Kettle-derived Kotlin -- to conform to. Anything else here
-        // (Cyclic reference, MatchError: 162, class/member not found) would be a genuine writer regression.
-        val isOnlyTheKnownEnumMappingGap = result.output.contains("does not conform to upper bound kotlin.Enum[")
 
         // Recording MUST happen before any assertion, so a failing assertion never destroys the evidence.
         DataObjectEvidence.record(
@@ -1768,10 +1764,6 @@ class Http4kConsumerProofTest {
                         },
                 )
                 appendLine("MARKER: EnumParam consumer compile -> ${if (result.success) "OK" else "FAILED"}")
-                appendLine(
-                    "MARKER: EnumParam compile failure is ONLY the known kotlin.Enum mapping gap -> " +
-                        if (isOnlyTheKnownEnumMappingGap) "yes" else "no (unexpected -- see full output below)",
-                )
                 appendLine("MARKER: Cyclic reference -> ${if (hasCyclicReference) "PRESENT" else "ABSENT"}")
                 appendLine()
                 appendLine("FULL COMPILER OUTPUT:")
@@ -1797,14 +1789,9 @@ class Http4kConsumerProofTest {
         )
         assertFalse(hasCyclicReference, "expected no Cyclic reference compiling the EnumParam consumer:\n${result.output}")
         assertFalse(hasMatchError162, "expected no MatchError: 162 compiling the EnumParam consumer:\n${result.output}")
-        // NOT hard-asserted: result.success. The class-level bound guard/writer this plan proves are
-        // measured CORRECT here too (no refusal, no TASTY-shape error) -- the remaining failure is the
-        // separate, pre-existing kotlin.Enum BUILTINS gap described in this test's own KDoc, tracked as a
-        // deferred item rather than force-passed or silently weakened.
         assertTrue(
-            isOnlyTheKnownEnumMappingGap,
-            "expected the ONLY EnumParam consumer compile failure to be the known kotlin.Enum mapping gap; " +
-                "got something else (a possible writer regression):\n${result.output}",
+            result.success,
+            "expected the EnumParam consumer to compile now that kotlin.Enum maps to java.lang.Enum:\n${result.output}",
         )
     }
 }

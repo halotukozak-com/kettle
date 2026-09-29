@@ -48,6 +48,11 @@ class Scala3TypeMappingTest {
             "kotlin.String" to "java.lang.String",
             "kotlin.CharSequence" to "java.lang.CharSequence",
             "kotlin.Comparable" to "java.lang.Comparable",
+            "kotlin.Enum" to "java.lang.Enum",
+            "kotlin.Throwable" to "java.lang.Throwable",
+            "kotlin.Cloneable" to "java.lang.Cloneable",
+            "kotlin.Number" to "java.lang.Number",
+            "kotlin.Annotation" to "java.lang.annotation.Annotation",
             "kotlin.collections.Iterable" to "java.lang.Iterable",
             "kotlin.collections.MutableIterable" to "java.lang.Iterable",
             "kotlin.collections.Iterator" to "java.util.Iterator",
@@ -60,10 +65,23 @@ class Scala3TypeMappingTest {
             "kotlin.collections.MutableSet" to "java.util.Set",
             "kotlin.collections.Map" to "java.util.Map",
             "kotlin.collections.MutableMap" to "java.util.Map",
+            "kotlin.collections.ListIterator" to "java.util.ListIterator",
+            "kotlin.collections.MutableListIterator" to "java.util.ListIterator",
+            "kotlin.collections.Map.Entry" to "java.util.Map.Entry",
+            "kotlin.collections.MutableMap.MutableEntry" to "java.util.Map.Entry",
         )
         assertEquals(expected.keys, Scala3TypeMapping.builtinNames, "the builtin table drifted")
         expected.forEach { (kotlinName, scalaName) ->
-            val ref = KTypeRef(kotlinName.substringBeforeLast('.'), kotlinName.substringAfterLast('.'))
+            // Two keys above are themselves nested classifiers (a dotted simpleName, e.g. "Map.Entry") --
+            // "kotlin.collections" is the only multi-segment builtin package in this table, so peeling it
+            // off first (when present) reconstructs the real packageName/simpleName split every front end
+            // actually produces, instead of naively splitting on the LAST dot.
+            val (pkg, simple) = if (kotlinName.startsWith("kotlin.collections.")) {
+                "kotlin.collections" to kotlinName.removePrefix("kotlin.collections.")
+            } else {
+                kotlinName.substringBeforeLast('.') to kotlinName.substringAfterLast('.')
+            }
+            val ref = KTypeRef(pkg, simple)
             assertEquals(scalaName, ref.toScala3().dottedName, "mapping for $kotlinName")
         }
     }
