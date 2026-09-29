@@ -303,7 +303,10 @@ class Scala3TypeMappingTest {
     }
 
     @Test
-    fun `a value class with a non-primitive underlying does not erase`() {
+    fun `a value class with a non-primitive but representable underlying erases too`() {
+        // MEASURED (real kotlinc): `value class Names(val all: List<String>)` used at a direct position
+        // (`fun first(n: Names): String`) compiles to a mangled host taking the raw `List<String>` --
+        // constructor-impl is identity for ANY representable reference-typed underlying, not only String.
         val names = KTypeRef(
             "kettle.sample",
             "Names",
@@ -314,7 +317,10 @@ class Scala3TypeMappingTest {
                 typeArguments = listOf(KTypeRef("kotlin", "String")),
             ),
         )
-        assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(names))
+        assertEquals(
+            KTypeRef("kotlin.collections", "List", typeArguments = listOf(KTypeRef("kotlin", "String"))).toScala3(),
+            Scala3TypeMapping.tableStakesValueClassUnderlying(names),
+        )
     }
 
     @Test
@@ -361,15 +367,54 @@ class Scala3TypeMappingTest {
     }
 
     @Test
-    fun `the value-class refusal chain is unchanged - every value class still has an unrepresentableReason`() {
-        assertFalse(Scala3TypeMapping.unrepresentableReason(meters()) == null)
+    fun `a single-level value class is representable at every position, once it derives as a real class`() {
+        assertNull(Scala3TypeMapping.unrepresentableReason(meters()))
+        assertNull(Scala3TypeMapping.unrepresentableConstruct(meters()))
+        // a value class at a type-argument position is now representable too -- List<Meters> falls through
+        // to the ordinary applied-type argument recursion, same as List<AnyOrdinaryClass>
+        val listOfMeters = KTypeRef("kotlin.collections", "List", typeArguments = listOf(meters()))
+        assertNull(Scala3TypeMapping.unrepresentableReason(listOfMeters))
+        // a nullable value class is representable too -- boxed via its own derived class, not erased
+        assertNull(Scala3TypeMapping.unrepresentableReason(meters().copy(isNullable = true)))
+    }
+
+    @Test
+    fun `a single-level interface-implementing value class is representable, unlike a nested one`() {
+        val ordinal = KTypeRef(
+            "kettle.sample",
+            "Ordinal",
+            isValueClass = true,
+            valueClassUnderlying = KTypeRef("kotlin", "Int"),
+            valueClassHasExtraSupertype = true,
+        )
+        assertNull(Scala3TypeMapping.unrepresentableReason(ordinal))
+        val nestedOverOrdinal = KTypeRef(
+            "kettle.sample",
+            "Wrapper",
+            isValueClass = true,
+            valueClassUnderlying = ordinal,
+        )
+        assertFalse(Scala3TypeMapping.unrepresentableReason(nestedOverOrdinal) == null)
         assertEquals(
             dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS,
-            Scala3TypeMapping.unrepresentableConstruct(meters()),
+            Scala3TypeMapping.unrepresentableConstruct(nestedOverOrdinal),
         )
-        // a value class at a type-argument position stays refused via the unchanged argument recursion
-        val listOfMeters = KTypeRef("kotlin.collections", "List", typeArguments = listOf(meters()))
-        assertFalse(Scala3TypeMapping.unrepresentableReason(listOfMeters) == null)
+    }
+
+    @Test
+    fun `a value class declaring its own type parameter stays refused`() {
+        val genericBox = KTypeRef(
+            "kettle.sample",
+            "Box",
+            isValueClass = true,
+            typeArguments = listOf(KTypeRef.typeParameter("T")),
+            valueClassUnderlying = KTypeRef.typeParameter("T"),
+        )
+        assertFalse(Scala3TypeMapping.unrepresentableReason(genericBox) == null)
+        assertEquals(
+            dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS,
+            Scala3TypeMapping.unrepresentableConstruct(genericBox),
+        )
     }
 
     // `kotlin.UInt`/`ULong`/`UByte`/`UShort` ride the same table-stakes value-class mechanism unchanged --
@@ -418,7 +463,10 @@ class Scala3TypeMappingTest {
     // The still-refused deep-cut guards, each proven with a fixture-shaped ref reaching the real predicate.
 
     @Test
-    fun `an interface-implementing value class does not erase - iface-impl guard targeted`() {
+    fun `a single-level interface-implementing value class erases at a direct position -- iface-impl guard targeted`() {
+        // MEASURED (real kotlinc): a hand-built `value class Ordinal(val v: Int) : Comparable<Ordinal>`
+        // used at a direct position (`fun bump(o: Ordinal): Int`) still compiles to a mangled host taking
+        // the raw Int -- interface implementation does not change single-level direct-position erasure.
         val ordinal = KTypeRef(
             "kettle.sample",
             "Ordinal",
@@ -426,8 +474,8 @@ class Scala3TypeMappingTest {
             valueClassUnderlying = KTypeRef("kotlin", "Int"),
             valueClassHasExtraSupertype = true,
         )
-        assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(ordinal))
-        // A value class with no extra supertype still erases.
+        assertEquals(Scala3TypeRef("scala", "Int"), Scala3TypeMapping.tableStakesValueClassUnderlying(ordinal))
+        // A value class with no extra supertype still erases too.
         val plainOrdinal = ordinal.copy(valueClassHasExtraSupertype = false)
         assertEquals(Scala3TypeRef("scala", "Int"), Scala3TypeMapping.tableStakesValueClassUnderlying(plainOrdinal))
     }
@@ -450,6 +498,21 @@ class Scala3TypeMappingTest {
             Scala3TypeMapping.tableStakesValueClassUnderlying(result),
             "kotlin.Result never erases at a table-stakes position",
         )
+    }
+
+    @Test
+    fun `kotlin Result does not erase even with its real Any-underlying populated`() {
+        // Regression: kotlin.Result's own underlying (Any?) is, by itself, representable -- widening
+        // tableStakesValueClassUnderlying's allowlist to "any representable underlying" must not silently
+        // erase Result to Object; it must stay refused, unconditionally, via its own dedicated diagnostic.
+        val result = KTypeRef(
+            "kotlin",
+            "Result",
+            typeArguments = listOf(KTypeRef("kotlin", "Int")),
+            isValueClass = true,
+            valueClassUnderlying = KTypeRef("kotlin", "Any", isNullable = true),
+        )
+        assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(result))
     }
 
     @Test
@@ -601,7 +664,10 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `a kotlin Array of an unrepresentable element stays refused`() {
-        val ref = KTypeRef("kotlin", "Array", typeArguments = listOf(meters()))
+        // A single-level value class is representable now (see the derivation tests above) -- kotlin.Result
+        // stays refused unconditionally, so it is still a genuinely unrepresentable element here.
+        val resultElement = KTypeRef("kotlin", "Result", typeArguments = listOf(KTypeRef("kotlin", "Int")))
+        val ref = KTypeRef("kotlin", "Array", typeArguments = listOf(resultElement))
         assertFalse(Scala3TypeMapping.unrepresentableReason(ref) == null)
     }
 

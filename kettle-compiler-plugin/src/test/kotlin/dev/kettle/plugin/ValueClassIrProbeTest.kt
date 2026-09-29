@@ -708,12 +708,16 @@ class ValueClassIrProbeTest {
     }
 
     @Test
-    fun `SINCE 17-02 a direct-position primitive-underlying value-class fun ships, its nullable-generic-Any siblings stay refused`(
+    fun `SINCE 17-02 a direct-position primitive-underlying value-class fun ships, its Any-position sibling stays refused`(
         @TempDir tmp: Path,
     ) {
         // 17-01 pinned stretch/raw/addU as refused and predicted this would INVERT once 17-02 (stretch/raw)
         // and the same generic mechanism (addU: kotlin.UInt rides it unchanged, verdict `valclass-02 route:
         // rides-01`) landed. It has: stretch/raw/addU now erase to their underlying and ship.
+        //
+        // Meters itself now derives as a real class, so boxNullable/inList (nullable/generic position)
+        // are ALSO now representable -- only asAny (an Any-RETURN-position value class, a DIFFERENT,
+        // unrelated guard) stays refused; see this file's own asAny-specific test below.
         val out = KettleEmittedClasspath.from(
             tmp,
             "VC.kt" to PRIMITIVE_VC_FIXTURE.trimIndent(),
@@ -721,19 +725,16 @@ class ValueClassIrProbeTest {
             "Sanity.kt" to "package kettle.sample\n\nfun sanity(x: Int): Int = x\n",
         )
         val warningsText = out.kettleWarnings.joinToString("\n")
-        for (shipped in listOf("stretch", "raw", "addU", "wideU", "byteU", "shortU")) {
+        for (shipped in listOf("stretch", "raw", "addU", "wideU", "byteU", "shortU", "boxNullable", "inList")) {
             assertFalse(
                 out.kettleWarnings.any { it.contains(".$shipped:") },
-                "SINCE 17-02, $shipped (direct-position primitive-underlying value class) must NOT be refused; got:\n$warningsText",
+                "$shipped must NOT be refused; got:\n$warningsText",
             )
         }
-        // Still refused from the SAME fixture: nullable position, generic position, Any-return position.
-        for (refused in listOf("boxNullable", "inList", "asAny")) {
-            assertTrue(
-                out.kettleWarnings.any { it.contains(".$refused:") && it.contains("FUTURE-05") },
-                "$refused must stay refused with a located FUTURE-05 diagnostic; got:\n$warningsText",
-            )
-        }
+        assertTrue(
+            out.kettleWarnings.any { it.contains(".asAny:") && it.contains("FUTURE-05") },
+            "asAny (Any-return-position value class) must stay refused with a located FUTURE-05 diagnostic; got:\n$warningsText",
+        )
 
         // A -Werror Scala consumer now RESOLVES stretch (writing the erased Double type).
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
@@ -759,9 +760,13 @@ class ValueClassIrProbeTest {
     }
 
     @Test
-    fun `a non-primitive-underlying value class and an Any-position value class stay refused`(
+    fun `a non-primitive-underlying value class is now representable -- an Any-position value class stays refused`(
         @TempDir tmp: Path,
     ) {
+        // MEASURED (real kotlinc): a List-underlying value class's direct-position use erases to the raw
+        // List, exactly like a String-underlying one -- see Scala3TypeMapping.tableStakesValueClassUnderlying's
+        // own KDoc. `first` is no longer refused. `asAny` (an Any-RETURN-position value class, a DIFFERENT,
+        // unrelated guard) is unaffected and stays refused.
         val out = KettleEmittedClasspath.from(
             tmp,
             "Names.kt" to NONPRIM_VC_FIXTURE.trimIndent(),
@@ -769,16 +774,14 @@ class ValueClassIrProbeTest {
             "Sanity.kt" to "package kettle.sample\n\nfun sanity2(x: Int): Int = x\n",
         )
         val warningsText = out.kettleWarnings.joinToString("\n")
-        assertTrue(
-            out.kettleWarnings.any { it.contains("first") && it.contains("FUTURE-05") },
-            "expected a located FUTURE-05 diagnostic naming first (Names, non-primitive List<String> underlying); got:\n$warningsText",
+        assertFalse(
+            out.kettleWarnings.any { it.contains(".first:") },
+            "first (Names, non-primitive List<String> underlying) must NOT be refused; got:\n$warningsText",
         )
         assertTrue(
             out.kettleWarnings.any { it.contains("asAny") && it.contains("FUTURE-05") },
             "expected a located FUTURE-05 diagnostic naming asAny (Any-position value class); got:\n$warningsText",
         )
-        // These two MUST STAY GREEN after 17-02/17-03 land (criterion 4 -- still-refused sub-cases), unlike
-        // the previous test's stretch/raw/addU pins.
     }
 
     // --- Wave-0 ground truth: member-dispatch signal + constructor-visibility signal, real-measured ---

@@ -19,12 +19,16 @@ import java.nio.file.Paths
  * reaches emitted TASTY, `Scala3TreePickler.kt` is byte-identical) and a runtime-backing forwarder resolves
  * kotlinc's real `-<hash>` name-mangled host method by scanning the compiled host `.class`.
  *
- * **Still refused** (covered by a green assertion here or in `ValueClassIrProbeTest`): a value class at a
- * GENERIC position (`List<Meters>`), a NULLABLE position (`Meters?`), an `Any`/type-parameter position, a
- * NON-PRIMITIVE underlying (`value class Names(val all: List<String>)`), a NESTED value class, an
- * INTERFACE-implementing value class, `kotlin.Result`, and class-member/property/constructor-parameter
- * value-class positions (`valclass scope: functions`). `kotlin.UInt`/`ULong`/`UByte`/`UShort` ride the same
- * mechanism.
+ * **Since narrowing the class-level refuse, representable too**: a value class at a GENERIC position
+ * (`List<Meters>`), a NULLABLE position (`Meters?`, resolvable though not yet constructible -- construction
+ * is a later capability's own scope), a NON-PRIMITIVE underlying (`value class Names(val all: List<String>)`,
+ * itself now table-stakes erasable), a NESTED value class with no interface anywhere in its chain, and an
+ * INTERFACE-implementing value class (single level -- still erases at a direct position; boxed
+ * positions/dispatch bridging are this class-derivation capability's own scope). **Still refused**:
+ * `kotlin.Result` (its own dedicated diagnostic, unchanged), a generic value class declaring its own type
+ * parameter, an `Any`/type-parameter RETURN position (a separate, unrelated guard -- `ValueClassIrProbeTest`'s
+ * own `asAny`), and a NESTED chain with an interface-implementing level. `kotlin.UInt`/`ULong`/`UByte`/
+ * `UShort` ride the same erasure mechanism.
  *
  * **History** (why this test used to assert refusal): a value-class-typed function was mapped as if the
  * value class were an ordinary reference type — TYPECHECKED fine from a real Scala 3 consumer, then
@@ -154,17 +158,12 @@ class ValueClassAcceptanceTest {
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to METERS_FIXTURE.trimIndent())
         // Meters's own class declaration now reaches the mapper (it is no longer dropped at extraction) and
-        // hits its own still-unrepresentable-class refuse -- stretch/raw, which only ever use it at a
-        // direct, table-stakes position, stay unaffected and still erase/round-trip correctly below.
+        // -- now that the blanket class-level refuse is narrowed -- derives as a real Scala3ClassDef instead
+        // of hitting it. stretch/raw, which only ever use it at a direct, table-stakes position, remain
+        // unaffected either way and still erase/round-trip correctly below.
         assertTrue(
-            out.kettleWarnings.size == 1 &&
-                out.kettleWarnings.single().contains("class kettle.sample.Meters") &&
-                out.kettleWarnings.single().contains("FUTURE-05"),
-            "expected exactly one class-level refuse naming Meters; got:\n${out.kettleWarnings}",
-        )
-        assertFalse(
-            out.kettleWarnings.any { it.contains("stretch") || it.contains("raw") },
-            "stretch/raw must stay unrefused; got:\n${out.kettleWarnings}",
+            out.kettleWarnings.isEmpty(),
+            "Meters must derive with zero diagnostics; got:\n${out.kettleWarnings}",
         )
         assertTrue(
             out.attribution.runtimeBacking.skipped
@@ -202,17 +201,12 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "Name.kt" to NAME_FIXTURE.trimIndent())
-        // Name's own class declaration now reaches the mapper and hits its own still-unrepresentable-class
-        // refuse -- greet/label, which only ever use it at a direct, table-stakes position, are unaffected.
+        // Name's own class declaration now reaches the mapper and derives as a real Scala3ClassDef instead
+        // of hitting the old class-level refuse. greet/label, which only ever use it at a direct,
+        // table-stakes position, are unaffected either way.
         assertTrue(
-            out.kettleWarnings.size == 1 &&
-                out.kettleWarnings.single().contains("class kettle.sample.Name") &&
-                out.kettleWarnings.single().contains("FUTURE-05"),
-            "expected exactly one class-level refuse naming Name; got:\n${out.kettleWarnings}",
-        )
-        assertFalse(
-            out.kettleWarnings.any { it.contains("greet") || it.contains("label") },
-            "greet/label must stay unrefused; got:\n${out.kettleWarnings}",
+            out.kettleWarnings.isEmpty(),
+            "Name must derive with zero diagnostics; got:\n${out.kettleWarnings}",
         )
         assertTrue(
             out.attribution.runtimeBacking.skipped
@@ -293,20 +287,21 @@ class ValueClassAcceptanceTest {
     }
 
     @Test
-    fun `a value class at a generic position stays refused with a located FUTURE-05 diagnostic and is absent from TASTY`(
+    fun `a value class at a generic position is now representable and callable with an empty list`(
         @TempDir tmp: Path,
     ) {
+        // MEASURED (real kotlinc): `List<Meters>` compiles as an ordinary generic list -- no value-class
+        // mangling at all. Now that the blanket refuse is narrowed, `inList` is no longer refused and
+        // resolves from Scala; an EMPTY list needs no Meters instance to construct (a later capability's
+        // own scope), so this proves representability without depending on construction.
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to REFUSED_FIXTURE.trimIndent())
         val warningsText = out.kettleWarnings.joinToString("\n")
-        assertTrue(
-            out.kettleWarnings.any { it.contains("inList") && it.contains("FUTURE-05") },
-            "expected a located FUTURE-05 diagnostic naming inList (List<Meters> generic position); got:\n$warningsText",
-        )
-        // The ordinary sibling is unaffected.
         assertFalse(
-            out.kettleWarnings.any {
-                it.contains("unrelated")
-            },
+            out.kettleWarnings.any { it.contains("inList") },
+            "inList must not be refused; got:\n$warningsText",
+        )
+        assertFalse(
+            out.kettleWarnings.any { it.contains("unrelated") },
             "unrelated must not be refused; got:\n$warningsText",
         )
 
@@ -324,8 +319,16 @@ class ValueClassAcceptanceTest {
             ),
             consumerOut,
             extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
         )
-        assertFalse(compiled.success, "inList must be genuinely unresolvable from Scala:\n" + compiled.output)
+        assertTrue(compiled.success, "inList must now resolve from Scala:\n" + compiled.output)
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vc17refused.Consumer",
+            "run",
+        )
+        assertEquals(0, result)
     }
 
     @Test
@@ -366,21 +369,13 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NESTED_VC_FIXTURE.trimIndent())
-        // Inner/Outer/Outer2's own class declarations now each reach the mapper and hit their own
-        // still-unrepresentable-class refuse -- wrap/unwrap/wrap2/unwrap2, which only ever use them at a
-        // direct, table-stakes position, stay unaffected and still erase/round-trip correctly below.
+        // Inner/Outer/Outer2's own class declarations now each reach the mapper and -- as none of the three
+        // declares its own type parameter -- all three derive as real Scala3ClassDefs instead of hitting
+        // the old class-level refuse. wrap/unwrap/wrap2/unwrap2, which only ever use them at a direct,
+        // table-stakes position, are unaffected either way and still erase/round-trip below.
         assertTrue(
-            out.kettleWarnings.size == 3 &&
-                listOf("Inner", "Outer", "Outer2").all { name ->
-                    out.kettleWarnings.any { it.contains("class kettle.sample.$name") && it.contains("FUTURE-05") }
-                },
-            "expected exactly one class-level refuse each for Inner/Outer/Outer2; got:\n${out.kettleWarnings}",
-        )
-        assertFalse(
-            out.kettleWarnings.any {
-                it.contains("wrap") || it.contains("unwrap")
-            },
-            "wrap/unwrap/wrap2/unwrap2 must stay unrefused; got:\n${out.kettleWarnings}",
+            out.kettleWarnings.isEmpty(),
+            "Inner/Outer/Outer2 must derive with zero diagnostics; got:\n${out.kettleWarnings}",
         )
         assertTrue(
             out.attribution.runtimeBacking.skipped.isEmpty(),
@@ -468,28 +463,119 @@ class ValueClassAcceptanceTest {
     }
 
     @Test
-    fun `a nullable value class stays refused with a located diagnostic and is absent from TASTY`(
+    fun `a nullable value class is now representable -- typechecks from Scala, invocation is a later plan's scope`(
         @TempDir tmp: Path,
     ) {
-        assertRefusedAndAbsentFromTasty(tmp, NULLABLE_VC_FIXTURE, "boxNullable", "kettle.consumer.vc17nullable")
+        // `Meters?` is now representable (boxed via Meters's own derived class, nullability discarded for
+        // reference types) -- it is no longer refused and TYPECHECKS from Scala under -Werror. A REAL
+        // runtime-backing forwarder for this boxed/mangled position (measured: NoSuchMethodError today) is
+        // NOT built here -- construction/box-aware forwarding is a later capability's own scope. This
+        // proves representability, not yet full runtime invocation.
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NULLABLE_VC_FIXTURE.trimIndent())
+        val warningsText = out.kettleWarnings.joinToString("\n")
+        assertFalse(
+            out.kettleWarnings.any { it.contains("boxNullable") },
+            "boxNullable must not be refused; got:\n$warningsText",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vc17nullable
+                    import kettle.sample.boxNullable
+
+                    object Consumer:
+                      def run: AnyRef = boxNullable(null)
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "boxNullable must resolve from Scala:\n" + compiled.output)
     }
 
     @Test
-    fun `a non-primitive-underlying value class (List underlying, the NonEmptyList shape) stays refused`(
+    fun `a non-primitive-underlying value class (List underlying, the NonEmptyList shape) now round-trips`(
         @TempDir tmp: Path,
     ) {
-        assertRefusedAndAbsentFromTasty(tmp, NONPRIM_VC_FIXTURE, "namesFirst", "kettle.consumer.vc17names")
+        // MEASURED (real kotlinc): `Names(val all: List<String>)` used at a direct position erases to the
+        // raw `List<String>`, exactly like a String-underlying value class -- see
+        // Scala3TypeMapping.tableStakesValueClassUnderlying's own KDoc.
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NONPRIM_VC_FIXTURE.trimIndent())
+        val warningsText = out.kettleWarnings.joinToString("\n")
+        assertFalse(
+            out.kettleWarnings.any { it.contains("namesFirst") },
+            "namesFirst must not be refused; got:\n$warningsText",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vc17names
+                    import kettle.sample.namesFirst
+                    import java.util.Arrays
+
+                    object Consumer:
+                      def run: String = namesFirst(Arrays.asList("first", "second"))
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "namesFirst must resolve from Scala:\n" + compiled.output)
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vc17names.Consumer",
+            "run",
+        )
+        assertEquals("first", result)
     }
 
     @Test
-    fun `an interface-implementing value class stays refused - iface-impl guard targeted`(
+    fun `an interface-implementing value class now round-trips -- iface-impl guard narrowed`(
         @TempDir tmp: Path,
     ) {
-        // `iface-impl guard: targeted` -- threads KTypeRef.valueClassHasExtraSupertype from
-        // classSymbol.owner.superTypes and refuses the erase. (Measured that a direct-position
-        // `bumpOrdinal(o: Ordinal)` would STILL functionally erase to `(I)I`; it is refused as a deliberate
-        // scope decision.)
-        assertRefusedAndAbsentFromTasty(tmp, IFACE_VC_FIXTURE, "bumpOrdinal", "kettle.consumer.vc17ordinal")
+        // MEASURED (real kotlinc): a direct-position `bumpOrdinal(o: Ordinal): Ordinal`, where Ordinal
+        // implements Comparable<Ordinal>, STILL erases to (I)I -- interface implementation does not change
+        // single-level direct-position erasure. See tableStakesValueClassUnderlying's own KDoc.
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to IFACE_VC_FIXTURE.trimIndent())
+        val warningsText = out.kettleWarnings.joinToString("\n")
+        assertFalse(
+            out.kettleWarnings.any { it.contains("bumpOrdinal") },
+            "bumpOrdinal must not be refused; got:\n$warningsText",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vc17ordinal
+                    import kettle.sample.bumpOrdinal
+
+                    object Consumer:
+                      def run: Int = bumpOrdinal(5)
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "bumpOrdinal must resolve from Scala:\n" + compiled.output)
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vc17ordinal.Consumer",
+            "run",
+        )
+        assertEquals(6, result)
     }
 
     @Test

@@ -86,7 +86,16 @@ class TypeAliasMappingTest {
 
     @Test
     fun `an alias to a value-class target propagates the value-class reason, not a generic one`() {
-        val target = KTypeRef("kettle.sample", "UserId", isValueClass = true)
+        // A single-level value class (like UserId) is representable now -- see ValueClassMappingTest's own
+        // class-derivation fixtures -- so this exercises the propagation mechanism against a value-class
+        // shape that stays refused: one declaring its own type parameter.
+        val target = KTypeRef(
+            "kettle.sample",
+            "Box",
+            isValueClass = true,
+            typeArguments = listOf(KTypeRef.typeParameter("T")),
+            valueClassUnderlying = KTypeRef.typeParameter("T"),
+        )
         val result = mapAlias(KTypeAliasDecl("Id", target, location = loc))
         assertTrue(result.units.isEmpty())
         val refusal = result.unsupported.single()

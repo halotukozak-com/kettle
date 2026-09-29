@@ -705,27 +705,19 @@ class KotlinToScala3Mapper {
         nested: Boolean = false,
     ): Scala3ClassDef? = nullable {
         context(location) {
-            // A defensive backstop, currently UNREACHABLE in practice --
-            // IrModuleExtractor.extractClass already excludes `irClass.isValue` at EXTRACTION time
-            // (predating this constant and the whole UnsupportedFeature registry: "letting one reach the
-            // mapper/emitter produces a confusing internal pickler crash... instead of a diagnosable skip"), so
-            // a KClassDecl with isValueClass=true is never actually built today. Kept, not removed, so this
-            // stays SAFE and DIAGNOSABLE (rather than a silent `decl.isValueClass`-shaped mapper crash) if that
-            // extraction-level exclusion is ever loosened later -- same "keep a currently-unused registry entry
-            // documented rather than delete it" convention DEFAULT_ARGUMENT/SUSPEND_FUNCTION already follow.
-            // The REAL, currently-active fix is Scala3TypeMapping.unrepresentableReason (see
-            // KTypeRef.isValueClass's own KDoc): every OTHER declaration that references a value class as a
-            // parameter/return/property type is refused there, WITH a proper diagnostic -- before this fix,
-            // such a declaration was silently mapped as if the value class were ordinary and ordinary-mapped,
-            // TYPECHECKING fine from Scala while genuinely throwing at runtime (the value class's own silent
-            // extraction-time disappearance gave the type mapper no way to know it was unrepresentable).
-            if (isValueClass) {
+            // A @JvmInline value class derives as an ordinary Scala3ClassDef through the SAME machinery
+            // below -- superClass/superInterfaces/methods/properties -- with two adjustments applied
+            // further down: it is forced ABSTRACT (no Scala consumer can `new` it; the real <init> is
+            // JVM-private) and an own-declared member with no instance-dispatchable twin is refused
+            // per-member inside KFunctionDecl.map, not here. Only a value class declaring its OWN type
+            // parameter(s) stays refused at the class level -- its box/unbox ABI is not yet derivable.
+            if (isValueClass && typeParameters.isNotEmpty()) {
                 refuseAndAbort(
                     UnsupportedConstruct.VALUE_CLASS,
                     "class",
                     fullName,
-                    "is a @JvmInline value class; its real compiled ABI (a private/synthetic constructor, " +
-                        "parameter-position name mangling) is not representable",
+                    "declares its own type parameter(s); a generic @JvmInline value class's box/unbox ABI " +
+                        "is not yet representable",
                 )
             }
 
@@ -936,7 +928,11 @@ class KotlinToScala3Mapper {
                 ctorParams = mappedCtorParams,
                 caseAccessors = caseAccessors,
                 isSealed = emitSealed,
-                isAbstract = isAbstract && !isTrait,
+                // A value class is forced ABSTRACT regardless of its own (always-false) Kotlin modality --
+                // this is the mechanism that keeps a Scala consumer from `new`-ing it directly (its real
+                // <init> is JVM-private); the same, already-proven pattern EnumSynthesis uses to keep an
+                // enum root un-instantiable while still declaring real constructor parameters.
+                isAbstract = (isAbstract || isValueClass) && !isTrait,
                 annotations = if (emitSealed) {
                     SealedHierarchySynthesis.childAnnotations(sealedSubclasses)
                 } else {
@@ -1210,6 +1206,20 @@ class KotlinToScala3Mapper {
                         "has a reified type parameter -- only reachable via kotlinc's own source inlining, which " +
                             "a Scala caller can never trigger; the compiled fallback method has no representable " +
                             "runtime shape",
+                    )
+                }
+
+                // A @JvmInline value class's own declared member with no real instance-dispatchable form
+                // (kotlinc compiles it static-only -- see hasDispatchableTwin's own KDoc). This aborts only
+                // THIS function's own mapping, via the enclosing nullable{} scope -- the owning class and
+                // its OTHER members (an interface override, equals/hashCode/toString) are unaffected.
+                if (!hasDispatchableTwin) {
+                    refuseAndAbort(
+                        UnsupportedConstruct.VALUE_CLASS_MEMBER_BRIDGE,
+                        "function",
+                        fullName,
+                        "compiles to a static-only method with no instance-dispatchable form; a Scala " +
+                            "consumer cannot call it directly yet",
                     )
                 }
 
