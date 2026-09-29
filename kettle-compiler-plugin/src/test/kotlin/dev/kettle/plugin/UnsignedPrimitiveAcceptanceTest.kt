@@ -22,7 +22,8 @@ import java.nio.file.Paths
  * **This proves the raw round-trip value only, NOT unsigned-correct arithmetic.** A Scala consumer calls
  * the erased `(Int, Int) => Int` (etc.) surface and gets back exactly the bits kotlinc's own unsigned
  * operation produced — `addU(2, 3)` asserts `5`, which says nothing about how unsigned overflow or
- * comparison would behave. Unsigned SEMANTICS remain out of scope.
+ * comparison would behave. Comparison/division/remainder semantics at the boundary are covered by
+ * `UnsignedArithmeticAcceptanceTest`; this class's own scope stays the raw round-trip only.
  *
  * Fast leg only (`-PscalaTestVersion=3.8.4`).
  */
