@@ -68,9 +68,11 @@ fun slugify(s: String): Slug = Slug(s.lowercase())
  *  deriving-but-not-from-resolving stdlib. RAW round-trip only (unsigned arithmetic semantics out of scope). */
 fun twice(u: UInt): UInt = u + u
 
-/** OUT-OF-SLICE: a value class in generic position (`List<UserId>`). Refused with a located diagnostic --
- *  the position-scoped erase never fires here, and `unrepresentableReason` keeps refusing. */
+/** A value class in generic position (`List<UserId>`) -- ships now that the class itself derives. */
 fun idCount(ids: List<UserId>): Int = ids.size
+
+/** Builds a real `List<UserId>` a Scala consumer reads back element-by-element. */
+fun idsOf(): List<UserId> = listOf(UserId(10L), UserId(20L))
 
 // --- 10. Generic-constructor / applied-parent APPLIEDtype (161) -- FIXED -----------------------------
 // `class X : SomeInterface<Concrete>` -- a non-delegation applied class-path mixin parent. This used to

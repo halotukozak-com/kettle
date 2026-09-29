@@ -150,6 +150,57 @@ class ValueClassAcceptanceTest {
             fun wrapIface(x: Outer): Int = x.i.v
             fun sanityIface(x: Int): Int = x
             """
+
+        // --- Real-JVM acceptance fixtures: nullable/Any position, interface dispatch, construction ---
+
+        //language=kotlin
+        const val MAYBE_SHOW_FIXTURE = """
+            package kettle.sample
+
+            @JvmInline value class Meters(val v: Double)
+
+            fun maybe(x: Double?): Meters? = if (x == null) null else Meters(x)
+            fun show(m: Meters?): String = m.toString()
+            """
+
+        //language=kotlin
+        const val ANY_VC_FIXTURE = """
+            package kettle.sample
+
+            @JvmInline value class Meters(val v: Double)
+
+            val anyBox: Any = Meters(3.0)
+            """
+
+        //language=kotlin
+        const val DURATION_FIXTURE = """
+            package kettle.sample
+
+            import kotlin.time.Duration
+            import kotlin.time.Duration.Companion.seconds
+
+            fun longerDuration(): Duration? = 5.seconds
+            fun shorterDuration(): Duration? = 3.seconds
+            """
+
+        //language=kotlin
+        const val ORDINAL_DISPATCH_FIXTURE = """
+            package kettle.sample
+
+            @JvmInline value class Ordinal(val v: Int) : Comparable<Ordinal> {
+                override fun compareTo(other: Ordinal): Int = v - other.v
+            }
+
+            fun ordinalOrNull(x: Int): Ordinal? = Ordinal(x)
+            """
+
+        //language=kotlin
+        const val CONSTRUCT_FIXTURE = """
+            package kettle.sample
+
+            @JvmInline value class Meters(val v: Double)
+            @JvmInline value class Name(val s: String)
+            """
     }
 
     @Test
@@ -626,6 +677,201 @@ class ValueClassAcceptanceTest {
             row?.groupValues?.get(1),
             "the Arrow @JvmInline value class refusal count moved -- was 111 pre-Phase-16, 106 since; " +
                 "17-03's guards must not un-refuse any Arrow value class",
+        )
+    }
+
+    // ------------------------------------------------------------------------------------------------------
+    // Real-JVM acceptance proof: nullable/Any position, interface dispatch (stdlib + derived), construction.
+    // ------------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `a nullable value class round-trips on a real JVM for both the null and non-null case`(
+        @TempDir tmp: Path,
+    ) {
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to MAYBE_SHOW_FIXTURE.trimIndent())
+        assertTrue(out.kettleWarnings.isEmpty(), "maybe/show must derive with zero diagnostics; got:\n${out.kettleWarnings}")
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "the boxed nullable forwarder must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vc62maybe
+                    import kettle.sample.{maybe, show}
+
+                    object Consumer:
+                      def run: String = show(maybe(5.0)) + "|" + show(maybe(null))
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "maybe/show must compile under -Werror:\n" + compiled.output)
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vc62maybe.Consumer",
+            "run",
+        )
+        assertEquals("Meters(v=5.0)|null", result, "the non-null and null cases must both round-trip correctly")
+    }
+
+    @Test
+    fun `an Any-typed value-class position round-trips the correct boxed value on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to ANY_VC_FIXTURE.trimIndent())
+        assertTrue(out.kettleWarnings.isEmpty(), "anyBox must derive with zero diagnostics; got:\n${out.kettleWarnings}")
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vc62any
+                    import kettle.sample.anyBox
+
+                    object Consumer:
+                      def run: Double = anyBox.asInstanceOf[kettle.sample.Meters].v
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "anyBox must compile under -Werror:\n" + compiled.output)
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vc62any.Consumer",
+            "run",
+        )
+        assertEquals(3.0, result, "reading anyBox back must yield the real Meters instance, not a raw Double")
+    }
+
+    /**
+     * The literal ROADMAP-named VALCLASS-04 scenario: the REAL `kotlin.time.Duration` (from the project's
+     * own pinned `kotlin-stdlib`) dispatches `compareTo` correctly on a real JVM. `Duration` is an EXTERNAL
+     * stdlib class -- Scala resolves it via ordinary Java interop off the classpath, and the already-real,
+     * already-kotlinc-emitted bridge `compareTo(Object)` does the dispatch; Kettle's only job is to pickle
+     * the boxed, nominally-typed return position correctly.
+     */
+    @Test
+    fun `real kotlin time Duration dispatches compareTo correctly through its real bridge on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to DURATION_FIXTURE.trimIndent())
+        assertTrue(out.kettleWarnings.isEmpty(), "Duration-typed functions must derive with zero diagnostics; got:\n${out.kettleWarnings}")
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vc62duration
+                    import kettle.sample.{longerDuration, shorterDuration}
+
+                    object Consumer:
+                      def run: Int = longerDuration().compareTo(shorterDuration())
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "longerDuration/shorterDuration must compile under -Werror:\n" + compiled.output)
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vc62duration.Consumer",
+            "run",
+        )
+        assertTrue((result as Int) > 0, "5.seconds.compareTo(3.seconds) must be positive; got: $result")
+    }
+
+    /**
+     * The SAME dispatch mechanism, proven for a Kettle-DERIVED (not stdlib) interface-implementing value
+     * class -- `Ordinal`'s own `classParentApply`-declared `Comparable[Ordinal]` parent, not an
+     * already-compiled external class's bridge.
+     */
+    @Test
+    fun `a Kettle-derived interface-implementing value class dispatches compareTo correctly on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to ORDINAL_DISPATCH_FIXTURE.trimIndent())
+        assertTrue(out.kettleWarnings.isEmpty(), "Ordinal must derive with zero diagnostics; got:\n${out.kettleWarnings}")
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "the boxed Ordinal forwarder must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vc62ordinaldispatch
+                    import kettle.sample.ordinalOrNull
+
+                    object Consumer:
+                      def run: Int = ordinalOrNull(9).compareTo(ordinalOrNull(4))
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "ordinalOrNull must compile under -Werror:\n" + compiled.output)
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vc62ordinaldispatch.Consumer",
+            "run",
+        )
+        assertEquals(5, result, "Ordinal(9).compareTo(Ordinal(4)) expected 5 via the real dispatch bridge")
+    }
+
+    /** A Scala consumer constructs a derived value class via its synthesized companion `apply`, for both a
+     *  primitive-underlying and a `String`-underlying value class, and the result round-trips correctly. */
+    @Test
+    fun `a Scala consumer constructs a derived value class via its companion apply and it round-trips`(
+        @TempDir tmp: Path,
+    ) {
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to CONSTRUCT_FIXTURE.trimIndent())
+        assertTrue(out.kettleWarnings.isEmpty(), "Meters/Name must derive with zero diagnostics; got:\n${out.kettleWarnings}")
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vc62construct
+                    import kettle.sample.{Meters, Name}
+
+                    object Consumer:
+                      def run: String = Meters(5.0).v.toString + "|" + Name("abc").s
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "constructing via the companion apply must compile under -Werror:\n" + compiled.output)
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vc62construct.Consumer",
+            "run",
+        )
+        assertEquals(
+            "5.0|abc",
+            result,
+            "Scala-constructed Meters(5.0)/Name(\"abc\") must round-trip through the companion apply -> box-impl path",
         )
     }
 }
