@@ -1,8 +1,45 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: Deferred-to-v2 Closure (Phase 61 closed, INNER-02 Validated, VALCLASS-06 Validated; Phase 62 next)
-status: "PHASE 61 CLOSED 2026-09-29 -- 7/7 plans complete (61-01..61-07), SC1 PASS, SC2 PASS, SC3 PASS, A10
+milestone_name: Deferred-to-v2 Closure (Phase 62 closed, VALCLASS-03/04 Validated, VALCLASS-05 deferred to Phase 62.2; Phase 62.1 next or Phase 63, planner's own next-step choice)
+status: "PHASE 62 CLOSED 2026-09-29 -- 7/7 plans complete (62-01..62-07), SC1 PASS, SC2 PASS, SC3
+  DEFERRED to Phase 62.2, SC4 PASS. This closes the PHASE, not the milestone: v2.0 now has 16 phases
+  (56-69 plus two newly-inserted 62.1/62.2); Phase 62.1 or Phase 63 is next (no hard ordering dependency
+  between them). A genuine, ABI-aware value-class derivation capability now exists across both front-end
+  paths: extraction (IrModuleExtractor/MetadataClassExtractor stop excluding @JvmInline value class
+  declarations, 62-03), mapper derivation (KotlinToScala3Mapper.mapClassDef derives a real, forced-abstract
+  Scala3ClassDef through the same superClass/superInterfaces/methods/properties machinery an ordinary class
+  uses, 62-04), and construction (a synthesized companion apply forwarding to the real box-impl allocator,
+  gated on constructor visibility, 62-05) -- closing generic/nullable/Any-position representability (SC2)
+  and interface dispatch (SC1, free via the already-shipped classParentApply), plus the cheap
+  nested-at-direct-position erase extension (62-02). Static-only-member bridging (Duration's own
+  arithmetic operators, e.g. plus) is refused per-member via the new VALUE_CLASS_MEMBER_BRIDGE/VALCLASS-07
+  diagnostic, tracked as a new requirement owned by newly-inserted Phase 62.1; kotlin.Result/VALCLASS-05 is
+  deliberately deferred in full (zero kettle-runtime change anywhere in the phase) to newly-inserted Phase
+  62.2 -- both per this phase's own explicit sizing decision (62-RESEARCH.md measured six independently-real
+  sub-capabilities, too large for one phase at this project's established rigor), not silently dropped or
+  falsely claimed done. Four real production bugs were found and fixed within-phase via
+  broader-than-plan-required real-JVM verification (a generic-value-class erasure leak crashing real Arrow,
+  an un-erased extension-function receiver, a valueClassMangledHost return-only-erasure bug, a
+  nullable-value-class-over-reference-type wrongly-boxed bug); one cosmetic reachFixture skip-list finding
+  was confirmed harmless and deliberately left unfixed, disclosed not hidden. The both-legs blanket gate ran
+  clean for real: both legs BUILD SUCCESSFUL, 134/134 actionable tasks each, ZERO failures -- no
+  classification needed, a cleaner result than every one of Phases 57-61's own closing gates. All 11
+  SC-critical test classes stayed green with zero failures/skips on both legs (22/22).
+  `62-GATE-EVIDENCE.md` records SC1/SC2/SC4 PASS, SC3 explicitly DEFERRED (not FAIL, not silently PASS),
+  the sizing decision restated verbatim from 62-RESEARCH.md, a Structurally open section naming every
+  still-refused shape and every disclosed finding, and a frozen-boundary proof (zero kettle-runtime/src/main
+  touch, zero kettle-consumer/src/main touch, zero golden/test-resource-byte movement). VALCLASS-03 and
+  VALCLASS-04 are now Validated in REQUIREMENTS.md; VALCLASS-05 stays Pending, re-pointed to Phase 62.2. A
+  new requirement VALCLASS-07 is minted, formalizing the already-shipped VALUE_CLASS_MEMBER_BRIDGE
+  diagnostic's own concern (not a collision with Phase 61's own VALCLASS-08 mint, a different, unrelated
+  concern). Two new phase sections inserted into ROADMAP.md between Phase 62 and Phase 63: Phase 62.1
+  (Value-Class Operator/Member Bridging, VALCLASS-07) and Phase 62.2 (kotlin.Result Suspend Continuation,
+  VALCLASS-05), mirroring the Phase 34.1 precedent.
+  NEXT STEP: `/gsd:plan-phase 62.1` (Value-Class Operator/Member Bridging) or `/gsd:plan-phase 63`
+  (Unsigned Arithmetic Semantics) -- no hard ordering dependency between them.
+
+  Previously: PHASE 61 CLOSED 2026-09-29 -- 7/7 plans complete (61-01..61-07), SC1 PASS, SC2 PASS, SC3 PASS, A10
   FIXED (minted as new requirement VALCLASS-08). This closes the PHASE, not the milestone: v2.0 has 14
   phases (56-69); Phase 62 is next. `promoteOuterTypeParams` (KotlinToScala3Mapper.kt) leading-promotes a
   generic outer class's own type parameters onto its inner class's declared typeParameters, with a real
@@ -141,9 +178,30 @@ status: "PHASE 61 CLOSED 2026-09-29 -- 7/7 plans complete (61-01..61-07), SC1 PA
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 61 CLOSED 2026-09-29 (plan 61-07, CLOSING -- 61-GATE-EVIDENCE.md SC1 PASS, SC2 PASS, SC3 PASS, A10 FIXED)
-last_updated: "2026-09-29T14:45:00.000Z"
-last_activity: 2026-09-29 — Executed plan 61-07 (CLOSING), Phase 61 closed. Ran the both-legs blanket gate
+stopped_at: Phase 62 CLOSED 2026-09-29 (plan 62-07, CLOSING -- 62-GATE-EVIDENCE.md SC1 PASS, SC2 PASS, SC3 DEFERRED to Phase 62.2, SC4 PASS)
+last_updated: "2026-09-29T17:45:00.000Z"
+last_activity: 2026-09-29 — Executed plan 62-07 (CLOSING), Phase 62 closed. Ran the both-legs blanket gate
+  once (clean working tree, no `KETTLE_GATE_ALLOW_DIRTY` needed): both legs BUILD SUCCESSFUL, 134/134
+  actionable tasks each, ZERO failures -- no classification needed, a cleaner result than every one of
+  Phases 57-61's own closing gates. All 11 SC-critical classes this plan names stayed green with zero
+  failures/skips on both legs (22/22), including the two new 62-03/62-05-introduced classes
+  (`ValueClassMetadataExtractionTest`, `ValueClassRuntimeBackingSpecTest`). Wrote `62-GATE-EVIDENCE.md`
+  (SC1/SC2/SC4 PASS, SC3 explicitly DEFERRED per this phase's own sizing decision -- restated verbatim from
+  `62-RESEARCH.md`'s own six-sub-capability count -- not silently dropped or falsely claimed PASS; a
+  Structurally open section naming every still-refused shape, four real within-phase bug fixes, and one
+  confirmed-harmless cosmetic finding left deliberately unfixed), ticked VALCLASS-03/VALCLASS-04
+  `[x]`/Validated in REQUIREMENTS.md, kept VALCLASS-05 `[ ]`/Pending re-pointed to newly-inserted Phase
+  62.2, and minted a NEW requirement VALCLASS-07 (static-only-member bridging) formalizing the
+  already-shipped `VALUE_CLASS_MEMBER_BRIDGE` diagnostic's own concern, owned by newly-inserted Phase 62.1
+  (not a collision with Phase 61's own `VALCLASS-08` mint, a different, unrelated concern). Inserted two
+  new ROADMAP.md phase sections between Phase 62 and Phase 63 (Phase 62.1: Value-Class Operator/Member
+  Bridging; Phase 62.2: kotlin.Result Suspend Continuation), corrected the Phase 62 Goal text (found
+  imprecise -- "extend the VALCLASS-01/02 mechanism" describes an extension that research found does not
+  exist for these shapes -- mirroring Phase 60/61's own precedent), and ticked all 7 Phase 62 plans
+  `[x]`/COMPLETE. All planning-doc edits hand-made, no `gsd-tools` state/roadmap/requirements-mutating
+  subcommand invoked.
+
+  Previously: 2026-09-29 — Executed plan 61-07 (CLOSING), Phase 61 closed. Ran the both-legs blanket gate
   once (`KETTLE_GATE_ALLOW_DIRTY=1` disclosed -- the dirty tree belonged entirely to a concurrent Phase
   62-04 session, never tested since ephemeral worktrees check out from HEAD not the working tree); lts
   FAIL / latest CANCELLED, both independently reproducing the IDENTICAL 4-test failure in
@@ -200,13 +258,14 @@ last_activity: 2026-09-29 — Executed plan 61-07 (CLOSING), Phase 61 closed. Ra
   METALS-01/DELIVER-02/SCALACLI-02 [x]/Validated in REQUIREMENTS.md (5/22 total). All three planning-doc
   edits hand-made, no gsd-tools state/roadmap/requirements-mutating subcommand invoked.
 progress:
-  # Phase 61 CLOSED 2026-09-29 -- 7/7 plans (61-01..61-07); Phase 62 next. Also Phase 64 CLOSED
-  # 2026-09-29 out of numeric order (1/1 plan, 64-01) -- see STATE.md's own "Also closed in parallel"
-  # disclosure above; Phase 62 remains the project's primary sequential next phase.
-  total_phases: 14
-  completed_phases: 7
-  total_plans: 30
-  completed_plans: 30
+  # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new not-yet-planned phases inserted
+  # (62.1, 62.2), total_phases +2. Phase 62.1 or Phase 63 is next (no hard ordering dependency). Also
+  # Phase 64 CLOSED 2026-09-29 out of numeric order (1/1 plan, 64-01) -- see STATE.md's own "Also closed
+  # in parallel" disclosure above.
+  total_phases: 16
+  completed_phases: 8
+  total_plans: 37
+  completed_plans: 37
   percent: 50
 ---
 
@@ -285,18 +344,24 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 61 CLOSED (7/7 plans, INNER-02 Validated, VALCLASS-06 Validated, A10
-FIXED as new requirement VALCLASS-08), Phase 62 (Value-Class Deep-Cut) is next (2026-09-29). NEXT STEP:
-`/gsd:plan-phase 62`.**
+**v2.0 Deferred-to-v2 Closure — Phase 62 CLOSED (7/7 plans, VALCLASS-03 Validated, VALCLASS-04 Validated,
+VALCLASS-05 re-scoped to newly-inserted Phase 62.2, new requirement VALCLASS-07 minted for newly-inserted
+Phase 62.1), Phase 62.1 (Value-Class Operator/Member Bridging) or Phase 63 (Unsigned Arithmetic
+Semantics) is next (2026-09-29) — no hard ordering dependency between them. NEXT STEP:
+`/gsd:plan-phase 62.1` or `/gsd:plan-phase 63`.**
+
+**Previously — v2.0 Deferred-to-v2 Closure, Phase 61 CLOSED 2026-09-29:** Phase 61 CLOSED (7/7 plans,
+INNER-02 Validated, VALCLASS-06 Validated, A10 FIXED as new requirement VALCLASS-08), Phase 62
+(Value-Class Deep-Cut) was next (2026-09-29). NEXT STEP was `/gsd:plan-phase 62`.
 
 **Also closed in parallel — Phase 64 (Coroutines Ground-Truth Spike) CLOSED 2026-09-29, out of numeric
 order (1/1 plan): COROUTINES-01 ground-truth spike Recorded, GO verdict for the thin-facade-over-the-real-Job-tree
 architecture carried forward via `64-GATE-EVIDENCE.md`, for Phase 65+ to consume once Phase
-62/63 close. This does NOT change the project's primary sequential next step above (Phase 62,
-still in progress).**
+62.1/62.2/63 close. This does NOT change the project's primary sequential next step above.**
 
-**Stopped at:** Phase 61's closing plan (61-07) complete — both-legs blanket gate run, `61-GATE-EVIDENCE.md`
-written, REQUIREMENTS/ROADMAP/STATE bookkeeping done by hand. **Resume file:** None.
+**Stopped at:** Phase 62's closing plan (62-07) complete — both-legs blanket gate run (zero failures,
+both legs), `62-GATE-EVIDENCE.md` written, REQUIREMENTS/ROADMAP/STATE bookkeeping done by hand, Phase
+62.1/62.2 inserted into ROADMAP.md. **Resume file:** None.
 
 **Previously — v2.0 Deferred-to-v2 Closure, Phase 60 CLOSED 2026-09-29:** Phase 60 CLOSED (4/4 plans,
 BOUNDS-02 class-level half closed), Phase 61 (Inner-Class-of-Generic-Outer & Value-Class-in-Generic-
