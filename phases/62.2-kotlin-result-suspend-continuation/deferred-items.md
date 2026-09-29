@@ -27,3 +27,8 @@ either assert successful round-trip, matching the new `ResultValueClassRuntimeRo
 deleted as superseded).
 
 **Commits:** not fixed; kettle-mapper changes are in `79beb8dd` and `980aa4bb`.
+
+**RESOLVED in 62.2-02** (`afa7ce87`): the stale test method was removed from `ValueClassAcceptanceTest.kt`
+(its own class-level doc comment updated to match) -- superseded by the new, real end-to-end
+`ResultValueClassRuntimeRoundTripTest.kt`, which proves the round-trip on a real JVM rather than merely
+asserting non-refusal.
