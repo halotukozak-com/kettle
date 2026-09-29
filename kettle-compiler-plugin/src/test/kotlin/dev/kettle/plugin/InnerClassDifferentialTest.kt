@@ -1,10 +1,12 @@
 package dev.kettle.plugin
 
+import dev.kettle.mapper.map
 import dev.kettle.metadata.MetadataExtractionResult
 import dev.kettle.metadata.MetadataModuleExtractor
 import dev.kettle.model.intermediate.KClassDecl
 import dev.kettle.model.intermediate.KFileDecl
 import dev.kettle.model.intermediate.KModule
+import dev.kettle.model.scala3.Scala3ClassDef
 import dev.kettle.plugin.support.KModuleNormalizer
 import dev.kettle.plugin.support.KettleCompilation
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,10 +29,11 @@ import java.nio.file.Path
  * first time** (`MetadataClassExtractor.OUTER_BASE_NAME` / `isOuterGeneric`). The single-level inner class
  * of a non-generic outer (`Outer.Inner`) must match the IR oracle's folded-outer-param shape byte-for-byte
  * after normalization. The generic-outer case (`GenericOuter.View`, `isOuterGeneric`) has ONE documented,
- * mapper-refused-either-way divergence: the IR path folds the outer param with the outer's own type
- * argument attached (`GenericOuter<T>`), the metadata path builds the folded param's type purely from the
- * ASM internal name (`GenericOuter`, no type args) -- immaterial because BOTH paths' frozen mappers refuse
- * the whole `View` class on `isOuterGeneric` before it ever reaches TASTY (asserted below).
+ * RAW-extraction-level divergence: the IR path folds the outer param with the outer's own type argument
+ * attached (`GenericOuter<T>`), the metadata path builds the folded param's type purely from the ASM
+ * internal name (`GenericOuter`, no type args) -- immaterial once mapped, since the shared mapper's
+ * promotion OVERWRITES the folded outer param's type arguments from `owner.typeParameters` on both paths
+ * identically (asserted below via the mapped `Scala3ClassDef`, not the raw `KClassDecl`).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class InnerClassDifferentialTest {
@@ -70,7 +73,7 @@ class InnerClassDifferentialTest {
     }
 
     @Test
-    fun `the generic-outer inner class carries isOuterGeneric on BOTH paths -- refused either way`() {
+    fun `the generic-outer inner class maps to byte-for-byte identical promoted shapes on both paths`() {
         val oracleView = classIn(oracle, "View")
         val metadataView = classIn(metadata.module, "View")
         assertTrue(oracleView.isInner && metadataView.isInner, "View must be isInner on both paths")
@@ -79,11 +82,29 @@ class InnerClassDifferentialTest {
             metadataView.isOuterGeneric,
             "metadata path: View.isOuterGeneric must be true (index.kmClassOf(GenericOuter).typeParameters non-empty)",
         )
-        // GenericOuter's own non-inner shape still matches (only the nested View diverges, and only in the
-        // folded-param type args, which the mapper never reaches).
+        // GenericOuter's own non-inner shape still matches.
         val oracleGO = classIn(oracle, "GenericOuter")
         val metadataGO = classIn(metadata.module, "GenericOuter")
         assertEquals(oracleGO.typeParameters.map { it.name }, metadataGO.typeParameters.map { it.name })
+
+        // The NOW-ACCEPTED shape: map both trees through the shared mapper and compare the promoted
+        // `View` byte-for-byte. The two front-ends' RAW pre-promotion outer-ctor-param type arguments
+        // diverge (this class's own KDoc), but the mapper's promotion overwrites them identically from
+        // `owner.typeParameters`, so the divergence must not survive mapping.
+        val oracleMapped = mappedNestedClass(oracle, "GenericOuter", "View")
+        val metadataMapped = mappedNestedClass(metadata.module, "GenericOuter", "View")
+        assertEquals(listOf("T"), oracleMapped.typeParams.map { it.name }, "IR-mapped View.typeParams")
+        assertEquals(
+            oracleMapped.typeParams.map { it.name },
+            metadataMapped.typeParams.map { it.name },
+            "mapped View.typeParams must match byte-for-byte across front-ends",
+        )
+        assertEquals(
+            oracleMapped.ctorParams.map { it.name to it.type },
+            metadataMapped.ctorParams.map { it.name to it.type },
+            "mapped View.ctorParams (including the folded outer param's applied type arguments) must " +
+                "match byte-for-byte across front-ends",
+        )
     }
 
     @Test
@@ -116,6 +137,24 @@ class InnerClassDifferentialTest {
         val expected = normalizeStandaloneClass(classIn(oracle, simpleName))
         val actual = normalizeStandaloneClass(classIn(metadata.module, simpleName))
         assertEquals(expected, actual, "class $simpleName diverges between the IR oracle and the metadata path")
+    }
+
+    /** Maps [module] through the shared `KotlinToScala3Mapper` and returns the mapped nested
+     *  [Scala3ClassDef] named [nestedSimpleName], hosted under [outerSimpleName]'s companion object. */
+    private fun mappedNestedClass(module: KModule, outerSimpleName: String, nestedSimpleName: String): Scala3ClassDef {
+        val mapped = module.map()
+        // Mapping the WHOLE reach fixture module also re-maps every OTHER already-refused construct
+        // (out-of-slice value-class shapes, etc.) -- only $outerSimpleName.$nestedSimpleName's own
+        // diagnostics matter here.
+        val relevant = mapped.unsupported.filter {
+            it.declarationName.contains(outerSimpleName) || it.declarationName.contains(nestedSimpleName)
+        }
+        assertTrue(relevant.isEmpty(), "unexpected mapper diagnostics for $outerSimpleName.$nestedSimpleName: $relevant")
+        val objectDef = mapped.units
+            .map { it.unit }
+            .mapNotNull { it.objectDef }
+            .single { it.simpleName == outerSimpleName }
+        return objectDef.nestedClasses.single { it.simpleName == nestedSimpleName }
     }
 
     private fun classIn(module: KModule, simpleName: String): KClassDecl {
