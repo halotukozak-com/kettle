@@ -274,21 +274,17 @@ object Scala3TypeMapping {
      * through `unrepresentableReason(ref)?.let { refuse(unrepresentableConstruct(ref)!!, ..., it) }`.
      */
     fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? = when {
-        // kotlin.Result<T> is a @JvmInline value class over `Any?` -- refused under the SAME category as
-        // any other value class, but with an explicit named diagnostic (see unrepresentableReason).
-        // Checked by dotted name so it is caught even if a given IR read did not flag `isValueClass` on
-        // the stdlib type.
-        ref.dottedName == "kotlin.Result" -> {
-            UnsupportedConstruct.VALUE_CLASS
-        }
-
         // A @JvmInline value class now derives as a real Scala3ClassDef (KotlinToScala3Mapper.mapClassDef)
         // and every reference to it -- generic argument, nullable, Any, interface-implementing -- falls
         // through to ordinary mapping. Only two residuals stay refused here: the class itself declaring
         // its own type parameter(s) (no derivable box/unbox ABI yet), or a NESTED value-class chain with
         // an interface-implementing level (the one shape the direct-position erase mechanism already
         // refuses; this keeps that boundary unchanged rather than silently letting it through).
-        ref.isValueClass && (ref.typeArguments.isNotEmpty() || nestedValueClassChainHasInterfaceLevel(ref)) -> {
+        // kotlin.Result is exempted by name -- it declares its own type parameter too, but its class-level
+        // derivation is separately sanctioned (KotlinToScala3Mapper.mapClassDef), so a reference to it is
+        // representable now.
+        ref.isValueClass && ref.dottedName != "kotlin.Result" &&
+            (ref.typeArguments.isNotEmpty() || nestedValueClassChainHasInterfaceLevel(ref)) -> {
             UnsupportedConstruct.VALUE_CLASS
         }
 
@@ -331,20 +327,11 @@ object Scala3TypeMapping {
      * [ownerQualified]. Only a dot chain with a non-identifier segment stays refused.
      */
     fun unrepresentableReason(ref: KTypeRef): String? = when {
-        // kotlin.Result<T> is a @JvmInline value class whose underlying is `Any?`. It already fails the
-        // value-class allowlist below, but an EXPLICIT, named diagnostic is required -- so the located
-        // message says "kotlin.Result" rather than the generic value-class wording. Same
-        // UnsupportedConstruct.VALUE_CLASS category.
-        ref.dottedName == "kotlin.Result" -> {
-            "kotlin.Result<T> is a @JvmInline value class over kotlin.Any?; its erased compiled ABI " +
-                "(a static constructor-impl over java.lang.Object, box/unbox indirection, kotlinc " +
-                "parameter-position name mangling) is not representable"
-        }
-
         // See unrepresentableConstruct's own KDoc: a value class now derives as a real Scala3ClassDef and
         // most references are representable. Only a generic value class or a nested chain with an
-        // interface-implementing level stays refused here.
-        ref.isValueClass && ref.typeArguments.isNotEmpty() -> {
+        // interface-implementing level stays refused here. kotlin.Result is exempted by name -- see
+        // unrepresentableConstruct.
+        ref.isValueClass && ref.dottedName != "kotlin.Result" && ref.typeArguments.isNotEmpty() -> {
             "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
                 "box/unbox ABI is not yet representable"
         }
