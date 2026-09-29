@@ -8,9 +8,17 @@ and its two upstream extractors (`kettle-compiler-plugin/IrModuleExtractor.kt`,
 **Confidence:** HIGH for INNER-02's mechanism analysis and sizing (grounded in fresh, real kotlinc/scalac
 re-runs of existing tests plus direct reading of the exact call sites the fix touches) and for VALCLASS-06's
 scope/overlap findings (grounded in real, already-passing tests on BOTH front-ends plus a direct
-REQUIREMENTS.md/ROADMAP.md cross-check). MEDIUM for one open design question (type-parameter name-collision
-handling) and for whether A10's real-JVM `NoSuchMethodError` is in this phase's scope (a genuine, unresolved
-ambiguity the planner must decide, not something research can resolve unilaterally).
+REQUIREMENTS.md/ROADMAP.md cross-check). HIGH for A10's ROOT CAUSE (javap-measured against real kotlinc
+bytecode — see "A10 Root-Cause Investigation") now that the human has explicitly resolved former Open
+Question 2 to YES, A10 is in scope. MEDIUM for one open design question (type-parameter name-collision
+handling, INNER-02) and for A10's own fix-detection SCOPE (same-module-only vs. full cross-classpath override
+detection — see "A10 Root-Cause Investigation" § Fix Location and Open Questions 4/5).
+
+**UPDATE (2026-09-29, same-day follow-up):** the human was asked former Open Question 2 and explicitly chose
+**YES — A10 must be root-caused and fixed as part of this phase**, not deferred. This is a real, material
+sizing change; see "A10 Root-Cause Investigation" (new section) for the root cause, fix location, and an
+honest size/risk assessment. Everything else in this document (INNER-02's design, VALCLASS-06's other
+findings) is unaffected and unchanged by this addendum.
 
 <user_constraints>
 ## User Constraints (from CONTEXT.md)
@@ -57,10 +65,12 @@ codebase, and required this research to resolve it before planning proceeds.
   flag honestly if wave budget runs short rather than shipping a partial (single-example-only) fix.
 
 ### Deferred Ideas (OUT OF SCOPE)
-None named in CONTEXT.md. This research surfaces one item (`A10`'s real-JVM `NoSuchMethodError` for
-`class X : Interface<Concrete>`) that is a KNOWN, tracked, but REQUIREMENTS.md-unassigned residual — not a
-"deferred idea" in CONTEXT.md's sense, but a genuine scope question the planner must resolve explicitly (see
-"Open Questions").
+None named in CONTEXT.md. This research originally surfaced one item (`A10`'s real-JVM `NoSuchMethodError`
+for `class X : Interface<Concrete>`) as a KNOWN, tracked, but REQUIREMENTS.md-unassigned residual requiring an
+explicit human scope decision (see former "Open Questions" item 2). **RESOLVED 2026-09-29: the human chose
+YES, A10 is in scope for this phase** — see "A10 Root-Cause Investigation" for the resulting root cause, fix
+design, and sizing. A10 is therefore NOT a deferred idea; it is now a third real sub-task this phase owns,
+alongside INNER-02 and VALCLASS-06's other halves.
 </user_constraints>
 
 <phase_requirements>
@@ -69,7 +79,7 @@ None named in CONTEXT.md. This research surfaces one item (`A10`'s real-JVM `NoS
 | ID | Description | Research Support |
 |----|-------------|-------------------|
 | INNER-02 | An inner class of a generic outer class is constructible from Scala on the consumer path, matching the already-shipped IR-plugin-path mechanism (INNER-01). | "Architecture Patterns" gives the concrete, evidence-backed design (type-parameter promotion, zero new pickler machinery) and the exact mapper call site to change. "Common Pitfalls" and "Validation Architecture" give the fixture/test plan, reusing three ALREADY-EXISTING real-ground-truth test files this research re-confirmed fresh. |
-| VALCLASS-06 | A value class in a generic position (`List<UserId>`) and a class extending a generic interface with a concrete type argument (`class X : Interface<Concrete>`, the `APPLIEDtpt`/162 shape) work correctly, matching the already-shipped IR-plugin-path mechanism on whichever generation path is exercised. | "Summary" and "Architecture Patterns" show BOTH named shapes already have real, passing, ground-truth-grade tests on BOTH front-ends. "Open Questions" flags the one genuine scope ambiguity (A10's real-JVM defect, and the `List<UserId>`/VALCLASS-03 overlap) the planner must resolve, not re-derive. |
+| VALCLASS-06 | A value class in a generic position (`List<UserId>`) and a class extending a generic interface with a concrete type argument (`class X : Interface<Concrete>`, the `APPLIEDtpt`/162 shape) work correctly, matching the already-shipped IR-plugin-path mechanism on whichever generation path is exercised. | "Summary" and "Architecture Patterns" show BOTH named shapes already have real, passing, ground-truth-grade tests on BOTH front-ends for the COMPILE-time mechanism. **"A10 Root-Cause Investigation" (new section) covers the real-JVM-execution half, now confirmed in scope by explicit human decision** — a javap-measured root cause, a concrete fix location, and a size/risk assessment. The `List<UserId>`/VALCLASS-03 overlap finding is unaffected by this addendum. |
 </phase_requirements>
 
 ## Summary
@@ -135,19 +145,24 @@ mechanism" for this shape anywhere in the codebase. This directly and literally 
 located diagnostic") — explicitly assigned to Phase 62, sequenced AFTER this phase. Building real
 representability for `List<UserId>` in Phase 61 would duplicate Phase 62's own named scope.
 
-**Primary recommendation:** Treat VALCLASS-06 as (a) a cheap re-verification of the ALREADY-shipped
-`class X : Interface<Concrete>` compile-time fix on both paths (re-run existing tests, add the one missing
-IR-plugin-path fixture for SC3's literal "both example suites" wording), (b) a cheap re-verification that the
-`List<UserId>` refusal stays located and consistent on both paths (already fully covered by existing tests;
-correct the imprecise REQUIREMENTS.md/ROADMAP.md wording as a documentation note, do NOT build
-representability — that's VALCLASS-03/Phase 62's job), and (c) an EXPLICIT, planner-level decision on whether
-A10's real-JVM defect is in this phase's scope (this research recommends: NO by default, since it is named
-nowhere in REQUIREMENTS.md and ROADMAP's own Phase 61 goal text names only "A1FIX-01's semantic-flag tag
-selection" as the mechanism being ported/verified — but the human should be told this explicitly, not have it
-silently dropped). Treat INNER-02 as real, contained, mapper-only engineering: a `KClassDecl`-level
-type-parameter-promotion rewrite in `KotlinToScala3Mapper.kt`, a narrowed `isOuterGeneric` refuse (collision
-case only), and fixture work that mostly EXTENDS three already-existing, real-evidence-backed test files
-rather than building test infrastructure from scratch.
+**Primary recommendation (UPDATED 2026-09-29):** Treat VALCLASS-06 as (a) a cheap re-verification of the
+ALREADY-shipped `class X : Interface<Concrete>` compile-time fix on both paths (re-run existing tests, add the
+one missing IR-plugin-path fixture for SC3's literal "both example suites" wording), (b) a cheap
+re-verification that the `List<UserId>` refusal stays located and consistent on both paths (already fully
+covered by existing tests; correct the imprecise REQUIREMENTS.md/ROADMAP.md wording as a documentation note,
+do NOT build representability — that's VALCLASS-03/Phase 62's job), and (c) **A10's real-JVM defect, now
+CONFIRMED IN SCOPE by explicit human decision** (superseding this research's own original "NO by default"
+recommendation, made when the scope question was still open) — root-caused this session with real
+javap-measured ground truth; see "A10 Root-Cause Investigation" below for the concrete fix location and a
+frank size/risk assessment (short version: this is REAL, MODERATE-TO-LARGE engineering with a genuinely broad
+blast radius, not a small bridge-method tweak — do not under-budget it). Treat INNER-02 as real, contained,
+mapper-only engineering: a `KClassDecl`-level type-parameter-promotion rewrite in `KotlinToScala3Mapper.kt`, a
+narrowed `isOuterGeneric` refuse (collision case only), and fixture work that mostly EXTENDS three
+already-existing, real-evidence-backed test files rather than building test infrastructure from scratch.
+**This phase now has THREE real sub-tasks of meaningfully different shapes and sizes (INNER-02's promotion
+design, VALCLASS-06's cheap re-verification halves, and A10's own root-cause fix) — Claude's Discretion on
+wave sequencing (see "User Constraints") should treat all three independently, not assume A10 rides along for
+free inside VALCLASS-06's otherwise-cheap wave.**
 
 ## Standard Stack
 
@@ -319,8 +334,15 @@ correctly" — located, consistent, non-crashing, on both paths** — which is a
   explicitly assigned scope and risks the two phases landing conflicting or redundant `Scala3TypeMapping.kt`
   changes. If the human wants this done now instead of in Phase 62, that is a ROADMAP-level resequencing
   decision, not something to make silently inside this phase's plan.
-- **Silently fixing or silently ignoring A10's `NoSuchMethodError`.** Either choice, made without surfacing it
-  explicitly, misrepresents what "VALCLASS-06 done" means. See "Open Questions".
+- **Silently deferring A10's `NoSuchMethodError` after all.** The human has explicitly resolved this: A10
+  is IN SCOPE, must be root-caused and fixed, not merely surfaced-and-deferred. See "A10 Root-Cause
+  Investigation" below (this bullet's original wording, written before that decision, is kept in "Common
+  Pitfalls" § Pitfall 3 as the historical rationale for why silently dropping it would have been wrong even
+  under the OLD "out of scope by default" reading).
+- **Treating A10's fix as a small, isolated bridge-method tweak.** Confirmed FALSE by this session's own
+  root-cause work — see "A10 Root-Cause Investigation" § Size and Risk Assessment. It requires new
+  override-detection capability on (at least) one front-end and a new boxing-signal trigger in
+  `Scala3TypeMapping.kt`, a file every single type reference in the mapper flows through.
 - **Building a `SELECTtpt`/path-dependent-type mechanism for INNER-02.** Already rejected by Phase 13's own
   verdict for the non-generic case; nothing about the generic case changes that calculus.
 - **Building a general type-reference rename/substitution pass to handle an outer/inner type-parameter name
@@ -332,6 +354,208 @@ correctly" — located, consistent, non-crashing, on both paths** — which is a
   extractor's already-correct value, this must be independently re-verified for BOTH front-ends, not assumed
   from Phase 13's old measurement alone (which predates any consumer of that value).
 
+## A10 Root-Cause Investigation
+
+*(Added 2026-09-29, same-day follow-up: the human explicitly resolved former Open Question 2 to YES — A10 is
+in scope for this phase. This section supplies the real root cause, fix location, and size/risk assessment
+this decision needs. Written with the same ground-truth-first rigor as Phase 57's kotlinc/javap methodology
+and Phase 60's Pitfall 7 discipline: real compiler output measured before any fix is designed.)*
+
+### The real, javap-measured ground truth
+
+`.planning/milestones/v1.4-phases/34.1-a1-tag-confusion-family-fix/34.1-03-SUMMARY.md` (read in full this
+session) records that A10 was FOUND but never root-caused — it was measured only as a symptom (`MARKER:
+AppliedIntRepo JVM execution -> THREW java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'`)
+and routed forward by name, with no bytecode-level diagnosis. This research obtained that diagnosis directly,
+via `javap -p -s -c` against the REAL kotlinc-compiled `.class` files already built by this project's own
+`reachFixture` source set (`kettle-testkit/build/classes/kotlin/reachFixture/kettle/reach/`, produced by the
+existing `reachFixtureJar` Gradle task — no new compile infrastructure needed):
+
+```
+// Source: kettle.reach.GRepo (kettle-testkit/src/reachFixture/kotlin/kettle/reach/ReachSurface.kt)
+// javap -p -s GRepo.class
+public interface kettle.reach.GRepo<T> {
+  public abstract T of();
+    descriptor: ()Ljava/lang/Object;
+}
+
+// Source: kettle.reach.AppliedIntRepo (kettle-testkit/src/reachFixture/kotlin/kettle/reach/InnerAndValue.kt)
+// javap -p -s -c AppliedIntRepo.class
+public final class kettle.reach.AppliedIntRepo implements kettle.reach.GRepo<java.lang.Integer> {
+  public java.lang.Integer of();          // the REAL, most-derived override
+    descriptor: ()Ljava/lang/Integer;
+    Code:
+       0: aload_0
+       1: getfield      #16                 // Field n:I
+       4: invokestatic  #27                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+       7: areturn
+
+  public java.lang.Object of();            // the synthetic bridge kotlinc generates
+    descriptor: ()Ljava/lang/Object;
+    Code:
+       0: aload_0
+       1: invokevirtual #30                 // Method of:()Ljava/lang/Integer;
+       4: areturn
+}
+```
+
+**The real class has exactly TWO `of()` methods, `()Ljava/lang/Integer;` and `()Ljava/lang/Object;`. NEITHER
+has descriptor `()I`.** Real kotlinc NEVER unboxes a generic-interface-typed member's return to a raw JVM
+primitive, even when the concrete subclass substitutes a JVM-primitive-backed type (`Int` -> `Integer`) for
+the interface's own type parameter — this is ordinary, well-known JVM/Java generics erasure behavior (the
+same reason `class IntBox implements Comparable<Integer>` needs a boxed `compareTo(Integer)` plus an
+`Object`-erased bridge, never a `compareTo(int)`), and kotlinc follows it faithfully.
+
+### Confirmed root cause
+
+Kettle's derived jar bundles the REAL, unmodified kotlinc-compiled `.class` file for `AppliedIntRepo` (this
+project's established architecture — Kettle never regenerates Kotlin-authored bytecode, it only adds a
+`.tasty` sidecar describing it) and pickles `AppliedIntRepo.of()`'s return type in that sidecar as `scala.Int`
+(the RAW JVM primitive `int`). When a Scala 3 consumer calls `.of()`, dotc reads Kettle's TASTY-declared
+signature, concludes the real method descriptor must be `()I`, and emits an `INVOKEVIRTUAL`/`INVOKEINTERFACE`
+call site targeting exactly that descriptor — which, per the javap ground truth above, DOES NOT EXIST on the
+real class. Hence `NoSuchMethodError` at JVM link time, exactly as measured.
+
+**The underlying gap, traced to source:** `Scala3TypeMapping.kt`'s `KTypeRef.toScala3()` (confirmed by direct
+reading, ~L422-469) computes a type's erased Scala/TASTY form PURELY from the `KTypeRef`'s own structure
+(`dottedName`, `isNullable`) — it has NO signal at all for "does this member's position correspond to a
+BARE type-parameter reference on some supertype this class implements/overrides, which JVM/kotlinc generics
+rules force to stay boxed regardless of what concrete type is substituted here." `AppliedIntRepo.of()`'s own
+Kotlin-level declared return type genuinely IS `Int` (concrete, not a type-parameter reference) from either
+front-end's own extraction — nothing currently threads "this member also happens to override `GRepo<T>.of()`,
+whose OWN declared position is a bare `T`" into the mapper at all. `unrepresentableReason`/`toScala3` treat
+`AppliedIntRepo.of()`'s `Int` exactly like ANY other direct, non-overriding `Int` return position (e.g. a
+plain top-level `fun mint(raw: Long): UserId`'s underlying `Long`), erasing it to the primitive — correctly
+for the ordinary case, INCORRECTLY here.
+
+**This is the SAME class of bug — and the codebase already has ONE precedent fix for a structurally identical
+problem, confirming the right shape of solution.** `Scala3TypeMapping.kt`'s own `NULLABLE_PRIMITIVE_BOXES`
+table (confirmed by direct reading, ~L108-127) exists for EXACTLY this reason, for a DIFFERENT trigger:
+"nullability changes the real compiled JVM descriptor" (`Int?` -> `Integer`, javap-verified by that table's
+own KDoc, using the identical methodology this section just applied to A10). A10 is a SECOND, independent
+trigger for the SAME underlying fact (real kotlinc sometimes boxes a JVM-primitive-backed type that Kettle's
+naive erasure would otherwise leave raw) — "this position is dictated by an inherited generic type-parameter
+signature" instead of "this position is nullable." The fix is best understood as EXTENDING this established
+pattern with a THIRD boxing trigger, not inventing a new mechanism.
+
+### Fix location — confirmed, not assumed
+
+**NOT `JvmErasure.kt`/`JvmDescriptors.kt`.** Those files (confirmed by direct reading, part of this research's
+original INNER-02 investigation) compute the JVM DESCRIPTOR Kettle's OWN runtime-backing forwarders use to
+invoke into real kotlinc bytecode — they are downstream consumers of whatever `Scala3TypeRef` the mapper
+already decided on, not the place that decides Int-vs-Integer in the first place. By the time a type reaches
+`JvmErasure`/`JvmDescriptors`, the boxed-vs-primitive decision has already been baked into the `Scala3TypeRef`
+the pickler receives.
+
+**The real fix location is `Scala3TypeMapping.kt`'s type-mapping call sites** (`toScala3()`,
+mirroring exactly how `NULLABLE_PRIMITIVE_BOXES` is consulted at ~L429), PLUS a NEW, currently-nonexistent
+capability: **override detection**, confirmed absent on both front-ends this session (`grep -rn
+"overriddenSymbols"` across `IrModuleExtractor.kt`: zero hits; no override-aware signal anywhere in
+`MetadataClassExtractor.kt`/`MetadataMemberExtractor.kt` either). Two viable detection strategies, with
+different cost/completeness tradeoffs — this is the phase's own real open design decision (see "Open
+Questions" below), not something this research can resolve unilaterally:
+
+1. **Same-module, structural detection (mapper-only, cheapest).** `KClassDecl.superInterfaces` already carries
+   the applied supertype reference (`GRepo<Int>`, i.e. a `KTypeRef` with `typeArguments`). If the supertype's
+   OWN `KClassDecl` is ALSO present in the same `KModule` being mapped (true for `AppliedIntRepo`/`GRepo`,
+   both declared in the same `reachFixture` compile unit), the mapper can look up the supertype's own declared
+   member (by name) and check whether ITS return/param type is a bare reference to one of the supertype's OWN
+   type parameters — if so, and the concrete binding is one of the 8 primitive-backed builtins, box the
+   implementing class's corresponding member position. **Needs zero new IR/metadata extraction capability** —
+   purely a new mapper-level analysis over already-extracted `KClassDecl`/`KFunctionDecl`/`KTypeRef` structure.
+   **Limitation, confirmed by reasoning about this project's own purpose:** this ONLY works when the
+   implemented interface is declared in the SAME module Kettle is currently deriving. A Kotlin class
+   implementing an interface from a DIFFERENT dependency jar (e.g. a third-party library's own generic
+   interface, or a JDK interface) — arguably the MORE common real-world shape, since interop with third-party
+   Kotlin APIs is this project's whole point — would NOT be caught by this strategy at all, silently
+   reproducing A10's exact bug for that shape.
+2. **Full override detection (broader, more front-end work, but matches real-world usage).** On the IR path,
+   `IrSimpleFunction.overriddenSymbols` (a standard, already-available Kotlin compiler IR API, NOT currently
+   read anywhere in `IrModuleExtractor.kt`) directly lists each override's immediate overridden symbol(s),
+   whose own `returnType`/parameter types can be inspected for a bare `IrTypeParameterSymbol` reference — cheap
+   to add. On the metadata path, there is no equivalent direct field on `KmFunction`; detection would need to
+   RESOLVE the implemented interface's own `KmClass` off the classpath (reusing the ALREADY-EXISTING
+   `index.kmClassOf`/`index.resolve` machinery `MetadataClassExtractor.kt` already uses for `isOuterGeneric`
+   and nested-class resolution — confirmed reusable, not new infrastructure) and match the implementing
+   class's own declared member against the interface's own declared member by name+arity. This is real,
+   NEW extraction-layer work on the metadata front-end specifically (the IR side is a small, standard IR-API
+   read; the metadata side needs a signature-matching pass against a resolved external `KmClass`).
+
+### Size and Risk Assessment
+
+**This is NOT a small, contained bridge-method-emission fix.** Concretely:
+
+- **New capability needed on at least one front-end** (full override detection, strategy 2) or **a real,
+  named representability gap** (same-module-only, strategy 1) — either way, this is not "add one row to a
+  lookup table" the way `NULLABLE_PRIMITIVE_BOXES` itself was; it needs a NEW kind of signal (an override
+  relationship), which neither front-end currently reads at all.
+- **Broad blast radius, by construction.** `Scala3TypeMapping.kt`'s `toScala3()` is the SAME function every
+  single type reference in the entire mapper flows through — function returns, parameters, properties, type
+  arguments, everywhere. A new boxing trigger threaded through this call site carries the SAME golden-byte /
+  wide-regression risk this project's own established discipline already treats `Scala3TreePickler.kt`
+  changes with (Phase 34.1/37/60's own full-suite, both-matrix-leg gate precedent) — even though this fix is
+  mapper-level, not pickler-level, the FILE's reach is just as wide.
+- **Multiple compounding sub-shapes, each needing its own real fixture, per this milestone's own recurring
+  Pitfall-6 lesson (a fix proven only against the one named example):**
+  - Parameter positions, not just return types (a class implementing `Comparator<Int>`'s `compare(a: Int, b:
+    Int): Int`-shaped method) — reasoned by symmetry with standard JVM/Java generics bridge-method behavior,
+    NOT yet independently javap-measured against a real Kotlin fixture this session; flag as its own required
+    ground-truth spike, not an assumption.
+  - Multi-level interface hierarchies (an interface extending another generic interface, with the primitive
+    binding happening at a DIFFERENT level than the class's own direct `implements` clause).
+  - Interaction with the ALREADY-EXISTING `NULLABLE_PRIMITIVE_BOXES` trigger (does an override position that
+    is ALSO nullable combine correctly, or does one trigger silently shadow the other?) — unmeasured.
+  - Whether this is scoped to the 8 primitive-backed builtins only (matching `NULLABLE_PRIMITIVE_BOXES`'s own
+    scope) or needs to consider OTHER erasure-sensitive shapes in an override position too (value classes are
+    likely moot here, since a value class in a generic position is ALREADY separately refused by
+    `unrepresentableReason` regardless of override status — worth a one-line confirmation, not a new
+    investigation).
+- **Low regression risk against EXISTING tests, which is a genuine, positive, evidence-backed finding.**
+  Every currently-passing "applied generic supertype" fixture in this codebase (`okhttp3.Handshake`,
+  `okhttp3.MediaType`, `org.http4k.routing.RoutingHttpHandler`, Arrow's `Either.Left<A> : Either<A, Nothing>`)
+  binds its interface's type parameter to a REFERENCE type, never a JVM-primitive-backed one — reference types
+  need no boxing conversion (a `String` is already `Object`-assignable with no value-representation change),
+  so NONE of them can trigger A10's specific failure mode. `AppliedIntRepo` is the ONLY existing fixture using
+  a primitive type argument in this position, which is exactly why A10 went undetected until Phase 34.1
+  specifically added it. This means a fix is UNLIKELY to move any existing golden-byte/regression fixture —
+  but the fix's OWN correctness for the general case remains genuinely unverified and needs new coverage.
+
+**Overall verdict: MEDIUM-TO-LARGE, comparable in shape to INNER-02's own promoted-type-parameter engineering
+(new detection capability + a new mapper-level rule + multi-shape fixture coverage), not a quick fix.** If
+this phase's wave budget cannot absorb all three real sub-tasks (INNER-02, VALCLASS-06's cheap halves, A10's
+own fix) at the rigor this project's own ground-truth-first discipline requires, say so explicitly rather than
+shipping a partial A10 fix that only covers `AppliedIntRepo`'s own literal shape (same-module, direct
+implements, return position only) while leaving parameter positions, cross-jar interfaces, or multi-level
+hierarchies silently still broken — precisely the "partial fix for the one named example" failure mode
+Pitfall 6 (and this document's own Pitfall 4) already warns against.
+
+### Open Questions (A10-specific)
+
+4. **Same-module-only structural detection (cheap, mapper-only) vs. full override detection via
+   `overriddenSymbols`/classpath-resolved `KmClass` matching (broader, correct for the more realistic
+   cross-jar case, needs new front-end work)?**
+   - What we know: `AppliedIntRepo`/`GRepo` are same-module, so strategy 1 alone would make the NAMED fixture
+     pass. Real third-party Kotlin APIs implementing interfaces from a DIFFERENT dependency jar are plausible
+     and arguably the more common real shape this project exists to support.
+   - Recommendation: default to strategy 2 (full detection) for correctness, since a same-module-only fix
+     would silently leave A10's exact bug reproducible for the more realistic case — but confirm the
+     metadata-path signature-matching cost against this phase's own wave budget before committing; if it
+     proves too large, strategy 1 plus an HONEST, documented limitation (not a silent gap) is an acceptable
+     fallback, matching this project's own "refuse more, ship less" framing (the mapper could REFUSE, not
+     silently mis-box, a cross-jar case it cannot yet analyze).
+
+5. **Does the fix change `AppliedIntRepo.of()`'s Scala-visible API shape (`Integer`, boxed, leaky) or does
+   Kettle instead route the call through the boxed method while keeping TASTY's declared type ergonomic
+   (`Int`, with an implicit unboxing step at the call site)?**
+   - What we know: option (a) — pickle the boxed `Integer` type directly — is the cheap, mechanically obvious
+     fix once the override signal exists (exactly what `NULLABLE_PRIMITIVE_BOXES` already does for its own
+     trigger). Option (b) is more ergonomic but requires Kettle to model an automatic box/unbox INSERTION at
+     a call site, a capability this codebase has never needed before (every existing box-related fix changes
+     the DECLARED type, never inserts a conversion).
+   - Recommendation: (a) — declare the boxed type directly, matching `NULLABLE_PRIMITIVE_BOXES`'s own
+     established precedent exactly, unless the human specifically wants the more ergonomic (and more
+     expensive) (b).
+
 ## Don't Hand-Roll
 
 | Problem | Don't Build | Use Instead | Why |
@@ -339,6 +563,7 @@ correctly" — located, consistent, non-crashing, on both paths** — which is a
 | A "captured, parameterized outer type" representation | A new TASTY writer for a `$outer`-typed reference that carries the outer's own type argument as some kind of implicit/existential capture | Promote the outer's type parameter(s) into the inner class's own declared `typeParameters`, then use the ALREADY-EXISTING class-type-parameter pickling machinery | Confirmed: the existing machinery already handles this shape completely once the model says the type parameter is genuinely the inner class's own. No new TASTY node, no new address-patch mechanism (contrast Phase 60, which genuinely needed one). |
 | Cross-front-end parity verification for inner classes | A new differential-test harness | `InnerClassDifferentialTest` (already built, already exercises exactly this) | Re-run, extend with the new generic-outer-with-type-param-returning-member fixture; do not rebuild. |
 | Real-derived-jar, real-JVM proof for the consumer path | A new `DerivedJarAssembler`-driving test harness | `InnerClassConsumerProofTest`/`ValueClassConsumerProofTest` (already built, already exercise exactly this against the real `reachFixture` jar) | Same file, extend the fixture (`GenericOuter.View`'s expected outcome flips from LOCATED SKIP to SHIPPED once the fix lands) rather than writing a new test class. |
+| A10's "box a primitive because the real compiled descriptor is boxed" problem | A new, parallel boxing mechanism scoped only to generic-interface overrides | Extend `Scala3TypeMapping.kt`'s existing `NULLABLE_PRIMITIVE_BOXES` PATTERN with a THIRD trigger (override-of-a-bare-supertype-type-parameter), reusing the SAME `toScala3()` call site | `NULLABLE_PRIMITIVE_BOXES` already solves the identical underlying problem ("real kotlinc sometimes boxes a JVM-primitive-backed type Kettle's naive erasure would leave raw") for a different trigger (nullability) — proven, in-place, no reason to duplicate it. |
 
 **Key insight:** This phase's actual net-new code is smaller than either the ROADMAP's framing or CONTEXT.md's
 own worst-case worry suggested. The hard infrastructure (ground-truth harnesses, differential-equivalence
@@ -457,7 +682,7 @@ Kettle diagnostic and `Inner`/`Bare` (non-generic) do not — re-run 2026-09-29,
 |---|---|---|---|
 | `isOuterGeneric` unconditionally refused, on both front-ends | (this phase's own deliverable, if research's design is adopted) promotion of the outer's type parameter(s) into the inner class's own `typeParameters` | — | Closes INNER-02 via a mapper-only change, reusing 100% existing pickler/erasure machinery |
 | `class X : Interface<Concrete>` crashed with `scala.MatchError: 162` | Fixed by A1FIX-01's `semantic` flag (Phase 34.1) — already proven on both front-ends via real jars (`http4k`) and real derived-jar fixtures (`AppliedIntRepo`) | Phase 34.1, v1.4 | The COMPILE-time half of VALCLASS-06 is already closed; only re-verification + one missing IR-path fixture remain |
-| `AppliedIntRepo.of()` real JVM execution | STILL throws `NoSuchMethodError` (A10) | Found Phase 34.1 (34.1-03), re-confirmed unchanged on Scala 3.9.0 by Phase 35 | Genuinely open, unassigned residual — planner must decide if it's in THIS phase's scope (see Open Questions) |
+| `AppliedIntRepo.of()` real JVM execution | STILL throws `NoSuchMethodError` (A10); ROOT-CAUSED this session (javap-measured: real kotlinc emits `Integer of()` + an `Object of()` bridge, never `int of()`; Kettle's TASTY declares the raw primitive because no override-detection signal reaches `Scala3TypeMapping.kt`) | Found Phase 34.1 (34.1-03), re-confirmed unchanged on Scala 3.9.0 by Phase 35, ROOT-CAUSED 2026-09-29 (this research's own A10 addendum) | **CONFIRMED IN SCOPE by explicit human decision (2026-09-29).** See "A10 Root-Cause Investigation" for the fix location and a MEDIUM-TO-LARGE size/risk assessment — this is real, new engineering, not a small tweak |
 | `List<UserId>`/value class in generic position | Still deliberately refused everywhere (`FUTURE-05`), unchanged, correctly, on both front-ends | v1.1 and unchanged since | VALCLASS-06's framing text overstates this half; real representability work belongs to VALCLASS-03/Phase 62 |
 
 **Deprecated/outdated:** ROADMAP's own Phase 61 goal text ("Port the already-proven IR-plugin-path
@@ -482,21 +707,16 @@ ROADMAP/CONTEXT.md framing in its RESEARCH.md rather than silently working aroun
      before deciding; if kotlinc rejects the shadowing source, add a defensive `require`/refuse purely as a
      documented invariant, no rename machinery needed.
 
-2. **Is A10's real-JVM `NoSuchMethodError` (`class X : Interface<Concrete>`, generic-bridge boxing mismatch)
-   in THIS phase's scope, per ROADMAP SC2's "work correctly" wording?**
-   - What we know: A10 is real, reproducible, unchanged across Scala 3.8.4/3.9.0, tracked in
-     `.planning/research/unsupported-construct-triage.md` § A10 and `.planning/research/PITFALLS.md`'s
-     pitfall-to-phase mapping (listed under "Mapper/consumer-residuals theme," the SAME theme this phase
-     belongs to) — but has NO assigned REQUIREMENTS.md ID, and ROADMAP's own Phase 61 goal text names only
-     A1FIX-01's mechanism, not A10.
-   - What's unclear: whether the human/ROADMAP author intended VALCLASS-06's "work correctly" to cover real
-     JVM execution (which would make A10 in-scope, real, currently-root-cause-unknown work) or only the
-     compile-time mechanism A1FIX-01 already fixed (which would leave A10 explicitly deferred, tracked, but
-     untouched by this phase).
-   - Recommendation: default to OUT of scope (matches REQUIREMENTS.md's literal text and the "already-shipped
-     mechanism" framing), but the planner must record this choice EXPLICITLY in the plan and closing gate
-     evidence, not silently drop it — and should flag to the human whether A10 deserves its own future
-     REQUIREMENTS.md entry, since it is currently a fully orphaned finding.
+2. **RESOLVED 2026-09-29 (was: "Is A10's real-JVM `NoSuchMethodError` in THIS phase's scope?").** The
+   human was asked this exact question and explicitly chose **YES — A10 must be root-caused and fixed as part
+   of this phase, not deferred.** This research's own original recommendation (default to OUT of scope) is
+   superseded by that explicit decision. See "A10 Root-Cause Investigation" (new section above) for the
+   resulting root cause, fix-location analysis, and size/risk assessment — and its own Open Questions 4/5 for
+   the two design decisions THIS resolution now opens up (same-module vs. full override detection; boxed vs.
+   ergonomic-with-implicit-unboxing API shape). A10 should also still get its own future REQUIREMENTS.md ID
+   once this phase closes, since it remains, technically, an orphaned finding being fixed under a
+   REQUIREMENTS.md entry (VALCLASS-06) that doesn't literally name it — a bookkeeping note for the closing
+   gate evidence, not a blocker.
 
 3. **Should `List<UserId>`'s refusal-consistency half of VALCLASS-06 be treated as ALREADY DONE (needing no
    new plan work beyond documentation), or does the human want a small amount of NEW representability work
@@ -527,6 +747,9 @@ ROADMAP/CONTEXT.md framing in its RESEARCH.md rather than silently working aroun
 | VALCLASS-06 (`class X : Interface<Concrete>`, metadata path) | `AppliedIntRepo`/`GRepo<Int>` compile-time fix, A10 recorded not asserted | acceptance, real derived jar | `./gradlew :kettle-testkit:test --tests "*ValueClassConsumerProofTest*"` | ✅ exists, RE-RUN 2026-09-29 GREEN (6/6 PASSED, A10's NoSuchMethodError confirmed still present in the recorded MARKER log line) |
 | VALCLASS-06 (`class X : Interface<Concrete>`, IR path) | ROADMAP SC3's literal "compiler-plugin-path example suite" requirement | acceptance, real kotlinc compile | new test, mirroring `ArrowEitherAcceptanceTest`'s idiom but with a fully-concrete `Interface<Concrete>` shape | ❌ Wave 0 — genuinely missing |
 | VALCLASS-06 (`List<UserId>`, both paths) | Refusal stays located/consistent | acceptance, both real kotlinc and real derived jar | `./gradlew :kettle-compiler-plugin:test --tests "*ValueClassAcceptanceTest*"` + `./gradlew :kettle-testkit:test --tests "*ValueClassConsumerProofTest*"` | ✅ both exist, no new file needed |
+| A10 (root cause, ground truth) | Real kotlinc `AppliedIntRepo`/`GRepo` bytecode shape (`Integer of()` + `Object of()` bridge, never `int of()`) | acceptance, real javap | `javap -p -s -c kettle-testkit/build/classes/kotlin/reachFixture/kettle/reach/AppliedIntRepo.class` | ✅ measured this session (see "A10 Root-Cause Investigation") |
+| A10 (fix, return position) | `ValueClassConsumerProofTest`'s `AppliedIntRepo` JVM-execution block flips from "recorded, not asserted" to hard-asserted success | acceptance, real derived jar + real Scala compile + real JVM execute | `./gradlew :kettle-testkit:test --tests "*ValueClassConsumerProofTest*"` | ✅ file exists, needs the assertion flip + fix; currently GREEN only because the defect is unasserted |
+| A10 (fix, parameter position — Wave 0 gap) | A class implementing a generic interface with a primitive-typed PARAMETER (e.g. `Comparator<Int>`-shaped) executes correctly | acceptance, real kotlinc + real derived jar | new fixture + test, mirroring `AppliedIntRepo`'s own idiom | ❌ Wave 0 — genuinely missing, symmetry-reasoned not yet measured |
 
 ### Sampling Rate
 - **Per task commit:** `./gradlew :kettle-mapper:test --tests "*InnerClass*"` (fast, mapper-scoped)
@@ -550,6 +773,16 @@ ROADMAP/CONTEXT.md framing in its RESEARCH.md rather than silently working aroun
       — COMPLETED this research session, 2026-09-29: all 12 tests across the three files PASSED
       (`BUILD SUCCESSFUL`), confirming every claim above against real, fresh kotlinc/scalac/JVM output, not
       stale prior-session evidence.
+- [x] A10's real-JVM root cause — COMPLETED this research session, 2026-09-29, via `javap -p -s -c` against
+      the real kotlinc-compiled `AppliedIntRepo.class`/`GRepo.class` already built by the `reachFixture`
+      source set. See "A10 Root-Cause Investigation".
+- [ ] Open Question 4 (A10): same-module-only vs. full override detection — a concrete design decision, not a
+      measurement gap, but must be resolved before Task-level planning for the A10 fix.
+- [ ] A new fixture measuring the PARAMETER-position analog of A10 (a class implementing a generic interface
+      with a primitive-typed parameter, e.g. `Comparator<Int>`-shaped) — reasoned by symmetry with standard
+      JVM generics bridge-method behavior, not yet independently javap-measured.
+- [ ] A new fixture for a multi-level interface hierarchy where the primitive binding happens above the
+      class's own direct `implements` clause.
 
 ## Sources
 
@@ -606,6 +839,20 @@ SKIP).
 - `.planning/ROADMAP.md` — Phase 61 and Phase 62 sections (~L379-413) — read in full.
 - `.planning/phases/60-.../60-RESEARCH.md` — read in full, as this project's own established RESEARCH.md
   format/rigor precedent (and to confirm Phase 60's own pickler state, since this phase depends on it).
+- **`javap -p -s -c kettle-testkit/build/classes/kotlin/reachFixture/kettle/reach/AppliedIntRepo.class` and
+  `GRepo.class`** (this session, 2026-09-29) — the real, ground-truth root-cause evidence for A10: confirmed
+  the real class carries `Integer of()` (`()Ljava/lang/Integer;`) plus a synthetic `Object of()` bridge
+  (`()Ljava/lang/Object;`), and NO `int of()` (`()I`) anywhere — see "A10 Root-Cause Investigation".
+- `kettle-testkit/src/reachFixture/kotlin/kettle/reach/ReachSurface.kt` — `GRepo<T>`'s own declaration
+  (~L59-63) — read directly, confirming its `fun of(): T` is a bare type-parameter position.
+- `kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt` — `NULLABLE_PRIMITIVE_BOXES`
+  (~L108-127) and `KTypeRef.toScala3()` (~L422-469) — read directly, confirming (a) the established precedent
+  for a JVM-descriptor-driven boxing trigger and (b) that no override-aware signal currently reaches this
+  function.
+- `grep -rn "overriddenSymbols" kettle-compiler-plugin/src/main/kotlin` (this session) — zero hits, confirming
+  override detection is genuinely unbuilt on the IR front-end.
+- `.planning/milestones/v1.4-phases/34.1-a1-tag-confusion-family-fix/34.1-03-SUMMARY.md` — read in full this
+  session; confirms A10 was found and routed forward by name but never root-caused before this session.
 
 ### Secondary (MEDIUM confidence)
 - None beyond the above — every claim in this document is grounded in a directly-read project file or a
@@ -622,9 +869,14 @@ SKIP).
   actual, current code) — MEDIUM for the exact collision-handling boundary (Open Question 1, genuinely
   unmeasured).
 - VALCLASS-06's `class X : Interface<Concrete>` compile-time-fixed claim: HIGH (two independent real-jar/real-
-  derived-jar tests, already passing). Its real-JVM-execution status: HIGH that A10 is real and open (directly
-  read, cross-referenced across three project docs) — the SCOPE question (whether it belongs to this phase) is
-  a genuine open decision, not a confidence gap.
+  derived-jar tests, already passing).
+- A10's root cause: HIGH — directly javap-measured against real kotlinc-compiled bytecode this session, not
+  inferred. A10's fix-detection SCOPE (same-module structural detection vs. full override detection): MEDIUM —
+  a genuine, still-open design decision (Open Question 4), not a measurement gap. A10's own size/risk
+  assessment ("MEDIUM-TO-LARGE, broad blast radius"): HIGH confidence in the DIRECTION (grounded in the
+  confirmed absence of any override-detection signal on either front-end, and `Scala3TypeMapping.kt`'s
+  confirmed universal reach) — MEDIUM on the exact effort magnitude, since the parameter-position and
+  multi-level-hierarchy sub-shapes are reasoned by symmetry, not yet independently measured.
 - VALCLASS-06's `List<UserId>` "already satisfied, overlaps VALCLASS-03" claim: HIGH — grounded in direct code
   reading plus two already-passing, already-existing tests naming the exact fixture, plus a direct
   REQUIREMENTS.md text comparison.
