@@ -235,7 +235,9 @@ materially larger than every other item, per explicit user decision 2026-09-27.
 - [x] Phase 60: F-Bounded Class-Level Type Parameter Pickler Fix (SC1-SC4 PASS — BOUNDS-02 class-level half)
 - [x] Phase 61: Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position (SC1-SC3 all PASS —
   INNER-02 Validated, VALCLASS-06 Validated, A10 FIXED as new requirement VALCLASS-08)
-- [ ] Phase 62: Value-Class Deep-Cut
+- [x] Phase 62: Value-Class Deep-Cut (SC1 PASS, SC2 PASS, SC3 DEFERRED to Phase 62.2, SC4 PASS)
+- [ ] Phase 62.1: Value-Class Operator/Member Bridging
+- [ ] Phase 62.2: kotlin.Result Suspend Continuation
 - [ ] Phase 63: Unsigned Arithmetic Semantics
 - [x] Phase 64: Coroutines Ground-Truth Spike (GO verdict recorded 2026-09-29 — out of numeric order, Phase 62/63 still open, see Progress section)
 - [ ] Phase 65: kettle-coroutines-runtime Module & Real Type Bindings
@@ -416,11 +418,23 @@ Plans:
 
 #### Phase 62: Value-Class Deep-Cut
 
-**Goal**: Extend the VALCLASS-01/02 erase-to-underlying + mangled-name-forwarder mechanism to
-interface-implementing, generic/nullable/`Any`-position, nested, and `kotlin.Result` value classes, each
-proven against a real trigger. **Depends on**: Phase 61 (same `KotlinToScala3Mapper.kt` region as the recently-touched
-refusals,
-sequenced for clean golden-byte attribution)
+**Goal** (corrected 2026-09-29 at closing time — the original framing below described extending an
+existing mechanism that research found does not exist for these shapes, mirroring Phase 60/61's own
+precedent of correcting stale ROADMAP framing at closing time rather than silently working around it):
+build a genuine, ABI-aware value-class derivation capability across both front-end paths — extraction
+(`IrModuleExtractor`/`MetadataClassExtractor` stop excluding `@JvmInline value class` declarations),
+mapper derivation (`KotlinToScala3Mapper.mapClassDef` derives a real, forced-abstract `Scala3ClassDef`
+through the same machinery an ordinary class uses), and construction (a synthesized companion `apply`
+forwarding to the real `box-impl` allocator, gated on constructor visibility) — closing generic/nullable/
+`Any`-position representability and interface dispatch (free, via the already-shipped `classParentApply`),
+plus the cheap nested-at-direct-position erase extension. Static-only-member bridging and `kotlin.Result`
+are deliberately out of this phase's own delivered scope, per an explicit sizing decision (see below), not
+silently folded in or dropped.
+*(Original framing, retained for continuity: "Extend the VALCLASS-01/02 erase-to-underlying +
+mangled-name-forwarder mechanism to interface-implementing, generic/nullable/`Any`-position, nested, and
+`kotlin.Result` value classes, each proven against a real trigger.")* **Depends on**: Phase 61 (same
+`KotlinToScala3Mapper.kt` region as the recently-touched refusals, sequenced for clean golden-byte
+attribution)
 **Requirements**: VALCLASS-03, VALCLASS-04, VALCLASS-05 **Success Criteria** (what must be TRUE):
 
 1. `kotlin.time.Duration`'s `Comparable<Duration>` interface implementation dispatches correctly (`d1 < d2`) on a real
@@ -429,27 +443,68 @@ sequenced for clean golden-byte attribution)
    inside another value class, derives and executes correctly on a real JVM instead of being refused.
 3. `kotlin.Result<T>` works as a value-class parameter/return position, with a dedicated
    `suspend fun f(): Result<T>` fixture proving it does not collide with v1.7's `Continuation`/
-   `T | COROUTINE_SUSPENDED` union-return convention.
+   `T | COROUTINE_SUSPENDED` union-return convention. — **DEFERRED to newly-inserted Phase 62.2** per this
+   phase's own explicit sizing decision (`62-GATE-EVIDENCE.md`); not silently dropped, not falsely claimed
+   PASS.
 4. Zero golden-byte movement on the existing VALCLASS-01/02 table-stakes fixtures. **Plans**: 7 plans
 
 Plans:
 
-- [ ] 62-01-PLAN.md — Wave-0 ground truth: member-dispatch signal (overriddenSymbols vs. real-bytecode scan), Any-members-free check, constructor-visibility signal (wave 1)
-- [ ] 62-02-PLAN.md — Cheap win: nested value class at a direct position, erased to its root underlying, real JVM proof (wave 1)
-- [ ] 62-03-PLAN.md — Extraction: lift the isValue exclusion on both front-end paths, extract an ABI-aware KClassDecl (wave 2)
-- [ ] 62-04-PLAN.md — Mapper derivation: narrow the blanket value-class refuse, derive a real Scala3ClassDef, per-member bridging residual disclosed (wave 3)
-- [ ] 62-05-PLAN.md — Construction: companion apply factory forwarding to box-impl, gated on constructor visibility (wave 4)
-- [ ] 62-06-PLAN.md — Acceptance proof: Duration dispatch, List<UserId>, nullable/Any position, construction, both Scala legs (wave 5)
-- [ ] 62-07-PLAN.md — CLOSING: both-legs blanket gate, 62-GATE-EVIDENCE.md with explicit sizing-decision disclosure, insert Phase 62.1/62.2, hand-edited bookkeeping (wave 6)
+- [x] 62-01-PLAN.md — Wave-0 ground truth: member-dispatch signal (overriddenSymbols vs. real-bytecode scan), Any-members-free check, constructor-visibility signal (wave 1) — COMPLETE 2026-09-29
+- [x] 62-02-PLAN.md — Cheap win: nested value class at a direct position, erased to its root underlying, real JVM proof (wave 1) — COMPLETE 2026-09-29
+- [x] 62-03-PLAN.md — Extraction: lift the isValue exclusion on both front-end paths, extract an ABI-aware KClassDecl (wave 2) — COMPLETE 2026-09-29
+- [x] 62-04-PLAN.md — Mapper derivation: narrow the blanket value-class refuse, derive a real Scala3ClassDef, per-member bridging residual disclosed (wave 3) — COMPLETE 2026-09-29
+- [x] 62-05-PLAN.md — Construction: companion apply factory forwarding to box-impl, gated on constructor visibility (wave 4) — COMPLETE 2026-09-29
+- [x] 62-06-PLAN.md — Acceptance proof: Duration dispatch, List<UserId>, nullable/Any position, construction, both Scala legs (wave 5) — COMPLETE 2026-09-29
+- [x] 62-07-PLAN.md — CLOSING: both-legs blanket gate, 62-GATE-EVIDENCE.md with explicit sizing-decision disclosure, insert Phase 62.1/62.2, hand-edited bookkeeping (wave 6) — COMPLETE 2026-09-29
 
-**Planning-time sizing decision** (full reasoning in `62-RESEARCH.md`/`62-07-PLAN.md`): this phase's own six
-independently-real sub-capabilities are larger than one phase can responsibly absorb at this project's
-established rigor. Plans 62-01..62-06 deliver representability (real class derivation across both front-end
-paths, generic/nullable/`Any`-position boxing, interface dispatch, companion-factory construction) plus the
-cheap nested-at-direct-position win — closing SC1, SC2, and SC4. Static-only-member bridging (Duration's own
+**Planning-time sizing decision** (full reasoning in `62-RESEARCH.md`/`62-07-PLAN.md`, re-verified and
+carried forward in `62-GATE-EVIDENCE.md`): this phase's own six independently-real sub-capabilities are
+larger than one phase can responsibly absorb at this project's established rigor. Plans 62-01..62-06
+deliver representability (real class derivation across both front-end paths, generic/nullable/
+`Any`-position boxing, interface dispatch, companion-factory construction) plus the cheap
+nested-at-direct-position win — closing SC1, SC2, and SC4. Static-only-member bridging (Duration's own
 arithmetic operators, e.g. `plus`) and `kotlin.Result`/SC3 are deliberately deferred, each to its own
-newly-inserted follow-on phase (62.1, 62.2), not silently left as a partial fix — see 62-07's own closing
-disclosure.
+newly-inserted follow-on phase (62.1, 62.2), not silently left as a partial fix — see `62-GATE-EVIDENCE.md`
+for the full disclosure.
+
+#### Phase 62.1: Value-Class Operator/Member Bridging
+
+**Goal**: A value-class member with no instance-dispatchable twin (Duration's own arithmetic operators,
+e.g. `plus`, `times`) is callable from Scala via a new, patched bridge method, matching
+`OPERATOR_ALIAS`/`DEFAULT_FORWARD`'s own existing bridge-patching shape — closing the `VALUE_CLASS_MEMBER_
+BRIDGE` residual Phase 62 disclosed rather than silently declaring `Duration` "done" while it can compare
+but not add. **Depends on**: Phase 62 (same `KotlinToScala3Mapper.kt`/`RuntimeBackingSpec.kt` region;
+needs Phase 62's own real class-derivation capability to exist first)
+**Requirements**: VALCLASS-07 **Success Criteria** (what must be TRUE):
+
+1. `kotlin.time.Duration`'s own arithmetic operators (`plus`, `times`, or an equivalent hand-built
+   fixture's own static-only member) are callable from Scala and execute correctly on a real JVM, not
+   merely typechecked.
+2. The new bridge-method mechanism composes cleanly with the existing companion-construction path
+   (Phase 62's own `RuntimeBackingKind.VALUE_CLASS`) when both patch the same real root class.
+3. Zero golden-byte movement on every existing value-class fixture Phase 62 shipped. **Plans**: TBD
+
+#### Phase 62.2: kotlin.Result Suspend Continuation
+
+**Goal**: `kotlin.Result<T>` is supported as a value-class parameter/return position, including a
+dedicated `kettle-runtime` `Continuation` variant disambiguating a `Result<T>`-returning suspend
+function's legitimate `Result.failure(...)` outcome from a genuine coroutine crash — the real,
+`javap`-root-caused CPS-delivery collision `62-RESEARCH.md` found between `Result`'s own success/failure
+encoding and v1.7's already-shipped `Continuation[T]`/`T | COROUTINE_SUSPENDED` union-return convention.
+**Depends on**: Phase 62 (needs `Result` itself derivable as a real class through Phase 62's own
+derivation capability)
+**Requirements**: VALCLASS-05 **Success Criteria** (what must be TRUE):
+
+1. A `suspend fun f(): Result<T>` fixture returning `Result.success(...)` executes correctly through the
+   real derived facade on a real JVM.
+2. The SAME fixture returning `Result.failure(...)` surfaces as a normal, successfully-resumed value (a
+   failed `Result`, not a failed `Future`) — the real collision this phase's own research root-caused,
+   not merely worked around.
+3. A genuine coroutine crash (an uncaught exception, not a `Result.failure(...)`) still surfaces as a
+   failed `Future`, a regression guard against the fix above being over-broad.
+4. Zero golden-byte movement on every existing `kettle-runtime`/suspend-facade fixture (v1.7's own
+   `Continuation`/`Future.fromSuspend` mechanism). **Plans**: TBD
 
 #### Phase 63: Unsigned Arithmetic Semantics
 
@@ -578,7 +633,7 @@ track, parallel to the Documentation track, not sequential after it — 47 and 4
 gap-closure phases for the two requirements Phase 45 left Pending) (v1.6, complete, SHIPPED 2026-09-23);
 49 → 50 → 51 → 52 → 53 → 54 → 55 (v1.7, complete, SHIPPED 2026-09-25 — 7/7 phases, 21/21 plans, 8/8
 requirements Validated, milestone audit `tech_debt`, no critical blockers). 56 → 57 → 58 → 59 → 60 → 61 → 62 →
-63 → 64 → 65 → 66 → 67 → 68 → 69 (v2.0, roadmap created 2026-09-27 — 56-58 are parallel-safe with each other,
+63 → 64 → 65 → 66 → 67 → 68 → 69, with 62.1 and 62.2 inserted between 62 and 63 (v2.0, roadmap created 2026-09-27 — 56-58 are parallel-safe with each other,
 sequenced by number only; 59-69 are a strict dependency chain per the shared-file-hotspot/golden-byte-
 attribution and pre-construction-spike discipline explained below. Phase 56 CLOSED 2026-09-28 — 2/2 plans,
 RUNTIME-01 + ERASURE-01 Validated; Phase 57 CLOSED 2026-09-28 — 4/4 plans, METALS-01 (sbt native BSP GO, sbt
@@ -587,11 +642,15 @@ Bloop GO, Mill BSP NO-GO), DELIVER-02 (GO) and SCALACLI-02 (NO-GO, stays out of 
 2026-09-28 — 5/5 plans, BOUNDS-01 Validated (BOUNDS-02's method-level half stays Pending); Phase 60 CLOSED
 2026-09-29 — 4/4 plans, BOUNDS-02's class-level half closed; Phase 61 CLOSED 2026-09-29 — 7/7 plans,
 INNER-02 Validated, VALCLASS-06 Validated, and a new requirement VALCLASS-08 minted and immediately
-Validated for the A10 generic-bridge override-boxing fix; Phase 62 (Value-Class Deep-Cut) is next, still in
-progress. Phase 64 CLOSED 2026-09-29 out of numeric order (1/1 plan, GO verdict recorded for the
-thin-facade-over-the-real-Job-tree architecture via `64-GATE-EVIDENCE.md`) — Phase 64's own file scope is
-disjoint from Phase 62/63's per `64-CONTEXT.md`; Phase 62 (Value-Class Deep-Cut) remains the project's
-primary sequential next phase, still in progress, and Phase 63 has not started.
+Validated for the A10 generic-bridge override-boxing fix; Phase 62 CLOSED 2026-09-29 — 7/7 plans,
+VALCLASS-03 Validated, VALCLASS-04 Validated, VALCLASS-05 re-scoped to newly-inserted Phase 62.2 (SC3
+DEFERRED by explicit sizing decision, not silently dropped), a new requirement VALCLASS-07 minted for
+static-only-member bridging owned by newly-inserted Phase 62.1. Phase 64 CLOSED 2026-09-29 out of numeric
+order (1/1 plan, GO verdict recorded for the thin-facade-over-the-real-Job-tree architecture via
+`64-GATE-EVIDENCE.md`) — Phase 64's own file scope is disjoint from Phase 62/63's per `64-CONTEXT.md`.
+Phase 62.1 (Value-Class Operator/Member Bridging) or Phase 63 (Unsigned Arithmetic Semantics) is next — no
+hard ordering dependency between them, planner's own next-step choice; Phase 62.2 (kotlin.Result Suspend
+Continuation), Phase 65, 66, 67, 68, 69 remain not-yet-planned.
 
 | Phase                                                              | Milestone | Plans Complete | Status      | Completed  |
 |--------------------------------------------------------------------|-----------|----------------|-------------|------------|
@@ -658,7 +717,9 @@ primary sequential next phase, still in progress, and Phase 63 has not started.
 | 59. Bounds & Intersection-Type Erasure Fix                         | v2.0      | 5/5            | Complete    | 2026-09-28 |
 | 60. F-Bounded Class-Level Type Parameter Pickler Fix               | v2.0      | 4/4            | Complete    | 2026-09-29 |
 | 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 7/7            | Complete    | 2026-09-29 |
-| 62. Value-Class Deep-Cut                                           | v2.0      | 0/TBD          | Not started | -          |
+| 62. Value-Class Deep-Cut                                           | v2.0      | 7/7            | Complete    | 2026-09-29 |
+| 62.1. Value-Class Operator/Member Bridging                         | v2.0      | 0/TBD          | Not started | -          |
+| 62.2. kotlin.Result Suspend Continuation                           | v2.0      | 0/TBD          | Not started | -          |
 | 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/TBD          | Not started | -          |
 | 64. Coroutines Ground-Truth Spike                                  | v2.0      | 1/1            | Complete    | 2026-09-29 |
 | 65. kettle-coroutines-runtime Module & Real Type Bindings          | v2.0      | 0/TBD          | Not started | -          |

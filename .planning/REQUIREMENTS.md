@@ -56,19 +56,34 @@ other item — confirmed by explicit user decision 2026-09-27.
 
 ### Value-Class & Numeric Semantics
 
-- [ ] **VALCLASS-03**: A value class in generic/nullable/`Any` position, with a non-primitive underlying
+- [x] **VALCLASS-03**: A value class in generic/nullable/`Any` position, with a non-primitive underlying
   type, or nested inside another value class, is supported rather than refused with a located diagnostic.
-- [ ] **VALCLASS-04**: A value class implementing an interface (e.g. `Comparable<T>`, matching real
-  `kotlin.time.Duration`) works correctly end-to-end on a real JVM.
+  — Validated 2026-09-29 via `62-GATE-EVIDENCE.md` (real class derivation, real JVM execution both legs,
+  zero golden movement; residual: a value class declaring its own type parameters, and a nested chain
+  with an interface-implementing intermediate, both stay refused)
+- [x] **VALCLASS-04**: A value class implementing an interface (e.g. `Comparable<T>`, matching real
+  `kotlin.time.Duration`) works correctly end-to-end on a real JVM. — Validated 2026-09-29 via
+  `62-GATE-EVIDENCE.md` (SC1 PASS: real stdlib `Duration.compareTo` dispatch and a Kettle-derived
+  interface-implementing value class both execute correctly on a real JVM, both legs; static-only-member
+  bridging — Duration's own arithmetic operators — is a SEPARATE, newly-added `VALCLASS-07`, not implied
+  by this requirement's own wording)
 - [ ] **VALCLASS-05**: `kotlin.Result` is supported as a value-class parameter/return position, including
-  its interaction with v1.7's suspend-facade ABI (`Continuation[T]`/`Future.fromSuspend`).
+  its interaction with v1.7's suspend-facade ABI (`Continuation[T]`/`Future.fromSuspend`). — [re-scoped
+  2026-09-29: deferred to newly-inserted Phase 62.2 per `62-GATE-EVIDENCE.md`'s own sizing decision,
+  depends on VALCLASS-03/04's derivation capability existing first]
+- [ ] **VALCLASS-07**: A value class's own ordinary (non-interface-override) member function with no real
+  instance-dispatchable twin (e.g. `kotlin.time.Duration`'s own arithmetic operators) is callable from
+  Scala via a new, patched bridge method, matching `OPERATOR_ALIAS`/`DEFAULT_FORWARD`'s own existing
+  bridge-patching shape.
 - [x] **VALCLASS-06**: A value class in a generic position (`List<UserId>`) and a class extending a generic
   interface with a concrete type argument (`class X : Interface<Concrete>`, the `APPLIEDtpt`/162 shape)
   work correctly, matching the already-shipped IR-plugin-path mechanism on whichever generation path is
   exercised. — Validated 2026-09-29 via `61-GATE-EVIDENCE.md` (SC2/SC3 PASS: `class X : Interface<Concrete>`
   proven on both generation paths, real scalac post-A1FIX, both legs; `List<UserId>`'s own "work correctly"
   half satisfied as refusal-consistency, freshly re-verified not assumed — representability itself is
-  `VALCLASS-03`'s own, separate, still-Pending scope, owned by Phase 62, not this requirement)
+  `VALCLASS-03`'s own, separate scope, owned by Phase 62, not this requirement — `VALCLASS-03` since
+  Validated 2026-09-29 via `62-GATE-EVIDENCE.md`, see above, not still-Pending as this bullet originally
+  read at Phase 61's own closing time)
   [clarified 2026-09-29: `List<UserId>`'s "matching the already-shipped IR-plugin-path mechanism" wording
   does not describe a shipped representability mechanism on either path — no such mechanism exists for this
   shape on either front end; both paths simply refuse it consistently, which is what this bullet's own
@@ -201,10 +216,11 @@ Which phases cover which requirements. Filled during roadmap creation.
 | ERASURE-01 | Phase 56 | Validated |
 | BOUNDS-01 | Phase 59 | Validated |
 | BOUNDS-02 | Phase 60 | Pending |
-| VALCLASS-03 | Phase 62 | Pending |
-| VALCLASS-04 | Phase 62 | Pending |
-| VALCLASS-05 | Phase 62 | Pending |
+| VALCLASS-03 | Phase 62 | Validated |
+| VALCLASS-04 | Phase 62 | Validated |
+| VALCLASS-05 | Phase 62.2 | Pending |
 | VALCLASS-06 | Phase 61 | Validated |
+| VALCLASS-07 | Phase 62.1 | Pending |
 | VALCLASS-08 | Phase 61 | Validated |
 | UNSIGNED-01 | Phase 63 | Pending |
 | DEFARG-04 | Phase 58 | Validated |
@@ -222,15 +238,16 @@ Which phases cover which requirements. Filled during roadmap creation.
 | COROUTINES-06 | Phase 69 | Pending |
 
 **Coverage:**
-- v1 requirements: 22 originally defined + 1 minted mid-milestone (`VALCLASS-08`, Phase 61's own closing
+- v1 requirements: 22 originally defined + 2 minted mid-milestone (`VALCLASS-08`, Phase 61's own closing
   plan, the A10 generic-bridge override-boxing fix — previously undisclosed as its own requirement,
-  folded silently into VALCLASS-06's text; not `VALCLASS-07`, already claimed by a concurrent Phase 62-04
-  commit for an unrelated concern) = 23 total
-- Mapped to phases: 23
+  folded silently into VALCLASS-06's text; `VALCLASS-07`, Phase 62's own closing plan, formalizing the
+  already-shipped `VALUE_CLASS_MEMBER_BRIDGE` diagnostic's own concern — static-only-member bridging —
+  as a tracked requirement, owned by newly-inserted Phase 62.1) = 24 total
+- Mapped to phases: 24
 - Unmapped: 0 — zero orphaned requirements
-- Validated: 13 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
-  FIDELITY-15, DOCTOR-01, BOUNDS-01, VALCLASS-06, INNER-02, VALCLASS-08)
-- Pending: 10
+- Validated: 15 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
+  FIDELITY-15, DOCTOR-01, BOUNDS-01, VALCLASS-06, INNER-02, VALCLASS-08, VALCLASS-03, VALCLASS-04)
+- Pending: 9
 
 Ground-truth spikes (not independently ticked, feed the requirements above): the shared BOUNDS erasure
 spike → Phase 57 (feeds Phases 59-60); the COROUTINES-01 ABI/purity/Job-cancellation spike → Phase 64
@@ -245,7 +262,22 @@ every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-09-29 after Phase 64 closed (out of numeric order — Phase 62 still in
+*Last updated: 2026-09-29 after Phase 62 closed — VALCLASS-03 Validated (generic/nullable/`Any`/nested
+value-class representability, real class derivation, real JVM execution both legs, zero golden movement)
+and VALCLASS-04 Validated (real `kotlin.time.Duration`/Kettle-derived interface dispatch, real JVM both
+legs; static-only-member bridging named as the separate `VALCLASS-07`, not implied by this requirement's
+own wording) via `62-GATE-EVIDENCE.md`. VALCLASS-05 (`kotlin.Result`) stays `[ ]`/Pending, re-scoped and
+re-pointed to newly-inserted Phase 62.2 per this phase's own explicit sizing decision (SC3 measured
+`DEFERRED`, not `PASS`/`FAIL`). A NEW requirement `VALCLASS-07` (static-only-member bridging, e.g.
+Duration's own arithmetic operators) is minted, formalizing the already-shipped
+`VALUE_CLASS_MEMBER_BRIDGE` diagnostic's own concern as a tracked requirement, owned by newly-inserted
+Phase 62.1 — not a collision with Phase 61's own `VALCLASS-08` mint (a different, unrelated concern).
+Two new phases inserted into `ROADMAP.md` between Phase 62 and Phase 63: Phase 62.1 (Value-Class
+Operator/Member Bridging, `VALCLASS-07`) and Phase 62.2 (kotlin.Result Suspend Continuation,
+`VALCLASS-05`), mirroring the Phase 34.1 precedent. Coverage now 15/24 Validated (VALCLASS-03/04 added,
+VALCLASS-07 added as a new Pending row). Phase 62.1 or Phase 63 is next (no hard ordering dependency
+between them, planner's own next-step choice).*
+*Previously: 2026-09-29 after Phase 64 closed (out of numeric order — Phase 62 still in
 progress, Phase 63 not started) — COROUTINES-01 ground-truth spike Recorded (GO verdict for the
 thin-facade-over-the-real-Job-tree architecture; all four required measurements confirmed
 internally consistent) via `64-GATE-EVIDENCE.md`. Does not change the Validated/Pending counts
