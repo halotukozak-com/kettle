@@ -1,0 +1,76 @@
+Mapper refuse-branch inventory for kotlin.Result / generic-type-parameter-declaring value classes
+(code-reading, not javap -- real source citations, exact line numbers as of this session).
+
+=== Site 1: kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt ===
+
+unrepresentableConstruct(ref: KTypeRef) (~line 276-317) has TWO branches that both catch a `Result<Int>`
+reference, evaluated in this order:
+
+  1. line 281: `ref.dottedName == "kotlin.Result" -> UnsupportedConstruct.VALUE_CLASS` (the EXPLICIT,
+     named Result-specific refuse -- CONTEXT.md/62.2's own canonical-refs pointed at exactly this one).
+
+  2. line 291: `ref.isValueClass && (ref.typeArguments.isNotEmpty() || nestedValueClassChainHasInterfaceLevel(ref))
+     -> UnsupportedConstruct.VALUE_CLASS` -- a SEPARATE, more general guard. `ref.typeArguments` (per
+     KotlinDecls.kt's KTypeRef data class) is the list of type arguments SUPPLIED at THIS reference site
+     (e.g. `Result<Int>` has typeArguments=[Int]). Since kotlin.Result declares its own type parameter `T`,
+     EVERY concrete reference to it (Result<Int>, Result<String>, ...) has typeArguments.isNotEmpty() == true,
+     so THIS branch ALSO independently refuses kotlin.Result -- unconditionally, unrelated to the
+     dottedName check above it.
+
+unrepresentableReason(ref: KTypeRef) (~line 333-379) mirrors the same two-branch shape (lines 338 and 347).
+
+DECISION single-branch-relaxation-insufficient: relaxing ONLY the `dottedName == "kotlin.Result"` branch
+(as 62.2-CONTEXT.md's own canonical-refs section directs) is NOT sufficient by itself -- the second,
+general "value class with type arguments" branch (line 291/347) independently refuses any reference to
+Result<T> regardless of the first branch's outcome. Both must be addressed (relaxed for the
+type-parameter-DECLARING-and-CONCRETELY-INSTANTIATED case, not merely deleted -- a value class's own type
+parameter, left un-substituted, is a genuinely different and still-unaddressed shape not in this phase's
+scope).
+
+=== Site 2: kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt, mapClassDef (~line 776-796) ===
+
+A SEPARATE, CLASS-LEVEL (not reference-level) refuse, independent of Site 1 entirely:
+
+  line 788: `if (isValueClass && typeParameters.isNotEmpty()) { refuseAndAbort(UnsupportedConstruct.VALUE_CLASS,
+  "class", fullName, "declares its own type parameter(s); a generic @JvmInline value class's box/unbox ABI
+  is not yet representable") }`
+
+This fires when Kettle attempts to DERIVE kotlin.Result ITSELF as a Scala3ClassDef (the mechanism Phase 62
+built for kotlin.time.Duration etc.) -- i.e. even if Site 1's two branches are both relaxed so a REFERENCE
+to Result<Int> is no longer refused, deriving the Result CLASS ITSELF (needed so `Result[T]` is a real,
+usable Scala type at all) is refused HERE, separately, unconditionally, for ANY value class declaring its
+own type parameter -- which is exactly kotlin.Result's own shape (`class Result<T>`). This is the SAME
+residual the Phase 62 ROADMAP goal text names explicitly: "Only two residuals stay refused here: the class
+itself declaring its own type parameter(s) (no derivable box/unbox ABI yet), or a NESTED value-class chain
+with an interface-implementing level."
+
+DECISION scope-is-bigger-than-context-md-assumed: 62.2-CONTEXT.md's canonical-refs section describes this
+phase's mapper work as relaxing "exactly this branch" (singular, Site 1's dottedName check). Real code
+reading finds THREE independent refuse sites (Site 1 x2, Site 2 x1) that all currently fire for
+kotlin.Result, plus (per 62.2-03/62.2-04 evidence) a genuinely NEW direct-position box/unbox bridging
+mechanism Phase 62 never built (existing mechanisms only cover "erase at direct position" -- wrong for
+Result, since it must remain identifiable -- or "already-boxed-by-kotlinc generic/nullable/Any positions" --
+Result's OWN direct position is neither). VALCLASS-05/Phase 62.2's real engineering surface is therefore:
+(a) relax Site 2 (class-level derivation) specifically for kotlin.Result (or, more conservatively, for any
+value class declaring exactly the shape kotlin.Result has -- a single type parameter, private constructor,
+public box-impl/unbox-impl/constructor-impl, no extra supertype beyond Serializable) rather than generalizing
+to arbitrary generic value classes; (b) relax Site 1's two branches in lockstep with (a); (c) build a NEW
+direct-position box/unbox bridging forwarder (return position: box-impl after the real INVOKESTATIC call;
+parameter position: unbox-impl before it) -- architecturally an extension of the ALREADY-PROVEN
+"RuntimeBackingSpec/ClassFileEditor patches a new bridge method onto a real compiled class" pattern
+(OPERATOR_ALIAS/DEFAULT_FORWARD/CTOR_DEFAULT_FORWARD precedent), not a new subsystem; (d) per 62.2-01/62.2-02,
+NO new kettle-runtime Continuation subtype is needed -- only the synchronous suspend-fast-path return value
+needs the SAME box-impl step as (c)'s return-position case, most naturally inserted inside the
+mapper-generated suspend forwarder body itself (reusing (c)'s own mechanism) rather than as new
+kettle-runtime machinery.
+
+=== kotlin.Result's own real ABI (kettle-stdlib 2.4.0, kotlin/Result.class javap, see 62.2-05) ===
+
+DECISION result-abi-not-more-restricted-than-ordinary-value-classes: kotlin.Result's constructor IS
+`private`, but `box-impl(Object): Result` (public static) and `unbox-impl(): Object` (public instance) are
+BOTH public and directly callable -- exactly the same shape (private ctor + public box/unbox) Phase 62's
+own VALCLASS-03 "companion apply forwarding to the real box-impl allocator, gated on constructor
+visibility" mechanism was explicitly built for. kotlin.Result's ABI is not a special or MORE restricted
+case for construction visibility purposes -- its only genuinely unusual feature is declaring its own type
+parameter (Site 2 above) and never being boxed at a direct position (Site 1/62.2-03 above), not a
+constructor-visibility issue.

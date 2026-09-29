@@ -1,0 +1,497 @@
+Compiled from "Spike.kt"
+public final class SpikeKt {
+  public static final java.lang.Object realSuspend(kotlin.coroutines.Continuation<? super kotlin.Unit>);
+    descriptor: (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    Code:
+       0: aload_0
+       1: astore_1
+       2: new           #11                 // class kotlin/coroutines/SafeContinuation
+       5: dup
+       6: aload_1
+       7: invokestatic  #17                 // Method kotlin/coroutines/intrinsics/IntrinsicsKt.intercepted:(Lkotlin/coroutines/Continuation;)Lkotlin/coroutines/Continuation;
+      10: invokespecial #21                 // Method kotlin/coroutines/SafeContinuation."<init>":(Lkotlin/coroutines/Continuation;)V
+      13: astore_2
+      14: aload_2
+      15: checkcast     #23                 // class kotlin/coroutines/Continuation
+      18: astore_3
+      19: iconst_0
+      20: istore        4
+      22: new           #25                 // class java/lang/Thread
+      25: dup
+      26: new           #27                 // class SpikeKt$realSuspend$2$1
+      29: dup
+      30: aload_3
+      31: invokespecial #28                 // Method SpikeKt$realSuspend$2$1."<init>":(Lkotlin/coroutines/Continuation;)V
+      34: checkcast     #30                 // class java/lang/Runnable
+      37: invokespecial #33                 // Method java/lang/Thread."<init>":(Ljava/lang/Runnable;)V
+      40: invokevirtual #37                 // Method java/lang/Thread.start:()V
+      43: nop
+      44: aload_2
+      45: invokevirtual #41                 // Method kotlin/coroutines/SafeContinuation.getOrThrow:()Ljava/lang/Object;
+      48: dup
+      49: invokestatic  #44                 // Method kotlin/coroutines/intrinsics/IntrinsicsKt.getCOROUTINE_SUSPENDED:()Ljava/lang/Object;
+      52: if_acmpne     59
+      55: aload_0
+      56: invokestatic  #49                 // Method kotlin/coroutines/jvm/internal/DebugProbesKt.probeCoroutineSuspended:(Lkotlin/coroutines/Continuation;)V
+      59: dup
+      60: invokestatic  #44                 // Method kotlin/coroutines/intrinsics/IntrinsicsKt.getCOROUTINE_SUSPENDED:()Ljava/lang/Object;
+      63: if_acmpne     67
+      66: areturn
+      67: pop
+      68: getstatic     #55                 // Field kotlin/Unit.INSTANCE:Lkotlin/Unit;
+      71: areturn
+
+  public static final java.lang.Object plainOk(int, kotlin.coroutines.Continuation<? super java.lang.Integer>);
+    descriptor: (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    Code:
+       0: aload_1
+       1: instanceof    #65                 // class SpikeKt$plainOk$1
+       4: ifeq          36
+       7: aload_1
+       8: checkcast     #65                 // class SpikeKt$plainOk$1
+      11: astore_3
+      12: aload_3
+      13: getfield      #68                 // Field SpikeKt$plainOk$1.label:I
+      16: ldc           #69                 // int -2147483648
+      18: iand
+      19: ifeq          36
+      22: aload_3
+      23: dup
+      24: getfield      #68                 // Field SpikeKt$plainOk$1.label:I
+      27: ldc           #69                 // int -2147483648
+      29: isub
+      30: putfield      #68                 // Field SpikeKt$plainOk$1.label:I
+      33: goto          45
+      36: new           #65                 // class SpikeKt$plainOk$1
+      39: dup
+      40: aload_1
+      41: invokespecial #70                 // Method SpikeKt$plainOk$1."<init>":(Lkotlin/coroutines/Continuation;)V
+      44: astore_3
+      45: aload_3
+      46: getfield      #74                 // Field SpikeKt$plainOk$1.result:Ljava/lang/Object;
+      49: astore_2
+      50: invokestatic  #44                 // Method kotlin/coroutines/intrinsics/IntrinsicsKt.getCOROUTINE_SUSPENDED:()Ljava/lang/Object;
+      53: astore        4
+      55: aload_3
+      56: getfield      #68                 // Field SpikeKt$plainOk$1.label:I
+      59: tableswitch   { // 0 to 1
+                     0: 80
+                     1: 107
+               default: 125
+          }
+      80: aload_2
+      81: invokestatic  #80                 // Method kotlin/ResultKt.throwOnFailure:(Ljava/lang/Object;)V
+      84: aload_3
+      85: aload_3
+      86: iload_0
+      87: putfield      #83                 // Field SpikeKt$plainOk$1.I$0:I
+      90: aload_3
+      91: iconst_1
+      92: putfield      #68                 // Field SpikeKt$plainOk$1.label:I
+      95: invokestatic  #85                 // Method realSuspend:(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+      98: dup
+      99: aload         4
+     101: if_acmpne     117
+     104: aload         4
+     106: areturn
+     107: aload_3
+     108: getfield      #83                 // Field SpikeKt$plainOk$1.I$0:I
+     111: istore_0
+     112: aload_2
+     113: invokestatic  #80                 // Method kotlin/ResultKt.throwOnFailure:(Ljava/lang/Object;)V
+     116: aload_2
+     117: pop
+     118: iload_0
+     119: iconst_1
+     120: iadd
+     121: invokestatic  #91                 // Method kotlin/coroutines/jvm/internal/Boxing.boxInt:(I)Ljava/lang/Integer;
+     124: areturn
+     125: new           #93                 // class java/lang/IllegalStateException
+     128: dup
+     129: ldc           #95                 // String call to \'resume\' before \'invoke\' with coroutine
+     131: invokespecial #98                 // Method java/lang/IllegalStateException."<init>":(Ljava/lang/String;)V
+     134: athrow
+
+  public static final java.lang.Object plainCrash(int, kotlin.coroutines.Continuation<? super java.lang.Integer>);
+    descriptor: (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    Code:
+       0: aload_1
+       1: instanceof    #104                // class SpikeKt$plainCrash$1
+       4: ifeq          36
+       7: aload_1
+       8: checkcast     #104                // class SpikeKt$plainCrash$1
+      11: astore_3
+      12: aload_3
+      13: getfield      #105                // Field SpikeKt$plainCrash$1.label:I
+      16: ldc           #69                 // int -2147483648
+      18: iand
+      19: ifeq          36
+      22: aload_3
+      23: dup
+      24: getfield      #105                // Field SpikeKt$plainCrash$1.label:I
+      27: ldc           #69                 // int -2147483648
+      29: isub
+      30: putfield      #105                // Field SpikeKt$plainCrash$1.label:I
+      33: goto          45
+      36: new           #104                // class SpikeKt$plainCrash$1
+      39: dup
+      40: aload_1
+      41: invokespecial #106                // Method SpikeKt$plainCrash$1."<init>":(Lkotlin/coroutines/Continuation;)V
+      44: astore_3
+      45: aload_3
+      46: getfield      #107                // Field SpikeKt$plainCrash$1.result:Ljava/lang/Object;
+      49: astore_2
+      50: invokestatic  #44                 // Method kotlin/coroutines/intrinsics/IntrinsicsKt.getCOROUTINE_SUSPENDED:()Ljava/lang/Object;
+      53: astore        4
+      55: aload_3
+      56: getfield      #105                // Field SpikeKt$plainCrash$1.label:I
+      59: tableswitch   { // 0 to 1
+                     0: 80
+                     1: 107
+               default: 128
+          }
+      80: aload_2
+      81: invokestatic  #80                 // Method kotlin/ResultKt.throwOnFailure:(Ljava/lang/Object;)V
+      84: aload_3
+      85: aload_3
+      86: iload_0
+      87: putfield      #108                // Field SpikeKt$plainCrash$1.I$0:I
+      90: aload_3
+      91: iconst_1
+      92: putfield      #105                // Field SpikeKt$plainCrash$1.label:I
+      95: invokestatic  #85                 // Method realSuspend:(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+      98: dup
+      99: aload         4
+     101: if_acmpne     117
+     104: aload         4
+     106: areturn
+     107: aload_3
+     108: getfield      #108                // Field SpikeKt$plainCrash$1.I$0:I
+     111: istore_0
+     112: aload_2
+     113: invokestatic  #80                 // Method kotlin/ResultKt.throwOnFailure:(Ljava/lang/Object;)V
+     116: aload_2
+     117: pop
+     118: new           #110                // class BoomException
+     121: dup
+     122: ldc           #112                // String plain crash
+     124: invokespecial #113                // Method BoomException."<init>":(Ljava/lang/String;)V
+     127: athrow
+     128: new           #93                 // class java/lang/IllegalStateException
+     131: dup
+     132: ldc           #95                 // String call to \'resume\' before \'invoke\' with coroutine
+     134: invokespecial #98                 // Method java/lang/IllegalStateException."<init>":(Ljava/lang/String;)V
+     137: athrow
+
+  public static final java.lang.Object resultOk(int, kotlin.coroutines.Continuation<? super kotlin.Result<java.lang.Integer>>);
+    descriptor: (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    Code:
+       0: aload_1
+       1: instanceof    #117                // class SpikeKt$resultOk$1
+       4: ifeq          36
+       7: aload_1
+       8: checkcast     #117                // class SpikeKt$resultOk$1
+      11: astore_3
+      12: aload_3
+      13: getfield      #118                // Field SpikeKt$resultOk$1.label:I
+      16: ldc           #69                 // int -2147483648
+      18: iand
+      19: ifeq          36
+      22: aload_3
+      23: dup
+      24: getfield      #118                // Field SpikeKt$resultOk$1.label:I
+      27: ldc           #69                 // int -2147483648
+      29: isub
+      30: putfield      #118                // Field SpikeKt$resultOk$1.label:I
+      33: goto          45
+      36: new           #117                // class SpikeKt$resultOk$1
+      39: dup
+      40: aload_1
+      41: invokespecial #119                // Method SpikeKt$resultOk$1."<init>":(Lkotlin/coroutines/Continuation;)V
+      44: astore_3
+      45: aload_3
+      46: getfield      #120                // Field SpikeKt$resultOk$1.result:Ljava/lang/Object;
+      49: astore_2
+      50: invokestatic  #44                 // Method kotlin/coroutines/intrinsics/IntrinsicsKt.getCOROUTINE_SUSPENDED:()Ljava/lang/Object;
+      53: astore        4
+      55: aload_3
+      56: getfield      #118                // Field SpikeKt$resultOk$1.label:I
+      59: tableswitch   { // 0 to 1
+                     0: 80
+                     1: 107
+               default: 132
+          }
+      80: aload_2
+      81: invokestatic  #80                 // Method kotlin/ResultKt.throwOnFailure:(Ljava/lang/Object;)V
+      84: aload_3
+      85: aload_3
+      86: iload_0
+      87: putfield      #121                // Field SpikeKt$resultOk$1.I$0:I
+      90: aload_3
+      91: iconst_1
+      92: putfield      #118                // Field SpikeKt$resultOk$1.label:I
+      95: invokestatic  #85                 // Method realSuspend:(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+      98: dup
+      99: aload         4
+     101: if_acmpne     117
+     104: aload         4
+     106: areturn
+     107: aload_3
+     108: getfield      #121                // Field SpikeKt$resultOk$1.I$0:I
+     111: istore_0
+     112: aload_2
+     113: invokestatic  #80                 // Method kotlin/ResultKt.throwOnFailure:(Ljava/lang/Object;)V
+     116: aload_2
+     117: pop
+     118: getstatic     #127                // Field kotlin/Result.Companion:Lkotlin/Result$Companion;
+     121: pop
+     122: iload_0
+     123: iconst_1
+     124: iadd
+     125: invokestatic  #91                 // Method kotlin/coroutines/jvm/internal/Boxing.boxInt:(I)Ljava/lang/Integer;
+     128: invokestatic  #131                // Method kotlin/Result."constructor-impl":(Ljava/lang/Object;)Ljava/lang/Object;
+     131: areturn
+     132: new           #93                 // class java/lang/IllegalStateException
+     135: dup
+     136: ldc           #95                 // String call to \'resume\' before \'invoke\' with coroutine
+     138: invokespecial #98                 // Method java/lang/IllegalStateException."<init>":(Ljava/lang/String;)V
+     141: athrow
+
+  public static final java.lang.Object resultFail(int, kotlin.coroutines.Continuation<? super kotlin.Result<java.lang.Integer>>);
+    descriptor: (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    Code:
+       0: aload_1
+       1: instanceof    #134                // class SpikeKt$resultFail$1
+       4: ifeq          36
+       7: aload_1
+       8: checkcast     #134                // class SpikeKt$resultFail$1
+      11: astore_3
+      12: aload_3
+      13: getfield      #135                // Field SpikeKt$resultFail$1.label:I
+      16: ldc           #69                 // int -2147483648
+      18: iand
+      19: ifeq          36
+      22: aload_3
+      23: dup
+      24: getfield      #135                // Field SpikeKt$resultFail$1.label:I
+      27: ldc           #69                 // int -2147483648
+      29: isub
+      30: putfield      #135                // Field SpikeKt$resultFail$1.label:I
+      33: goto          45
+      36: new           #134                // class SpikeKt$resultFail$1
+      39: dup
+      40: aload_1
+      41: invokespecial #136                // Method SpikeKt$resultFail$1."<init>":(Lkotlin/coroutines/Continuation;)V
+      44: astore_3
+      45: aload_3
+      46: getfield      #137                // Field SpikeKt$resultFail$1.result:Ljava/lang/Object;
+      49: astore_2
+      50: invokestatic  #44                 // Method kotlin/coroutines/intrinsics/IntrinsicsKt.getCOROUTINE_SUSPENDED:()Ljava/lang/Object;
+      53: astore        4
+      55: aload_3
+      56: getfield      #135                // Field SpikeKt$resultFail$1.label:I
+      59: tableswitch   { // 0 to 1
+                     0: 80
+                     1: 107
+               default: 141
+          }
+      80: aload_2
+      81: invokestatic  #80                 // Method kotlin/ResultKt.throwOnFailure:(Ljava/lang/Object;)V
+      84: aload_3
+      85: aload_3
+      86: iload_0
+      87: putfield      #138                // Field SpikeKt$resultFail$1.I$0:I
+      90: aload_3
+      91: iconst_1
+      92: putfield      #135                // Field SpikeKt$resultFail$1.label:I
+      95: invokestatic  #85                 // Method realSuspend:(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+      98: dup
+      99: aload         4
+     101: if_acmpne     117
+     104: aload         4
+     106: areturn
+     107: aload_3
+     108: getfield      #138                // Field SpikeKt$resultFail$1.I$0:I
+     111: istore_0
+     112: aload_2
+     113: invokestatic  #80                 // Method kotlin/ResultKt.throwOnFailure:(Ljava/lang/Object;)V
+     116: aload_2
+     117: pop
+     118: getstatic     #127                // Field kotlin/Result.Companion:Lkotlin/Result$Companion;
+     121: pop
+     122: new           #110                // class BoomException
+     125: dup
+     126: ldc           #140                // String result failure, not a crash
+     128: invokespecial #113                // Method BoomException."<init>":(Ljava/lang/String;)V
+     131: checkcast     #142                // class java/lang/Throwable
+     134: invokestatic  #146                // Method kotlin/ResultKt.createFailure:(Ljava/lang/Throwable;)Ljava/lang/Object;
+     137: invokestatic  #131                // Method kotlin/Result."constructor-impl":(Ljava/lang/Object;)Ljava/lang/Object;
+     140: areturn
+     141: new           #93                 // class java/lang/IllegalStateException
+     144: dup
+     145: ldc           #95                 // String call to \'resume\' before \'invoke\' with coroutine
+     147: invokespecial #98                 // Method java/lang/IllegalStateException."<init>":(Ljava/lang/String;)V
+     150: athrow
+
+  public static final java.lang.Object resultCrash(int, kotlin.coroutines.Continuation<? super kotlin.Result<java.lang.Integer>>);
+    descriptor: (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    Code:
+       0: aload_1
+       1: instanceof    #149                // class SpikeKt$resultCrash$1
+       4: ifeq          36
+       7: aload_1
+       8: checkcast     #149                // class SpikeKt$resultCrash$1
+      11: astore_3
+      12: aload_3
+      13: getfield      #150                // Field SpikeKt$resultCrash$1.label:I
+      16: ldc           #69                 // int -2147483648
+      18: iand
+      19: ifeq          36
+      22: aload_3
+      23: dup
+      24: getfield      #150                // Field SpikeKt$resultCrash$1.label:I
+      27: ldc           #69                 // int -2147483648
+      29: isub
+      30: putfield      #150                // Field SpikeKt$resultCrash$1.label:I
+      33: goto          45
+      36: new           #149                // class SpikeKt$resultCrash$1
+      39: dup
+      40: aload_1
+      41: invokespecial #151                // Method SpikeKt$resultCrash$1."<init>":(Lkotlin/coroutines/Continuation;)V
+      44: astore_3
+      45: aload_3
+      46: getfield      #152                // Field SpikeKt$resultCrash$1.result:Ljava/lang/Object;
+      49: astore_2
+      50: invokestatic  #44                 // Method kotlin/coroutines/intrinsics/IntrinsicsKt.getCOROUTINE_SUSPENDED:()Ljava/lang/Object;
+      53: astore        4
+      55: aload_3
+      56: getfield      #150                // Field SpikeKt$resultCrash$1.label:I
+      59: tableswitch   { // 0 to 1
+                     0: 80
+                     1: 107
+               default: 128
+          }
+      80: aload_2
+      81: invokestatic  #80                 // Method kotlin/ResultKt.throwOnFailure:(Ljava/lang/Object;)V
+      84: aload_3
+      85: aload_3
+      86: iload_0
+      87: putfield      #153                // Field SpikeKt$resultCrash$1.I$0:I
+      90: aload_3
+      91: iconst_1
+      92: putfield      #150                // Field SpikeKt$resultCrash$1.label:I
+      95: invokestatic  #85                 // Method realSuspend:(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+      98: dup
+      99: aload         4
+     101: if_acmpne     117
+     104: aload         4
+     106: areturn
+     107: aload_3
+     108: getfield      #153                // Field SpikeKt$resultCrash$1.I$0:I
+     111: istore_0
+     112: aload_2
+     113: invokestatic  #80                 // Method kotlin/ResultKt.throwOnFailure:(Ljava/lang/Object;)V
+     116: aload_2
+     117: pop
+     118: new           #110                // class BoomException
+     121: dup
+     122: ldc           #155                // String genuine crash underneath a Result-returning fn
+     124: invokespecial #113                // Method BoomException."<init>":(Ljava/lang/String;)V
+     127: athrow
+     128: new           #93                 // class java/lang/IllegalStateException
+     131: dup
+     132: ldc           #95                 // String call to \'resume\' before \'invoke\' with coroutine
+     134: invokespecial #98                 // Method java/lang/IllegalStateException."<init>":(Ljava/lang/String;)V
+     137: athrow
+
+  public static final java.lang.Object resultOkSync(int, kotlin.coroutines.Continuation<? super kotlin.Result<java.lang.Integer>>);
+    descriptor: (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    Code:
+       0: getstatic     #127                // Field kotlin/Result.Companion:Lkotlin/Result$Companion;
+       3: pop
+       4: iload_0
+       5: iconst_1
+       6: iadd
+       7: invokestatic  #91                 // Method kotlin/coroutines/jvm/internal/Boxing.boxInt:(I)Ljava/lang/Integer;
+      10: invokestatic  #131                // Method kotlin/Result."constructor-impl":(Ljava/lang/Object;)Ljava/lang/Object;
+      13: areturn
+
+  public static final java.lang.Object resultFailSync(int, kotlin.coroutines.Continuation<? super kotlin.Result<java.lang.Integer>>);
+    descriptor: (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    Code:
+       0: getstatic     #127                // Field kotlin/Result.Companion:Lkotlin/Result$Companion;
+       3: pop
+       4: new           #110                // class BoomException
+       7: dup
+       8: ldc           #159                // String sync failure, not a crash
+      10: invokespecial #113                // Method BoomException."<init>":(Ljava/lang/String;)V
+      13: checkcast     #142                // class java/lang/Throwable
+      16: invokestatic  #146                // Method kotlin/ResultKt.createFailure:(Ljava/lang/Throwable;)Ljava/lang/Object;
+      19: invokestatic  #131                // Method kotlin/Result."constructor-impl":(Ljava/lang/Object;)Ljava/lang/Object;
+      22: areturn
+
+  public static final java.lang.Object resultCrashSync(int, kotlin.coroutines.Continuation<? super kotlin.Result<java.lang.Integer>>);
+    descriptor: (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+    Code:
+       0: new           #110                // class BoomException
+       3: dup
+       4: ldc           #162                // String sync genuine crash
+       6: invokespecial #113                // Method BoomException."<init>":(Ljava/lang/String;)V
+       9: athrow
+
+  public static final java.lang.Object ordinaryResultOk(int);
+    descriptor: (I)Ljava/lang/Object;
+    Code:
+       0: getstatic     #127                // Field kotlin/Result.Companion:Lkotlin/Result$Companion;
+       3: pop
+       4: iload_0
+       5: iconst_1
+       6: iadd
+       7: invokestatic  #169                // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+      10: invokestatic  #131                // Method kotlin/Result."constructor-impl":(Ljava/lang/Object;)Ljava/lang/Object;
+      13: areturn
+
+  public static final java.lang.Object ordinaryResultFail(int);
+    descriptor: (I)Ljava/lang/Object;
+    Code:
+       0: getstatic     #127                // Field kotlin/Result.Companion:Lkotlin/Result$Companion;
+       3: pop
+       4: new           #110                // class BoomException
+       7: dup
+       8: ldc           #172                // String ordinary failure
+      10: invokespecial #113                // Method BoomException."<init>":(Ljava/lang/String;)V
+      13: checkcast     #142                // class java/lang/Throwable
+      16: invokestatic  #146                // Method kotlin/ResultKt.createFailure:(Ljava/lang/Throwable;)Ljava/lang/Object;
+      19: invokestatic  #131                // Method kotlin/Result."constructor-impl":(Ljava/lang/Object;)Ljava/lang/Object;
+      22: areturn
+
+  public static final boolean ordinaryResultParam(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)Z
+    Code:
+       0: aload_0
+       1: invokestatic  #177                // Method kotlin/Result."isSuccess-impl":(Ljava/lang/Object;)Z
+       4: ireturn
+}
+
+=== Analysis (this session) ===
+Real kotlinc 2.4.0, ORDINARY (non-suspend) functions taking/returning `Result<Int>` DIRECTLY (not nested in
+a generic container, not nullable):
+  fun ordinaryResultOk(x: Int): Result<Int> = Result.success(x + 1)
+  fun ordinaryResultFail(x: Int): Result<Int> = Result.failure(BoomException("ordinary failure"))
+  fun ordinaryResultParam(r: Result<Int>): Boolean = r.isSuccess
+
+DECISION direct-position-descriptor: all three compile with a BARE `java.lang.Object` JVM descriptor for
+the Result<Int> position (`ordinaryResultOk(int): Ljava/lang/Object;`, `ordinaryResultParam(Object): Z` --
+NOT `Lkotlin/Result;`), and NEITHER the return value NOR the parameter is ever passed through
+`Result.box-impl`/`unbox-impl` in this compiled body -- constructor-impl (identity) only. This is
+IDENTICAL in shape to the suspend-CPS synchronous fast path (62.2-02) -- confirms the direct-position ABI
+for Result<T> is uniform across suspend and non-suspend contexts, and confirms this is a genuinely SEPARATE
+problem from the suspend/Continuation-disambiguation question 62-RESEARCH.md raised.
+
+DECISION direct-position-cannot-use-table-stakes-erase: Result's own underlying (`Any?`) is a reference
+type, so the EXISTING `tableStakesValueClassUnderlying` mechanism (erase the Scala-visible signature to the
+underlying type directly, hiding the value class's own identity) WOULD apply generically -- but doing so
+for Result would make the Scala-visible type plain `Any`/`AnyRef`, losing isSuccess/getOrThrow/map access
+entirely, which is exactly why kettle-mapper's existing code explicitly excludes
+`ref.dottedName != "kotlin.Result"` from that fast path (Scala3TypeMapping.kt line ~432). Confirmed
+correct: Result must be represented as a REAL `Result[T]` class at a direct position, not erased.
