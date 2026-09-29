@@ -200,6 +200,12 @@ data class KFunctionDecl(
      * fallback preserves prior behaviour by construction.
      */
     val jvmMethodName: String? = null,
+    /**
+     * True when this function has a real instance-dispatchable form on the compiled class. Defaults
+     * `true` for every ordinary function; only a `@JvmInline value class`'s own declared member without
+     * an interface override or `Any`-member shape compiles static-only, giving `false` here.
+     */
+    val hasDispatchableTwin: Boolean = true,
 ) {
     init {
         require(name.isNotBlank()) { "KFunctionDecl needs a name" }
@@ -355,6 +361,12 @@ data class KClassDecl(
     /** True for a Kotlin `@JvmInline value class` — see [KTypeRef.isValueClass]'s own KDoc for why this
      *  refuses the WHOLE class declaration rather than attempting to represent it. */
     val isValueClass: Boolean = false,
+    /**
+     * The primary constructor's Kotlin-level visibility. Feeds a value class's construction-refuse
+     * boundary: its real compiled `box-impl` allocator stays JVM-public regardless of this visibility, so
+     * only this field lets Kettle itself refuse constructing a non-public one.
+     */
+    val primaryConstructorVisibility: KVisibility = KVisibility.PUBLIC,
     /**
      * True for a Kotlin `inner class` — a nested class holding an implicit reference to an instance of its
      * outer class. Without this flag an `inner class` is indistinguishable from a static nested one, with

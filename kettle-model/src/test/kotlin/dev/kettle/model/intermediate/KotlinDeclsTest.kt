@@ -454,4 +454,35 @@ class KotlinDeclsTest {
         assertTrue(exception.message!!.contains("greet"))
         assertTrue(exception.message!!.contains("logger"))
     }
+
+    // --- value-class ABI fields ---
+
+    @Test
+    fun `KFunctionDecl defaults hasDispatchableTwin to true`() {
+        val fn = KFunctionDecl(name = "plus", returnType = KTypeRef("kotlin", "Unit"))
+        assertTrue(fn.hasDispatchableTwin)
+    }
+
+    @Test
+    fun `KFunctionDecl carries an explicit false hasDispatchableTwin`() {
+        val fn = KFunctionDecl(name = "plus", returnType = KTypeRef("kotlin", "Unit"), hasDispatchableTwin = false)
+        assertFalse(fn.hasDispatchableTwin)
+    }
+
+    @Test
+    fun `KClassDecl defaults primaryConstructorVisibility to PUBLIC`() {
+        val decl = KClassDecl(packageName = "com.x", simpleName = "Foo", kind = KDeclKind.CLASS)
+        assertEquals(KVisibility.PUBLIC, decl.primaryConstructorVisibility)
+    }
+
+    @Test
+    fun `KClassDecl carries an explicit PRIVATE primaryConstructorVisibility`() {
+        val decl = KClassDecl(
+            packageName = "com.x",
+            simpleName = "Foo",
+            kind = KDeclKind.CLASS,
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+        )
+        assertEquals(KVisibility.PRIVATE, decl.primaryConstructorVisibility)
+    }
 }

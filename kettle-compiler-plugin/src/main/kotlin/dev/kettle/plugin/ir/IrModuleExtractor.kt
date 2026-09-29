@@ -208,18 +208,15 @@ class IrModuleExtractor {
          */
         ownerInternalName: String? = null,
     ): KClassDecl? = nullable {
-        // ANNOTATION_CLASS/ENUM_ENTRY/`value class` stay out of scope (toKDeclKind returns null for the
-        // first two, as a defensive backstop for any caller that bypasses this guard).
-        // A single unsupported declaration SKIPS gracefully here rather than aborting the whole module's
-        // extraction -- needed once real-world source (e.g. Arrow's annotation classes and value classes,
-        // reached transitively from other declarations) is compiled, not just hand-built fixtures. `isValue`
-        // classes are excluded here rather than downstream in the pickler because Kettle never models a
-        // value class's unboxed representation in `KClassDecl`/`KotlinToScala3Mapper` -- letting one reach
-        // the mapper/emitter produces a confusing internal pickler crash instead of a diagnosable skip.
+        // ANNOTATION_CLASS/ENUM_ENTRY stay out of scope (toKDeclKind returns null for both, as a
+        // defensive backstop for any caller that bypasses this guard). A single unsupported declaration
+        // SKIPS gracefully here rather than aborting the whole module's extraction. A `value class`
+        // DECLARATION is no longer excluded here: it is extracted into a genuine, ABI-aware KClassDecl
+        // (isValueClass = true below) so the mapper can derive or refuse it with real data instead of it
+        // silently vanishing before ever reaching the mapper.
         assume(
             irClass.kind != ClassKind.ANNOTATION_CLASS &&
-                irClass.kind != ClassKind.ENUM_ENTRY &&
-                !irClass.isValue,
+                irClass.kind != ClassKind.ENUM_ENTRY,
         )
         // superTypes is FLAT with no guaranteed ordering — partition, never index.
         val (interfaces, classes) = irClass.superTypes.partition { it.isInterfaceType() }
@@ -327,7 +324,10 @@ class IrModuleExtractor {
                 .asSequence()
                 .filterIsInstance<IrSimpleFunction>()
                 .filter { it.isEligibleMember() }
-                .map { extractFunction(it, file).copy(jvmOwnerInternalName = classInternalName) }
+                .map {
+                    extractFunction(it, file, ownerIsValueClass = irClass.isValue)
+                        .copy(jvmOwnerInternalName = classInternalName)
+                }
                 .toList(),
             // Kotlin synthesizes `entries` as a PROPERTY (`val entries: EnumEntries<T>`), not a function --
             // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the property
@@ -360,6 +360,7 @@ class IrModuleExtractor {
             },
             isCompanion = irClass.isCompanion,
             isValueClass = irClass.isValue,
+            primaryConstructorVisibility = irClass.primaryConstructor?.visibility?.toKVisibility() ?: KVisibility.PUBLIC,
             isInner = irClass.isInner,
             isOuterGeneric = isOuterGeneric,
             // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
@@ -371,7 +372,12 @@ class IrModuleExtractor {
         )
     }
 
-    private fun extractFunction(function: IrSimpleFunction, file: IrFile): KFunctionDecl {
+    @OptIn(UnsafeDuringIrConstructionAPI::class)
+    private fun extractFunction(
+        function: IrSimpleFunction,
+        file: IrFile,
+        ownerIsValueClass: Boolean = false,
+    ): KFunctionDecl {
         // The unified `parameters` list replaced `valueParameters`/`extensionReceiverParameter` — never
         // touch those removed accessors. `DispatchReceiver` (the implicit `this`) is simply ignored; it
         // has no representation in KFunctionDecl, which is already correct for a member extension function
@@ -419,6 +425,10 @@ class IrModuleExtractor {
             location = function.locationIn(file),
             isOperator = function.isOperator,
             isSuspend = function.isSuspend,
+            // Only a value class's own member can compile static-only (measured: an ordinary interface
+            // override or an Any member like equals/hashCode/toString always has a real instance twin) --
+            // every other function keeps the default `true` unconditionally.
+            hasDispatchableTwin = !ownerIsValueClass || function.overriddenSymbols.isNotEmpty(),
         )
     }
 

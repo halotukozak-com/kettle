@@ -8,6 +8,8 @@ import dev.kettle.model.intermediate.KSecondaryConstructor
 import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
+import dev.kettle.model.intermediate.KVisibility
+import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import kotlin.metadata.ClassKind
 import kotlin.metadata.ClassName
@@ -77,11 +79,10 @@ class MetadataClassExtractor(
         context(locationOf(classFile.node)) {
             // Out-of-scope guard first, same semantics as IrModuleExtractor.extractClass: a single unsupported
             // declaration is skipped, never aborts the whole module's extraction. The skip is located at the
-            // declaration's own SourceFile, never silent/unlocated.
-            if (kmClass.kind == ClassKind.ANNOTATION_CLASS || kmClass.kind == ClassKind.ENUM_ENTRY ||
-                kmClass.isValue
-            ) {
-                diagnostics.skip(kmClass.name, "out of scope: ANNOTATION_CLASS/ENUM_ENTRY/value class")
+            // declaration's own SourceFile, never silent/unlocated. A `value class` is no longer excluded
+            // here -- see isValueClass below.
+            if (kmClass.kind == ClassKind.ANNOTATION_CLASS || kmClass.kind == ClassKind.ENUM_ENTRY) {
+                diagnostics.skip(kmClass.name, "out of scope: ANNOTATION_CLASS/ENUM_ENTRY")
                 return null
             }
             val (packageName, simpleName) = splitClassName(kmClass.name)
@@ -288,6 +289,14 @@ class MetadataClassExtractor(
                         } else {
                             decl
                         }
+                    }.map { decl ->
+                        // Only a value class's own member can compile static-only -- every other function
+                        // keeps the default `true` unconditionally, matching IrModuleExtractor.
+                        if (kmClass.isValue) {
+                            decl.copy(hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.name))
+                        } else {
+                            decl
+                        }
                     },
                     properties = kmClass.properties.mapNotNull { property ->
                         members.extractProperty(property, classInternalName, owner = ownerFacts)
@@ -305,9 +314,8 @@ class MetadataClassExtractor(
                         kind == KDeclKind.INTERFACE,
                     visibility = kmClass.visibility.toKotlin(),
                     location = contextOf<KSourceLocation>(),
-                    // The value-class case is already excluded by the out-of-scope guard above, mirroring
-                    // IrModuleExtractor's own early-return.
-                    isValueClass = false,
+                    isValueClass = kmClass.isValue,
+                    primaryConstructorVisibility = primaryCtor?.visibility?.toKotlin() ?: KVisibility.PUBLIC,
                     isInner = isInner,
                     isOuterGeneric = isOuterGeneric,
                 )
@@ -400,6 +408,17 @@ class MetadataClassExtractor(
         val sourceFile = AsmClassFacts.sourceFileOf(node)
         return if (sourceFile.isEmpty()) KSourceLocation.UNKNOWN else KSourceLocation(sourceFile, 0)
     }
+
+    /**
+     * True when this already-parsed `.class` (no second read) declares a real, non-static method named
+     * exactly [declaredName] or kotlinc's own `"$declaredName-<hash>"` mangle -- a value-class member's
+     * genuine instance-dispatchable twin, as opposed to a static-only compiled shape.
+     */
+    private fun KotlinClassFile.hasRealDispatchableTwin(declaredName: String): Boolean =
+        node.methods.orEmpty().any { method ->
+            (method.name == declaredName || method.name.startsWith("$declaredName-")) &&
+                (method.access and Opcodes.ACC_STATIC) == 0
+        }
 }
 
 /**

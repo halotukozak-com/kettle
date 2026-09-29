@@ -153,9 +153,18 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to METERS_FIXTURE.trimIndent())
+        // Meters's own class declaration now reaches the mapper (it is no longer dropped at extraction) and
+        // hits its own still-unrepresentable-class refuse -- stretch/raw, which only ever use it at a
+        // direct, table-stakes position, stay unaffected and still erase/round-trip correctly below.
         assertTrue(
-            out.kettleWarnings.isEmpty(),
-            "no declaration in METERS_FIXTURE should be refused; got:\n${out.kettleWarnings}",
+            out.kettleWarnings.size == 1 &&
+                out.kettleWarnings.single().contains("class kettle.sample.Meters") &&
+                out.kettleWarnings.single().contains("FUTURE-05"),
+            "expected exactly one class-level refuse naming Meters; got:\n${out.kettleWarnings}",
+        )
+        assertFalse(
+            out.kettleWarnings.any { it.contains("stretch") || it.contains("raw") },
+            "stretch/raw must stay unrefused; got:\n${out.kettleWarnings}",
         )
         assertTrue(
             out.attribution.runtimeBacking.skipped
@@ -193,9 +202,17 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "Name.kt" to NAME_FIXTURE.trimIndent())
+        // Name's own class declaration now reaches the mapper and hits its own still-unrepresentable-class
+        // refuse -- greet/label, which only ever use it at a direct, table-stakes position, are unaffected.
         assertTrue(
-            out.kettleWarnings.isEmpty(),
-            "no declaration in NAME_FIXTURE should be refused; got:\n${out.kettleWarnings}",
+            out.kettleWarnings.size == 1 &&
+                out.kettleWarnings.single().contains("class kettle.sample.Name") &&
+                out.kettleWarnings.single().contains("FUTURE-05"),
+            "expected exactly one class-level refuse naming Name; got:\n${out.kettleWarnings}",
+        )
+        assertFalse(
+            out.kettleWarnings.any { it.contains("greet") || it.contains("label") },
+            "greet/label must stay unrefused; got:\n${out.kettleWarnings}",
         )
         assertTrue(
             out.attribution.runtimeBacking.skipped
@@ -349,9 +366,21 @@ class ValueClassAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NESTED_VC_FIXTURE.trimIndent())
+        // Inner/Outer/Outer2's own class declarations now each reach the mapper and hit their own
+        // still-unrepresentable-class refuse -- wrap/unwrap/wrap2/unwrap2, which only ever use them at a
+        // direct, table-stakes position, stay unaffected and still erase/round-trip correctly below.
         assertTrue(
-            out.kettleWarnings.isEmpty(),
-            "no declaration in NESTED_VC_FIXTURE should be refused; got:\n${out.kettleWarnings}",
+            out.kettleWarnings.size == 3 &&
+                listOf("Inner", "Outer", "Outer2").all { name ->
+                    out.kettleWarnings.any { it.contains("class kettle.sample.$name") && it.contains("FUTURE-05") }
+                },
+            "expected exactly one class-level refuse each for Inner/Outer/Outer2; got:\n${out.kettleWarnings}",
+        )
+        assertFalse(
+            out.kettleWarnings.any {
+                it.contains("wrap") || it.contains("unwrap")
+            },
+            "wrap/unwrap/wrap2/unwrap2 must stay unrefused; got:\n${out.kettleWarnings}",
         )
         assertTrue(
             out.attribution.runtimeBacking.skipped.isEmpty(),
