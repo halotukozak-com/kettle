@@ -504,7 +504,13 @@ derivation capability)
 3. A genuine coroutine crash (an uncaught exception, not a `Result.failure(...)`) still surfaces as a
    failed `Future`, a regression guard against the fix above being over-broad.
 4. Zero golden-byte movement on every existing `kettle-runtime`/suspend-facade fixture (v1.7's own
-   `Continuation`/`Future.fromSuspend` mechanism). **Plans**: TBD
+   `Continuation`/`Future.fromSuspend` mechanism).
+
+**Plans**: 4 plans (62.2-01..62.2-04)
+- [ ] 62.2-01-PLAN.md — Relax the three refuse gates so kotlin.Result<T> is representable and derives
+- [ ] 62.2-02-PLAN.md — New direct-position box/unbox bridge (ordinary function) + real JVM round trip
+- [ ] 62.2-03-PLAN.md — Suspend forwarder bridge reuse + kettle-runtime regression coverage
+- [ ] 62.2-04-PLAN.md — CLOSING: both-legs blanket gate, GATE-EVIDENCE.md, hand-edited bookkeeping
 
 #### Phase 63: Unsigned Arithmetic Semantics
 
