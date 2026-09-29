@@ -418,7 +418,26 @@ sequenced for clean golden-byte attribution)
 3. `kotlin.Result<T>` works as a value-class parameter/return position, with a dedicated
    `suspend fun f(): Result<T>` fixture proving it does not collide with v1.7's `Continuation`/
    `T | COROUTINE_SUSPENDED` union-return convention.
-4. Zero golden-byte movement on the existing VALCLASS-01/02 table-stakes fixtures. **Plans**: TBD
+4. Zero golden-byte movement on the existing VALCLASS-01/02 table-stakes fixtures. **Plans**: 7 plans
+
+Plans:
+
+- [ ] 62-01-PLAN.md — Wave-0 ground truth: member-dispatch signal (overriddenSymbols vs. real-bytecode scan), Any-members-free check, constructor-visibility signal (wave 1)
+- [ ] 62-02-PLAN.md — Cheap win: nested value class at a direct position, erased to its root underlying, real JVM proof (wave 1)
+- [ ] 62-03-PLAN.md — Extraction: lift the isValue exclusion on both front-end paths, extract an ABI-aware KClassDecl (wave 2)
+- [ ] 62-04-PLAN.md — Mapper derivation: narrow the blanket value-class refuse, derive a real Scala3ClassDef, per-member bridging residual disclosed (wave 3)
+- [ ] 62-05-PLAN.md — Construction: companion apply factory forwarding to box-impl, gated on constructor visibility (wave 4)
+- [ ] 62-06-PLAN.md — Acceptance proof: Duration dispatch, List<UserId>, nullable/Any position, construction, both Scala legs (wave 5)
+- [ ] 62-07-PLAN.md — CLOSING: both-legs blanket gate, 62-GATE-EVIDENCE.md with explicit sizing-decision disclosure, insert Phase 62.1/62.2, hand-edited bookkeeping (wave 6)
+
+**Planning-time sizing decision** (full reasoning in `62-RESEARCH.md`/`62-07-PLAN.md`): this phase's own six
+independently-real sub-capabilities are larger than one phase can responsibly absorb at this project's
+established rigor. Plans 62-01..62-06 deliver representability (real class derivation across both front-end
+paths, generic/nullable/`Any`-position boxing, interface dispatch, companion-factory construction) plus the
+cheap nested-at-direct-position win — closing SC1, SC2, and SC4. Static-only-member bridging (Duration's own
+arithmetic operators, e.g. `plus`) and `kotlin.Result`/SC3 are deliberately deferred, each to its own
+newly-inserted follow-on phase (62.1, 62.2), not silently left as a partial fix — see 62-07's own closing
+disclosure.
 
 #### Phase 63: Unsigned Arithmetic Semantics
 
