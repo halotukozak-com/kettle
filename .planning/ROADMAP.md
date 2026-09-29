@@ -392,7 +392,15 @@ verified with real kotlinc-compiled fixtures against both generation paths. **De
    IR-plugin-path mechanism — verified freshly against real scalac post-A1FIX, not assumed
    already-subsumed.
 3. Both fixes are proven against both `examples/consumer-showcase` and the compiler-plugin-path example
-   suite, since the refusal is shared-mapper code reached identically by both generation paths. **Plans**: TBD
+   suite, since the refusal is shared-mapper code reached identically by both generation paths. **Plans**: 7 plans
+Plans:
+- [ ] 61-01-PLAN.md — VALCLASS-06 cheap re-verification: new IR-plugin-path `class X : Interface<Concrete>` fixture, both-legs re-verify of existing compile-time proofs (wave 1)
+- [ ] 61-02-PLAN.md — INNER-02 Wave 0: real-kotlinc collision probe and bare-outer-type-param-return ground truth (wave 1)
+- [ ] 61-03-PLAN.md — A10 Wave 0: real javap parameter-position/nullable-interaction ground truth, cross-jar detection-scope feasibility (wave 1)
+- [ ] 61-04-PLAN.md — INNER-02 implementation: promote the outer's type parameters into the inner class's own typeParameters, real JVM proof on both front-ends (wave 2)
+- [ ] 61-05-PLAN.md — A10 core fix: override detection on both front-ends, boxing trigger in Scala3TypeMapping.kt, AppliedIntRepo hard-asserted on a real JVM (wave 3)
+- [ ] 61-06-PLAN.md — A10 extended coverage: parameter-position, nullable-interaction, multi-level-hierarchy fixtures, full regression (wave 4)
+- [ ] 61-07-PLAN.md — CLOSING: both-legs blanket gate, 61-GATE-EVIDENCE.md, ROADMAP Goal correction, hand-edited bookkeeping (wave 5)
 
 #### Phase 62: Value-Class Deep-Cut
 
@@ -604,7 +612,7 @@ Bloop GO, Mill BSP NO-GO), DELIVER-02 (GO) and SCALACLI-02 (NO-GO, stays out of 
 | 58. Contained Mapper & Consumer-Path Fixes                         | v2.0      | 7/7            | Complete    | 2026-09-28 |
 | 59. Bounds & Intersection-Type Erasure Fix                         | v2.0      | 5/5            | Complete    | 2026-09-28 |
 | 60. F-Bounded Class-Level Type Parameter Pickler Fix               | v2.0      | 4/4            | Complete    | 2026-09-29 |
-| 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 0/TBD          | Not started | -          |
+| 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 0/7            | Not started | -          |
 | 62. Value-Class Deep-Cut                                           | v2.0      | 0/TBD          | Not started | -          |
 | 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/TBD          | Not started | -          |
 | 64. Coroutines Ground-Truth Spike                                  | v2.0      | 0/TBD          | Not started | -          |
