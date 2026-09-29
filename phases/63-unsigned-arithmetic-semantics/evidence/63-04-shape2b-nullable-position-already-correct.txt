@@ -1,0 +1,69 @@
+Shape 2b (NEW, this session's own additional finding, not named in 63-CONTEXT.md): two
+separately-obtained UInt values obtained at a NULLABLE (non-direct) position, then compared via a
+Scala-authored `.compareTo(...)` call -- does Phase 62's now-real value-class/external-class boxed
+representability mechanism change shape 2's answer for THIS sub-case? Measured via the same real
+pipeline as 63-01/63-02. Spike source: 63-00-Spike.kt (SHAPE2B_FIXTURE + the "shape 2b" test method).
+Full raw output: 63-00-raw-measured-output.txt.
+
+Fixture (Kotlin, package kettle.sample, NULLABLE return position):
+  fun bigUIntN(): UInt? = 0x80000000u
+  fun smallUIntN(): UInt? = 1u
+
+Why this position differs from 63-02's direct position: tableStakesValueClassUnderlying's own KDoc
+(Scala3TypeMapping.kt ~L414) states a nullable value class only erases at that fast path when its
+ROOT underlying is a JVM REFERENCE type; UInt's underlying (Int) is a PRIMITIVE, so `UInt?` falls
+through to Phase 62's ordinary class-derivation/boxed-representability path instead of erasing --
+exactly the same fork MAYBE_SHOW_FIXTURE (Meters?, primitive underlying) already exercises for an
+ordinary value class, and exactly how kotlin.time.Duration (also nullable-position, VALCLASS-04's own
+DURATION_FIXTURE) is represented.
+
+Real Scala consumer:
+  object Consumer:
+    def rawBigToString: String = kettle.sample.bigUIntN().toString
+    def dispatchedCompare: Int =
+      val x = kettle.sample.bigUIntN()
+      val y = kettle.sample.smallUIntN()
+      x.compareTo(y)      // REAL Comparable[UInt] dispatch, NOT Scala's native `<`
+
+kettleWarnings=[], runtimeBackingSkipped=[] (zero refusals, zero forwarder skips).
+files=[META-INF/main.kotlin_module, kettle/sample/VC$package$.class, kettle/sample/VC$package.class,
+kettle/sample/VC$package.tasty, kettle/sample/VCKt.class] -- notably, NO NEW `kettle/sample/UInt.class`
+is emitted. This confirms Kettle does NOT derive a NEW synthetic UInt class -- `kotlin.UInt` is an
+EXTERNAL stdlib class (like kotlin.time.Duration), and Kettle's own class-derivation machinery
+(Phase 62, mapClassDef) is invoked to pickle a real, already-compiled kotlin.UInt reference into
+TASTY, exactly mirroring how Duration was handled in 62-GATE-EVIDENCE.md's own SC1 -- the SAME
+mechanism, not a UInt-specific new one.
+
+Measured real-JVM results:
+  rawBigToString    = "2147483648"   [the REAL kotlin.UInt.toString() -- the genuine unsigned decimal
+                                       string; a raw erased Int's own toString would have printed
+                                       "-2147483648" instead -- this alone proves x is a REAL, boxed
+                                       kotlin.UInt instance, not a bare Int]
+  dispatchedCompare = 1              [CORRECT: positive, since 2147483648u > 1u unsigned; dispatched
+                                       through the REAL kotlin.UInt.compareTo(Object) bridge measured
+                                       in 63-03, not any Kettle-authored comparison logic]
+
+DECISION shape2b-already-correct-via-phase62: CONFIRMED, real kotlinc-compiled + real-JVM-executed.
+A Scala consumer comparing two separately-obtained UInt values IS already correct TODAY, with ZERO
+new engineering, PROVIDED the values are obtained at a NULLABLE/generic/Any position (not a direct
+position) and compared via `.compareTo(...)` (not the native `<` operator, which Scala has no
+implicit conversion path to for an externally-Comparable-implementing boxed class). This is not a
+new capability Phase 63 needs to build -- it already works, riding entirely on Phase 62's own
+pre-existing "box an external stdlib value class at a non-direct position, dispatch through its real
+interface bridge" mechanism (VALCLASS-04's own Duration precedent), because kotlin.UInt already
+satisfies every precondition that mechanism requires (no own type parameter, implements
+Comparable<UInt>, no nested-interface-chain issue).
+
+DECISION phase62-does-not-change-shape2-for-the-direct-position: this finding does NOT contradict
+63-02's own verdict. The direct (non-nullable, non-generic) position is DELIBERATELY, permanently
+excluded from Phase 62's class-derivation path by SANCTIONED_UNSIGNED_PRIMITIVES + the nullable
+guard's own "primitive underlying erases even when nullable IF the position is direct" rule -- a
+value obtained from a DIRECT-position UInt-returning function is erased before it ever reaches
+Scala, with no boxed identity to dispatch through, regardless of what Phase 62 built. The two
+sub-cases (direct vs. nullable/generic/Any) are answered independently, and 63-02's direct-position
+verdict stays BROKEN/unfixable-without-a-design-reversal.
+
+DECISION recommended-disclosure-for-planning: name shape 2b as an honestly-disclosed, ALREADY-WORKING
+capability in this phase's closing evidence (a regression fixture only -- proving it, not building
+it), and name shape 2 (direct position) as a permanently-structural, disclosed residual -- neither
+silently dropped nor silently declared "fixed."

@@ -1,0 +1,136 @@
+shape2b.kettleWarnings=[]
+shape2b.runtimeBackingSkipped=[]
+shape2b.files=[META-INF/main.kotlin_module, kettle/sample/VC$package$.class, kettle/sample/VC$package.class, kettle/sample/VC$package.tasty, kettle/sample/VCKt.class]
+shape2b.compileSuccess=true
+shape2b.compileOutput=
+shape2b.rawBigToString=2147483648
+shape2b.dispatchedCompare=1
+shape2.kettleWarnings=[]
+shape2.compileSuccess=true
+shape2.compileOutput=
+shape2.rawBig=-2147483648
+shape2.rawSmall=1
+shape2.directLess=true
+shape1.kettleWarnings=[]
+shape1.runtimeBackingSkipped=[]
+shape1.files=[META-INF/main.kotlin_module, kettle/sample/VC$package$.class, kettle/sample/VC$package.class, kettle/sample/VC$package.tasty, kettle/sample/VCKt.class]
+shape1.javap.kettle/sample/VCKt.class=
+Compiled from "VC.kt"
+public final class kettle.sample.VCKt {
+  public static final boolean uintLess-feOb9K0(int, int);
+    Code:
+       0: iload_0
+       1: iload_1
+       2: invokestatic  #12                 // Method java/lang/Integer.compareUnsigned:(II)I
+       5: ifge          12
+       8: iconst_1
+       9: goto          13
+      12: iconst_0
+      13: ireturn
+
+  public static final int uintCompare-feOb9K0(int, int);
+    Code:
+       0: iload_0
+       1: iload_1
+       2: invokestatic  #12                 // Method java/lang/Integer.compareUnsigned:(II)I
+       5: ireturn
+
+  public static final int uintDiv-feOb9K0(int, int);
+    Code:
+       0: iload_0
+       1: iload_1
+       2: invokestatic  #20                 // Method java/lang/Integer.divideUnsigned:(II)I
+       5: ireturn
+
+  public static final int uintRem-feOb9K0(int, int);
+    Code:
+       0: iload_0
+       1: iload_1
+       2: invokestatic  #24                 // Method java/lang/Integer.remainderUnsigned:(II)I
+       5: ireturn
+
+  public static final int uintPlus-feOb9K0(int, int);
+    Code:
+       0: iload_0
+       1: iload_1
+       2: iadd
+       3: invokestatic  #31                 // Method kotlin/UInt."constructor-impl":(I)I
+       6: ireturn
+
+  public static final int uintMinus-feOb9K0(int, int);
+    Code:
+       0: iload_0
+       1: iload_1
+       2: isub
+       3: invokestatic  #31                 // Method kotlin/UInt."constructor-impl":(I)I
+       6: ireturn
+
+  public static final boolean ulongLess-PWzV0Is(long, long);
+    Code:
+       0: lload_0
+       1: lload_2
+       2: invokestatic  #39                 // Method java/lang/Long.compareUnsigned:(JJ)I
+       5: ifge          12
+       8: iconst_1
+       9: goto          13
+      12: iconst_0
+      13: ireturn
+
+  public static final int ulongCompare-PWzV0Is(long, long);
+    Code:
+       0: lload_0
+       1: lload_2
+       2: invokestatic  #39                 // Method java/lang/Long.compareUnsigned:(JJ)I
+       5: ireturn
+
+  public static final long ulongDiv-PWzV0Is(long, long);
+    Code:
+       0: lload_0
+       1: lload_2
+       2: invokestatic  #45                 // Method java/lang/Long.divideUnsigned:(JJ)J
+       5: lreturn
+
+  public static final boolean ubyteLess-YVftJsw(byte, byte);
+    Code:
+       0: iload_0
+       1: sipush        255
+       4: iand
+       5: iload_1
+       6: sipush        255
+       9: iand
+      10: invokestatic  #52                 // Method kotlin/jvm/internal/Intrinsics.compare:(II)I
+      13: ifge          20
+      16: iconst_1
+      17: goto          21
+      20: iconst_0
+      21: ireturn
+
+  public static final boolean ushortLess-HQPci0I(short, short);
+    Code:
+       0: iload_0
+       1: ldc           #56                 // int 65535
+       3: iand
+       4: iload_1
+       5: ldc           #56                 // int 65535
+       7: iand
+       8: invokestatic  #52                 // Method kotlin/jvm/internal/Intrinsics.compare:(II)I
+      11: ifge          18
+      14: iconst_1
+      15: goto          19
+      18: iconst_0
+      19: ireturn
+}
+
+shape1.compileSuccess=true
+shape1.compileOutput=
+shape1.uintLessBoundary=false
+shape1.uintCompareBoundary=1
+shape1.uintDivBoundary=1073741824
+shape1.uintRemBoundary=9
+shape1.uintPlusRegression=-2147483648
+shape1.uintMinusRegression=-1
+shape1.ulongLessBoundary=false
+shape1.ulongCompareBoundary=1
+shape1.ulongDivBoundary=4611686018427387904
+shape1.ubyteLessBoundary=false
+shape1.ushortLessBoundary=false
