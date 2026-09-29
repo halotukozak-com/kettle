@@ -233,7 +233,8 @@ materially larger than every other item, per explicit user decision 2026-09-27.
 - [x] Phase 58: Contained Mapper & Consumer-Path Fixes (SC1-SC4 PASS — DEFARG-04, EXTRACT-07, FIDELITY-15, DOCTOR-01 Validated)
 - [x] Phase 59: Bounds & Intersection-Type Erasure Fix (SC1/SC3/SC4 PASS, SC2 PARTIAL — BOUNDS-01 Validated)
 - [x] Phase 60: F-Bounded Class-Level Type Parameter Pickler Fix (SC1-SC4 PASS — BOUNDS-02 class-level half)
-- [ ] Phase 61: Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position
+- [x] Phase 61: Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position (SC1-SC3 all PASS —
+  INNER-02 Validated, VALCLASS-06 Validated, A10 FIXED as new requirement VALCLASS-08)
 - [ ] Phase 62: Value-Class Deep-Cut
 - [ ] Phase 63: Unsigned Arithmetic Semantics
 - [ ] Phase 64: Coroutines Ground-Truth Spike
@@ -378,10 +379,21 @@ Plans:
 
 #### Phase 61: Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position
 
-**Goal**: Port the already-proven IR-plugin-path mechanisms (INNER-01's outer-folding, A1FIX-01's
-semantic-flag tag selection) across the shared-mapper boundary so the consumer path reaches parity,
-verified with real kotlinc-compiled fixtures against both generation paths. **Depends on**: Phase 60 (shares
-`Scala3TreePickler.classLevelTypeParam`)
+**Goal** (corrected 2026-09-29 at closing time — the original framing below described a port that does not
+match what real kotlinc ground truth required, mirroring Phase 60's own precedent of correcting a stale
+ROADMAP framing in its closing evidence rather than silently working around it): build
+`promoteOuterTypeParams`, a mapper-only rewrite that leading-promotes a generic outer class's own type
+parameters onto its inner class's declared `typeParameters` (with a real rename pass for the kotlinc-legal
+name-collision case 61-02's own ground truth found, not a defensive refuse), making `Outer<T>.Inner`
+constructible end-to-end; separately, detect and box a primitive type argument at a generic-interface
+override's RETURN position on both front-ends (the A10 defect), reusing the existing
+`NULLABLE_PRIMITIVE_BOXES` table rather than porting any INNER-01/A1FIX-01 mechanism across a
+shared-mapper boundary — no such port occurred, both fixes are original mapper-only work sized and
+measured fresh by this phase's own Wave-0 ground-truth plans.
+*(Original framing, retained for continuity: "Port the already-proven IR-plugin-path mechanisms
+(INNER-01's outer-folding, A1FIX-01's semantic-flag tag selection) across the shared-mapper boundary so
+the consumer path reaches parity, verified with real kotlinc-compiled fixtures against both generation
+paths.")* **Depends on**: Phase 60 (shares `Scala3TreePickler.classLevelTypeParam`)
 **Requirements**: INNER-02, VALCLASS-06 **Success Criteria** (what must be TRUE):
 
 1. An inner class of a generic outer class (`Outer<T>.Inner`) is constructible from Scala on the
@@ -394,13 +406,13 @@ verified with real kotlinc-compiled fixtures against both generation paths. **De
 3. Both fixes are proven against both `examples/consumer-showcase` and the compiler-plugin-path example
    suite, since the refusal is shared-mapper code reached identically by both generation paths. **Plans**: 7 plans
 Plans:
-- [ ] 61-01-PLAN.md — VALCLASS-06 cheap re-verification: new IR-plugin-path `class X : Interface<Concrete>` fixture, both-legs re-verify of existing compile-time proofs (wave 1)
-- [ ] 61-02-PLAN.md — INNER-02 Wave 0: real-kotlinc collision probe and bare-outer-type-param-return ground truth (wave 1)
-- [ ] 61-03-PLAN.md — A10 Wave 0: real javap parameter-position/nullable-interaction ground truth, cross-jar detection-scope feasibility (wave 1)
-- [ ] 61-04-PLAN.md — INNER-02 implementation: promote the outer's type parameters into the inner class's own typeParameters, real JVM proof on both front-ends (wave 2)
-- [ ] 61-05-PLAN.md — A10 core fix: override detection on both front-ends, boxing trigger in Scala3TypeMapping.kt, AppliedIntRepo hard-asserted on a real JVM (wave 3)
-- [ ] 61-06-PLAN.md — A10 extended coverage: parameter-position, nullable-interaction, multi-level-hierarchy fixtures, full regression (wave 4)
-- [ ] 61-07-PLAN.md — CLOSING: both-legs blanket gate, 61-GATE-EVIDENCE.md, ROADMAP Goal correction, hand-edited bookkeeping (wave 5)
+- [x] 61-01-PLAN.md — VALCLASS-06 cheap re-verification: new IR-plugin-path `class X : Interface<Concrete>` fixture, both-legs re-verify of existing compile-time proofs (wave 1) — COMPLETE 2026-09-29
+- [x] 61-02-PLAN.md — INNER-02 Wave 0: real-kotlinc collision probe and bare-outer-type-param-return ground truth (wave 1) — COMPLETE 2026-09-29
+- [x] 61-03-PLAN.md — A10 Wave 0: real javap parameter-position/nullable-interaction ground truth, cross-jar detection-scope feasibility (wave 1) — COMPLETE 2026-09-29
+- [x] 61-04-PLAN.md — INNER-02 implementation: promote the outer's type parameters into the inner class's own typeParameters, real JVM proof on both front-ends (wave 2) — COMPLETE 2026-09-29
+- [x] 61-05-PLAN.md — A10 core fix: override detection on both front-ends, boxing trigger in Scala3TypeMapping.kt, AppliedIntRepo hard-asserted on a real JVM (wave 3) — COMPLETE 2026-09-29
+- [x] 61-06-PLAN.md — A10 extended coverage: parameter-position, nullable-interaction, multi-level-hierarchy fixtures, full regression (wave 4) — COMPLETE 2026-09-29
+- [x] 61-07-PLAN.md — CLOSING: both-legs blanket gate, 61-GATE-EVIDENCE.md, ROADMAP Goal correction, hand-edited bookkeeping (wave 5) — COMPLETE 2026-09-29
 
 #### Phase 62: Value-Class Deep-Cut
 
@@ -631,7 +643,7 @@ Bloop GO, Mill BSP NO-GO), DELIVER-02 (GO) and SCALACLI-02 (NO-GO, stays out of 
 | 58. Contained Mapper & Consumer-Path Fixes                         | v2.0      | 7/7            | Complete    | 2026-09-28 |
 | 59. Bounds & Intersection-Type Erasure Fix                         | v2.0      | 5/5            | Complete    | 2026-09-28 |
 | 60. F-Bounded Class-Level Type Parameter Pickler Fix               | v2.0      | 4/4            | Complete    | 2026-09-29 |
-| 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 0/7            | Not started | -          |
+| 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 7/7            | Complete    | 2026-09-29 |
 | 62. Value-Class Deep-Cut                                           | v2.0      | 0/TBD          | Not started | -          |
 | 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/TBD          | Not started | -          |
 | 64. Coroutines Ground-Truth Spike                                  | v2.0      | 0/TBD          | Not started | -          |

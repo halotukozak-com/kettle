@@ -1,8 +1,36 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: Deferred-to-v2 Closure (Phase 60 closed, BOUNDS-02 class-level half closed; Phase 61 next)
-status: "PHASE 60 CLOSED 2026-09-29 -- 4/4 plans complete (60-01..60-04), SC1 PASS, SC2 PASS, SC3 PASS, SC4
+milestone_name: Deferred-to-v2 Closure (Phase 61 closed, INNER-02 Validated, VALCLASS-06 Validated; Phase 62 next)
+status: "PHASE 61 CLOSED 2026-09-29 -- 7/7 plans complete (61-01..61-07), SC1 PASS, SC2 PASS, SC3 PASS, A10
+  FIXED (minted as new requirement VALCLASS-08). This closes the PHASE, not the milestone: v2.0 has 14
+  phases (56-69); Phase 62 is next. `promoteOuterTypeParams` (KotlinToScala3Mapper.kt) leading-promotes a
+  generic outer class's own type parameters onto its inner class's declared typeParameters, with a real
+  rename/substitution pass for the kotlinc-legal name-collision case 61-02's own real-kotlinc ground truth
+  found (kotlinc ACCEPTS the shadowing source, so a defensive refuse would not have sufficed) --
+  Outer<T>.Inner is now constructible on both front-ends, real JVM execution both legs, zero unchecked
+  cast, zero golden-byte movement (SC1 PASS). class X : Interface<Concrete> is freshly re-verified working
+  on both generation paths against real scalac post-A1FIX; List<UserId>'s own refusal-consistency is
+  re-verified, not rebuilt -- representability itself stays VALCLASS-03's/Phase 62's own scope (SC2 PASS).
+  The A10 generic-bridge override-boxing defect (AppliedIntRepo.of()'s real, javap-confirmed
+  NoSuchMethodError) is FIXED: full (not same-module-only) cross-jar override detection on both
+  front-ends, a RETURN-position-only trigger reusing the existing NULLABLE_PRIMITIVE_BOXES table, real JVM
+  execution both legs including the parameter-position and nullable-interaction sub-shapes and a
+  two-level identity-passthrough interface hierarchy -- a deeper, type-reshaping interface chain remains
+  genuinely unmeasured, disclosed as a named residual, not silently assumed covered. Both fixes proven
+  against both examples/consumer-showcase (metadata/consumer path) and the compiler-plugin-path example
+  suite (SC3 PASS). The both-legs blanket gate found exactly one failure, fully classified and
+  source-attributed to a single foreign, already-disclosed CI-fix commit's own deterministic
+  --no-daemon-placement bug in kettle-gradle-plugin (not any 61-0N commit, not in Phase 61's own
+  frozen-boundary footprint) -- every one of the 14 SC-critical test classes this phase names stayed green
+  with zero failures/skips on both legs (28/28). `61-GATE-EVIDENCE.md` records SC1-SC3 all PASS, A10
+  FIXED, and a frozen-boundary proof (production changes confined to exactly 5 mapper/model/front-end
+  files: KotlinToScala3Mapper.kt, Scala3TypeMapping.kt, IrModuleExtractor.kt, MetadataClassExtractor.kt,
+  KotlinDecls.kt). A10 is minted as a new requirement, VALCLASS-08 -- not VALCLASS-07, already claimed
+  mid-phase by a concurrent Phase 62-04 commit for an unrelated value-class-member-bridging concern.
+  NEXT STEP: /gsd:plan-phase 62 (Value-Class Deep-Cut).
+
+  Previously: PHASE 60 CLOSED 2026-09-29 -- 4/4 plans complete (60-01..60-04), SC1 PASS, SC2 PASS, SC3 PASS, SC4
   PASS. This closes the PHASE, not the milestone: v2.0 has 14 phases (56-69); Phase 61 is next. A new
   TYPEREFsymbol+prefix writer in Scala3TreePickler.classLevelTypeParam (extending the existing
   Picked/Patch/resolvePatches/addrPlaceholder address-patch machinery, no second mechanism) closes dotc's
@@ -109,9 +137,34 @@ status: "PHASE 60 CLOSED 2026-09-29 -- 4/4 plans complete (60-01..60-04), SC1 PA
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 60 CLOSED 2026-09-29 (plan 60-04, CLOSING -- 60-GATE-EVIDENCE.md SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS)
-last_updated: "2026-09-29T00:00:00.000Z"
-last_activity: 2026-09-29 — Executed plan 60-04 (CLOSING), Phase 60 closed. Re-ran the SC4 regression
+stopped_at: Phase 61 CLOSED 2026-09-29 (plan 61-07, CLOSING -- 61-GATE-EVIDENCE.md SC1 PASS, SC2 PASS, SC3 PASS, A10 FIXED)
+last_updated: "2026-09-29T14:45:00.000Z"
+last_activity: 2026-09-29 — Executed plan 61-07 (CLOSING), Phase 61 closed. Ran the both-legs blanket gate
+  once (`KETTLE_GATE_ALLOW_DIRTY=1` disclosed -- the dirty tree belonged entirely to a concurrent Phase
+  62-04 session, never tested since ephemeral worktrees check out from HEAD not the working tree); lts
+  FAIL / latest CANCELLED, both independently reproducing the IDENTICAL 4-test failure in
+  kettle-gradle-plugin's ConsumerTransformCachingTest, source-attributed to a single foreign, unrelated
+  CI-fix commit's own deterministic --no-daemon CLI-argument-placement bug (not any 61-0N commit, not in
+  Phase 61's own frozen-boundary footprint) -- no re-run needed, the bug's determinism was already
+  confirmed twice within this one gate invocation. All 14 SC-critical classes this plan names stayed green
+  with zero failures/skips on both legs (28/28), including ValueClassAcceptanceTest now fully green,
+  closing 61-06's own disclosed residual now that the concurrent Phase 62 work that caused it has landed.
+  Wrote 61-GATE-EVIDENCE.md (SC1-SC3 all PASS, A10 FIXED, frozen-boundary proof re-verified at the gate's
+  own tested HEAD a460f0a6, one disclosed foreign CI-fix commit plus five foreign Phase 62 source commits),
+  ticked INNER-02 and VALCLASS-06 [x]/Validated in REQUIREMENTS.md, and minted a NEW requirement
+  VALCLASS-08 (not VALCLASS-07, already claimed mid-phase by a concurrent Phase 62-04 commit for an
+  unrelated concern) for the A10 fix, immediately ticked [x]/Validated (13/23 total). Corrected the
+  ROADMAP's own Phase 61 Goal text (found imprecise by research, confirmed still imprecise at closing time)
+  to describe the real mechanism built, mirroring Phase 60's own precedent. All planning-doc edits
+  hand-made, no gsd-tools state/roadmap/requirements-mutating subcommand invoked.
+
+  DEVIATION from this plan's own literal Task 3 instruction: the plan's own action text says
+  "total_plans +6, completed_plans +6" but Phase 61 actually executed 7 plans (61-01 through 61-07, all
+  with a committed SUMMARY.md) -- a copy-paste undercount in the plan's own authoring, not a real count.
+  Used +7 (the correct, measured count) instead, per this project's own "measured, not forced" discipline
+  and Phase 60's own precedent of counting its own closing plan (60-04) in its own total.
+
+  Previously: 2026-09-29 — Executed plan 60-04 (CLOSING), Phase 60 closed. Re-ran the SC4 regression
   (enclosing-class-bound shape, unmodified test files, green both legs), ran the both-legs blanket gate
   twice (per this plan's own "re-run once" rule for a pre-existing/environmental classification -- both
   attempts hit the identical, fully-classified kettle-gradle-plugin-only network-429 outage, 51 tests, zero
@@ -141,12 +194,12 @@ last_activity: 2026-09-29 — Executed plan 60-04 (CLOSING), Phase 60 closed. Re
   METALS-01/DELIVER-02/SCALACLI-02 [x]/Validated in REQUIREMENTS.md (5/22 total). All three planning-doc
   edits hand-made, no gsd-tools state/roadmap/requirements-mutating subcommand invoked.
 progress:
-  # Phase 60 CLOSED 2026-09-29 -- 4/4 plans (60-01..60-04); Phase 61 next.
+  # Phase 61 CLOSED 2026-09-29 -- 7/7 plans (61-01..61-07); Phase 62 next.
   total_phases: 14
-  completed_phases: 5
-  total_plans: 22
-  completed_plans: 22
-  percent: 36
+  completed_phases: 6
+  total_plans: 29
+  completed_plans: 29
+  percent: 43
 ---
 
 # Project State
@@ -224,9 +277,16 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 60 CLOSED (4/4 plans, BOUNDS-02 class-level half closed), Phase 61
-(Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position) is next (2026-09-29). NEXT STEP:
-`/gsd:plan-phase 61`.**
+**v2.0 Deferred-to-v2 Closure — Phase 61 CLOSED (7/7 plans, INNER-02 Validated, VALCLASS-06 Validated, A10
+FIXED as new requirement VALCLASS-08), Phase 62 (Value-Class Deep-Cut) is next (2026-09-29). NEXT STEP:
+`/gsd:plan-phase 62`.**
+
+**Stopped at:** Phase 61's closing plan (61-07) complete — both-legs blanket gate run, `61-GATE-EVIDENCE.md`
+written, REQUIREMENTS/ROADMAP/STATE bookkeeping done by hand. **Resume file:** None.
+
+**Previously — v2.0 Deferred-to-v2 Closure, Phase 60 CLOSED 2026-09-29:** Phase 60 CLOSED (4/4 plans,
+BOUNDS-02 class-level half closed), Phase 61 (Inner-Class-of-Generic-Outer & Value-Class-in-Generic-
+Position) was next (2026-09-29). NEXT STEP was `/gsd:plan-phase 61`.
 
 **Previously — v2.0 Deferred-to-v2 Closure, Phase 59 CLOSED 2026-09-28:** Phase 59 CLOSED (5/5 plans,
 BOUNDS-01 Validated), Phase 60 (F-Bounded Class-Level Type Parameter Pickler Fix) was next (2026-09-28).
@@ -1450,6 +1510,22 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
   attempt N's logs to a separate path BEFORE invoking attempt N+1, or lose them (`60-GATE-EVIDENCE.md`, New
   findings #2). Worth a small script fix (only reset a leg's own log files, or timestamp them) for a future
   tooling-hygiene phase.
+
+**Added (61-07, 2026-09-29):**
+- A DEEPER, TYPE-RESHAPING interface chain for A10's generic-bridge override-boxing fix (an intermediate
+  interface that RE-BINDS the type parameter rather than passing it through by identity) remains
+  genuinely unmeasured — only the two-level IDENTITY-PASSTHROUGH case was measured and fixed
+  (`61-GATE-EVIDENCE.md`, Structurally open #3, `61-06-SUMMARY.md`'s own explicit finding). Not yet
+  assigned to a phase; a future plan should measure the re-binding case explicitly before assuming it too
+  is covered by the existing single-level `overriddenSymbols` walk.
+- A genuine, deterministic, source-attributed bug in `kettle-gradle-plugin`'s own
+  `ConsumerTransformCachingTest.kt` (foreign commit `a460f0a6`, unrelated to Phase 61): `--no-daemon` is
+  appended AFTER the task-name vararg in `GradleRunner.withArguments(*args, "--stacktrace",
+  "--no-daemon")`, so Gradle's own CLI parser treats it as an unrecognized task-level option for
+  `:compileScala` and fails before the nested build starts — found by this gate's own real run
+  (`61-GATE-EVIDENCE.md`, New findings #1). Not yet assigned to a phase; a one-line fix (move
+  `--no-daemon` before `*args`, or use `GradleRunner`'s own separate daemon-control mechanism) would
+  restore this test.
 
 ### Blockers/Concerns
 
