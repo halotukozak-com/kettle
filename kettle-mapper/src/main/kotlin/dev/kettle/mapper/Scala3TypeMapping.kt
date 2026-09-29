@@ -425,8 +425,15 @@ object Scala3TypeMapping {
         val mappedArguments = typeArguments.map { it.toScala3() }
         // A nullable Kotlin primitive (Int?, Boolean?, ...) boxes to a real, distinct java.lang.* class --
         // checked BEFORE the ordinary BUILTINS lookup so the ordinary (non-nullable) path below is
-        // completely unchanged.
-        val nullableBox = if (isNullable) NULLABLE_PRIMITIVE_BOXES[dottedName] else null
+        // completely unchanged. The SAME table is reused for a non-nullable RETURN position that overrides
+        // a generic supertype's own bare type parameter, bound here to a primitive -- real kotlinc's
+        // specialized override is ALWAYS boxed there too (`Integer of()`, never `int of()`); the two
+        // triggers never disagree where they could both apply, so a plain `||` is enough.
+        val nullableBox = if (isNullable || overridesPrimitiveGenericSupertypeMember) {
+            NULLABLE_PRIMITIVE_BOXES[dottedName]
+        } else {
+            null
+        }
         val builtin = BUILTINS[dottedName]
         // One of Kotlin's 8 JVM-primitive-array types -> scala.Array[<element>], via the already-proven
         // Scala3TypeRef.array factory. Kept a SEPARATE lookup, not a BUILTINS row: the array target

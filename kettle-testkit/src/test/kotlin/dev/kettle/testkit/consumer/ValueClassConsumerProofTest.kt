@@ -222,12 +222,12 @@ class ValueClassConsumerProofTest {
     // --- FIXED (34.1-02): class X : Interface<Concrete> (APPLIEDtpt/162 -> APPLIEDtype/161) --
 
     /**
-     * **MEASURED: a NEW, THIRD, newly-exposed defect surfaces once the compile itself succeeds.**
-     * Real JVM execution of `new AppliedIntRepo(5).of()` throws
+     * **FIXED: the generic-bridge boxing defect surfaced once the compile itself succeeded.**
+     * Real JVM execution of `new AppliedIntRepo(5).of()` used to throw
      * `java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'` -- a boxing-at-the-generic-bridge
-     * mismatch between Kettle's emitted TASTY (which expects a specialized `int of()` for `GRepo<Int>`) and
-     * real kotlinc's actual bytecode for this shape. Not fixed here; recorded (not hard-asserted) per this
-     * suite's own "record real reason, never silently absorb" discipline.
+     * mismatch between Kettle's emitted TASTY (which pickled a specialized `int of()` for `GRepo<Int>`) and
+     * real kotlinc's actual bytecode (always `Integer of()` at an overridden bare type-parameter return).
+     * The mapper now boxes that position and this test hard-asserts the real JVM result.
      */
     @Test
     fun `class X extending Interface of Concrete now compiles -- the APPLIEDtpt 162 gap is FIXED`(
@@ -279,27 +279,19 @@ class ValueClassConsumerProofTest {
             plainJarHasClass("kettle/reach/AppliedIntRepo"),
             "Java-interop fallback: plain jar must carry AppliedIntRepo.class",
         )
-        // Real JVM execution, RECORDED not hard-asserted: flipping this bar surfaces a THIRD, separate,
-        // newly-exposed defect -- a generic-bridge boxing mismatch between Kettle's emitted TASTY and real
-        // kotlinc's bytecode -- which is not fixed here.
-        val jvmResult = runCatching {
-            ConsumerJarOracle.run(
-                DerivedJarResult(d.jar),
-                out,
-                "kettle.consumer.reach.AppliedParentConsumer",
-                "run",
-            )
-        }
-        val marker = jvmResult.fold(
-            onSuccess = { "$it" },
-            onFailure = { t ->
-                val real = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
-                "THREW ${real::class.qualifiedName}: ${real.message}"
-            },
+        // Real JVM execution, HARD-asserted: the generic-bridge boxing mismatch between Kettle's emitted
+        // TASTY and real kotlinc's bytecode is fixed -- AppliedIntRepo(5).of() now returns 5, no
+        // NoSuchMethodError.
+        val jvmValue = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar),
+            out,
+            "kettle.consumer.reach.AppliedParentConsumer",
+            "run",
         )
-        println("MARKER: AppliedIntRepo JVM execution -> $marker")
+        println("MARKER: AppliedIntRepo JVM execution -> $jvmValue")
+        assertEquals(5, jvmValue, "AppliedIntRepo(5).of() expected 5 on Scala ${ScalaOracle.scalaVersion}")
         println(
-            "[ValueClassConsumerProofTest] AppliedIntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}",
+            "[ValueClassConsumerProofTest] AppliedIntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161, generic-bridge boxing fixed) on Scala ${ScalaOracle.scalaVersion}",
         )
     }
 }
