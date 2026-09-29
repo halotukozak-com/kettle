@@ -13,16 +13,17 @@ import java.nio.file.Path
 import java.util.zip.ZipFile
 
 /**
- * **Rung-3 evidence for the `@JvmInline value class` top-level-`fun` slice, both legs.**
- * The shipped scope (`valclass scope: functions`): a top-level `fun` taking/returning a single-field
- * value class over a primitive or `String`, at a direct non-nullable position, ERASEs everywhere to the
- * underlying type and forwards to kotlinc's real `-<hash>` mangled method. Everything deeper is refused
- * with a located `FUTURE-05` diagnostic.
+ * **Rung-3 evidence for the `@JvmInline value class` mechanism, both legs.**
+ * A top-level `fun` taking/returning a single-field value class over a primitive or `String`, at a direct
+ * non-nullable position, ERASEs everywhere to the underlying type and forwards to kotlinc's real `-<hash>`
+ * mangled method. A value class at a generic position now also derives as a real, nominally-addressable
+ * class and round-trips correctly.
  *
  * Drives the REAL `kettle-consumer` production [DerivedJarAssembler] over the plain `reachFixture` jar
  * (`kettle.reach.*`). Records:
  *  - **SHIPPED** -- `render(mint(42L))` / `slugify("Hello")` / `twice(21)` compile `-Werror` and EXECUTE;
- *  - **REFUSED (FUTURE-05)** -- `idCount(List<UserId>)` is refused with a located `FUTURE-05` diagnostic;
+ *  - **SHIPPED** -- `idCount(idsOf())` and reading `.raw` off a real element of a real `List<UserId>` now
+ *    compile and EXECUTE, flipped from the old FUTURE-05 refusal;
  *  - **FIXED** -- `class AppliedIntRepo : GRepo<Int>` (an APPLIED type in a class's own PARENT position,
  *    the same `identTpt`-applied-trait-parent mechanism once measured REFUSED via `scala.MatchError: 162`)
  *    now compiles: the `semantic`-flag tag-selection fix writes the semantic `APPLIEDtype`(161) tag real
@@ -181,41 +182,29 @@ class ValueClassConsumerProofTest {
         )
     }
 
-    // --- REFUSED: out-of-slice value-class shape (FUTURE-05) -----------------------------------
+    // --- SHIPPED: a value class in generic position (flipped from the old FUTURE-05 refusal) ---
 
     @Test
-    fun `a value class in generic position is REFUSED with the located FUTURE-05 diagnostic -- idCount List of UserId`(
+    fun `a value class in generic position now derives, round-trips, and reads correctly -- idCount List of UserId`(
         @TempDir tmp: Path,
     ) {
-        val d = derive(tmp)
-        val future05 = d.mapperUnsupported.filter { it.declarationName.contains("idCount") }
-        assertTrue(
-            future05.isNotEmpty(),
-            "expected a FUTURE-05 refusal for idCount(List<UserId>), got mapperUnsupported=${
-                d.mapperUnsupported.map {
-                    it.render()
-                }
-            }",
-        )
-        assertTrue(
-            future05.all {
-                it.location.fileName != "<unknown>"
-            },
-            "the FUTURE-05 refusal must be LOCATED: ${future05.map { it.render() }}",
-        )
-        assertTrue(
-            future05.all { it.construct == dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS } &&
-                future05.any { it.render().contains("FUTURE-05") },
-            "the refusal must be the VALUE_CLASS / FUTURE-05 category: ${future05.map { it.render() }}",
-        )
-        assertTrue(plainJarHasClass("kettle/reach/UserId"), "Java-interop fallback: plain jar must carry UserId.class")
-        println(
-            "[ValueClassConsumerProofTest] idCount(List<UserId>) REFUSED FUTURE-05 on Scala " +
-                "${ScalaOracle.scalaVersion}: ${
-                    future05.map {
-                        it.render()
-                    }
-                }",
+        shipsOrLocatedSkip(
+            "IdListConsumer",
+            listOf("idCount", "idsOf"),
+            """
+            package kettle.consumer.reach
+            import kettle.reach.{idCount, idsOf}
+            object IdListConsumer {
+              def run(): String = {
+                val ids = idsOf()
+                idCount(ids).toString + ":" + ids.get(0).raw.toString
+              }
+            }
+            """.trimIndent(),
+            "kettle.consumer.reach.IdListConsumer",
+            "2:10",
+            "kettle/reach/UserId",
+            tmp,
         )
     }
 

@@ -1387,11 +1387,27 @@ class KotlinToScala3Mapper {
                 }
 
                 var valueClassMangledHost = erasedReturn != null || erasedReceiver != null
+                // MEASURED: the real compiled host name is mangled only by a PARAMETER-position erasure --
+                // a return-only erasure (`fun mint(raw: Long): UserId`) compiles to a plain, unmangled name.
+                // Tracked separately from `valueClassMangledHost` (which stays return-inclusive, driving the
+                // unrelated suspend/default-argument refusals below) to pick the correct host-name lookup.
+                var realHostNameMangled = erasedReceiver != null
                 val params = valueParameters.mapIndexed { index, vp ->
                     // Same direct-position erase as the return type above.
                     val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(vp.type)
                     if (erased == null) vp.type.refuseAndAbortIfUnrepresentable("function", fullName)
-                    if (erased != null) valueClassMangledHost = true
+                    if (erased != null) {
+                        valueClassMangledHost = true
+                        realHostNameMangled = true
+                    }
+                    // A NULLABLE value-class parameter is boxed, not erased -- but real kotlinc still
+                    // name-mangles it exactly like a direct-position one (measured: `show-YmLhRnQ`). Only a
+                    // RETURN position skips the mangle (return type never participates in JVM overload
+                    // resolution), so this check is parameter-scoped, mirroring the erase check above.
+                    if (erased == null && vp.type.isValueClass && vp.type.isNullable) {
+                        valueClassMangledHost = true
+                        realHostNameMangled = true
+                    }
 
                     if (vp.isVararg && index != valueParameters.lastIndex) {
                         refuseAndAbort(
@@ -1537,7 +1553,7 @@ class KotlinToScala3Mapper {
                     hasParamClause = true,
                     jvmOwnerInternalName = jvmOwnerInternalName,
                     jvmOwnerIsStatic = jvmOwnerIsStatic,
-                    valueClassMangledHost = valueClassMangledHost,
+                    valueClassMangledHost = realHostNameMangled,
                     isAbstract = isAbstract,
                     jvmMethodName = jvmMethodName,
                     trailingUsingParam = trailingUsingParam,

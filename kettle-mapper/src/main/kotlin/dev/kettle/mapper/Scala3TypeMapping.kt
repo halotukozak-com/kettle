@@ -395,8 +395,8 @@ object Scala3TypeMapping {
 
     /**
      * The mapped root [Scala3TypeRef] when [ref] is a table-stakes `@JvmInline value class` usable at a
-     * DIRECT non-nullable parameter/return position, else null — in which case the caller falls through to
-     * the ordinary [unrepresentableReason] path (representable via class derivation, or still refused).
+     * DIRECT parameter/return position, else null — in which case the caller falls through to the ordinary
+     * [unrepresentableReason] path (representable via class derivation, or still refused).
      *
      * MEASURED (real kotlinc): `constructor-impl` is IDENTITY for a reference-typed underlying regardless
      * of WHICH reference type it is -- a hand-built `value class Names(val all: List<String>)` compiles
@@ -411,20 +411,25 @@ object Scala3TypeMapping {
      * a NESTED chain with an interface-implementing level stays refused here, matching
      * [nestedValueClassChainHasInterfaceLevel]'s own unchanged boundary.
      *
+     * MEASURED: a NULLABLE value class whose root underlying is a JVM REFERENCE type erases exactly like
+     * the non-nullable case (a reference already carries null natively, so kotlinc never boxes it). Only a
+     * PRIMITIVE-underlying value class needs real boxing when nullable, and stays excluded here -- see
+     * `NULLABLE_PRIMITIVE_BOXES` below.
+     *
      * [ref] may itself be nested inside another value class any number of levels deep -- the walk follows
      * the chain down to the first non-value-class underlying and erases to THAT.
      *
      * This is deliberately NOT a branch inside [toScala3]: the erase is position-scoped, applied only at
      * `KotlinToScala3Mapper.mapFunction`'s return-type, value-parameter, and extension-receiver sites (a
      * receiver is an ordinary leading parameter at the real compiled ABI) -- `List<Meters>` / `Box<Meters>`
-     * / `Meters?` fall through to class-derivation representability instead, since none of those are a
-     * DIRECT non-nullable position this function can erase.
+     * / a PRIMITIVE-underlying `Meters?` fall through to class-derivation representability instead, since
+     * none of those are a position this function can erase.
      */
     fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? = nullable {
         // kotlin.Result stays refused unconditionally (see unrepresentableReason's own KDoc) -- its
         // underlying (Any?) would otherwise pass the general representability check below and erase
         // silently, bypassing its dedicated, explicitly-named diagnostic.
-        assume(ref.isValueClass && !ref.isNullable && ref.dottedName != "kotlin.Result")
+        assume(ref.isValueClass && ref.dottedName != "kotlin.Result")
 
         // A value class declaring its OWN type parameter(s) is never table-stakes-erasable -- its
         // underlying is declared in terms of that class's own (unsubstituted) type parameter, not the
@@ -451,6 +456,10 @@ object Scala3TypeMapping {
         val underlying = chain.last().valueClassUnderlying.nn()
         assume(!underlying.isValueClass)
         assume(unrepresentableReason(underlying) == null)
+
+        // A nullable ref only erases here when its root underlying is a REFERENCE type -- a PRIMITIVE
+        // underlying needs real boxing when nullable (falls through to class-derivation instead, see KDoc).
+        if (ref.isNullable) assume(underlying.dottedName !in NULLABLE_PRIMITIVE_BOXES)
 
         underlying.toScala3() // reuses toScala3; underlying is a proven-representable type
     }
