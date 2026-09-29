@@ -459,4 +459,87 @@ class ValueClassMappingTest {
             "no apply must be synthesized for a non-public-constructor value class",
         )
     }
+
+    // resultBridgeReturn/resultBridgeParamIndices: direct-position kotlin.Result<T> detection, computed
+    // from the ORIGINAL KTypeRef before nullability is dropped -- nullable and generic-argument-nested
+    // positions must stay unmarked (kotlinc already boxes those itself).
+
+    private fun resultRef(typeArg: KTypeRef, nullable: Boolean = false) =
+        KTypeRef("kotlin", "Result", typeArguments = listOf(typeArg), isNullable = nullable, isValueClass = true)
+
+    @Test
+    fun `a direct-position Result return flags resultBridgeReturn`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "f",
+                resultRef(KTypeRef("kotlin", "Int")),
+                valueParameters = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
+            ),
+        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val method = result.units.single().unit.objectDef!!.methods.single { it.name == "f" }
+        assertTrue(method.resultBridgeReturn, "f must flag resultBridgeReturn")
+        assertTrue(method.resultBridgeParamIndices.isEmpty())
+    }
+
+    @Test
+    fun `a direct-position Result parameter flags its own index in resultBridgeParamIndices`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "g",
+                KTypeRef("kotlin", "Boolean"),
+                valueParameters = listOf(KValueParam("r", resultRef(KTypeRef("kotlin", "Int")))),
+            ),
+        )
+        val method = result.units.single().unit.objectDef!!.methods.single { it.name == "g" }
+        assertEquals(setOf(0), method.resultBridgeParamIndices)
+        assertFalse(method.resultBridgeReturn)
+    }
+
+    @Test
+    fun `a nullable direct-position Result return stays unmarked -- kotlinc already boxes it`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "h",
+                resultRef(KTypeRef("kotlin", "Int"), nullable = true),
+                valueParameters = listOf(KValueParam("x", KTypeRef("kotlin", "Int"))),
+            ),
+        )
+        val method = result.units.single().unit.objectDef!!.methods.single { it.name == "h" }
+        assertFalse(method.resultBridgeReturn, "a nullable Result<Int>? return must not be bridged")
+        assertTrue(method.resultBridgeParamIndices.isEmpty())
+    }
+
+    @Test
+    fun `a generic-argument-nested Result parameter stays unmarked -- kotlinc already boxes it`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "k",
+                KTypeRef("kotlin", "Int"),
+                valueParameters = listOf(
+                    KValueParam(
+                        "xs",
+                        KTypeRef("kotlin.collections", "List", typeArguments = listOf(resultRef(KTypeRef("kotlin", "Int")))),
+                    ),
+                ),
+            ),
+        )
+        val method = result.units.single().unit.objectDef!!.methods.single { it.name == "k" }
+        assertFalse(method.resultBridgeReturn)
+        assertTrue(method.resultBridgeParamIndices.isEmpty(), "the nested Result inside List<Result<Int>> must not be bridged")
+    }
+
+    @Test
+    fun `an ordinary function untouched by Result carries both new fields at their default`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                "plainOrdinary",
+                KTypeRef("kotlin", "Int"),
+                valueParameters = listOf(KValueParam("a", KTypeRef("kotlin", "Int"))),
+            ),
+        )
+        val method = result.units.single().unit.objectDef!!.methods.single { it.name == "plainOrdinary" }
+        assertFalse(method.resultBridgeReturn)
+        assertTrue(method.resultBridgeParamIndices.isEmpty())
+    }
 }
