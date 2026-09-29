@@ -44,6 +44,20 @@ internal object ModuleFacadeRuntimeBacking {
             slot + type.size
         }
 
+    /** [loadArgs], but `INVOKEVIRTUAL`s `kotlin/Result.unbox-impl` immediately after loading any argument
+     *  whose facade-descriptor-level index is in [bridgedIndices] -- a suspend forwarder's own
+     *  direct-position `kotlin.Result` parameter, reusing [ResultDirectBridgeRuntimeBacking.emitUnboxImpl]
+     *  verbatim. An empty [bridgedIndices] behaves identically to plain [loadArgs]. */
+    private fun MethodVisitor.loadArgsBridgingResult(descriptors: List<String>, firstSlot: Int, bridgedIndices: Set<Int>) =
+        descriptors.foldIndexed(firstSlot) { index, slot, descriptor ->
+            val type = Type.getType(descriptor)
+            visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
+            if (index in bridgedIndices) {
+                ResultDirectBridgeRuntimeBacking.emitUnboxImpl(this)
+            }
+            slot + type.size
+        }
+
     private const val SCALA_SEQ_INTERNAL_NAME = "scala/collection/immutable/Seq"
 
     /**
@@ -516,7 +530,7 @@ internal object ModuleFacadeRuntimeBacking {
                 val (facadeParamDescriptors, returnDescriptor) = splitDescriptor(forwarder.descriptor)
                 method(forwarder.name, forwarder.descriptor) {
                     if (forwarder.hostIsStatic) {
-                        loadArgs(facadeParamDescriptors, firstSlot = 1)
+                        loadArgsBridgingResult(facadeParamDescriptors, firstSlot = 1, forwarder.resultBridgeParamIndices)
                         visitMethodInsn(
                             Opcodes.INVOKESTATIC,
                             forwarder.hostInternalName,
@@ -540,7 +554,7 @@ internal object ModuleFacadeRuntimeBacking {
                                 "L${forwarder.hostInternalName};",
                             )
                         }
-                        loadArgs(facadeParamDescriptors, firstSlot = 1)
+                        loadArgsBridgingResult(facadeParamDescriptors, firstSlot = 1, forwarder.resultBridgeParamIndices)
                         visitMethodInsn(
                             Opcodes.INVOKEVIRTUAL,
                             forwarder.hostInternalName,
@@ -549,7 +563,16 @@ internal object ModuleFacadeRuntimeBacking {
                             false,
                         )
                     }
-                    emitReturn(returnDescriptor)
+                    // A suspend function's own synchronous fast-path return -- a genuine, direct,
+                    // non-nullable kotlin.Result<T> -- needs the COROUTINE_SUSPENDED-check-then-box-impl
+                    // sequence kotlinc's own compiled invokeSuspend already uses at this exact position
+                    // (evidence/62.2-01); every OTHER suspend forwarder keeps the plain, unmodified
+                    // emitReturn shape.
+                    if (forwarder.resultBridgeReturn) {
+                        ResultDirectBridgeRuntimeBacking.emitSuspendCheckedBoxReturn(this)
+                    } else {
+                        emitReturn(returnDescriptor)
+                    }
                 }
             }
 

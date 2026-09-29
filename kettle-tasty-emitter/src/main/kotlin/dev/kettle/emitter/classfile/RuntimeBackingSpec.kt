@@ -420,12 +420,35 @@ data class RuntimeBackingSpec(
         /** The JVM internal name of the repeated parameter's element (`java/lang/String`, `kotlin/Pair`),
          *  non-null exactly when [descriptor] and [hostDescriptor] diverge on a vararg. */
         val varargElementInternalName: String? = null,
+        /**
+         * True when this suspend forwarder's own real, synchronous fast-path return needs the conditional
+         * `COROUTINE_SUSPENDED`-check-then-`box-impl` sequence kotlinc's own compiled `invokeSuspend`
+         * already uses for a suspend function whose declared return is a direct, non-nullable
+         * `kotlin.Result<T>` -- see [RuntimeBackingKind.SUSPEND_FORWARD]'s own KDoc and
+         * [ResultDirectBridgeRuntimeBacking.emitSuspendCheckedBoxReturn]. Always false for every
+         * non-suspend [Forwarder] -- an ordinary function's own return-position bridge is
+         * [ResultDirectBridge]'s job instead, which needs a genuinely different method (a real descriptor
+         * divergence at the return position, never present here since a suspend function's real ABI return
+         * is already bare `Object` on both [descriptor] and [hostDescriptor]).
+         */
+        val resultBridgeReturn: Boolean = false,
+        /**
+         * 0-based indices into this forwarder's OWN [descriptor]'s parameter list (never a receiver) that
+         * each need `INVOKEVIRTUAL kotlin/Result.unbox-impl` before the real call -- the suspend-forwarder
+         * sibling of [ResultDirectBridge.paramBridgedIndices], computed the identical way (from the
+         * pre-erasure `Scala3DefDef.resultBridgeParamIndices`) but offset by this def's own leading
+         * context-parameter/receiver clause, since [descriptor]'s own parameter list includes those. Always
+         * empty for every non-suspend [Forwarder].
+         */
+        val resultBridgeParamIndices: Set<Int> = emptySet(),
     ) {
         init {
-            require((hostDescriptor == descriptor) == (varargElementInternalName == null)) {
-                "Forwarder $name: hostDescriptor/descriptor divergence and varargElementInternalName must be " +
-                    "set together; got descriptor=$descriptor hostDescriptor=$hostDescriptor " +
-                    "element=$varargElementInternalName"
+            val resultBridged = resultBridgeReturn || resultBridgeParamIndices.isNotEmpty()
+            require(hostDescriptor == descriptor || varargElementInternalName != null || resultBridged) {
+                "Forwarder $name: hostDescriptor/descriptor divergence must be explained by a vararg or a " +
+                    "suspend result-bridge marker; got descriptor=$descriptor hostDescriptor=$hostDescriptor " +
+                    "element=$varargElementInternalName resultBridgeReturn=$resultBridgeReturn " +
+                    "resultBridgeParamIndices=$resultBridgeParamIndices"
             }
         }
     }
@@ -479,6 +502,13 @@ data class RuntimeBackingSpec(
         /** The optional `forwarder` sidecar token introducing the `hostDescriptor`/`varargElementInternalName`
          *  pair — see [Forwarder.hostDescriptor]. */
         private const val FORWARDER_VARARG = "vararg"
+
+        /** The optional, always-LAST `forwarder`/`suspendforwarder` sidecar token introducing the
+         *  `resultBridgeReturn`/`resultBridgeParamIndices` pair — see [Forwarder.resultBridgeReturn]. Only
+         *  ever emitted for a [RuntimeBackingSpec.suspendForwarders] entry in practice (an ordinary
+         *  forwarder never sets either field), but shared by [forwarderLine]/[parseForwarder] the same way
+         *  every other optional suffix is. */
+        private const val FORWARDER_RESULT_BRIDGE = "resultbridge"
         private const val RECEIVER_NONE = "none"
         private const val RECEIVER_ALOAD_THIS = "this"
         private const val RECEIVER_GETSTATIC_INSTANCE = "instance"
@@ -1068,10 +1098,23 @@ data class RuntimeBackingSpec(
                     val descriptors = assumeNotNull(
                         runCatching { VarargOverloadDisambiguation.descriptorsOf(def) }.getOrAbort(),
                     )
+                    // A suspend forwarder's own direct-position kotlin.Result PARAMETER needs the identical
+                    // unbox-before-call step ResultDirectBridge builds for an ordinary function -- kotlinc
+                    // erases a direct Result position to bare Object identically whether the function
+                    // suspends or not. Offset by this def's own leading context-parameter/receiver clause
+                    // count: def.resultBridgeParamIndices are 0-based into def.params alone, never the full
+                    // descriptor's own parameter list (descriptorsOf prepends contextParams/receiverParam as
+                    // "leading" before "own"). The RETURN position never diverges for a suspend forwarder --
+                    // descriptorsOf already hardcodes it to Object on both facade and host (see its own
+                    // KDoc) -- the box-impl step there is a pure body concern (ModuleFacadeRuntimeBacking),
+                    // never a descriptor one.
+                    val leadingCount = def.contextParams.size + (if (def.receiverParam != null) 1 else 0)
+                    val bridgedParamIndices = def.resultBridgeParamIndices.map { it + leadingCount }.toSet()
+                    val hostDescriptor = ResultDirectBridgeRuntimeBacking.substituteObjectAt(descriptors.host, bridgedParamIndices)
                     Forwarder(
                         name = varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name,
                         descriptor = descriptors.facade,
-                        hostDescriptor = descriptors.host,
+                        hostDescriptor = hostDescriptor,
                         varargElementInternalName = descriptors.varargElementInternalName,
                         hostInternalName = host,
                         hostIsStatic = def.jvmOwnerIsStatic,
@@ -1079,6 +1122,8 @@ data class RuntimeBackingSpec(
                         companionOuterInternalName = companionOuterInternalName,
                         companionFieldName = companionFieldNameFor(host),
                         hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+                        resultBridgeReturn = def.resultBridgeReturn,
+                        resultBridgeParamIndices = bridgedParamIndices,
                     )
                 }
             }
@@ -1517,8 +1562,28 @@ data class RuntimeBackingSpec(
             } else {
                 ""
             }
+            // An optional, always-LAST " resultbridge <hostDescriptor> <0|1> <paramIndices>" token -- a
+            // suspend forwarder's own resultBridgeReturn/resultBridgeParamIndices PLUS its own real
+            // (possibly Object-substituted) hostDescriptor, absent for every ordinary forwarder (neither
+            // field ever set there) so every existing sidecar parses unchanged. The vararg suffix above
+            // already carries its own hostDescriptor for a vararg divergence; this one is needed for a
+            // resultBridge-only divergence (no vararg at all), and also covers the return-only case (where
+            // hostDescriptor happens to equal descriptor already -- rendered anyway, so parsing never has to
+            // guess). paramIndices is comma-joined (ascending) with `-` as the empty-set sentinel, the same
+            // convention `resultdirectbridge`'s own paramBridgedIndices already uses below.
+            val resultBridgeSuffix = if (forwarder.resultBridgeReturn || forwarder.resultBridgeParamIndices.isNotEmpty()) {
+                val paramIndicesText = if (forwarder.resultBridgeParamIndices.isEmpty()) {
+                    "-"
+                } else {
+                    forwarder.resultBridgeParamIndices.sorted().joinToString(",")
+                }
+                " $FORWARDER_RESULT_BRIDGE ${forwarder.hostDescriptor} ${if (forwarder.resultBridgeReturn) 1 else 0} $paramIndicesText"
+            } else {
+                ""
+            }
             return "$directive $name $hostName $descriptor $hostInternalName " +
-                (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + mangledSuffix
+                (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + mangledSuffix +
+                resultBridgeSuffix
         }
 
         /** Renders [spec] as the deterministic `.kettle-backing` sidecar text, ending in a newline. */
@@ -1661,11 +1726,23 @@ data class RuntimeBackingSpec(
          *  byte-identical; [originalLine] is only for error messages. */
         private fun parseForwarder(originalLine: String, body: String): Forwarder {
             val rawParts = body.split(" ")
-            // Strip an optional trailing " mangled" token first, then an optional trailing
-            // " vararg <hostDescriptor> <element>" triple, so an existing 5-or-8-part line still
-            // parses identically.
-            val mangled = rawParts.lastOrNull() == FORWARDER_MANGLED
-            val afterMangled = if (mangled) rawParts.dropLast(1) else rawParts
+            // Strip an optional trailing " resultbridge <hostDescriptor> <0|1> <paramIndices>" 4-tuple
+            // FIRST (the outermost/rightmost suffix render emits), then an optional trailing " mangled"
+            // token, then an optional trailing " vararg <hostDescriptor> <element>" triple, so an existing
+            // 5-or-8-part line still parses identically.
+            val hasResultBridge = rawParts.size >= 4 && rawParts[rawParts.size - 4] == FORWARDER_RESULT_BRIDGE
+            val resultBridgeHostDescriptor = if (hasResultBridge) rawParts[rawParts.size - 3] else null
+            val resultBridgeReturn = hasResultBridge && rawParts[rawParts.size - 2] == "1"
+            val resultBridgeParamIndices = if (hasResultBridge) {
+                rawParts[rawParts.size - 1].let { text ->
+                    if (text == "-") emptySet() else text.split(",").map { it.toInt() }.toSet()
+                }
+            } else {
+                emptySet()
+            }
+            val afterResultBridge = if (hasResultBridge) rawParts.dropLast(4) else rawParts
+            val mangled = afterResultBridge.lastOrNull() == FORWARDER_MANGLED
+            val afterMangled = if (mangled) afterResultBridge.dropLast(1) else afterResultBridge
             val hasVararg = afterMangled.size >= 3 &&
                 afterMangled[afterMangled.size - 3] == FORWARDER_VARARG
             val parts = if (hasVararg) afterMangled.dropLast(3) else afterMangled
@@ -1695,8 +1772,10 @@ data class RuntimeBackingSpec(
                 companionOuterInternalName = companionOuter,
                 companionFieldName = companionField,
                 hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
-                hostDescriptor = varargHostDescriptor ?: parts[2],
+                hostDescriptor = resultBridgeHostDescriptor ?: varargHostDescriptor ?: parts[2],
                 varargElementInternalName = varargElement,
+                resultBridgeReturn = resultBridgeReturn,
+                resultBridgeParamIndices = resultBridgeParamIndices,
             )
         }
 
