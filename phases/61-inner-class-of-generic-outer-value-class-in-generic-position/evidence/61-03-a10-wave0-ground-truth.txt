@@ -1,0 +1,150 @@
+61-03 Wave 0 ground truth: generic-interface-override boxing (A10), parameter-position and
+nullable-interaction sub-shapes, plus the cross-jar override-detection feasibility check.
+
+Date: 2026-09-29
+HEAD sha (before this evidence file's own commit): 76525a8876686061d4f8a6eddef6c84c282928ab
+
+=== 1. Real javap evidence (kettle.sample.IntComparator, kettle.sample.GComparator<Int>) ===
+
+Source:
+  interface GComparator<T> { fun cmp(a: T, b: T): Int }
+  class IntComparator : GComparator<Int> {
+      override fun cmp(a: Int, b: Int): Int = a - b
+  }
+
+Measured via `javap -p -s -c` against the real kotlinc-2.4.0-compiled `.class` file (captured verbatim
+from GenericOverrideBoxingGroundTruthTest's own <system-out>):
+
+  public final class kettle.sample.IntComparator implements kettle.sample.GComparator<java.lang.Integer> {
+    public int cmp(int, int);
+      descriptor: (II)I
+      Code:
+         0: iload_1
+         1: iload_2
+         2: isub
+         3: ireturn
+
+    public int cmp(java.lang.Object, java.lang.Object);
+      descriptor: (Ljava/lang/Object;Ljava/lang/Object;)I
+      Code:
+         0: aload_0
+         1: aload_1
+         2: checkcast     #21                 // class java/lang/Number
+         5: invokevirtual #25                 // Method java/lang/Number.intValue:()I
+         8: aload_2
+         9: checkcast     #21                 // class java/lang/Number
+        12: invokevirtual #25                 // Method java/lang/Number.intValue:()I
+        15: invokevirtual #27                 // Method cmp:(II)I
+        18: ireturn
+  }
+
+Finding: the specialized (most-derived) override KEEPS its raw primitive descriptor `(II)I` -- unlike
+the already-known return-position case (`AppliedIntRepo.of()`, where NEITHER the specialized nor the
+bridge method is raw-primitive-shaped). The synthetic Object-erased bridge does the unboxing itself
+(`checkcast` to `java.lang.Number`, then `Number.intValue()`) before delegating to the primitive-taking
+specialized method via `invokevirtual`. Real kotlinc never needs the specialized PARAMETER-position
+override to be boxed, because the bridge -- not the specialized method -- absorbs the conversion.
+
+=== 2. Real javap evidence (kettle.sample.IntBox, kettle.sample.GBox<Int>) ===
+
+Source:
+  interface GBox<T> { fun getOrNull(): T? }
+  class IntBox(private val n: Int?) : GBox<Int> {
+      override fun getOrNull(): Int? = n
+  }
+
+Measured via `javap -p -s -c` against the real kotlinc-2.4.0-compiled `.class` file:
+
+  public final class kettle.sample.IntBox implements kettle.sample.GBox<java.lang.Integer> {
+    public java.lang.Integer getOrNull();
+      descriptor: ()Ljava/lang/Integer;
+      Code:
+         0: aload_0
+         1: getfield      #17                 // Field n:Ljava/lang/Integer;
+         4: areturn
+
+    public java.lang.Object getOrNull();
+      descriptor: ()Ljava/lang/Object;
+      Code:
+         0: aload_0
+         1: invokevirtual #24                 // Method getOrNull:()Ljava/lang/Integer;
+         4: areturn
+  }
+
+Finding: the specialized override is ALREADY `Integer`-boxed. This position is BOTH an override of
+`GBox<T>.getOrNull()`'s bare `T` AND nullable (`Int?`) at the Kotlin source level -- and the measured
+descriptor is driven entirely by the nullable return type. `Scala3TypeMapping.kt`'s EXISTING
+`NULLABLE_PRIMITIVE_BOXES` trigger (nullable `Int` boxes to `Integer` regardless of override status)
+already produces this exact descriptor with zero override-awareness needed.
+
+=== 3. Cross-jar detection feasibility (Open Question 4) ===
+
+Answered from direct code reading (no probe needed -- the reading is unambiguous):
+
+  - `MetadataModuleExtractor.kt` (companion `extractFrom`, ~L251-253):
+    `val index = ClasspathIndex.of(listOf(target) + classpath)` -- ONE unified `ClasspathIndex` is built
+    up front spanning the extraction TARGET plus its full TRANSITIVE `classpath` (every resolve-only
+    dependency jar), not scoped to the target module alone.
+  - `ClasspathIndex.kt`'s `resolve(internalName)` / `kmClassOf(internalName)` (~L71-78): both look up
+    purely by JVM internal name in the single unified `entries` map built by `ClasspathIndex.of` (~L120-133,
+    "first root wins on a duplicate internal name -- classpath first-match semantics"). Neither function
+    carries any concept of "which jar/module" a name lives in -- resolution is uniform across every
+    indexed root.
+  - `MetadataClassExtractor.kt`'s existing `isOuterGeneric` check (~L184-185) already calls
+    `index.kmClassOf(ownerInternalName)` through this exact same unified index -- the SAME machinery Open
+    Question 4's "strategy 2" proposes reusing for override-supertype resolution.
+  - Already exercised for a GENUINELY cross-jar shape in production test code: `Http4kConsumerProofTest.kt`
+    builds its own `ClasspathIndex`-backed extraction with `target = http4k-core-6.58.0.0.jar` and
+    `classpath = [kotlin-stdlib-2.4.0.jar, org.jetbrains:annotations.jar]` (two DIFFERENT jars from the
+    target) -- and that test's own class KDoc records that `org.http4k.lens.*` supertype/bound resolution
+    across that exact jar boundary already succeeds via this same index.
+
+Finding: `index.kmClassOf`/`index.resolve` ALREADY resolve a `KmClass` for a supertype declared in a
+DIFFERENT module/jar than the one being extracted, PROVIDED that jar is part of the `classpath` list
+passed to `ClasspathIndex.of` -- which it always is for a real consumer extraction (the full resolved
+dependency classpath, not just the target jar). No new resolution capability is needed on the metadata
+front end for full override detection; the only new work is the signature-matching logic itself (matching
+an implementing class's own declared member, by name+arity, against the resolved supertype's own declared
+member).
+
+=== DECISION lines ===
+
+DECISION parameter-position: needs a distinct rule, because real kotlinc's specialized PARAMETER-position
+override keeps the raw primitive descriptor `(II)I` -- the OPPOSITE of the return-position case. The
+synthetic Object-erased bridge absorbs the box/unbox conversion itself (`checkcast` + `Number.intValue()`),
+never the specialized method Kettle's runtime-backing forwarders actually target. The new override-boxing
+trigger must be scoped to RETURN positions only; extending it to parameter positions would incorrectly box
+a descriptor real kotlinc never boxes, breaking the specialized method's real, measured signature.
+
+DECISION nullable-interaction: the two triggers compose without conflict. For a position that is BOTH an
+override of a bare supertype type-parameter AND nullable (`IntBox.getOrNull(): Int?`), the EXISTING
+`NULLABLE_PRIMITIVE_BOXES` trigger alone already produces the correct, real, measured `Integer` descriptor
+-- no ordering or precedence rule between the two triggers is needed for this shape, since the new
+override-only trigger's own scope (per the parameter-position decision above, RETURN positions of a
+NON-nullable primitive-backed override) never overlaps with a position `NULLABLE_PRIMITIVE_BOXES` already
+handles. If both triggers were ever asked about the SAME non-nullable override return position, they would
+agree (both prescribe the same boxed `java.lang.*` wrapper), so no conflict-resolution logic is required.
+
+DECISION detection-scope: full override detection (research's own default recommendation) -- confirmed
+feasible on the metadata front end WITHOUT new resolution capability, per the cross-jar feasibility finding
+above (`ClasspathIndex` already spans the full transitive classpath, already resolves cross-jar `KmClass`
+values, already proven on a genuinely cross-jar real-world fixture). The IR front end's own path
+(`IrSimpleFunction.overriddenSymbols`) was already confirmed a standard, already-available Kotlin compiler
+IR API by 61-RESEARCH.md. The only genuinely NEW work on either front end is the signature-matching pass
+(matching an implementing member's declared position against the resolved supertype's own declared member,
+by name+arity, to find a bare type-parameter reference) -- not classpath/jar resolution, which the metadata
+front end already has.
+
+DECISION boxing-mechanism: pickle the boxed type directly at the override position, extending
+`NULLABLE_PRIMITIVE_BOXES`'s own established pattern -- but SCOPED, per the parameter-position decision
+above, to RETURN positions of a non-nullable override binding to one of the 8 primitive-backed builtins
+only. Parameter positions need NO new trigger at all (real kotlinc's own bridge already handles the
+conversion); a nullable override return position needs no NEW trigger either (the existing
+`NULLABLE_PRIMITIVE_BOXES` trigger alone already covers it). This narrows 61-RESEARCH.md's own size
+estimate for 61-05's implementation: the new trigger's real surface is smaller than "every position" --
+exactly one sub-shape (non-nullable, primitive-backed, RETURN-position override of a bare supertype type
+parameter) needs new mapper logic at all.
+
+DECISION cross-jar-resolution-mechanism: reuse `ClasspathIndex.kmClassOf`/`resolve` unchanged for the
+metadata front end's own override-supertype lookup -- no new extraction-layer classpath-resolution
+capability is needed; only a new signature-matching function consuming the already-resolved `KmClass`.
