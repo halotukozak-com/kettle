@@ -1,0 +1,214 @@
+61-07 Frozen boundary proof (regenerated at gate time — supersedes this file's own earlier, pre-crash
+draft, which was computed at HEAD 966ab161, one foreign commit short of the HEAD this gate actually
+tested)
+Date: 2026-09-29
+Gate HEAD (the commit both blanket-gate.sh legs actually checked out and tested): a460f0a6d972ca569fe0b9af4d33a8c6c5089262
+
+BASE = first 61-0N commit's own parent = 517c3cac10c8230c786476c53a6c4392c5e9e0c0^
+BASE sha = 5ef77f4037297f0f079d954dcc9f9aad8d755dc4
+BASE confirmed NOT a 61-0N commit:
+
+  $ git show --stat 5ef77f4037297f0f079d954dcc9f9aad8d755dc4 | head -5
+  commit 5ef77f4037297f0f079d954dcc9f9aad8d755dc4
+  Author: Bartłomiej Kozak <bartlomiejkozak@proton.me>
+  Date:   Tue Sep 29 10:40:04 2026 +0200
+
+      docs(61): create phase 61 plan — INNER-02 promoted-type-parameter fix, VALCLASS-06
+      re-verification, A10 generic-bridge boxing fix (7 plans, 5 waves)
+
+  (a planning-doc-only commit, the phase's own kickoff plan-writing commit — correctly excluded
+  as the boundary marker, not counted as one of the phase's 17 execution commits)
+
+=== git log --oneline BASE..GATE_HEAD ===
+
+  a460f0a6 fix(ci): restore JDK 21 after scala-cli-setup, stop TestKit daemon leaking temp-dir locks    [FOREIGN — CI fix, unrelated to any phase]
+  b8c91389 feat(62-04): add a located per-member diagnostic for a value-class member ...                [FOREIGN — Phase 62]
+  966ab161 docs(62-03): complete value-class extraction plan                                            [FOREIGN — Phase 62]
+  8e4345ef feat(62-03): extract a genuine ABI-aware declaration for a value class ...                   [FOREIGN — Phase 62]
+  4fe8f0d5 docs(61-06): complete A10 extended coverage plan                                              [61-06]
+  a680b0f2 test(61-06): extend generic-bridge boxing coverage -- parameter position, ...                [61-06]
+  a3121122 docs(64): coroutines ground-truth spike ...                                                   [FOREIGN — Phase 64, planning-only]
+  a0fe44ba docs(62-02): complete nested-direct-position value-class fix plan                             [FOREIGN — Phase 62, planning-only]
+  5ed2b813 docs(64): gather phase context for coroutines ground-truth spike                              [FOREIGN — Phase 64, planning-only]
+  a9fb7eec feat(62-02): erase a nested value class at a direct position to its root underlying           [FOREIGN — Phase 62]
+  8bf6733d test(61-06): prove parameter-position and nullable-interaction override boxing ...            [61-06]
+  c9cdaa8a test(62-02): pin today's refusal of a nested value class at a direct position                 [FOREIGN — Phase 62]
+  f21f33bb docs(61-05): complete generic-interface-override boxing (A10) fix plan                        [61-05]
+  831153c7 fix(61-05): box a primitive return/parameter that overrides a generic ...                     [61-05]
+  74baad69 feat(61-05): detect the override-boxing signal on the metadata front-end                      [61-05]
+  52b22286 feat(61-05): model the override-boxing signal and detect it on the IR front-end               [61-05]
+  5613f00e docs(62-01): complete wave-0 ground-truth plan ...                                            [FOREIGN — Phase 62, planning-only]
+  3dac2a2b test(62-01): measure value-class member-dispatch and constructor-visibility ...                [FOREIGN — Phase 62]
+  e1e538c4 docs(61-04): complete inner-class-of-generic-outer promotion plan                              [61-04]
+  88fcfa66 fix(61-04): inner class of a generic outer is constructible on both front-ends ...             [61-04]
+  e6a607c0 docs(62): create phase plan                                                                   [FOREIGN — Phase 62, planning-only]
+  e178bb15 fix(61-04): promote outer type parameters into the inner class's own typeParameters           [61-04]
+  8341c72d docs(61-01): complete IR-plugin-path applied-parent + re-verify plan                           [61-01]
+  d2e310b0 test(61-01): re-verify VALCLASS-06 compile-time halves on both legs                            [61-01]
+  0791fc97 docs(61-02): complete INNER-02 wave-0 ground-truth plan, note second index race                [61-02]
+  f1713775 docs(61-03): close A10 ground-truth spike plan with SUMMARY                                    [61-03]
+  9cc2d4fc docs(62): write validation strategy ...                                                        [FOREIGN — Phase 62, planning-only]
+  ef921842 test(61-03): measure generic-interface-override boxing ground truth ...                        [61-03 + 61-02 bundled, disclosed race]
+  76525a88 test(61-03): measure real javap ground truth for parameter-position ...                        [61-03]
+  9d72324f docs(62): research value-class deep-cut ...                                                    [FOREIGN — Phase 62, planning-only]
+  517c3cac test(61-01): add IR-plugin-path applied-parent fixture                                         [61-01]
+
+31 total commits in range. 17 are Phase 61's own (tagged 61-0N in subject; ef921842 is the disclosed
+shared commit covering both 61-02's and 61-03's own files, per both plans' own SUMMARYs). 14 are
+foreign: 8 are Phase 62/64 planning-doc-only commits (9d72324f, 9cc2d4fc, e6a607c0, 5613f00e, a0fe44ba,
+5ed2b813, a3121122, 966ab161), 5 are Phase 62 SOURCE commits (3dac2a2b [62-01], c9cdaa8a + a9fb7eec
+[62-02], 8e4345ef [62-03], b8c91389 [62-04]) that land concurrently in this same shared working tree,
+and 1 is an entirely unrelated CI-workflow fix (a460f0a6) — per this plan's own standing instruction to
+disclose (not attribute to Phase 61) any Phase-62 or other-phase commit observed mid-gate, and to
+disclose (not conflate) the CI fix commit explicitly named in this plan's own prompt.
+
+=== git diff --stat BASE..GATE_HEAD -- ':!.planning' (raw, includes foreign commits) ===
+
+ .github/workflows/ci.yml                                                    |   2 +
+ kettle-compiler-plugin/build.gradle.kts                                     |   4 +
+ .../dev/kettle/plugin/ir/IrModuleExtractor.kt                               |  67 ++++-
+ .../kettle/plugin/AppliedParentAcceptanceTest.kt                            |  87 ++++++
+ .../plugin/GenericOverrideBoxingAcceptanceTest.kt                           | 108 ++++++++
+ .../plugin/GenericOverrideBoxingGroundTruthTest.kt                          | 133 +++++++++
+ .../kettle/plugin/InnerClassDifferentialTest.kt                             |  53 +++-
+ .../dev/kettle/plugin/InnerClassIrProbeTest.kt                              | 124 ++++++++-
+ .../plugin/OverrideBoxingIrExtractionTest.kt                                |  67 +++++
+ .../dev/kettle/plugin/ValueClassAcceptanceTest.kt                           | 126 ++++++++-
+ .../dev/kettle/plugin/ValueClassIrProbeTest.kt                              | 300 ++++++++++++++++++++-
+ .../kettle/gradle/ConsumerTransformCachingTest.kt                           |   4 +-
+ .../dev/kettle/mapper/KotlinToScala3Mapper.kt                               |  70 ++++-
+ .../kotlin/dev/kettle/mapper/Scala3TypeMapping.kt                           |  42 ++-
+ .../dev/kettle/mapper/InnerClassMappingTest.kt                              | 107 +++++++-
+ .../dev/kettle/mapper/Scala3TypeMappingTest.kt                              |  23 +-
+ .../dev/kettle/mapper/ValueClassMappingTest.kt                              |  70 +++++
+ .../dev/kettle/metadata/MetadataClassExtractor.kt                           |  92 ++++++-
+ .../kotlin/dev/kettle/metadata/CoreFixtureJars.kt                           |  10 +
+ .../OverrideBoxingMetadataExtractionTest.kt                                 |  98 +++++++
+ .../metadata/ValueClassMetadataExtractionTest.kt                            |  47 ++++
+ .../dev/kettle/model/intermediate/KotlinDecls.kt                            |  19 ++
+ .../model/intermediate/UnsupportedFeature.kt                                |   7 +
+ .../kettle/model/intermediate/KotlinDeclsTest.kt                            |  31 +++
+ .../kotlin/kettle/reach/InnerAndValue.kt                                    |  41 ++-
+ .../consumer/InnerClassConsumerProofTest.kt                                 |  58 ++--
+ .../consumer/ValueClassConsumerProofTest.kt                                 | 146 ++++++++--
+ 27 files changed, 1800 insertions(+), 136 deletions(-)
+
+(Compared to this file's own earlier, pre-crash draft at HEAD 966ab161: two NEW files appear because the
+gate's own tested HEAD, a460f0a6, is later — `.github/workflows/ci.yml` (+2) and
+`ConsumerTransformCachingTest.kt` (+4/-1), both entirely from the single foreign CI-fix commit a460f0a6,
+plus `UnsupportedFeature.kt` (+7), entirely from the foreign Phase 62-04 commit b8c91389. All three are
+disaggregated and attributed below.)
+
+=== Attribution: which files does this raw diff cover, and who touched what ===
+
+This raw range diff conflates Phase 61's own edits with OTHER phases' CONCURRENT edits to files both
+happen to touch. Verified per-commit via `git show --stat` on each of the 17 Phase-61 commits and every
+foreign source commit — this is the correct, disaggregated attribution, not an assertion:
+
+Phase 61's OWN real file footprint (from its 17 commits' own `git show --stat`):
+  Production (5 files, all anticipated by 61-04/61-05's own SUMMARYs):
+    - kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt          (61-04, e178bb15: +70/-15 of this file's own share)
+    - kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt             (61-05, 831153c7: +11/-4 of this file's own share)
+    - kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt (61-05, 52b22286: +33/-1 of this file's own share)
+    - kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataClassExtractor.kt (61-05, 74baad69: +57 of this file's own share)
+    - kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt        (61-05, 52b22286: +7 of this file's own share)
+  Test/fixture (61-01/61-02/61-03/61-04/61-05/61-06's own new or extended files):
+    - AppliedParentAcceptanceTest.kt (new, 61-01)
+    - GenericOverrideBoxingGroundTruthTest.kt (new, 61-03)
+    - GenericOverrideBoxingAcceptanceTest.kt (new, 61-06)
+    - InnerClassIrProbeTest.kt (extended, 61-02/61-04)
+    - InnerClassDifferentialTest.kt (extended, 61-04)
+    - InnerClassMappingTest.kt (extended, 61-04)
+    - InnerClassConsumerProofTest.kt (extended, 61-04)
+    - OverrideBoxingIrExtractionTest.kt (new, 61-05)
+    - OverrideBoxingMetadataExtractionTest.kt (new, 61-05)
+    - CoreFixtureJars.kt (extended, 61-05)
+    - InnerAndValue.kt (extended, 61-04/61-06)
+    - ValueClassConsumerProofTest.kt (extended, 61-01/61-05/61-06)
+
+Foreign OWN file footprint (disclosed here, NOT attributed to Phase 61):
+    - .github/workflows/ci.yml                                        (a460f0a6, +2 — unrelated CI fix)
+    - kettle-gradle-plugin/.../ConsumerTransformCachingTest.kt         (a460f0a6, +4/-1 — the same commit's
+      own `--no-daemon`-placement bug that caused this gate's own one classified failure, see
+      `evidence/61-07-blanket-gate.txt`)
+    - kettle-compiler-plugin/build.gradle.kts                         (62-01, 3dac2a2b: +4, direct kotlin-metadata-jvm test dep)
+    - kettle-compiler-plugin/.../ir/IrModuleExtractor.kt               (62-03, 8e4345ef: +34/-8 of this file's own share -- value-class ABI extraction, disjoint code region from 61-05's override-boxing check)
+    - kettle-compiler-plugin/.../plugin/ValueClassAcceptanceTest.kt    (62-02 a9fb7eec +89, 62-03 8e4345ef +41/-4)
+    - kettle-compiler-plugin/.../plugin/ValueClassIrProbeTest.kt       (62-01 3dac2a2b +257, 62-03 8e4345ef +43/-3)
+    - kettle-mapper/.../Scala3TypeMapping.kt                           (62-02, a9fb7eec: +31/-27 of this file's own share -- nested-value-class-at-direct-position erasure, disjoint from 61-05's override-boxing trigger)
+    - kettle-mapper/.../Scala3TypeMappingTest.kt                       (62-02, a9fb7eec +23/-0)
+    - kettle-mapper/.../ValueClassMappingTest.kt                       (62-02 c9cdaa8a +45, a9fb7eec +61/-23)
+    - kettle-metadata-frontend/.../MetadataClassExtractor.kt           (62-03, 8e4345ef: +35/-8 of this file's own share -- same disjoint value-class-ABI concern)
+    - kettle-metadata-frontend/.../ValueClassMetadataExtractionTest.kt (62-03, 8e4345ef +47, new file)
+    - kettle-model/.../KotlinDecls.kt                                  (62-03, 8e4345ef: +12 of this file's own share)
+    - kettle-model/.../UnsupportedFeature.kt                           (62-04, b8c91389: +7, new VALCLASS-07/VALUE_CLASS_MEMBER_BRIDGE diagnostic ID)
+    - kettle-model/.../KotlinDeclsTest.kt                              (62-03, 8e4345ef +31, new file)
+
+Reconciliation: the raw combined diff's totals for `IrModuleExtractor.kt` (67), `Scala3TypeMapping.kt`
+(42), `MetadataClassExtractor.kt` (92), and `KotlinDecls.kt` (19) each equal (within rounding of git's
+own diff-stat line-count heuristic) the SUM of Phase 61's own share plus the foreign share(s) on that
+same file, confirming no third, unaccounted-for source is present. No file in the raw diff is touched by
+anyone other than a Phase-61 commit or one of the named foreign commits.
+
+=== git diff --stat BASE..GATE_HEAD -- '*/src/test/resources' '*golden*' ':!.planning' ===
+
+(empty)
+
+Zero real test-resource/golden-byte movement across the WHOLE range (including every foreign commit).
+The only '*golden*' matches without the .planning exclusion are two of THIS phase's own evidence files
+(`61-04-golden-movement.txt`, `61-05-golden-movement.txt`) -- planning documents recording a
+"GOLDEN-MOVEMENT: none" finding, not actual golden test-resource bytes:
+
+  $ git diff --stat BASE..GATE_HEAD -- '*golden*'
+   .../evidence/61-04-golden-movement.txt | 52 +++++++++++++++
+   .../evidence/61-05-golden-movement.txt | 73 ++++++++++++++++++++++
+   2 files changed, 125 insertions(+)
+
+This gate's own real run independently confirms zero golden-byte movement: `Scala3TreePicklerTest` 65/65
+green, zero failures, both legs (`evidence/61-07-blanket-gate.txt`'s per-class table).
+
+=== git diff --stat BASE..GATE_HEAD -- kettle-tasty-emitter/src/main kettle-consumer/src/main ===
+
+(empty)
+
+Confirms research's own finding, re-verified at closing time: neither INNER-02 (mapper-only,
+promoted-type-parameter rewrite) nor VALCLASS-06/A10 (mapper-only, override-boxing trigger reusing the
+existing NULLABLE_PRIMITIVE_BOXES table) touches the pickler (`kettle-tasty-emitter`) or the
+runtime-backing/consumer-emission layer (`kettle-consumer`). Zero lines changed in either module's
+`src/main` across the whole BASE..GATE_HEAD range, by Phase 61, any foreign Phase 62/64 commit, or the
+CI fix.
+
+=== Main-tree HEAD drift during the gate's own run window ===
+
+The gate's own two ephemeral worktrees each checked out a DETACHED copy of `a460f0a6` via `git worktree
+add --detach`, isolated from the main tree for the whole ~76-minute run. The MAIN tree's own HEAD,
+however, moved further during that same window (a different, concurrently-executing agent session,
+Phase 62 plans 62-04/62-05, continuing to commit):
+
+  $ git log --oneline -5   (main tree, AFTER the gate finished)
+  2c1c9692 docs(62-04): disclose two real regressions found and fixed post-commit
+  3858994b fix(62-04): guard against a generic value class and erase a table-stakes receiver
+  84b92450 docs(62-05): complete value-class construction plan
+  8c11ac71 feat(62-05): synthesize a companion construction path for a derived value class
+  a7498f12 docs(62-04): complete value-class mapper derivation plan
+
+None of these four commits (`2c1c9692`, `3858994b`, `84b92450`, `8c11ac71`, `a7498f12`) are tagged
+`61-0N`; all touch only Phase 62's own files (confirmed by their own commit subjects: 62-04/62-05 value-
+class mapper-derivation and construction work). They landed AFTER the gate's own `a460f0a6` snapshot was
+already frozen in both ephemeral worktrees and therefore played no part in what was actually tested.
+Disclosed here per this plan's own standing instruction to disclose, not conflate, any Phase-62 commit
+observed landing mid-gate-run.
+
+=== Conclusion ===
+
+FROZEN-BOUNDARY: Phase 61's own real production footprint is exactly 5 files (KotlinToScala3Mapper.kt,
+Scala3TypeMapping.kt, IrModuleExtractor.kt, MetadataClassExtractor.kt, KotlinDecls.kt), all in the
+mapper/model/front-end layer, matching 61-CONTEXT.md's/research's own sizing (mapper-only for INNER-02;
+mapper+both-front-ends for the A10 override-boxing signal, per 61-03's own DECISION detection-scope
+line). Zero pickler (kettle-tasty-emitter) or runtime-backing (kettle-consumer) change. Zero
+test-resource/golden-byte movement anywhere in the range, independently re-confirmed by this gate's own
+real run. Five foreign Phase-62 source commits and one unrelated CI-fix commit landed concurrently in
+this same shared working tree during the phase's own execution window and this gate's own run window
+(disclosed above, not attributed to Phase 61, not a regression of anything Phase 61 built) — the CI-fix
+commit's own bug is the sole classified failure this gate found, fully attributed by source diff in
+`evidence/61-07-blanket-gate.txt`.
