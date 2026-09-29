@@ -51,6 +51,10 @@ dependencies {
     // Phase 20: the differential test needs the real metadata front-end alongside the shipped IR-plugin
     // oracle. This module has no purity guard of its own to violate.
     testImplementation(project(":kettle-metadata-frontend"))
+    // 62-01: kettle-metadata-frontend's own kotlin-metadata-jvm dep is `implementation`-scoped and does not
+    // leak transitively; a direct test dep is needed to read KmConstructor.visibility for the ground-truth
+    // probe -- the same dep kettle-testkit already declares for the identical reason.
+    testImplementation(libs.kotlin.metadata.jvm)
     // 51-04: SuspendAbiConstructionAcceptanceTest drives a derived suspend facade through kettle-runtime's own
     // real FutureContinuation.callSuspend adapter -- the first kettle-compiler-plugin test needing
     // kettle-runtime on a CONSUMER's classpath (never on the derived facade's own compile classpath).

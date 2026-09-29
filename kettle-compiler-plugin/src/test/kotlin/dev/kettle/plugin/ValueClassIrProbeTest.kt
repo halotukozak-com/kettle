@@ -1,11 +1,17 @@
 package dev.kettle.plugin
 
+import dev.kettle.metadata.MetadataReader
 import dev.kettle.model.intermediate.KFunctionDecl
 import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.plugin.support.KettleCompilation
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ScalaOracle
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
+import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -21,6 +27,9 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.jar.JarFile
 import kotlin.io.path.name
+import kotlin.metadata.isSecondary
+import kotlin.metadata.jvm.KotlinClassMetadata
+import kotlin.metadata.visibility
 
 /**
  * **MEASUREMENT ONLY.** This file carries NO requirement ID — VALCLASS-01/02 are ticked only by 17-04. It
@@ -134,6 +143,14 @@ class ValueClassIrProbeTest {
                 }",
             )
 
+    @OptIn(UnsafeDuringIrConstructionAPI::class)
+    private fun IrModuleFragment.findClass(simpleName: String): IrClass = files
+        .asSequence()
+        .flatMap { it.declarations.asSequence() }
+        .filterIsInstance<IrClass>()
+        .firstOrNull { it.name.asString() == simpleName }
+        ?: error("no class named $simpleName in module")
+
     private companion object {
         val kotlinStdlibJar: Path by lazy {
             Paths.get(
@@ -195,6 +212,31 @@ class ValueClassIrProbeTest {
             fun wideU(a: ULong): ULong = a
             fun byteU(a: UByte): UByte = a
             fun shortU(a: UShort): UShort = a
+            """
+
+        /** Fact 1's exact shape: a real declared interface override (compareTo) alongside an ordinary member (plus) with no dispatchable twin. */
+        //language=kotlin
+        const val DISPATCH_VC_FIXTURE = """
+            package kettle.sample
+
+            @JvmInline value class Speed(val v: Double) : Comparable<Speed> {
+                override fun compareTo(other: Speed): Int = v.compareTo(other.v)
+                fun plus(other: Speed): Speed = Speed(v + other.v)
+            }
+            """
+
+        /** A public, an `internal`, and a `private` primary constructor -- the three Kotlin-level visibilities Kettle's construction-refuse boundary must decide between. */
+        //language=kotlin
+        const val CTOR_VISIBILITY_FIXTURE = """
+            package kettle.sample
+
+            @JvmInline value class PubId(val v: String)
+            @JvmInline value class InternalId internal constructor(val v: String)
+            @JvmInline value class PrivateId private constructor(val v: String) {
+                companion object {
+                    fun of(v: String) = PrivateId(v)
+                }
+            }
             """
 
         /**
@@ -736,5 +778,220 @@ class ValueClassIrProbeTest {
         )
         // These two MUST STAY GREEN after 17-02/17-03 land (criterion 4 -- still-refused sub-cases), unlike
         // the previous test's stretch/raw/addU pins.
+    }
+
+    // --- Wave-0 ground truth: member-dispatch signal + constructor-visibility signal, real-measured ---
+
+    @Test
+    @OptIn(UnsafeDuringIrConstructionAPI::class)
+    fun `IR overriddenSymbols distinguishes a dispatchable compareTo from a static-only plus on a value class`(
+        @TempDir tmp: Path,
+    ) {
+        var signals: Map<String, Boolean>? = null
+        val result = KettleCompilation.compile(
+            "Speed.kt" to DISPATCH_VC_FIXTURE,
+            workingDir = tmp.toFile(),
+            onIrModule = { module ->
+                val speed = module.findClass("Speed")
+                signals = speed.declarations
+                    .filterIsInstance<IrSimpleFunction>()
+                    .associate { it.name.asString() to it.overriddenSymbols.isNotEmpty() }
+            },
+        )
+        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        val byName = signals ?: error("onIrModule never fired")
+
+        assertEquals(
+            true,
+            byName["compareTo"],
+            "compareTo (a real declared interface override) must carry a non-empty overriddenSymbols; measured: $byName",
+        )
+        assertEquals(
+            false,
+            byName["plus"],
+            "plus (an ordinary, non-overriding member) must carry an EMPTY overriddenSymbols; measured: $byName",
+        )
+        for (anyMember in listOf("equals", "hashCode", "toString")) {
+            assertTrue(
+                byName.containsKey(anyMember),
+                "$anyMember must exist as a real, pre-lowering IrSimpleFunction declaration on Speed; measured declarations: ${byName.keys}",
+            )
+            assertEquals(
+                true,
+                byName[anyMember],
+                "$anyMember must ALSO carry a non-empty overriddenSymbols (it overrides Any's own member); measured: $byName",
+            )
+        }
+    }
+
+    @Test
+    fun `real bytecode confirms compareTo has a dispatchable instance twin plus bridge while plus is static-only, and Any's members are real instance overrides`(
+        @TempDir tmp: Path,
+    ) {
+        val out = Files.createDirectories(tmp.resolve("classes"))
+        val result = KettleCompilation.compile(
+            "Speed.kt" to DISPATCH_VC_FIXTURE,
+            workingDir = tmp.toFile(),
+            outputDir = out.toFile(),
+        )
+        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        val classes = Files
+            .walk(out)
+            .use { paths -> paths.filter { it.name.endsWith(".class") }.toList() }
+            .associate { readClassInfo(Files.readAllBytes(it)) }
+        val speed = classes.getValue("kettle/sample/Speed")
+        val allMembers = speed.methods.map { it.nameDescriptor }.sorted()
+
+        val compareToInstance = speed.methods.filter {
+            it.name.startsWith("compareTo-") && it.access and Opcodes.ACC_STATIC == 0
+        }
+        val compareToStatic = speed.methods.filter {
+            it.name.startsWith("compareTo-") && it.access and Opcodes.ACC_STATIC != 0
+        }
+        val compareToBridge = speed.methods.filter {
+            it.name == "compareTo" && it.descriptor == "(Ljava/lang/Object;)I"
+        }
+        assertTrue(
+            compareToInstance.isNotEmpty(),
+            "compareTo must have a real INSTANCE-dispatchable mangled twin; measured: $allMembers",
+        )
+        assertTrue(
+            compareToStatic.isNotEmpty(),
+            "compareTo must also have the static twin; measured: $allMembers",
+        )
+        assertTrue(
+            compareToBridge.isNotEmpty(),
+            "compareTo must have a real ACC_BRIDGE compareTo(Ljava/lang/Object;)I; measured: $allMembers",
+        )
+
+        val plusInstance = speed.methods.filter { it.name.startsWith("plus-") && it.access and Opcodes.ACC_STATIC == 0 }
+        val plusStatic = speed.methods.filter { it.name.startsWith("plus-") && it.access and Opcodes.ACC_STATIC != 0 }
+        assertTrue(
+            plusInstance.isEmpty(),
+            "plus (ordinary, non-overriding member) must have NO instance-dispatchable twin; measured: $allMembers",
+        )
+        assertTrue(plusStatic.isNotEmpty(), "plus must be static-only; measured: $allMembers")
+
+        for (base in listOf("equals", "hashCode", "toString")) {
+            val instanceMember = speed.methods.filter { it.name == base && it.access and Opcodes.ACC_STATIC == 0 }
+            assertTrue(
+                instanceMember.isNotEmpty(),
+                "$base must be a real, callable INSTANCE method on Speed (not just a static -impl sibling); measured: $allMembers",
+            )
+        }
+    }
+
+    @Test
+    @OptIn(UnsafeDuringIrConstructionAPI::class)
+    fun `constructor-visibility ground truth -- IR, kotlin-metadata, and real bytecode ACC flags across public, internal, and private primary constructors`(
+        @TempDir tmp: Path,
+    ) {
+        var irVisibilities: Map<String, String>? = null
+        val out = Files.createDirectories(tmp.resolve("classes"))
+        val result = KettleCompilation.compile(
+            "Ctor.kt" to CTOR_VISIBILITY_FIXTURE,
+            workingDir = tmp.toFile(),
+            outputDir = out.toFile(),
+            onIrModule = { module ->
+                irVisibilities = listOf("PubId", "InternalId", "PrivateId").associateWith { name ->
+                    module.findClass(name).primaryConstructor?.visibility?.name ?: "NULL"
+                }
+            },
+        )
+        assertTrue(result.success, "reference compile failed:\n" + result.messages)
+        val irVis = irVisibilities ?: error("onIrModule never fired")
+
+        val metaVis = mutableMapOf<String, String>()
+        val ctorImplAccess = mutableMapOf<String, Int>()
+        val boxImplAccess = mutableMapOf<String, Int>()
+        val initAccess = mutableMapOf<String, Int>()
+        for (name in listOf("PubId", "InternalId", "PrivateId")) {
+            val classFile = out.resolve("kettle/sample/$name.class")
+            val bytes = Files.readAllBytes(classFile)
+            val (_, info) = readClassInfo(bytes)
+            ctorImplAccess[name] = info.methods.single { it.name == "constructor-impl" }.access
+            boxImplAccess[name] = info.methods.single { it.name == "box-impl" }.access
+            initAccess[name] = info.methods.single { it.name == "<init>" }.access
+
+            val kcf = MetadataReader.read(bytes)
+            val kmClass = (kcf.metadata as? KotlinClassMetadata.Class)?.kmClass
+                ?: error("$name carries no readable Kotlin @Metadata; kettle-metadata-frontend cannot see it")
+            val primaryCtor = kmClass.constructors.firstOrNull { !it.isSecondary }
+                ?: error("$name's metadata carries no primary constructor")
+            metaVis[name] = primaryCtor.visibility.toString()
+        }
+
+        // DECISION-feeding measurement: dump every signal for all three fixtures so the evidence file can
+        // quote the real, measured values rather than an assumption. This assertion is intentionally a
+        // no-op except recording the comparison string used by the evidence file below.
+        val summary = listOf("PubId", "InternalId", "PrivateId").joinToString("\n") { name ->
+            "$name: ir=${irVis[name]} metadata=${metaVis[name]} " +
+                "init=0x${initAccess.getValue(name).toString(16)} " +
+                "constructor-impl=0x${ctorImplAccess.getValue(name).toString(16)} " +
+                "box-impl=0x${boxImplAccess.getValue(name).toString(16)}"
+        }
+
+        // The real IR-level visibility must differ across the three source-level modifiers -- this is the
+        // actual signal 62-05's construction-refuse boundary needs.
+        assertEquals("public", irVis["PubId"], "measured constructor-visibility signals:\n$summary")
+        assertEquals("internal", irVis["InternalId"], "measured constructor-visibility signals:\n$summary")
+        assertEquals("private", irVis["PrivateId"], "measured constructor-visibility signals:\n$summary")
+
+        // The real kotlin-metadata-level visibility must agree with the IR-level signal.
+        assertEquals(irVis["PubId"]?.uppercase(), metaVis["PubId"], "measured constructor-visibility signals:\n$summary")
+        assertEquals(
+            irVis["InternalId"]?.uppercase(),
+            metaVis["InternalId"],
+            "measured constructor-visibility signals:\n$summary",
+        )
+        assertEquals(
+            irVis["PrivateId"]?.uppercase(),
+            metaVis["PrivateId"],
+            "measured constructor-visibility signals:\n$summary",
+        )
+
+        // MEASURED (not assumed): the real compiled bytecode's constructor-impl ACC flags DO distinguish
+        // `private` (ACC_PRIVATE|ACC_STATIC, 0xa) from public/internal (ACC_PUBLIC|ACC_STATIC, 0x9,
+        // mutually INDISTINGUISHABLE from each other) -- but box-impl (the real allocator a synthesized
+        // companion-factory construction path would actually call) stays UNIFORMLY ACC_PUBLIC in EVERY
+        // case, including PrivateId. The real <init> is uniformly ACC_PRIVATE|ACC_SYNTHETIC regardless.
+        // This is the load-bearing finding for the construction-refuse boundary: the JVM itself never stops
+        // a Scala consumer from calling PrivateId's own real box-impl -- only Kettle's own IR/metadata-level
+        // visibility check can refuse it.
+        assertEquals(
+            ctorImplAccess["PubId"],
+            ctorImplAccess["InternalId"],
+            "constructor-impl ACC flags for PubId vs InternalId:\n$summary",
+        )
+        assertTrue(
+            ctorImplAccess["PubId"] != ctorImplAccess["PrivateId"],
+            "expected PrivateId's constructor-impl ACC flags to differ from PubId's (measured: private IS " +
+                "distinguishable at this one specific method, unlike box-impl below):\n$summary",
+        )
+        assertEquals(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_PRIVATE,
+            (ctorImplAccess.getValue("PubId") or ctorImplAccess.getValue("PrivateId")),
+            "sanity: PubId=ACC_PUBLIC|ACC_STATIC, PrivateId=ACC_PRIVATE|ACC_STATIC, both static:\n$summary",
+        )
+        assertEquals(
+            boxImplAccess["PubId"],
+            boxImplAccess["InternalId"],
+            "box-impl ACC flags for PubId vs InternalId:\n$summary",
+        )
+        assertEquals(
+            boxImplAccess["PubId"],
+            boxImplAccess["PrivateId"],
+            "box-impl ACC flags for PubId vs PrivateId:\n$summary",
+        )
+        assertEquals(
+            initAccess["PubId"],
+            initAccess["InternalId"],
+            "<init> ACC flags for PubId vs InternalId:\n$summary",
+        )
+        assertEquals(
+            initAccess["PubId"],
+            initAccess["PrivateId"],
+            "<init> ACC flags for PubId vs PrivateId:\n$summary",
+        )
     }
 }
