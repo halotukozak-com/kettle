@@ -1,0 +1,78 @@
+64-03 Ground truth: a minimal real Job-cancellation round-trip proof for the "thin facade over the
+real Job tree" architecture -- a facade `.cancel()` call causes a real running Kotlin coroutine's
+`delay()` to throw CancellationException and actually stop, executed on a real JVM. No cancellation
+semantics reimplemented -- `facadeCancel` below calls the real `kotlinx.coroutines.Job.cancel()`
+directly, exactly as a thin Scala wrapper holding a real `Job` reference would.
+
+Date: 2026-09-29
+HEAD sha: a0fe44ba601e500f0ee0519e842b6b779ca6f898
+Toolchain: kotlinc-jvm 2.0.21, kotlinx-coroutines-core-jvm:1.8.0 (same jar as 64-01, sha256
+  9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5), OpenJDK 21.0.10. Compiled with
+  `kotlinc -cp kotlinx-coroutines-core-jvm-1.8.0.jar Cancel.kt -include-runtime -d cancel.jar` then
+  executed with `java -cp cancel.jar:kotlinx-coroutines-core-jvm-1.8.0.jar CancelSpike`. Fully
+  offline (only the pre-cached jar used).
+
+=== Source (Cancel.kt, full text also saved as 64-03-Cancel.kt in this directory) ===
+
+  object CancelSpike {
+      // Mimics a "thin facade" .cancel() called from Scala: takes the real Job, calls its real
+      // cancel(), nothing else -- proving the architecture needs no reimplemented cancellation
+      // semantics.
+      @JvmStatic
+      fun facadeCancel(job: Job) {
+          job.cancel()
+      }
+
+      @JvmStatic
+      fun main(args: Array<String>) {
+          val startedLatch = CountDownLatch(1)
+          val outcome = AtomicReference<String>("NOT_SET")
+          val scope = CoroutineScope(Dispatchers.Default)
+          val job = scope.launch {
+              try {
+                  startedLatch.countDown()
+                  delay(30_000)
+                  outcome.set("DELAY_COMPLETED_NO_CANCEL")
+              } catch (e: CancellationException) {
+                  outcome.set("CAUGHT_CANCELLATION:" + e.message)
+                  throw e
+              }
+          }
+          startedLatch.await()
+          Thread.sleep(200)
+          facadeCancel(job)              // the "Scala-facade-side" call
+          runBlocking { job.join() }
+          println("JOB_IS_CANCELLED=" + job.isCancelled)
+          println("JOB_IS_COMPLETED=" + job.isCompleted)
+          println("OUTCOME=" + outcome.get())
+          scope.cancel()
+      }
+  }
+
+=== Real JVM execution output ===
+
+  JOB_IS_CANCELLED=true
+  JOB_IS_COMPLETED=true
+  OUTCOME=CAUGHT_CANCELLATION:StandaloneCoroutine was cancelled
+
+=== Timing (confirms real interruption, not the delay naturally elapsing) ===
+
+  real 0.57s   user 0.29s   sys 0.11s
+
+The coroutine was launched with a 30-SECOND delay; the whole process completed in 0.57 wall-clock
+seconds. The only way that is possible is if `facadeCancel`'s `job.cancel()` call actually interrupted
+the in-flight `delay(30_000)` suspension point via real CancellationException propagation -- not
+because the delay happened to elapse naturally.
+
+=== DECISION line ===
+
+DECISION job-cancellation-facade: a thin facade holding nothing but a real `kotlinx.coroutines.Job`
+reference, exposing only `.cancel()` forwarding directly to the real `Job.cancel()`, correctly and
+immediately propagates CancellationException into a real running coroutine's suspension point
+(`delay`) and stops it -- confirmed via real JVM execution (0.57s wall-clock vs. the coroutine's own
+30s delay), zero reimplemented cancellation logic. This is the mandatory foundation proof for
+COROUTINES-05's later "thin facade over the real Job tree" architecture: cancellation semantics do
+not need re-deriving by hand (matching PROJECT.md's own explicit anti-pattern prohibition), because
+the real `Job.cancel()` method alone, called from outside Kotlin source (here simulated by a bare
+static-method call, structurally identical to what a derived Scala facade method body would compile
+to), already does the complete, correct job.

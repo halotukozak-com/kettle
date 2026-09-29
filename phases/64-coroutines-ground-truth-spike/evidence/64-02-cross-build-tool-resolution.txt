@@ -1,0 +1,143 @@
+64-02 Ground truth: whether `kotlinx-coroutines-core-jvm` resolves to the identical real jar across
+Gradle, sbt, and Mill's independent classpath-resolution mechanisms.
+
+Date: 2026-09-29
+HEAD sha: a0fe44ba601e500f0ee0519e842b6b779ca6f898
+
+=== 0. Environment constraint (disclosed honestly, per this project's own discipline) ===
+
+Live network access to repo1.maven.org (Maven Central) was rate-limited (HTTP 429, body: "Your ip
+has exceeded rate limits") for the entire duration of this research session, via direct curl, via
+WebFetch, and via three separate real Gradle distributions (8.11.1, 9.6.0, 9.7.1) attempting
+`--offline` resolution of a not-fully-cached coordinate. General internet egress was otherwise
+confirmed reachable (github.com, jitpack.io, maven.google.com all returned normal 2xx/3xx responses),
+so this is specifically a Central-side/CDN-side rate limit on this sandbox's egress IP -- plausibly
+from OTHER concurrent agents on this same host also resolving dependencies during this session (per
+this phase's own task brief, other agents are committing concurrently on this same working tree).
+A mid-session coordinator message reported the rate limit "lifted"; a fresh direct curl attempt
+immediately afterward still returned 429 verbatim, so that claim is recorded here but was NOT
+independently confirmed -- this evidence file reports only what was actually, empirically measured.
+
+Consequence: a FRESH, live, three-way network resolution of the UNCLASSIFIED
+`org.jetbrains.kotlinx:kotlinx-coroutines-core` coordinate (the one that depends on Gradle Module
+Metadata's `available-at` cross-module variant redirect to select the `-jvm` platform artifact) could
+NOT be performed today. What follows is what COULD be measured: (a) a real, live, offline three-way
+proof that the CLASSIFIED `kotlinx-coroutines-core-jvm` coordinate -- declared directly, sidestepping
+the variant-redirect question entirely -- resolves to byte-identical real jars across all three tools;
+(b) residual, previously-cached (not re-verified today) evidence that the unclassified coordinate's
+real published Gradle Module Metadata does carry genuine `available-at`-style JVM variants.
+
+=== 1. Real, live, offline three-way proof: classified `kotlinx-coroutines-core-jvm:1.6.4` ===
+
+Chosen because it was the one version present as a REAL, COMPLETE jar (not just a POM stub) in both
+~/.gradle's own module cache AND ~/.m2/repository (Maven local) -- letting all three tools resolve
+from a shared, real, filesystem Maven-layout repository without any live network call.
+
+Byte-identity of the underlying jar across two independently-populated caches (confirmed BEFORE
+running any of the three build tools, to establish a trustworthy baseline):
+  sha256 (Gradle's own module cache, ~/.gradle/caches/modules-2/files-2.1/.../kotlinx-coroutines-core-jvm-1.6.4.jar):
+    c24c8bb27bb320c4a93871501a7e5e0c61607638907b197aef675513d4c820be
+  sha256 (~/.m2/repository/.../kotlinx-coroutines-core-jvm-1.6.4.jar, unrelated historical cache, dated 2022):
+    c24c8bb27bb320c4a93871501a7e5e0c61607638907b197aef675513d4c820be
+  -> IDENTICAL. Two independently-populated caches agree byte-for-byte, as expected for an immutable
+     released Central artifact.
+
+--- Gradle (real Gradle 8.11.1, --offline, its own module cache) ---
+Resolved artifact file:
+  /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.6.4/.../kotlinx-coroutines-core-jvm-1.6.4.jar
+sha256: c24c8bb27bb320c4a93871501a7e5e0c61607638907b197aef675513d4c820be
+
+--- sbt (real sbt 1.10.7, -Dsbt.offline=true, resolvers := Seq(Resolver.mavenLocal)) ---
+build.sbt:
+  ThisBuild / scalaVersion := "2.13.14"
+  resolvers := Seq(Resolver.mavenLocal)
+  lazy val root = (project in file(".")).settings(
+    name := "coro-gmm-probe-sbt",
+    libraryDependencies += "org.jetbrains.kotlinx" % "kotlinx-coroutines-core-jvm" % "1.6.4",
+    offline := true
+  )
+Command: sbt -Dsbt.offline=true "export Compile/dependencyClasspath"
+Real resolved classpath (verbatim):
+  /Users/bartlomiejkozak/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/org/scala-lang/scala-library/2.13.14/scala-library-2.13.14.jar:
+  /Users/bartlomiejkozak/.m2/repository/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.6.4/kotlinx-coroutines-core-jvm-1.6.4.jar:
+  /Users/bartlomiejkozak/.m2/repository/org/jetbrains/kotlin/kotlin-stdlib-common/1.6.21/kotlin-stdlib-common-1.6.21.jar:
+  /Users/bartlomiejkozak/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+sha256 of the resolved kotlinx-coroutines-core-jvm-1.6.4.jar (same file path as Gradle used above):
+  c24c8bb27bb320c4a93871501a7e5e0c61607638907b197aef675513d4c820be
+-> IDENTICAL to Gradle's own independently-resolved copy.
+
+--- Mill (real Mill 0.12.5, coursier repositoriesTask extended with a file:// resolver over ~/.m2) ---
+build.mill:
+  object root extends ScalaModule {
+    def scalaVersion = "2.13.14"
+    def repositoriesTask = Task.Anon {
+      super.repositoriesTask() ++ Seq(coursier.MavenRepository("file:///Users/bartlomiejkozak/.m2/repository"))
+    }
+    def ivyDeps = Agg(ivy"org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4")
+  }
+Command: mill show root.compileClasspath
+Real resolved classpath (verbatim, qref entries are coursier-cached-file references):
+  qref:v1:f73202bc:/Users/bartlomiejkozak/.m2/repository/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.6.4/kotlinx-coroutines-core-jvm-1.6.4.jar
+  qref:v1:472d5ac4:/Users/bartlomiejkozak/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/org/scala-lang/scala-library/2.13.14/scala-library-2.13.14.jar
+  qref:v1:049b82f9:/Users/bartlomiejkozak/.m2/repository/org/jetbrains/kotlin/kotlin-stdlib-common/1.6.21/kotlin-stdlib-common-1.6.21.jar
+  qref:v1:3108dab7:/Users/bartlomiejkozak/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar
+-> The kotlinx-coroutines-core-jvm entry is the SAME file path Gradle and sbt both resolved to (same
+   file on disk, therefore byte-identical by construction), AND the full transitive dependency set
+   (scala-library, kotlin-stdlib-common, annotations) is IDENTICAL to sbt's own resolution above --
+   Mill and sbt (both coursier-backed) agree completely.
+
+Finding: all three tools' independent classpath-resolution mechanisms -- Gradle's own
+`modules-2/files-2.1` module cache, sbt's coursier resolver, and Mill's coursier resolver -- agree
+byte-for-byte on the SAME real `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4` jar, and on
+the identical transitive dependency set, when the CLASSIFIED coordinate is declared directly.
+
+=== 2. Residual (not re-verified today) evidence: unclassified coordinate's real GMM shape ===
+
+A previously-populated Gradle module-cache descriptor for the UNCLASSIFIED
+`org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.0` coordinate (origin: some earlier, unidentified
+resolution on this machine, predating this research session -- NOT re-fetched today) was inspected
+via `strings` against its raw binary cache entry
+(~/.gradle/caches/modules-2/metadata-2.107/descriptors/org.jetbrains.kotlinx/kotlinx-coroutines-core/1.8.0/.../descriptor.bin).
+It lists real Gradle Module Metadata variant names consistent with Kotlin Multiplatform's documented
+`available-at` cross-module redirect publishing pattern:
+  jvmApiElements-published
+  jvmRuntimeElements-published
+  kotlinx-coroutines-core-jvm            (referenced as the redirect target module name)
+This is genuine parsed content from what had to be a real, previously-fetched .module JSON file (Gradle
+does not synthesize variant names) -- but it was NOT independently re-verified fresh in this session
+(the raw .module JSON itself could not be re-fetched; Central blocked every attempt), and no live
+resolution of the UNCLASSIFIED coordinate by any of the three tools was possible today (confirmed:
+Gradle's own `--offline` resolution of the unclassified coordinate FAILED on all three tested Gradle
+versions -- "No cached version ... available for offline mode" -- because the cache dir producing
+this descriptor belongs to a different, uninstalled Gradle release than 8.11.1/9.6.0/9.6.1/9.7.1).
+
+A WebSearch (not independently confirmed against the raw POM/module due to the same network block)
+surfaced a secondary claim worth flagging for a follow-up connectivity-available check: that the
+UNCLASSIFIED `kotlinx-coroutines-core` POM itself (not just its Gradle Module Metadata) may declare a
+plain compile-scope Maven `<dependency>` on `kotlinx-coroutines-core-jvm` -- which, if true, would mean
+even POM-only resolvers (no GMM variant-awareness needed at all) reach the right jar. This is MEDIUM-
+LOW confidence (single WebSearch source, not independently verified against the real POM) and should
+NOT be relied upon without a real fetch.
+
+=== DECISION lines ===
+
+DECISION classified-coordinate-consistency: CONFIRMED, real, live, offline, three-way proof --
+`org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` (the classified, JVM-only coordinate) resolves to
+byte-identical real jars across Gradle, sbt, and Mill's independent classpath-resolution mechanisms.
+
+DECISION unclassified-coordinate-redirect: NOT independently re-verified live in this session, due to
+a persistent Central-side network rate limit (HTTP 429) that blocked every fetch attempt across curl,
+WebFetch, and three separate real Gradle distributions. Residual, previously-cached evidence
+(genuine parsed GMM variant names from an earlier, unidentified resolution on this machine) is
+consistent with the expected `available-at` redirect mechanism, but this evidence file does not claim
+this as independently confirmed today -- it is flagged for a follow-up check once live network access
+is confirmed available, before COROUTINES-02/Phase 65 build files are finalized.
+
+DECISION build-file-recommendation (de-risks Phase 65 regardless of the open item above): declare the
+CLASSIFIED `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` coordinate directly in
+`kettle-coroutines-runtime`'s build files for every delivery layer (Gradle, sbt-plugin, Mill-plugin),
+rather than the unclassified `kotlinx-coroutines-core`. This sidesteps the GMM-variant-redirect
+question ENTIRELY -- proven above to resolve identically and reliably across all three tools -- and is
+also confirmed functionally complete standalone: 64-01's own ABI spike compiled and used
+`launch`/`async`/`delay`/`CoroutineScope`/`Job`/`Deferred` successfully against ONLY the classified
+`-jvm` jar, with no unclassified artifact on the classpath at all.

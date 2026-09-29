@@ -1,0 +1,40 @@
+Compiled from "Spike.kt"
+public final class SpikeKt {
+  public static final kotlinx.coroutines.Job startLaunch(kotlinx.coroutines.CoroutineScope);
+    descriptor: (Lkotlinx/coroutines/CoroutineScope;)Lkotlinx/coroutines/Job;
+    Code:
+       0: aload_0
+       1: ldc           #9                  // String scope
+       3: invokestatic  #15                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+       6: aload_0
+       7: aconst_null
+       8: aconst_null
+       9: new           #17                 // class SpikeKt$startLaunch$1
+      12: dup
+      13: aconst_null
+      14: invokespecial #21                 // Method SpikeKt$startLaunch$1."<init>":(Lkotlin/coroutines/Continuation;)V
+      17: checkcast     #23                 // class kotlin/jvm/functions/Function2
+      20: iconst_3
+      21: aconst_null
+      22: invokestatic  #29                 // Method kotlinx/coroutines/BuildersKt.launch$default:(Lkotlinx/coroutines/CoroutineScope;Lkotlin/coroutines/CoroutineContext;Lkotlinx/coroutines/CoroutineStart;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lkotlinx/coroutines/Job;
+      25: areturn
+
+  public static final kotlinx.coroutines.Deferred<java.lang.Integer> startAsync(kotlinx.coroutines.CoroutineScope);
+    descriptor: (Lkotlinx/coroutines/CoroutineScope;)Lkotlinx/coroutines/Deferred;
+    Code:
+       0: aload_0
+       1: ldc           #9                  // String scope
+       3: invokestatic  #15                 // Method kotlin/jvm/internal/Intrinsics.checkNotNullParameter:(Ljava/lang/Object;Ljava/lang/String;)V
+       6: aload_0
+       7: aconst_null
+       8: aconst_null
+       9: new           #35                 // class SpikeKt$startAsync$1
+      12: dup
+      13: aconst_null
+      14: invokespecial #36                 // Method SpikeKt$startAsync$1."<init>":(Lkotlin/coroutines/Continuation;)V
+      17: checkcast     #23                 // class kotlin/jvm/functions/Function2
+      20: iconst_3
+      21: aconst_null
+      22: invokestatic  #40                 // Method kotlinx/coroutines/BuildersKt.async$default:(Lkotlinx/coroutines/CoroutineScope;Lkotlin/coroutines/CoroutineContext;Lkotlinx/coroutines/CoroutineStart;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lkotlinx/coroutines/Deferred;
+      25: areturn
+}
