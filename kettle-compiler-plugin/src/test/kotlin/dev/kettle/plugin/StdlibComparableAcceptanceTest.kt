@@ -54,7 +54,8 @@ class StdlibComparableAcceptanceTest {
             "expected zero Kettle warnings naming StdlibSorting/sortedK; got:\n$warningsText",
         )
         assertTrue(
-            out.attribution.runtimeBacking.skipped.none { it.contains("StdlibSorting") || it.contains("sortedK") },
+            out.attribution.runtimeBacking.skipped
+                .none { it.contains("StdlibSorting") || it.contains("sortedK") },
             "expected no runtime-backing skip naming StdlibSorting/sortedK; got: ${out.attribution.runtimeBacking.skipped}",
         )
 
@@ -62,19 +63,22 @@ class StdlibComparableAcceptanceTest {
         val compiled = ScalaOracle.compile(
             mapOf(
                 "StdlibRun.scala" to
-                    """
+                    $$"""
                     package kettle.consumer
                     object StdlibRun:
                       def run: String =
                         val xs = java.util.List.of[java.lang.Integer](3, 1, 2)
-                        s"${'$'}{kettle.sample.StdlibSorting.sortedOf[java.lang.Integer](xs)}|${'$'}{kettle.sample.StdlibSorting.largest[java.lang.Integer](3, 7)}|${'$'}{kettle.sample.StdlibSorting.smallest[String]("pear", "apple")}"
+                        s"${kettle.sample.StdlibSorting.sortedOf[java.lang.Integer](xs)}|${kettle.sample.StdlibSorting.largest[java.lang.Integer](3, 7)}|${kettle.sample.StdlibSorting.smallest[String]("pear", "apple")}"
                     """.trimIndent(),
             ),
             consumerOut,
             extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
             options = listOf("-Werror"),
         )
-        assertTrue(compiled.success, "expected StdlibRun to compile against the F-bounded stdlib forwarders:\n" + compiled.output)
+        assertTrue(
+            compiled.success,
+            "expected StdlibRun to compile against the F-bounded stdlib forwarders:\n" + compiled.output,
+        )
 
         val result = ScalaOracle.invokeObjectMethod(
             listOf(compiled.outDir, out.classesDir, kotlinStdlibJar),
@@ -139,7 +143,11 @@ class StdlibComparableAcceptanceTest {
             controlOut,
             extraClasspath = listOf(kotlinStdlibJar),
         )
-        assertTrue(control.success, "expected Control (class reference only) to compile -- proves the jar is on the classpath:\n" + control.output)
+        assertTrue(
+            control.success,
+            "expected Control (class reference only) to compile -- proves the jar is on the classpath:\n" +
+                control.output,
+        )
         val controlResult = ScalaOracle.invokeObjectMethod(
             listOf(control.outDir, kotlinStdlibJar),
             "kettle.consumer.Control",
@@ -200,7 +208,8 @@ class StdlibComparableAcceptanceTest {
             assertEquals("[1, 2, 3]", partResult)
         } else {
             assertTrue(
-                part.output.contains("CollectionsKt___CollectionsKt") && part.output.contains("can only be accessed from"),
+                part.output.contains("CollectionsKt___CollectionsKt") &&
+                    part.output.contains("can only be accessed from"),
                 "expected PartCall's rejection to mention 'CollectionsKt___CollectionsKt' and 'can only be accessed from'; got:\n${part.output}",
             )
         }

@@ -121,12 +121,12 @@ class IntersectionBoundDispatchAcceptanceTest {
             out,
             "safe-run",
             "SafeRun.scala",
-            """
+            $$"""
             package kettle.consumer
             object SafeRun {
               def run: String = {
                 val p = kettle.sample.PickFactory.make()
-                s"${'$'}{p.total()},${'$'}{p.label()}"
+                s"${p.total()},${p.label()}"
               }
             }
             """.trimIndent(),
@@ -196,31 +196,44 @@ class IntersectionBoundDispatchAcceptanceTest {
             assertTrue(skipped.none { it.contains(n) }, "expected no runtime-backing skip naming $n; got: $skipped")
         }
 
-        val mixedPickBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/MixedPick\$.class"))
+        val mixedPickBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/MixedPick$.class"))
         assertTrue(
             methodDescriptors(mixedPickBytes, "pick").contains("(Lkettle/sample/Animal;)Ljava/lang/String;"),
-            "expected MixedPick\$.pick's forwarder to erase T to Animal; got: ${methodDescriptors(mixedPickBytes, "pick")}",
+            $$"expected MixedPick$.pick's forwarder to erase T to Animal; got: $${
+                methodDescriptors(
+                    mixedPickBytes,
+                    "pick",
+                )
+            }",
         )
 
-        val describeBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/Describe\$.class"))
+        val describeBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/Describe$.class"))
         assertTrue(
             methodDescriptors(describeBytes, "describe").contains("(Lkettle/sample/Aged;)Ljava/lang/String;"),
-            "expected Describe\$.describe's forwarder to erase T to Aged; got: ${methodDescriptors(describeBytes, "describe")}",
+            $$"expected Describe$.describe's forwarder to erase T to Aged; got: $${
+                methodDescriptors(
+                    describeBytes,
+                    "describe",
+                )
+            }",
         )
 
-        val describeReversedBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/DescribeReversed\$.class"))
+        val describeReversedBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/DescribeReversed$.class"))
         assertTrue(
             methodDescriptors(describeReversedBytes, "describe").contains("(Lkettle/sample/Named;)Ljava/lang/String;"),
-            "expected DescribeReversed\$.describe's forwarder to erase T to Named; got: " +
+            "expected DescribeReversed$.describe's forwarder to erase T to Named; got: " +
                 "${methodDescriptors(describeReversedBytes, "describe")}",
         )
 
         val groundTruthDir = Path.of("build/ground-truth/intersection-bound")
         Files.createDirectories(groundTruthDir)
         listOf(
-            "MixedPick.class", "MixedPick\$.class",
-            "Describe.class", "Describe\$.class",
-            "DescribeReversed.class", "DescribeReversed\$.class",
+            "MixedPick.class",
+            "MixedPick$.class",
+            "Describe.class",
+            "Describe$.class",
+            "DescribeReversed.class",
+            "DescribeReversed$.class",
             "Pick.class",
         ).forEach { fileName ->
             Files.copy(
@@ -262,7 +275,8 @@ class IntersectionBoundDispatchAcceptanceTest {
         )
         assertTrue(
             compiled.success,
-            "expected both open-case call sites to TYPECHECK — the divergence only bites at link time:\n" + compiled.output,
+            "expected both open-case call sites to TYPECHECK — the divergence only bites at link time:\n" +
+                compiled.output,
         )
 
         val reversedError = assertThrows(InvocationTargetException::class.java) {
