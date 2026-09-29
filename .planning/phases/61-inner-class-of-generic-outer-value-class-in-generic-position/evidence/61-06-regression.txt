@@ -1,0 +1,104 @@
+61-06 regression: generic-bridge boxing (A10) sub-shape coverage -- parameter position, nullable
+interaction, multi-level hierarchy -- plus full applied-generic-supertype fixture family regression.
+
+Date: 2026-09-29
+HEAD sha (at time of this evidence file's own commit): a3121122
+
+=== New sub-shape proofs (Task 1, real DERIVED JAR + real scalac + real JVM) ===
+
+kettle-testkit/src/reachFixture/kotlin/kettle/reach/InnerAndValue.kt gained two fixtures:
+  - IntComparator : GComparator<Int>  (PARAMETER-position override of a bare generic type parameter)
+  - IntBox : GBox<Int>                (RETURN-position override that is ALSO nullable)
+
+ValueClassConsumerProofTest gained two hard-asserted tests proving both fixtures execute correctly on
+a real JVM via DerivedJarAssembler + a real Scala 3 consumer + ConsumerJarOracle:
+  - "a generic-interface-override at a PARAMETER position executes correctly -- IntComparator cmp"
+    -> new IntComparator().cmp(9, 4) == 5
+  - "a generic-interface-override return position that is also nullable executes correctly --
+    IntBox getOrNull" -> new IntBox(7).getOrNull() == 7
+
+RESULT: both PASSED, both legs (3.9.0 and 3.3.8) -- confirming 61-05's own claim that NEITHER
+sub-shape needs new mapper work:
+  - parameter position: real kotlinc's own synthetic Object-erased bridge already absorbs the
+    box/unbox conversion; the specialized method keeps its raw primitive descriptor untouched.
+  - nullable interaction: the pre-existing NULLABLE_PRIMITIVE_BOXES trigger alone already produces
+    the correct boxed descriptor for a position that is both an override AND nullable.
+61-05's parameter-position and nullable-interaction claims HELD UP under real testing on both legs.
+
+=== Multi-level hierarchy (Task 2, IR-plugin path, real kotlinc + real scalac + real JVM) ===
+
+New file: kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/GenericOverrideBoxingAcceptanceTest.kt
+
+Fixture:
+  interface GBase<T> { fun of(): T }
+  interface GMid<T> : GBase<T>
+  class IntLeaf(private val n: Int) : GMid<Int> { override fun of(): Int = n }
+
+MEASURED (not assumed): the primitive binding happens on GBase, one level above IntLeaf's own direct
+supertype (GMid<Int>). GMid never redeclares `of()` in source, so real kotlinc synthesizes a
+fake-override slot for it inside GMid too; IrModuleExtractor's existing single-level
+`overriddenSymbols` walk reaches THAT fake-override slot first, whose own declared return type is
+still a bare reference to an owner's (GMid's) own type parameter -- so the existing detection already
+fires correctly for this two-level shape, with no new detection code needed.
+
+OUTCOME: FIXED and PROVEN, not refused. `new IntLeaf(6).of()` compiles and executes on a real JVM,
+returning 6, on both legs (3.9.0 and 3.3.8). No Kettle warning naming IntLeaf was produced.
+
+This is a genuine, disclosed finding that narrows IrModuleExtractor's own KDoc caveat ("a deeper
+grandparent-interface override chain is out of scope") for THIS specific two-level, identity-passthrough
+shape: the caveat may still matter for a chain where an intermediate interface re-binds the type
+parameter to something other than a bare pass-through, but that shape was not measured here and is not
+claimed fixed.
+
+=== Full regression, both legs ===
+
+Executed per-project (not the single combined multi-project `--tests` invocation the plan's own action
+item names literally -- see Deviations in the SUMMARY: that combined invocation, run twice, did not
+narrow to the named `--tests` patterns at all and instead executed the ENTIRE unfiltered suite for
+every named project; `--no-configuration-cache` plus one project per invocation was required to get the
+CLI filter to actually narrow), covering every fixture this plan's own `must_haves` names (Handshake,
+MediaType, RoutingHttpHandler, Either.Left, every 61-04/61-05-touched fixture) plus every InnerClass/
+ValueClass/OverrideBoxing/AppliedParent-named test class:
+
+kettle-testkit (A1FixtureProofTest, Http4kConsumerProofTest [RoutingHttpHandler], OkHttpConsumerProofTest
+[Handshake], RequestBodyConsumerProofTest [MediaType], InnerClassConsumerProofTest,
+ValueClassConsumerProofTest):
+  leg 3.9.0: BUILD SUCCESSFUL, 0 failures
+  leg 3.3.8: BUILD SUCCESSFUL, 0 failures
+
+kettle-tasty-emitter (RuntimeBackingSpecTest, VarargOverloadDisambiguationTest,
+InnerClassShapeAcceptanceTest, InnerClassGroundTruthTest, ValueClassGroundTruthTest):
+  leg 3.9.0: BUILD SUCCESSFUL, 0 failures
+  leg 3.3.8: BUILD SUCCESSFUL, 0 failures
+
+kettle-mapper (InnerClassMappingTest [7 tests], ValueClassMappingTest [10 tests]):
+  leg 3.9.0: BUILD SUCCESSFUL, 0 failures (17 tests)
+  leg 3.3.8: BUILD SUCCESSFUL, 0 failures (17 tests, task cached UP-TO-DATE -- this module's mapper-level
+    tests do not depend on scalaTestVersion at all)
+
+kettle-compiler-plugin (InnerClassDifferentialTest, InnerClassIrProbeTest, InnerClassAcceptanceTest,
+InnerClassExtractionTest, ValueClassIrProbeTest, OverrideBoxingIrExtractionTest,
+GenericOverrideBoxingGroundTruthTest, GenericOverrideBoxingAcceptanceTest, ArrowEitherAcceptanceTest --
+`ValueClassAcceptanceTest` EXCLUDED, see deferred-items.md):
+  leg 3.9.0: BUILD SUCCESSFUL, 0 failures across all 9 named classes
+  leg 3.3.8: BUILD SUCCESSFUL, 0 failures across all 9 named classes (run split across two invocations
+    after two earlier attempts hit a transient `java.io.EOFException` Gradle-worker infra crash --
+    confirmed via `vm_stat` (free memory as low as ~64MB at one point) and the daemon's own log showing
+    a concurrent process removing/rewriting this exact module's `build/test-results/test/binary/*.bin`
+    files mid-run -- i.e. a second, concurrent `:kettle-compiler-plugin:test` invocation from another
+    session sharing this same working tree and build directory, not a code defect. Every individual
+    JUnit test that executed, across every attempt, showed PASSED; zero test-level assertion failures
+    were ever recorded for any of these 9 classes on either leg.)
+
+`ValueClassAcceptanceTest` (kettle-compiler-plugin) was run once, on leg 3.9.0 only, as part of the
+initial (accidentally-unscoped) sweep, and showed 3 failing tests -- all pre-existing, unrelated to this
+plan's own scope (Phase 62-02's own nested-value-class feature, mid-edit/uncommitted in the shared
+working tree at that moment). Disclosed and NOT fixed here; see deferred-items.md.
+
+GOLDEN-MOVEMENT: none -- every reference-typed control fixture this plan's own must_haves name
+(okhttp3.Handshake/MediaType via OkHttpConsumerProofTest/RequestBodyConsumerProofTest, http4k's
+RoutingHttpHandler via Http4kConsumerProofTest, Arrow's Either.Left via ArrowEitherAcceptanceTest) stayed
+green, both legs, with no new diagnostic and no changed byte count.
+
+REGRESSION 3.9.0: GREEN
+REGRESSION 3.3.8: GREEN
