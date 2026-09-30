@@ -850,7 +850,7 @@ class KotlinToScala3Mapper {
             val methods = functions
                 .asSequence()
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .flatMap { it.map(fullName, jvmOwnerIsStatic = false) }
+                .flatMap { it.map(fullName, jvmOwnerIsStatic = false, ownerIsValueClass = isValueClass) }
                 .toList()
                 .let { resolveOperatorAliasCollisions(it, fullName) }
                 .let { resolveDefaultOverloadCollisions(it, fullName) }
@@ -1215,6 +1215,8 @@ class KotlinToScala3Mapper {
                 }
             }.second
 
+    private fun KFunctionDecl.valueClassMemberBridgeGap(prefix: String): String? = null
+
     /**
      * Maps one Kotlin function to one [Scala3DefDef], the SINGLE shared mapping point for all three
      * routings (top-level facade, class member, object member).
@@ -1262,7 +1264,11 @@ class KotlinToScala3Mapper {
      * A synthesized overload whose JVM-erased signature collides with an existing overload of the same
      * name is refused per-overload by `resolveDefaultOverloadCollisions` (the module still compiles).
      */
-    private fun KFunctionDecl.map(ownerFullName: String, jvmOwnerIsStatic: Boolean = true): List<Scala3DefDef> =
+    private fun KFunctionDecl.map(
+        ownerFullName: String,
+        jvmOwnerIsStatic: Boolean = true,
+        ownerIsValueClass: Boolean = false,
+    ): List<Scala3DefDef> =
         nullable {
             context(location) {
                 val fullName = "$ownerFullName.$name"
@@ -1286,18 +1292,12 @@ class KotlinToScala3Mapper {
                     )
                 }
 
-                // A @JvmInline value class's own declared member with no real instance-dispatchable form
-                // (kotlinc compiles it static-only -- see hasDispatchableTwin's own KDoc). This aborts only
-                // THIS function's own mapping, via the enclosing nullable{} scope -- the owning class and
-                // its OTHER members (an interface override, equals/hashCode/toString) are unaffected.
+                // A value class's own static-only member ships behind a patched instance bridge; only the
+                // shapes that bridge does not cover stay refused.
                 if (!hasDispatchableTwin) {
-                    refuseAndAbort(
-                        UnsupportedConstruct.VALUE_CLASS_MEMBER_BRIDGE,
-                        "function",
-                        fullName,
-                        "compiles to a static-only method with no instance-dispatchable form; a Scala " +
-                            "consumer cannot call it directly yet",
-                    )
+                    valueClassMemberBridgeGap("is a static-only @JvmInline value class member")?.let { reason ->
+                        refuseAndAbort(UnsupportedConstruct.VALUE_CLASS_MEMBER_BRIDGE, "function", fullName, reason)
+                    }
                 }
 
                 // A method-level type parameter is representable -- measurement showed the DEFDEF-level
@@ -1557,6 +1557,13 @@ class KotlinToScala3Mapper {
                     null
                 }
 
+                val valueClassMemberBridge = ownerIsValueClass && (!hasDispatchableTwin || realHostNameMangled)
+                if (valueClassMemberBridge && hasDispatchableTwin) {
+                    valueClassMemberBridgeGap("is a name-mangled @JvmInline value class member")?.let { reason ->
+                        refuseAndAbort(UnsupportedConstruct.VALUE_CLASS_MEMBER_BRIDGE, "function", fullName, reason)
+                    }
+                }
+
                 val primary = Scala3DefDef(
                     name = name,
                     returnType = erasedReturn ?: returnType.toScala3(),
@@ -1574,6 +1581,7 @@ class KotlinToScala3Mapper {
                     isSuspend = isSuspend,
                     directBridgeReturn = directBridgeReturn,
                     directBridgeParamIndices = directBridgeParamIndices,
+                    valueClassMemberBridge = valueClassMemberBridge,
                 )
 
                 // Default-value overloads: no context parameter, and EITHER no extension receiver OR a

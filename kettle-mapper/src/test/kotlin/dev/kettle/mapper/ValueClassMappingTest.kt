@@ -250,7 +250,7 @@ class ValueClassMappingTest {
         KModule(listOf(KFileDecl(PKG, "VC.kt", classes = classes.toList()))).map()
 
     @Test
-    fun `an interface-implementing value class derives -- compareTo ships, plus is refused per-member`() {
+    fun `an interface-implementing value class derives -- compareTo and plus both ship marked for a member bridge`() {
         val metersSelfRef = metersRef.copy(valueClassHasExtraSupertype = true)
         val meters = KClassDecl(
             packageName = PKG,
@@ -276,8 +276,10 @@ class ValueClassMappingTest {
         )
         val result = mapModuleWithClass(meters)
         assertTrue(
-            result.diagnostics.any { it.contains("plus") && it.contains("VALCLASS-07") },
-            "plus must be refused per-member with VALCLASS-07: ${result.diagnostics}",
+            result.diagnostics.none {
+                it.contains("plus") || it.contains("compareTo") || it.contains("VALCLASS-07")
+            },
+            "neither plus nor compareTo should be refused: ${result.diagnostics}",
         )
         assertTrue(
             result.diagnostics.none { it.contains("Meters") && it.contains("FUTURE-05") },
@@ -285,10 +287,140 @@ class ValueClassMappingTest {
         )
         val classDef = result.units.single().unit.classDef!!
         assertTrue(classDef.isAbstract, "a derived value class must be abstract -- no public constructor")
-        assertTrue(classDef.methods.any { it.name == "compareTo" }, "compareTo must still be emitted")
-        assertTrue(classDef.methods.none { it.name == "plus" }, "plus must not be emitted")
+        val doubleRef = KTypeRef("kotlin", "Double").toScala3()
+        val intRef = KTypeRef("kotlin", "Int").toScala3()
+        val plus = classDef.methods.single { it.name == "plus" }
+        assertTrue(plus.valueClassMemberBridge, "plus (shape 1) must be marked valueClassMemberBridge")
+        assertEquals(listOf(doubleRef), plus.params.map { it.type })
+        assertEquals(doubleRef, plus.returnType)
+        val compareTo = classDef.methods.single { it.name == "compareTo" }
+        assertTrue(compareTo.valueClassMemberBridge, "compareTo (shape 2) must be marked valueClassMemberBridge")
+        assertEquals(listOf(doubleRef), compareTo.params.map { it.type })
+        assertEquals(intRef, compareTo.returnType)
         assertEquals(1, classDef.traitParents.size)
         assertEquals("Comparable", classDef.traitParents.single().simpleName)
+    }
+
+    @Test
+    fun `a static-only member with two value-class params and a different value-class return is marked and erased`() {
+        val meters = KClassDecl(
+            packageName = PKG,
+            simpleName = "Meters",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
+            functions = listOf(
+                KFunctionDecl(
+                    "between",
+                    nameRef,
+                    valueParameters = listOf(KValueParam("low", metersRef), KValueParam("high", metersRef)),
+                    hasDispatchableTwin = false,
+                ),
+            ),
+        )
+        val result = mapModuleWithClass(meters)
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        val between = classDef.methods.single { it.name == "between" }
+        assertTrue(between.valueClassMemberBridge, "between must be marked valueClassMemberBridge")
+        val doubleRef = KTypeRef("kotlin", "Double").toScala3()
+        val stringRef = KTypeRef("kotlin", "String").toScala3()
+        assertEquals(listOf(doubleRef, doubleRef), between.params.map { it.type })
+        assertEquals(stringRef, between.returnType)
+    }
+
+    @Test
+    fun `a static-only member with no value class in its own signature is marked`() {
+        val meters = KClassDecl(
+            packageName = PKG,
+            simpleName = "Meters",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
+            functions = listOf(
+                KFunctionDecl(
+                    "scaled",
+                    KTypeRef("kotlin", "Double"),
+                    valueParameters = listOf(KValueParam("factor", KTypeRef("kotlin", "Int"))),
+                    hasDispatchableTwin = false,
+                ),
+            ),
+        )
+        val result = mapModuleWithClass(meters)
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        val scaled = classDef.methods.single { it.name == "scaled" }
+        assertTrue(scaled.valueClassMemberBridge, "scaled must be marked valueClassMemberBridge")
+        assertEquals(listOf(KTypeRef("kotlin", "Int").toScala3()), scaled.params.map { it.type })
+        assertEquals(KTypeRef("kotlin", "Double").toScala3(), scaled.returnType)
+    }
+
+    @Test
+    fun `dispatchable value-class members with no value-class-typed own position stay unmarked`() {
+        val meters = KClassDecl(
+            packageName = PKG,
+            simpleName = "Meters",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
+            functions = listOf(
+                KFunctionDecl(
+                    "equals",
+                    KTypeRef("kotlin", "Boolean"),
+                    valueParameters = listOf(KValueParam("other", KTypeRef("kotlin", "Any", isNullable = true))),
+                    hasDispatchableTwin = true,
+                ),
+                KFunctionDecl(
+                    "hashCode",
+                    KTypeRef("kotlin", "Int"),
+                    hasDispatchableTwin = true,
+                ),
+                KFunctionDecl(
+                    "toString",
+                    KTypeRef("kotlin", "String"),
+                    hasDispatchableTwin = true,
+                ),
+            ),
+        )
+        val result = mapModuleWithClass(meters)
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        assertFalse(classDef.methods.single { it.name == "equals" }.valueClassMemberBridge, "equals must stay unmarked")
+        assertFalse(classDef.methods.single { it.name == "hashCode" }.valueClassMemberBridge, "hashCode must stay unmarked")
+        assertFalse(classDef.methods.single { it.name == "toString" }.valueClassMemberBridge, "toString must stay unmarked")
+    }
+
+    @Test
+    fun `every non-value-class function keeps valueClassMemberBridge false`() {
+        val topLevelResult = mapTopLevel(
+            KFunctionDecl(
+                "measure",
+                KTypeRef("kotlin", "Double"),
+                valueParameters = listOf(KValueParam("m", metersRef)),
+            ),
+        )
+        val topLevelMethod = topLevelResult.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single { it.name == "measure" }
+        assertFalse(topLevelMethod.valueClassMemberBridge, "a top-level function must stay unmarked")
+
+        val ordinary = KClassDecl(
+            packageName = PKG,
+            simpleName = "Ordinary",
+            kind = KDeclKind.CLASS,
+            functions = listOf(
+                KFunctionDecl(
+                    "measure",
+                    KTypeRef("kotlin", "Double"),
+                    valueParameters = listOf(KValueParam("m", metersRef)),
+                ),
+            ),
+        )
+        val classResult = mapModuleWithClass(ordinary)
+        val classMethod = classResult.units.single().unit.classDef!!.methods.single { it.name == "measure" }
+        assertFalse(classMethod.valueClassMemberBridge, "an ordinary class's member must stay unmarked")
     }
 
     @Test
