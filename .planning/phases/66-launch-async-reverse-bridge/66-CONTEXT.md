@@ -57,11 +57,18 @@ it is a precedent-bound engineering phase applying already-measured facts:
 
 ### Reuse over reinvention
 - Reuse `kettle-runtime`'s own established `FutureContinuation`/CPS-intrinsics pattern as the starting
-  point for the REVERSE direction, adapting rather than redesigning from scratch — this mirrors the
-  `DEFAULTBRIDGE-01` reuse finding for `$default` handling and Phase 62.2's/65's own "reuse an existing,
-  proven mechanism, add one new body shape" pattern established repeatedly this milestone.
-- `launch`/`async`'s `$default`-bridged default parameters (`context`, `start`) reuse the EXISTING
-  `DEFAULTBRIDGE-01` mechanism (Phase 39) — do not hand-roll a new overload-resolution shim.
+  point for the REVERSE direction, adapting rather than redesigning from scratch.
+- **Superseded, post-research (2026-09-30):** `launch`/`async`'s `$default`-bridged parameters do NOT go
+  through `DEFAULTBRIDGE-01` — research built and real-JVM-measured this: the mapper's default-forwarder
+  candidate generation tries two wrong parameter orderings for this exact shape (two leading defaults, one
+  trailing non-default functional param, never exercised by Phase 39) and skips cleanly rather than
+  producing a working forwarder. Research ALSO built and real-JVM-proved the recommended alternative: a
+  plain Scala wrapper calling the already-proven, derivation-free 4-arg `launch`/`async` overload directly
+  (no Kettle derivation needed for `BuildersKt` at all — ordinary Java/Kotlin-classfile interop) with
+  Scala-native default parameter values. USE THIS WRAPPER APPROACH. Do not fix `DEFAULTBRIDGE-01`'s
+  candidate-generation gap in this phase — no success criterion requires it, and the wrapper is simpler,
+  lower-risk, and already proven end-to-end. Disclose the mapper gap as a residual in this phase's closing
+  evidence, matching this milestone's established disclosure convention.
 
 ### Claude's Discretion
 - Exact Scala-facing API shape for how a caller supplies the suspend block (e.g. a context-function
