@@ -491,7 +491,7 @@ needs Phase 62's own real class-derivation capability to exist first)
 
 - [x] 62.1-01-PLAN.md — Mapper: relax the VALUE_CLASS_MEMBER_BRIDGE refuse to a valueClassMemberBridge marker gated `ownerIsValueClass && (!hasDispatchableTwin || realHostNameMangled)`, narrow residual refusals, operator-alias guard — COMPLETE 2026-09-30
 - [x] 62.1-02-PLAN.md — Emitter: new root-direct VALUE_CLASS_MEMBER_BRIDGE runtime backing (non-static mangled twin first -> INVOKEVIRTUAL; else GETFIELD underlying + INVOKESTATIC scanned static twin), sidecar tokens, pass branch — COMPLETE 2026-09-30
-- [ ] 62.1-03-PLAN.md — Real-JVM proof: stdlib Duration arithmetic via a derived slice (SC1), raw-argument Duration.compareTo RED/GREEN (SC4), companion apply + member bridges on one value class (SC2), boxed-compareTo regression (SC3)
+- [x] 62.1-03-PLAN.md — Real-JVM proof: stdlib Duration arithmetic via a derived slice (SC1), raw-argument Duration.compareTo RED/GREEN (SC4), companion apply + member bridges on one value class (SC2), boxed-compareTo regression (SC3) — COMPLETE 2026-09-30
 - [ ] 62.1-04-PLAN.md — CLOSING: both-legs blanket gate, 62.1-GATE-EVIDENCE.md (SC1-SC4), hand-edited bookkeeping
 
 #### Phase 62.2: kotlin.Result Suspend Continuation
@@ -736,7 +736,7 @@ Continuation), Phase 65, 66, 67, 68, 69 remain not-yet-planned.
 | 60. F-Bounded Class-Level Type Parameter Pickler Fix               | v2.0      | 4/4            | Complete    | 2026-09-29 |
 | 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 7/7            | Complete    | 2026-09-29 |
 | 62. Value-Class Deep-Cut                                           | v2.0      | 7/7            | Complete    | 2026-09-29 |
-| 62.1. Value-Class Operator/Member Bridging                         | v2.0      | 2/4            | In Progress | -          |
+| 62.1. Value-Class Operator/Member Bridging                         | v2.0      | 3/4            | In Progress | -          |
 | 62.2. kotlin.Result Suspend Continuation                           | v2.0      | 0/TBD          | Not started | -          |
 | 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/2            | Planned     | -          |
 | 64. Coroutines Ground-Truth Spike                                  | v2.0      | 1/1            | Complete    | 2026-09-29 |

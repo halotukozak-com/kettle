@@ -178,9 +178,50 @@ status: "PHASE 62 CLOSED 2026-09-29 -- 7/7 plans complete (62-01..62-07), SC1 PA
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 62.1 plan 62.1-02 complete (emitter-side value-class member bridge runtime backing, both shapes)
-last_updated: "2026-09-30T09:31:30.000Z"
-last_activity: 2026-09-30 — Executed plan 62.1-02 (Phase 62.1, Value-Class Operator/Member Bridging).
+stopped_at: Phase 62.1 plan 62.1-03 complete (real-JVM acceptance proof -- Duration arithmetic/compareTo via a
+  derived stdlib slice, composed member bridges on a hand-built value class, SC3 regression confirmed)
+last_updated: "2026-09-30T10:20:00.000Z"
+last_activity: 2026-09-30 — Executed plan 62.1-03 (Phase 62.1, Value-Class Operator/Member Bridging).
+  Real-JVM acceptance proof for VALCLASS-07's widened scope, both bridge shapes, both front-end paths. Task 1
+  (SC2, IR plugin path): a hand-built `Distance` value class (`Comparable<Distance>`, a differently-named
+  underlying field, two value-class params, a different value-class return type) round-trips through a
+  companion-apply construction AND five patched instance bridges (four shape-1 static-only, one shape-2
+  name-mangled-dispatchable) on a real JVM, zero diagnostics/skips -- passed on its FIRST run, 62.1-01/02's
+  production code already correct for this shape. Task 2 (SC1+SC4, metadata path): derives a real
+  `kotlin/time/Duration`+`Companion` slice from the project's own pinned `kotlin-stdlib-2.4.0.jar` through
+  the production `DerivedJarAssembler` (new `:kettle-consumer` test-scope dep on `:kettle-compiler-plugin`),
+  proving all eight arithmetic bridges (shape 1) plus `compareTo` (shape 2) resolve with zero refusals/skips,
+  structurally verified plus a negative control against the ORIGINAL unpatched class; real `5.seconds`
+  arithmetic executes correctly from Scala on both legs; the raw-argument `compareTo` RED/GREEN pair (ONE
+  compiled consumer, classpath order the only variable) throws `NoSuchMethodError: 'int
+  kotlin.time.Duration.compareTo(long)'` against the original class and returns the correct `"1,-1"` against
+  the patched one. `ValueClassAcceptanceTest`/`ValueClassIrProbeTest` stay green, ZERO source edits (SC3
+  regression confirmed). Found and fixed a REAL production bug this real-stdlib proof exposed (Rule 1, not
+  worked around): `buildValueClassMemberBridge` (`RuntimeBackingSpec.kt`) set `hostName =
+  def.jvmMethodName ?: def.name`, but on the metadata front-end path `def.jvmMethodName` is ALREADY the full
+  real mangled name (e.g. `"plus-LRDsOJo"`), making `ValueClassMemberBridgeRuntimeBacking.resolve`'s own
+  hash-suffix-discovering ASM scan look for a SECOND, nonexistent `-<hash>` suffix and fail EVERY real
+  Duration bridge (invisible on the IR-plugin path, where `jvmMethodName` is never populated pre-lowering) --
+  fixed to `hostName = def.name` unconditionally, plus a related second bug (the pre-existing `@JvmName`-alias
+  forwarder in `KotlinToScala3Mapper.kt` inherited `valueClassMemberBridge=true` via `.copy()`, creating an
+  unresolvable duplicate bridge candidate) fixed by excluding value-class-member-bridge-marked defs from that
+  forwarder, mirroring the existing operator-alias guard's own `!valueClassMemberBridge` precedent. A second,
+  smaller deviation: the RED/GREEN test's own initial design called `d.plus(three)` to compute a comparison
+  value, which ALSO throws on the RED classpath before ever reaching `compareTo` -- fixed by adding a
+  dedicated `eightSeconds()` helper so RED isolates specifically to the `compareTo` call, as the plan's own
+  `<behavior>` requires. `./gradlew :kettle-mapper:test :kettle-tasty-emitter:test :kettle-metadata-frontend:test`
+  green; the FULL, unfiltered `:kettle-compiler-plugin:test` suite green (zero failures, 11m12s); the new
+  acceptance class green on BOTH Scala legs (default 3.9.0, LTS 3.3.8). Two atomic commits (`d5cedb89` Task
+  1, `955fbe48` Task 2), `62.1-03-SUMMARY.md` written, self-check PASSED. No REQUIREMENTS.md change
+  (VALCLASS-07 stays `[ ]`/Pending -- spans all four 62.1 plans, only 62.1-04 does that bookkeeping, per this
+  plan's own explicit `<output>` instruction). ROADMAP.md hand-edited (62.1-03 ticked `[x]` COMPLETE, Phase
+  62.1 progress row 2/4 -> 3/4); `completed_plans` counter re-measured (43 -> 44, `total_plans` unchanged at
+  47), hand-edited per this project's own established "measured, not forced" convention -- no
+  `gsd-tools` state/roadmap/requirements-mutating subcommand invoked (per this plan's own explicit
+  `<important_note>` about `state update-progress`'s prior destructive truncation).
+  NEXT STEP: `/gsd:execute-phase 62.1` (plan 62.1-04, CLOSING).
+
+  Previously: 2026-09-30 — Executed plan 62.1-02 (Phase 62.1, Value-Class Operator/Member Bridging).
   New `RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE` patches a real instance method directly onto a value
   class's compiled root class per member marked by 62.1-01's `valueClassMemberBridge`: `allFor` builds one
   root-direct spec per class (composing alongside an unchanged `VALUE_CLASS` spec), the sidecar
@@ -326,10 +367,11 @@ progress:
   # own plan authoring and undercounted 62.2/63 plans executed by concurrent sessions since Phase 62's own
   # close. percent stays phase-based (completed_phases/total_phases), unaffected by this plan-count fix.
   # completed_plans +1 (42 -> 43) after 62.1-02's own SUMMARY.md landed on disk.
+  # completed_plans +1 (43 -> 44) after 62.1-03's own SUMMARY.md landed on disk.
   total_phases: 16
   completed_phases: 8
   total_plans: 47
-  completed_plans: 43
+  completed_plans: 44
   percent: 50
 ---
 
@@ -409,17 +451,34 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.0 Deferred-to-v2 Closure — Phase 62.1 (Value-Class Operator/Member Bridging) IN PROGRESS: plan
-62.1-02 complete (2026-09-30) of 4 planned.** Emitter-side half of the widened VALCLASS-07 scope now
-ships: new `RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE` patches a real instance method directly onto a
-value class's compiled root class for every member 62.1-01's `valueClassMemberBridge` marked, composing
-alongside an unchanged `VALUE_CLASS` spec. `ValueClassMemberBridgeRuntimeBacking` resolves each entry with
-a two-scan real-bytecode search verified against kotlinc's own compiled class -- a non-static
-exact-descriptor scan FIRST (shape 2, `INVOKEVIRTUAL`, e.g. Duration's real `compareTo-LRDsOJo(J)I`),
-falling back only on zero candidates to a static field-prepended-descriptor scan (shape 1,
-`GETFIELD`+`INVOKESTATIC`, e.g. Duration's real `plus-LRDsOJo(JJ)J`) -- every unresolvable/ambiguous shape
-degrades to a located skip, never a crash. New shared `ClassMemberTable` backs both scans; `RuntimeBackingPass`
-is fully wired. See `62.1-02-SUMMARY.md`. VALCLASS-07 stays `[ ]`/Pending (spans all four 62.1 plans; only
-62.1-04 does that bookkeeping). NEXT STEP: `/gsd:execute-phase 62.1` (plan 62.1-03).
+62.1-03 complete (2026-09-30) of 4 planned.** Real-JVM acceptance proof lands for VALCLASS-07's widened
+scope, both bridge shapes, both front-end paths: SC2 (IR plugin path) proves a hand-built value class
+constructed via its companion `apply` dispatches through five patched instance bridges on a real JVM; SC1 +
+SC4 (metadata path) derive a real `kotlin.time.Duration`+`Companion` slice from the project's own pinned
+stdlib jar through the production `DerivedJarAssembler`, proving real arithmetic executes correctly and a
+raw-argument `compareTo` RED/GREEN pair (`NoSuchMethodError` against the original class, correct value
+against the patched one) -- both Scala legs; SC3 confirmed as a real regression check
+(`ValueClassAcceptanceTest`/`ValueClassIrProbeTest` green, zero source edits). Found and fixed a real
+production bug this real-stdlib proof exposed: `buildValueClassMemberBridge` was passing the metadata
+front-end's already-mangled `jvmMethodName` straight through as `hostName`, defeating
+`ValueClassMemberBridgeRuntimeBacking`'s own hash-suffix-discovering scan and silently failing every real
+Duration bridge (invisible on the IR-plugin path, where `jvmMethodName` is never populated pre-lowering) --
+fixed to always use the plain unmangled name, plus a related fix excluding value-class-member-bridge-marked
+defs from the pre-existing `@JvmName`-alias forwarder. See `62.1-03-SUMMARY.md`. VALCLASS-07 stays
+`[ ]`/Pending (spans all four 62.1 plans; only 62.1-04 does that bookkeeping). NEXT STEP:
+`/gsd:execute-phase 62.1` (plan 62.1-04, CLOSING).
+
+**Previously — v2.0 Deferred-to-v2 Closure, Phase 62.1 plan 62.1-02 complete 2026-09-30:** Emitter-side half
+of the widened VALCLASS-07 scope shipped: new `RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE` patches a real
+instance method directly onto a value class's compiled root class for every member 62.1-01's
+`valueClassMemberBridge` marked, composing alongside an unchanged `VALUE_CLASS` spec.
+`ValueClassMemberBridgeRuntimeBacking` resolves each entry with a two-scan real-bytecode search verified
+against kotlinc's own compiled class -- a non-static exact-descriptor scan FIRST (shape 2, `INVOKEVIRTUAL`,
+e.g. Duration's real `compareTo-LRDsOJo(J)I`), falling back only on zero candidates to a static
+field-prepended-descriptor scan (shape 1, `GETFIELD`+`INVOKESTATIC`, e.g. Duration's real
+`plus-LRDsOJo(JJ)J`) -- every unresolvable/ambiguous shape degrades to a located skip, never a crash. New
+shared `ClassMemberTable` backs both scans; `RuntimeBackingPass` is fully wired. See `62.1-02-SUMMARY.md`.
+NEXT STEP was `/gsd:execute-phase 62.1` (plan 62.1-03).
 
 **Previously — v2.0 Deferred-to-v2 Closure, Phase 62.1 plan 62.1-01 complete 2026-09-30:** Mapper-side half
 of the widened VALCLASS-07 scope shipped: `Scala3DefDef.valueClassMemberBridge` marks both shape 1
