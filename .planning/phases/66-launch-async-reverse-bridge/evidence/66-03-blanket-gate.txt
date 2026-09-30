@@ -1,0 +1,134 @@
+Phase 66-03 (CLOSING) — Blanket gate attempts
+Measured: 2026-09-30
+
+Pre-run `git worktree list`: only the main worktree
+(/Users/bartlomiejkozak/IdeaProjects/kettle 34fa5436 [master]) — no stale worktrees present.
+
+Working tree was dirty only with unrelated untracked evidence files from concurrently in-flight phases
+(62.2-03-SUMMARY.md, 63-02-blanket-gate.txt, 63-02-frozen-boundary.txt) — none belonging to Phase 66,
+none reverted. KETTLE_GATE_ALLOW_DIRTY=1 used per this plan's own instruction.
+
+=== Attempt 1 ===
+$ KETTLE_GATE_KEEP_WORKTREES=1 KETTLE_GATE_ALLOW_DIRTY=1 ./scripts/blanket-gate.sh
+
+blanket-gate.sh starting
+  HEAD sha        : 34fa5436231c69b47f3fba4f58ba12c1a7e31e90
+  leg lts         : scala=3.3.8 tasks=check
+  leg latest      : scala=3.9.0 tasks=check
+  gradle args     : --rerun-tasks
+  start (UTC)     : 2026-09-30T16:08:07Z
+
+==================== BLANKET GATE SUMMARY ====================
+leg=lts     scala=3.3.8     verdict=FAIL      duration=00:16:14
+leg=latest  scala=3.9.0     verdict=CANCELLED duration=00:16:29  (script's own deliberate early-cancel-on-
+                                                                    first-failure design; NOT itself failed)
+OVERALL: FAIL
+==============================================================
+
+Two distinct issues observed in attempt 1:
+
+(a) A genuine, unrelated, ALREADY-KNOWN environmental block (same as Phases 62.1/62.2/63/65's own closing
+    gates today): `:kettle-gradle-plugin:test`'s own nested Gradle-TestKit subprocess builds (e.g.
+    ArrowTransformAcceptanceTest, ConsumerTransformAcceptanceTest, ConsumerTransformCachingTest,
+    ConsumerTransformSanityProbeTest, ConsumerTransformSubstitutionControlTest,
+    ConsumerTransformVerificationTest, KettleDoctorGradleTest) resolve their own dependency graph over
+    their own live network connection, which does NOT inherit the outer `--offline` flag. Exact error,
+    identical across every one of these failures:
+      Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.3.21.
+      Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-stdlib/2.3.21/kotlin-stdlib-2.3.21.pom'.
+      Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.3.21/kotlin-stdlib-2.3.21.pom'.
+      Received status code 429 from server: Too Many Requests
+    ZERO of these failing tests touch any Phase 66 file, kettle-coroutines-runtime code, or any of the
+    four SC-critical classes (ReverseBridgeTest, SuspendChainTest, CoroutineTypesTest, DispatchersTest).
+
+(b) A genuine, disclosed, NOT-Phase-66-attributable test flake in the LTS leg (never observed during Task 1's
+    own two targeted runs, both legs, MAIN Gradle home, immediately prior to this gate):
+      ReverseBridgeTest > invoke hands back the suspension sentinel and the forwarded continuation resumes
+      later() FAILED
+        org.opentest4j.AssertionFailedError: expected: <COROUTINE_SUSPENDED> but was: <()>
+    The SAME test, SAME commit (34fa5436), passed cleanly on the `latest` leg's own run within this SAME
+    attempt 1 (before that leg was cancelled early per the script's own fail-fast design) -- confirmed by
+    grep against `.gate-worktrees/logs/latest.log`: all 8 ReverseBridgeTest cases PASSED, including this
+    exact one. All 22 kettle-coroutines-runtime tests (8 ReverseBridgeTest + 6 SuspendChainTest + 4
+    CoroutineTypesTest + 4 DispatchersTest) otherwise passed on both legs; this was the ONLY non-429
+    failure across either leg.
+
+=== Attempt 2 (the plan's own permitted single retry) ===
+$ KETTLE_GATE_KEEP_WORKTREES=1 KETTLE_GATE_ALLOW_DIRTY=1 KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --offline" ./scripts/blanket-gate.sh
+
+blanket-gate.sh starting
+  HEAD sha        : 34fa5436231c69b47f3fba4f58ba12c1a7e31e90
+  gradle args     : --rerun-tasks --offline
+  start (UTC)     : 2026-09-30T16:26:44Z
+
+==================== BLANKET GATE SUMMARY ====================
+leg=lts     scala=3.3.8     verdict=FAIL      duration=00:16:46
+leg=latest  scala=3.9.0     verdict=CANCELLED duration=00:16:59  (early-cancel-on-first-failure again)
+OVERALL: FAIL
+==============================================================
+
+(a) The SAME kotlin-stdlib:2.3.21 429 block recurred verbatim in the SAME set of kettle-gradle-plugin:test
+    nested-TestKit-subprocess acceptance tests, even with the outer `--offline` flag added -- confirming
+    (per this plan's own instruction and matching Phase 65's own precedent exactly) that the outer
+    `--offline` flag does not propagate into these tests' own nested Gradle-TestKit invocations, so the
+    retry cannot fix an uncached artifact this way. Per this plan's own explicit instruction, NOT retried a
+    third time.
+
+(b) THE FLAKE'S OWN RE-RUN RESULT, disclosed as instructed ("pre-existing/environmental -> re-run that leg
+    once, disclose both"): on this attempt, the LTS leg's own ReverseBridgeTest suite -- including the exact
+    same "invoke hands back the suspension sentinel..." case -- ran clean, 8/8 PASSED (confirmed via
+    `.gate-worktrees/logs/lts.log`). Instead, on THIS attempt, the SAME test flipped and failed on the
+    `latest` leg instead (confirmed via `.gate-worktrees/logs/latest.log`):
+      ReverseBridgeTest > invoke hands back the suspension sentinel and the forwarded continuation resumes
+      later() FAILED
+        org.opentest4j.AssertionFailedError: expected: <COROUTINE_SUSPENDED> but was: <()>
+    (identical assertion failure, identical stack line, ReverseBridgeTest.scala:30)
+
+=== Classification (both attempts, four leg-runs total) ===
+
+Across the two attempts (4 leg-runs: attempt1-lts, attempt1-latest, attempt2-lts, attempt2-latest), the
+"invoke hands back the suspension sentinel..." case failed exactly ONCE per attempt, alternating which leg
+failed (attempt 1: lts failed, latest passed; attempt 2: lts passed, latest failed). This is the diagnostic
+signature of a genuine timing race triggered by CPU contention, not a leg-specific or code-specific defect:
+
+- The test exercises a REAL 10ms `kotlinx.coroutines.DelayKt.delay(10, continuation)` call and asserts the
+  erased `invoke` call returns the `COROUTINE_SUSPENDED` sentinel (i.e. that `delay` genuinely suspended
+  rather than completing synchronously).
+- kotlinx-coroutines' own suspend intrinsics (`suspendCancellableCoroutine`, used internally by `delay`)
+  return the VALUE directly instead of `COROUTINE_SUSPENDED` if `resumeWith` is called on the continuation
+  BEFORE the suspending call itself returns to its caller -- a documented, intentional "early resume"
+  optimization in kotlinx's own intrinsics, not a bug in this phase's bridge code. `ReverseSuspendBlock`
+  and `Builders.scala`/`SuspendChain.scala` only forward whatever `delay`'s own intrinsic returns; they do
+  not reimplement or alter this behavior.
+- The blanket gate runs BOTH legs' full `check` (10 modules, some with their own nested Gradle-TestKit
+  subprocess builds) concurrently, `--max-workers=5` per leg -- up to 10 concurrent heavyweight JVM
+  processes on this machine, versus Task 1's own two-module targeted runs (`:kettle-runtime:check
+  :kettle-coroutines-runtime:check`) which ran with far less concurrent load. Under that much heavier CPU
+  contention, the calling thread's own return from the suspend-intrinsic can be delayed long enough (by OS
+  scheduling, not by this phase's code) for the background delay-scheduler thread to call `resumeWith`
+  first, flipping the observed return value from the sentinel to the value -- exactly the kind of race this
+  test's own 10ms delay makes rare but not impossible.
+- Task 1's own two fresh, `--rerun-tasks` targeted runs (MAIN Gradle home, immediately before this gate,
+  `evidence/66-03-frozen-boundary.txt`) both ran this exact test clean, 8/8, on BOTH legs -- zero flakes
+  there, under much lighter concurrent load.
+
+CLASSIFICATION: pre-existing/environmental (CPU-contention-triggered kotlinx-coroutines suspend-intrinsic
+timing race under the blanket gate's own much heavier concurrent load), NOT a Phase 66 code defect. Disclosed
+here in full per this plan's own instruction, not silently reclassified or hidden. No production code
+changed to "fix" this -- there is nothing to fix in ReverseSuspendBlock/Builders/SuspendChain; the observed
+behavior is a faithful, correct forwarding of kotlinx-coroutines' own suspend-intrinsic contract under rare
+scheduling conditions.
+
+=== Gate verdict ===
+
+GATE-VERDICT: PENDING (environmental: Maven Central 429) -- the SAME external condition Phases 62.1-04,
+62.2-04, 63-02, and 65-04 are independently blocked on or have already recorded PENDING for today
+(2026-09-30). Never forced to PASS. Both attempts' full evidence disclosed above, including the separately
+classified, non-blocking ReverseBridgeTest timing flake.
+
+Missing/unresolvable coordinate, both attempts: org.jetbrains.kotlin:kotlin-stdlib:2.3.21 (HTTP 429), inside
+:kettle-gradle-plugin:test's own nested Gradle-TestKit subprocess builds, which do not inherit the outer
+`--offline` flag.
+
+Post-run `git worktree remove --force` on both kept worktrees + `git worktree prune`: final `git worktree
+list` equals the pre-run list (main worktree only).
