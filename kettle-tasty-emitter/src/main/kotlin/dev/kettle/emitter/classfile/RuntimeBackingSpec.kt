@@ -1465,6 +1465,17 @@ data class RuntimeBackingSpec(
          * class's own single constructor parameter's name, read by [ValueClassMemberBridgeRuntimeBacking]
          * only for the shape-1 (static-twin) fallback. Mirrors [buildDirectBoxBridge]'s own never-throw
          * contract: a computation failure drops just this one bridge.
+         *
+         * `hostName` is ALWAYS [def]'s own plain, unmangled Kotlin source name -- deliberately NEVER
+         * `def.jvmMethodName` (unlike every other builder in this file, which needs the real, already-known
+         * exact host name for a direct-match forwarder). [ValueClassMemberBridge.hostName]'s own contract is
+         * "name PREFIX of the real target (`<hostName>-impl` or `<hostName>-<hash>`)" --
+         * [ValueClassMemberBridgeRuntimeBacking.resolve] discovers the real mangled suffix itself via an ASM
+         * prefix scan. On the metadata front-end path, `def.jvmMethodName` already carries the FULL real
+         * mangled name (metadata's own `KmFunction.signature.name`, e.g. `"plus-LRDsOJo"` for real
+         * `kotlin.time.Duration.plus`) -- passing that straight through as `hostName` would make the scan
+         * look for a second, nonexistent `"plus-LRDsOJo-"` prefix and skip every real Duration bridge
+         * (measured: 62.1-03's own derived-stdlib-slice proof over the real `kotlin.time.Duration` class).
          */
         private fun buildValueClassMemberBridge(
             def: Scala3DefDef,
@@ -1479,7 +1490,7 @@ data class RuntimeBackingSpec(
                         name = def.name,
                         descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType),
                         hostInternalName = host,
-                        hostName = def.jvmMethodName ?: def.name,
+                        hostName = def.name,
                         underlyingFieldName = underlyingFieldName,
                     )
                 }.getOrNull()

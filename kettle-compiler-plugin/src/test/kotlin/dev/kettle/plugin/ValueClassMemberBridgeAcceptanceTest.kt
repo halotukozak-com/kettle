@@ -1,19 +1,25 @@
 package dev.kettle.plugin
 
+import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.KettleEmittedClasspath
 import dev.kettle.testkit.ScalaOracle
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
-import org.junit.jupiter.api.Assertions.assertEquals
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.util.jar.JarEntry
+import java.util.jar.JarOutputStream
+import java.util.zip.ZipFile
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Real-JVM acceptance evidence for VALCLASS-07's widened scope (`RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE`,
@@ -47,13 +53,41 @@ class ValueClassMemberBridgeAcceptanceTest {
                 override fun compareTo(other: Distance): Int = metres.compareTo(other.metres)
             }
             """
+
+        //language=kotlin
+        const val DURATION_HELPER_FIXTURE = """
+            package kettle.sample
+
+            import kotlin.time.Duration
+            import kotlin.time.Duration.Companion.seconds
+
+            fun fiveSecondsBoxed(): Duration? = 5.seconds
+            fun threeSeconds(): Duration = 3.seconds
+            fun eightSeconds(): Duration = 8.seconds
+            fun wholeSeconds(d: Duration): Long = d.inWholeSeconds
+            """
+
+        /** The nine real, javap-measured Duration instance bridges (erased, TASTY-visible descriptors) both
+         *  Task 2 tests check for -- eight arithmetic (shape 1, static-only) plus compareTo (shape 2,
+         *  name-mangled dispatchable). */
+        val DURATION_BRIDGE_SIGNATURES = listOf(
+            "plus(J)J",
+            "minus(J)J",
+            "times(I)J",
+            "times(D)J",
+            "div(I)J",
+            "div(D)J",
+            "div(J)D",
+            "unaryMinus()J",
+            "compareTo(J)I",
+        )
     }
 
-    /** Reads [classFile]'s own declared methods as `"name+descriptor" -> isStatic`, code/debug/frames
-     *  skipped -- this test only needs shape (static vs. instance), never bytecode content. */
-    private fun readMethodStaticness(classFile: Path): Map<String, Boolean> {
+    /** Reads a real class file's own declared methods as `"name+descriptor" -> isStatic`, code/debug/frames
+     *  skipped -- these tests only need shape (static vs. instance), never bytecode content. */
+    private fun readMethodStaticness(bytes: ByteArray): Map<String, Boolean> {
         val methods = mutableMapOf<String, Boolean>()
-        ClassReader(Files.readAllBytes(classFile)).accept(
+        ClassReader(bytes).accept(
             object : ClassVisitor(Opcodes.ASM9) {
                 override fun visitMethod(
                     access: Int,
@@ -70,6 +104,82 @@ class ValueClassMemberBridgeAcceptanceTest {
         )
         return methods
     }
+
+    private fun readMethodStaticness(classFile: Path): Map<String, Boolean> =
+        readMethodStaticness(Files.readAllBytes(classFile))
+
+    /** Reads one entry's method staticness straight out of a real jar, without exploding it -- used to read
+     *  both the derived Duration slice jar and the ORIGINAL pinned kotlin-stdlib jar's own Duration.class. */
+    private fun readJarEntryMethodStaticness(jar: Path, entryName: String): Map<String, Boolean> =
+        ZipFile(jar.toFile()).use { zip ->
+            val entry = zip.getEntry(entryName) ?: error("$entryName not found in $jar")
+            readMethodStaticness(zip.getInputStream(entry).use { it.readBytes() })
+        }
+
+    /** Copies exactly `kotlin/time/Duration.class` + its `$Companion.class` (bytes unchanged) out of the
+     *  real pinned kotlin-stdlib jar into a fresh slice jar -- deriving the WHOLE stdlib jar aborts before
+     *  emission on an unrelated, pre-existing mapper crash (a top-level `unary_-` extension operator alias,
+     *  see this plan's own `<objective>` measurement #1), so the Duration proof derives a SLICE instead. */
+    private fun buildDurationSliceJar(tmp: Path): Path {
+        val slice = tmp.resolve("duration-slice.jar")
+        ZipFile(kotlinStdlibJar.toFile()).use { zip ->
+            JarOutputStream(Files.newOutputStream(slice)).use { jos ->
+                for (name in listOf("kotlin/time/Duration.class", "kotlin/time/Duration\$Companion.class")) {
+                    val entry = zip.getEntry(name) ?: error("$name not found in $kotlinStdlibJar")
+                    jos.putNextEntry(JarEntry(name))
+                    zip.getInputStream(entry).use { it.copyTo(jos) }
+                    jos.closeEntry()
+                }
+            }
+        }
+        return slice
+    }
+
+    /** Derives the Duration slice through the production, metadata-path [DerivedJarAssembler] -- the SAME
+     *  assembler a real consumer's build would run, not a test-only shortcut. Prints `skipped`/
+     *  `mapperUnsupported` as test-log evidence, per this plan's own `<action>` instruction. */
+    private fun deriveDurationSlice(tmp: Path): DerivedJarAssembler.DerivedJar {
+        val slice = buildDurationSliceJar(tmp)
+        val derived = DerivedJarAssembler.assemble(
+            plainJar = slice,
+            classpath = listOf(kotlinStdlibJar),
+            workRoot = Files.createDirectories(tmp.resolve("derive")),
+            outJar = tmp.resolve("duration-derived.jar"),
+        )
+        println("[ValueClassMemberBridgeAcceptanceTest] Duration slice skipped = ${derived.skipped}")
+        println(
+            "[ValueClassMemberBridgeAcceptanceTest] Duration slice mapperUnsupported = " +
+                derived.mapperUnsupported.map { it.render() },
+        )
+        return derived
+    }
+
+    //language=Scala
+    private fun durationConsumerSource(): String = """
+        package kettle.consumer.vc621duration
+        import kettle.sample.{fiveSecondsBoxed, threeSeconds, eightSeconds, wholeSeconds}
+
+        object Consumer:
+          def run: String =
+            val d = fiveSecondsBoxed()
+            val three: Long = threeSeconds()
+            List(
+              wholeSeconds(d.plus(three)),
+              wholeSeconds(d.minus(three)),
+              wholeSeconds(d.times(3)),
+              wholeSeconds(d.times(0.5)),
+              wholeSeconds(d.div(5)),
+              wholeSeconds(d.div(2.0)),
+              wholeSeconds(d.unaryMinus()),
+            ).mkString(",") + "|" + d.div(three).toString
+
+        object CompareConsumer:
+          def run: String =
+            val d = fiveSecondsBoxed()
+            val three: Long = threeSeconds()
+            val eight: Long = eightSeconds()
+            s"${'$'}{d.compareTo(three)},${'$'}{d.compareTo(eight)}"
+        """.trimIndent()
 
     @Test
     fun `a value class member bridge composes with the companion apply on the same class and executes`(
@@ -152,5 +262,124 @@ class ValueClassMemberBridgeAcceptanceTest {
             moduleMethods.keys.any { it.startsWith("apply(") },
             "Distance\$.class must declare a companion apply; got: ${moduleMethods.keys.sorted()}",
         )
+    }
+
+    // ------------------------------------------------------------------------------------------------------
+    // SC1 + SC4: real kotlin.time.Duration, derived from the REAL pinned stdlib's own class files through the
+    // production metadata-path DerivedJarAssembler -- the only path real Duration is reachable through.
+    // ------------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `the derived Duration slice bridges every arithmetic member and compareTo and none of them is refused or skipped`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = deriveDurationSlice(tmp)
+
+        val badRefusals = derived.mapperUnsupported.filter { u ->
+            listOf(".plus", ".minus", ".times", ".div", ".unaryMinus", ".compareTo").any { u.declarationName.endsWith(it) }
+        }
+        assertTrue(
+            badRefusals.isEmpty(),
+            "expected zero refusals for Duration's arithmetic/compareTo members; got:\n${badRefusals.map { it.render() }}",
+        )
+        assertTrue(
+            derived.skipped.none { "value-class member bridge" in it },
+            "expected zero value-class member bridge skips; got:\n${derived.skipped}",
+        )
+
+        val derivedMethods = readJarEntryMethodStaticness(derived.jar, "kotlin/time/Duration.class")
+        DURATION_BRIDGE_SIGNATURES.forEach { sig ->
+            assertTrue(
+                derivedMethods.containsKey(sig),
+                "expected the derived Duration.class to declare $sig; got: ${derivedMethods.keys.sorted()}",
+            )
+            assertFalse(derivedMethods.getValue(sig), "$sig must be a non-static instance bridge; got static")
+        }
+
+        // Negative control: the ORIGINAL stdlib Duration.class declares none of the nine bridge signatures --
+        // the bridge, not something pre-existing, is what makes each call work.
+        val originalMethods = readJarEntryMethodStaticness(kotlinStdlibJar, "kotlin/time/Duration.class")
+        DURATION_BRIDGE_SIGNATURES.forEach { sig ->
+            assertFalse(
+                originalMethods.containsKey(sig),
+                "the ORIGINAL stdlib Duration.class must NOT declare $sig; got: ${originalMethods.keys.sorted()}",
+            )
+        }
+        // Sanity: the shape-2 target really exists -- a real, non-static, name-mangled compareTo(J)I.
+        assertTrue(
+            originalMethods.entries.any { (key, isStatic) -> key.startsWith("compareTo-") && key.endsWith("(J)I") && !isStatic },
+            "expected the original stdlib Duration.class to declare a real non-static compareTo-<hash>(J)I; got: " +
+                originalMethods.keys.sorted(),
+        )
+    }
+
+    @Test
+    fun `real Duration arithmetic executes correctly from Scala through the patched bridges`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = deriveDurationSlice(tmp)
+        val helperOut = KettleEmittedClasspath.from(
+            tmp.resolve("helper"),
+            "DurationHelper.kt" to DURATION_HELPER_FIXTURE.trimIndent(),
+        )
+        assertTrue(
+            helperOut.kettleWarnings.isEmpty(),
+            "fiveSecondsBoxed/threeSeconds/wholeSeconds must derive with zero diagnostics; got:\n${helperOut.kettleWarnings}",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf("Consumer.scala" to durationConsumerSource()),
+            consumerOut,
+            extraClasspath = listOf(helperOut.classesDir, derived.jar, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(
+            compiled.success,
+            "Duration arithmetic/compareTo consumer must compile under -Werror (derived jar before stdlib, " +
+                "so scalac reads Duration's TASTY):\n" + compiled.output,
+        )
+
+        val expected = "8,2,15,2,1,2,-5|" + (5.seconds / 3.seconds).toString()
+        val greenClasspath = listOf(consumerOut, helperOut.classesDir, derived.jar, kotlinStdlibJar)
+        val result = ScalaOracle.invokeObjectMethod(greenClasspath, "kettle.consumer.vc621duration.Consumer", "run")
+        assertEquals(expected, result)
+    }
+
+    @Test
+    fun `real Duration compareTo with a raw Long argument fails against the original class and succeeds through the patched bridge`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = deriveDurationSlice(tmp)
+        val helperOut = KettleEmittedClasspath.from(
+            tmp.resolve("helper"),
+            "DurationHelper.kt" to DURATION_HELPER_FIXTURE.trimIndent(),
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf("Consumer.scala" to durationConsumerSource()),
+            consumerOut,
+            extraClasspath = listOf(helperOut.classesDir, derived.jar, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "Duration compareTo consumer must compile under -Werror:\n" + compiled.output)
+
+        // RED: the ORIGINAL stdlib Duration.class wins the run classpath -- the mangled instance
+        // compareTo-<hash>(J)I is real, but nothing named plain `compareTo(J)I` exists on it.
+        val redClasspath = listOf(consumerOut, helperOut.classesDir, kotlinStdlibJar, derived.jar)
+        val failure = assertThrows<Throwable> {
+            ScalaOracle.invokeObjectMethod(redClasspath, "kettle.consumer.vc621duration.CompareConsumer", "run")
+        }
+        val notFoundCompareTo = generateSequence<Throwable>(failure) { it.cause }
+            .filterIsInstance<NoSuchMethodError>()
+            .single { "compareTo" in it.message.orEmpty() }
+        println("[ValueClassMemberBridgeAcceptanceTest] RED NoSuchMethodError: ${notFoundCompareTo.message}")
+
+        // GREEN: the patched Duration.class wins -- the shape-2 bridge resolves and dispatches correctly.
+        val greenClasspath = listOf(consumerOut, helperOut.classesDir, derived.jar, kotlinStdlibJar)
+        val expected = "${5.seconds.compareTo(3.seconds)},${5.seconds.compareTo(8.seconds)}"
+        val result = ScalaOracle.invokeObjectMethod(greenClasspath, "kettle.consumer.vc621duration.CompareConsumer", "run")
+        assertEquals(expected, result)
     }
 }
