@@ -1,0 +1,106 @@
+Phase 63 frozen-boundary proof -- measured 2026-09-29, plan 63-02 (CLOSING), Task 1.
+
+BASE (immediately before 63-01's own first commit) = 3617ea28^ = 873fdad6be5fadbf5b7382770a4b50be904961da
+  ("docs(63): create phase plan -- unsigned arithmetic semantics" -- confirmed NOT a 63-01 commit by
+  `git show --stat`, which shows only .planning/ROADMAP.md and the two PLAN.md files it created).
+
+Phase 63's own two commits (both from plan 63-01): 3617ea28 (test), 0983d5d9 (docs).
+
+=== git log --oneline "$BASE"..HEAD (at the time this evidence was captured) ===
+
+f5df3988 test(62.2-03): kettle-runtime regression coverage for Result-declared crashes
+402d1ba6 test(62.2-03): real end-to-end round-trip for suspend-Result bridge
+1dd47f46 feat(62.2-03): reuse Result box/unbox bridge in suspend forwarder's sync fast path
+df9a716c docs(62.2-02): complete direct-position kotlin.Result bridge plan
+afa7ce87 test(62.2-02): real end-to-end round-trip for ordinary-function Result bridge
+19b43890 feat(62.2-02): new RESULT_DIRECT_BRIDGE runtime-backing kind
+b264d415 feat(62.2-02): detect direct-position kotlin.Result parameters/return
+0983d5d9 docs(63-01): complete unsigned-arithmetic acceptance-test porting plan
+3617ea28 test(63-01): port unsigned-arithmetic boundary-value, direct-position-broken, and nullable-position-correct fixtures
+
+DISCLOSURE: 7 of these 9 commits are FOREIGN -- a concurrently-executing sibling agent's own Phase 62.2
+work (62.2-02: kotlin.Result direct-position box/unbox bridge; 62.2-03: suspend-forwarder reuse of that
+bridge + kettle-runtime regression coverage), landing in this same shared working tree throughout this
+plan's own gate-run window (the blanket gate itself was launched against HEAD=df9a716c; three more 62.2-03
+commits, 1dd47f46/402d1ba6/f5df3988, landed AFTER the gate started and BEFORE this evidence file's own
+commit). These are disclosed here by hash, per this plan's own explicit instruction, and are NOT reverted
+-- they are entirely unrelated to Phase 63's own scope (kotlin.Result vs. unsigned-arithmetic semantics).
+Only 3617ea28 and 0983d5d9 are Phase 63's own.
+
+=== git diff --stat "$BASE"..HEAD -- ':!.planning' (RAW range, includes the 7 foreign 62.2 commits) ===
+
+ .../plugin/ResultValueClassRuntimeRoundTripTest.kt | 161 ++++++++++
+ .../plugin/SuspendResultRuntimeRoundTripTest.kt    | 269 ++++++++++++++++
+ .../plugin/UnsignedArithmeticAcceptanceTest.kt     | 242 ++++++++++++++
+ .../plugin/UnsignedPrimitiveAcceptanceTest.kt      |   3 +-
+ .../dev/kettle/plugin/ValueClassAcceptanceTest.kt  |  34 +-
+ .../dev/kettle/mapper/KotlinToScala3Mapper.kt      |  28 ++
+ .../dev/kettle/mapper/ValueClassMappingTest.kt     |  83 +++++
+ .../kotlin/dev/kettle/model/scala3/Scala3Tree.kt   |  20 ++
+ .../dev/kettle/runtime/fixture/SuspendFixture.kt   |  16 +
+ .../runtime/FutureContinuationOutcomesTest.scala   |  22 ++
+ .../classfile/ModuleFacadeRuntimeBacking.kt        |  44 ++-
+ .../classfile/ResultDirectBridgeRuntimeBacking.kt  | 270 ++++++++++++++++
+ .../kettle/emitter/classfile/RuntimeBackingPass.kt |  22 ++
+ .../kettle/emitter/classfile/RuntimeBackingSpec.kt | 336 +++++++++++++++++++-
+ .../kettle/emitter/SuspendRuntimeBackingTest.kt    | 349 +++++++++++++++++++++
+ .../ResultDirectBridgeRuntimeBackingSpecTest.kt    | 312 ++++++++++++++++++
+ 16 files changed, 2169 insertions(+), 42 deletions(-)
+
+This raw range is NOT Phase 63's own footprint -- it is the union of Phase 63's own 2 files plus Phase
+62.2's own 14 files (7 foreign commits). Disaggregated below.
+
+=== Phase 63's OWN diff, isolated to its own two commits (3617ea28^..0983d5d9) ===
+
+ .../plugin/UnsignedArithmeticAcceptanceTest.kt     | 242 +++++++++++++++++++++
+ .../plugin/UnsignedPrimitiveAcceptanceTest.kt      |   3 +-
+ 2 files changed, 244 insertions(+), 1 deletion(-)
+
+Exactly the two files 63-01-SUMMARY.md names: `UnsignedArithmeticAcceptanceTest.kt` (new, 242 lines) and
+`UnsignedPrimitiveAcceptanceTest.kt` (KDoc-only, +3/-1 lines). Both under
+`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/` -- test-only, matching 63-01's own claim and
+63-RESEARCH.md's own zero-production-code-gap finding.
+
+=== git diff --stat "$BASE"..HEAD -- kettle-mapper/src/main kettle-tasty-emitter/src/main kettle-runtime/src/main (RAW range) ===
+
+ .../dev/kettle/mapper/KotlinToScala3Mapper.kt      |  28 ++
+ .../classfile/ModuleFacadeRuntimeBacking.kt        |  44 ++-
+ .../classfile/ResultDirectBridgeRuntimeBacking.kt  | 270 +++++++++++++++++
+ .../kettle/emitter/classfile/RuntimeBackingPass.kt |  22 ++
+ .../kettle/emitter/classfile/RuntimeBackingSpec.kt | 336 ++++++++++++++++++++-
+ 5 files changed, 684 insertions(+), 16 deletions(-)
+
+NOT EMPTY in the raw range -- but every one of these 5 files/lines is entirely attributable to the 7
+foreign Phase 62.2 commits (kotlin.Result direct-position bridge + suspend-forwarder reuse), confirmed by
+cross-referencing against the isolated 3617ea28^..0983d5d9 diff above, which touches ZERO files under
+kettle-mapper/src/main, kettle-tasty-emitter/src/main, or kettle-runtime/src/main.
+
+=== git diff --stat 3617ea28^..0983d5d9 -- kettle-mapper/src/main kettle-tasty-emitter/src/main kettle-runtime/src/main (Phase 63's OWN commits only) ===
+
+(empty)
+
+CONFIRMED: Phase 63's own commits touch ZERO production code anywhere in kettle-mapper/src/main,
+kettle-tasty-emitter/src/main, or kettle-runtime/src/main -- this phase is genuinely test-only, matching
+63-RESEARCH.md's own explicit finding ("no new production code identified as needed for either shape 1 or
+shape 2b -- Wave 0 is therefore test-only for this phase").
+
+=== git diff --stat "$BASE"..HEAD -- '*/src/test/resources' '*golden*' (RAW range) ===
+
+(empty)
+
+=== git diff --stat 3617ea28^..0983d5d9 -- '*/src/test/resources' '*golden*' (Phase 63's OWN commits only) ===
+
+(empty)
+
+Zero test-resource/golden-byte movement anywhere in the whole BASE..HEAD range, and specifically zero in
+Phase 63's own commits.
+
+=== Summary ===
+
+FROZEN-BOUNDARY-VERDICT: Phase 63's own production-code footprint (kettle-mapper/src/main,
+kettle-tasty-emitter/src/main, kettle-runtime/src/main) is EMPTY. Phase 63's own non-planning footprint is
+exactly the two files 63-01-SUMMARY.md names, both under kettle-compiler-plugin/src/test/kotlin. Zero
+golden/test-resource-byte movement. 7 foreign Phase 62.2 commits (b264d415, 19b43890, afa7ce87, df9a716c,
+1dd47f46, 402d1ba6, f5df3988) landed in the same BASE..HEAD range from a concurrently-executing sibling
+agent's own, unrelated (kotlin.Result) work -- disclosed by hash, not reverted, not counted as Phase 63's
+own footprint.
