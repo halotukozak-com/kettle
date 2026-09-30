@@ -67,10 +67,12 @@ other item — confirmed by explicit user decision 2026-09-27.
   interface-implementing value class both execute correctly on a real JVM, both legs; static-only-member
   bridging — Duration's own arithmetic operators — is a SEPARATE, newly-added `VALCLASS-07`, not implied
   by this requirement's own wording)
-- [ ] **VALCLASS-05**: `kotlin.Result` is supported as a value-class parameter/return position, including
-  its interaction with v1.7's suspend-facade ABI (`Continuation[T]`/`Future.fromSuspend`). — [re-scoped
-  2026-09-29: deferred to newly-inserted Phase 62.2 per `62-GATE-EVIDENCE.md`'s own sizing decision,
-  depends on VALCLASS-03/04's derivation capability existing first]
+- [x] **VALCLASS-05**: `kotlin.Result` is supported as a value-class parameter/return position, including
+  its interaction with v1.7's suspend-facade ABI (`Continuation[T]`/`Future.fromSuspend`). — Validated
+  2026-10-01 via `62.2-GATE-EVIDENCE.md` (direct-position box/unbox bridging for an ordinary function and a
+  suspend function's own synchronous fast path; the real async resumeWith path was already correct with
+  zero kettle-runtime change, per this phase's own research measurement; real JVM execution both legs, zero
+  golden-byte movement)
 - [x] **VALCLASS-07**: A value class's own ordinary (non-interface-override) member function with no real
   instance-dispatchable twin (e.g. `kotlin.time.Duration`'s own arithmetic operators) is callable from
   Scala via a new, patched bridge method, matching `OPERATOR_ALIAS`/`DEFAULT_FORWARD`'s own existing
@@ -230,7 +232,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 | BOUNDS-02 | Phase 60 | Pending |
 | VALCLASS-03 | Phase 62 | Validated |
 | VALCLASS-04 | Phase 62 | Validated |
-| VALCLASS-05 | Phase 62.2 | Pending |
+| VALCLASS-05 | Phase 62.2 | Validated |
 | VALCLASS-06 | Phase 61 | Validated |
 | VALCLASS-07 | Phase 62.1 | Validated |
 | VALCLASS-08 | Phase 61 | Validated |
@@ -257,10 +259,10 @@ Which phases cover which requirements. Filled during roadmap creation.
   as a tracked requirement, owned by newly-inserted Phase 62.1) = 24 total
 - Mapped to phases: 24
 - Unmapped: 0 — zero orphaned requirements
-- Validated: 17 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
+- Validated: 18 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
   FIDELITY-15, DOCTOR-01, BOUNDS-01, VALCLASS-06, INNER-02, VALCLASS-08, VALCLASS-03, VALCLASS-04,
-  UNSIGNED-01, VALCLASS-07)
-- Pending: 7
+  UNSIGNED-01, VALCLASS-07, VALCLASS-05)
+- Pending: 6
 
 Ground-truth spikes (not independently ticked, feed the requirements above): the shared BOUNDS erasure
 spike → Phase 57 (feeds Phases 59-60); the COROUTINES-01 ABI/purity/Job-cancellation spike → Phase 64
@@ -275,7 +277,24 @@ every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-09-30 after Phase 62.1 closed — VALCLASS-07 Validated via `62.1-GATE-EVIDENCE.md`
+*Last updated: 2026-10-01 after Phase 62.2 closed — VALCLASS-05 Validated via `62.2-GATE-EVIDENCE.md`
+(SC1+SC2+SC3+SC4 all PASS from targeted, real-JVM, both-legs test evidence: real kotlinc → Kettle → scalac
+→ JVM round trip for both an ordinary function and a suspend function's own facade forwarder, both CPS
+paths — `Result.success(...)` boxes correctly, `Result.failure(...)` surfaces as a normal, successfully-
+resumed boxed `Result` value rather than a failed `Future`, a genuine coroutine crash (constructed via
+`resumeWithException`, never `resume(Result.failure(e))`) still fails the `Future`; zero golden-byte
+movement on every existing suspend-facade/value-class fixture, both legs; overall blanket-gate exit code
+FAIL attributable entirely to the identical environmental Maven-Central rate-limiting condition Phase 63's
+own gate and Phase 62.1's own gate independently classified earlier in this same session, zero relation to
+any Phase 62.2 commit). This phase's real engineering surface differed from `62.2-CONTEXT.md`'s
+carried-forward framing in BOTH directions, measured before any runtime code was written: SMALLER in
+`kettle-runtime` (the already-shipped async `resumeWith` path was already correct — zero new `Continuation`
+subtype, `FutureContinuation.scala`/`Continuation.scala` byte-for-byte unchanged across the whole phase);
+LARGER in `kettle-mapper`/`kettle-tasty-emitter` (all three refuse gates relaxed in lockstep, a new
+`DIRECT_BOX_BRIDGE` box/unbox bridge mechanism built from scratch, reused inside the suspend forwarder's own
+synchronous fast path). Phase 62.1/62.2/63 are now ALL closed. Phase 68 (Structured Concurrency &
+Cancellation) is the genuinely next plannable phase per `ROADMAP.md`'s own current checklist.*
+*Previously: 2026-09-30 after Phase 62.1 closed — VALCLASS-07 Validated via `62.1-GATE-EVIDENCE.md`
 (SC1+SC2+SC3+SC4 all PASS from targeted, real-JVM, both-legs test evidence: real stdlib `Duration`
 arithmetic — `plus`/`minus`/`times`/`div`/`unaryMinus` — executes correctly via a new patched instance
 bridge, shape 1, `hasDispatchableTwin == false`; the requirement's own wording is widened at this tick to
@@ -288,8 +307,7 @@ environmental Maven-Central rate-limiting condition Phase 63's own gate independ
 ~30 minutes earlier in this same session, zero relation to any Phase 62.1 commit). Two still-open, disclosed
 pre-existing findings carried forward as tracked follow-up, not silently fixed: a whole-stdlib derivation
 crash on any top-level `unary_-` extension operator, and `MetadataClassExtractor.hasRealDispatchableTwin`
-matching by name only (see `62.1-GATE-EVIDENCE.md`'s own New findings). Phase 62.2's own closing plan
-(62.2-04) is next per `ROADMAP.md`'s own current checklist.*
+matching by name only (see `62.1-GATE-EVIDENCE.md`'s own New findings).*
 *Previously: 2026-09-30 after Phase 63 closed — UNSIGNED-01 Validated via `63-GATE-EVIDENCE.md` (SC1+SC2+
 SC3 PASS from targeted, real-JVM, both-legs test evidence: forwarder-mediated boundary-value comparison,
 division, and remainder all correct for UInt/ULong/UByte/UShort; `+`/`-` regression-only check also PASS;
