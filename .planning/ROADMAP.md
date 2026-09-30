@@ -483,12 +483,16 @@ needs Phase 62's own real class-derivation capability to exist first)
    merely typechecked.
 2. The new bridge-method mechanism composes cleanly with the existing companion-construction path
    (Phase 62's own `RuntimeBackingKind.VALUE_CLASS`) when both patch the same real root class.
-3. Zero golden-byte movement on every existing value-class fixture Phase 62 shipped. **Plans**: 4 plans
+3. Zero golden-byte movement on every existing value-class fixture Phase 62 shipped.
+4. (Scope widened 2026-09-30 by user decision, see `62.1-CONTEXT.md`) A value-class member with a real but
+   name-mangled instance form (`kotlin.time.Duration.compareTo` -> only `compareTo-LRDsOJo(J)I` exists), called
+   from Scala with a raw underlying argument, executes correctly on a real JVM instead of throwing
+   `NoSuchMethodError`. **Plans**: 4 plans
 
-- [ ] 62.1-01-PLAN.md — Mapper: relax the VALUE_CLASS_MEMBER_BRIDGE refuse to a valueClassMemberBridge marker, narrow residual refusals, operator-alias guard
-- [ ] 62.1-02-PLAN.md — Emitter: new root-direct VALUE_CLASS_MEMBER_BRIDGE runtime backing (GETFIELD underlying + INVOKESTATIC scanned static twin), sidecar tokens, pass branch
-- [ ] 62.1-03-PLAN.md — Real-JVM proof: stdlib Duration arithmetic via a derived slice (SC1), companion apply + member bridges on one value class (SC2)
-- [ ] 62.1-04-PLAN.md — CLOSING: both-legs blanket gate, 62.1-GATE-EVIDENCE.md, hand-edited bookkeeping
+- [ ] 62.1-01-PLAN.md — Mapper: relax the VALUE_CLASS_MEMBER_BRIDGE refuse to a valueClassMemberBridge marker gated `ownerIsValueClass && (!hasDispatchableTwin || realHostNameMangled)`, narrow residual refusals, operator-alias guard
+- [ ] 62.1-02-PLAN.md — Emitter: new root-direct VALUE_CLASS_MEMBER_BRIDGE runtime backing (non-static mangled twin first -> INVOKEVIRTUAL; else GETFIELD underlying + INVOKESTATIC scanned static twin), sidecar tokens, pass branch
+- [ ] 62.1-03-PLAN.md — Real-JVM proof: stdlib Duration arithmetic via a derived slice (SC1), raw-argument Duration.compareTo RED/GREEN (SC4), companion apply + member bridges on one value class (SC2), boxed-compareTo regression (SC3)
+- [ ] 62.1-04-PLAN.md — CLOSING: both-legs blanket gate, 62.1-GATE-EVIDENCE.md (SC1-SC4), hand-edited bookkeeping
 
 #### Phase 62.2: kotlin.Result Suspend Continuation
 
