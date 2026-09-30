@@ -1,0 +1,179 @@
+Phase 62.2 (kotlin.Result Suspend Continuation) -- closing plan 62.2-04, Task 1
+Frozen-boundary proof
+Recorded: 2026-10-01
+
+BASE = a3120044aa931cbe51112949679855418f1d2530 ("docs(62.2): validation strategy for kotlin.Result
+       suspend continuation") -- last commit strictly before the first 62.2-0[1-3] commit.
+HEAD = 4292f36fb48712a6ac7916c91b63160a3ec2feaa (current, "docs(62.1-04): complete closing plan summary")
+
+================================================================================
+1. git log --oneline BASE..HEAD
+================================================================================
+
+91 commits total in this range (see full list below). Only 14 are Phase 62.2's own:
+f190e943, 79beb8dd, 980aa4bb, 327a6869, b264d415, 19b43890, afa7ce87, df9a716c, 1dd47f46, 402d1ba6,
+f5df3988, 100ce3f9 (all plan-tagged or the disclosed follow-up rename), plus the two planning-only
+commits at the range's edges (87d4a03a create-plan, and this range's own BASE commit itself, excluded).
+
+The remaining 77+ commits belong to FOUR other phases that landed in this same shared working tree
+during the same multi-phase session: Phase 62.1 (Value-Class Operator/Member Bridging, VALCLASS-07),
+Phase 63 (Unsigned Arithmetic Semantics, UNSIGNED-01), Phase 65 (kettle-coroutines-runtime Module,
+COROUTINES-02), Phase 66 (launch/async Reverse Bridge, COROUTINES-03), Phase 67 (Flow/FlowCollector
+Support, COROUTINES-04) -- each already closed or engineering-complete under its own separate gate
+evidence, disclosed here by hash, not reverted, not counted as Phase 62.2's own footprint.
+
+Full commit list (BASE..HEAD, newest first):
+4292f36f 62.1  7168f11b 62.1  80eb309e 62.1  b8494290 62.1  e4874e87 62.1
+d67ad657 63    ce59b49d 63    38a8c321 63
+ff16fcde 67    04387c72 67    686e2c37 67    b96d1bb5 67    0827d84f 67    9bede565 67    3596307e 67
+7dce74af 67    5f8e050f 67    cded4c97 67    8cdc6a20 67    7ea0362a 67    92f0843e 67    829eb301 67
+1873cef1 67    8381b16f 67
+57eeecd8 66    a5a708ce 66    f5348f26 66    34fa5436 66    005441f9 66    73df9d84 66    09fef43a 66
+64048e26 66    e76fee4b 66    08c63508 66    3c9b5c58 66    25876f4c 66    e0ab607c 66    ba4e954d 66
+81f18818 66
+40bccf91 65    98858913 65    bf5afa5d 65    234cce86 65    92bd5a9b 65    fad252ec 65    8db496ed 65
+21f085ef 65    5ba04a6b 65    daa2ac80 65    59d8daa2 65    7a8ac4c7 65    74e9b9d7 65    a6f87975 65
+a69fa5c4 65    096af409 65    55c905e6 65
+25312a6a 62.1  955fbe48 62.1  d5cedb89 62.1  0987604e 62.1  1f5d21d3 62.1  5add59c8 62.1  171a144a 62.1
+0328081d 62.1  13a02cae 62.1  27118da0 62.1  9f16cd34 62.1  17b7aaf3 62.1  2631f3a7 62.1  be4206d4 62.1
+a15f4681 62.1  fc137b6a 62.1  a2127d5c 62.1
+100ce3f9 62.2 (disclosed follow-up rename, see below)
+f5df3988 62.2-03  402d1ba6 62.2-03  1dd47f46 62.2-03  df9a716c 62.2-02  afa7ce87 62.2-02  19b43890 62.2-02
+b264d415 62.2-02
+0983d5d9 63  3617ea28 63  873fdad6 63
+327a6869 62.2-01  980aa4bb 62.2-01  79beb8dd 62.2-01
+0e861a97 63  f190e943 62.2 (fix, XML-tag typo)  18a1035c 63
+
+================================================================================
+2. git diff --stat BASE..HEAD -- ':!.planning' (non-planning file footprint, 50 files)
+================================================================================
+
+50 files changed, 5296 insertions(+), 126 deletions(-) -- see raw stat in
+evidence/62.2-04-blanket-gate.txt's own Task-1 working notes; reproduced/attributed below.
+
+--- 2a. Phase 62.2's OWN files (18 files, all accounted for by the 62.2-0N + 100ce3f9 commits above) ---
+
+62.2-01 (relax the three refuse gates):
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt
+  kettle-mapper/src/test/kotlin/dev/kettle/mapper/Scala3TypeMappingTest.kt
+  kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt
+
+62.2-02 (direct-position box/unbox bridge, ordinary function):
+  kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt (same file, further edits)
+  kettle-mapper/src/test/kotlin/dev/kettle/mapper/ValueClassMappingTest.kt (same file, further edits)
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingPass.kt
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ResultDirectBridgeRuntimeBacking.kt
+    (created 62.2-02, RENAMED by 100ce3f9 -> DirectBoxBridgeRuntimeBacking.kt, see 2c below)
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ResultDirectBridgeRuntimeBackingSpecTest.kt
+    (created 62.2-02, RENAMED by 100ce3f9 -> DirectBoxBridgeRuntimeBackingSpecTest.kt, see 2c below)
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ResultValueClassRuntimeRoundTripTest.kt (new)
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassAcceptanceTest.kt (stale test retired)
+
+62.2-03 (suspend forwarder bridge reuse + kettle-runtime regression coverage):
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt (further edits)
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ModuleFacadeRuntimeBacking.kt
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ResultDirectBridgeRuntimeBacking.kt
+    (further edits, pre-rename)
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SuspendRuntimeBackingTest.kt
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendResultRuntimeRoundTripTest.kt (new)
+  kettle-runtime/src/test/kotlin/dev/kettle/runtime/fixture/SuspendFixture.kt
+  kettle-runtime/src/test/scala/dev/kettle/runtime/FutureContinuationOutcomesTest.scala
+
+--- 2c. Disclosed follow-up: 100ce3f9 ("refactor(62.2): generalize RESULT_DIRECT_BRIDGE mechanism
+        naming, keep feature scope Result-only") ---
+
+Pure rename/rewording, zero behavior change (verified: every `dottedName == "kotlin.Result"` scope gate
+in KotlinToScala3Mapper.kt is byte-for-byte untouched by this commit's own diff). Touches the same files
+already listed above under 62.2-02/62.2-03 (renames ResultDirectBridgeRuntimeBacking(.kt) ->
+DirectBoxBridgeRuntimeBacking(.kt) and its spec test; renames marker fields
+resultBridgeReturn/resultBridgeParamIndices -> directBridgeReturn/directBridgeParamIndices across
+Scala3Tree.kt/KotlinToScala3Mapper.kt/RuntimeBackingSpec.kt/ModuleFacadeRuntimeBacking.kt/
+RuntimeBackingPass.kt and their test files) plus
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ResultValueClassRuntimeRoundTripTest.kt (comment
+text only). Authored by the user directly (per 62.2-03-SUMMARY.md's own "Next Phase Readiness" -- "the
+user has separately requested generalizing away the literal kotlin.Result dottedName check as its own
+follow-up task before 62.2-04 closes"), landed AFTER 62.2-03's own commits, BEFORE this closing plan.
+Final on-disk filenames (post-rename) are what appears in the repository today and in the SC-critical
+class table in evidence/62.2-04-blanket-gate.txt.
+
+--- 2d. Foreign files -- concurrently-landed commits from FOUR other phases, NOT Phase 62.2's footprint ---
+
+Phase 62.1 (Value-Class Operator/Member Bridging, VALCLASS-07):
+  kettle-compiler-plugin/build.gradle.kts                                          (955fbe48)
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassMemberBridgeAcceptanceTest.kt (new; 955fbe48/d5cedb89)
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ClassMemberTable.kt (new; 1f5d21d3)
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ValueClassMemberBridgeRuntimeBacking.kt (new; 1f5d21d3)
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/classfile/ValueClassMemberBridgeRuntimeBackingTest.kt (new; 1f5d21d3/5add59c8)
+
+Phase 63 (Unsigned Arithmetic Semantics, UNSIGNED-01):
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/UnsignedArithmeticAcceptanceTest.kt (new; 3617ea28)
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/UnsignedPrimitiveAcceptanceTest.kt (3617ea28)
+
+Phase 65 (kettle-coroutines-runtime Module & Real Type Bindings, COROUTINES-02):
+  kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt                (daa2ac80)
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/JvmStaticObjectMemberAcceptanceTest.kt  (new; 59d8daa2)
+  kettle-mapper/src/test/kotlin/dev/kettle/mapper/JvmStaticObjectMemberMappingTest.kt              (new; 59d8daa2)
+  kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataClassExtractor.kt           (daa2ac80)
+  kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt                        (daa2ac80)
+  kettle-coroutines-runtime/build.gradle.kts                                                       (new; 7a8ac4c7)
+  kettle-coroutines-runtime/src/main/scala/dev/kettle/coroutines/types.scala                       (new; 21f085ef, later touched by 67)
+  gradle/libs.versions.toml                                                                        (7a8ac4c7/234cce86)
+  settings.gradle.kts                                                                              (7a8ac4c7)
+
+Phase 66 (launch/async Reverse Bridge, COROUTINES-03):
+  kettle-coroutines-runtime/src/main/scala/dev/kettle/coroutines/Builders.scala      (new; e76fee4b, later touched by 67)
+  kettle-coroutines-runtime/src/main/scala/dev/kettle/coroutines/ReverseSuspendBlock.scala (new; e76fee4b)
+  kettle-coroutines-runtime/src/main/scala/dev/kettle/coroutines/SuspendChain.scala  (new; 73df9d84)
+  kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/CoroutineTypesTest.scala (new; 21f085ef -- Phase 65, kept here for grouping with Dispatchers)
+  kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/DispatchersTest.scala    (new; fad252ec -- Phase 65)
+  kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/ReverseBridgeTest.scala  (new; 08c63508)
+  kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/SuspendChainTest.scala   (new; 09fef43a)
+  kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/TestCoroutines.scala     (new; 21f085ef, later touched by 67)
+
+Phase 67 (Flow/FlowCollector Support, COROUTINES-04):
+  examples/consumer-showcase/src/main/scala/Main.scala                               (04387c72, cosmetic tidy-up)
+  kettle-mill-plugin/src/dev/kettle/mill/KettleClasspathOverride.scala                (04387c72, cosmetic tidy-up)
+  kettle-mill-plugin/src/dev/kettle/mill/KettleModule.scala                           (04387c72, cosmetic tidy-up)
+  kettle-coroutines-runtime/src/main/scala/dev/kettle/coroutines/Flow.scala           (new; 8cdc6a20)
+  kettle-coroutines-runtime/src/main/scala/dev/kettle/coroutines/FlowCollector.scala  (new; 8cdc6a20)
+  kettle-coroutines-runtime/src/main/scala/dev/kettle/coroutines/FlowOperatorBlock.scala (new; 7dce74af)
+  kettle-coroutines-runtime/src/main/scala/dev/kettle/coroutines/FlowOperators.scala  (new; 7dce74af)
+  kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/FlowCollectorTest.scala (new; 7ea0362a)
+  kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/FlowOperatorTest.scala  (new; 5f8e050f)
+  kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/FlowReifiedNegativeControlTest.scala (new; 5f8e050f)
+
+Every foreign file above belongs to a phase with its own separate, already-recorded gate evidence
+(`62.1-GATE-EVIDENCE.md`, `63-GATE-EVIDENCE.md`, `65-GATE-EVIDENCE.md`/engineering-complete status,
+`66-GATE-EVIDENCE.md`/engineering-complete status, `67-GATE-EVIDENCE.md`/engineering-complete status).
+None is reverted, none is counted as Phase 62.2's own delivered footprint, none caused any test failure
+in this gate run (see evidence/62.2-04-blanket-gate.txt section 5).
+
+================================================================================
+3. Test-resource / golden diff (must be empty)
+================================================================================
+
+`git diff --stat BASE..HEAD -- '*/src/test/resources' '*golden*'`
+
+(empty output)
+
+Confirmed: zero golden-byte movement and zero test-resource-file movement anywhere in this entire
+91-commit, 5-phase-wide range.
+
+================================================================================
+4. kettle-runtime's own frozen-boundary core claim (SC4's own load-bearing check)
+================================================================================
+
+`git diff --stat BASE..HEAD -- kettle-runtime/src/main/scala/dev/kettle/runtime/FutureContinuation.scala kettle-runtime/src/main/scala/dev/kettle/runtime/Continuation.scala`
+
+(empty output)
+
+Confirmed EMPTY: both files are byte-for-byte unchanged across the ENTIRE range, including every
+Phase 62.2 commit, the disclosed 100ce3f9 rename, and every foreign commit from Phases 62.1/63/65/66/67.
+This is this phase's own core research finding (62.2-RESEARCH.md): the async resumeWith path was already
+correct; zero new kettle-runtime production code was needed to support kotlin.Result as a suspend-fun
+return type. 62.2-03-SUMMARY.md's own "Decisions Made" section independently confirmed this same
+zero-diff result at its own closing time (narrower range, 8 Phase-62.2-only commits); this wider,
+5-phase-spanning range reconfirms it holds through to this closing plan's own HEAD.
