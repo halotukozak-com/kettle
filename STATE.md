@@ -2,7 +2,38 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Deferred-to-v2 Closure (Phase 62 closed, VALCLASS-03/04 Validated, VALCLASS-05 deferred to Phase 62.2; Phase 62.1 next or Phase 63, planner's own next-step choice)
-status: "PHASE 65 ENGINEERING COMPLETE 2026-09-30 -- 65-01 through 65-03 plus 65-04's own Task 1/Task 2
+status: "PHASE 66 PLAN 01 COMPLETE 2026-09-30 -- launch/async Reverse Bridge, plan 1 of 3. A new
+  ReverseSuspendBlock[T] (kettle-coroutines-runtime, Phase 65's own module) implements
+  kotlin.jvm.functions.Function2's single erased invoke(Object, Object) with ZERO kotlinx import
+  (source-grep and a real javap -c -p bytecode scan both confirm 0 kotlinx references), driving
+  suspension/resumption via the SAME Continuation/CoroutineSuspended primitives kettle-runtime's own
+  FutureContinuation already established for the FORWARD direction, just in reverse. New
+  CoroutineScope.launch/.async extension wrappers call the plain, derivation-free 4-arg
+  BuildersKt.launch/async overloads directly with Scala-native context/start defaults, sidestepping
+  DEFAULTBRIDGE-01's real, research-disclosed candidate-generation gap for this exact shape (two leading
+  defaults, one trailing non-default functional param) -- not fixed here, correctly deferred per
+  66-CONTEXT.md's own superseded-decision note. Both SC1 (launch, including a real
+  hand-built intermediate-continuation multi-step chain, research's own Pattern 3) and SC3 (async +
+  Deferred[T].await() through the EXISTING, unmodified Future.fromSuspend) proven for real on a real JVM,
+  both Scala legs (LTS 3.3.8, latest 3.9.0) -- 8 new ReverseBridgeTest cases plus the pre-existing
+  CoroutineTypesTest (4)/DispatchersTest (4), all 16 green, zero failures/skips, both legs. One real,
+  newly-measured finding fixed within-task (Rule 1): Gradle's Test task defaults -ea, which auto-enables
+  kotlinx-coroutines' own debug agent, which renames the currently-running thread to append
+  \"@coroutine#N\" for a coroutine body's duration -- broke a same-thread-identity assertion under
+  Dispatchers.Unconfined even though the block genuinely never left the calling thread; fixed by adding
+  systemProperty(\"kotlinx.coroutines.debug\", \"off\") to kettle-coroutines-runtime's own tasks.test
+  block (already one of this plan's own declared files_modified). Main-compile wiring check confirmed
+  compileScala already transitively depended on deriveCoroutinesSlice via the derived-jar FileCollection
+  on the main source set's own classpath (65-02's own wiring) -- no build-script dependency change
+  needed for that half. Frozen boundary confirmed empty against kettle-runtime/, kettle-mapper/,
+  kettle-tasty-emitter/, kettle-consumer/, and .planning/REQUIREMENTS.md across both of this plan's own
+  commits. Two atomic commits (08c63508 RED, e76fee4b GREEN), 66-01-SUMMARY.md written, self-check
+  PASSED. Per this plan's own explicit instruction, .planning/REQUIREMENTS.md left UNCHANGED
+  (COROUTINES-03 stays [ ]/Pending -- only 66-03, the closing plan, ticks it). NEXT STEP:
+  `/gsd:execute-phase 66` (plan 66-02, multi-step suspendThen chaining generalization, reusing this
+  plan's own TestCoroutines helpers).
+
+  Previously: PHASE 65 ENGINEERING COMPLETE 2026-09-30 -- 65-01 through 65-03 plus 65-04's own Task 1/Task 2
   all done (65-04 Task 3, this bookkeeping, is the last step). The new kettle-coroutines-runtime Gradle
   subproject exists, depending on kettle-runtime plus a real kotlinx-coroutines-core-jvm:1.8.0 artifact,
   with a phase-owned DeriveKettleSlice task shelling out to unmodified dev.kettle.consumer.ConsumerMain
@@ -206,11 +237,40 @@ status: "PHASE 65 ENGINEERING COMPLETE 2026-09-30 -- 65-01 through 65-03 plus 65
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 65 plan 65-04 complete (CLOSING -- frozen boundary, targeted both-legs offline runs,
-  both-legs blanket gate attempted twice and recorded PENDING (environmental: Maven Central 429),
-  65-GATE-EVIDENCE.md written, hand-edited bookkeeping per branch B -- COROUTINES-02 stays Pending)
-last_updated: "2026-09-30T15:05:00.000Z"
-last_activity: 2026-09-30 — Executed plan 65-04 (Phase 65, kettle-coroutines-runtime Module & Real Type
+stopped_at: Phase 66 plan 66-01 complete (RED+GREEN -- ReverseSuspendBlock + launch/async wrappers,
+  both legs green 16/16, COROUTINES-03 stays Pending per this plan's own explicit instruction)
+last_updated: "2026-09-30T15:50:00.000Z"
+last_activity: 2026-09-30 — Executed plan 66-01 (Phase 66, launch/async Reverse Bridge). Task 1 (RED,
+  `08c63508`): committed `TestCoroutines.scala` (shared `freshScope`/`delay`/`awaitValue`/
+  `awaitCompletion` helpers for 66-02 reuse) and `ReverseBridgeTest.scala` (8 real-JVM cases transcribing
+  66-RESEARCH.md's own proven spike patterns 1-4); confirmed RED via
+  `./gradlew --offline :kettle-coroutines-runtime:compileTestScala` failing with errors naming only
+  `ReverseSuspendBlock`/`launch`/`async` (plus direct, expected cascades of those three missing symbols --
+  no independent test bug). Task 2 (GREEN, `e76fee4b`): committed `ReverseSuspendBlock.scala` (the
+  stdlib-only `Function2` erased-invoke bridge, zero `kotlinx` import, confirmed by source grep AND a real
+  `javap -c -p` bytecode scan showing 0 `kotlinx` references in the compiled class) and `Builders.scala`
+  (`CoroutineScope.launch`/`.async` extensions over the plain 4-arg `BuildersKt` overloads with
+  Scala-native `context`/`start` defaults). Found and fixed one real, newly-measured issue within-task
+  (Rule 1): Gradle's `Test` task defaults `-ea`, auto-enabling kotlinx-coroutines' own debug agent, which
+  renames the running thread to append `@coroutine#N` for a coroutine body's duration -- broke a
+  same-thread-identity assertion under `Dispatchers.Unconfined` even though the block never actually left
+  the calling thread; fixed via `systemProperty("kotlinx.coroutines.debug", "off")` added to
+  `kettle-coroutines-runtime`'s own `tasks.test` block. All 16 tests (8 new + 4 `CoroutineTypesTest` + 4
+  `DispatchersTest`) green, zero failures/skips, both Scala legs (LTS 3.3.8, latest 3.9.0). Frozen boundary
+  confirmed empty (`git diff --stat HEAD~2` against `kettle-runtime/`, `kettle-mapper/`,
+  `kettle-tasty-emitter/`, `kettle-consumer/`, `.planning/REQUIREMENTS.md`). `66-01-SUMMARY.md` written,
+  self-check PASSED. No `.planning/REQUIREMENTS.md` change (`COROUTINES-03` spans all three 66 plans, only
+  66-03 does that bookkeeping, per this plan's own explicit instruction). `ROADMAP.md` hand-edited (66-01
+  ticked `[x]` COMPLETE, Phase 66 progress row 0/3 -> 1/3); `total_plans`/`completed_plans` re-measured by
+  counting real `*-PLAN.md`/`*-SUMMARY.md` files on disk (51/48 -> 54/49: +3 total_plans for Phase 66's
+  own 3 now-real PLAN.md files not previously counted, +1 completed_plans for this plan's own
+  `66-01-SUMMARY.md` landing on disk); `total_phases`/`completed_phases` unchanged (Phase 66 was already
+  counted among the 16 total phases, and is not yet closed) -- hand-edited per this project's own
+  established "measured, not forced" convention and this plan's own explicit `<important_note>` warning
+  that `gsd-tools state update-progress` has been found this session to destructively truncate STATE.md.
+  NEXT STEP: `/gsd:execute-phase 66` (plan 66-02, multi-step `suspendThen` chaining generalization).
+
+  Previously: 2026-09-30 — Executed plan 65-04 (Phase 65, kettle-coroutines-runtime Module & Real Type
   Bindings, CLOSING). Task 1: computed `BASE` as the commit immediately before 65-02's first commit
   (`74e9b9d7^`), confirmed COROUTINES-02 had NOT been prematurely ticked, and wrote
   `evidence/65-04-frozen-boundary.txt`: `git diff --stat` proves `kettle-runtime/`,
@@ -561,10 +621,14 @@ progress:
   # completed_plans +1 (47 -> 48) after 65-04's own SUMMARY.md landed on disk. total_plans/total_phases/
   # completed_phases unchanged -- Phase 65 is ENGINEERING COMPLETE, gate PENDING (environmental), NOT
   # closed; completed_phases stays 8 until the blanket gate runs clean and COROUTINES-02 is Validated.
+  # total_plans +3 (51 -> 54) after Phase 66 got its own real PLAN.md files (66-01..66-03, 3 plans, 1
+  # wave each per the plan's own dependency graph); completed_plans +1 (48 -> 49) after 66-01's own
+  # SUMMARY.md landed on disk. total_phases/completed_phases unchanged -- Phase 66 was already counted
+  # among the 16 total phases, and is not yet closed.
   total_phases: 16
   completed_phases: 8
-  total_plans: 51
-  completed_plans: 48
+  total_plans: 54
+  completed_plans: 49
   percent: 50
 ---
 
@@ -643,7 +707,44 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 65 (kettle-coroutines-runtime Module & Real Type Bindings)
+**v2.0 Deferred-to-v2 Closure — Phase 66 (launch/async Reverse Bridge) IN PROGRESS: plan 66-01
+complete (2026-09-30) of 3 planned.** Built the permanent reverse CPS bridge and `launch`/`async`
+wrappers, test-first, transcribing `66-RESEARCH.md`'s own real-JVM-proved design (Patterns 1-4). Task 1
+(RED, `08c63508`): `TestCoroutines.scala` (shared `freshScope`/`delay`/`awaitValue`/`awaitCompletion`
+helpers, reused directly by 66-02) plus `ReverseBridgeTest.scala` (8 real-JVM cases: the erased
+`Function2` invoke, single- and multi-step suspension via a hand-built intermediate continuation,
+`launch`/`async` wrappers, `Deferred.await()` through the existing `Future.fromSuspend`, an explicit
+`Dispatchers.Unconfined` context, and `CoroutineStart.LAZY`) — confirmed failing to compile with errors
+naming only the not-yet-existing `ReverseSuspendBlock`/`launch`/`async` (plus direct cascades of those
+same three missing symbols, not independent test bugs). Task 2 (GREEN, `e76fee4b`):
+`ReverseSuspendBlock.scala` (stdlib-only `Function2` erased-invoke bridge — zero `kotlinx` import,
+confirmed both by source grep and a real `javap -c -p` bytecode scan showing 0 `kotlinx` references) and
+`Builders.scala` (`CoroutineScope.launch`/`.async` extensions calling the plain, derivation-free 4-arg
+`BuildersKt` overloads directly with Scala-native `context`/`start` defaults — sidestepping
+`DEFAULTBRIDGE-01`'s real, measured candidate-generation gap for this exact shape, per `66-CONTEXT.md`'s
+own superseded-decision note; not fixed here, correctly out of scope). One real, newly-measured finding
+fixed within-task (Rule 1, not anticipated by `66-RESEARCH.md`): Gradle's `Test` task defaults `-ea`,
+auto-enabling kotlinx-coroutines' own debug agent, which renames the running thread to append
+`@coroutine#N` for a coroutine body's duration — broke a same-thread-identity assertion under
+`Dispatchers.Unconfined` even though the block never actually left the calling thread; fixed via
+`systemProperty("kotlinx.coroutines.debug", "off")` added to `kettle-coroutines-runtime`'s own
+`tasks.test` block (already one of this plan's own declared `files_modified`). All 16 tests (8 new + 4
+pre-existing `CoroutineTypesTest` + 4 pre-existing `DispatchersTest`) green, zero failures/skips, both
+Scala legs (LTS 3.3.8, latest 3.9.0). Main-compile wiring check confirmed `compileScala` already
+transitively depended on `deriveCoroutinesSlice` via the derived-jar `FileCollection` on the main source
+set's own classpath (65-02's own wiring) — no build-script dependency change needed for that half.
+Frozen boundary confirmed empty (`git diff --stat HEAD~2` against `kettle-runtime/`, `kettle-mapper/`,
+`kettle-tasty-emitter/`, `kettle-consumer/`, `.planning/REQUIREMENTS.md`). `66-01-SUMMARY.md` written,
+self-check PASSED. Per this plan's own explicit instruction, `.planning/REQUIREMENTS.md` left UNCHANGED
+(`COROUTINES-03` stays `[ ]`/Pending — only 66-03, the closing plan, ticks it after the gate).
+`ROADMAP.md` hand-edited (66-01 ticked `[x]` COMPLETE, Phase 66 progress row 0/3 -> 1/3);
+`total_plans`/`completed_plans` re-measured (51/48 -> 54/49: +3 total_plans for Phase 66's own 3
+now-real PLAN.md files, +1 completed_plans for this plan's own SUMMARY.md landing on disk);
+`total_phases`/`completed_phases` unchanged — Phase 66 was already counted among the 16 total phases,
+and is not yet closed. NEXT STEP: `/gsd:execute-phase 66` (plan 66-02, multi-step `suspendThen`
+chaining generalization, reusing this plan's own `TestCoroutines` helpers).
+
+**Previously — v2.0 Deferred-to-v2 Closure — Phase 65 (kettle-coroutines-runtime Module & Real Type Bindings)
 ENGINEERING COMPLETE, GATE PENDING: plan 65-04 (CLOSING) complete (2026-09-30) of 4 planned.**
 `65-GATE-EVIDENCE.md` records SC1-SC3 all PASS, judged from this closing plan's own Task 1 targeted
 both-legs offline runs (MAIN Gradle home) — `kettle-runtime/` (including `checkRuntimePurity`) confirmed
