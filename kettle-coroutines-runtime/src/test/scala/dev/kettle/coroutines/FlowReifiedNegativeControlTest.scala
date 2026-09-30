@@ -30,11 +30,11 @@ class FlowReifiedNegativeControlTest:
         |    kotlinx.coroutines.flow.FlowKt.filterIsInstance(flow)
         |    ()
         |""".stripMargin
-    val result = ScalaOracle.compile(
+    val result = ScalaOracle.INSTANCE.compile(
       Collections.singletonMap("Probe.scala", source),
       outDir,
       testClasspath,
       Collections.emptyList(),
     )
-    assertFalse(result.success, s"expected a compile error, got clean output:\n${result.output}")
-    assertTrue(result.output.contains("not enough arguments"), result.output)
+    assertFalse(result.getSuccess, s"expected a compile error, got clean output:\n${result.getOutput}")
+    assertTrue(result.getOutput.contains("not enough arguments"), result.getOutput)

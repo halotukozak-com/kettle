@@ -56,6 +56,20 @@ dependencies {
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
+    testImplementation(project(":kettle-testkit"))
+}
+
+// Mirrors kettle-testkit's own scalaOracle configuration, pinned to this module's own active leg --
+// FlowReifiedNegativeControlTest reuses ScalaOracle directly rather than re-implementing its compiler
+// isolation.
+val scalaOracle = configurations.create("scalaOracle") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+
+dependencies {
+    add("scalaOracle", "org.scala-lang:scala3-compiler_3:$runtimeScalaVersion")
+    add("scalaOracle", "org.scala-lang:scala3-library_3:$runtimeScalaVersion")
 }
 
 // Resolves the real, published :kettle-consumer runtime jar (ConsumerMain's home) without dragging its own
@@ -226,6 +240,26 @@ tasks.test {
                 "-Dkettle.coroutines.derivedJar=${derivedJarFile.get().asFile.absolutePath}",
                 "-Dkettle.coroutines.derivationReport=${reportFile.get().asFile.absolutePath}",
                 "-Dkettle.coroutines.plainJar=${plainJarFiles.singleFile.absolutePath}",
+            )
+        },
+    )
+    val scalaOracleFiles = files(scalaOracle)
+    val scalaOracleVersion = runtimeScalaVersion
+    // The MAIN source set's own runtime classpath (derived coroutines jar + kotlinx-coroutines-core-jvm +
+    // kotlin-stdlib) -- NOT the test runtime classpath. The test runtime classpath transitively carries
+    // kettle-testkit's own tasty-query dependency, which drags a DIFFERENT scala3-library version (3.8.3)
+    // onto the classpath; combined with ScalaOracle's own isolated scala3-library jar for this leg, dotc
+    // fails with "package scala contains object and package with same name: caps" (measured on the 3.3.8
+    // leg). The probed Probe.scala snippet only ever needs kotlinx.coroutines.flow.Flow/FlowKt, which the
+    // main runtime classpath alone already provides.
+    val mainRuntimeClasspathFiles = sourceSets.main.get().runtimeClasspath
+    inputs.files(scalaOracleFiles).withPropertyName("kettleScalaOracleClasspath")
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf(
+                "-Dkettle.scalaOracle.classpath=${scalaOracleFiles.asPath}",
+                "-Dkettle.scalaOracle.version=$scalaOracleVersion",
+                "-Dkettle.coroutines.testClasspath=${mainRuntimeClasspathFiles.asPath}",
             )
         },
     )
