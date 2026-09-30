@@ -237,7 +237,7 @@ materially larger than every other item, per explicit user decision 2026-09-27.
   INNER-02 Validated, VALCLASS-06 Validated, A10 FIXED as new requirement VALCLASS-08)
 - [x] Phase 62: Value-Class Deep-Cut (SC1 PASS, SC2 PASS, SC3 DEFERRED to Phase 62.2, SC4 PASS)
 - [x] Phase 62.1: Value-Class Operator/Member Bridging (SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS)
-- [ ] Phase 62.2: kotlin.Result Suspend Continuation
+- [x] Phase 62.2: kotlin.Result Suspend Continuation (SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS)
 - [x] Phase 63: Unsigned Arithmetic Semantics (SC1-SC3 PASS — UNSIGNED-01 Validated, shape-2a
   direct-position residual disclosed)
 - [x] Phase 64: Coroutines Ground-Truth Spike (GO verdict recorded 2026-09-29 — out of numeric order, Phase 62/63 still open, see Progress section)
@@ -517,10 +517,10 @@ derivation capability)
    `Continuation`/`Future.fromSuspend` mechanism).
 
 **Plans**: 4 plans (62.2-01..62.2-04)
-- [ ] 62.2-01-PLAN.md — Relax the three refuse gates so kotlin.Result<T> is representable and derives
-- [ ] 62.2-02-PLAN.md — New direct-position box/unbox bridge (ordinary function) + real JVM round trip
-- [ ] 62.2-03-PLAN.md — Suspend forwarder bridge reuse + kettle-runtime regression coverage
-- [ ] 62.2-04-PLAN.md — CLOSING: both-legs blanket gate, GATE-EVIDENCE.md, hand-edited bookkeeping
+- [x] 62.2-01-PLAN.md — Relax the three refuse gates so kotlin.Result<T> is representable and derives — COMPLETE 2026-09-29
+- [x] 62.2-02-PLAN.md — New direct-position box/unbox bridge (ordinary function) + real JVM round trip — COMPLETE 2026-09-29
+- [x] 62.2-03-PLAN.md — Suspend forwarder bridge reuse + kettle-runtime regression coverage — COMPLETE 2026-09-29
+- [x] 62.2-04-PLAN.md — CLOSING: both-legs blanket gate, GATE-EVIDENCE.md, hand-edited bookkeeping — COMPLETE 2026-10-01
 
 #### Phase 63: Unsigned Arithmetic Semantics
 
@@ -726,17 +726,24 @@ Duration arithmetic via a new patched instance bridge, shape 1; the widened shap
 name-mangled instance form, e.g. `Duration.compareTo` — proven via a RED/GREEN real-JVM pair; the new
 bridge composes cleanly with Phase 62's own companion-`apply` construction; zero golden-byte movement;
 overall gate exit FAIL attributable entirely to the identical environmental Maven Central 429 condition
-Phase 63's own gate independently classified minutes earlier). Phase 62.2 (kotlin.Result Suspend
-Continuation) remains open (62.2-01..03 engineering-complete, predating Phase 62.1's own start; only its
-own closing plan, 62.2-04, is still pending), blocked on the same environmental gate condition;
-Phase 65 ENGINEERING COMPLETE
+Phase 63's own gate independently classified minutes earlier). Phase 62.2 CLOSED 2026-10-01 — 4/4 plans,
+VALCLASS-05 Validated via `62.2-GATE-EVIDENCE.md` (SC1-SC4 all PASS from targeted both-legs real-JVM test
+evidence: real kotlinc → Kettle → scalac → JVM round trip for both an ordinary function and a suspend
+function's own facade forwarder, both CPS paths — `Result.success(...)` boxes correctly, `Result.failure(...)`
+surfaces as a normal resumed value rather than a failed Future, a genuine coroutine crash still fails the
+Future; zero golden-byte movement; this phase's own research found the async `resumeWith` path was already
+correct, so zero new `kettle-runtime` `Continuation` subtype or `FutureContinuation.scala`/`Continuation.scala`
+change was needed anywhere — a SMALLER `kettle-runtime` surface but a LARGER `kettle-mapper`/
+`kettle-tasty-emitter` surface than `62.2-CONTEXT.md` originally assumed; overall gate exit FAIL attributable
+entirely to the identical environmental Maven Central 429 condition Phase 63's own gate and Phase 62.1's own
+gate independently classified earlier in this same session). Phase 62.1/62.2/63 are now ALL closed; Phase 65
+ENGINEERING COMPLETE
 2026-09-30 (3/4 plans, blanket gate PENDING, environmental Maven Central 429); Phase 66 ENGINEERING COMPLETE
 2026-09-30 (2/3 plans, blanket gate PENDING, same environmental condition); Phase 67 ENGINEERING COMPLETE
 2026-09-30 (2/3 plans — 67-01 SC1 FlowCollector implementation + suspending-emit proof COMPLETE; 67-02 SC2
 onEach + filterIsInstance reified negative control (both mechanisms) COMPLETE; 67-03's own Task 1/Task 2
 done, SC1-SC3 PASS on targeted both-legs offline runs via `67-GATE-EVIDENCE.md`, blanket gate PENDING, same
-environmental Maven Central 429 condition); Phase 62.2 (kotlin.Result Suspend Continuation), 68, 69 remain
-not-yet-planned.
+environmental Maven Central 429 condition); 68, 69 remain not-yet-planned.
 
 | Phase                                                              | Milestone | Plans Complete | Status      | Completed  |
 |--------------------------------------------------------------------|-----------|----------------|-------------|------------|
@@ -805,7 +812,7 @@ not-yet-planned.
 | 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 7/7            | Complete    | 2026-09-29 |
 | 62. Value-Class Deep-Cut                                           | v2.0      | 7/7            | Complete    | 2026-09-29 |
 | 62.1. Value-Class Operator/Member Bridging                         | v2.0      | 4/4            | Complete    | 2026-09-30 |
-| 62.2. kotlin.Result Suspend Continuation                           | v2.0      | 0/TBD          | Not started | -          |
+| 62.2. kotlin.Result Suspend Continuation                           | v2.0      | 4/4            | Complete    | 2026-10-01 |
 | 63. Unsigned Arithmetic Semantics                                  | v2.0      | 2/2            | Complete    | 2026-09-30 |
 | 64. Coroutines Ground-Truth Spike                                  | v2.0      | 1/1            | Complete    | 2026-09-29 |
 | 65. kettle-coroutines-runtime Module & Real Type Bindings          | v2.0      | 3/4            | In Progress | -          |
