@@ -646,9 +646,13 @@ Plans:
   Renamed `collect` -> `collectFlow` in-task: `Flow.collect` is a real interface member, so an
   identically-named Scala extension is permanently unreachable by dot syntax (new finding, see
   `67-01-SUMMARY.md`)
-- [ ] 67-02-PLAN.md — FlowOperatorBlock (new value-threading Function2 bridge) + onEach wrapper, test-first;
+- [x] 67-02-PLAN.md — FlowOperatorBlock (new value-threading Function2 bridge) + onEach wrapper, test-first;
   filterIsInstance reified negative control both ways (compile-time via kettle-testkit's ScalaOracle, runtime
-  via reflection)
+  via reflection) — COMPLETE 2026-09-30, both legs green 29/29, zero Reactive-Streams vocabulary. Four
+  real findings fixed in-task: onEach's Function2 arg needs an explicit wildcard-matching cast; ScalaOracle
+  (a Kotlin object) needs `.INSTANCE` access from Scala; ScalaCompileResult needs getter access
+  (`.getSuccess`/`.getOutput`); the oracle's extra classpath must come from the MAIN, not TEST, source set
+  to avoid a scala3-library version collision (see `67-02-SUMMARY.md`)
 - [ ] 67-03-PLAN.md — CLOSING: frozen boundary, SC3 structural proof, both-legs blanket gate,
   67-GATE-EVIDENCE.md, hand-edited bookkeeping
 
@@ -712,7 +716,8 @@ Phase 62.1 (Value-Class Operator/Member Bridging) or Phase 63 (Unsigned Arithmet
 hard ordering dependency between them, planner's own next-step choice; Phase 65 ENGINEERING COMPLETE
 2026-09-30 (3/4 plans, blanket gate PENDING, environmental Maven Central 429); Phase 66 ENGINEERING COMPLETE
 2026-09-30 (2/3 plans, blanket gate PENDING, same environmental condition); Phase 67 IN PROGRESS 2026-09-30
-(1/3 plans — 67-01 SC1 FlowCollector implementation + suspending-emit proof COMPLETE); Phase 62.2
+(2/3 plans — 67-01 SC1 FlowCollector implementation + suspending-emit proof COMPLETE; 67-02 SC2 onEach +
+filterIsInstance reified negative control (both mechanisms) COMPLETE, SC3 confirmed structurally); Phase 62.2
 (kotlin.Result Suspend Continuation), 68, 69 remain not-yet-planned.
 
 | Phase                                                              | Milestone | Plans Complete | Status      | Completed  |
@@ -787,7 +792,7 @@ hard ordering dependency between them, planner's own next-step choice; Phase 65 
 | 64. Coroutines Ground-Truth Spike                                  | v2.0      | 1/1            | Complete    | 2026-09-29 |
 | 65. kettle-coroutines-runtime Module & Real Type Bindings          | v2.0      | 3/4            | In Progress | -          |
 | 66. launch/async Reverse Bridge                                    | v2.0      | 2/3            | In Progress | -          |
-| 67. Flow/FlowCollector Support                                     | v2.0      | 1/3            | In Progress | -          |
+| 67. Flow/FlowCollector Support                                     | v2.0      | 2/3            | In Progress | -          |
 | 68. Structured Concurrency & Cancellation                          | v2.0      | 0/TBD          | Not started | -          |
 | 69. Coroutines Milestone Acceptance                                | v2.0      | 0/TBD          | Not started | -          |
 

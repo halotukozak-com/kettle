@@ -877,7 +877,51 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 67 (Flow/FlowCollector Support) IN PROGRESS: plan 67-01 complete
+**v2.0 Deferred-to-v2 Closure — Phase 67 (Flow/FlowCollector Support) IN PROGRESS: plan 67-02 complete
+(2026-09-30) of 3 planned.** Built SC2 in full and confirmed SC3 structurally, test-first, on top of 67-01's
+`ScalaFlowCollector`/`collectFlow`. Task 1 (RED, `5f8e050f`): `FlowOperatorTest.scala` (2 real-JVM cases:
+`onEach` observing every emitted value before the downstream `collectFlow` consumer, and a reflection-forced
+`filterIsInstance` reified throw) + `FlowReifiedNegativeControlTest.scala` (1 real-compiler case: a minimal
+Scala snippet calling `FlowKt.filterIsInstance(flow)` must fail to compile) — confirmed failing to compile
+with exactly 2 errors, both about `onEach` and `dev.kettle.testkit` not being found (the dependency didn't
+exist on the classpath yet either), zero unrelated errors. Task 2 (GREEN, `7dce74af`): `FlowOperatorBlock[T, R]`
+(a NEW value-threading `Function2` sibling to `ReverseSuspendBlock` — threads the emitted value to the
+block instead of discarding it, unlike `ReverseSuspendBlock`'s ignorable `CoroutineScope` receiver) and
+`Flow[T].onEach` (wraps the real, undereived `FlowKt.onEach`), plus `kettle-coroutines-runtime`'s own
+`scalaOracle` Gradle configuration + `testImplementation` on `:kettle-testkit` (reusing its `ScalaOracle`
+directly, zero duplication of its ~150 lines of `dotty.tools.dotc.Driver` reflection choreography). Four
+real, newly-measured findings fixed within-task (all Rule 1 — Bug): (1) `FlowKt.onEach`'s second argument
+needed an explicit wildcard-matching cast on the ARGUMENT
+(`.asInstanceOf[kotlin.jvm.functions.Function2[? >: T, ? >: Continuation[? >: Unit], ?]]`), not the
+plan-anticipated `.asInstanceOf[Flow[T]]` on the return — an extension method's own abstract type parameter
+`T` doesn't unify against `FlowKt.onEach`'s Java wildcard-heavy generic signature the way the research
+spike's concrete `Integer` leg did; (2) `ScalaOracle.compile(...)` is not callable from Scala — `ScalaOracle`
+is a Kotlin `object` whose `compile` member is an ordinary (non-`@JvmStatic`) instance method, confirmed via
+`javap` (an `INSTANCE` field + instance method, no static `compile` forwarder), so Kotlin's own
+compiler-inserted `.INSTANCE` access must be written explicitly from Scala as
+`ScalaOracle.INSTANCE.compile(...)`; (3) `ScalaCompileResult.success`/`.output` are not Scala-visible fields
+— a plain (non-Kettle-derived) Kotlin data class's properties are only reachable via their real JVM getters
+(`.getSuccess`/`.getOutput`), confirmed via `javap`; (4) `kettle.coroutines.testClasspath` sourced from the
+TEST runtime classpath (as the plan specified) transitively drags `kettle-testkit`'s own `tasty-query`
+dependency's `scala3-library 3.8.3` onto the classpath, colliding with `ScalaOracle`'s own isolated
+`scala3-library_3:3.3.8` jar for the LTS leg — a real `dotc` crash (`package scala contains object and
+package with same name: caps`), measured directly on the 3.3.8 leg only; fixed by sourcing that property
+from the MAIN source set's runtime classpath instead (derived coroutines jar + `kotlinx-coroutines-core-jvm`
++ `kotlin-stdlib` only — everything the probed snippet's `Flow`/`FlowKt` references need, with no
+`kettle-testkit` on that classpath at all). All 29 tests green both Scala legs (LTS 3.3.8, latest 3.9.0),
+zero failures/skips: 2 new `FlowOperatorTest` + 1 new `FlowReifiedNegativeControlTest` + 4
+`FlowCollectorTest` + 8 `ReverseBridgeTest` + 6 `SuspendChainTest` + 4 `CoroutineTypesTest` + 4
+`DispatchersTest`. Zero Reactive-Streams-shaped vocabulary (`Subscription`/`Subscriber`/`Publisher`/
+`request(`) in any of this phase's facade files, confirmed structurally. Frozen boundary confirmed empty
+(`git diff --stat HEAD~1` against `kettle-runtime/`, `kettle-mapper/`, `kettle-tasty-emitter/`,
+`kettle-consumer/`, 67-01's own `FlowCollector.scala`/`Flow.scala`, `.planning/REQUIREMENTS.md`).
+`67-02-SUMMARY.md` written. Per this plan's own explicit instruction, `.planning/REQUIREMENTS.md` left
+UNCHANGED (`COROUTINES-04` stays `[ ]`/Pending — only 67-03, the closing plan, ticks it after the gate).
+`ROADMAP.md` hand-edited (67-02 ticked `[x]` COMPLETE, Phase 67 progress row updated). NEXT STEP:
+`/gsd:execute-phase 67` (plan 67-03, CLOSING: frozen boundary, SC3 structural proof (already confirmed here,
+re-verify at closing), both-legs blanket gate, `67-GATE-EVIDENCE.md`, hand-edited bookkeeping).
+
+**Previously — v2.0 Deferred-to-v2 Closure — Phase 67 (Flow/FlowCollector Support) IN PROGRESS: plan 67-01 complete
 (2026-09-30) of 3 planned.** Built SC1 (the core FlowCollector mechanism) and closed 67-CONTEXT.md's own
 Open Question 1 (a suspending `emit` body), test-first, transcribing `67-RESEARCH.md`'s own real-JVM-proved
 design. Task 1 (RED, `7ea0362a`): `FlowCollectorTest.scala` (4 real-JVM cases: `FlowKt.flowOf(1,2,3)`
@@ -2010,6 +2054,20 @@ Progress: [██████████] 100% of v1.5 (39/39 known plans; v1.0
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
+- Plan 67-02 (2026-09-30): calling from Scala into a plain (non-Kettle-derived) Kotlin `object`/data class
+  requires two explicit steps Kotlin source does implicitly: (1) an ordinary (non-`@JvmStatic`) `object`
+  member is an INSTANCE method, not a static forwarder — write `Object.INSTANCE.member(...)`, confirmed via
+  `javap` on `dev.kettle.testkit.ScalaOracle`; (2) a data class's properties are only reachable via their
+  real JVM getters (`.getSuccess`/`.getOutput`, not `.success`/`.output`), confirmed via `javap` on
+  `ScalaCompileResult`. Also: reusing a shared test-compiler oracle's isolated classpath from a NEW module
+  must feed it that module's MAIN (not TEST) source set's runtime classpath if the module's own test
+  dependencies (here `kettle-testkit` -> `tasty-query`) carry a DIFFERENT version of the oracle's own
+  compiler/library jars — mixing versions produced a real `dotc` "package and object with same name: caps"
+  crash on the 3.3.8 leg. Also: `FlowKt.onEach`'s `Function2` argument needs an explicit cast to the exact
+  wildcard-matching type (`Function2[? >: T, ? >: Continuation[? >: Unit], ?]`) when called from an
+  extension method's own abstract type parameter, not a cast on the return value as originally anticipated.
+  Binding for `67-03` and any future Scala test file calling into plain Kotlin objects/data classes or
+  reusing `ScalaOracle`.
 - Plan 67-01 (2026-09-30): a Scala extension method must NEVER share a name with a REAL Kotlin interface
   member (confirm via `javap` first) — Scala 3 resolves a dot-call against any real member of the requested
   name FIRST and never falls back to extension search for that name on that receiver, regardless of whether
@@ -2661,7 +2719,17 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 
 ## Session Continuity
 
-Last session: 2026-09-30T19:15:00.000Z
+Last session: 2026-09-30T19:45:00.000Z
+  Executed plan 67-02 (Phase 67, Flow/FlowCollector Support, plan 2 of 3). Two atomic commits (`5f8e050f`
+  RED, `7dce74af` GREEN), both Scala legs green (29/29 tests, zero failures/skips). Four real, newly-measured
+  findings fixed within-task, all Rule 1 (Bug): an onEach argument-cast placement correction, two genuine
+  Kotlin-object/data-class-from-Scala interop findings (`.INSTANCE` access, getter-only property access), and
+  one classpath-scoping fix (ScalaOracle's extra classpath sourced from the MAIN, not TEST, source set to
+  avoid a real scala3-library version collision) — see Decisions above. `67-02-SUMMARY.md` written;
+  `STATE.md`/`ROADMAP.md` hand-edited per this project's own discipline, no `gsd-tools` state/roadmap-
+  mutating subcommand invoked. `.planning/REQUIREMENTS.md` left UNCHANGED (`COROUTINES-04` stays `[ ]`/
+  Pending — only 67-03 ticks it). NEXT STEP: `/gsd:execute-phase 67` (plan 67-03, CLOSING).
+Previous session: 2026-09-30T19:15:00.000Z
   Executed plan 67-01 (Phase 67, Flow/FlowCollector Support, plan 1 of 3). Two atomic commits (`7ea0362a`
   RED, `8cdc6a20` GREEN), both Scala legs green (26/26 tests, zero failures/skips), zero
   `deriveCoroutinesSlice`/`build.gradle.kts` diff. One naming-collision finding fixed within-task: the
