@@ -1,0 +1,185 @@
+=== BASE commit (immediately before first 65-0N commit) ===
+commit 74e9b9d7a87105a2c62b730fa18092cd5b0de3fb
+Author: Bartłomiej Kozak <bartlomiejkozak@proton.me>
+Date:   Wed Sep 30 15:08:26 2026 +0200
+
+    docs(65): create phase plan -- 4 plans in 3 waves (JvmStatic fix, module standup, Dispatchers proof, closing)
+
+ .planning/ROADMAP.md                               |  14 +-
+ .../65-01-PLAN.md                                  | 367 +++++++++++++++++++++
+
+=== git log --oneline $BASE..HEAD ===
+988115d3 docs(65-03): complete Dispatchers real-JVM proof plan
+92bd5a9b docs(65-03): record Dispatchers static forwarder evidence
+fad252ec test(65-03): prove Dispatchers @JvmStatic members execute from Scala
+8db496ed docs(65-02): complete kettle-coroutines-runtime module standup plan
+21f085ef test(65-02): prove Job/CoroutineScope/Deferred derive and execute from Scala
+5ba04a6b docs(65-01): complete @JvmStatic object-val fix plan
+daa2ac80 fix(65-01): forward object @JvmStatic val getters statically
+59d8daa2 test(65-01): add failing tests for object @JvmStatic val forwarding
+7a8ac4c7 feat(65-02): stand up kettle-coroutines-runtime with slice-derived coroutine types
+
+=== git diff --stat $BASE..HEAD -- ':!.planning' (post code-style fix) ===
+ gradle/libs.versions.toml                          |   5 +
+ .../dev/kettle/plugin/ir/IrModuleExtractor.kt      |  13 +-
+ .../plugin/JvmStaticObjectMemberAcceptanceTest.kt  | 272 +++++++++++++++++++++
+ kettle-coroutines-runtime/build.gradle.kts         | 228 +++++++++++++++++
+ .../main/scala/dev/kettle/coroutines/types.scala   |   5 +
+ .../dev/kettle/coroutines/CoroutineTypesTest.scala |  60 +++++
+ .../dev/kettle/coroutines/DispatchersTest.scala    |  34 +++
+ .../dev/kettle/mapper/KotlinToScala3Mapper.kt      |   6 +-
+ .../mapper/JvmStaticObjectMemberMappingTest.kt     |  75 ++++++
+ .../dev/kettle/metadata/MetadataClassExtractor.kt  |  24 ++
+ .../dev/kettle/model/intermediate/KotlinDecls.kt   |   4 +
+ settings.gradle.kts                                |   1 +
+ 12 files changed, 724 insertions(+), 3 deletions(-)
+
+=== git diff --stat $BASE..HEAD -- kettle-runtime/ (MUST be empty, SC1) ===
+(empty confirmed above if no output)
+
+=== git diff --stat $BASE..HEAD -- kettle-tasty-emitter/src/main kettle-consumer/src/main (MUST be empty) ===
+(empty confirmed above if no output)
+
+=== git diff --stat $BASE..HEAD -- '*/src/test/resources' '*golden*' (MUST be empty) ===
+(empty confirmed above if no output)
+
+=== grep for planning-doc citations in code (MUST be empty after this plan's own fix) ===
+(empty confirmed above if no output; exit code reflects grep no-match)
+
+=== Purity argument (one paragraph) ===
+
+`checkRuntimePurity` (kettle-runtime/build.gradle.kts L56-98, byte-unchanged across the whole phase per
+the empty kettle-runtime/ diff above) scans only :kettle-runtime's own four configurations
+(compileClasspath, runtimeClasspath, testCompileClasspath, testRuntimeClasspath) for a
+"kotlinx-coroutines"-named artifact or any ProjectDependency, throwing if either is found. Gradle
+configurations are directional -- a downstream module (kettle-coroutines-runtime) that depends ON
+:kettle-runtime cannot add anything to :kettle-runtime's OWN four configurations by declaring its own
+dependency on kotlinx-coroutines-core-jvm; dependency resolution flows from consumer to producer, never
+the reverse. Therefore standing up kettle-coroutines-runtime as a sibling module with its own real
+kotlinx-coroutines-core-jvm dependency is structurally incapable of tripping this guard, and the three
+`checkRuntimePurity` task executions captured in this plan's own targeted runs below (part of every
+`:kettle-runtime:check` invocation) confirm it empirically: zero exception thrown, all three green.
+
+=== A revealed deviation: a planning-doc citation in code (Rule 1 - fix) ===
+
+The initial grep for "Phase 65\|65-0[1-4]\|COROUTINES-02" above (before this plan's own fix) matched one
+line: `gradle/libs.versions.toml` carried a "# Phase 65 / COROUTINES-02: ..." comment on the
+`kotlinxCoroutinesCore` version-catalog entry, added by 65-02 (commit `7a8ac4c7`). This violates this
+project's own established code-style rule (no GSD phase/rule-ID/planning-doc citations in comments, even
+when explaining real "why") and this task's own literal acceptance criterion that the grep above must be
+empty. Fixed inline (Rule 1 - Bug/style-violation): the "Phase 65 / COROUTINES-02:" prefix was removed,
+keeping the substantive "why" content (the real production dependency this catalog entry backs, and why
+it is locked at 1.8.0) intact. Re-run of the same grep after the fix (captured above, in this same file)
+confirms zero matches remain in the non-.planning diff range.
+
+=== Targeted both-legs offline runs, MAIN Gradle home (not the ephemeral per-leg blanket-gate homes) ===
+
+A REAL discrepancy was found and worked around (Rule 1 - blocking/bug, not routed to a checkpoint since
+it is squarely within this task's own scope): kettle-coroutines-runtime/build.gradle.kts (L40-42)
+resolves its OWN scalaVersion default, when -PscalaTestVersion is absent, to `kettleScalaLtsVersion`
+(3.3.8) -- unlike the ROOT build.gradle.kts's own default fallback to `kettleScalaLatestVersion` (3.9.0,
+lines 100-102 there). This plan's own literal Task 1 step 4 instruction ("run the command plain, then
+the same with -PscalaTestVersion=<kettleScalaLatestVersion>") would, if followed literally, have tested
+kettle-coroutines-runtime against LTS (3.3.8, its own silent default) TWICE and never against latest
+(3.9.0) at all -- a genuine gap in "both legs" coverage for this module specifically, even though every
+OTHER targeted module (kettle-runtime, kettle-mapper, kettle-metadata-frontend, kettle-consumer,
+kettle-compiler-plugin) correctly gets a true latest/LTS split via the root project's own default.
+Fixed by running a THIRD invocation, explicitly `-PscalaTestVersion=3.9.0` (the true latest leg for
+kettle-coroutines-runtime), superseding the plain (no-flag) run for that module's own coverage claim.
+Three raw Gradle invocations were run; the plain (no-flag) run's own result for every module OTHER than
+kettle-coroutines-runtime is the plan's own intended "latest" leg and is used as-is below.
+
+--- Invocation 1 (plain, no -PscalaTestVersion -- true "latest" leg for every targeted module EXCEPT
+    kettle-coroutines-runtime, which silently built against its own LTS default; superseded by
+    Invocation 3 for that module) ---
+Command: ./gradlew --offline :kettle-runtime:check :kettle-coroutines-runtime:check :kettle-mapper:test :kettle-metadata-frontend:check :kettle-consumer:check :kettle-compiler-plugin:test --tests 'dev.kettle.plugin.JvmStaticObjectMemberAcceptanceTest'
+n FROM-CACHE
+> Task :kettle-runtime:compileTestJava NO-SOURCE
+> Task :kettle-runtime:compileTestScala FROM-CACHE
+> Task :kettle-runtime:testClasses UP-TO-DATE
+> Task :kettle-runtime:test FROM-CACHE
+> Task :kettle-runtime:check
+> Task :kettle-compiler-plugin:test FROM-CACHE
+
+BUILD SUCCESSFUL in 2s
+64 actionable tasks: 3 executed, 4 from cache, 57 up-to-date
+Configuration cache entry stored.
+EXIT=0
+
+
+--- Invocation 2 (-PscalaTestVersion=3.3.8 -- true "LTS" leg, every targeted module including
+    kettle-coroutines-runtime) ---
+Command: ./gradlew --offline :kettle-runtime:check :kettle-coroutines-runtime:check :kettle-mapper:test :kettle-metadata-frontend:check :kettle-consumer:check :kettle-compiler-plugin:test --tests 'dev.kettle.plugin.JvmStaticObjectMemberAcceptanceTest' -PscalaTestVersion=3.3.8
+me:testClasses UP-TO-DATE
+> Task :kettle-coroutines-runtime:test UP-TO-DATE
+> Task :kettle-coroutines-runtime:check UP-TO-DATE
+
+> Task :kettle-compiler-plugin:test
+
+JvmStaticObjectMemberAcceptanceTest > the metadata path forwards a plain object's JvmStatic val with zero runtime-backing skips(Path) PASSED
+
+JvmStaticObjectMemberAcceptanceTest > the derived module class's answer forwarder is INVOKESTATIC, never GETSTATIC INSTANCE(Path) PASSED
+
+JvmStaticObjectMemberAcceptanceTest > the IR plugin path forwards a plain object's JvmStatic val with zero runtime-backing skips(Path) PASSED
+
+BUILD SUCCESSFUL in 16s
+64 actionable tasks: 4 executed, 60 up-to-date
+Configuration cache entry stored.
+EXIT=0
+
+
+--- Invocation 3 (-PscalaTestVersion=3.9.0 -- true "latest" leg for kettle-coroutines-runtime,
+    superseding Invocation 1's silent-LTS-default result for that module only) ---
+Command: ./gradlew --offline :kettle-runtime:check :kettle-coroutines-runtime:check :kettle-mapper:test :kettle-metadata-frontend:check :kettle-consumer:check :kettle-compiler-plugin:test --tests 'dev.kettle.plugin.JvmStaticObjectMemberAcceptanceTest' -PscalaTestVersion=3.9.0
+le-runtime:compileTestScala FROM-CACHE
+> Task :kettle-runtime:testClasses UP-TO-DATE
+> Task :kettle-runtime:test FROM-CACHE
+> Task :kettle-runtime:check
+> Task :kettle-compiler-plugin:compileTestKotlin
+> Task :kettle-compiler-plugin:compileTestJava NO-SOURCE
+> Task :kettle-compiler-plugin:testClasses UP-TO-DATE
+
+> Task :kettle-compiler-plugin:test
+
+JvmStaticObjectMemberAcceptanceTest > the metadata path forwards a plain object's JvmStatic val with zero runtime-backing skips(Path) PASSED
+
+JvmStaticObjectMemberAcceptanceTest > the derived module class's answer forwarder is INVOKESTATIC, never GETSTATIC INSTANCE(Path) PASSED
+
+JvmStaticObjectMemberAcceptanceTest > the IR plugin path forwards a plain object's JvmStatic val with zero runtime-backing skips(Path) PASSED
+
+BUILD SUCCESSFUL in 17s
+64 actionable tasks: 7 executed, 7 from cache, 50 up-to-date
+Configuration cache entry stored.
+EXIT=0
+
+
+=== Per-class JUnit XML counts (tests/skipped/failures/errors), read from each real result file ===
+
+Leg: LTS (3.3.8), Invocation 2 (uniform LTS across every targeted module):
+CoroutineTypesTest:                 4/0/0/0  (dev.kettle.coroutines, kettle-coroutines-runtime)
+DispatchersTest:                    4/0/0/0  (dev.kettle.coroutines, kettle-coroutines-runtime)
+JvmStaticObjectMemberAcceptanceTest: 3/0/0/0  (dev.kettle.plugin, kettle-compiler-plugin; fresh run, timestamp 2026-09-30T14:13:16.891Z)
+JvmStaticObjectMemberMappingTest:    3/0/0/0  (dev.kettle.mapper, kettle-mapper; pure-JVM unit test, not
+                                               Scala-version-sensitive, timestamp unchanged across legs)
+
+Leg: latest (3.9.0), true-latest confirmed via Invocation 3 for kettle-coroutines-runtime specifically
+(Invocation 1's own result is used for the other three targeted classes, since those modules correctly
+followed the root project's own latest default in Invocation 1):
+CoroutineTypesTest:                 4/0/0/0  (Invocation 3, timestamp 2026-09-30T14:06:48.911Z)
+DispatchersTest:                    4/0/0/0  (Invocation 3, timestamp 2026-09-30T14:06:49.010Z)
+JvmStaticObjectMemberAcceptanceTest: 3/0/0/0  (Invocation 1, and re-confirmed fresh by Invocation 3,
+                                               timestamp 2026-09-30T14:14:22.790Z)
+JvmStaticObjectMemberMappingTest:    3/0/0/0  (Invocation 1; pure-JVM unit test, Scala-version-insensitive)
+
+All 8 leg-class combinations (4 classes x 2 legs): zero failures, zero skips, zero errors. Both legs green.
+
+=== kettle-runtime purity classpaths: kotlinx-coroutines artifact count per configuration (SC3) ===
+
+Command run once (kotlinx-coroutines never appears on any :kettle-runtime dependency graph regardless of
+-PscalaTestVersion, since :kettle-runtime has no dependency, direct or transitive, on
+:kettle-coroutines-runtime -- Gradle configurations are directional, confirmed by the Purity argument
+above):
+compileClasspath: 0
+runtimeClasspath: 0
+testCompileClasspath: 0
+testRuntimeClasspath: 0
