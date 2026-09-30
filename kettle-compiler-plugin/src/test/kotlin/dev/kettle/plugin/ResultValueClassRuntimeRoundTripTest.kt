@@ -15,7 +15,7 @@ import java.nio.file.Paths
  * Proves VALCLASS-05's ordinary-function shape by real composition: a Kotlin (non-suspend) top-level
  * function returning/taking `kotlin.Result<T>` DIRECTLY goes through the full real pipeline (real kotlinc
  * -> Kettle plugin -> real scalac -> real JVM) and round-trips correctly on both return and parameter
- * positions, both success and failure bodies -- the new `RESULT_DIRECT_BRIDGE` runtime backing genuinely
+ * positions, both success and failure bodies -- the new `DIRECT_BOX_BRIDGE` runtime backing genuinely
  * `box-impl`s the raw return / `unbox-impl`s the incoming argument, not merely typechecks.
  *
  * `kotlin.Result` has no INSTANCE-dispatchable `isSuccess`/`getOrThrow` (real kotlinc compiles those
@@ -54,7 +54,7 @@ class ResultValueClassRuntimeRoundTripTest {
          *  for every top-level function, independent of the new bridge) is EXPECTED to skip here -- its
          *  own descriptor assumes the TASTY-declared `Lkotlin/Result;` shape, which real kotlinc's
          *  bare-`Object` direct-position host never has. Harmless: the REAL, working method is the new
-         *  `RESULT_DIRECT_BRIDGE` bridge, verified separately below via actual invocation. */
+         *  `DIRECT_BOX_BRIDGE` bridge, verified separately below via actual invocation. */
         fun assertOnlyExpectedSkips(skipped: List<String>) {
             val unexpected = skipped.filterNot { reason ->
                 listOf("ordinaryResultOk", "ordinaryResultFail", "ordinaryResultParam").any { reason.contains(it) } &&

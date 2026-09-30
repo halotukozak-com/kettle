@@ -9,11 +9,11 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
 /**
- * Shared body-emission + real-host verification for [RuntimeBackingSpec.ResultDirectBridge]: a
+ * Shared body-emission + real-host verification for [RuntimeBackingSpec.DirectBoxBridge]: a
  * direct-position `kotlin.Result<T>` box/unbox bridge is the IDENTICAL bytecode shape whether it lands on
  * a Kettle-authored module/companion facade class ([ModuleFacadeRuntimeBacking]'s own
- * [RuntimeBackingSpec.resultDirectBridges]) or directly on a real, kotlinc-compiled root class
- * ([RuntimeBackingKind.RESULT_DIRECT_BRIDGE], this file's own [apply]) -- only the TARGET class differs,
+ * [RuntimeBackingSpec.directBoxBridges]) or directly on a real, kotlinc-compiled root class
+ * ([RuntimeBackingKind.DIRECT_BOX_BRIDGE], this file's own [apply]) -- only the TARGET class differs,
  * never the body shape. [OperatorAliasRuntimeBacking] is this file's own template -- structurally the SAME
  * shared-body/direct-root-patch pattern, with two extra bytecode steps: an `unbox-impl` INVOKEVIRTUAL
  * before the real call on each bridged parameter, and a `box-impl` INVOKESTATIC after it when the return
@@ -22,7 +22,7 @@ import org.objectweb.asm.Type
  * Real kotlinc never boxes a DIRECT, non-nullable `kotlin.Result<T>` position itself (a bare
  * `java.lang.Object` descriptor, no `box-impl`/`unbox-impl` call anywhere in its compiled body) -- this new
  * method's OWN descriptor is the TASTY-declared one (real `kotlin.Result[T]`), but it calls the real host
- * under [RuntimeBackingSpec.ResultDirectBridge.hostDescriptor] (bare `Object` at every bridged position).
+ * under [RuntimeBackingSpec.DirectBoxBridge.hostDescriptor] (bare `Object` at every bridged position).
  *
  * DESCRIPTOR SAFETY RULE (this whole file set's own standing discipline, restated here verbatim from
  * [OperatorAliasRuntimeBacking]'s own KDoc): NEVER trust a computed descriptor over the real class file --
@@ -30,8 +30,8 @@ import org.objectweb.asm.Type
  * expected descriptor before emitting a call to it; skip with a human-readable reason otherwise, never
  * crash, never emit a call to a method that doesn't exist.
  */
-internal object ResultDirectBridgeRuntimeBacking {
-    /** [apply]'s payload, for [RuntimeBackingKind.RESULT_DIRECT_BRIDGE] (patches a real root class
+internal object DirectBoxBridgeRuntimeBacking {
+    /** [apply]'s payload, for [RuntimeBackingKind.DIRECT_BOX_BRIDGE] (patches a real root class
      *  directly). [rootBytes] is the augmented root class. */
     class Applied(val rootBytes: ByteArray, val skipped: List<String>)
 
@@ -45,7 +45,7 @@ internal object ResultDirectBridgeRuntimeBacking {
      * Substitutes `Ljava/lang/Object;` at [paramIndices] -- 0-based positions in [descriptor]'s own
      * parameter list -- the same Object erasure kotlinc applies to a direct, non-nullable
      * `kotlin.Result<T>` position at an ORDINARY function's own bridge ([emitBody]'s own bare-`Object`
-     * [RuntimeBackingSpec.ResultDirectBridge.hostDescriptor]). Used by a suspend forwarder's own
+     * [RuntimeBackingSpec.DirectBoxBridge.hostDescriptor]). Used by a suspend forwarder's own
      * host-descriptor computation (`RuntimeBackingSpec.facadeForwarders`'s `suspendForwarders` builder):
      * unlike the ordinary case, a suspend forwarder's real RETURN position never diverges (both facade and
      * host are already bare `Object` -- see [RuntimeBackingKind.SUSPEND_FORWARD]'s own KDoc) -- only a
@@ -78,7 +78,7 @@ internal object ResultDirectBridgeRuntimeBacking {
      * this file's own `box-impl` step ([RESULT_INTERNAL_NAME]/[BOX_IMPL_DESCRIPTOR], the same [emitBody]
      * uses), just wrapped in the suspend-specific conditional an ordinary function's return-position bridge
      * never needs -- [ModuleFacadeRuntimeBacking]'s own suspendForwarders loop calls this instead of its
-     * plain `emitReturn` exactly when [RuntimeBackingSpec.Forwarder.resultBridgeReturn] is set.
+     * plain `emitReturn` exactly when [RuntimeBackingSpec.Forwarder.directBridgeReturn] is set.
      */
     fun emitSuspendCheckedBoxReturn(mv: MethodVisitor) {
         with(mv) {
@@ -131,11 +131,11 @@ internal object ResultDirectBridgeRuntimeBacking {
 
     /**
      * Verifies [bridge]'s real host method genuinely exists on [hostClassBytes] under
-     * [RuntimeBackingSpec.ResultDirectBridge.hostName]/[RuntimeBackingSpec.ResultDirectBridge.hostDescriptor]
+     * [RuntimeBackingSpec.DirectBoxBridge.hostName]/[RuntimeBackingSpec.DirectBoxBridge.hostDescriptor]
      * with the expected staticness (the DESCRIPTOR SAFETY RULE -- see the object KDoc). Returns a
      * human-readable skip reason, or null when it is safe to emit.
      */
-    fun verify(bridge: RuntimeBackingSpec.ResultDirectBridge, hostClassBytes: ByteArray?): String? {
+    fun verify(bridge: RuntimeBackingSpec.DirectBoxBridge, hostClassBytes: ByteArray?): String? {
         if (hostClassBytes == null) {
             return "kettle: ${bridge.name} Result direct-position bridge for '${bridge.hostName}' targets " +
                 "${bridge.hostInternalName}, which has no compiled class file; skipped"
@@ -162,15 +162,15 @@ internal object ResultDirectBridgeRuntimeBacking {
 
     /**
      * Emits [bridge]'s whole method body into [mv]: obtain the real receiver (per
-     * [RuntimeBackingSpec.ResultDirectBridge.receiverSource]), load every parameter from local slots --
+     * [RuntimeBackingSpec.DirectBoxBridge.receiverSource]), load every parameter from local slots --
      * `INVOKEVIRTUAL kotlin/Result.unbox-impl` on each one whose index is in
-     * [RuntimeBackingSpec.ResultDirectBridge.paramBridgedIndices] first -- call the real host method under
-     * [RuntimeBackingSpec.ResultDirectBridge.hostDescriptor] (bare `Object` at every bridged position),
+     * [RuntimeBackingSpec.DirectBoxBridge.paramBridgedIndices] first -- call the real host method under
+     * [RuntimeBackingSpec.DirectBoxBridge.hostDescriptor] (bare `Object` at every bridged position),
      * `INVOKESTATIC kotlin/Result.box-impl` on the raw result when
-     * [RuntimeBackingSpec.ResultDirectBridge.returnBridged], and return -- [descriptor]'s own return type
+     * [RuntimeBackingSpec.DirectBoxBridge.returnBridged], and return -- [descriptor]'s own return type
      * (never [hostDescriptor]'s, which is bare `Object` exactly where [descriptor]'s is `Lkotlin/Result;`).
      */
-    fun emitBody(mv: MethodVisitor, bridge: RuntimeBackingSpec.ResultDirectBridge) {
+    fun emitBody(mv: MethodVisitor, bridge: RuntimeBackingSpec.DirectBoxBridge) {
         with(mv) {
             when (bridge.receiverSource) {
                 DefaultReceiverSource.NONE -> {}
@@ -201,12 +201,12 @@ internal object ResultDirectBridgeRuntimeBacking {
                     )
                 }
 
-                // A ResultDirectBridge never actually carries LOAD_LEADING_PARAM in practice -- an
+                // A DirectBoxBridge never actually carries LOAD_LEADING_PARAM in practice -- an
                 // extension function's own receiver is threaded as an ordinary leading parameter already
-                // covered by def.params/resultBridgeParamIndices, never a separate receiver clause here.
+                // covered by def.params/directBridgeParamIndices, never a separate receiver clause here.
                 // This branch exists only so the shared DefaultReceiverSource `when` stays exhaustive.
                 DefaultReceiverSource.LOAD_LEADING_PARAM -> {
-                    error("${bridge.name}: ResultDirectBridge never carries LOAD_LEADING_PARAM")
+                    error("${bridge.name}: DirectBoxBridge never carries LOAD_LEADING_PARAM")
                 }
             }
 
@@ -234,19 +234,19 @@ internal object ResultDirectBridgeRuntimeBacking {
     }
 
     /**
-     * [RuntimeBackingKind.RESULT_DIRECT_BRIDGE] only: augments [rootClassBytes] (kotlinc's real,
+     * [RuntimeBackingKind.DIRECT_BOX_BRIDGE] only: augments [rootClassBytes] (kotlinc's real,
      * already-compiled root class) directly with one new INSTANCE method per
-     * [RuntimeBackingSpec.resultDirectBridges] entry -- for an ordinary Kotlin class member method, which is
+     * [RuntimeBackingSpec.directBoxBridges] entry -- for an ordinary Kotlin class member method, which is
      * called straight through TASTY onto its own real root class with no facade indirection at all. Each
      * entry is independently [verify]d against [rootClassBytes] itself before being emitted; a failing one
      * is SKIPPED with a reason, never emitted as bytecode that lies, and never aborts the others.
      */
     fun apply(spec: RuntimeBackingSpec, rootClassBytes: ByteArray): BackingResult<Applied> {
-        require(spec.kind == RuntimeBackingKind.RESULT_DIRECT_BRIDGE) {
-            "ResultDirectBridgeRuntimeBacking.apply called with kind=${spec.kind} -- not a RESULT_DIRECT_BRIDGE spec"
+        require(spec.kind == RuntimeBackingKind.DIRECT_BOX_BRIDGE) {
+            "DirectBoxBridgeRuntimeBacking.apply called with kind=${spec.kind} -- not a DIRECT_BOX_BRIDGE spec"
         }
         val skipped = mutableListOf<String>()
-        val ok = spec.resultDirectBridges.filter { bridge ->
+        val ok = spec.directBoxBridges.filter { bridge ->
             val reason = verify(bridge, rootClassBytes)
             if (reason != null) skipped += reason
             reason == null

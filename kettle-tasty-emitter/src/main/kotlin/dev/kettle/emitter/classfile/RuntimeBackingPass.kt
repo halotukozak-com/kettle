@@ -152,15 +152,15 @@ object RuntimeBackingPass {
                             }
                         }
 
-                        RuntimeBackingKind.RESULT_DIRECT_BRIDGE -> {
+                        RuntimeBackingKind.DIRECT_BOX_BRIDGE -> {
                             // A direct-position kotlin.Result box/unbox bridge for a Kotlin class member
                             // method patches its own real root class directly -- no facade indirection,
                             // exactly parallel to OPERATOR_ALIAS above (its own facade-route sibling lands
-                            // on spec.resultDirectBridges of a MODULE_FACADE/CASE_CLASS spec instead,
+                            // on spec.directBoxBridges of a MODULE_FACADE/CASE_CLASS spec instead,
                             // applied inside ModuleFacadeRuntimeBacking's own branch, not here).
                             when (
                                 val result =
-                                    ResultDirectBridgeRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                                    DirectBoxBridgeRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
                             ) {
                                 is BackingResult.Backed -> {
                                     Files.write(rootClassFile, result.value.rootBytes)

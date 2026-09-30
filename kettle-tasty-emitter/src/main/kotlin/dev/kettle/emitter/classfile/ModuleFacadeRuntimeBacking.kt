@@ -46,14 +46,14 @@ internal object ModuleFacadeRuntimeBacking {
 
     /** [loadArgs], but `INVOKEVIRTUAL`s `kotlin/Result.unbox-impl` immediately after loading any argument
      *  whose facade-descriptor-level index is in [bridgedIndices] -- a suspend forwarder's own
-     *  direct-position `kotlin.Result` parameter, reusing [ResultDirectBridgeRuntimeBacking.emitUnboxImpl]
+     *  direct-position `kotlin.Result` parameter, reusing [DirectBoxBridgeRuntimeBacking.emitUnboxImpl]
      *  verbatim. An empty [bridgedIndices] behaves identically to plain [loadArgs]. */
-    private fun MethodVisitor.loadArgsBridgingResult(descriptors: List<String>, firstSlot: Int, bridgedIndices: Set<Int>) =
+    private fun MethodVisitor.loadArgsBridgingDirect(descriptors: List<String>, firstSlot: Int, bridgedIndices: Set<Int>) =
         descriptors.foldIndexed(firstSlot) { index, slot, descriptor ->
             val type = Type.getType(descriptor)
             visitVarInsn(type.getOpcode(Opcodes.ILOAD), slot)
             if (index in bridgedIndices) {
-                ResultDirectBridgeRuntimeBacking.emitUnboxImpl(this)
+                DirectBoxBridgeRuntimeBacking.emitUnboxImpl(this)
             }
             slot + type.size
         }
@@ -530,7 +530,7 @@ internal object ModuleFacadeRuntimeBacking {
                 val (facadeParamDescriptors, returnDescriptor) = splitDescriptor(forwarder.descriptor)
                 method(forwarder.name, forwarder.descriptor) {
                     if (forwarder.hostIsStatic) {
-                        loadArgsBridgingResult(facadeParamDescriptors, firstSlot = 1, forwarder.resultBridgeParamIndices)
+                        loadArgsBridgingDirect(facadeParamDescriptors, firstSlot = 1, forwarder.directBridgeParamIndices)
                         visitMethodInsn(
                             Opcodes.INVOKESTATIC,
                             forwarder.hostInternalName,
@@ -554,7 +554,7 @@ internal object ModuleFacadeRuntimeBacking {
                                 "L${forwarder.hostInternalName};",
                             )
                         }
-                        loadArgsBridgingResult(facadeParamDescriptors, firstSlot = 1, forwarder.resultBridgeParamIndices)
+                        loadArgsBridgingDirect(facadeParamDescriptors, firstSlot = 1, forwarder.directBridgeParamIndices)
                         visitMethodInsn(
                             Opcodes.INVOKEVIRTUAL,
                             forwarder.hostInternalName,
@@ -568,8 +568,8 @@ internal object ModuleFacadeRuntimeBacking {
                     // sequence kotlinc's own compiled invokeSuspend already uses at this exact position
                     // (evidence/62.2-01); every OTHER suspend forwarder keeps the plain, unmodified
                     // emitReturn shape.
-                    if (forwarder.resultBridgeReturn) {
-                        ResultDirectBridgeRuntimeBacking.emitSuspendCheckedBoxReturn(this)
+                    if (forwarder.directBridgeReturn) {
+                        DirectBoxBridgeRuntimeBacking.emitSuspendCheckedBoxReturn(this)
                     } else {
                         emitReturn(returnDescriptor)
                     }
@@ -615,14 +615,14 @@ internal object ModuleFacadeRuntimeBacking {
             // shape to this object's own use of OperatorAliasRuntimeBacking just above, plus the
             // unbox-impl/box-impl steps real kotlinc never inserts itself at this position. Verified
             // against the real host's own compiled bytes before being emitted -- never bytecode that lies.
-            for (bridge in spec.resultDirectBridges) {
-                val reason = ResultDirectBridgeRuntimeBacking.verify(bridge, hostClassBytes(bridge.hostInternalName))
+            for (bridge in spec.directBoxBridges) {
+                val reason = DirectBoxBridgeRuntimeBacking.verify(bridge, hostClassBytes(bridge.hostInternalName))
                 if (reason != null) {
                     skippedMembers += reason
                     continue
                 }
                 method(bridge.name, bridge.descriptor) {
-                    ResultDirectBridgeRuntimeBacking.emitBody(this, bridge)
+                    DirectBoxBridgeRuntimeBacking.emitBody(this, bridge)
                 }
             }
 

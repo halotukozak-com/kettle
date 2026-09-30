@@ -460,7 +460,7 @@ class ValueClassMappingTest {
         )
     }
 
-    // resultBridgeReturn/resultBridgeParamIndices: direct-position kotlin.Result<T> detection, computed
+    // directBridgeReturn/directBridgeParamIndices: direct-position kotlin.Result<T> detection, computed
     // from the ORIGINAL KTypeRef before nullability is dropped -- nullable and generic-argument-nested
     // positions must stay unmarked (kotlinc already boxes those itself).
 
@@ -468,7 +468,7 @@ class ValueClassMappingTest {
         KTypeRef("kotlin", "Result", typeArguments = listOf(typeArg), isNullable = nullable, isValueClass = true)
 
     @Test
-    fun `a direct-position Result return flags resultBridgeReturn`() {
+    fun `a direct-position Result return flags directBridgeReturn`() {
         val result = mapTopLevel(
             KFunctionDecl(
                 "f",
@@ -478,12 +478,12 @@ class ValueClassMappingTest {
         )
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val method = result.units.single().unit.objectDef!!.methods.single { it.name == "f" }
-        assertTrue(method.resultBridgeReturn, "f must flag resultBridgeReturn")
-        assertTrue(method.resultBridgeParamIndices.isEmpty())
+        assertTrue(method.directBridgeReturn, "f must flag directBridgeReturn")
+        assertTrue(method.directBridgeParamIndices.isEmpty())
     }
 
     @Test
-    fun `a direct-position Result parameter flags its own index in resultBridgeParamIndices`() {
+    fun `a direct-position Result parameter flags its own index in directBridgeParamIndices`() {
         val result = mapTopLevel(
             KFunctionDecl(
                 "g",
@@ -492,8 +492,8 @@ class ValueClassMappingTest {
             ),
         )
         val method = result.units.single().unit.objectDef!!.methods.single { it.name == "g" }
-        assertEquals(setOf(0), method.resultBridgeParamIndices)
-        assertFalse(method.resultBridgeReturn)
+        assertEquals(setOf(0), method.directBridgeParamIndices)
+        assertFalse(method.directBridgeReturn)
     }
 
     @Test
@@ -506,8 +506,8 @@ class ValueClassMappingTest {
             ),
         )
         val method = result.units.single().unit.objectDef!!.methods.single { it.name == "h" }
-        assertFalse(method.resultBridgeReturn, "a nullable Result<Int>? return must not be bridged")
-        assertTrue(method.resultBridgeParamIndices.isEmpty())
+        assertFalse(method.directBridgeReturn, "a nullable Result<Int>? return must not be bridged")
+        assertTrue(method.directBridgeParamIndices.isEmpty())
     }
 
     @Test
@@ -525,8 +525,8 @@ class ValueClassMappingTest {
             ),
         )
         val method = result.units.single().unit.objectDef!!.methods.single { it.name == "k" }
-        assertFalse(method.resultBridgeReturn)
-        assertTrue(method.resultBridgeParamIndices.isEmpty(), "the nested Result inside List<Result<Int>> must not be bridged")
+        assertFalse(method.directBridgeReturn)
+        assertTrue(method.directBridgeParamIndices.isEmpty(), "the nested Result inside List<Result<Int>> must not be bridged")
     }
 
     @Test
@@ -539,7 +539,7 @@ class ValueClassMappingTest {
             ),
         )
         val method = result.units.single().unit.objectDef!!.methods.single { it.name == "plainOrdinary" }
-        assertFalse(method.resultBridgeReturn)
-        assertTrue(method.resultBridgeParamIndices.isEmpty())
+        assertFalse(method.directBridgeReturn)
+        assertTrue(method.directBridgeParamIndices.isEmpty())
     }
 }
