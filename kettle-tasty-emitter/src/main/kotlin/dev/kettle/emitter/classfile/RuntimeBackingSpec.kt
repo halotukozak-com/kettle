@@ -83,8 +83,14 @@ import dev.kettle.util.nullable
  * [RuntimeBackingSpec.directBoxBridges], a list carried directly on the SAME [MODULE_FACADE]/[CASE_CLASS]
  * spec [facadeForwarders]'s ordinary [forwarders] already builds for it, and is applied in the SAME pass
  * ([ModuleFacadeRuntimeBacking]) -- no extra sidecar-ordering dependency needed there, unlike [VALUE_CLASS].
+ *
+ * [RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE] patches a real instance method onto a `@JvmInline
+ * value class`'s own root class for a member whose real compiled form has a different name: it
+ * `INVOKEVIRTUAL`s the real name-mangled instance form when one exists, otherwise `GETFIELD`s the
+ * underlying value and `INVOKESTATIC`s the real static twin -- see [ValueClassMemberBridgeRuntimeBacking].
+ * Root-direct only.
  */
-enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD, SUSPEND_FORWARD, VALUE_CLASS, DIRECT_BOX_BRIDGE }
+enum class RuntimeBackingKind { CASE_CLASS, ENUM, MODULE_FACADE, PLAIN_ACCESSORS, DEFAULT_FORWARD, OPERATOR_ALIAS, CTOR_DEFAULT_FORWARD, SUSPEND_FORWARD, VALUE_CLASS, DIRECT_BOX_BRIDGE, VALUE_CLASS_MEMBER_BRIDGE }
 
 /**
  * How a [RuntimeBackingSpec.DefaultForwarder]'s new method body obtains the leading RECEIVER argument it
@@ -209,6 +215,13 @@ data class RuntimeBackingSpec(
      * method patched directly). See [DirectBoxBridge] and [DirectBoxBridgeRuntimeBacking].
      */
     val directBoxBridges: List<DirectBoxBridge> = emptyList(),
+    /**
+     * One entry per value-class member whose real compiled form kotlinc gave a different name -- lands
+     * DIRECTLY on THIS spec's own [rootInternalName] (a real, kotlinc-compiled root class, a class member
+     * method patched directly, exactly like [directBoxBridges] on a [RuntimeBackingKind.DIRECT_BOX_BRIDGE]
+     * spec). See [ValueClassMemberBridge] and [ValueClassMemberBridgeRuntimeBacking].
+     */
+    val valueClassMemberBridges: List<ValueClassMemberBridge> = emptyList(),
     /**
      * One diagnostic per Seq-descriptor collision [resolveVarargDescriptorCollisions] found and reverted --
      * two same-named vararg overloads on this facade whose Seq-shaped descriptors collapsed to the same
@@ -370,6 +383,25 @@ data class RuntimeBackingSpec(
         }
     }
 
+    /**
+     * One value-class member's bridge: a NEW, real INSTANCE method named [name] with descriptor
+     * [descriptor] patched onto [hostInternalName], forwarding to whatever kotlinc's own compiled class
+     * actually declares for [hostName] -- resolved and body-shaped at apply time, never here (this is pure
+     * TASTY-side data; see [ValueClassMemberBridgeRuntimeBacking.resolve]/`emitBody`).
+     */
+    data class ValueClassMemberBridge(
+        /** TASTY-visible name of the new instance method. */
+        val name: String,
+        /** Its own descriptor -- the already-erased TASTY shape, e.g. `(J)J` for Duration.plus. */
+        val descriptor: String,
+        /** The value class's own root class; the patch target and the real target's owner. */
+        val hostInternalName: String,
+        /** Name prefix of the real target (`<hostName>-impl` or `<hostName>-<hash>`). */
+        val hostName: String,
+        /** The value class's single underlying instance field, read only when the target is static. */
+        val underlyingFieldName: String,
+    )
+
     /** One module-class method that forwards into kotlinc's own real bytecode. */
     data class Forwarder(
         /** The Scala-visible method name on the module class. */
@@ -490,6 +522,7 @@ data class RuntimeBackingSpec(
         private const val KIND_SUSPEND_FORWARD = "suspend_forward"
         private const val KIND_VALUE_CLASS = "value_class"
         private const val KIND_DIRECT_BOX_BRIDGE = "direct_box_bridge"
+        private const val KIND_VALUE_CLASS_MEMBER_BRIDGE = "value_class_member_bridge"
 
         /** kotlinc's real marker FQN for a defaulted-constructor synthetic overload (javap-measured). */
         private const val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
@@ -708,6 +741,30 @@ data class RuntimeBackingSpec(
                     )
                 }
 
+            // [VALUE_CLASS_MEMBER_BRIDGE]'s own root-direct spec -- one entry per marked member
+            // (`def.valueClassMemberBridge`, either shape) of a value class, patching [rootInternalName]
+            // DIRECTLY. Independent of [valueClassConstructionSpec] below (which augments the COMPANION
+            // module class instead) -- a public-constructor value class with a marked member gets BOTH.
+            val valueClassMemberBridgeSpec = classDef
+                ?.takeIf { it.isValueClass }
+                ?.let { cd ->
+                    cd.ctorParams.singleOrNull()?.let { underlying ->
+                        cd.methods
+                            .asSequence()
+                            .mapNotNull { def -> buildValueClassMemberBridge(def, host = rootInternalName, underlying.name) }
+                            .toList()
+                    }
+                }?.takeIf { it.isNotEmpty() }
+                ?.let { entries ->
+                    RuntimeBackingSpec(
+                        kind = RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE,
+                        rootInternalName = rootInternalName,
+                        moduleInternalName = "",
+                        simpleName = unit.rootName,
+                        valueClassMemberBridges = entries,
+                    )
+                }
+
             // [CTOR_DEFAULT_FORWARD]'s own spec -- a Kotlin class's OWN reduced-arity
             // constructor overloads (`classDef.methods` entries named CONSTRUCTOR_NAME, one per omittable
             // defaulted primary-constructor parameter set) likewise patch [rootInternalName] DIRECTLY, no
@@ -809,6 +866,7 @@ data class RuntimeBackingSpec(
                 defaultForwardSpec,
                 operatorAliasSpec,
                 directBoxBridgeSpec,
+                valueClassMemberBridgeSpec,
                 ctorDefaultForwardSpec,
                 suspendMemberSpec,
                 companionFacadeSpec,
@@ -1402,6 +1460,32 @@ data class RuntimeBackingSpec(
         }
 
         /**
+         * Builds one [ValueClassMemberBridge] for [def] (`def.valueClassMemberBridge`; returns null when
+         * unmarked, or when a type is not descriptor-representable). [underlyingFieldName] is the value
+         * class's own single constructor parameter's name, read by [ValueClassMemberBridgeRuntimeBacking]
+         * only for the shape-1 (static-twin) fallback. Mirrors [buildDirectBoxBridge]'s own never-throw
+         * contract: a computation failure drops just this one bridge.
+         */
+        private fun buildValueClassMemberBridge(
+            def: Scala3DefDef,
+            host: String,
+            underlyingFieldName: String,
+        ): ValueClassMemberBridge? =
+            if (!def.valueClassMemberBridge) {
+                null
+            } else {
+                runCatching {
+                    ValueClassMemberBridge(
+                        name = def.name,
+                        descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType),
+                        hostInternalName = host,
+                        hostName = def.jvmMethodName ?: def.name,
+                        underlyingFieldName = underlyingFieldName,
+                    )
+                }.getOrNull()
+            }
+
+        /**
          * Builds one [DirectBoxBridge] for [def] (`def.directBridgeReturn` and/or
          * `def.directBridgeParamIndices` non-empty; returns null when neither marker is set, or when a
          * type is not descriptor-representable) that lands on [host]. [def]'s own `descriptor` is the
@@ -1601,6 +1685,7 @@ data class RuntimeBackingSpec(
                 RuntimeBackingKind.SUSPEND_FORWARD -> KIND_SUSPEND_FORWARD
                 RuntimeBackingKind.VALUE_CLASS -> KIND_VALUE_CLASS
                 RuntimeBackingKind.DIRECT_BOX_BRIDGE -> KIND_DIRECT_BOX_BRIDGE
+                RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE -> KIND_VALUE_CLASS_MEMBER_BRIDGE
             }
             lines += "root ${spec.rootInternalName}"
             lines += "module ${spec.moduleInternalName}"
@@ -1717,6 +1802,11 @@ data class RuntimeBackingSpec(
                         }
                     )
             }
+            // One line per value-class member bridge. Descriptors never contain a space.
+            for (bridge in spec.valueClassMemberBridges) {
+                lines += "valueclassmemberbridge ${bridge.name} ${bridge.descriptor} ${bridge.hostInternalName} " +
+                    "${bridge.hostName} ${bridge.underlyingFieldName}"
+            }
             return lines.joinToString("\n", postfix = "\n")
         }
 
@@ -1799,6 +1889,7 @@ data class RuntimeBackingSpec(
             val ctorDefaultForwarders = mutableListOf<CtorDefaultForwarder>()
             val fieldForwarders = mutableListOf<FieldForwarder>()
             val directBoxBridges = mutableListOf<DirectBoxBridge>()
+            val valueClassMemberBridges = mutableListOf<ValueClassMemberBridge>()
             val varargCollisionDiagnostics = mutableListOf<String>()
             var parent: String? = null
 
@@ -1816,6 +1907,7 @@ data class RuntimeBackingSpec(
                             KIND_SUSPEND_FORWARD -> RuntimeBackingKind.SUSPEND_FORWARD
                             KIND_VALUE_CLASS -> RuntimeBackingKind.VALUE_CLASS
                             KIND_DIRECT_BOX_BRIDGE -> RuntimeBackingKind.DIRECT_BOX_BRIDGE
+                            KIND_VALUE_CLASS_MEMBER_BRIDGE -> RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE
                             else -> throw IllegalArgumentException("unknown kind '$value' in line '$line'")
                         }
                     }
@@ -1980,6 +2072,18 @@ data class RuntimeBackingSpec(
                         )
                     }
 
+                    line.startsWith("valueclassmemberbridge ") -> {
+                        val parts = line.removePrefix("valueclassmemberbridge ").split(" ")
+                        require(parts.size == 5) { "malformed valueclassmemberbridge line '$line'" }
+                        valueClassMemberBridges += ValueClassMemberBridge(
+                            name = parts[0],
+                            descriptor = parts[1],
+                            hostInternalName = parts[2],
+                            hostName = parts[3],
+                            underlyingFieldName = parts[4],
+                        )
+                    }
+
                     line.startsWith("fieldforwarder ") -> {
                         val parts = line.removePrefix("fieldforwarder ").split(" ")
                         require(parts.size == 4) { "malformed fieldforwarder line '$line'" }
@@ -2025,6 +2129,7 @@ data class RuntimeBackingSpec(
                 ctorDefaultForwarders = ctorDefaultForwarders,
                 fieldForwarders = fieldForwarders,
                 directBoxBridges = directBoxBridges,
+                valueClassMemberBridges = valueClassMemberBridges,
                 varargCollisionDiagnostics = varargCollisionDiagnostics,
             )
         }

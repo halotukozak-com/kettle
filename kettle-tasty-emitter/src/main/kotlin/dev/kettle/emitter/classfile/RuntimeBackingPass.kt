@@ -258,6 +258,10 @@ object RuntimeBackingPass {
                             }
                         }
 
+                        RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE -> {
+                            skippedReasons += "kettle: ${spec.rootInternalName} value-class member bridge backing not wired; skipped"
+                        }
+
                         RuntimeBackingKind.MODULE_FACADE -> {
                             when (
                                 val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
