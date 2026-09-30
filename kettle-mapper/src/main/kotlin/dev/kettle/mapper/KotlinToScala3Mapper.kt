@@ -1458,8 +1458,8 @@ class KotlinToScala3Mapper {
                 // Result position (kotlinc already boxes those itself) deliberately stays unmarked. Result
                 // is always excluded from tableStakesValueClassUnderlying (erasedReturn/erased above are
                 // always null for it), so no interaction with the value-class erase path exists here.
-                val resultBridgeReturn = returnType.dottedName == "kotlin.Result" && !returnType.isNullable
-                val resultBridgeParamIndices = valueParameters.withIndex()
+                val directBridgeReturn = returnType.dottedName == "kotlin.Result" && !returnType.isNullable
+                val directBridgeParamIndices = valueParameters.withIndex()
                     .filter { (_, vp) -> vp.type.dottedName == "kotlin.Result" && !vp.type.isNullable }
                     .map { it.index }
                     .toSet()
@@ -1572,8 +1572,8 @@ class KotlinToScala3Mapper {
                     jvmMethodName = jvmMethodName,
                     trailingUsingParam = trailingUsingParam,
                     isSuspend = isSuspend,
-                    resultBridgeReturn = resultBridgeReturn,
-                    resultBridgeParamIndices = resultBridgeParamIndices,
+                    directBridgeReturn = directBridgeReturn,
+                    directBridgeParamIndices = directBridgeParamIndices,
                 )
 
                 // Default-value overloads: no context parameter, and EITHER no extension receiver OR a
@@ -1605,11 +1605,11 @@ class KotlinToScala3Mapper {
                                 defaultForward = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
                                 // A dropped-suffix overload's own params list shrinks -- keep only indices
                                 // that still exist, so Scala3DefDef's own indices-in-range invariant never
-                                // trips. RESULT_DIRECT_BRIDGE never bridges a defaultForward sibling anyway
+                                // trips. DIRECT_BOX_BRIDGE never bridges a defaultForward sibling anyway
                                 // (it forwards through kotlinc's own $default bounce, a different real host
                                 // ABI entirely) -- this is purely a safety clamp, not a behavior this
                                 // sibling needs.
-                                resultBridgeParamIndices = resultBridgeParamIndices.filter { it < keepCount }.toSet(),
+                                directBridgeParamIndices = directBridgeParamIndices.filter { it < keepCount }.toSet(),
                             )
                         }
                     }
@@ -1634,7 +1634,7 @@ class KotlinToScala3Mapper {
                             // Same safety clamp as the trailing-run overloads above -- one parameter is
                             // dropped, so every index after it shifts down by one; the dropped index itself
                             // (never bridged by this sibling) is excluded.
-                            resultBridgeParamIndices = resultBridgeParamIndices
+                            directBridgeParamIndices = directBridgeParamIndices
                                 .filter { it != index }
                                 .map { if (it > index) it - 1 else it }
                                 .toSet(),

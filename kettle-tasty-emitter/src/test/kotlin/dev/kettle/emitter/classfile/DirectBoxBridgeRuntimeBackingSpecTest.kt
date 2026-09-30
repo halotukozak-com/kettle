@@ -17,16 +17,16 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
 /**
- * `RuntimeBackingSpec.allFor` builds a real [RuntimeBackingSpec.ResultDirectBridge] for a top-level function
- * carrying `resultBridgeReturn`/`resultBridgeParamIndices` (facade route -- lands on the SAME `MODULE_FACADE`
+ * `RuntimeBackingSpec.allFor` builds a real [RuntimeBackingSpec.DirectBoxBridge] for a top-level function
+ * carrying `directBridgeReturn`/`directBridgeParamIndices` (facade route -- lands on the SAME `MODULE_FACADE`
  * spec `facadeForwarders`'s ordinary forwarders already builds), and [ModuleFacadeRuntimeBacking]/
- * [ResultDirectBridgeRuntimeBacking] patch a real bridge method whose exact instruction sequence
+ * [DirectBoxBridgeRuntimeBacking] patch a real bridge method whose exact instruction sequence
  * `unbox-impl`s each marked parameter before the real, bare-`Object`-descriptor host call and `box-impl`s
  * its raw return. Mirrors `RuntimeBackingSpecTest.kt`'s own convention of building the `Scala3ObjectDef`
  * directly (with `jvmOwnerInternalName`/`jvmFacadeInternalName` populated), the same shape
  * `KotlinToScala3Mapper.mapFile` produces.
  */
-class ResultDirectBridgeRuntimeBackingSpecTest {
+class DirectBoxBridgeRuntimeBackingSpecTest {
     private val pkg = "kettle.sample"
     private val resultOfInt = Scala3TypeRef("kotlin", "Result", typeArguments = listOf(Scala3TypeRef("scala", "Int")))
     private val hostInternalName = "kettle/sample/BridgeKt"
@@ -77,7 +77,7 @@ class ResultDirectBridgeRuntimeBackingSpecTest {
 
     /** A minimal, loadable class declaring one method under [methodName]/[methodDescriptor] (returning a
      *  fixed sentinel value matching its own return type) -- just enough for [verify] to accept it as the
-     *  real, bare-Object-descriptor host [ResultDirectBridgeRuntimeBacking]/[ModuleFacadeRuntimeBacking]
+     *  real, bare-Object-descriptor host [DirectBoxBridgeRuntimeBacking]/[ModuleFacadeRuntimeBacking]
      *  bridge through to. */
     private fun stubHostBytes(
         internalName: String,
@@ -130,20 +130,20 @@ class ResultDirectBridgeRuntimeBackingSpecTest {
         return Scala3SourceUnit(pkg, "Bridge\$package", objectDef = objectDef)
     }
 
-    // ---- allFor: the facade-route ResultDirectBridge entries themselves ----
+    // ---- allFor: the facade-route DirectBoxBridge entries themselves ----
 
     @Test
-    fun `allFor builds a return-bridged ResultDirectBridge for a top-level function returning Result directly`() {
+    fun `allFor builds a return-bridged DirectBoxBridge for a top-level function returning Result directly`() {
         val f = Scala3DefDef(
             name = "f",
             returnType = resultOfInt,
             params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
-            resultBridgeReturn = true,
+            directBridgeReturn = true,
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(f)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
-        val bridge = spec.resultDirectBridges.single { it.name == "f" }
+        val bridge = spec.directBoxBridges.single { it.name == "f" }
         assertEquals("(I)Lkotlin/Result;", bridge.descriptor)
         assertEquals("(I)Ljava/lang/Object;", bridge.hostDescriptor)
         assertTrue(bridge.returnBridged)
@@ -152,17 +152,17 @@ class ResultDirectBridgeRuntimeBackingSpecTest {
     }
 
     @Test
-    fun `allFor builds a param-bridged ResultDirectBridge for a direct-position Result parameter`() {
+    fun `allFor builds a param-bridged DirectBoxBridge for a direct-position Result parameter`() {
         val g = Scala3DefDef(
             name = "g",
             returnType = Scala3TypeRef("scala", "Boolean"),
             params = listOf(Scala3Param("r", resultOfInt)),
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
-            resultBridgeParamIndices = setOf(0),
+            directBridgeParamIndices = setOf(0),
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(g)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
-        val bridge = spec.resultDirectBridges.single { it.name == "g" }
+        val bridge = spec.directBoxBridges.single { it.name == "g" }
         assertEquals("(Lkotlin/Result;)Z", bridge.descriptor)
         assertEquals("(Ljava/lang/Object;)Z", bridge.hostDescriptor)
         assertFalse(bridge.returnBridged)
@@ -171,7 +171,7 @@ class ResultDirectBridgeRuntimeBackingSpecTest {
     }
 
     @Test
-    fun `an ordinary function untouched by Result gets no ResultDirectBridge at all`() {
+    fun `an ordinary function untouched by Result gets no DirectBoxBridge at all`() {
         val plain = Scala3DefDef(
             name = "plain",
             returnType = Scala3TypeRef("scala", "Int"),
@@ -180,7 +180,7 @@ class ResultDirectBridgeRuntimeBackingSpecTest {
             jvmOwnerIsStatic = true,
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(plain)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
-        assertTrue(spec.resultDirectBridges.isEmpty())
+        assertTrue(spec.directBoxBridges.isEmpty())
     }
 
     // ---- ModuleFacadeRuntimeBacking: the facade-route bridge method's own exact instruction sequence ----
@@ -193,10 +193,10 @@ class ResultDirectBridgeRuntimeBackingSpecTest {
             params = listOf(Scala3Param("x", Scala3TypeRef("scala", "Int"))),
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
-            resultBridgeReturn = true,
+            directBridgeReturn = true,
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(f)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
-        val bridge = spec.resultDirectBridges.single { it.name == "f" }
+        val bridge = spec.directBoxBridges.single { it.name == "f" }
         val hostBytes = stubHostBytes(bridge.hostInternalName, bridge.hostName, bridge.hostDescriptor, isStatic = true)
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
@@ -224,10 +224,10 @@ class ResultDirectBridgeRuntimeBackingSpecTest {
             params = listOf(Scala3Param("r", resultOfInt)),
             jvmOwnerInternalName = hostInternalName,
             jvmOwnerIsStatic = true,
-            resultBridgeParamIndices = setOf(0),
+            directBridgeParamIndices = setOf(0),
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(g)).single { it.kind == RuntimeBackingKind.MODULE_FACADE }
-        val bridge = spec.resultDirectBridges.single { it.name == "g" }
+        val bridge = spec.directBoxBridges.single { it.name == "g" }
         val hostBytes = stubHostBytes(bridge.hostInternalName, bridge.hostName, bridge.hostDescriptor, isStatic = true)
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
@@ -247,11 +247,11 @@ class ResultDirectBridgeRuntimeBackingSpecTest {
         )
     }
 
-    // ---- ResultDirectBridgeRuntimeBacking: the root-direct route (a class member method) ----
+    // ---- DirectBoxBridgeRuntimeBacking: the root-direct route (a class member method) ----
 
     @Test
-    fun `ResultDirectBridgeRuntimeBacking patches a real root class directly, ALOAD_THIS receiver`() {
-        val bridge = RuntimeBackingSpec.ResultDirectBridge(
+    fun `DirectBoxBridgeRuntimeBacking patches a real root class directly, ALOAD_THIS receiver`() {
+        val bridge = RuntimeBackingSpec.DirectBoxBridge(
             name = "f",
             descriptor = "(I)Lkotlin/Result;",
             hostInternalName = "kettle/sample/Container",
@@ -260,15 +260,15 @@ class ResultDirectBridgeRuntimeBackingSpecTest {
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec(
-            kind = RuntimeBackingKind.RESULT_DIRECT_BRIDGE,
+            kind = RuntimeBackingKind.DIRECT_BOX_BRIDGE,
             rootInternalName = "kettle/sample/Container",
             moduleInternalName = "",
             simpleName = "Container",
-            resultDirectBridges = listOf(bridge),
+            directBoxBridges = listOf(bridge),
         )
         val hostBytes = stubHostBytes("kettle/sample/Container", "f", "(I)Ljava/lang/Object;", isStatic = false)
 
-        val result = ResultDirectBridgeRuntimeBacking.apply(spec, hostBytes)
+        val result = DirectBoxBridgeRuntimeBacking.apply(spec, hostBytes)
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
         assertTrue(result.value.skipped.isEmpty(), "unexpected skips: ${result.value.skipped}")
 
@@ -286,8 +286,8 @@ class ResultDirectBridgeRuntimeBackingSpecTest {
     }
 
     @Test
-    fun `ResultDirectBridgeRuntimeBacking is skipped, never crashes, when the real host method genuinely does not exist`() {
-        val bridge = RuntimeBackingSpec.ResultDirectBridge(
+    fun `DirectBoxBridgeRuntimeBacking is skipped, never crashes, when the real host method genuinely does not exist`() {
+        val bridge = RuntimeBackingSpec.DirectBoxBridge(
             name = "f",
             descriptor = "(I)Lkotlin/Result;",
             hostInternalName = "kettle/sample/Container",
@@ -296,16 +296,16 @@ class ResultDirectBridgeRuntimeBackingSpecTest {
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec(
-            kind = RuntimeBackingKind.RESULT_DIRECT_BRIDGE,
+            kind = RuntimeBackingKind.DIRECT_BOX_BRIDGE,
             rootInternalName = "kettle/sample/Container",
             moduleInternalName = "",
             simpleName = "Container",
-            resultDirectBridges = listOf(bridge),
+            directBoxBridges = listOf(bridge),
         )
         // A host that declares no "f" method at all -- must SKIP, never throw.
         val hostBytes = stubHostBytes("kettle/sample/Container", "somethingElse", "()Z", isStatic = false)
 
-        val result = ResultDirectBridgeRuntimeBacking.apply(spec, hostBytes)
+        val result = DirectBoxBridgeRuntimeBacking.apply(spec, hostBytes)
         check(result is BackingResult.Skipped) { "expected Skipped, got $result" }
         assertTrue(result.reason.contains("f"), "reason was: ${result.reason}")
     }

@@ -345,13 +345,13 @@ class SuspendRuntimeBackingTest {
         assertEquals(spec.suspendForwarders, parsed.suspendForwarders)
     }
 
-    // ---- Reuse the RESULT_DIRECT_BRIDGE box/unbox bridge inside a suspend forwarder's own synchronous
+    // ---- Reuse the DIRECT_BOX_BRIDGE box/unbox bridge inside a suspend forwarder's own synchronous
     // fast-path return branch ----
 
     private val resultOfInt = Scala3TypeRef("kotlin", "Result", typeArguments = listOf(Scala3TypeRef("scala", "Int")))
 
     /** Instructions of one method in [classBytes], as readable tokens -- extends
-     *  `ResultDirectBridgeRuntimeBackingSpecTest`'s own `instructionsOf` convention with jump/label capture,
+     *  `DirectBoxBridgeRuntimeBackingSpecTest`'s own `instructionsOf` convention with jump/label capture,
      *  needed to assert the suspend-specific `COROUTINE_SUSPENDED`-check-then-box-impl conditional exactly. */
     private fun instructionsOf(classBytes: ByteArray, methodName: String, methodDescriptor: String): List<String> {
         val insns = mutableListOf<String>()
@@ -429,7 +429,7 @@ class SuspendRuntimeBackingTest {
     }
 
     @Test
-    fun `allFor marks a suspend forwarder's own resultBridgeReturn for a direct, non-nullable Result return -- no descriptor divergence at the return position`() {
+    fun `allFor marks a suspend forwarder's own directBridgeReturn for a direct, non-nullable Result return -- no descriptor divergence at the return position`() {
         val f = Scala3DefDef(
             name = "resultOkSync",
             returnType = resultOfInt,
@@ -438,7 +438,7 @@ class SuspendRuntimeBackingTest {
             isSuspend = true,
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             jvmOwnerIsStatic = true,
-            resultBridgeReturn = true,
+            directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
             packageName = "kettle.sample",
@@ -453,12 +453,12 @@ class SuspendRuntimeBackingTest {
         val forwarder = spec.suspendForwarders.single { it.name == "resultOkSync" }
         assertEquals("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;", forwarder.descriptor)
         assertEquals(forwarder.descriptor, forwarder.hostDescriptor)
-        assertTrue(forwarder.resultBridgeReturn)
-        assertTrue(forwarder.resultBridgeParamIndices.isEmpty())
+        assertTrue(forwarder.directBridgeReturn)
+        assertTrue(forwarder.directBridgeParamIndices.isEmpty())
     }
 
     @Test
-    fun `allFor marks a suspend forwarder's own resultBridgeParamIndices and diverges its hostDescriptor at exactly that position`() {
+    fun `allFor marks a suspend forwarder's own directBridgeParamIndices and diverges its hostDescriptor at exactly that position`() {
         val g = Scala3DefDef(
             name = "resultParam",
             returnType = Scala3TypeRef.BOOLEAN,
@@ -467,7 +467,7 @@ class SuspendRuntimeBackingTest {
             isSuspend = true,
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             jvmOwnerIsStatic = true,
-            resultBridgeParamIndices = setOf(0),
+            directBridgeParamIndices = setOf(0),
         )
         val objectDef = Scala3ObjectDef(
             packageName = "kettle.sample",
@@ -485,12 +485,12 @@ class SuspendRuntimeBackingTest {
         // never leaks through here even though the bridge only touches the PARAMETER position.
         assertEquals("(Lkotlin/Result;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;", forwarder.descriptor)
         assertEquals("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;", forwarder.hostDescriptor)
-        assertFalse(forwarder.resultBridgeReturn)
-        assertEquals(setOf(0), forwarder.resultBridgeParamIndices)
+        assertFalse(forwarder.directBridgeReturn)
+        assertEquals(setOf(0), forwarder.directBridgeParamIndices)
     }
 
     @Test
-    fun `ModuleFacadeRuntimeBacking emits the exact COROUTINE_SUSPENDED-check-then-box-impl sequence for a suspend forwarder's own resultBridgeReturn`() {
+    fun `ModuleFacadeRuntimeBacking emits the exact COROUTINE_SUSPENDED-check-then-box-impl sequence for a suspend forwarder's own directBridgeReturn`() {
         val f = Scala3DefDef(
             name = "resultOkSync",
             returnType = resultOfInt,
@@ -499,7 +499,7 @@ class SuspendRuntimeBackingTest {
             isSuspend = true,
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             jvmOwnerIsStatic = true,
-            resultBridgeReturn = true,
+            directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
             packageName = "kettle.sample",
@@ -539,7 +539,7 @@ class SuspendRuntimeBackingTest {
     }
 
     @Test
-    fun `ModuleFacadeRuntimeBacking emits the exact unbox-impl sequence for a suspend forwarder's own resultBridgeParamIndices`() {
+    fun `ModuleFacadeRuntimeBacking emits the exact unbox-impl sequence for a suspend forwarder's own directBridgeParamIndices`() {
         val g = Scala3DefDef(
             name = "resultParam",
             returnType = Scala3TypeRef.BOOLEAN,
@@ -548,7 +548,7 @@ class SuspendRuntimeBackingTest {
             isSuspend = true,
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             jvmOwnerIsStatic = true,
-            resultBridgeParamIndices = setOf(0),
+            directBridgeParamIndices = setOf(0),
         )
         val objectDef = Scala3ObjectDef(
             packageName = "kettle.sample",
@@ -586,7 +586,7 @@ class SuspendRuntimeBackingTest {
     }
 
     @Test
-    fun `a suspend forwarder with neither resultBridge marker keeps the plain, unmodified emitReturn shape -- no regression`() {
+    fun `a suspend forwarder with neither directBridge marker keeps the plain, unmodified emitReturn shape -- no regression`() {
         val forwarder = suspendAnswerForwarder()
         val hostBytes = stubSuspKtBytes()
         val spec = RuntimeBackingSpec(
@@ -623,7 +623,7 @@ class SuspendRuntimeBackingTest {
             isSuspend = true,
             jvmOwnerInternalName = "kettle/sample/SuspResultKt",
             jvmOwnerIsStatic = true,
-            resultBridgeReturn = true,
+            directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
             packageName = "kettle.sample",

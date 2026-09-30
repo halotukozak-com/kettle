@@ -362,20 +362,20 @@ data class Scala3DefDef(
     /**
      * True ONLY when this def's own return type is a DIRECT, non-nullable `kotlin.Result<T>` reference --
      * a position real kotlinc compiles to a bare `java.lang.Object` (never `Lkotlin/Result;`, never a
-     * `box-impl` call). `kettle-tasty-emitter`'s `RESULT_DIRECT_BRIDGE` runtime backing reads this to
+     * `box-impl` call). `kettle-tasty-emitter`'s `DIRECT_BOX_BRIDGE` runtime backing reads this to
      * patch a real bridge method that calls the bare-`Object`-shaped host and boxes its raw result before
      * returning. Computed from the ORIGINAL `KTypeRef`, before nullability is dropped by `.toScala3()` --
      * a nullable or generic-argument-nested `Result` position stays `false` here, since kotlinc already
      * boxes those itself. Defaults to `false`, a no-op for every existing construction site.
      */
-    val resultBridgeReturn: Boolean = false,
+    val directBridgeReturn: Boolean = false,
     /**
      * 0-based indices into [params] (never [receiverParam]/[contextParams]) that are each a DIRECT,
-     * non-nullable `kotlin.Result<T>` reference -- the parameter-position sibling of [resultBridgeReturn].
-     * `RESULT_DIRECT_BRIDGE` unboxes each marked argument (`unbox-impl`) before forwarding it to the real,
+     * non-nullable `kotlin.Result<T>` reference -- the parameter-position sibling of [directBridgeReturn].
+     * `DIRECT_BOX_BRIDGE` unboxes each marked argument (`unbox-impl`) before forwarding it to the real,
      * bare-`Object`-shaped host method. Defaults to empty, a no-op for every existing construction site.
      */
-    val resultBridgeParamIndices: Set<Int> = emptySet(),
+    val directBridgeParamIndices: Set<Int> = emptySet(),
 ) {
     init {
         require(name.isNotBlank()) { "Scala3DefDef needs a name" }
@@ -416,8 +416,8 @@ data class Scala3DefDef(
         require(receiverParam == null || params.none { it.name == receiverParam.name }) {
             "$name's receiver is named '${receiverParam?.name}', which collides with one of its own parameters"
         }
-        require(resultBridgeParamIndices.all { it in params.indices }) {
-            "$name: resultBridgeParamIndices $resultBridgeParamIndices must all index into params (size ${params.size})"
+        require(directBridgeParamIndices.all { it in params.indices }) {
+            "$name: directBridgeParamIndices $directBridgeParamIndices must all index into params (size ${params.size})"
         }
         require(contextParams.isEmpty() || hasParamClause) {
             "$name declares a using clause but hasParamClause=false; a Kotlin-derived contextual function " +
