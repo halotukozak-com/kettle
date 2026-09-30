@@ -487,7 +487,7 @@ object HttpSection:
 
       results.toList
     } finally server.stop()
-}
+  }
 
 object Main:
   def main(args: Array[String]): Unit =

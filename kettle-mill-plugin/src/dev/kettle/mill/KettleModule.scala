@@ -76,23 +76,29 @@ trait KettleModule extends ScalaModule {
     )
   }
 
-  /** The un-substituted compile classpath, shared by the real override below and [[kettleDoctor]].
+  /**
+   * The un-substituted compile classpath, shared by the real override below and [[kettleDoctor]].
    *  `super.compileClasspath()` is pure dependency resolution (`resolvedMvnDeps` + local compile
-   *  inputs) -- it never calls `compile()`, so reading it is always safe. */
-  def kettleRawCompileClasspath: T[Seq[PathRef]] = Task { super.compileClasspath() }
+   *  inputs) -- it never calls `compile()`, so reading it is always safe.
+   */
+  def kettleRawCompileClasspath: T[Seq[PathRef]] = Task(super.compileClasspath())
 
-  /** The un-substituted run classpath, used ONLY by the real override below. Includes this module's own
+  /**
+   * The un-substituted run classpath, used ONLY by the real override below. Includes this module's own
    *  compiled output (`localRunClasspath` pulls in `compile().classes`), so reading it triggers a real
    *  `compile()` -- fine here (an actual `runClasspath` request legitimately needs compiled output), but
    *  NOT safe for [[kettleDoctor]] to call: `compile()` needs [[compileClasspath]], the SUBSTITUTING
    *  override, which would silently derive as a side effect of a supposedly read-only doctor run. See
-   *  [[kettleDoctorRunEntries]] for doctor's own compile-free alternative. */
-  def kettleRawRunClasspath: T[Seq[PathRef]] = Task { super.runClasspath() }
+   *  [[kettleDoctorRunEntries]] for doctor's own compile-free alternative.
+   */
+  def kettleRawRunClasspath: T[Seq[PathRef]] = Task(super.runClasspath())
 
-  /** Third-party run-time dependency jars ONLY, with no compiled-output entries and no `compile()`
+  /**
+   * Third-party run-time dependency jars ONLY, with no compiled-output entries and no `compile()`
    *  anywhere in its dependency graph -- [[kettleDoctor]]'s own safe substitute for
-   *  [[kettleRawRunClasspath]]. `resolvedRunMvnDeps` is JavaModule's pure runtime-scope resolution. */
-  def kettleDoctorRunEntries: T[Seq[PathRef]] = Task { resolvedRunMvnDeps() }
+   *  [[kettleRawRunClasspath]]. `resolvedRunMvnDeps` is JavaModule's pure runtime-scope resolution.
+   */
+  def kettleDoctorRunEntries: T[Seq[PathRef]] = Task(resolvedRunMvnDeps())
 
   /**
    * MILL-01: BOTH targets are wired from the start. ROADMAP SC1's explicit "BOTH `compileClasspath`
@@ -133,8 +139,10 @@ trait KettleModule extends ScalaModule {
     )
   }
 
-  /** Prints which dependencies Kettle would substitute and why, without deriving anything. Reads the
-   *  RAW (pre-substitution) classpaths, so running it never triggers derivation. */
+  /**
+   * Prints which dependencies Kettle would substitute and why, without deriving anything. Reads the
+   *  RAW (pre-substitution) classpaths, so running it never triggers derivation.
+   */
   def kettleDoctor(): Command[Unit] = Task.Command {
     val cache = new DerivedJarCache(kettleCacheRoot.toIO)
     val version = scalaVersion()

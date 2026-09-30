@@ -10,9 +10,10 @@ import dev.kettle.runtime.{Continuation, CoroutineSuspended}
 // an identically-named extension would be permanently unreachable by ordinary dot syntax. `collectFlow` is not
 // a real member name, so extension resolution applies normally.
 extension [T](flow: Flow[T])
-  def collectFlow(body: T => Continuation[Unit] ?=> Unit | CoroutineSuspended)(
-      using continuation: Continuation[Unit],
+  def collectFlow(
+    body: T => Continuation[Unit] ?=> Unit | CoroutineSuspended,
+  )(using continuation: Continuation[Unit],
   ): Unit | CoroutineSuspended =
-    flow.collect(ScalaFlowCollector[T](body), continuation.asInstanceOf[kotlin.coroutines.Continuation[Any]]) match
+    flow.collect(ScalaFlowCollector[T](body), continuation.asInstanceOf[Continuation[Any]]) match
       case CoroutineSuspended() => CoroutineSuspended.instance
-      case _                    => ()
+      case _ => ()

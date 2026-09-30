@@ -9,22 +9,20 @@ import kotlinx.coroutines.CompletableDeferredKt
 
 import java.util.zip.ZipFile
 
+import scala.util.Using
+
 class CoroutineTypesTest:
 
   @Test
   def `derived jar carries TASTY for the four sliced types`(): Unit =
-    val derivedZip = new ZipFile(sys.props("kettle.coroutines.derivedJar"))
-    try
+    Using.resource(new ZipFile(sys.props("kettle.coroutines.derivedJar"))): derivedZip =>
       assertNotNull(derivedZip.getEntry("kotlinx/coroutines/Job.tasty"))
       assertNotNull(derivedZip.getEntry("kotlinx/coroutines/CoroutineScope.tasty"))
       assertNotNull(derivedZip.getEntry("kotlinx/coroutines/Deferred.tasty"))
       assertNotNull(derivedZip.getEntry("kotlinx/coroutines/Dispatchers.tasty"))
-    finally derivedZip.close()
 
-    val plainZip = new ZipFile(sys.props("kettle.coroutines.plainJar"))
-    try
+    Using.resource(new ZipFile(sys.props("kettle.coroutines.plainJar"))): plainZip =>
       assertNull(plainZip.getEntry("kotlinx/coroutines/Job.tasty"))
-    finally plainZip.close()
 
   @Test
   def `a real Job reports its lifecycle through the derived trait`(): Unit =
