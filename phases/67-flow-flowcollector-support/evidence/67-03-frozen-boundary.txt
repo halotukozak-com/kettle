@@ -1,0 +1,100 @@
+=== BASE ===
+BASE=7ea0362a7e54e7df9724fa4d46524ba85a43c75e^ (7ea0362a^ = 92f0843e, 'docs(67): create phase plan' -- confirmed NOT a 67-0N commit)
+
+=== git log --oneline $BASE..HEAD ===
+3596307e docs(67-02): complete onEach/reified-negative-control plan
+7dce74af feat(67-02): FlowOperatorBlock/onEach and the ScalaOracle reified negative control
+5f8e050f test(67-02): add failing onEach and reified-negative-control tests
+cded4c97 docs(67-01): complete FlowCollector/Flow.collectFlow plan
+8cdc6a20 feat(67-01): ScalaFlowCollector and the Flow.collectFlow consumption extension
+7ea0362a test(67-01): add failing real-JVM FlowCollector/collect tests
+
+=== git diff --stat $BASE..HEAD -- ':!.planning' ===
+ kettle-coroutines-runtime/build.gradle.kts         | 34 +++++++++++++++
+ .../main/scala/dev/kettle/coroutines/Flow.scala    | 18 ++++++++
+ .../dev/kettle/coroutines/FlowCollector.scala      | 12 ++++++
+ .../dev/kettle/coroutines/FlowOperatorBlock.scala  | 11 +++++
+ .../dev/kettle/coroutines/FlowOperators.scala      | 12 ++++++
+ .../main/scala/dev/kettle/coroutines/types.scala   |  6 +++
+ .../dev/kettle/coroutines/FlowCollectorTest.scala  | 50 ++++++++++++++++++++++
+ .../dev/kettle/coroutines/FlowOperatorTest.scala   | 33 ++++++++++++++
+ .../FlowReifiedNegativeControlTest.scala           | 40 +++++++++++++++++
+ 9 files changed, 216 insertions(+)
+
+=== git diff --stat $BASE..HEAD -- kettle-runtime/ ===
+(expect: empty)
+
+=== git diff --stat $BASE..HEAD -- kettle-mapper/src/main kettle-tasty-emitter/src/main kettle-consumer/src/main ===
+(expect: empty)
+
+=== git diff $BASE..HEAD -- kettle-coroutines-runtime/build.gradle.kts | grep class" ===
+(empty - no slice entries changed)
+
+=== git diff --stat $BASE..HEAD -- kettle-testkit/ ===
+(expect: empty -- this phase DEPENDS ON kettle-testkit via a new testImplementation edge in kettle-coroutines-runtime's own build file, but never MODIFIES kettle-testkit itself)
+
+=== git diff --stat $BASE..HEAD -- '*/src/test/resources' '*golden*' ===
+(expect: empty)
+
+=== code-style grep (no planning-doc citations in code) ===
+(empty)
+
+=== SC3 structural proof: zero Reactive-Streams vocabulary ===
+--- grep -rnE Subscription|Subscriber|Publisher|request\( across all 5 new facade files ---
+(empty -- zero hits)
+
+--- import lists for each of the 5 files ---
+-- types.scala --
+3:import scala.annotation.unchecked.uncheckedVariance
+-- FlowCollector.scala --
+3:import dev.kettle.runtime.{Continuation, CoroutineSuspended}
+-- Flow.scala --
+3:import dev.kettle.runtime.{Continuation, CoroutineSuspended}
+-- FlowOperatorBlock.scala --
+3:import dev.kettle.runtime.{Continuation, CoroutineSuspended}
+-- FlowOperators.scala --
+3:import dev.kettle.runtime.{Continuation, CoroutineSuspended}
+4:import kotlinx.coroutines.flow.FlowKt
+
+--- confirm none import java.util.concurrent.Flow or org.reactivestreams.* ---
+(empty -- zero hits, confirmed no JDK Flow or reactive-streams namesake collision)
+
+=== checkRuntimePurity reconfirmation ===
+Calculating task graph as configuration cache cannot be reused because file 'kettle-coroutines-runtime/build.gradle.kts' has changed.
+> Task :kettle-runtime:checkRuntimePurity
+
+BUILD SUCCESSFUL in 3s
+1 actionable task: 1 executed
+Configuration cache entry stored.
+
+=== Purity argument paragraph (reused verbatim from Phase 66) ===
+checkRuntimePurity is registered only in kettle-runtime/build.gradle.kts and scans only
+:kettle-runtime's own four configurations; kettle-coroutines-runtime/build.gradle.kts's new
+testImplementation(project(":kettle-testkit")) edge has zero effect on kettle-runtime's own
+resolved configurations -- Gradle configurations are directional, a downstream module's test
+dependency cannot propagate backwards into an upstream module's own purity scan.
+
+=== Targeted both-legs offline runs, MAIN Gradle home ===
+--- Leg latest (3.9.0, default), ./gradlew --offline :kettle-runtime:check :kettle-coroutines-runtime:check --rerun-tasks ---
+BUILD SUCCESSFUL, 25 actionable tasks: 25 executed
+FlowCollectorTest: tests=4 skipped=0 failures=0 errors=0
+FlowOperatorTest: tests=2 skipped=0 failures=0 errors=0
+FlowReifiedNegativeControlTest: tests=1 skipped=0 failures=0 errors=0
+ReverseBridgeTest: tests=8 skipped=0 failures=0 errors=0
+SuspendChainTest: tests=6 skipped=0 failures=0 errors=0
+CoroutineTypesTest: tests=4 skipped=0 failures=0 errors=0
+DispatchersTest: tests=4 skipped=0 failures=0 errors=0
+kettle-runtime's own tests: CoroutineSuspendedIdentityTest, DoubleResumeWithTest, FutureContinuationOutcomesTest all present/green (kettle-runtime:check reported BUILD SUCCESSFUL)
+
+--- Leg LTS (3.3.8), ./gradlew --offline :kettle-runtime:check :kettle-coroutines-runtime:check -PscalaTestVersion=3.3.8 --rerun-tasks ---
+BUILD SUCCESSFUL, 25 actionable tasks: 25 executed
+FlowCollectorTest: tests=4 skipped=0 failures=0 errors=0
+FlowOperatorTest: tests=2 skipped=0 failures=0 errors=0
+FlowReifiedNegativeControlTest: tests=1 skipped=0 failures=0 errors=0
+ReverseBridgeTest: tests=8 skipped=0 failures=0 errors=0
+SuspendChainTest: tests=6 skipped=0 failures=0 errors=0
+CoroutineTypesTest: tests=4 skipped=0 failures=0 errors=0
+DispatchersTest: tests=4 skipped=0 failures=0 errors=0
+kettle-runtime's own tests: all present/green (kettle-runtime:check reported BUILD SUCCESSFUL)
+
+=== Summary: both legs green, 29/29 kettle-coroutines-runtime tests, zero failures/skips, zero errors ===
