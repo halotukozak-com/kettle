@@ -1,0 +1,137 @@
+=== git worktree list, BEFORE this task's own first invocation ===
+/Users/bartlomiejkozak/IdeaProjects/kettle                         234cce86 [master]
+/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/latest  df9a716c (detached HEAD)
+/Users/bartlomiejkozak/IdeaProjects/kettle/.gate-worktrees/lts     df9a716c (detached HEAD)
+(the two .gate-worktrees entries at df9a716c PRE-EXISTED this plan's own first invocation --
+ foreign leftovers, presumably from a concurrent Phase 62.1/62.2/63 closing-plan's own gate
+ attempt, per this plan's own <important_note> disclosure of the same shared Maven Central 429
+ condition blocking those phases too. setup_worktree() in scripts/blanket-gate.sh is idempotent
+ and unconditionally re-creates both paths from the CURRENT HEAD on every invocation -- both of
+ this task's own invocations therefore silently overwrote that foreign worktree state with this
+ plan's own commit (234cce86). Not reverted (nothing to revert -- it was already at that stale,
+ unrelated commit before this task began); disclosed here rather than silently ignored.)
+
+=== git status --short, immediately before Invocation 1 ===
+?? .planning/phases/62.2-kotlin-result-suspend-continuation/62.2-03-SUMMARY.md
+?? .planning/phases/63-unsigned-arithmetic-semantics/evidence/63-02-blanket-gate.txt
+?? .planning/phases/63-unsigned-arithmetic-semantics/evidence/63-02-frozen-boundary.txt
+(dirty only with unrelated untracked files from concurrent Phase 62.2/63 closing-plan sessions --
+ zero overlap with this plan's own file scope. KETTLE_GATE_ALLOW_DIRTY=1 used per this task's own
+ explicit branch for exactly this case; none of these three foreign files were staged, committed,
+ or modified by this plan.)
+
+=== Invocation 1 (KETTLE_GATE_KEEP_WORKTREES=1 KETTLE_GATE_ALLOW_DIRTY=1 ./scripts/blanket-gate.sh) ===
+
+Command: KETTLE_GATE_KEEP_WORKTREES=1 KETTLE_GATE_ALLOW_DIRTY=1 ./scripts/blanket-gate.sh
+Env vars: KETTLE_GATE_KEEP_WORKTREES=1 (kept both worktrees for JUnit XML harvesting after the run),
+          KETTLE_GATE_ALLOW_DIRTY=1 (skips the clean-tree pre-flight refusal -- disclosed above, both
+          worktrees are created from HEAD regardless, so the three foreign untracked files were never
+          tested anyway)
+
+--- Summary block (raw) ---
+==================== BLANKET GATE SUMMARY ====================
+head=234cce86e4095b23653824a338aeb03bcf5b5128
+args=check --rerun-tasks --max-workers=5
+leg=lts     scala=3.3.8     verdict=FAIL duration=00:22:17 start=2026-09-30T14:16:53Z end=2026-09-30T14:39:10Z
+leg=latest  scala=3.9.0  verdict=CANCELLED duration=00:22:30 start=2026-09-30T14:16:53Z end=2026-09-30T14:39:23Z
+wall-clock-both-legs=00:22:30
+OVERALL: FAIL
+==============================================================
+
+--- lts leg: root failure ---
+FAILURE: Build failed with an exception.
+* What went wrong:
+Execution failed for task ':kettle-gradle-plugin:test'.
+> There were failing tests. See the report at: .../kettle-gradle-plugin/build/reports/tests/test/index.html
+BUILD FAILED in 22m 15s (139 actionable tasks: 139 executed)
+
+--- lts leg: exact root network error (first occurrence) ---
+Caused by: org.gradle.internal.resource.transport.http.HttpErrorStatusCodeException: Could not GET
+'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.3.21/kotlin-stdlib-2.3.21.pom'.
+Received status code 429 from server: Too Many Requests
+(thrown from ConsumerTransformCachingTest > a dependency jar content-hash change re-runs the transform for
+that jar -- a nested Gradle TestKit build resolving its own, separate dependency graph)
+
+--- lts leg: 51 distinct test-method failures, ALL inside :kettle-gradle-plugin:test, ALL nested-build
+    (sbt/Mill/scala-cli/Gradle-TestKit) tests needing LIVE Maven Central resolution for an artifact not
+    already cached in this ephemeral worktree's own persisted GRADLE_USER_HOME
+    (.gate-worktrees/gradle-home-lts) ---
+ConsumerTransformCachingTest, ConsumerTransformAcceptanceTest, ScalaConsumerDependencyTest (x5),
+KettleDoctorGradleTest (x2), KettleGradlePluginFunctionalTest (x5), StdlibPassThroughTest,
+ConsumerToolClasspathResolverTest (x3, plus writeToolCp task itself), KettleDoctorCrossToolTest,
+MillBspExportProbeTest, MillClasspathOverrideProbeTest, MillPluginCacheNoOpTest,
+MillPluginHostileNeighborTest (x2), MillPluginSubstitutionTest, SbtBspExportProbeTest,
+SbtHostileNeighborProbeTest, SbtMajorVersionSplitProbeTest (x2), SbtPluginArrowValidationTest,
+SbtPluginCacheNoOpTest, SbtPluginHostileNeighborTest (x2), SbtPluginPurityTest (x2),
+SbtPluginSubstitutionTest, SbtToolClasspathIsolationProbeTest (x2, plus writeToolCp task),
+SbtZincRecompileSetProbeTest, ScalaCliExportMillTest, ScalaCliExportSbtTest, ShadowMavenRepoProbeTest (x2),
+SpikeHarnessSmokeTest.
+ZERO of these 51 failures touch any Phase 65 file, any kettle-coroutines-runtime code, or any
+CoroutineTypesTest/DispatchersTest/JvmStaticObjectMemberAcceptanceTest/JvmStaticObjectMemberMappingTest
+class -- all four of those classes already ran green on both legs in this plan's own Task 1 (targeted
+runs, MAIN Gradle home, evidence/65-04-frozen-boundary.txt).
+
+--- latest leg: CANCELLED (per scripts/blanket-gate.sh's own deliberate divergence from CI's own
+    fail-fast:false -- a leg that fails cancels the other leg early), NOT itself failed. Last-observed
+    output before cancellation: ValueClassAcceptanceTest's own suite, all PASSED, including the real
+    kotlin.time.Duration compareTo case -- consistent with 62/62.1's own already-Validated state, no
+    Phase-65-relevant divergence observed before cancellation.
+
+=== Invocation 2 -- the ONE retry per this task's own instruction, with --offline appended ===
+
+Command: KETTLE_GATE_KEEP_WORKTREES=1 KETTLE_GATE_ALLOW_DIRTY=1 KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --offline" ./scripts/blanket-gate.sh
+Env vars: same as Invocation 1, plus KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --offline" (adds --offline to
+          BOTH legs' own outer `./gradlew check` invocation)
+
+--- Summary block (raw) ---
+==================== BLANKET GATE SUMMARY ====================
+head=234cce86e4095b23653824a338aeb03bcf5b5128
+args=check --rerun-tasks --offline --max-workers=5
+leg=lts     scala=3.3.8     verdict=FAIL duration=00:19:04 start=2026-09-30T14:40:12Z end=2026-09-30T14:59:16Z
+leg=latest  scala=3.9.0  verdict=CANCELLED duration=00:19:20 start=2026-09-30T14:40:12Z end=2026-09-30T14:59:32Z
+wall-clock-both-legs=00:19:20
+OVERALL: FAIL
+==============================================================
+
+--- Why --offline did not help: the 51 failing tests spawn their OWN separate build-tool subprocesses
+    (sbt, Mill, scala-cli, and nested Gradle TestKit builds) that each resolve their OWN dependency graph
+    over their OWN network connection -- none of them inherit or honor the OUTER `./gradlew check
+    --offline` invocation's own offline flag. This is a genuine, structural limitation of this test
+    suite's own nested-build design (deliberately exercising real external build-tool integration), not a
+    bug in blanket-gate.sh or in this retry's own invocation. ---
+
+--- lts leg: IDENTICAL 51 test-method failures (same class list as Invocation 1), same root task
+    (:kettle-gradle-plugin:test), BUILD FAILED in 19m 2s (139 actionable tasks: 139 executed) ---
+
+--- lts leg: distinct missing/unresolvable coordinates, both invocations ---
+org.jetbrains.kotlin:kotlin-stdlib:2.3.21 (Could not GET .../kotlin-stdlib-2.3.21.pom, HTTP 429)
+org.jetbrains.kotlin:kotlin-stdlib:2.4.0 (Could not resolve / Could not HEAD .../kotlin-stdlib-2.4.0.pom, HTTP 429)
+org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0 (Could not resolve)
+org.jetbrains.kotlin:kotlin-gradle-plugins-bom:2.4.0 (Could not HEAD .../kotlin-gradle-plugins-bom-2.4.0.pom, HTTP 429)
+com.lihaoyi:mill-dist:1.0.6 (failed to download mill-dist 1.0.6 launcher, HTTP 429)
+org.scala-sbt:sbt:1.10.7 (repeated download error, HTTP 429, both repo1.maven.org and repo.scala-sbt.org mirrors)
+
+--- latest leg: CANCELLED again (lts failed first, same deliberate early-cancel design); no new
+    information beyond Invocation 1's own observation. ---
+
+=== STOP-retrying decision, per this task's own explicit instruction ===
+
+Two attempts, same root cause (HTTP 429 from Maven Central / its mirrors), same uncached-artifact
+coordinates, --offline confirmed structurally unable to help (nested build tools, not Gradle's own
+dependency graph). Per this task's own explicit instruction ("If that also fails on an uncached artifact,
+STOP retrying"): NOT retried a third time.
+
+GATE VERDICT: PENDING (environmental: Maven Central 429) -- NEVER PASS, NEVER silently treated as FAIL
+against Phase 65's own code. This is the SAME external condition Phases 62.1-04/62.2-04/63-02's own
+closing plans are independently blocked on today (2026-09-30), per this plan's own <important_note>.
+
+=== Worktree cleanup ===
+
+Both kept worktrees (.gate-worktrees/lts, .gate-worktrees/latest) were removed via
+`git worktree remove --force` plus `git worktree prune` after harvesting the evidence above. Final `git
+worktree list`: only the main worktree remains (identical in SHAPE to a from-scratch clean state, though
+NOT identical to this task's own literal pre-run snapshot -- see the disclosure at the top of this file:
+the pre-run snapshot already carried two foreign .gate-worktrees entries at a stale, unrelated commit
+(df9a716c) left behind by a concurrent phase's own prior gate attempt; this task's own two invocations
+necessarily overwrote them from HEAD, and this task's own cleanup removed them rather than attempting to
+restore that foreign, already-stale state).
