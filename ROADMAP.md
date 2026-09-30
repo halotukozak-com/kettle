@@ -609,7 +609,16 @@ must be TRUE):
 2. The bridge is built using only `kotlin.jvm.functions.FunctionN`/`kotlin.coroutines.Continuation`/
    `IntrinsicsKt` (stdlib), with zero relaxation of `checkRuntimePurity`.
 3. A real `Deferred<T>.await()` value returned by `async` is consumable from Scala and returns the
-   correct result on a real JVM. **Plans**: TBD
+   correct result on a real JVM. **Plans**: 3 plans
+
+Plans:
+
+- [ ] 66-01-PLAN.md — stdlib-only `ReverseSuspendBlock` (Function2 erased invoke) + `CoroutineScope.launch/async`
+  Scala wrappers over the plain 4-arg `BuildersKt` overloads, test-first, real JVM both legs (wave 1)
+- [ ] 66-02-PLAN.md — `suspendThen` continuation chaining for multi-step blocks (the measured ClassCastException
+  shape as a permanent regression, N=3 by nesting, failure after suspension), test-first (wave 2)
+- [ ] 66-03-PLAN.md — CLOSING: frozen boundary, stdlib-only structural SC2 proof, blanket gate (429-aware),
+  66-GATE-EVIDENCE.md (DEFAULTBRIDGE-01 gap disclosed), hand-edited bookkeeping (wave 3)
 
 #### Phase 67: Flow/FlowCollector Support
 
@@ -756,7 +765,7 @@ Continuation), Phase 65, 66, 67, 68, 69 remain not-yet-planned.
 | 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/2            | Planned     | -          |
 | 64. Coroutines Ground-Truth Spike                                  | v2.0      | 1/1            | Complete    | 2026-09-29 |
 | 65. kettle-coroutines-runtime Module & Real Type Bindings          | v2.0      | 3/4            | In Progress | -          |
-| 66. launch/async Reverse Bridge                                    | v2.0      | 0/TBD          | Not started | -          |
+| 66. launch/async Reverse Bridge                                    | v2.0      | 0/3            | Not started | -          |
 | 67. Flow/FlowCollector Support                                     | v2.0      | 0/TBD          | Not started | -          |
 | 68. Structured Concurrency & Cancellation                          | v2.0      | 0/TBD          | Not started | -          |
 | 69. Coroutines Milestone Acceptance                                | v2.0      | 0/TBD          | Not started | -          |
