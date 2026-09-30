@@ -1215,7 +1215,23 @@ class KotlinToScala3Mapper {
                 }
             }.second
 
-    private fun KFunctionDecl.valueClassMemberBridgeGap(prefix: String): String? = null
+    private fun KFunctionDecl.valueClassMemberBridgeGap(prefix: String): String? = when {
+        extensionReceiver != null ->
+            "$prefix with an extension receiver; the real form's receiver ordering is not bridged"
+        contextParameters.isNotEmpty() ->
+            "$prefix with a context parameter; the real form's context-argument ordering is not bridged"
+        isSuspend ->
+            "$prefix that is a suspend function; its Continuation-carrying real form is not bridged"
+        valueParameters.any { it.hasDefault } ->
+            "$prefix with a default-valued parameter; kotlinc's <name>-<suffix>\$default overload is not bridged"
+        valueParameters.any { it.isVararg } ->
+            "$prefix with a vararg parameter; the repeated-parameter bridge shape is not bridged"
+        returnType.isDirectResult() || valueParameters.any { it.type.isDirectResult() } ->
+            "$prefix taking or returning kotlin.Result directly; combining it with the Result box bridge is not bridged"
+        else -> null
+    }
+
+    private fun KTypeRef.isDirectResult(): Boolean = dottedName == "kotlin.Result" && !isNullable
 
     /**
      * Maps one Kotlin function to one [Scala3DefDef], the SINGLE shared mapping point for all three
@@ -1664,8 +1680,9 @@ class KotlinToScala3Mapper {
                 // INVOKESTATIC bounce, `OperatorAliasRuntimeBacking.emitBody` always emits a hardcoded,
                 // unconditional `INVOKEVIRTUAL` to the real method, which is invalid bytecode against an
                 // interface's own abstract member (needs `INVOKEINTERFACE`) -- unverified, out of DEFARG-04's
-                // own narrow scope.
-                if (!isAbstract && isOperator && !valueClassMangledHost) {
+                // own narrow scope. Also excludes a marked bridge member of either shape: an alias would
+                // INVOKEVIRTUAL a method that only exists after the emitter's own bridge patching runs.
+                if (!isAbstract && isOperator && !valueClassMangledHost && !valueClassMemberBridge) {
                     OPERATOR_ALIAS_MAP[name]?.let { aliasName ->
                         // Scala 3's prefix-unary convention (`-v`, `!v`) requires the method be declared with NO
                         // parameter clause AT ALL -- `def unary_-: Vec`, never `def unary_-(): Vec` -- ground-truth

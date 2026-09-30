@@ -423,6 +423,193 @@ class ValueClassMappingTest {
         assertFalse(classMethod.valueClassMemberBridge, "an ordinary class's member must stay unmarked")
     }
 
+    // Task 2: shapes the member bridge cannot soundly cover stay refused per-member, for both shapes; a
+    // sibling bridgeable/dispatchable member in the same class is unaffected.
+
+    @Test
+    fun `shape-1 residual value-class member shapes stay refused, per-member, with a shape-specific reason -- a sibling bridgeable member still ships marked`() {
+        val meters = KClassDecl(
+            packageName = PKG,
+            simpleName = "Meters",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
+            functions = listOf(
+                KFunctionDecl(
+                    "plus",
+                    metersRef,
+                    valueParameters = listOf(KValueParam("other", metersRef)),
+                    hasDispatchableTwin = false,
+                ),
+                KFunctionDecl(
+                    "scaled",
+                    KTypeRef("kotlin", "Double"),
+                    valueParameters = listOf(KValueParam("factor", KTypeRef("kotlin", "Int"), hasDefault = true)),
+                    hasDispatchableTwin = false,
+                ),
+                KFunctionDecl(
+                    "sum",
+                    KTypeRef("kotlin", "Double"),
+                    valueParameters = listOf(
+                        KValueParam(
+                            "xs",
+                            KTypeRef("kotlin", "DoubleArray"),
+                            varargElementType = KTypeRef("kotlin", "Double"),
+                        ),
+                    ),
+                    hasDispatchableTwin = false,
+                ),
+                KFunctionDecl(
+                    "ping",
+                    KTypeRef("kotlin", "Int"),
+                    isSuspend = true,
+                    hasDispatchableTwin = false,
+                ),
+                KFunctionDecl(
+                    "scaleBy",
+                    KTypeRef("kotlin", "Double"),
+                    extensionReceiver = KValueParam("receiver", KTypeRef("kotlin", "Int")),
+                    hasDispatchableTwin = false,
+                ),
+                KFunctionDecl(
+                    "withContext",
+                    KTypeRef("kotlin", "Int"),
+                    contextParameters = listOf(KValueParam("ctx", KTypeRef("kotlin", "String"))),
+                    hasDispatchableTwin = false,
+                ),
+                KFunctionDecl(
+                    "attempt",
+                    resultRef(KTypeRef("kotlin", "Int")),
+                    hasDispatchableTwin = false,
+                ),
+            ),
+        )
+        val result = mapModuleWithClass(meters)
+
+        fun reasonFor(memberName: String) =
+            result.diagnostics.single { it.contains(memberName) && it.contains("VALCLASS-07") }
+
+        assertTrue(reasonFor("scaled").contains("default-valued parameter"))
+        assertTrue(reasonFor("sum").contains("vararg parameter"))
+        assertTrue(reasonFor("ping").contains("suspend"))
+        assertTrue(reasonFor("scaleBy").contains("extension receiver"))
+        assertTrue(reasonFor("withContext").contains("context parameter"))
+        assertTrue(reasonFor("attempt").contains("kotlin.Result"))
+
+        val classDef = result.units.single().unit.classDef!!
+        listOf("scaled", "sum", "ping", "scaleBy", "withContext", "attempt").forEach { refusedName ->
+            assertTrue(classDef.methods.none { it.name == refusedName }, "$refusedName must not be emitted")
+        }
+        val plus = classDef.methods.single { it.name == "plus" }
+        assertTrue(plus.valueClassMemberBridge, "plus must still ship marked as a sibling bridgeable member")
+    }
+
+    @Test
+    fun `shape-2 residual value-class member shapes stay refused, per-member, with a name-mangled reason -- a sibling dispatchable member still ships marked`() {
+        val meters = KClassDecl(
+            packageName = PKG,
+            simpleName = "Meters",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
+            functions = listOf(
+                KFunctionDecl(
+                    "compareTo",
+                    KTypeRef("kotlin", "Int"),
+                    valueParameters = listOf(KValueParam("other", metersRef)),
+                    hasDispatchableTwin = true,
+                ),
+                KFunctionDecl(
+                    "combine",
+                    KTypeRef("kotlin", "Int"),
+                    valueParameters = listOf(
+                        KValueParam("other", metersRef),
+                        KValueParam(
+                            "tags",
+                            KTypeRef("kotlin", "Array", typeArguments = listOf(KTypeRef("kotlin", "String"))),
+                            varargElementType = KTypeRef("kotlin", "String"),
+                        ),
+                    ),
+                    hasDispatchableTwin = true,
+                ),
+                KFunctionDecl(
+                    "rank",
+                    KTypeRef("kotlin", "Int"),
+                    valueParameters = listOf(KValueParam("other", metersRef)),
+                    contextParameters = listOf(KValueParam("ctx", KTypeRef("kotlin", "String"))),
+                    hasDispatchableTwin = true,
+                ),
+            ),
+        )
+        val result = mapModuleWithClass(meters)
+
+        val combineDiag = result.diagnostics.single { it.contains("combine") && it.contains("VALCLASS-07") }
+        assertTrue(combineDiag.contains("name-mangled"))
+        assertTrue(combineDiag.contains("vararg parameter"))
+
+        val rankDiag = result.diagnostics.single { it.contains("rank") && it.contains("VALCLASS-07") }
+        assertTrue(rankDiag.contains("name-mangled"))
+        assertTrue(rankDiag.contains("context parameter"))
+
+        val classDef = result.units.single().unit.classDef!!
+        assertTrue(classDef.methods.none { it.name == "combine" })
+        assertTrue(classDef.methods.none { it.name == "rank" })
+        val compareTo = classDef.methods.single { it.name == "compareTo" }
+        assertTrue(compareTo.valueClassMemberBridge, "compareTo must still ship marked as a sibling dispatchable member")
+    }
+
+    @Test
+    fun `a static-only operator member ships as a bridge-marked plain method with no operator alias`() {
+        val meters = KClassDecl(
+            packageName = PKG,
+            simpleName = "Meters",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
+            functions = listOf(
+                KFunctionDecl(
+                    "get",
+                    KTypeRef("kotlin", "Double"),
+                    valueParameters = listOf(KValueParam("i", KTypeRef("kotlin", "Int"))),
+                    isOperator = true,
+                    hasDispatchableTwin = false,
+                ),
+            ),
+        )
+        val result = mapModuleWithClass(meters)
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        val get = classDef.methods.single { it.name == "get" }
+        assertTrue(get.valueClassMemberBridge)
+        assertTrue(classDef.methods.none { it.name == "apply" }, "no operator alias must target a bridge-only method")
+    }
+
+    @Test
+    fun `a name-mangled dispatchable operator member ships as a bridge-marked plain method with no operator alias`() {
+        val meters = KClassDecl(
+            packageName = PKG,
+            simpleName = "Meters",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorParams = listOf(KValueParam("v", KTypeRef("kotlin", "Double"))),
+            functions = listOf(
+                KFunctionDecl(
+                    "get",
+                    KTypeRef("kotlin", "Double"),
+                    valueParameters = listOf(KValueParam("other", metersRef)),
+                    isOperator = true,
+                    hasDispatchableTwin = true,
+                ),
+            ),
+        )
+        val result = mapModuleWithClass(meters)
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val classDef = result.units.single().unit.classDef!!
+        val get = classDef.methods.single { it.name == "get" }
+        assertTrue(get.valueClassMemberBridge)
+        assertTrue(classDef.methods.none { it.name == "apply" }, "no operator alias must target a bridge-only method")
+    }
+
     @Test
     fun `a plain wrapper value class with no interface derives with zero own-member refusals`() {
         val userId = KClassDecl(
