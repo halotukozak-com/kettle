@@ -583,8 +583,9 @@ Plans:
 
 Plans:
 
-- [ ] 65-01-PLAN.md — `@JvmStatic` object-val fix (user decision): `KPropertyDecl.jvmGetterIsStatic` on both
-  front-ends -> `mapObjectDef` `jvmOwnerIsStatic`, test-first, real scalac + JVM on both front-ends (wave 1)
+- [x] 65-01-PLAN.md — `@JvmStatic` object-val fix (user decision): `KPropertyDecl.jvmGetterIsStatic` on both
+  front-ends -> `mapObjectDef` `jvmOwnerIsStatic`, test-first, real scalac + JVM on both front-ends (wave 1) —
+  COMPLETE 2026-09-30
 - [ ] 65-02-PLAN.md — `kettle-coroutines-runtime` standup: catalog pin 1.8.0, slice derivation via unmodified
   `ConsumerMain`, Job/CoroutineScope/Deferred real-JVM Scala test, purity evidence (wave 1)
 - [ ] 65-03-PLAN.md — `Dispatchers.Default/IO/Main/Unconfined` real-JVM proof + INVOKESTATIC forwarder evidence (wave 2)
@@ -750,7 +751,7 @@ Continuation), Phase 65, 66, 67, 68, 69 remain not-yet-planned.
 | 62.2. kotlin.Result Suspend Continuation                           | v2.0      | 0/TBD          | Not started | -          |
 | 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/2            | Planned     | -          |
 | 64. Coroutines Ground-Truth Spike                                  | v2.0      | 1/1            | Complete    | 2026-09-29 |
-| 65. kettle-coroutines-runtime Module & Real Type Bindings          | v2.0      | 0/4            | Planned     | -          |
+| 65. kettle-coroutines-runtime Module & Real Type Bindings          | v2.0      | 1/4            | In Progress | -          |
 | 66. launch/async Reverse Bridge                                    | v2.0      | 0/TBD          | Not started | -          |
 | 67. Flow/FlowCollector Support                                     | v2.0      | 0/TBD          | Not started | -          |
 | 68. Structured Concurrency & Cancellation                          | v2.0      | 0/TBD          | Not started | -          |
