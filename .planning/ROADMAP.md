@@ -238,7 +238,8 @@ materially larger than every other item, per explicit user decision 2026-09-27.
 - [x] Phase 62: Value-Class Deep-Cut (SC1 PASS, SC2 PASS, SC3 DEFERRED to Phase 62.2, SC4 PASS)
 - [ ] Phase 62.1: Value-Class Operator/Member Bridging
 - [ ] Phase 62.2: kotlin.Result Suspend Continuation
-- [ ] Phase 63: Unsigned Arithmetic Semantics
+- [x] Phase 63: Unsigned Arithmetic Semantics (SC1-SC3 PASS — UNSIGNED-01 Validated, shape-2a
+  direct-position residual disclosed)
 - [x] Phase 64: Coroutines Ground-Truth Spike (GO verdict recorded 2026-09-29 — out of numeric order, Phase 62/63 still open, see Progress section)
 - [ ] Phase 65: kettle-coroutines-runtime Module & Real Type Bindings
 - [ ] Phase 66: launch/async Reverse Bridge
@@ -535,8 +536,10 @@ attribution; not a hard prerequisite)
    Kotlin's real compiled unsigned-division method.
 3. `+`/`-` continue to work correctly (already representation-invariant; regression-only check). **Plans**: 2 plans
 
-- [ ] 63-01-PLAN.md — Port shape 1/2/2b evidence fixtures into a permanent UnsignedArithmeticAcceptanceTest
-- [ ] 63-02-PLAN.md — CLOSING: both-legs blanket gate, 63-GATE-EVIDENCE.md, hand-edited bookkeeping
+- [x] 63-01-PLAN.md — Port shape 1/2/2b evidence fixtures into a permanent UnsignedArithmeticAcceptanceTest
+  — COMPLETE 2026-09-29
+- [x] 63-02-PLAN.md — CLOSING: both-legs blanket gate, 63-GATE-EVIDENCE.md, hand-edited bookkeeping —
+  COMPLETE 2026-09-30
 
 #### Phase 64: Coroutines Ground-Truth Spike
 
@@ -713,8 +716,13 @@ DEFERRED by explicit sizing decision, not silently dropped), a new requirement V
 static-only-member bridging owned by newly-inserted Phase 62.1. Phase 64 CLOSED 2026-09-29 out of numeric
 order (1/1 plan, GO verdict recorded for the thin-facade-over-the-real-Job-tree architecture via
 `64-GATE-EVIDENCE.md`) — Phase 64's own file scope is disjoint from Phase 62/63's per `64-CONTEXT.md`.
-Phase 62.1 (Value-Class Operator/Member Bridging) or Phase 63 (Unsigned Arithmetic Semantics) is next — no
-hard ordering dependency between them, planner's own next-step choice; Phase 65 ENGINEERING COMPLETE
+Phase 63 CLOSED 2026-09-30 — 2/2 plans, UNSIGNED-01 Validated via `63-GATE-EVIDENCE.md` (SC1-SC3 all PASS
+from targeted both-legs test evidence; overall gate exit FAIL attributable entirely to the same
+environmental Maven Central 429 condition affecting Phases 62.1/62.2/65/66/67; shape-2a direct-position
+residual disclosed as permanent/by-design, shape-2b nullable-position dispatch disclosed as an
+already-working bonus finding). Phase 62.1 (Value-Class Operator/Member Bridging) and Phase 62.2
+(kotlin.Result Suspend Continuation) remain open, each blocked on the same environmental gate condition;
+Phase 65 ENGINEERING COMPLETE
 2026-09-30 (3/4 plans, blanket gate PENDING, environmental Maven Central 429); Phase 66 ENGINEERING COMPLETE
 2026-09-30 (2/3 plans, blanket gate PENDING, same environmental condition); Phase 67 ENGINEERING COMPLETE
 2026-09-30 (2/3 plans — 67-01 SC1 FlowCollector implementation + suspending-emit proof COMPLETE; 67-02 SC2
@@ -791,7 +799,7 @@ not-yet-planned.
 | 62. Value-Class Deep-Cut                                           | v2.0      | 7/7            | Complete    | 2026-09-29 |
 | 62.1. Value-Class Operator/Member Bridging                         | v2.0      | 3/4            | In Progress | -          |
 | 62.2. kotlin.Result Suspend Continuation                           | v2.0      | 0/TBD          | Not started | -          |
-| 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/2            | Planned     | -          |
+| 63. Unsigned Arithmetic Semantics                                  | v2.0      | 2/2            | Complete    | 2026-09-30 |
 | 64. Coroutines Ground-Truth Spike                                  | v2.0      | 1/1            | Complete    | 2026-09-29 |
 | 65. kettle-coroutines-runtime Module & Real Type Bindings          | v2.0      | 3/4            | In Progress | -          |
 | 66. launch/async Reverse Bridge                                    | v2.0      | 2/3            | In Progress | -          |
