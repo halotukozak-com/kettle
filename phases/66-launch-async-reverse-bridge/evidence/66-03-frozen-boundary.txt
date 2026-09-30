@@ -1,0 +1,158 @@
+Phase 66-03 (CLOSING) — Frozen boundary, premature-tick check, SC2 structural proof, targeted both-legs evidence
+Measured: 2026-09-30
+
+BASE = 08c63508^ (3c9b5c58, "docs(66): create phase plan -- reverse CPS bridge, suspendThen chaining, closing gate")
+Confirmed NOT itself a 66-0N commit (git show --stat, message shown above).
+
+=== Premature-tick check ===
+$ grep -n "COROUTINES-03" .planning/REQUIREMENTS.md
+156:- [ ] **COROUTINES-03**: Scala code can call `launch`/`async`, passing a Scala-constructed value for the
+235:| COROUTINES-03 | Phase 66 | Pending |
+Bullet is [ ] and traceability row is Pending -- NOT prematurely ticked by 66-01/66-02. No revert needed.
+
+=== git log --oneline $BASE..HEAD ===
+005441f9 docs(66-02): complete suspendThen continuation chaining plan       -- 66-02
+73df9d84 feat(66-02): suspendThen continuation chaining for multi-step blocks -- 66-02
+09fef43a test(66-02): add failing multi-step continuation chaining tests    -- 66-02
+64048e26 docs(66-01): complete launch/async reverse bridge plan 1          -- 66-01
+e76fee4b feat(66-01): reverse CPS bridge and CoroutineScope.launch/async wrappers -- 66-01
+08c63508 test(66-01): add failing real-JVM reverse bridge tests for launch/async -- 66-01
+
+All 6 commits in BASE..HEAD are Phase 66's own (66-01/66-02) -- zero foreign commits landed inside this
+phase's own commit range as of this measurement.
+
+=== git diff --stat $BASE..HEAD -- ':!.planning' ===
+ kettle-coroutines-runtime/build.gradle.kts         |  4 +
+ .../scala/dev/kettle/coroutines/Builders.scala     | 19 +++++
+ .../kettle/coroutines/ReverseSuspendBlock.scala    | 10 +++
+ .../scala/dev/kettle/coroutines/SuspendChain.scala | 26 ++++++
+ .../dev/kettle/coroutines/ReverseBridgeTest.scala  | 93 ++++++++++++++++++++++
+ .../dev/kettle/coroutines/SuspendChainTest.scala   | 59 ++++++++++++++
+ .../dev/kettle/coroutines/TestCoroutines.scala     | 24 ++++++
+ 7 files changed, 235 insertions(+)
+
+Matches the plan's own predicted footprint EXACTLY: three src/main files (ReverseSuspendBlock.scala,
+Builders.scala, SuspendChain.scala), three src/test files (ReverseBridgeTest.scala, SuspendChainTest.scala,
+TestCoroutines.scala), and one build.gradle.kts edit (66-01 Task 2 step 3, +4 lines -- the
+kotlinx.coroutines.debug=off systemProperty addition, not a dependsOn line; confirmed below this is not a
+slice-entry change). Nothing unexpected.
+
+=== git diff --stat $BASE..HEAD -- kettle-runtime/ ===
+(empty -- SC2: checkRuntimePurity's own module byte-unchanged)
+
+=== git diff --stat $BASE..HEAD -- kettle-mapper/src/main kettle-tasty-emitter/src/main kettle-consumer/src/main ===
+(empty -- no derivation-machinery change anywhere in the phase)
+
+=== git diff $BASE..HEAD -- kettle-coroutines-runtime/build.gradle.kts | grep -E '^[+-].*\.class"' ===
+(empty -- the one build.gradle.kts edit is the debug=off systemProperty, not a slice-entry/BuildersKt change)
+
+=== git diff --stat $BASE..HEAD -- '*/src/test/resources' '*golden*' ===
+(empty -- zero golden/test-resource-byte movement)
+
+=== code-style grep: planning-doc citations in code ===
+$ grep -rnE "Phase [0-9]|6[0-9]-0[0-9]|COROUTINES-|DEFAULTBRIDGE|RESEARCH\.md" $(git diff --name-only $BASE..HEAD -- ':!.planning')
+(empty -- zero planning-doc citations in any of the phase's own production/test code)
+
+=== SC2 structural proof: source grep ===
+$ grep -n "kotlinx" kettle-coroutines-runtime/src/main/scala/dev/kettle/coroutines/ReverseSuspendBlock.scala kettle-coroutines-runtime/src/main/scala/dev/kettle/coroutines/SuspendChain.scala
+(empty -- zero kotlinx source reference in either bridge file)
+
+=== SC2 structural proof: import lists ===
+--- ReverseSuspendBlock.scala ---
+3:import dev.kettle.runtime.{Continuation, CoroutineSuspended}
+--- SuspendChain.scala ---
+3:import dev.kettle.runtime.{Continuation, CoroutineSuspended}
+4:import kotlin.coroutines.CoroutineContext
+6:import scala.util.{Failure, Success, Try}
+
+Only dev.kettle.runtime, kotlin.coroutines, scala.util imported by either bridge file -- exactly the
+expected stdlib-only import set (kotlin.coroutines.CoroutineContext is the plain Kotlin stdlib type, not
+kotlinx-coroutines).
+
+=== Contrast: Builders.scala DOES reference kotlinx (the call site into BuildersKt, not the bridge) ===
+$ grep -n "kotlinx" kettle-coroutines-runtime/src/main/scala/dev/kettle/coroutines/Builders.scala
+5:import kotlinx.coroutines.{BuildersKt, CoroutineStart}
+
+This is expected and does not violate SC2: Builders.scala is the plain Scala wrapper calling the real,
+unmodified kotlinx BuildersKt.launch/async overloads -- the call TARGET, not part of the bridge mechanism
+itself. ReverseSuspendBlock.scala and SuspendChain.scala (the actual bridge/chaining primitives SC2
+concerns) reference zero kotlinx symbol, confirmed above.
+
+=== SC2 structural proof: javap bytecode scan (after ./gradlew --offline :kettle-coroutines-runtime:compileScala) ===
+$ javap -c -p <class> | grep -c kotlinx, per emitted class under
+  kettle-coroutines-runtime/build/classes/scala/main/dev/kettle/coroutines/:
+ReverseSuspendBlock.class                  : kotlinx count = 0
+SuspendChain$package$$anon$1.class         : kotlinx count = 0
+SuspendChain$package$.class                : kotlinx count = 0
+SuspendChain$package.class                 : kotlinx count = 0
+
+Every class file whose name starts with ReverseSuspendBlock or SuspendChain: zero kotlinx bytecode
+reference. Matches the source-level zero-import finding -- the bridge is stdlib-only at both the source
+and the compiled-bytecode level.
+
+=== SC2 purity argument (one paragraph) ===
+`checkRuntimePurity` is registered only in kettle-runtime/build.gradle.kts (L56-98) and scans only
+:kettle-runtime's own four configurations (compileClasspath, runtimeClasspath, testCompileClasspath,
+testRuntimeClasspath) via `configurations.getByName(...)` calls scoped to that same project.
+kettle-coroutines-runtime/build.gradle.kts defines no such task at all -- there is no
+checkRuntimePurity-equivalent guard on the downstream module, nor does one exist anywhere else in the
+build. Gradle configurations are directional (a project's own configuration only sees its own declared
+dependencies plus what it explicitly extends), so a downstream module (kettle-coroutines-runtime, which
+depends ON kettle-runtime) structurally cannot add anything to kettle-runtime's own four configurations by
+declaring its own kotlinx-coroutines-core-jvm dependency. This is the SAME argument 65-04-frozen-boundary.txt
+recorded for Phase 65's own SC1(d)/SC3 -- re-confirmed here, not re-derived from scratch, and re-verified
+that no new purity mechanism was invented in this phase.
+
+$ ./gradlew --offline :kettle-runtime:checkRuntimePurity
+BUILD SUCCESSFUL in 1s
+1 actionable task: 1 executed
+
+=== Targeted both-legs offline runs (MAIN Gradle home) ===
+
+--- Leg latest (3.9.0, the project default) ---
+$ ./gradlew --offline :kettle-runtime:check :kettle-coroutines-runtime:check --rerun-tasks
+BUILD SUCCESSFUL in 53s
+23 actionable tasks: 23 executed
+
+Per-class JUnit XML (kettle-coroutines-runtime):
+  ReverseBridgeTest    tests=8 skipped=0 failures=0 errors=0
+  SuspendChainTest     tests=6 skipped=0 failures=0 errors=0
+  CoroutineTypesTest   tests=4 skipped=0 failures=0 errors=0
+  DispatchersTest      tests=4 skipped=0 failures=0 errors=0
+Per-class JUnit XML (kettle-runtime, its own suite, re-confirmed unchanged):
+  CoroutineSuspendedIdentityTest    tests=4 skipped=0 failures=0 errors=0
+  DoubleResumeWithTest              tests=5 skipped=0 failures=0 errors=0
+  FutureContinuationOutcomesTest    tests=10 skipped=0 failures=0 errors=0
+
+--- Leg LTS (3.3.8) ---
+$ ./gradlew --offline :kettle-runtime:check :kettle-coroutines-runtime:check --rerun-tasks -PscalaTestVersion=3.3.8
+BUILD SUCCESSFUL in 20s
+23 actionable tasks: 23 executed
+
+Per-class JUnit XML (kettle-coroutines-runtime):
+  ReverseBridgeTest    tests=8 skipped=0 failures=0 errors=0
+  SuspendChainTest     tests=6 skipped=0 failures=0 errors=0
+  CoroutineTypesTest   tests=4 skipped=0 failures=0 errors=0
+  DispatchersTest      tests=4 skipped=0 failures=0 errors=0
+Per-class JUnit XML (kettle-runtime, its own suite, re-confirmed unchanged):
+  CoroutineSuspendedIdentityTest    tests=4 skipped=0 failures=0 errors=0
+  DoubleResumeWithTest              tests=5 skipped=0 failures=0 errors=0
+  FutureContinuationOutcomesTest    tests=10 skipped=0 failures=0 errors=0
+
+All 22 leg-class combinations (11 classes x 2 legs... actually 7 distinct classes x 2 legs = 14
+leg-class combinations across both modules): zero failures, zero skips, zero errors, both legs green.
+checkRuntimePurity green throughout (re-confirmed as part of :kettle-runtime:check's own task graph on
+both legs, plus the standalone invocation above). Zero kotlinx bytecode reference in either bridge file
+on both legs (bytecode is Scala-version-invariant for these classes -- the same .class files are compiled
+by whichever leg's own scalac is currently active; both legs' own compileScala runs were exercised above).
+
+=== Conclusion ===
+SC2 is proven structurally, without inventing any new purity mechanism: the two bridge files
+(ReverseSuspendBlock.scala, SuspendChain.scala) reference no kotlinx symbol in source or compiled
+bytecode; kettle-runtime/ (including checkRuntimePurity) is byte-unchanged across the whole phase with
+checkRuntimePurity still green; the phase touched no derivation machinery
+(kettle-mapper/kettle-tasty-emitter/kettle-consumer src/main all empty-diff); the coroutines slice entries
+in kettle-coroutines-runtime/build.gradle.kts are unchanged (zero .class-string diff). Targeted both-legs
+runs are fully green, both modules, both legs.
+
+FROZEN-AND-PURE-OK
