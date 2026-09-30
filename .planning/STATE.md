@@ -178,10 +178,48 @@ status: "PHASE 62 CLOSED 2026-09-29 -- 7/7 plans complete (62-01..62-07), SC1 PA
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 62.1 plan 62.1-03 complete (real-JVM acceptance proof -- Duration arithmetic/compareTo via a
-  derived stdlib slice, composed member bridges on a hand-built value class, SC3 regression confirmed)
-last_updated: "2026-09-30T10:20:00.000Z"
-last_activity: 2026-09-30 — Executed plan 62.1-03 (Phase 62.1, Value-Class Operator/Member Bridging).
+stopped_at: Phase 65 plan 65-01 complete (@JvmStatic object-member fix -- KPropertyDecl.jvmGetterIsStatic on
+  both front-ends, threaded through mapObjectDef, real scalac+JVM proof on both front-ends)
+last_updated: "2026-09-30T13:41:10.000Z"
+last_activity: 2026-09-30 — Executed plan 65-01 (Phase 65, kettle-coroutines-runtime Module & Real Type
+  Bindings). Fixed the locked-in-phase `@JvmStatic` object-member gap: a plain Kotlin `object`'s `@JvmStatic
+  val` compiles to a bare static getter with no instance twin, but the mapper always mapped object values as
+  instance-dispatched, so `ModuleFacadeRuntimeBacking` skipped the forwarder and real Scala calls threw
+  `NoSuchMethodError` (measured on `kotlinx.coroutines.Dispatchers.getDefault()`). Task 1 (`59d8daa2`)
+  committed RED test-first: a mapper unit test asserting the not-yet-existing `KPropertyDecl.jvmGetterIsStatic`
+  field, and a both-front-ends acceptance test (`JvmStaticObjectMemberAcceptanceTest`) measured failing with
+  the exact "expected ... to be an instance method, but it is static; skipped" message on both the IR plugin
+  path and the metadata/derived-jar path. Task 2 (`daa2ac80`) committed GREEN: new
+  `KPropertyDecl.jvmGetterIsStatic: Boolean = false` (every pre-existing construction site unchanged); the
+  metadata front end gained a new ASM `hasStaticOnlyGetter` helper (mirrors the existing
+  `hasRealDispatchableTwin` precedent) gated to `KDeclKind.OBJECT`; the IR front end gained
+  `IrProperty.isJvmStatic()` reading `kotlin.jvm.JvmStatic` (via the compiler's own
+  `JVM_STATIC_ANNOTATION_FQ_NAME` constant) off the property or its getter, gated to
+  `ClassKind.OBJECT && !irClass.isCompanion`; `KotlinToScala3Mapper.mapObjectDef`'s `values` mapping now
+  threads `jvmOwnerIsStatic = it.jvmGetterIsStatic` instead of an unconditional `false`. Both front-ends
+  proven against real `scalac -Werror` + real JVM execution (3/3 acceptance tests, including a direct
+  bytecode assertion that the derived module class emits `INVOKESTATIC ... getAnswer`, never
+  `GETSTATIC ... INSTANCE`); companion/plain-property regression controls stayed unchanged (3/3 mapper unit
+  tests). One real, expected Kotlin smart-cast compile error was fixed inline during Task 2 (binding
+  `decl.jvmGetterName` to a local `val` before the ASM check — not a Rule 1-4 deviation, ordinary Kotlin
+  idiom). Full `:kettle-compiler-plugin:test` suite green (zero failures, 11m45s); `:kettle-model:test`,
+  `:kettle-mapper:test`, `:kettle-metadata-frontend:check`, `:kettle-tasty-emitter:test`,
+  `:kettle-consumer:check` all green. Frozen-boundary confirmed empty against `kettle-tasty-emitter/src/main`,
+  `kettle-consumer/src/main`, `kettle-runtime`, every `*/src/test/resources`. One pre-existing, unrelated
+  environmental issue encountered and resolved: a corrupted local Gradle/Kotlin incremental-compilation
+  cache (`./gradlew --stop` cleared it). Two atomic commits, `65-01-SUMMARY.md` written, self-check PASSED.
+  No REQUIREMENTS.md change (COROUTINES-02 spans all four 65 plans, only 65-04 does that bookkeeping, per
+  this plan's own explicit `<success_criteria>` instruction). ROADMAP.md hand-edited (65-01 ticked `[x]`
+  COMPLETE, Phase 65 progress row 0/4 -> 1/4, status Planned -> In Progress); `total_plans`/`completed_plans`
+  re-measured (47/44 -> 51/45: +4 total_plans for Phase 65's own 4 now-real PLAN.md files, +1 completed_plans
+  for 65-01's own SUMMARY.md landing on disk; `total_phases`/`completed_phases` unchanged, Phase 65 was
+  already counted among the 16 total phases and is not yet closed) -- hand-edited per this project's own
+  established "measured, not forced" convention and this plan's own explicit `<important_note>` warning that
+  `gsd-tools state update-progress` has been found this session to destructively truncate STATE.md. Plan
+  65-02 (module standup) runs in parallel in the same working tree, file-disjoint. NEXT STEP:
+  `/gsd:execute-phase 65` (plan 65-03, Dispatchers proof, once its wave-2 dependency on 65-01/65-02 is met).
+
+  Previously: 2026-09-30 — Executed plan 62.1-03 (Phase 62.1, Value-Class Operator/Member Bridging).
   Real-JVM acceptance proof for VALCLASS-07's widened scope, both bridge shapes, both front-end paths. Task 1
   (SC2, IR plugin path): a hand-built `Distance` value class (`Comparable<Distance>`, a differently-named
   underlying field, two value-class params, a different value-class return type) round-trips through a
@@ -368,10 +406,13 @@ progress:
   # close. percent stays phase-based (completed_phases/total_phases), unaffected by this plan-count fix.
   # completed_plans +1 (42 -> 43) after 62.1-02's own SUMMARY.md landed on disk.
   # completed_plans +1 (43 -> 44) after 62.1-03's own SUMMARY.md landed on disk.
+  # total_plans +4 (47 -> 51) after Phase 65 got its own real PLAN.md files (65-01..65-04, 4 plans, 3 waves);
+  # completed_plans +1 (44 -> 45) after 65-01's own SUMMARY.md landed on disk. total_phases/completed_phases
+  # unchanged -- Phase 65 was already counted among the 16 total phases, and is not yet closed.
   total_phases: 16
   completed_phases: 8
-  total_plans: 47
-  completed_plans: 44
+  total_plans: 51
+  completed_plans: 45
   percent: 50
 ---
 
@@ -450,8 +491,38 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 62.1 (Value-Class Operator/Member Bridging) IN PROGRESS: plan
-62.1-03 complete (2026-09-30) of 4 planned.** Real-JVM acceptance proof lands for VALCLASS-07's widened
+**v2.0 Deferred-to-v2 Closure — Phase 65 (kettle-coroutines-runtime Module & Real Type Bindings) IN
+PROGRESS: plan 65-01 complete (2026-09-30) of 4 planned.** Fixed the `@JvmStatic` object-member gap the
+user locked in-phase (65-CONTEXT.md): a plain Kotlin `object`'s `@JvmStatic val` compiles to a bare
+`public static final` getter with no instance twin (real javap ground truth on
+`kotlinx.coroutines.Dispatchers.getDefault()`), but the mapper always set `jvmOwnerIsStatic = false` for
+object values, so `ModuleFacadeRuntimeBacking` verified the host expecting an instance method, found a
+static one, and skipped the forwarder (`NoSuchMethodError` at real JVM execution). New
+`KPropertyDecl.jvmGetterIsStatic` (default `false`, every pre-existing construction site unchanged) is
+populated on both front-ends -- the metadata path via a new ASM `hasStaticOnlyGetter` check on the owner
+class file (mirroring the existing `hasRealDispatchableTwin` precedent), the IR path via
+`kotlin.jvm.JvmStatic` annotation presence gated to a non-companion object -- and threaded into
+`mapObjectDef`'s value mapping, so the emitter's pre-existing `hostIsStatic`/INVOKESTATIC branch fires
+instead of skipping. Test-first per user preference: Task 1 (`59d8daa2`) committed RED (mapper unit test
+failing to compile on the missing field; both-front-ends acceptance test failing with the exact
+"expected ... to be an instance method, but it is static; skipped" message), Task 2 (`daa2ac80`) committed
+GREEN, proven against real `scalac -Werror` + real JVM execution on both front-ends plus a direct bytecode
+assertion (`INVOKESTATIC ... getAnswer`, never `GETSTATIC ... INSTANCE`). The companion-object
+`@JvmStatic val` and plain non-static `val` regression controls stayed unchanged (both pass green). Full
+`:kettle-compiler-plugin:test` suite green (zero failures, 11m45s); `:kettle-model:test`,
+`:kettle-mapper:test`, `:kettle-metadata-frontend:check`, `:kettle-tasty-emitter:test`,
+`:kettle-consumer:check` all green. Frozen boundary confirmed empty against
+`kettle-tasty-emitter/src/main`, `kettle-consumer/src/main`, `kettle-runtime`. Residual, disclosed not
+fixed per the locked scope: `@JvmStatic fun` on a plain object is untouched (ripples into
+`$default`/receiver/suspend forwarder shapes measured out of this plan). See `65-01-SUMMARY.md`.
+`.planning/REQUIREMENTS.md` intentionally NOT touched -- COROUTINES-02 is ticked only by the closing plan
+65-04. This fix is a prerequisite for 65-03's real `Dispatchers` proof (`Dispatchers.Default`/`.IO`/`.Main`
+are exactly this shape). Plan 65-02 (module standup) runs in parallel, file-disjoint. NEXT STEP:
+`/gsd:execute-phase 65` (plan 65-03, once 65-02 also lands, or whichever wave-order the orchestrator
+selects next).
+
+**Previously — v2.0 Deferred-to-v2 Closure — Phase 62.1 (Value-Class Operator/Member Bridging) IN PROGRESS:
+plan 62.1-03 complete (2026-09-30) of 4 planned.** Real-JVM acceptance proof lands for VALCLASS-07's widened
 scope, both bridge shapes, both front-end paths: SC2 (IR plugin path) proves a hand-built value class
 constructed via its companion `apply` dispatches through five patched instance bridges on a real JVM; SC1 +
 SC4 (metadata path) derive a real `kotlin.time.Duration`+`Companion` slice from the project's own pinned
