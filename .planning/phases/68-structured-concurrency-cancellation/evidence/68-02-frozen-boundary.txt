@@ -1,0 +1,141 @@
+Phase 68 (Structured Concurrency & Cancellation) -- Plan 68-02 (CLOSING)
+Whole-phase-range frozen-boundary evidence
+Measured 2026-10-01
+
+BASE determination
+===================
+Command: B=$(git log --reverse --format=%H --grep='(68-0' | head -1) && BASE=${B}^
+First 68-0N commit found: 7afa0c6b9d7955ed2b59e82bd9ea2939d5897c89
+  ("test(68-01): add permanent real-JVM cancellation and dispatcher-hop tests")
+BASE = 4f2056ad (the parent, "docs(68): create phase plan")
+Confirmed BASE is NOT itself a 68-0N commit: its own subject is "docs(68): create phase plan" --
+  contains the literal substring "(68):" not "(68-0N)", so it does not match the --grep pattern
+  used to locate 68-0N commits. Confirmed via `git log -1 --format=%s $BASE`.
+
+Commit log BASE..HEAD (whole phase range, both plans)
+======================================================
+$ git log --oneline 4f2056ad..HEAD
+442c382a docs(68-01): add plan summary
+7afa0c6b test(68-01): add permanent real-JVM cancellation and dispatcher-hop tests
+
+Both commits are 68-0N (specifically 68-01) commits. Zero foreign commits landed in this range at the
+time of this measurement.
+
+Diffstat BASE..HEAD, excluding .planning
+==========================================
+$ git diff --stat 4f2056ad..HEAD -- ':!.planning'
+ .../dev/kettle/coroutines/CancellationTest.scala   | 117 +++++++++++++++++++++
+ 1 file changed, 117 insertions(+)
+
+EXACTLY the expected footprint: kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/CancellationTest.scala
+(new file), 117 insertions, 0 deletions. Nothing else changed anywhere in the repository outside .planning/
+across the whole phase range (68-01 + 68-02 to this point).
+
+Diffstat scoped to kettle-runtime/
+====================================
+$ git diff --stat 4f2056ad..HEAD -- kettle-runtime/
+(empty -- zero output)
+CONFIRMED EMPTY, as required. This phase reads but never modifies kettle-runtime.
+
+Diffstat scoped to kettle-mapper/src/main, kettle-tasty-emitter/src/main, kettle-consumer/src/main
+=====================================================================================================
+$ git diff --stat 4f2056ad..HEAD -- kettle-mapper/src/main kettle-tasty-emitter/src/main kettle-consumer/src/main
+(empty -- zero output)
+CONFIRMED EMPTY, as required. No derivation work -- this phase needed none.
+
+Diffstat scoped to kettle-coroutines-runtime/src/main and kettle-coroutines-runtime/build.gradle.kts
+=======================================================================================================
+$ git diff --stat 4f2056ad..HEAD -- kettle-coroutines-runtime/src/main kettle-coroutines-runtime/build.gradle.kts
+(empty -- zero output)
+CONFIRMED EMPTY, as required. Zero production code, zero dependency change -- this phase's own central
+finding: no bug existed to fix.
+
+Diffstat scoped to test/resources or golden paths
+====================================================
+$ git diff --stat 4f2056ad..HEAD -- '*/src/test/resources' '*golden*'
+(empty -- zero output)
+CONFIRMED EMPTY.
+
+Grep for planning-doc citation vocabulary in changed non-planning files
+==========================================================================
+$ git diff 4f2056ad..HEAD -- ':!.planning' | grep -E '^\+' | grep -niE 'Phase [0-9]|COROUTINES-[0-9]|RESEARCH\.md|Pattern [0-9]'
+(empty -- zero output)
+CONFIRMED CLEAN in added content. (Note: an unscoped case-insensitive grep for the bare token
+"COROUTINES-" against the raw diff, including its `diff --git`/`+++`/`---` header lines, produces two
+false-positive hits purely because the file's own PATH is
+kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/CancellationTest.scala -- the module name
+"kettle-coroutines-runtime" contains the substring "coroutines-" case-insensitively. This is the project's
+own pre-existing module name, not a planning-doc citation inside a comment or identifier, and the
+content-only grep above -- scoped to only `+`-prefixed added lines -- confirms zero actual citation
+vocabulary was added to the file body.)
+
+checkRuntimePurity reconfirmation
+====================================
+$ ./gradlew --offline :kettle-runtime:checkRuntimePurity -q
+(no output -- quiet mode, BUILD SUCCESSFUL, exit 0)
+RUNTIME-PURITY-OK. Reconfirmed, unmodified: kettle-runtime's own purity guard still passes with zero
+changes to kettle-runtime.
+
+Targeted both-legs runs (main Gradle home, offline)
+======================================================
+Command: ./gradlew --offline :kettle-runtime:check :kettle-coroutines-runtime:check --rerun-tasks -PscalaTestVersion=<leg>
+Default leg (kettleScalaLatestVersion from gradle.properties): 3.9.0
+Second leg: 3.3.8
+
+--- LEG 3.9.0 ---
+BUILD SUCCESSFUL in 35s (25 actionable tasks: 25 executed, --rerun-tasks -- not cache-reused)
+
+kettle-coroutines-runtime per-class JUnit XML (tests/failures/skipped/errors):
+  CancellationTest                     6/0/0/0
+  CoroutineTypesTest                   4/0/0/0
+  DispatchersTest                      4/0/0/0
+  FlowCollectorTest                    4/0/0/0
+  FlowOperatorTest                     2/0/0/0
+  FlowReifiedNegativeControlTest       1/0/0/0
+  ReverseBridgeTest                    8/0/0/0
+  SuspendChainTest                     6/0/0/0
+  ---------------------------------------------
+  Total kettle-coroutines-runtime:    35/0/0/0
+
+kettle-runtime per-class JUnit XML (tests/failures/skipped):
+  CoroutineSuspendedIdentityTest        4/0/0
+  DoubleResumeWithTest                  5/0/0
+  FutureContinuationOutcomesTest       10/0/0
+  ---------------------------------------------
+  Total kettle-runtime:                19/0/0
+
+--- LEG 3.3.8 ---
+BUILD SUCCESSFUL in 31s (25 actionable tasks: 25 executed, --rerun-tasks -- not cache-reused)
+
+kettle-coroutines-runtime per-class JUnit XML (tests/failures/skipped/errors):
+  CancellationTest                     6/0/0/0
+  CoroutineTypesTest                   4/0/0/0
+  DispatchersTest                      4/0/0/0
+  FlowCollectorTest                    4/0/0/0
+  FlowOperatorTest                     2/0/0/0
+  FlowReifiedNegativeControlTest       1/0/0/0
+  ReverseBridgeTest                    8/0/0/0
+  SuspendChainTest                     6/0/0/0
+  ---------------------------------------------
+  Total kettle-coroutines-runtime:    35/0/0/0
+
+kettle-runtime per-class JUnit XML (tests/failures/skipped):
+  CoroutineSuspendedIdentityTest        4/0/0
+  DoubleResumeWithTest                  5/0/0
+  FutureContinuationOutcomesTest       10/0/0
+  ---------------------------------------------
+  Total kettle-runtime:                19/0/0
+
+SUMMARY: Every SC-critical class (CancellationTest plus the pre-existing ReverseBridgeTest/SuspendChainTest/
+DispatchersTest/CoroutineTypesTest/FlowCollectorTest/FlowOperatorTest/FlowReifiedNegativeControlTest) is
+green with ZERO failures/skips/errors on BOTH Scala legs (identical 35/0/0/0 both legs), plus zero
+regression in kettle-runtime's own pre-existing test classes (identical 19/0/0 both legs).
+
+Conclusion
+============
+The phase's entire real, non-planning footprint across BOTH plans (68-01 + 68-02 to this point) is exactly
+one new permanent test file, kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/CancellationTest.scala.
+kettle-runtime/, kettle-mapper/src/main, kettle-tasty-emitter/src/main, kettle-consumer/src/main,
+kettle-coroutines-runtime/src/main, and kettle-coroutines-runtime/build.gradle.kts are all byte-unchanged
+(empty diffs) across the entire phase range. checkRuntimePurity remains green. Targeted both-legs runs
+confirm every SC-critical test class is green with zero failures/skips on both legs.
