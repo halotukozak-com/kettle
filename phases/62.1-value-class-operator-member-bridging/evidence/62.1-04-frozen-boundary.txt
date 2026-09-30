@@ -1,0 +1,147 @@
+Phase 62.1 frozen-boundary proof -- measured 2026-09-30, plan 62.1-04 (CLOSING), Task 1.
+
+BASE = 13a02cae^ = 27118da023cc868177233119e0d180627813de0b
+  ("docs(62.1): revise plans for widened scope -- shape-2 mangled-dispatchable bridging (compareTo)")
+  Confirmed NOT a 62.1-0N task commit (`git show --stat "$BASE"` shows only .planning/ROADMAP.md and the
+  four 62.1-0N-PLAN.md files touched -- a planning-doc revision commit, immediately before 62.1-01's first
+  implementation commit).
+
+GATE_HEAD = d67ad657bfaed767ee2d672d66cf437c26d3b60b ("docs(63-02): complete closing plan summary") -- the
+commit this plan's own Task 1 gate actually tested.
+
+=== git log --oneline BASE..HEAD ===
+
+44 commits in the raw BASE..GATE_HEAD range. 6 are Phase 62.1's own (62.1-01 through 62.1-03's two commits
+each):
+
+  955fbe48 feat(62.1-03): SC1+SC4 real-JVM proof -- Duration arithmetic/compareTo via derived stdlib slice; fix hostName bug
+  d5cedb89 test(62.1-03): SC2 real-JVM proof -- companion apply + member bridges (both shapes) on one value class
+  1f5d21d3 feat(62.1-02): two-scan real-host-verifying member bridge backing, member-table reader, pass branch
+  5add59c8 feat(62.1-02): add VALUE_CLASS_MEMBER_BRIDGE kind, spec data, allFor builder, sidecar tokens
+  0328081d feat(62.1-01): narrow residual value-class member bridge refusals, guard operator alias
+  13a02cae feat(62.1-01): mark and relax refuse gate for value-class shape 1/2 members
+
+38 are foreign, all from phases that landed concurrently in this same shared working tree during and after
+Phase 62.1's own execution window (each already has its own closing/gate-evidence commit disclosing its own
+scope):
+  - Phase 65 (COROUTINES-02, kettle-coroutines-runtime module): 55c905e6..40bccf91 (12 commits, context
+    through closing-plan summary)
+  - Phase 66 (COROUTINES-03, launch/async reverse bridge): 81f18818..57eeecd8 (12 commits)
+  - Phase 67 (COROUTINES-04, Flow/FlowCollector): 8381b16f..04387c72, ff16fcde (13 commits)
+  - Phase 63 (UNSIGNED-01, unsigned arithmetic) closing tail: 38a8c321, ce59b49d, d67ad657 (3 commits --
+    Phase 63's own implementation commits landed and closed BEFORE this range per `git log --grep`; only its
+    own closing-plan tail (63-02) and the phase-close commit sit inside this exact BASE..HEAD window because
+    63-02 executed concurrently with/after 62.1-03)
+
+=== git diff --stat BASE..HEAD -- ':!.planning' ===
+
+37 files changed, 3011 insertions(+), 40 deletions(-):
+
+  examples/consumer-showcase/src/main/scala/Main.scala                                    |   2 +-   [foreign, Phase 65/66/67 showcase wiring]
+  gradle/libs.versions.toml                                                                |   4 +    [foreign]
+  kettle-compiler-plugin/build.gradle.kts                                                  |   2 +    [62.1-03: testImplementation(project(":kettle-consumer"))]
+  .../dev/kettle/plugin/ir/IrModuleExtractor.kt                                            |  13 +-   [foreign, Phase 65-01 @JvmStatic fix -- confirmed below]
+  .../plugin/JvmStaticObjectMemberAcceptanceTest.kt                                        | 272 ++    [foreign, Phase 65-01, new file]
+  .../plugin/ValueClassMemberBridgeAcceptanceTest.kt                                       | 385 ++    [62.1-03, new file]
+  kettle-coroutines-runtime/build.gradle.kts                                               | 266 ++    [foreign, Phase 65-02, new module]
+  .../scala/dev/kettle/coroutines/*.scala (9 files)                                        | 213 ++    [foreign, Phase 65/66/67, new module sources]
+  .../dev/kettle/mapper/KotlinToScala3Mapper.kt                                            |  71 +++   [62.1-01 (34+23) + 62.1-03 (10) = 67 lines; remaining 4 lines foreign, Phase 65-01 -- confirmed below]
+  .../mapper/JvmStaticObjectMemberMappingTest.kt                                           |  75 +     [foreign, Phase 65-01, new file]
+  .../dev/kettle/mapper/ValueClassMappingTest.kt                                           | 329 +++-  [62.1-01: rewrote the plus-refused case + 8 new tests]
+  .../dev/kettle/metadata/MetadataClassExtractor.kt                                        |  24 +     [foreign, Phase 65-01 -- confirmed below]
+  .../dev/kettle/mill/KettleClasspathOverride.scala                                        |   7 +-    [foreign]
+  .../src/dev/kettle/mill/KettleModule.scala                                               |  30 +-    [foreign]
+  .../dev/kettle/model/intermediate/KotlinDecls.kt                                         |   4 +     [foreign]
+  .../kotlin/dev/kettle/model/scala3/Scala3Tree.kt                                         |   6 +     [62.1-01: valueClassMemberBridge marker field]
+  .../kettle/emitter/classfile/ClassMemberTable.kt                                         |  56 ++    [62.1-02, new file]
+  .../kettle/emitter/classfile/RuntimeBackingPass.kt                                       |  21 +     [62.1-02 only: 5add59c8 (placeholder branch, +4) + 1f5d21d3 (real branch, +18/-1) -- confirmed below]
+  .../kettle/emitter/classfile/RuntimeBackingSpec.kt                                       | 118 +++    [62.1-02 (5add59c8, +106/-1) + 62.1-03 (955fbe48, hostName fix, +12/-1) -- confirmed below]
+  .../ValueClassMemberBridgeRuntimeBacking.kt                                              | 149 ++    [62.1-02, new file]
+  .../ValueClassMemberBridgeRuntimeBackingTest.kt                                          | 704 ++    [62.1-02, new file]
+  settings.gradle.kts                                                                      |   1 +     [foreign, Phase 65-02 module registration]
+
+Per-commit disaggregation of every file Phase 62.1 shares with a foreign commit (`git log --oneline
+BASE..HEAD -- <file>`):
+
+  KotlinToScala3Mapper.kt: daa2ac80 (foreign, 65-01) + 955fbe48 (62.1-03) + 0328081d (62.1-01) + 13a02cae
+    (62.1-01) -- 4 commits touch this file in range; 3 are 62.1's own.
+  IrModuleExtractor.kt: daa2ac80 (foreign, 65-01) only -- zero 62.1 commits touch this file.
+  MetadataClassExtractor.kt: daa2ac80 (foreign, 65-01) only -- zero 62.1 commits touch this file.
+  RuntimeBackingPass.kt: 1f5d21d3 (62.1-02, +18/-1) + 5add59c8 (62.1-02, +4) -- both 62.1's own, zero
+    foreign; total +21 matches the coalesced diff exactly.
+  RuntimeBackingSpec.kt: 955fbe48 (62.1-03, +12/-1) + 5add59c8 (62.1-02, +106/-1) -- both 62.1's own, zero
+    foreign (1f5d21d3 touches only ClassMemberTable.kt/ValueClassMemberBridgeRuntimeBacking.kt/
+    RuntimeBackingPass.kt, not RuntimeBackingSpec.kt a second time); total +118/-1 matches the coalesced
+    diff exactly.
+
+**Production changes confined to exactly the files every 62.1-0N SUMMARY's own key-files section names**,
+per the plan's own expected list: `Scala3Tree.kt`, `KotlinToScala3Mapper.kt` (62.1-01); `RuntimeBackingSpec.kt`,
+`RuntimeBackingPass.kt`, new `ClassMemberTable.kt`, new `ValueClassMemberBridgeRuntimeBacking.kt` (62.1-02);
+`kettle-compiler-plugin/build.gradle.kts` (62.1-03, one test dep) plus the `RuntimeBackingSpec.kt` hostName
+fix and the `KotlinToScala3Mapper.kt` forwarder-exclusion fix (both already counted above, both disclosed in
+62.1-03-SUMMARY's own Deviations section as in-scope Rule 1 bug fixes). Every other non-planning file in the
+diff is independently attributable to Phase 65/66/67, confirmed by `git log --oneline` per-file above.
+
+=== git diff --stat BASE..HEAD -- '*/src/test/resources' '*golden*' ===
+
+(EMPTY -- zero committed test-resource/golden-byte movement anywhere in the range, including
+`kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md`, separately confirmed empty
+below.)
+
+=== git diff --stat BASE..HEAD -- '*ARROW-COVERAGE-BASELINE.md*' ===
+
+(EMPTY -- not edited, per this plan's own explicit instruction, even though Arrow's warning count did not
+regress.)
+
+=== git diff --stat BASE..HEAD -- '*/src/test/kotlin' (wildcard form: '*src/test/kotlin*') ===
+
+  .../plugin/JvmStaticObjectMemberAcceptanceTest.kt   | 272 ++   [foreign, Phase 65-01, new file]
+  .../plugin/ValueClassMemberBridgeAcceptanceTest.kt  | 385 ++   [62.1-03, new file]
+  .../mapper/JvmStaticObjectMemberMappingTest.kt      |  75 +    [foreign, Phase 65-01, new file]
+  .../dev/kettle/mapper/ValueClassMappingTest.kt      | 329 +++- [62.1-01, MODIFIED -- see below]
+  .../ValueClassMemberBridgeRuntimeBackingTest.kt     | 704 ++   [62.1-02, new file]
+
+The ONLY pre-existing (non-new) test file touched anywhere in the range is `ValueClassMappingTest.kt`
+(329 lines, both + and -, confirming it is a modification of an existing file, not a new one). Per 62.1-01's
+own SUMMARY, the sole pre-existing METHOD it rewrites is the former "plus is refused per-member" case
+(rewritten to assert the marker fires on both `plus` and `compareTo`); every other line added is a NEW test
+method, not a modification of an existing assertion.
+
+`ValueClassAcceptanceTest.kt` and `ValueClassIrProbeTest.kt`:
+
+  $ git diff --stat BASE..HEAD -- '*/ValueClassAcceptanceTest.kt'
+  (EMPTY)
+  $ git diff --stat BASE..HEAD -- '*/ValueClassIrProbeTest.kt'
+  (EMPTY)
+
+Both show NO diff across the whole phase, confirming SC3's own regression requirement independent of the
+gate's own green JUnit-XML re-run.
+
+Pre-existing Comparable value-class fixtures (`Ordinal`, `Inner`, `Meters`, `Speed`) that now gain an extra
+shape-2 `compareTo(<underlying>)I` bridge at TEST-RUN time (a runtime-backing patch applied to their compiled
+`.class` output during the test's own derive step, not a source-file edit) are a disclosed, correct
+addition, not a violation: their own existing tests exclusively call `compareTo` with a BOXED
+(`Comparable<X>`/`Any`) argument, which still resolves through the unchanged, pre-existing generic
+`compareTo(Ljava/lang/Object;)I` bridge -- the NEW raw-argument `compareTo(<underlying>)I` bridge this phase
+adds is a strict, additive capability at a descriptor the old tests never called, so zero existing assertion
+changes behavior. `ValueClassMappingTest`'s own new tests are what actually exercise the new descriptor.
+
+=== git diff --stat BASE..HEAD -- kettle-runtime/src/main kettle-consumer/src/main ===
+
+(EMPTY -- confirms this phase's own scope stayed entirely within kettle-model/kettle-mapper/
+kettle-tasty-emitter/kettle-compiler-plugin's test dependency wiring, per 62.1-CONTEXT.md's own stated
+boundary: "does NOT touch kotlin.Result (Phase 62.2's own separate concern)".)
+
+=== Bookkeeping isolation ===
+
+`git diff --stat BASE..HEAD -- .planning/REQUIREMENTS.md .planning/ROADMAP.md .planning/STATE.md` shows
+edits ONLY from Phase 63's own closing plan (63-02, already committed and disclosed in
+`63-GATE-EVIDENCE.md`) and from Phase 65/66/67's own "engineering complete, gate pending" status-only edits
+-- zero edits from any 62.1-0N task commit, consistent with every 62.1-0N plan's own stated instruction that
+only this closing plan's Task 3 performs Phase 62.1's own bookkeeping.
+
+FROZEN-BOUNDARY VERDICT: Phase 62.1's own production footprint is confined to exactly the files its three
+implementation plans' SUMMARYs name (disaggregated per-commit above), zero test-resource/golden-byte
+movement, zero kettle-runtime/kettle-consumer touch, the one allowed pre-existing-test modification
+(ValueClassMappingTest's rewritten plus-refused case) is the only pre-existing test file touched, and
+ValueClassAcceptanceTest.kt/ValueClassIrProbeTest.kt both show zero diff.
