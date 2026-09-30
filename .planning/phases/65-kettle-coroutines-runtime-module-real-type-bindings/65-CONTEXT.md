@@ -73,6 +73,23 @@ not apply here.
   `kettle-runtime` project-dependency declaration belong — never added to `kettle-runtime`'s own
   `build.gradle.kts`.
 
+### `@JvmStatic` object-member gap (user decision, 2026-09-30, post-research)
+- Research (`65-RESEARCH.md`) found a real, measured gap: `Dispatchers.Default`/`.IO`/`.Main`/`.Unconfined`
+  are `@JvmStatic`-annotated object-member properties with NO instance-dispatched twin — the derived TASTY
+  typechecks in Scala (a real "did you mean" scalac suggestion confirms the member resolves), but invoking
+  it from compiled Scala bytecode throws a real `java.lang.NoSuchMethodError` on the JVM, because the
+  mapper never computes `hostIsStatic = true` for this shape (`ModuleFacadeRuntimeBacking.kt:450-456`'s
+  existing static-dispatch forwarder branch is simply never selected for it — `grep -rn "JvmStatic"
+  kettle-mapper kettle-metadata-frontend` returns zero hits today).
+- User decision: FIX this within Phase 65, not defer as a residual — a small, localized mapper-side change
+  (read `@JvmStatic` off an object-member property, set `hostIsStatic = true`) reusing the ALREADY-EXISTING
+  static-dispatch forwarder mechanism in the emitter (no new `RuntimeBackingKind`, no new ASM technique).
+  Without this fix, SC2's own `Dispatchers` half would be broken in practice for its most commonly-used
+  members.
+- Scope stays narrow: fix `@JvmStatic`-on-object-member detection generically (the mapper-side condition),
+  proven via `Dispatchers.Default`/`.IO`/`.Main`/`.Unconfined` as the real fixture — do not expand into
+  unrelated static-dispatch shapes research didn't measure.
+
 ### Claude's Discretion
 - Exact package/namespace layout for the new module's Scala-facing type aliases/facades (matching
   `kettle-runtime`'s own `dev.kettle.runtime` convention, likely `dev.kettle.coroutines` or similar) is
