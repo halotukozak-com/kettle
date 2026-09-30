@@ -178,9 +178,45 @@ status: "PHASE 62 CLOSED 2026-09-29 -- 7/7 plans complete (62-01..62-07), SC1 PA
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 62.1 plan 62.1-01 complete (mapper-side value-class member bridge marking, both shapes)
-last_updated: "2026-09-30T09:12:05.000Z"
-last_activity: 2026-09-30 — Executed plan 62.1-01 (Phase 62.1, Value-Class Operator/Member Bridging).
+stopped_at: Phase 62.1 plan 62.1-02 complete (emitter-side value-class member bridge runtime backing, both shapes)
+last_updated: "2026-09-30T09:31:30.000Z"
+last_activity: 2026-09-30 — Executed plan 62.1-02 (Phase 62.1, Value-Class Operator/Member Bridging).
+  New `RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE` patches a real instance method directly onto a value
+  class's compiled root class per member marked by 62.1-01's `valueClassMemberBridge`: `allFor` builds one
+  root-direct spec per class (composing alongside an unchanged `VALUE_CLASS` spec), the sidecar
+  round-trips it, and `ValueClassMemberBridgeRuntimeBacking` resolves each entry with a two-scan
+  real-bytecode search -- non-static exact-descriptor scan FIRST (shape 2, `INVOKEVIRTUAL`, e.g. Duration's
+  real `compareTo-LRDsOJo(J)I`), falling back only on zero candidates to a static field-prepended-descriptor
+  scan (shape 1, `GETFIELD`+`INVOKESTATIC`, e.g. Duration's real `plus-LRDsOJo(JJ)J`). New shared
+  `ClassMemberTable` (one ASM pass reading a class's own method staticness and instance fields) backs both
+  scans; `RuntimeBackingPass`'s new branch is wired to the real backing (Task 1's placeholder did not
+  survive this plan). 22 new tests: `allFor` spec-building (both shapes, no-bridge case, VALUE_CLASS
+  composition), sidecar round-trip, both shapes' exact instruction sequences (slot math, `-impl` suffix,
+  overload disambiguation, reference-typed params, the real Duration-shaped both-twins-present case
+  resolving to shape 2), five skip-with-reason cases, partial/mixed-shape composition, the already-declared
+  silent drop, and a full `RuntimeBackingPass` sidecar-to-patched-class integration test via `@TempDir`.
+  `./gradlew :kettle-mapper:test :kettle-tasty-emitter:test` green, `git diff --stat -- '*/src/test/resources'`
+  empty across this plan's own two commits (`5add59c8` Task 1, `1f5d21d3` Task 2). `62.1-02-SUMMARY.md`
+  written, self-check PASSED. No REQUIREMENTS.md change (VALCLASS-07 stays `[ ]`/Pending -- spans all four
+  62.1 plans, only 62.1-04 does that bookkeeping). One noted deviation: the plan's own literal `grep -c`
+  acceptance criterion for one instruction-sequence assertion required the exact literal text
+  `INVOKEVIRTUAL kettle/sample/Meters.compareTo-LRDsOJo(D)I` in source, which a `$ROOT`-template
+  interpolation does not satisfy even though it is byte-identical at runtime -- spelled that one assertion
+  out literally to satisfy the plan's own literal command, not a behavior change. One new finding recorded
+  (not fixed, out of this plan's own scope): four pre-existing private `readStaticMembers` copies
+  (DefaultForwarder/OperatorAlias/DirectBoxBridge/Suspend backings) duplicate the same one-pass ASM read
+  this plan's new `ClassMemberTable` also performs -- a concrete dedup candidate for the repo-wide
+  duplication cleanup pass the user has separately flagged as a standing concern.
+  Re-measured STATE.md's own `completed_plans` counter while here (42 -> 43, `total_plans` unchanged at 47)
+  -- gsd-tools' own `state advance-plan`/`update-progress` subcommands were tried first but
+  `state advance-plan` errored ("Cannot parse Current Plan or Total Plans in Phase from STATE.md", this
+  project's STATE.md never adopted that machine-parseable shape) and `state update-progress` destructively
+  truncated this file's own frontmatter narrative from 296 lines to 7 -- reverted via `git checkout --`
+  before anything was committed, then this whole block hand-edited instead, per this project's own
+  established "measured, not forced" / hand-edit convention (see every prior closing entry below).
+  NEXT STEP: `/gsd:execute-phase 62.1` (plan 62.1-03).
+
+  Previously: 2026-09-30 — Executed plan 62.1-01 (Phase 62.1, Value-Class Operator/Member Bridging).
   Added `Scala3DefDef.valueClassMemberBridge`, widened `KFunctionDecl.map` with `ownerIsValueClass`
   (wired only from `mapClassDef`'s root-class call site), and replaced the unconditional shape-1
   static-only refuse with a gated `valueClassMemberBridgeGap` check shared by a new shape-2 (name-mangled
@@ -289,10 +325,11 @@ progress:
   # (2+4+7+5+4+7+7+4+4+2+1), 42 completed (2+4+7+5+4+7+7+1+3+1+1) -- prior count (37/37) predated 62.1's
   # own plan authoring and undercounted 62.2/63 plans executed by concurrent sessions since Phase 62's own
   # close. percent stays phase-based (completed_phases/total_phases), unaffected by this plan-count fix.
+  # completed_plans +1 (42 -> 43) after 62.1-02's own SUMMARY.md landed on disk.
   total_phases: 16
   completed_phases: 8
   total_plans: 47
-  completed_plans: 42
+  completed_plans: 43
   percent: 50
 ---
 
@@ -372,14 +409,26 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.0 Deferred-to-v2 Closure — Phase 62.1 (Value-Class Operator/Member Bridging) IN PROGRESS: plan
-62.1-01 complete (2026-09-30) of 4 planned.** Mapper-side half of the widened VALCLASS-07 scope now ships:
-`Scala3DefDef.valueClassMemberBridge` marks both shape 1 (static-only, e.g. `Duration.plus`) and shape 2
-(name-mangled dispatchable, e.g. `Duration.compareTo`) value-class members with `valueClassMemberBridge =
-ownerIsValueClass && (!hasDispatchableTwin || realHostNameMangled)`; six residual shapes the future
-emitter bridge cannot soundly cover stay refused per-member with a shape-specific `VALCLASS-07` diagnostic
-(both shapes); the operator-alias guard now excludes a marked bridge member of either shape. See
-`62.1-01-SUMMARY.md`. VALCLASS-07 stays `[ ]`/Pending (spans all four 62.1 plans; only 62.1-04 does that
-bookkeeping). NEXT STEP: `/gsd:execute-phase 62.1` (plan 62.1-02, emitter-side runtime backing).
+62.1-02 complete (2026-09-30) of 4 planned.** Emitter-side half of the widened VALCLASS-07 scope now
+ships: new `RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE` patches a real instance method directly onto a
+value class's compiled root class for every member 62.1-01's `valueClassMemberBridge` marked, composing
+alongside an unchanged `VALUE_CLASS` spec. `ValueClassMemberBridgeRuntimeBacking` resolves each entry with
+a two-scan real-bytecode search verified against kotlinc's own compiled class -- a non-static
+exact-descriptor scan FIRST (shape 2, `INVOKEVIRTUAL`, e.g. Duration's real `compareTo-LRDsOJo(J)I`),
+falling back only on zero candidates to a static field-prepended-descriptor scan (shape 1,
+`GETFIELD`+`INVOKESTATIC`, e.g. Duration's real `plus-LRDsOJo(JJ)J`) -- every unresolvable/ambiguous shape
+degrades to a located skip, never a crash. New shared `ClassMemberTable` backs both scans; `RuntimeBackingPass`
+is fully wired. See `62.1-02-SUMMARY.md`. VALCLASS-07 stays `[ ]`/Pending (spans all four 62.1 plans; only
+62.1-04 does that bookkeeping). NEXT STEP: `/gsd:execute-phase 62.1` (plan 62.1-03).
+
+**Previously — v2.0 Deferred-to-v2 Closure, Phase 62.1 plan 62.1-01 complete 2026-09-30:** Mapper-side half
+of the widened VALCLASS-07 scope shipped: `Scala3DefDef.valueClassMemberBridge` marks both shape 1
+(static-only, e.g. `Duration.plus`) and shape 2 (name-mangled dispatchable, e.g. `Duration.compareTo`)
+value-class members with `valueClassMemberBridge = ownerIsValueClass && (!hasDispatchableTwin ||
+realHostNameMangled)`; six residual shapes the emitter bridge cannot soundly cover stay refused per-member
+with a shape-specific `VALCLASS-07` diagnostic (both shapes); the operator-alias guard excludes a marked
+bridge member of either shape. See `62.1-01-SUMMARY.md`. NEXT STEP was `/gsd:execute-phase 62.1` (plan
+62.1-02, emitter-side runtime backing).
 
 **Previously — v2.0 Deferred-to-v2 Closure, Phase 62 CLOSED 2026-09-29:** Phase 62 CLOSED (7/7 plans,
 VALCLASS-03 Validated, VALCLASS-04 Validated, VALCLASS-05 re-scoped to newly-inserted Phase 62.2, new
