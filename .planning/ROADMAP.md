@@ -620,7 +620,9 @@ Plans:
   shape as a permanent regression, N=3 by nesting, failure after suspension), test-first (wave 2) —
   COMPLETE 2026-09-30, both legs green 22/22, zero `kotlinx` in SuspendChain.scala (source + javap)
 - [ ] 66-03-PLAN.md — CLOSING: frozen boundary, stdlib-only structural SC2 proof, blanket gate (429-aware),
-  66-GATE-EVIDENCE.md (DEFAULTBRIDGE-01 gap disclosed), hand-edited bookkeeping (wave 3)
+  66-GATE-EVIDENCE.md (DEFAULTBRIDGE-01 gap disclosed), hand-edited bookkeeping (wave 3) —
+  ENGINEERING COMPLETE 2026-09-30, SC1-SC3 PASS on targeted both-legs offline runs (`66-GATE-EVIDENCE.md`) —
+  gate PENDING (Maven Central 429)
 
 #### Phase 67: Flow/FlowCollector Support
 

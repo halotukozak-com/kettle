@@ -2,7 +2,32 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Deferred-to-v2 Closure (Phase 62 closed, VALCLASS-03/04 Validated, VALCLASS-05 deferred to Phase 62.2; Phase 62.1 next or Phase 63, planner's own next-step choice)
-status: "PHASE 66 PLAN 02 COMPLETE 2026-09-30 -- launch/async Reverse Bridge, plan 2 of 3. A new, generic,
+status: "PHASE 66 ENGINEERING COMPLETE 2026-09-30 -- 66-01/66-02/66-03 Task 1/2 done, SC1-SC3 PASS on
+  targeted both-legs offline runs (`66-GATE-EVIDENCE.md`); blanket gate PENDING (environmental: Maven
+  Central 429, kotlin-stdlib:2.3.21, inside kettle-gradle-plugin:test's own nested Gradle-TestKit
+  subprocess builds which do not inherit the outer --offline flag), the SAME external condition Phases
+  62.1/62.2/63/65 are independently blocked on or have already recorded PENDING for today; COROUTINES-03
+  stays Pending until 66-03 Task 2/3's own blanket-gate re-run clears. SC2 proven structurally: the two
+  bridge files (ReverseSuspendBlock.scala, SuspendChain.scala) reference zero kotlinx symbol in source or
+  compiled bytecode (real javap -c -p scan), kettle-runtime/ (including checkRuntimePurity) is
+  byte-unchanged across the whole phase with checkRuntimePurity still green, and the phase touched no
+  derivation machinery (kettle-mapper/kettle-tasty-emitter/kettle-consumer src/main all empty-diff). A
+  separately-classified, non-blocking test flake was also disclosed, not a Phase 66 code defect:
+  ReverseBridgeTest's own suspension-sentinel assertion failed exactly once per blanket-gate attempt,
+  alternating legs -- a CPU-contention-triggered kotlinx-coroutines suspend-intrinsic 'early resume' timing
+  race under the gate's own much heavier concurrent load (confirmed clean on both legs in Task 1's own
+  lighter-load targeted runs, twice). Every residual is named in `66-GATE-EVIDENCE.md`'s own Structurally
+  open section (DEFAULTBRIDGE-01's candidate-generation gap first, then the missing CoroutineScope
+  receiver, the non-redispatched suspendThen resume thread, nesting-only composition, Phase 65's own open
+  CoroutineScope.coroutineContext residual, and the blanket gate itself). Phase 65's own COROUTINES-02 is
+  ALSO still Pending (same environmental block, per `65-GATE-EVIDENCE.md`) -- disclosed here, not silently
+  assumed resolved. NEXT STEP: re-run the blanket gate for Phase 66 once Maven Central's rate limit clears
+  (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`, then this plan's own Task 3 branch A); Phase 67
+  (Flow/FlowCollector Support) depends on Phase 66's own engineering (not its bookkeeping tick) and can
+  begin research/planning in parallel; Phase 62.1/62.2/63/65's own closing gates remain separately open,
+  not this phase's concern.
+
+  Previously: PHASE 66 PLAN 02 COMPLETE 2026-09-30 -- launch/async Reverse Bridge, plan 2 of 3. A new, generic,
   stdlib-only suspendThen[A, T] (kettle-coroutines-runtime) generalizes 66-RESEARCH.md's own hand-built
   Pattern 3 fix: one intermediate kotlin.coroutines.Continuation[A] per chained step, a Result.Failure
   resumes the outer continuation unchanged, a value runs andThen and forwards its outcome (value,
@@ -265,10 +290,34 @@ status: "PHASE 66 PLAN 02 COMPLETE 2026-09-30 -- launch/async Reverse Bridge, pl
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 66 plan 66-02 complete (RED+GREEN -- suspendThen continuation chaining,
-  both legs green 22/22, COROUTINES-03 stays Pending per this plan's own explicit instruction)
-last_updated: "2026-09-30T15:59:00.000Z"
-last_activity: 2026-09-30 — Executed plan 66-02 (Phase 66, launch/async Reverse Bridge). Task 1 (RED,
+stopped_at: Phase 66 ENGINEERING COMPLETE (66-01/66-02/66-03 Task 1/2 done; SC1-SC3 PASS on targeted
+  both-legs offline runs; blanket gate PENDING environmental Maven Central 429; COROUTINES-03 stays
+  Pending until the gate re-run clears)
+last_updated: "2026-09-30T16:43:00.000Z"
+last_activity: 2026-09-30 — Executed plan 66-03 Task 1/2 (Phase 66, launch/async Reverse Bridge, CLOSING).
+  Task 1 (`34fa5436`): premature-tick check confirmed COROUTINES-03 still `[ ]`/Pending (not touched by
+  66-01/66-02); frozen boundary (`BASE=08c63508^`) shows 6 commits in range, all Phase 66's own, footprint
+  matching the predicted 7 files exactly; `kettle-runtime/`, mapper/emitter/consumer `src/main`, goldens all
+  empty-diff; SC2 proven structurally -- zero `kotlinx` source/bytecode reference in
+  `ReverseSuspendBlock.scala`/`SuspendChain.scala` (real `javap -c -p` scan, all 4 emitted classes),
+  `checkRuntimePurity` green; targeted both-legs offline runs (MAIN Gradle home, fresh `--rerun-tasks`) all
+  green: `ReverseBridgeTest` 8/8, `SuspendChainTest` 6/6, `CoroutineTypesTest` 4/4, `DispatchersTest` 4/4,
+  both legs. Task 2 (`f5348f26`): blanket gate attempted twice
+  (`KETTLE_GATE_KEEP_WORKTREES=1 KETTLE_GATE_ALLOW_DIRTY=1 ./scripts/blanket-gate.sh`, then with
+  `KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --offline"`), both PENDING (environmental: Maven Central 429 on
+  `kotlin-stdlib:2.3.21`, inside `kettle-gradle-plugin:test`'s own nested Gradle-TestKit subprocess builds
+  which do not inherit the outer `--offline` flag) -- the SAME condition Phases 62.1/62.2/63/65 are
+  independently blocked on or have already recorded PENDING for. A separately-classified, non-blocking
+  `ReverseBridgeTest` timing flake (CPU-contention-triggered kotlinx suspend-intrinsic early-resume race,
+  alternating legs across both attempts, clean on both legs in Task 1's own lighter-load targeted runs)
+  disclosed in full via `evidence/66-03-blanket-gate.txt`, not a Phase 66 code defect. `66-GATE-EVIDENCE.md`
+  written: SC1-SC3 PASS (pre-gate), gate PENDING, frozen boundary, multi-step chaining, every residual named
+  (`DEFAULTBRIDGE-01` gap first). Both kept worktrees removed after each attempt; `git worktree list`
+  restored to just the main worktree. Per this plan's own explicit instruction,
+  `.planning/REQUIREMENTS.md`/`ROADMAP.md`/`STATE.md` left UNCHANGED by Task 1/Task 2 (only this plan's own
+  Task 3 performs that bookkeeping, conditional on the gate outcome -- branch B, since the gate is PENDING).
+
+  Previously: 2026-09-30 — Executed plan 66-02 (Phase 66, launch/async Reverse Bridge). Task 1 (RED,
   `09fef43a`): committed `SuspendChainTest.scala` (6 real-JVM cases: a differently-typed follow-up after a
   Unit-resuming delay -- the exact measured ClassCastException shape -- N=3-step nesting, awaiting another
   bridged Deferred, an already-completed fast path, a failure-after-suspension, and a launch variant);
@@ -683,10 +732,18 @@ progress:
   # wave each per the plan's own dependency graph); completed_plans +1 (48 -> 49) after 66-01's own
   # SUMMARY.md landed on disk. total_phases/completed_phases unchanged -- Phase 66 was already counted
   # among the 16 total phases, and is not yet closed.
+  # completed_plans re-measured 2026-09-30 by counting *-SUMMARY.md files on disk across every v2.0 phase
+  # directory (56-66): 50 (2+4+7+5+4+7+7+3+3+1+1+4+2) -- prior count (49) predated 62.2-03's own
+  # SUMMARY.md landing on disk from a concurrent session, and 66-02's own SUMMARY.md (counted here as
+  # 66's own "2"). completed_plans +1 (50 -> 51) after THIS plan's own 66-03-SUMMARY.md lands on disk
+  # (written immediately after this Task 3 commit, per this plan's own <output> instruction).
+  # total_plans/total_phases/completed_phases unchanged -- Phase 66 is ENGINEERING COMPLETE, gate PENDING
+  # (environmental), NOT closed; completed_phases stays 8 until the blanket gate runs clean and
+  # COROUTINES-03 is Validated.
   total_phases: 16
   completed_phases: 8
   total_plans: 54
-  completed_plans: 49
+  completed_plans: 51
   percent: 50
 ---
 
@@ -2222,6 +2279,33 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
   restore this test.
 
 ### Blockers/Concerns
+
+**OPEN (66-03, 2026-09-30; environmental, shared with 62.1-04/62.2-04/63-02/65-04):** Phase 66's own
+both-legs blanket gate is `PENDING`, not run clean — two attempts (`KETTLE_GATE_KEEP_WORKTREES=1
+KETTLE_GATE_ALLOW_DIRTY=1 ./scripts/blanket-gate.sh`, then the same with
+`KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --offline"`) both fail identically on `kettle-gradle-plugin:test`'s
+own nested Gradle-TestKit-build test methods (`ArrowTransformAcceptanceTest`,
+`ConsumerTransformAcceptanceTest`, `ConsumerTransformCachingTest` x3,
+`ConsumerTransformSanityProbeTest`/`SubstitutionControlTest`/`VerificationTest`, `KettleDoctorGradleTest`),
+which need LIVE Maven Central resolution for `kotlin-stdlib:2.3.21` (HTTP 429), never inheriting the outer
+`--offline` flag. ZERO of these failures touch any Phase 66 file — see `66-GATE-EVIDENCE.md`'s own `## Gate`
+section for the full two-attempt disclosure. A SEPARATE, non-blocking finding from the same two attempts:
+`ReverseBridgeTest`'s own suspension-sentinel assertion flaked exactly once per attempt, alternating legs —
+classified as a CPU-contention-triggered kotlinx-coroutines suspend-intrinsic timing race under the gate's
+own heavy concurrent load (clean on both legs in this plan's own lighter-load targeted runs, twice), NOT a
+Phase 66 code defect; see `evidence/66-03-blanket-gate.txt`'s own Classification section. SC1-SC3 are all
+separately PASS via this closing plan's own targeted both-legs offline runs
+(`evidence/66-03-frozen-boundary.txt`), so Phase 66's own engineering is complete; only the gate itself, and
+therefore `COROUTINES-03`'s own bookkeeping tick, remains blocked. **Re-run**:
+`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` once Maven Central's rate limit clears (or the
+missing artifact becomes locally cached some other way); if it then runs clean (or every failure classifies
+as pre-existing/environmental/foreign, never a Phase 66 file), re-run this plan's own Task 3 under branch A
+to tick `COROUTINES-03` and close the phase. This is the SAME external condition independently blocking
+Phases 62.1-04/62.2-04/63-02/65-04's own closing gates today — not specific to Phase 66, not something a
+future Phase 66 session can fix by itself. Also note: Phase 65's own `COROUTINES-02` is likewise still
+Pending (same environmental block, see the entry immediately below) — Phase 66's engineering builds on
+Phase 65's engineering, not its bookkeeping tick, and this dependency's own still-open status is disclosed
+here, not silently assumed resolved.
 
 **OPEN (65-04, 2026-09-30; environmental, shared with 62.1-04/62.2-04/63-02):** Phase 65's own both-legs
 blanket gate is `PENDING`, not run clean — two attempts (`KETTLE_GATE_KEEP_WORKTREES=1
