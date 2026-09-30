@@ -44,4 +44,5 @@ include(
     "kettle-gradle-plugin",
     "kettle-testkit",
     "kettle-runtime",
+    "kettle-coroutines-runtime",
 )
