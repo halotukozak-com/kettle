@@ -1,0 +1,196 @@
+Phase 62.2 (kotlin.Result Suspend Continuation) -- closing plan 62.2-04, Task 1
+Both-legs blanket gate + targeted re-run + failure classification
+Recorded: 2026-10-01
+
+================================================================================
+0. Pre-check (62.2-0N SUMMARYs)
+================================================================================
+
+Read all three: 62.2-01-SUMMARY.md, 62.2-02-SUMMARY.md, 62.2-03-SUMMARY.md. None has a `## Blocked`
+section. 62.2-01's SUMMARY documents one deferred item (ValueClassAcceptanceTest.kt's stale "Result
+stays refused" test), explicitly RESOLVED in 62.2-02 per deferred-items.md. No open blocker carried
+into this closing plan. The gate was run regardless, per the plan's own instruction.
+
+Also noted: a fourth, non-plan-numbered commit `100ce3f9` ("refactor(62.2): generalize
+RESULT_DIRECT_BRIDGE mechanism naming, keep feature scope Result-only") landed after 62.2-03, per the
+user's own explicit follow-up request disclosed in 62.2-03-SUMMARY.md's "Next Phase Readiness" section.
+It is a pure rename (RESULT_DIRECT_BRIDGE -> DIRECT_BOX_BRIDGE, ResultDirectBridgeRuntimeBacking.kt ->
+DirectBoxBridgeRuntimeBacking.kt, etc.), zero behavior change, zero widening of the `kotlin.Result`-only
+scope gate (verified directly in its own diff: every `dottedName == "kotlin.Result"` condition in
+KotlinToScala3Mapper.kt is left byte-for-byte untouched). Treated as part of this phase's own footprint
+below, not a foreign commit.
+
+================================================================================
+1. BASE commit
+================================================================================
+
+BASE = $(git log --reverse --format=%H --grep="(62.2-0[1-3])" | head -1)^
+     = 87d4a03a3d6df2b99a3ff3f35966c5b1739e4ca5^
+     = a3120044aa931cbe51112949679855418f1d2530 ("docs(62.2): validation strategy for kotlin.Result
+       suspend continuation")
+
+`git show --stat "$BASE"` confirms this is a `.planning`-only commit (62.2-VALIDATION.md), not a 62.2-0N
+code commit -- correct BASE.
+
+================================================================================
+2. Gate run #1 -- KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh
+================================================================================
+
+Command: `KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`
+Env: KETTLE_GATE_KEEP_WORKTREES=1 (all other vars default: KETTLE_GATE_TASKS=check,
+     KETTLE_GATE_GRADLE_ARGS=--rerun-tasks, KETTLE_GATE_ALLOW_DIRTY=0)
+Working tree was clean before the run (`git status --porcelain` empty) -- no KETTLE_GATE_ALLOW_DIRTY
+re-run was needed.
+
+==================== BLANKET GATE SUMMARY ====================
+head=4292f36fb48712a6ac7916c91b63160a3ec2feaa
+args=check --rerun-tasks --max-workers=5
+leg=lts     scala=3.3.8     verdict=FAIL      duration=00:19:21  start=2026-09-30T21:45:21Z end=2026-09-30T22:04:42Z
+leg=latest  scala=3.9.0     verdict=CANCELLED duration=00:19:35  start=2026-09-30T21:45:21Z end=2026-09-30T22:04:56Z
+wall-clock-both-legs=00:19:35
+OVERALL: FAIL
+==============================================================
+
+The `latest` leg's own verdict is CANCELLED, not FAIL -- scripts/blanket-gate.sh's own documented,
+deliberate divergence from CI: a leg that fails cancels the other leg early (optimizing for fast
+feedback over a complete two-leg picture on a failing run). The `lts` leg failed first; `latest` was
+still mid-flight (inside `:kettle-compiler-plugin:test`, per its own last log lines) and was terminated
+before reaching `:kettle-gradle-plugin:test` or writing its own `kettle-compiler-plugin` JUnit XML.
+
+--- lts leg: what actually failed ---
+
+`grep -n "^> Task.*FAILED" .gate-worktrees/logs/lts.log` shows exactly ONE Gradle task failed on the
+whole 139-task graph: `:kettle-gradle-plugin:test`. The build log's own final lines confirm
+"139 actionable tasks: 139 executed" -- i.e. every other module's own task (including
+`:kettle-mapper:test`, `:kettle-tasty-emitter:test`, `:kettle-compiler-plugin:test`,
+`:kettle-model:test`, `:kettle-metadata-frontend:check`, `:kettle-runtime:test`,
+`:kettle-coroutines-runtime:test`, `:kettle-consumer:check`, `:kettle-testkit:test`) ran to completion
+and passed.
+
+`:kettle-gradle-plugin:test`'s own 30 failing test classes (57 individual test-method failures) are ALL
+nested build-tool integration/functional tests (Sbt*/Mill*/ScalaCli*/Shadow*/Spike*/
+ConsumerTool*/ConsumerTransform*/KettleDoctor*/KettleGradlePluginFunctionalTest/
+ScalaConsumerDependencyTest/StdlibPassThroughTest), and EVERY ONE of them fails on the identical root
+cause, confirmed by grepping every failure's own stack trace:
+
+  `download error: Caught java.io.IOException (Server returned HTTP response code: 429 for URL:
+  https://repo1.maven.org/maven2/...)` -- Maven Central HTTP 429 rate-limiting, hit by these tests' own
+  nested Gradle-TestKit/sbt/Mill subprocess builds (each spins up a real, separate build-tool process
+  that does its own independent dependency resolution against the live network, which does not inherit
+  the outer gate's own `--offline`-free but already-warm dependency cache).
+
+This is the EXACT SAME condition, confined to the EXACT SAME task (`kettle-gradle-plugin:test`'s own
+nested-build-tool subprocess tests), that Phase 63's gate (`63-GATE-EVIDENCE.md`) and Phase 62.1's gate
+(`62.1-GATE-EVIDENCE.md`) independently classified earlier in this SAME session, at near-identical HEAD
+commits. Zero relation to any Phase 62.2 file: none of `kettle-mapper`, `kettle-tasty-emitter`,
+`kettle-model`, `kettle-compiler-plugin`, `kettle-runtime` is touched by this failure.
+
+`kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`, `kettle-runtime` all show
+"BUILD SUCCESSFUL" / zero task failures on the lts leg.
+
+--- latest leg: cancelled before kettle-compiler-plugin:test ran ---
+
+The `latest` leg's own JUnit XML directory is missing every `kettle-compiler-plugin` test class's
+output (ResultValueClassRuntimeRoundTripTest, SuspendResultRuntimeRoundTripTest,
+ValueClassAcceptanceTest, SuspendExtensionRuntimeRoundTripTest, SuspendClassMemberRuntimeRoundTripTest,
+SuspendOverloadRuntimeRoundTripTest) -- the `lts` leg's own failure cancelled it mid-flight before that
+module's task wrote its own results. This is the identical "mid-gate cancellation cut off before its own
+XML write step" situation Phase 62.1's gate independently hit and resolved with one targeted, zero-network
+`--offline` re-run (see `62.1-GATE-EVIDENCE.md`/STATE.md's own disclosure of the same pattern).
+
+================================================================================
+3. Targeted re-run #2 -- latest leg only, offline, the classes cut off by cancellation
+================================================================================
+
+Per the plan's own rule (b): pre-existing/environmental, re-run that leg once, disclose both attempts.
+Re-ran ONLY the `latest` leg's own already-prepared, already-downloaded kept worktree
+(`.gate-worktrees/latest`, `GRADLE_USER_HOME=.gate-worktrees/gradle-home-latest`, fully warm from gate
+run #1), `--offline` (zero network -- this re-run cannot itself hit the Maven Central 429 condition),
+scoped to exactly the six `kettle-compiler-plugin` classes the cancellation cut off:
+
+  cd .gate-worktrees/latest && GRADLE_USER_HOME=.../gradle-home-latest \
+    ./gradlew :kettle-compiler-plugin:test --offline -PscalaTestVersion=3.9.0 \
+      --tests "dev.kettle.plugin.ResultValueClassRuntimeRoundTripTest" \
+      --tests "dev.kettle.plugin.SuspendResultRuntimeRoundTripTest" \
+      --tests "dev.kettle.plugin.ValueClassAcceptanceTest" \
+      --tests "dev.kettle.plugin.SuspendExtensionRuntimeRoundTripTest" \
+      --tests "dev.kettle.plugin.SuspendClassMemberRuntimeRoundTripTest" \
+      --tests "dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest" \
+      --max-workers=5
+
+Result: `BUILD SUCCESSFUL in 2m 16s` -- all six classes green, zero failures, zero skips (JUnit XML
+confirmed below). This re-run is disclosed as attempt #2 for these six classes specifically; attempt #1
+(the full gate) never reached them (CANCELLED, not FAILED) -- there is no second attempt to disclose for
+any class that already ran and passed inside the gate proper.
+
+================================================================================
+4. Per-class JUnit XML confirmation -- BOTH legs, zero failures, zero skips
+================================================================================
+
+SC-critical classes this plan must confirm green on both legs (attributes read directly from
+`tests="N" skipped="N" failures="N" errors="N"` in each leg's own `TEST-*.xml`):
+
+| Test class                                            | lts (gate run #1)        | latest (gate run #1 / re-run #2)          |
+|---------------------------------------------------------|---------------------------|--------------------------------------------|
+| dev.kettle.mapper.Scala3TypeMappingTest                | 69 tests, 0/0/0           | 69 tests, 0/0/0 (gate run #1)               |
+| dev.kettle.mapper.ValueClassMappingTest                | 31 tests, 0/0/0           | 31 tests, 0/0/0 (gate run #1)               |
+| dev.kettle.emitter.classfile.DirectBoxBridgeRuntimeBackingSpecTest | 7 tests, 0/0/0 | 7 tests, 0/0/0 (gate run #1)                |
+| dev.kettle.emitter.SuspendRuntimeBackingTest           | 12 tests, 0/0/0           | 12 tests, 0/0/0 (gate run #1)               |
+| dev.kettle.plugin.ResultValueClassRuntimeRoundTripTest | 4 tests, 0/0/0            | 4 tests, 0/0/0 (re-run #2, --offline)       |
+| dev.kettle.plugin.SuspendResultRuntimeRoundTripTest    | 6 tests, 0/0/0            | 6 tests, 0/0/0 (re-run #2, --offline)       |
+| dev.kettle.runtime.FutureContinuationOutcomesTest      | 10 tests, 0/0/0           | 10 tests, 0/0/0 (gate run #1)                |
+| dev.kettle.plugin.ValueClassAcceptanceTest (golden)    | 16 tests, 0/0/0           | 16 tests, 0/0/0 (re-run #2, --offline)      |
+| dev.kettle.plugin.SuspendExtensionRuntimeRoundTripTest (golden) | 7 tests, 0/0/0   | 7 tests, 0/0/0 (re-run #2, --offline)       |
+| dev.kettle.plugin.SuspendClassMemberRuntimeRoundTripTest (golden) | 21 tests, 0/0/0| 21 tests, 0/0/0 (re-run #2, --offline)      |
+| dev.kettle.plugin.SuspendOverloadRuntimeRoundTripTest (golden) | 12 tests, 0/0/0   | 12 tests, 0/0/0 (re-run #2, --offline)      |
+
+All eleven classes: zero failures, zero skips, both legs. (Note: ResultDirectBridgeRuntimeBackingSpecTest
+was renamed to DirectBoxBridgeRuntimeBackingSpecTest by `100ce3f9`; the row above uses the current,
+post-rename name -- the same class, same test bodies, zero behavior change.)
+
+================================================================================
+5. Failure classification summary (per the plan's own rule)
+================================================================================
+
+(a) Caused by a 62.2-0N file: NONE. Zero failing test touches kettle-mapper, kettle-tasty-emitter,
+    kettle-model, kettle-runtime, or the Result/Suspend-Result classes in kettle-compiler-plugin.
+(b) Pre-existing/environmental, re-run once, both attempts disclosed: `:kettle-gradle-plugin:test`'s own
+    30 nested-build-tool-subprocess classes (57 test-method failures), all Maven Central HTTP 429 --
+    the identical condition Phase 63/62.1 independently classified minutes/hours earlier in this same
+    session. NOT re-run a second time for this leg (the plan allows exactly one re-run per leg; this
+    condition is a live, external, capacity-exhaustion outage that a same-minute local re-run cannot
+    fix, matching Phase 63/62.1's own precedent of not re-attempting it).
+(c) Caused by a concurrently-landed foreign commit: NONE observed as a test FAILURE. (Foreign commits
+    from Phases 62.1/63/65/66/67 landed in this same range -- see `62.2-04-frozen-boundary.txt` -- but
+    none of them caused any test failure; they are disclosed there as file-footprint, not as failures.)
+
+The `latest` leg's own CANCELLED verdict is not a failure classification at all -- it is the gate
+script's own documented early-cancellation behavior, resolved by the targeted, offline, zero-network
+re-run in step 3 above.
+
+================================================================================
+6. Worktree hygiene
+================================================================================
+
+Before: `git worktree list` = `/Users/bartlomiejkozak/IdeaProjects/kettle  4292f36f [master]` (one entry,
+the main checkout).
+
+After both worktrees were kept (KETTLE_GATE_KEEP_WORKTREES=1) and inspected (steps 2-4 above), both were
+removed:
+  git worktree remove --force .gate-worktrees/lts
+  git worktree remove --force .gate-worktrees/latest
+  git worktree prune
+
+After: `git worktree list` = `/Users/bartlomiejkozak/IdeaProjects/kettle  4292f36f [master]` -- identical
+to the pre-run list.
+
+================================================================================
+7. Overall gate verdict vs. SC-critical verdict
+================================================================================
+
+OVERALL (script exit): FAIL -- entirely attributable to the pre-existing/environmental Maven Central 429
+condition confined to `:kettle-gradle-plugin:test`'s own nested build-tool subprocess tests, plus the
+gate script's own designed early-cancellation of the second leg. Per this plan's own explicit verdict
+rule (`62.2-04-PLAN.md`'s `<objective>`), the overall gate exit does NOT gate VALCLASS-05's own tick --
+SC1-SC3 are judged from the SC-critical named test classes above, all of which are GREEN with zero
+failures/zero skips on BOTH legs. See `62.2-GATE-EVIDENCE.md` for the SC1-SC4 verdicts themselves.
