@@ -2,7 +2,37 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Deferred-to-v2 Closure (Phase 62 closed, VALCLASS-03/04 Validated, VALCLASS-05 deferred to Phase 62.2; Phase 62.1 next or Phase 63, planner's own next-step choice)
-status: "PHASE 66 PLAN 01 COMPLETE 2026-09-30 -- launch/async Reverse Bridge, plan 1 of 3. A new
+status: "PHASE 66 PLAN 02 COMPLETE 2026-09-30 -- launch/async Reverse Bridge, plan 2 of 3. A new, generic,
+  stdlib-only suspendThen[A, T] (kettle-coroutines-runtime) generalizes 66-RESEARCH.md's own hand-built
+  Pattern 3 fix: one intermediate kotlin.coroutines.Continuation[A] per chained step, a Result.Failure
+  resumes the outer continuation unchanged, a value runs andThen and forwards its outcome (value,
+  suspension sentinel, or a caught throw turned into kotlin.Result.Failure via
+  kotlin.ResultKt.createFailure) -- the outer continuation is never handed directly into the inner call.
+  A call completing synchronously runs andThen inline, skipping step-continuation construction entirely.
+  Composes to N steps purely by nesting (no monadic sugar/trampolining), per this plan's own explicit
+  scope decision (research Open Question 2). The exact ClassCastException shape research measured (a
+  Unit-resuming call followed by a differently-typed follow-up result) is now a permanent regression test,
+  alongside N=3 nesting, awaiting another bridged Deferred, an already-completed fast path, and a
+  failure-after-suspension case -- all proven for real on a real JVM, both Scala legs (LTS 3.3.8, latest
+  3.9.0): 6 new SuspendChainTest cases plus the pre-existing ReverseBridgeTest (8)/CoroutineTypesTest
+  (4)/DispatchersTest (4), all 22 green, zero failures/skips, both legs. Both of the plan's own documented
+  fallback contingencies (a variance-alias asInstanceOf cast for call(using step), and a
+  new kotlin.Result.Failure(e) substitution for kotlin.ResultKt.createFailure) were checked and never
+  triggered -- the design compiled and ran correctly as specified on the first attempt. One new,
+  disclosed (not fixed) finding measured via a temporary println, removed before committing: a chained
+  step's andThen runs on kotlinx.coroutines.DefaultExecutor, not a DefaultDispatcher-worker -- chained
+  steps are not re-dispatched through the enclosing context's interceptor; carried forward for 66-03 to
+  disclose as a named residual. SuspendChain.scala contains zero kotlinx reference, confirmed both by
+  source grep and a real javap -c -p bytecode scan across all three emitted classes. Frozen boundary
+  confirmed empty against kettle-runtime/, kettle-mapper/, kettle-tasty-emitter/, kettle-consumer/,
+  .planning/REQUIREMENTS.md, and 66-01's own ReverseSuspendBlock.scala/Builders.scala across both of this
+  plan's own commits. Two atomic commits (09fef43a RED, 73df9d84 GREEN), 66-02-SUMMARY.md written,
+  self-check PASSED. Per this plan's own explicit instruction, .planning/REQUIREMENTS.md left UNCHANGED
+  (COROUTINES-03 stays [ ]/Pending -- only 66-03, the closing plan, ticks it). NEXT STEP:
+  `/gsd:execute-phase 66` (plan 66-03, CLOSING: frozen boundary, stdlib-only structural SC2 proof,
+  blanket gate, 66-GATE-EVIDENCE.md, hand-edited bookkeeping).
+
+  Previously: PHASE 66 PLAN 01 COMPLETE 2026-09-30 -- launch/async Reverse Bridge, plan 1 of 3. A new
   ReverseSuspendBlock[T] (kettle-coroutines-runtime, Phase 65's own module) implements
   kotlin.jvm.functions.Function2's single erased invoke(Object, Object) with ZERO kotlinx import
   (source-grep and a real javap -c -p bytecode scan both confirm 0 kotlinx references), driving
@@ -29,9 +59,7 @@ status: "PHASE 66 PLAN 01 COMPLETE 2026-09-30 -- launch/async Reverse Bridge, pl
   kettle-tasty-emitter/, kettle-consumer/, and .planning/REQUIREMENTS.md across both of this plan's own
   commits. Two atomic commits (08c63508 RED, e76fee4b GREEN), 66-01-SUMMARY.md written, self-check
   PASSED. Per this plan's own explicit instruction, .planning/REQUIREMENTS.md left UNCHANGED
-  (COROUTINES-03 stays [ ]/Pending -- only 66-03, the closing plan, ticks it). NEXT STEP:
-  `/gsd:execute-phase 66` (plan 66-02, multi-step suspendThen chaining generalization, reusing this
-  plan's own TestCoroutines helpers).
+  (COROUTINES-03 stays [ ]/Pending -- only 66-03, the closing plan, ticks it).
 
   Previously: PHASE 65 ENGINEERING COMPLETE 2026-09-30 -- 65-01 through 65-03 plus 65-04's own Task 1/Task 2
   all done (65-04 Task 3, this bookkeeping, is the last step). The new kettle-coroutines-runtime Gradle
@@ -237,10 +265,40 @@ status: "PHASE 66 PLAN 01 COMPLETE 2026-09-30 -- launch/async Reverse Bridge, pl
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 66 plan 66-01 complete (RED+GREEN -- ReverseSuspendBlock + launch/async wrappers,
-  both legs green 16/16, COROUTINES-03 stays Pending per this plan's own explicit instruction)
-last_updated: "2026-09-30T15:50:00.000Z"
-last_activity: 2026-09-30 — Executed plan 66-01 (Phase 66, launch/async Reverse Bridge). Task 1 (RED,
+stopped_at: Phase 66 plan 66-02 complete (RED+GREEN -- suspendThen continuation chaining,
+  both legs green 22/22, COROUTINES-03 stays Pending per this plan's own explicit instruction)
+last_updated: "2026-09-30T15:59:00.000Z"
+last_activity: 2026-09-30 — Executed plan 66-02 (Phase 66, launch/async Reverse Bridge). Task 1 (RED,
+  `09fef43a`): committed `SuspendChainTest.scala` (6 real-JVM cases: a differently-typed follow-up after a
+  Unit-resuming delay -- the exact measured ClassCastException shape -- N=3-step nesting, awaiting another
+  bridged Deferred, an already-completed fast path, a failure-after-suspension, and a launch variant);
+  confirmed RED via `./gradlew --offline :kettle-coroutines-runtime:compileTestScala` failing with exactly
+  7 errors, all `Not found: suspendThen` (no independent test bug). Task 2 (GREEN, `73df9d84`): committed
+  `SuspendChain.scala` (the generic, stdlib-only `suspendThen[A, T]` continuation-chaining helper) exactly
+  as the plan's own design specified -- both documented fallback contingencies (a variance-alias
+  `asInstanceOf[Continuation[A]]` cast, and `new kotlin.Result.Failure(e)` in place of
+  `kotlin.ResultKt.createFailure`) were checked and never triggered, compiling and running correctly on
+  the first attempt, both legs. All 22 tests (6 new + 8 `ReverseBridgeTest` + 4 `CoroutineTypesTest` + 4
+  `DispatchersTest`) green, zero failures/skips, both Scala legs (LTS 3.3.8, latest 3.9.0). Measured (not
+  fixed, disclosed for 66-03) via a temporary `println` removed before committing: a chained step's
+  `andThen` runs on `kotlinx.coroutines.DefaultExecutor`, not a `DefaultDispatcher-worker` -- chained steps
+  are not re-dispatched through the enclosing context's interceptor. `SuspendChain.scala` confirmed zero
+  `kotlinx` reference by source grep and a real `javap -c -p` scan across all three emitted classes.
+  Frozen boundary confirmed empty (`git diff --stat HEAD~2` against `kettle-runtime/`, `kettle-mapper/`,
+  `kettle-tasty-emitter/`, `kettle-consumer/`, `.planning/REQUIREMENTS.md`, plus 66-01's own
+  `ReverseSuspendBlock.scala`/`Builders.scala`). `66-02-SUMMARY.md` written, self-check PASSED. No
+  `.planning/REQUIREMENTS.md` change (`COROUTINES-03` spans all three 66 plans, only 66-03 does that
+  bookkeeping, per this plan's own explicit instruction). `ROADMAP.md` hand-edited (66-02 ticked `[x]`
+  COMPLETE, Phase 66 progress row 1/3 -> 2/3); `completed_plans` counter re-measured (49 -> 50 once
+  `66-02-SUMMARY.md` landed on disk, `total_plans` unchanged at 54 -- no new `*-PLAN.md` files added by
+  this plan); `total_phases`/`completed_phases` unchanged (Phase 66 was already counted among the 16 total
+  phases and is not yet closed) -- hand-edited per this project's own established "measured, not forced"
+  convention and this plan's own explicit `<important_note>` warning that `gsd-tools state
+  update-progress` has been found this session to destructively truncate STATE.md. NEXT STEP:
+  `/gsd:execute-phase 66` (plan 66-03, CLOSING: frozen boundary, stdlib-only structural SC2 proof, blanket
+  gate, 66-GATE-EVIDENCE.md, hand-edited bookkeeping).
+
+  Previously: 2026-09-30 — Executed plan 66-01 (Phase 66, launch/async Reverse Bridge). Task 1 (RED,
   `08c63508`): committed `TestCoroutines.scala` (shared `freshScope`/`delay`/`awaitValue`/
   `awaitCompletion` helpers for 66-02 reuse) and `ReverseBridgeTest.scala` (8 real-JVM cases transcribing
   66-RESEARCH.md's own proven spike patterns 1-4); confirmed RED via
