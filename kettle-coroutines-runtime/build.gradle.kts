@@ -205,6 +205,10 @@ tasks.test {
         events("passed", "failed", "skipped")
         exceptionFormat = TestExceptionFormat.FULL
     }
+    // Gradle's Test task enables -ea by default, which auto-enables kotlinx.coroutines' debug agent -- it
+    // renames the running thread to append "@coroutine#N" for the duration of a coroutine body, which
+    // breaks a same-thread identity assertion (Dispatchers.Unconfined) that has nothing to do with debugging.
+    systemProperty("kotlinx.coroutines.debug", "off")
     dependsOn(deriveCoroutinesSlice)
     val derivedJarFile = deriveCoroutinesSlice.flatMap { it.derivedJar }
     val reportFile = deriveCoroutinesSlice.flatMap { it.report }
