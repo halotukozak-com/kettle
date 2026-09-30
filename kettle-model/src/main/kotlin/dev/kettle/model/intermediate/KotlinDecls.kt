@@ -266,6 +266,10 @@ data class KPropertyDecl(
      *  has no backing field. An ORDINARY `val` has BOTH this and [jvmGetterName]; only a `@JvmField`-hoisted
      *  one has this WITHOUT [jvmGetterName]. */
     val jvmFieldName: String? = null,
+    /** True when the real compiled getter on [jvmOwnerInternalName] is `static` with no instance twin -- a
+     *  Kotlin `@JvmStatic` property of a plain `object` (a companion's `@JvmStatic` keeps an instance getter
+     *  on the companion class, so it stays false). */
+    val jvmGetterIsStatic: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "KPropertyDecl needs a name" }

@@ -44,8 +44,10 @@ import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.classIdOrFail
+import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.util.isNullable
 import org.jetbrains.kotlin.ir.util.primaryConstructor
+import org.jetbrains.kotlin.resolve.annotations.JVM_STATIC_ANNOTATION_FQ_NAME
 import org.jetbrains.kotlin.types.Variance
 
 /**
@@ -346,7 +348,12 @@ class IrModuleExtractor {
                 .filter { !it.isFakeOverride }
                 .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
                 .filter { !it.hasExtensionReceiver() && !it.hasContextParameters() }
-                .map { extractProperty(it, file).copy(jvmOwnerInternalName = classInternalName) }
+                .map {
+                    extractProperty(it, file).copy(
+                        jvmOwnerInternalName = classInternalName,
+                        jvmGetterIsStatic = irClass.kind == ClassKind.OBJECT && !irClass.isCompanion && it.isJvmStatic(),
+                    )
+                }
                 .toList(),
             isData = irClass.isData,
             primaryConstructorParams = ctorParams,
@@ -520,6 +527,10 @@ class IrModuleExtractor {
     /** True for `val`/`var Receiver.name: T` — see [extractProperty]'s KDoc for why this must be skipped. */
     private fun IrProperty.hasExtensionReceiver(): Boolean =
         (getter ?: setter)?.parameters?.any { it.kind == IrParameterKind.ExtensionReceiver } == true
+
+    /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
+    private fun IrProperty.isJvmStatic(): Boolean =
+        hasAnnotation(JVM_STATIC_ANNOTATION_FQ_NAME) || getter?.hasAnnotation(JVM_STATIC_ANNOTATION_FQ_NAME) == true
 
     /**
      * A Kotlin PROPERTY may itself declare context parameters (`context(l: Logger) val summary: String`).

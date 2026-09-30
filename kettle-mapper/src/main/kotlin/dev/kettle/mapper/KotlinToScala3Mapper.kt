@@ -1100,7 +1100,9 @@ class KotlinToScala3Mapper {
 
             // A plain Kotlin object's own methods are JVM INSTANCE methods on the object's own class, reached
             // through its INSTANCE field (measured fact) -- ModuleFacadeRuntimeBacking's forwarder must
-            // therefore GETSTATIC INSTANCE; INVOKEVIRTUAL, never INVOKESTATIC.
+            // therefore GETSTATIC INSTANCE; INVOKEVIRTUAL, never INVOKESTATIC. A `@JvmStatic val` property
+            // getter is the one exception (bare static getter, no instance twin), so its value threads
+            // through the real `jvmGetterIsStatic` fact instead of the unconditional `false` below.
             val methods = decl.functions
                 .asSequence()
                 .filter { it.visibility == KVisibility.PUBLIC }
@@ -1111,7 +1113,7 @@ class KotlinToScala3Mapper {
             val values = decl.properties
                 .asSequence()
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { it.map(decl.fullName, jvmOwnerIsStatic = false) }
+                .mapNotNull { it.map(decl.fullName, jvmOwnerIsStatic = it.jvmGetterIsStatic) }
                 .toList()
 
             return Scala3ObjectDef(
