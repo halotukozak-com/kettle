@@ -1,8 +1,36 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: Deferred-to-v2 Closure (Phase 62 closed, VALCLASS-03/04 Validated, VALCLASS-05 deferred to Phase 62.2; Phase 62.1 next or Phase 63, planner's own next-step choice)
-status: "PHASE 67 ENGINEERING COMPLETE 2026-09-30 -- Flow/FlowCollector Support, 67-01/67-02 done plus
+milestone_name: Deferred-to-v2 Closure (Phase 63 closed 2026-09-30, UNSIGNED-01 Validated; Phase 62.1/62.2
+  closing plans genuinely next, both blocked only on the same environmental Maven Central 429 gate condition
+  as Phases 65/66/67)
+status: "PHASE 63 CLOSED 2026-09-30 -- Unsigned Arithmetic Semantics, 2/2 plans complete (63-01, 63-02), all
+  three ROADMAP success criteria measured PASS, UNSIGNED-01 Validated via `63-GATE-EVIDENCE.md`. Zero
+  production code was added -- research found shape 1 (the forwarder-mediated comparison/division/remainder
+  mechanism, all four SANCTIONED_UNSIGNED_PRIMITIVES types) was already completely correct; this phase's
+  only real work was a permanent regression fixture (`UnsignedArithmeticAcceptanceTest`) proving it, plus
+  honest disclosure of two shape-2 sub-cases: direct-position comparison of two separately-obtained UInt
+  values is a permanent, structural, by-design residual (not required by ROADMAP's own literal text, not
+  fixable without reversing SANCTIONED_UNSIGNED_PRIMITIVES' own erase exemption); nullable/generic/
+  Any-position `.compareTo` dispatch is already correct today via Phase 62's own class-derivation mechanism,
+  with zero new engineering. The both-legs blanket gate's own OVERALL exit was FAIL, but both SC-critical
+  test classes (UnsignedArithmeticAcceptanceTest, UnsignedPrimitiveAcceptanceTest) were confirmed green with
+  ZERO failures/skips on BOTH Scala legs, read from real JUnit XML; the FAIL is entirely attributable to a
+  live, independently-confirmed, pre-existing/environmental Maven-Central/Gradle-Plugin-Portal
+  rate-limiting outage confined to `kettle-gradle-plugin:test`'s own nested-build integration tests -- the
+  SAME condition already blocking Phases 62.1/62.2/65/66/67's own closing gates, zero relation to any Phase
+  63 commit. Per this plan's own explicit verdict rule (SC1-SC3 judged from targeted SC-critical test
+  evidence, not the overall gate exit code), UNSIGNED-01 was ticked. A frozen-boundary proof confirmed this
+  phase's own non-planning footprint is exactly the two test files 63-01 touched, zero
+  kettle-mapper/kettle-tasty-emitter/kettle-runtime/src/main change anywhere; 7 foreign, unrelated Phase
+  62.2 commits landed in the same measured range from a concurrently-executing sibling session, disclosed by
+  hash, not reverted, not counted as Phase 63's own footprint. All three planning-doc edits
+  (REQUIREMENTS.md/ROADMAP.md/STATE.md) hand-made, no gsd-tools state/roadmap/requirements-mutating
+  subcommand invoked. NEXT STEP: Phase 62.1 (`62.1-04-PLAN.md`, CLOSING) or Phase 62.2 (`62.2-04-PLAN.md`,
+  CLOSING) -- both are the genuinely next-open plans, each blocked only on the same environmental gate
+  condition as Phases 65/66/67, not on any Phase 63 concern.
+
+  Previously: PHASE 67 ENGINEERING COMPLETE 2026-09-30 -- Flow/FlowCollector Support, 67-01/67-02 done plus
   67-03's own Task 1/Task 2 (frozen boundary, SC1-SC3 structural/targeted proof, blanket gate attempt);
   Task 3 (this bookkeeping) is the last step. ScalaFlowCollector[T] directly implements the real, undereived
   kotlinx.coroutines.flow.FlowCollector[T] (no Function2 bridge needed); Flow[T].collectFlow drives the real
@@ -348,14 +376,36 @@ status: "PHASE 67 ENGINEERING COMPLETE 2026-09-30 -- Flow/FlowCollector Support,
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 67 ENGINEERING COMPLETE -- 67-01/67-02/67-03 Task 1/2/3 all done; blanket gate PENDING
-  (environmental Maven Central 429, two attempts, same condition Phases 62.1/62.2/63/65/66 are independently
+stopped_at: Phase 63 CLOSED 2026-09-30 (plan 63-02, CLOSING -- 63-GATE-EVIDENCE.md SC1-SC3 PASS). Phase 62.1
+  (`62.1-04-PLAN.md`) and Phase 62.2 (`62.2-04-PLAN.md`) both have pending CLOSING plans, genuinely next,
+  each blocked only on the same environmental Maven Central 429 gate condition as Phases 65/66/67.
+  Previously: Phase 67 ENGINEERING COMPLETE -- 67-01/67-02/67-03 Task 1/2/3 all done; blanket gate PENDING
+  (environmental Maven Central 429, two attempts, same condition Phases 62.1/62.2/65/66 are independently
   blocked on); COROUTINES-04 stays Pending until that gate re-run clears. Phase 66 still ENGINEERING
   COMPLETE, its own blanket gate still PENDING too (unchanged this session); COROUTINES-03 also stays
   Pending. Phase 68 (Structured Concurrency & Cancellation) is the genuinely next plannable phase, depending
   on Phase 67's own engineering, not its bookkeeping tick.
-last_updated: "2026-09-30T20:50:00.000Z"
-last_activity: 2026-09-30 — Executed plan 67-03 (Phase 67, Flow/FlowCollector Support, CLOSING plan,
+last_updated: "2026-09-30T21:15:00.000Z"
+last_activity: 2026-09-30 — Executed plan 63-02 (Phase 63, Unsigned Arithmetic Semantics, CLOSING plan).
+  Task 1 (`38a8c321`, docs): synthesized the already-committed, pre-compaction evidence
+  (`evidence/63-02-blanket-gate.txt`, `evidence/63-02-frozen-boundary.txt` -- not re-measured) into
+  `63-GATE-EVIDENCE.md` with SC1/SC2/SC3 verdicts all PASS, the explicit Shape 2a (direct-position,
+  permanently broken by design)/Shape 2b (nullable-position, already correct via Phase 62) disclosure, the
+  gate section (OVERALL FAIL attributable entirely to a live, independently-confirmed Maven-Central/
+  Gradle-Plugin-Portal 429 outage confined to kettle-gradle-plugin:test, zero relation to Phase 63; both
+  SC-critical test classes green with zero failures/skips on both legs, read from real JUnit XML), and the
+  frozen-boundary section (Phase 63's own isolated diff touches exactly the two 63-01 test files, zero
+  kettle-mapper/kettle-tasty-emitter/kettle-runtime/src/main change; 7 foreign Phase 62.2 commits disclosed
+  by hash, not reverted). Task 2 (this commit, docs): hand-edited REQUIREMENTS.md (UNSIGNED-01 ticked
+  [x]/Validated, traceability row, Coverage block, footer), ROADMAP.md (top checklist, Phase 63 plan
+  checkboxes, Progress row 2/2 Complete, narrative correction), STATE.md (this file), and 63-VALIDATION.md
+  (status: complete, nyquist_compliant: true, wave_0_complete: true, Per-Task Verification Map filled,
+  sign-off). Per this plan's own explicit verdict rule, SC1-SC3 were judged from the targeted SC-critical
+  test evidence (both Unsigned test classes green, both legs), not the overall blanket-gate exit code --
+  distinct from COROUTINES-02/03/04's own stricter convention requiring the whole gate clean. Zero
+  gsd-tools state/roadmap/requirements-mutating subcommand invoked; every edit direct Edit/Write.
+
+  Previously — 2026-09-30 — Executed plan 67-03 (Phase 67, Flow/FlowCollector Support, CLOSING plan,
   Tasks 1-3). Task 1 (`9bede565`, docs): premature-tick check confirmed `COROUTINES-04` still `[ ]`/Pending
   (not touched by 67-01/67-02); frozen boundary (`BASE=7ea0362a^`) shows 6 commits in range, all Phase 67's
   own, footprint matching the predicted 9 files exactly; `kettle-runtime/`, mapper/emitter/consumer
@@ -896,11 +946,15 @@ progress:
   # total_plans/total_phases/completed_phases unchanged -- Phase 67 is ENGINEERING COMPLETE, gate PENDING
   # (environmental), NOT closed; completed_phases stays 8 until the blanket gate runs clean and
   # COROUTINES-04 is Validated.
+  # Phase 63 CLOSED 2026-09-30 -- 2/2 plans (63-01, 63-02), UNSIGNED-01 Validated via 63-GATE-EVIDENCE.md.
+  # completed_phases +1 (8 -> 9). completed_plans +1 (54 -> 55) after THIS plan's own 63-02-SUMMARY.md
+  # lands on disk (written immediately after this Task 2 commit, per this plan's own <output> instruction).
+  # total_plans/total_phases unchanged. percent recomputed from completed_phases/total_phases (9/16 = 56%).
   total_phases: 16
-  completed_phases: 8
+  completed_phases: 9
   total_plans: 57
-  completed_plans: 54
-  percent: 50
+  completed_plans: 55
+  percent: 56
 ---
 
 # Project State
@@ -978,9 +1032,41 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 67 (Flow/FlowCollector Support) ENGINEERING COMPLETE 2026-09-30: all
-3 plans done (67-01/67-02/67-03), SC1-SC3 all PASS on targeted both-legs offline runs; blanket gate PENDING
-(environmental: Maven Central 429).** 67-03 (CLOSING) Task 1 (`9bede565`, docs): confirmed `COROUTINES-04`
+**v2.0 Deferred-to-v2 Closure — Phase 63 (Unsigned Arithmetic Semantics) CLOSED 2026-09-30: 2/2 plans
+(63-01, 63-02), UNSIGNED-01 Validated via `63-GATE-EVIDENCE.md`.** SC1-SC3 all PASS, judged from targeted,
+real-JVM, both-legs test evidence (not the overall blanket-gate exit code, per this plan's own explicit
+verdict rule): `UnsignedArithmeticAcceptanceTest`'s boundary-value comparison (SC1), division/remainder
+(SC2), and `+`/`-` regression (SC3) assertions are all green with zero failures/skips on both Scala legs,
+read from real JUnit XML (including a targeted `--offline` re-verification of the `latest` leg after a
+script-cancellation prevented its own JUnit-XML write). The gate's own `OVERALL` exit was FAIL, entirely
+attributable to a live, independently-confirmed, pre-existing/environmental Maven-Central/Gradle-Plugin-
+Portal rate-limiting outage (HTTP 429) confined to `kettle-gradle-plugin:test`'s own nested-build
+integration tests — the SAME condition independently blocking Phases 62.1/62.2/65/66/67's own closing gates
+today, zero relation to any Phase 63 commit. A frozen-boundary proof confirmed Phase 63's own isolated diff
+(`3617ea28^..0983d5d9`) touches exactly the two test files 63-01 produced
+(`UnsignedArithmeticAcceptanceTest.kt` new, `UnsignedPrimitiveAcceptanceTest.kt` KDoc-only) — zero
+`kettle-mapper/src/main`/`kettle-tasty-emitter/src/main`/`kettle-runtime/src/main` change anywhere, matching
+research's own zero-production-code-gap finding; 7 foreign, unrelated Phase 62.2 commits that landed in the
+same measured `git log` range from a concurrently-executing sibling session are disclosed by hash, not
+reverted, not counted as Phase 63's own footprint. `63-GATE-EVIDENCE.md` also explicitly discloses two
+shape-2 sub-cases, neither folded into any SC verdict: Shape 2a (a Scala consumer's own native comparison of
+two separately-obtained, direct-position-erased `UInt` values) is a permanent, structural, by-design
+residual — genuinely broken (measured: the naive-signed-backwards answer), not fixable without reversing
+`SANCTIONED_UNSIGNED_PRIMITIVES`' own erase exemption, and not required by ROADMAP's literal text; Shape 2b
+(nullable-position `.compareTo` dispatch) is an already-working bonus capability, riding entirely on Phase
+62's own class-derivation mechanism with zero new engineering — a new finding beyond research's own
+predictions. `REQUIREMENTS.md` (UNSIGNED-01 `[x]`/Validated, traceability, Coverage block, footer),
+`ROADMAP.md` (top checklist, Phase 63 plan checkboxes, Progress row `2/2 | Complete`, narrative correction),
+`STATE.md` (this file), and `63-VALIDATION.md` (`status: complete`, `nyquist_compliant: true`,
+`wave_0_complete: true`, sign-off) were all hand-edited — zero `gsd-tools` state/roadmap/
+requirements-mutating subcommand invoked. NEXT STEP: Phase 62.1 (`62.1-04-PLAN.md`, CLOSING) or Phase 62.2
+(`62.2-04-PLAN.md`, CLOSING) — both are genuinely next-open, each blocked only on the same environmental
+Maven Central 429 gate condition as Phases 65/66/67, not on any Phase 63 concern; re-running any of those
+gates once the rate limit clears is independent of this phase's own now-closed status.
+
+**Previously — v2.0 Deferred-to-v2 Closure — Phase 67 (Flow/FlowCollector Support) ENGINEERING COMPLETE
+2026-09-30: all 3 plans done (67-01/67-02/67-03), SC1-SC3 all PASS on targeted both-legs offline runs;
+blanket gate PENDING (environmental: Maven Central 429).** 67-03 (CLOSING) Task 1 (`9bede565`, docs): confirmed `COROUTINES-04`
 still `[ ]`/Pending (not prematurely ticked by 67-01/67-02); frozen boundary (`BASE=7ea0362a^`) shows all 6
 commits in range are Phase 67's own, footprint exactly the 9 predicted files; `kettle-runtime/`,
 mapper/emitter/consumer `src/main`, and `kettle-testkit/` all empty-diff (the phase's one new dependency

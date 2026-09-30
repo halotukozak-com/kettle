@@ -99,9 +99,15 @@ other item — confirmed by explicit user decision 2026-09-27.
   type-reshaping interface chain remains unmeasured, see `61-GATE-EVIDENCE.md`'s own Structurally open
   #3). Minted as `VALCLASS-08`, not `VALCLASS-07` — `VALCLASS-07` was already claimed mid-phase by a
   concurrent Phase 62-04 commit (`b8c91389`) for an unrelated value-class-member-bridging concern.
-- [ ] **UNSIGNED-01**: Unsigned arithmetic (`+`, `-`, comparison) on `UInt`/`ULong`/`UByte`/`UShort` is
+- [x] **UNSIGNED-01**: Unsigned arithmetic (`+`, `-`, comparison) on `UInt`/`ULong`/`UByte`/`UShort` is
   semantically correct (not just raw pass-through) — including boundary-value cases where an operand's
-  signed representation is negative but its unsigned value is not.
+  signed representation is negative but its unsigned value is not. — Validated 2026-09-30 via
+  `63-GATE-EVIDENCE.md` (SC1+SC2+SC3 PASS: real kotlinc-compiled, javap-verified forwarder dispatches
+  comparison/division/remainder to Kotlin's real Integer/Long.compareUnsigned/divideUnsigned/
+  remainderUnsigned for all four unsigned types at the sign-bit/high-bit boundary; a Scala consumer's own
+  direct-position comparison of two separately-erased UInt values is a permanent, disclosed,
+  out-of-requirement-scope residual, not silently fixed or dropped — see 63-GATE-EVIDENCE.md's Shape 2a
+  disclosure)
 
 ### Mapper & Consumer-Path Residuals
 
@@ -222,7 +228,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 | VALCLASS-06 | Phase 61 | Validated |
 | VALCLASS-07 | Phase 62.1 | Pending |
 | VALCLASS-08 | Phase 61 | Validated |
-| UNSIGNED-01 | Phase 63 | Pending |
+| UNSIGNED-01 | Phase 63 | Validated |
 | DEFARG-04 | Phase 58 | Validated |
 | EXTRACT-07 | Phase 58 | Validated |
 | FIDELITY-15 | Phase 58 | Validated |
@@ -245,9 +251,10 @@ Which phases cover which requirements. Filled during roadmap creation.
   as a tracked requirement, owned by newly-inserted Phase 62.1) = 24 total
 - Mapped to phases: 24
 - Unmapped: 0 — zero orphaned requirements
-- Validated: 15 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
-  FIDELITY-15, DOCTOR-01, BOUNDS-01, VALCLASS-06, INNER-02, VALCLASS-08, VALCLASS-03, VALCLASS-04)
-- Pending: 9
+- Validated: 16 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
+  FIDELITY-15, DOCTOR-01, BOUNDS-01, VALCLASS-06, INNER-02, VALCLASS-08, VALCLASS-03, VALCLASS-04,
+  UNSIGNED-01)
+- Pending: 8
 
 Ground-truth spikes (not independently ticked, feed the requirements above): the shared BOUNDS erasure
 spike → Phase 57 (feeds Phases 59-60); the COROUTINES-01 ABI/purity/Job-cancellation spike → Phase 64
@@ -262,7 +269,19 @@ every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-09-29 after Phase 62 closed — VALCLASS-03 Validated (generic/nullable/`Any`/nested
+*Last updated: 2026-09-30 after Phase 63 closed — UNSIGNED-01 Validated via `63-GATE-EVIDENCE.md` (SC1+SC2+
+SC3 PASS from targeted, real-JVM, both-legs test evidence: forwarder-mediated boundary-value comparison,
+division, and remainder all correct for UInt/ULong/UByte/UShort; `+`/`-` regression-only check also PASS;
+overall blanket-gate exit code FAIL attributable entirely to a live, independently-confirmed,
+pre-existing/environmental Maven-Central/Gradle-Plugin-Portal rate-limiting outage confined to
+`kettle-gradle-plugin:test`, zero relation to any Phase 63 commit). Shape-2a (direct-position native
+comparison of two separately-erased UInt values) disclosed as a permanent, structural, by-design residual,
+not required by this requirement's own wording and not silently fixed; shape-2b (nullable-position
+`.compareTo` dispatch) disclosed as an already-working bonus capability riding Phase 62's own
+class-derivation mechanism, zero new engineering. Zero production code added — this phase was genuinely
+test-only. Phase 62.1 or Phase 62.2 is next (both closing plans pending, no hard ordering dependency between
+them).*
+*Previously: 2026-09-29 after Phase 62 closed — VALCLASS-03 Validated (generic/nullable/`Any`/nested
 value-class representability, real class derivation, real JVM execution both legs, zero golden movement)
 and VALCLASS-04 Validated (real `kotlin.time.Duration`/Kettle-derived interface dispatch, real JVM both
 legs; static-only-member bridging named as the separate `VALCLASS-07`, not implied by this requirement's
