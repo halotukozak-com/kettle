@@ -300,6 +300,18 @@ class MetadataClassExtractor(
                     },
                     properties = kmClass.properties.mapNotNull { property ->
                         members.extractProperty(property, classInternalName, owner = ownerFacts)
+                    }.map { decl ->
+                        // Only a plain (non-companion) object's own getter can be genuinely static-only --
+                        // a companion's own class file always carries an INSTANCE getter, so the ASM check
+                        // below returns false for it by construction.
+                        val getterName = decl.jvmGetterName
+                        if (kind == KDeclKind.OBJECT && getterName != null &&
+                            classFile.hasStaticOnlyGetter(getterName)
+                        ) {
+                            decl.copy(jvmGetterIsStatic = true)
+                        } else {
+                            decl
+                        }
                     },
                     isData = kmClass.isData,
                     primaryConstructorParams = ctorParams,
@@ -419,6 +431,18 @@ class MetadataClassExtractor(
             (method.name == declaredName || method.name.startsWith("$declaredName-")) &&
                 (method.access and Opcodes.ACC_STATIC) == 0
         }
+
+    /**
+     * True when this already-parsed `.class` (no second read) declares a real, no-arg, `static` method
+     * named exactly [getterName] and NO no-arg, non-static method with that same name -- a `@JvmStatic`
+     * property getter on a plain `object`, compiled to a bare static getter with no instance twin.
+     */
+    private fun KotlinClassFile.hasStaticOnlyGetter(getterName: String): Boolean {
+        val noArgCandidates = node.methods.orEmpty().filter { it.name == getterName && it.desc.startsWith("()") }
+        val hasStatic = noArgCandidates.any { (it.access and Opcodes.ACC_STATIC) != 0 }
+        val hasInstance = noArgCandidates.any { (it.access and Opcodes.ACC_STATIC) == 0 }
+        return hasStatic && !hasInstance
+    }
 }
 
 /**
