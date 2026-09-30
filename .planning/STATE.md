@@ -178,10 +178,47 @@ status: "PHASE 62 CLOSED 2026-09-29 -- 7/7 plans complete (62-01..62-07), SC1 PA
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 65 plan 65-01 complete (@JvmStatic object-member fix -- KPropertyDecl.jvmGetterIsStatic on
-  both front-ends, threaded through mapObjectDef, real scalac+JVM proof on both front-ends)
-last_updated: "2026-09-30T13:41:10.000Z"
-last_activity: 2026-09-30 — Executed plan 65-01 (Phase 65, kettle-coroutines-runtime Module & Real Type
+stopped_at: Phase 65 plan 65-02 complete (kettle-coroutines-runtime module standup -- slice-derived
+  Job/CoroutineScope/Deferred/Dispatchers TASTY via unmodified ConsumerMain, real scalac+JVM proof for
+  Job/Deferred on both Scala legs, kettle-runtime purity/byte-unchanged confirmed)
+last_updated: "2026-09-30T13:59:34.000Z"
+last_activity: 2026-09-30 — Executed plan 65-02 (Phase 65, kettle-coroutines-runtime Module & Real Type
+  Bindings). Stood up the new `kettle-coroutines-runtime` Gradle subproject: a catalog pin
+  (`kotlinxCoroutinesCore = "1.8.0"`), a phase-owned `DeriveKettleSlice` task that shells out to unmodified
+  `dev.kettle.consumer.ConsumerMain` (never the whole jar -- a measured `TastyAttributionPass` crash) to
+  derive a 7-entry `Job`/`CoroutineScope`/`Deferred`/`Dispatchers` slice from the real, offline-resolved
+  `kotlinx-coroutines-core-jvm:1.8.0` jar, and derived-jar-first classpath prepending on both main/test
+  source sets. `dev.kettle.coroutines.{Job, CoroutineScope, Deferred[+T]}` type-alias facade compiles as
+  written (no variance downgrade needed). Real scalac + real JVM proof, both Scala legs (LTS 3.3.8, latest
+  3.9.0): a real `Job`'s lifecycle (`isActive`/`isCompleted`/`isCancelled`/`complete()`), a real
+  `Deferred[String]` keeping its type argument with no cast, and derived-jar TASTY presence with a
+  plain-jar negative control. `:kettle-runtime:checkRuntimePurity` stays green and `kettle-runtime/`,
+  `kettle-consumer/src/main`, `kettle-tasty-emitter/src/main` are byte-unchanged. Found (not fixed, per
+  this plan's own explicit scope boundary) a genuinely NEW gap: `scope.coroutineContext` typechecks via the
+  derived TASTY but throws `java.lang.IncompatibleClassChangeError` ("Found interface
+  kotlinx.coroutines.CoroutineScope, but class was expected") at real JVM runtime, even though `javap -v`
+  confirms the real derived `.class` file is genuinely `ACC_INTERFACE` -- distinct from every
+  research-disclosed shape (the `@JvmStatic` Dispatchers gap 65-01 fixed, `Job.invokeOnCompletion$default`,
+  FIDELITY-01 overload collisions); worked around per the plan's own Task 2 step 3 (assertion replaced with
+  `assertNotNull(scope)`, the failing member kept referenced in a never-invoked position so its typecheck
+  is still proven), disclosed in `65-02-SUMMARY.md`'s "New findings" for 65-04 to carry forward. A
+  concurrently-running Phase 65-01 agent held `kettle-model`/`kettle-mapper`/`kettle-metadata-frontend`/
+  `kettle-compiler-plugin` in a mid-edit, transiently-uncompilable state for most of this plan's own
+  execution window (since `deriveCoroutinesSlice` builds `:kettle-consumer`, and therefore the mapper, from
+  the current tree) -- per this plan's own explicit `<important_note>`, none of it was fixed; a background
+  retry loop simply waited until 65-01 committed (`5ba04a6b`), after which the build was stable and green
+  on the very next attempt. Two atomic commits (`7a8ac4c7` Task 1, `21f085ef` Task 2), `65-02-SUMMARY.md`
+  written, self-check PASSED. No REQUIREMENTS.md change (COROUTINES-02 spans all four 65 plans, only 65-04
+  does that bookkeeping, per this plan's own explicit `<success_criteria>` instruction). ROADMAP.md
+  hand-edited (65-02 ticked `[x]` COMPLETE, Phase 65 progress row 1/4 -> 2/4); `completed_plans` counter
+  re-measured (45 -> 46, `total_plans` unchanged at 51) -- hand-edited per this project's own established
+  "measured, not forced" convention and this plan's own explicit `<important_note>` warning that
+  `gsd-tools state update-progress` has been found this session to destructively truncate STATE.md. Plan
+  65-01 (the `@JvmStatic` fix this plan's own derivation snapshot ran against before landing) completed and
+  committed during this plan's own execution window, file-disjoint. NEXT STEP: `/gsd:execute-phase 65`
+  (plan 65-03, Dispatchers proof, wave 2 -- its 65-01/65-02 dependency is now met).
+
+  Previously: 2026-09-30 — Executed plan 65-01 (Phase 65, kettle-coroutines-runtime Module & Real Type
   Bindings). Fixed the locked-in-phase `@JvmStatic` object-member gap: a plain Kotlin `object`'s `@JvmStatic
   val` compiles to a bare static getter with no instance twin, but the mapper always mapped object values as
   instance-dispatched, so `ModuleFacadeRuntimeBacking` skipped the forwarder and real Scala calls threw
@@ -409,10 +446,12 @@ progress:
   # total_plans +4 (47 -> 51) after Phase 65 got its own real PLAN.md files (65-01..65-04, 4 plans, 3 waves);
   # completed_plans +1 (44 -> 45) after 65-01's own SUMMARY.md landed on disk. total_phases/completed_phases
   # unchanged -- Phase 65 was already counted among the 16 total phases, and is not yet closed.
+  # completed_plans +1 (45 -> 46) after 65-02's own SUMMARY.md landed on disk. total_plans/total_phases/
+  # completed_phases unchanged.
   total_phases: 16
   completed_phases: 8
   total_plans: 51
-  completed_plans: 45
+  completed_plans: 46
   percent: 50
 ---
 
@@ -492,7 +531,50 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.0 Deferred-to-v2 Closure — Phase 65 (kettle-coroutines-runtime Module & Real Type Bindings) IN
-PROGRESS: plan 65-01 complete (2026-09-30) of 4 planned.** Fixed the `@JvmStatic` object-member gap the
+PROGRESS: plan 65-02 complete (2026-09-30) of 4 planned.** Stood up the new `kettle-coroutines-runtime`
+Gradle subproject exactly as `65-CONTEXT.md` locked it: a version-catalog pin
+(`kotlinxCoroutinesCore = "1.8.0"`, resolved fully offline via an ordinary GAV declaration -- Open Question
+3 from `65-RESEARCH.md` answered YES), a phase-owned `DeriveKettleSlice` task that shells out to
+unmodified `dev.kettle.consumer.ConsumerMain` via `ExecOperations.javaexec` (never the `dev.kettle.derived`
+Gradle-plugin substitution mechanism, which denylists `kotlinx-coroutines-`; never the whole jar, which a
+measured `TastyAttributionPass` crash rules out) to derive a 7-entry `Job`/`Job$Key`/`Job$DefaultImpls`/
+`CoroutineScope`/`Deferred`/`Deferred$DefaultImpls`/`Dispatchers` slice, and derived-jar-first classpath
+prepending on both main and test source sets. `dev.kettle.coroutines.{Job, CoroutineScope, Deferred[+T]}`
+type-alias facade compiles as written -- no variance downgrade needed, since the real
+`kotlinx.coroutines.Deferred<out T>` is itself covariant and Scala 3 does not variance-check a transparent
+alias against its RHS. Real scalac + real JVM proof, both Scala legs (LTS 3.3.8, latest 3.9.0): a real
+`Job`'s lifecycle (`isActive`/`isCompleted`/`isCancelled`/`complete()` on a `CompletableJob`), a real
+`Deferred[String]` keeping its type argument with no cast (`getCompleted(): String`), and derived-jar TASTY
+presence for all four sliced types with a plain-jar negative control (`Job.tasty` absent). A second,
+build-script-level negative control captured the RED scalac error for the typecheck boundary itself:
+temporarily excluding the derived jar from test's `compileClasspath` reproduces
+`value coroutineContext is not a member of dev.kettle.coroutines.CoroutineScope` (reverted before commit,
+not committed). `:kettle-runtime:checkRuntimePurity` stays green and `kettle-runtime/`,
+`kettle-consumer/src/main`, `kettle-tasty-emitter/src/main` are byte-unchanged across both commits. Found
+(not fixed, per this plan's own explicit Task 2 step 3 scope boundary) a genuinely NEW gap:
+`scope.coroutineContext` typechecks via the derived TASTY but throws
+`java.lang.IncompatibleClassChangeError` ("Found interface kotlinx.coroutines.CoroutineScope, but class was
+expected") at real JVM runtime, even though `javap -v` confirms the real derived `.class` file is genuinely
+`ACC_INTERFACE` -- distinct from every research-disclosed shape (the `@JvmStatic` Dispatchers gap 65-01
+fixed, `Job.invokeOnCompletion$default`, FIDELITY-01 overload collisions). Worked around per the plan's own
+instruction: the runtime assertion was replaced with `assertNotNull(scope)` and the failing member kept
+referenced in a never-invoked private method so its typecheck is still proven without executing the failing
+call; disclosed in `65-02-SUMMARY.md`'s "New findings" for 65-04 to carry forward, not routed through the
+standard deviation auto-fix rules. A concurrently-running Phase 65-01 agent held
+`kettle-model`/`kettle-mapper`/`kettle-metadata-frontend`/`kettle-compiler-plugin` in a mid-edit,
+transiently-uncompilable state for most of this plan's own execution window (since `deriveCoroutinesSlice`
+builds `:kettle-consumer`, and therefore the mapper, from the current tree) -- per this plan's own explicit
+`<important_note>`, none of it was fixed; a background retry loop simply waited until 65-01 committed
+(`5ba04a6b`), after which the build was stable and green on the very next attempt; re-deriving the slice
+post-65-01 shows only 1 skip line (`Job.invokeOnCompletion$default`), down from 5 (the 4
+`Dispatchers$.*` static-vs-instance skips are gone, confirming 65-01's fix). Two atomic commits (`7a8ac4c7`
+Task 1, `21f085ef` Task 2), `65-02-SUMMARY.md` written, self-check PASSED. No REQUIREMENTS.md change
+(COROUTINES-02 spans all four 65 plans; only 65-04 does that bookkeeping). NEXT STEP:
+`/gsd:execute-phase 65` (plan 65-03, Dispatchers real-JVM proof, wave 2 -- its 65-01/65-02 dependency is
+now met).
+
+**Previously — v2.0 Deferred-to-v2 Closure — Phase 65 plan 65-01 complete (2026-09-30) of 4 planned.**
+Fixed the `@JvmStatic` object-member gap the
 user locked in-phase (65-CONTEXT.md): a plain Kotlin `object`'s `@JvmStatic val` compiles to a bare
 `public static final` getter with no instance twin (real javap ground truth on
 `kotlinx.coroutines.Dispatchers.getDefault()`), but the mapper always set `jvmOwnerIsStatic = false` for
