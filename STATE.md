@@ -178,9 +178,32 @@ status: "PHASE 62 CLOSED 2026-09-29 -- 7/7 plans complete (62-01..62-07), SC1 PA
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 62 CLOSED 2026-09-29 (plan 62-07, CLOSING -- 62-GATE-EVIDENCE.md SC1 PASS, SC2 PASS, SC3 DEFERRED to Phase 62.2, SC4 PASS)
-last_updated: "2026-09-29T17:45:00.000Z"
-last_activity: 2026-09-29 — Executed plan 62-07 (CLOSING), Phase 62 closed. Ran the both-legs blanket gate
+stopped_at: Phase 62.1 plan 62.1-01 complete (mapper-side value-class member bridge marking, both shapes)
+last_updated: "2026-09-30T09:12:05.000Z"
+last_activity: 2026-09-30 — Executed plan 62.1-01 (Phase 62.1, Value-Class Operator/Member Bridging).
+  Added `Scala3DefDef.valueClassMemberBridge`, widened `KFunctionDecl.map` with `ownerIsValueClass`
+  (wired only from `mapClassDef`'s root-class call site), and replaced the unconditional shape-1
+  static-only refuse with a gated `valueClassMemberBridgeGap` check shared by a new shape-2 (name-mangled
+  dispatchable, e.g. `compareTo`) gate placed right before `Scala3DefDef` construction so pre-existing
+  `valueClassMangledHost`+default/suspend refusals still fire first. `valueClassMemberBridge =
+  ownerIsValueClass && (!hasDispatchableTwin || realHostNameMangled)`, exactly `62.1-RESEARCH.md`'s own
+  widened-scope formula. Six residual shapes the future emitter bridge cannot soundly cover (extension
+  receiver, context parameter, suspend, default-valued parameter, vararg parameter, direct `kotlin.Result`
+  position) stay refused per-member with a shape-specific `VALCLASS-07` diagnostic, for both shapes. The
+  operator-alias guard gained `!valueClassMemberBridge` so no alias ever forwards to a bridge-only method
+  (sidecar ordering hazard). Rewrote the one pre-existing plus-refused mapper test and added 8 new tests
+  (both shapes' marking, both shapes' six residual refusals, both shapes' operator guard, both non-value-
+  class-function cases staying unmarked); `./gradlew :kettle-model:test :kettle-mapper:test` green, `git
+  diff --stat 27118da0 HEAD` touches exactly the plan's own 3 named files. Two atomic commits (`13a02cae`
+  Task 1, `0328081d` Task 2), `62.1-01-SUMMARY.md` written, self-check PASSED. No REQUIREMENTS.md change
+  (VALCLASS-07 stays `[ ]`/Pending -- it spans all four 62.1 plans, only 62.1-04 does that bookkeeping,
+  per this plan's own explicit `<output>` instruction). Re-measured STATE.md's own `total_plans`/
+  `completed_plans` counters while here (37/37 -> 47/42): the prior count predated 62.1's own plan
+  authoring and had drifted behind 62.2/63 plans a concurrent session already executed since Phase 62's
+  close -- a "measured, not forced" correction, not new work this plan authored.
+  NEXT STEP: `/gsd:execute-phase 62.1` (plan 62.1-02, the emitter-side runtime backing).
+
+  Previously: 2026-09-29 — Executed plan 62-07 (CLOSING), Phase 62 closed. Ran the both-legs blanket gate
   once (clean working tree, no `KETTLE_GATE_ALLOW_DIRTY` needed): both legs BUILD SUCCESSFUL, 134/134
   actionable tasks each, ZERO failures -- no classification needed, a cleaner result than every one of
   Phases 57-61's own closing gates. All 11 SC-critical classes this plan names stayed green with zero
@@ -258,14 +281,18 @@ last_activity: 2026-09-29 — Executed plan 62-07 (CLOSING), Phase 62 closed. Ra
   METALS-01/DELIVER-02/SCALACLI-02 [x]/Validated in REQUIREMENTS.md (5/22 total). All three planning-doc
   edits hand-made, no gsd-tools state/roadmap/requirements-mutating subcommand invoked.
 progress:
-  # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new not-yet-planned phases inserted
-  # (62.1, 62.2), total_phases +2. Phase 62.1 or Phase 63 is next (no hard ordering dependency). Also
-  # Phase 64 CLOSED 2026-09-29 out of numeric order (1/1 plan, 64-01) -- see STATE.md's own "Also closed
-  # in parallel" disclosure above.
+  # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
+  # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
+  # closed) -- Phase 64 CLOSED 2026-09-29 out of numeric order (1/1 plan, 64-01), see STATE.md's own
+  # "Also closed in parallel" disclosure above. total_plans/completed_plans re-measured 2026-09-30 by
+  # counting *-PLAN.md/*-SUMMARY.md on disk across every v2.0 phase directory (56-64.x): 47 total plans
+  # (2+4+7+5+4+7+7+4+4+2+1), 42 completed (2+4+7+5+4+7+7+1+3+1+1) -- prior count (37/37) predated 62.1's
+  # own plan authoring and undercounted 62.2/63 plans executed by concurrent sessions since Phase 62's own
+  # close. percent stays phase-based (completed_phases/total_phases), unaffected by this plan-count fix.
   total_phases: 16
   completed_phases: 8
-  total_plans: 37
-  completed_plans: 37
+  total_plans: 47
+  completed_plans: 42
   percent: 50
 ---
 
@@ -344,11 +371,21 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 62 CLOSED (7/7 plans, VALCLASS-03 Validated, VALCLASS-04 Validated,
-VALCLASS-05 re-scoped to newly-inserted Phase 62.2, new requirement VALCLASS-07 minted for newly-inserted
-Phase 62.1), Phase 62.1 (Value-Class Operator/Member Bridging) or Phase 63 (Unsigned Arithmetic
-Semantics) is next (2026-09-29) — no hard ordering dependency between them. NEXT STEP:
-`/gsd:plan-phase 62.1` or `/gsd:plan-phase 63`.**
+**v2.0 Deferred-to-v2 Closure — Phase 62.1 (Value-Class Operator/Member Bridging) IN PROGRESS: plan
+62.1-01 complete (2026-09-30) of 4 planned.** Mapper-side half of the widened VALCLASS-07 scope now ships:
+`Scala3DefDef.valueClassMemberBridge` marks both shape 1 (static-only, e.g. `Duration.plus`) and shape 2
+(name-mangled dispatchable, e.g. `Duration.compareTo`) value-class members with `valueClassMemberBridge =
+ownerIsValueClass && (!hasDispatchableTwin || realHostNameMangled)`; six residual shapes the future
+emitter bridge cannot soundly cover stay refused per-member with a shape-specific `VALCLASS-07` diagnostic
+(both shapes); the operator-alias guard now excludes a marked bridge member of either shape. See
+`62.1-01-SUMMARY.md`. VALCLASS-07 stays `[ ]`/Pending (spans all four 62.1 plans; only 62.1-04 does that
+bookkeeping). NEXT STEP: `/gsd:execute-phase 62.1` (plan 62.1-02, emitter-side runtime backing).
+
+**Previously — v2.0 Deferred-to-v2 Closure, Phase 62 CLOSED 2026-09-29:** Phase 62 CLOSED (7/7 plans,
+VALCLASS-03 Validated, VALCLASS-04 Validated, VALCLASS-05 re-scoped to newly-inserted Phase 62.2, new
+requirement VALCLASS-07 minted for newly-inserted Phase 62.1), Phase 62.1 (Value-Class Operator/Member
+Bridging) or Phase 63 (Unsigned Arithmetic Semantics) was next (2026-09-29) — no hard ordering dependency
+between them. NEXT STEP was `/gsd:plan-phase 62.1` or `/gsd:plan-phase 63`.
 
 **Previously — v2.0 Deferred-to-v2 Closure, Phase 61 CLOSED 2026-09-29:** Phase 61 CLOSED (7/7 plans,
 INNER-02 Validated, VALCLASS-06 Validated, A10 FIXED as new requirement VALCLASS-08), Phase 62
