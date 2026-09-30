@@ -1711,7 +1711,15 @@ class KotlinToScala3Mapper {
                 // @JvmName divergence is independent of the operator modifier. Still excludes an ABSTRACT
                 // member for the same reason as the operator alias above: this alternate-named alias is
                 // unverified against an abstract member's real ABI, and out of DEFARG-04's own narrow scope.
-                if (!isAbstract) {
+                // Also excludes a marked value-class member bridge (either shape): unlike a genuine, author-
+                // chosen `@JvmName` divergence, `jvmMethodName` here is kotlinc's OWN internal ABI-mangling
+                // hash suffix -- a nonsensical, redundant extra Scala member to expose -- and a `.copy()`
+                // alias inherits `valueClassMemberBridge = true` too, which would mark a SECOND bridge
+                // candidate whose own name IS the real mangled name; `ValueClassMemberBridgeRuntimeBacking`'s
+                // resolve() always looks for a FURTHER `<hostName>-<hash>` suffix beyond `hostName`, so that
+                // second candidate can never resolve (measured: 62.1-03's own real kotlin.time.Duration
+                // proof -- every arithmetic member's alias entry produced a spurious skip).
+                if (!isAbstract && !valueClassMemberBridge) {
                     jvmMethodName?.let { realJvmName ->
                         forwarders += primary.copy(name = realJvmName)
                     }
