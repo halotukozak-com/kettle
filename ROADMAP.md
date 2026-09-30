@@ -483,7 +483,12 @@ needs Phase 62's own real class-derivation capability to exist first)
    merely typechecked.
 2. The new bridge-method mechanism composes cleanly with the existing companion-construction path
    (Phase 62's own `RuntimeBackingKind.VALUE_CLASS`) when both patch the same real root class.
-3. Zero golden-byte movement on every existing value-class fixture Phase 62 shipped. **Plans**: TBD
+3. Zero golden-byte movement on every existing value-class fixture Phase 62 shipped. **Plans**: 4 plans
+
+- [ ] 62.1-01-PLAN.md — Mapper: relax the VALUE_CLASS_MEMBER_BRIDGE refuse to a valueClassMemberBridge marker, narrow residual refusals, operator-alias guard
+- [ ] 62.1-02-PLAN.md — Emitter: new root-direct VALUE_CLASS_MEMBER_BRIDGE runtime backing (GETFIELD underlying + INVOKESTATIC scanned static twin), sidecar tokens, pass branch
+- [ ] 62.1-03-PLAN.md — Real-JVM proof: stdlib Duration arithmetic via a derived slice (SC1), companion apply + member bridges on one value class (SC2)
+- [ ] 62.1-04-PLAN.md — CLOSING: both-legs blanket gate, 62.1-GATE-EVIDENCE.md, hand-edited bookkeeping
 
 #### Phase 62.2: kotlin.Result Suspend Continuation
 
@@ -727,7 +732,7 @@ Continuation), Phase 65, 66, 67, 68, 69 remain not-yet-planned.
 | 60. F-Bounded Class-Level Type Parameter Pickler Fix               | v2.0      | 4/4            | Complete    | 2026-09-29 |
 | 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 7/7            | Complete    | 2026-09-29 |
 | 62. Value-Class Deep-Cut                                           | v2.0      | 7/7            | Complete    | 2026-09-29 |
-| 62.1. Value-Class Operator/Member Bridging                         | v2.0      | 0/TBD          | Not started | -          |
+| 62.1. Value-Class Operator/Member Bridging                         | v2.0      | 0/4            | Planned     | -          |
 | 62.2. kotlin.Result Suspend Continuation                           | v2.0      | 0/TBD          | Not started | -          |
 | 63. Unsigned Arithmetic Semantics                                  | v2.0      | 0/2            | Planned     | -          |
 | 64. Coroutines Ground-Truth Spike                                  | v2.0      | 1/1            | Complete    | 2026-09-29 |
