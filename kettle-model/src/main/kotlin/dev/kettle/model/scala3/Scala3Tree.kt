@@ -376,6 +376,12 @@ data class Scala3DefDef(
      * bare-`Object`-shaped host method. Defaults to empty, a no-op for every existing construction site.
      */
     val directBridgeParamIndices: Set<Int> = emptySet(),
+    /**
+     * True for a `@JvmInline value class` member whose real compiled method does not exist under this
+     * name and descriptor: static-only, or a name-mangled instance form. The emitter patches a real
+     * instance method under this name that forwards to the real one.
+     */
+    val valueClassMemberBridge: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3DefDef needs a name" }
