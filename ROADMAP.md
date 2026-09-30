@@ -236,7 +236,7 @@ materially larger than every other item, per explicit user decision 2026-09-27.
 - [x] Phase 61: Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position (SC1-SC3 all PASS —
   INNER-02 Validated, VALCLASS-06 Validated, A10 FIXED as new requirement VALCLASS-08)
 - [x] Phase 62: Value-Class Deep-Cut (SC1 PASS, SC2 PASS, SC3 DEFERRED to Phase 62.2, SC4 PASS)
-- [ ] Phase 62.1: Value-Class Operator/Member Bridging
+- [x] Phase 62.1: Value-Class Operator/Member Bridging (SC1 PASS, SC2 PASS, SC3 PASS, SC4 PASS)
 - [ ] Phase 62.2: kotlin.Result Suspend Continuation
 - [x] Phase 63: Unsigned Arithmetic Semantics (SC1-SC3 PASS — UNSIGNED-01 Validated, shape-2a
   direct-position residual disclosed)
@@ -493,7 +493,7 @@ needs Phase 62's own real class-derivation capability to exist first)
 - [x] 62.1-01-PLAN.md — Mapper: relax the VALUE_CLASS_MEMBER_BRIDGE refuse to a valueClassMemberBridge marker gated `ownerIsValueClass && (!hasDispatchableTwin || realHostNameMangled)`, narrow residual refusals, operator-alias guard — COMPLETE 2026-09-30
 - [x] 62.1-02-PLAN.md — Emitter: new root-direct VALUE_CLASS_MEMBER_BRIDGE runtime backing (non-static mangled twin first -> INVOKEVIRTUAL; else GETFIELD underlying + INVOKESTATIC scanned static twin), sidecar tokens, pass branch — COMPLETE 2026-09-30
 - [x] 62.1-03-PLAN.md — Real-JVM proof: stdlib Duration arithmetic via a derived slice (SC1), raw-argument Duration.compareTo RED/GREEN (SC4), companion apply + member bridges on one value class (SC2), boxed-compareTo regression (SC3) — COMPLETE 2026-09-30
-- [ ] 62.1-04-PLAN.md — CLOSING: both-legs blanket gate, 62.1-GATE-EVIDENCE.md (SC1-SC4), hand-edited bookkeeping
+- [x] 62.1-04-PLAN.md — CLOSING: both-legs blanket gate, 62.1-GATE-EVIDENCE.md (SC1-SC4), hand-edited bookkeeping — COMPLETE 2026-09-30
 
 #### Phase 62.2: kotlin.Result Suspend Continuation
 
@@ -720,8 +720,15 @@ Phase 63 CLOSED 2026-09-30 — 2/2 plans, UNSIGNED-01 Validated via `63-GATE-EVI
 from targeted both-legs test evidence; overall gate exit FAIL attributable entirely to the same
 environmental Maven Central 429 condition affecting Phases 62.1/62.2/65/66/67; shape-2a direct-position
 residual disclosed as permanent/by-design, shape-2b nullable-position dispatch disclosed as an
-already-working bonus finding). Phase 62.1 (Value-Class Operator/Member Bridging) and Phase 62.2
-(kotlin.Result Suspend Continuation) remain open, each blocked on the same environmental gate condition;
+already-working bonus finding). Phase 62.1 CLOSED 2026-09-30 — 4/4 plans, VALCLASS-07 Validated via
+`62.1-GATE-EVIDENCE.md` (SC1-SC4 all PASS from targeted both-legs real-JVM test evidence: real stdlib
+Duration arithmetic via a new patched instance bridge, shape 1; the widened shape 2 — a real but
+name-mangled instance form, e.g. `Duration.compareTo` — proven via a RED/GREEN real-JVM pair; the new
+bridge composes cleanly with Phase 62's own companion-`apply` construction; zero golden-byte movement;
+overall gate exit FAIL attributable entirely to the identical environmental Maven Central 429 condition
+Phase 63's own gate independently classified minutes earlier). Phase 62.2 (kotlin.Result Suspend
+Continuation) remains open (62.2-01..03 engineering-complete, predating Phase 62.1's own start; only its
+own closing plan, 62.2-04, is still pending), blocked on the same environmental gate condition;
 Phase 65 ENGINEERING COMPLETE
 2026-09-30 (3/4 plans, blanket gate PENDING, environmental Maven Central 429); Phase 66 ENGINEERING COMPLETE
 2026-09-30 (2/3 plans, blanket gate PENDING, same environmental condition); Phase 67 ENGINEERING COMPLETE
@@ -797,7 +804,7 @@ not-yet-planned.
 | 60. F-Bounded Class-Level Type Parameter Pickler Fix               | v2.0      | 4/4            | Complete    | 2026-09-29 |
 | 61. Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position | v2.0      | 7/7            | Complete    | 2026-09-29 |
 | 62. Value-Class Deep-Cut                                           | v2.0      | 7/7            | Complete    | 2026-09-29 |
-| 62.1. Value-Class Operator/Member Bridging                         | v2.0      | 3/4            | In Progress | -          |
+| 62.1. Value-Class Operator/Member Bridging                         | v2.0      | 4/4            | Complete    | 2026-09-30 |
 | 62.2. kotlin.Result Suspend Continuation                           | v2.0      | 0/TBD          | Not started | -          |
 | 63. Unsigned Arithmetic Semantics                                  | v2.0      | 2/2            | Complete    | 2026-09-30 |
 | 64. Coroutines Ground-Truth Spike                                  | v2.0      | 1/1            | Complete    | 2026-09-29 |
