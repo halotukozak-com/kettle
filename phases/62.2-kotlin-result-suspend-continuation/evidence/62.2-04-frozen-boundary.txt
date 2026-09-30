@@ -2,7 +2,7 @@ Phase 62.2 (kotlin.Result Suspend Continuation) -- closing plan 62.2-04, Task 1
 Frozen-boundary proof
 Recorded: 2026-10-01
 
-BASE = a3120044aa931cbe51112949679855418f1d2530 ("docs(62.2): validation strategy for kotlin.Result
+BASE = a3820044aa931cbe51112949679855418f1d2530 ("docs(62.2): validation strategy for kotlin.Result
        suspend continuation") -- last commit strictly before the first 62.2-0[1-3] commit.
 HEAD = 4292f36fb48712a6ac7916c91b63160a3ec2feaa (current, "docs(62.1-04): complete closing plan summary")
 
@@ -10,12 +10,11 @@ HEAD = 4292f36fb48712a6ac7916c91b63160a3ec2feaa (current, "docs(62.1-04): comple
 1. git log --oneline BASE..HEAD
 ================================================================================
 
-91 commits total in this range (see full list below). Only 14 are Phase 62.2's own:
+92 commits total in this range (see full list below). 13 are Phase 62.2's own: 87d4a03a (create-plan),
 f190e943, 79beb8dd, 980aa4bb, 327a6869, b264d415, 19b43890, afa7ce87, df9a716c, 1dd47f46, 402d1ba6,
-f5df3988, 100ce3f9 (all plan-tagged or the disclosed follow-up rename), plus the two planning-only
-commits at the range's edges (87d4a03a create-plan, and this range's own BASE commit itself, excluded).
+f5df3988, 100ce3f9 (the disclosed follow-up rename).
 
-The remaining 77+ commits belong to FOUR other phases that landed in this same shared working tree
+The remaining 79 commits belong to FOUR other phases that landed in this same shared working tree
 during the same multi-phase session: Phase 62.1 (Value-Class Operator/Member Bridging, VALCLASS-07),
 Phase 63 (Unsigned Arithmetic Semantics, UNSIGNED-01), Phase 65 (kettle-coroutines-runtime Module,
 COROUTINES-02), Phase 66 (launch/async Reverse Bridge, COROUTINES-03), Phase 67 (Flow/FlowCollector
@@ -32,8 +31,8 @@ ff16fcde 67    04387c72 67    686e2c37 67    b96d1bb5 67    0827d84f 67    9bede
 64048e26 66    e76fee4b 66    08c63508 66    3c9b5c58 66    25876f4c 66    e0ab607c 66    ba4e954d 66
 81f18818 66
 40bccf91 65    98858913 65    bf5afa5d 65    234cce86 65    92bd5a9b 65    fad252ec 65    8db496ed 65
-21f085ef 65    5ba04a6b 65    daa2ac80 65    59d8daa2 65    7a8ac4c7 65    74e9b9d7 65    a6f87975 65
-a69fa5c4 65    096af409 65    55c905e6 65
+988115d3 65    21f085ef 65    5ba04a6b 65    daa2ac80 65    59d8daa2 65    7a8ac4c7 65    74e9b9d7 65
+a6f87975 65    a69fa5c4 65    096af409 65    55c905e6 65
 25312a6a 62.1  955fbe48 62.1  d5cedb89 62.1  0987604e 62.1  1f5d21d3 62.1  5add59c8 62.1  171a144a 62.1
 0328081d 62.1  13a02cae 62.1  27118da0 62.1  9f16cd34 62.1  17b7aaf3 62.1  2631f3a7 62.1  be4206d4 62.1
 a15f4681 62.1  fc137b6a 62.1  a2127d5c 62.1
@@ -43,6 +42,7 @@ b264d415 62.2-02
 0983d5d9 63  3617ea28 63  873fdad6 63
 327a6869 62.2-01  980aa4bb 62.2-01  79beb8dd 62.2-01
 0e861a97 63  f190e943 62.2 (fix, XML-tag typo)  18a1035c 63
+87d4a03a 62.2 (docs(62.2): create phase plan)
 
 ================================================================================
 2. git diff --stat BASE..HEAD -- ':!.planning' (non-planning file footprint, 50 files)
@@ -160,7 +160,7 @@ in this gate run (see evidence/62.2-04-blanket-gate.txt section 5).
 (empty output)
 
 Confirmed: zero golden-byte movement and zero test-resource-file movement anywhere in this entire
-91-commit, 5-phase-wide range.
+92-commit, 5-phase-wide range.
 
 ================================================================================
 4. kettle-runtime's own frozen-boundary core claim (SC4's own load-bearing check)
