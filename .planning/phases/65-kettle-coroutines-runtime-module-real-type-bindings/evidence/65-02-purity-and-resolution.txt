@@ -1,0 +1,39 @@
+=== ./gradlew --offline :kettle-runtime:checkRuntimePurity ===
+Reusing configuration cache.
+> Task :kettle-runtime:checkRuntimePurity
+
+BUILD SUCCESSFUL in 1s
+1 actionable task: 1 executed
+Configuration cache entry reused.
+
+=== ./gradlew --offline :kettle-runtime:dependencies --configuration compileClasspath | grep -c kotlinx-coroutines ===
+0
+
+=== ./gradlew --offline :kettle-runtime:dependencies --configuration runtimeClasspath | grep -c kotlinx-coroutines ===
+0
+
+=== ./gradlew --offline :kettle-runtime:dependencies --configuration testCompileClasspath | grep -c kotlinx-coroutines ===
+0
+
+=== ./gradlew --offline :kettle-runtime:dependencies --configuration testRuntimeClasspath | grep -c kotlinx-coroutines ===
+0
+
+=== ./gradlew --offline :kettle-coroutines-runtime:dependencies --configuration runtimeClasspath | grep kotlinx-coroutines-core-jvm ===
++--- org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0
+|    |    \--- org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0 (c)
+
+=== git diff --stat HEAD -- kettle-runtime/ ===
+
+=== .tasty listing ===
+      243  01-01-1970 01:00   kotlinx/coroutines/CoroutineScope.tasty
+      501  01-01-1970 01:00   kotlinx/coroutines/Deferred.tasty
+      378  01-01-1970 01:00   kotlinx/coroutines/Dispatchers.tasty
+     1104  01-01-1970 01:00   kotlinx/coroutines/Job.tasty
+
+=== full derivation report ===
+Kettle: derived /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-coroutines-runtime/build/kettle-derived/kotlinx-coroutines-core-jvm-slice-derived.jar — patched=4 created=0 backed=6 skipped=5
+Kettle: skipped kettle: kotlinx/coroutines/Dispatchers$.Default expected kotlinx/coroutines/Dispatchers.getDefault()Lkotlinx/coroutines/CoroutineDispatcher; to be an instance method, but it is static; skipped
+Kettle: skipped kettle: kotlinx/coroutines/Dispatchers$.IO expected kotlinx/coroutines/Dispatchers.getIO()Lkotlinx/coroutines/CoroutineDispatcher; to be an instance method, but it is static; skipped
+Kettle: skipped kettle: kotlinx/coroutines/Dispatchers$.Main expected kotlinx/coroutines/Dispatchers.getMain()Lkotlinx/coroutines/MainCoroutineDispatcher; to be an instance method, but it is static; skipped
+Kettle: skipped kettle: kotlinx/coroutines/Dispatchers$.Unconfined expected kotlinx/coroutines/Dispatchers.getUnconfined()Lkotlinx/coroutines/CoroutineDispatcher; to be an instance method, but it is static; skipped
+Kettle: skipped kettle: expected kotlinx/coroutines/Job.invokeOnCompletion$default(Lkotlinx/coroutines/Job;ZLkotlin/jvm/functions/Function1;ZILjava/lang/Object;)Lkotlinx/coroutines/DisposableHandle;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
