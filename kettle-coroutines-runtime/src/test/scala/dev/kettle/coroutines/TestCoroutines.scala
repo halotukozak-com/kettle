@@ -12,7 +12,7 @@ object TestCoroutines:
 
   // DelayKt is not a derived facade, so the continuation is passed explicitly.
   def delay[A](millis: Long)(using continuation: Continuation[A]): AnyRef =
-    DelayKt.delay(millis, continuation.asInstanceOf[kotlin.coroutines.Continuation[Any]])
+    DelayKt.delay(millis, continuation.asInstanceOf[Continuation[Any]])
 
   def awaitValue[T](deferred: Deferred[T]): T = Await.result(Future.fromSuspend[T](deferred.await()), 5.seconds)
 

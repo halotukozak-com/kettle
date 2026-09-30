@@ -3,6 +3,8 @@ package dev.kettle.mill
 import mill.*
 import dev.kettle.consumer.support.{DerivedJarCache, KotlinJarClassifier}
 
+import scala.util.Using
+
 /**
  * MILL-01's actual production substitution mechanism: given a resolved classpath (a `Seq[PathRef]`,
  * Mill's own classpath-entry shape), replace every plain-Kotlin-metadata-carrying jar with its
@@ -119,14 +121,13 @@ private[mill] object KettleClasspathOverride {
 
   /** True iff [jar] contains at least one `.tasty` entry -- the content-based already-derived guard. */
   private def carriesTasty(jar: os.Path): Boolean = {
-    val zf = new java.util.zip.ZipFile(jar.toIO)
-    try {
+    Using.resource(new java.util.zip.ZipFile(jar.toIO)) { zf =>
       val e = zf.entries()
       var found = false
       while !found && e.hasMoreElements do {
         if e.nextElement().getName.endsWith(".tasty") then found = true
       }
       found
-    } finally zf.close()
+    }
   }
 }

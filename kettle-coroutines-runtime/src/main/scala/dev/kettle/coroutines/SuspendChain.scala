@@ -7,14 +7,18 @@ import scala.util.{Failure, Success, Try}
 
 // Runs one suspending call, then `andThen` on its result. The call gets its own continuation: handing it the
 // enclosing one would complete the block with the call's result instead of the block's.
-def suspendThen[A, T](call: Continuation[A] ?=> Any)(andThen: A => Continuation[T] ?=> T | CoroutineSuspended)(
-    using outer: Continuation[T],
+def suspendThen[A, T](
+  call: Continuation[A] ?=> Any,
+)(
+  andThen: A => Continuation[T] ?=> T | CoroutineSuspended,
+)(using outer: Continuation[T],
 ): T | CoroutineSuspended =
-  val step = new kotlin.coroutines.Continuation[A]:
+  val step = new Continuation[A]:
     override def getContext: CoroutineContext = outer.getContext
     override def resumeWith(result: Any): Unit = result match
       case failure: kotlin.Result.Failure => outer.resumeWith(failure)
-      case value => Try(andThen(fromKotlin(value))(using outer)) match
+      case value =>
+        Try(andThen(fromKotlin(value))(using outer)) match
           case Success(CoroutineSuspended()) => ()
           case Success(next) => outer.resumeWith(next)
           case Failure(e) => outer.resumeWith(kotlin.ResultKt.createFailure(e))

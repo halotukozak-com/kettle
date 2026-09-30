@@ -25,7 +25,7 @@ class ReverseBridgeTest:
     val block = ReverseSuspendBlock[Unit] {
       delay(10) match
         case CoroutineSuspended() => CoroutineSuspended.instance
-        case _                    => ()
+        case _ => ()
     }
     assertSame(CoroutineSuspended.instance, block.invoke(null, continuation))
     Await.result(continuation.future, 5.seconds)
@@ -35,7 +35,7 @@ class ReverseBridgeTest:
     val job = freshScope().launch() {
       delay(10) match
         case CoroutineSuspended() => CoroutineSuspended.instance
-        case _                    => ()
+        case _ => ()
     }
     awaitCompletion(job)
     assertFalse(job.isCancelled)
@@ -43,9 +43,8 @@ class ReverseBridgeTest:
   @Test
   def `launch runs the code after a real suspension`(): Unit =
     val ran = AtomicBoolean(false)
-    val job = freshScope().launch() {
-      val outer = summon[Continuation[Unit]]
-      val afterDelay = new kotlin.coroutines.Continuation[Any]:
+    val job = freshScope().launch() { outer ?=>
+      val afterDelay = new Continuation[Any]:
         override def getContext: kotlin.coroutines.CoroutineContext = outer.getContext
         override def resumeWith(result: Any): Unit = result match
           case failure: kotlin.Result.Failure => outer.resumeWith(failure)
@@ -54,7 +53,7 @@ class ReverseBridgeTest:
             outer.resumeWith(())
       delay(10)(using afterDelay) match
         case CoroutineSuspended() => CoroutineSuspended.instance
-        case _                    => ran.set(true)
+        case _ => ran.set(true)
     }
     awaitCompletion(job)
     assertTrue(ran.get)
@@ -62,16 +61,15 @@ class ReverseBridgeTest:
 
   @Test
   def `async result is consumable through Deferred await`(): Unit =
-    val deferred = freshScope().async[java.lang.Integer]() {
-      val outer = summon[Continuation[java.lang.Integer]]
-      val thenAnswer = new kotlin.coroutines.Continuation[Any]:
+    val deferred = freshScope().async[java.lang.Integer]() { outer ?=>
+      val thenAnswer = new Continuation[Any]:
         override def getContext: kotlin.coroutines.CoroutineContext = outer.getContext
         override def resumeWith(result: Any): Unit = result match
           case failure: kotlin.Result.Failure => outer.resumeWith(failure)
-          case _                              => outer.resumeWith(java.lang.Integer.valueOf(42))
+          case _ => outer.resumeWith(java.lang.Integer.valueOf(42))
       delay(10)(using thenAnswer) match
         case CoroutineSuspended() => CoroutineSuspended.instance
-        case _                    => java.lang.Integer.valueOf(42)
+        case _ => java.lang.Integer.valueOf(42)
     }
     assertEquals(java.lang.Integer.valueOf(42), awaitValue(deferred))
 

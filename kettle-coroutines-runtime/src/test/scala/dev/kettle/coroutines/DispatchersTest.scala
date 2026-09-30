@@ -1,11 +1,11 @@
 package dev.kettle.coroutines
 
+import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
-import kotlinx.coroutines.Dispatchers
-
 import scala.io.Source
+import scala.util.Using
 
 class DispatchersTest:
 
@@ -26,9 +26,7 @@ class DispatchersTest:
 
   @Test
   def `derivation skipped no Dispatchers member`(): Unit =
-    val report = Source.fromFile(sys.props("kettle.coroutines.derivationReport"))
-    val lines =
-      try report.getLines().toList
-      finally report.close()
+    val lines = Using.resource(Source.fromFile(sys.props("kettle.coroutines.derivationReport"))): report =>
+      report.getLines().toList
     assertFalse(lines.exists(l => l.contains("Dispatchers$.") && l.contains("skipped")))
     assertTrue(lines.exists(_.startsWith("Kettle: derived")))
