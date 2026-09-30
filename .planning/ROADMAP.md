@@ -654,7 +654,8 @@ Plans:
   (`.getSuccess`/`.getOutput`); the oracle's extra classpath must come from the MAIN, not TEST, source set
   to avoid a scala3-library version collision (see `67-02-SUMMARY.md`)
 - [ ] 67-03-PLAN.md — CLOSING: frozen boundary, SC3 structural proof, both-legs blanket gate,
-  67-GATE-EVIDENCE.md, hand-edited bookkeeping
+  67-GATE-EVIDENCE.md, hand-edited bookkeeping — ENGINEERING COMPLETE 2026-09-30, SC1-SC3 PASS on
+  targeted both-legs offline runs (`67-GATE-EVIDENCE.md`) — gate PENDING (Maven Central 429)
 
 #### Phase 68: Structured Concurrency & Cancellation
 
@@ -715,10 +716,12 @@ order (1/1 plan, GO verdict recorded for the thin-facade-over-the-real-Job-tree 
 Phase 62.1 (Value-Class Operator/Member Bridging) or Phase 63 (Unsigned Arithmetic Semantics) is next — no
 hard ordering dependency between them, planner's own next-step choice; Phase 65 ENGINEERING COMPLETE
 2026-09-30 (3/4 plans, blanket gate PENDING, environmental Maven Central 429); Phase 66 ENGINEERING COMPLETE
-2026-09-30 (2/3 plans, blanket gate PENDING, same environmental condition); Phase 67 IN PROGRESS 2026-09-30
-(2/3 plans — 67-01 SC1 FlowCollector implementation + suspending-emit proof COMPLETE; 67-02 SC2 onEach +
-filterIsInstance reified negative control (both mechanisms) COMPLETE, SC3 confirmed structurally); Phase 62.2
-(kotlin.Result Suspend Continuation), 68, 69 remain not-yet-planned.
+2026-09-30 (2/3 plans, blanket gate PENDING, same environmental condition); Phase 67 ENGINEERING COMPLETE
+2026-09-30 (2/3 plans — 67-01 SC1 FlowCollector implementation + suspending-emit proof COMPLETE; 67-02 SC2
+onEach + filterIsInstance reified negative control (both mechanisms) COMPLETE; 67-03's own Task 1/Task 2
+done, SC1-SC3 PASS on targeted both-legs offline runs via `67-GATE-EVIDENCE.md`, blanket gate PENDING, same
+environmental Maven Central 429 condition); Phase 62.2 (kotlin.Result Suspend Continuation), 68, 69 remain
+not-yet-planned.
 
 | Phase                                                              | Milestone | Plans Complete | Status      | Completed  |
 |--------------------------------------------------------------------|-----------|----------------|-------------|------------|
