@@ -2,7 +2,31 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Deferred-to-v2 Closure (Phase 62 closed, VALCLASS-03/04 Validated, VALCLASS-05 deferred to Phase 62.2; Phase 62.1 next or Phase 63, planner's own next-step choice)
-status: "PHASE 66 ENGINEERING COMPLETE 2026-09-30 -- 66-01/66-02/66-03 Task 1/2 done, SC1-SC3 PASS on
+status: "PHASE 67 PLAN 01 COMPLETE 2026-09-30 -- Flow/FlowCollector Support, plan 1 of 3 (SC1: FlowCollector
+  implementation + suspending-emit proof). ScalaFlowCollector[T] (kettle-coroutines-runtime) directly
+  extends the real, undereived kotlinx.coroutines.flow.FlowCollector[T] -- no Function2/erased-invoke bridge
+  needed, confirming research's structural classification (FlowCollector.emit is an ordinary suspend
+  interface method, not a launch/async-shaped block parameter). A new Flow[T].collectFlow extension drives
+  the real, undereived Flow.collect(FlowCollector, Continuation) call with an explicit Continuation, exactly
+  like TestCoroutines.delay's own call into DelayKt.delay. Real JVM proof, both Scala legs (3.3.8, 3.9.0):
+  flowOf(1,2,3) collects in order, emptyFlow() completes with zero emissions, a suspending emit body
+  (reusing Phase 66's suspendThen, UNMODIFIED) collects every value in order (67-CONTEXT.md's own Open
+  Question 1 closed), and a failure inside a suspending emit body propagates as the exact same exception
+  through Future.fromSuspend. New, general finding (not anticipated by 67-RESEARCH.md or the plan): naming a
+  Scala extension identically to a REAL Kotlin interface member (unlike a Kotlin-stdlib top-level extension
+  function such as launch/async, which is safe) permanently hides that extension -- Scala 3 resolves a
+  dot-call against any real member of the requested name FIRST and never falls back to extension search for
+  that name, regardless of whether the real member's arity fits the call. Measured directly: even after the
+  collect-named extension existed, flow.collect(v => ...) still failed with \"Wrong number of parameters,
+  expected: 2\" (the real 2-arg member). Fixed by renaming the extension to collectFlow; carried forward as
+  a naming-safety check for 67-02's own Flow operator work. Zero deriveCoroutinesSlice/build.gradle.kts
+  changes (confirmed via diff, both legs green using the pre-existing derived slice). Two atomic commits
+  (7ea0362a RED, 8cdc6a20 GREEN), 67-01-SUMMARY.md written. Per this plan's own explicit instruction,
+  .planning/REQUIREMENTS.md left UNCHANGED (COROUTINES-04 stays [ ]/Pending -- only 67-03, the closing plan,
+  ticks it after the gate). NEXT STEP: /gsd:execute-phase 67 (plan 67-02, Flow operator support, Pattern 2
+  non-reified operator per 67-CONTEXT.md's own scoping note).
+
+  Previously: PHASE 66 ENGINEERING COMPLETE 2026-09-30 -- 66-01/66-02/66-03 Task 1/2 done, SC1-SC3 PASS on
   targeted both-legs offline runs (`66-GATE-EVIDENCE.md`); blanket gate PENDING (environmental: Maven
   Central 429, kotlin-stdlib:2.3.21, inside kettle-gradle-plugin:test's own nested Gradle-TestKit
   subprocess builds which do not inherit the outer --offline flag), the SAME external condition Phases
@@ -290,11 +314,42 @@ status: "PHASE 66 ENGINEERING COMPLETE 2026-09-30 -- 66-01/66-02/66-03 Task 1/2 
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 66 ENGINEERING COMPLETE (66-01/66-02/66-03 Task 1/2 done; SC1-SC3 PASS on targeted
-  both-legs offline runs; blanket gate PENDING environmental Maven Central 429; COROUTINES-03 stays
-  Pending until the gate re-run clears)
-last_updated: "2026-09-30T16:43:00.000Z"
-last_activity: 2026-09-30 — Executed plan 66-03 Task 1/2 (Phase 66, launch/async Reverse Bridge, CLOSING).
+stopped_at: Phase 67 plan 67-01 complete (SC1 FlowCollector implementation + suspending-emit proof, both
+  Scala legs); plan 67-02 (Flow operator support) next of 3 planned. Phase 66 still ENGINEERING COMPLETE,
+  blanket gate still PENDING (environmental Maven Central 429, unchanged this session); COROUTINES-03 stays
+  Pending until that gate re-run clears; COROUTINES-04 stays Pending until 67-03's own gate.
+last_updated: "2026-09-30T19:15:00.000Z"
+last_activity: 2026-09-30 — Executed plan 67-01 (Phase 67, Flow/FlowCollector Support, plan 1 of 3: SC1
+  FlowCollector implementation + suspending-emit proof). Task 1 (`7ea0362a`, RED): committed
+  `FlowCollectorTest.scala` (4 real-JVM cases transcribing `67-RESEARCH.md`'s own proven design:
+  `flowOf(1,2,3)` collects in order, `emptyFlow()` completes with zero emissions, a suspending `emit` body
+  reusing `suspendThen` unmodified, and failure propagation through a suspending `emit` body). RED confirmed
+  via `./gradlew --offline :kettle-coroutines-runtime:compileTestScala` failing with exactly 4 errors, all
+  \"Wrong number of parameters, expected: 2\" at the 4 `.collect(...)` call sites (the real, undereived
+  2-arg `Flow.collect(FlowCollector, Continuation)` member) — disclosed as a New Finding since this text
+  differs from the plan's own anticipated RED-error wording (\"value collect is not a member of ...\"), but
+  independently confirmed correct: zero unrelated errors (no `FlowKt`/`flowOf`/`emptyFlow`/`suspendThen`/
+  `delay` typos). Task 2 (`8cdc6a20`, GREEN): `ScalaFlowCollector[T]` (extends the real, undereived
+  `kotlinx.coroutines.flow.FlowCollector[T]` directly, `emit` composes with Phase 66's own `suspendThen`
+  unmodified) plus a new `Flow[T].collectFlow` extension (drives the real, undereived `Flow.collect` call
+  with an explicit `Continuation`) plus `Flow[+T]`/`FlowCollector[-T]` type aliases (`@uncheckedVariance`,
+  undereived raw classfile interop). New, general finding (not anticipated by research): the plan's own
+  chosen name `collect` for the consumption extension collides with the REAL Kotlin interface member of that
+  same name — Scala 3 never falls back to extension search once a real member of the requested name exists
+  on the receiver, regardless of arity fit, so an identically-named extension is permanently unreachable by
+  dot syntax (measured directly: `flow.collect(v => ...)` still failed with the real member's arity error
+  even after the extension existed). Fixed by renaming the extension to `collectFlow`; `67-02`'s own `Flow`
+  operator work must apply the same real-member-name check before choosing its own Scala-facing names. All
+  26 tests green both Scala legs (3.3.8, 3.9.0), zero failures/skips: 4 new `FlowCollectorTest` + 8
+  `ReverseBridgeTest` + 6 `SuspendChainTest` + 4 `CoroutineTypesTest` + 4 `DispatchersTest`. Zero
+  `deriveCoroutinesSlice`/`build.gradle.kts` diff (confirmed both by direct `git diff --stat` and by both
+  legs' green runs against the pre-existing derived slice). Frozen boundary confirmed empty against
+  `kettle-runtime/`, `kettle-mapper/`, `kettle-tasty-emitter/`, `kettle-consumer/`, `.planning/REQUIREMENTS.md`
+  across both commits. `67-01-SUMMARY.md` written. Per this plan's own explicit instruction,
+  `.planning/REQUIREMENTS.md` left UNCHANGED (`COROUTINES-04` stays `[ ]`/Pending — only `67-03`, the closing
+  plan, ticks it after the gate). NEXT STEP: `/gsd:execute-phase 67` (plan 67-02, Flow operator support).
+
+  Previously: 2026-09-30 — Executed plan 66-03 Task 1/2 (Phase 66, launch/async Reverse Bridge, CLOSING).
   Task 1 (`34fa5436`): premature-tick check confirmed COROUTINES-03 still `[ ]`/Pending (not touched by
   66-01/66-02); frozen boundary (`BASE=08c63508^`) shows 6 commits in range, all Phase 66's own, footprint
   matching the predicted 7 files exactly; `kettle-runtime/`, mapper/emitter/consumer `src/main`, goldens all
@@ -822,7 +877,44 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 66 (launch/async Reverse Bridge) IN PROGRESS: plan 66-01
+**v2.0 Deferred-to-v2 Closure — Phase 67 (Flow/FlowCollector Support) IN PROGRESS: plan 67-01 complete
+(2026-09-30) of 3 planned.** Built SC1 (the core FlowCollector mechanism) and closed 67-CONTEXT.md's own
+Open Question 1 (a suspending `emit` body), test-first, transcribing `67-RESEARCH.md`'s own real-JVM-proved
+design. Task 1 (RED, `7ea0362a`): `FlowCollectorTest.scala` (4 real-JVM cases: `FlowKt.flowOf(1,2,3)`
+collected end-to-end in order, `FlowKt.emptyFlow()` completing with zero emissions, a suspending `emit` body
+reusing Phase 66's `suspendThen` unmodified, and failure propagation through a suspending `emit` body) —
+confirmed failing to compile with exactly 4 errors, all "Wrong number of parameters, expected: 2" at the 4
+`.collect(...)` call sites (the real, undereived 2-arg `Flow.collect(FlowCollector, Continuation)` member),
+not the plan's own anticipated "value collect is not a member of ..." wording — disclosed as a New Finding,
+independently confirmed correct (zero unrelated `FlowKt`/`flowOf`/`emptyFlow`/`suspendThen`/`delay` errors).
+Task 2 (GREEN, `8cdc6a20`): `ScalaFlowCollector[T]` (extends the real, undereived
+`kotlinx.coroutines.flow.FlowCollector[T]` directly — no `Function2`/erased-invoke bridge needed, confirming
+`FlowCollector.emit` is an ordinary suspend interface method, not a `launch`/`async`-shaped block parameter;
+`emit` composes with Phase 66's own `suspendThen`, unmodified) and a new `Flow[T].collectFlow` extension
+(drives the real, undereived `Flow.collect` call with an explicit `Continuation`, exactly like
+`TestCoroutines.delay`'s own call into `DelayKt.delay`), plus `Flow[+T]`/`FlowCollector[-T]` type aliases in
+`types.scala` (`@uncheckedVariance`, since both are undereived raw classfile interop with zero
+declaration-site variance readable from the plain bytecode, unlike `Deferred[+T]`'s own derived-TASTY case).
+One real, newly-measured finding fixed within-task (Rule 1, contradicting the plan's own stated assumption):
+naming the consumption extension `collect` — identically to the REAL Kotlin interface member of that same
+name — made it permanently unreachable by ordinary dot syntax, since Scala 3 resolves a dot-call against any
+real member of the requested name FIRST and never falls back to extension search for that name, regardless
+of whether the real member's arity fits the call (measured directly: `flow.collect(v => ...)` still failed
+with the real member's own arity error even after the extension existed). Fixed by renaming the extension to
+`collectFlow`, updating the already-committed test file's 4 call sites accordingly; disclosed as a general,
+reusable finding for `67-02`'s own `Flow` operator naming choices. All 26 tests green both Scala legs (LTS
+3.3.8, latest 3.9.0), zero failures/skips: 4 new `FlowCollectorTest` + 8 pre-existing `ReverseBridgeTest` + 6
+`SuspendChainTest` + 4 `CoroutineTypesTest` + 4 `DispatchersTest`. Zero `deriveCoroutinesSlice`/
+`build.gradle.kts` diff (confirmed via direct `git diff --stat` and both legs' green runs against the
+pre-existing derived slice). Frozen boundary confirmed empty (`git diff --stat HEAD~2` against
+`kettle-runtime/`, `kettle-mapper/`, `kettle-tasty-emitter/`, `kettle-consumer/`, `.planning/REQUIREMENTS.md`).
+`67-01-SUMMARY.md` written. Per this plan's own explicit instruction, `.planning/REQUIREMENTS.md` left
+UNCHANGED (`COROUTINES-04` stays `[ ]`/Pending — only 67-03, the closing plan, ticks it after the gate).
+`ROADMAP.md` hand-edited (67-01 ticked `[x]` COMPLETE, Phase 67 progress row updated). NEXT STEP:
+`/gsd:execute-phase 67` (plan 67-02, Flow operator support — a real non-`reified` Flow operator, Pattern 2
+per `67-CONTEXT.md`'s own scoping note, proven callable end-to-end on a real JVM).
+
+**Previously — v2.0 Deferred-to-v2 Closure — Phase 66 (launch/async Reverse Bridge) IN PROGRESS: plan 66-01
 complete (2026-09-30) of 3 planned.** Built the permanent reverse CPS bridge and `launch`/`async`
 wrappers, test-first, transcribing `66-RESEARCH.md`'s own real-JVM-proved design (Patterns 1-4). Task 1
 (RED, `08c63508`): `TestCoroutines.scala` (shared `freshScope`/`delay`/`awaitValue`/`awaitCompletion`
@@ -1918,6 +2010,16 @@ Progress: [██████████] 100% of v1.5 (39/39 known plans; v1.0
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
+- Plan 67-01 (2026-09-30): a Scala extension method must NEVER share a name with a REAL Kotlin interface
+  member (confirm via `javap` first) — Scala 3 resolves a dot-call against any real member of the requested
+  name FIRST and never falls back to extension search for that name on that receiver, regardless of whether
+  the real member's arity fits the call. `kotlinx.coroutines.flow.Flow<T>.collect` is a real abstract
+  interface member, so the plan's own originally-chosen extension name `collect` was permanently unreachable
+  by dot syntax once written; renamed to `collectFlow` and confirmed working both Scala legs. `launch`/
+  `async` (Phase 66) were safe under identical naming only because they are themselves Kotlin-stdlib
+  top-level extension functions with no real member of that name on `CoroutineScope`'s own interface — not
+  because of any arity-based disambiguation as Phase 66/67's own planning assumed. Binding for `67-02`'s own
+  `Flow` operator wrapper naming.
 - v1.5 scope confirmed 2026-09-12 (locked during v1.4 close-out, reconfirmed at `/gsd:new-milestone`
   time): fix the five real, still-open engine gaps navigated around in `examples/consumer-showcase`
   during v1.4, plus two closely-related already-diagnosed items (LENS-01, FBOUND-01), then rewrite
@@ -2559,7 +2661,17 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 
 ## Session Continuity
 
-Last session: 2026-09-28T11:10:29.969Z
+Last session: 2026-09-30T19:15:00.000Z
+  Executed plan 67-01 (Phase 67, Flow/FlowCollector Support, plan 1 of 3). Two atomic commits (`7ea0362a`
+  RED, `8cdc6a20` GREEN), both Scala legs green (26/26 tests, zero failures/skips), zero
+  `deriveCoroutinesSlice`/`build.gradle.kts` diff. One naming-collision finding fixed within-task: the
+  consumption extension renamed `collect` -> `collectFlow` (see Decisions above). `67-01-SUMMARY.md`
+  written; `STATE.md`/`ROADMAP.md` hand-edited per this project's own discipline, no `gsd-tools`
+  state/roadmap-mutating subcommand invoked for STATE.md itself (`roadmap update-plan-progress` used for
+  ROADMAP.md only, diff verified before trusting it). `.planning/REQUIREMENTS.md` left UNCHANGED
+  (`COROUTINES-04` stays `[ ]`/Pending — only 67-03 ticks it). NEXT STEP: `/gsd:execute-phase 67` (plan
+  67-02, Flow operator support).
+Previous session: 2026-09-28T11:10:29.969Z
   SCOPE CHANGE: a PRIOR execution attempt of this same plan was mid-flight through Task 1's own full
   blanket-gate sweep when the user directly interrupted it ("skipnijmy te testy. zrobimy full rerun na
   koniec milestone" — let's skip these tests, we'll do a full rerun at the end of the milestone), redirecting
