@@ -2,7 +2,35 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Deferred-to-v2 Closure (Phase 62 closed, VALCLASS-03/04 Validated, VALCLASS-05 deferred to Phase 62.2; Phase 62.1 next or Phase 63, planner's own next-step choice)
-status: "PHASE 62 CLOSED 2026-09-29 -- 7/7 plans complete (62-01..62-07), SC1 PASS, SC2 PASS, SC3
+status: "PHASE 65 ENGINEERING COMPLETE 2026-09-30 -- 65-01 through 65-03 plus 65-04's own Task 1/Task 2
+  all done (65-04 Task 3, this bookkeeping, is the last step). The new kettle-coroutines-runtime Gradle
+  subproject exists, depending on kettle-runtime plus a real kotlinx-coroutines-core-jvm:1.8.0 artifact,
+  with a phase-owned DeriveKettleSlice task shelling out to unmodified dev.kettle.consumer.ConsumerMain
+  (never the mapper/emitter, never the whole jar -- a measured TastyAttributionPass crash on
+  CompletionHandler.common$package rules that out) to derive a 7-entry Job/CoroutineScope/Deferred/
+  Dispatchers slice from the real jar. The @JvmStatic object-member gap (a plain object's @JvmStatic val
+  compiles to a bare static getter with no instance twin) is fixed on both front-ends
+  (KPropertyDecl.jvmGetterIsStatic), proven by real scalac+JVM execution and a direct INVOKESTATIC
+  bytecode assertion; Dispatchers.Default/.IO/.Main/.Unconfined now resolve and execute correctly, zero
+  Dispatchers$.* derivation skips remaining. kettle-runtime/build.gradle.kts (including
+  checkRuntimePurity) is confirmed byte-unchanged across the whole phase; zero kotlinx-coroutines
+  artifact on any of its four purity-guarded classpaths. SC1-SC3 (per 65-GATE-EVIDENCE.md) are all PASS
+  on this closing plan's own targeted both-legs offline runs (MAIN Gradle home) -- but the full both-legs
+  blanket gate itself is PENDING (environmental: Maven Central 429, two attempts, 51 failures all
+  confined to kettle-gradle-plugin:test's own nested sbt/Mill/scala-cli builds needing live network
+  resolution, zero Phase 65 file implicated), the SAME external condition independently blocking Phases
+  62.1/62.2/63's own closing gates today. Two genuinely open residuals disclosed, not fixed:
+  CoroutineScope.coroutineContext throws IncompatibleClassChangeError at real JVM execution despite
+  typechecking (65-02's own New finding, carried forward), and @JvmStatic fun (as opposed to @JvmStatic
+  val) on a plain object remains unmeasured (65-01's own locked scope boundary). COROUTINES-02 stays
+  Pending in REQUIREMENTS.md until the blanket gate itself runs clean.
+  NEXT STEP: re-run the blanket gate for Phase 65 once Maven Central's rate limit clears
+  (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`, then this plan's own Task 3 branch A); Phase
+  66 (launch/async Reverse Bridge) depends on Phase 65's own engineering (not its bookkeeping tick) and
+  can begin research/planning in parallel; Phase 62.1/62.2/63's own closing gates remain separately open,
+  not this phase's concern.
+
+  Previously: PHASE 62 CLOSED 2026-09-29 -- 7/7 plans complete (62-01..62-07), SC1 PASS, SC2 PASS, SC3
   DEFERRED to Phase 62.2, SC4 PASS. This closes the PHASE, not the milestone: v2.0 now has 16 phases
   (56-69 plus two newly-inserted 62.1/62.2); Phase 62.1 or Phase 63 is next (no hard ordering dependency
   between them). A genuine, ABI-aware value-class derivation capability now exists across both front-end
@@ -178,10 +206,61 @@ status: "PHASE 62 CLOSED 2026-09-29 -- 7/7 plans complete (62-01..62-07), SC1 PA
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 65 plan 65-03 complete (Dispatchers real-JVM proof -- INVOKESTATIC forwarder bytecode
-  evidence, zero Dispatchers$.* derivation skips, real scalac+JVM proof on both Scala legs)
-last_updated: "2026-09-30T14:07:40.000Z"
-last_activity: 2026-09-30 — Executed plan 65-03 (Phase 65, kettle-coroutines-runtime Module & Real Type
+stopped_at: Phase 65 plan 65-04 complete (CLOSING -- frozen boundary, targeted both-legs offline runs,
+  both-legs blanket gate attempted twice and recorded PENDING (environmental: Maven Central 429),
+  65-GATE-EVIDENCE.md written, hand-edited bookkeeping per branch B -- COROUTINES-02 stays Pending)
+last_updated: "2026-09-30T15:05:00.000Z"
+last_activity: 2026-09-30 — Executed plan 65-04 (Phase 65, kettle-coroutines-runtime Module & Real Type
+  Bindings, CLOSING). Task 1: computed `BASE` as the commit immediately before 65-02's first commit
+  (`74e9b9d7^`), confirmed COROUTINES-02 had NOT been prematurely ticked, and wrote
+  `evidence/65-04-frozen-boundary.txt`: `git diff --stat` proves `kettle-runtime/`,
+  `kettle-tasty-emitter/src/main`, `kettle-consumer/src/main`, and every golden/test-resource path
+  byte-unchanged across the WHOLE phase (SC1); the purity argument (Gradle configurations are
+  directional) is recorded; three targeted `./gradlew --offline` invocations (MAIN Gradle home) confirm
+  `CoroutineTypesTest`/`DispatchersTest`/`JvmStaticObjectMemberAcceptanceTest`/
+  `JvmStaticObjectMemberMappingTest` all green, zero failures/skips, BOTH legs (a genuine per-module
+  Scala-default divergence was found and fixed within-task -- `kettle-coroutines-runtime`'s own build
+  script defaults to LTS unlike the root build's own latest default, so a third explicit
+  `-PscalaTestVersion=3.9.0` invocation was needed for a true latest-leg result); zero
+  `kotlinx-coroutines` on any of `kettle-runtime`'s four purity-guarded classpaths (SC3). Also fixed a
+  code-style violation this task's own acceptance criteria caught: a "Phase 65 / COROUTINES-02:"
+  planning-doc citation in a `gradle/libs.versions.toml` comment (added by 65-02), removed while keeping
+  the substantive "why" content. Task 2: attempted the both-legs blanket gate twice (plain, then retried
+  once with `--offline` per this plan's own rule) -- both attempts fail identically on
+  `kettle-gradle-plugin:test`'s own 51 nested sbt/Mill/scala-cli-build test methods needing live Maven
+  Central resolution (HTTP 429 on `kotlin-stdlib:2.3.21`/`2.4.0`, `kotlin-gradle-plugin:2.4.0`,
+  `mill-dist:1.0.6`, `sbt:1.10.7` -- the SAME external condition independently blocking Phases
+  62.1-04/62.2-04/63-02's own closing gates today); ZERO of those 51 failures touch any Phase 65 file.
+  Per this plan's own explicit STOP-retrying rule, NOT retried a third time -- gate verdict recorded
+  `PENDING (environmental: Maven Central 429)`, never PASS, never silently FAIL. Wrote
+  `65-GATE-EVIDENCE.md`: SC1-SC3 all PASS (judged from Task 1's own targeted, pre-gate runs, clearly
+  labelled as such), the `@JvmStatic` object-member fix section, the gate's own full two-attempt
+  disclosure, frozen boundary, new findings, "what this phase did NOT do", and a Structurally open
+  section naming all six residuals (whole-jar `TastyAttributionPass` crash on
+  `CompletionHandler.common$package`, `CoroutineScope.coroutineContext`'s own `IncompatibleClassChangeError`,
+  `Job.invokeOnCompletion$default`/FIDELITY-01 collisions, unmeasured `@JvmStatic fun` on plain objects,
+  downstream classpath ordering, and the gate itself). Cleaned up two foreign, stale
+  `.gate-worktrees/*` entries left by a concurrent Phase 62.1/62.2/63 closing-plan's own prior gate
+  attempt; `git worktree list` restored to a clean main-worktree-only state. Task 3 (branch B -- gate
+  PENDING, SC1-SC3 PASS on targeted runs): `REQUIREMENTS.md` left UNCHANGED (COROUTINES-02 stays `[ ]`/
+  Pending); `ROADMAP.md` hand-edited (65-04's own plan line annotated "ENGINEERING COMPLETE 2026-09-30
+  ... gate PENDING", left unticked; Phase 65 progress row stays `3/4 | In Progress | -`, unchanged from
+  65-03's own prior edit); `65-VALIDATION.md` filled with all 8 real task IDs/commands, 7/8 green + 1/8
+  environmentally-pending, `wave_0_complete: true`, `status: gate-pending`; this file's own leading
+  `status:` paragraph replaced with "PHASE 65 ENGINEERING COMPLETE", prior "PHASE 62 CLOSED" paragraph
+  prefixed `Previously:`; a new Blockers/Concerns entry added naming the exact re-run command. Three
+  atomic commits (`234cce86` Task 1, `bf5afa5d` Task 2, plus this bookkeeping commit for Task 3), all
+  hand-edited, no `gsd-tools` state/roadmap/requirements-mutating subcommand invoked, per this plan's own
+  explicit `<important_note>`. `completed_plans` counter re-measured (47 -> 48 once `65-04-SUMMARY.md`
+  lands on disk below); `total_plans`/`total_phases`/`completed_phases` unchanged -- Phase 65 is NOT
+  closed (engineering complete, gate pending), so `completed_phases` stays at 8. NEXT STEP: re-run
+  `KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` once Maven Central's rate limit clears, then
+  this plan's own Task 3 branch A to actually close Phase 65 and tick COROUTINES-02; Phase 66
+  (`launch`/`async` Reverse Bridge) depends on Phase 65's own engineering (not its bookkeeping tick) and
+  research/planning can begin in parallel; Phases 62.1/62.2/63's own closing gates remain separately
+  open, not this phase's concern.
+
+  Previously: 2026-09-30 — Executed plan 65-03 (Phase 65, kettle-coroutines-runtime Module & Real Type
   Bindings). Proved SC2's `Dispatchers` half end-to-end now that both 65-01 (the `@JvmStatic` mapper fix)
   and 65-02 (the module standup) exist. Re-derived the `kotlinx-coroutines-core-jvm` slice
   (`--rerun-tasks`) and confirmed on the real jar: `skipped=1` (only the pre-existing, research-disclosed
@@ -479,10 +558,13 @@ progress:
   # completed_phases unchanged.
   # completed_plans +1 (46 -> 47) after 65-03's own SUMMARY.md landed on disk. total_plans/total_phases/
   # completed_phases unchanged.
+  # completed_plans +1 (47 -> 48) after 65-04's own SUMMARY.md landed on disk. total_plans/total_phases/
+  # completed_phases unchanged -- Phase 65 is ENGINEERING COMPLETE, gate PENDING (environmental), NOT
+  # closed; completed_phases stays 8 until the blanket gate runs clean and COROUTINES-02 is Validated.
   total_phases: 16
   completed_phases: 8
   total_plans: 51
-  completed_plans: 47
+  completed_plans: 48
   percent: 50
 ---
 
@@ -561,8 +643,32 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 65 (kettle-coroutines-runtime Module & Real Type Bindings) IN
-PROGRESS: plan 65-03 complete (2026-09-30) of 4 planned.** Proved SC2's `Dispatchers` half end-to-end,
+**v2.0 Deferred-to-v2 Closure — Phase 65 (kettle-coroutines-runtime Module & Real Type Bindings)
+ENGINEERING COMPLETE, GATE PENDING: plan 65-04 (CLOSING) complete (2026-09-30) of 4 planned.**
+`65-GATE-EVIDENCE.md` records SC1-SC3 all PASS, judged from this closing plan's own Task 1 targeted
+both-legs offline runs (MAIN Gradle home) — `kettle-runtime/` (including `checkRuntimePurity`) confirmed
+byte-unchanged across the whole phase (SC1), `CoroutineTypesTest`/`DispatchersTest`/
+`JvmStaticObjectMemberAcceptanceTest`/`JvmStaticObjectMemberMappingTest` all green zero failures/skips
+both legs (SC2), zero `kotlinx-coroutines` on any of `kettle-runtime`'s four purity-guarded classpaths
+(SC3). The full both-legs blanket gate itself was attempted twice (plain, then retried once with
+`--offline` per this plan's own rule) and both attempts fail identically on `kettle-gradle-plugin:test`'s
+own 51 nested sbt/Mill/scala-cli-build tests hitting Maven Central HTTP 429 — the SAME external condition
+independently blocking Phases 62.1-04/62.2-04/63-02's own closing gates today; ZERO of those 51 failures
+touch any Phase 65 file. Per this plan's own explicit STOP-retrying rule, NOT retried a third time — gate
+verdict recorded `PENDING (environmental: Maven Central 429)`, never PASS, never silently FAIL. Per this
+plan's own branch-B bookkeeping rule: `REQUIREMENTS.md` left UNCHANGED (`COROUTINES-02` stays `[ ]`/
+Pending); `ROADMAP.md`'s 65-04 plan line stays unticked, annotated "ENGINEERING COMPLETE ... gate
+PENDING"; Phase 65 is recorded as `ENGINEERING COMPLETE, gate pending (environmental)`, not `CLOSED`.
+Three atomic commits (`234cce86` Task 1, `bf5afa5d` Task 2, plus this bookkeeping commit), all
+hand-edited, no `gsd-tools` state/roadmap/requirements-mutating subcommand invoked. NEXT STEP: re-run
+`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` once Maven Central's rate limit clears, then this
+plan's own Task 3 branch A to actually close Phase 65 and tick `COROUTINES-02`; Phase 66 (`launch`/
+`async` Reverse Bridge) depends on Phase 65's own engineering (not its bookkeeping tick) and
+research/planning can begin in parallel; Phases 62.1/62.2/63's own closing gates remain separately open,
+not this phase's concern.
+
+**Previously — v2.0 Deferred-to-v2 Closure — Phase 65 (kettle-coroutines-runtime Module & Real Type
+Bindings) IN PROGRESS: plan 65-03 complete (2026-09-30) of 4 planned.** Proved SC2's `Dispatchers` half end-to-end,
 now that 65-01's `@JvmStatic` mapper fix and 65-02's module both exist. Re-derived the
 `kotlinx-coroutines-core-jvm` slice (`--rerun-tasks`) and confirmed zero `Dispatchers$.*` derivation
 skips on the real jar (`skipped=1`, only the pre-existing `Job.invokeOnCompletion$default`, down from
@@ -1957,6 +2063,27 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
   restore this test.
 
 ### Blockers/Concerns
+
+**OPEN (65-04, 2026-09-30; environmental, shared with 62.1-04/62.2-04/63-02):** Phase 65's own both-legs
+blanket gate is `PENDING`, not run clean — two attempts (`KETTLE_GATE_KEEP_WORKTREES=1
+KETTLE_GATE_ALLOW_DIRTY=1 ./scripts/blanket-gate.sh`, then the same with
+`KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --offline"`) both fail identically on
+`kettle-gradle-plugin:test`'s own 51 nested sbt/Mill/scala-cli-build test methods, which need LIVE Maven
+Central resolution for artifacts not already cached in the ephemeral gate worktrees' own per-leg
+`GRADLE_USER_HOME` (`kotlin-stdlib:2.3.21`/`2.4.0`, `kotlin-gradle-plugin:2.4.0`,
+`kotlin-gradle-plugins-bom:2.4.0`, `mill-dist:1.0.6`, `sbt:1.10.7` — all HTTP 429). `--offline` does not
+help: those 51 tests spawn their own separate sbt/Mill/scala-cli/Gradle-TestKit subprocesses that make
+their own network calls, never inheriting the outer `./gradlew check --offline` flag. ZERO of the 51
+failures touch any Phase 65 file — see `65-GATE-EVIDENCE.md`'s own `## Gate` section for the full
+two-attempt disclosure. SC1-SC3 are all separately PASS via this closing plan's own targeted both-legs
+offline runs (`evidence/65-04-frozen-boundary.txt`), so Phase 65's own engineering is complete; only the
+gate itself, and therefore `COROUTINES-02`'s own bookkeeping tick, remains blocked. **Re-run**:
+`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` once Maven Central's rate limit clears (or the
+missing artifacts become locally cached some other way); if it then runs clean (or every failure
+classifies as pre-existing/environmental/foreign, never a Phase 65 file), re-run this plan's own Task 3
+under branch A to tick `COROUTINES-02` and close the phase. This is the SAME external condition
+independently blocking Phases 62.1-04/62.2-04/63-02's own closing gates today — not specific to Phase 65,
+not something a future Phase 65 session can fix by itself.
 
 **OPEN (59-05, 2026-09-28; class-level half closed by Phase 60, 2026-09-29; upstream issue filed
 2026-09-29):** BOUNDS-02 method-level: kotlin-stdlib's own top-level functions (`sorted`/`maxOf`/`minOf`)
