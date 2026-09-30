@@ -1,0 +1,137 @@
+=== javap -c -p 'kotlinx.coroutines.Dispatchers$' (DERIVED, from kotlinx-coroutines-core-jvm-slice-derived.jar) ===
+public final class kotlinx.coroutines.Dispatchers$ {
+  public static final kotlinx.coroutines.Dispatchers$ MODULE$;
+
+  private kotlinx.coroutines.Dispatchers$();
+    Code:
+       0: aload_0
+       1: invokespecial #10                 // Method java/lang/Object."<init>":()V
+       4: return
+
+  public void shutdown();
+    Code:
+       0: getstatic     #17                 // Field kotlinx/coroutines/Dispatchers.INSTANCE:Lkotlinx/coroutines/Dispatchers;
+       3: invokevirtual #19                 // Method kotlinx/coroutines/Dispatchers.shutdown:()V
+       6: return
+
+  public kotlinx.coroutines.CoroutineDispatcher Default();
+    Code:
+       0: invokestatic  #24                 // Method kotlinx/coroutines/Dispatchers.getDefault:()Lkotlinx/coroutines/CoroutineDispatcher;
+       3: areturn
+
+  public kotlinx.coroutines.CoroutineDispatcher IO();
+    Code:
+       0: invokestatic  #28                 // Method kotlinx/coroutines/Dispatchers.getIO:()Lkotlinx/coroutines/CoroutineDispatcher;
+       3: areturn
+
+  public kotlinx.coroutines.MainCoroutineDispatcher Main();
+    Code:
+       0: invokestatic  #33                 // Method kotlinx/coroutines/Dispatchers.getMain:()Lkotlinx/coroutines/MainCoroutineDispatcher;
+       3: areturn
+
+  public kotlinx.coroutines.CoroutineDispatcher Unconfined();
+    Code:
+       0: invokestatic  #37                 // Method kotlinx/coroutines/Dispatchers.getUnconfined:()Lkotlinx/coroutines/CoroutineDispatcher;
+       3: areturn
+
+  public boolean equals(java.lang.Object);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: if_acmpne     7
+       5: iconst_1
+       6: ireturn
+       7: aload_1
+       8: instanceof    #13                 // class kotlinx/coroutines/Dispatchers
+      11: ireturn
+
+  static {};
+    Code:
+       0: new           #2                  // class kotlinx/coroutines/Dispatchers$
+       3: dup
+       4: invokespecial #41                 // Method "<init>":()V
+       7: putstatic     #43                 // Field MODULE$:Lkotlinx/coroutines/Dispatchers$;
+      10: return
+}
+
+Each of the four sliced members (Default/IO/Main/Unconfined) forwards via a bare `invokestatic ...
+kotlinx/coroutines/Dispatchers.get<Name>` to the real static getter, with no `getstatic ... INSTANCE`
+anywhere in those four method bodies (INSTANCE is only read by the untouched, unpatched `shutdown()`
+instance forwarder, which this evidence deliberately did not call from any test per the plan's own
+instruction).
+
+=== javap -p 'kotlinx.coroutines.Dispatchers' (ORIGINAL, plain kotlinx-coroutines-core-jvm-1.8.0.jar, unmodified) ===
+Compiled from "Dispatchers.kt"
+public final class kotlinx.coroutines.Dispatchers {
+  public static final kotlinx.coroutines.Dispatchers INSTANCE;
+  private static final kotlinx.coroutines.CoroutineDispatcher Default;
+  private static final kotlinx.coroutines.CoroutineDispatcher Unconfined;
+  private static final kotlinx.coroutines.CoroutineDispatcher IO;
+  private kotlinx.coroutines.Dispatchers();
+  public static final kotlinx.coroutines.CoroutineDispatcher getDefault();
+  public static void getDefault$annotations();
+  public static final kotlinx.coroutines.MainCoroutineDispatcher getMain();
+  public static void getMain$annotations();
+  public static final kotlinx.coroutines.CoroutineDispatcher getUnconfined();
+  public static void getUnconfined$annotations();
+  public static final kotlinx.coroutines.CoroutineDispatcher getIO();
+  public static void getIO$annotations();
+  public final void shutdown();
+  static {};
+}
+
+Confirms the real ABI shape research already measured: getDefault()/getIO()/getMain()/getUnconfined() are
+all `public static final`, @JvmStatic bare getters with no instance twin -- exactly the shape 65-01's mapper
+fix (KPropertyDecl.jvmGetterIsStatic) targets.
+
+=== Full current derivation report (post-65-01, re-derived --rerun-tasks 2026-09-30) ===
+Kettle: derived /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-coroutines-runtime/build/kettle-derived/kotlinx-coroutines-core-jvm-slice-derived.jar — patched=4 created=0 backed=6 skipped=1
+Kettle: skipped kettle: expected kotlinx/coroutines/Job.invokeOnCompletion$default(Lkotlinx/coroutines/Job;ZLkotlin/jvm/functions/Function1;ZILjava/lang/Object;)Lkotlinx/coroutines/DisposableHandle;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped
+
+Zero `Dispatchers$.*` skip lines (down from 4, pre-65-01). The remaining single skip
+(`Job.invokeOnCompletion$default`) is pre-existing and research-disclosed (65-RESEARCH.md, 65-02-SUMMARY.md)
+-- not a Dispatchers-shaped gap, out of this plan's own scope. No FIDELITY-01 overload-collision diagnostics
+are present in this derivation (none of the sliced 7 entries hit that shape).
+
+=== RED reference (research-measured, pre-65-01-fix; quoted verbatim from 65-RESEARCH.md, NOT re-lived) ===
+java.lang.NoSuchMethodError: 'kotlinx.coroutines.CoroutineDispatcher kotlinx.coroutines.Dispatchers$.Default()'
+
+The pre-fix derivation report (captured in 65-02-purity-and-resolution.txt, derived before 65-01 landed)
+also recorded the corresponding skip lines:
+Kettle: derived ... — patched=4 created=0 backed=6 skipped=5
+Kettle: skipped kettle: kotlinx/coroutines/Dispatchers$.Default expected kotlinx/coroutines/Dispatchers.getDefault()Lkotlinx/coroutines/CoroutineDispatcher; to be an instance method, but it is static; skipped
+Kettle: skipped kettle: kotlinx/coroutines/Dispatchers$.IO expected kotlinx/coroutines/Dispatchers.getIO()Lkotlinx/coroutines/CoroutineDispatcher; to be an instance method, but it is static; skipped
+Kettle: skipped kettle: kotlinx/coroutines/Dispatchers$.Main expected kotlinx/coroutines/Dispatchers.getMain()Lkotlinx/coroutines/MainCoroutineDispatcher; to be an instance method, but it is static; skipped
+Kettle: skipped kettle: kotlinx/coroutines/Dispatchers$.Unconfined expected kotlinx/coroutines/Dispatchers.getUnconfined()Lkotlinx/coroutines/CoroutineDispatcher; to be an instance method, but it is static; skipped
+Kettle: skipped kettle: expected kotlinx/coroutines/Job.invokeOnCompletion$default(...), but that host declares no such member ...; skipped
+
+=== Module-wide, both-legs run: ./gradlew --offline :kettle-coroutines-runtime:check :kettle-runtime:check ===
+
+--- LTS leg (3.3.8, default kettleScalaLtsVersion) ---
+BUILD SUCCESSFUL
+CoroutineTypesTest (dev.kettle.coroutines.CoroutineTypesTest): tests="4" skipped="0" failures="0" errors="0"
+  - a real CoroutineScope exposes its context through the derived trait: PASSED
+  - a real Job reports its lifecycle through the derived trait: PASSED
+  - a real Deferred keeps its type argument: PASSED
+  - derived jar carries TASTY for the four sliced types: PASSED
+DispatchersTest (dev.kettle.coroutines.DispatchersTest): tests="4" skipped="0" failures="0" errors="0"
+  - members are stable singletons: PASSED
+  - Default IO and Unconfined resolve to the real dispatchers: PASSED
+  - derivation skipped no Dispatchers member: PASSED
+  - Main resolves without dispatching: PASSED
+
+--- Latest leg (-PscalaTestVersion=3.9.0, --rerun-tasks) ---
+BUILD SUCCESSFUL in 22s
+CoroutineTypesTest (dev.kettle.coroutines.CoroutineTypesTest): tests="4" skipped="0" failures="0" errors="0"
+  - a real CoroutineScope exposes its context through the derived trait: PASSED
+  - a real Job reports its lifecycle through the derived trait: PASSED
+  - a real Deferred keeps its type argument: PASSED
+  - derived jar carries TASTY for the four sliced types: PASSED
+DispatchersTest (dev.kettle.coroutines.DispatchersTest): tests="4" skipped="0" failures="0" errors="0"
+  - members are stable singletons: PASSED
+  - Default IO and Unconfined resolve to the real dispatchers: PASSED
+  - derivation skipped no Dispatchers member: PASSED
+  - Main resolves without dispatching: PASSED
+
+:kettle-runtime:check stays green on both legs (checkRuntimePurity unaffected; no kettle-runtime/src/main
+file touched by this plan).
