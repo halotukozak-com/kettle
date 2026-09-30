@@ -178,11 +178,40 @@ status: "PHASE 62 CLOSED 2026-09-29 -- 7/7 plans complete (62-01..62-07), SC1 PA
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 65 plan 65-02 complete (kettle-coroutines-runtime module standup -- slice-derived
-  Job/CoroutineScope/Deferred/Dispatchers TASTY via unmodified ConsumerMain, real scalac+JVM proof for
-  Job/Deferred on both Scala legs, kettle-runtime purity/byte-unchanged confirmed)
-last_updated: "2026-09-30T13:59:34.000Z"
-last_activity: 2026-09-30 — Executed plan 65-02 (Phase 65, kettle-coroutines-runtime Module & Real Type
+stopped_at: Phase 65 plan 65-03 complete (Dispatchers real-JVM proof -- INVOKESTATIC forwarder bytecode
+  evidence, zero Dispatchers$.* derivation skips, real scalac+JVM proof on both Scala legs)
+last_updated: "2026-09-30T14:07:40.000Z"
+last_activity: 2026-09-30 — Executed plan 65-03 (Phase 65, kettle-coroutines-runtime Module & Real Type
+  Bindings). Proved SC2's `Dispatchers` half end-to-end now that both 65-01 (the `@JvmStatic` mapper fix)
+  and 65-02 (the module standup) exist. Re-derived the `kotlinx-coroutines-core-jvm` slice
+  (`--rerun-tasks`) and confirmed on the real jar: `skipped=1` (only the pre-existing, research-disclosed
+  `Job.invokeOnCompletion$default`), zero `Dispatchers$.*` skips remaining, down from `skipped=5` measured
+  before 65-01 landed -- no synthetic-fixture-vs-real-jar divergence, so the plan's own diagnose-and-fix
+  contingency was never triggered. New `DispatchersTest.scala`: 4 real-JVM tests -- `Default`/`IO`/
+  `Unconfined` resolve via `toString`, `Main` resolves without dispatching (bare-JVM
+  `MissingMainCoroutineDispatcher`), `Default`/`IO` are stable singletons, and a runtime assertion that the
+  derivation report carries zero `Dispatchers$.` + `skipped` lines -- green 4/4 on both Scala legs (LTS
+  3.3.8, latest 3.9.0). `javap -c -p` of the derived `Dispatchers$` module confirms all four members each
+  compile to a single `invokestatic ... kotlinx/coroutines/Dispatchers.get<Name>` + `areturn`, no
+  `getstatic ... INSTANCE` in any of the four bodies (that instruction only appears, correctly, in the
+  untouched `shutdown()` instance forwarder, never called by any test); `javap -p` of the original,
+  unmodified class confirms the real ABI ground truth (`getDefault`/`getIO`/`getMain`/`getUnconfined` all
+  `public static final`, no instance twin), matching 65-RESEARCH.md exactly. No build.gradle.kts change was
+  needed -- 65-02's `tasks.test` block already tracked the derivation report as an input. Module-wide
+  `:kettle-coroutines-runtime:check :kettle-runtime:check` green on both legs, `CoroutineTypesTest` (4/4)
+  and `DispatchersTest` (4/4) zero failures/skips each leg. Two atomic commits (`fad252ec` Task 1,
+  `92bd5a9b` Task 2), `65-03-SUMMARY.md` written, self-check PASSED. No REQUIREMENTS.md change
+  (COROUTINES-02 spans all four 65 plans, only 65-04 does that bookkeeping, per this plan's own explicit
+  `<success_criteria>` instruction). ROADMAP.md hand-edited (65-03 ticked `[x]` COMPLETE, Phase 65 progress
+  row 2/4 -> 3/4); `completed_plans` counter re-measured (46 -> 47, `total_plans` unchanged at 51) --
+  hand-edited per this project's own established "measured, not forced" convention and this plan's own
+  explicit `<important_note>` warning that `gsd-tools state update-progress` has been found this session to
+  destructively truncate STATE.md. The `CoroutineScope.coroutineContext` `IncompatibleClassChangeError`
+  finding 65-02 disclosed remains open, out of this plan's own scope, carried forward for 65-04. NEXT STEP:
+  `/gsd:execute-phase 65` (plan 65-04, CLOSING: frozen boundary, blanket gate, 65-GATE-EVIDENCE.md,
+  REQUIREMENTS.md bookkeeping for COROUTINES-02).
+
+  Previously: 2026-09-30 — Executed plan 65-02 (Phase 65, kettle-coroutines-runtime Module & Real Type
   Bindings). Stood up the new `kettle-coroutines-runtime` Gradle subproject: a catalog pin
   (`kotlinxCoroutinesCore = "1.8.0"`), a phase-owned `DeriveKettleSlice` task that shells out to unmodified
   `dev.kettle.consumer.ConsumerMain` (never the whole jar -- a measured `TastyAttributionPass` crash) to
@@ -448,10 +477,12 @@ progress:
   # unchanged -- Phase 65 was already counted among the 16 total phases, and is not yet closed.
   # completed_plans +1 (45 -> 46) after 65-02's own SUMMARY.md landed on disk. total_plans/total_phases/
   # completed_phases unchanged.
+  # completed_plans +1 (46 -> 47) after 65-03's own SUMMARY.md landed on disk. total_plans/total_phases/
+  # completed_phases unchanged.
   total_phases: 16
   completed_phases: 8
   total_plans: 51
-  completed_plans: 46
+  completed_plans: 47
   percent: 50
 ---
 
@@ -531,7 +562,28 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 ## Current Position
 
 **v2.0 Deferred-to-v2 Closure — Phase 65 (kettle-coroutines-runtime Module & Real Type Bindings) IN
-PROGRESS: plan 65-02 complete (2026-09-30) of 4 planned.** Stood up the new `kettle-coroutines-runtime`
+PROGRESS: plan 65-03 complete (2026-09-30) of 4 planned.** Proved SC2's `Dispatchers` half end-to-end,
+now that 65-01's `@JvmStatic` mapper fix and 65-02's module both exist. Re-derived the
+`kotlinx-coroutines-core-jvm` slice (`--rerun-tasks`) and confirmed zero `Dispatchers$.*` derivation
+skips on the real jar (`skipped=1`, only the pre-existing `Job.invokeOnCompletion$default`, down from
+`skipped=5` pre-65-01) -- no synthetic-fixture-vs-real-jar divergence. New `DispatchersTest.scala`
+(4 real-JVM tests: `Default`/`IO`/`Unconfined` resolve via `toString`, `Main` resolves without
+dispatching, `Default`/`IO` are stable singletons, and a runtime assertion the derivation report carries
+zero `Dispatchers$.` + `skipped` lines) green 4/4 on both Scala legs. `javap -c -p` of the derived
+`Dispatchers$` module confirms all four members forward via a bare `invokestatic ...
+kotlinx/coroutines/Dispatchers.get<Name>` + `areturn`, never `getstatic ... INSTANCE`; `javap -p` of the
+original class confirms the real ABI ground truth matches 65-RESEARCH.md exactly. No build-script change
+needed (65-02's `tasks.test` already tracked the derivation report as an input). Module-wide
+`:kettle-coroutines-runtime:check :kettle-runtime:check` green both legs (`CoroutineTypesTest` 4/4,
+`DispatchersTest` 4/4, zero failures/skips). Two atomic commits (`fad252ec` Task 1, `92bd5a9b` Task 2),
+`65-03-SUMMARY.md` written, self-check PASSED. No REQUIREMENTS.md change (COROUTINES-02 spans all four 65
+plans; only 65-04 does that bookkeeping). The `CoroutineScope.coroutineContext`
+`IncompatibleClassChangeError` finding 65-02 disclosed remains open, out of this plan's own scope, carried
+forward for 65-04. NEXT STEP: `/gsd:execute-phase 65` (plan 65-04, CLOSING: frozen boundary, blanket gate
+(429-aware), `65-GATE-EVIDENCE.md`, REQUIREMENTS.md bookkeeping for COROUTINES-02).
+
+**Previously — v2.0 Deferred-to-v2 Closure — Phase 65 plan 65-02 complete (2026-09-30) of 4 planned.**
+Stood up the new `kettle-coroutines-runtime`
 Gradle subproject exactly as `65-CONTEXT.md` locked it: a version-catalog pin
 (`kotlinxCoroutinesCore = "1.8.0"`, resolved fully offline via an ordinary GAV declaration -- Open Question
 3 from `65-RESEARCH.md` answered YES), a phase-owned `DeriveKettleSlice` task that shells out to
