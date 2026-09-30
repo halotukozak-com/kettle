@@ -18,7 +18,7 @@ class FlowCollectorTest:
     val flow: kotlinx.coroutines.flow.Flow[Integer] =
       FlowKt.flowOf(Integer.valueOf(1), Integer.valueOf(2), Integer.valueOf(3))
     val received = ListBuffer[Integer]()
-    val future = Future.fromSuspend[Unit] { flow.collect(v => received += v) }
+    val future = Future.fromSuspend[Unit] { flow.collectFlow(v => { received += v; () }) }
     Await.result(future, 5.seconds)
     assertEquals(List(1, 2, 3), received.toList.map(_.intValue()))
 
@@ -26,7 +26,7 @@ class FlowCollectorTest:
   def `collecting an empty flow completes with zero emissions`(): Unit =
     val flow: kotlinx.coroutines.flow.Flow[Integer] = FlowKt.emptyFlow()
     val received = ListBuffer[Integer]()
-    val future = Future.fromSuspend[Unit] { flow.collect(v => received += v) }
+    val future = Future.fromSuspend[Unit] { flow.collectFlow(v => { received += v; () }) }
     Await.result(future, 5.seconds)
     assertTrue(received.isEmpty)
 
@@ -35,7 +35,7 @@ class FlowCollectorTest:
     val flow: kotlinx.coroutines.flow.Flow[Integer] = FlowKt.flowOf(Integer.valueOf(1), Integer.valueOf(2))
     val received = ListBuffer[Integer]()
     val future = Future.fromSuspend[Unit] {
-      flow.collect(v => suspendThen[Unit, Unit](delay(10)) { _ => received += v })
+      flow.collectFlow(v => suspendThen[Unit, Unit](delay(10)) { _ => received += v; () })
     }
     Await.result(future, 5.seconds)
     assertEquals(List(1, 2), received.toList.map(_.intValue()))
@@ -44,7 +44,7 @@ class FlowCollectorTest:
   def `a failure inside a suspending emit body fails the collecting future`(): Unit =
     val flow: kotlinx.coroutines.flow.Flow[Integer] = FlowKt.flowOf(Integer.valueOf(1))
     val future = Future.fromSuspend[Unit] {
-      flow.collect(_ => suspendThen[Unit, Unit](delay(10)) { _ => throw IllegalStateException("boom") })
+      flow.collectFlow(_ => suspendThen[Unit, Unit](delay(10)) { _ => throw IllegalStateException("boom") })
     }
     val thrown = assertThrows(classOf[IllegalStateException], () => Await.result(future, 5.seconds))
     assertEquals("boom", thrown.getMessage)
