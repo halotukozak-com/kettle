@@ -71,10 +71,16 @@ other item — confirmed by explicit user decision 2026-09-27.
   its interaction with v1.7's suspend-facade ABI (`Continuation[T]`/`Future.fromSuspend`). — [re-scoped
   2026-09-29: deferred to newly-inserted Phase 62.2 per `62-GATE-EVIDENCE.md`'s own sizing decision,
   depends on VALCLASS-03/04's derivation capability existing first]
-- [ ] **VALCLASS-07**: A value class's own ordinary (non-interface-override) member function with no real
+- [x] **VALCLASS-07**: A value class's own ordinary (non-interface-override) member function with no real
   instance-dispatchable twin (e.g. `kotlin.time.Duration`'s own arithmetic operators) is callable from
   Scala via a new, patched bridge method, matching `OPERATOR_ALIAS`/`DEFAULT_FORWARD`'s own existing
-  bridge-patching shape.
+  bridge-patching shape. [Scope widened 2026-09-30 by user decision to also cover a value-class member
+  with a real but name-mangled instance form, e.g. `Duration.compareTo`.] — Validated 2026-09-30 via
+  `62.1-GATE-EVIDENCE.md` (a new root-direct VALUE_CLASS_MEMBER_BRIDGE runtime backing patches an instance
+  bridge onto the value class that INVOKEVIRTUALs kotlinc's real mangled instance form when one exists,
+  otherwise GETFIELDs the underlying value and INVOKESTATICs the real static twin; real stdlib Duration
+  plus/minus/times/div/unaryMinus and raw-argument compareTo execute on a real JVM both legs; residual
+  shapes stay refused with a located diagnostic)
 - [x] **VALCLASS-06**: A value class in a generic position (`List<UserId>`) and a class extending a generic
   interface with a concrete type argument (`class X : Interface<Concrete>`, the `APPLIEDtpt`/162 shape)
   work correctly, matching the already-shipped IR-plugin-path mechanism on whichever generation path is
@@ -226,7 +232,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 | VALCLASS-04 | Phase 62 | Validated |
 | VALCLASS-05 | Phase 62.2 | Pending |
 | VALCLASS-06 | Phase 61 | Validated |
-| VALCLASS-07 | Phase 62.1 | Pending |
+| VALCLASS-07 | Phase 62.1 | Validated |
 | VALCLASS-08 | Phase 61 | Validated |
 | UNSIGNED-01 | Phase 63 | Validated |
 | DEFARG-04 | Phase 58 | Validated |
@@ -251,10 +257,10 @@ Which phases cover which requirements. Filled during roadmap creation.
   as a tracked requirement, owned by newly-inserted Phase 62.1) = 24 total
 - Mapped to phases: 24
 - Unmapped: 0 — zero orphaned requirements
-- Validated: 16 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
+- Validated: 17 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
   FIDELITY-15, DOCTOR-01, BOUNDS-01, VALCLASS-06, INNER-02, VALCLASS-08, VALCLASS-03, VALCLASS-04,
-  UNSIGNED-01)
-- Pending: 8
+  UNSIGNED-01, VALCLASS-07)
+- Pending: 7
 
 Ground-truth spikes (not independently ticked, feed the requirements above): the shared BOUNDS erasure
 spike → Phase 57 (feeds Phases 59-60); the COROUTINES-01 ABI/purity/Job-cancellation spike → Phase 64
@@ -269,7 +275,22 @@ every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-09-30 after Phase 63 closed — UNSIGNED-01 Validated via `63-GATE-EVIDENCE.md` (SC1+SC2+
+*Last updated: 2026-09-30 after Phase 62.1 closed — VALCLASS-07 Validated via `62.1-GATE-EVIDENCE.md`
+(SC1+SC2+SC3+SC4 all PASS from targeted, real-JVM, both-legs test evidence: real stdlib `Duration`
+arithmetic — `plus`/`minus`/`times`/`div`/`unaryMinus` — executes correctly via a new patched instance
+bridge, shape 1, `hasDispatchableTwin == false`; the requirement's own wording is widened at this tick to
+also cover shape 2 — a value-class member with a real but name-mangled instance form, e.g.
+`Duration.compareTo` — proven via a RED/GREEN real-JVM pair, `NoSuchMethodError` against the original class,
+correct comparison through the patched one; the new bridge composes cleanly with Phase 62's own
+companion-`apply` construction on the same class pair; zero golden-byte movement on every pre-existing
+value-class fixture, both legs; overall blanket-gate exit code FAIL attributable entirely to the identical
+environmental Maven-Central rate-limiting condition Phase 63's own gate independently classified
+~30 minutes earlier in this same session, zero relation to any Phase 62.1 commit). Two still-open, disclosed
+pre-existing findings carried forward as tracked follow-up, not silently fixed: a whole-stdlib derivation
+crash on any top-level `unary_-` extension operator, and `MetadataClassExtractor.hasRealDispatchableTwin`
+matching by name only (see `62.1-GATE-EVIDENCE.md`'s own New findings). Phase 62.2's own closing plan
+(62.2-04) is next per `ROADMAP.md`'s own current checklist.*
+*Previously: 2026-09-30 after Phase 63 closed — UNSIGNED-01 Validated via `63-GATE-EVIDENCE.md` (SC1+SC2+
 SC3 PASS from targeted, real-JVM, both-legs test evidence: forwarder-mediated boundary-value comparison,
 division, and remainder all correct for UInt/ULong/UByte/UShort; `+`/`-` regression-only check also PASS;
 overall blanket-gate exit code FAIL attributable entirely to a live, independently-confirmed,

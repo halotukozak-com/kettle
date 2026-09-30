@@ -1,10 +1,58 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: Deferred-to-v2 Closure (Phase 63 closed 2026-09-30, UNSIGNED-01 Validated; Phase 62.1/62.2
-  closing plans genuinely next, both blocked only on the same environmental Maven Central 429 gate condition
-  as Phases 65/66/67)
-status: "PHASE 63 CLOSED 2026-09-30 -- Unsigned Arithmetic Semantics, 2/2 plans complete (63-01, 63-02), all
+milestone_name: Deferred-to-v2 Closure (Phase 62.1 closed 2026-09-30, VALCLASS-07 Validated; Phase 62.2's
+  own closing plan (62.2-04) genuinely next, blocked only on the same environmental Maven Central 429 gate
+  condition as Phases 65/66/67)
+status: "PHASE 62.1 CLOSED 2026-09-30 -- Value-Class Operator/Member Bridging, 4/4 plans complete
+  (62.1-01..62.1-04), all four ROADMAP success criteria measured PASS, VALCLASS-07 Validated via
+  `62.1-GATE-EVIDENCE.md`. The requirement's own wording is widened at this tick (per the explicit
+  2026-09-30 user scope-widening decision recorded in `62.1-CONTEXT.md`) to cover BOTH a static-only
+  value-class member with no real instance-dispatchable twin at all (shape 1, e.g. `Duration.plus`) AND a
+  real interface override whose own instance form is name-mangled (shape 2, e.g. `Duration.compareTo` --
+  only `compareTo-LRDsOJo(J)I` exists). A new root-direct `RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE`
+  patches a real instance method directly onto the value class's compiled root class: the emitter resolves
+  a non-static exact-descriptor twin first (shape 2, `INVOKEVIRTUAL`, no `GETFIELD`), falling back to the
+  static field-prepended twin (shape 1, `GETFIELD` + `INVOKESTATIC`) only on zero non-static candidates.
+  Real stdlib `kotlin.time.Duration` arithmetic (`plus`/`minus`/`times`/`div`/`unaryMinus`) and raw-argument
+  `compareTo` both execute correctly on a real JVM, proven via a derived stdlib slice (the whole-jar
+  derivation crashes on an unrelated, pre-existing bug -- see below) and a RED/GREEN pair
+  (`NoSuchMethodError` against the original class, correct result through the patched one). The new bridge
+  composes cleanly with Phase 62's own companion-`apply` construction on the same class pair (a hand-built
+  `Distance` fixture exercises both shapes plus companion `apply` on one class). Zero golden-byte movement
+  on every pre-existing value-class fixture, both legs; the one allowed pre-existing-test modification
+  (`ValueClassMappingTest`'s rewritten plus-refused case) is disclosed, not hidden; pre-existing Comparable
+  fixtures (`Ordinal`/`Inner`/`Meters`/`Speed`) gaining an additive, harmless shape-2 bridge at test-run time
+  is disclosed as correct, not a regression. The both-legs blanket gate's own OVERALL exit was FAIL, but all
+  14 SC-critical test classes this plan named were confirmed green with ZERO failures/skips on BOTH Scala
+  legs (28/28 leg-class combinations), read from real JUnit XML (one targeted, zero-network `--offline`
+  re-run needed for 5 `kettle-compiler-plugin` classes a mid-gate cancellation cut off before their own XML
+  write step); the FAIL is entirely attributable to the SAME live, pre-existing/environmental Maven-Central
+  rate-limiting outage (`kettle-gradle-plugin:test` only) Phase 63's own gate independently classified less
+  than 30 minutes earlier in this same session, at a near-identical HEAD -- zero relation to any Phase 62.1
+  commit. Two still-open, disclosed pre-existing findings carried forward as tracked follow-up work, neither
+  fixed nor silently dropped: (1) deriving the WHOLE pinned `kotlin-stdlib-2.4.0.jar` crashes the entire
+  module with `IllegalArgumentException: unary_- declares an extension receiver but hasParamClause=false`
+  for any top-level `operator fun X.unaryMinus()` extension; (2)
+  `MetadataClassExtractor.hasRealDispatchableTwin` matches by NAME only, so a static-only overload sharing a
+  name with a real instance method (Duration's `toString(unit, decimals)` vs `toString()`) is wrongly marked
+  dispatchable. Two genuine production bugs found via this phase's own real-JVM verification were fixed
+  within-phase (not carried forward): `buildValueClassMemberBridge`'s `hostName` wiring (was the already-
+  mangled metadata-path name, breaking every real Duration bridge's own resolution scan) and the
+  `@JvmName`-alias-exposure forwarder inheriting the bridge marker via `.copy()`. A frozen-boundary proof
+  confirmed this phase's own non-planning production footprint is exactly the files every 62.1-0N SUMMARY
+  names (`Scala3Tree.kt`, `KotlinToScala3Mapper.kt`, `RuntimeBackingSpec.kt`, `RuntimeBackingPass.kt`, new
+  `ClassMemberTable.kt`, new `ValueClassMemberBridgeRuntimeBacking.kt`, one `build.gradle.kts` test dep);
+  zero `kettle-runtime/src/main`/`kettle-consumer/src/main` touch anywhere; 52 foreign commits from Phases
+  63/65/66/67 landed concurrently in this same shared working tree, disclosed by hash and per-file
+  disaggregation, not reverted, not counted as Phase 62.1's own footprint. All three planning-doc edits
+  (REQUIREMENTS.md/ROADMAP.md/STATE.md) hand-made, no gsd-tools state/roadmap/requirements-mutating
+  subcommand invoked. NEXT STEP: Phase 62.2's own closing plan (`62.2-04-PLAN.md`) -- its own implementation
+  plans (62.2-01..62.2-03) are already engineering-complete (predating Phase 62.1's own start), only its
+  closing/gate-evidence/bookkeeping work remains, blocked only on the same environmental Maven Central 429
+  gate condition as Phases 65/66/67.
+
+  Previously: PHASE 63 CLOSED 2026-09-30 -- Unsigned Arithmetic Semantics, 2/2 plans complete (63-01, 63-02), all
   three ROADMAP success criteria measured PASS, UNSIGNED-01 Validated via `63-GATE-EVIDENCE.md`. Zero
   production code was added -- research found shape 1 (the forwarder-mediated comparison/division/remainder
   mechanism, all four SANCTIONED_UNSIGNED_PRIMITIVES types) was already completely correct; this phase's
@@ -376,17 +424,46 @@ status: "PHASE 63 CLOSED 2026-09-30 -- Unsigned Arithmetic Semantics, 2/2 plans 
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 63 CLOSED 2026-09-30 (plan 63-02, CLOSING -- 63-GATE-EVIDENCE.md SC1-SC3 PASS). Phase 62.1
-  (`62.1-04-PLAN.md`) and Phase 62.2 (`62.2-04-PLAN.md`) both have pending CLOSING plans, genuinely next,
-  each blocked only on the same environmental Maven Central 429 gate condition as Phases 65/66/67.
+stopped_at: Phase 62.1 CLOSED 2026-09-30 (plan 62.1-04, CLOSING -- 62.1-GATE-EVIDENCE.md SC1-SC4 all PASS).
+  Phase 62.2's own closing plan (`62.2-04-PLAN.md`) is genuinely next -- 62.2-01..62.2-03 already
+  engineering-complete (predating Phase 62.1's own start) -- blocked only on the same environmental Maven
+  Central 429 gate condition as Phases 65/66/67.
+  Previously: Phase 63 CLOSED 2026-09-30 (plan 63-02, CLOSING -- 63-GATE-EVIDENCE.md SC1-SC3 PASS).
   Previously: Phase 67 ENGINEERING COMPLETE -- 67-01/67-02/67-03 Task 1/2/3 all done; blanket gate PENDING
   (environmental Maven Central 429, two attempts, same condition Phases 62.1/62.2/65/66 are independently
   blocked on); COROUTINES-04 stays Pending until that gate re-run clears. Phase 66 still ENGINEERING
   COMPLETE, its own blanket gate still PENDING too (unchanged this session); COROUTINES-03 also stays
   Pending. Phase 68 (Structured Concurrency & Cancellation) is the genuinely next plannable phase, depending
   on Phase 67's own engineering, not its bookkeeping tick.
-last_updated: "2026-09-30T21:15:00.000Z"
-last_activity: 2026-09-30 — Executed plan 63-02 (Phase 63, Unsigned Arithmetic Semantics, CLOSING plan).
+last_updated: "2026-09-30T23:35:00.000Z"
+last_activity: 2026-09-30 — Executed plan 62.1-04 (Phase 62.1, Value-Class Operator/Member Bridging,
+  CLOSING plan). Task 1 (`e4874e87`, docs; correction `80eb309e`): ran the both-legs blanket gate for real
+  for the first time this phase (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`), the first
+  genuine run against this phase's own HEAD. LTS ran its full 139/139-actionable-task graph in 19m7s with
+  exactly one failing task (`:kettle-gradle-plugin:test`, environmental Maven Central 429 -- the identical
+  signature Phase 63's own gate classified ~30 minutes earlier); LATEST was cancelled early by
+  `blanket-gate.sh`'s own design once LTS failed, with every module before `kettle-compiler-plugin` already
+  green. All 14 SC-critical classes confirmed green on both legs from real JUnit XML (one targeted
+  `--offline` re-run needed for 5 `kettle-compiler-plugin` classes LATEST's cancellation cut off before
+  their XML write step). A `value-class member bridge` skip grep across both legs' entire console output
+  returned zero hits. Frozen-boundary proof: `BASE=13a02cae^` (`27118da0`), 61 commits in range (9 Phase
+  62.1's own including each plan's SUMMARY commit, 52 foreign from Phases 63/65/66/67); production changes
+  confined to exactly the files every 62.1-0N SUMMARY names; zero `kettle-runtime`/`kettle-consumer`
+  `src/main` touch; `ValueClassAcceptanceTest.kt`/`ValueClassIrProbeTest.kt` zero diff. A correction commit
+  (`80eb309e`) fixed an initial miscounted commit total (44 -> 61) found while re-verifying the evidence
+  before writing this summary -- no SC verdict or classification depended on the wrong count. Task 2
+  (`b8494290`, docs): `62.1-GATE-EVIDENCE.md` written judging SC1-SC4 all PASS, the widened-scope compareTo
+  fix recorded under "Scope widening (fixed this phase)" (not a residual), the research correction
+  (hostName/JvmName-alias bug fixes) disclosed, every structurally-open shape named, the two still-open
+  pre-existing findings (whole-stdlib `unary_-` crash, name-only `hasRealDispatchableTwin`) aggregated from
+  every SUMMARY. Task 3 (this commit, docs): hand-edited REQUIREMENTS.md (VALCLASS-07 ticked `[x]`/Validated,
+  wording widened to cover shape 2, traceability row, Coverage block, footer), ROADMAP.md (top checklist,
+  Phase 62.1 plan checkboxes, Progress row `4/4 | Complete`, narrative correction -- only Phase 62.1's own
+  checkbox/row lines touched, confirmed via `git diff`), STATE.md (this file), and `62.1-VALIDATION.md`
+  (`wave_0_complete: true`, Per-Task Verification Map filled with real rows, sign-off). Zero gsd-tools
+  state/roadmap/requirements-mutating subcommand invoked; every edit direct Edit/Write.
+
+  Previously: 2026-09-30 — Executed plan 63-02 (Phase 63, Unsigned Arithmetic Semantics, CLOSING plan).
   Task 1 (`38a8c321`, docs): synthesized the already-committed, pre-compaction evidence
   (`evidence/63-02-blanket-gate.txt`, `evidence/63-02-frozen-boundary.txt` -- not re-measured) into
   `63-GATE-EVIDENCE.md` with SC1/SC2/SC3 verdicts all PASS, the explicit Shape 2a (direct-position,
@@ -950,11 +1027,18 @@ progress:
   # completed_phases +1 (8 -> 9). completed_plans +1 (54 -> 55) after THIS plan's own 63-02-SUMMARY.md
   # lands on disk (written immediately after this Task 2 commit, per this plan's own <output> instruction).
   # total_plans/total_phases unchanged. percent recomputed from completed_phases/total_phases (9/16 = 56%).
+  # Phase 62.1 CLOSED 2026-09-30 -- 4/4 plans (62.1-01..62.1-04), VALCLASS-07 Validated via
+  # 62.1-GATE-EVIDENCE.md. completed_phases +1 (9 -> 10). completed_plans +1 (55 -> 56) after THIS plan's
+  # own 62.1-04-SUMMARY.md lands on disk (written immediately after this Task 3 commit, per this plan's own
+  # <output> instruction) -- 62.1-01/02/03's own SUMMARYs were already counted in the prior 55. total_plans/
+  # total_phases unchanged (62.1's own 4 plans were already included in total_plans=57's own per-phase
+  # breakdown). percent recomputed from completed_phases/total_phases (10/16 = 62.5%, truncated to 62,
+  # matching this file's own established truncation convention, e.g. 9/16 = 56.25% -> 56 above).
   total_phases: 16
-  completed_phases: 9
+  completed_phases: 10
   total_plans: 57
-  completed_plans: 55
-  percent: 56
+  completed_plans: 56
+  percent: 62
 ---
 
 # Project State
@@ -1032,18 +1116,86 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 63 (Unsigned Arithmetic Semantics) CLOSED 2026-09-30: 2/2 plans
-(63-01, 63-02), UNSIGNED-01 Validated via `63-GATE-EVIDENCE.md`.** SC1-SC3 all PASS, judged from targeted,
-real-JVM, both-legs test evidence (not the overall blanket-gate exit code, per this plan's own explicit
-verdict rule): `UnsignedArithmeticAcceptanceTest`'s boundary-value comparison (SC1), division/remainder
-(SC2), and `+`/`-` regression (SC3) assertions are all green with zero failures/skips on both Scala legs,
-read from real JUnit XML (including a targeted `--offline` re-verification of the `latest` leg after a
-script-cancellation prevented its own JUnit-XML write). The gate's own `OVERALL` exit was FAIL, entirely
-attributable to a live, independently-confirmed, pre-existing/environmental Maven-Central/Gradle-Plugin-
-Portal rate-limiting outage (HTTP 429) confined to `kettle-gradle-plugin:test`'s own nested-build
-integration tests — the SAME condition independently blocking Phases 62.1/62.2/65/66/67's own closing gates
-today, zero relation to any Phase 63 commit. A frozen-boundary proof confirmed Phase 63's own isolated diff
-(`3617ea28^..0983d5d9`) touches exactly the two test files 63-01 produced
+**v2.0 Deferred-to-v2 Closure — Phase 62.1 (Value-Class Operator/Member Bridging) CLOSED 2026-09-30: 4/4
+plans (62.1-01..62.1-04), VALCLASS-07 Validated via `62.1-GATE-EVIDENCE.md`.** SC1-SC4 all PASS, judged
+from targeted, real-JVM, both-legs test evidence (not the overall blanket-gate exit code, mirroring Phase
+63's own just-established precedent, not the stricter whole-gate-clean convention COROUTINES-0X phases
+use). The requirement's own wording is widened at this tick (2026-09-30 user decision, `62.1-CONTEXT.md`)
+to cover both shape 1 (a static-only value-class member with no real instance-dispatchable twin at all,
+e.g. `Duration.plus`) and shape 2 (a real interface override whose own instance form is name-mangled, e.g.
+`Duration.compareTo` — only `compareTo-LRDsOJo(J)I` exists). A new root-direct
+`RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE` patches a real instance method onto the value class's
+compiled root class: the emitter's two-scan resolution tries a non-static exact-descriptor twin first
+(shape 2, `INVOKEVIRTUAL`, no `GETFIELD`), falling back to the static field-prepended twin (shape 1,
+`GETFIELD` + `INVOKESTATIC`) only on zero non-static candidates — the emitter verifies against the real
+compiled root class before patching, never emitting bytecode that lies about what the class contains. Real
+stdlib `kotlin.time.Duration` arithmetic (`plus`/`minus`/`times`/`div`/`unaryMinus`) executes correctly on a
+real JVM via a derived stdlib SLICE (the whole-jar derivation crashes on an unrelated, pre-existing bug, see
+below); raw-argument `compareTo` is proven via a RED/GREEN real-JVM pair — one compiled consumer, classpath
+order the only variable: `NoSuchMethodError: 'int kotlin.time.Duration.compareTo(long)'` against the
+original class, correct comparison result through the patched one. The new bridge composes cleanly with
+Phase 62's own companion-`apply` construction on the same class pair — a hand-built `Distance` fixture
+exercises four shape-1 bridges, one shape-2 bridge, and companion `apply` all on one class. Zero golden-byte
+movement on every pre-existing value-class fixture, both legs (all 14 SC-critical classes this plan named
+green with zero failures/skips, 28/28 leg-class combinations, read from real JUnit XML); the one allowed
+pre-existing-test modification (`ValueClassMappingTest`'s rewritten plus-refused case, now asserting the
+marker on both `plus` and `compareTo`) is disclosed, not hidden; `ValueClassAcceptanceTest.kt`/
+`ValueClassIrProbeTest.kt` show zero diff across the whole phase; pre-existing Comparable fixtures
+(`Ordinal`/`Inner`/`Meters`/`Speed`) gaining an additive, harmless shape-2 bridge at test-run time is
+disclosed as correct (their existing boxed-argument calls still resolve through the unchanged generic
+bridge), not a regression. The gate's own `OVERALL` exit was FAIL, entirely attributable to the SAME live,
+pre-existing/environmental Maven-Central rate-limiting outage (`kettle-gradle-plugin:test` only, HTTP 429
+on `kotlin-stdlib:2.3.21`) Phase 63's own gate independently classified less than 30 minutes earlier in
+this same session at a near-identical HEAD — zero relation to any Phase 62.1 commit; one targeted,
+zero-network `--offline` re-run was needed for 5 `kettle-compiler-plugin` classes the LATEST leg's own
+cancellation cut off before their JUnit-XML write step, mirroring Phase 63's own precedent for this exact
+situation. A frozen-boundary proof confirmed Phase 62.1's own production footprint is confined to exactly
+the files every 62.1-0N SUMMARY names (`Scala3Tree.kt`, `KotlinToScala3Mapper.kt`, `RuntimeBackingSpec.kt`,
+`RuntimeBackingPass.kt`, new `ClassMemberTable.kt`, new `ValueClassMemberBridgeRuntimeBacking.kt`, one
+`kettle-compiler-plugin/build.gradle.kts` test dep) — zero `kettle-runtime/src/main`/
+`kettle-consumer/src/main` touch anywhere, confirming this phase's own stated boundary (does not touch
+`kotlin.Result`, Phase 62.2's own separate concern) held in practice; 61 commits in the measured range, 9
+Phase 62.1's own (each plan contributing its two implementation/test commits plus its own "complete plan"
+SUMMARY commit — an initial miscount of 44/6/38 was found and corrected, `80eb309e`, before this evidence
+was finalized), 52 foreign from Phases 63/65/66/67 disclosed by hash and per-file disaggregation, not
+reverted, not counted as Phase 62.1's own footprint. Two genuine production bugs found via this phase's own
+real-JVM verification were fixed WITHIN this phase (not carried forward as residuals):
+`buildValueClassMemberBridge`'s `hostName` was wired to the metadata front-end's already-mangled name
+(breaking every real Duration bridge's own resolution scan, invisible on the IR-plugin path where
+`jvmMethodName` is never populated pre-lowering) — fixed to always use the plain, unmangled name; the
+pre-existing `@JvmName`-alias-exposure forwarder inherited the bridge marker via `.copy()`, creating an
+unresolvable second bridge candidate — fixed by excluding bridge-marked defs, mirroring the existing
+operator-alias guard's own precedent. Two still-open, disclosed pre-existing findings are carried forward as
+tracked follow-up, neither fixed nor silently dropped: (1) deriving the WHOLE pinned
+`kotlin-stdlib-2.4.0.jar` crashes the entire module (`IllegalArgumentException: unary_- declares an
+extension receiver but hasParamClause=false`) for any top-level `operator fun X.unaryMinus()` extension —
+why the Duration proof derives a slice instead; (2) `MetadataClassExtractor.hasRealDispatchableTwin`
+matches by NAME only, so a static-only overload sharing a name with a real instance method (Duration's
+`toString(unit, decimals)` vs `toString()`) is wrongly marked dispatchable, producing the pre-existing
+`toString$default` skip instead of a bridge or a located refusal — equally (im)precise on both front-ends,
+not made better or worse by this phase. `REQUIREMENTS.md` (VALCLASS-07 `[x]`/Validated, wording widened to
+cover shape 2, traceability, Coverage block, footer), `ROADMAP.md` (top checklist, Phase 62.1 plan
+checkboxes, Progress row `4/4 | Complete`, narrative correction — confirmed via `git diff` that only Phase
+62.1's own checkbox/row lines changed), `STATE.md` (this file), and `62.1-VALIDATION.md`
+(`wave_0_complete: true`, Per-Task Verification Map filled with real rows, sign-off) were all hand-edited —
+zero `gsd-tools` state/roadmap/requirements-mutating subcommand invoked. NEXT STEP: Phase 62.2's own closing
+plan (`62.2-04-PLAN.md`) — its own implementation plans (62.2-01..62.2-03) are already
+engineering-complete, predating Phase 62.1's own start (confirmed via `git merge-base --is-ancestor`); only
+its closing/gate-evidence/bookkeeping work remains, blocked only on the same environmental Maven Central 429
+gate condition as Phases 65/66/67.
+
+**Previously — v2.0 Deferred-to-v2 Closure — Phase 63 (Unsigned Arithmetic Semantics) CLOSED 2026-09-30:
+2/2 plans (63-01, 63-02), UNSIGNED-01 Validated via `63-GATE-EVIDENCE.md`.** SC1-SC3 all PASS, judged from
+targeted, real-JVM, both-legs test evidence (not the overall blanket-gate exit code, per this plan's own
+explicit verdict rule): `UnsignedArithmeticAcceptanceTest`'s boundary-value comparison (SC1),
+division/remainder (SC2), and `+`/`-` regression (SC3) assertions are all green with zero failures/skips on
+both Scala legs, read from real JUnit XML (including a targeted `--offline` re-verification of the `latest`
+leg after a script-cancellation prevented its own JUnit-XML write). The gate's own `OVERALL` exit was FAIL,
+entirely attributable to a live, independently-confirmed, pre-existing/environmental Maven-Central/
+Gradle-Plugin-Portal rate-limiting outage (HTTP 429) confined to `kettle-gradle-plugin:test`'s own
+nested-build integration tests — the SAME condition independently blocking Phases 62.1/62.2/65/66/67's own
+closing gates today, zero relation to any Phase 63 commit. A frozen-boundary proof confirmed Phase 63's own
+isolated diff (`3617ea28^..0983d5d9`) touches exactly the two test files 63-01 produced
 (`UnsignedArithmeticAcceptanceTest.kt` new, `UnsignedPrimitiveAcceptanceTest.kt` KDoc-only) — zero
 `kettle-mapper/src/main`/`kettle-tasty-emitter/src/main`/`kettle-runtime/src/main` change anywhere, matching
 research's own zero-production-code-gap finding; 7 foreign, unrelated Phase 62.2 commits that landed in the
@@ -2663,9 +2815,26 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
   `--no-daemon` before `*args`, or use `GradleRunner`'s own separate daemon-control mechanism) would
   restore this test.
 
+**Added (62.1-04, 2026-09-30):**
+- `MetadataClassExtractor.hasRealDispatchableTwin` matches by NAME only, not by whether the plain declared
+  name/descriptor itself resolves on the real class — a static-only overload sharing a name with a real
+  instance method (Duration's `toString(unit, decimals)` vs `toString()`) is wrongly marked dispatchable,
+  producing the pre-existing `toString$default` runtime-backing skip instead of a bridge or a located
+  refusal (`62.1-GATE-EVIDENCE.md`, New findings #2). The widened Phase 62.1 gate is equally (im)precise on
+  both front-end paths — not made better or worse by this phase. Not yet assigned to a phase.
+
 ### Blockers/Concerns
 
-**OPEN (67-03, 2026-09-30; environmental, shared with 62.1-04/62.2-04/63-02/65-04/66-03):** Phase 67's own
+**OPEN (62.1-04, 2026-09-30):** Deriving the WHOLE pinned `kotlin-stdlib-2.4.0.jar` (as opposed to a
+targeted slice) through `ConsumerMain`/`DerivedJarAssembler` aborts the ENTIRE module before emission with
+`IllegalArgumentException: unary_- declares an extension receiver but hasParamClause=false`, from
+`Scala3DefDef.<init>` via the operator-alias `primary.copy(... hasParamClause = !isUnaryAlias)` in
+`KotlinToScala3Mapper.map` — ANY library with a top-level `operator fun X.unaryMinus()` extension cannot be
+derived whole (`62.1-GATE-EVIDENCE.md`, New findings #1; measured by 62.1-03's own Duration proof, which
+works around it by deriving a `Duration.class`+`Duration$Companion.class` slice instead of the whole jar).
+Blocks any future "derive the whole kotlin-stdlib jar" effort until fixed. Not yet assigned to a phase.
+
+**OPEN (67-03, 2026-09-30; environmental, shared with 62.2-04/63-02/65-04/66-03):** Phase 67's own
 both-legs blanket gate is `PENDING`, not run clean — two attempts (`KETTLE_GATE_KEEP_WORKTREES=1
 ./scripts/blanket-gate.sh`, then the same with `KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --offline"`) both
 fail identically on `kettle-gradle-plugin:test`'s own nested Gradle-TestKit/sbt/Mill/scala-cli subprocess
