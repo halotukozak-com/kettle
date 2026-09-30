@@ -259,7 +259,24 @@ object RuntimeBackingPass {
                         }
 
                         RuntimeBackingKind.VALUE_CLASS_MEMBER_BRIDGE -> {
-                            skippedReasons += "kettle: ${spec.rootInternalName} value-class member bridge backing not wired; skipped"
+                            // A value class's own marked member patches its own real root class directly --
+                            // no facade indirection, structurally identical to DIRECT_BOX_BRIDGE above.
+                            when (
+                                val result = ValueClassMemberBridgeRuntimeBacking.apply(
+                                    spec,
+                                    Files.readAllBytes(rootClassFile),
+                                )
+                            ) {
+                                is BackingResult.Backed -> {
+                                    Files.write(rootClassFile, result.value.rootBytes)
+                                    backedFiles.add(rootClassFile)
+                                    skippedReasons += result.value.skipped
+                                }
+
+                                is BackingResult.Skipped -> {
+                                    skippedReasons += result.reason
+                                }
+                            }
                         }
 
                         RuntimeBackingKind.MODULE_FACADE -> {
