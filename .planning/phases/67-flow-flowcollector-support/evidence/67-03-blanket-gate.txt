@@ -1,0 +1,73 @@
+=== Phase 67 (67-03) blanket gate attempts ===
+
+Pre-run: git worktree list showed only the main worktree.
+
+--- Attempt 1 ---
+Command: KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh
+head=9bede56516569e59c3e98c033640931e8d7c58e8
+args=check --rerun-tasks --max-workers=5
+leg=lts     scala=3.3.8     verdict=FAIL      duration=00:20:24  start=2026-09-30T19:37:44Z end=2026-09-30T19:58:08Z
+leg=latest  scala=3.9.0     verdict=CANCELLED duration=00:20:36  start=2026-09-30T19:37:44Z end=2026-09-30T19:58:20Z
+OVERALL: FAIL
+
+Root cause (lts leg log, .gate-worktrees/logs/lts.log): 28 BUILD FAILED sub-builds inside
+:kettle-gradle-plugin:test's own nested Gradle-TestKit/sbt/Mill/scala-cli subprocess builds, all
+failing on live Maven Central artifact resolution:
+  Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.3.21/kotlin-stdlib-2.3.21.pom'.
+  Received status code 429 from server: Too Many Requests
+Example failing test classes: ArrowTransformAcceptanceTest, ConsumerTransformAcceptanceTest,
+ConsumerTransformCachingTest (x4), ConsumerTransformSanityProbeTest, ConsumerTransformSubstitutionControlTest,
+ConsumerTransformVerificationTest, KettleDoctorGradleTest, KettleGradlePluginFunctionalTest (x5),
+ScalaConsumerDependencyTest (x5), StdlibPassThroughTest, ConsumerToolClasspathResolverTest (x3),
+KettleDoctorCrossToolTest, MillBspExportProbeTest, MillClasspathOverrideProbeTest,
+MillPluginCacheNoOpTest, MillPluginHostileNeighborTest (x2), MillPluginSubstitutionTest,
+SbtBspExportProbeTest, SbtHostileNeighborProbeTest, SbtMajorVersionSplitProbeTest (x2),
+SbtPluginArrowValidationTest, SbtPluginCacheNoOpTest, SbtPluginHostileNeighborTest (x2),
+SbtPluginPurityTest (x2), SbtPluginSubstitutionTest, SbtToolClasspathIsolationProbeTest (x2),
+SbtZincRecompileSetProbeTest, ScalaCliExportMillTest, ScalaCliExportSbtTest,
+ShadowMavenRepoProbeTest (x2), SpikeHarnessSmokeTest.
+
+ZERO of the 28 failing builds/tests touch any Phase 67 file. All 21 dev.kettle.coroutines/dev.kettle.runtime
+tests relevant to this phase ran and PASSED on the lts leg before it failed on the unrelated
+kettle-gradle-plugin module, and PASSED on the latest leg before it was cancelled (early-cancel-on-
+first-failure, the script's own deliberate design):
+  FlowCollectorTest (4/4 PASSED), FlowOperatorTest (2/2 PASSED), FlowReifiedNegativeControlTest (1/1 PASSED),
+  ReverseBridgeTest (8/8 PASSED), SuspendChainTest (6/6 PASSED), CoroutineTypesTest (4/4 PASSED),
+  DispatchersTest (4/4 PASSED) -- 29/29, both legs, zero failures, zero flakes (unlike 66-03's own
+  disclosed ReverseBridgeTest timing flake, not reproduced here).
+
+--- Attempt 2 (retry, per plan instruction: ONE retry with --offline) ---
+Command: KETTLE_GATE_KEEP_WORKTREES=1 KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --offline" ./scripts/blanket-gate.sh
+head=9bede56516569e59c3e98c033640931e8d7c58e8
+args=check --rerun-tasks --offline --max-workers=5
+leg=lts     scala=3.3.8     verdict=FAIL      duration=00:43:10  start=2026-09-30T19:59:23Z end=2026-09-30T20:42:33Z
+leg=latest  scala=3.9.0     verdict=CANCELLED duration=00:43:30  start=2026-09-30T19:59:23Z end=2026-09-30T20:42:53Z
+OVERALL: FAIL
+
+Same root cause, --offline did NOT help: 51 FAILED tests/builds, same signature --
+  Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.3.21/kotlin-stdlib-2.3.21.pom'.
+  Received status code 429 from server: Too Many Requests
+plus (new this attempt, same underlying 429 condition, different artifacts):
+  download error: HTTP response code 429 for URL: https://repo1.maven.org/maven2/org/scala-sbt/sbt/1.10.7/sbt-1.10.7.pom
+  java.lang.IllegalStateException: failed to download mill-dist 1.0.6 launcher ... HTTP 429
+Confirmed: the outer --offline flag does not propagate into :kettle-gradle-plugin:test's own nested
+Gradle-TestKit/sbt/Mill/scala-cli subprocess builds, which make their own live network calls regardless
+(same finding 66-GATE-EVIDENCE.md and 65-GATE-EVIDENCE.md already recorded).
+
+ZERO of the 51 failing builds/tests touch any Phase 67 file. All 21 dev.kettle.coroutines/dev.kettle.runtime
+tests PASSED again on the lts leg (FlowCollectorTest 4/4, FlowOperatorTest 2/2,
+FlowReifiedNegativeControlTest 1/1, ReverseBridgeTest 8/8, SuspendChainTest 6/6, CoroutineTypesTest 4/4,
+DispatchersTest 4/4), zero failures, zero flakes.
+
+Per this plan's own explicit instruction, NOT retried a third time.
+
+--- Classification ---
+Both attempts' single root cause is the SAME external condition independently blocking Phases
+62.1-04/62.2-04/63-02/65-04/66-03's own closing gates -- Maven Central HTTP 429 rate-limiting this
+machine, striking :kettle-gradle-plugin:test's own nested build subprocess builds which never inherit the
+outer --offline flag. Gate verdict: PENDING (environmental: Maven Central 429).
+
+--- Worktree cleanup ---
+Both kept worktrees removed after attempt 2: `git worktree remove --force .gate-worktrees/lts`,
+`git worktree remove --force .gate-worktrees/latest`, `git worktree prune`. Final `git worktree list`:
+only the main worktree remains, matching the pre-run state exactly.
