@@ -45,9 +45,8 @@ asm = "9.10.1"
 # (unlike kettleKotlinVersion) because it is a real RUNTIME dependency of a Kettle module, not a
 # test-matrix knob — it is deliberately NOT overridable with -PkotlinVersion.
 kotlinMetadataJvm = "2.4.0"
-# Phase 65 / COROUTINES-02: kettle-coroutines-runtime's real production dependency (Job/CoroutineScope/
-# Deferred/Dispatchers types it derives against). Locked at 1.8.0 -- 1.11.0 exists but there is no concrete
-# reason to move yet.
+# kettle-coroutines-runtime's real production dependency (Job/CoroutineScope/Deferred/Dispatchers types it
+# derives against). Locked at 1.8.0 -- 1.11.0 exists but there is no concrete reason to move yet.
 kotlinxCoroutinesCore = "1.8.0"
 
 [libraries]
