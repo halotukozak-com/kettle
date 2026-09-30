@@ -1,9 +1,9 @@
 ---
 phase: 67
 slug: flow-flowcollector-support
-status: approved
+status: gate-pending
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-09-30
 ---
 
@@ -40,11 +40,12 @@ created: 2026-09-30
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 67-0X-01 | TBD | 0 | COROUTINES-04 (SC1/SC2/SC3 RED — permanent `FlowTest.scala`) | unit, real JVM | `./gradlew --offline :kettle-coroutines-runtime:compileTestScala` (MUST fail, errors naming only the new Flow facade types) | ❌ pending planner | ⬜ pending |
-| 67-0X-02 | TBD | 0 | COROUTINES-04 (SC1 GREEN — Scala `FlowCollector[T]` implementation collects real `flowOf`) | unit, real JVM, both legs | `./gradlew --offline :kettle-coroutines-runtime:test --tests "dev.kettle.coroutines.FlowTest"` | ❌ pending planner | ⬜ pending |
-| 67-0X-03 | TBD | 0/1 | COROUTINES-04 (SC2 GREEN — `onEach` non-reified operator + `filterIsInstance` reified negative control, both refusal mechanisms) | unit, real JVM + structural (compile-error assertion) | same test file; `grep` for the reified `UnsupportedOperationException` message | ❌ pending planner | ⬜ pending |
-| 67-0X-04 | TBD | 1 | COROUTINES-04 (SC3 — zero Reactive-Streams vocabulary) | structural/manual | `grep -n "Subscription\|Subscriber\|Publisher\|request(" <new files>` — expect empty | ❌ pending planner | ⬜ pending |
-| 67-0X-05 | TBD | closing | COROUTINES-04 (frozen boundary + both-legs blanket gate + `67-GATE-EVIDENCE.md`) | integration + full-suite regression | `git diff --stat -- kettle-runtime/ kettle-tasty-emitter/src/main kettle-consumer/src/main`; `KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` | ❌ pending planner | ⬜ pending |
+| 67-01-01 | 67-01 | 0 | COROUTINES-04 (SC1 RED — `FlowCollectorTest.scala`) | unit, real JVM | `./gradlew --offline :kettle-coroutines-runtime:compileTestScala` (confirmed failing, 4 errors, "Wrong number of parameters, expected: 2" at the 4 `.collect(...)` call sites) | ✅ `FlowCollectorTest.scala` | ✅ green |
+| 67-01-02 | 67-01 | 0 | COROUTINES-04 (SC1 GREEN — `ScalaFlowCollector[T]` directly implements real `FlowCollector[T]`, `Flow[T].collectFlow` collects real `flowOf`, suspending `emit` body, failure propagation) | unit, real JVM, both legs | `./gradlew --offline :kettle-coroutines-runtime:test --tests "dev.kettle.coroutines.FlowCollectorTest"` | ✅ `FlowCollector.scala`/`Flow.scala` | ✅ green (4/4 both legs) |
+| 67-02-01 | 67-02 | 1 | COROUTINES-04 (SC2 RED — `FlowOperatorTest.scala`, `FlowReifiedNegativeControlTest.scala`) | unit, real JVM + structural | `./gradlew --offline :kettle-coroutines-runtime:compileTestScala` (confirmed failing, 2 errors: `onEach`/`dev.kettle.testkit` not found) | ✅ both test files | ✅ green |
+| 67-02-02 | 67-02 | 1 | COROUTINES-04 (SC2 GREEN — `FlowOperatorBlock`/`onEach` non-reified operator end-to-end + `filterIsInstance` reified negative control, both refusal mechanisms: compile-time via `ScalaOracle`, runtime via reflection-forced `UnsupportedOperationException`) | unit, real JVM + structural (compile-error assertion) | `./gradlew --offline :kettle-coroutines-runtime:test --tests "dev.kettle.coroutines.FlowOperatorTest" --tests "dev.kettle.coroutines.FlowReifiedNegativeControlTest"` | ✅ `FlowOperatorBlock.scala`/`FlowOperators.scala` | ✅ green (3/3 both legs) |
+| 67-03-01 | 67-03 | closing | COROUTINES-04 (frozen boundary + SC3 structural re-proof, independently re-verified) | structural/manual + unit, real JVM, both legs | `git diff --stat -- kettle-runtime/ kettle-mapper/src/main kettle-tasty-emitter/src/main kettle-consumer/src/main kettle-testkit/`; `grep -rnE "Subscription\|Subscriber\|Publisher\|request\(" <5 facade files>`; `./gradlew --offline :kettle-runtime:check :kettle-coroutines-runtime:check --rerun-tasks` (both legs) | ✅ `evidence/67-03-frozen-boundary.txt` | ✅ green (29/29 both legs, zero Reactive-Streams vocabulary) |
+| 67-03-02 | 67-03 | closing | COROUTINES-04 (both-legs blanket gate + `67-GATE-EVIDENCE.md`) | integration + full-suite regression | `KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`; retry `KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --offline"` | ✅ `evidence/67-03-blanket-gate.txt`, `67-GATE-EVIDENCE.md` | ⚠️ environmental (Maven Central 429, both attempts; zero Phase 67 test failures either attempt) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky/environmental*
 
@@ -52,20 +53,23 @@ created: 2026-09-30
 
 ## Wave 0 Requirements
 
-- [ ] A new, PERMANENT test file (`FlowTest.scala`, or similar) covering SC1 (`FlowCollector` implementation +
-      `collect`), SC2 (`onEach` non-reified proof + `filterIsInstance` reified negative control, both
+- [x] New, PERMANENT test files (`FlowCollectorTest.scala`, `FlowOperatorTest.scala`,
+      `FlowReifiedNegativeControlTest.scala`) covering SC1 (`FlowCollector` implementation +
+      `collectFlow`), SC2 (`onEach` non-reified proof + `filterIsInstance` reified negative control, both
       refusal mechanisms — compile-time unreachability AND reflection-forced runtime exception), and the
-      suspending-`emit` case (research's Open Question 1) — the research spike proved the mechanism but was
-      deleted per researcher convention; none of this exists as kept code yet.
-- [ ] The new production facade files: a `FlowCollector`-implementing class, the value-threading `Function2`
-      sibling bridge (distinct from Phase 66's `ReverseSuspendBlock`, which ignores its first arg — this one
-      must thread the emitted value), a `collect` consumption helper (reusing `Future.fromSuspend` +
-      explicit `Continuation`, mirroring `TestCoroutines.delay`'s existing pattern), and `Flow[+T]`/
-      `FlowCollector[-T]` type aliases in `types.scala` matching the existing `Deferred[+T]` convention.
-- [ ] Check whether this project already has a "assert this does not compile" test harness convention
-      (research did not locate one) before inventing a new one for the `filterIsInstance` negative control.
-- [ ] Framework install: none needed — JUnit 5 and the real kotlinc→Kettle→scalac→JVM harness already wired
-      (confirmed by research, zero build-file changes needed).
+      suspending-`emit` case (research's Open Question 1, closed) — all committed, all green both legs.
+- [x] The new production facade files: `ScalaFlowCollector[T]` (`FlowCollector.scala`), the value-threading
+      `FlowOperatorBlock[T, R]` sibling bridge (`FlowOperatorBlock.scala`, distinct from Phase 66's
+      `ReverseSuspendBlock`), `Flow[T].collectFlow`/`Flow[T].onEach` (`Flow.scala`/`FlowOperators.scala`),
+      and `Flow[+T]`/`FlowCollector[-T]` type aliases in `types.scala` matching the existing `Deferred[+T]`
+      convention — all committed.
+- [x] No pre-existing "assert this does not compile" test harness convention was found; the compile-time
+      `filterIsInstance` negative control instead reuses `kettle-testkit`'s own `ScalaOracle` directly (a
+      real, isolated Scala 3 compiler invocation), via a new test-only dependency edge, disclosed explicitly
+      in `67-GATE-EVIDENCE.md`.
+- [x] Framework install: none needed — JUnit 5 and the real kotlinc→Kettle→scalac→JVM harness already wired,
+      zero build-file changes needed for the framework itself (the `scalaOracle` configuration addition was
+      phase-specific wiring, not a framework install).
 
 ---
 

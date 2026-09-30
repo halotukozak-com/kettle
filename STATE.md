@@ -2,7 +2,41 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Deferred-to-v2 Closure (Phase 62 closed, VALCLASS-03/04 Validated, VALCLASS-05 deferred to Phase 62.2; Phase 62.1 next or Phase 63, planner's own next-step choice)
-status: "PHASE 67 PLAN 01 COMPLETE 2026-09-30 -- Flow/FlowCollector Support, plan 1 of 3 (SC1: FlowCollector
+status: "PHASE 67 ENGINEERING COMPLETE 2026-09-30 -- Flow/FlowCollector Support, 67-01/67-02 done plus
+  67-03's own Task 1/Task 2 (frozen boundary, SC1-SC3 structural/targeted proof, blanket gate attempt);
+  Task 3 (this bookkeeping) is the last step. ScalaFlowCollector[T] directly implements the real, undereived
+  kotlinx.coroutines.flow.FlowCollector[T] (no Function2 bridge needed); Flow[T].collectFlow drives the real
+  Flow.collect(FlowCollector, Continuation) call; a new value-threading FlowOperatorBlock[T, R] backs
+  Flow[T].onEach, exercised end-to-end on a real JVM; FlowKt.filterIsInstance's reified overload is confirmed
+  unreachable from Scala two independent ways (compile-time via kettle-testkit's reused ScalaOracle, runtime
+  via a reflection-forced UnsupportedOperationException). SC1-SC3 all PASS on this closing plan's own
+  targeted both-legs offline runs (MAIN Gradle home, `67-GATE-EVIDENCE.md`): 29/29 tests, zero
+  failures/skips, both legs (LTS 3.3.8, latest 3.9.0) -- FlowCollectorTest (4), FlowOperatorTest (2),
+  FlowReifiedNegativeControlTest (1), ReverseBridgeTest (8), SuspendChainTest (6), CoroutineTypesTest (4),
+  DispatchersTest (4). SC3 (zero Reactive-Streams vocabulary) independently re-verified by this closing plan
+  across all five facade files, not just citing 67-02's own claim. kettle-runtime/, kettle-mapper/src/main,
+  kettle-tasty-emitter/src/main, kettle-consumer/src/main all byte-unchanged across the whole phase;
+  checkRuntimePurity still green. The ONE new dependency edge this phase added -- kettle-coroutines-runtime's
+  own testImplementation(project(\":kettle-testkit\")), test-only, for the filterIsInstance negative control --
+  is disclosed explicitly (an ADDED edge, kettle-testkit itself never modified). The both-legs blanket gate
+  was attempted twice (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`, then the same with
+  `KETTLE_GATE_GRADLE_ARGS=\"--rerun-tasks --offline\"`) and both attempts hit the SAME external Maven Central
+  429 condition Phases 62.1/62.2/63/65/66 are independently blocked on or have already recorded PENDING for
+  today (2026-09-30) -- zero of the failing tests touch any Phase 67 file; all 21 dev.kettle.coroutines/
+  dev.kettle.runtime tests relevant to this phase PASSED inside both gate attempts themselves, zero flakes
+  (unlike Phase 66's own gate). COROUTINES-04 stays Pending until the blanket gate itself runs clean. Also
+  disclosed: a concurrent session was observed actively cosmetically reformatting (scalafmt-style, zero
+  semantic change) several kettle-coroutines-runtime/kettle-mill-plugin/examples source files in the main
+  working tree during this plan's own gate window, uncommitted and unstaged by this plan -- this plan's own
+  commits touched only explicit .planning paths, never those files, and none of this plan's own measurements
+  (which compare committed HEAD content or run inside isolated ephemeral worktrees) were affected by it.
+  NEXT STEP: re-run the blanket gate for Phase 67 once Maven Central's rate limit clears
+  (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`, then 67-03's own Task 3 branch A); Phase 68
+  (Structured Concurrency & Cancellation) depends on Phase 67's own engineering (not its bookkeeping tick)
+  and can begin research/planning in parallel; Phase 62.1/62.2/63/65/66's own closing gates remain separately
+  open, not this phase's concern.
+
+  Previously: PHASE 67 PLAN 01 COMPLETE 2026-09-30 -- Flow/FlowCollector Support, plan 1 of 3 (SC1: FlowCollector
   implementation + suspending-emit proof). ScalaFlowCollector[T] (kettle-coroutines-runtime) directly
   extends the real, undereived kotlinx.coroutines.flow.FlowCollector[T] -- no Function2/erased-invoke bridge
   needed, confirming research's structural classification (FlowCollector.emit is an ordinary suspend
@@ -314,12 +348,70 @@ status: "PHASE 67 PLAN 01 COMPLETE 2026-09-30 -- Flow/FlowCollector Support, pla
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 67 plan 67-01 complete (SC1 FlowCollector implementation + suspending-emit proof, both
-  Scala legs); plan 67-02 (Flow operator support) next of 3 planned. Phase 66 still ENGINEERING COMPLETE,
-  blanket gate still PENDING (environmental Maven Central 429, unchanged this session); COROUTINES-03 stays
-  Pending until that gate re-run clears; COROUTINES-04 stays Pending until 67-03's own gate.
-last_updated: "2026-09-30T19:15:00.000Z"
-last_activity: 2026-09-30 — Executed plan 67-01 (Phase 67, Flow/FlowCollector Support, plan 1 of 3: SC1
+stopped_at: Phase 67 ENGINEERING COMPLETE -- 67-01/67-02/67-03 Task 1/2/3 all done; blanket gate PENDING
+  (environmental Maven Central 429, two attempts, same condition Phases 62.1/62.2/63/65/66 are independently
+  blocked on); COROUTINES-04 stays Pending until that gate re-run clears. Phase 66 still ENGINEERING
+  COMPLETE, its own blanket gate still PENDING too (unchanged this session); COROUTINES-03 also stays
+  Pending. Phase 68 (Structured Concurrency & Cancellation) is the genuinely next plannable phase, depending
+  on Phase 67's own engineering, not its bookkeeping tick.
+last_updated: "2026-09-30T20:50:00.000Z"
+last_activity: 2026-09-30 — Executed plan 67-03 (Phase 67, Flow/FlowCollector Support, CLOSING plan,
+  Tasks 1-3). Task 1 (`9bede565`, docs): premature-tick check confirmed `COROUTINES-04` still `[ ]`/Pending
+  (not touched by 67-01/67-02); frozen boundary (`BASE=7ea0362a^`) shows 6 commits in range, all Phase 67's
+  own, footprint matching the predicted 9 files exactly; `kettle-runtime/`, mapper/emitter/consumer
+  `src/main`, `kettle-testkit/` all empty-diff (the one new `testImplementation(project(":kettle-testkit"))`
+  edge disclosed explicitly as an ADDED edge, not a modification); SC3 re-proven structurally, independently
+  of 67-02's own claim -- zero `Subscription`/`Subscriber`/`Publisher`/`request(` across all five facade
+  files (`types.scala`/`FlowCollector.scala`/`Flow.scala`/`FlowOperatorBlock.scala`/`FlowOperators.scala`),
+  zero `java.util.concurrent.Flow`/`org.reactivestreams` import collision, `checkRuntimePurity` green;
+  targeted both-legs offline runs (MAIN Gradle home, fresh `--rerun-tasks`) all green: `FlowCollectorTest`
+  4/4, `FlowOperatorTest` 2/2, `FlowReifiedNegativeControlTest` 1/1, `ReverseBridgeTest` 8/8,
+  `SuspendChainTest` 6/6, `CoroutineTypesTest` 4/4, `DispatchersTest` 4/4, both legs (29/29 total). Task 2
+  (`0827d84f`, docs): blanket gate attempted twice
+  (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`, then with
+  `KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --offline"`), both `PENDING (environmental: Maven Central 429` on
+  `kotlin-stdlib:2.3.21` plus, on the offline retry, `sbt:1.10.7`/`mill-dist:1.0.6`, all inside
+  `kettle-gradle-plugin:test`'s own nested Gradle-TestKit/sbt/Mill/scala-cli subprocess builds which do not
+  inherit the outer `--offline` flag) -- the SAME condition Phases 62.1/62.2/63/65/66 are independently
+  blocked on or have already recorded PENDING for. Zero of the failing builds touch any Phase 67 file; all
+  21 `dev.kettle.coroutines`/`dev.kettle.runtime` tests relevant to this phase PASSED inside both gate
+  attempts themselves, zero flakes this time (unlike Phase 66's own gate). `67-GATE-EVIDENCE.md` written:
+  SC1-SC3 PASS (pre-gate), gate PENDING, frozen boundary, mechanism summary, every residual named
+  (`filter`/`map`/`transform` generalization first, then `FlowCollector`'s own unverified variance, the new
+  `kettle-testkit` test-dependency edge, the gate itself). Both kept worktrees removed after both attempts;
+  `git worktree list` restored to just the main worktree. Task 3 (this commit): hand-edited bookkeeping per
+  branch B (gate PENDING, SC1-SC3 PASS on targeted runs) -- `REQUIREMENTS.md` left UNCHANGED (`COROUTINES-04`
+  stays `[ ]`/Pending); `ROADMAP.md`'s 67-03 line annotated "ENGINEERING COMPLETE ... gate PENDING", Phase 67
+  narrative updated to ENGINEERING COMPLETE, progress row correctly stays `2/3 | In Progress | -`; this file
+  updated (status/stopped_at/last_updated/last_activity/progress/Current Position/Blockers-Concerns);
+  `67-VALIDATION.md`'s Per-Task Verification Map filled with real IDs/commands, `wave_0_complete: true`,
+  `status: gate-pending`. Per this plan's own explicit instruction: `git status` checked first, every commit
+  staged by explicit file path only (never `git add .`/`-A`), no `gsd-tools`
+  state/roadmap/requirements-mutating subcommand invoked at any point. Also disclosed: a concurrent session
+  was observed cosmetically reformatting (scalafmt-style, zero semantic change) several
+  `kettle-coroutines-runtime`/`kettle-mill-plugin`/`examples` source files in the main working tree during
+  this plan's own gate window, uncommitted and unstaged by this plan -- none of this plan's own commits or
+  measurements were affected (frozen-boundary diffs compare committed `HEAD` content; the blanket gate ran
+  in isolated ephemeral worktrees checked out from `9bede565`).
+
+  Previously: 2026-09-30 — Executed plan 67-02 (Phase 67, Flow/FlowCollector Support, plan 2 of 3: SC2 onEach
+  + filterIsInstance reified negative control). Task 1 (`5f8e050f`, RED): `FlowOperatorTest.scala` +
+  `FlowReifiedNegativeControlTest.scala`, confirmed failing to compile with exactly 2 errors (`onEach` and
+  `dev.kettle.testkit` not found, the dependency not yet wired). Task 2 (`7dce74af`, GREEN):
+  `FlowOperatorBlock[T, R]` (a NEW value-threading `Function2` sibling to `ReverseSuspendBlock`) +
+  `Flow[T].onEach` (wraps the real, undereived `FlowKt.onEach`), plus `kettle-coroutines-runtime`'s own
+  `scalaOracle` Gradle configuration + `testImplementation` on `:kettle-testkit` (reusing its `ScalaOracle`
+  directly). Four real findings fixed in-task (all Rule 1 — Bug): `onEach`'s `Function2` argument needs an
+  explicit wildcard-matching cast; `ScalaOracle` (a Kotlin object) needs `.INSTANCE` access from Scala;
+  `ScalaCompileResult` needs getter access (`.getSuccess`/`.getOutput`); the oracle's extra classpath must
+  come from the MAIN, not TEST, source set to avoid a `scala3-library` version collision. All 29 tests green
+  both Scala legs, zero failures/skips. Zero Reactive-Streams vocabulary in any facade file, confirmed
+  structurally. Frozen boundary confirmed empty. `67-02-SUMMARY.md` written. Per this plan's own explicit
+  instruction, `.planning/REQUIREMENTS.md` left UNCHANGED (`COROUTINES-04` stays `[ ]`/Pending). `ROADMAP.md`
+  hand-edited (67-02 ticked `[x]` COMPLETE, Phase 67 progress row updated). NEXT STEP:
+  `/gsd:execute-phase 67` (plan 67-03, CLOSING).
+
+  Previously: 2026-09-30 — Executed plan 67-01 (Phase 67, Flow/FlowCollector Support, plan 1 of 3: SC1
   FlowCollector implementation + suspending-emit proof). Task 1 (`7ea0362a`, RED): committed
   `FlowCollectorTest.scala` (4 real-JVM cases transcribing `67-RESEARCH.md`'s own proven design:
   `flowOf(1,2,3)` collects in order, `emptyFlow()` completes with zero emissions, a suspending `emit` body
@@ -795,10 +887,19 @@ progress:
   # total_plans/total_phases/completed_phases unchanged -- Phase 66 is ENGINEERING COMPLETE, gate PENDING
   # (environmental), NOT closed; completed_phases stays 8 until the blanket gate runs clean and
   # COROUTINES-03 is Validated.
+  # total_plans +3 (54 -> 57) after Phase 67 got its own real PLAN.md files (67-01..67-03, 3 plans, 1 wave
+  # each per the plan's own dependency graph) -- not previously counted into this running total.
+  # completed_plans re-measured 2026-09-30 by counting *-SUMMARY.md files on disk across every v2.0 phase
+  # directory (56-67): 53 (2+4+7+5+4+7+7+3+3+1+1+4+3+2) -- 67-01's and 67-02's own SUMMARY.md files had
+  # landed but were never counted in; completed_plans +1 (53 -> 54) after THIS plan's own 67-03-SUMMARY.md
+  # lands on disk (written immediately after this Task 3 commit, per this plan's own <output> instruction).
+  # total_plans/total_phases/completed_phases unchanged -- Phase 67 is ENGINEERING COMPLETE, gate PENDING
+  # (environmental), NOT closed; completed_phases stays 8 until the blanket gate runs clean and
+  # COROUTINES-04 is Validated.
   total_phases: 16
   completed_phases: 8
-  total_plans: 54
-  completed_plans: 51
+  total_plans: 57
+  completed_plans: 54
   percent: 50
 ---
 
@@ -877,7 +978,45 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 67 (Flow/FlowCollector Support) IN PROGRESS: plan 67-02 complete
+**v2.0 Deferred-to-v2 Closure — Phase 67 (Flow/FlowCollector Support) ENGINEERING COMPLETE 2026-09-30: all
+3 plans done (67-01/67-02/67-03), SC1-SC3 all PASS on targeted both-legs offline runs; blanket gate PENDING
+(environmental: Maven Central 429).** 67-03 (CLOSING) Task 1 (`9bede565`, docs): confirmed `COROUTINES-04`
+still `[ ]`/Pending (not prematurely ticked by 67-01/67-02); frozen boundary (`BASE=7ea0362a^`) shows all 6
+commits in range are Phase 67's own, footprint exactly the 9 predicted files; `kettle-runtime/`,
+mapper/emitter/consumer `src/main`, and `kettle-testkit/` all empty-diff (the phase's one new dependency
+EDGE — `kettle-coroutines-runtime`'s own `testImplementation(project(":kettle-testkit"))`, test-only —
+disclosed explicitly as an ADDITION, never a modification to `kettle-testkit` itself); SC3 independently
+re-verified (not just citing 67-02's own claim): zero `Subscription`/`Subscriber`/`Publisher`/`request(`
+across all five facade files, zero `java.util.concurrent.Flow`/`org.reactivestreams` import collision,
+`checkRuntimePurity` green. Targeted both-legs runs: 29/29 tests, zero failures/skips, both legs
+(`FlowCollectorTest` 4, `FlowOperatorTest` 2, `FlowReifiedNegativeControlTest` 1, `ReverseBridgeTest` 8,
+`SuspendChainTest` 6, `CoroutineTypesTest` 4, `DispatchersTest` 4). Task 2 (`0827d84f`, docs): both-legs
+blanket gate attempted twice (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`, then the same with
+`KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --offline"`), both `PENDING (environmental: Maven Central 429` —
+`kotlin-stdlib:2.3.21` (both attempts), plus `sbt:1.10.7`/`mill-dist:1.0.6` on the offline retry, all inside
+`:kettle-gradle-plugin:test`'s own nested Gradle-TestKit/sbt/Mill/scala-cli subprocess builds which never
+inherit the outer `--offline` flag — the SAME condition Phases 62.1/62.2/63/65/66 are independently blocked
+on or have already recorded PENDING for. Zero of the failing builds touch any Phase 67 file; all 21
+`dev.kettle.coroutines`/`dev.kettle.runtime` tests PASSED inside both gate attempts themselves, both legs,
+zero flakes this time (unlike Phase 66's own gate). `67-GATE-EVIDENCE.md` written: SC1-SC3 PASS (pre-gate),
+gate PENDING, mechanism summary, every residual named (`filter`/`map`/`transform` generalization first,
+`FlowCollector`'s own unverified variance, the new `kettle-testkit` edge, the gate itself) — and names Phase
+66's own `COROUTINES-03` as STILL Pending too, not silently assumed resolved. Both kept worktrees removed;
+`git worktree list` restored to just the main worktree. Task 3 (this commit, docs): hand-edited bookkeeping
+per branch B — `REQUIREMENTS.md` left UNCHANGED (`COROUTINES-04` stays `[ ]`/Pending); `ROADMAP.md`'s 67-03
+line annotated engineering-complete/gate-pending, narrative updated, progress row correctly stays
+`2/3 | In Progress | -`; this file and `67-VALIDATION.md` updated (`wave_0_complete: true`,
+`status: gate-pending`). Also disclosed: a concurrent session was observed cosmetically reformatting
+(scalafmt-style, zero semantic change) several `kettle-coroutines-runtime`/`kettle-mill-plugin`/`examples`
+source files in the main working tree during this plan's own gate window — uncommitted, unstaged by this
+plan, and unrelated to any of this plan's own measurements (which compare committed `HEAD` content or run
+inside isolated ephemeral worktrees). NEXT STEP: re-run the blanket gate for Phase 67 once Maven Central's
+rate limit clears (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`, then this plan's own Task 3
+branch A); Phase 68 (Structured Concurrency & Cancellation) depends on Phase 67's own engineering, not its
+bookkeeping tick, and can begin research/planning in parallel; Phase 62.1/62.2/63/65/66's own closing gates
+remain separately open, not this phase's concern.
+
+**Previously — v2.0 Deferred-to-v2 Closure — Phase 67 (Flow/FlowCollector Support) IN PROGRESS: plan 67-02 complete
 (2026-09-30) of 3 planned.** Built SC2 in full and confirmed SC3 structurally, test-first, on top of 67-01's
 `ScalaFlowCollector`/`collectFlow`. Task 1 (RED, `5f8e050f`): `FlowOperatorTest.scala` (2 real-JVM cases:
 `onEach` observing every emitted value before the downstream `collectFlow` consumer, and a reflection-forced
@@ -2439,6 +2578,39 @@ None yet for v1.5 — see `.planning/todos/pending/` if any exist from prior mil
   restore this test.
 
 ### Blockers/Concerns
+
+**OPEN (67-03, 2026-09-30; environmental, shared with 62.1-04/62.2-04/63-02/65-04/66-03):** Phase 67's own
+both-legs blanket gate is `PENDING`, not run clean — two attempts (`KETTLE_GATE_KEEP_WORKTREES=1
+./scripts/blanket-gate.sh`, then the same with `KETTLE_GATE_GRADLE_ARGS="--rerun-tasks --offline"`) both
+fail identically on `kettle-gradle-plugin:test`'s own nested Gradle-TestKit/sbt/Mill/scala-cli subprocess
+build test methods (`ArrowTransformAcceptanceTest`, `ConsumerTransformAcceptanceTest`,
+`ConsumerTransformCachingTest` x4, `ConsumerTransformSanityProbeTest`/`SubstitutionControlTest`/
+`VerificationTest`, `KettleDoctorGradleTest`, `KettleGradlePluginFunctionalTest` x5,
+`ScalaConsumerDependencyTest` x5, `StdlibPassThroughTest`, and — attempt 2 only, same underlying 429
+condition — every sbt/Mill/scala-cli-dependent probe test (`SbtPluginArrowValidationTest`,
+`MillPluginSubstitutionTest`, `ScalaCliExportMillTest`/`ExportSbtTest`, etc., 51 tests total on attempt 2)),
+which need LIVE Maven Central resolution for `kotlin-stdlib:2.3.21` (both attempts) plus
+`sbt:1.10.7`/`mill-dist:1.0.6` (attempt 2, same 429 condition, different artifacts) — HTTP 429, never
+inheriting the outer `--offline` flag even on the second, explicitly `--offline` retry. ZERO of these
+failures touch any Phase 67 file — see `67-GATE-EVIDENCE.md`'s own `## Gate` section for the full
+two-attempt disclosure. Unlike Phase 66's own gate, NO test flake was observed in either attempt: all 21
+`dev.kettle.coroutines`/`dev.kettle.runtime` tests relevant to this phase PASSED inside both gate attempts
+themselves, both legs, zero failures/skips. SC1-SC3 are all separately PASS via this closing plan's own
+targeted both-legs offline runs (`evidence/67-03-frozen-boundary.txt`), so Phase 67's own engineering is
+complete; only the gate itself, and therefore `COROUTINES-04`'s own bookkeeping tick, remains blocked.
+**Re-run**: `KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` once Maven Central's rate limit clears
+(or the missing coordinates become locally cached some other way); if it then runs clean (or every failure
+classifies as pre-existing/environmental/foreign, never a Phase 67 file), re-run this plan's own Task 3
+under branch A to tick `COROUTINES-04` and close the phase. This is the SAME external condition
+independently blocking Phases 62.1-04/62.2-04/63-02/65-04/66-03's own closing gates today — not specific to
+Phase 67, not something a future Phase 67 session can fix by itself. Also note: Phase 66's own
+`COROUTINES-03` is likewise still Pending (same environmental block, see the entry immediately below) —
+Phase 67's engineering builds on Phase 66's engineering, not its bookkeeping tick, and this dependency's
+own still-open status is disclosed here, not silently assumed resolved. Separately, a NON-BLOCKING
+observation: a concurrent session was seen cosmetically reformatting (scalafmt-style, zero semantic change)
+several `kettle-coroutines-runtime`/`kettle-mill-plugin`/`examples` source files in the main working tree
+during this plan's own gate window (uncommitted, unstaged by this plan) — disclosed for the record, not a
+blocker; none of this plan's own commits or measurements were affected.
 
 **OPEN (66-03, 2026-09-30; environmental, shared with 62.1-04/62.2-04/63-02/65-04):** Phase 66's own
 both-legs blanket gate is `PENDING`, not run clean — two attempts (`KETTLE_GATE_KEEP_WORKTREES=1
