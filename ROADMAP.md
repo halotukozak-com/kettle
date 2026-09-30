@@ -636,7 +636,17 @@ TRUE):
 2. At least one non-`reified`-generic `Flow` operator (e.g. `onEach`/`filter`) is exercised end-to-end,
    verified distinct from a `reified`-generic operator confirmed uncallable from outside Kotlin source.
 3. No new Reactive-Streams-shaped vocabulary (`Subscription`/`request(n)`) is introduced anywhere in
-   the facade. **Plans**: TBD
+   the facade. **Plans**: 3 plans
+
+Plans:
+
+- [ ] 67-01-PLAN.md — ScalaFlowCollector (direct FlowCollector<T> interface implementation) + Flow.collect
+  consumption extension, test-first; closes Open Question 1 (suspending emit via suspendThen)
+- [ ] 67-02-PLAN.md — FlowOperatorBlock (new value-threading Function2 bridge) + onEach wrapper, test-first;
+  filterIsInstance reified negative control both ways (compile-time via kettle-testkit's ScalaOracle, runtime
+  via reflection)
+- [ ] 67-03-PLAN.md — CLOSING: frozen boundary, SC3 structural proof, both-legs blanket gate,
+  67-GATE-EVIDENCE.md, hand-edited bookkeeping
 
 #### Phase 68: Structured Concurrency & Cancellation
 
