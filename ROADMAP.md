@@ -591,7 +591,10 @@ Plans:
   2026-09-30
 - [x] 65-03-PLAN.md — `Dispatchers.Default/IO/Main/Unconfined` real-JVM proof + INVOKESTATIC forwarder evidence (wave 2) — COMPLETE 2026-09-30
 - [ ] 65-04-PLAN.md — CLOSING: frozen boundary, blanket gate (429-aware), 65-GATE-EVIDENCE.md, hand-edited
-  bookkeeping (wave 3)
+  bookkeeping (wave 3) — ENGINEERING COMPLETE 2026-09-30, SC1-SC3 PASS on targeted both-legs offline runs
+  (`65-GATE-EVIDENCE.md`) — gate PENDING (Maven Central 429), same environmental block as
+  Phases 62.1/62.2/63's own closing gates today; not ticked complete until the blanket gate itself runs
+  clean
 
 #### Phase 66: launch/async Reverse Bridge
 
