@@ -673,7 +673,15 @@ be TRUE):
    bridge — verified by a dedicated cancellation-path fixture distinct
    from the success/failure fixtures.
 3. A dispatcher-hop fixture (`withContext(Dispatchers.Default) { ... }` called from Scala) asserts
-   which thread resumes the continuation, not only the result value. **Plans**: TBD
+   which thread resumes the continuation, not only the result value. **Plans**: 2 plans
+
+Plans:
+
+- [ ] 68-01-PLAN.md — Author the permanent, real-JVM `CancellationTest.scala` (all six of research's own
+  measurements: exception-class hierarchy, SC1 timing, forward-bridge + reverse-bridge SC2 proofs, the
+  disclosed non-bug `NonFatal` demonstration, SC3 thread-affinity) — zero production code changes
+- [ ] 68-02-PLAN.md — CLOSING: frozen boundary, both-legs blanket gate under the narrow (62.1/62.2/63-style)
+  verdict rule, 68-GATE-EVIDENCE.md, hand-edited bookkeeping
 
 #### Phase 69: Coroutines Milestone Acceptance
 
