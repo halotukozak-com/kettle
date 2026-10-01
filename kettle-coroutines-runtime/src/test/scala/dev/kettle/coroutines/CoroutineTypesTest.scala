@@ -7,11 +7,26 @@ import kotlinx.coroutines.JobKt
 import kotlinx.coroutines.CoroutineScopeKt
 import kotlinx.coroutines.CompletableDeferredKt
 
+import dev.kettle.testkit.ScalaOracle
+
+import java.io.File
+import java.nio.file.{Files, Path}
+import java.util.Collections
 import java.util.zip.ZipFile
 
+import scala.jdk.CollectionConverters.*
 import scala.util.Using
 
 class CoroutineTypesTest:
+
+  private def testClasspath: java.util.List[Path] =
+    System
+      .getProperty("kettle.coroutines.testClasspath")
+      .split(File.pathSeparator)
+      .filter(_.nonEmpty)
+      .map(Path.of(_))
+      .toList
+      .asJava
 
   @Test
   def `derived jar carries TASTY for the four sliced types`(): Unit =
@@ -42,13 +57,24 @@ class CoroutineTypesTest:
     val scope: CoroutineScope = CoroutineScopeKt.CoroutineScope(job)
     assertNotNull(scope)
 
-  // Calling scope.coroutineContext at real JVM runtime throws java.lang.IncompatibleClassChangeError
-  // ("Found interface kotlinx.coroutines.CoroutineScope, but class was expected") -- a genuinely new
-  // finding, not one of the shapes the derivation report already discloses. The real derived .class file is
-  // confirmed ACC_INTERFACE; scalac emits an invocation inconsistent with that. Referenced here only in a
-  // never-invoked position so the Kotlin-property-syntax typecheck (coroutineContext, not
-  // getCoroutineContext()) is still proven without executing the failing call.
-  private def typecheckOnlyCoroutineContext(scope: CoroutineScope): AnyRef = scope.coroutineContext
+  @Test
+  def `scope-coroutineContext typechecks via Kotlin property syntax, never invoked -- real JVM crash disclosed in 65-GATE-EVIDENCE.md`()
+      : Unit =
+    // Calling scope.coroutineContext at real JVM runtime throws java.lang.IncompatibleClassChangeError
+    // ("Found interface kotlinx.coroutines.CoroutineScope, but class was expected") -- a genuinely new
+    // finding, not one of the shapes the derivation report already discloses. The real derived .class file
+    // is confirmed ACC_INTERFACE; scalac emits an invocation inconsistent with that. This test proves ONLY
+    // that the Kotlin-property-syntax call (coroutineContext, not getCoroutineContext()) typechecks, via an
+    // isolated compile in a fresh oracle -- it never executes the failing call.
+    val outDir = Files.createTempDirectory("coroutine-context-typecheck-out")
+    val source = "def f(scope: dev.kettle.coroutines.CoroutineScope): AnyRef = scope.coroutineContext\n"
+    val result = ScalaOracle.INSTANCE.compile(
+      Collections.singletonMap("CoroutineContextTypecheck.scala", source),
+      outDir,
+      testClasspath,
+      Collections.emptyList(),
+    )
+    assertTrue(result.getSuccess, result.getOutput)
 
   @Test
   def `a real Deferred keeps its type argument`(): Unit =
