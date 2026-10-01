@@ -246,7 +246,11 @@ materially larger than every other item, per explicit user decision 2026-09-27.
 - [ ] Phase 67: Flow/FlowCollector Support
 - [x] Phase 68: Structured Concurrency & Cancellation (SC1-SC3 PASS — COROUTINES-05 Validated, both-legs
   blanket gate itself a clean PASS, zero production code change anywhere)
-- [ ] Phase 69: Coroutines Milestone Acceptance
+- [x] Phase 69: Coroutines Milestone Acceptance (SC1-SC3 PASS under the narrow verdict rule — COROUTINES-06
+  Validated; blanket gate's own overall exit FAIL/CANCELLED, attributable entirely to the environmental
+  Maven Central 429 condition, not a Phase 69 defect; this is the PHASE-level close only — Phase 65/66/67
+  remain separately ENGINEERING COMPLETE/gate-PENDING, and the v2.0 milestone as a whole is not thereby
+  complete)
 
 #### Phase 56: Tech-Debt Paydown (kettle-runtime + JvmErasure)
 
@@ -704,11 +708,13 @@ Criteria** (what must be TRUE):
 
 Plans:
 
-- [ ] 69-01-PLAN.md — author + run the permanent CoroutinesMilestoneAcceptanceTest.scala (SC1+SC2 composed
-  launch+Flow+cancellation scenario, both legs)
-- [ ] 69-02-PLAN.md — CLOSING: frozen boundary, both-legs blanket gate (narrow verdict rule),
-  69-GATE-EVIDENCE.md, hand-edited bookkeeping (COROUTINES-06 + honest Phase 65/66/67 status +
-  phase-vs-milestone boundary)
+- [x] 69-01-PLAN.md — COMPLETE 2026-10-01 — author + run the permanent CoroutinesMilestoneAcceptanceTest.scala
+  (SC1+SC2 composed launch+Flow+cancellation scenario, both legs, zero production code change)
+- [x] 69-02-PLAN.md — COMPLETE 2026-10-01 — CLOSING: frozen boundary, both-legs blanket gate under the narrow
+  (62.1/62.2/63/68-style) verdict rule, `69-GATE-EVIDENCE.md` (gate's own overall exit FAIL/CANCELLED,
+  attributable entirely to the environmental Maven Central 429 condition; all nine SC-critical classes green
+  both legs), hand-edited bookkeeping — COROUTINES-06 Validated, Phase 65/66/67's own still-open status named
+  explicitly, phase-vs-milestone boundary stated explicitly
 
 ## Progress
 
@@ -771,8 +777,21 @@ end-to-end; two structurally-open residuals disclosed, not independently measure
 `FlowCollector.emit` cancellation mid-suspension, and pre-first-suspension-point cancellation handling).
 Phase 65/66/67's own closing gates remain separately open (COROUTINES-02/03/04 still Pending), blocked only
 on the same environmental Maven Central 429 condition, not Phase 68's concern — Phase 68 depended only on
-Phase 67's own engineering, not its bookkeeping tick. Phase 69 (Coroutines Milestone Acceptance) is the
-genuinely next plannable phase.
+Phase 67's own engineering, not its bookkeeping tick. Phase 69 CLOSED 2026-10-01 — 2/2 plans, COROUTINES-06
+Validated via `69-GATE-EVIDENCE.md` (SC1-SC3 all PASS under this phase's own narrow verdict rule: a
+purpose-built, honestly-labeled acceptance fixture composing `launch`/async, a Scala-constructed `Flow` (via
+`FlowKt.flow` + the existing, unmodified Phase 67 `FlowOperatorBlock`), and real cancellation in ONE coherent
+scenario executes correctly on both Scala legs, real JVM — this also closes Phase 68's own disclosed
+Scala-authored `FlowCollector.emit` cancellation-mid-suspension residual; zero production code changed
+anywhere; the blanket gate's own overall exit was FAIL/CANCELLED, attributable entirely to the identical
+Maven Central 429 condition confined to `:kettle-gradle-plugin:test`'s nested sub-builds, zero relation to
+any Phase 69 commit — all nine SC-critical `kettle-coroutines-runtime` test classes confirmed green, zero
+failures/skips, both legs). Phase 69 is the last phase in the v2.0 ROADMAP's own numbered sequence, but its
+close is a PHASE-level close only: Phase 65/66/67 (`COROUTINES-02/03/04`) remain separately ENGINEERING
+COMPLETE / gate-PENDING on the same environmental condition, named explicitly here rather than silently
+assumed resolved, and the v2.0 milestone as a whole is NOT thereby complete — the milestone-level
+audit/complete/cleanup lifecycle is a separate, later step owned by the orchestrator, not any phase-closing
+plan.
 
 | Phase                                                              | Milestone | Plans Complete | Status      | Completed  |
 |--------------------------------------------------------------------|-----------|----------------|-------------|------------|
@@ -848,7 +867,7 @@ genuinely next plannable phase.
 | 66. launch/async Reverse Bridge                                    | v2.0      | 2/3            | In Progress | -          |
 | 67. Flow/FlowCollector Support                                     | v2.0      | 2/3            | In Progress | -          |
 | 68. Structured Concurrency & Cancellation                          | v2.0      | 2/2            | Complete    | 2026-10-01 |
-| 69. Coroutines Milestone Acceptance                                | v2.0      | 0/TBD          | Not started | -          |
+| 69. Coroutines Milestone Acceptance                                | v2.0      | 2/2            | Complete    | 2026-10-01 |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
 **v1.1: 8/8 phases, 29 plans complete — MILESTONE COMPLETE.** (*Phase 15 closed with BOUNDS-01 deferred to v2 —

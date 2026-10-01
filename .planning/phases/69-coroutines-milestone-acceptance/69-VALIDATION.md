@@ -1,9 +1,9 @@
 ---
 phase: 69
 slug: coroutines-milestone-acceptance
-status: approved
+status: complete
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-10-01
 ---
 
@@ -42,8 +42,10 @@ created: 2026-10-01
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 69-0X-01 | TBD | 1 | COROUTINES-06 (SC1/SC2 — permanent `CoroutinesMilestoneAcceptanceTest.scala`, the ONE coherent scenario: Scala-constructed Flow + launch + mid-collection cancellation) | unit, real JVM, both legs | `./gradlew --offline :kettle-coroutines-runtime:test --tests "dev.kettle.coroutines.CoroutinesMilestoneAcceptanceTest"` | ❌ pending planner | ⬜ pending |
-| 69-0X-02 | TBD | closing | COROUTINES-06 (SC3 — milestone-level bookkeeping, hand-edited, naming Phase 65/66/67's own still-open status explicitly) + frozen boundary + both-legs blanket gate + `69-GATE-EVIDENCE.md` | integration + full-suite regression | `git diff --stat -- kettle-runtime/ kettle-tasty-emitter/src/main kettle-consumer/src/main`; `KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` | ❌ pending planner | ⬜ pending |
+| 69-01-T1/T2 | 69-01 | 1 | COROUTINES-06 (SC1/SC2 — permanent `CoroutinesMilestoneAcceptanceTest.scala`, the ONE coherent scenario: Scala-constructed Flow + launch + mid-collection cancellation) | unit, real JVM, both legs | `./gradlew --offline :kettle-coroutines-runtime:test --tests "dev.kettle.coroutines.CoroutinesMilestoneAcceptanceTest" -PscalaTestVersion=<3.3.8\|3.9.0>` | ✅ exists | ✅ green |
+| 69-02-T1 | 69-02 | closing | Frozen boundary + milestone-status re-check (Phase 65/66/67 freshly re-grepped) + targeted both-legs runs, all nine SC-critical classes | integration, real JVM, both legs | `./gradlew --offline :kettle-runtime:check :kettle-coroutines-runtime:check -PscalaTestVersion=<3.3.8\|3.9.0>`; `./gradlew --offline :kettle-runtime:checkRuntimePurity` | ✅ exists (`evidence/69-02-frozen-boundary.txt`) | ✅ green |
+| 69-02-T2 | 69-02 | closing | COROUTINES-06 (SC1-SC3 verdict) + both-legs blanket gate (narrow verdict rule) + `69-GATE-EVIDENCE.md` | integration + full-suite regression | `KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` (already run by a prior agent instance this session; this plan's own Task 2 independently re-pulled and re-confirmed real JUnit XML from the kept worktrees rather than re-running) | ✅ exists (`evidence/69-02-blanket-gate.txt`, `69-GATE-EVIDENCE.md`) | ✅ green (all 9 SC-critical classes; overall gate exit FAIL/CANCELLED classified environmental, narrow rule applied) |
+| 69-02-T3 | 69-02 | closing | COROUTINES-06 bookkeeping (Branch A: tick), honest Phase 65/66/67 status, phase-vs-milestone boundary | process/manual, verified via `git diff` review | `git diff --stat -- .planning/REQUIREMENTS.md .planning/ROADMAP.md .planning/STATE.md`; zero `gsd-tools` state/roadmap/requirements-mutating subcommand invoked | ✅ exists | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky/environmental*
 
@@ -51,7 +53,7 @@ created: 2026-10-01
 
 ## Wave 0 Requirements
 
-- [ ] A new, PERMANENT, honestly-labeled test file (`CoroutinesMilestoneAcceptanceTest.scala`) reconstructing
+- [x] A new, PERMANENT, honestly-labeled test file (`CoroutinesMilestoneAcceptanceTest.scala`) reconstructing
       research's own two real measurements as ONE coherent scenario: a Scala-constructed `Flow[Integer]`
       (via `FlowKt.flow(...)` + the EXISTING, unmodified `FlowOperatorBlock` — zero new bridge class, per
       research's own pitfall note: no wildcard cast needed at this fully-concrete call site, unlike
@@ -60,9 +62,9 @@ created: 2026-10-01
       Must carry an explicit doc-comment disclosing the fixture's own purpose-built nature (mirroring
       `CancellationTest.scala`'s and `55-GATE-EVIDENCE.md`'s own disclosure convention — this is NOT a real
       external Kotlin library, by research's own time-boxed-search conclusion).
-- [ ] No production code gap — research found no bug and recommends no fix; every mechanism
+- [x] No production code gap — research found no bug and recommends no fix; every mechanism
       (`FlowOperatorBlock`, `suspendThen`, `launch`, `collectFlow`, `Job.cancel()`) is reused unmodified.
-- [ ] Framework install: none needed — JUnit 5 and the real kotlinc→Kettle→scalac→JVM harness already wired.
+- [x] Framework install: none needed — JUnit 5 and the real kotlinc→Kettle→scalac→JVM harness already wired.
 
 ---
 
