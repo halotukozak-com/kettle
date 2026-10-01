@@ -174,9 +174,16 @@ other item — confirmed by explicit user decision 2026-09-27.
 - [ ] **COROUTINES-04**: Scala code can collect a real Kotlin `Flow<T>` by implementing `FlowCollector<T>`
   correctly, including at least one non-`reified`-generic `Flow` operator exercised end-to-end (verified
   distinct from any `reified`-generic operator, which cannot be called from outside Kotlin source at all).
-- [ ] **COROUTINES-05**: Structured concurrency and cancellation propagate correctly end-to-end — a real,
+- [x] **COROUTINES-05**: Structured concurrency and cancellation propagate correctly end-to-end — a real,
   JVM-executed parent-cancels-child proof (not just typechecked), including correct `CancellationException`
-  propagation (not silently swallowed by a generic error path).
+  propagation (not silently swallowed by a generic error path). — Validated 2026-10-01 via
+  `68-GATE-EVIDENCE.md` (SC1+SC2+SC3 all PASS, both-legs blanket gate itself a clean PASS, first attempt, no
+  retry needed: cancelling a `Job` through the project's own `launch()` wrapper stops a real running child
+  fast, real JVM; the real `kotlinx.coroutines.JobCancellationException` is delivered distinctly from an
+  ordinary failure through both the forward bridge (`Future.fromSuspend`/`recover`/`transform`) and the
+  reverse bridge (`suspendThen`), with zero production code change anywhere (no bug existed);
+  `withContext(Dispatchers.Default)` resumes on a real, different, named thread, composing only the existing
+  Phases 65-66 bridge with zero new mechanism).
 - [ ] **COROUTINES-06**: A real, honestly-labeled milestone-acceptance proof for coroutines support — a real,
   unmodified, coroutines-using Kotlin library if one is identified as suitable during phase research, else a
   purpose-built, honestly-labeled fixture (matching v1.7's own SUSPEND-08 precedent when no suitable real
@@ -248,7 +255,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 | COROUTINES-02 | Phase 65 | Pending |
 | COROUTINES-03 | Phase 66 | Pending |
 | COROUTINES-04 | Phase 67 | Pending |
-| COROUTINES-05 | Phase 68 | Pending |
+| COROUTINES-05 | Phase 68 | Validated |
 | COROUTINES-06 | Phase 69 | Pending |
 
 **Coverage:**
@@ -259,10 +266,10 @@ Which phases cover which requirements. Filled during roadmap creation.
   as a tracked requirement, owned by newly-inserted Phase 62.1) = 24 total
 - Mapped to phases: 24
 - Unmapped: 0 — zero orphaned requirements
-- Validated: 18 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
+- Validated: 19 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
   FIDELITY-15, DOCTOR-01, BOUNDS-01, VALCLASS-06, INNER-02, VALCLASS-08, VALCLASS-03, VALCLASS-04,
-  UNSIGNED-01, VALCLASS-07, VALCLASS-05)
-- Pending: 6
+  UNSIGNED-01, VALCLASS-07, VALCLASS-05, COROUTINES-05)
+- Pending: 5
 
 Ground-truth spikes (not independently ticked, feed the requirements above): the shared BOUNDS erasure
 spike → Phase 57 (feeds Phases 59-60); the COROUTINES-01 ABI/purity/Job-cancellation spike → Phase 64
@@ -277,7 +284,23 @@ every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-10-01 after Phase 62.2 closed — VALCLASS-05 Validated via `62.2-GATE-EVIDENCE.md`
+*Last updated: 2026-10-01 after Phase 68 closed — COROUTINES-05 Validated via `68-GATE-EVIDENCE.md`
+(SC1+SC2+SC3 all PASS, both-legs blanket gate itself a clean PASS on the first attempt — no retry needed,
+unlike every other v2.0 closing plan this session: cancelling a `Job` through the project's own `launch()`
+wrapper stops a real running child fast, real JVM; the real `kotlinx.coroutines.JobCancellationException` is
+delivered distinctly from an ordinary failure through both the forward bridge (`Future.fromSuspend`/
+`recover`/`transform`) and the reverse bridge (`suspendThen`), zero production code change anywhere — no bug
+existed; `withContext(Dispatchers.Default)` resumes on a real, different, named thread, composing only the
+existing Phases 65-66 bridge with zero new mechanism). A disclosed, clearly-labeled non-bug (a generic
+`NonFatal` recover absorbing a real cancellation) is an inherent `scala.concurrent.Future` fact, not counted
+against the verdict. Two structurally-open residuals disclosed, not independently measured this phase:
+whether a Scala-authored `FlowCollector.emit` body cancelled mid-suspension behaves identically (out of this
+phase's own literal ROADMAP scope), and whether pre-first-suspension-point cancellation is handled by
+`Future.fromSuspend`'s own top-level `Try(call)` (very likely safe, not independently measured). Phase
+65/66/67's own closing gates remain separately open (`COROUTINES-02/03/04` still Pending, named explicitly,
+not silently assumed resolved) — Phase 68 depended only on Phase 67's own engineering, not its bookkeeping
+tick. Phase 69 (Coroutines Milestone Acceptance) is next.*
+*Previously: 2026-10-01 after Phase 62.2 closed — VALCLASS-05 Validated via `62.2-GATE-EVIDENCE.md`
 (SC1+SC2+SC3+SC4 all PASS from targeted, real-JVM, both-legs test evidence: real kotlinc → Kettle → scalac
 → JVM round trip for both an ordinary function and a suspend function's own facade forwarder, both CPS
 paths — `Result.success(...)` boxes correctly, `Result.failure(...)` surfaces as a normal, successfully-

@@ -1,9 +1,47 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: Deferred-to-v2 Closure (Phase 62.2 closed 2026-10-01, VALCLASS-05 Validated; Phase 62.1/62.2/63
-  all now closed -- Phase 68 is the genuinely next plannable phase per ROADMAP's own current checklist)
-status: "PHASE 62.2 CLOSED 2026-10-01 -- kotlin.Result Suspend Continuation, 4/4 plans complete
+milestone_name: Deferred-to-v2 Closure (Phase 68 closed 2026-10-01, COROUTINES-05 Validated; Phase
+  62.1/62.2/63/68 all now closed -- Phase 69 is the genuinely next plannable phase per ROADMAP's own current
+  checklist, depending on Phase 68 whose own blanket gate ran clean PASS both legs)
+status: "PHASE 68 CLOSED 2026-10-01 -- Structured Concurrency & Cancellation, 2/2 plans complete
+  (68-01, 68-02), all three ROADMAP success criteria measured PASS, COROUTINES-05 Validated via
+  `68-GATE-EVIDENCE.md`. This closes the PHASE, not the milestone. Zero production code was added anywhere in
+  the repository -- research found the existing Phases 65-66 `launch`/`async`/`suspendThen`/
+  `Future.fromSuspend` bridge already correctly threads real cancellation end-to-end in both directions; this
+  phase's only real work was a permanent, real-JVM `CancellationTest.scala` (117 lines, 6 JUnit 5 tests)
+  proving it. SC1 (parent-cancels-child): a real cancelled `Job`'s captured exception is the real, concrete
+  `kotlinx.coroutines.JobCancellationException`, and cancelling mid-`delay(30000)` stops the child in well
+  under 5 seconds, real JVM. SC2 (`CancellationException` not swallowed by a generic bridge path): both the
+  forward bridge (`Future.fromSuspend`/`.recover`/`.transform`) and the reverse bridge (`suspendThen`)
+  deliver the real cancellation distinctly from an ordinary failure; a disclosed, clearly-labeled non-bug (a
+  deliberately generic `NonFatal` recover genuinely absorbing a real cancellation) is kept as a permanent
+  fact, not a regression guard, and does not count against the verdict -- it is an inherent
+  `scala.concurrent.Future` property, not a Kettle bridge defect. SC3 (dispatcher-hop thread affinity):
+  `withContext(Dispatchers.Default)` resumes the continuation on a real, different, named
+  `DefaultDispatcher-worker-*` thread (captured real thread names, not just a correct value), composing only
+  the existing bridge with zero new mechanism. The both-legs blanket gate itself ran to a clean `OVERALL:
+  PASS` on the FIRST attempt (both legs PASS, ~62 minutes wall-clock) -- no retry was needed, and the
+  historical Maven Central 429 condition that blocked every other v2.0 closing plan's gate this session
+  (62.1/62.2/63/65/66/67) did not recur here; this is a stronger result than the phase's own chosen narrow
+  verdict rule (mirroring 62.1/62.2/63) required. A frozen-boundary proof, re-measured across the WHOLE
+  phase range (68-01 + 68-02, not just 68-01's own prior claim), confirmed exactly one new file anywhere
+  outside `.planning`: `kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/CancellationTest.scala`
+  -- `kettle-runtime/`, `kettle-mapper/src/main`, `kettle-tasty-emitter/src/main`, `kettle-consumer/src/main`,
+  `kettle-coroutines-runtime/src/main`, and `kettle-coroutines-runtime/build.gradle.kts` are all
+  byte-unchanged; `checkRuntimePurity` reconfirmed green; zero foreign commits landed in the phase range.
+  Two residuals disclosed, not independently measured this phase (out of this phase's own literal ROADMAP
+  scope): whether a Scala-authored `FlowCollector.emit` body cancelled mid-suspension behaves identically,
+  and whether pre-first-suspension-point cancellation is correctly handled by `Future.fromSuspend`'s own
+  top-level `Try(call)` (very likely safe on ordinary Scala `Try` semantics, not independently measured).
+  `REQUIREMENTS.md`/`ROADMAP.md`/`STATE.md` (this file) all hand-edited -- zero `gsd-tools` state/roadmap/
+  requirements-mutating subcommand invoked. NEXT STEP: Phase 69 (Coroutines Milestone Acceptance) is the
+  genuinely next plannable phase, depending on Phase 68 (now closed). Phase 65/66/67's own closing gates
+  remain separately open (COROUTINES-02/03/04 still Pending in `REQUIREMENTS.md`), blocked only on the same
+  environmental Maven Central 429 condition, named explicitly here rather than silently assumed resolved --
+  not Phase 68's own concern, and not a blocker for planning Phase 69.
+
+  Previously: PHASE 62.2 CLOSED 2026-10-01 -- kotlin.Result Suspend Continuation, 4/4 plans complete
   (62.2-01..62.2-04), all four ROADMAP success criteria measured PASS, VALCLASS-05 Validated via
   `62.2-GATE-EVIDENCE.md`. This phase's real engineering surface differed from `62.2-CONTEXT.md`'s
   carried-forward framing in BOTH directions, measured via real javap/decompilation before any runtime code
@@ -470,10 +508,12 @@ status: "PHASE 62.2 CLOSED 2026-10-01 -- kotlin.Result Suspend Continuation, 4/4
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 62.2 CLOSED 2026-10-01 (plan 62.2-04, CLOSING -- 62.2-GATE-EVIDENCE.md SC1-SC4 all PASS).
-  Phase 62.1/62.2/63 are now ALL closed. Phase 68 (Structured Concurrency & Cancellation) is the genuinely
-  next plannable phase per ROADMAP's own current checklist; Phase 65/66/67's own closing gates remain
-  separately open, blocked only on the same environmental Maven Central 429 gate condition.
+stopped_at: Phase 68 CLOSED 2026-10-01 (plan 68-02, CLOSING -- 68-GATE-EVIDENCE.md SC1-SC3 all PASS, both-legs
+  blanket gate itself a clean PASS, first attempt, no retry needed). Phase 62.1/62.2/63/68 are now ALL
+  closed. Phase 69 (Coroutines Milestone Acceptance) is the genuinely next plannable phase per ROADMAP's own
+  current checklist; Phase 65/66/67's own closing gates remain separately open, blocked only on the same
+  environmental Maven Central 429 gate condition -- not Phase 68's own concern.
+  Previously: Phase 62.2 CLOSED 2026-10-01 (plan 62.2-04, CLOSING -- 62.2-GATE-EVIDENCE.md SC1-SC4 all PASS).
   Previously: Phase 62.1 CLOSED 2026-09-30 (plan 62.1-04, CLOSING -- 62.1-GATE-EVIDENCE.md SC1-SC4 all PASS).
   Previously: Phase 63 CLOSED 2026-09-30 (plan 63-02, CLOSING -- 63-GATE-EVIDENCE.md SC1-SC3 PASS).
   Previously: Phase 67 ENGINEERING COMPLETE -- 67-01/67-02/67-03 Task 1/2/3 all done; blanket gate PENDING
@@ -482,8 +522,44 @@ stopped_at: Phase 62.2 CLOSED 2026-10-01 (plan 62.2-04, CLOSING -- 62.2-GATE-EVI
   COMPLETE, its own blanket gate still PENDING too (unchanged this session); COROUTINES-03 also stays
   Pending. Phase 68 (Structured Concurrency & Cancellation) is the genuinely next plannable phase, depending
   on Phase 67's own engineering, not its bookkeeping tick.
-last_updated: "2026-10-01T00:20:00.000Z"
-last_activity: 2026-10-01 — Executed plan 62.2-04 (Phase 62.2, kotlin.Result Suspend Continuation,
+last_updated: "2026-10-01T02:10:00.000Z"
+last_activity: 2026-10-01 — Executed plan 68-02 (Phase 68, Structured Concurrency & Cancellation, CLOSING
+  plan). Task 1 (`20b35c46`, docs): re-confirmed the frozen boundary across the WHOLE phase range (68-01 +
+  68-02, BASE=`4f2056ad` "docs(68): create phase plan"), not just re-citing 68-01's own per-plan claim --
+  exactly one file changed outside `.planning` across both plans combined
+  (`CancellationTest.scala`, 117 insertions), zero foreign commits in range, `kettle-runtime/`,
+  `kettle-mapper/src/main`, `kettle-tasty-emitter/src/main`, `kettle-consumer/src/main`,
+  `kettle-coroutines-runtime/src/main`, `kettle-coroutines-runtime/build.gradle.kts` all byte-unchanged,
+  `checkRuntimePurity` reconfirmed green. Ran targeted both-legs offline `:kettle-runtime:check
+  :kettle-coroutines-runtime:check --rerun-tasks` for both 3.9.0 and 3.3.8: all eight SC-critical classes
+  (CancellationTest 6/0/0/0 plus the seven pre-existing coroutines-runtime classes, 35/0/0/0 total) and
+  kettle-runtime's own three test classes (19/0/0) green both legs, identical results each leg. Task 2
+  (`a9dab619`, docs): attempted the both-legs blanket gate (`KETTLE_GATE_KEEP_WORKTREES=1
+  ./scripts/blanket-gate.sh`) -- checked Maven Central/Gradle Plugin Portal reachability once immediately
+  before launch (both HTTP 200), then ran the gate once: BOTH legs PASSED (`OVERALL: PASS`, lts 3.3.8 in
+  1h00m11s, latest 3.9.0 in 1h02m02s, wall-clock 1h02m02s) -- no retry was needed, unlike every other v2.0
+  closing plan this session (62.1/62.2/63/65/66/67 all hit the Maven Central 429 condition). Confirmed all
+  eight SC-critical classes green with zero failures/skips/errors in BOTH kept worktrees' own real JUnit XML
+  before removing them; `git worktree list` after cleanup matched the pre-run list exactly (the persisted
+  `gradle-home-lts`/`gradle-home-latest` cache dirs remain by the gate script's own explicit design, fully
+  gitignored). Wrote `68-GATE-EVIDENCE.md` judging SC1/SC2/SC3 each PASS, quoting the chosen narrow
+  (62.1/62.2/63-style) verdict rule verbatim per this plan's own objective, and naming Phase 65/66/67's own
+  still-Pending `COROUTINES-02/03/04` status explicitly rather than assuming it resolved. Task 3 (this
+  commit, docs): Branch A bookkeeping -- `REQUIREMENTS.md` (COROUTINES-05 ticked `[x]`/Validated,
+  traceability row, Coverage block 18->19 Validated/6->5 Pending, footer), `ROADMAP.md` (top checklist tick,
+  both 68-0N plan checkboxes `[x]` COMPLETE, Progress row `2/2 | Complete | 2026-10-01`, stale "68, 69 remain
+  not-yet-planned" narrative corrected), `STATE.md` (this file), and `68-VALIDATION.md`
+  (`wave_0_complete: true`, status complete, Per-Task Verification Map filled with real task IDs/commands,
+  sign-off) all hand-edited -- zero `gsd-tools` state/roadmap/requirements-mutating subcommand invoked.
+  `completed_phases` +1 (11 -> 12); `total_plans`/`completed_plans` re-measured by counting real
+  `*-PLAN.md`/`*-SUMMARY.md` files on disk across every v2.0 phase directory: 59 `*-PLAN.md` files total
+  (57 -> 59, +2 for Phase 68's own two now-real PLAN.md files, not previously counted in the running total
+  since Phase 68 had no plans until this session); 58 `*-SUMMARY.md` files before this plan's own
+  `68-02-SUMMARY.md` lands, 59 after (57 -> 59: +1 for 68-01-SUMMARY.md not previously counted, +1 for THIS
+  plan's own 68-02-SUMMARY.md landing on disk immediately after this Task 3 commit, per this plan's own
+  `<output>` instruction); `percent` recomputed from `completed_phases`/`total_phases` (12/16 = 75%).
+
+  Previously — 2026-10-01T00:20:00.000Z: Executed plan 62.2-04 (Phase 62.2, kotlin.Result Suspend Continuation,
   CLOSING plan). Task 1 (`103a12e2`, docs; correction `d6d0cfa8`): ran the both-legs blanket gate for real
   for the first time this phase (`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh`). LTS ran its
   full 139/139-actionable-task graph in 19m21s with exactly one failing task (`:kettle-gradle-plugin:test`,
@@ -1123,11 +1199,19 @@ progress:
   # 57 *-PLAN.md files on disk vs 56 *-SUMMARY.md files, the ONE gap being this plan's own 62.2-04). total_plans/
   # total_phases unchanged. percent recomputed from completed_phases/total_phases (11/16 = 68.75%, truncated
   # to 68, matching this file's own established truncation convention).
+  # Phase 68 CLOSED 2026-10-01 -- 2/2 plans (68-01, 68-02), COROUTINES-05 Validated via
+  # 68-GATE-EVIDENCE.md. completed_phases +1 (11 -> 12). total_plans/completed_plans re-measured 2026-10-01
+  # by counting real *-PLAN.md/*-SUMMARY.md files on disk across every v2.0 phase directory: 59 *-PLAN.md
+  # files (57 -> 59, +2 for Phase 68's own two now-real PLAN.md files, not previously counted since Phase 68
+  # had no plans until this session); completed_plans 57 -> 58 (68-01-SUMMARY.md not previously counted) ->
+  # 59 after THIS plan's own 68-02-SUMMARY.md lands on disk (written immediately after this Task 3 commit,
+  # per this plan's own <output> instruction). percent recomputed from completed_phases/total_phases
+  # (12/16 = 75%).
   total_phases: 16
-  completed_phases: 11
-  total_plans: 57
-  completed_plans: 57
-  percent: 68
+  completed_phases: 12
+  total_plans: 59
+  completed_plans: 59
+  percent: 75
 ---
 
 # Project State
@@ -1205,7 +1289,47 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 62.2 (kotlin.Result Suspend Continuation) CLOSED 2026-10-01: 4/4
+**v2.0 Deferred-to-v2 Closure — Phase 68 (Structured Concurrency & Cancellation) CLOSED 2026-10-01: 2/2
+plans (68-01, 68-02), COROUTINES-05 Validated via `68-GATE-EVIDENCE.md`.** SC1-SC3 all PASS, judged from
+targeted, real-JVM, both-legs test evidence under the narrow (62.1/62.2/63-style) verdict rule — but this
+phase did not even need that rule's own FAIL-tolerance clause: the both-legs blanket gate itself ran to a
+clean `OVERALL: PASS` on the FIRST attempt (lts 3.3.8 in 1h00m11s, latest 3.9.0 in 1h02m02s), no retry
+needed, unlike every other v2.0 closing plan this session (62.1/62.2/63/65/66/67 all hit the Maven Central
+429 condition). Zero production code was changed anywhere in the repository across the whole phase — research
+found the existing Phases 65-66 `launch`/`async`/`suspendThen`/`Future.fromSuspend` bridge already correctly
+threads real cancellation end-to-end; this phase's only real engineering output is one new permanent,
+real-JVM test file (`CancellationTest.scala`, 117 lines, 6 JUnit 5 tests) proving it. SC1
+(parent-cancels-child): a real cancelled `Job`'s captured exception is the real, concrete
+`kotlinx.coroutines.JobCancellationException`, extending `java.util.concurrent.CancellationException`, and
+cancelling mid-`delay(30000)` stops the child in well under 5 real seconds. SC2 (`CancellationException` not
+swallowed by a generic bridge path): both the forward bridge (`Future.fromSuspend`/`.recover`/`.transform`)
+and the reverse bridge (`suspendThen`) deliver the real cancellation distinctly from an ordinary failure; a
+disclosed, clearly-labeled non-bug (a deliberately generic `NonFatal` recover genuinely absorbing a real
+cancellation) is kept as a permanent fact, not a regression guard, and does not count against the verdict —
+an inherent `scala.concurrent.Future` property, not a Kettle bridge defect. SC3 (dispatcher-hop thread
+affinity): `withContext(Dispatchers.Default)` resumes the continuation on a real, different, named
+`DefaultDispatcher-worker-*` thread (real captured thread names, not just a correct value), composing only
+the existing bridge with zero new mechanism. A frozen-boundary proof, re-measured across the WHOLE phase
+range (68-01 + 68-02, not just re-citing 68-01's own per-plan claim), confirmed exactly one new file
+anywhere outside `.planning`: `CancellationTest.scala` — `kettle-runtime/`, `kettle-mapper/src/main`,
+`kettle-tasty-emitter/src/main`, `kettle-consumer/src/main`, `kettle-coroutines-runtime/src/main`, and
+`kettle-coroutines-runtime/build.gradle.kts` are all byte-unchanged; `checkRuntimePurity` reconfirmed green;
+zero foreign commits landed in the phase range. Two residuals disclosed, not independently measured this
+phase (out of this phase's own literal ROADMAP scope): whether a Scala-authored `FlowCollector.emit` body
+cancelled mid-suspension behaves identically, and whether pre-first-suspension-point cancellation is
+correctly handled by `Future.fromSuspend`'s own top-level `Try(call)` (very likely safe on ordinary Scala
+`Try` semantics, not independently measured). `REQUIREMENTS.md` (COROUTINES-05 `[x]`/Validated, traceability
+row, Coverage block, footer), `ROADMAP.md` (top checklist, Phase 68 plan checkboxes, Progress row `2/2 |
+Complete`, stale "68, 69 remain not-yet-planned" narrative corrected), `STATE.md` (this file), and
+`68-VALIDATION.md` (`wave_0_complete: true`, sign-off) were all hand-edited — zero `gsd-tools`
+state/roadmap/requirements-mutating subcommand invoked. NEXT STEP: Phase 69 (Coroutines Milestone
+Acceptance) is the genuinely next plannable phase, depending on Phase 68 (now closed). Phase 65/66/67's own
+closing gates remain separately open — `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` still Pending in
+`REQUIREMENTS.md`, blocked only on the same environmental Maven Central 429 condition, named explicitly here
+rather than silently assumed resolved; this is not Phase 68's own concern and not a blocker for planning
+Phase 69.
+
+**Previously — v2.0 Deferred-to-v2 Closure — Phase 62.2 (kotlin.Result Suspend Continuation) CLOSED 2026-10-01: 4/4
 plans (62.2-01..62.2-04), VALCLASS-05 Validated via `62.2-GATE-EVIDENCE.md`.** SC1-SC4 all PASS, judged
 from targeted, real-JVM, both-legs test evidence (not the overall blanket-gate exit code, mirroring Phase
 63's/62.1's own precedent). This phase's real engineering surface differed from `62.2-CONTEXT.md`'s
