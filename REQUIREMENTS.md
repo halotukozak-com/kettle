@@ -184,10 +184,21 @@ other item — confirmed by explicit user decision 2026-09-27.
   reverse bridge (`suspendThen`), with zero production code change anywhere (no bug existed);
   `withContext(Dispatchers.Default)` resumes on a real, different, named thread, composing only the existing
   Phases 65-66 bridge with zero new mechanism).
-- [ ] **COROUTINES-06**: A real, honestly-labeled milestone-acceptance proof for coroutines support — a real,
+- [x] **COROUTINES-06**: A real, honestly-labeled milestone-acceptance proof for coroutines support — a real,
   unmodified, coroutines-using Kotlin library if one is identified as suitable during phase research, else a
   purpose-built, honestly-labeled fixture (matching v1.7's own SUSPEND-08 precedent when no suitable real
-  library exists) — compiled, derived, and executed on a real JVM, both Scala 3 matrix legs.
+  library exists) — compiled, derived, and executed on a real JVM, both Scala 3 matrix legs. — Validated
+  2026-10-01 via `69-GATE-EVIDENCE.md` (SC1-SC3 all PASS under this phase's own narrow verdict rule: a
+  purpose-built, honestly-labeled acceptance fixture composing `launch`/async, a Scala-constructed `Flow`
+  (via `FlowKt.flow` + the existing, unmodified Phase 67 `FlowOperatorBlock`), and real cancellation in ONE
+  coherent scenario executes correctly on both Scala legs, real JVM; cancelling a real parent `Job`
+  mid-collection stops the child far short of completion with `childJob.isCancelled` confirmed true; zero
+  production code change anywhere — every mechanism composed from Phases 65-68's existing bridge; the
+  blanket gate's own overall exit was FAIL/CANCELLED, attributable entirely to the identical Maven Central
+  429 condition (`kotlin-stdlib:2.3.21`, confined to `:kettle-gradle-plugin:test`'s nested sub-builds) every
+  other v2.0 closing plan this session has independently hit, zero relation to any Phase 69 commit; all nine
+  SC-critical `kettle-coroutines-runtime` test classes confirmed green, zero failures/skips, both legs, from
+  real JUnit XML)
 
 ## Ground-Truth Spikes (feed the above, not independently ticked)
 
@@ -256,7 +267,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 | COROUTINES-03 | Phase 66 | Pending |
 | COROUTINES-04 | Phase 67 | Pending |
 | COROUTINES-05 | Phase 68 | Validated |
-| COROUTINES-06 | Phase 69 | Pending |
+| COROUTINES-06 | Phase 69 | Validated |
 
 **Coverage:**
 - v1 requirements: 22 originally defined + 2 minted mid-milestone (`VALCLASS-08`, Phase 61's own closing
@@ -266,10 +277,12 @@ Which phases cover which requirements. Filled during roadmap creation.
   as a tracked requirement, owned by newly-inserted Phase 62.1) = 24 total
 - Mapped to phases: 24
 - Unmapped: 0 — zero orphaned requirements
-- Validated: 19 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
+- Validated: 20 (RUNTIME-01, ERASURE-01, METALS-01, DELIVER-02, SCALACLI-02, DEFARG-04, EXTRACT-07,
   FIDELITY-15, DOCTOR-01, BOUNDS-01, VALCLASS-06, INNER-02, VALCLASS-08, VALCLASS-03, VALCLASS-04,
-  UNSIGNED-01, VALCLASS-07, VALCLASS-05, COROUTINES-05)
-- Pending: 5
+  UNSIGNED-01, VALCLASS-07, VALCLASS-05, COROUTINES-05, COROUTINES-06)
+- Pending: 4 (BOUNDS-02's method-level stdlib direct-reach decision, COROUTINES-02, COROUTINES-03,
+  COROUTINES-04 — the last three ENGINEERING COMPLETE, each blocked only on its own still-open blanket-gate
+  re-run, environmental Maven Central 429, not resolved by Phase 69's own close)
 
 Ground-truth spikes (not independently ticked, feed the requirements above): the shared BOUNDS erasure
 spike → Phase 57 (feeds Phases 59-60); the COROUTINES-01 ABI/purity/Job-cancellation spike → Phase 64
@@ -284,7 +297,22 @@ every generics/erasure item above closes.
 
 ---
 *Requirements defined: 2026-09-27*
-*Last updated: 2026-10-01 after Phase 68 closed — COROUTINES-05 Validated via `68-GATE-EVIDENCE.md`
+*Last updated: 2026-10-01 after Phase 69 closed — COROUTINES-06 Validated via `69-GATE-EVIDENCE.md` (SC1-SC3
+all PASS under this phase's own narrow verdict rule: a purpose-built, honestly-labeled acceptance fixture
+composing `launch`/async, a Scala-constructed `Flow` (via `FlowKt.flow` + the existing, unmodified Phase 67
+`FlowOperatorBlock`), and real cancellation in ONE coherent scenario executes correctly on both Scala legs,
+real JVM; this also closes `68-GATE-EVIDENCE.md`'s own disclosed residual — Scala-authored `FlowCollector.emit`
+cancellation mid-suspension; zero production code change anywhere — every mechanism composed from Phases
+65-68's existing bridge; the blanket gate's own overall exit was FAIL/CANCELLED, attributable entirely to the
+identical Maven Central 429 condition (`kotlin-stdlib:2.3.21`, confined to `:kettle-gradle-plugin:test`'s
+nested sub-builds) every other v2.0 closing plan this session has independently hit, zero relation to any
+Phase 69 commit). This closes Phase 69 at the PHASE level only — it is the last phase in the v2.0 ROADMAP's
+own numbered sequence, but does NOT constitute "the whole v2.0 milestone is complete": Phase 65/66/67
+(`COROUTINES-02/03/04`) remain, freshly re-checked at this close, ENGINEERING COMPLETE / gate-PENDING
+(environmental: the same Maven Central 429 condition), named here explicitly rather than silently assumed
+resolved. The milestone-level audit/complete/cleanup lifecycle is a separate, later step not performed by
+this plan.*
+*Previously: 2026-10-01 after Phase 68 closed — COROUTINES-05 Validated via `68-GATE-EVIDENCE.md`
 (SC1+SC2+SC3 all PASS, both-legs blanket gate itself a clean PASS on the first attempt — no retry needed,
 unlike every other v2.0 closing plan this session: cancelling a `Job` through the project's own `launch()`
 wrapper stops a real running child fast, real JVM; the real `kotlinx.coroutines.JobCancellationException` is
