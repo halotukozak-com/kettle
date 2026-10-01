@@ -700,7 +700,15 @@ Criteria** (what must be TRUE):
    scenario, not three isolated micro-tests.
 3. Milestone-closing bookkeeping (`REQUIREMENTS.md`/`ROADMAP.md`/`STATE.md`) is updated only by this
    phase's own designated closing plan, hand-edited — per this project's own confirmed-repeatedly
-   convention, no `gsd-tools` state/roadmap/requirements-mutating subcommand is used. **Plans**: TBD
+   convention, no `gsd-tools` state/roadmap/requirements-mutating subcommand is used. **Plans**: 2 plans
+
+Plans:
+
+- [ ] 69-01-PLAN.md — author + run the permanent CoroutinesMilestoneAcceptanceTest.scala (SC1+SC2 composed
+  launch+Flow+cancellation scenario, both legs)
+- [ ] 69-02-PLAN.md — CLOSING: frozen boundary, both-legs blanket gate (narrow verdict rule),
+  69-GATE-EVIDENCE.md, hand-edited bookkeeping (COROUTINES-06 + honest Phase 65/66/67 status +
+  phase-vs-milestone boundary)
 
 ## Progress
 
