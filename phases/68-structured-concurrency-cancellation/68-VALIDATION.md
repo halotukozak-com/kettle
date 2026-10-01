@@ -1,9 +1,9 @@
 ---
 phase: 68
 slug: structured-concurrency-cancellation
-status: approved
+status: complete
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-10-01
 ---
 
@@ -41,11 +41,11 @@ created: 2026-10-01
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 68-0X-01 | TBD | 0 | COROUTINES-05 (SC1/SC2/SC3 RED — permanent `CancellationTest.scala`) | unit, real JVM | `./gradlew --offline :kettle-coroutines-runtime:compileTestScala` (MUST fail, errors naming only the new cancellation test's own not-yet-existing helpers, if any) | ❌ pending planner | ⬜ pending |
-| 68-0X-02 | TBD | 0 | COROUTINES-05 (SC1 GREEN — real exception-class + timing proof via `launch()` wrapper) | unit, real JVM, both legs | `./gradlew --offline :kettle-coroutines-runtime:test --tests "dev.kettle.coroutines.CancellationTest"` | ❌ pending planner | ⬜ pending |
-| 68-0X-03 | TBD | 0 | COROUTINES-05 (SC2 GREEN — forward-bridge `recover`/`transform` + reverse-bridge `suspendThen` cancellation-not-swallowed proofs, plus the disclosed "generic recover absorbs cancellation" non-bug demonstration) | unit, real JVM, both legs | same test file | ❌ pending planner | ⬜ pending |
-| 68-0X-04 | TBD | 0/1 | COROUTINES-05 (SC3 GREEN — `withContext(Dispatchers.Default)` thread-affinity assertion) | unit, real JVM, both legs | same test file | ❌ pending planner | ⬜ pending |
-| 68-0X-05 | TBD | closing | COROUTINES-05 (frozen boundary + both-legs blanket gate + `68-GATE-EVIDENCE.md`) | integration + full-suite regression | `git diff --stat -- kettle-runtime/ kettle-tasty-emitter/src/main kettle-consumer/src/main`; `KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` | ❌ pending planner | ⬜ pending |
+| 68-01-01 | 68-01 | 0 | COROUTINES-05 (author permanent `CancellationTest.scala`, all six measurements) | unit, real JVM | `./gradlew --offline :kettle-coroutines-runtime:test --tests "dev.kettle.coroutines.CancellationTest" -PscalaTestVersion=3.9.0` | ✅ exists | ✅ green |
+| 68-01-02 | 68-01 | 0 | COROUTINES-05 (both-legs confirmation + plan-level frozen boundary) | unit, real JVM, both legs | `./gradlew --offline :kettle-coroutines-runtime:test --rerun-tasks -PscalaTestVersion=<3.3.8\|3.9.0>` | ✅ exists | ✅ green |
+| 68-02-01 | 68-02 | closing | COROUTINES-05 (whole-phase-range frozen boundary + targeted both-legs runs) | integration, real JVM, both legs | `git diff --stat 4f2056ad..HEAD -- ':!.planning'`; `./gradlew --offline :kettle-runtime:check :kettle-coroutines-runtime:check --rerun-tasks -PscalaTestVersion=<3.3.8\|3.9.0>`; `./gradlew --offline :kettle-runtime:checkRuntimePurity` | ✅ exists (`evidence/68-02-frozen-boundary.txt`) | ✅ green |
+| 68-02-02 | 68-02 | closing | COROUTINES-05 (both-legs blanket gate + `68-GATE-EVIDENCE.md`) | integration + full-suite regression | `KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` | ✅ exists (`68-GATE-EVIDENCE.md`, `evidence/68-02-blanket-gate.txt`) | ✅ green (OVERALL: PASS both legs, first attempt) |
+| 68-02-03 | 68-02 | closing | COROUTINES-05 (hand-edited bookkeeping) | docs | `grep -n "COROUTINES-05" .planning/REQUIREMENTS.md`; `grep -n "Phase 68: Structured Concurrency" .planning/ROADMAP.md`; `grep -n "PHASE 68 CLOSED" .planning/STATE.md` | ✅ exists | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky/environmental*
 
@@ -53,17 +53,19 @@ created: 2026-10-01
 
 ## Wave 0 Requirements
 
-- [ ] A new, PERMANENT test file (`CancellationTest.scala`, or similar) covering all six of research's own
+- [x] A new, PERMANENT test file (`CancellationTest.scala`) covering all six of research's own
       real measurements: (1) the real exception-class hierarchy via `invokeOnCompletion`, (2) SC1 timing proof
       through the project's own `launch()` wrapper, (3) the forward-bridge (`Future.fromSuspend`/`recover`/
       `transform`) cancellation-distinct-from-failure proof, (4) the reverse-bridge (`suspendThen`)
       cancellation-not-swallowed proof, (5) the disclosed, clearly-labeled "generic `NonFatal` recover absorbs
       cancellation" non-bug demonstration (not a regression guard — an inherent `scala.concurrent.Future` fact,
       not a Kettle defect), and (6) the SC3 `withContext` thread-affinity proof (captured real thread names).
-- [ ] No production code gap — research found no bug in `kettle-coroutines-runtime` or `kettle-runtime`; this
-      phase is test-authorship only.
-- [ ] Framework install: none needed — JUnit 5 and the real kotlinc→Kettle→scalac→JVM harness already wired
-      (confirmed by research, zero build-file changes needed).
+- [x] No production code gap — research found no bug in `kettle-coroutines-runtime` or `kettle-runtime`; this
+      phase was confirmed test-authorship only, by a whole-phase-range frozen-boundary proof (zero bytes
+      changed in `kettle-runtime/`, `kettle-mapper/src/main`, `kettle-tasty-emitter/src/main`,
+      `kettle-consumer/src/main`, `kettle-coroutines-runtime/src/main`, `kettle-coroutines-runtime/build.gradle.kts`).
+- [x] Framework install: none needed — JUnit 5 and the real kotlinc→Kettle→scalac→JVM harness were already
+      wired (confirmed by research, zero build-file changes needed, reconfirmed by this phase's own execution).
 
 ---
 

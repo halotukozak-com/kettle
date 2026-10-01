@@ -244,7 +244,8 @@ materially larger than every other item, per explicit user decision 2026-09-27.
 - [ ] Phase 65: kettle-coroutines-runtime Module & Real Type Bindings
 - [ ] Phase 66: launch/async Reverse Bridge
 - [ ] Phase 67: Flow/FlowCollector Support
-- [ ] Phase 68: Structured Concurrency & Cancellation
+- [x] Phase 68: Structured Concurrency & Cancellation (SC1-SC3 PASS — COROUTINES-05 Validated, both-legs
+  blanket gate itself a clean PASS, zero production code change anywhere)
 - [ ] Phase 69: Coroutines Milestone Acceptance
 
 #### Phase 56: Tech-Debt Paydown (kettle-runtime + JvmErasure)
@@ -677,11 +678,13 @@ be TRUE):
 
 Plans:
 
-- [ ] 68-01-PLAN.md — Author the permanent, real-JVM `CancellationTest.scala` (all six of research's own
-  measurements: exception-class hierarchy, SC1 timing, forward-bridge + reverse-bridge SC2 proofs, the
-  disclosed non-bug `NonFatal` demonstration, SC3 thread-affinity) — zero production code changes
-- [ ] 68-02-PLAN.md — CLOSING: frozen boundary, both-legs blanket gate under the narrow (62.1/62.2/63-style)
-  verdict rule, 68-GATE-EVIDENCE.md, hand-edited bookkeeping
+- [x] 68-01-PLAN.md — COMPLETE 2026-10-01 — Authored the permanent, real-JVM `CancellationTest.scala` (all
+  six of research's own measurements: exception-class hierarchy, SC1 timing, forward-bridge + reverse-bridge
+  SC2 proofs, the disclosed non-bug `NonFatal` demonstration, SC3 thread-affinity) — zero production code
+  changes
+- [x] 68-02-PLAN.md — COMPLETE 2026-10-01 — CLOSING: frozen boundary, both-legs blanket gate under the narrow
+  (62.1/62.2/63-style) verdict rule, `68-GATE-EVIDENCE.md` (gate itself a clean PASS both legs, no retry
+  needed), hand-edited bookkeeping
 
 #### Phase 69: Coroutines Milestone Acceptance
 
@@ -751,7 +754,17 @@ ENGINEERING COMPLETE
 2026-09-30 (2/3 plans — 67-01 SC1 FlowCollector implementation + suspending-emit proof COMPLETE; 67-02 SC2
 onEach + filterIsInstance reified negative control (both mechanisms) COMPLETE; 67-03's own Task 1/Task 2
 done, SC1-SC3 PASS on targeted both-legs offline runs via `67-GATE-EVIDENCE.md`, blanket gate PENDING, same
-environmental Maven Central 429 condition); 68, 69 remain not-yet-planned.
+environmental Maven Central 429 condition). Phase 68 CLOSED 2026-10-01 — 2/2 plans, COROUTINES-05 Validated
+via `68-GATE-EVIDENCE.md` (SC1-SC3 all PASS from targeted both-legs real-JVM test evidence; the both-legs
+blanket gate itself ran to a clean OVERALL PASS on the first attempt — no retry needed, unlike every other
+v2.0 closing plan this session; zero production code changed anywhere — the existing Phases 65-66
+`launch`/`async`/`suspendThen`/`Future.fromSuspend` bridge already correctly threaded real cancellation
+end-to-end; two structurally-open residuals disclosed, not independently measured: Scala-authored
+`FlowCollector.emit` cancellation mid-suspension, and pre-first-suspension-point cancellation handling).
+Phase 65/66/67's own closing gates remain separately open (COROUTINES-02/03/04 still Pending), blocked only
+on the same environmental Maven Central 429 condition, not Phase 68's concern — Phase 68 depended only on
+Phase 67's own engineering, not its bookkeeping tick. Phase 69 (Coroutines Milestone Acceptance) is the
+genuinely next plannable phase.
 
 | Phase                                                              | Milestone | Plans Complete | Status      | Completed  |
 |--------------------------------------------------------------------|-----------|----------------|-------------|------------|
@@ -826,7 +839,7 @@ environmental Maven Central 429 condition); 68, 69 remain not-yet-planned.
 | 65. kettle-coroutines-runtime Module & Real Type Bindings          | v2.0      | 3/4            | In Progress | -          |
 | 66. launch/async Reverse Bridge                                    | v2.0      | 2/3            | In Progress | -          |
 | 67. Flow/FlowCollector Support                                     | v2.0      | 2/3            | In Progress | -          |
-| 68. Structured Concurrency & Cancellation                          | v2.0      | 0/TBD          | Not started | -          |
+| 68. Structured Concurrency & Cancellation                          | v2.0      | 2/2            | Complete    | 2026-10-01 |
 | 69. Coroutines Milestone Acceptance                                | v2.0      | 0/TBD          | Not started | -          |
 
 **v1.0: 10/10 phases, 68/68 plans, 100% complete.**
