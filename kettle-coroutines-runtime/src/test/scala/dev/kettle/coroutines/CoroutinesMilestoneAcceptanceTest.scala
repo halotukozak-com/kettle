@@ -27,22 +27,20 @@ class CoroutinesMilestoneAcceptanceTest:
     values match
       case Nil => ()
       case v :: rest =>
-        suspendThen[Unit, Unit](delay(5)) { _ =>
+        suspendThen[Unit, Unit](delay(5)): _ =>
           suspendThen[Unit, Unit] {
             val step = summon[Continuation[Unit]]
             collector.emit(Integer.valueOf(v), step.asInstanceOf[Continuation[Any]]) match
               case CoroutineSuspended() => CoroutineSuspended.instance
               case _                    => ()
           } { _ => emitAll(collector, rest) }
-        }
 
   @Test
   def `baseline -- a Scala-constructed Flow via FlowKt-flow delivers every value in order, no cancellation`()
       : Unit =
     val received = ListBuffer[Integer]()
-    val builderBlock = FlowOperatorBlock[FlowCollector[Integer], Unit] { collector =>
+    val builderBlock = FlowOperatorBlock[FlowCollector[Integer], Unit]: collector =>
       emitAll(collector, List(1, 2, 3))
-    }
     val flow: Flow[Integer] = FlowKt.flow(builderBlock)
     val future = Future.fromSuspend[Unit](flow.collectFlow(v => received += v: Unit))
     Await.result(future, 5.seconds)
@@ -55,13 +53,11 @@ class CoroutinesMilestoneAcceptanceTest:
     val scope = CoroutineScopeKt.CoroutineScope(parentJob)
     val received = new AtomicInteger(0)
     val totalEmitted = 10000
-    val builderBlock = FlowOperatorBlock[FlowCollector[Integer], Unit] { collector =>
+    val builderBlock = FlowOperatorBlock[FlowCollector[Integer], Unit]: collector =>
       emitAll(collector, (1 to totalEmitted).toList)
-    }
     val flow: Flow[Integer] = FlowKt.flow(builderBlock)
-    val childJob = scope.launch() {
+    val childJob = scope.launch():
       flow.collectFlow(_ => received.incrementAndGet(): Unit)
-    }
     Thread.sleep(40)
     parentJob.cancel()
     awaitCompletion(childJob)

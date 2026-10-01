@@ -22,28 +22,26 @@ class ReverseBridgeTest:
   @Test
   def `invoke hands back the suspension sentinel and the forwarded continuation resumes later`(): Unit =
     val continuation = FutureContinuation[Unit]()
-    val block = ReverseSuspendBlock[Unit] {
+    val block = ReverseSuspendBlock[Unit]:
       delay(10) match
         case CoroutineSuspended() => CoroutineSuspended.instance
         case _ => ()
-    }
     assertSame(CoroutineSuspended.instance, block.invoke(null, continuation))
     Await.result(continuation.future, 5.seconds)
 
   @Test
   def `launch runs a Scala block that suspends on a real delay`(): Unit =
-    val job = freshScope().launch() {
+    val job = freshScope().launch():
       delay(10) match
         case CoroutineSuspended() => CoroutineSuspended.instance
         case _ => ()
-    }
     awaitCompletion(job)
     assertFalse(job.isCancelled)
 
   @Test
   def `launch runs the code after a real suspension`(): Unit =
     val ran = AtomicBoolean(false)
-    val job = freshScope().launch() { outer ?=>
+    val job = freshScope().launch(): outer ?=>
       val afterDelay = new Continuation[Any]:
         override def getContext: kotlin.coroutines.CoroutineContext = outer.getContext
         override def resumeWith(result: Any): Unit = result match
@@ -54,14 +52,13 @@ class ReverseBridgeTest:
       delay(10)(using afterDelay) match
         case CoroutineSuspended() => CoroutineSuspended.instance
         case _ => ran.set(true)
-    }
     awaitCompletion(job)
     assertTrue(ran.get)
     assertFalse(job.isCancelled)
 
   @Test
   def `async result is consumable through Deferred await`(): Unit =
-    val deferred = freshScope().async[java.lang.Integer]() { outer ?=>
+    val deferred = freshScope().async[java.lang.Integer](): outer ?=>
       val thenAnswer = new Continuation[Any]:
         override def getContext: kotlin.coroutines.CoroutineContext = outer.getContext
         override def resumeWith(result: Any): Unit = result match
@@ -70,7 +67,6 @@ class ReverseBridgeTest:
       delay(10)(using thenAnswer) match
         case CoroutineSuspended() => CoroutineSuspended.instance
         case _ => java.lang.Integer.valueOf(42)
-    }
     assertEquals(java.lang.Integer.valueOf(42), awaitValue(deferred))
 
   @Test
