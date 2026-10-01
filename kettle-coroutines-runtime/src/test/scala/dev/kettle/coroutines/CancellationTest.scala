@@ -21,11 +21,10 @@ class CancellationTest:
   def `a real cancellation delivers JobCancellationException extending java-util-concurrent CancellationException`()
       : Unit =
     val captured = new AtomicReference[Throwable]()
-    val job = freshScope().launch() {
+    val job = freshScope().launch():
       delay(5000) match
         case CoroutineSuspended() => CoroutineSuspended.instance
         case _                    => ()
-    }
     job.invokeOnCompletion(cause => captured.set(cause))
     job.cancel()
     awaitCompletion(job)
@@ -36,11 +35,10 @@ class CancellationTest:
 
   @Test
   def `SC1 -- cancelling a Job through the project's own launch wrapper stops a running child fast`(): Unit =
-    val job = freshScope().launch() {
+    val job = freshScope().launch():
       delay(30000) match
         case CoroutineSuspended() => CoroutineSuspended.instance
         case _                    => ()
-    }
     val start = System.nanoTime()
     job.cancel()
     awaitCompletion(job)
@@ -51,28 +49,24 @@ class CancellationTest:
   @Test
   def `SC2 forward bridge -- recover and transform see the real cancellation distinctly from an ordinary failure`()
       : Unit =
-    val deferred = freshScope().async[Integer]() {
+    val deferred = freshScope().async[Integer]():
       delay(30000) match
         case CoroutineSuspended() => CoroutineSuspended.instance
         case _                    => Integer.valueOf(1)
-    }
     val future = Future.fromSuspend[Integer](deferred.await())
-    val recovered = future.map(_ => "SUCCESS").recover {
+    val recovered = future.map(_ => "SUCCESS").recover:
       case e: java.util.concurrent.CancellationException => s"RECOVERED-DISTINCT:${e.getClass.getSimpleName}"
-    }
-    val transformed = future.transform {
+    val transformed = future.transform:
       case Success(v) => Success(s"TRANSFORM-SUCCESS:$v")
       case Failure(e) => Success(s"TRANSFORM-FAILURE:${e.getClass.getSimpleName}")
-    }
     deferred.cancel()
     assertEquals("RECOVERED-DISTINCT:JobCancellationException", Await.result(recovered, 5.seconds))
     assertEquals("TRANSFORM-FAILURE:JobCancellationException", Await.result(transformed, 5.seconds))
 
   @Test
   def `SC2 reverse bridge -- suspendThen mid-chain cancellation is not swallowed by Try`(): Unit =
-    val deferred = freshScope().async[Integer]() {
+    val deferred = freshScope().async[Integer]():
       suspendThen[Unit, Integer](delay(30000))(_ => Integer.valueOf(99))
-    }
     deferred.cancel()
     val thrown = assertThrows(classOf[java.util.concurrent.CancellationException], () => awaitValue(deferred))
     assertEquals("kotlinx.coroutines.JobCancellationException", thrown.getClass.getName)
@@ -80,11 +74,10 @@ class CancellationTest:
   @Test
   def `disclosed non-bug -- a generic NonFatal recover genuinely absorbs a real cancellation, inherent to Future`()
       : Unit =
-    val deferred = freshScope().async[Integer]() {
+    val deferred = freshScope().async[Integer]():
       delay(30000) match
         case CoroutineSuspended() => CoroutineSuspended.instance
         case _                    => Integer.valueOf(1)
-    }
     val future = Future.fromSuspend[Integer](deferred.await())
     val genericRecover = future.recover { case NonFatal(_) => Integer.valueOf(-1) }
     deferred.cancel()
@@ -95,19 +88,17 @@ class CancellationTest:
     val callerThread = Thread.currentThread.getName
     val threadBefore = new AtomicReference[String]()
     val threadInside = new AtomicReference[String]()
-    val job = freshScope().launch(Dispatchers.Unconfined) { outer ?=>
+    val job = freshScope().launch(Dispatchers.Unconfined): outer ?=>
       threadBefore.set(Thread.currentThread.getName)
-      val innerBlock = ReverseSuspendBlock[String] {
+      val innerBlock = ReverseSuspendBlock[String]:
         val name = Thread.currentThread.getName
         threadInside.set(name)
         name
-      }
       val raw: AnyRef =
         BuildersKt.withContext(Dispatchers.Default, innerBlock, outer.asInstanceOf[kotlin.coroutines.Continuation[Any]])
       raw match
         case CoroutineSuspended() => CoroutineSuspended.instance
         case _                    => ()
-    }
     awaitCompletion(job)
     assertEquals(callerThread, threadBefore.get())
     assertTrue(
