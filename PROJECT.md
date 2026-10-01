@@ -31,36 +31,15 @@ compiled JVM's real CPS-transformed calling convention (`Continuation[T]` as a t
 `T | COROUTINE_SUSPENDED` return), plus a new `kettle-runtime` bridge module so Scala code can actually
 invoke the derived facade — covering top-level/member functions, extension functions, class/interface
 members (including interface default methods and open/override dispatch), and overloaded suspend/non-suspend
-name pairs, proven end-to-end against a purpose-built fixture on both Scala 3 matrix legs.
-
-## Current Milestone: v2.0 Deferred-to-v2 Closure
-
-**Goal:** Work through the entire "Deferred to v2" backlog accumulated across v1.1-v1.7 (explicit user
-decisions, not oversights — see the section below) one item at a time, closing each with the same
-"measured, not assumed" discipline as every prior milestone: a real fixture/spike before any fix, real
-scalac/JVM proof after.
-
-**Target scope (explicit user decision, 2026-09-27):** The full backlog, including `COROUTINES-01` (full
-`kotlinx-coroutines` primitive support — `CoroutineScope`, `launch`/`async`, `Flow`, structured concurrency,
-cancellation, dispatchers), even though it is materially larger than every other item on the list (a
-meaningful slice of a concurrency runtime, not a TASTY-mapping problem). Given the size spread, phases will
-likely need to be grouped by theme (tooling ergonomics, generics/erasure residuals, value-class/numeric
-semantics, small mapper/consumer-path gaps, v1.7-audit tech debt) rather than one item per phase uniformly.
-
-**Target features (from the Deferred-to-v2 backlog, full list below):**
-- Coroutines & tooling ergonomics: `COROUTINES-01`, `SCALACLI-02`, `METALS-01`, `DOCTOR-01`
-- Generics & bounds: `BOUNDS-01` (all-interface intersection-bound runtime), `BOUNDS-02` (F-bounded type
-  parameters, both the still-open class-level `[E046]` cyclic-reference blocker and the method-level
-  erasure residual)
-- Value-class & numeric semantics: the value-class deep-cut (generic/nullable/`Any` position, non-primitive
-  underlying type, nested value class, interface-implementing value class, `kotlin.Result`), unsigned-
-  arithmetic semantics (correct `+`/`-`/comparison, not just raw round-trip)
-- Mapper/consumer-path residuals: default argument values on abstract members, `EXTRACT-02`'s
-  `PermittedSubclasses` (captured-but-unconsumed), the nested-plain-class `val` accessor-name gap, inner
-  class of a generic outer (consumer path), value class in generic position / `APPLIEDtpt` (consumer path),
-  `DELIVER-02`'s Zinc per-file granularity proof
-- v1.7 milestone-audit tech debt: `kettle-runtime`'s `Future.fromSuspend` `Unit`-boxing gap, `JvmErasure
-  .overloadKey`'s exclusion of the suspend `using` parameter
+name pairs, proven end-to-end against a purpose-built fixture on both Scala 3 matrix legs. **v2.0** worked
+through the entire "Deferred to v2" backlog accumulated across v1.1-v1.7 — generics/bounds residuals, the
+value-class deep-cut, unsigned-arithmetic semantics, small mapper/consumer-path gaps, tooling-ergonomics
+spikes, and the milestone's largest item, full `kotlinx-coroutines` primitive support (`kettle-coroutines-runtime`,
+a new Scala-only module exposing real `Job`/`CoroutineScope`/`Deferred`/`Dispatchers`/`Flow`, a reverse CPS
+bridge for `launch`/`async`, real `Flow`/`FlowCollector` collection and construction, and real
+parent-cancels-child cancellation) — 20/24 requirements Validated, the remaining 4 blocked by an external
+Maven Central rate-limit condition (engineering complete) and one genuinely open, deliberately-deferred scope
+decision, not engine defects.
 
 ## Core Value
 
@@ -91,6 +70,16 @@ forced claim. **v1.6** touched no fidelity surface at all — a pure infrastruct
 `docs/ARCHITECTURE.md`/`USAGE.md`/`MODULES.md`/`FEATURE_PARITY.md` brought current through v1.5, and the
 milestone-end blanket gate made faster and more reliable (worktree-parallel legs, a root-cause flake fix,
 a genuinely durable `configuration-cache` opt-in) without touching any engine module's fidelity behavior.
+**v1.7** extended the bar to a fourth generation concern entirely — a Kotlin `suspend fun`'s real compiled
+CPS ABI, not a TASTY-shape mapping — via the new `kettle-runtime` bridge module, proven end-to-end against a
+purpose-built fixture. **v2.0** proved the bar holds for a real concurrency runtime built on top of that
+foundation: `launch`/`async`/`Job`/`Deferred`/`Dispatchers` (a reverse-direction CPS bridge, Scala authoring
+the suspend-shaped value Kotlin calls into), real `Flow`/`FlowCollector` collection AND construction from
+Scala, and real parent-cancels-child cancellation with `CancellationException` correctly distinguished from
+ordinary failure — all via the new `kettle-coroutines-runtime` module, composed from zero new bridge
+mechanism after Phase 66. 20/24 v2.0 requirements Validated on a real JVM, both Scala matrix legs; the
+remaining 4 (three coroutines-runtime gate ticks, one F-bounded method-level scope decision) are honestly
+Pending, not forced.
 
 <details>
 <summary>Previous milestone: v1.1 Extended Kotlin Fidelity (shipped 2026-09-04)</summary>
@@ -413,6 +402,86 @@ See `.planning/milestones/v1.6-ROADMAP.md`, `.planning/milestones/v1.6-REQUIREME
 
 </details>
 
+<details>
+<summary>Previous milestone: v2.0 Deferred-to-v2 Closure (shipped 2026-10-01)</summary>
+
+**Goal:** Work through the entire "Deferred to v2" backlog accumulated across v1.1-v1.7 (explicit user
+decisions, not oversights) one item at a time, closing each with the same "measured, not assumed" discipline
+as every prior milestone — including `COROUTINES-01` (full `kotlinx-coroutines` primitive support), despite
+it being materially larger than every other item on the list (a meaningful slice of a concurrency runtime,
+not a TASTY-mapping problem), per explicit user decision 2026-09-27.
+
+**Delivered:**
+- **v1.7 tech-debt paydown** (RUNTIME-01, ERASURE-01, Phase 56) — `Future.fromSuspend`'s Unit-boxing gap and
+  `JvmErasure.overloadKey`'s suspend-`using`-param exclusion both fixed before `kettle-coroutines-runtime`
+  builds on either.
+- **Tooling-ergonomics spikes** (METALS-01, DELIVER-02, SCALACLI-02, DOCTOR-01, Phases 57-58) — sbt native
+  BSP/Bloop GO, Mill BSP NO-GO; Zinc per-file incremental-recompile granularity GO; scala-cli re-confirmed
+  NO-GO (no new extension point); a uniform `kettle doctor` diagnostic across all three delivery layers.
+- **Generics & bounds** (BOUNDS-01, BOUNDS-02 class-level half, Phases 59-60) — all-interface intersection
+  bounds round-trip correctly on a real JVM (one named residual: interface-order mismatches against dotc's
+  lexicographic `erasedGlb`); the class-level F-bounded `[E046]` cyclic-reference crash fixed via a
+  `TYPEREFsymbol`+prefix writer. Method-level F-bounds remain Pending — a genuinely open, deliberately
+  undecided scope question (kotlin-stdlib's own top-level symbols stay structurally unreachable), not an
+  engine defect.
+- **Value-class deep-cut** (VALCLASS-03/04/06/07/08, Phases 61-62, 62.1) — generic/nullable/`Any` position,
+  non-primitive underlying type, nested value classes, interface-implementing value classes (real
+  `kotlin.time.Duration`), a value class in generic position, and a value class's own ordinary
+  non-interface-override members (including one scope-widened mid-phase to also cover name-mangled instance
+  forms) all work end-to-end on a real JVM, both legs.
+- **`kotlin.Result` value-class support** (VALCLASS-05, Phase 62.2) — direct-position box/unbox bridging for
+  ordinary and suspend functions; the async `resumeWith` path needed zero `kettle-runtime` change (research
+  found it was already correct).
+- **Unsigned-arithmetic semantics** (UNSIGNED-01, Phase 63) — `+`/`-`/comparison on all four unsigned types
+  semantically correct at sign-bit/high-bit boundaries, not just raw pass-through.
+- **Mapper/consumer-path residuals** (DEFARG-04, EXTRACT-07, FIDELITY-15, INNER-02, Phase 58, 61) — default
+  arguments on abstract members, `PermittedSubclasses` sealed-exhaustiveness consumption, the nested-class
+  `val`-accessor naming gap, and inner-class-of-generic-outer on the consumer path all closed.
+- **Coroutines ground-truth spike** (COROUTINES-01, Phase 64) — real ABI/cross-build-tool/cancellation
+  measurement before any implementation; GO verdict for a thin-facade-over-the-real-`Job`-tree architecture.
+- **`kettle-coroutines-runtime` module & real type bindings** (COROUTINES-02, Phase 65) — a new Scala-only
+  module exposing real `Job`/`CoroutineScope`/`Deferred<T>`/`Dispatchers`, derived via the existing
+  kotlinc→Kettle→scalac pipeline; a real `@JvmStatic` object-member mapper gap found and fixed along the way.
+  Engineering complete, both-legs targeted tests green; the full blanket-gate tick stayed Pending at
+  milestone close, blocked by an intermittent external Maven Central rate-limit condition.
+- **`launch`/`async` reverse bridge** (COROUTINES-03, Phase 66) — Scala authors the suspend-shaped
+  `Function2` value Kotlin's CPS machinery calls into (mirroring v1.7's forward bridge in reverse), composed
+  with Phase 39's existing default-argument-bridge convention reused, not reinvented. Same Pending-gate
+  status as Phase 65.
+- **`Flow`/`FlowCollector` support** (COROUTINES-04, Phase 67) — Scala directly implements `FlowCollector<T>`
+  (simpler than the reverse-bridge pattern — `Flow.collect`/`FlowCollector.emit` are ordinary suspend
+  interface methods, not `Function2`-shaped); a non-`reified` operator (`onEach`) proven callable, a
+  `reified` operator (`filterIsInstance`) proven uncallable two independent ways. Same Pending-gate status.
+- **Structured concurrency & cancellation** (COROUTINES-05, Phase 68) — real parent-cancels-child
+  cancellation, `CancellationException` correctly distinguished from ordinary failure through both bridge
+  directions, real dispatcher-hop thread-affinity proof — zero production code change anywhere (a
+  CONTEXT.md-flagged `Try`/`NonFatal`-swallowing risk was refuted by real measurement, not fixed). The
+  blanket gate ran clean on the FIRST attempt — the only milestone phase to avoid the Maven Central
+  condition entirely.
+- **Coroutines milestone acceptance** (COROUTINES-06, Phase 69, the milestone's last numbered phase) — a
+  purpose-built, honestly-labeled fixture (no suitable real library found in a time-boxed search) composes
+  `launch`+a Scala-constructed `Flow`+cancellation in ONE coherent scenario; constructing a new `Flow` from
+  Scala (not just consuming one) composed for free via the existing Phase 67 `FlowOperatorBlock`, zero new
+  engineering. Closing this phase closes the PHASE only, not the v2.0 milestone as a whole — explicitly
+  documented at the time.
+- **Milestone audit**: status `gaps_found` (the FAIL-gate rule correctly triggered by 4 genuinely unsatisfied
+  requirements) — 20/24 requirements Validated, 16/16 phases engineering-complete, 4/5 integration checks
+  clean (one real, previously-undisclosed finding: `kettle-coroutines-runtime` is absent from
+  `publishableModules`, mirrored by `kettle-runtime`'s own same gap — an open question, not resolved either
+  way), 1/1 E2E flow, Nyquist 16/16 compliant. Milestone completed anyway per the three unsatisfied
+  coroutines requirements being purely environmental (Maven Central 429, zero code defect) and the fourth
+  (`BOUNDS-02` method-level) being a pre-existing, deliberately open scope decision — not new engineering
+  gaps a gap-closure phase could actually fix.
+
+**Known gaps at completion (see MILESTONES.md):** `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` — re-run
+`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` once Maven Central's rate limit clears; `BOUNDS-02`
+method-level half — needs an explicit user scope decision (fix kotlin-stdlib reach vs. accept the residual).
+
+See `.planning/milestones/v2.0-ROADMAP.md`, `.planning/milestones/v2.0-REQUIREMENTS.md`,
+`.planning/milestones/v2.0-MILESTONE-AUDIT.md`, and `.planning/MILESTONES.md` for the full archived record.
+
+</details>
+
 ## Requirements
 
 ### Validated
@@ -617,6 +686,67 @@ See `.planning/milestones/v1.6-ROADMAP.md`, `.planning/milestones/v1.6-REQUIREME
   from real Scala 3 code, executed on a real JVM, exercising the fast path, genuine `suspendCoroutine`
   suspend/resume, and cross-thread failure propagation, on both Scala 3 matrix legs — v1.7 (Phase 55,
   SUSPEND-08)
+- ✓ `Future.fromSuspend[T]` correctly unboxes Kotlin's real `Unit` singleton on the "did not suspend" fast
+  path — v2.0 (Phase 56, RUNTIME-01)
+- ✓ `JvmErasure.overloadKey` accounts for `Scala3DefDef.trailingUsingParam`, closing the suspend/non-suspend
+  overload-key collision trap — v2.0 (Phase 56, ERASURE-01)
+- ✓ Multiple all-interface upper-bound type parameters round-trip correctly through a real JVM execution —
+  v2.0 (Phase 59, BOUNDS-01) — one named residual: interface-order mismatches against dotc's own
+  lexicographic `erasedGlb` choice still fail to link, a structural dotc/kotlinc divergence
+- ✓ F-bounded type parameters, class-level half (`class Sorter<T : Comparable<T>>`'s own self-reference) — a
+  genuine dotc `[E046]` cyclic-reference crash fixed via a `TYPEREFsymbol`+prefix writer — v2.0 (Phase 60,
+  BOUNDS-02 class-level half) — method-level half (kotlin-stdlib's own top-level `sorted`/`maxOf`/`minOf`
+  reach) stays Pending, a genuinely open scope decision, see Active below
+- ✓ A value class in generic/nullable/`Any` position, non-primitive underlying type, or nested inside
+  another value class — v2.0 (Phase 62, VALCLASS-03)
+- ✓ A value class implementing an interface (real `kotlin.time.Duration.compareTo`) — v2.0 (Phase 62,
+  VALCLASS-04)
+- ✓ `kotlin.Result` as a value-class parameter/return position, including suspend-facade interaction — v2.0
+  (Phase 62.2, VALCLASS-05)
+- ✓ A value class in a generic position (`List<UserId>`) / `class X : Interface<Concrete>` — v2.0 (Phase 61,
+  VALCLASS-06)
+- ✓ A value class's own ordinary member function with no real instance-dispatchable twin (real stdlib
+  `Duration` arithmetic operators) — v2.0 (Phase 62.1, VALCLASS-07) — scope widened mid-phase (user decision)
+  to also cover a value-class member with a real but name-mangled instance form (`Duration.compareTo`)
+- ✓ A class implementing a generic interface with a primitive type argument boxes correctly at the
+  override's return position (the "A10" generic-bridge boxing defect) — v2.0 (Phase 61, VALCLASS-08)
+- ✓ Unsigned arithmetic (`+`/`-`/comparison) on `UInt`/`ULong`/`UByte`/`UShort` is semantically correct at
+  sign-bit/high-bit boundaries, not just raw pass-through — v2.0 (Phase 63, UNSIGNED-01) — one permanent,
+  disclosed residual: a Scala consumer's own direct-position comparison of two separately-erased UInt values
+- ✓ Default argument values on abstract members (interface/abstract-class methods) — v2.0 (Phase 58,
+  DEFARG-04)
+- ✓ `PermittedSubclasses` captured by the consumer-side extractor is actually consumed for sealed-hierarchy
+  exhaustiveness — v2.0 (Phase 58, EXTRACT-07)
+- ✓ A nested plain (non-`data`) class's `val` property accessor name matches kotlinc's real compiled getter
+  convention — v2.0 (Phase 58, FIDELITY-15)
+- ✓ An inner class of a generic outer class is constructible from Scala on the consumer path — v2.0
+  (Phase 61, INNER-02)
+- ✓ Metals/BSP-export propagation for Kettle-derived runtime-backing symbols measured and verdicted — v2.0
+  (Phase 57, METALS-01 — sbt native BSP GO, sbt Bloop GO, Mill BSP NO-GO)
+- ✓ A uniform `kettle doctor`/`--dry-run` diagnostic subcommand across Gradle/sbt/Mill — v2.0 (Phase 58,
+  DOCTOR-01)
+- ✓ A dependency-version bump invalidates exactly the right Zinc per-file incremental-compilation targets,
+  not just transform-cache granularity — v2.0 (Phase 57, DELIVER-02)
+- ✓ scala-cli re-confirmed to have gained no post-resolution extension point since v1.3 — v2.0 (Phase 57,
+  SCALACLI-02 — still out of scope, no forced implementation)
+- ✓ Real compiled ABI shape for a suspend-function-TYPE parameter (`launch`/`async`/`Flow` builders),
+  cross-build-tool artifact resolution, and a real `Job`-cancellation round-trip, all measured before any
+  coroutines implementation — v2.0 (Phase 64, COROUTINES-01 ground-truth spike — GO verdict)
+- ✓ A new, standalone `kettle-coroutines-runtime` module exposes real `Job`/`CoroutineScope`/`Deferred<T>`/
+  `Dispatchers` to Scala 3 code, zero `checkRuntimePurity` change — v2.0 (Phase 65, COROUTINES-02) —
+  engineering complete, targeted tests green both legs; full blanket-gate tick Pending (external Maven
+  Central rate-limit condition, not a code defect)
+- ✓ Scala code calls `launch`/`async` with a Scala-constructed suspend-shaped value (the reverse CPS
+  bridge direction) — v2.0 (Phase 66, COROUTINES-03) — same Pending-gate status as COROUTINES-02
+- ✓ Scala code collects a real Kotlin `Flow<T>` by implementing `FlowCollector<T>`, with a non-`reified`
+  operator proven callable and a `reified` operator proven uncallable two independent ways — v2.0 (Phase 67,
+  COROUTINES-04) — same Pending-gate status
+- ✓ Structured concurrency and cancellation propagate correctly end-to-end, `CancellationException` never
+  silently swallowed — v2.0 (Phase 68, COROUTINES-05) — blanket gate PASSED clean, first attempt, zero
+  production code change anywhere (a flagged `Try`/`NonFatal` risk was measured and refuted, not fixed)
+- ✓ A real, honestly-labeled milestone-acceptance proof for coroutines support (a purpose-built fixture,
+  composing `launch`+a Scala-constructed `Flow`+cancellation in one coherent scenario) — v2.0 (Phase 69,
+  COROUTINES-06)
 
 ### Active
 
@@ -637,65 +767,52 @@ See `.planning/milestones/v1.6-ROADMAP.md`, `.planning/milestones/v1.6-REQUIREME
   `Option(req.query(...))`) — a deliberate Phase 41 scope choice, worth revisiting if a future phase
   touches this example again
 
-**Not yet scoped to any milestone** — surfaced by v1.7's own milestone audit (`.planning/v1.7-MILESTONE-
-AUDIT.md`), no REQ-ID yet:
-- [ ] `kettle-runtime`'s `FutureContinuation.fromSuspend[T]` never unboxes/discards Kotlin's real `Unit`
-  singleton — a `Unit`-returning suspend call's "did not suspend" fast path resumes with
-  `kotlin.Unit.INSTANCE` instead of Scala's `()`. Single root cause (Phase 50's module), disclosed
-  identically by Phases 53/54/55, genuinely out of scope for all three (none of their `src/main` touches
-  `FutureContinuation.scala`) — needs its own future phase if it should be fixed
-- [ ] `kettle-mapper`'s `JvmErasure.overloadKey` excludes `Scala3DefDef.trailingUsingParam`, so a suspend
-  function and a same-own-params non-suspend twin produce an identical key. Confirmed harmless today (only
-  consulted by `resolveDefaultOverloadCollisions`, and suspend+default is refused earlier unconditionally)
-  but a latent trap for any future suspend-shaped synthesized-overload feature — worth a KDoc note
+**Resolved in v2.0** (were surfaced by v1.7's own milestone audit, no longer Active): `kettle-runtime`'s
+`Future.fromSuspend[T]` Unit-unboxing gap (RUNTIME-01, Phase 56) and `JvmErasure.overloadKey`'s suspend-
+`using`-param exclusion (ERASURE-01, Phase 56) are both fixed — see Validated above.
 
-### Deferred to v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights)
+**Not yet scoped to any milestone** — surfaced by v2.0's own milestone audit
+(`.planning/milestones/v2.0-MILESTONE-AUDIT.md`):
+- [ ] `BOUNDS-02` method-level F-bounds (kotlin-stdlib's own top-level `fun <T : Comparable<T>> Iterable<T>
+  .sorted(): List<T>`/`maxOf`/`minOf`) — the same erasure residual as BOUNDS-01, confirmed table-stakes;
+  stays structurally unreachable from Scala. Needs an explicit user scope decision (fix the erasure
+  divergence vs. accept the residual permanently) — open since Phase 59, not yet made
+- [ ] `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` (Phases 65/66/67) — engineering complete, every
+  SC-critical test green both Scala legs; blocked purely by an intermittent external Maven Central HTTP 429
+  rate-limit condition on the full `blanket-gate.sh` regression script (`kettle-gradle-plugin:test`'s own
+  nested build-tool subprocess tests specifically) — re-run `KETTLE_GATE_KEEP_WORKTREES=1
+  ./scripts/blanket-gate.sh` once the condition clears to tick these
+- [ ] `kettle-coroutines-runtime` is absent from `publishableModules` (found by v2.0's own integration
+  checker) — mirrored by `kettle-runtime`'s own identical gap, so may be an intentional "bundled, not
+  independently published" architecture rather than an oversight; not resolved either way, worth a deliberate
+  decision before any external consumer needs the module standalone
 
-- **COROUTINES-01**: full `kotlinx-coroutines` primitive support — `CoroutineScope`, `launch`/`async`,
-  `Flow`, structured concurrency, cancellation, dispatchers. Explicit user decision (2026-09-23): v1.7 scoped
-  to plain `suspend fun` ABI mapping only ("Level 1"), shipped 2026-09-25; this is a materially larger,
-  separate future effort (a meaningful slice of a concurrency runtime, not a TASTY-mapping problem) —
-  deferred, not abandoned. v1.7 delivered the ABI-mapping foundation (`Continuation[T]`, the union return,
-  `kettle-runtime`) a future coroutines milestone would build on directly.
-- **SCALACLI-02**: a true scala-cli-native wrapper/launcher — a materially different, unprecedented-in-this-
-  project control-flow shape; pursue only if a future TSPIKE proves a substitution mechanism feasible AND
-  there is demonstrated user demand (v1.3, deferred by locked scope decision)
-- **METALS-01**: Metals/BSP-visible derived symbols (navigate-to-definition into synthetic runtime-backing
-  members) for sbt and Mill — real, unverified risk that a classpath override may not propagate to each
-  tool's independently-computed BSP export path; needs its own targeted spike (v1.3, deferred)
-- **DOCTOR-01**: a uniform `kettle doctor`/`--dry-run` diagnostic subcommand across all delivery layers,
-  listing which dependencies would be substituted and why (v1.3, deferred)
+### Deferred beyond v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights; v2.0 resolved most of
+this section, see each item)
 
-- Multiple upper-bound type parameters (`where T : A, T : B`) — the *emission* half (intersection-type
-  typecheck) shipped in v1.1 Phase 15; the rung-3 *runtime* round-trip for all-interface bounds is blocked
-  by a real Kotlin↔Scala JVM erasure divergence (`erasedGlb` commutativity) plus Kettle's own `JvmErasure`
-  erasing a bounded type-param to `Object` in forwarders (BOUNDS-01, deferred 2026-09-03)
-- F-bounded type parameters (`class Sorter<T : Comparable<T>>`, `fun <T : Comparable<T>> f()`) — deferred
-  to v2 in full (BOUNDS-02, deferred 2026-09-03). UPDATED v1.4 Phase 34.1: the class-level half's original
-  blocker (a `classLevelTypeParam` TASTY tag-selection bug, `APPLIEDtpt`/162 vs the semantic
-  `APPLIEDtype`/161) is FIXED (A1FIX-01) — but fixing it unmasked a NEW, previously-hidden blocker: a
-  genuine dotc `[E046]` cyclic-reference error needing a `TYPEREFsymbol`+prefix writer this pickler doesn't
-  have (tracked as `unsupported-construct-triage.md` § A9, a v1.5 candidate). Method-level half (the same
-  erasure residual as BOUNDS-01) still refused, unchanged.
-- Value-class deep-cut: generic/nullable/`Any` position, non-primitive underlying type, nested value class,
-  interface-implementing value class, `kotlin.Result` — all refused with a located diagnostic (v1.1 Phase 17)
-- Unsigned-arithmetic semantics (raw round-trip only ships in v1.1; unsigned-correct `+`/`-`/comparison
-  semantics are a separate, unaddressed concern)
-- Default argument values on abstract members (v1.1 Phase 14 shipped concrete-member defaults only)
-- EXTRACT-02's `PermittedSubclasses` remains captured-but-unconsumed (v1.2 Phase 20) — real Arrow's Java-8
-  bytecode carries no such attribute, so nothing in v1.2's own acceptance bar forced consumption; revisit if
-  a future validation target needs it
-- The nested-plain-class (non-`data`) `val` property accessor-name gap (`Owner$Nested.name()` emitted vs
-  kotlinc's real `getName()`) found at v1.2 Phase 24 — a frozen shared-mapper/emitter naming choice,
-  confirmed orthogonal to metadata-version skew; no v1.2 construct verdict depends on it, closing it is a
-  future shared-mapper change
-- Inner class of a generic outer, on the consumer path (v1.2 Phase 24) — located skip, Java-interop fallback
-- Value class in a generic position (`List<UserId>`), `class X : Interface<Concrete>` (`APPLIEDtpt`/162) on
-  the consumer path (v1.2 Phase 24) — refused, matching the pre-existing IR-plugin path's own limits, not a
-  new gap
-- DELIVER-02's "a dependency-version bump invalidates exactly the right targets under Zinc/Bloop incremental
-  compilation" proven only at transform-cache-invalidation granularity, never Zinc per-file granularity
-  (v1.2 Phase 23, non-blocking — the narrower REQUIREMENTS.md wording is satisfied)
+- ✓ Multiple upper-bound type parameters, all-interface bounds — RESOLVED v2.0 Phase 59 (BOUNDS-01, see
+  Validated above); one permanent residual disclosed there (interface-order vs. dotc's `erasedGlb` choice)
+- F-bounded type parameters — class-level half RESOLVED v2.0 Phase 60 (BOUNDS-02, see Validated above);
+  method-level half still deferred, now tracked under Active above (an open scope decision, not an unaddressed gap)
+- ✓ Value-class deep-cut (generic/nullable/`Any` position, non-primitive underlying type, nested value class,
+  interface-implementing value class, `kotlin.Result`) — RESOLVED v2.0 Phases 61/62/62.1/62.2 (VALCLASS-03/
+  04/05/06/07/08, see Validated above)
+- ✓ Unsigned-arithmetic semantics (correct `+`/`-`/comparison, not just raw round-trip) — RESOLVED v2.0
+  Phase 63 (UNSIGNED-01, see Validated above); one permanent residual disclosed there
+- ✓ Default argument values on abstract members — RESOLVED v2.0 Phase 58 (DEFARG-04, see Validated above)
+- ✓ EXTRACT-02's `PermittedSubclasses` captured-but-unconsumed — RESOLVED v2.0 Phase 58 (EXTRACT-07, see
+  Validated above)
+- ✓ The nested-plain-class `val` property accessor-name gap — RESOLVED v2.0 Phase 58 (FIDELITY-15, see
+  Validated above)
+- ✓ Inner class of a generic outer, consumer path — RESOLVED v2.0 Phase 61 (INNER-02, see Validated above)
+- ✓ Value class in a generic position (`List<UserId>`), `class X : Interface<Concrete>`, consumer path —
+  RESOLVED v2.0 Phase 61 (VALCLASS-06, see Validated above)
+- ✓ DELIVER-02's Zinc per-file granularity proof — RESOLVED v2.0 Phase 57 (see Validated above)
+- ✓ `COROUTINES-01` full `kotlinx-coroutines` primitive support — RESOLVED v2.0 Phases 64-69 (see Validated
+  above and the v2.0 milestone details block for the full sub-sequence); three of its six sub-requirements
+  (COROUTINES-02/03/04) stay gate-Pending on an external condition, tracked under Active above, not
+  re-deferred here
+- ✓ `SCALACLI-02`/`METALS-01`/`DOCTOR-01` — RESOLVED v2.0 Phase 57/58 (see Validated above)
 
 ### Out of Scope
 
@@ -885,6 +1002,28 @@ AUDIT.md`), no REQ-ID yet:
   regression (clean on the other leg, zero assertion-style failures, module untouched by this milestone's
   diff). Tech debt carried forward: the Unit-boxing gap, a confirmed-harmless `JvmErasure.overloadKey`
   latent trap, and cosmetic documentation drift (`callSuspend` → renamed `Future.fromSuspend` mid-milestone).
+- **v2.0 shipped 2026-10-01** — 16 phases (56, 57, 58, 59, 60, 61, 62, 62.1, 62.2, 63, 64, 65, 66, 67, 68, 69),
+  61 plans; 288 commits, 413 files changed, +80,837/-2,866 lines, timeline 2026-09-28 → 2026-10-01 (3 days)
+  since v1.7. New production module `kettle-coroutines-runtime` added (Phase 65) — the first module built on
+  top of `kettle-runtime`'s own suspend-fn foundation, exposing real `kotlinx-coroutines-core` types and the
+  reverse-direction CPS bridge Phases 66-69 compose into `launch`/`async`/`Flow`/cancellation support. See
+  `.planning/MILESTONES.md` for the full shipped summary and `.planning/milestones/v2.0-ROADMAP.md`/
+  `v2.0-REQUIREMENTS.md`/`v2.0-MILESTONE-AUDIT.md` for the archived record.
+- **v2.0 milestone audit** (`.planning/milestones/v2.0-MILESTONE-AUDIT.md`): status `gaps_found` (the
+  FAIL-gate rule correctly triggered, not a process error) — 20/24 requirements Validated across three
+  independent sources, 16/16 phases engineering-complete, 4/5 integration checks clean, 1/1 E2E flow, Nyquist
+  16/16 compliant. The 4 unsatisfied requirements: `COROUTINES-02`/`03`/`04` (Phases 65/66/67) — engineering
+  100% complete, blocked purely by an intermittent external Maven Central 429 condition on the full blanket
+  gate, zero code defect (a same-day re-attempt after Phase 68's own clean gate run hit the same condition
+  again, confirming it's intermittent, not resolved); `BOUNDS-02` method-level half — a genuinely open,
+  deliberately-deferred scope decision open since Phase 59, not an engineering gap. One real,
+  previously-undisclosed integration finding: `kettle-coroutines-runtime` is absent from `publishableModules`
+  (mirrored by `kettle-runtime`'s own identical gap — possibly an intentional "bundled" architecture, not
+  independently resolved). Tech debt: 10 items across 6 phases, all already disclosed by their own phases
+  (e.g. the whole-stdlib `unary_-` derivation crash, name-only `hasRealDispatchableTwin` imprecision, missing
+  `filter`/`map`/`transform` Flow operators), none blocking. Milestone completed with these known gaps
+  recorded rather than forcing a tick or spinning up a gap-closure phase that couldn't actually fix an
+  external rate limit or resolve someone else's open scope question.
 
 ## Constraints
 
@@ -986,7 +1125,14 @@ AUDIT.md`), no REQ-ID yet:
 | Phase 53's scope explicitly widened beyond ROADMAP's literal SC1/SC2 wording to include interface default (concrete-bodied) methods and open/override virtual dispatch (user decision, during Phase 53 discuss-phase) | The narrower reading would have left the dominant real-world shape (Room/Retrofit-style DAO/service interfaces with default methods and overridable members) unproven | ✓ Good — both widened criteria (SC3/SC4) measured PASS via real JVM execution, zero new mapper/pickler code needed for SC4 (Kettle tracks no `isOpen`/modality field — every derived method is unconditionally non-final) |
 | `kettle-runtime`'s own test suite rewritten from Kotlin (`MethodHandles` reflection) to direct Scala mid-milestone (user-initiated, during Phase 53 side-work) | Kotlin's suspend-call-site restriction is a front-end-only rule, not a bytecode restriction — a compiled `suspend fun` is an ordinary static method callable directly from Scala, so the reflection layer was unnecessary indirection Scala test code doesn't need | ✓ Good — same coverage, zero `MethodHandles` usage in kettle-runtime's own tests, `Continuation[-T]` contravariance and `Future.fromSuspend` naming adopted after real measurement against the full acceptance suite |
 | The Unit-boxing gap (`kettle-runtime`'s `Future.fromSuspend` never unboxes Kotlin's real `Unit` singleton) disclosed and left unfixed across Phases 53/54/55 rather than patched ad hoc | It is a single, genuine, out-of-scope adapter-layer concern (Phase 50's module) — none of Phases 51-55's own `src/main` touches it; patching it inside an unrelated phase would violate that phase's own frozen boundary | ✓ Good — the milestone audit independently confirmed it's the SAME root cause recurring, not three bugs, and correctly classified it as non-blocking tech debt, not a requirement failure |
+| `kettle-coroutines-runtime`'s new `VALUE_CLASS_MEMBER_BRIDGE`/`@JvmStatic`-detection gates widened mid-planning beyond CONTEXT.md's own locked scope, each time a real measured gap undermined the phase's own literal success criteria (62.1's `Duration.compareTo` name-mangling, 65's `Dispatchers.Default` object-member static dispatch) — both times presented to the user via AskUserQuestion rather than decided unilaterally | A locked CONTEXT.md decision is a starting hypothesis, not an unconditional contract — when real measurement finds it doesn't cover a case the phase's own ROADMAP wording implies should work, that's a genuine scope-widening decision only the user can make, distinct from a simpler non-expanding alternative Claude can apply directly | ✓ Good — both widenings, once approved, closed cleanly with zero regression; the alternative (ship a narrower fix and silently leave the gap) would have left `Dispatchers.Default`/`.IO` broken in practice |
+| `kettle-coroutines-runtime`'s own closing gates (65/66/67) used the STRICT "whole blanket gate must pass" verdict rule, while 62.1/62.2/63/68/69 used a NARROWER rule (SC-critical tests green both legs + every other gate failure classified environmental/foreign) | The stricter three phases were building genuinely new, first-of-their-kind bridge mechanisms (the module itself, the reverse CPS bridge, Flow support) where full-gate confidence mattered more; the narrower-rule phases were surgical, single-themed changes with zero or near-zero production surface, matching 62.1/62.2/63's own already-established precedent | ✓ Good, but asymmetric — 65/66/67 remain honestly gate-Pending at v2.0's own close (three genuinely unsatisfied requirements), while every narrow-rule phase closed clean; worth deciding, at the next opportunity to re-run the gate, whether 65/66/67's own stricter bar should be relaxed to the same narrow rule rather than waiting indefinitely on an external rate limit |
+| Phase 68's own CONTEXT.md-flagged risk (`SuspendChain`'s `Try`/`NonFatal` might swallow `CancellationException`) was investigated with a real, executed spike BEFORE any fix was planned, and found to be refuted, not confirmed | This milestone's own "measure before designing a fix" discipline applies equally to risks that turn out to be non-issues — building the fix first and discovering it was unnecessary would have been wasted, unreviewable work | ✓ Good — zero production code touched in Phase 68; the phase became test-authorship-only once research closed the question, and its own blanket gate passed clean on the first attempt, the only phase this milestone to do so |
+| v2.0's milestone completion proceeded despite `gaps_found` (4 unsatisfied requirements), rather than spinning up a dedicated gap-closure phase first | Per the workflow's own documented "Proceed anyway" option: three gaps are purely environmental (an external Maven Central rate limit no amount of new engineering can fix) and the fourth is a pre-existing, already-deferred user scope decision (`BOUNDS-02` method-level) — a gap-closure phase cannot manufacture a decision only the user can make, nor force an external rate limit to clear | — Pending (re-run the blanket gate for Phases 65/66/67 when convenient; the `BOUNDS-02` scope decision remains genuinely open for the next milestone or a future ad hoc session) |
 
 ---
-*Last updated: 2026-09-27 — v2.0 Deferred-to-v2 Closure started: scope confirmed as the full "Deferred to
-v2" backlog (14 items across 5 themes, including `COROUTINES-01`), defining requirements next.*
+*Last updated: 2026-10-01 — v2.0 Deferred-to-v2 Closure shipped: 16 phases (56-69, with 62.1/62.2 inserted),
+61 plans, 20/24 requirements Validated. Milestone audit `gaps_found` (FAIL-gate correctly triggered by 3
+environmentally-blocked coroutines-runtime gate ticks + 1 pre-existing open scope decision, not new
+engineering gaps) — completed anyway per explicit workflow-offered "Proceed anyway" path, known gaps recorded
+in MILESTONES.md. Next milestone not yet chosen — run `/gsd:new-milestone` when ready.*

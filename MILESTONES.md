@@ -1,5 +1,44 @@
 # Milestones
 
+## v2.0 Deferred-to-v2 Closure (Shipped: 2026-10-01)
+
+**Phases completed:** 16 phases (56, 57, 58, 59, 60, 61, 62, 62.1, 62.2, 63, 64, 65, 66, 67, 68, 69), 61 plans
+
+**Key accomplishments:**
+- Worked through the entire "Deferred to v2" backlog accumulated across v1.1-v1.7 — 20/24 requirements
+  Validated across generics/bounds, value-class deep-cut, unsigned arithmetic, mapper/consumer-path
+  residuals, tooling-ergonomics spikes, and the milestone's largest item, full `kotlinx-coroutines` primitive
+  support
+- New `kettle-coroutines-runtime` module (Phase 65) exposes real `Job`/`CoroutineScope`/`Deferred`/
+  `Dispatchers`/`Flow` to Scala 3 code, built on v1.7's suspend-fn foundation
+- A reverse-direction CPS bridge (Phase 66) lets Scala author the suspend-shaped value Kotlin's `launch`/
+  `async` call into — the mirror image of v1.7's forward suspend-fn bridge
+- Real `Flow`/`FlowCollector` support (Phase 67) — Scala both collects AND constructs a real Kotlin `Flow`,
+  with a non-`reified` operator proven callable and a `reified` operator proven uncallable two ways
+- Real parent-cancels-child cancellation (Phase 68) with `CancellationException` correctly distinguished
+  from ordinary failure — zero production code change needed, a flagged risk refuted by real measurement
+- Value-class deep-cut completed (Phases 61, 62, 62.1, 62.2) — generic/nullable/`Any` position, non-primitive
+  underlying type, interface-implementing value classes, `kotlin.Result`, and name-mangled instance members
+  all work end-to-end on a real JVM
+- F-bounded type parameters' class-level half fixed (Phase 60) via a new `TYPEREFsymbol`+prefix writer;
+  unsigned arithmetic semantics made correct at sign-bit/high-bit boundaries (Phase 63)
+- Milestone audit: `gaps_found` (FAIL-gate correctly triggered) — 3 coroutines-runtime requirements
+  engineering-complete but gate-Pending on an external Maven Central rate limit, 1 pre-existing open scope
+  decision (`BOUNDS-02` method-level); completed anyway per the workflow's own "Proceed anyway" path since
+  neither gap is a new engineering defect a gap-closure phase could fix
+
+### Known Gaps
+
+- **COROUTINES-02** (Phase 65), **COROUTINES-03** (Phase 66), **COROUTINES-04** (Phase 67): engineering 100%
+  complete, every SC-critical test green on both Scala legs, blocked ONLY by an intermittent Maven Central
+  HTTP 429 rate-limit condition affecting the full `blanket-gate.sh` regression script (specifically
+  `kettle-gradle-plugin:test`'s own nested build-tool subprocess tests) — not a code defect. Re-run
+  `KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` once the condition clears to close these out.
+- **BOUNDS-02** (method-level half, tracked since Phase 59): a genuinely open, deliberately-deferred user
+  decision about scope, not an engineering gap — the class-level half was already Validated in Phase 60.
+
+---
+
 ## v1.7 Suspend Function Support (Shipped: 2026-09-25)
 
 **Phases completed:** 7 phases (49, 50, 51, 52, 53, 54, 55), 21 plans

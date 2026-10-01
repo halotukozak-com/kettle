@@ -1,12 +1,56 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: Deferred-to-v2 Closure (Phase 69 closed 2026-10-01, COROUTINES-06 Validated -- the last phase
+milestone_name: Deferred-to-v2 Closure -- SHIPPED 2026-10-01. Milestone audit: gaps_found (FAIL-gate
+  correctly triggered, not a process error) -- 20/24 requirements Validated, 16/16 phases
+  engineering-complete, Nyquist 16/16 compliant. Completed anyway via the workflow's own "Proceed anyway"
+  path: COROUTINES-02/03/04 (Phases 65/66/67) stay Pending, engineering-complete but blocked purely by an
+  intermittent external Maven Central 429 rate-limit condition on the full blanket gate (re-run
+  `KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` once it clears); BOUNDS-02 method-level half
+  stays Pending, a pre-existing, deliberately open scope decision since Phase 59, not an engineering gap.
+  Archived to `.planning/milestones/v2.0-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md` and
+  `.planning/milestones/v2.0-phases/`; local git tag `v2.0` created, not pushed. Next milestone not yet
+  chosen -- run `/gsd:new-milestone`.
+  Previously: Phase 69 closed 2026-10-01, COROUTINES-06 Validated -- the last phase
   in the v2.0 ROADMAP's own numbered sequence; Phase 62.1/62.2/63/68/69 all now closed; Phase 65/66/67 remain
   ENGINEERING COMPLETE/gate-PENDING, environmental Maven Central 429 -- Phase 69's own close is a PHASE-level
   close only, NOT whole-milestone completion; the milestone-level audit/complete/cleanup lifecycle is a
-  separate, later step)
-status: "PHASE 69 CLOSED 2026-10-01 -- Coroutines Milestone Acceptance, 2/2 plans complete (69-01, 69-02), all
+  separate, later step
+status: "MILESTONE v2.0 SHIPPED 2026-10-01 -- 16 phases (56-69, with 62.1/62.2 inserted), 61 plans, 20/24
+  requirements Validated. Milestone audit status gaps_found (FAIL-gate correctly triggered by 3
+  environmentally-blocked coroutines-runtime gate ticks plus 1 pre-existing open BOUNDS-02 scope decision --
+  neither a new engineering gap). Completed via the complete-milestone workflow's own documented 'Proceed
+  anyway' path (one of its 3 offered options for unsatisfied requirements), known gaps recorded in
+  `MILESTONES.md`'s own Known Gaps section, not silently dropped. PROJECT.md given a full evolution review
+  (new v2.0 details block, Validated/Active/Deferred requirement sections updated, Key Decisions +4 rows,
+  Context +2 entries). ROADMAP.md collapsed (1343 -> 275 lines, v2.0 phases folded into one details block,
+  matching every prior milestone's own collapse convention) and REQUIREMENTS.md deleted (fresh one created by
+  the next `/gsd:new-milestone`) -- both archived first to `.planning/milestones/v2.0-{ROADMAP,
+  REQUIREMENTS}.md`. All 16 v2.0 phase directories moved to `.planning/milestones/v2.0-phases/` (matching the
+  TRUE established per-milestone archival convention confirmed by inspecting v1.0 through v1.7's own archive
+  dirs -- NOT the 'skip, keep in place' default initially guessed from stale v1.3/v1.4 leftover dirs still
+  sitting unarchived in `.planning/phases/`, a separate, pre-existing, non-blocking cleanup debt item, left
+  untouched). RETROSPECTIVE.md given a full v2.0 section plus two new cross-milestone Top Lessons (#12: a
+  SEVENTH consecutive `gsd-tools` state-mutation corruption, this one the LARGEST yet -- see the
+  `update_state`-step incident note below; #13: a subagent misattribution near-miss). Local annotated git tag
+  `v2.0` created -- NOT pushed to origin (standing instruction, never push without explicit request).
+  INCIDENT during this close: `node gsd-tools.cjs milestone complete \"v2.0\" --name \"...\"` -- despite being
+  framed as a dedicated, purpose-built milestone-lifecycle command, not the generically-dangerous
+  `update-progress`/`advance-plan` -- destructively TRUNCATED this very file by 1,319 lines (3,898 -> 2,586)
+  on its very first invocation this milestone, with a normal-looking success JSON and zero data-loss warning,
+  identical in kind (if not scale) to every previously-named dangerous subcommand. Caught IMMEDIATELY via
+  `git diff --stat`/`wc -l` before anything was committed (per this project's own standing discipline, applied
+  here even to a command framed as safe) -- `git checkout -- .planning/STATE.md` reverted it to the last
+  committed, non-truncated version (commit `e696ef5d`, 3,898 lines) before any further edit. The archival CLI
+  calls that ran successfully in the SAME session (`milestone complete`'s own ROADMAP/REQUIREMENTS/audit-file
+  archival side effects, confirmed via `git status`/file inspection) were kept; only its own STATE.md
+  side-effect was discarded and redone entirely by hand from this point forward. This is now confirmed
+  dangerous for EVERY MILESTONE this project has shipped since v1.3 (five, now six, of eight total) --
+  `gsd-tools milestone complete` specifically, not just the three originally-named subcommands
+  (`state update-progress`/`state advance-plan`/`roadmap update-plan-progress`) -- the whole class of
+  `gsd-tools` state-mutating subcommands stays untrusted, full stop, 'dedicated lifecycle command' framing
+  notwithstanding.
+  Previously: \"PHASE 69 CLOSED 2026-10-01 -- Coroutines Milestone Acceptance, 2/2 plans complete (69-01, 69-02), all
   three ROADMAP success criteria measured PASS under this phase's own narrow (62.1/62.2/63/68-style) verdict
   rule, COROUTINES-06 Validated via `69-GATE-EVIDENCE.md`. Phase 69 is the LAST phase in the v2.0 ROADMAP's
   own numbered sequence (56 -> ... -> 69, with 62.1/62.2 inserted) -- this closes THIS PHASE only, it is NOT a
@@ -557,7 +601,12 @@ status: "PHASE 69 CLOSED 2026-10-01 -- Coroutines Milestone Acceptance, 2/2 plan
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 69 CLOSED 2026-10-01 (plan 69-02, CLOSING -- 69-GATE-EVIDENCE.md SC1-SC3 all PASS under the
+stopped_at: v2.0 milestone SHIPPED 2026-10-01 -- complete-milestone workflow finished (audit already run
+  separately beforehand: gaps_found, 20/24 Validated). Archived, tagged (local, unpushed), PROJECT.md/
+  ROADMAP.md/RETROSPECTIVE.md/MILESTONES.md all updated by hand. NEXT: run `/gsd:new-milestone` to scope the
+  next milestone (no target chosen yet) -- the known gaps (COROUTINES-02/03/04 gate-pending, BOUNDS-02
+  method-level scope decision) carry forward as the first things worth revisiting, not forgotten.
+  Previously: Phase 69 CLOSED 2026-10-01 (plan 69-02, CLOSING -- 69-GATE-EVIDENCE.md SC1-SC3 all PASS under the
   narrow verdict rule; blanket gate's own overall exit FAIL/CANCELLED, attributable entirely to the
   environmental Maven Central 429 condition, all nine SC-critical classes green both legs). Phase 69 is the
   LAST phase in the v2.0 ROADMAP's own numbered sequence -- this is a PHASE-level close only, NOT a
@@ -579,8 +628,16 @@ stopped_at: Phase 69 CLOSED 2026-10-01 (plan 69-02, CLOSING -- 69-GATE-EVIDENCE.
   COMPLETE, its own blanket gate still PENDING too (unchanged this session); COROUTINES-03 also stays
   Pending. Phase 68 (Structured Concurrency & Cancellation) is the genuinely next plannable phase, depending
   on Phase 67's own engineering, not its bookkeeping tick.
-last_updated: "2026-10-01T02:45:00.000Z"
-last_activity: 2026-10-01 — Executed plan 69-02 (Phase 69, Coroutines Milestone Acceptance, CLOSING plan,
+last_updated: "2026-10-01T09:15:00.000Z"
+last_activity: 2026-10-01 — v2.0 milestone audit (gaps_found, 20/24 Validated) + complete-milestone workflow
+  run end to end by a fork: gather_stats/extract_accomplishments/evolve_project_full_review (full PROJECT.md
+  review across all 16 phases' SUMMARYs) / reorganize_roadmap (ROADMAP.md collapsed 1343->275 lines) /
+  archive_milestone (`gsd-tools milestone complete` -- see the STATE.md-truncation incident recorded in
+  `status:` above, caught and reverted before commit) / phase-directory archival (16 dirs ->
+  `.planning/milestones/v2.0-phases/`) / write_retrospective (RETROSPECTIVE.md: new v2.0 section, 2 new
+  cross-milestone table rows, 2 new Top Lessons) / update_state (this edit) / git_tag (local `v2.0`, not
+  pushed) / git_commit_milestone (next). Previous activity below, retained for continuity.
+  Previously: 2026-10-01 — Executed plan 69-02 (Phase 69, Coroutines Milestone Acceptance, CLOSING plan,
   Task 1 originally run by a prior agent instance in this same session that lost its session before finishing
   the writeup; this agent instance picked up from the already-completed Task 1/gate run and finished Task
   2/Task 3). Task 1 (`49413069`, docs, already committed before this agent instance started): re-confirmed the
@@ -1401,7 +1458,27 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure — Phase 69 (Coroutines Milestone Acceptance) CLOSED 2026-10-01: 2/2 plans
+**v2.0 Deferred-to-v2 Closure is SHIPPED (2026-10-01).** 16 phases (56-69, with 62.1/62.2 inserted), 61
+plans, 20/24 requirements Validated. Milestone audit: `gaps_found` — the FAIL-gate rule correctly triggered
+by 3 requirements (`COROUTINES-02`/`03`/`04`, Phases 65/66/67) that are engineering-complete but blocked by
+an intermittent external Maven Central 429 condition on the full blanket gate, plus 1 (`BOUNDS-02`
+method-level) that is a pre-existing, deliberately open scope decision since Phase 59 — neither is a new
+engineering gap a dedicated gap-closure phase could actually fix, so the milestone completed anyway via the
+workflow's own documented "Proceed anyway" path, with both recorded honestly in `MILESTONES.md`'s own Known
+Gaps section. Archived to `.planning/milestones/v2.0-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md` and
+`.planning/milestones/v2.0-phases/` (all 16 phase directories); `ROADMAP.md` collapsed to a one-line summary
+(1343 → 275 lines) matching every prior shipped milestone's own convention; `REQUIREMENTS.md` deleted (a
+fresh one is created by the next `/gsd:new-milestone`); `PROJECT.md` given a full evolution review (new v2.0
+`<details>` block, Validated/Active/Deferred requirement sections updated, Key Decisions +4 rows, Context +2
+entries); `RETROSPECTIVE.md` given a full v2.0 section plus 2 new cross-milestone Top Lessons. Local
+annotated git tag `v2.0` created, NOT pushed (standing instruction). **NEXT STEP: `/gsd:new-milestone`** — no
+next milestone chosen yet. The known gaps above are the natural first things to revisit: re-run
+`KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` for Phases 65/66/67 when Maven Central's rate limit
+genuinely clears (checked once per actual attempt, never polled proactively), and raise `BOUNDS-02`
+method-level's own scope question (fix kotlin-stdlib reach vs. accept the residual permanently) with the
+user at the start of whatever comes next.
+
+**Previously — v2.0 Deferred-to-v2 Closure — Phase 69 (Coroutines Milestone Acceptance) CLOSED 2026-10-01: 2/2 plans
 (69-01, 69-02), COROUTINES-06 Validated via `69-GATE-EVIDENCE.md`.** Phase 69 is the LAST phase in the v2.0
 ROADMAP's own numbered sequence (56 → ... → 69, with 62.1/62.2 inserted) — closing it is a PHASE-level close
 only, NOT a claim that the v2.0 milestone as a whole is complete. SC1-SC3 all PASS under this phase's own
