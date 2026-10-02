@@ -30,8 +30,13 @@ jobs:
             echo "kettleScalaLtsVersion / kettleScalaLatestVersion missing from gradle.properties" >&2
             exit 1
           fi
-          echo "Scala 3 matrix: [$LTS, $LATEST]"
-          echo "scala3-versions=[\"$LTS\",\"$LATEST\"]" >> "$GITHUB_OUTPUT"
+          if [ "$LTS" = "$LATEST" ]; then
+            VERSIONS="[\"$LTS\"]"
+          else
+            VERSIONS="[\"$LTS\",\"$LATEST\"]"
+          fi
+          echo "Scala 3 matrix: $VERSIONS"
+          echo "scala3-versions=$VERSIONS" >> "$GITHUB_OUTPUT"
 
   build:
     name: build (Scala 3 ${{ matrix.scala3-version }})
