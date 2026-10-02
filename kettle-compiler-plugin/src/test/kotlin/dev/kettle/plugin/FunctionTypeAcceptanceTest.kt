@@ -62,6 +62,8 @@ class FunctionTypeAcceptanceTest {
             class Transformer {
                 fun transform(x: Int, f: (Int) -> Int): Int = f(x)
             }
+
+            fun makeAdder(n: Int): (Int) -> Int = { x -> x + n }
             """
     }
 
@@ -153,5 +155,26 @@ class FunctionTypeAcceptanceTest {
             """.trimIndent(),
         )
         assertEquals(30, result, "expected new Transformer().transform(10, x => x*3) = 30; got: $result")
+    }
+
+    @Test
+    fun `a function returning a Kotlin function type is called from Scala via invoke`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "MakeAdderConsumer",
+            //language=Scala
+            """
+            package kettle.consumer.functiontype
+            import kettle.sample.makeAdder
+
+            object MakeAdderConsumer:
+              def run: Int =
+                val adder = makeAdder(10)
+                adder.invoke(5)
+            """.trimIndent(),
+        )
+        assertEquals(15, result, "expected makeAdder(10).invoke(5) = 15; got: $result")
     }
 }
