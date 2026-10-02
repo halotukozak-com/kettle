@@ -17,7 +17,7 @@ class FlowReifiedNegativeControlTest:
       .getProperty("kettle.coroutines.testClasspath")
       .split(File.pathSeparator)
       .filter(_.nonEmpty)
-      .map(Path.of(_))
+      .map(s => Path.of(s))
       .toList
       .asJava
 

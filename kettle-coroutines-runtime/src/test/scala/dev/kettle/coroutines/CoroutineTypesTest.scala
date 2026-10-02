@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test
 import kotlinx.coroutines.JobKt
 import kotlinx.coroutines.CoroutineScopeKt
 import kotlinx.coroutines.CompletableDeferredKt
+import kotlinx.coroutines.{CoroutineScope, Deferred, Job}
 
 import dev.kettle.testkit.ScalaOracle
 
@@ -24,7 +25,7 @@ class CoroutineTypesTest:
       .getProperty("kettle.coroutines.testClasspath")
       .split(File.pathSeparator)
       .filter(_.nonEmpty)
-      .map(Path.of(_))
+      .map(s => Path.of(s))
       .toList
       .asJava
 
@@ -67,7 +68,7 @@ class CoroutineTypesTest:
     // that the Kotlin-property-syntax call (coroutineContext, not getCoroutineContext()) typechecks, via an
     // isolated compile in a fresh oracle -- it never executes the failing call.
     val outDir = Files.createTempDirectory("coroutine-context-typecheck-out")
-    val source = "def f(scope: dev.kettle.coroutines.CoroutineScope): AnyRef = scope.coroutineContext\n"
+    val source = "def f(scope: kotlinx.coroutines.CoroutineScope): AnyRef = scope.coroutineContext\n"
     val result = ScalaOracle.INSTANCE.compile(
       Collections.singletonMap("CoroutineContextTypecheck.scala", source),
       outDir,

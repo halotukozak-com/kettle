@@ -6,10 +6,8 @@ import org.gradle.api.attributes.Usage
 import org.gradle.api.attributes.java.TargetJvmEnvironment
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Classpath
-import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Nested
 import org.gradle.api.tasks.OutputFile
@@ -23,9 +21,6 @@ import org.gradle.jvm.toolchain.JavaLauncher
 import org.gradle.process.CommandLineArgumentProvider
 import org.gradle.process.ExecOperations
 import java.io.ByteArrayOutputStream
-import java.util.jar.JarEntry
-import java.util.jar.JarOutputStream
-import java.util.zip.ZipFile
 import javax.inject.Inject
 
 plugins {
@@ -49,10 +44,18 @@ val kotlinVersion: String = (findProperty("kotlinVersion") as String?)
     ?: (findProperty("kettleKotlinVersion") as String?)
     ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
 
+// kotlin-stdlib is compileOnly, not implementation: at RUNTIME this module relies solely on
+// kettle-runtime's own derived-stdlib artifact (published as an extra runtimeElements file, see
+// kettle-runtime/build.gradle.kts) for kotlin-stdlib classes. Having BOTH that derived jar AND a
+// separately-resolved plain kotlin-stdlib jar on the same runtime classpath non-deterministically shadows
+// this module's own compiled bytecode -- confirmed, measured as a real ClassCastException. The transitive
+// kotlin-stdlib kotlinx-coroutines-core itself depends on must be excluded for the same reason.
 dependencies {
     implementation(project(":kettle-runtime"))
-    implementation(libs.kotlinx.coroutines.core.jvm)
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
+    implementation(libs.kotlinx.coroutines.core.jvm) {
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
+    }
+    compileOnly("org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
@@ -92,21 +95,21 @@ dependencies {
 }
 
 /**
- * Derives a jar carrying only [sliceEntries] through the unmodified `dev.kettle.consumer.ConsumerMain`
- * (`ConsumerMain <plainJar> <outJar> [<classpathRoot> ...]`), mirroring
- * [dev.kettle.gradle.consumer.KettleDerivedJarTransform]'s `ExecOperations.javaexec` shape. Never derives a
- * whole jar: `TastyAttributionPass.run` throws outside `DerivedJarAssembler`'s own per-unit try/catch on at
- * least one real kotlinx-coroutines-core-jvm 1.8.0 class, aborting the whole run.
+ * Derives TASTY for the WHOLE real `kotlinx-coroutines-core-jvm` jar through the unmodified
+ * `dev.kettle.consumer.ConsumerMain` (`ConsumerMain <plainJar> <outJar> [<classpathRoot> ...]`), mirroring
+ * [dev.kettle.gradle.consumer.KettleDerivedJarTransform]'s `ExecOperations.javaexec` shape. Whole-jar
+ * derivation used to abort in `TastyAttributionPass.run` on two Kotlin-Multiplatform common-package facades
+ * (`kotlinx/coroutines/CompletionHandler.common$package`, `kotlinx/coroutines/internal/Synchronized.common$package`)
+ * whose own file name carries a literal '.', illegal as a JVM internal name; `TastyAttributionPass` now
+ * isolates that per unit (same per-unit-skip discipline `DerivedJarAssembler` already applies to emission),
+ * so the whole jar derives today with only soft, already-tracked skips -- no more hand-picked slice needed.
  */
-abstract class DeriveKettleSlice
+abstract class DeriveKettleJar
     @Inject
     constructor(private val exec: ExecOperations) : DefaultTask() {
         @get:InputFiles
         @get:PathSensitive(PathSensitivity.NAME_ONLY)
         abstract val sourceJar: ConfigurableFileCollection
-
-        @get:Input
-        abstract val sliceEntries: ListProperty<String>
 
         @get:Classpath
         abstract val toolClasspath: ConfigurableFileCollection
@@ -125,23 +128,6 @@ abstract class DeriveKettleSlice
 
         @TaskAction
         fun derive() {
-            val entries = sliceEntries.get()
-            val source = sourceJar.singleFile
-            val slice = temporaryDir.resolve("slice.jar")
-            ZipFile(source).use { zip ->
-                JarOutputStream(slice.outputStream()).use { jos ->
-                    for (name in entries) {
-                        val entry = zip.getEntry(name)
-                            ?: error("Kettle: slice entry '$name' not found in $source")
-                        val outEntry = JarEntry(name)
-                        outEntry.time = 0
-                        jos.putNextEntry(outEntry)
-                        zip.getInputStream(entry).use { it.copyTo(jos) }
-                        jos.closeEntry()
-                    }
-                }
-            }
-
             val out = derivedJar.get().asFile
             out.parentFile.mkdirs()
             val buffer = ByteArrayOutputStream()
@@ -149,7 +135,8 @@ abstract class DeriveKettleSlice
                 executable = launcher.get().executablePath.asFile.absolutePath
                 classpath(toolClasspath)
                 mainClass.set("dev.kettle.consumer.ConsumerMain")
-                args = listOf(slice.absolutePath, out.absolutePath) + classpathRoots.files.map { f -> f.absolutePath }
+                args = listOf(sourceJar.singleFile.absolutePath, out.absolutePath) +
+                    classpathRoots.files.map { f -> f.absolutePath }
                 standardOutput = buffer
             }
             val output = buffer.toString(Charsets.UTF_8)
@@ -161,9 +148,9 @@ abstract class DeriveKettleSlice
         }
     }
 
-val deriveCoroutinesSlice = tasks.register("deriveCoroutinesSlice", DeriveKettleSlice::class) {
+val deriveCoroutinesJar = tasks.register("deriveCoroutinesJar", DeriveKettleJar::class) {
     group = "kettle"
-    description = "Derives a Job/CoroutineScope/Deferred/Dispatchers slice from the real kotlinx-coroutines-core-jvm jar"
+    description = "Derives TASTY for the whole real kotlinx-coroutines-core-jvm jar"
 
     sourceJar.from(
         configurations.named("runtimeClasspath").map { cp ->
@@ -174,17 +161,6 @@ val deriveCoroutinesSlice = tasks.register("deriveCoroutinesSlice", DeriveKettle
             matches
         },
     )
-    sliceEntries.set(
-        listOf(
-            "kotlinx/coroutines/Job.class",
-            "kotlinx/coroutines/Job\$Key.class",
-            "kotlinx/coroutines/Job\$DefaultImpls.class",
-            "kotlinx/coroutines/CoroutineScope.class",
-            "kotlinx/coroutines/Deferred.class",
-            "kotlinx/coroutines/Deferred\$DefaultImpls.class",
-            "kotlinx/coroutines/Dispatchers.class",
-        ),
-    )
     toolClasspath.from(kettleConsumerTool)
     classpathRoots.from(
         configurations.named("runtimeClasspath").map { cp ->
@@ -192,13 +168,13 @@ val deriveCoroutinesSlice = tasks.register("deriveCoroutinesSlice", DeriveKettle
         },
     )
     launcher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
-    derivedJar.set(layout.buildDirectory.file("kettle-derived/kotlinx-coroutines-core-jvm-slice-derived.jar"))
+    derivedJar.set(layout.buildDirectory.file("kettle-derived/kotlinx-coroutines-core-jvm-derived.jar"))
     report.set(layout.buildDirectory.file("kettle-derived/derivation-report.txt"))
 }
 
-// Derived jar first, so scalac/the JVM see the derived Job/CoroutineScope/Deferred/Dispatchers (and the
-// derived-only Dispatchers$/Job$ mirror classes) before the plain, undecorated coroutines jar.
-val derivedCoroutinesJar = files(deriveCoroutinesSlice.flatMap { it.derivedJar })
+// Derived jar first, so scalac/the JVM see the fully-derived kotlinx-coroutines-core-jvm (every type's real
+// TASTY, including declaration-site variance) before the plain, undecorated coroutines jar.
+val derivedCoroutinesJar = files(deriveCoroutinesJar.flatMap { it.derivedJar })
 
 sourceSets.named("main") {
     compileClasspath = derivedCoroutinesJar + compileClasspath
@@ -210,7 +186,7 @@ sourceSets.named("test") {
 }
 
 tasks.named<ScalaCompile>("compileTestScala") {
-    dependsOn(deriveCoroutinesSlice)
+    dependsOn(deriveCoroutinesJar)
 }
 
 tasks.test {
@@ -223,9 +199,9 @@ tasks.test {
     // renames the running thread to append "@coroutine#N" for the duration of a coroutine body, which
     // breaks a same-thread identity assertion (Dispatchers.Unconfined) that has nothing to do with debugging.
     systemProperty("kotlinx.coroutines.debug", "off")
-    dependsOn(deriveCoroutinesSlice)
-    val derivedJarFile = deriveCoroutinesSlice.flatMap { it.derivedJar }
-    val reportFile = deriveCoroutinesSlice.flatMap { it.report }
+    dependsOn(deriveCoroutinesJar)
+    val derivedJarFile = deriveCoroutinesJar.flatMap { it.derivedJar }
+    val reportFile = deriveCoroutinesJar.flatMap { it.report }
     val plainJarFiles = files(
         configurations.named("runtimeClasspath").map { cp ->
             cp.filter { it.name.startsWith("kotlinx-coroutines-core-jvm-") }
