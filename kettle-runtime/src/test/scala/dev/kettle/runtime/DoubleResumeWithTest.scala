@@ -46,8 +46,8 @@ class DoubleResumeWithTest:
       val continuation: Continuation[Int] = futureContinuation
       val uncaught = new AtomicReference[Throwable]()
       val thread = new Thread(() => {
-        continuation.resumeWith(1)
-        continuation.resumeWith(new Result.Failure(new RuntimeException("second")))
+        continuation.resumeWith(Result.success(1))
+        continuation.resumeWith(Result.failure(new RuntimeException("second")))
       })
       thread.setUncaughtExceptionHandler((_, e) => uncaught.set(e))
       thread.start()
@@ -63,8 +63,8 @@ class DoubleResumeWithTest:
     val continuation: Continuation[Int] = futureContinuation
     val uncaught = new AtomicReference[Throwable]()
     val thread = new Thread(() => {
-      continuation.resumeWith(new Result.Failure(new RuntimeException("first")))
-      continuation.resumeWith(1)
+      continuation.resumeWith(Result.failure(new RuntimeException("first")))
+      continuation.resumeWith(Result.success(1))
     })
     thread.setUncaughtExceptionHandler((_, e) => uncaught.set(e))
     thread.start()
@@ -79,7 +79,7 @@ class DoubleResumeWithTest:
   def `resuming and also returning a value keeps the resumed value`(): Unit =
     Using.resource(new WarningCapture(loggerName)) { capture =>
       val future = Future.fromSuspend[Int] { c ?=>
-        c.resumeWith(1)
+        c.resumeWith(Result.success(1))
         2
       }
       assertEquals(1, await(future))
@@ -90,7 +90,7 @@ class DoubleResumeWithTest:
   def `a single resume logs nothing`(): Unit = Using.resource(new WarningCapture(loggerName)) { capture =>
     val futureContinuation = new FutureContinuation[Int]()
     val continuation: Continuation[Int] = futureContinuation
-    continuation.resumeWith(1)
+    continuation.resumeWith(Result.success(1))
     assertEquals(1, await(futureContinuation.future))
     assertEquals(0, capture.records.size)
   }

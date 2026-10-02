@@ -15,16 +15,14 @@ suspend fun syncThrow(): Int = throw IllegalStateException("boom")
 // routed through Kettle's mapper/emitter, exactly like every other fixture in this file.
 suspend fun resultCrashSync(): Result<Int> = throw IllegalStateException("sync result crash")
 
-suspend fun resultCrashAsync(
-    gate: CountDownLatch,
-    resumer: AtomicReference<Thread>,
-): Result<Int> = suspendCoroutine { cont ->
-    Thread {
-        gate.await()
-        resumer.set(Thread.currentThread())
-        cont.resumeWith(Result.failure(RuntimeException("async result crash")))
-    }.start()
-}
+suspend fun resultCrashAsync(gate: CountDownLatch, resumer: AtomicReference<Thread>): Result<Int> =
+    suspendCoroutine { cont ->
+        Thread {
+            gate.await()
+            resumer.set(Thread.currentThread())
+            cont.resumeWith(Result.failure(RuntimeException("async result crash")))
+        }.start()
+    }
 
 suspend fun asyncSuccess(
     x: Int,
@@ -38,7 +36,7 @@ suspend fun asyncSuccess(
     }.start()
 }
 
-suspend fun asyncFailure(gate: CountDownLatch, resumer: AtomicReference<Thread>,): Int = suspendCoroutine { cont ->
+suspend fun asyncFailure(gate: CountDownLatch, resumer: AtomicReference<Thread>): Int = suspendCoroutine { cont ->
     Thread {
         gate.await()
         resumer.set(Thread.currentThread())
@@ -48,7 +46,7 @@ suspend fun asyncFailure(gate: CountDownLatch, resumer: AtomicReference<Thread>,
 
 suspend fun syncUnit() {}
 
-suspend fun asyncUnit(gate: CountDownLatch, resumer: AtomicReference<Thread>,): Unit = suspendCoroutine { cont ->
+suspend fun asyncUnit(gate: CountDownLatch, resumer: AtomicReference<Thread>): Unit = suspendCoroutine { cont ->
     Thread {
         gate.await()
         resumer.set(Thread.currentThread())
@@ -58,7 +56,7 @@ suspend fun asyncUnit(gate: CountDownLatch, resumer: AtomicReference<Thread>,): 
 
 // suspendCoroutine's SafeContinuation rejects a second resume itself; the unintercepted form hands the
 // caller's own continuation over, so a misbehaving callee really does reach it twice.
-suspend fun resumesTwice(done: CountDownLatch, escaped: AtomicReference<Throwable?>,): Int =
+suspend fun resumesTwice(done: CountDownLatch, escaped: AtomicReference<Throwable?>): Int =
     suspendCoroutineUninterceptedOrReturn { cont ->
         Thread {
             try {
