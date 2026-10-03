@@ -29,6 +29,15 @@ examples/consumer-showcase/.vscode/
 examples/consumer-showcase/project/.bloop/
 examples/consumer-showcase/project/metals.sbt
 
+# sbt build output for the coroutines-showcase example (same reason as consumer-showcase above)
+examples/coroutines-showcase/target/
+examples/coroutines-showcase/project/target/
+examples/coroutines-showcase/project/project/
+
+# Claude Code local/session state (settings, autoharness bookkeeping, worktrees) -- never intended to be
+# checked in; matches at any directory depth.
+.claude/
+
 # Stale evidence-recording sink: kettle-testkit's DataObjectEvidence.record still writes to this
 # pre-archival path (kettle-testkit/build.gradle.kts's kettle.dataObjectEvidence.dir), which v1.4's
 # milestone archival moved to .planning/milestones/v1.4-phases/31-data-object-derivation/evidence/.
