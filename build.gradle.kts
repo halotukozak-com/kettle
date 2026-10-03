@@ -50,6 +50,12 @@ val publishableModules =
         // own published POM must then be able to resolve it; also published so Phase 27/28's sbt/Mill plugins
         // can depend on it by Maven coordinate the same way kettle-consumer's tool classpath already does.
         "kettle-consumer-support",
+        // examples/coroutines-showcase: every derived suspend-function signature's return type references
+        // dev.kettle.runtime.CoroutineSuspended (the T | CoroutineSuspended union), so an external consumer
+        // calling ANY derived suspend member (not just Future.fromSuspend/suspend[T,R]) needs kettle-runtime
+        // resolvable by Maven coordinate, the same way kettle-coroutines-runtime already depends on it as a
+        // project dependency inside this build.
+        "kettle-runtime",
     )
 
 // kettle-gradle-plugin also applies java-gradle-plugin, which — once maven-publish is present — generates
