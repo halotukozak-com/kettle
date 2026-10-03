@@ -33,7 +33,6 @@ class KotlinJarClassifierTest {
             "kotlin-stdlib-jdk7-1.9.0.jar",
             "kotlin-stdlib-common-1.9.0.jar",
             "kotlin-reflect-2.4.0.jar",
-            "kotlinx-coroutines-core-1.8.0.jar",
             "annotations-13.0.jar",
         )
         ) {
@@ -103,6 +102,20 @@ class KotlinJarClassifierTest {
         @TempDir dir: Path,
     ) {
         val jar = writeJar(dir, "scala3-library_3-3.3.8.jar", emptyMap())
+        assertFalse(KotlinJarClassifier.isKotlinRuntimeJar(jar))
+    }
+
+    // kotlinx-coroutines-core was listed in the filename-prefix denylist pre-v1.7, when suspend fun/
+    // coroutines had no representable Scala 3 shape. It is now fully derivable (kettle-coroutines-runtime,
+    // v1.7/v2.0) -- a real consumer-side jar must be derived, not passed through unchanged, or every
+    // derived suspend-function signature on it silently reverts to raw, undereived Kotlin bytecode
+    // (measured via examples/coroutines-showcase: `Dispatchers.getDefault()` instead of `.Default`,
+    // `Flow.collect`'s raw positional `Continuation`/`Object` instead of a derived union return).
+    @Test
+    fun `isKotlinRuntimeJar false for kotlinx-coroutines-core jar name`(
+        @TempDir dir: Path,
+    ) {
+        val jar = writeJar(dir, "kotlinx-coroutines-core-1.8.0.jar", emptyMap())
         assertFalse(KotlinJarClassifier.isKotlinRuntimeJar(jar))
     }
 
