@@ -6,9 +6,10 @@ version := "0.1.0"
 // NONE of them built, vendored, or touched by Kettle in any way. The ONE line in project/plugins.sbt
 // (`addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % ...)`) is what substitutes Kettle-derived,
 // TASTY-carrying jars for these on BOTH the Compile and Runtime classpaths -- see README.md for why each
-// one was picked (and, just as importantly, why Ktor was NOT: it is built almost entirely on
-// `suspend fun`, and Kotlin coroutines have zero representable Scala 3 shape -- a permanent, explicit
-// Kettle scope decision, not a gap -- see docs/FEATURE_PARITY.md).
+// one was picked (and, just as importantly, why Ktor is NOT: `suspend fun`/`kotlinx-coroutines` are fully
+// supported since v1.7/v2.0 -- see ../coroutines-showcase/ -- but Ktor itself is built on Kotlin
+// Multiplatform `expect`/`actual`, a separate, still-permanent out-of-scope boundary; see
+// ../../.planning/research/post-v2.0-candidates.md).
 libraryDependencies ++= Seq(
   // Real published Arrow. sbt/Ivy has no Gradle variant selection, so the JVM artifact Gradle itself
   // variant-selects to is named directly -- the SAME coordinate SBT-04/MILL-03's own delivery tests use.
