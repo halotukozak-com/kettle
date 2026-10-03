@@ -11,15 +11,21 @@ object KotlinJarClassifier {
     private val KOTLIN_METADATA_MARKER: ByteArray = "kotlin/Metadata".toByteArray(Charsets.UTF_8)
 
     // Filename-prefix half of the denylist. Deliberately includes the jdk7/8/common prefixes even though
-    // they're subsumed by "kotlin-stdlib" (harmless redundancy) plus kotlin-reflect / kotlinx-coroutines /
-    // org.jetbrains:annotations.
+    // they're subsumed by "kotlin-stdlib" (harmless redundancy) plus kotlin-reflect / org.jetbrains:annotations.
+    //
+    // kotlinx-coroutines WAS listed here (pre-v1.7, when suspend fun/coroutines had no representable Scala
+    // 3 shape at all). It is now fully derivable -- kettle-coroutines-runtime's own whole-jar derivation
+    // (bypassing this classifier entirely, direct ConsumerMain) proves it end-to-end, real JVM, since v1.7/
+    // v2.0. Leaving the prefix here silently passed kotlinx-coroutines-core through EVERY consumer-side
+    // delivery layer (Gradle/sbt/Mill) unchanged -- real, undereived Kotlin bytecode, not a hypothetical:
+    // measured via examples/coroutines-showcase (`Dispatchers.getDefault()` instead of `.Default`,
+    // `Flow.collect`'s raw positional `Continuation`/`Object` instead of a derived `using`/union return).
     private val KOTLIN_RUNTIME_JAR_NAME_PREFIXES: List<String> = listOf(
         "kotlin-stdlib-jdk7",
         "kotlin-stdlib-jdk8",
         "kotlin-stdlib-common",
         "kotlin-stdlib",
         "kotlin-reflect",
-        "kotlinx-coroutines-",
         "annotations-",
     )
 

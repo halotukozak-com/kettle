@@ -73,7 +73,7 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
         val input = inputArtifact.get().asFile
 
         // A real Kotlin runtime jar (kotlin-stdlib and its JDK7/8/common siblings, kotlin-reflect,
-        // kotlinx-coroutines-*, org.jetbrains:annotations) HAS @Metadata and IS an MRJAR, so it would
+        // org.jetbrains:annotations) HAS @Metadata and IS an MRJAR, so it would
         // otherwise pass KotlinJarClassifier.carriesKotlinMetadata below and be sent to ConsumerMain --
         // catastrophic (stdlib is huge, full of constructs the front-end refuses, and a Scala 3 consumer
         // never consumes Kotlin stdlib types as native Scala; it stays on the classpath as plain Java
