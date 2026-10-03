@@ -170,6 +170,8 @@ third-party library rather than a synthetic fixture alone.
 | Generic-array `vararg` (`vararg x: T`) | Consumable from Scala with real `T*` varargs syntax through disambiguated overloads (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/VarargFixtureTest.kt`) |
 | `object X : SomeGenericSuperclass(...)` | The module facade carries the real supertype instead of `java.lang.Object`, removing a real `VerifyError` at first use (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/Http4kConsumerProofTest.kt`) |
 | Scala 3 LTS and latest matrix legs | Every construct above is proven on both the Scala 3 LTS floor and the latest release, never a single leg (`gradle.properties` — `kettleScalaLtsVersion`/`kettleScalaLatestVersion`) |
+| `suspend fun` ABI (plain and class/interface members, with or without a receiver) | Derived as a trailing `using Continuation[T]` clause plus a `T \| CoroutineSuspended` return type, matching the real post-CPS-lowering JVM shape (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendAbiConstructionAcceptanceTest.kt`, `SuspendClassMemberRuntimeRoundTripTest.kt`, `SuspendExtensionRuntimeRoundTripTest.kt`, `SuspendMilestoneAcceptanceTest.kt`) |
+| `kotlinx-coroutines-core` (`Job`/`CoroutineScope`/`Deferred`/`Dispatchers`, `launch`/`async`, `Flow`/`FlowCollector`) | The real, unmodified jar derives and runs end-to-end — `kettle-runtime`'s `Future.fromSuspend`/`suspend[T,R]` bridge a Scala caller into real suspend call sites, including `FlowKt.onEach`'s raw CPS action parameter with no caller-side cast (`kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/SuspendFlowBridgeTest.scala`, `CoroutineTypesTest.scala`, `DispatchersTest.scala`) |
 
 **On raw JVM-interop pain.** The internal tracker also lists these same constructs a second time under a
 "JVM interop pain points" framing — what a Scala caller would have to hand-write without Kettle. That is a
@@ -185,7 +187,6 @@ cites where the reason is recorded.
 
 | Construct | Reason |
 |---|---|
-| Coroutines and `suspend` functions | No Scala 3 equivalent exists; representing them means an open-ended continuation-passing-style transform (`kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt` `SUSPEND_FUNCTION`) |
 | Reified type parameters (`inline fun <reified T>`) | Reification happens entirely by inlining the function's source at every call site, a compiler-internal mechanism with no TASTY shape a Scala caller could ever trigger (`kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt` `REIFIED_TYPE_PARAMETER`; `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ReifiedTypeParameterAcceptanceTest.kt`) |
 | Compiler contracts (`contract { ... }`) | A compiler-internal smart-cast hint with zero bytecode or TASTY representation of any kind (`.planning/FEATURE-PARITY.md` § Out of Scope) |
 | `@DslMarker` scope isolation | It restricts which implicit receiver is visible inside a nested lambda-with-receiver; Scala 3 has no implicit-receiver-scoped lambda body to restrict (`.planning/FEATURE-PARITY.md` § Out of Scope) |
@@ -220,7 +221,6 @@ cites where the reason is recorded.
 | Function-literal-with-receiver DSL ergonomics | The functional use ships; Scala 3 has no literal syntax equivalent to Kotlin's implicit-receiver lambda body, so the DSL feel does not carry over (`.planning/FEATURE-PARITY.md` § JVM Interop Pain Points) |
 | Reflective callable and property references (`KFunction`, `KProperty`, `.call(...)`) | A separate and heavier mechanism resting on the `kotlin-reflect` runtime library, with no Scala 3 reflection bridge attempted; the function-value use of `::foo` does ship (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/CallableReferenceAcceptanceTest.kt`) |
 | The `Raise` DSL surface | The underlying context-parameter mechanism ships; `Raise`'s own DSL usage of it is unaddressed (`kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt` `CONTEXT_RECEIVER_OR_RAISE`) |
-| Kotlin `suspend` function support as a future feature | Requested and deliberately deferred to its own future milestone rather than folded into engine-gap work (`.planning/PROJECT.md` § Active; `.planning/REQUIREMENTS.md` § v2 Requirements, SUSPEND-01) |
 | `org.http4k.lens.Path` companion factory construction | Constructing the lens through its companion factory throws `NoSuchMethodError` at real JVM execution — an open companion-backing-family defect with no owning phase yet (`.planning/PROJECT.md` § Active; `.planning/REQUIREMENTS.md` § v2 Requirements, PATHOF-01) |
 | JSON body auto-derivation through `http4k-format-jackson`'s non-inline path | An any-candidate-forces-completion crash reached through a sibling overload in an incompletely derived websocket surface blocks the non-inline alternative (`.planning/PROJECT.md` § Active; `.planning/REQUIREMENTS.md` § v2 Requirements, JSONCOMPLETION-01) |
 | Metals/BSP-visible derived symbols for sbt and Mill | A real, unverified risk that a classpath override does not propagate to each tool's independently computed BSP export path; needs its own targeted spike (`.planning/PROJECT.md` § Deferred to v2) |
@@ -258,6 +258,15 @@ boundary, and are corrected here:
   opposite, twice and in bold: only the raw round-trip value ships, and unsigned-correct overflow, comparison
   and division semantics are permanently out of scope, confirmed on both matrix legs. The row above follows
   the per-construct verdict and cites it, not the deferral list.
+- **`suspend fun`/`kotlinx-coroutines` support ships.** Both tables above carried a row for this (one calling
+  it permanently out of scope with "no Scala 3 equivalent exists," the other calling it deferred to "its own
+  future milestone") — stale since v1.7 (plain `suspend fun` ABI) and v2.0 (`kotlinx-coroutines-core`: `Job`,
+  `CoroutineScope`, `Deferred`, `Dispatchers`, `launch`/`async`, `Flow`/`FlowCollector`). Both rows removed;
+  see the new row in "Engine fidelity and interop fixes" above. Kotlin Multiplatform `expect`/`actual` remains
+  its own, still-accurate, separately-tabled permanent boundary — unrelated to coroutines themselves, and the
+  reason a real Ktor jar (built on `expect`/`actual`, not merely on `suspend fun`) still fails to derive
+  cleanly from Scala (a top-level name collision between its `expect`/`actual` facades; see
+  `.planning/research/post-v2.0-candidates.md`).
 
 Deliberately not given their own construct rows:
 
