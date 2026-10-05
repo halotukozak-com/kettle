@@ -86,14 +86,26 @@ internal object PlainAccessorRuntimeBacking {
 
     /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName] -- a
      *  deliberate duplicate of [RuntimeBackingSpec]'s own private `kotlinGetterName`, per this file set's
-     *  established small-helper-duplication convention (see this file's own class KDoc). */
+     *  established small-helper-duplication convention (see this file's own class KDoc). A name already
+     *  shaped like `isValid` (its 3rd char not lowercase) keeps its own name verbatim, no `get` prefix. */
     private fun kotlinGetterName(propertyName: String): String =
-        "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
+        if (startsWithIsPrefix(propertyName)) {
+            propertyName
+        } else {
+            "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
+        }
 
     /** Kotlin's own JavaBean-style SETTER-method convention for a property named [propertyName] -- the
-     *  write-side mirror of [kotlinGetterName]. */
+     *  write-side mirror of [kotlinGetterName]. `isValid`'s setter is `setValid`, dropping the `is`. */
     private fun kotlinSetterName(propertyName: String): String =
-        "set" + propertyName.replaceFirstChar { it.uppercaseChar() }
+        "set" + if (startsWithIsPrefix(propertyName)) {
+            propertyName.substring(2)
+        } else {
+            propertyName.replaceFirstChar { it.uppercaseChar() }
+        }
+
+    private fun startsWithIsPrefix(name: String): Boolean =
+        name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
 
     /** Where a resolved accessor's real value comes from — a same-named field (the common case,
      *  `GETFIELD`), or a JavaBean-style getter method when no same-named field exists (a

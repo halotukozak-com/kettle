@@ -1590,9 +1590,18 @@ data class RuntimeBackingSpec(
             }.getOrNull()
         }
 
-        /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName]. */
+        /** Kotlin's own JavaBean-style getter-method convention for a property named [propertyName]. A
+         *  name already shaped like `isValid` (its 3rd char not lowercase) keeps its own name verbatim --
+         *  kotlinc never double-prefixes it to `getIsValid`. */
         private fun kotlinGetterName(propertyName: String): String =
-            "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
+            if (startsWithIsPrefix(propertyName)) {
+                propertyName
+            } else {
+                "get" + propertyName.replaceFirstChar { it.uppercaseChar() }
+            }
+
+        private fun startsWithIsPrefix(name: String): Boolean =
+            name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'
 
         /**
          * `scala.reflect.NameTransformer`'s own per-character encoding of a JVM-illegal-for-tooling
