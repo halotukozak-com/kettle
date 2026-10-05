@@ -1,671 +1,450 @@
-# Pitfalls Research — v2.0 "Deferred-to-v2 Closure"
+# Pitfalls Research — Kotlin Multiplatform `expect`/`actual` (JVM-`actual`-only) Support
 
-**Domain:** Kotlin→Scala-3-TASTY compiler (Kettle) — closing a 15-item backlog deferred across v1.1-v1.7
-**Researched:** 2026-09-27
-**Confidence:** HIGH for items grounded in Kettle's own measured findings (BOUNDS-01/02, value-class,
-default-args, EXTRACT-02, nested-`val`, inner-class, Zinc, v1.7 tech debt); MEDIUM-HIGH for COROUTINES-01
-(established kotlinx-coroutines/JVM prior art, no Kettle-specific measurement exists yet); MEDIUM for the
-E046/TASTY self-referential-encoding mechanism (corroborated by upstream dotty issues, exact fix shape
-unverified until a real spike). Every "Critical Pitfall" below is anchored either to a real Kettle
-`unsupported-construct-triage.md`/`PROJECT.md` finding (cited by ID) or to a specific external
-issue/doc (cited by URL) — none is generic "watch out for bugs" advice.
+**Domain:** Adding Kotlin Multiplatform `expect`/`actual` awareness to Kettle's existing two front-ends
+(IR-based compiler-plugin, ASM+`@Metadata` consumer-side) — JVM-`actual`-only scope.
+**Researched:** 2026-10-05
+**Confidence:** HIGH for findings grounded in Kettle's own source code (`IrModuleExtractor.kt`,
+`KettleGradlePlugin.kt`, `MetadataReader.kt`) and the documented Kotlin compiler pipeline
+(`IrGenerationExtension` vs. `ExpectDeclarationsRemoveLowering` ordering, the `actual`-cannot-repeat-
+defaults language rule); MEDIUM for claims resting on WebSearch-verified but not Context7/official-doc-
+confirmed specifics (exact lowering-pass name/timing across recent Kotlin versions, `KotlinCompilerPluginSupportPlugin`
+real-world precedent); LOW/flagged explicitly where no real KMP fixture has been measured yet — this entire
+milestone's central open question.
 
 ## Critical Pitfalls
 
-### Pitfall 1: COROUTINES-01 — treating `Job`/structured concurrency as an ABI-mapping problem (it isn't)
+### Pitfall 1: "It resolves away" is TRUE for the consumer path but FALSE for the compiler-plugin path — the single most important asymmetry in this milestone
 
 **What goes wrong:**
-v1.7 succeeded because plain `suspend fun` really is just an ABI-mapping problem: a compiled `suspend fun`
-is an ordinary static/virtual method taking `Continuation[T]` and returning `T | COROUTINE_SUSPENDED` — no
-runtime state machine needed on Kettle's side, just a faithful facade + `kettle-runtime`'s adapter. Teams
-that carry this same mental model into `launch`/`async`/`CoroutineScope` assume the same "facade + thin
-adapter" shape will work for the whole coroutines primitive set. It won't: `Job` is a live, mutable,
-*stateful* parent-child tree (`CoroutineContext[Job]`, `SupervisorJob`, `children`, `cancel(cause)`,
-`join()`) that kotlinx-coroutines' own dispatcher machinery walks at runtime — there is no "just forward the
-call to kotlinc's compiled bytecode" shortcut here, because the thing being bridged is a *long-lived runtime
-object graph*, not a single method call.
+The milestone's framing risks a single blanket verdict ("expect/actual resolves away by JVM compile time,
+nothing to do") being applied uniformly to BOTH of Kettle's front-ends, when the real answer is split:
+
+- **Consumer-side path** (`kettle-metadata-frontend`, ASM + `kotlin-metadata-jvm` reading an
+  ALREADY-PUBLISHED `-jvm.jar`): the hypothesis is **genuinely TRUE**. Kotlin's `expect` declarations
+  produce **zero** JVM bytecode and **zero** `@Metadata` trace in a compiled target artifact — only `actual`
+  declarations are compiled, and they look like completely ordinary Kotlin JVM declarations to ASM/metadata
+  readers. There is real, already-measured corroborating evidence for this in Kettle's own history: both
+  `kotlinx-datetime-jvm` (v1.4 Phase 33, `MULTIFILE-01/02`) and `kotlinx-coroutines-core-jvm` (v2.0 Phase
+  65+, `COROUTINES-02`) are genuinely Kotlin Multiplatform libraries that make heavy internal use of
+  `expect`/`actual`, and BOTH were already consumed successfully through `kettle-consumer`'s existing
+  pipeline with **zero** `expect`/`actual`-specific defect ever reported — because the consumer path only
+  ever sees the already-resolved `actual` output, never the `expect` declarations themselves.
+
+- **Compiler-plugin path** (`kettle-compiler-plugin`, hooking `IrGenerationExtension` directly into
+  `kotlinc`'s own compilation of a multiplatform module's `jvmMain` compilation): the hypothesis is **FALSE**.
+  `IrGenerationExtension.generate()` runs on the `IrModuleFragment` produced by `psi2ir`/`fir2ir`, **before**
+  the backend lowering pipeline runs. The pass that actually strips `expect`-marked declarations
+  (`ExpectDeclarationsRemoveLowering` in `compiler/ir/backend.common`, which removes every IR declaration
+  with `isExpect == true`) is a **lowering pass**, not a frontend/IR-generation step — it runs strictly
+  AFTER `IrGenerationExtension`s have already executed. This means when Kettle's existing
+  `KettleIrGenerationExtension`/`IrModuleExtractor` is pointed at a real KMP module's `jvmMain` compilation
+  (which compiles `commonMain` + `jvmMain` together into one `IrModuleFragment` for that target), the
+  `IrModuleFragment` it walks **still contains the `expect` declarations side-by-side with their `actual`
+  counterparts** — nothing has removed them yet. `IrModuleExtractor.extract` (confirmed by reading
+  `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt`) currently walks
+  `module.files.map { extractFile(it) }` with **no `isExpect`/`isActual` filtering anywhere in the file** —
+  a `grep` across the whole module found zero matches for `isExpect`/`isActual`. Pointed at real KMP source
+  today, this front-end would indiscriminately extract `expect` declarations as if they were ordinary
+  Kotlin declarations — bodies missing/absent, no backing bytecode ever to be generated for them, a class
+  of input the mapper/emitter has never been exercised against.
 
 **Why it happens:**
-The project's own precedent (BODY-01/02: "method bodies emitted as body-less DEFDEF, runtime dispatches to
-kotlinc's own compiled bytecode") and v1.7's SUSPEND-06/07 both trained the team to reach for "thin
-Scala-visible facade over real Kotlin bytecode" as the default mechanism. That pattern is correct for a
-single suspend call; it silently fails to cover cancellation propagating from a Scala-side cancel of a
-derived `Job` facade into still-running Kotlin-side children, because nothing in a facade-only design
-subscribes Scala call sites into the real `Job`'s cancellation graph — the facade would only ever forward
-the *initial* call, not participate in the tree afterward.
+Both front-ends share one mental model in the project's history ("if it reaches `kettle-mapper`, it's real,
+emittable Kotlin") because every prior front-end input (compiler-plugin on ordinary single-platform Kotlin,
+consumer-side on published jars) never had a declaration shape that exists ONLY at compile time with no
+runtime backing. `expect` declarations are exactly that shape, and only the compiler-plugin path can ever
+observe them — the consumer path's "jar already compiled" nature makes the question moot there, which is
+precisely why this asymmetry is easy to miss if research treats "expect/actual" as one monolithic topic
+rather than two front-end-specific questions.
 
 **How to avoid:**
-Before any phase plan is written, spike a minimal round-trip: derive a facade for `CoroutineScope.launch {
-delay(...) }`, cancel the returned `Job` from Scala code, and assert (real JVM execution, not a typecheck)
-that the child coroutine's own cancellation-check point (e.g. `delay`) actually throws
-`CancellationException` and stops — exactly the same "measured, not assumed" discipline v1.2's CSPIKE-01
-and v1.5's TSPIKE-01/02 already established as this project's own norm. Explicitly scope COROUTINES-01 in
-the roadmap as "expose real `kotlinx-coroutines` runtime objects through Scala-callable facades" (the
-runtime objects already implement the Job tree correctly; Kettle need not reimplement it), not "reimplement
-coroutine semantics" — the risk is scope-creep into building a second concurrency runtime.
+Treat this as two separate, independently falsifiable claims, not one:
+1. Consumer path: re-confirm (don't just assume) by pointing `kettle-metadata-frontend` at the real
+   `kotlinx-datetime-jvm`/`kotlinx-coroutines-core-jvm` jars already in the repo's test fixtures/examples and
+   grep the derived output for any sign of an `expect`-only artifact — there should be none, matching prior
+   validated history. This is a cheap confirmation, not a new spike.
+2. Compiler-plugin path: build a minimal, real multiplatform Gradle module (`commonMain` with an `expect
+   fun`/`expect class`, `jvmMain` with the `actual`), apply Kettle's EXISTING compiler plugin to its
+   `jvmMain` compilation unmodified, and dump what `IrModuleExtractor.extract` actually produces. Confirm
+   with a real IR dump (`-Xdump-fir`/`-Xphases-to-dump-after=... ` or simply logging
+   `moduleFragment.files.flatMap { it.declarations }.map { it.symbol to (it as? IrDeclarationWithVisibility)?.let{} }`
+   and checking each declaration's `isExpect`/`isActual` IR flags) whether `expect` declarations are
+   present. Given the lowering-pass-ordering analysis above, the expected (and falsifiable) measurement is:
+   **YES, they are present** — meaning explicit `isExpect` filtering is NOT optional, it is required
+   day-one engineering for the compiler-plugin path, not a "nothing to do" milestone.
 
 **Warning signs:**
-Any plan draft that describes `launch`/`async` as "just another suspend-shaped forwarder"; any design that
-does not mention `CoroutineContext.Element`/`Job` as first-class Scala-visible types; a spike that only
-compiles but is never executed against a real cancellation scenario.
+Any roadmap draft phase that says "expect/actual: no-op, skip research" without naming WHICH front-end that
+claim applies to; any plan that doesn't mention `IrModuleExtractor.kt`'s current lack of `isExpect` handling
+by name; a "spike" that only tests the consumer path (cheap, already strongly evidenced) and calls the
+whole milestone's foundational question closed.
 
 **Phase to address:**
-Ground-truth spike, first phase of the coroutines theme — before any construct-specific mapper/emitter work,
-mirroring CSPIKE-01/TSPIKE-01's precedent of measuring the foundation before building on it.
+Ground-truth spike, FIRST phase of the roadmap — mirroring this project's own established precedent
+(`CSPIKE-01` for v1.2, `COROUTINES-01` for v2.0): measure the compiler-plugin path's real IR shape against a
+real minimal KMP fixture BEFORE writing any `isExpect`-filtering code. **Verdict on whether this needs its
+own dedicated phase: YES, explicitly** — the "it just resolves away" framing is TRUE for one front-end and
+UNVERIFIED/likely-FALSE for the other; shipping without measuring the compiler-plugin path specifically
+would repeat exactly the kind of un-measured assumption this project's own discipline exists to prevent.
 
 ---
 
-### Pitfall 2: COROUTINES-01 — `CancellationException` swallowed by generic error-handling paths
+### Pitfall 2: Default parameter values living on the `expect` side are invisible to the `actual` declaration's own IR — a silent fidelity regression, not a crash
 
 **What goes wrong:**
-kotlinx-coroutines models cancellation *as an exception* (`CancellationException`) that must be allowed to
-propagate unchanged through every intermediate frame; catching it generically (`catch (e: Throwable)` /
-`catch (e: Exception)`) and not rethrowing breaks the whole cancellation tree silently — no crash, no test
-failure, just a coroutine that keeps running after its scope was cancelled. This is documented as a
-top-tier, real-world production bug class in the kotlinx-coroutines ecosystem itself (see Sources).
+Kotlin's language rule for `expect`/`actual` is explicit: **an `actual` function/property is not allowed to
+repeat a default parameter value already declared on the `expect` side** — the default lives exclusively on
+the `expect` declaration, and callers in common code get it substituted at their own call sites during
+compilation. Kettle's compiler-plugin front-end currently determines a parameter's "has default" status with
+exactly one line, confirmed by reading the real source
+(`kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:622`):
+```kotlin
+hasDefault = this.defaultValue != null,
+```
+This reads `IrValueParameter.defaultValue` directly off whichever `IrFunction` Kettle is currently
+extracting. For an `actual fun` whose default value is declared on its `expect` counterpart, this will
+almost certainly evaluate to `false` on the `actual` side — meaning Kettle's existing default-argument-bridge
+machinery (`DEFARG-01..04`, `DEFAULTBRIDGE-01`, already shipped and real-library-proven against
+`kotlinx-datetime`'s `atStartOfDayIn`/`toInstant`) **simply never fires** for this function. The derived
+Scala facade will silently require every argument explicitly, even though real Kotlin callers of the
+`expect` declaration can omit it. No crash, no refusal-with-warning — just a quietly narrower Scala-callable
+surface than the real Kotlin API offers.
 
 **Why it happens:**
-`kettle-runtime`'s existing `FutureContinuation`/`Future.fromSuspend` adapter (Phase 50) already has a
-"distinguish did-not-suspend vs. did-suspend, propagate failure on both paths" contract (SUSPEND-07) — a
-plausible, easy mistake when extending this adapter to `Job`/`Deferred` is to route `Job.cancel(cause)`
-through the *same* generic failure-propagation path used for ordinary suspend-function exceptions, which
-would surface cancellation as an ordinary Scala-visible failure (or, worse, get caught by a
-`Future`-combinator's `recover`/`transform` block expecting to swallow errors) instead of the
-structured-concurrency-specific "quiet, expected, don't log as an error" semantics kotlinx-coroutines gives
-it.
+Every prior default-argument fixture in Kettle's history (DEFARG-01/02/03, DEFAULTBRIDGE-01) was built
+against single-platform Kotlin where the function declaration IS the only declaration — "look at this
+function's own IR for its default" was always a correct, sufficient check. `expect`/`actual` breaks that
+invariant for the first time: the function Kettle extracts (the `actual`) and the function that carries the
+fidelity-relevant metadata (the `expect`) are two DIFFERENT IR declarations, correlated only by Kotlin's own
+expect/actual-matching mechanism, which Kettle's extractor has never needed to consult before.
 
 **How to avoid:**
-Any Scala-visible `Try`/`Future`-shaped wrapper Kettle emits over `Deferred<T>`/`Job` must special-case
-`CancellationException` (and its Kotlin-side `also rethrow` convention) distinctly from ordinary failure,
-matching kotlinx-coroutines' own `Job.invokeOnCompletion`/`CompletionHandler` cause-classification rather
-than inventing a new one. Write the fixture so cancellation-during-await is a first-class test case, not an
-afterthought discovered later (unlike the Unit-boxing gap, which shipped three times across Phases 53/54/55
-before being flagged as tech debt — the same *class* of "adapter edge case missed because the happy-path
-fixture didn't exercise it" mistake this project has already paid for once).
+Before writing any expect/actual-specific mapper code, write a tiny real fixture: `expect fun
+greet(name: String = "world"): String` in `commonMain`, `actual fun greet(name: String): String = "hello,
+$name"` in `jvmMain` (note: the `actual` is REQUIRED to omit the default by the language rule above — this
+isn't a contrived edge case, it's the ONLY legal way to write this). Run it through
+`IrModuleExtractor.extract` unmodified and confirm `hasDefault` comes back `false` for the `actual`
+parameter — this converts the theoretical risk above into a measured one. If confirmed, the IR-level fix
+needs to locate the `expect` declaration IR-linked to a given `actual` (the Kotlin IR exposes this via each
+`IrFunction`'s own metadata — the `actual`-to-`expect` correspondence is resolvable from the frontend's
+`expectForActual`/`findActualForExpect`-style mapping that FIR/IR already computes to perform expect/actual
+checking) and pull `defaultValue` presence from THAT declaration instead of (or in addition to) the `actual`
+one.
 
 **Warning signs:**
-A fixture suite with suspend-success and suspend-failure cases but no suspend-*cancelled* case; any adapter
-code with a single `catch`/`recoverWith` branch handling both ordinary exceptions and cancellation.
+A derived Scala facade for a real multiplatform library function that Kotlin callers invoke with omitted
+arguments, but which Scala callers cannot — a regression only visible by testing against a REAL
+multiplatform library's REAL usage pattern (a bare fixture with no caller won't surface this; the fixture
+needs an actual common-code call site omitting the argument to prove the two languages now disagree on
+callability).
 
 **Phase to address:**
-Construct-specific implementation phase for `Job`/`Deferred`/`CoroutineScope`, verified by a dedicated
-cancellation-path fixture (not folded into the general "does it call through" happy-path test).
+Construct-specific phase for `expect`/`actual` default-value fidelity, AFTER the Pitfall 1 ground-truth
+spike confirms `expect` declarations are visible in the IR at all. Verification: the fixture above, re-run
+with the fix, round-tripped through a real Scala call site that omits the argument.
 
 ---
 
-### Pitfall 3: COROUTINES-01 — dispatcher/thread-affinity mismatch at the Continuation-resumption boundary
+### Pitfall 3: Kotlin Multiplatform Gradle wiring — Kettle's existing `isApplicable` gate is a good start, but is unverified against the specific shapes this milestone introduces
 
 **What goes wrong:**
-`CoroutineContext` elements (notably `ThreadContextElement`, and dispatcher selection itself —
-`Dispatchers.Default`/`IO`/`Main`) are propagated by kotlinx-coroutines' own machinery based on *which
-dispatcher actually resumes the continuation*, not lexical call-site position. If Kettle's facade resumes a
-derived `Continuation` from a Scala-side thread that isn't running inside a real kotlinx-coroutines
-dispatcher loop (e.g., a raw `MethodHandles`-based direct call, similar to what v1.7's *first* draft of
-`kettle-runtime`'s tests did before being rewritten to direct Scala calls per Phase 53's own decision),
-context elements silently fail to restore/propagate, and code relying on them (thread-local-like state,
-MDC/logging context, `CoroutineName`) breaks with no compile-time or obvious runtime signal.
+Reading `kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleGradlePlugin.kt:38-39` confirms Kettle
+ALREADY does the right first-order thing:
+```kotlin
+override fun isApplicable(kotlinCompilation: KotlinCompilation<*>): Boolean =
+    kotlinCompilation.platformType == KotlinPlatformType.jvm
+```
+This correctly excludes `js`/`native`/`common`(-metadata) compilations — the Kotlin Gradle Plugin calls
+`isApplicable` once per `KotlinCompilation` it manages, and `platformType == jvm` is the right filter to
+avoid the EXACT real-world mistake JetBrains' own Compose Multiplatform compiler plugin shipped and later
+had to patch (commit: "Don't apply Compose compiler plugin to JS and Native compilations" —
+`compose-multiplatform@76cccb9`) — i.e., a real, popular multiplatform-aware compiler plugin got this wrong
+in production, not a hypothetical risk. So Kettle is already ahead of that specific mistake.
+
+What is **unverified**, because Kettle has never been pointed at a real multiplatform module before, are
+three more specific shapes this gate doesn't disambiguate:
+1. **Multiple distinct `jvm` targets in one module** (`jvm("desktop")` + `jvm("server")`, a real and
+   supported KMP pattern) — both compilations report `platformType == jvm`, both are `isApplicable == true`,
+   both independently invoke `applyToCompilation`'s existing per-compilation `destinationDir` wiring. This
+   is architecturally plausible to already work (each compilation has its own task-level destination dir),
+   but has never been exercised: two jvm targets compiling the SAME `commonMain` `expect` surface against
+   TWO DIFFERENT `actual` implementations need two independently-correct `.tasty` outputs, not a
+   cache-collision or an accidental single derivation reused for both.
+2. **`jvmTest`/other non-`main` jvm-platformType compilations** also pass the `platformType == jvm` filter —
+   today (single-platform Kotlin) this is presumably harmless/already handled, but in a KMP module the
+   `jvmTest` compilation ALSO compiles `commonTest` (which may itself contain more `expect`/`actual` pairs,
+   e.g. test-only platform fakes) through the same unfiltered `IrModuleExtractor` — worth an explicit check
+   that test compilations are excluded by SOME existing mechanism (likely yes, via `kotlinCompilation.name`
+   or `isTestCompilation`, but confirm against this project's real `applyToCompilation` logic, not assumed).
+3. **Interaction ordering with OTHER compiler plugins on the same compilation** (notably
+   kotlinx-serialization's FIR/IR plugin, see Pitfall 4) — multiple `IrGenerationExtension`s registered on
+   the same `jvmMain` compilation run in an order determined by classpath/registration order, not something
+   Kettle controls. A real multiplatform library using BOTH `kotlinx.serialization` and (hypothetically)
+   Kettle in the same build could see Kettle's extraction run before OR after serialization's own
+   companion-object/serializer synthesis, producing non-deterministic extraction results across Kotlin
+   compiler versions.
 
 **Why it happens:**
-v1.7 already had to explicitly correct this exact class of assumption once: Phase 53's own decision log notes
-the runtime test suite was moved from `MethodHandles` reflection to direct Scala calls specifically because
-"a compiled `suspend fun` is an ordinary static method callable directly from Scala." That is true for a
-*single* suspend call with no dispatcher hop, but `launch`/`withContext`/dispatcher switches genuinely do
-hop real OS/JVM threads, and Kettle's existing `kettle-runtime` module has no dispatcher-awareness at all
-today (deliberately minimal, `checkRuntimePurity`-guarded, no `kotlinx-coroutines` dependency).
+`isApplicable`/`applyToCompilation` is a per-compilation API, correctly used for the single-target case this
+project has run since v1.0 — but "per-compilation" was never previously tested against a module where
+MULTIPLE compilations share overlapping `commonMain` source, which is multiplatform's whole point.
 
 **How to avoid:**
-Do not attempt to reimplement dispatcher/thread-affinity logic in `kettle-runtime` at all — the correct
-integration point is exposing the *real* `kotlinx-coroutines` `Dispatchers`/`CoroutineContext` objects as
-Scala-callable values and letting the real kotlinx-coroutines scheduler own thread affinity end-to-end,
-exactly as `kettle-runtime`'s existing `Continuation[T]`/`COROUTINE_SUSPENDED` bindings are "real bindings...
-not reimplementations" (SUSPEND-06). Any new adapter code must be measured with a dispatcher-hop fixture
-(e.g., `withContext(Dispatchers.Default) { ... }` called from Scala, asserting the continuation resumes on
-a `Dispatchers.Default` worker thread, not the caller's thread) before being called done.
+Build a real (not synthetic single-file) multiplatform Gradle module fixture with: `commonMain` (one
+`expect`), TWO jvm targets (or one jvm target + a `jvmTest` compilation) each with their own `actual`, apply
+Kettle's existing Gradle plugin unmodified, and run a real `kotlinc` build — confirm two distinct, correct
+`.tasty` outputs land in two distinct destination directories, not one overwriting the other and not a
+Gradle task-graph cycle/missing-task-dependency surfacing only under this topology.
 
 **Warning signs:**
-A design for `launch`/`async` support that never mentions `Dispatchers` as a distinct Scala-visible
-concern; any test that only asserts a *result value*, never *which thread* resumed.
+Any roadmap phase that treats "Gradle wiring" as already-closed because `platformType == jvm` exists; no
+real multi-target KMP Gradle fixture anywhere in the plan's test matrix.
 
 **Phase to address:**
-Same construct-implementation phase as Pitfall 2 — the dispatcher-hop fixture should be a required rung-3
-proof for that phase's closing gate, not deferred.
+Fold into the same ground-truth spike as Pitfall 1 (same real fixture, same phase) — this is a wiring
+question answerable by the SAME minimal KMP module used to answer the IR-shape question, at near-zero
+additional cost.
 
 ---
 
-### Pitfall 4: COROUTINES-01 — treating cold `Flow` as a Reactive-Streams `Publisher`
+### Pitfall 4: `expect class` companion objects collide with Kettle's own companion-object synthesis mechanism
 
 **What goes wrong:**
-`Flow` is cold (re-executed per collector) and uses suspend-based backpressure with no `Subscription` object
-to leak or manage; Reactive Streams `Publisher`/`Subscriber` is push-based with an explicit
-request/cancel-via-`Subscription` protocol. A design that maps `Flow<T>` to something Scala/Java-interop
-code would recognize as "a Publisher" (or that reuses Reactive-Streams-shaped cancellation/backpressure
-reasoning) will produce a facade whose cancellation and multiple-collection semantics don't match either
-side's real contract — kotlinx-coroutines' own maintainers documented this exact mismatch as the reason a
-*dedicated* `kotlinx-coroutines-reactive` adapter module (`Flow.asPublisher()`/`Publisher.asFlow()`) exists
-rather than a 1:1 type identification.
+Kotlin Multiplatform requires that if an `expect class` declares a `companion object`, every `actual`
+implementation must ALSO declare a matching `companion object` — and this exact rule has already caused a
+real, filed JetBrains compiler bug for other compiler-plugin authors: `KT-59644` ("K2: the companion object
+in an `expect` class requires to be explicitly defined for `compileNativeMainKotlinMetadata`") shows this
+specific intersection (compiler plugins + expect-class companions) is genuinely fragile even in JetBrains'
+own K2 pipeline, not a theoretical concern. Kettle's own companion-handling machinery
+(`COMPANION-01`/`COMPANION-02`, shipped v1.5, giving `@JvmField`-hoisted companion constants and
+invoke-style/`create(...)` companion factories real classfile backing) was built entirely against
+single-platform Kotlin companions. If Kettle's compiler-plugin front-end walks an `expect class`'s
+companion (per Pitfall 1, it currently has no filter preventing this) and tries to apply COMPANION-01/02's
+backing logic to a companion that exists ONLY on the `expect` side (no compiled backing anywhere, by
+definition — see Pitfall 1), the result is undefined: either a crash trying to resolve backing that doesn't
+exist, or a derived facade pointing at a companion with no real JVM implementation to forward to.
 
 **Why it happens:**
-Both models are "streams of values arriving over time" at a glance, and Scala/JVM engineers commonly reach
-for Reactive-Streams-shaped intuition (`onNext`/`onComplete`/`request(n)`) when asked to expose an
-async-stream type across a language boundary, because that is the dominant JVM idiom for this shape.
+COMPANION-01/02 was designed around "every companion object Kettle sees corresponds to a real, compiled
+companion class with real backing fields/methods" — true for every single-platform Kotlin companion, false
+for an `expect class`'s companion specifically.
 
 **How to avoid:**
-Expose `Flow<T>`'s real Kotlin-compiled shape (a `suspend fun collect(collector: FlowCollector<T>)`-based
-interface) as a Scala-callable facade using the *same* suspend-ABI mechanism v1.7 already proved
-(`FlowCollector.emit` is itself a `suspend fun` and composes with SUSPEND-03's extension-function
-mechanism), rather than inventing a Reactive-Streams-shaped Scala API. If Reactive-Streams interop is ever
-wanted, treat it as a distinct, explicitly-scoped future feature riding the *real* `kotlinx-coroutines-reactive`
-library's own adapters — never a Kettle-invented equivalent.
+Once Pitfall 1's `isExpect` filtering excludes `expect`-side declarations entirely from extraction, this
+mostly resolves itself (the `expect class`'s own companion is never reached). The residual risk is the
+`actual class`'s companion — confirm it round-trips through COMPANION-01/02 unmodified, using a real fixture
+with `expect class Foo { companion object { ... } }` / `actual class Foo { actual companion object { ... } }`.
 
 **Warning signs:**
-Any Flow-support design that introduces new Scala-visible `Subscription`/`request(n)`/backpressure
-vocabulary not present in Kotlin's real `Flow`/`FlowCollector` interfaces.
+A companion-object test fixture for this milestone that uses only a BARE companion with no interaction with
+`expect`/`actual` class-level matching rules — misses the exact shape `KT-59644` shows is fragile.
 
 **Phase to address:**
-Flow-specific construct phase (likely the last/most complex slice of the coroutines theme, sequenced after
-`Job`/`CoroutineScope`/dispatchers are proven, since `Flow` composes suspend-lambda-with-receiver dispatch
-which itself depends on those foundations working first).
+Construct-specific phase for `expect class`/`actual class` support, AFTER the Pitfall 1 filtering lands —
+this pitfall is a consequence of Pitfall 1, not independent of it.
 
 ---
 
-### Pitfall 5: BOUNDS-01/BOUNDS-02 — "first bound only" erasure is a real, already-measured landmine, not a hypothetical
+### Pitfall 5: Multiplatform-published metadata moves faster than Kettle's already-measured version-skew tolerance window
 
 **What goes wrong:**
-Kettle's own `JvmErasure.descriptorOf`/`JvmDescriptors.descriptorOf` erase a bounded type parameter to its
-**first** listed bound's raw erasure (deliberately, matching kotlinc's own single-bound erasure rule) — but
-this was measured to diverge from Scala's own multi-interface-bound erasure algorithm (`erasedGlb`, which
-computes a greatest-lower-bound across *all* bounds and is not commutative in bound order) whenever a type
-parameter has **more than one interface bound with no class bound** (`BOUNDS-01`'s exact shape). A fix that
-naively extends "first bound" to "compute a glb like Scala does" without checking it against real kotlinc
-output will silently swap which JVM method signature the forwarder targets — compiling clean, then failing
-at the JVM linkage step with `NoSuchMethodError`/`AbstractMethodError`, exactly the failure mode already
-confirmed for the *single*-bound case (`A7`: `kettle/sample/MaxOf$.maxOf` — real, measured, in
-`.planning/research/unsupported-construct-triage.md` § A7).
+`kettle-metadata-frontend`'s `MetadataReader.readMetadataLenient` (confirmed real source,
+`kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataReader.kt:49-56`) already wraps
+`KotlinClassMetadata.readLenient` in a try/catch, and EXTRACT-04's version-skew tolerance was already
+measured against a real two-major-version gap (kotlinc 1.9.25 vs. 2.4.0, CVALID-02). This mechanism is
+real and already proven — the residual risk is narrower than "does version skew tolerance exist" (yes) and
+closer to "does it cover the SPECIFIC skew profile of multiplatform-published artifacts." Multiplatform
+library maintainers (kotlinx-datetime, kotlinx-serialization, Ktor) have historically adopted new Kotlin
+compiler versions and new metadata-format features (e.g., definitely-non-null types, context parameters,
+newer `KmType`/`KmFunction` flag bits) faster and more aggressively than the median single-platform JVM
+library, BECAUSE multiplatform support itself is where JetBrains ships and dogfoods new compiler features
+first. This is a real, named risk pattern (MEDIUM confidence — grounded in the general, well-established
+JetBrains practice of shipping multiplatform-relevant compiler changes ahead of JVM-only stabilization, not
+a specific documented incident), not a new mechanism gap — the existing `readLenient` path is the right
+tool, but its real floor/ceiling (which Kotlin metadata versions it tolerates in practice) has only been
+measured against ONE specific two-version gap, not against whatever the CURRENT kotlinx-datetime/
+kotlinx-serialization/Ktor releases actually ship with today.
 
 **Why it happens:**
-There are three independent erasure authorities in play — kotlinc's real compiled bytecode (ground truth),
-dotc's `erasedGlb` (what a hand-written Scala 3 forwarder's own signature would erase to), and Kettle's own
-`JvmErasure`/`JvmDescriptors` (a **deliberately duplicated**, hand-maintained pair of tables per the
-project's own code comment: "a deliberate, documented duplicate... The two must be kept in sync by hand").
-Any BOUNDS-01/02 fix that updates one erasure table's algorithm without re-verifying it against a real
-`javap`-dumped kotlinc multi-bound method (the same technique that found A7 in the first place) risks fixing
-the *symptom* for one construct shape while reintroducing a mismatch for another.
+EXTRACT-04's version-skew measurement (v1.2, Phase 22) is now several Kotlin minor versions old; the
+specific artifacts it was measured against (Arrow) are not multiplatform libraries and don't necessarily
+track bleeding-edge Kotlin releases the way kotlinx-* libraries do.
 
 **How to avoid:**
-Before writing the fix, measure real kotlinc-compiled bytecode for `fun <T> f(x: T) where T : A, T : B`
-(and the class-level equivalent) via `javap -v`, record the exact erased descriptor kotlinc chose, and treat
-*that* — not dotc's `erasedGlb` — as ground truth (this project's forwarders must match the real JVM method
-that exists, not Scala's own erasure convention for a symmetric problem). Update **both** `JvmErasure.kt`
-(`kettle-mapper`) and `JvmDescriptors.kt` (`kettle-tasty-emitter`) in the same change — the file header's own
-warning that they must be hand-kept-in-sync is a real, already-load-bearing constraint, not boilerplate.
+Re-run the EXACT SAME lenient-read probe EXTRACT-04 used, but against the CURRENT published
+`-jvm` jars of kotlinx-datetime, kotlinx-serialization-core, and ktor-client-core — confirm
+`readMetadataLenient` succeeds (not just `readLenient` not throwing, but the resulting `KotlinClassMetadata`
+actually reconstructing a usable `kettle-model` IR) against each, as a cheap pre-flight check before any
+`expect`/`actual`-specific engineering. This is NOT a new mechanism to build — it's a verification step using
+existing code.
 
 **Warning signs:**
-A fix that touches only one of the two duplicated erasure files; a fix that derives the new descriptor from
-Scala/dotc semantics rather than a `javap` dump of real kotlinc output; a green compile with no accompanying
-real-JVM-execution proof (this exact bug class — A7 — compiles clean and fails only at call time).
+Any claim that version-skew tolerance "already covers multiplatform" without a real, current-release
+re-measurement; a milestone that ships `expect`/`actual` support but never actually re-runs EXTRACT-04's own
+probe against a multiplatform-originated jar.
 
 **Phase to address:**
-Dedicated ground-truth spike at the start of the generics/bounds theme (measure real kotlinc erasure for
-2-bound, 3-bound, and mixed class+interface-bound shapes via `javap` before writing any mapper/emitter
-change) — this is exactly the kind of foundation-before-construct-work spike CSPIKE-01/TSPIKE-01/02 already
-modeled for this project.
+A cheap pre-flight check folded into the Pitfall 1 ground-truth spike or the real-library validation phase
+(Pitfall 6/item 4) — not a dedicated phase on its own, since the mechanism already exists and only needs
+re-pointing at current artifacts.
 
 ---
 
-### Pitfall 6: BOUNDS-02 — a partial fix for one call site leaves sibling call sites broken (the A1-family precedent)
+### Pitfall 6: `actual typealias` to a generic platform class is a real, legal, and NON-obvious shape the extractor has never seen
 
 **What goes wrong:**
-The class-level F-bound blocker was *already* "fixed" once (A1FIX-01, Phase 34.1) and immediately unmasked a
-**new**, previously-hidden blocker (the E046 cyclic-reference error, `A9`) — and A1FIX-01 itself grew from a
-planned 3 call sites to a real 4th (`classParentApply`) discovered only by building the real showcase, not
-by static analysis. `LENS-01`'s `owner = null` bug (`A6`) is a structurally similar "type-parameter-bound
-pickling" defect at a *different* call site (`selfAwareConstructorLevelTypeParam` /
-`upperBoundTreePicked`) than the one A1FIX-01 touched, and per this project's own memory
-(`project_kettle_lens01_already_refused`), a mapper-level `refuse` already intercepts LENS-01's trigger
-shape *before* emission — so a "fix" that only removes the refuse without also fixing the underlying
-`owner`-threading bug will simply move the failure from a caught-and-refused diagnostic to a raw crash.
+A very common real-world KMP pattern (used by `kotlinx-atomicfu`, among others) is:
+```kotlin
+// commonMain
+expect class AtomicRef<T>(value: T) { fun get(): T; fun set(value: T) }
+// jvmMain
+actual typealias AtomicRef<T> = java.util.concurrent.atomic.AtomicReference<T>
+```
+Kotlin enforces that the typealias target's type-parameter count AND variance must exactly match the
+`expect class`'s declaration — this is checked and rejected by `kotlinc` itself before Kettle ever runs, so
+it is NOT a correctness risk Kettle needs to defend against directly. The real risk is narrower: typealiases
+never produce their own class declaration in IR or in compiled bytecode/`@Metadata` — so for the
+compiler-plugin path, Kettle's IR walk will never see an `AtomicRef` IR class at all for the `jvmMain`
+compilation; every reference to `AtomicRef<T>` in common code gets resolved directly to
+`java.util.concurrent.atomic.AtomicReference<T>` by the time IR exists. For the consumer path, this is
+automatically correct for the same underlying reason — the published `-jvm` jar contains only references to
+the real JDK class, with `kotlin-metadata-jvm`'s `KmType.abbreviatedType` carrying the ORIGINAL alias name as
+metadata (not a structural requirement to resolve). The actionable risk is specifically if a FUTURE phase
+tries to recover "this was originally called `AtomicRef`" for a nicer Scala-facing name — that information
+lives in `abbreviatedType`, not in the primary (expanded) type reference, and today's extractor has never
+had a reason to read `abbreviatedType` at all (confirmed: it is a `kotlin-metadata-jvm` API surface specific
+to typealias-expansion tracking, orthogonal to everything `kettle-metadata-frontend` currently reads).
 
 **Why it happens:**
-Type-parameter-bound pickling in this codebase is threaded through multiple, structurally similar but
-independently-coded call sites (`identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`,
-`selfAwareCtorParamTpt`'s applied branch, `classParentApply`, `selfAwareConstructorLevelTypeParam` /
-`upperBoundTreePicked`) — exactly the shape that produced the A1 "tag-confusion family" needing a
-`semantic: Boolean` flag threaded through *four* call sites once the real fourth site was found mid-phase.
-F-bounds and multi-bound generics are rare enough in typical Kotlin code that most call sites were never
-exercised by the v1.0/v1.1 test suite, so latent divergences between sibling call sites survive undetected
-until a real-library construct (like http4k's `Lens` API) exercises the untested one.
+Every typealias Kettle has handled to date (TYPEALIAS-01/02, v1.1) was a SOURCE-visible Kotlin `typealias`
+within a single compilation unit that Kettle's own front-end directly observed declaring the alias. An
+`actual typealias` resolving to a THIRD-PARTY JDK/platform class the user's common code never declares
+directly is a different shape — the alias information is metadata-only, recoverable only via
+`abbreviatedType`, not via any declaration Kettle's extractor walks today.
 
 **How to avoid:**
-Before declaring BOUNDS-02 done, grep every call site that threads a type-parameter bound through the
-pickler (the same five/six named above) and write a fixture for each shape (class-level F-bound,
-method-level F-bound, constructor-level type-param bound referencing an enclosing class type-param, applied
-supertype bound) rather than fixing only the one shape the roadmap names. Treat `LENS-01`'s existing refuse
-as a real, dedicated task — "remove the refuse AND make it work," per the memory note — not a two-line
-diff.
+Scope explicitly: if the milestone's goal is JUST "the `actual` output type-checks and executes correctly
+from Scala," this pitfall requires NO new engineering — the expanded type (`AtomicReference<T>`) is already
+what every existing code path sees and handles. Only flag this as in-scope if a FUTURE requirement wants
+Scala call sites to see the friendlier `AtomicRef` name — in which case, budget a dedicated
+`abbreviatedType`-reading spike, since this is genuinely new ground for `kettle-metadata-frontend`.
 
 **Warning signs:**
-A fix verified against only the `Sorter<T : Comparable<T>>` shape named in the ROADMAP, with no fixture for
-the constructor-level/enclosing-type-param-bound shape (`LensInjector<IN, OUT> { fun <R : OUT> invoke... }`);
-closing BOUNDS-02 without re-running `A1ClassLevelFBoundShapeAcceptanceTest` and a new LENS-01-shaped test in
-the same gate.
+A requirement that implicitly assumes Scala-visible names for `actual typealias`-backed types will be the
+ALIAS name rather than the expanded target name, without anyone having checked whether that's even what's
+wanted (vs. accepting the expanded name, which costs nothing).
 
 **Phase to address:**
-Implementation phase for BOUNDS-02, closing gate must include both the originally-named F-bound fixture AND
-a LENS-01-shaped regression fixture, not just the roadmap's literal named example.
-
----
-
-### Pitfall 7: BOUNDS-02 — a naive E046 fix breaks TASTY's forward-reference/laziness contract for *other*, unrelated symbols
-
-**What goes wrong:**
-E046 ("Cyclic Reference Involving") fires when the `TreeUnpickler` tries to fully resolve
-(`completeFromClassfile`/type-complete) a symbol whose own bound-type refers back to itself, before that
-symbol's own denotation has finished being constructed — confirmed as a real, still-open upstream dotty
-issue class (`lampepfl/dotty#3919`, `#10136`) independent of Kettle. TASTY's actual mechanism for this is a
-`TYPEREFsymbol` node (a *reference* to a symbol via `qual.sym` with an explicit *prefix*, deliberately not a
-fully-resolved type) rather than eagerly inlining the bound — the whole point of `TYPEREFsymbol` is to let
-the unpickler defer completion until the reference is actually dereferenced, breaking the cycle. A naive fix
-that instead tries to write the bound as a fully-expanded/inlined type (or reuses an existing "write the
-type eagerly" helper because it's simpler) will still hit the cycle, or will "fix" the F-bound case while
-regressing ordinary (non-self-referential) bound pickling elsewhere, because the pickler doesn't currently
-have *any* code path that defers-and-writes-a-symbol-reference-with-prefix for this position (per the
-project's own diagnosis: "needs a `TYPEREFsymbol`+prefix writer this pickler doesn't have").
-
-**Why it happens:**
-Kettle's existing type-bound pickling machinery was built against ordinary, non-self-referential bounds
-(the v1.1 `TYPEBOUNDS` work), where eager resolution never cycles. F-bounds are the *first* shape in this
-project's history where the bound's own resolution depends on the symbol being bounded — a genuinely new
-requirement, not a variant of an existing one, and it's easy to underestimate the size of "write a
-`TYPEREFsymbol`+prefix" as "just change how one type gets pickled" when it actually requires threading a
-real owner/prefix through the same write path Pitfall 6 already flags as multi-call-site.
-
-**How to avoid:**
-Study `TastyFormat.scala`'s own `TYPEREFsymbol` definition and at least one real dotc-emitted TASTY dump of
-an F-bounded class (`scalac -Xprint-tasty`/manual hexdump of a hand-written `class C[T <: C[T]]` compiled by
-*real* scalac) as the ground-truth shape before writing Kettle's own writer — mirroring this project's own
-precedent of measuring real compiler output (`javap`, real TASTY dumps) rather than reasoning from the spec
-alone. Add a regression fixture for an *ordinary*, non-self-referential bounded type parameter to the same
-closing gate, to catch a fix that only special-cases the self-referential path and accidentally changes the
-common path's pickled bytes (a golden-byte-movement check, per this project's own "zero golden-byte
-movement" bar used for GENINFER-02/VALCLASS-01 in v1.1).
-
-**Warning signs:**
-A fix description that doesn't reference `TYPEREFsymbol` or a real dotc-compiled comparison TASTY dump; any
-golden-byte-diff on non-F-bound existing test fixtures after the change lands.
-
-**Phase to address:**
-Same BOUNDS-02 implementation phase as Pitfall 6, but sequenced as its own dedicated plan/spike (measure the
-real TASTY shape first) before the writer is coded — this is squarely a "ground-truth spike before
-implementation" item per the quality gate's own guidance.
-
----
-
-### Pitfall 8: Value-class deep-cut — `kotlin.Result` is compiler magic, not an ordinary value class
-
-**What goes wrong:**
-`kotlin.Result<T>` is an `expect`/`inline`-class-shaped type with special-cased compiler treatment (it's
-used as a suspend function's own CPS-transformed return-channel convention in some Kotlin compiler
-internals, and its boxing/unboxing rules are NOT the same as a user-defined `@JvmInline value class`). A fix
-that treats "add `kotlin.Result` to the value-class deep-cut list" as "just another interface-implementing
-value class with a non-primitive underlying type" (per how it's grouped in the ROADMAP backlog wording) risks
-either producing a facade that never matches kotlinc's real compiled representation, or one that works for
-simple cases but breaks the moment `Result` interacts with this project's *already shipped* suspend-function
-machinery (v1.7's CPS-transform ABI, which itself has its own `T | COROUTINE_SUSPENDED` union-return
-convention that is a DIFFERENT mechanism from `Result`'s own success/failure encoding, easy to conflate).
-
-**Why it happens:**
-The ROADMAP backlog groups `kotlin.Result` alongside ordinary value-class deep-cut items (generic/nullable
-position, non-primitive underlying type, nested/interface-implementing value classes) because it happens to
-be `@JvmInline value class Result<T> internal constructor(...)` under the hood — but its *usage* surface
-(as a suspend-call outcome type, `runCatching`, `getOrThrow`) is much more special-cased in real Kotlin code
-than a typical user value class, so treating it as "just another deep-cut case" undercounts the actual work
-and risk.
-
-**How to avoid:**
-Scope `kotlin.Result` as its own fixture, separate from the other deep-cut shapes, and explicitly test its
-interaction with v1.7's suspend-facade mechanism (a `suspend fun f(): Result<T>` — does the union-return
-convention and Result's own boxing collide?) before declaring the general value-class mechanism sufficient
-for it.
-
-**Warning signs:**
-A single generic "value class deep-cut" fixture family with `kotlin.Result` as just one more row, with no
-dedicated suspend-interaction test.
-
-**Phase to address:**
-Value-class/numeric-semantics theme, as a distinct plan within that phase group — sequenced after (or
-alongside, with explicit cross-check) any suspend/coroutines work in the same milestone, since the two
-surfaces can interact.
-
----
-
-### Pitfall 9: Unsigned-arithmetic semantics — assuming raw signed pass-through generalizes from `+`/`-` to comparison/division
-
-**What goes wrong:**
-For `UInt`/`ULong`/etc., `+` and `-` genuinely ARE bit-identical to the underlying signed two's-complement
-operation (wraparound arithmetic is representation-invariant) — so a raw pass-through, which is exactly what
-v1.1 already shipped ("raw round-trip only"), happens to produce correct results for those two operators by
-coincidence. The classic mistake is generalizing that coincidence to comparison (`<`, `<=`, `compareTo`) and
-division/remainder, which are NOT representation-invariant: a naive signed `<` on the underlying `Int`
-compares `0x80000000` (`UInt.MAX_VALUE/2 + 1`, a huge positive unsigned value) as *less than* `0x00000001`
-(a signed-negative vs. signed-positive comparison), which is backwards for unsigned semantics. Signed
-division/remainder similarly differ from `Integer.divideUnsigned`/`remainderUnsigned` whenever the
-dividend's high bit is set.
-
-**Why it happens:**
-"Unsigned arithmetic on a signed-only host representation" is a well-known JVM-wide gotcha (Java itself
-added `Integer.compareUnsigned`/`divideUnsigned`/`toUnsignedString` in Java 8 specifically because the
-naive signed operators are wrong for these cases) — but because `+`/`-` are the exception where the naive
-approach *happens* to work, and those are usually the first operators anyone tests, the wrongness of the
-naive approach for comparison/division is easy to miss until a boundary-value test (an operand ≥
-`Int.MAX_VALUE` when read as unsigned) is specifically written.
-
-**How to avoid:**
-This project's own established mechanism — "method bodies emitted as body-less DEFDEF, runtime dispatches
-to kotlinc's own compiled bytecode" — already sidesteps this entire class of bug IF the forwarder actually
-calls Kotlin's real compiled operator method (which itself correctly implements unsigned comparison,
-verified in real Kotlin stdlib source as a sign-bit-flip-then-signed-compare trick, mathematically
-equivalent to `compareUnsigned`) rather than reimplementing the semantics or substituting the underlying
-signed type's own operator. The actual risk is therefore in the *forwarder/mangled-name-resolution*
-mechanism (VALCLASS-01's real `.class`-scan mangled-name forwarder) failing to route comparison/division
-call sites to the real Kotlin-compiled method — verify with a boundary-value fixture (operands straddling
-`Int.MAX_VALUE`/`Long.MAX_VALUE` as unsigned magnitudes) executed on a real JVM, not a typecheck-only test.
-
-**Warning signs:**
-A fixture suite whose unsigned test values are all small positive numbers (never exercising the sign-bit
-boundary); any new code that computes comparison/division results in Kettle-side Kotlin/Scala rather than
-forwarding to the real compiled Kotlin operator method.
-
-**Phase to address:**
-Value-class/numeric-semantics theme — verify with a dedicated boundary-value rung-3 fixture as this phase's
-own closing-gate proof, mirroring VALCLASS-01/02's own "erase-to-underlying + real mangled-name forwarder"
-precedent rather than introducing new arithmetic-reimplementation code.
-
----
-
-### Pitfall 10: Default argument values on abstract (interface) members — no concrete body to dispatch `$default` from
-
-**What goes wrong:**
-v1.1's DEFARG-01/02/03 and v1.5's DEFAULTBRIDGE-01 both handle Kotlin's `$default`/`OverloadMarker`
-convention for **concrete** members (there's a real method body kotlinc compiles the default-filling
-forwarder into). An interface member with a default parameter value has no single compiled body to route
-to — kotlinc's own convention synthesizes the default-filling logic differently depending on target
-(historically a `DefaultImpls` companion class pre-Kotlin-1.4-style interfaces, or a JVM `default` method
-carrying the fill-in logic directly on newer targets) — and a fix that reuses DEFAULTBRIDGE-01's existing
-concrete-member mechanism unmodified will look for a forwarder target that doesn't exist in the abstract
-case, either silently skipping (matching this project's existing "skip and disclose, never assume" pattern)
-or, worse, emitting a forwarder to the wrong synthesized target for the specific kotlinc version that
-compiled the dependency.
-
-**Why it happens:**
-The backlog wording ("default argument values on abstract members") groups this with the already-shipped
-concrete-member case, inviting the assumption that it's the same mechanism applied one level up the
-modality ladder — but the *compiled-bytecode shape* genuinely differs by modality and by which Kotlin/JVM
-target the dependency was compiled with, a real "config-scope blindness"-shaped trap (assuming one shape
-covers all when a differently-configured build produces a different shape).
-
-**How to avoid:**
-`javap`-dump a real interface with a default-valued abstract member compiled at more than one relevant
-Kotlin target/version (mirroring the metadata-version-skew tolerance work already done for EXTRACT-04) before
-assuming DEFAULTBRIDGE-01's mechanism generalizes unchanged.
-
-**Warning signs:**
-A fix verified against only one kotlinc version's compiled output; reusing DEFAULTBRIDGE-01's forwarder
-lookup code path with no interface/abstract-specific branch.
-
-**Phase to address:**
-Mapper/consumer-path-residuals theme — ground-truth `javap` measurement first, implementation second.
-
----
-
-### Pitfall 11: `EXTRACT-02`'s `PermittedSubclasses` consumption may collide with the existing metadata-based sealed-hierarchy detection
-
-**What goes wrong:**
-Kettle already derives sealed hierarchies correctly (SEALED-01/02/03, shipped v1.0) using Kotlin
-`@Metadata`'s own sealed-subclass information — `PermittedSubclasses` is a *separate*, JVM-bytecode-level
-(Java 17+ `sealed`-adjacent) attribute that was captured but never consumed because real Arrow's own Java-8
-bytecode never carries it. Wiring it up now risks two independent sources of "which classes may extend this
-sealed type" disagreeing for a jar compiled with a newer Kotlin/JVM target that *does* emit
-`PermittedSubclasses` alongside `@Metadata` — e.g. if the two lists differ in ordering, in module-visibility
-scoping, or if `PermittedSubclasses` includes JVM-synthetic permits `@Metadata` doesn't know about.
-
-**Why it happens:**
-The item has sat "captured but unconsumed" since v1.2 specifically because nothing forced it — no real jar in
-this project's validation set actually needed it — meaning there is currently zero real evidence for what a
-genuine divergence between the two sources would look like or how common it is.
-
-**How to avoid:**
-Find or construct a real (or minimal-but-realistic) Kotlin-compiled jar targeting a JVM version high enough
-to emit `PermittedSubclasses`, and diff its `@Metadata` sealed-subclass list against the bytecode attribute
-directly before writing any consumption logic — treat disagreement as the expected case to design for, not
-an edge case to discover later.
-
-**Warning signs:**
-Consumption logic that unconditionally trusts `PermittedSubclasses` over the existing `@Metadata`-based path
-(or vice versa) with no reconciliation/precedence rule stated anywhere.
-
-**Phase to address:**
-Mapper/consumer-path-residuals theme — needs its own small ground-truth jar before implementation, per the
-quality gate's "measure X via a ground-truth spike before implementing Y" bar.
-
----
-
-### Pitfall 12: Inner class of a generic outer (consumer path) — the `$outer` reference must carry the outer's type arguments, not just its raw type
-
-**What goes wrong:**
-v1.1's INNER-01 (single-level inner class, non-generic outer) folds the outer instance into the inner
-class's primary constructor with no pickler change. A generic outer (`class Outer<T> { inner class Inner
-{ fun get(): T } }`) needs the `$outer` reference's *static* type to be `Outer[T]` (parameterized), not raw
-`Outer` — if the consumer-path fix reuses INNER-01's mechanism unchanged, the naive version will erase the
-outer reference to the raw type (matching this milestone's own erasure-divergence theme, Pitfall 5), and any
-Scala-side use of `Inner.get()`'s declared return type `T` will require an unchecked/erased cast at the JVM
-boundary, risking a `ClassCastException` if the actual outer's `T` doesn't match what the call site expects
-statically — the same generic/erasure-boundary hazard as the BOUNDS items, but on the consumer (bytecode +
-`@Metadata`-only) path where there's no compiler IR to lean on for extra type information.
-
-**Why it happens:**
-INNER-01 was proven correct for the shape it targeted (non-generic outer); "inner class of a generic outer"
-sounds like a straightforward generalization but actually reintroduces the erasure/variance concerns that
-make BOUNDS-01/02 hard, this time compounded by the consumer path's narrower information source
-(`@Metadata` + ASM, not full compiler IR).
-
-**How to avoid:**
-Treat this as a genuinely new construct requiring its own real-kotlinc-compiled fixture (a generic outer
-class with an inner class referencing the outer's type parameter), `javap`-verified for the exact descriptor
-kotlinc gives the synthetic `$outer`-referencing constructor parameter/field, before assuming INNER-01's
-existing mechanism just needs "consumer-path plumbing."
-
-**Warning signs:**
-A fix description that calls this "just INNER-01 on the consumer path" with no mention of the outer's own
-type parameters; no real-JVM-execution test using the inner class's outer-type-parameter-typed member.
-
-**Phase to address:**
-Mapper/consumer-path-residuals theme, sequenced to reuse whatever erasure-measurement discipline BOUNDS-01/02
-establishes earlier in the same milestone (shared root-cause class: generic erasure at a forwarder/reference
-boundary).
-
----
-
-### Pitfall 13: `DELIVER-02`'s Zinc per-file granularity proof — proving the wrong granularity looks like success
-
-**What goes wrong:**
-The requirement's *narrower* wording ("a dependency-version bump invalidates exactly the right targets") is
-already satisfied at **transform-cache-invalidation** granularity (Kettle's own `DerivedJarCache`, keyed by
-jar hash + Kettle version + Scala version) — but the deferred item specifically asks for proof at **Zinc's
-own per-file incremental-compilation** granularity, a different layer entirely (Zinc decides which of the
-*consumer's own* `.scala` files to recompile based on its name-hash/API dependency tracking, downstream of
-whatever jar Kettle's transform produced). A test that re-runs the existing transform-cache test and asserts
-"the right thing got invalidated" without ever inspecting Zinc's own recompilation set (e.g., via
-`sbt`'s `--debug` incremental-compiler logging or a deliberately multi-file consumer project where only
-files that transitively depend on the changed Kotlin API should recompile) will look like it proves the
-requirement while actually re-proving the already-satisfied, narrower claim.
-
-**Why it happens:**
-"Cache invalidated correctly" and "Zinc recompiled the minimal correct file set" are easy to conflate because
-both are downstream of the same triggering event (a dependency-version bump) and both are usually
-observed indirectly (via build success/failure) rather than by directly inspecting which layer made which
-decision.
-
-**How to avoid:**
-Design the proof around a multi-file sbt consumer project where changing ONE Kotlin API surface should cause
-Zinc to recompile only the Scala files that reference it, not the whole project — assert on Zinc's own
-incremental-compilation analysis output (or an equivalent observable, e.g. comparing `.class` file
-mtimes/compile-analysis-store contents before/after), not merely "the build succeeded and produced correct
-output."
-
-**Warning signs:**
-A "proof" that only re-runs `DerivedJarCache`'s existing test; no assertion that references Zinc's own
-incremental-analysis internals or recompilation set.
-
-**Phase to address:**
-Mapper/consumer-path-residuals theme (or its own small closing task) — this is a proof-only item, so the
-main risk is entirely in designing the right observable, not in writing new production code.
-
----
-
-### Pitfall 14: v1.7 tech debt — fixing the Unit-boxing gap or `overloadKey`'s exclusion without checking interaction with COROUTINES-01's new surface
-
-**What goes wrong:**
-Both carried-forward tech-debt items are explicitly flagged in `PROJECT.md` as "confirmed harmless **today**"
-— `JvmErasure.overloadKey`'s exclusion of `Scala3DefDef.trailingUsingParam` is safe only because "suspend +
-default is refused earlier unconditionally," a precondition that a NEW coroutines-shaped overload family
-(e.g. `launch`'s multiple context-parameter overloads, or any COROUTINES-01-introduced synthesized-overload
-feature) could invalidate. Likewise the `FutureContinuation.fromSuspend[T]` Unit-boxing gap is scoped as a
-single-adapter-layer concern today, but COROUTINES-01 will almost certainly build new adapters *on top of*
-`FutureContinuation` (per the milestone brief's own framing: "v1.7 delivered the ABI-mapping foundation... a
-future coroutines milestone would build on directly") — any new adapter inheriting `FutureContinuation`'s
-existing Unit-boxing bug without being told about it will silently reproduce the same defect a third
-time, exactly the pattern already observed recurring across Phases 53/54/55.
-
-**Why it happens:**
-Tech-debt items get scoped and "confirmed harmless" against the codebase *as it existed at the time of that
-finding* — the precondition ("suspend+default refused unconditionally") is a fact about the code today, not
-an invariant enforced by a test that would fail loudly if a future phase's new code violated it.
-
-**How to avoid:**
-Fix (or explicitly re-verify and re-document) both tech-debt items as an early phase in this milestone,
-*before* any COROUTINES-01 construct work that builds on `kettle-runtime`/`FutureContinuation` — don't let a
-third recurrence of the Unit-boxing gap ship. If `overloadKey`'s exclusion is left as-is, add a real
-regression test that asserts the "suspend+default refused unconditionally" precondition still holds,
-so a future COROUTINES-01 change that violates it fails loudly instead of silently reintroducing the latent
-collision the KDoc note only warns about.
-
-**Warning signs:**
-COROUTINES-01 implementation work starting before this milestone's own tech-debt-closure phase; any new
-`kettle-runtime` adapter built by copy-pasting `FutureContinuation`'s existing Unit-handling code rather than
-fixing it once at the source.
-
-**Phase to address:**
-First phase of the milestone (grouped with, or immediately before, the coroutines ground-truth spike in
-Pitfall 1) — fix the two carried-forward tech-debt items before anything is built on top of the module they
-live in.
+Scope-decision point at roadmap-creation time, not an engineering phase by default — only promote to a real
+phase if the alias-name-preservation requirement is explicitly wanted.
 
 ---
 
 ## Technical Debt Patterns
 
 | Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
-|----------|-------------------|-----------------|------------------|
-| Treating `launch`/`async`/`Flow` as "another suspend-shaped forwarder" reusing v1.7's mechanism unchanged | Fast to plan, reuses proven code | Misses the stateful `Job`-tree/cancellation semantics entirely (Pitfall 1) | Never — this is the milestone's own stated risk ("a meaningful slice of a concurrency runtime, not a TASTY-mapping problem") |
-| Fixing BOUNDS-01/02 by updating only one of the two hand-duplicated erasure tables (`kettle-mapper`'s `JvmErasure` / `kettle-tasty-emitter`'s `JvmDescriptors`) | Half the diff, looks done faster | Reintroduces the exact class of divergence A7 already found once | Never — the file's own header comment states this explicitly |
-| Reusing DEFAULTBRIDGE-01's concrete-member forwarder lookup unmodified for abstract-member defaults | Zero new mapper code | Silently misses interface/`DefaultImpls`-shaped compiled targets on some Kotlin versions | Only after a real multi-version `javap` measurement proves the shape is actually identical |
-| Consuming `PermittedSubclasses` with unconditional trust over `@Metadata`'s existing sealed-subclass list | Simple, one data source "wins" | Silent divergence on a real jar with disagreeing sources, no test ever exercised it | Only if a real ground-truth jar is found/built and measured to always agree (unlikely to be provably true without measurement) |
-| Proving Zinc per-file granularity by re-running the existing transform-cache test | Reuses existing test infra | Proves a different, already-satisfied claim while leaving the actual requirement unverified | Never — this is exactly the pitfall the requirement was deferred to close |
+|----------|-------------------|----------------|-----------------|
+| Filter `isExpect` declarations with a blanket `.filterNot { it.isExpect }` at the top of `IrModuleExtractor.extract`, without threading expect↔actual correlation anywhere | Fast, unblocks "nothing crashes" milestone acceptance | Default-value fidelity (Pitfall 2), expect-side-only KDoc/annotations, and any other expect-only metadata are silently lost forever, not deferred | Acceptable ONLY as the FIRST landing (ship "it compiles and basic calls work"), never as the final state — must be explicitly tracked as a follow-up, not silently accepted |
+| Treat `actual typealias`-backed types as "no work needed" (Pitfall 6) without ever reading `abbreviatedType` | Zero new code, correct type-checking/execution | Scala consumers see JDK/platform class names instead of the Kotlin-idiomatic alias name everywhere an `actual typealias` is used | Acceptable permanently UNLESS a requirement explicitly asks for alias-name preservation |
+| Reuse COMPANION-01/02 unmodified against `actual class` companions without re-testing the `expect class` companion-matching interaction (Pitfall 4) | No new companion code | A real crash or malformed facade the first time a multiplatform library's `expect class` companion reaches the mapper | Never acceptable without at least the one fixture described in Pitfall 4 |
 
 ## Integration Gotchas
 
-Pitfalls specific to integrating with THIS project's own existing mechanisms (not third-party services).
-
-| Existing mechanism | Common mistake when extending it | Correct approach |
-|---------------------|-----------------------------------|-------------------|
-| `kettle-runtime`'s `FutureContinuation`/`Future.fromSuspend` (Phase 50) | Building a new coroutines adapter on top without first fixing the known Unit-boxing gap it will inherit | Fix/re-verify the gap first (Pitfall 14), then build new adapters on the corrected base |
-| `checkRuntimePurity` Gradle guard on `kettle-runtime` (no `kotlinx-coroutines`, no other Kettle module dependency) | Assuming COROUTINES-01 can add `kotlinx-coroutines` as a `kettle-runtime` dependency for convenience | `kettle-runtime` ships onto consumers' runtime classpaths — any new coroutines-adapter code must respect the same purity guard, or the guard needs an explicit, deliberate, user-confirmed relaxation decision first |
-| `JvmErasure`/`JvmDescriptors` hand-duplicated erasure tables | Updating the algorithm in a way not mirrored in both files | Change both in the same commit/plan; the duplication is deliberate (documented) but only safe if kept genuinely in sync |
-| Mapper-level `refuse` diagnostics (e.g. LENS-01's existing refuse) | Removing a refuse to "unblock" a construct without fixing the underlying defect it was refusing | Per project memory: refuses at this layer already intercept the bug pre-emission — removing one without also fixing the root cause just moves the failure to a raw crash |
-| Frozen-boundary discipline (`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter` `src/main`) | Assuming a "small" bounds/value-class fix stays inside one module | BOUNDS-01/02 and value-class deep-cut fixes have historically touched multiple modules (mapper AND emitter) — scope the frozen-boundary claim per-phase honestly, don't assume single-module |
-| `--rerun-tasks` cadence convention (routine checks skip it, closing gates use it) | Applying this convention unchanged to COROUTINES-01's concurrency fixtures, which may need real-time-dependent (`delay`, dispatcher-hop) assertions Gradle's cache has no way to know are flaky vs. genuinely fixed | Concurrency fixtures need explicit re-run-for-flakiness verification (run N times, not just once), a different reliability concern than Gradle's cache-freshness convention addresses |
+| Integration | Common Mistake | Correct Approach |
+|-------------|----------------|------------------|
+| Kotlin Gradle Plugin (`KotlinCompilerPluginSupportPlugin`) on a multiplatform module | Assuming `isApplicable` is only ever evaluated once per module (like a single-target build) — in reality it is evaluated once PER `KotlinCompilation`, and a KMP module has many (`jvmMain`, `jvmTest`, possibly multiple `jvm()` targets, plus `common`/`js`/`native` compilations that must be excluded) | Keep the existing `platformType == KotlinPlatformType.jvm` gate, but explicitly test it against a module with 2+ jvm-platformType compilations before assuming it's sufficient (Pitfall 3) |
+| Another `IrGenerationExtension`-based compiler plugin on the same compilation (e.g. kotlinx-serialization) | Assuming Kettle's extension always sees a "clean" module untouched by other plugins | Explicitly test a real fixture with BOTH plugins applied to the same `jvmMain` compilation; extension ordering is classpath-dependent, not controlled by either plugin |
+| `kotlin-metadata-jvm`'s `KmType.abbreviatedType` for `actual typealias` | Assuming the expanded type is "the same as" the alias for naming purposes | Read `abbreviatedType` explicitly if alias-name preservation is ever required (Pitfall 6); don't assume it falls out of existing `KmType` handling |
 
 ## "Looks Done But Isn't" Checklist
 
-- [ ] **COROUTINES-01 cancellation:** Often missing a real cancellation-during-await test — verify a
-  fixture that cancels a `Job` from Scala mid-flight and asserts (real JVM execution) that a Kotlin-side
-  `delay`/cancellation-check point actually throws and the coroutine tree stops, not just "the happy path
-  returns the right value."
-- [ ] **COROUTINES-01 dispatchers:** Often missing a which-thread-resumed assertion — verify a
-  `withContext(Dispatchers.Default)`-shaped fixture asserts the resuming thread, not only the result value.
-- [ ] **BOUNDS-01/02 erasure fixes:** Often missing the *sibling* call-site fixtures (constructor-level
-  bound referencing an enclosing type param, applied-supertype bound, method-level vs. class-level) — verify
-  against the full list of type-parameter-bound pickling call sites, not just the roadmap's one named
-  example.
-- [ ] **Unsigned arithmetic:** Often missing boundary-value tests (operands ≥ `Int.MAX_VALUE`/`Long.MAX_VALUE`
-  read as unsigned) — verify comparison and division specifically at that boundary, not just small positive
-  numbers.
-- [ ] **Value-class deep-cut, `kotlin.Result`:** Often missing an interaction test with v1.7's suspend-facade
-  ABI — verify `suspend fun f(): Result<T>` specifically, not just `Result` in isolation.
-- [ ] **`EXTRACT-02` `PermittedSubclasses`:** Often missing a real jar where `@Metadata` and the bytecode
-  attribute could disagree — verify against a jar compiled at a JVM target high enough to emit the
-  attribute, not only jars that never carry it (like Arrow's real Java-8 bytecode).
-- [ ] **`DELIVER-02` Zinc proof:** Often missing an assertion on Zinc's own incremental-analysis output —
-  verify the proof inspects Zinc's recompilation decision directly, not just build success.
+- [ ] **`isExpect` filtering:** Looks done once `expect` declarations stop crashing extraction — verify
+  default-argument fidelity (Pitfall 2) and companion-object handling (Pitfall 4) are ALSO correct for the
+  surviving `actual` declarations, not just "doesn't crash."
+- [ ] **Gradle wiring:** Looks done once a single jvm-target KMP module builds — verify a module with
+  MULTIPLE jvm-platformType compilations (two `jvm()` targets, or `jvmMain`+`jvmTest`) produces two
+  independently-correct outputs, not one silently overwriting the other (Pitfall 3).
+- [ ] **Metadata version-skew tolerance:** Looks done because `readLenient`/EXTRACT-04 already exists —
+  verify it's been RE-RUN against CURRENT kotlinx-datetime/kotlinx-serialization/Ktor-client jars, not just
+  the original Arrow-based measurement (Pitfall 5).
+- [ ] **Consumer-path "nothing to do" claim:** Looks done because no code changed — verify this was
+  CONFIRMED by actually re-deriving `kotlinx-datetime-jvm`/`kotlinx-coroutines-core-jvm` and grepping for
+  expect-shaped artifacts, not merely inferred from the language's own compilation semantics.
 
 ## Recovery Strategies
 
 | Pitfall | Recovery Cost | Recovery Steps |
-|---------|----------------|------------------|
-| COROUTINES-01 shipped as ABI-only, cancellation doesn't propagate | HIGH | Would require reopening the construct phase's frozen boundary to add real `Job`-tree wiring — cheaper to catch via Pitfall 1's spike than to recover post-ship |
-| BOUNDS-01/02 fix updates only one erasure table | LOW | Grep both files, port the change, re-run the shared fixture suite — mechanical once caught |
-| E046 fix regresses ordinary (non-F-bound) bound pickling | MEDIUM | Golden-byte diff on the existing non-F-bound fixtures should catch this at the SAME gate that verifies the fix works — recovery is reverting the writer change and re-measuring the real TASTY shape (Pitfall 7) |
-| `PermittedSubclasses` consumption disagrees with `@Metadata` on a real jar found post-ship | MEDIUM | Add an explicit precedence rule (which source wins) and a regression fixture pinning the chosen behavior; likely a follow-up phase, not a full revert |
-| Unit-boxing gap reproduced a third time in a new COROUTINES-01 adapter | LOW (if caught early) / MEDIUM (if shipped) | Fix once at `FutureContinuation`'s source rather than patching each adapter; per Pitfall 14, doing this BEFORE new adapters exist avoids the cost entirely |
+|---------|---------------|-----------------|
+| `isExpect` declarations silently extracted and mis-mapped (Pitfall 1) | LOW | Add the filter at `IrModuleExtractor.extract`'s entry point; no downstream module needs to change since nothing valid was ever being produced for these declarations |
+| Default values lost across expect/actual split (Pitfall 2) | MEDIUM | Requires locating the actual-to-expect IR correspondence and threading it into the existing `hasDefault`/default-value extraction call site — a scoped, single-file-ish change given DEFAULTBRIDGE-01's existing mechanism to extend |
+| Multiple jvm-target collision in derived output (Pitfall 3) | LOW-MEDIUM | Likely already correct given per-compilation destination-dir wiring; if not, the fix is scoped to `applyToCompilation`'s existing per-compilation logic, not a redesign |
+| Companion-object mismatch on `expect class` (Pitfall 4) | LOW | Resolves automatically once Pitfall 1's filter lands; only needs its own fix if the `actual class` companion ALSO breaks, which would be a COMPANION-01/02 regression, not new engineering |
 
 ## Pitfall-to-Phase Mapping
 
 | Pitfall | Prevention Phase | Verification |
-|---------|--------------------|----------------|
-| 1: `Job`/structured-concurrency isn't ABI-mapping | Coroutines theme, ground-truth spike (first phase) | Real JVM execution: cancel a Scala-derived `Job`, assert a Kotlin-side child coroutine's cancellation-check point throws and stops |
-| 2: `CancellationException` swallowed | Coroutines theme, construct-implementation phase | Dedicated cancellation-path fixture distinct from success/failure fixtures |
-| 3: dispatcher/thread-affinity mismatch | Coroutines theme, same construct-implementation phase | Fixture asserts which thread resumed after a `withContext` dispatcher hop |
-| 4: `Flow` treated as Reactive-Streams `Publisher` | Coroutines theme, Flow-specific phase (sequenced last) | Facade reuses SUSPEND-03's extension-function mechanism for `FlowCollector.emit`; no new Reactive-Streams vocabulary introduced |
-| 5: "first bound only" erasure divergence | Generics/bounds theme, ground-truth spike (before implementation) | `javap` dump of real kotlinc multi-bound output compared against both `JvmErasure`/`JvmDescriptors` outputs |
-| 6: partial fix leaves sibling call sites broken | Generics/bounds theme, BOUNDS-02 implementation phase | Fixture for every named type-parameter-bound pickling call site, not just the roadmap's one example; re-run `A1ClassLevelFBoundShapeAcceptanceTest` |
-| 7: naive E046 fix breaks forward-reference contract | Generics/bounds theme, dedicated spike before BOUNDS-02's writer is coded | Real dotc-compiled TASTY dump of an F-bounded class as ground truth; golden-byte check on non-F-bound fixtures |
-| 8: `kotlin.Result` isn't an ordinary value class | Value-class/numeric theme | Dedicated `suspend fun f(): Result<T>` interaction fixture, separate from other deep-cut cases |
-| 9: unsigned comparison/division correctness | Value-class/numeric theme | Boundary-value fixture (operands ≥ `Int.MAX_VALUE`/`Long.MAX_VALUE` unsigned) on real JVM |
-| 10: abstract-member default args, no concrete `$default` target | Mapper/consumer-residuals theme | `javap` measurement across ≥2 Kotlin/JVM target versions before implementation |
-| 11: `PermittedSubclasses` vs. `@Metadata` disagreement | Mapper/consumer-residuals theme | Ground-truth jar compiled at a JVM target that emits the attribute, diffed against `@Metadata`'s sealed list |
-| 12: generic-outer inner class erasure | Mapper/consumer-residuals theme | Real-JVM-execution test using the inner class's outer-type-parameter-typed member, `javap`-verified descriptor |
-| 13: Zinc granularity proof proves the wrong layer | Mapper/consumer-residuals theme (proof-only) | Multi-file sbt consumer project, assertion on Zinc's own incremental-analysis output, not build success alone |
-| 14: tech-debt recurrence in new adapters | First phase of milestone (before any COROUTINES-01 construct work) | Fix/re-verify both v1.7 tech-debt items; add a regression test pinning `overloadKey`'s "suspend+default always refused" precondition |
+|---------|------------------|--------------|
+| 1 — "resolves away" asymmetry, `isExpect` visible in compiler-plugin IR | Phase 0 (mandatory ground-truth spike, mirrors `CSPIKE-01`/`COROUTINES-01` precedent) | Real minimal KMP fixture, dump `IrModuleFragment` declarations with `isExpect`/`isActual` flags logged; confirm presence before vs. absence after `ExpectDeclarationsRemoveLowering`-equivalent point |
+| 2 — expect-side defaults invisible to actual's IR | Construct-specific phase, after Phase 0 | Fixture: `expect fun f(x: Int = 1)` / `actual fun f(x: Int)`, confirm `hasDefault` is `false` pre-fix, `true` post-fix, and a Scala call site omitting the argument actually compiles and runs |
+| 3 — multi-jvm-target Gradle wiring | Folded into Phase 0 (same fixture, zero extra setup cost) | Real module with 2 jvm-platformType compilations, confirm 2 distinct correct `.tasty` outputs |
+| 4 — expect-class companion collision | Construct-specific phase for `expect class`/`actual class`, after Phase 0's filter lands | Fixture: `expect class Foo { companion object { ... } }`, confirm `actual class`'s companion round-trips through COMPANION-01/02 unmodified |
+| 5 — multiplatform metadata version-skew | Cheap pre-flight check, folded into Phase 0 or the real-library validation phase | Re-run `readMetadataLenient` against current kotlinx-datetime/kotlinx-serialization/Ktor-client jars |
+| 6 — `actual typealias` to generic platform class | Scope-decision point at roadmap creation, promote to a phase only if alias-name preservation is required | If promoted: fixture using a real `actual typealias` (e.g. mirroring `kotlinx-atomicfu`'s `AtomicRef` pattern), confirm `abbreviatedType` read correctly |
+| Real-library validation (item 4 of the research question) | Milestone-acceptance phase, LAST | See "Real Multiplatform Libraries Worth Testing Against" below — each library exercises a different real shape, not toy fixtures |
+
+## Real Multiplatform Libraries Worth Testing Against
+
+Toy fixtures prove a mechanism works in isolation; they do NOT prove it survives contact with how real
+libraries actually use `expect`/`actual`. Specific, concrete recommendations, ranked by why each is worth
+testing early:
+
+1. **`kotlinx-coroutines-core` / `kotlinx-datetime`** (already real Kettle history, v2.0/v1.4) — ALREADY
+   proven safe on the consumer path with zero expect/actual-specific defect found; re-test on the
+   COMPILER-PLUGIN path specifically is low-value (these are published artifacts, not something a user
+   builds WITH Kettle in their own multiplatform build) but re-confirming the consumer-path "nothing
+   changed" claim against their CURRENT releases is a cheap, high-confidence sanity check (Pitfall 5).
+2. **`kotlinx-serialization-core`** — genuinely new risk surface: its own FIR/IR compiler plugin generates
+   companion objects and serializer classes, and multiplatform `expect`/`actual` serializer patterns
+   (`actual typealias BigDecimal = java.math.BigDecimal` with a custom serializer, or platform-specific
+   `KSerializer` implementations) directly exercise Pitfall 4's companion-matching risk AND Pitfall 3's
+   multi-plugin-ordering risk simultaneously — the single highest-value real-library test for THIS
+   milestone specifically, because it's the one most likely to be used in the SAME build as a future
+   Kettle-built multiplatform library (unlike kotlinx-datetime/coroutines, which are typically pure
+   dependencies, not co-compiled).
+3. **`kotlinx-atomicfu`** — the canonical real-world source of the `expect class` → `actual typealias` to a
+   GENERIC JDK class pattern named explicitly in the research question (Pitfall 6); worth a quick check even
+   if alias-name preservation is out of scope, just to confirm the expanded-type path works end-to-end
+   against this specific, real, well-known shape.
+4. **Ktor client (`ktor-client-core`)** — heavy, systematic use of `expect fun`/`expect class` for engine
+   configuration defaults (`actual fun HttpClientEngineConfig()`-style factory patterns per platform) — a
+   good test of whether the compiler-plugin path's `expect`/`actual` resolution holds up against a LARGE,
+   deeply-nested real API surface rather than a single flat function, and whether default-value fidelity
+   (Pitfall 2) matters in practice for a widely-used library's actual public API shape.
 
 ## Sources
 
-- Kettle project-internal, HIGH confidence (this project's own real, measured findings):
-  - `/Users/bartlomiejkozak/IdeaProjects/kettle/.planning/PROJECT.md` (Deferred-to-v2 backlog, v1.1-v1.7
-    milestone history, tech-debt entries, Key Decisions log)
-  - `/Users/bartlomiejkozak/IdeaProjects/kettle/.planning/research/unsupported-construct-triage.md`
-    (§ A6 `LENS-01` owner=null; § A7 `FBOUNDED_METHOD_TYPE_PARAMETER`; § A9 the E046 cyclic-reference finding;
-    § A10 generic-bridge boxing `NoSuchMethodError`)
-  - `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-mapper/src/main/kotlin/dev/kettle/mapper/JvmErasure.kt`
-    and `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt`/
-    `RuntimeBackingSpec.kt` (the "first bound only" erasure mechanism and its own in-code warning about the
-    hand-duplicated tables and the unaddressed `erasedGlb` divergence)
-  - User auto-memory: `project_kettle_lens01_already_refused` (LENS-01's pre-emission refuse must be removed
-    AND fixed, not just unblocked)
-- External, MEDIUM-HIGH confidence (established kotlinx-coroutines/JVM ecosystem prior art):
-  - [Cancellation and timeouts — kotlinx.coroutines official docs](https://kotlinlang.org/docs/coroutines-cancellation.html)
-  - [Kotlin Coroutine Structured Concurrency Pitfalls in Production — dev.to](https://dev.to/software_mvp-factory/kotlin-coroutine-structured-concurrency-pitfalls-in-production-2el5)
-  - [Reactive Streams and Kotlin Flows — Roman Elizarov (kotlinx-coroutines lead)](https://elizarov.medium.com/reactive-streams-and-kotlin-flows-bfd12772cda4)
-  - [Structured concurrency and cancellation — reactive-streams-jvm#482](https://github.com/reactive-streams/reactive-streams-jvm/issues/482)
-  - [JvmSuppressWildcards — Kotlin stdlib docs](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-suppress-wildcards/)
-- External, MEDIUM confidence (TASTY/dotc self-referential-type mechanism — corroborated but not
-  Kettle-specific-verified):
-  - [E046: Cyclic Reference Involving — Scala 3 error index](https://nightly.scala-lang.org/docs/reference/error-codes/E046.html)
-  - [Cyclic reference while unpickling definition — lampepfl/dotty#3919](https://github.com/lampepfl/dotty/issues/3919)
-  - [Illegal cyclic type reference or not — lampepfl/dotty#10136](https://github.com/lampepfl/dotty/issues/10136)
-  - [`TastyFormat.scala` — `TYPEREFsymbol`/`RECtype` definitions, scala/scala3](https://github.com/lampepfl/dotty/blob/master/tasty/src/dotty/tools/tasty/TastyFormat.scala)
-- Unsigned-arithmetic-on-JVM correctness (well-established JVM platform fact, HIGH confidence, no citation
-  needed beyond `java.lang.Integer`/`Long`'s own `compareUnsigned`/`divideUnsigned`/`remainderUnsigned`
-  methods added in Java 8 specifically to address this class of bug).
+- Kettle's own real source, read directly: `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt`
+  (confirmed `hasDefault = this.defaultValue != null` at line 622, confirmed zero `isExpect`/`isActual`
+  references anywhere in the module via `grep`)
+- `kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleGradlePlugin.kt` (confirmed
+  `isApplicable`'s existing `platformType == KotlinPlatformType.jvm` gate, lines 38-39)
+- `kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataReader.kt` (confirmed
+  `readMetadataLenient`'s existing try/catch-wrapped `KotlinClassMetadata.readLenient` call, lines 49-56)
+- `.planning/PROJECT.md` — real validated history citing `kotlinx-datetime-jvm` (v1.4 Phase 33) and
+  `kotlinx-coroutines-core`/`-jvm` (v2.0 Phases 64-69) as already-consumed real multiplatform artifacts;
+  the explicit prior "Out of Scope" framing ("Kotlin Multiplatform constructs (`expect`/`actual`) — project
+  is explicitly JVM-only") this milestone is now reconsidering
+- [Expected and actual declarations — kotlinlang.org](https://kotlinlang.org/docs/multiplatform/multiplatform-expect-actual.html) — HIGH confidence, official docs, confirms defaults must live on `expect` side only and companion-object matching requirements
+- [Custom compiler plugins — kotlinlang.org](https://kotlinlang.org/docs/custom-compiler-plugins.html) — HIGH confidence, official docs, confirms `IrGenerationExtension` runs before codegen, "add bodies to declarations already generated by the frontend"
+- [IrGenerationExtension.kt — JetBrains/kotlin on GitHub](https://github.com/JetBrains/kotlin/blob/master/compiler/ir/backend.common/src/org/jetbrains/kotlin/backend/common/extensions/IrGenerationExtension.kt) — HIGH confidence, primary source for the extension point's contract
+- [IR: move ExpectDeclarationRemover to ir.backend.common — JetBrains/kotlin@d85d7f4](https://github.com/JetBrains/kotlin/commit/d85d7f45fe362a989dc792b183f7e6b2d7cfba92) — MEDIUM-HIGH confidence, confirms `ExpectDeclarationsRemoveLowering` as a real, named lowering pass that removes `isExpect == true` declarations, corroborating the before/after-lowering timing argument in Pitfall 1
+- [Don't apply Compose compiler plugin to JS and Native compilations — compose-multiplatform@76cccb9](https://github.com/JetBrains/compose-multiplatform/commit/76cccb93b92f9e9ad311d2d5322091f333ec017c) — HIGH confidence, real precedent of a popular multiplatform compiler plugin shipping the exact Gradle-wiring mistake Pitfall 3 warns about
+- [KT-59644 — K2: the companion object in an `expect` class requires to be explicitly defined](https://youtrack.jetbrains.com/issue/KT-59644/K2-the-companion-object-in-an-expect-class-requires-to-be-explicitly-defined-for-compileNativeMainKotlinMetadata) — MEDIUM-HIGH confidence, official JetBrains issue tracker, corroborates Pitfall 4's companion-matching fragility claim
+- `KotlinCompilerPluginSupportPlugin` / `isApplicable` API reference — [kotlinlang.org/api](https://kotlinlang.org/api/kotlin-gradle-plugin/kotlin-gradle-plugin-api/org.jetbrains.kotlin.gradle.plugin/-kotlin-compiler-plugin-support-plugin/is-applicable.html) — MEDIUM confidence (API page content not directly fetched, inferred from WebSearch snippet), confirms "evaluated per-`KotlinCompilation`" contract underlying Pitfall 3
+- Mixing interfaces/typealias-to-generic-class discussion threads (Kotlin Slack/Discuss, kotlinlang.org
+  typealias docs) — LOW-MEDIUM confidence (community sources), used only to corroborate the well-documented
+  official rule that typealias type-parameter/variance must match exactly, not as a primary technical claim
 
 ---
-*Pitfalls research for: Kettle v2.0 "Deferred-to-v2 Closure" milestone*
-*Researched: 2026-09-27*
+*Pitfalls research for: Kotlin Multiplatform `expect`/`actual` (JVM-`actual`-only) support in Kettle*
+*Researched: 2026-10-05*
