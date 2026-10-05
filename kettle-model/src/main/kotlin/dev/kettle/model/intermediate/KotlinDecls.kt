@@ -256,10 +256,8 @@ data class KPropertyDecl(
      */
     val jvmOwnerInternalName: String = "",
     /**
-     * The real compiled getter-method name (`KmProperty.getterSignature?.name`), or null when kotlinc
-     * compiled NO getter at all — the `@JvmField` shape, where the property is a hoisted static field
-     * instead. Always null on the IR extraction path, which does not compute this fact; every consumer
-     * must fall back to its prior behaviour when this is null.
+     * The real compiled getter-method name, or null when kotlinc compiled NO getter at all — the
+     * `@JvmField` shape, where the property is a hoisted static field instead.
      */
     val jvmGetterName: String? = null,
     /** The real compiled backing-field name (`KmProperty.fieldSignature?.name`), or null when the property
@@ -270,6 +268,10 @@ data class KPropertyDecl(
      *  Kotlin `@JvmStatic` property of a plain `object` (a companion's `@JvmStatic` keeps an instance getter
      *  on the companion class, so it stays false). */
     val jvmGetterIsStatic: Boolean = false,
+    /** True when this (possibly concrete) property's getter overrides another property's getter -- e.g. a
+     *  kotlinc-generated `DELEGATED_MEMBER` forwarder implementing an interface member. Such an override
+     *  must carry the SAME real JVM accessor name as what it overrides, even when concrete. */
+    val isOverride: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "KPropertyDecl needs a name" }
