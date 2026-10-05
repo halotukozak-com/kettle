@@ -1772,7 +1772,15 @@ class KotlinToScala3Mapper {
                 jvmGetterName = jvmGetterName,
                 jvmFieldName = jvmFieldName,
                 // Abstract property: alias to the real JVM accessor name, or overrides go unimplemented.
-                targetName = if (isAbstract) jvmGetterName else null,
+                // Also extended to a CONCRETE property that itself overrides something (e.g. a kotlinc
+                // DELEGATED_MEMBER forwarder implementing an interface member) -- @targetName does not
+                // propagate from an abstract declaration to its override, so the override needs the SAME
+                // alias or scalac treats the two as unrelated, ambiguous members (measured: delegated
+                // `var cursor`). NOT extended to concrete properties in general -- measured regression
+                // (Arrow Either/Option, JvmStaticObjectMember, ValueClass, TypeAlias): a concrete property
+                // that overrides nothing has no real accessor name to match, so aliasing it to the naive
+                // getX convention creates a spurious duplicate/ambiguous overload instead.
+                targetName = if (isAbstract || isOverride) jvmGetterName else null,
             )
         }
     }

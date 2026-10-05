@@ -23,6 +23,7 @@ import org.jetbrains.kotlin.backend.jvm.lower.getFileClassInfo
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.descriptors.DescriptorVisibility
 import org.jetbrains.kotlin.descriptors.Modality
+import org.jetbrains.kotlin.load.java.JvmAbi
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
@@ -510,6 +511,10 @@ class IrModuleExtractor {
             isAbstract = property.modality == Modality.ABSTRACT,
             visibility = property.visibility.toKVisibility(),
             location = property.locationIn(file),
+            // Pre-JVM-lowering IR names a getter `<get-x>`; the real compiled name follows kotlinc's
+            // own getX/isX convention (JvmAbi.getterName), not the IR symbol's raw name.
+            jvmGetterName = property.getter?.let { JvmAbi.getterName(property.name.asString()) },
+            isOverride = property.getter?.overriddenSymbols?.isNotEmpty() == true,
         )
     }
 
