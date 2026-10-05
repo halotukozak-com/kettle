@@ -91,15 +91,12 @@ tasks.test {
     useJUnitPlatform()
     maxHeapSize = "4g" // kctfork runs a full kotlinc in-process
     // kettle-runtime publishes its Kettle-derived kotlin-stdlib jar as an EXTRA runtimeElements artifact
-    // (classifier "derived-stdlib", see kettle-runtime/build.gradle.kts) alongside its ordinary jar; a plain
-    // `project(":kettle-runtime")` dependency pulls both onto this module's test runtime classpath. This
-    // module's embedded kotlinc (kctfork) needs the REAL, unmodified kotlin-stdlib on that classpath to run
-    // its own FIR frontend -- having the Kettle-derived one ALSO present non-deterministically shadows real
-    // stdlib classes with Kettle's re-emitted ones, measured as a real `java.lang.IncompatibleClassChangeError`
-    // (kotlin.collections.ArrayDeque vs. a differently-patched kotlin.collections.AbstractMutableList) during
-    // kctfork's supertype resolution. Filtered out by name, mirroring the `cp.filter { it.name.startsWith(...) }`
-    // idiom kettle-runtime/kettle-coroutines-runtime's own build files already use for the same jar.
-    classpath = classpath.filter { !it.name.startsWith("kotlin-stdlib-derived") }
+    // (classifier "derived-stdlib"); kctfork needs the plain jar first, FutureContinuation needs the
+    // derived-only synthetic facades still reachable (BISECT probe: reorder, not exclude).
+    val plainClasspathEntries = classpath.filter { !it.name.startsWith("kotlin-stdlib-derived") }
+    val derivedStdlibEntries = classpath.filter { it.name.startsWith("kotlin-stdlib-derived") }
+    classpath = plainClasspathEntries + derivedStdlibEntries
+    val derivedStdlibJarFiles = derivedStdlibEntries
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.dir(coreFixtureSrcDir).withPropertyName("coreFixtureSrcDir")
     inputs.dir(dataEnumSealedFixtureSrcDir).withPropertyName("dataEnumSealedFixtureSrcDir")
@@ -124,6 +121,7 @@ tasks.test {
                 "-Dkettle.dataEnumSealedFixture.srcDir=$dataEnumSealedFixtureSrcPath",
                 "-Dkettle.nestedClassifierFixture.srcDir=$nestedClassifierFixtureSrcPath",
                 "-Dkettle.reachFixture.srcDir=$reachFixtureSrcPath",
+                "-Dkettle.runtime.derivedStdlibJar=${derivedStdlibJarFiles.asPath}",
             )
         },
     )

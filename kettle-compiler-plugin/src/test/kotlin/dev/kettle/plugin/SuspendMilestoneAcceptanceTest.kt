@@ -40,6 +40,13 @@ class SuspendMilestoneAcceptanceTest {
             )
         }
 
+        val kettleRuntimeDerivedStdlibJars: List<Path> by lazy {
+            (System.getProperty("kettle.runtime.derivedStdlibJar") ?: "")
+                .split(java.io.File.pathSeparator)
+                .filter { it.isNotBlank() }
+                .map(Paths::get)
+        }
+
         // Purpose-built acceptance fixture, not a real library: a toy warehouse stock ledger.
         //language=kotlin
         const val FIXTURE_SOURCE = """
@@ -95,8 +102,13 @@ class SuspendMilestoneAcceptanceTest {
             )
         }
 
+        // kctfork needs the plain jar first; the derived-only synthetic facades (e.g. EmptyCoroutineContext$)
+        // still need to be reachable via fallthrough (BISECT: reordering derived-first, or excluding plain
+        // entirely, both make things WORSE -- the derived-stdlib jar has an internal AbstractCollection/
+        // AbstractList inconsistency that only misbehaves once something actually resolves those classes
+        // from it; plain-first never exercises that path at all).
         fun runClasspath(consumerOut: Path, out: KettleEmittedOutput): List<Path> =
-            listOf(consumerOut, out.classesDir, kotlinStdlibJar, kettleRuntimeJar)
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar, kettleRuntimeJar) + kettleRuntimeDerivedStdlibJars
 
         fun run(
             tmp: Path,

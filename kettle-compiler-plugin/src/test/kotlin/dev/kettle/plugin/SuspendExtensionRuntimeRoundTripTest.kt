@@ -43,6 +43,13 @@ class SuspendExtensionRuntimeRoundTripTest {
             )
         }
 
+        val kettleRuntimeDerivedStdlibJars: List<Path> by lazy {
+            (System.getProperty("kettle.runtime.derivedStdlibJar") ?: "")
+                .split(java.io.File.pathSeparator)
+                .filter { it.isNotBlank() }
+                .map(Paths::get)
+        }
+
         //language=kotlin
         const val FIXTURE_SOURCE = """
             package kettle.sample
@@ -127,7 +134,7 @@ class SuspendExtensionRuntimeRoundTripTest {
             val compiled = compileConsumer(tmp, name, source, out.classesDir)
             assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
             return ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar),
+                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar) + kettleRuntimeDerivedStdlibJars,
                 "kettle.consumer.suspend.$name",
                 "run",
             )

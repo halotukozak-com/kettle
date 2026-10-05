@@ -52,6 +52,13 @@ class SuspendOverloadRuntimeRoundTripTest {
             )
         }
 
+        val kettleRuntimeDerivedStdlibJars: List<Path> by lazy {
+            (System.getProperty("kettle.runtime.derivedStdlibJar") ?: "")
+                .split(java.io.File.pathSeparator)
+                .filter { it.isNotBlank() }
+                .map(Paths::get)
+        }
+
         // FIXTURE_SOURCE must produce ZERO Kettle warnings and ZERO runtime-backing skips -- reusing the
         // real fixture shapes 54-01 measured (load/tally pairs), plus class/interface member pairs.
         //language=kotlin
@@ -158,7 +165,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             val compiled = compileConsumer(tmp, name, source, out.classesDir)
             assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
             return ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar),
+                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar) + kettleRuntimeDerivedStdlibJars,
                 "kettle.consumer.suspend.$name",
                 "run",
             )
@@ -506,7 +513,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             // "plain-edge|true:7" -- pin exactly that. No src/main change.
             assertTrue(compiled.success, "Outcome A expects the -Werror consumer to compile:\n" + compiled.output)
             val result = ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar),
+                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar) + kettleRuntimeDerivedStdlibJars,
                 "kettle.consumer.suspend.EdgePair",
                 "run",
             )
