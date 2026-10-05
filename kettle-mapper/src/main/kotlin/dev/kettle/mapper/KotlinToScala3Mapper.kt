@@ -1451,7 +1451,14 @@ class KotlinToScala3Mapper {
                         )
                     }
 
-                    val mapped = erased ?: vp.type.toScala3()
+                    // Abstract member, direct Result param: no DirectBoxBridge to hide behind, so pickle
+                    // the real raw-erased Object type directly instead of Result[T].
+                    val mapped = erased
+                        ?: if (isAbstract && vp.type.dottedName == "kotlin.Result" && !vp.type.isNullable) {
+                            Scala3TypeRef.OBJECT
+                        } else {
+                            vp.type.toScala3()
+                        }
                     if (vp.isVararg &&
                         mapped.simpleName == "Array" &&
                         mapped.typeArguments.singleOrNull()?.let {
@@ -1476,11 +1483,16 @@ class KotlinToScala3Mapper {
                 // Result position (kotlinc already boxes those itself) deliberately stays unmarked. Result
                 // is always excluded from tableStakesValueClassUnderlying (erasedReturn/erased above are
                 // always null for it), so no interaction with the value-class erase path exists here.
-                val directBridgeReturn = returnType.dottedName == "kotlin.Result" && !returnType.isNullable
-                val directBridgeParamIndices = valueParameters.withIndex()
-                    .filter { (_, vp) -> vp.type.dottedName == "kotlin.Result" && !vp.type.isNullable }
-                    .map { it.index }
-                    .toSet()
+                // Scoped to concrete members only -- an abstract member has no forwarder to bridge.
+                val directBridgeReturn = !isAbstract && returnType.dottedName == "kotlin.Result" && !returnType.isNullable
+                val directBridgeParamIndices = if (isAbstract) {
+                    emptySet()
+                } else {
+                    valueParameters.withIndex()
+                        .filter { (_, vp) -> vp.type.dottedName == "kotlin.Result" && !vp.type.isNullable }
+                        .map { it.index }
+                        .toSet()
+                }
 
                 // A value-class-mangled function with a Kotlin default parameter is a documented narrow
                 // gap -- the reduced-arity default overload would need its own mangled-name resolution AND kotlinc's
@@ -1584,7 +1596,12 @@ class KotlinToScala3Mapper {
 
                 val primary = Scala3DefDef(
                     name = name,
-                    returnType = erasedReturn ?: returnType.toScala3(),
+                    returnType = erasedReturn
+                        ?: if (isAbstract && returnType.dottedName == "kotlin.Result" && !returnType.isNullable) {
+                            Scala3TypeRef.OBJECT
+                        } else {
+                            returnType.toScala3()
+                        },
                     typeParams = mappedTypeParams,
                     receiverParam = receiverParam,
                     contextParams = contextParams,
@@ -1696,11 +1713,15 @@ class KotlinToScala3Mapper {
                         // Kotlin-derived member, including this SAME function's own primary plain-named copy, keeps
                         // hasParamClause = true unconditionally (Kotlin call syntax always uses explicit parens,
                         // even for a zero-arg method).
+                        // EXCEPT when `primary` itself is a Kotlin EXTENSION function (receiverParam != null):
+                        // Scala3DefDef's own invariant requires hasParamClause = true whenever a receiver is
+                        // present -- a real kotlin-stdlib crash (operator fun T.unaryMinus() declared as an
+                        // extension) hit this exact combination (BISECT probe, minimal fix only).
                         val isUnaryAlias = aliasName.startsWith("unary_")
                         forwarders += primary.copy(
                             name = aliasName,
                             operatorAlias = name,
-                            hasParamClause = !isUnaryAlias,
+                            hasParamClause = !isUnaryAlias || primary.receiverParam != null,
                         )
                     }
                 }
@@ -1750,6 +1771,8 @@ class KotlinToScala3Mapper {
                 isAbstract = isAbstract,
                 jvmGetterName = jvmGetterName,
                 jvmFieldName = jvmFieldName,
+                // Abstract property: alias to the real JVM accessor name, or overrides go unimplemented.
+                targetName = if (isAbstract) jvmGetterName else null,
             )
         }
     }

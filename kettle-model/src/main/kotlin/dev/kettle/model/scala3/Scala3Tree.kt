@@ -492,6 +492,8 @@ data class Scala3ValDef(
     val jvmGetterName: String? = null,
     /** Mirrors [dev.kettle.model.intermediate.KPropertyDecl.jvmFieldName]. */
     val jvmFieldName: String? = null,
+    /** Real JVM accessor name when it differs from [name] (e.g. `getContext`); emitted as `@targetName`. */
+    val targetName: String? = null,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3ValDef needs a name" }

@@ -654,7 +654,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             buffer {
                 if (value.isAbstract) it.writeByte(TastyFormat.ABSTRACT())
                 if (value.isMutable) it.writeByte(TastyFormat.MUTABLE())
-            },
+            } +
+            (value.targetName?.let { targetNameAnnotation(it) } ?: ByteArray(0)),
     )
 
     /**
