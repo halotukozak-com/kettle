@@ -41,6 +41,27 @@ parent-cancels-child cancellation) — 20/24 requirements Validated, the remaini
 Maven Central rate-limit condition (engineering complete) and one genuinely open, deliberately-deferred scope
 decision, not engine defects.
 
+## Current Milestone: v2.1 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only)
+
+**Goal:** Reverse the standing "JVM-only" Out-of-Scope decision for Kotlin Multiplatform constructs,
+scoped specifically to the JVM `actual` target: Kettle looks only at the already-resolved JVM output of a
+multiplatform Kotlin library (ignoring JS/Native entirely) and does not become multiplatform-aware beyond
+correctly handling that one jvm-target module/source-set (explicit user decision, 2026-10-05).
+
+**Research verdict (measured via real kotlinc compiles + IR dumps, not reasoned from docs — see
+`.planning/research/SUMMARY.md`):** overwhelmingly a validation milestone, not a new-engine milestone.
+`expect`/`actual` fully resolves away before either Kettle front-end observes it; a compiled `actual`
+declaration is structurally ordinary Kotlin/JVM IR/bytecode. Two genuine, measured gaps found: an `actual
+fun`'s non-repeated default parameter value isn't reflected in the derived Scala facade (`IrModuleExtractor
+.kt:622`), and `actual typealias` to a generic platform class doesn't yet preserve the alias's own name. A
+third flagged risk (`expect class` + companion object, KT-59644) was investigated and cleared — scoped to
+the Native klib frontend, fixed upstream in Kotlin 1.9.20, long before Kettle's pinned 2.4.0.
+
+**Target features:** ground-truth spike against a real `./gradlew` KMP build (KMP-01); regression fixtures
+for every `actual` declaration kind (KMP-02/03); the two real engine fixes (KMP-04/05); a real-library
+validation sweep — `kotlinx-atomicfu`, `kotlinx-serialization-core`, `ktor-client-core` (KMP-06); scope
+documentation (KMP-07). Full detail: `.planning/REQUIREMENTS.md`.
+
 ## Core Value
 
 A Scala 3 project can add a Kotlin library as a dependency — whether built with Kettle (compiler-plugin path)
@@ -831,7 +852,10 @@ this section, see each item)
   so it physically cannot inject the Kotlin dep's TASTY at that point. This is why v1.2 built a Gradle
   artifact-transform pre-step instead; the same physical constraint applies to any Scala 3 compiler
   regardless of build tool, so this path stays closed unless dotc itself gains a different extension point.
-- Kotlin Multiplatform constructs (`expect`/`actual`) — project is explicitly JVM-only
+- Kotlin Multiplatform constructs beyond the JVM `actual` target — `.klib` ingestion (JS/Native/metadata
+  klibs) and the Android (`.aar`) target stay out of scope; reading a Kotlin Multiplatform library's
+  resolved JVM `actual` output is IN scope as of v2.1 (reversed from the prior blanket "JVM-only" exclusion
+  — see `.planning/REQUIREMENTS.md` KMP-01..07 and the Current Milestone section above)
 - Compiler contracts (`contracts { ... }`) — Deferred v2+, narrower than originally scoped (FUTURE-08)
 - `@DslMarker` scope isolation, callable/property references (`::foo`) — Deferred v2+ (FUTURE-09/10)
 - Reified generics (`inline fun <reified T>`) — re-typechecked at call sites, no direct TASTY analog; Deferred
@@ -1131,8 +1155,7 @@ this section, see each item)
 | v2.0's milestone completion proceeded despite `gaps_found` (4 unsatisfied requirements), rather than spinning up a dedicated gap-closure phase first | Per the workflow's own documented "Proceed anyway" option: three gaps are purely environmental (an external Maven Central rate limit no amount of new engineering can fix) and the fourth is a pre-existing, already-deferred user scope decision (`BOUNDS-02` method-level) — a gap-closure phase cannot manufacture a decision only the user can make, nor force an external rate limit to clear | — Pending (re-run the blanket gate for Phases 65/66/67 when convenient; the `BOUNDS-02` scope decision remains genuinely open for the next milestone or a future ad hoc session) |
 
 ---
-*Last updated: 2026-10-01 — v2.0 Deferred-to-v2 Closure shipped: 16 phases (56-69, with 62.1/62.2 inserted),
-61 plans, 20/24 requirements Validated. Milestone audit `gaps_found` (FAIL-gate correctly triggered by 3
-environmentally-blocked coroutines-runtime gate ticks + 1 pre-existing open scope decision, not new
-engineering gaps) — completed anyway per explicit workflow-offered "Proceed anyway" path, known gaps recorded
-in MILESTONES.md. Next milestone not yet chosen — run `/gsd:new-milestone` when ready.*
+*Last updated: 2026-10-05 — v2.1 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only) started: research
+complete (STACK/FEATURES/ARCHITECTURE/PITFALLS/COMPANION-SPIKE/SUMMARY, all measured not reasoned),
+"JVM-only" Out of Scope line reversed to JVM-actual-only, `REQUIREMENTS.md` defined (KMP-01..09), roadmap
+creation next.*

@@ -1,21 +1,8 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.0
-milestone_name: Deferred-to-v2 Closure -- SHIPPED 2026-10-01. Milestone audit: gaps_found (FAIL-gate
-  correctly triggered, not a process error) -- 20/24 requirements Validated, 16/16 phases
-  engineering-complete, Nyquist 16/16 compliant. Completed anyway via the workflow's own "Proceed anyway"
-  path: COROUTINES-02/03/04 (Phases 65/66/67) stay Pending, engineering-complete but blocked purely by an
-  intermittent external Maven Central 429 rate-limit condition on the full blanket gate (re-run
-  `KETTLE_GATE_KEEP_WORKTREES=1 ./scripts/blanket-gate.sh` once it clears); BOUNDS-02 method-level half
-  stays Pending, a pre-existing, deliberately open scope decision since Phase 59, not an engineering gap.
-  Archived to `.planning/milestones/v2.0-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md` and
-  `.planning/milestones/v2.0-phases/`; local git tag `v2.0` created, not pushed. Next milestone not yet
-  chosen -- run `/gsd:new-milestone`.
-  Previously: Phase 69 closed 2026-10-01, COROUTINES-06 Validated -- the last phase
-  in the v2.0 ROADMAP's own numbered sequence; Phase 62.1/62.2/63/68/69 all now closed; Phase 65/66/67 remain
-  ENGINEERING COMPLETE/gate-PENDING, environmental Maven Central 429 -- Phase 69's own close is a PHASE-level
-  close only, NOT whole-milestone completion; the milestone-level audit/complete/cleanup lifecycle is a
-  separate, later step
+milestone: v2.1
+milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 2026-10-05, requirements
+  defined (KMP-01..09), roadmap creation next.
 status: "MILESTONE v2.0 SHIPPED 2026-10-01 -- 16 phases (56-69, with 62.1/62.2 inserted), 61 plans, 20/24
   requirements Validated. Milestone audit status gaps_found (FAIL-gate correctly triggered by 3
   environmentally-blocked coroutines-runtime gate ticks plus 1 pre-existing open BOUNDS-02 scope decision --
@@ -1458,7 +1445,20 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.0 Deferred-to-v2 Closure is SHIPPED (2026-10-01).** 16 phases (56-69, with 62.1/62.2 inserted), 61
+**v2.1 Kotlin Multiplatform expect/actual (JVM-actual-only) — started 2026-10-05, requirements defined.**
+Scope confirmed with the user: Kettle reads/handles a Kotlin Multiplatform library's resolved JVM `actual`
+output only, ignoring JS/Native entirely, with no multiplatform-awareness needed beyond that one jvm-target
+module/source-set (explicit decision, reversing the prior blanket "JVM-only" Out of Scope line in
+`PROJECT.md`). Research complete and synthesized (`.planning/research/{STACK,FEATURES,ARCHITECTURE,
+PITFALLS,COMPANION-SPIKE,SUMMARY}.md`, all measured via real kotlinc compiles/IR dumps, not reasoned from
+docs) — overwhelmingly a validation milestone: `expect`/`actual` resolves away before either Kettle
+front-end observes it. Two real engine gaps found (default-value fidelity in `IrModuleExtractor.kt:622`,
+`actual typealias`-to-generic-class name preservation); one flagged risk (KT-59644 companion-object
+collision) investigated via a real fixture + real `kettle-metadata-frontend` run and cleared — not a residual
+risk. `REQUIREMENTS.md` defined (KMP-01..09, 7 v1 + 2 v2-deferred). **NEXT STEP:** `/gsd:new-milestone`'s
+roadmap-creation step — spawn `gsd-roadmapper`, starting phase numbering at 70 (last used: Phase 69, v2.0).
+
+**Previously — v2.0 Deferred-to-v2 Closure is SHIPPED (2026-10-01).** 16 phases (56-69, with 62.1/62.2 inserted), 61
 plans, 20/24 requirements Validated. Milestone audit: `gaps_found` — the FAIL-gate rule correctly triggered
 by 3 requirements (`COROUTINES-02`/`03`/`04`, Phases 65/66/67) that are engineering-complete but blocked by
 an intermittent external Maven Central 429 condition on the full blanket gate, plus 1 (`BOUNDS-02`
