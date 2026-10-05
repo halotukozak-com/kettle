@@ -84,23 +84,21 @@ Explicitly excluded. Documented to prevent scope creep.
 
 ## Traceability
 
-Populated during roadmap creation (`/gsd:new-milestone`'s next step).
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| KMP-01 | TBD | Pending |
-| KMP-02 | TBD | Pending |
-| KMP-03 | TBD | Pending |
-| KMP-04 | TBD | Pending |
-| KMP-05 | TBD | Pending |
-| KMP-06 | TBD | Pending |
-| KMP-07 | TBD | Pending |
+| KMP-01 | Phase 70 | Pending |
+| KMP-02 | Phase 72 | Pending |
+| KMP-03 | Phase 72 | Pending |
+| KMP-04 | Phase 71 | Pending |
+| KMP-05 | Phase 71 | Pending |
+| KMP-06 | Phase 72 | Pending |
+| KMP-07 | Phase 73 | Pending |
 
 **Coverage:**
 - v1 requirements: 7 total
-- Mapped to phases: 0 (pending roadmap creation)
-- Unmapped: 7 ⚠️ (expected at this stage)
+- Mapped to phases: 7/7
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-10-05*
-*Last updated: 2026-10-05 after initial definition*
+*Last updated: 2026-10-05 after roadmap creation (v2.1, Phases 70-73)*
