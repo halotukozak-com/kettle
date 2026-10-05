@@ -53,6 +53,13 @@ class SuspendAbiConstructionAcceptanceTest {
             )
         }
 
+        val kettleRuntimeDerivedStdlibJars: List<Path> by lazy {
+            (System.getProperty("kettle.runtime.derivedStdlibJar") ?: "")
+                .split(java.io.File.pathSeparator)
+                .filter { it.isNotBlank() }
+                .map(Paths::get)
+        }
+
         // The clean, zero-refusal fixture: SC3's primitive/reference/non-zero-arity shapes plus SC4's
         // context+suspend compounding. Kept separate from the two deliberately-refusing/measured fixtures
         // Task 2 adds, so `out.kettleWarnings.isEmpty()` stays a meaningful assertion for every test using it.
@@ -136,7 +143,7 @@ class SuspendAbiConstructionAcceptanceTest {
             val compiled = compileConsumer(tmp, name, source, out.classesDir)
             assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
             return ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar),
+                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar) + kettleRuntimeDerivedStdlibJars,
                 "kettle.consumer.suspend.$name",
                 "run",
             )
