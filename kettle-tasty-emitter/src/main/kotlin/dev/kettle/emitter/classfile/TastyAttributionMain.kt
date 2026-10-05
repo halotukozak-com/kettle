@@ -18,9 +18,11 @@ object TastyAttributionMain {
             val report = TastyAttributionPass.run(Path.of(arg))
             println(
                 "Kettle: attributed $arg — backed=${report.runtimeBacking.backed.size} " +
-                    "skipped=${report.runtimeBacking.skipped.size} patched=${report.patched.size} " +
+                    "skipped=${report.skipped.size + report.runtimeBacking.skipped.size} " +
+                    "patched=${report.patched.size} " +
                     "created=${report.created.size} unchanged=${report.alreadyAttributed.size}",
             )
+            report.skipped.forEach { println("Kettle: $it") }
             report.runtimeBacking.skipped.forEach { println("Kettle: $it") }
         }
     }

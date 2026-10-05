@@ -96,6 +96,9 @@ tasks.test {
     val plainClasspathEntries = classpath.filter { !it.name.startsWith("kotlin-stdlib-derived") }
     val derivedStdlibEntries = classpath.filter { it.name.startsWith("kotlin-stdlib-derived") }
     classpath = plainClasspathEntries + derivedStdlibEntries
+    // SuspendAbiConstructionAcceptanceTest et al. run the derived suspend facade through ScalaOracle, whose
+    // own execution classloader (invokeObjectMethod) is isolated from this task's own classpath above -- it
+    // only sees whatever its caller explicitly lists, so the derived-stdlib jar's path is exposed below too.
     val derivedStdlibJarFiles = derivedStdlibEntries
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.dir(coreFixtureSrcDir).withPropertyName("coreFixtureSrcDir")

@@ -494,6 +494,15 @@ data class Scala3ValDef(
     val jvmFieldName: String? = null,
     /** Real JVM accessor name when it differs from [name] (e.g. `getContext`); emitted as `@targetName`. */
     val targetName: String? = null,
+    /**
+     * True for a `@JvmInline value class` property whose real compiled getter does not exist as a real
+     * instance-dispatchable form on the root class: static-only (`kotlin.Result.isFailure`, compiled
+     * `isFailure-impl(Object): Boolean`, no instance twin). Mirrors [Scala3DefDef.valueClassMemberBridge]
+     * -- a property is read-only (zero-arg getter), so it needs none of that field's method-specific
+     * param/receiver/suspend gap checks, only the same "no real instance form exists under this name"
+     * fact. The emitter patches a real instance method under this name that forwards to the real one.
+     */
+    val valueClassMemberBridge: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "Scala3ValDef needs a name" }

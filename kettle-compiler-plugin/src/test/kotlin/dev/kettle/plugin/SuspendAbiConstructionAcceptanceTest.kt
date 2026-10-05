@@ -143,7 +143,8 @@ class SuspendAbiConstructionAcceptanceTest {
             val compiled = compileConsumer(tmp, name, source, out.classesDir)
             assertTrue(compiled.success, "consumer compilation failed:\n" + compiled.output)
             return ScalaOracle.invokeObjectMethod(
-                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar) + kettleRuntimeDerivedStdlibJars,
+                listOf(compiled.outDir, out.classesDir, kotlinStdlibJar, kettleRuntimeJar) +
+                    kettleRuntimeDerivedStdlibJars,
                 "kettle.consumer.suspend.$name",
                 "run",
             )

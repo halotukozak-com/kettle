@@ -184,6 +184,37 @@ object ClassFileEditor {
         return writer.toByteArray()
     }
 
+    /**
+     * Returns [classBytes] with each method whose `name+descriptor` key is in [removeKeys] entirely
+     * removed — the rest of the class (every other method, every field, the `ACC_INTERFACE`/supertype
+     * shape) copied verbatim. [augment]'s own `method()` silently refuses to re-declare a key the ORIGINAL
+     * class already carries, so an abstract method's declaration must be gone before a DEFAULT replacement
+     * can be added under the identical `name+descriptor` — the exact key every already-compiled
+     * `invokeinterface`/`invokevirtual` call site in the wild resolves against, so the replacement must
+     * land under that SAME key, never a new one. See [DirectBoxBridgeRuntimeBacking]'s own reverse-bridge
+     * mechanism, the first caller.
+     */
+    fun stripMethods(classBytes: ByteArray, removeKeys: Set<String>): ByteArray {
+        if (removeKeys.isEmpty()) return classBytes
+        val reader = ClassReader(classBytes)
+        val writer = NonLoadingClassWriter(reader, 0)
+        val visitor = object : ClassVisitor(Opcodes.ASM9, writer) {
+            override fun visitMethod(
+                access: Int,
+                name: String,
+                descriptor: String,
+                signature: String?,
+                exceptions: Array<out String>?,
+            ): MethodVisitor? = if ("$name$descriptor" in removeKeys) {
+                null
+            } else {
+                super.visitMethod(access, name, descriptor, signature, exceptions)
+            }
+        }
+        reader.accept(visitor, 0)
+        return writer.toByteArray()
+    }
+
     /** The exact synthetic-constructor-overload descriptor Kotlin generates for an externally-callable no-value-arg constructor on an otherwise-private-constructor sealed/abstract class ([moduleClass]'s [superInitDescriptor]). */
     const val DEFAULT_CONSTRUCTOR_MARKER_DESC: String = "(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
 

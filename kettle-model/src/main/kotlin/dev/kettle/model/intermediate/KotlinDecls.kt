@@ -272,6 +272,14 @@ data class KPropertyDecl(
      *  kotlinc-generated `DELEGATED_MEMBER` forwarder implementing an interface member. Such an override
      *  must carry the SAME real JVM accessor name as what it overrides, even when concrete. */
     val isOverride: Boolean = false,
+    /**
+     * True when this property has a real instance-dispatchable getter form on the compiled class. Mirrors
+     * [KFunctionDecl.hasDispatchableTwin] -- defaults `true` for every ordinary property; only a
+     * `@JvmInline value class`'s own declared property without an interface override or `Any`-member shape
+     * compiles its getter static-only (`kotlin.Result.isFailure`, real compiled `isFailure-impl(Object):
+     * Boolean`), giving `false` here.
+     */
+    val hasDispatchableTwin: Boolean = true,
 ) {
     init {
         require(name.isNotBlank()) { "KPropertyDecl needs a name" }

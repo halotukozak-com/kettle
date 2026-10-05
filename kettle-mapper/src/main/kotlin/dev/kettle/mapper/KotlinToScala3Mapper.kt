@@ -858,7 +858,7 @@ class KotlinToScala3Mapper {
             val values = properties
                 .asSequence()
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { it.map(fullName, jvmOwnerIsStatic = false) }
+                .mapNotNull { it.map(fullName, jvmOwnerIsStatic = false, ownerIsValueClass = isValueClass) }
                 .toList()
 
             // A defaulted PRIMARY-constructor parameter gets a real, reduced-arity Scala constructor overload --
@@ -1757,9 +1757,17 @@ class KotlinToScala3Mapper {
             }
         }.orEmpty()
 
-    private fun KPropertyDecl.map(ownerFullName: String, jvmOwnerIsStatic: Boolean = true): Scala3ValDef? = nullable {
+    private fun KPropertyDecl.map(
+        ownerFullName: String,
+        jvmOwnerIsStatic: Boolean = true,
+        ownerIsValueClass: Boolean = false,
+    ): Scala3ValDef? = nullable {
         context(location) {
             type.refuseAndAbortIfUnrepresentable("property", "$ownerFullName.$name")
+            // Mirrors KFunctionDecl.map's own `valueClassMemberBridge` computation -- a property getter
+            // has no params/receiver/suspend shape to gap-check (unlike a method), so this is simply
+            // "owned by a value class AND no real instance-dispatchable getter form exists".
+            val valueClassMemberBridge = ownerIsValueClass && !hasDispatchableTwin
             Scala3ValDef(
                 name,
                 type.toScala3(),
@@ -1781,6 +1789,7 @@ class KotlinToScala3Mapper {
                 // that overrides nothing has no real accessor name to match, so aliasing it to the naive
                 // getX convention creates a spurious duplicate/ambiguous overload instead.
                 targetName = if (isAbstract || isOverride) jvmGetterName else null,
+                valueClassMemberBridge = valueClassMemberBridge,
             )
         }
     }

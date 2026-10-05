@@ -117,6 +117,30 @@ class TastyAttributionPassTest {
     }
 
     @Test
+    fun `run skips a unit whose own file name carries a literal dot instead of aborting the whole batch`(
+        @TempDir tmp: Path,
+    ) {
+        // Mirrors the real crash on kotlinx-coroutines-core-jvm:1.8.0's Kotlin-Multiplatform common-package
+        // facades (kotlinx/coroutines/CompletionHandler.common$package.tasty,
+        // kotlinx/coroutines/internal/Synchronized.common$package.tasty): nameWithoutExtension strips only
+        // the trailing ".tasty", leaving a base name that itself contains a literal '.' -- illegal as a JVM
+        // internal name (only '/' is a legal package separator), which previously made
+        // KettleClassFileWriter.emptyClass throw IllegalArgumentException uncaught, aborting the whole
+        // directory walk rather than skipping just this one unit.
+        Files.createDirectories(tmp.resolve("kettle/emitted"))
+        val names = NameTableWriter()
+        val asts = Scala3TreePickler(names).pickle(SOLO)
+        Files.write(tmp.resolve("kettle/emitted/CompletionHandler.common\$package.tasty"), TastyFileWriter.assemble(names, asts))
+        Files.write(tmp.resolve("kettle/emitted/Foo.tasty"), TastyFileWriter.assemble(names, asts))
+
+        val report = TastyAttributionPass.run(tmp)
+
+        assertEquals(1, report.skipped.size, "report was: $report")
+        assertTrue(report.skipped.single().contains("CompletionHandler.common\$package"))
+        assertEquals(listOf(tmp.resolve("kettle/emitted/Foo.class")), report.created)
+    }
+
+    @Test
     fun `production emission plus attribution compose against a real Scala 3 compiler`(
         @TempDir tmp: Path,
     ) {

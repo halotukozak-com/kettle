@@ -158,7 +158,7 @@ object DerivedJarAssembler {
 
         return DerivedJar(
             outJar,
-            emissionFailures + report.runtimeBacking.skipped,
+            emissionFailures + report.skipped + report.runtimeBacking.skipped,
             report,
             frontEndDiagnostics,
             mapped.unsupported,
