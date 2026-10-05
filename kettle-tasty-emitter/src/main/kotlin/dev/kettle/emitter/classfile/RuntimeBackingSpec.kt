@@ -229,6 +229,8 @@ data class RuntimeBackingSpec(
      * silently dropped.
      */
     val varargCollisionDiagnostics: List<String> = emptyList(),
+    /** MODULE_FACADE only: real JVM interface names the Kotlin `object` declares via its supertype list. */
+    val interfaceInternalNames: List<String> = emptyList(),
 ) {
     /**
      * One synthesized partial-`copy` overload's runtime backing: a NEW instance method named
@@ -592,6 +594,7 @@ data class RuntimeBackingSpec(
                         parentInternalName = obj.classParent
                             .takeIf { it != Scala3TypeRef.OBJECT }
                             ?.let { JvmDescriptors.internalNameOf(it) },
+                        interfaceInternalNames = obj.traitParents.map { JvmDescriptors.internalNameOf(it) },
                     )
                 }
 
@@ -652,7 +655,8 @@ data class RuntimeBackingSpec(
                 // Box<out T>(val value: T)`). A companion's own extra methods, if this class DOES have
                 // one, get their OWN separate spec below (`companionFacadeSpec`) -- independent of this
                 // `ownSpec` branch, since a plain class can have both properties AND a companion.
-                classDef.values.isNotEmpty() -> plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values)
+                // An interface's abstract property has no root-class method body to forward to.
+                !classDef.isTrait && classDef.values.isNotEmpty() -> plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values)
 
                 else -> {
                     null
@@ -724,6 +728,8 @@ data class RuntimeBackingSpec(
             // IS the real receiver).
             val directBoxBridgeSpec = classDef
                 ?.methods
+                // An abstract member has no root-class method body to patch a forwarder onto.
+                ?.filterNot { it.isAbstract }
                 ?.mapNotNull { def ->
                     buildDirectBoxBridge(
                         def,
@@ -1711,6 +1717,9 @@ data class RuntimeBackingSpec(
                 lines += "entry $entry"
             }
             spec.parentInternalName?.let { lines += "parent $it" }
+            for (iface in spec.interfaceInternalNames) {
+                lines += "interface $iface"
+            }
             for (forwarder in spec.forwarders) {
                 lines += forwarderLine("forwarder", forwarder)
             }
@@ -1902,6 +1911,7 @@ data class RuntimeBackingSpec(
             val directBoxBridges = mutableListOf<DirectBoxBridge>()
             val valueClassMemberBridges = mutableListOf<ValueClassMemberBridge>()
             val varargCollisionDiagnostics = mutableListOf<String>()
+            val interfaceInternalNames = mutableListOf<String>()
             var parent: String? = null
 
             for (line in lines.drop(1)) {
@@ -1949,6 +1959,10 @@ data class RuntimeBackingSpec(
 
                     line.startsWith("parent ") -> {
                         parent = line.removePrefix("parent ")
+                    }
+
+                    line.startsWith("interface ") -> {
+                        interfaceInternalNames += line.removePrefix("interface ")
                     }
 
                     line.startsWith("forwarder ") -> {
@@ -2142,6 +2156,7 @@ data class RuntimeBackingSpec(
                 directBoxBridges = directBoxBridges,
                 valueClassMemberBridges = valueClassMemberBridges,
                 varargCollisionDiagnostics = varargCollisionDiagnostics,
+                interfaceInternalNames = interfaceInternalNames,
             )
         }
     }
