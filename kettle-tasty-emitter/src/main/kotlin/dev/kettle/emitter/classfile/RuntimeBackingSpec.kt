@@ -171,6 +171,18 @@ data class RuntimeBackingSpec(
      */
     val parentInternalName: String? = null,
     /**
+     * MODULE_FACADE only: the JVM internal names of every real interface this Kotlin `object` implements
+     * (`Scala3ObjectDef.traitParents`, already real/representable -- refused earlier if not) -- e.g.
+     * `kotlin/coroutines/CoroutineContext` for `object EmptyCoroutineContext : CoroutineContext`. Empty for
+     * a plain object/`$package` facade implementing nothing. Real, measured gap without this: the
+     * synthesized module class used to be built with ZERO declared interfaces regardless of what the real
+     * object implements, so consumer bytecode that holds the module-mirror value through its real
+     * interface type (e.g. `kotlin.coroutines.jvm.internal.ContinuationImpl.intercepted` reading a
+     * `CoroutineContext`) hit a real `IncompatibleClassChangeError: Class EmptyCoroutineContext$ does not
+     * implement the requested interface CoroutineContext` the moment it was used as that interface type.
+     */
+    val interfaceInternalNames: List<String> = emptyList(),
+    /**
      * One entry per trailing-default-suffix overload (default-value half) whose new method
      * lands on THIS spec's own target class: [moduleInternalName] for MODULE_FACADE/CASE_CLASS/ENUM (a
      * Kettle-authored facade — same target [forwarders] already uses), or [rootInternalName] for
@@ -229,8 +241,6 @@ data class RuntimeBackingSpec(
      * silently dropped.
      */
     val varargCollisionDiagnostics: List<String> = emptyList(),
-    /** MODULE_FACADE only: real JVM interface names the Kotlin `object` declares via its supertype list. */
-    val interfaceInternalNames: List<String> = emptyList(),
 ) {
     /**
      * One synthesized partial-`copy` overload's runtime backing: a NEW instance method named
@@ -379,8 +389,9 @@ data class RuntimeBackingSpec(
         val companionFieldName: String? = null,
     ) {
         init {
-            require(returnBridged || paramBridgedIndices.isNotEmpty()) {
-                "$name: a DirectBoxBridge needs at least one bridged position (return or a parameter)"
+            require(returnBridged || paramBridgedIndices.isNotEmpty() || name != hostName) {
+                "$name: a DirectBoxBridge needs at least one bridged position (return or a parameter) " +
+                    "or a real host name differing from its own -- otherwise it bridges nothing"
             }
         }
     }
@@ -655,8 +666,12 @@ data class RuntimeBackingSpec(
                 // Box<out T>(val value: T)`). A companion's own extra methods, if this class DOES have
                 // one, get their OWN separate spec below (`companionFacadeSpec`) -- independent of this
                 // `ownSpec` branch, since a plain class can have both properties AND a companion.
-                // An interface's abstract property has no root-class method body to forward to.
-                !classDef.isTrait && classDef.values.isNotEmpty() -> plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values)
+                // Abstract-only or value-class-member-bridge-only values (nothing a plain field-backed
+                // accessor can back, see plainAccessorsSpec's own KDoc) must not trigger a spurious
+                // empty-accessors spec here. An interface's own abstract property has no root-class
+                // method body to forward to; a NON-abstract one (a default-bodied trait member) does.
+                classDef.values.any { !it.isAbstract && !it.valueClassMemberBridge } ->
+                    plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values)
 
                 else -> {
                     null
@@ -726,17 +741,72 @@ data class RuntimeBackingSpec(
             // either new marker field is called straight through TASTY onto its own real root class, exactly
             // parallel to [operatorAliasSpec] immediately above (ALOAD_THIS: this new method's own `this`
             // IS the real receiver).
-            val directBoxBridgeSpec = classDef
-                ?.methods
-                // An abstract member has no root-class method body to patch a forwarder onto.
-                ?.filterNot { it.isAbstract }
-                ?.mapNotNull { def ->
-                    buildDirectBoxBridge(
-                        def,
-                        host = rootInternalName,
-                        receiverSource = DefaultReceiverSource.ALOAD_THIS,
-                    )
-                }?.takeIf { it.isNotEmpty() }
+            //
+            // ITS OWN SIBLING, a NAME-only (never type) mismatch: an ABSTRACT Kotlin property whose real
+            // compiled JVM getter name differs from the Kotlin-source name TASTY exposes it under (e.g.
+            // `kotlin.coroutines.Continuation.context`, really compiled `getContext`) -- real, measured gap
+            // (`AbstractMethodError` on `Continuation.getContext`): `plainAccessorsSpec` deliberately
+            // excludes an abstract property (nothing concrete to forward FROM there -- see its own KDoc),
+            // so without this, the REAL always-abstract getter stays permanently unsatisfiable by a Scala
+            // subclass overriding only the Kotlin-idiomatic name. A bare `@targetName` on the abstract
+            // TASTY declaration alone is NOT enough (measured directly against `scalac`: dotc additionally
+            // requires the IMPLEMENTING subclass's own override to carry the identical annotation, which
+            // would mean every Kettle consumer overriding such a property needs its own manual
+            // `@targetName` -- exactly the per-consumer workaround this fix exists to avoid). Reuses
+            // DirectBoxBridgeRuntimeBacking's existing reverse-bridge mechanism with ZERO box/unbox
+            // (`returnBridged = false`, no bridged params) -- a pure two-way name forwarder, the same shape
+            // `resumeWith`'s own type-erasure case already needed, minus the box-impl/unbox-impl steps.
+            // Restricted to an INTERFACE host (classDef.isTrait, i.e. Kotlin's own KDeclKind.INTERFACE):
+            // real, measured regression guard. A Java interface can never declare a `final` method, so a
+            // brand-new method name introduced here can never collide with one -- safe by construction. An
+            // ABSTRACT CLASS has no such guarantee: `kotlin.collections.AbstractList`'s own abstract
+            // `size` property (`jvmGetterName="getSize"`, exposed name `size`) ALSO has `realGetterName !=
+            // value.name`, exactly like `Continuation.context` -- without this restriction this bridge
+            // synthesizes a brand-new, non-final `size()` directly on `AbstractList`, colliding with the
+            // REAL, inherited, always-final `AbstractCollection.size()` Java-interop bridge kotlinc itself
+            // generates -- a real, measured `java.lang.IncompatibleClassChangeError` the moment anything
+            // loads the class (confirmed via javap: AbstractList gained an own `size()` sibling to its
+            // inherited `getSize()`/`size()` pair).
+            val propertyNameBridges = classDef
+                ?.takeIf { it.isTrait }
+                ?.values
+                ?.mapNotNull { value ->
+                    val realGetterName = value.jvmGetterName
+                    if (!value.isAbstract || realGetterName == null || realGetterName == value.name) {
+                        null
+                    } else {
+                        val descriptor = runCatching {
+                            JvmDescriptors.methodDescriptor(emptyList(), value.type)
+                        }.getOrNull()
+                        descriptor?.let {
+                            DirectBoxBridge(
+                                name = value.name,
+                                descriptor = it,
+                                hostInternalName = rootInternalName,
+                                hostName = realGetterName,
+                                hostDescriptor = it,
+                                returnBridged = false,
+                                receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                            )
+                        }
+                    }
+                }
+                .orEmpty()
+
+            val directBoxBridgeSpec = (
+                classDef
+                    ?.methods
+                    // An abstract member has no root-class method body to patch a forwarder onto.
+                    ?.filterNot { it.isAbstract }
+                    ?.mapNotNull { def ->
+                        buildDirectBoxBridge(
+                            def,
+                            host = rootInternalName,
+                            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                        )
+                    }
+                    .orEmpty() + propertyNameBridges
+                ).takeIf { it.isNotEmpty() }
                 ?.let { entries ->
                     RuntimeBackingSpec(
                         kind = RuntimeBackingKind.DIRECT_BOX_BRIDGE,
@@ -748,17 +818,25 @@ data class RuntimeBackingSpec(
                 }
 
             // [VALUE_CLASS_MEMBER_BRIDGE]'s own root-direct spec -- one entry per marked member
-            // (`def.valueClassMemberBridge`, either shape) of a value class, patching [rootInternalName]
-            // DIRECTLY. Independent of [valueClassConstructionSpec] below (which augments the COMPANION
-            // module class instead) -- a public-constructor value class with a marked member gets BOTH.
+            // (`def.valueClassMemberBridge`/`value.valueClassMemberBridge`, either shape) of a value
+            // class, patching [rootInternalName] DIRECTLY. Independent of [valueClassConstructionSpec]
+            // below (which augments the COMPANION module class instead) -- a public-constructor value
+            // class with a marked member gets BOTH. Covers BOTH methods (`cd.methods`) and properties
+            // (`cd.values`, e.g. `kotlin.Result.isFailure`/`isSuccess`) -- the two
+            // `buildValueClassMemberBridge` overloads share the exact same bridge shape (zero-arg for a
+            // property, since a getter is always zero-arg).
             val valueClassMemberBridgeSpec = classDef
                 ?.takeIf { it.isValueClass }
                 ?.let { cd ->
                     cd.ctorParams.singleOrNull()?.let { underlying ->
-                        cd.methods
-                            .asSequence()
-                            .mapNotNull { def -> buildValueClassMemberBridge(def, host = rootInternalName, underlying.name) }
-                            .toList()
+                        (
+                            cd.methods
+                                .asSequence()
+                                .mapNotNull { def -> buildValueClassMemberBridge(def, host = rootInternalName, underlying.name) } +
+                                cd.values
+                                    .asSequence()
+                                    .mapNotNull { value -> buildValueClassMemberBridge(value, host = rootInternalName, underlying.name) }
+                            ).toList()
                     }
                 }?.takeIf { it.isNotEmpty() }
                 ?.let { entries ->
@@ -839,6 +917,7 @@ data class RuntimeBackingSpec(
                     fieldForwarders = facade.fieldForwarders,
                     directBoxBridges = facade.directBoxBridges,
                     varargCollisionDiagnostics = facade.varargCollisionDiagnostics,
+                    interfaceInternalNames = objectDef.traitParents.map { JvmDescriptors.internalNameOf(it) },
                 )
             } else {
                 null
@@ -927,6 +1006,7 @@ data class RuntimeBackingSpec(
                     parentInternalName = nested.classParent
                         .takeIf { it != Scala3TypeRef.OBJECT }
                         ?.let { JvmDescriptors.internalNameOf(it) },
+                    interfaceInternalNames = nested.traitParents.map { JvmDescriptors.internalNameOf(it) },
                 )
                 listOf(ownSpec) + nestedSpecsFor(nested)
             }
@@ -936,6 +1016,26 @@ data class RuntimeBackingSpec(
          * The PLAIN_ACCESSORS spec for a class's own constructor `val`/`var` properties — shared by the
          * top-level `ownSpec` branch above and [nestedSpecsFor] below, so a nested plain class gets exactly
          * the same accessor resolution ([PlainAccessorRuntimeBacking]) a top-level one already does.
+         *
+         * Excludes an `isAbstract` [Scala3ValDef]: an abstract property (e.g. an open class re-declaring an
+         * inherited Kotlin interface property, like `kotlin.collections.AbstractList` re-abstracting
+         * `Collection.size`) has no concrete implementation on THIS class to back -- real, measured crash
+         * without this filter: `PlainAccessorRuntimeBacking` wrote a brand-new, non-final `size()` forwarder
+         * directly onto `AbstractList.class` (`INVOKEVIRTUAL getSize(); IRETURN`), which collides with the
+         * REAL, inherited, Kotlin-compiled `AbstractCollection.size()` -- a permanently `final` Java-interop
+         * bridge method completely unrelated to this property's own getter -- producing a real JVM
+         * `IncompatibleClassChangeError: class AbstractList overrides final method
+         * AbstractCollection.size()I` the moment anything loads the class. A genuinely abstract property has
+         * nothing to forward to yet; only a concrete class further down the hierarchy should ever get backing
+         * for it.
+         *
+         * Also excludes a `valueClassMemberBridge` [Scala3ValDef] (`kotlin.Result.isFailure`, real compiled
+         * `isFailure-impl(Object): Boolean`, static-only, no field of that name exists to back a plain
+         * accessor from): real, measured gap -- this property was silently routed through THIS accessor
+         * kind, which assumes a real instance FIELD under the property's own name, producing a
+         * `NoSuchMethodError` (the bogus accessor either never matched the real class shape or patched a
+         * wrong body) the moment anything calls `result.isFailure`. [VALUE_CLASS_MEMBER_BRIDGE]'s own spec
+         * (see its KDoc) backs it correctly instead.
          */
         private fun plainAccessorsSpec(
             rootInternalName: String,
@@ -946,7 +1046,8 @@ data class RuntimeBackingSpec(
             rootInternalName = rootInternalName,
             moduleInternalName = "",
             simpleName = simpleName,
-            accessors = values.map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type), isMutable = it.isMutable) },
+            accessors = values.filterNot { it.isAbstract || it.valueClassMemberBridge }
+                .map { Accessor(it.name, JvmDescriptors.descriptorOf(it.type), isMutable = it.isMutable) },
         )
 
         /**
@@ -981,7 +1082,7 @@ data class RuntimeBackingSpec(
                         ),
                     )
 
-                    !cls.isEnum && !cls.isTrait && cls.values.isNotEmpty() ->
+                    !cls.isEnum && !cls.isTrait && cls.values.any { !it.isAbstract && !it.valueClassMemberBridge } ->
                         listOf(plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values))
 
                     else -> emptyList()
@@ -1211,7 +1312,11 @@ data class RuntimeBackingSpec(
                         descriptor = descriptor,
                         hostInternalName = host,
                         hostIsStatic = value.jvmOwnerIsStatic,
-                        hostName = kotlinGetterName(value.name),
+                        // value.jvmGetterName, when present, is the REAL compiled getter name straight from
+                        // metadata -- INCLUDING kotlinc's own mangle hash for a value-class-typed property
+                        // (`Duration.Companion.ZERO`'s real `getZERO-UwyO8pc`, measured) -- preferred over
+                        // the unmangled naming-convention guess, which only matches when no mangle applies.
+                        hostName = value.jvmGetterName ?: kotlinGetterName(value.name),
                         companionOuterInternalName = companionOuterInternalName,
                         companionFieldName = companionFieldNameFor(host),
                     )
@@ -1497,6 +1602,37 @@ data class RuntimeBackingSpec(
                         descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType),
                         hostInternalName = host,
                         hostName = def.name,
+                        underlyingFieldName = underlyingFieldName,
+                    )
+                }.getOrNull()
+            }
+
+        /**
+         * [buildValueClassMemberBridge]'s property-getter sibling: a zero-arg bridge for [value]
+         * (`value.valueClassMemberBridge`; returns null when unmarked, or when the type is not
+         * descriptor-representable) -- same two-shape resolution
+         * ([ValueClassMemberBridgeRuntimeBacking.resolve] doesn't distinguish a property getter from a
+         * zero-arg method; both are just a zero-arg [ValueClassMemberBridge.descriptor]). [resolve] matches
+         * `"<hostName>-<hash>"` by PREFIX, so `hostName` must be the real getter's UNMANGLED base name --
+         * `kotlinGetterName(value.name)` ("absoluteValue" -> "getAbsoluteValue"), never [value]'s own
+         * [Scala3ValDef.jvmGetterName] (already the FULL real name INCLUDING the mangle hash, e.g.
+         * `getAbsoluteValue-UwyO8pc` for real `kotlin.time.Duration` -- using it here would have `resolve`
+         * search for a second, nonexistent hash suffix appended after the first).
+         */
+        private fun buildValueClassMemberBridge(
+            value: Scala3ValDef,
+            host: String,
+            underlyingFieldName: String,
+        ): ValueClassMemberBridge? =
+            if (!value.valueClassMemberBridge) {
+                null
+            } else {
+                runCatching {
+                    ValueClassMemberBridge(
+                        name = value.name,
+                        descriptor = JvmDescriptors.methodDescriptor(emptyList(), value.type),
+                        hostInternalName = host,
+                        hostName = kotlinGetterName(value.name),
                         underlyingFieldName = underlyingFieldName,
                     )
                 }.getOrNull()
@@ -2157,6 +2293,7 @@ data class RuntimeBackingSpec(
                 forwarders = forwarders,
                 suspendForwarders = suspendForwarders,
                 parentInternalName = parent,
+                interfaceInternalNames = interfaceInternalNames,
                 defaultForwarders = defaultForwarders,
                 operatorAliases = operatorAliases,
                 copyOverloads = copyOverloads,
@@ -2165,7 +2302,6 @@ data class RuntimeBackingSpec(
                 directBoxBridges = directBoxBridges,
                 valueClassMemberBridges = valueClassMemberBridges,
                 varargCollisionDiagnostics = varargCollisionDiagnostics,
-                interfaceInternalNames = interfaceInternalNames,
             )
         }
     }

@@ -301,6 +301,20 @@ class MetadataClassExtractor(
                     properties = kmClass.properties.mapNotNull { property ->
                         members.extractProperty(property, classInternalName, owner = ownerFacts)
                     }.map { decl ->
+                        // Only a value class's own property can compile its getter static-only -- every
+                        // other property keeps the default `true` unconditionally, mirroring the sibling
+                        // `functions` block immediately above. The real compiled method to check is the
+                        // GETTER (decl.jvmGetterName, e.g. "getAbsoluteValue"), never decl.name (the bare
+                        // source property name, e.g. "absoluteValue") -- real kotlinc never compiles a
+                        // method named after the bare property.
+                        if (kmClass.isValue) {
+                            decl.copy(
+                                hasDispatchableTwin = classFile.hasRealDispatchableTwin(decl.jvmGetterName ?: decl.name),
+                            )
+                        } else {
+                            decl
+                        }
+                    }.map { decl ->
                         // Only a plain (non-companion) object's own getter can be genuinely static-only --
                         // a companion's own class file always carries an INSTANCE getter, so the ASM check
                         // below returns false for it by construction.

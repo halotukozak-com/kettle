@@ -615,6 +615,93 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    fun `an abstract-only property gets no accessor -- real crash guard for kotlin collections AbstractList`() {
+        // Real, measured kotlin-stdlib shape: AbstractList re-declares Collection's `size` property
+        // abstractly (`public abstract int getSize()`, no concrete body of its own); the inherited, REAL
+        // Kotlin-compiled AbstractCollection.size() Java-interop bridge is permanently `final`. Before this
+        // guard, PlainAccessorRuntimeBacking wrote a brand-new, non-final `size()` forwarder straight onto
+        // AbstractList.class (no same-named field exists, so it fell back to INVOKEVIRTUAL-ing the real
+        // getter) -- colliding with that inherited final method and producing a real
+        // java.lang.IncompatibleClassChangeError the moment anything loads the class.
+        val abstractListClassDef = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "AbstractList",
+            classParent = Scala3TypeRef.OBJECT,
+            isAbstract = true,
+            values = listOf(Scala3ValDef("size", Scala3TypeRef.INT, isAbstract = true)),
+        )
+        val unit = Scala3SourceUnit(pkg, "AbstractList", abstractListClassDef, objectDef = null)
+        assertNull(RuntimeBackingSpec.of(unit), "an abstract-only property must not produce a PLAIN_ACCESSORS spec")
+    }
+
+    @Test
+    fun `a mix of abstract and concrete properties backs only the concrete one`() {
+        val classDef = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "Mixed",
+            classParent = Scala3TypeRef.OBJECT,
+            isAbstract = true,
+            values = listOf(
+                Scala3ValDef("size", Scala3TypeRef.INT, isAbstract = true),
+                Scala3ValDef("value", Scala3TypeRef.INT),
+            ),
+        )
+        val unit = Scala3SourceUnit(pkg, "Mixed", classDef, objectDef = null)
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        assertEquals(RuntimeBackingKind.PLAIN_ACCESSORS, spec.kind)
+        assertEquals(listOf(RuntimeBackingSpec.Accessor("value", "I")), spec.accessors)
+    }
+
+    @Test
+    fun `propertyNameBridges backs an interface's abstract property whose real getter name differs -- Continuation-context shape`() {
+        // Real, measured kotlin-stdlib shape: kotlin.coroutines.Continuation declares `context`
+        // (Kotlin-source name), compiled as the real, always-abstract `getContext()` JVM method.
+        // plainAccessorsSpec deliberately excludes abstract properties (nothing concrete to back), so
+        // without a DIRECT_BOX_BRIDGE reverse-bridge, the real `getContext()` stays permanently
+        // unsatisfiable by a Scala subclass overriding only the Kotlin-idiomatic `context` name.
+        val continuationLike = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "Continuation",
+            isTrait = true,
+            values = listOf(Scala3ValDef("context", Scala3TypeRef.OBJECT, isAbstract = true, jvmGetterName = "getContext")),
+        )
+        val unit = Scala3SourceUnit(pkg, "Continuation", continuationLike, objectDef = null)
+        val spec = requireNotNull(RuntimeBackingSpec.of(unit))
+        assertEquals(RuntimeBackingKind.DIRECT_BOX_BRIDGE, spec.kind)
+        assertEquals(1, spec.directBoxBridges.size)
+        val bridge = spec.directBoxBridges.single()
+        assertEquals("context", bridge.name)
+        assertEquals("getContext", bridge.hostName)
+    }
+
+    @Test
+    fun `propertyNameBridges does NOT back an abstract CLASS's abstract property -- regression guard for AbstractList-size`() {
+        // Real, measured regression (this exact mechanism, applied without the isTrait restriction,
+        // reintroduced the java.lang.IncompatibleClassChangeError this file's own FIDELITY test above
+        // guards against): kotlin.collections.AbstractList's abstract `size` property
+        // (jvmGetterName="getSize") ALSO has a mismatched real getter name, exactly like
+        // Continuation.context -- but AbstractList is an ABSTRACT CLASS, not an interface. A brand-new
+        // `size()` method synthesized directly on AbstractList collides with the REAL, inherited, always-
+        // final `AbstractCollection.size()` Java-interop bridge kotlinc itself generates. A Java interface
+        // can never declare a `final` method, so this collision risk is structurally specific to classes;
+        // restricting propertyNameBridges to `classDef.isTrait` (real Kotlin interfaces only) is what
+        // keeps this case from getting a bridge at all.
+        val abstractListLike = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "AbstractList",
+            isTrait = false,
+            classParent = Scala3TypeRef.OBJECT,
+            isAbstract = true,
+            values = listOf(Scala3ValDef("size", Scala3TypeRef.INT, isAbstract = true, jvmGetterName = "getSize")),
+        )
+        val unit = Scala3SourceUnit(pkg, "AbstractList", abstractListLike, objectDef = null)
+        assertNull(
+            RuntimeBackingSpec.of(unit),
+            "an abstract class's abstract property must not get a propertyNameBridges DIRECT_BOX_BRIDGE spec",
+        )
+    }
+
+    @Test
     fun `PLAIN_ACCESSORS spec render-parse round-trips`() {
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.PLAIN_ACCESSORS,
