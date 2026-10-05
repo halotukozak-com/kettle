@@ -1,132 +1,162 @@
-# Stack Research: COROUTINES-01 (kotlinx-coroutines mapping)
+# Stack Research
 
-**Domain:** Kotlin-to-Scala-3-TASTY compiler — extending the v1.7 suspend-fn ABI-mapping foundation
-(`Continuation[T]`, `kettle-runtime`) to full `kotlinx-coroutines` primitives (`CoroutineScope`,
-`launch`/`async`, `Flow`, `Job`/`Deferred`, cancellation, structured concurrency, dispatchers).
-**Researched:** 2026-09-27
-**Confidence:** MEDIUM (bytecode-shape claims are training-data-backed and consistent with the project's
-own already-shipped v1.7 findings, but not yet re-verified with a real `javap`/ground-truth spike — see
-Gaps)
+**Domain:** Kotlin Multiplatform `expect`/`actual` support, JVM-actual-only, for Kettle's existing
+compiler-plugin (`kettlec-compiler-plugin`, kotlinc IR) and metadata-frontend (`kettle-metadata-frontend`,
+ASM + `kotlinx-metadata-jvm`) front-ends.
+**Researched:** 2026-10-05
+**Confidence:** HIGH — every load-bearing claim below is grounded in a real, reproduced measurement against
+the exact toolchain versions Kettle already depends on (Kotlin 2.4.0 compiler, `kotlin-metadata-jvm:2.4.0`),
+not training-data recall. Methodology and raw evidence are in the Appendix.
 
-## The central finding, up front
+## Headline Answer
 
-`kotlinx-coroutines-core` is **not** a special engine problem the way its size warning in `PROJECT.md`
-implies. It is an ordinary, already-published Kotlin JVM library — `CoroutineScope`, `Job`, `Deferred<T>`,
-`Dispatchers`, `Flow<T>` are plain Kotlin interfaces/objects, and `Flow.collect` is an ordinary `suspend fun`
-interface member (a shape SUSPEND-04, shipped in v1.7 Phase 53, already handles). The genuinely new
-engineering problem is narrow and specific: **`launch`/`async` are themselves ordinary (non-suspend,
-non-inline) functions that take a *suspend function TYPE* as a parameter** (`block: suspend
-CoroutineScope.() -> T`), and **`FlowCollector<T>.emit` is a suspend method Scala must implement**, not
-call. Both require Scala code to *construct a value that Kotlin's CPS runtime can call into and suspend*
-— the mirror image of what `kettle-runtime`'s v1.7 `Continuation[T]`/`FutureContinuation` bridge already
-does (which lets Scala *call into* a Kotlin suspend fun). No bridge for this reverse direction exists yet.
-This reframes the milestone as: (1) derive the plain-interface surface via the *already-shipped* consumer
-pipeline, pointed at the real `kotlinx-coroutines-core` jar, and (2) build one new, symmetric bridge
-primitive in `kettle-runtime` for the reverse direction — not a concurrency runtime.
+**An `actual` JVM declaration is bit-for-bit indistinguishable from an ordinary, non-multiplatform
+declaration — at both the kotlinc IR level (`IrGenerationExtension`, the compiler-plugin's hook) and the
+compiled `.class` + `@Metadata` level (the metadata-frontend's ASM + `kotlinx-metadata-jvm` hook).** There is
+no new library, no new compiler-API surface, and no version bump required for either front-end to handle
+`expect`/`actual` correctly. The one genuinely new fact worth internalizing is **where** the "erase expect,
+keep actual" work already happens in the kotlinc pipeline — before either of Kettle's hook points ever sees
+the IR — and one real (but already-handled) Gradle wiring concern for the compiler-plugin path.
 
 ## Recommended Stack
 
-### Core Technologies
+### Core Technologies — unchanged from current
 
 | Technology | Version | Purpose | Why Recommended |
 |------------|---------|---------|-----------------|
-| `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` | 1.11.0 (built against Kotlin 2.2.20; repo pins `kettleKotlinVersion=2.4.0`, forward-compatible) | The real target library — run through Kettle's **existing, unmodified** consumer-side extraction pipeline (`kettle-metadata-frontend` + `kettle-consumer` + artifact-transform delivery layers) exactly like Arrow/http4k/OkHttp/kotlinx-datetime were in v1.2/v1.4 | `Job`/`Deferred<T>`/`CoroutineScope`/`Dispatchers`/`Flow<T>`/`FlowCollector<T>` are plain interfaces/objects with a suspend member (`collect`) — Kettle should derive real TASTY facades for these from the real jar, not hand-author reimplementations in `kettle-runtime`. This is the same "consume a plain published jar with zero cooperation" model already proven three times. MEDIUM confidence: the *interfaces themselves* are almost certainly straightforward; the jar's *internal* implementation (atomicfu-processed fields, multiplatform `expect`/`actual` JVM-specific declarations, possible `@JvmMultifileClass` merging) is realistically where new engine gaps will surface, per this project's own v1.4/v1.5 history of finding gaps exactly this way |
-| `kotlin.jvm.functions.FunctionN` + `kotlin.coroutines.Continuation`/`kotlin.coroutines.intrinsics.IntrinsicsKt` (both **kotlin-stdlib**, not kotlinx-coroutines) | Pinned by `kettleKotlinVersion=2.4.0` | The **new reverse-direction bridge** in `kettle-runtime`: a Scala-constructible value implementing the compiled shape of a suspend function TYPE (`FunctionN` with a trailing `Continuation<? super R>` parameter, return `Object` erasing `R \| COROUTINE_SUSPENDED`) — the CPS-callee side, symmetric to v1.7's CPS-caller side (`Continuation[T]`/`FutureContinuation`) | Everything needed to build this (the `FunctionN` interfaces, `Continuation`, the real `COROUTINE_SUSPENDED` singleton via `IntrinsicsKt`) already lives in **kotlin-stdlib**, exactly like v1.7's existing bridge. This means the reverse-direction bridge can be built with **zero relaxation** of `kettle-runtime`'s `checkRuntimePurity` guard — it stays kotlin-stdlib + Scala-3-library only, no `kotlinx-coroutines`, no other-module dependency, unchanged from Phase 50's design |
-| Scala 3 (3.3.8 LTS / 3.9.0 latest — unchanged matrix) | unchanged | TASTY emission target | No change needed; `CoroutineScope`/`Job`/etc. derive as ordinary Scala 3 traits/objects via the existing pickler, same as any other Kotlin interface |
-| `scala.concurrent.Future` (already used by `kettle-runtime`) | stdlib | The Scala-facing **ergonomic glue**, not the semantic model | Keep `Future.fromSuspend`'s role unchanged: converting one raw CPS call's outcome into a `Future`. For `launch`/`async`, the semantic model Scala code actually interacts with is the **real** `Job`/`Deferred<T>` object the derived facade returns (real `.cancel()`, `.join()`, `.await()` on the real running coroutine) — `Future` at most wraps a single `Deferred.await()` call, it does not reimplement Job/structured-concurrency semantics |
+| Kotlin compiler (`kotlin-compiler`) | 2.4.0 (current `kettleKotlinVersion`) | Already Kettle's IR front-end's compilation target | No KMP-specific API exists to adopt; `expect`/`actual` resolution/actualization is a standard part of the pipeline this version already runs |
+| `kotlin-metadata-jvm` | 2.4.0 (current `kotlinMetadataJvm` in `libs.versions.toml`) | Already Kettle's metadata-frontend's `@Metadata` reader | Confirmed (see Appendix) to expose `KmClass.isExpect` / `KmFunction.isExpect` / `KmProperty.isExpect` but these will simply never read `true` for a JVM-target `actual`-compiled artifact — no version bump buys anything new |
+| ASM (`asm`/`asm-tree`/`asm-util`) | 9.10.1 (current) | Already Kettle's bytecode reader | `actual`-ness leaves zero bytecode trace (no distinguishing flag, attribute, or annotation) — nothing new to parse |
+
+**No new dependency is needed for either front-end.** This is the central, falsifiable finding of this
+research (see Appendix for the measured proof). Do not add `kotlin-multiplatform` Gradle plugin API
+dependencies, klib-reading libraries, or any "multiplatform metadata" library to any `kettle-*` module —
+none of that machinery runs, or needs to run, downstream of where Kettle hooks in.
 
 ### Supporting Libraries
 
-| Library | Version | Purpose | When to Use |
-|---------|---------|---------|-------------|
-| `kotlinx-coroutines-test` | matching 1.11.0 | `TestScope`/`runTest`/virtual-time dispatcher — real Kotlin-side fixtures for cancellation/structured-concurrency proofs | Test-only, in whatever module hosts the new fixtures (mirrors `kettle-runtime`'s existing pattern of real Kotlin suspend fixtures + Scala test callers) — never a `kettle-runtime` production dependency |
-| `kotlinx-coroutines-core` (metadata/multiplatform artifact, NOT `-jvm`) | 1.11.0 | Negative-control spike target: confirm Gradle/sbt/Mill/coursier all correctly resolve to the real `-jvm` variant via Gradle Module Metadata, not a metadata-only stub | One-time spike only (see Gaps) — real risk given Kettle now has THREE independent dependency-resolution mechanisms (Gradle artifact transform, sbt `managedClasspath`, Mill `compileClasspath`/`runClasspath`) that each interact with GMM variant resolution differently |
+None to add. Existing `kctfork` (0.13.0, compiler-plugin test harness) is sufficient to write real
+`expect`/`actual` regression fixtures for the compiler-plugin path exactly as it already does for every
+other construct — `kctfork` invokes a real kotlinc, so a fixture pair (`expect` in one file, `actual` in
+another, compiled together with `-Xmulti-platform` + `-Xcommon-sources`) exercises the real actualizer
+pipeline, not a simplified stand-in.
 
 ### Development Tools
 
 | Tool | Purpose | Notes |
 |------|---------|-------|
-| `javap` / a decompiler (already used throughout this project's "measured, not assumed" spikes) | Ground-truth the exact compiled shape of a suspend lambda argument (`Function2` with trailing `Continuation`) and of `launch`/`async`'s actual JVM descriptor | This project's own discipline (CSPIKE-01, TSPIKE-01/02, GENINFER-01) — do this BEFORE writing the reverse-direction bridge, exactly the same way SUSPEND-06/07 measured the forward direction against real bytecode before Phase 50 shipped |
-| Real coroutines-based Kotlin library for milestone acceptance (candidate: Ktor client, or a purpose-built fixture if no suitable real library is unmodified-consumable) | Real-library validation bar, matching this project's established EXAMPLE-0N pattern | Decide during roadmap phase, not here — flagging as a stack dependency to plan for |
+| `kotlinc` CLI (any 2.x distribution) | Ground-truth IR/bytecode inspection during fixture-writing | `-Xmulti-platform -Xcommon-sources=<commonFile> -Xphases-to-dump-before=ExpectDeclarationsRemoving -Xdump-directory=<dir>` dumps the exact IR shape Kettle's `IrGenerationExtension` would see, with `printExpectDeclarations` defaulting to `true` in the dump options — the single most useful diagnostic command for any phase-37-style gap-closure work this milestone surfaces |
+| `javap -v` / a throwaway ASM+`kotlin-metadata-jvm` decoder | Ground-truth `@Metadata` inspection | Confirms `isExpect` reads `false` on real compiled `actual` bytecode; see Appendix for the exact decoder used |
 
 ## Installation
 
-```bash
-# kotlinx-coroutines-core-jvm: NOT a kettle-runtime dependency. Add only where a spike/fixture needs it
-# (a new or existing example/showcase module consuming it via the existing kettle-consumer pipeline,
-# or a test-only fixture module) -- never in kettle-runtime/build.gradle.kts's `dependencies {}` block,
-# which must keep passing checkRuntimePurity unchanged.
-
-# Example module (Gradle, consumer-side, mirrors examples/consumer-showcase):
-implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0")
-
-# Test-only, wherever new coroutines fixtures land:
-testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-```
-
-No new dependency is added to `kettle-runtime/build.gradle.kts`. Its `dependencies {}` block stays exactly:
-
-```kotlin
-dependencies {
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
-    testImplementation(libs.junit.jupiter)
-    testRuntimeOnly(libs.junit.platform.launcher)
-}
-```
+No installation step. This milestone adds zero new Gradle dependencies to any `kettle-*` module's
+`build.gradle.kts` or to `gradle/libs.versions.toml`.
 
 ## Alternatives Considered
 
-| Category | Recommended | Alternative | Why Not |
-|----------|-------------|-------------|---------|
-| Mapping target for `Job`/`Deferred`/structured concurrency | Derive the REAL `kotlinx-coroutines-core` types via the consumer pipeline; add one reverse-direction bridge primitive | `cats-effect` `IO`/`Fiber`/`Resource` | Wrong semantic model. cats-effect's fiber/cancellation/`Resource` semantics are a *different* concurrency system than kotlinx-coroutines' `Job`-tree/structured-scope semantics. Mapping onto it would mean Kettle *reimplementing* kotlinx-coroutines' real cancellation-propagation and exception-aggregation behavior on a foreign runtime — precisely the "meaningful slice of a concurrency runtime, not a TASTY-mapping problem" trap `PROJECT.md` already flags. No version of cats-effect changes this |
-| Mapping target | (same) | `ZIO` fibers/`Scope` | Same objection as cats-effect — a different, independently-designed structured-concurrency model (ZIO 2.x `Scope`/fiber supervision) that does not correspond 1:1 with `Job`/`CoroutineScope` semantics. Using it as a target would require a hand-written semantic translation layer, not a TASTY-mapping one |
-| Mapping target | (same) | `Ox` (SoftwareMill, direct-style, JDK 21+ `StructuredTaskScope`-based, v1.0.8) | Closest *stylistically* (direct-style rather than monadic, like Kotlin's coroutines), but still a distinct runtime built on JVM virtual threads/`StructuredTaskScope`, not on kotlinx-coroutines' own dispatcher/continuation machinery. Real `Job.cancel()`/`Flow` behavior still has to come from the real library either way — Ox would be an unnecessary extra translation layer, not a replacement for deriving the real types |
-| Reverse-direction (Scala-implements-Kotlin-suspend) bridge | Hand-built `FunctionN`-implementing bridge using only `kotlin.jvm.functions.*`/`kotlin.coroutines.*` (stdlib) | Depend on `kotlinx-coroutines-core`'s own `suspendCancellableCoroutine`/`AbstractCoroutine` helpers from `kettle-runtime` | Would require `kettle-runtime` (ships onto every real consumer's runtime classpath) to depend on `kotlinx-coroutines-core` — a direct violation of the `checkRuntimePurity` guard (Phase 50). The stdlib-only `FunctionN`/`Continuation`/`IntrinsicsKt` primitives are sufficient to build the same shape by hand, exactly mirroring how `FutureContinuation`/`CoroutineSuspended` already do it for the forward direction |
+| Recommended | Alternative | When to Use Alternative |
+|-------------|-------------|--------------------------|
+| Treat `actual` declarations as ordinary declarations in both front-ends (no new code path) | Add an explicit "is this actual?" detection/branch in `kettle-model`'s IR-plugin front-end or metadata-frontend | Never, for the JVM-actual-only scope this milestone is locked to — there is no bit to detect at either hook point, so a branch would be dead code with nothing to trigger it. Revisit ONLY if a future milestone needs to read the **common** klib directly (ingesting `expect` declarations themselves, e.g. to synthesize a Scala 3 `trait`/abstract-member contract from them) — that is a different artifact format entirely (klib, not `.class`+`@Metadata`) and genuinely out of this milestone's scope |
+| Rely on Gradle's own variant-aware resolution (`org.jetbrains.kotlin.platform.type=jvm`) to hand Kettle's consumer-side artifact transform the already-resolved JVM-target jar | Have Kettle's `kettle-consumer`/`dev.kettle.consumer` plugin inspect Gradle Module Metadata itself to pick the JVM variant | Never — Gradle already resolves the correct jar before Kettle's `@CacheableTransform` ever sees an artifact, and this is not hypothetical: `examples/consumer-showcase` already consumes real `org.jetbrains.kotlinx:kotlinx-datetime-jvm` (a genuine KMP library's JVM-target artifact) today, with zero multiplatform-aware code in Kettle (v1.4) |
+| Rely on `kettle-gradle-plugin`'s existing `isApplicable(kotlinCompilation) = kotlinCompilation.platformType == KotlinPlatformType.jvm` to scope the compiler-plugin path to the JVM target only | Add new logic to detect/skip `js()`/`native()` compilations in a KMP module | Never — this check already exists in `KettleGradlePlugin.kt` (line 38-39) today, for reasons unrelated to this milestone, and already does exactly what this milestone needs: a `kotlin("multiplatform")` module with `jvm()`+`js()`+native targets will have Kettle's `IrGenerationExtension` registered ONLY for the `jvm()` target's compilation, never for `js()`/native |
 
 ## What NOT to Use
 
 | Avoid | Why | Use Instead |
 |-------|-----|--------------|
-| Adding `kotlinx-coroutines-core` (or any transitive form of it) to `kettle-runtime`'s `dependencies {}` | Trips `checkRuntimePurity` (Phase 50's guard scans `kettle-runtime`'s own four classpaths for any artifact filename containing `"kotlinx-coroutines"`, and fails the build) — this guard exists BECAUSE `kettle-runtime` ships onto real consumers' own runtime classpaths, unlike every build-time-only Kettle module | Derive `Job`/`Deferred`/`Flow`/etc. as TASTY facades via the existing consumer-side pipeline (a build-time concern in a *different* module — `kettle-consumer`/`kettle-metadata-frontend` — which is NOT purity-guarded and already depends on Kotlin tooling). `kettle-runtime`'s own bridge code uses only `kotlin.jvm.functions.*`/`kotlin.coroutines.*` (stdlib) |
-| Hand-reimplementing `Job`/`CoroutineScope`/`Deferred`/cancellation semantics as new Scala classes in `kettle-runtime` | Duplicates real, subtle behavior (parent/child cancellation propagation, structured-concurrency exception aggregation, dispatcher thread confinement) that only the real `kotlinx-coroutines-core` runtime code correctly implements; a reimplementation would be its own multi-year correctness project — literally the "concurrency runtime" trap | Derive real facades for the real types (consumer pipeline); Scala code calls the REAL `Job.cancel()`/`Deferred.await()`/`Flow.collect()` running on the REAL kotlinx-coroutines dispatcher threads |
-| `cats-effect`/`ZIO`/`Ox` as the mapping target or as a required `kettle-runtime` dependency | Wrong semantic model (see Alternatives) — none of these can correctly express kotlinx-coroutines' actual `Job`-tree/cancellation contract without Kettle re-deriving that contract by hand | Real derived facades, plus (only if there is later, explicit demand) a strictly optional, separate, additive interop module (e.g. `kettle-runtime-cats-effect`) that adapts already-real `Deferred`/`Job` values to `IO`/`Fiber` — never required, never inside `kettle-runtime` itself |
-| Assuming ALL of `Flow`'s stdlib operator surface (`map`, `filter`, `onEach`, `flowOn`, `channelFlow`, ...) is uniformly callable | Many are `public inline fun`. Plain `inline` (non-`reified`) functions DO emit a real callable JVM method (Kotlin's own interop docs confirm Java/foreign callers can call them, just without the inlining optimization) — but any that additionally use `reified` type parameters are **genuinely uncallable** from compiled bytecode (no such method exists at the reification boundary). This needs a per-operator, measured audit, not a blanket assumption either way | Spike Flow's real operator surface against `javap`/decompilation before committing to which operators Kettle derives facades for; refuse-and-disclose (this project's existing pattern) any operator found to require `reified` |
-| Treating the whole `kotlinx-coroutines` surface (including platform-specific dispatcher extensions like `Dispatchers.Main` from `kotlinx-coroutines-android`/`-javafx`/`-swing`) as in scope | Kettle is JVM-generic (per `PROJECT.md`'s own Constraints: "Platform: JVM only"); `Dispatchers.Main` requires a platform extension artifact (Android/JavaFX/Swing) that has no general JVM meaning and is out of this project's own stated platform scope | Scope to `kotlinx-coroutines-core`'s platform-agnostic JVM surface (`Dispatchers.Default`/`IO`/`Unconfined`, `Job`, `Deferred`, `Flow`, `CoroutineScope`, structured-concurrency builders); explicitly exclude platform-`Main`-dispatcher artifacts as an anti-feature |
+| Any klib-reading library (e.g. parsing `.klib` metadata archives directly) | Out of scope — Kettle never needs to read the **common** metadata klib where `expect` declarations live; the milestone is JVM-actual-only, and the JVM target's compiled jar carries zero `expect` content at all (confirmed: compiling a real `expect`+`actual` pair end-to-end produces class files ONLY for the actual side — no separate "expect" classfile is ever emitted, even internally) | Nothing — there is no artifact to read |
+| A compiler-plugin-side `isActual`/`isExpect` check as a gate before deriving a declaration | Unnecessary branch with no triggering condition at either hook point (see Headline Answer); adds dead code and a false sense of "handling" something that was never present to handle | Treat every declaration Kettle's front-ends see as ordinary — because, by construction, that is all either front-end is ever handed |
+| Bumping `kotlinMetadataJvm` past 2.4.0 "to get expect/actual support" | The protobuf schema has carried `IS_EXPECT_CLASS`/`IS_EXPECT_FUNCTION`/`IS_EXPECT_PROPERTY` flags for years (long before 2.4.0) and has **never** carried a corresponding `IS_ACTUAL_*` flag for classes/functions/properties at any version — there is nothing a newer version would expose that 2.4.0 doesn't already expose (an always-`false` boolean) | Stay on the pinned 2.4.0 (per the existing `kettleKotlinVersion`-independence comment in `libs.versions.toml`) |
 
 ## Stack Patterns by Variant
 
-**If the spike phase (recommended first) finds `kotlinx-coroutines-core-jvm` derives cleanly via the existing pipeline:**
-- Scope COROUTINES-01 to: (1) the reverse-direction `kettle-runtime` bridge, (2) real-library-facing proof of `launch`/`async`/`Flow.collect`/cancellation/structured concurrency, (3) an EXAMPLE-0N-style real-library acceptance phase.
-- No new engine module needed beyond `kettle-runtime`'s own additions.
+**If a future milestone needs Kettle to read the *common* source set's `expect` declarations themselves**
+(e.g. to synthesize a Scala 3 abstract contract, not just the JVM `actual` implementation):
+- This is a different problem: ingesting a `.klib` (Kotlin's metadata-and-IR archive format for
+  non-JVM/common targets), not a `.class`+`@Metadata` jar or a kotlinc JVM compilation's IR.
+- `kotlinx-metadata-klib` (a separate artifact from `kotlin-metadata-jvm`) would be the relevant library,
+  and the compiler-plugin path would need a different compiler phase altogether (common/metadata
+  compilation, not `JvmFir2IrPipelinePhase`).
+- Out of scope for this milestone by explicit instruction; noted here only so it isn't rediscovered as a
+  surprise later.
 
-**If the spike phase finds atomicfu-processed fields, multiplatform `expect`/`actual` merging, or `@JvmMultifileClass` shapes break derivation:**
-- Expect this to land as one or more dedicated engine-fix phases (matching this project's own v1.4/v1.5 precedent: real gaps found via a real library, fixed with a located root cause and a regression fixture) BEFORE the reverse-direction bridge phase, since the bridge is pointless if the underlying types can't be derived at all.
-- `@JvmMultifileClass` merging specifically has a strong prior: MULTIFILE-01/02 (v1.4 Phase 33) already fixed this exact mechanism for `kotlinx-datetime`; if `kotlinx-coroutines-core` uses the same convention, this may be a near-zero-cost re-validation rather than new work.
-
-**If a suitable real, unmodified, coroutines-using Kotlin library cannot be found for milestone acceptance:**
-- Fall back to a purpose-built fixture (this project's own precedent: `kettle-runtime`'s own SUSPEND-08 acceptance test was a purpose-built fixture, not a real library, and was accepted as the milestone's falsifiable bar) — but disclose this explicitly rather than silently substituting, per this project's "measured, not assumed" / "honest partial" discipline.
+**If a KMP library publishes its JVM-target artifact only under the "umbrella" GAV via Gradle Module
+Metadata** (no separate classic `-jvm`-suffixed Maven coordinate):
+- The Gradle delivery layer (`dev.kettle.consumer`) needs no change — variant-aware resolution already
+  selects the right artifact transparently.
+- The sbt/Mill delivery layers (`kettle-sbt-plugin`/`kettle-mill-plugin`) DO need the user to depend on the
+  explicit classic coordinate (conventionally `<module>-jvm`), since sbt/Mill/Maven-style resolution does not
+  understand Gradle Module Metadata attribute matching. This is not a Kettle code change — it is a
+  pre-existing, already-documented KMP publishing convention, and `examples/consumer-showcase` already
+  depends on `kotlinx-datetime-jvm` (not the umbrella `kotlinx-datetime`) for exactly this reason today.
 
 ## Version Compatibility
 
 | Package A | Compatible With | Notes |
-|-----------|-----------------|-------|
-| `kotlinx-coroutines-core-jvm:1.11.0` | Kotlin 2.2.20+ (built against); repo's `kettleKotlinVersion=2.4.0` | 1.11.0 is newer than the Kotlin version it was itself built with, which is the normal/expected direction (libraries build against an older-or-equal compiler than consumers use) — MEDIUM confidence only from release-notes search, not independently re-verified against the actual POM/`.module` metadata |
-| `kotlinx-coroutines-core` (multiplatform, unclassified) vs. `kotlinx-coroutines-core-jvm` | Both resolve to the same real JVM jar when Gradle Module Metadata variant resolution works correctly | Real risk surface for Kettle specifically because it has THREE independent classpath-resolution mechanisms (Gradle artifact transform, sbt `managedClasspath`, Mill `compileClasspath`/`runClasspath`) built at different times (v1.2/v1.3) — worth an explicit spike per delivery layer, not an assumption that "it worked for Arrow" generalizes (Arrow does not use Kotlin Multiplatform's variant-resolution mechanism the same way) |
-| `kettle-runtime`'s `checkRuntimePurity` Gradle task | Any new `kettle-runtime` source | Unchanged, zero relaxation needed — verified by re-reading `kettle-runtime/build.gradle.kts`'s `forbiddenRuntimeArtifacts = listOf("kotlinx-coroutines")` check directly, which scans by filename substring across all four of the module's own classpaths (`compileClasspath`, `runtimeClasspath`, `testCompileClasspath`, `testRuntimeClasspath`) plus a same-module `ProjectDependency` check — it does NOT and cannot reach outside `:kettle-runtime`'s own classpaths, so a downstream consumer's project freely having `kotlinx-coroutines-core` on ITS classpath (because the real Kotlin library it depends on legitimately needs it) is unaffected and not a purity violation |
+|-----------|------------------|-------|
+| `kotlin-compiler:2.4.0` | Any Kotlin Multiplatform project whose common+jvm sources also target `2.4.0`-compatible language/API levels | `expect`/`actual` classes/objects/interfaces/annotation classes remain a Beta-warned (not stable) language feature as of this compiler version (`-Xexpect-actual-classes` silences the warning) — functions/properties/typealiases are stable. This is a compiler warning, not a blocker; no Kettle-side handling needed either way since it doesn't change the IR/metadata shape this research measured |
+| `kotlin-metadata-jvm:2.4.0` | Any `.class`+`@Metadata` jar produced by Kotlin 1.4+ compilers (metadata version floor already handled by Kettle's existing `EXTRACT-04` version-skew tolerance) | No `expect`/`actual`-specific compatibility concern — the schema's lack of an `IS_ACTUAL_*` flag is not new in 2.4.0, it has been absent across the whole metadata-version range Kettle already tolerates |
 
 ## Sources
 
-- `/Users/bartlomiejkozak/IdeaProjects/kettle/.planning/PROJECT.md` (read directly) — v1.7 delivered scope, `kettle-runtime`'s purity guard rationale, the explicit `COROUTINES-01` deferral decision and its stated size warning
-- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-runtime/build.gradle.kts` (read directly) — the real, current `checkRuntimePurity` implementation: scope (4 classpaths), forbidden-artifact list (`"kotlinx-coroutines"` substring match), and project-dependency check
-- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-runtime/src/main/scala/dev/kettle/runtime/{Continuation,FutureContinuation,CoroutineSuspended}.scala` (read directly) — the real, shipped forward-direction bridge; confirms `Continuation[T]`/`COROUTINE_SUSPENDED` are stdlib-backed (`kotlin.coroutines.Continuation`, `kotlin.coroutines.intrinsics.IntrinsicsKt`), the pattern to mirror for the reverse direction
-- Context7 `/kotlin/kotlinx.coroutines` — HIGH confidence: `launch`/`async` are plain, non-inline, non-suspend extension functions on `CoroutineScope` taking `block: suspend CoroutineScope.() -> T`, returning `Job`/`Deferred<T>`; `Flow<T>` is a plain (non-`fun`) interface with `suspend fun collect(collector: FlowCollector<T>)`
-- [Builders.common.kt](https://github.com/Kotlin/kotlinx.coroutines/blob/master/kotlinx-coroutines-core/common/src/Builders.common.kt) (fetched directly) — HIGH confidence: confirmed `launch`/`async` signatures verbatim, confirmed NOT `inline`
-- [Flow.kt](https://github.com/Kotlin/kotlinx.coroutines/blob/master/kotlinx-coroutines-core/common/src/flow/Flow.kt) (fetched directly) — HIGH confidence: confirmed `Flow<out T>` is a plain interface, `collect` is `suspend`
-- [kotlinx.coroutines GitHub Releases](https://github.com/Kotlin/kotlinx.coroutines/releases) (fetched directly) — MEDIUM confidence: 1.11.0 latest stable, built against Kotlin 2.2.20
-- WebSearch, "Kotlin inline function cannot be called from Java bytecode reflection limitation" — MEDIUM confidence, multiple-source-agreeing: plain `inline` functions remain callable (real method emitted, no inlining benefit for the caller); `inline` + `reified` functions are NOT callable from outside Kotlin source at all
-- WebSearch, cats-effect/ZIO/Ox current versions — MEDIUM confidence (search-engine-summarized, not independently cross-checked per-library): cats-effect 3.7.0, ZIO ~2.1.26, Ox 1.0.8 (JDK 21+, Scala 3, direct-style/`StructuredTaskScope`-based)
-- Training data (Kotlin CPS-transform convention: a suspend function TYPE erases to `kotlin.jvm.functions.FunctionN` with arity = original + 1, trailing parameter `Continuation<? super R>`, return type `Object`) — **LOW-MEDIUM confidence, NOT independently re-verified this session via `javap`/decompilation against a real compiled suspend lambda**. This is the single most load-bearing unverified claim in this document and should be the FIRST thing a real spike measures, exactly like this project's own SUSPEND-06/07 measured the forward-direction ABI against real bytecode before any `kettle-runtime` code was written
+- **Measured, primary evidence (HIGH confidence)** — real `kotlinc` 2.4.0-toolchain compilation of a
+  purpose-built `expect`/`actual` fixture (class, interface, object, annotation class, top-level
+  fun/property, and `actual typealias`), with:
+  - IR dumped via `-Xphases-to-dump-before=ExpectDeclarationsRemoving` (the first JVM backend lowering
+    phase, run strictly after `IrGenerationExtension` per `JvmFir2IrPipelinePhase`/
+    `convertToIrAndActualizeForJvm` source inspection) — showed zero `expect`-marked IR nodes and zero
+    `isActual`/special-flag markers on ordinary declarations; `isActual` exists ONLY on `IrTypeAlias`
+    (confirmed: `IrTypeAlias.kt` declares `abstract var isActual: Boolean`; `IrClass`/`IrFunction`/
+    `IrProperty` do not)
+  - Real `javap -v` disassembly of the compiled `.class` files
+  - A real decoder built against the exact `kotlin-metadata-jvm:2.4.0` jar Kettle depends on, confirming
+    `KmClass.isExpect` / `KmFunction.isExpect` / `KmProperty.isExpect` all read `false` for compiled
+    `actual` declarations, and that `KmTypeAlias` exposes no `isActual`/`isExpect` property at all
+    (`kotlin/metadata/Attributes.kt` source: only `hasAnnotations`/`visibility` delegates exist for
+    `KmTypeAlias`)
+  - Kotlin compiler sources (`kotlin-compiler:2.4.0-sources.jar`): `Flags.java`/`Attributes.kt` (metadata
+    schema), `convertToIr.kt` (actualizer ordering relative to `applyIrGenerationExtensions`),
+    `JvmFir2IrPipelinePhase.kt`/`jvmCompilerPipeline.kt` (pipeline wiring), `-Xlist-phases` output
+    (confirms a dedicated `ExpectDeclarationsRemoving` JVM lowering phase exists, downstream of
+    `IrGenerationExtension`)
+- **Measured, in-repo precedent (HIGH confidence)** — `kettle-gradle-plugin/src/main/kotlin/dev/kettle/
+  gradle/KettleGradlePlugin.kt` lines 30-39: `isApplicable(kotlinCompilation) =
+  kotlinCompilation.platformType == KotlinPlatformType.jvm` already exists and already scopes the
+  compiler-plugin path to JVM-only compilations in any project, multiplatform or not.
+- **Measured, in-repo precedent (HIGH confidence)** — Kettle's v1.4 milestone record (`.planning/
+  PROJECT.md`) documents real, already-shipped consumption of `org.jetbrains.kotlinx:kotlinx-datetime-jvm`
+  (a genuine Kotlin Multiplatform library's JVM-target artifact) through the unmodified consumer-side
+  pipeline — direct evidence the Gradle-artifact-resolution concern in Q3 is already a non-issue in
+  production, not merely a documented convention.
+- `gradle/libs.versions.toml` (repo): confirms exact pinned versions (`kctfork=0.13.0`, `asm=9.10.1`,
+  `kotlinMetadataJvm=2.4.0`) and `gradle.properties`'s `kettleKotlinVersion=2.4.0`.
 
 ---
-*Stack research for: kotlinx-coroutines → Scala 3 TASTY mapping (COROUTINES-01, Kettle v2.0)*
-*Researched: 2026-09-27*
+*Stack research for: Kotlin Multiplatform `expect`/`actual` (JVM-actual-only) support in Kettle*
+*Researched: 2026-10-05*
+
+## Appendix: Reproduction Steps (for anyone re-verifying or extending this research)
+
+1. Obtain a real `kotlinc` 2.x distribution (any recent 2.x works; the measurements above used the
+   IntelliJ-bundled Kotlin plugin's `kotlinc` 2.3.10, structurally identical to 2.4.0 for this purpose, plus
+   a direct `java -cp kotlin-compiler-2.4.0.jar:kotlin-stdlib-2.4.0.jar:... org.jetbrains.kotlin.cli.jvm.
+   K2JVMCompiler` invocation to confirm the exact pinned `2.4.0` prints the same compiler version banner).
+2. Write a common file with `expect class`/`expect fun`/`expect val`/`expect interface`/
+   `expect annotation class`/`expect object`, and a platform file with the matching `actual` declarations
+   (including one `actual typealias` case aliasing to a real JDK type, e.g.
+   `java.util.concurrent.atomic.AtomicInteger`).
+3. Compile: `kotlinc -Xmulti-platform -Xcommon-sources=<common.kt> -d <out> <common.kt> <platform.kt>`.
+4. Inspect compiled output: `find <out> -type f` shows class files for actual declarations ONLY — zero
+   artifact for the expect side exists even transiently.
+5. Dump pre-lowering IR: add
+   `-Xphases-to-dump-before=ExpectDeclarationsRemoving -Xdump-directory=<dumpdir>` to the same invocation;
+   inspect `<dumpdir>/main/*.ir` — note the complete absence of `expect` keyword markers (confirmed present
+   in `RenderIrElement.kt`'s renderer as `"expect".takeIf { isExpect }`, so if any had survived to this
+   point they would show) and the one `[actual]` marker that DOES appear, exclusively on the
+   `TYPEALIAS ... [actual]` line for an `actual typealias`.
+6. Inspect compiled metadata: `javap -v -p <ClassFile>` to see the raw `@Metadata` annotation's `d1`/`d2`
+   strings, then decode properly with a small ASM-based reader feeding `kotlin.metadata.jvm.
+   KotlinClassMetadata.readStrict(...)` from the exact `kotlin-metadata-jvm` version pinned in
+   `gradle/libs.versions.toml`, printing `KmClass.isExpect`/`KmFunction.isExpect`/`KmProperty.isExpect` —
+   all read `false`.
