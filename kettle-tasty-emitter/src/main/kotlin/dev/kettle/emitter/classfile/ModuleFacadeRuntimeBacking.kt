@@ -383,7 +383,7 @@ internal object ModuleFacadeRuntimeBacking {
 
         val moduleBytes = ClassFileEditor.moduleClass(
             spec.moduleInternalName,
-            interfaces = emptyList(),
+            interfaces = spec.interfaceInternalNames,
             superInternalName = superInit.internalName,
             superInitDescriptor = superInit.descriptor,
             superInitArgs = superInit.args,
