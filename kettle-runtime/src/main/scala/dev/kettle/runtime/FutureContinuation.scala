@@ -1,22 +1,27 @@
 package dev.kettle.runtime
 
-import kotlin.Result
+import kotlin.{`Result$Failure` => KResultFailure}
 import kotlin.coroutines.{Continuation, CoroutineContext, EmptyCoroutineContext}
 
 import java.util.logging.Logger
 import scala.concurrent.{Future, Promise}
 import scala.util.{Failure, Success, Try}
+import scala.annotation.targetName
 
 final class FutureContinuation[T](ctx: CoroutineContext = EmptyCoroutineContext) extends Continuation[T]:
   private val promise = Promise[T]()
 
   def future: Future[T] = promise.future
 
+  @targetName("getContext")
   override val context: CoroutineContext = ctx
 
-  override def resumeWith(result: Result[T]): Unit =
-    if result.isFailure then complete(Failure(result.exceptionOrNull()))
-    else complete(Success(result.getOrNull().asInstanceOf[T]))
+  // Real JVM param is raw Object: a success is the bare value itself, a failure is a kotlin.Result.Failure
+  // wrapper -- Result<T> never actually boxes as a Result instance at this boundary.
+  override def resumeWith(result: Object): Unit =
+    result match
+      case f: KResultFailure => complete(Failure(f.exception))
+      case value => complete(Success(value.asInstanceOf[T]))
 
   private[runtime] def complete(outcome: Try[T]): Unit =
     val normalized = outcome match
