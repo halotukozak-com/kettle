@@ -164,6 +164,14 @@ val companionFixture =
         isTransitive = false
     }
 
+// Current published KMP-library -jvm jars, read as files to pre-flight metadata-version skew.
+val kmpVersionSkewProbe =
+    configurations.create("kmpVersionSkewProbe") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
 dependencies {
     add("toyFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "toyFixtureElements")))
     add("toyFixtureOld", project(mapOf("path" to ":kettle-testkit", "configuration" to "toyFixtureOldElements")))
@@ -188,6 +196,9 @@ dependencies {
         "companionFixture",
         project(mapOf("path" to ":kettle-testkit", "configuration" to "companionFixtureElements")),
     )
+    add("kmpVersionSkewProbe", "org.jetbrains.kotlinx:atomicfu-jvm:0.33.0")
+    add("kmpVersionSkewProbe", "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0")
+    add("kmpVersionSkewProbe", "io.ktor:ktor-client-core-jvm:3.6.0")
 }
 
 tasks.test {
@@ -200,6 +211,7 @@ tasks.test {
     inputs.files(reachFixture).withPropertyName("reachFixtureJar")
     inputs.files(dataObjectFixture).withPropertyName("dataObjectFixtureJar")
     inputs.files(companionFixture).withPropertyName("companionFixtureJar")
+    inputs.files(kmpVersionSkewProbe).withPropertyName("kmpVersionSkewProbeJars")
     // Captured at configuration time as FileCollections: a CommandLineArgumentProvider is part of the task
     // state the configuration cache serializes, and reading script-level vals from inside it drags the
     // build-script object along (and a raw Configuration is itself unserializable). Every `.asPath` below
@@ -212,6 +224,7 @@ tasks.test {
     val reachFixtureFiles = files(reachFixture)
     val dataObjectFixtureFiles = files(dataObjectFixture)
     val companionFixtureFiles = files(companionFixture)
+    val kmpVersionSkewProbeFiles = files(kmpVersionSkewProbe)
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -223,6 +236,7 @@ tasks.test {
                 "-Dkettle.reachFixture.jar=${reachFixtureFiles.asPath}",
                 "-Dkettle.dataObjectFixture.jar=${dataObjectFixtureFiles.asPath}",
                 "-Dkettle.companionFixture.jar=${companionFixtureFiles.asPath}",
+                "-Dkettle.kmpVersionSkewProbe.jars=${kmpVersionSkewProbeFiles.asPath}",
             )
         },
     )
