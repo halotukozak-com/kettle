@@ -308,7 +308,11 @@ against a module declaring `jvm()` alongside a non-JVM target, the one shape no 
      Kettle's existing `readMetadataLenient` tolerance — is run and its result recorded in the same verdict
      document, re-confirming EXTRACT-04's mechanism on current releases rather than the stale two-version
      gap it was last measured against.
-**Plans**: TBD
+**Plans**: 4 plans across 3 waves
+- [ ] 70-01-PLAN.md — real Gradle `kotlin("multiplatform") { jvm() }` fixture + SC1 differential test vs plain-JVM control (wave 1)
+- [ ] 70-02-PLAN.md — SC4 metadata-version-skew pre-flight over current atomicfu-jvm / kotlinx-serialization-core-jvm / ktor-client-core-jvm (wave 1)
+- [ ] 70-03-PLAN.md — SC2/SC3 dual-target (jvm+js always, jvm+linuxX64 toolchain-gated) task-graph measurement + 70-VERDICT.md (wave 2)
+- [ ] 70-04-PLAN.md — CLOSING: blanket gate, 70-GATE-EVIDENCE.md, KMP-01 bookkeeping (wave 3)
 
 #### Phase 71: Engine Fixes — Default-Value Fidelity & Typealias Alias-Name Preservation
 
