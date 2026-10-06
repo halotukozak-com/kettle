@@ -310,7 +310,7 @@ against a module declaring `jvm()` alongside a non-JVM target, the one shape no 
      gap it was last measured against.
 **Plans**: 4 plans across 3 waves
 - [ ] 70-01-PLAN.md — real Gradle `kotlin("multiplatform") { jvm() }` fixture + SC1 differential test vs plain-JVM control (wave 1)
-- [ ] 70-02-PLAN.md — SC4 metadata-version-skew pre-flight over current atomicfu-jvm / kotlinx-serialization-core-jvm / ktor-client-core-jvm (wave 1)
+- [x] 70-02-PLAN.md — SC4 metadata-version-skew pre-flight over current atomicfu-jvm / kotlinx-serialization-core-jvm / ktor-client-core-jvm (wave 1) — COMPLETE 2026-10-06: 774 @Metadata classes measured across all three jars, 0 lenient-null reads, 0 above the pinned [2, 4, 0] reader ceiling; see `70-02-SUMMARY.md` and `evidence/70-02-metadata-skew-preflight.txt`
 - [ ] 70-03-PLAN.md — SC2/SC3 dual-target (jvm+js always, jvm+linuxX64 toolchain-gated) task-graph measurement + 70-VERDICT.md (wave 2)
 - [ ] 70-04-PLAN.md — CLOSING: blanket gate, 70-GATE-EVIDENCE.md, KMP-01 bookkeeping (wave 3)
 
@@ -385,8 +385,11 @@ no over-claiming.
 
 ## Progress
 
-**v2.1 started 2026-10-05.** Current phase: Phase 70 (Ground-Truth Spike — Real Gradle KMP Build). Run
-`/gsd:plan-phase 70` to begin.
+**v2.1 started 2026-10-05.** Current phase: Phase 70 (Ground-Truth Spike — Real Gradle KMP Build), 1/4 plans
+complete. Plan 70-02 (SC4 metadata-version-skew pre-flight) COMPLETE 2026-10-06 — see `70-02-SUMMARY.md`.
+Plan 70-01 (SC1 real-Gradle-KMP fixture) was running concurrently in the same wave at time of writing, not
+yet confirmed complete by this update. Plans 70-03 (SC2/SC3 dual-target + 70-VERDICT.md) and 70-04 (CLOSING)
+remain.
 
 Known gaps carried forward from v2.0 (see `MILESTONES.md`'s own "Known Gaps" section for full detail):
 - `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` (Phases 65/66/67) — re-run

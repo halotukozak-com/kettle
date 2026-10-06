@@ -588,11 +588,16 @@ status: "MILESTONE v2.0 SHIPPED 2026-10-01 -- 16 phases (56-69, with 62.1/62.2 i
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: v2.0 milestone SHIPPED 2026-10-01 -- complete-milestone workflow finished (audit already run
+stopped_at: Phase 70 plan 70-02 (SC4 metadata-version-skew pre-flight) COMPLETE 2026-10-06 -- see
+  `.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/70-02-SUMMARY.md`. kmpVersionSkewProbe
+  Gradle configuration + KmpLibraryMetadataSkewTest added to kettle-metadata-frontend; 774 @Metadata classes
+  measured across atomicfu-jvm/kotlinx-serialization-core-jvm/ktor-client-core-jvm, 0 null lenient reads, 0
+  above the pinned [2, 4, 0] reader ceiling. REQUIREMENTS.md NOT touched (KMP-01 needs 70-01/70-03 too).
+  Plan 70-01 was running concurrently in the same wave on kettle-gradle-plugin/ files, not independently
+  confirmed complete here. NEXT: plan 70-03 (SC2/SC3), wave 2, once 70-01 and 70-02 both confirmed done.
+  Previously: v2.0 milestone SHIPPED 2026-10-01 -- complete-milestone workflow finished (audit already run
   separately beforehand: gaps_found, 20/24 Validated). Archived, tagged (local, unpushed), PROJECT.md/
-  ROADMAP.md/RETROSPECTIVE.md/MILESTONES.md all updated by hand. NEXT: run `/gsd:new-milestone` to scope the
-  next milestone (no target chosen yet) -- the known gaps (COROUTINES-02/03/04 gate-pending, BOUNDS-02
-  method-level scope decision) carry forward as the first things worth revisiting, not forgotten.
+  ROADMAP.md/RETROSPECTIVE.md/MILESTONES.md all updated by hand.
   Previously: Phase 69 CLOSED 2026-10-01 (plan 69-02, CLOSING -- 69-GATE-EVIDENCE.md SC1-SC3 all PASS under the
   narrow verdict rule; blanket gate's own overall exit FAIL/CANCELLED, attributable entirely to the
   environmental Maven Central 429 condition, all nine SC-critical classes green both legs). Phase 69 is the
@@ -615,8 +620,16 @@ stopped_at: v2.0 milestone SHIPPED 2026-10-01 -- complete-milestone workflow fin
   COMPLETE, its own blanket gate still PENDING too (unchanged this session); COROUTINES-03 also stays
   Pending. Phase 68 (Structured Concurrency & Cancellation) is the genuinely next plannable phase, depending
   on Phase 67's own engineering, not its bookkeeping tick.
-last_updated: "2026-10-01T09:15:00.000Z"
-last_activity: 2026-10-01 — v2.0 milestone audit (gaps_found, 20/24 Validated) + complete-milestone workflow
+last_updated: "2026-10-06T07:40:00.000Z"
+last_activity: 2026-10-06 — Executed plan 70-02 (Phase 70, Ground-Truth Spike, autonomous, 2 tasks):
+  kmpVersionSkewProbe Gradle configuration + KmpLibraryMetadataSkewTest in kettle-metadata-frontend,
+  measuring MetadataReader.readMetadataLenient against 774 real @Metadata classes across
+  atomicfu-jvm:0.33.0/kotlinx-serialization-core-jvm:1.11.0/ktor-client-core-jvm:3.6.0 — 0 lenient-null
+  reads, 0 above the pinned [2, 4, 0] ceiling, strip-metadata control confirmed. Evidence captured at
+  evidence/70-02-metadata-skew-preflight.txt. Commits 1aa22ba2 (test), ff385184 (docs). git add scoped to
+  this plan's own files throughout (never -A/.) since plan 70-01 was running concurrently in the same wave
+  on kettle-gradle-plugin/ files.
+  Previously: 2026-10-01 — v2.0 milestone audit (gaps_found, 20/24 Validated) + complete-milestone workflow
   run end to end by a fork: gather_stats/extract_accomplishments/evolve_project_full_review (full PROJECT.md
   review across all 16 phases' SUMMARYs) / reorganize_roadmap (ROADMAP.md collapsed 1343->275 lines) /
   archive_milestone (`gsd-tools milestone complete` -- see the STATE.md-truncation incident recorded in
@@ -1445,18 +1458,37 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.1 Kotlin Multiplatform expect/actual (JVM-actual-only) — started 2026-10-05, requirements defined.**
-Scope confirmed with the user: Kettle reads/handles a Kotlin Multiplatform library's resolved JVM `actual`
-output only, ignoring JS/Native entirely, with no multiplatform-awareness needed beyond that one jvm-target
-module/source-set (explicit decision, reversing the prior blanket "JVM-only" Out of Scope line in
-`PROJECT.md`). Research complete and synthesized (`.planning/research/{STACK,FEATURES,ARCHITECTURE,
-PITFALLS,COMPANION-SPIKE,SUMMARY}.md`, all measured via real kotlinc compiles/IR dumps, not reasoned from
-docs) — overwhelmingly a validation milestone: `expect`/`actual` resolves away before either Kettle
-front-end observes it. Two real engine gaps found (default-value fidelity in `IrModuleExtractor.kt:622`,
-`actual typealias`-to-generic-class name preservation); one flagged risk (KT-59644 companion-object
-collision) investigated via a real fixture + real `kettle-metadata-frontend` run and cleared — not a residual
-risk. `REQUIREMENTS.md` defined (KMP-01..09, 7 v1 + 2 v2-deferred). **NEXT STEP:** `/gsd:new-milestone`'s
-roadmap-creation step — spawn `gsd-roadmapper`, starting phase numbering at 70 (last used: Phase 69, v2.0).
+**v2.1 Kotlin Multiplatform expect/actual (JVM-actual-only) — started 2026-10-05.** ROADMAP created
+(Phases 70-73); Phase 70 (Ground-Truth Spike — Real Gradle KMP Build) planned as 4 plans across 3 waves
+(70-01..70-04) and is now executing. Plan 70-02 (SC4: metadata-version-skew pre-flight over current
+published `atomicfu-jvm`/`kotlinx-serialization-core-jvm`/`ktor-client-core-jvm`) COMPLETE 2026-10-06 — see
+`.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/70-02-SUMMARY.md`. A new, non-purity-scanned
+`kmpVersionSkewProbe` Gradle configuration in `kettle-metadata-frontend` resolves the three real jars by
+coordinate; a new permanent test (`KmpLibraryMetadataSkewTest`) measured Kettle's own unmodified
+`MetadataReader.readMetadataLenient` against every one of 774 `@Metadata`-bearing classes across all three
+jars — 0 null reads, 0 above the pinned `[2, 4, 0]` reader ceiling, with a real strip-metadata
+falsifiability control proving the harness distinguishes a metadata-bearing class from one without.
+Evidence captured at `evidence/70-02-metadata-skew-preflight.txt`, explicitly scoped to the lenient-read
+mechanism only (not end-to-end consumption, which is Phase 72/KMP-06's job). `REQUIREMENTS.md` deliberately
+NOT touched by this plan — `KMP-01` depends on SC1 (70-01) + SC2/SC3 (70-03) + SC4 (this plan) together, and
+stays Pending until 70-04 (CLOSING) makes that bookkeeping call. Plan 70-01 (SC1: real Gradle
+`kotlin("multiplatform") { jvm() }` fixture + differential test) was running concurrently in the same wave
+on different files (`kettle-gradle-plugin/`) at the time this was written — its own completion is not
+independently confirmed here; check its own SUMMARY (if any) before assuming done. **NEXT STEP:** plan
+70-03 (SC2/SC3 dual-target task-graph measurement + `70-VERDICT.md`), wave 2, depends on 70-01 and 70-02
+both being complete.
+
+**Previously — v2.1 requirements defined 2026-10-05, roadmap creation next.** Scope confirmed with the
+user: Kettle reads/handles a Kotlin Multiplatform library's resolved JVM `actual` output only, ignoring
+JS/Native entirely, with no multiplatform-awareness needed beyond that one jvm-target module/source-set
+(explicit decision, reversing the prior blanket "JVM-only" Out of Scope line in `PROJECT.md`). Research
+complete and synthesized (`.planning/research/{STACK,FEATURES,ARCHITECTURE,PITFALLS,COMPANION-SPIKE,
+SUMMARY}.md`, all measured via real kotlinc compiles/IR dumps, not reasoned from docs) — overwhelmingly a
+validation milestone: `expect`/`actual` resolves away before either Kettle front-end observes it. Two real
+engine gaps found (default-value fidelity in `IrModuleExtractor.kt:622`, `actual typealias`-to-generic-class
+name preservation); one flagged risk (KT-59644 companion-object collision) investigated via a real fixture
++ real `kettle-metadata-frontend` run and cleared — not a residual risk. `REQUIREMENTS.md` defined
+(KMP-01..09, 7 v1 + 2 v2-deferred).
 
 **Previously — v2.0 Deferred-to-v2 Closure is SHIPPED (2026-10-01).** 16 phases (56-69, with 62.1/62.2 inserted), 61
 plans, 20/24 requirements Validated. Milestone audit: `gaps_found` — the FAIL-gate rule correctly triggered
