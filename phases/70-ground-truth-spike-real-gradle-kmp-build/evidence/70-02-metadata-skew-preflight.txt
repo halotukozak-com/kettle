@@ -1,0 +1,124 @@
+## Command
+
+```
+cd /Users/bartlomiejkozak/IdeaProjects/kettle
+D=.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/evidence; mkdir -p "$D"
+./gradlew :kettle-metadata-frontend:test --tests 'dev.kettle.metadata.KmpLibraryMetadataSkewTest' --rerun --console=plain
+```
+
+Date: 2026-10-06T07:37:19Z
+`git rev-parse HEAD` at evidence capture: `1aa22ba2d5525e31ee80f85a2b8c91a7e38229d7` (the Task-1 commit for this plan).
+
+Version reconfirmation (`curl` against Maven Central `maven-metadata.xml`, same date):
+
+```
+== org/jetbrains/kotlinx/atomicfu-jvm
+    <latest>0.33.0</latest>
+    <release>0.33.0</release>
+== org/jetbrains/kotlinx/kotlinx-serialization-core-jvm
+    <latest>1.12.0-RC</latest>
+    <release>1.12.0-RC</release>
+== io/ktor/ktor-client-core-jvm
+    <latest>3.6.0</latest>
+    <release>3.6.0</release>
+```
+
+`atomicfu-jvm` and `ktor-client-core-jvm` both report their newest version as `<release>`, matched exactly.
+`kotlinx-serialization-core-jvm`'s `<release>` is `1.12.0-RC`, a pre-release -- excluded per this plan's own
+rule (stable releases are what consumers depend on); the newest STABLE version, `1.11.0`, was used instead
+(confirmed present in the same `maven-metadata.xml`'s `<version>` list).
+
+Build result: `BUILD SUCCESSFUL in 17s`, 24 actionable tasks (1 executed, 23 up-to-date).
+
+## Test result
+
+Read from `kettle-metadata-frontend/build/test-results/test/TEST-dev.kettle.metadata.KmpLibraryMetadataSkewTest.xml`:
+
+```
+<testsuite name="dev.kettle.metadata.KmpLibraryMetadataSkewTest" tests="11" skipped="0" failures="0" errors="0" ...>
+```
+
+11 tests, 0 skipped, 0 failures, 0 errors.
+
+## Interpretation
+
+Every `@kotlin.Metadata`-bearing class in all three current published `-jvm` jars
+(`atomicfu-jvm:0.33.0`, `kotlinx-serialization-core-jvm:1.11.0`, `ktor-client-core-jvm:3.6.0`) is well
+within the pinned reader ceiling `[2, 4, 0]` (`JvmMetadataVersion.LATEST_STABLE_SUPPORTED`): the highest
+observed `mv` across all three jars is `[2, 3, 0]` (serialization-core and ktor), with atomicfu at
+`[2, 2, 0]` -- zero classes measured above the ceiling (`SKEW-*-ABOVE-CEILING: 0` for every jar). Every one
+of the 774 total `@Metadata`-bearing classes measured (46 + 228 + 500) yields a non-null
+`MetadataReader.readMetadataLenient` result -- zero lenient-null reads anywhere
+(`SKEW-*-LENIENT-NULL: 0` for every jar) -- so the pinned null set in `KmpLibraryMetadataSkewTest` stays
+empty, matching the real measurement. At least one `KotlinClassMetadata.Class` per jar reconstructs a named
+class with a non-empty function/property/constructor set (`kotlinx/atomicfu/AtomicArray`,
+`kotlinx/serialization/BinaryFormat`, `io/ktor/client/HttpClient`). The strip-metadata control on a real
+atomicfu class (`kotlinx/atomicfu/AtomicArray`) confirms the harness genuinely distinguishes a
+metadata-bearing class (`MetadataReader.read(bytes).metadata != null`) from the same class with `@Metadata`
+removed (`MetadataReader.read(stripped).metadata == null`) -- not a vacuous check.
+
+**This measures the lenient metadata read only. It does NOT claim these libraries are consumable
+end-to-end through Kettle's consumer path** -- running the metadata extractor, the mapper, or scalac over
+these jars is explicitly out of this plan's scope (owned by Phase 72's real-library validation sweep,
+KMP-06).
+
+## Findings
+
+1. Two of the three coordinates needed correction versus the phase research's own approximate versions
+   (already caught during planning, reconfirmed here): the atomicfu artifact id is `atomicfu-jvm`, not
+   `kotlinx-atomicfu-jvm` (that name does not exist on Maven Central); `ktor-client-core-jvm`'s latest
+   release is `3.6.0`, not the research's `~3.5.2`.
+2. `kotlinx-serialization-core-jvm`'s Maven Central `<release>` tag points at `1.12.0-RC`, a pre-release --
+   deliberately excluded. The latest STABLE release, `1.11.0`, was used instead and is what the test
+   resolves.
+3. Zero null-read classes were found in any of the three jars -- the pinned
+   `PINNED_LENIENT_NULL_CLASSES` map in `KmpLibraryMetadataSkewTest.kt` stays empty, matching this real
+   measurement exactly (an empty map is itself a measured, not assumed, outcome).
+4. Operational finding, not a code finding: this evidence was captured while plan 70-01 was running
+   concurrently in the SAME git working directory (no separate worktrees), per this plan's own
+   `important_context` warning. `git status --porcelain` at capture time shows one untracked file belonging
+   to 70-01 (`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleKmpGroundTruthTest.kt`) still
+   uncommitted -- untouched by this plan, excluded from every commit this plan made (confirmed via
+   `git status --short kettle-metadata-frontend/` before each commit), but it is included below in the raw
+   `git status --porcelain` listing the scope guard command captures, which is why that listing shows three
+   files rather than two. `SCOPE-MAIN-SRC-FILES`/`SCOPE-BUILD-FILES` are unaffected since that file is
+   neither under `/src/main/` nor a build file.
+
+## Machine-readable
+
+```
+SKEW-ATOMICFU-COORDINATE: org.jetbrains.kotlinx:atomicfu-jvm:0.33.0
+SKEW-ATOMICFU-CLASSES: 46
+SKEW-ATOMICFU-WITH-METADATA: 46
+SKEW-ATOMICFU-LENIENT-OK: 46
+SKEW-ATOMICFU-LENIENT-NULL: 0
+SKEW-ATOMICFU-MV-DISTINCT: [2, 2, 0]
+SKEW-ATOMICFU-MV-MAX: [2, 2, 0]
+SKEW-ATOMICFU-ABOVE-CEILING: 0
+SKEW-ATOMICFU-USABLE-CLASS-SAMPLE: kotlinx/atomicfu/AtomicArray
+SKEW-SERIALIZATION-COORDINATE: org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0
+SKEW-SERIALIZATION-CLASSES: 228
+SKEW-SERIALIZATION-WITH-METADATA: 228
+SKEW-SERIALIZATION-LENIENT-OK: 228
+SKEW-SERIALIZATION-LENIENT-NULL: 0
+SKEW-SERIALIZATION-MV-DISTINCT: [2, 3, 0]
+SKEW-SERIALIZATION-MV-MAX: [2, 3, 0]
+SKEW-SERIALIZATION-ABOVE-CEILING: 0
+SKEW-SERIALIZATION-USABLE-CLASS-SAMPLE: kotlinx/serialization/BinaryFormat
+SKEW-KTOR-COORDINATE: io.ktor:ktor-client-core-jvm:3.6.0
+SKEW-KTOR-CLASSES: 500
+SKEW-KTOR-WITH-METADATA: 500
+SKEW-KTOR-LENIENT-OK: 500
+SKEW-KTOR-LENIENT-NULL: 0
+SKEW-KTOR-MV-DISTINCT: [2, 3, 0]
+SKEW-KTOR-MV-MAX: [2, 3, 0]
+SKEW-KTOR-ABOVE-CEILING: 0
+SKEW-KTOR-USABLE-CLASS-SAMPLE: io/ktor/client/HttpClient
+SKEW-READER-CEILING: [2, 4, 0]
+SKEW-STRIP-CONTROL-DISTINGUISHES: true (kotlinx/atomicfu/AtomicArray)
+```
+
+```
+SCOPE-MAIN-SRC-FILES: 0
+SCOPE-BUILD-FILES: 1
+```
