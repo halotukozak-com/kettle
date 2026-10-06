@@ -588,13 +588,24 @@ status: "MILESTONE v2.0 SHIPPED 2026-10-01 -- 16 phases (56-69, with 62.1/62.2 i
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 70 plan 70-02 (SC4 metadata-version-skew pre-flight) COMPLETE 2026-10-06 -- see
+stopped_at: Phase 70 plan 70-01 (SC1 real-Gradle KMP-vs-plain-JVM differential) COMPLETE 2026-10-06 -- see
+  `.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/70-01-SUMMARY.md`. KettleKmpSampleProject
+  (KMP fixture writer, all variants, + plain-JVM control) and KettleKmpGroundTruthTest (real GradleRunner
+  build through the unmodified dev.kettle plugin) added to kettle-gradle-plugin; real task names measured
+  (:compileKotlinJvm, :kettleAttachTastyjvmMain, both matching prediction), expect-only file produces zero
+  JVM output while every actual declaration derives byte-identically (5/5 tasty) and structurally
+  identically (7/7 declarations) to a plain kotlin("jvm") twin. One honest scope deviation: a
+  testImplementation(libs.tasty.query) line had to be added to kettle-gradle-plugin/build.gradle.kts
+  (mirrors kettle-compiler-plugin's own identical existing dependency) so TastyInspector's ClassSymbol type
+  resolves -- SCOPE-BUILD-FILES measured 1, not the plan's assumed 0, recorded honestly in the evidence
+  file rather than forced. REQUIREMENTS.md NOT touched (KMP-01 bookkeeping belongs to 70-04, CLOSING, per
+  ROADMAP.md's own plan breakdown). Plans 70-01 and 70-02 are now BOTH confirmed complete. NEXT: plan 70-03
+  (SC2/SC3 dual-target task-graph measurement + 70-VERDICT.md), wave 2.
+  Previously: Phase 70 plan 70-02 (SC4 metadata-version-skew pre-flight) COMPLETE 2026-10-06 -- see
   `.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/70-02-SUMMARY.md`. kmpVersionSkewProbe
   Gradle configuration + KmpLibraryMetadataSkewTest added to kettle-metadata-frontend; 774 @Metadata classes
   measured across atomicfu-jvm/kotlinx-serialization-core-jvm/ktor-client-core-jvm, 0 null lenient reads, 0
-  above the pinned [2, 4, 0] reader ceiling. REQUIREMENTS.md NOT touched (KMP-01 needs 70-01/70-03 too).
-  Plan 70-01 was running concurrently in the same wave on kettle-gradle-plugin/ files, not independently
-  confirmed complete here. NEXT: plan 70-03 (SC2/SC3), wave 2, once 70-01 and 70-02 both confirmed done.
+  above the pinned [2, 4, 0] reader ceiling.
   Previously: v2.0 milestone SHIPPED 2026-10-01 -- complete-milestone workflow finished (audit already run
   separately beforehand: gaps_found, 20/24 Validated). Archived, tagged (local, unpushed), PROJECT.md/
   ROADMAP.md/RETROSPECTIVE.md/MILESTONES.md all updated by hand.
@@ -620,15 +631,30 @@ stopped_at: Phase 70 plan 70-02 (SC4 metadata-version-skew pre-flight) COMPLETE 
   COMPLETE, its own blanket gate still PENDING too (unchanged this session); COROUTINES-03 also stays
   Pending. Phase 68 (Structured Concurrency & Cancellation) is the genuinely next plannable phase, depending
   on Phase 67's own engineering, not its bookkeeping tick.
-last_updated: "2026-10-06T07:40:00.000Z"
-last_activity: 2026-10-06 — Executed plan 70-02 (Phase 70, Ground-Truth Spike, autonomous, 2 tasks):
+last_updated: "2026-10-06T07:55:00.000Z"
+last_activity: 2026-10-06 — Executed plan 70-01 (Phase 70, Ground-Truth Spike, autonomous, 3 tasks):
+  KettleKmpSampleProject (KMP fixture writer: JVM-only/+js/+linuxX64 variants, plain-JVM control) and
+  KettleKmpGroundTruthTest (real GradleRunner build of kotlin("multiplatform") { jvm() } through the
+  unmodified dev.kettle plugin) added to kettle-gradle-plugin. Measured, not predicted: :compileKotlinJvm
+  and :kettleAttachTastyjvmMain (both matched prediction exactly), the real kotlinc -Xfragment-*/
+  -Xmulti-platform args, and a falsifiability-controlled differential vs a plain kotlin("jvm") twin --
+  expect-only Api.kt produces zero JVM artifacts, every actual declaration derives byte-identically (5/5
+  tasty) and structurally identically (7/7 declarations via tasty-query), zero Kettle diagnostics on
+  either side. One pre-existing (non-KMP) annotation-class tasty-emission gap confirmed identical on both
+  sides (IrModuleExtractor.kt:599), not a new finding. Evidence captured at
+  evidence/70-01-kmp-jvm-ground-truth.txt. Commits deafda2b (fixture writer), bb8414bc (test),
+  3fb3ed9f (redaction/raw-args fix), 9a3507c7 (evidence). One honest scope deviation:
+  testImplementation(libs.tasty.query) added to kettle-gradle-plugin/build.gradle.kts (mirrors
+  kettle-compiler-plugin's own identical existing line) so TastyInspector's ClassSymbol type resolves --
+  SCOPE-BUILD-FILES measured 1, not the plan's assumed 0, recorded honestly rather than forced.
+  REQUIREMENTS.md NOT touched (KMP-01 bookkeeping belongs to 70-04, CLOSING). Plans 70-01 and 70-02 are
+  now BOTH confirmed complete.
+  Previously: 2026-10-06 — Executed plan 70-02 (Phase 70, Ground-Truth Spike, autonomous, 2 tasks):
   kmpVersionSkewProbe Gradle configuration + KmpLibraryMetadataSkewTest in kettle-metadata-frontend,
   measuring MetadataReader.readMetadataLenient against 774 real @Metadata classes across
   atomicfu-jvm:0.33.0/kotlinx-serialization-core-jvm:1.11.0/ktor-client-core-jvm:3.6.0 — 0 lenient-null
   reads, 0 above the pinned [2, 4, 0] ceiling, strip-metadata control confirmed. Evidence captured at
-  evidence/70-02-metadata-skew-preflight.txt. Commits 1aa22ba2 (test), ff385184 (docs). git add scoped to
-  this plan's own files throughout (never -A/.) since plan 70-01 was running concurrently in the same wave
-  on kettle-gradle-plugin/ files.
+  evidence/70-02-metadata-skew-preflight.txt. Commits 1aa22ba2 (test), ff385184 (docs).
   Previously: 2026-10-01 — v2.0 milestone audit (gaps_found, 20/24 Validated) + complete-milestone workflow
   run end to end by a fork: gather_stats/extract_accomplishments/evolve_project_full_review (full PROJECT.md
   review across all 16 phases' SUMMARYs) / reorganize_roadmap (ROADMAP.md collapsed 1343->275 lines) /
@@ -1460,23 +1486,42 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 **v2.1 Kotlin Multiplatform expect/actual (JVM-actual-only) — started 2026-10-05.** ROADMAP created
 (Phases 70-73); Phase 70 (Ground-Truth Spike — Real Gradle KMP Build) planned as 4 plans across 3 waves
-(70-01..70-04) and is now executing. Plan 70-02 (SC4: metadata-version-skew pre-flight over current
-published `atomicfu-jvm`/`kotlinx-serialization-core-jvm`/`ktor-client-core-jvm`) COMPLETE 2026-10-06 — see
-`.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/70-02-SUMMARY.md`. A new, non-purity-scanned
-`kmpVersionSkewProbe` Gradle configuration in `kettle-metadata-frontend` resolves the three real jars by
-coordinate; a new permanent test (`KmpLibraryMetadataSkewTest`) measured Kettle's own unmodified
-`MetadataReader.readMetadataLenient` against every one of 774 `@Metadata`-bearing classes across all three
-jars — 0 null reads, 0 above the pinned `[2, 4, 0]` reader ceiling, with a real strip-metadata
+(70-01..70-04). Both wave-1 plans are now COMPLETE: Plan 70-01 (SC1: real Gradle
+`kotlin("multiplatform") { jvm() }` fixture + differential test vs plain `kotlin("jvm")`) COMPLETE
+2026-10-06 — see `.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/70-01-SUMMARY.md`. A new
+`KettleKmpSampleProject` fixture writer (JVM-only, +js, +linuxX64 variants — the latter two for plan 70-03 —
+plus a plain-JVM control sharing identical file names/declarations) and a new permanent test
+(`KettleKmpGroundTruthTest`) drive a real `GradleRunner` build through the unmodified `dev.kettle` plugin.
+Measured, not predicted: the real task names (`:compileKotlinJvm`, `:kettleAttachTastyjvmMain`, both
+matching the research's prediction exactly) and the real kotlinc `-Xfragment-refines`/`-Xfragment-sources`/
+`-Xfragments`/`-Xmulti-platform` arguments, which show the single-module JVM compile Kettle's hook runs
+inside already has `commonMain` folded in alongside `jvmMain` before Kettle ever sees it. A
+falsifiability-controlled differential (one test, both halves): the `expect`-only `Api.kt` produces zero
+JVM artifacts of its own, while the plain `Common.kt` facade in the same source set, and every `actual`
+declaration, derive byte-identically (5/5 shared `.tasty` files) and structurally identically (7/7
+declarations compared via `tasty-query`'s `declaredNames`/`parentNames`/`signedNamesOf`) to the plain-JVM
+control, with zero Kettle diagnostics on either side. One pre-existing (non-KMP) finding, not a new gap:
+`expect`/`actual annotation class` never gets a `.tasty` at all, identically on both sides
+(`IrModuleExtractor.kt:599` deliberately refuses `ClassKind.ANNOTATION_CLASS` regardless of
+multiplatform-ness). Evidence captured at `evidence/70-01-kmp-jvm-ground-truth.txt`. One honest scope
+deviation: `testImplementation(libs.tasty.query)` had to be added to
+`kettle-gradle-plugin/build.gradle.kts` (mirrors `kettle-compiler-plugin`'s own identical, pre-existing
+line) so `TastyInspector`'s `ClassSymbol` return type resolves on this module's test classpath —
+`SCOPE-BUILD-FILES` measured `1`, not the plan's assumed `0`, recorded honestly in the evidence file's own
+Findings section rather than forced to match. Plan 70-02 (SC4: metadata-version-skew pre-flight over
+current published `atomicfu-jvm`/`kotlinx-serialization-core-jvm`/`ktor-client-core-jvm`) also COMPLETE
+2026-10-06 — see `.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/70-02-SUMMARY.md`. A new,
+non-purity-scanned `kmpVersionSkewProbe` Gradle configuration in `kettle-metadata-frontend` resolves the
+three real jars by coordinate; a new permanent test (`KmpLibraryMetadataSkewTest`) measured Kettle's own
+unmodified `MetadataReader.readMetadataLenient` against every one of 774 `@Metadata`-bearing classes across
+all three jars — 0 null reads, 0 above the pinned `[2, 4, 0]` reader ceiling, with a real strip-metadata
 falsifiability control proving the harness distinguishes a metadata-bearing class from one without.
 Evidence captured at `evidence/70-02-metadata-skew-preflight.txt`, explicitly scoped to the lenient-read
 mechanism only (not end-to-end consumption, which is Phase 72/KMP-06's job). `REQUIREMENTS.md` deliberately
-NOT touched by this plan — `KMP-01` depends on SC1 (70-01) + SC2/SC3 (70-03) + SC4 (this plan) together, and
-stays Pending until 70-04 (CLOSING) makes that bookkeeping call. Plan 70-01 (SC1: real Gradle
-`kotlin("multiplatform") { jvm() }` fixture + differential test) was running concurrently in the same wave
-on different files (`kettle-gradle-plugin/`) at the time this was written — its own completion is not
-independently confirmed here; check its own SUMMARY (if any) before assuming done. **NEXT STEP:** plan
-70-03 (SC2/SC3 dual-target task-graph measurement + `70-VERDICT.md`), wave 2, depends on 70-01 and 70-02
-both being complete.
+NOT touched by either plan — `KMP-01` depends on SC1 (70-01) + SC2/SC3 (70-03) + SC4 (70-02) together, and
+stays Pending until 70-04 (CLOSING) makes that bookkeeping call. **NEXT STEP:** plan 70-03 (SC2/SC3
+dual-target task-graph measurement + `70-VERDICT.md`), wave 2 — both of its wave-1 dependencies (70-01,
+70-02) are now confirmed complete.
 
 **Previously — v2.1 requirements defined 2026-10-05, roadmap creation next.** Scope confirmed with the
 user: Kettle reads/handles a Kotlin Multiplatform library's resolved JVM `actual` output only, ignoring
