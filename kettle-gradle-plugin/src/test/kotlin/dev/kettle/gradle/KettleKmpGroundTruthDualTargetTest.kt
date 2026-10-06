@@ -408,5 +408,11 @@ class KettleKmpGroundTruthDualTargetTest {
                 if (variantFlags.isEmpty()) "none" else variantFlags.joinToString(" | "),
         )
         println("DUAL-$label-JVM-FRAGMENT-FLAGS-EQUAL-SINGLE-TARGET: ${variantFlags == singleFlags}")
+        // Not a DUAL- machine-readable key -- the evidence file's own "real compiler arguments" section needs
+        // the full, redacted args line for every compile task of this variant, not just the jvm one.
+        for (task in allCompileTasks) {
+            val raw = compilerArgs(result, task)?.replace(variantProjectDirString, "<projectDir>") ?: "(not logged)"
+            println("DUAL-$label-RAW-ARGS $task: $raw")
+        }
     }
 }
