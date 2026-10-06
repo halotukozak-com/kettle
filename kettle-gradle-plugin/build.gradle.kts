@@ -209,6 +209,8 @@ tasks.test {
     )
     systemProperty("kettle.version", project.version.toString())
     systemProperty("kettle.kotlinVersion", kotlinVersion)
+    // Kotlin/Native-target KMP probe: auto (run if the toolchain is already present) | true | false.
+    systemProperty("kettle.kmpNativeProbe", (findProperty("kmpNativeProbe") as String?) ?: "auto")
     // Phase 26 / TSPIKE-01/02: the REAL external build-tool launchers the spike probes shell out to.
     // Overridable with -PsbtLauncher / -PmillLauncher; the probe tests `assumeTrue` (skip) only when the
     // binary is genuinely absent -- a launcher that RUNS and fails is a loud failure, never a skip.
