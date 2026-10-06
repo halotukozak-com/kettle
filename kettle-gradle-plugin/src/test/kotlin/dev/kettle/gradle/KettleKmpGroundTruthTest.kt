@@ -166,7 +166,9 @@ class KettleKmpGroundTruthTest {
 
         val attribution = attributionTaskPath(kmpResult)
         val args = compilerArgs(kmpResult, ":compileKotlinJvm").orEmpty()
-        val projectDirString = kmpDir.toString()
+        // kotlinc logs the symlink-resolved path (/private/var/... on macOS), not Files.createTempDirectory's
+        // own /var/... return value -- redact the real path, not the pre-resolution one.
+        val projectDirString = kmpDir.toRealPath().toString()
         val multiplatformFlags = args.split(" ")
             .filter {
                 it.startsWith("-Xmulti-platform") || it.startsWith("-Xfragments") ||
@@ -201,6 +203,9 @@ class KettleKmpGroundTruthTest {
         // Leading blank line: this is the first stdout write in the class, otherwise it lands glued to
         // the JUnit XML's own "<system-out><![CDATA[" opening tag, breaking a line-anchored grep for it.
         println()
+        // Not one of the 19 KMP- measurement keys -- the full raw line, kept for the evidence file's own
+        // "real compiler arguments" section (redacted the same way as the filtered flags above).
+        println("RAW-COMPILE-ARGS: ${args.replace(projectDirString, "<projectDir>")}")
         println("KMP-JVM-COMPILE-TASK: :compileKotlinJvm")
         println("KMP-JVM-COMPILE-OUTCOME: ${kmpResult.task(":compileKotlinJvm")?.outcome}")
         println("KMP-ATTRIBUTION-TASK: $attribution")
