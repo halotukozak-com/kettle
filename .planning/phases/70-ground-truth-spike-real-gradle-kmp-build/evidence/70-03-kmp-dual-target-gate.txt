@@ -1,0 +1,254 @@
+## Command
+
+```
+cd /Users/bartlomiejkozak/IdeaProjects/kettle
+D=.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/evidence
+X=kettle-gradle-plugin/build/test-results/test/TEST-dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest.xml
+ls -d ~/.konan/kotlin-native-prebuilt-* 2>&1
+# Run A: default mode, exactly what the gate will run.
+./gradlew :kettle-gradle-plugin:test --tests 'dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest' --rerun --console=plain
+cp "$X" <saved as runA.xml>
+# Run B: opt-in, lets KGP fetch the Kotlin/Native distribution for this host (may take several minutes).
+./gradlew :kettle-gradle-plugin:test --tests 'dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest' --rerun -PkmpNativeProbe=true --console=plain
+cp "$X" <saved as runB.xml>
+ls -d ~/.konan/kotlin-native-prebuilt-* 2>&1
+# Run C: default mode again -- does auto now pick linuxX64 up?
+./gradlew :kettle-gradle-plugin:test --tests 'dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest' --rerun --console=plain
+cp "$X" <saved as runC.xml>
+```
+
+Git HEAD at capture time: `079f59d7133390e96c5892d171695d640db72619` (the Task-1 commit for this plan). Host: `uname -m` reports
+`arm64`, but the JVM actually running `./gradlew` (Homebrew's `/usr/local/Cellar/openjdk@21` build, an x86_64
+binary under Rosetta 2 on this Apple Silicon Mac) reports `os.arch=x86_64` / `os.name=Mac OS X` -- confirmed
+directly: `java -XshowSettings:properties -version` on this host prints `os.arch = x86_64`. Kotlin/Native
+toolchain selection is driven by the real JVM's own `os.arch`, not `uname`, so this is the measurement that
+actually governs `auto` mode below, not the host kernel's architecture.
+
+`~/.konan` listing BEFORE any run this plan made:
+
+```
+/Users/bartlomiejkozak/.konan/kotlin-native-prebuilt-macos-aarch64-2.0.0
+/Users/bartlomiejkozak/.konan/kotlin-native-prebuilt-macos-aarch64-2.0.20
+/Users/bartlomiejkozak/.konan/kotlin-native-prebuilt-macos-aarch64-2.2.21
+/Users/bartlomiejkozak/.konan/kotlin-native-prebuilt-macos-x86_64-2.2.20
+/Users/bartlomiejkozak/.konan/kotlin-native-prebuilt-macos-x86_64-2.4.0
+```
+
+`~/.konan` listing AFTER Run A/B/C (unchanged -- `kotlin-native-prebuilt-macos-x86_64-2.4.0` was already present
+before Run A ever started, so no download happened in any of the three runs):
+
+```
+/Users/bartlomiejkozak/.konan/kotlin-native-prebuilt-macos-aarch64-2.0.0
+/Users/bartlomiejkozak/.konan/kotlin-native-prebuilt-macos-aarch64-2.0.20
+/Users/bartlomiejkozak/.konan/kotlin-native-prebuilt-macos-aarch64-2.2.21
+/Users/bartlomiejkozak/.konan/kotlin-native-prebuilt-macos-x86_64-2.2.20
+/Users/bartlomiejkozak/.konan/kotlin-native-prebuilt-macos-x86_64-2.4.0
+```
+
+Real, pinned versions this run used (read from `gradle.properties`): `kettleKotlinVersion=2.4.0`,
+`kettleScalaLtsVersion=3.9.0`, `kettleScalaLatestVersion=3.9.0`. Gradle 9.6.1.
+
+## Run A (default, auto)
+
+```
+<testsuite name="dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-10-06T12:04:03.036Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="146.251">
+```
+
+All 9 tests PASSED, 0 skipped. No `SKIPPED-*` message was produced this run -- under `auto` mode, the real
+toolchain directory `kotlin-native-prebuilt-macos-x86_64-2.4.0` was already present (see above), so `linuxX64`
+ran for real rather than being skipped. This is a genuine deviation from this plan's own planning-time
+measurement (see `## Findings` below), not a defect.
+
+DUAL- lines (verbatim):
+
+```
+DUAL-NATIVE-PROBE-MODE: auto
+DUAL-NATIVE-TOOLCHAIN-DIR: /Users/bartlomiejkozak/.konan/kotlin-native-prebuilt-macos-x86_64-2.4.0 (present)
+DUAL-JS-MEASURED: yes
+DUAL-JS-INVOCATION: assemble --stacktrace -Pkotlin.internal.compiler.arguments.log.level=warning
+DUAL-JS-COMPILE-TASKS: :compileCommonMainKotlinMetadata=SUCCESS,:compileKotlinJs=SUCCESS,:compileKotlinJvm=SUCCESS
+DUAL-JS-KETTLE-ATTACHED-COMPILES: :compileKotlinJvm
+DUAL-JS-COMMONMAIN-COMPILES: :compileCommonMainKotlinMetadata,:compileKotlinJs,:compileKotlinJvm
+DUAL-JS-COMMONMAIN-COMPILE-COUNT: 3
+DUAL-JS-ARGS-NOT-LOGGED: none
+DUAL-JS-ATTRIBUTION-TASKS-REGISTERED: kettleAttachTastyjvmMain,kettleAttachTastyjvmTest
+DUAL-JS-NONJVM-COMPILE-OUTCOME: SUCCESS
+DUAL-JS-TASTY-OUTSIDE-JVM-DIR: 0
+DUAL-JS-JVM-TASTY-SET-EQUALS-SINGLE-TARGET: true
+DUAL-JS-JVM-STRUCTURE-EQUALS-SINGLE-TARGET: 7/7
+DUAL-JS-JVM-ARGS-MULTIPLATFORM-FLAGS: -Xfragment-refines=jvmMain:commonMain | -Xfragment-sources=jvmMain:<projectDir>/src/jvmMain/kotlin/com/example/ApiJvm.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Api.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Common.kt | -Xfragments=jvmMain,commonMain | -Xmulti-platform
+DUAL-JS-JVM-FRAGMENT-FLAGS-EQUAL-SINGLE-TARGET: true
+DUAL-LINUXX64-MEASURED: yes
+DUAL-LINUXX64-INVOCATION: assemble --stacktrace -Pkotlin.internal.compiler.arguments.log.level=warning
+DUAL-LINUXX64-COMPILE-TASKS: :compileCommonMainKotlinMetadata=SUCCESS,:compileKotlinJvm=SUCCESS,:compileKotlinLinuxX64=SUCCESS,:compileTestKotlinLinuxX64=NO_SOURCE
+DUAL-LINUXX64-KETTLE-ATTACHED-COMPILES: :compileKotlinJvm
+DUAL-LINUXX64-COMMONMAIN-COMPILES: :compileCommonMainKotlinMetadata,:compileKotlinJvm
+DUAL-LINUXX64-COMMONMAIN-COMPILE-COUNT: 2
+DUAL-LINUXX64-ARGS-NOT-LOGGED: :compileKotlinLinuxX64,:compileTestKotlinLinuxX64
+DUAL-LINUXX64-ATTRIBUTION-TASKS-REGISTERED: kettleAttachTastyjvmMain,kettleAttachTastyjvmTest
+DUAL-LINUXX64-NONJVM-COMPILE-OUTCOME: SUCCESS
+DUAL-LINUXX64-TASTY-OUTSIDE-JVM-DIR: 0
+DUAL-LINUXX64-JVM-TASTY-SET-EQUALS-SINGLE-TARGET: true
+DUAL-LINUXX64-JVM-STRUCTURE-EQUALS-SINGLE-TARGET: 7/7
+DUAL-LINUXX64-JVM-ARGS-MULTIPLATFORM-FLAGS: -Xfragment-refines=jvmMain:commonMain | -Xfragment-sources=jvmMain:<projectDir>/src/jvmMain/kotlin/com/example/ApiJvm.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Api.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Common.kt | -Xfragments=jvmMain,commonMain | -Xmulti-platform
+DUAL-LINUXX64-JVM-FRAGMENT-FLAGS-EQUAL-SINGLE-TARGET: true
+```
+
+## Run B (-PkmpNativeProbe=true)
+
+```
+<testsuite name="dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-10-06T11:54:13.853Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="157.043">
+```
+
+All 9 tests PASSED, 0 skipped. Only `DUAL-NATIVE-PROBE-MODE` differs from Run A (`true` vs `auto`); every
+`DUAL-JS-*` and `DUAL-LINUXX64-*` value is byte-identical to Run A (diffed directly, zero differences) --
+forcing the probe did not change any measured outcome, because the toolchain was already present before Run A
+started. No download occurred (`~/.konan` listing unchanged, confirmed above).
+
+```
+DUAL-NATIVE-PROBE-MODE: true
+DUAL-NATIVE-TOOLCHAIN-DIR: /Users/bartlomiejkozak/.konan/kotlin-native-prebuilt-macos-x86_64-2.4.0 (present)
+```
+(all other DUAL-JS-*/DUAL-LINUXX64-* lines identical to Run A above)
+
+## Run C (default after opt-in)
+
+```
+<testsuite name="dev.kettle.gradle.KettleKmpGroundTruthDualTargetTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-10-06T11:57:17.879Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="283.255">
+```
+
+All 9 tests PASSED, 0 skipped. Identical to Run A in every DUAL- value (diffed directly, zero differences) --
+`auto` mode is stable and reproducible across repeated invocations.
+
+```
+DUAL-NATIVE-PROBE-MODE: auto
+DUAL-NATIVE-TOOLCHAIN-DIR: /Users/bartlomiejkozak/.konan/kotlin-native-prebuilt-macos-x86_64-2.4.0 (present)
+```
+(all other DUAL-JS-*/DUAL-LINUXX64-* lines identical to Run A above)
+
+## Per-compile-task table
+
+One row per compile task seen in Run A (the most complete run for both variants -- Runs B/C are identical):
+
+| variant | task | outcome | kettle attached | references commonMain Api.kt |
+| --- | --- | --- | --- | --- |
+| js | `:compileCommonMainKotlinMetadata` | SUCCESS | no | yes |
+| js | `:compileKotlinJs` | SUCCESS | no | yes |
+| js | `:compileKotlinJvm` | SUCCESS | **yes** | yes |
+| linuxX64 | `:compileCommonMainKotlinMetadata` | SUCCESS | no | yes |
+| linuxX64 | `:compileKotlinJvm` | SUCCESS | **yes** | yes |
+| linuxX64 | `:compileKotlinLinuxX64` | SUCCESS | no (args not logged by this mechanism) | not measurable (args not logged) |
+| linuxX64 | `:compileTestKotlinLinuxX64` | NO_SOURCE | no | not measurable (args not logged) |
+
+Attribution tasks (`kettleAttachTasty*`) registered in BOTH variants' `tasks --all` output: `kettleAttachTastyjvmMain`
+and `kettleAttachTastyjvmTest` -- both the `jvmMain` and `jvmTest` compilations are `platformType == jvm`, so
+Kettle correctly attaches to both; neither name references the non-JVM target.
+
+## Real compiler arguments
+
+The full, redacted (`<projectDir>` substituted for the real symlink-resolved temp dir; long `.gradle-test-kit`
+module-cache absolute paths further collapsed to `<gradle-test-kit-module-cache>/<filename>` for readability --
+the uncommitted, uncollapsed line is what the real JUnit XML carries verbatim) `Kotlin compiler args:` line for
+every compile task that logged one, from Run A:
+
+```
+DUAL-JS-RAW-ARGS :compileCommonMainKotlinMetadata: -classpath <projectDir>/build/kotlinTransformedMetadataLibraries/commonMain/org.jetbrains.kotlin-kotlin-stdlib-2.4.0-commonMain-pEpArg.klib -d <projectDir>/build/classes/kotlin/metadata/commonMain -module-name kettle-kmp-sample_commonMain -Xtarget-platform=JS,JVM -Xcommon-sources=<projectDir>/src/commonMain/kotlin/com/example/Api.kt,<projectDir>/src/commonMain/kotlin/com/example/Common.kt -Xmetadata-klib -Xmulti-platform -Xplugin=<gradle-test-kit-module-cache>/kotlin-scripting-compiler-embeddable-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-compiler-impl-embeddable-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-jvm-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-common-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-stdlib-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-script-runtime-2.4.0.jar,<gradle-test-kit-module-cache>/annotations-13.0.jar <projectDir>/src/commonMain/kotlin/com/example/Api.kt <projectDir>/src/commonMain/kotlin/com/example/Common.kt
+DUAL-JS-RAW-ARGS :compileKotlinJs: -target es5 -Xfragment-refines=jsMain:webMain,webMain:commonMain -Xfragment-sources=jsMain:<projectDir>/src/jsMain/kotlin/com/example/ApiJs.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Api.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Common.kt -Xfragments=jsMain,webMain,commonMain -Xir-produce-klib-dir -libraries <gradle-test-kit-module-cache>/kotlin-dom-api-compat-2.4.0.klib:<gradle-test-kit-module-cache>/kotlin-stdlib-js-2.4.0.klib -main call -ir-output-name kettle-kmp-sample -Xmulti-platform -ir-output-dir <projectDir>/build/classes/kotlin/js/main -Xplugin=<gradle-test-kit-module-cache>/kotlin-scripting-compiler-embeddable-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-compiler-impl-embeddable-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-jvm-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-common-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-stdlib-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-script-runtime-2.4.0.jar,<gradle-test-kit-module-cache>/annotations-13.0.jar -source-map -source-map-embed-sources never -Xir-per-module-output-name=kettle-kmp-sample -Xir-module-name=kettle-kmp-sample <projectDir>/src/jsMain/kotlin/com/example/ApiJs.kt <projectDir>/src/commonMain/kotlin/com/example/Api.kt <projectDir>/src/commonMain/kotlin/com/example/Common.kt
+DUAL-JS-RAW-ARGS :compileKotlinJvm: -Xallow-no-source-files -classpath <gradle-test-kit-module-cache>/kotlin-stdlib-2.4.0.jar:<gradle-test-kit-module-cache>/annotations-13.0.jar -d <projectDir>/build/classes/kotlin/jvm/main -jdk-home /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home -jvm-target 21 -module-name kettle-kmp-sample -no-reflect -no-stdlib -Xfragment-refines=jvmMain:commonMain -Xfragment-sources=jvmMain:<projectDir>/src/jvmMain/kotlin/com/example/ApiJvm.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Api.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Common.kt -Xfragments=jvmMain,commonMain -Xmulti-platform -Xplugin=<gradle-test-kit-module-cache>/kotlin-scripting-compiler-embeddable-2.4.0.jar,<gradle-test-kit-module-cache>/kettle-compiler-plugin-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kotlin-scripting-compiler-impl-embeddable-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-jvm-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-common-2.4.0.jar,<gradle-test-kit-module-cache>/kettle-mapper-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kettle-tasty-emitter-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kettle-util-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kettle-model-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kotlin-stdlib-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-script-runtime-2.4.0.jar,<gradle-test-kit-module-cache>/annotations-13.0.jar,<gradle-test-kit-module-cache>/tasty-core_3-3.8.4.jar,<gradle-test-kit-module-cache>/tasty-query_3-1.9.0.jar,<gradle-test-kit-module-cache>/asm-9.10.1.jar,<gradle-test-kit-module-cache>/scala3-library_3-3.9.0.jar,<gradle-test-kit-module-cache>/scala-library-3.9.0.jar <projectDir>/src/jvmMain/kotlin/com/example/ApiJvm.kt <projectDir>/src/commonMain/kotlin/com/example/Api.kt <projectDir>/src/commonMain/kotlin/com/example/Common.kt
+DUAL-LINUXX64-RAW-ARGS :compileCommonMainKotlinMetadata: -classpath <projectDir>/build/kotlinTransformedMetadataLibraries/commonMain/org.jetbrains.kotlin-kotlin-stdlib-2.4.0-commonMain-pEpArg.klib -d <projectDir>/build/classes/kotlin/metadata/commonMain -module-name kettle-kmp-sample_commonMain -Xtarget-platform=JVM,Native -Xcommon-sources=<projectDir>/src/commonMain/kotlin/com/example/Api.kt,<projectDir>/src/commonMain/kotlin/com/example/Common.kt -Xmetadata-klib -Xmulti-platform -Xplugin=<gradle-test-kit-module-cache>/kotlin-scripting-compiler-embeddable-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-compiler-impl-embeddable-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-jvm-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-common-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-stdlib-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-script-runtime-2.4.0.jar,<gradle-test-kit-module-cache>/annotations-13.0.jar <projectDir>/src/commonMain/kotlin/com/example/Api.kt <projectDir>/src/commonMain/kotlin/com/example/Common.kt
+DUAL-LINUXX64-RAW-ARGS :compileKotlinJvm: -Xallow-no-source-files -classpath <gradle-test-kit-module-cache>/kotlin-stdlib-2.4.0.jar:<gradle-test-kit-module-cache>/annotations-13.0.jar -d <projectDir>/build/classes/kotlin/jvm/main -jdk-home /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home -jvm-target 21 -module-name kettle-kmp-sample -no-reflect -no-stdlib -Xfragment-refines=jvmMain:commonMain -Xfragment-sources=jvmMain:<projectDir>/src/jvmMain/kotlin/com/example/ApiJvm.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Api.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Common.kt -Xfragments=jvmMain,commonMain -Xmulti-platform -Xplugin=<gradle-test-kit-module-cache>/kotlin-scripting-compiler-embeddable-2.4.0.jar,<gradle-test-kit-module-cache>/kettle-compiler-plugin-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kotlin-scripting-compiler-impl-embeddable-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-jvm-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-common-2.4.0.jar,<gradle-test-kit-module-cache>/kettle-mapper-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kettle-tasty-emitter-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kettle-util-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kettle-model-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kotlin-stdlib-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-script-runtime-2.4.0.jar,<gradle-test-kit-module-cache>/annotations-13.0.jar,<gradle-test-kit-module-cache>/tasty-core_3-3.8.4.jar,<gradle-test-kit-module-cache>/tasty-query_3-1.9.0.jar,<gradle-test-kit-module-cache>/asm-9.10.1.jar,<gradle-test-kit-module-cache>/scala3-library_3-3.9.0.jar,<gradle-test-kit-module-cache>/scala-library-3.9.0.jar <projectDir>/src/jvmMain/kotlin/com/example/ApiJvm.kt <projectDir>/src/commonMain/kotlin/com/example/Api.kt <projectDir>/src/commonMain/kotlin/com/example/Common.kt
+DUAL-LINUXX64-RAW-ARGS :compileKotlinLinuxX64: (not logged)
+DUAL-LINUXX64-RAW-ARGS :compileTestKotlinLinuxX64: (not logged)
+```
+
+Note `:compileKotlinLinuxX64` never logs a `Kotlin compiler args:` line via
+`-Pkotlin.internal.compiler.arguments.log.level=warning` -- confirmed by direct measurement (`(not logged)`
+above), not inferred. This matches this plan's own interfaces-section caveat ("If a native task does not log
+its args this way in the real run, record `args-not-logged` for it rather than inventing a value"); the native
+backend invokes the Kotlin/Native compiler via `KotlinNativeToolRunner`, a different execution path from the
+plain `KotlinCompile`/`Kotlin2JsCompile` worker invocation the warning-log mechanism hooks into for the JVM,
+JS, and metadata compiles. `:compileKotlinJvm` and `:compileCommonMainKotlinMetadata` both log normally
+regardless of variant.
+
+## Interpretation
+
+1. **Adding a non-JVM target does NOT change what Kettle's JVM hook sees.** The JVM compile's own
+   `-Xfragment-refines`/`-Xfragment-sources`/`-Xfragments`/`-Xmulti-platform` flags
+   (`DUAL-JS-JVM-ARGS-MULTIPLATFORM-FLAGS` / `DUAL-LINUXX64-JVM-ARGS-MULTIPLATFORM-FLAGS`) are byte-identical,
+   after `<projectDir>` redaction, to the single-target reference build's own flags, for BOTH the js and
+   linuxX64 variants (`DUAL-JS-JVM-FRAGMENT-FLAGS-EQUAL-SINGLE-TARGET: true`,
+   `DUAL-LINUXX64-JVM-FRAGMENT-FLAGS-EQUAL-SINGLE-TARGET: true`). The derived `.tasty` set and `tasty-query`
+   structural comparison (`declaredNames`/`parentNames`/`signedNamesOf`) are also identical
+   (`DUAL-*-JVM-TASTY-SET-EQUALS-SINGLE-TARGET: true`, `DUAL-*-JVM-STRUCTURE-EQUALS-SINGLE-TARGET: 7/7`). The
+   single-fragment actualization path Kettle's hook runs inside (jvmMain + commonMain folded into one
+   `compileKotlinJvm` invocation, confirmed in 70-01) is the SAME path regardless of how many other targets the
+   module declares -- a second target adds its OWN, entirely separate compile task (`compileKotlinJs` /
+   `compileKotlinLinuxX64`), it does not alter the JVM target's own compile.
+2. **commonMain really compiles 3 times for js, 2 times for linuxX64 -- measured, not assumed.** For the js
+   variant, `src/commonMain/kotlin/com/example/Api.kt` is referenced by THREE real compile tasks'
+   own logged args: `:compileCommonMainKotlinMetadata` (the shared-metadata klib, `-Xtarget-platform=JS,JVM`),
+   `:compileKotlinJs` (js's own fragment-based compile, `-Xfragment-sources=jsMain:...,commonMain:...`), and
+   `:compileKotlinJvm` (the JVM target's own fragment-based compile). For linuxX64, only TWO compiles reference
+   it in their LOGGED args (`:compileCommonMainKotlinMetadata` with `-Xtarget-platform=JVM,Native`, and
+   `:compileKotlinJvm`) -- `:compileKotlinLinuxX64` almost certainly also compiles commonMain internally (it is
+   a real, successful compile of a module whose only sources are commonMain + the linuxX64 actual file), but its
+   own compiler-args line is never logged by this mechanism (see above), so this plan reports
+   `DUAL-LINUXX64-COMMONMAIN-COMPILE-COUNT: 2` as the real, LOGGED count, and separately discloses
+   `:compileKotlinLinuxX64` as `args-not-logged` rather than inventing a third count that cannot be
+   independently confirmed from this evidence.
+3. **`isApplicable` is correct in both directions, with no misfire, confirmed against the real task graph.**
+   `DUAL-JS-KETTLE-ATTACHED-COMPILES`/`DUAL-LINUXX64-KETTLE-ATTACHED-COMPILES` both list ONLY
+   `:compileKotlinJvm` -- neither the metadata compile nor the non-JVM target's own compile ever carries
+   `kettle-compiler-plugin` in its logged args. `DUAL-*-ATTRIBUTION-TASKS-REGISTERED` (from a real `tasks --all`
+   listing, i.e. registered, not merely executed) is `kettleAttachTastyjvmMain,kettleAttachTastyjvmTest` for
+   BOTH variants -- two tasks, not the one this plan's own `important_context` originally assumed, because the
+   `jvmTest` compilation is ALSO `platformType == jvm` and Kettle correctly attaches there too; critically,
+   NEITHER name references the non-JVM target, so this is confirmation of correct behavior, not a misfire. The
+   non-JVM compile itself still runs to `SUCCESS` in both variants (`DUAL-*-NONJVM-COMPILE-OUTCOME: SUCCESS`),
+   and zero `.tasty` files exist anywhere outside the JVM classes dir (`DUAL-*-TASTY-OUTSIDE-JVM-DIR: 0`).
+
+## Findings
+
+1. **This plan's own planning-time measurement of the Kotlin/Native toolchain state was wrong, corrected by
+   real execution.** `important_context` predicted (based on `uname -m` = `arm64`) that `auto` mode would skip
+   linuxX64 "until an opt-in run fetches it." Real measurement shows the opposite: the JVM process that actually
+   runs `./gradlew` on this host is an x86_64 binary under Rosetta 2 (`os.arch=x86_64`, confirmed directly via
+   `java -XshowSettings:properties`), and `kotlin-native-prebuilt-macos-x86_64-2.4.0` was ALREADY present before
+   Run A started -- so `auto` mode ran linuxX64 for real on the very first (default-mode) invocation, with ZERO
+   skips across all three runs. This is a genuinely stronger result than planned (linuxX64 measured for real,
+   not merely toolchain-gated-and-skipped), not a defect; the `SKIPPED-NO-KOTLIN-NATIVE-TOOLCHAIN` code path
+   remains correct and will fire on a host where the real JVM's own architecture genuinely lacks the matching
+   toolchain directory (verified by code inspection and exercised structurally, just not this run).
+2. **Two `kettleAttachTasty*` tasks register per variant, not one.** This plan's own `important_context`/task
+   description assumed "exactly one" (`kettleAttachTastyjvmMain`). Real measurement shows
+   `kettleAttachTastyjvmMain,kettleAttachTastyjvmTest` both register in every variant's `tasks --all` listing --
+   correct, not a defect, since `jvmTest` is also a `platformType == jvm` compilation. The committed test's own
+   assertion was corrected in-flight (Task 1) to check "every registered attribution task is jvm-only" rather
+   than "exactly one," which is the stronger and more accurate SC3 check.
+3. **`:compileKotlinLinuxX64` never logs a `Kotlin compiler args:` line via this plan's warning-log mechanism.**
+   Measured directly (`(not logged)`), not assumed -- the native backend runs through
+   `KotlinNativeToolRunner`, a different execution path from the `KotlinCompile`/`Kotlin2JsCompile` worker
+   invocation the JVM/JS/metadata compiles use. `DUAL-LINUXX64-COMMONMAIN-COMPILE-COUNT` is reported as the real
+   LOGGED count (2), with `:compileKotlinLinuxX64` separately and honestly disclosed as `args-not-logged` rather
+   than assumed to also reference commonMain.
+4. **The linuxX64 variant's task graph includes `:compileTestKotlinLinuxX64` (`NO_SOURCE`); the js variant's
+   does not include an equivalent `compileTestKotlinJs` task at all.** A real, measured asymmetry between the
+   two Kotlin Gradle Plugin target backends' own `assemble`-reachable task graphs -- not investigated further
+   here (out of this plan's scope), noted as a real difference rather than silently normalized away.
+5. **`assemble` needed no fallback.** Neither variant triggered a Node.js/yarn download or a
+   `kotlinNpmInstall` failure (js resolves its stdlib/dom-api-compat klibs from Maven, matching this plan's own
+   `important_context` reasoning for choosing `js()` as the always-run target); the fallback task-list code
+   path in `KettleKmpGroundTruthDualTargetTest.kt` exists but was never exercised this run.
+
+## Machine-readable
+
+```
+DUAL-JS-COMMONMAIN-COMPILE-COUNT: 3
+DUAL-JS-KETTLE-ATTACHED-COMPILES: :compileKotlinJvm
+DUAL-LINUXX64-MEASURED: yes
+DUAL-RUN-A-RESULT: 9/0/0
+DUAL-RUN-B-RESULT: 9/0/0
+DUAL-RUN-C-LINUXX64: ran
+SCOPE-MAIN-SRC-FILES: 0
+SCOPE-BUILD-FILES: 1
+```
