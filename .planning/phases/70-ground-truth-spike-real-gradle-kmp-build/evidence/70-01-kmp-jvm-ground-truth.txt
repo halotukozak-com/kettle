@@ -1,0 +1,158 @@
+## Command
+
+```
+cd /Users/bartlomiejkozak/IdeaProjects/kettle
+./gradlew :kettle-gradle-plugin:test --tests 'dev.kettle.gradle.KettleKmpGroundTruthTest' --rerun --console=plain
+X=kettle-gradle-plugin/build/test-results/test/TEST-dev.kettle.gradle.KettleKmpGroundTruthTest.xml
+grep -oE '^KMP-[A-Z0-9-]+: .*' "$X"
+```
+
+Real, pinned versions this run used (read from `gradle.properties`):
+
+```
+kettleKotlinVersion=2.4.0
+kettleScalaLtsVersion=3.9.0
+kettleScalaLatestVersion=3.9.0
+```
+
+Gradle 9.6.1. Git HEAD at capture time: `3fb3ed9f467bfadcaa65a12ca2c42ec3ab9e896e`. Captured 2026-10-06T07:54:37Z.
+
+## Test result
+
+Read from the real JUnit XML's own `<testsuite>` element (not grepped from the console):
+
+```
+<testsuite name="dev.kettle.gradle.KettleKmpGroundTruthTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-10-06T07:53:21.561Z" hostname="Bartomiejs-MacBook-Pro-2.local" time="36.303">
+```
+
+The console's final build line:
+
+```
+BUILD SUCCESSFUL in 43s
+67 actionable tasks: 33 executed, 34 up-to-date
+```
+
+The 6 `testcase` elements, all PASSED:
+
+```
+kmp and plain jvm builds derive the same tasty and class file sets()
+the expect-only common file produces no jvm output while plain common code does()
+record measurements()
+every actual declaration derives the same tasty structure as its plain jvm twin()
+kmp and plain jvm builds report the same kettle diagnostics()
+a real multiplatform jvm compile runs with the kettle compiler plugin attached()
+```
+
+## Real compiler arguments (:compileKotlinJvm)
+
+The full warning-level `Kotlin compiler args:` line the real JVM compile task logged, read from the test's
+own captured `BuildResult.output` (absolute temp project dir replaced by `<projectDir>`; this was the real,
+symlink-resolved path kotlinc itself logs, e.g. `/private/var/folders/...`, not the pre-resolution path
+`Files.createTempDirectory` returns):
+
+```
+-Xallow-no-source-files -classpath <gradle-test-kit-module-cache>/kotlin-stdlib-2.4.0.jar:<gradle-test-kit-module-cache>/annotations-13.0.jar -d <projectDir>/build/classes/kotlin/jvm/main -jdk-home /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home -jvm-target 21 -module-name kettle-kmp-sample -no-reflect -no-stdlib -Xfragment-refines=jvmMain:commonMain -Xfragment-sources=jvmMain:<projectDir>/src/jvmMain/kotlin/com/example/ApiJvm.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Api.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Common.kt -Xfragments=jvmMain,commonMain -Xmulti-platform -Xplugin=<gradle-test-kit-module-cache>/kotlin-scripting-compiler-embeddable-2.4.0.jar,<gradle-test-kit-module-cache>/kettle-compiler-plugin-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kotlin-scripting-compiler-impl-embeddable-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-jvm-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-scripting-common-2.4.0.jar,<gradle-test-kit-module-cache>/kettle-mapper-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kettle-tasty-emitter-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kettle-util-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kettle-model-0.1.0-SNAPSHOT.jar,<gradle-test-kit-module-cache>/kotlin-stdlib-2.4.0.jar,<gradle-test-kit-module-cache>/kotlin-script-runtime-2.4.0.jar,<gradle-test-kit-module-cache>/annotations-13.0.jar,<gradle-test-kit-module-cache>/tasty-core_3-3.8.4.jar,<gradle-test-kit-module-cache>/tasty-query_3-1.9.0.jar,<gradle-test-kit-module-cache>/asm-9.10.1.jar,<gradle-test-kit-module-cache>/scala3-library_3-3.9.0.jar,<gradle-test-kit-module-cache>/scala-library-3.9.0.jar <projectDir>/src/jvmMain/kotlin/com/example/ApiJvm.kt <projectDir>/src/commonMain/kotlin/com/example/Api.kt <projectDir>/src/commonMain/kotlin/com/example/Common.kt
+```
+
+(The long GradleRunner-internal `.gradle-test-kit` module-cache jar paths above were additionally collapsed
+to `<gradle-test-kit-module-cache>` here for readability; the raw, uncollapsed line — with only `<projectDir>`
+substituted — is what `KettleKmpGroundTruthTest.kt`'s own `RAW-COMPILE-ARGS:` system-out line and the real
+JUnit XML both carry verbatim.)
+
+No other `compile*Kotlin*` task logged a `Kotlin compiler args:` line this run — `:compileTestKotlinJvm` is
+`NO-SOURCE` (the fixture has no `jvmTest` sources), so it never invokes kotlinc at all.
+
+## Interpretation
+
+Five independent, real-Gradle-measured facts together show that `expect` declarations never reach Kettle's
+hook and that Kettle's derivation of the `actual` side is unaffected by multiplatform-ness:
+
+1. **Kettle really ran on this compile.** The real `:compileKotlinJvm` task's own logged kotlinc invocation
+   contains `-Xplugin=.../kettle-compiler-plugin-0.1.0-SNAPSHOT.jar` and the real (not predicted) attribution
+   task `:kettleAttachTastyjvmMain` ran to `SUCCESS` right after it — this is Kettle attached to the exact
+   compile that actualizes `expect`/`actual`, not a guess from documentation.
+2. **The `-Xfragment-sources` argument kotlinc itself received lists `Api.kt` (the expect-only file) as one of
+   the `commonMain` sources compiled together with the single JVM-target compile** — confirming the real
+   Kotlin Gradle Plugin's single-module JVM compilation scheme (one `kotlinc` invocation per target, not a
+   separate `commonMain` compile Kettle's hook could possibly see twice for this JVM-only fixture).
+3. **The expect-only file produces zero JVM artifacts of its own** (no `ApiKt.class`, no `Api$package.*`
+   anywhere in the derived output — `KMP-EXPECT-ONLY-ARTIFACTS: none`), while the plain, non-multiplatform
+   `Common.kt` file in the very same `commonMain` source set DOES produce its facade
+   (`Common$package.tasty`) — the falsifiability control the research named: a silently-broken build that
+   produced nothing for anything would fail this same assertion, so "absent" here is a positive signal, not
+   an artifact of a broken harness.
+4. **Every `actual` declaration derives byte-identically to its plain-`kotlin("jvm")` twin.** The sorted
+   `.tasty` and `.class` path sets are identical between the KMP build and the control
+   (`KMP-CONTROL-TASTY-FILES-IDENTICAL`/`KMP-CONTROL-CLASS-FILES-IDENTICAL: true`), all 5 shared `.tasty`
+   files are byte-for-byte identical (`KMP-TASTY-BYTE-IDENTICAL-COUNT: 5/5` — Kettle does not embed any
+   source-path or multiplatform marker that would make the two diverge), and a `tasty-query`-level structural
+   comparison (`declaredNames`/`parentNames`/`signedNamesOf`) of all 7 compared declarations (`Greeter`
+   class+companion, `Formatter`, `MyAnno`, `Registry`, and the two file facades) is equal on both sides
+   (`KMP-STRUCTURAL-DECLS-EQUAL: 7/7`).
+5. **Kettle itself reports zero diagnostics, identically, on both sides** (`KMP-KETTLE-DIAGNOSTICS-KMP` and
+   `-CONTROL` both `0`) — nothing about the multiplatform shape made any declaration newly unrepresentable.
+
+Chained together: the real kotlinc invocation Kettle's `IrGenerationExtension` runs inside already has the
+`expect` declarations resolved away (single-module, already-actualized compile, confirmed by fact 2), so
+there is nothing `isExpect`-flavored left for Kettle to see by the time its hook runs — and facts 3-5 show
+the OBSERVABLE consequence of that (no expect-only output, identical actual-side derivation) holds for real,
+not just in theory.
+
+This real-Gradle result corroborates, but is NOT the same evidence as, two other measurements from the same
+milestone: the research session's own direct-CLI `K2JVMCompiler` probe (which never drove the real
+`kettle-gradle-plugin`, `KotlinCompilerPluginSupportPlugin` wiring, or a real multiplatform Gradle module),
+and kctfork's `ArrowSourceFixtureTest` (`-Xmulti-platform`/`-Xcommon-sources` over real Arrow expect/actual
+source, run in-process, never through a real `./gradlew` build). Neither of those substitutes for this
+plan's own committed, re-runnable, real-`GradleRunner` test. A direct IR-node-level count of `isExpect` nodes
+reaching `IrGenerationExtension.generate` inside this real compile is NOT available without instrumenting
+`src/main` production code, which this plan is scoped not to do — the structural/presence evidence above is
+the strongest available real-Gradle-level substitute.
+
+## Findings
+
+1. **A pre-existing (non-KMP) Kettle gap, not a new one: `expect`/`actual annotation class` never gets a
+   `.tasty` at all, on EITHER side.** `MyAnno.class` exists (kotlinc always emits it) but no `MyAnno.tasty`
+   is ever produced, identically on the KMP build and the plain-JVM control — confirmed in source at
+   `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:599`, which deliberately
+   returns `null` for `ClassKind.ANNOTATION_CLASS` regardless of multiplatform-ness. Both sides still agree
+   structurally (`tasty-query` resolves `MyAnno` from its plain classfile on both sides, with identical
+   declared/parent/signed names), so this does not affect the SC1 equivalence claim — it is an existing,
+   universal annotation-class limitation, out of this plan's scope to fix.
+2. **The real attribution task name matched the prediction exactly**: `:kettleAttachTastyjvmMain` (classifier
+   `jvm`, not capitalised) — `KettleGradlePlugin.kt`'s own naming logic needed no correction.
+3. **The real JVM-target classes directory matched the prediction exactly**: `build/classes/kotlin/jvm/main`
+   — `KettleKmpSampleProject.KMP_JVM_CLASSES_DIR` needed no correction.
+4. **The real compile task name matched the prediction exactly**: `:compileKotlinJvm` (not `:compileKotlin`).
+5. **Scope guard deviation (honestly measured, not forced to pass):** this plan's own scope guard expected
+   `SCOPE-BUILD-FILES: 0`. The real number is `1` —
+   `testImplementation(libs.tasty.query)` had to be added to `kettle-gradle-plugin/build.gradle.kts`
+   (Task 2 commit `bb8414bc`), because `TastyInspector`'s `Symbols.ClassSymbol` return type is otherwise
+   unresolvable by the Kotlin compiler on this module's test classpath (`kettle-testkit` declares
+   `tasty-query` as `implementation`, which Gradle does not expose transitively to a consumer's compile
+   classpath). This is the exact same one-line fix, with the identical justification comment, that
+   `kettle-compiler-plugin/build.gradle.kts` already carries for the same reason — not a new mechanism, and
+   not a change to any production (`src/main`) wiring or behavior. `SCOPE-MAIN-SRC-FILES` is genuinely `0`.
+
+## Machine-readable
+
+KMP-JVM-COMPILE-TASK: :compileKotlinJvm
+KMP-JVM-COMPILE-OUTCOME: SUCCESS
+KMP-ATTRIBUTION-TASK: :kettleAttachTastyjvmMain
+KMP-ATTRIBUTION-OUTCOME: SUCCESS
+KMP-JVM-CLASSES-DIR: build/classes/kotlin/jvm/main
+KMP-ALL-COMPILE-TASKS: :compileKotlinJvm,:compileTestKotlinJvm
+KMP-JVM-ARGS-HAS-KETTLE-PLUGIN: true
+KMP-JVM-ARGS-HAS-COMMONMAIN-SOURCE: true
+KMP-JVM-ARGS-MULTIPLATFORM-FLAGS: -Xfragment-refines=jvmMain:commonMain | -Xfragment-sources=jvmMain:<projectDir>/src/jvmMain/kotlin/com/example/ApiJvm.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Api.kt,commonMain:<projectDir>/src/commonMain/kotlin/com/example/Common.kt | -Xfragments=jvmMain,commonMain | -Xmulti-platform
+KMP-TASTY-FILES: com/example/ApiJvm$package.tasty,com/example/Common$package.tasty,com/example/Formatter.tasty,com/example/Greeter.tasty,com/example/Registry.tasty
+KMP-CONTROL-TASTY-FILES-IDENTICAL: true
+KMP-CONTROL-CLASS-FILES-IDENTICAL: true
+KMP-TASTY-BYTE-IDENTICAL-COUNT: 5/5
+KMP-STRUCTURAL-DECLS-COMPARED: 7
+KMP-STRUCTURAL-DECLS-EQUAL: 7
+KMP-EXPECT-ONLY-ARTIFACTS: none
+KMP-POSITIVE-CONTROL-COMMON-PACKAGE-TASTY: true
+KMP-KETTLE-DIAGNOSTICS-KMP: 0
+KMP-KETTLE-DIAGNOSTICS-CONTROL: 0
+SCOPE-MAIN-SRC-FILES: 0
+SCOPE-BUILD-FILES: 1
