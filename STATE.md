@@ -1519,9 +1519,40 @@ falsifiability control proving the harness distinguishes a metadata-bearing clas
 Evidence captured at `evidence/70-02-metadata-skew-preflight.txt`, explicitly scoped to the lenient-read
 mechanism only (not end-to-end consumption, which is Phase 72/KMP-06's job). `REQUIREMENTS.md` deliberately
 NOT touched by either plan — `KMP-01` depends on SC1 (70-01) + SC2/SC3 (70-03) + SC4 (70-02) together, and
-stays Pending until 70-04 (CLOSING) makes that bookkeeping call. **NEXT STEP:** plan 70-03 (SC2/SC3
-dual-target task-graph measurement + `70-VERDICT.md`), wave 2 — both of its wave-1 dependencies (70-01,
-70-02) are now confirmed complete.
+stays Pending until 70-04 (CLOSING) makes that bookkeeping call.
+
+Plan 70-03 (SC2/SC3 dual-target task-graph measurement + `70-VERDICT.md`, wave 2) also COMPLETE 2026-10-06 —
+see `.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/70-03-SUMMARY.md`. A new
+`KettleKmpGroundTruthDualTargetTest` drives a real `./gradlew assemble` build for each of three variants
+(single-target reference, jvm+js, jvm+linuxX64) through the unmodified Kettle plugin, with a real second
+`tasks --all` `GradleRunner` invocation per variant checking the REGISTERED (not just executed) task graph.
+Measured, not predicted: `:compileKotlinJvm` is the ONLY compile task whose own logged kotlinc args ever
+contain `kettle-compiler-plugin` in either the js or linuxX64 variant; the non-JVM compile still runs to real
+`SUCCESS`; zero `.tasty` exists anywhere outside the JVM classes dir; the JVM output's `.tasty` set and
+`tasty-query` structural shape (7/7 declarations) are unchanged by a second target's presence, and the JVM
+compile's own `-Xfragment-*`/`-Xmulti-platform` flags are byte-identical (after `<projectDir>` redaction) to a
+single-target reference build. commonMain's real compile count: 3 for js
+(`compileCommonMainKotlinMetadata`/`compileKotlinJs`/`compileKotlinJvm`, all three logging args referencing
+`Api.kt`), 2 LOGGED for linuxX64 (`compileKotlinLinuxX64`'s own args are never logged by the warning-log
+mechanism — it runs through `KotlinNativeToolRunner` instead — disclosed honestly as `args-not-logged`, not
+invented). Two real findings corrected this plan's own planning-time predictions: (1) BOTH `jvmMain` AND
+`jvmTest` compilations are `platformType == jvm`, so Kettle correctly registers TWO `kettleAttachTasty*` tasks
+(`kettleAttachTastyjvmMain`, `kettleAttachTastyjvmTest`), not the one originally assumed — the test's own
+assertion was corrected in-flight to check every registered task is jvm-only, a stronger SC3 check, not a
+weakening; (2) `linuxX64` was really measured (not merely toolchain-gated-and-skipped) under default `auto`
+mode on this host — the real JVM process running `./gradlew` is an x86_64 binary under Rosetta 2
+(`os.arch=x86_64`, confirmed via `java -XshowSettings:properties`), and the matching
+`kotlin-native-prebuilt-macos-x86_64-2.4.0` toolchain was already cached, contradicting the plan's own
+`uname -m`=`arm64`-based prediction that `auto` would skip. All three runs (A: default, B: `-PkmpNativeProbe=true`,
+C: default again) are byte-identical in every `DUAL-*` value except the probe-mode line itself — fully
+reproducible, zero flakiness. `70-VERDICT.md` was written this plan, rendering all four ROADMAP Phase 70
+success criteria PASS, each quoting the three phase-owned evidence files verbatim, with `## New findings` and
+`## What this does NOT claim` sections. `REQUIREMENTS.md`/`ROADMAP.md`'s top-level Phase 70 checklist line
+deliberately NOT touched by this plan either — only this plan's own `70-03-PLAN.md` line inside the Phase 70
+details block was ticked; `KMP-01` bookkeeping and the phase-level close stay 70-04's (CLOSING's) job, which
+also owns the blanket gate and `70-GATE-EVIDENCE.md`. **NEXT STEP:** plan 70-04 (CLOSING: blanket gate,
+`70-GATE-EVIDENCE.md`, `KMP-01` bookkeeping), wave 3 — all three of its wave 1/2 dependencies (70-01, 70-02,
+70-03) are now confirmed complete.
 
 **Previously — v2.1 requirements defined 2026-10-05, roadmap creation next.** Scope confirmed with the
 user: Kettle reads/handles a Kotlin Multiplatform library's resolved JVM `actual` output only, ignoring
