@@ -339,7 +339,7 @@ generic platform class losing its own alias name — against the Phase 70-confir
      movement on the existing, ordinary (non-multiplatform) default-argument and typealias regression
      fixtures.
 **Plans**: 6 plans
-- [ ] 71-01-PLAN.md — KMP-04: differential expect/actual-vs-plain hasDefault regression (9 shapes) + real scalac/JVM round trip; production fix only if a real gap is measured (Wave 1)
+- [x] 71-01-PLAN.md — KMP-04: differential expect/actual-vs-plain hasDefault regression (9 shapes) + real scalac/JVM round trip; production fix only if a real gap is measured (Wave 1)
 - [ ] 71-02-PLAN.md — KMP-05 groundwork: real multiplatform-compiled `actual typealias AtomicRef<T>` fixture jar + metadata hygiene; real-scalac ground truth for generic alias (LAMBDAtpt) and alias use-site references (Wave 1)
 - [ ] 71-03-PLAN.md — KMP-05 emitter: generic alias declaration + alias-reference pickling, erasure through expansion, zero golden-byte movement (Wave 2)
 - [ ] 71-04-PLAN.md — KMP-05 front-end: scoped `abbreviatedType` preference (platform-class expansion AND jar-local alias) in kettle-metadata-frontend (Wave 2)
@@ -401,9 +401,14 @@ see `70-02-SUMMARY.md`. Plan 70-03 (SC2/SC3 dual-target task-graph + `70-VERDICT
 Phase 70 regression (three pre-existing failures in untouched modules, confirmed by direct reproduction
 against the last v2.0 commit; logged to `deferred-items.md`), attribution-filtered scope confirmed clean (0
 `/src/main/` files), all four success criteria re-confirmed PASS, KMP-01 ticked `[x]`/Validated — see
-`70-04-SUMMARY.md`, `evidence/70-04-gate-and-scope.txt`, `70-GATE-EVIDENCE.md`. **NEXT STEP:** Phase 71
-(Engine Fixes — Default-Value Fidelity & Typealias Alias-Name Preservation) is next, not yet planned. Run
-`/gsd:plan-phase 71` to begin.
+`70-04-SUMMARY.md`, `evidence/70-04-gate-and-scope.txt`, `70-GATE-EVIDENCE.md`. Phase 71 (Engine Fixes —
+Default-Value Fidelity & Typealias Alias-Name Preservation) planned (6 plans, 4 waves) 2026-10-07. Plan 71-01
+(KMP-04: differential expect/actual-vs-plain hasDefault regression, 9 shapes, + real scalac/JVM round trip)
+COMPLETE 2026-10-07 — both measurement tasks ran GREEN against the completely unmodified codebase on the
+first attempt, confirming 71-RESEARCH.md's headline finding (`KMP-04-PRODUCTION-FIX: none-needed`); zero
+bytes changed under any `src/main` — see `71-01-SUMMARY.md`. KMP-04 itself stays Pending in REQUIREMENTS.md
+until the closing plan (71-06) ticks it, per this phase's own bookkeeping discipline. **NEXT STEP:** Plan
+71-02 (KMP-05 groundwork), running concurrently in the same Wave 1, and subsequent Wave 2+ plans remain.
 
 Known gaps carried forward from v2.0 (see `MILESTONES.md`'s own "Known Gaps" section for full detail):
 - `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` (Phases 65/66/67) — re-run
