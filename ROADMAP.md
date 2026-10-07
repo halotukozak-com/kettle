@@ -343,7 +343,7 @@ generic platform class losing its own alias name — against the Phase 70-confir
 - [x] 71-02-PLAN.md — KMP-05 groundwork: real multiplatform-compiled `actual typealias AtomicRef<T>` fixture jar + metadata hygiene; real-scalac ground truth for generic alias (LAMBDAtpt) and alias use-site references (Wave 1)
 - [x] 71-03-PLAN.md — KMP-05 emitter: generic alias declaration + alias-reference pickling, erasure through expansion, zero golden-byte movement (Wave 2)
 - [x] 71-04-PLAN.md — KMP-05 front-end: scoped `abbreviatedType` preference (platform-class expansion AND jar-local alias) in kettle-metadata-frontend (Wave 2)
-- [ ] 71-05-PLAN.md — KMP-05 mapper bridge + end-to-end consumer proof (DerivedJarAssembler -> scalac -Werror -> JVM -> TASTY read-back) (Wave 3)
+- [x] 71-05-PLAN.md — KMP-05 mapper bridge + end-to-end consumer proof (DerivedJarAssembler -> scalac -Werror -> JVM -> TASTY read-back) (Wave 3)
 - [ ] 71-06-PLAN.md — CLOSING: SC4 measurement, both-legs blanket gate, 71-GATE-EVIDENCE.md, KMP-04/KMP-05 bookkeeping (Wave 4)
 
 #### Phase 72: Regression Fixtures & Real-Library Validation Sweep
@@ -447,8 +447,27 @@ on the declared type, not silently expanded away. Full `:kettle-tasty-emitter:te
 `:kettle-mapper:test` green, zero regression; every pre-existing golden-byte test
 (`Scala3TreePicklerTest`/`GenericTypeAliasGroundTruthTest`/`TypeAliasGroundTruthTest`/
 `TypeAliasShapeAcceptanceTest`) untouched and green — see `71-03-SUMMARY.md`. KMP-05 itself stays Pending in
-REQUIREMENTS.md until the closing plan (71-06) ticks it. **NEXT STEP:** Wave 2 (71-03, 71-04) is now fully
-complete; Wave 3 (71-05) is next.
+REQUIREMENTS.md until the closing plan (71-06) ticks it. Plan 71-05 (KMP-05 mapper bridge + end-to-end
+consumer proof), the sole Wave 3 plan, COMPLETE 2026-10-07 — `Scala3TypeMapping.KTypeRef.toScala3()` gained
+a branch mapping a `KTypeRef.abbreviation` to an alias-named `Scala3TypeRef` carrying the expansion as
+`aliasExpansion`/`aliasModule` (checked before the existing body, which is unaffected when `abbreviation`
+is null); `unrepresentableReason`/`unrepresentableConstruct` both gained a trailing check over an
+abbreviation's own type arguments (a Rule 1/2 null-safety fix: without the `unrepresentableConstruct` half,
+a construct-lookup caller with no `fallbackConstruct` would NPE on an unrepresentable alias argument);
+`KotlinToScala3Mapper.KTypeAliasDecl.map`'s generic-refusal guard became `typeParameterNames.isNotEmpty()
+&& !expandsToPlatformClass` (diagnostic text unchanged), now passing `typeParams` through.
+`PlatformTypeAliasMappingTest` (5/5 green, written RED-first — 3/5 genuinely failed against the unmodified
+mapper). Then proven end to end against the REAL `actualTypeAliasFixture` jar (71-02) through the REAL
+`DerivedJarAssembler`: `ActualTypeAliasConsumerProofTest` (3/3 green) confirms zero alias-name mention in
+`skipped`/`mapperUnsupported`, a real Scala 3 `-Werror` consumer compiling against ONLY the derived jar and
+executing on a real JVM (`KMP-05-E2E: b|c|false|user-7|2`), and a real tasty-query read-back showing
+`jvmRef`/`newRef`/`newLock`'s declared types all still name the alias (`AtomicRef`/`Lock`) while the two
+negative controls (`labelOf` -> `Label`, `names` -> stdlib `ArrayList`) do not. Full
+`:kettle-testkit:test --tests 'dev.kettle.testkit.consumer.*'` (169 tests): 2 failures, both the exact two
+pre-existing, out-of-scope failures this phase's own plan names (`DataObjectFixtureTest`,
+`RequestBodyFixtureTest`), neither mentioning an alias name or `$package` resolution — see
+`71-05-SUMMARY.md`. KMP-05 itself stays Pending in REQUIREMENTS.md until the closing plan (71-06) ticks it.
+**NEXT STEP:** Wave 3 (71-05) is now fully complete; Wave 4 (71-06, CLOSING) is next.
 
 Known gaps carried forward from v2.0 (see `MILESTONES.md`'s own "Known Gaps" section for full detail):
 - `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` (Phases 65/66/67) — re-run

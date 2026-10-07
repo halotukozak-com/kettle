@@ -4,8 +4,39 @@ milestone: v2.1
 milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 2026-10-05, requirements
   defined (KMP-01..09), ROADMAP created (Phases 70-73), Phase 70 CLOSED 2026-10-07 (KMP-01 Validated), Phase
   71 (Engine Fixes) planned 2026-10-07 (6 plans, 4 waves), Wave 1 (Plans 71-01, 71-02) COMPLETE 2026-10-07,
-  Wave 2 (Plans 71-03, 71-04) COMPLETE 2026-10-07.
-status: "PHASE 71 IN PROGRESS 2026-10-07 -- Plan 71-03 (KMP-05 emitter: generic alias declaration +
+  Wave 2 (Plans 71-03, 71-04) COMPLETE 2026-10-07, Wave 3 (Plan 71-05) COMPLETE 2026-10-07.
+status: "PHASE 71 IN PROGRESS 2026-10-07 -- Plan 71-05 (KMP-05 mapper bridge + end-to-end consumer proof),
+  the sole Wave 3 plan, COMPLETE. `Scala3TypeMapping.KTypeRef.toScala3()` gained a branch (checked before the
+  existing body, which runs byte-for-byte unchanged when `abbreviation == null`) mapping a `KTypeRef.
+  abbreviation` to an alias-named `Scala3TypeRef` carrying the expansion as `aliasExpansion`/`aliasModule`
+  (`\"AtomicsJvm$package\"`); `unrepresentableReason`/`unrepresentableConstruct` both gained a trailing
+  check (after every existing rule, so an existing reason always wins) over an abbreviation's own type
+  arguments -- a Rule 1/2 fix, since without the `unrepresentableConstruct` half a construct-lookup caller
+  with no `fallbackConstruct` would NPE on `construct!!` for an alias over an unrepresentable argument.
+  `KotlinToScala3Mapper.KTypeAliasDecl.map`'s generic-refusal guard became `typeParameterNames.isNotEmpty()
+  && !expandsToPlatformClass` (diagnostic text unchanged byte-for-byte), returning `Scala3TypeAlias(...,
+  typeParams = typeParameterNames)`. `PlatformTypeAliasMappingTest` (5 tests, written RED-first via a
+  `git stash` of the already-drafted production edits -- 3/5 genuinely failed against the unmodified mapper,
+  2/5 negative controls already passed) then GREEN after the mapper bridge landed. `ActualTypeAliasConsumer
+  ProofTest` (3 tests, all green) proves KMP-05 end to end against the REAL `actualTypeAliasFixture` jar
+  (71-02) through the REAL `DerivedJarAssembler`: zero alias-name mention in `skipped`/`mapperUnsupported`;
+  both file facades (`Atomics$package`/`AtomicsJvm$package`) carry `.tasty`; a real Scala 3 `-Werror`
+  consumer compiles against ONLY the derived jar and executes on a real JVM
+  (`KMP-05-E2E: b|c|false|user-7|2`); a real tasty-query read-back confirms `jvmRef`/`newRef`/`newLock`'s
+  declared types all still name the alias (`AtomicRef`/`Lock`), while the two negative controls
+  (`labelOf` -> `Label`, `names` -> stdlib `ArrayList`) do not. Re-ran `:kettle-mapper:test` (green),
+  `:kettle-compiler-plugin:test --tests 'ArrowIorAcceptanceTest' --tests 'TypeAlias*'` (green, `IorNel`
+  still refused exactly once, `TypeAliasMappingTest.kt`/`kettle-compiler-plugin/src/test` confirmed
+  byte-for-byte unedited), and the full `:kettle-testkit:test --tests 'dev.kettle.testkit.consumer.*'` suite
+  (169 tests, 2 failures -- both `DataObjectFixtureTest` and `RequestBodyFixtureTest`, the exact two
+  pre-existing, out-of-scope failures this phase's own plan names; neither mentions an alias name or
+  `$package` resolution, confirming no regression). KMP-05 itself stays Pending in REQUIREMENTS.md -- only
+  the closing plan (71-06) ticks it, per this project's own `kettle-gsd-plan-bookkeeping` skill. `ROADMAP.md`
+  (71-05-PLAN.md ticked `[x]`, Progress narrative updated) and this file were hand-edited -- zero
+  `gsd-tools` state/roadmap-mutating subcommand invoked, per this project's own standing discipline.
+  NEXT STEP: Wave 3 (71-05) is now complete; Wave 4 (71-06, CLOSING: SC4 measurement, both-legs blanket
+  gate, 71-GATE-EVIDENCE.md, KMP-04/KMP-05 bookkeeping) is next.
+  Previously: PHASE 71 IN PROGRESS 2026-10-07 -- Plan 71-03 (KMP-05 emitter: generic alias declaration +
   alias-reference pickling, erasure through expansion), run concurrently with Plan 71-04 in the same Wave 2,
   COMPLETE. `Scala3TypeAlias` gained `typeParams: List<String> = emptyList()` and `Scala3TypeRef` gained
   `aliasExpansion: Scala3TypeRef? = null`/`aliasModule: String? = null`, all ADDITIVE/defaulted -- every
