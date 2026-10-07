@@ -1,0 +1,61 @@
+72-03: actual typealias, both front-ends (monomorphic fixture)
+================================================================
+
+## Compiler-plugin leg
+
+Source: kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ActualTypeAliasAcceptanceTest.kt
+Command: ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.ActualTypeAliasAcceptanceTest" --console=plain
+Result: tests="3" failures="0" errors="0"
+
+KMP-03-PLUGIN-E2E: t=42|42|true|false
+KMP-03-PLUGIN-TASTY: [kettle/monoalias/Clock$package.tasty, kettle/monoalias/ClockJvm$package.tasty, kettle/monoalias/FixedClock.tasty]
+KMP-03-PLUGIN-PARITY: kmp=[kettle/monoalias/Clock$package.tasty, kettle/monoalias/ClockJvm$package.tasty, kettle/monoalias/FixedClock.tasty] plain=[kettle/monoalias/Clock$package.tasty, kettle/monoalias/ClockJvm$package.tasty, kettle/monoalias/FixedClock.tasty]
+
+The actual-qualified kmp compile and the plain-typealias control produce byte-for-byte the same sorted
+.tasty file set, confirmed by direct list equality in the test assertion.
+
+## Consumer leg
+
+Source: kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MonomorphicActualTypeAliasConsumerProofTest.kt
+Command: ./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.MonomorphicActualTypeAliasConsumerProofTest" --console=plain
+Result: tests="3" failures="0" errors="0"
+
+KMP-03-CONSUMER-E2E: t=42|42|true|false
+KMP-03-CONSUMER-DECLARED: newLock=MethodType(List())(List(), TypeRef(TermRef(PackageRef(kettle.monoalias), ClockJvm$package), Lock)) newClock=MethodType(List())(List(), TypeRef(PackageRef(kettle.monoalias), FixedClock))
+
+`newLock`'s declared type names the alias `Lock` (jar-local platform-class alias kept, matching Phase 71's
+own `actualTypeAliasFixture` finding for its non-generic `Lock` use site). `newClock`'s declared type
+records `FixedClock` -- the Kotlin-authored expansion, NOT the alias name `Clock` -- recorded, not
+asserted, since a Kotlin-authored-class expansion does not qualify for jar-locality alias-name
+preservation (that mechanism only fires for an expansion resolving to a Java/metadataless classifier).
+
+No `skipped`/`mapperUnsupported` entry mentions `Clock`, `Lock`, `FixedClock`, `newClock`, `newLock` or
+`stamp`. The derived jar carries both `kettle/monoalias/Clock$package.tasty` and
+`kettle/monoalias/ClockJvm$package.tasty`.
+
+## Mechanism note
+
+Neither front-end reads `isExpect`/`isActual` when handling a typealias: the compiler-plugin path's
+`IrTypeAlias` extraction and the consumer path's `KmTypeAlias` extraction both treat an `actual typealias`
+bit-for-bit identically to an ordinary one. The producer leg's own tasty-set parity check (kmp vs. a plain,
+non-`actual` control with the identical underlying shape) is direct proof of this: removing `actual`/
+`expect` from the same source produces the exact same derived `.tasty` file set. On the consumer leg, the
+`Lock` alias (expanding to the JDK platform class `java.util.concurrent.locks.ReentrantLock`) goes through
+the same jar-local-alias-name-preservation path Phase 71 already proved for the non-`actual` `Lock` alias
+in `actualTypeAliasFixture`; `Clock` (expanding to a Kotlin-authored class, `FixedClock`, in the SAME
+module) correctly falls outside that mechanism's scope and expands like any ordinary Kotlin-class alias --
+confirming the jar-locality gate's boundary is exercised correctly by a real `actual`-qualified case too.
+
+## Gap found
+
+none
+
+## Machine-readable
+
+KMP-03-PLUGIN-E2E: t=42|42|true|false
+KMP-03-PLUGIN-PARITY-TASTY-EQUAL: true
+KMP-03-CONSUMER-E2E: t=42|42|true|false
+KMP-03-CONSUMER-LOCK-ALIAS-NAMED: true
+KMP-03-CONSUMER-CLOCK-DECLARED: MethodType(List())(List(), TypeRef(PackageRef(kettle.monoalias), FixedClock))
+KMP-03-GAPS: 0
+KMP-03-MAIN-SRC-CHANGED: 0
