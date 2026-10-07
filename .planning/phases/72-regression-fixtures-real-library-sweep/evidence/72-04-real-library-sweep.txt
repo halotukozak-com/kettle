@@ -67,3 +67,65 @@ Scala 3 `-Werror` consumer (`AtomicfuRealLibraryConsumerProofTest`) compiled and
 ## atomicfu — honest scope
 
 The roadmap's own motivating generic `actual typealias AtomicRef<T> = java.util.concurrent.atomic.AtomicReference<T>` shape does NOT exist in the real, currently-published `atomicfu-jvm:0.33.0` — `AtomicRef<T>` is today a genuine standalone class with its own fields and methods (confirmed above via `javap`), not an alias. This proof therefore exercises ordinary `actual class`/`actual companion`-free class, `actual fun`, `actual var`, two MONOMORPHIC `actual typealias` declarations (the ordinary, already-proven-since-v1.1 ACTUAL-TYPEALIAS case, ordinary not KMP-05's generic-platform-class-alias-preservation case), and the dotted-common-facade fix 72-02 landed — still a real, valuable, net-new data point (first real-library round-trip execution of these `actual` shapes together against a real, unmodified jar), just not KMP-05's own generic-alias mechanism.
+
+## serialization-core — jar shape
+
+jar: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-serialization-core-jvm/1.11.0/c1905c9bf7452b045d5af9248835abe64ddad6bf/kotlinx-serialization-core-jvm-1.11.0.jar
+
+`unzip -l <jar> | grep -c 'Kt__'` (multifile parts): 2 (`kotlinx/serialization/SerializersKt__SerializersKt.class` = common half, `kotlinx/serialization/SerializersKt__SerializersJvmKt.class` = jvm half)
+
+Dotted unit: `kotlinx/serialization/internal/Platform_commonKt.class`
+
+`javap -cp <jar> kotlinx.serialization.SerializersKt__SerializersJvmKt` (jvm half, public members only):
+```
+public static final kotlinx.serialization.KSerializer<java.lang.Object> serializer(java.lang.reflect.Type);
+public static final kotlinx.serialization.KSerializer<java.lang.Object> serializerOrNull(java.lang.reflect.Type);
+public static final kotlinx.serialization.KSerializer<java.lang.Object> serializer(kotlinx.serialization.modules.SerializersModule, java.lang.reflect.Type);
+public static final kotlinx.serialization.KSerializer<java.lang.Object> serializerOrNull(kotlinx.serialization.modules.SerializersModule, java.lang.reflect.Type);
+```
+
+Common half (`SerializersKt__SerializersKt`) carries `serializer(KClass<T>)` (the `KClass<T>.serializer()` extension), `serializer(KType)`, `serializerOrNull(...)`, etc. — confirmed, matches the plan's own `<interfaces>` measurement.
+
+`kotlinx.serialization.descriptors.SerialDescriptorsKt.PrimitiveSerialDescriptor(String, PrimitiveKind): SerialDescriptor` and `kotlinx.serialization.builtins.BuiltinSerializersKt.ListSerializer(KSerializer<T>): KSerializer<List<T>>` both confirmed present and public via `javap`.
+
+`javap -cp <jar> kotlinx.serialization.internal.Platform_commonKt`: a non-empty class with several `public static final` top-level functions at the JVM-bytecode level (`cachedSerialNames`, `compactArray`, `cast` x3, `serializerNotRegistered`, `notRegisteredMessage` x2, `kclass`, `typeOrThrow`, `elementsHashCodeBy`), none name-mangled -- consistent with every one of them being `@PublishedApi internal` (unmangled JVM name, but `internal` at the Kotlin-metadata-visibility level the front-end actually reads), not genuinely public Kotlin API.
+
+## serialization-core — derivation report
+
+Command: `./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.SerializationCoreRealLibraryConsumerProofTest" --console=plain`
+Result: tests="2" failures="0" errors="0"
+
+KMP-06-SERIALIZATION-MULTIFILE-TASTY: kotlinx/serialization/SerializersKt$package.tasty
+KMP-06-SERIALIZATION-SKIPPED: 11
+KMP-06-SERIALIZATION-UNSUPPORTED: 26
+
+Exactly one merged `kotlinx/serialization/SerializersKt$package.tasty` entry exists in the derived jar (confirmed via direct membership check, no "Toplevel definition serializer ... and also in ..." collision) -- both multifile halves (common `SerializersKt__SerializersKt` + jvm `SerializersKt__SerializersJvmKt`) merge into the ONE Scala facade, the second real-library MULTIFILE-01/02 data point after `kotlinx-datetime`.
+
+Every `skipped` entry (11), classified:
+
+1-10. `kettle: kotlinx/serialization/builtins/BuiltinSerializers$package$.serializer expected ...serializer(Lkotlin/<X>$Companion;)..., but that host declares under 'serializer': [...serializer(Lkotlin/jvm/internal/<X>CompanionObject;)...]` (x10, one per `Char`/`Byte`/`Short`/`Int`/`Long`/`Float`/`Double`/`Boolean`/`Unit`/`String` companion overload) -> expect/actual-specific: no (a general companion-object-descriptor mismatch: Kettle's forwarder expects the companion's OWN declared type -- e.g. `Lkotlin/Char$Companion;` -- but the real classfile parameter type is the JVM-internal boxed companion marker, e.g. `Lkotlin/jvm/internal/CharCompanionObject;`; `BuiltinSerializersKt.serializer(CompanionObject)` is a plain, non-`actual` function on an ENTIRELY DIFFERENT facade (`builtins/BuiltinSerializers$package$`, not this plan's own `SerializersKt$package$` target) -- not one of this plan's three targeted declarations)
+11. `kettle: kotlinx/serialization/builtins/LongAsStringSerializer$.deserialize expected ...deserialize(...)J, but that host declares ...Ljava/lang/Long;/Ljava/lang/Object;` -> expect/actual-specific: no (a general primitive-vs-boxed-return-type erasure mismatch on an unrelated class, not `actual`-qualified, not one of this plan's targets)
+
+(Line count note: the derivation report logs 11 distinct skip entries in this run; 10 are the per-companion `BuiltinSerializers$package$.serializer` mismatch and 1 is the `LongAsStringSerializer$.deserialize` boxed-vs-primitive-return mismatch, matching `KMP-06-SERIALIZATION-SKIPPED: 11` exactly.)
+
+Every `mapperUnsupported` entry (26), classified: all 26 already carry this project's own pre-existing tracking tags in their own rendered text -- 19x `[reified type parameter; tracked as FUTURE-01]` (reified generic functions, e.g. `SerialFormat.encodeToString`/`SerializersKt.serializer`/`BuiltinSerializers.ArraySerializer`/`PolymorphicModuleBuilder.subclass`), 2x `[unsupported construct; tracked as v1 representability limit]` (`buildClassSerialDescriptor`/`buildSerialDescriptor`'s non-trailing vararg parameter), 2x `[sealed hierarchy with an unemittable child; tracked as SEALED-01]` (`AbstractCollectionSerializer`/`SerializersModule`'s own non-public subclasses), 1x `[class-level applied type-parameter bound; tracked as BOUNDS-02 residual (v2)]` (`MapLikeSerializer.Builder`'s own type-parameter bound), 1x `[default argument; tracked as FIDELITY-01]` (`SerializersModule.getContextual`'s defaulted-parameter overload collision) -> expect/actual-specific: no for all 26 (none is `actual`-qualified; every one is a pre-existing, already-tracked general representability limit unrelated to `expect`/`actual`).
+
+`expect/actual-specific: yes` count: 0
+
+None of this plan's own three targeted declarations (`kotlinx/serialization/SerializersKt$package$.serializer`, `kotlinx/serialization/descriptors/SerialDescriptors$package$.PrimitiveSerialDescriptor`, `kotlinx/serialization/builtins/BuiltinSerializers$package$.ListSerializer`) appears as a skip/unsupported entry's own declaration -- confirmed by the test's own exact-FQN-scoped assertion (distinct from a bare member-name substring match, which would otherwise wrongly conflate the unrelated `BuiltinSerializersKt.serializer(CompanionObject)` family with this plan's own `SerializersKt`-facade `serializer` targets, since both happen to share the bare name `serializer`).
+
+`frontEndDiagnostics` (75, not gating per this plan's own scope): mostly the pre-existing, already-documented general limits (`ANNOTATION_CLASS` refusals, "unresolved classifier" for `kotlin.X.Companion` cross-module references, "extension property (has a receiver type) is not representable", "MemberKind.DELEGATION ... not a declared member"). None names an `actual`/`expect` declaration.
+
+No `.tasty` entry exists for the dotted `Platform_commonKt` facade at all (absent from the derived jar's own tasty-key list, and absent from every `frontEndDiagnostics`/`skipped`/`mapperUnsupported` entry too) -- consistent with, not contradicting, 72-02's dotted-facade fix: every one of `Platform_commonKt`'s own top-level members is `internal` at the Kotlin-metadata-visibility level (confirmed unmangled-but-internal via `javap` above), so the metadata front-end's own internal-visibility filter correctly excludes the WHOLE file's declarations before the dotted-name-sanitisation code path is ever reached -- an empty mapped unit produces no facade and, correctly, no diagnostic (visibility filtering is ordinary, successful operation, not a skip).
+
+## serialization-core — E2E
+
+KMP-06-SERIALIZATION-E2E: kotlin.String|kotlin.Int|kettle.Id|STRING|kotlin.collections.ArrayList
+
+Scala 3 `-Werror` consumer (`SerializationCoreRealLibraryConsumerProofTest`) compiled and executed on a real JVM, exercising: `serializer(java.lang.reflect.Type)` (jvm half), `serializer(KClass<T>)` (common half, called as `serializer(kc)()` -- the derived facade's own curried spelling for this extension function), `PrimitiveSerialDescriptor(String, PrimitiveKind)`, and `ListSerializer(KSerializer<T>)`.
+
+**Gap found (general, not expect/actual-specific):** `PrimitiveKind.STRING.toString()` through the derived facade does NOT delegate to the real host's `SerialKind.toString()` override -- measured directly: `prim.kind.getClass.getName` returns `kotlinx.serialization.descriptors.PrimitiveKind$STRING$` (a Kettle/Scala-synthesized nested-object class with its own default toString), not the real JVM singleton's own overridden `toString()` (which, per the real `SerialKind.toString()` source plus ordinary JVM `Class.getSimpleName()` semantics, would return `"STRING"`). Identity/equality (`prim.kind == kotlinx.serialization.descriptors.PrimitiveKind.STRING`) DOES correctly hold (`true`, measured) -- only the inherited virtual `toString()` override fails to dispatch through the derived nested-object representation. `PrimitiveKind`/`SerialKind` have zero multiplatform/`expect`/`actual` relationship whatsoever, so this is NOT an expect/actual-specific defect; it is a general, pre-existing Kettle representability gap in how a nested Kotlin `object`'s own INHERITED virtual-method overrides (from an abstract superclass) are backed, discovered incidentally by this plan's own real-library sweep, not previously catalogued. Routed forward (not fixed -- this plan is test-only, no production code); the probe's own `kindLabel` uses the identity-check closest equivalent instead of the raw `toString()`, documented inline in the test's own KDoc comment.
+
+## serialization-core — honest scope
+
+This library's own `actual` surface (`kotlinx/serialization/internal/Platform_commonKt`, the dotted `.common.kt` file 72-02's fix makes derivable in principle) is entirely `@PublishedApi internal actual fun`s -- not Scala-facing at all, confirmed above (zero `.tasty` for this unit, correctly, since internal-visibility filtering excludes the whole file). This proof therefore demonstrates: (1) the library's PUBLIC API (the real multifile `SerializersKt` facade, `PrimitiveSerialDescriptor`, `ListSerializer`) derives and executes correctly end to end, unaffected by that internal-only dotted unit's presence; (2) a second, independent real-library MULTIFILE-01/02 data point beyond `kotlinx-datetime`. It does NOT claim to individually exercise this library's own `actual fun`s themselves (there is no Scala-callable surface to exercise, since none are public).
