@@ -1,0 +1,63 @@
+## Command
+
+./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.ActualDeclarationKindAcceptanceTest" --console=plain
+
+(First attempt hit a transient shared-build-directory race with a concurrent Wave-1 agent's own
+`:kettle-compiler-plugin:test` run -- Gradle's own JUnit binary-result writer threw
+`NoSuchFileException` on `.../build/test-results/test/binary/in-progress-results-generic.bin` AFTER
+all 7 of this class's own tests had already reported PASSED. Re-running the exact same command
+~30s later succeeded cleanly with BUILD SUCCESSFUL and the same 7/7 PASSED results -- confirmed not a
+defect in this plan's own fixture.)
+
+## Test results
+
+From kettle-compiler-plugin/build/test-results/test/TEST-dev.kettle.plugin.ActualDeclarationKindAcceptanceTest.xml:
+tests="7" skipped="0" failures="0" errors="0"
+
+| Testcase | Result |
+|---|---|
+| actual class with actual constructor, actual val and actual companion object(Path) | PASSED |
+| actual fun(Path) | PASSED |
+| actual val(Path) | PASSED |
+| actual object(Path) | PASSED |
+| multiplatform compile derives the same tasty set as a plain-JVM control(Path) | PASSED |
+| actual interface implemented from Scala and passed back to Kotlin(Path) | PASSED |
+| actual annotation class is applied and reflectively readable, with no tasty on either side(Path) | PASSED |
+
+## Captured markers
+
+(via `grep -o 'KMP-02-[A-Z-]*: .*' kettle-compiler-plugin/build/test-results/test/TEST-dev.kettle.plugin.ActualDeclarationKindAcceptanceTest.xml`)
+
+```
+KMP-02-CLASS: hello x|x|hello world
+KMP-02-ANNOTATION: true|false
+KMP-02-PARITY-TASTY: kmp=[kettle/kmpkinds/ApiJvm$package.tasty, kettle/kmpkinds/Formatter.tasty, kettle/kmpkinds/Greeter.tasty, kettle/kmpkinds/Registry.tasty, kettle/kmpkinds/Tagged.tasty, kettle/kmpkinds/Untagged.tasty] plain=[kettle/kmpkinds/ApiJvm$package.tasty, kettle/kmpkinds/Formatter.tasty, kettle/kmpkinds/Greeter.tasty, kettle/kmpkinds/Registry.tasty, kettle/kmpkinds/Tagged.tasty, kettle/kmpkinds/Untagged.tasty]
+KMP-02-FUN: jvm
+KMP-02-VAL: 42
+KMP-02-OBJECT: jvm:k
+KMP-02-INTERFACE: [v7]|v3
+```
+
+Note: `MyAnno.class` is present and `MyAnno.tasty` is absent in BOTH the multiplatform and plain-control
+outputs (asserted directly in the annotation test, not itself a printed marker line) -- confirmed by
+`"kettle/kmpkinds/MyAnno.class" in out.files` / `"kettle/kmpkinds/MyAnno.tasty" !in out.files` passing for
+both `kmp` and `plain` labels before the reflective-read assertion runs.
+
+## Gap found
+
+none
+
+All six `actual` declaration kinds (class, fun, val, object, interface, annotation class) round-tripped
+through the real, unmodified `kettle-compiler-plugin` -> real scalac `-Werror` -> real JVM execution with
+zero Kettle warnings, zero runtime-backing skips, and the multiplatform compile's `.tasty` set byte-for-byte
+equal to the plain-JVM control's. Consistent with Phase 70's own finding that all six kinds are structurally
+ordinary; this plan adds the real-scalac-compile + real-JVM-execution leg Phase 70 explicitly left undone.
+
+## Machine-readable
+
+KMP-02-KINDS-PROVEN: 6/6
+KMP-02-TESTS: 7/7
+KMP-02-PARITY-TASTY-EQUAL: true
+KMP-02-KETTLE-WARNINGS: 0
+KMP-02-GAPS: 0
+KMP-02-MAIN-SRC-CHANGED: 0
