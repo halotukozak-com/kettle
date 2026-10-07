@@ -129,3 +129,94 @@ Scala 3 `-Werror` consumer (`SerializationCoreRealLibraryConsumerProofTest`) com
 ## serialization-core — honest scope
 
 This library's own `actual` surface (`kotlinx/serialization/internal/Platform_commonKt`, the dotted `.common.kt` file 72-02's fix makes derivable in principle) is entirely `@PublishedApi internal actual fun`s -- not Scala-facing at all, confirmed above (zero `.tasty` for this unit, correctly, since internal-visibility filtering excludes the whole file). This proof therefore demonstrates: (1) the library's PUBLIC API (the real multifile `SerializersKt` facade, `PrimitiveSerialDescriptor`, `ListSerializer`) derives and executes correctly end to end, unaffected by that internal-only dotted unit's presence; (2) a second, independent real-library MULTIFILE-01/02 data point beyond `kotlinx-datetime`. It does NOT claim to individually exercise this library's own `actual fun`s themselves (there is no Scala-callable surface to exercise, since none are public).
+
+## ktor-client-core — jar shape
+
+jar: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/io.ktor/ktor-client-core-jvm/3.6.0/b0e9aa39c710d430dc358f1dfc8e271e96baeebb/ktor-client-core-jvm-3.6.0.jar
+
+`unzip -l <jar> | grep -c 'Kt__'` (multifile parts): 0
+
+Dotted units: `io/ktor/client/io/PlatformStaticConfig_jvmKt.class` (note: real package is `io.ktor.client.io`, not
+`io.ktor.client.engine` as this plan's own `<interfaces>` block assumed), `io/ktor/client/statement/DispatcherSwitching_jvmKt.class` (real package `io.ktor.client.statement`, not `io.ktor.client.engine`) -- both corrected package paths measured directly via `unzip -l`/`javap`, not assumed.
+
+`javap -cp <jar> io.ktor.client.engine.ProxyBuilder`:
+```
+public final class io.ktor.client.engine.ProxyBuilder {
+  public static final io.ktor.client.engine.ProxyBuilder INSTANCE;
+  public final java.net.Proxy http(io.ktor.http.Url);
+  public final java.net.Proxy socks(java.lang.String, int);
+}
+```
+`javap -cp <jar> io.ktor.client.engine.ProxyConfigJvmKt`: `resolveAddress(Proxy): SocketAddress`, `getType(Proxy): ProxyType` (the `actual val ProxyConfig.type` extension property's getter).
+`javap -cp <jar> io.ktor.client.network.sockets.TimeoutExceptionsKt`: `SocketTimeoutException(String, Throwable): SocketTimeoutException` (+ `$default`).
+`javap -cp <jar> io.ktor.client.network.sockets.ConnectTimeoutException`: extends `java.net.ConnectException`, constructor `(String, Throwable)`.
+`javap -cp <jar> io.ktor.client.io.PlatformStaticConfig_jvmKt`: `configurePlatform(): void` (one public member).
+`javap -cp <jar> io.ktor.client.statement.DispatcherSwitching_jvmKt`: `getUseEngineDispatcher(): boolean` (one public-bytecode member; measured below to be Kotlin-`internal`).
+
+## ktor-client-core — derivation report
+
+Command: `./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.KtorClientCoreRealLibraryConsumerProofTest" --console=plain`
+Result: tests="2" failures="0" errors="0"
+
+KMP-06-KTOR-PLATFORMSTATICCONFIG-TASTY-PRESENT: true
+KMP-06-KTOR-DISPATCHERSWITCHING-TASTY-PRESENT: false
+KMP-06-KTOR-TYPE-EXTENSION-PROPERTY-REFUSED: true
+KMP-06-KTOR-SKIPPED: 11
+KMP-06-KTOR-UNSUPPORTED: 108
+
+`io/ktor/client/io/PlatformStaticConfig_jvm$package.tasty` IS present (72-02's dotted-facade fix at work again
+on a second real library beyond `atomicfu`/`kotlinx-coroutines-core`) -- its one public member, `configurePlatform()`,
+derives correctly. `io/ktor/client/statement/DispatcherSwitching_jvm$package.tasty` is ABSENT -- not a 72-02
+regression: `getUseEngineDispatcher` is Kotlin-`internal` (unmangled JVM name, same `@PublishedApi`-style shape as
+`kotlinx-serialization-core`'s `Platform_commonKt` in Task 2), so the WHOLE file maps to zero public declarations
+and correctly produces no facade and no diagnostic (visibility filtering, not a skip).
+
+Every `skipped` entry (11), classified:
+
+1-10. `kettle: expected <owner>.<member>$default(...), but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped` (x10, across `DelegatedCallKt.replaceResponse`, `HttpRequestRetryConfig.retryIf`/`retryOnExceptionIf`/`delayMillis`, `FormBuilder.appendInput` x2, `FormDslKt.append` x4) -> expect/actual-specific: no (the documented, pre-existing "`$default`-bridge 'expected ...$default' skips" general limit named verbatim in this plan's own `<important_context>`; none of these ten declarations is `actual`-qualified)
+11. `kettle: io/ktor/client/utils/EmptyContent$.contentLength expected ...getContentLength()J, but that host declares under 'getContentLength': [...Ljava/lang/Long;]` -> expect/actual-specific: no (a general primitive-vs-boxed-return-type erasure mismatch, the same category as Task 2's `LongAsStringSerializer.deserialize`; not `actual`-qualified, not one of this plan's four targets)
+
+Every `mapperUnsupported` entry (108), classified: all 108 carry this project's own pre-existing tracking tags -- the large majority (`[reified type parameter; tracked as FUTURE-01]`, `[suspend function with a default-valued parameter; tracked as SUSPEND-02]` -- the bulk of the 108, across `Builders`/`BuildersJvm`/`BuildersWithUrl`/`FormBuilders`'s HTTP-verb convenience functions -- and `[@JvmInline value class; tracked as FUTURE-05]` for the SSE/WebSocket session builders), plus a handful of `[default argument; tracked as FIDELITY-01]` (`DefaultRequest.defaultRequest`, `HttpTimeoutConfig`'s secondary constructor, `WebSockets`'s secondary constructor) and one `[class-level applied type-parameter bound; tracked as BOUNDS-02 residual (v2)]` (`MonitoringEvent.Event`'s own type-parameter bound) -> expect/actual-specific: no for all 108 (none is `actual`-qualified; every one is a pre-existing, already-tracked general representability limit unrelated to `expect`/`actual`).
+
+`expect/actual-specific: yes` count: 0
+
+None of this plan's own four targeted declarations (`ProxyBuilder`, `socks`, `ProxyConfig`/`SocketTimeoutException` typealias, `ConnectTimeoutException`) appears as a skip/unsupported entry's own declaration.
+
+`frontEndDiagnostics` (53, not gating per this plan's own scope): mostly `MemberKind.DELEGATION ... not a declared member` (interface-delegation forwarders, pre-existing) and `extension property (has a receiver type) is not representable here` (~15 occurrences: `name`, `isSaved`, `expectSuccess`, `supportsRequestTimeout`, `converter`, `pingInterval` x2, `host`, `port`, `content`, `request`, and **`type`** -- `ktor-client-core`'s own `actual val ProxyConfig.type`). The `type` occurrence is this plan's own `## Gap found` (below); every other occurrence in this same list is a plain, non-`actual` extension property hitting the identical refusal, which is the direct evidence that the limit is general, not `actual`-specific.
+
+## ktor-client-core — E2E
+
+KMP-06-KTOR-E2E: SOCKS|true|t|c|true
+
+Scala 3 `-Werror` consumer (`KtorClientCoreRealLibraryConsumerProofTest`) compiled and executed on a real JVM, exercising: `ProxyBuilder.socks(String, Int): Proxy` (`actual object` + `actual fun`), `ProxyConfig` (`actual typealias` for `java.net.Proxy`, used as a type ascription and threaded through `resolveAddress`), `SocketTimeoutException(String, Throwable)` (`actual typealias` for `java.net.SocketTimeoutException`, constructed directly), and `new ConnectTimeoutException(String, Throwable)` (`actual class` + `actual constructor`, `isInstanceOf[java.net.ConnectException]` confirming the real inheritance). `HttpClient { }` is never called (confirmed both by the probe's own source and a dedicated anti-vacuity assertion).
+
+**Gap found (general, not expect/actual-specific): `ProxyConfig.type` (`actual val` extension property) cannot be exercised from Scala at all.** Kettle's metadata front-end refuses EVERY extension property with a receiver type outright (`MetadataDiagnostic(subject=type, reason=extension property (has a receiver type) is not representable here, location=ProxyConfigJvm.kt)`), confirmed via a positive, hard-asserted test (`KMP-06-KTOR-TYPE-EXTENSION-PROPERTY-REFUSED: true`) rather than merely absent from `skipped`/`mapperUnsupported` (it is absent from BOTH -- the refusal happens earlier, at metadata extraction, before the mapper or emitter ever see it, so `ProxyConfigJvm$package`'s own derived member list is simply `[resolveAddress, <init>, ProxyConfig]`, with no `type`/`getType` in any form). Classification: NOT expect/actual-specific -- the SAME derivation run independently refuses ~15 entirely unrelated, non-`actual` extension properties (`name`, `isSaved`, `expectSuccess`, `supportsRequestTimeout`, `converter`, `pingInterval`, `host`, `port`, `content`, `request`) with the byte-identical reason text, and `KotlinxDatetimeConsumerProofTest`'s own KDoc already documents the identical refusal for `isoDayNumber` on an entirely different, non-KMP library -- conclusive proof an identical plain-Kotlin (non-`actual`) extension property fails exactly the same way. `KNOWN-LIMIT-HIT: ktor-client-core/ProxyConfig.type/extension-property-with-receiver-type-not-representable`. No "closest equivalent call" exists (per the genuine-gap protocol) because NOTHING was ever emitted for this declaration in any form -- the probe therefore omits this one sub-expression (routed forward, not fixed -- this plan is test-only, no production code) while still exercising every other targeted `actual` declaration, and the probe's own joined E2E value shrank from the plan's originally-assumed 6 fields to 5 as a direct, documented consequence (full before/after shown in this file's own git history for this task's commits).
+
+## ktor-client-core — honest scope
+
+Three of this plan's own four targeted `actual` declaration KINDS (`actual object`+`actual fun`, `actual typealias` x2, `actual class`+`actual constructor`) are proven end to end on a real JVM against the real, unmodified jar. The fourth (`actual val` extension property, `ProxyConfig.type`) is NOT exercised, for the general (not `actual`-specific) reason documented in the `## Gap found` section above -- a pre-existing Kettle representability wall this plan's own real-library sweep was the first to hit for an `actual`-qualified declaration specifically, though the underlying general limit itself was already known. `DispatcherSwitching_jvmKt`'s own dotted facade correctly derives nothing (its one member is Kotlin-`internal`), mirroring `kotlinx-serialization-core`'s `Platform_commonKt` finding in Task 2 -- NOT a 72-02 regression, confirmed by `PlatformStaticConfig_jvmKt`'s OWN dotted facade deriving correctly in the same run.
+
+## MULTIFILE-01/02 observation
+
+- atomicfu-jvm:0.33.0 -- multifile parts: 0. No multifile facade exercised (none exists in this jar).
+- kotlinx-serialization-core-jvm:1.11.0 -- multifile parts: 2 (`SerializersKt__SerializersKt` + `SerializersKt__SerializersJvmKt`). A merged facade (`SerializersKt$package`) WAS exercised by a real call: `serializer(Type)` (jvm half) and `serializer(KClass)` (common half) both invoked and executed on a real JVM in the SAME probe.
+- ktor-client-core-jvm:3.6.0 -- multifile parts: 0. No multifile facade exercised (none exists in this jar).
+
+## Gap found
+
+See `## ktor-client-core — E2E`'s own `Gap found` paragraph above (the only one across all three libraries): `ProxyConfig.type` general extension-property-with-receiver-type representability limit, NOT expect/actual-specific, KNOWN-LIMIT-HIT, routed forward.
+
+## Machine-readable
+
+```
+KMP-06-ATOMICFU-E2E: 5|true|11|b|true|8|3|false
+KMP-06-SERIALIZATION-E2E: kotlin.String|kotlin.Int|kettle.Id|STRING|kotlin.collections.ArrayList
+KMP-06-KTOR-E2E: SOCKS|true|t|c|true
+KMP-06-SC3-LIBRARIES-PROVEN: 3/3
+KMP-06-SC3-EXPECT-ACTUAL-SPECIFIC-DEFECTS: 0
+KMP-06-SC3-KNOWN-LIMIT-HITS: 1
+KMP-06-MULTIFILE-REAL-LIBS-EXERCISED: kotlinx-serialization-core
+KMP-06-DOTTED-FACADE-REAL-LIBS-EXERCISED: atomicfu, ktor-client-core
+KMP-06-HTTPCLIENT-CALLED: false
+KMP-06-SC3-MAIN-SRC-CHANGED: 0
+```
