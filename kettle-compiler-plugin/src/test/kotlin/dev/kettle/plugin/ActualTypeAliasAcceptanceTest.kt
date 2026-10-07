@@ -12,15 +12,14 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * SC2 / KMP-03, compiler-plugin leg: a MONOMORPHIC `actual typealias` -- one expanding to a JDK platform
- * class (`Lock = ReentrantLock`, atomicfu's real shape) and one expanding to a Kotlin-authored class in the
- * same module (`Clock = FixedClock`, kotlinx-coroutines' real `CloseableCoroutineDispatcher` shape) --
- * derives through `kettle-compiler-plugin`, and a real Scala 3 consumer names both aliases, compiles
- * `-Werror`, and executes on a real JVM. Distinct from [TypeAliasAcceptanceTest]'s own monomorphic,
- * non-`actual` fixture and from the generic platform-class alias fixture (a different, already closed
- * requirement): this fixture's whole value is proving the `actual`-qualified case reuses the existing
- * TYPEALIAS-01/02 mechanism verbatim, confirmed via a tasty-set parity check against a plain, non-`actual`
- * typealias control.
+ * A MONOMORPHIC `actual typealias` -- one expanding to a JDK platform class (`Lock = ReentrantLock`,
+ * atomicfu's real shape) and one expanding to a Kotlin-authored class in the same module
+ * (`Clock = FixedClock`, kotlinx-coroutines' real `CloseableCoroutineDispatcher` shape) -- derives through
+ * `kettle-compiler-plugin`, and a real Scala 3 consumer names both aliases, compiles `-Werror`, and
+ * executes on a real JVM. Distinct from [TypeAliasAcceptanceTest]'s own monomorphic, non-`actual` fixture
+ * and from the generic platform-class alias fixture: this fixture's whole value is proving the
+ * `actual`-qualified case reuses the ordinary typealias mechanism verbatim, confirmed via a tasty-set
+ * parity check against a plain, non-`actual` typealias control.
  */
 class ActualTypeAliasAcceptanceTest {
     private companion object {
