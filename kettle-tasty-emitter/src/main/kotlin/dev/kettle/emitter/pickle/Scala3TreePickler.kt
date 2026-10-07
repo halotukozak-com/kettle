@@ -809,7 +809,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val members = obj.enumCases.map { plain(enumCaseValDef(it)) } +
             obj.methods.map { defDef(it, owner = null, targetName = varargTargetNames[VarargOverloadDisambiguation.keyOf(it)]) } +
             obj.values.map { plain(valDef(it, owner = null)) } +
-            obj.typeAliases.map { plain(typeAlias(it)) } +
+            obj.typeAliases.map { typeAlias(it) } +
             nested +
             standaloneNested
         val template = lengthFramedPicked(
@@ -853,12 +853,35 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * verbatim for an enum companion's own `MirroredMonoType` alias to `scala.deriving.Mirror.Sum`'s.
      * [owner] is always `null` here because every [Scala3TypeAlias] target measured so far (04-01) is
      * either a package-rooted or owner-qualified [Scala3TypeRef], never a type-parameter reference.
+     *
+     * A GENERIC alias (`alias.typeParams` non-empty, e.g. `type AtomicRef[T] = AtomicReference[T]`) instead
+     * writes a `TYPEDEF <name> LAMBDAtpt(TYPEPARAM..., body)` — real scalac's own measured shape
+     * (`GenericTypeAliasGroundTruthTest.GENERIC_ALIAS_TAGS`). Each type parameter is its own fresh
+     * `patchScopeCounter` scope (same mechanism [defDef] uses for a method's own type parameters): a
+     * reference to it inside [body] resolves via [selfAwareTypeRef]'s `TYPEREFdirect` address patch, since
+     * a type-lambda-bound parameter has no nameable owner-qualified path, exactly like a method's own.
      */
-    private fun typeAlias(alias: Scala3TypeAlias): ByteArray {
+    private fun typeAlias(alias: Scala3TypeAlias): Picked {
         val nameRef = names.utf8(alias.name)
-        return lengthFramed(
+        if (alias.typeParams.isEmpty()) {
+            return plain(
+                lengthFramed(
+                    TastyFormat.TYPEDEF(),
+                    buffer { it.writeNat(nameRef) } + typeRef(alias.target, owner = null),
+                ),
+            )
+        }
+        val scopeId = patchScopeCounter++
+        val typeParamLabels = alias.typeParams.associateWith { "alias$scopeId:$it" }
+        val typeParamNodes = alias.typeParams.map { name ->
+            val picked = selfAwareConstructorLevelTypeParam(Scala3TypeParam(name), owner = null, typeParamLabels)
+            picked.copy(labels = picked.labels + (typeParamLabels.getValue(name) to 0))
+        }
+        val body = selfAwareTypeRef(alias.target, owner = null, typeParamLabels)
+        val lambda = lengthFramedPicked(TastyFormat.LAMBDAtpt(), concatPicked(typeParamNodes + listOf(body)))
+        return lengthFramedPicked(
             TastyFormat.TYPEDEF(),
-            buffer { it.writeNat(nameRef) } + typeRef(alias.target, owner = null),
+            concatPicked(listOf(plain(buffer { it.writeNat(nameRef) }), lambda)),
         )
     }
 
@@ -1213,6 +1236,29 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                 it.writeByte(TastyFormat.TYPEREF())
                 it.writeNat(names.utf8(ref.simpleName))
             } + ownerReference(refOwner)
+        }
+        // A use-site reference to a top-level alias: TYPEREF <alias name>, qualified EITHER by a TERMREF
+        // to its own declaring <Base>$package module value (same-package — GT-ALIAS-REF-PREFIX:
+        // package-module) or, when aliasModule is absent, by a bare TERMREFpkg (cross-package —
+        // GT-ALIAS-REF-PREFIX-CROSS-PACKAGE: package). Never the expansion's own name.
+        if (ref.aliasExpansion != null) {
+            val aliasModule = ref.aliasModule
+            return buffer {
+                it.writeByte(TastyFormat.TYPEREF())
+                it.writeNat(names.utf8(ref.simpleName))
+            } + if (aliasModule != null) {
+                buffer {
+                    it.writeByte(TastyFormat.TERMREF())
+                    it.writeNat(names.utf8(aliasModule))
+                    it.writeByte(TastyFormat.TERMREFpkg())
+                    it.writeNat(names.qualified(ref.packageName))
+                }
+            } else {
+                buffer {
+                    it.writeByte(TastyFormat.TERMREFpkg())
+                    it.writeNat(names.qualified(ref.packageName))
+                }
+            }
         }
         if (!ref.isTypeParamRef) {
             return buffer {
