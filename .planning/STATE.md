@@ -4,7 +4,8 @@ milestone: v2.1
 milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 2026-10-05, requirements
   defined (KMP-01..09), ROADMAP created (Phases 70-73), Phase 70 CLOSED 2026-10-07 (KMP-01 Validated), Phase
   71 (Engine Fixes) CLOSED 2026-10-07 (6/6 plans complete, KMP-04/KMP-05 both Validated). Phase 72
-  (Regression Fixtures & Real-Library Validation Sweep) is next, not yet planned.
+  (Regression Fixtures & Real-Library Validation Sweep) IN PROGRESS 2026-10-07 -- plan 72-01 (SC1) complete,
+  6 plans total across 3 waves, Wave 1 (72-01/72-02/72-03) running concurrently.
 status: "PHASE 71 CLOSED 2026-10-07 (plan 71-06, CLOSING) -- all four ROADMAP Phase 71 success criteria
   measured PASS; both bookkeeping calls executed: `KMP-04-CALL: tick` (the requirement's own premise,
   `IrModuleExtractor.kt:622` reading `false` for an expect-only default, measured FALSE -- kotlinc's own
@@ -4110,7 +4111,33 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 
 ## Session Continuity
 
-Last session: 2026-09-30T19:45:00.000Z
+Last session: 2026-10-07T23:46:00.000Z
+  Executed plan 72-01 (Phase 72, Regression Fixtures & Real-Library Validation Sweep, plan 1 of 6, Wave 1 —
+  run concurrently with 72-02/72-03 in the same shared working tree). Two atomic commits (`d1d0c8cf`
+  test: class/fun/val/object kinds + plain-JVM tasty parity; `c475f7ec` test: evidence capture).
+  `ActualDeclarationKindAcceptanceTest` (7 tests) drives each of the six `actual` declaration kinds
+  (class, fun, val, object, interface, annotation class) through a real `-Xmulti-platform` kotlinc compile,
+  the real unmodified `kettle-compiler-plugin`, a real Scala 3 `-Werror` consumer compile, and real JVM
+  execution — all 7/7 green on first run, RED-first not applicable (plan's own stated expectation: targets
+  already-shipped behavior), zero production code touched, zero Kettle warnings/runtime-backing skips. The
+  fifth test confirms the multiplatform compile's `.tasty` set is byte-for-byte identical to a plain-JVM
+  control (same source, every `actual ` keyword stripped); the annotation-class kind is proven by the same
+  parity shape (`MyAnno.class` present / `MyAnno.tasty` absent on BOTH sides) plus a real reflective
+  RUNTIME-annotation read on a real JVM. Zero gap found — consistent with Phase 70's own structural-
+  equivalence finding; this plan adds exactly the real-scalac + real-JVM-execution leg Phase 70 left
+  undone. One shared-`build/`-directory hazard (distinct from the git-index race the
+  `gsd-parallel-wave-git-index-race` skill covers) surfaced on the first verification run: a concurrent
+  Wave-1 agent's own simultaneous `:kettle-compiler-plugin:test` invocation caused a
+  `NoSuchFileException` on Gradle's own JUnit binary-result aggregation file AFTER all 7 of this plan's own
+  tests had already reported PASSED; a re-run ~30s later succeeded cleanly (`BUILD SUCCESSFUL`, same 7/7
+  PASSED) — logged in `72-01-SUMMARY.md`, not a defect in this plan's own fixture. `72-01-SUMMARY.md`
+  written; `ROADMAP.md` (72-01's own Plans-list line ticked `[x]` with outcome) and this file hand-edited
+  per this project's own `kettle-gsd-plan-bookkeeping` skill — zero `gsd-tools` state/roadmap-mutating
+  subcommand invoked. `.planning/REQUIREMENTS.md` deliberately left UNCHANGED (`KMP-02` stays `[ ]`/Pending
+  — only the closing plan, 72-06, ticks it, after SC2/SC3/SC4 from the sibling Wave-1/Wave-2 plans are also
+  confirmed). NEXT STEP: 72-02/72-03 (also Wave 1) are running concurrently in this same session; 72-04/
+  72-05 (Wave 2) and 72-06 (Wave 3, CLOSING) remain after this wave merges.
+Previous session: 2026-09-30T19:45:00.000Z
   Executed plan 67-02 (Phase 67, Flow/FlowCollector Support, plan 2 of 3). Two atomic commits (`5f8e050f`
   RED, `7dce74af` GREEN), both Scala legs green (29/29 tests, zero failures/skips). Four real, newly-measured
   findings fixed within-task, all Rule 1 (Bug): an onEach argument-cast placement correction, two genuine

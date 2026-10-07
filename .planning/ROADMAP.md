@@ -370,7 +370,7 @@ confounded with the already-known default-value/typealias defects)
      re-checked specifically for expect/actual shapes, confirming no latent gap was masked by their
      original, non-expect/actual-focused validation.
 **Plans**: 6 plans across 3 waves
-- [ ] 72-01-PLAN.md — SC1: one real-scalac + real-JVM regression test per `actual` kind (class/fun/val/object/interface/annotation class) through kettle-compiler-plugin, plus plain-JVM tasty parity (Wave 1)
+- [x] 72-01-PLAN.md — SC1: one real-scalac + real-JVM regression test per `actual` kind (class/fun/val/object/interface/annotation class) through kettle-compiler-plugin, plus plain-JVM tasty parity (Wave 1) — COMPLETE 2026-10-07: 7/7 tests green, zero gap, zero production code change; `KMP-02-KINDS-PROVEN: 6/6`
 - [ ] 72-02-PLAN.md — measured latent gap: KMP `X.common.kt` dotted source-file names derive an illegal `X.common$package` facade and whole units are skipped (real coroutines/atomicfu/ktor/serialization jars); RED-first `facadeBaseName` dot→underscore fix (Wave 1)
 - [ ] 72-03-PLAN.md — SC2: monomorphic `actual typealias` fixture on BOTH front-ends (compiler-plugin + DerivedJarAssembler consumer path), plus all kettle-testkit Gradle wiring incl. atomicfu/serialization-core/ktor probes (Wave 1)
 - [ ] 72-04-PLAN.md — SC3: real atomicfu-jvm:0.33.0, kotlinx-serialization-core-jvm:1.11.0, ktor-client-core-jvm:3.6.0 consumed end to end on a real JVM; skips classified; MULTIFILE-01/02 measured (Wave 2)
