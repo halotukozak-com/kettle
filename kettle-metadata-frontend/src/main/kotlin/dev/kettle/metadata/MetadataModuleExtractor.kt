@@ -9,6 +9,8 @@ import dev.kettle.model.intermediate.KSourceLocation
 import dev.kettle.model.intermediate.KTypeAliasDecl
 import dev.kettle.model.intermediate.KVisibility
 import java.nio.file.Path
+import kotlin.metadata.ClassName
+import kotlin.metadata.KmTypeAlias
 import kotlin.metadata.isLocalClassName
 import kotlin.metadata.jvm.JvmMetadataVersion
 import kotlin.metadata.jvm.KotlinClassMetadata
@@ -35,7 +37,11 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
     /** [target] is one root already present in [index]: a jar, or an exploded directory of `.class` files. */
     fun extract(target: Path): MetadataExtractionResult = context(KSourceLocation.UNKNOWN) {
         val diagnostics = MetadataDiagnostics()
-        val types = MetadataTypeMapper(index, diagnostics)
+        // KMP-05: a pre-pass over `target`'s own entries, BEFORE the main pass below, registering every
+        // public, emittable local `typealias` this jar declares -- the jar-locality scoping precondition
+        // `MetadataTypeMapper.abbreviationOf` needs to know about BEFORE it maps a single use site.
+        val localAliases = localAliasesOf(target)
+        val types = MetadataTypeMapper(index, diagnostics, localAliases)
         val members = MetadataMemberExtractor(types, diagnostics)
         val classExtractor = MetadataClassExtractor(index, types, members, diagnostics)
 
@@ -163,13 +169,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                         // diagnostic type is introduced.
                         // The `FileFacade` branch above is deliberately NOT changed: `LocalDate`'s two ordinary
                         // `k=2` facades are a different, already-working mechanism.
-                        val groupKey = if (facadeInternalName.isEmpty()) {
-                            fileName
-                        } else {
-                            facadeInternalName.substringAfterLast(
-                                '/',
-                            ) + ".kt"
-                        }
+                        val groupKey = multiFileClassPartGroupKey(facadeInternalName, fileName)
                         val group = groupFor(packageNameOf(internalName), groupKey)
                         group.facadeInternalName = facadeInternalName
                         group.functions += metadata.kmPackage.functions.mapNotNull {
@@ -232,6 +232,65 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
         return if (slash < 0) "" else internalName.substring(0, slash).replace('/', '.')
     }
 
+    /** The multi-file-facade merge key for a `MultiFileClassPart`'s own shared facade -- `@Metadata`'s own
+     * `facadeClassName`, reduced to its simple name + `".kt"` (falling back to this part's own `SourceFile`
+     * when [facadeInternalName] is empty/malformed). Shared by the main extraction pass above and
+     * [localAliasesOf] below so this synthetic-name derivation lives in exactly one place. */
+    private fun multiFileClassPartGroupKey(facadeInternalName: String, fallbackFileName: String): String =
+        if (facadeInternalName.isEmpty()) fallbackFileName else facadeInternalName.substringAfterLast('/') + ".kt"
+
+    /**
+     * KMP-05's jar-locality pre-pass: every PUBLIC, emittable top-level `typealias` [target] itself declares,
+     * keyed by its own metadata [ClassName] (e.g. `"kettle/aliasfix/AtomicRef"`, slash-package + bare name --
+     * the same spelling [kotlin.metadata.KmClassifier.TypeAlias.name] carries), mapped to the facade base
+     * name ([KFileDecl.facadeBaseName]) the alias will land under. "Emittable" here means either the alias is
+     * non-generic (`typeParameters.isEmpty()`, the ordinary case) OR its expanded type resolves
+     * [MetadataTypeMapper.expandsToPlatformClass] -- a GENERIC platform-class alias (`AtomicRef<T>`) is the
+     * one case [abbreviationOf][MetadataTypeMapper] needs to recognize even though `kettle-mapper` separately
+     * refuses every generic alias's own DECLARATION downstream; that refusal is orthogonal to recovering its
+     * use-site name here. A throwaway [MetadataTypeMapper] (fresh, unshared [MetadataDiagnostics]) computes
+     * [MetadataTypeMapper.expandsToPlatformClass] without leaking a diagnostic from this pre-pass -- the real
+     * mapper built afterwards re-derives every per-class diagnostic on its own, real pass.
+     */
+    private fun localAliasesOf(target: Path): Map<ClassName, String> {
+        val throwaway = MetadataTypeMapper(index, MetadataDiagnostics())
+        val localAliases = mutableMapOf<ClassName, String>()
+
+        fun registerAliasesOf(internalName: String, fileName: String, groupKey: String, aliases: List<KmTypeAlias>) {
+            if (fileName.isEmpty() || aliases.isEmpty()) return
+            val facadeBaseName = KFileDecl(packageNameOf(internalName), groupKey).facadeBaseName
+            val packageSlash = internalName.substringBeforeLast('/', "")
+            aliases
+                .asSequence()
+                .filter { it.visibility == kotlin.metadata.Visibility.PUBLIC }
+                .filter { it.typeParameters.isEmpty() || throwaway.expandsToPlatformClass(it.expandedType) }
+                .forEach { alias ->
+                    val key = if (packageSlash.isEmpty()) alias.name else "$packageSlash/${alias.name}"
+                    localAliases[key] = facadeBaseName
+                }
+        }
+
+        for (internalName in index.internalNames(target)) {
+            val bytes = index.bytesOf(internalName) ?: continue
+            val classFile = MetadataReader.read(bytes)
+            when (val metadata = classFile.metadata) {
+                is KotlinClassMetadata.FileFacade -> {
+                    val fileName = AsmClassFacts.sourceFileOf(classFile.node)
+                    registerAliasesOf(internalName, fileName, fileName, metadata.kmPackage.typeAliases)
+                }
+
+                is KotlinClassMetadata.MultiFileClassPart -> {
+                    val fileName = AsmClassFacts.sourceFileOf(classFile.node)
+                    val groupKey = multiFileClassPartGroupKey(metadata.facadeClassName, fileName)
+                    registerAliasesOf(internalName, fileName, groupKey, metadata.kmPackage.typeAliases)
+                }
+
+                else -> Unit
+            }
+        }
+        return localAliases
+    }
+
     /** One reconstructed `KFileDecl`-in-progress, keyed by (packageName, fileName) -- accumulated across
      * possibly-several separate `.class` entries. Two real keying rules apply:
      * ordinary classes and `k=2` file facades key on their own ASM `SourceFile` attribute (e.g. several
@@ -284,6 +343,7 @@ private fun publicTypeAliases(
                     target = alias.expandedType.toKotlin(),
                     typeParameterNames = alias.typeParameters.map { it.name },
                     location = location,
+                    expandsToPlatformClass = expandsToPlatformClass(alias.expandedType),
                 )
             }
         }.toList()
