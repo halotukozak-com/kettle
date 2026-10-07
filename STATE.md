@@ -4,9 +4,10 @@ milestone: v2.1
 milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 2026-10-05, requirements
   defined (KMP-01..09), ROADMAP created (Phases 70-73), Phase 70 CLOSED 2026-10-07 (KMP-01 Validated), Phase
   71 (Engine Fixes) CLOSED 2026-10-07 (6/6 plans complete, KMP-04/KMP-05 both Validated). Phase 72
-  (Regression Fixtures & Real-Library Validation Sweep) IN PROGRESS 2026-10-07 -- plans 72-01 (SC1), 72-02
-  (dotted-facade gap fix) and 72-03 (SC2, monomorphic actual typealias both front-ends) complete, Wave 1
-  fully merged; 6 plans total across 3 waves, 72-04/72-05 (Wave 2) and 72-06 (Wave 3, CLOSING) remain.
+  (Regression Fixtures & Real-Library Validation Sweep) IN PROGRESS 2026-10-08 -- plans 72-01 (SC1), 72-02
+  (dotted-facade gap fix), 72-03 (SC2, monomorphic actual typealias both front-ends) and 72-05 (SC4,
+  datetime/coroutines expect/actual re-check) complete; Wave 1 fully merged, Wave 2's 72-05 complete; 6
+  plans total across 3 waves, 72-04 (Wave 2, concurrent) and 72-06 (Wave 3, CLOSING) remain.
 status: "PHASE 71 CLOSED 2026-10-07 (plan 71-06, CLOSING) -- all four ROADMAP Phase 71 success criteria
   measured PASS; both bookkeeping calls executed: `KMP-04-CALL: tick` (the requirement's own premise,
   `IrModuleExtractor.kt:622` reading `false` for an expect-only default, measured FALSE -- kotlinc's own
@@ -4111,6 +4112,70 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 `toString`, `Sorter` cyclic-reference, `AppliedIntRepo` `NoSuchMethodError`) explicitly deferred past v1.5.
 
 ## Session Continuity
+
+Last session: 2026-10-08T00:19:00.000Z
+  Executed plan 72-05 (Phase 72, Regression Fixtures & Real-Library Validation Sweep, plan 5 of 6, Wave 2 —
+  run concurrently with 72-04 in the same shared working tree). Two atomic commits (`52677215` test:
+  datetime re-check, `77439f9c` test: coroutines re-check). Task 1 measured kotlinx-datetime-jvm:0.8.0's
+  FULL jvm-source `actual`-declaration inventory via a real `git clone --branch v0.8.0` (154 lines: 57 fun,
+  52 val, 12 override, 9 constructor, 7 companion, 7 class, 5 operator, 5 object, 1 typealias; zero
+  interface/annotation class), resolving 71-RESEARCH.md's own Open Question 2 by exhaustive measurement.
+  New `KotlinxDatetimeExpectActualShapesTest` names each already-working call by the specific `actual` kind
+  it routes through (companion object + val UTC, fun of, fun currentSystemDefault, val id/totalSeconds,
+  override equals) against the real derived jar, real `-Werror` scalac, real JVM
+  (`KMP-06-DATETIME-E2E: 0|Europe/Warsaw|true|false|true`); every one of the derivation report's 7
+  skipped + 25 mapperUnsupported entries classified `expect/actual-specific: no`. A genuine, previously-
+  unmeasured deviation was found and handled honestly rather than forced: the plan's own literal probe
+  (`new FixedOffsetTimeZone(UtcOffset.ZERO)`, target string `"0|Europe/Warsaw|0|true|true"`) failed to
+  compile on the real dotc "Toplevel definition UtcOffset" diagnostic even after routing the argument
+  through `.offset` instead of the top-level factory the plan's own `<important_context>` already warned
+  about -- measured that ANY Scala use of a `UtcOffset`-typed value, even a bare property read with no
+  construction at all, independently hits that same already-known general collision. Separately (confirmed
+  via `javap` on both the real and derived jar), `FixedOffsetTimeZone`'s own public single-arg `actual`
+  secondary constructor is structurally unreachable regardless of argument spelling: Kettle's derived TASTY
+  carries only a class's PRIMARY constructor (here `internal`-in-Kotlin-but-JVM-public, two-arg) --
+  `kettle-mapper/KotlinToScala3Mapper.kt`'s own documented "exactly one constructor per class" design,
+  general and pre-existing, not expect/actual-specific (confirmed: `LocalDateTime`/`LocalTime`'s own
+  `actual` secondary constructors, which DO carry a defaulted parameter, are visibly logged under
+  FIDELITY-01 in the same report; `FixedOffsetTimeZone`'s/`YearMonth`'s do not, since they carry no default,
+  and are silently dropped with ZERO log entry at all -- named explicitly in evidence as the masked-gap-
+  adjacent finding this re-check measured). Adapted the probe to the class's own deprecated, Int-returning
+  `totalSeconds` convenience property plus two `equals` comparisons (true/false) instead, final value
+  `"0|Europe/Warsaw|true|false|true"` -- fully documented in both the test's own KDoc and the SUMMARY's
+  Deviations section; `KotlinxDatetimeConsumerProofTest`'s pre-existing 7 methods re-run green, zero
+  regression. Task 2: `find kettle-coroutines-runtime -iname "*Test*"` confirmed the plan's own prediction
+  exactly (`DispatchersTest` covers `actual object Dispatchers` + its `actual val`s only); new
+  `ExpectActualShapesTest` (4/4 green) closes the gap -- `newFixedThreadPoolContext` (real multifile facade
+  `ThreadPoolDispatcherKt`, a second independent MULTIFILE-01/02 real-library proof point),
+  `CloseableCoroutineDispatcher`/`CancellationException` (both monomorphic typealiases, the former a
+  real-library KMP-05-scope NEGATIVE control since it expands to a Kotlin-authored class), and
+  `CompletionHandler` (the public typealias from the dotted `CompletionHandler.common.kt` file 72-02 fixed)
+  -- all against the real, unmodified `kotlinx-coroutines-core-jvm:1.8.0` jar. Re-derived fresh
+  (`--rerun-tasks`): `common$package` skip count stays 0, confirming 72-02's fix holds and is now proven on
+  the real consumer, not just the derivation report. All 46 skip lines classified `expect/actual-specific:
+  no` (grouped: 34 `$default`-bridge-absent, 4 value-class name-mangling, 3 non-public-static-forwarder, 2
+  bare-Object-descriptor, 1 suspend-forwarder-mismatch, 1 operator-absent, 1 generic-erasure). Full module
+  suite green, 15/15 tests across 5 classes; the `:kettle-runtime:compileTestScala` pre-existing failure
+  this plan's own `<important_context>` warned about did not block this run (no `-x` flag needed). Evidence
+  committed: `.planning/phases/72-regression-fixtures-real-library-sweep/evidence/
+  72-05-datetime-coroutines-recheck.txt` (full inventory, every skip/mapperUnsupported entry classified for
+  BOTH libraries, masked-gap summary, machine-readable block: `KMP-06-SC4-MASKED-GAPS-FOUND: 1`,
+  `KMP-06-SC4-MASKED-GAPS-OPEN: 0`, `KMP-06-SC4-EXPECT-ACTUAL-SPECIFIC-DEFECTS-OPEN: 0`,
+  `KMP-06-SC4-MAIN-SRC-CHANGED: 0`). `REQUIREMENTS.md` deliberately NOT touched -- KMP-06 stays Pending,
+  per this plan's own `<output>` instruction and this project's `kettle-gsd-plan-bookkeeping` skill (only
+  the closing plan, 72-06, ticks it). This plan ran concurrently with 72-04 in the same Wave 2 (shared
+  working directory/`.git` index, not separate worktrees) -- every commit here used an explicit pathspec
+  (`git commit -- <paths>`) after a `git diff --cached --stat` confirmation immediately beforehand; zero
+  cross-contamination with 72-04's own concurrently-added files (`SerializationCoreRealLibraryConsumerProofTest.kt`,
+  `KtorClientCoreRealLibraryConsumerProofTest.kt`), confirmed via `git status --short` before each add.
+  `ROADMAP.md` (72-05-PLAN.md ticked `[x]`, own bullet detail added) and this file hand-edited -- per this
+  project's own standing `kettle-gsd-plan-bookkeeping` discipline, `gsd-tools roadmap update-plan-progress`/
+  `state advance-plan` NOT invoked for either file. NEXT STEP: 72-04 (also Wave 2) is running concurrently
+  in this same session; 72-06 (Wave 3, CLOSING) remains after this wave merges.
+Stopped at: Plan 72-05 complete; plan 72-04 (Wave 2, concurrent) and 72-06 (Wave 3, CLOSING) remain. See
+  .planning/phases/72-regression-fixtures-real-library-sweep/72-05-SUMMARY.md and
+  .planning/phases/72-regression-fixtures-real-library-sweep/evidence/72-05-datetime-coroutines-recheck.txt.
+Resume file: none -- 72-06 is next once 72-04 merges.
 
 Last session: 2026-10-07T21:53:44.000Z
   Executed plan 72-03 (Phase 72, Regression Fixtures & Real-Library Validation Sweep, plan 3 of 6, Wave 1 —
