@@ -1,6 +1,7 @@
 package dev.kettle.metadata
 
 import dev.kettle.model.intermediate.KSourceLocation
+import dev.kettle.model.intermediate.KTypeAbbreviation
 import dev.kettle.model.intermediate.KTypeParam
 import dev.kettle.model.intermediate.KTypeRef
 import dev.kettle.model.intermediate.KValueParam
@@ -176,14 +177,26 @@ class TypeParameterScope private constructor(private val frames: List<Map<Int, S
  * never a second jar walk of this module's own — so every read is lazy and memoized exactly once
  * ([ClasspathIndex.resolve]'s own contract). An unrepresentable or unresolved shape is always reported via
  * [diagnostics] and degraded to a best-effort value, never thrown ("skip with warning, never abort").
+ *
+ * [localAliases] maps a public, emittable `typealias`'s own metadata `ClassName` (e.g.
+ * `"kettle/aliasfix/AtomicRef"`) to the facade base name ([dev.kettle.model.intermediate.KFileDecl.facadeBaseName])
+ * it will be emitted under -- built by the caller ([MetadataModuleExtractor]'s own pre-pass) BEFORE this
+ * mapper runs. It scopes [KTypeAbbreviation] recovery to a jar-LOCAL alias only; a consumed alias (stdlib's
+ * own `ArrayList`/`HashMap`/etc.) is never in this map, so it keeps expanding with no abbreviation, exactly
+ * as it always has.
  */
-class MetadataTypeMapper(private val index: ClasspathIndex, private val diagnostics: MetadataDiagnostics) {
+class MetadataTypeMapper(
+    private val index: ClasspathIndex,
+    private val diagnostics: MetadataDiagnostics,
+    private val localAliases: Map<ClassName, String> = emptyMap(),
+) {
     /**
-     * `type.abbreviatedType` is deliberately never read here for ordinary mapping: `type.classifier` is
-     * already fully expanded by the Kotlin compiler at every use site — reading `.classifier` directly and
-     * ignoring `.abbreviatedType` reproduces `IrModuleExtractor`'s own expand-at-use-site behavior exactly.
-     * The one place `abbreviatedType` would ever matter (recovering the alias name itself, not its
-     * expansion) is out of this function's scope.
+     * `type.classifier` is already fully expanded by the Kotlin compiler at every use site — reading
+     * `.classifier` directly and ignoring `.abbreviatedType` reproduces `IrModuleExtractor`'s own
+     * expand-at-use-site behavior exactly, so the reference built below always carries the EXPANDED
+     * identity. [abbreviationOf] additionally recovers the alias name itself (never its expansion) when the
+     * jar-locality scoping rule holds (see [localAliases], [expandsToPlatformClass]) -- every other call
+     * site keeps `abbreviation == null`, unchanged from before this field existed.
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
     fun KmType.toKotlin(): KTypeRef = when (val classifier = classifier) {
@@ -192,7 +205,9 @@ class MetadataTypeMapper(private val index: ClasspathIndex, private val diagnost
         }
 
         is KmClassifier.Class -> {
-            classifierRef(classifier.name, this)
+            classifierRef(classifier.name, this).let { ref ->
+                abbreviationOf(this)?.let { ref.copy(abbreviation = it) } ?: ref
+            }
         }
 
         is KmClassifier.TypeAlias -> {
@@ -259,6 +274,45 @@ class MetadataTypeMapper(private val index: ClasspathIndex, private val diagnost
             // shape exactly.
             valueClassUnderlying = if (isValueClass) valueClassUnderlyingOf(kmClass) else null,
             valueClassHasExtraSupertype = isValueClass && kmClass.supertypes.any { !it.isKotlinAny() },
+        )
+    }
+
+    /**
+     * True when [type]'s own (already-expanded) classifier is a real Java/metadataless platform class --
+     * the jar-locality precondition half of [abbreviationOf]'s scoping rule. `kotlin-stdlib` itself declares
+     * many JVM `actual typealias`es straight to Java classes (`ArrayList`, `HashMap`, `Exception`,
+     * `Comparator`, ...) -- this check alone is NOT enough to safely preserve an alias name (see
+     * [abbreviationOf]'s own KDoc); it only answers "does this type's real classifier resolve as Java, not
+     * Kotlin-authored metadata".
+     */
+    internal fun expandsToPlatformClass(type: KmType): Boolean {
+        val classifier = type.classifier
+        return classifier is KmClassifier.Class &&
+            !classifier.name.isKnownUnbackedBuiltin() &&
+            index.resolve(classifier.name.toAsmInternalName()) is ResolvedClassifier.JavaOrMetadataless
+    }
+
+    /**
+     * Recovers the alias name [type]'s use site was written as, scoped to fire ONLY for a platform-class
+     * alias the jar BEING EXTRACTED itself declares and will emit -- never for a consumed alias (stdlib's
+     * own `ArrayList`/`HashMap`/`Exception`/... aliases to Java classes would otherwise get rewritten to a
+     * name with no Scala/TASTY symbol anywhere, breaking scalac). Both conditions below must hold:
+     * [type]'s expansion resolves [expandsToPlatformClass], AND `abbreviatedType`'s own alias name is a key
+     * of [localAliases] (public, emittable, declared in this very jar).
+     */
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    private fun abbreviationOf(type: KmType): KTypeAbbreviation? {
+        val abbreviated = type.abbreviatedType ?: return null
+        val aliasClassifier = abbreviated.classifier as? KmClassifier.TypeAlias ?: return null
+        val facadeBaseName = localAliases[aliasClassifier.name] ?: return null
+        if (!expandsToPlatformClass(type)) return null
+        val (packageName, simpleName) = splitClassName(aliasClassifier.name)
+        return KTypeAbbreviation(
+            packageName = packageName,
+            simpleName = simpleName,
+            // Same star-projection-drop rule as classifierRef's own typeArguments.
+            typeArguments = abbreviated.arguments.asSequence().mapNotNull { it.type?.toKotlin() }.toList(),
+            facadeBaseName = facadeBaseName,
         )
     }
 
