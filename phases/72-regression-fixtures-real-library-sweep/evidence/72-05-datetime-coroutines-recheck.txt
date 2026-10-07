@@ -1,0 +1,104 @@
+# 72-05 datetime + coroutines expect/actual re-check
+
+## datetime — full actual inventory (jvm source)
+
+Command (run in the session's own scratchpad dir, `git clone --depth 1 --branch v0.8.0
+https://github.com/Kotlin/kotlinx-datetime.git dt` succeeded -- network available):
+```
+grep -rohE '(public |internal )?actual [a-z]+' dt/core/jvm/src | sed -E 's/^(public |internal )?actual //' | sort | uniq -c | sort -rn
+```
+Per-kind counts (154 `actual`-qualified declaration lines total):
+```
+  57 fun
+  52 val
+  12 override            (actual override fun/val -- toString/compareTo/equals, counted separately from the
+                            57 "fun" above because the keyword immediately following "actual" is "override")
+   9 constructor          (secondary `actual constructor(...)` lines only -- a class's own primary
+                            constructor, written inline in its header as `actual class Foo(...)`, carries no
+                            separate "actual constructor" line and is not counted here)
+   7 companion            (actual companion object)
+   6 class                (plus 1 more counted under "open" below -- 7 actual classes total: TimeZone,
+                            FixedOffsetTimeZone, UtcOffset, YearMonth, LocalTime, LocalDateTime, LocalDate)
+   5 operator             (actual operator fun -- rangeTo/rangeUntil/plus, counted separately from "fun")
+   5 object               (actual object Formats x4 + actual object TimeZone's own nested Formats-shaped
+                            companion is counted under "companion", not here)
+   1 typealias            (actual typealias MyJvmDefaultWithoutCompatibility = JvmDefaultWithoutCompatibility)
+   1 open                 (actual open class TimeZone)
+```
+`actual interface`/`actual annotation class`: NOT FOUND anywhere under `core/jvm/src` (confirms
+72-RESEARCH.md's own sampled finding, now exhaustively re-measured across the whole jvm source tree, not
+just the three files it sampled).
+
+DATETIME-INVENTORY: measured
+
+## datetime — derivation report
+
+Measured via `KotlinxDatetimeExpectActualShapesTest`'s own `derive(tmp)` call (DerivedJarAssembler.assemble
+over the real, unmodified `kotlinx-datetime-jvm-0.8.0.jar`), full `skipped`/`mapperUnsupported` dump captured
+via a temporary diagnostic run (not part of the committed test, which only asserts the filtered
+forbidden-term counts per its own `<behavior>` spec).
+
+### skipped (7 total)
+
+1. `kotlinx/datetime/DateTimePeriod$package$.toDateTimePeriod-LRDsOJo -> a name-mangled value-class method ...` -> expect/actual-specific: no (general value-class JVM name-mangling limit, unrelated to any `actual`/`expect` declaration)
+2. `kotlinx/datetime/LocalDateRange has none of its expected fields or getter methods ...` -> expect/actual-specific: no (general value-class/representability limit on a Kotlin range type, not `actual`-qualified)
+3. `kotlinx/datetime/LocalTimeKt$package$.atDate expected ...atDate(...IV)... but that host declares ...` -> expect/actual-specific: no (general default-argument/overload-arity mismatch, tracked FIDELITY-01; `atDate` is an ordinary, non-`actual` top-level extension function)
+4. `kotlinx/datetime/LocalTimeKt$package$.atDate expected ...atDate(...IIIV)...` -> expect/actual-specific: no (same FIDELITY-01 root cause as #3)
+5. `kotlinx/datetime/LocalTimeKt$package$.atDate expected ...atDate(...Month;IV)...` -> expect/actual-specific: no (same FIDELITY-01 root cause as #3)
+6. `kotlinx/datetime/YearMonthRange has none of its expected fields or getter methods ...` -> expect/actual-specific: no (same general representability limit as #2, a different range type)
+7. `expected kotlinx/datetime/format/DateTimeFormatBuilderKt.optional$default(...) ... the real $default method genuinely does not exist ...` -> expect/actual-specific: no (general default-bridge/abstract-member limit, not `actual`-qualified)
+
+### mapperUnsupported (25 total)
+
+- `secondary constructor kotlinx.datetime.DatePeriod: ... Kettle emits exactly one constructor per class and secondary constructors are not represented ...` [FIDELITY-01] -> expect/actual-specific: no (general; `DatePeriod`'s secondary constructor is not `actual`-qualified)
+- `sealed class kotlinx.datetime.DateTimePeriod: its subclass kotlinx.datetime.DateTimePeriodImpl cannot itself be mapped ...` [SEALED-01] -> expect/actual-specific: no (general sealed-hierarchy limit)
+- `sealed class kotlinx.datetime.DateBased: its subclass(es) ... declared inside another class body ...` [SEALED-01] -> expect/actual-specific: no (general sealed-hierarchy limit)
+- `object kotlinx.datetime.Formats: a Kotlin object nested in a class body is not representable ...` (5 occurrences: LocalDate.kt, LocalDateTimeJvm.kt, LocalTimeJvm.kt, UtcOffsetJvm.kt, YearMonthJvm.kt) -> expect/actual-specific: no (general v1 nested-object representability limit; NONE of these five `Formats` companions is itself `actual`-qualified -- `UtcOffsetJvm.kt`'s and `YearMonthJvm.kt`'s own `actual object Formats` are JVM-SIDE-ONLY objects with no `expect` counterpart to preserve, so this limit applies identically to a non-multiplatform nested object)
+- `secondary constructor kotlinx.datetime.LocalDateTime: its defaulted parameters cannot be omitted ...` [FIDELITY-01] (3 occurrences, the three real `actual constructor` overloads on `LocalDateTime`) -> expect/actual-specific: no (general; the SAME "exactly one constructor per class" limit this plan's own test method 2 measured directly on `FixedOffsetTimeZone` -- here it additionally fires a logged warning because these three secondary ctors carry a defaulted parameter, whereas `FixedOffsetTimeZone`'s/`YearMonth`'s single-/two-arg `actual` secondary ctors carry none and are dropped with ZERO log entry at all)
+- `secondary constructor kotlinx.datetime.LocalTime: its defaulted parameters cannot be omitted ...` [FIDELITY-01] -> expect/actual-specific: no (same general limit, same `actual constructor` shape)
+- `function LocalTimeKt.atDate: omitting its defaulted parameter would produce ... another overload ... already occupies ...` [FIDELITY-01] (3 occurrences) -> expect/actual-specific: no (general default-argument/overload-collision limit; `atDate` is not `actual`-qualified)
+- `sealed interface kotlinx.datetime.format.DateTimeFormat: its subclass ... cannot itself be mapped ...` [SEALED-01] -> expect/actual-specific: no
+- `sealed interface kotlinx.datetime.format.WithYearMonth / WithDate / WithTime / WithDateTime / WithUtcOffset / WithDateTimeComponents / DateTimeFormatBuilder: ... declared inside another class body ...` [SEALED-01] (6 occurrences) -> expect/actual-specific: no (general sealed-hierarchy limit, none of the builder interfaces is `actual`-qualified)
+- `function DateTimeFormatBuilder.alternativeParsing: its vararg parameter 'alternativeFormats' is not the last parameter ...` -> expect/actual-specific: no (general v1 vararg-position representability limit)
+
+**Classification total: 32/32 (7 skipped + 25 mapperUnsupported) entries classified `expect/actual-specific: no`. Zero classified `yes`.**
+
+## datetime — a named, scoped finding (not a defect; general, pre-existing, non-blocking)
+
+The library's one sampled public, non-defaulted `actual constructor(offset: UtcOffset)` (on
+`FixedOffsetTimeZone`) produces **zero** skip/mapperUnsupported log line at all -- unlike
+`LocalDateTime`/`LocalTime`'s own `actual constructor`s (which DO carry a defaulted parameter and so are
+visibly logged under FIDELITY-01 above), a secondary constructor with NO defaulted parameter is silently,
+unconditionally dropped by `KotlinToScala3Mapper`'s own documented "exactly one constructor per class"
+design (see `kettle-mapper/KotlinToScala3Mapper.kt`, the comment directly above its `DEFAULT_ARGUMENT`
+refusal). Measured directly in this plan's own test (`KotlinxDatetimeExpectActualShapesTest`): the derived
+jar's TASTY for `FixedOffsetTimeZone` carries ONLY its `internal`-in-Kotlin-but-JVM-public two-arg PRIMARY
+constructor (`FixedOffsetTimeZone(UtcOffset, ZoneId)`); a real Scala 3 `new FixedOffsetTimeZone(<one arg>)`
+call fails to compile with "missing argument for parameter zoneId", confirming the public single-arg
+`actual` constructor is unreachable by name. This is the same general, pre-existing, already-documented
+"one constructor per class" limit named above -- NOT caused by, or specific to, the `actual`/`expect`
+mechanism (an ordinary, non-multiplatform Kotlin class with an `internal` primary + public secondary
+constructor would exhibit the identical gap). Separately, ANY Scala reference to a value of type
+`UtcOffset` (even a bare `.offset` property read, with no constructor call at all) independently hits the
+ALREADY-KNOWN, general, cross-facade "Toplevel definition UtcOffset is defined in ... and also in ..."
+collision (the same shape as `LocalDateTime`'s own collision, documented in
+`KotlinxDatetimeConsumerProofTest`'s class KDoc) -- confirmed here to be broader than that KDoc's own
+"do not call the top-level factory" framing: it also blocks a bare property read of `UtcOffset`-typed state,
+not just the factory call. Neither finding is expect/actual-specific; both are named explicitly here, per
+this plan's own truths, rather than silently worked around.
+
+## datetime — E2E
+
+```
+KMP-06-DATETIME-E2E: 0|Europe/Warsaw|true|false|true
+KMP-06-DATETIME-SKIPPED: 0
+KMP-06-DATETIME-UNSUPPORTED: 0
+```
+`KotlinxDatetimeExpectActualShapesTest`, both methods, `failures="0" errors="0"` (JUnit XML,
+`TEST-dev.kettle.testkit.consumer.KotlinxDatetimeExpectActualShapesTest.xml`).
+
+## datetime — prior proof re-run
+
+`KotlinxDatetimeConsumerProofTest` re-run alongside the new class in the same invocation: all 7 methods
+PASSED (`failures="0" errors="0"`), confirming zero regression to the already-shipped multifile-facade/
+default-bridge proof this re-check's own new class sits beside.
