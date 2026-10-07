@@ -338,7 +338,13 @@ generic platform class losing its own alias name — against the Phase 70-confir
   4. Both fixes are proven via dedicated regression tests (not typecheck-only), with zero golden-byte
      movement on the existing, ordinary (non-multiplatform) default-argument and typealias regression
      fixtures.
-**Plans**: TBD
+**Plans**: 6 plans
+- [ ] 71-01-PLAN.md — KMP-04: differential expect/actual-vs-plain hasDefault regression (9 shapes) + real scalac/JVM round trip; production fix only if a real gap is measured (Wave 1)
+- [ ] 71-02-PLAN.md — KMP-05 groundwork: real multiplatform-compiled `actual typealias AtomicRef<T>` fixture jar + metadata hygiene; real-scalac ground truth for generic alias (LAMBDAtpt) and alias use-site references (Wave 1)
+- [ ] 71-03-PLAN.md — KMP-05 emitter: generic alias declaration + alias-reference pickling, erasure through expansion, zero golden-byte movement (Wave 2)
+- [ ] 71-04-PLAN.md — KMP-05 front-end: scoped `abbreviatedType` preference (platform-class expansion AND jar-local alias) in kettle-metadata-frontend (Wave 2)
+- [ ] 71-05-PLAN.md — KMP-05 mapper bridge + end-to-end consumer proof (DerivedJarAssembler -> scalac -Werror -> JVM -> TASTY read-back) (Wave 3)
+- [ ] 71-06-PLAN.md — CLOSING: SC4 measurement, both-legs blanket gate, 71-GATE-EVIDENCE.md, KMP-04/KMP-05 bookkeeping (Wave 4)
 
 #### Phase 72: Regression Fixtures & Real-Library Validation Sweep
 
