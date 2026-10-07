@@ -341,7 +341,7 @@ generic platform class losing its own alias name — against the Phase 70-confir
 **Plans**: 6 plans
 - [x] 71-01-PLAN.md — KMP-04: differential expect/actual-vs-plain hasDefault regression (9 shapes) + real scalac/JVM round trip; production fix only if a real gap is measured (Wave 1)
 - [x] 71-02-PLAN.md — KMP-05 groundwork: real multiplatform-compiled `actual typealias AtomicRef<T>` fixture jar + metadata hygiene; real-scalac ground truth for generic alias (LAMBDAtpt) and alias use-site references (Wave 1)
-- [ ] 71-03-PLAN.md — KMP-05 emitter: generic alias declaration + alias-reference pickling, erasure through expansion, zero golden-byte movement (Wave 2)
+- [x] 71-03-PLAN.md — KMP-05 emitter: generic alias declaration + alias-reference pickling, erasure through expansion, zero golden-byte movement (Wave 2)
 - [x] 71-04-PLAN.md — KMP-05 front-end: scoped `abbreviatedType` preference (platform-class expansion AND jar-local alias) in kettle-metadata-frontend (Wave 2)
 - [ ] 71-05-PLAN.md — KMP-05 mapper bridge + end-to-end consumer proof (DerivedJarAssembler -> scalac -Werror -> JVM -> TASTY read-back) (Wave 3)
 - [ ] 71-06-PLAN.md — CLOSING: SC4 measurement, both-legs blanket gate, 71-GATE-EVIDENCE.md, KMP-04/KMP-05 bookkeeping (Wave 4)
@@ -431,7 +431,24 @@ pre-pass); measured against the real 71-02 fixture jar (`AbbreviatedTypeAliasTes
 `DifferentialEquivalenceTest`) all green, zero regression, zero `KModuleNormalizer` edit needed. Zero bytes
 changed under `kettle-compiler-plugin/src/main`, `kettle-mapper/src/main`, or `kettle-tasty-emitter/src/main`
 — see `71-04-SUMMARY.md`. KMP-05 itself stays Pending in REQUIREMENTS.md until the closing plan (71-06) ticks
-it. **NEXT STEP:** 71-03 (same Wave 2, concurrent) and Wave 3 (71-05) remain.
+it. Plan 71-03 (KMP-05 emitter: generic alias declaration + alias-reference pickling, erasure through
+expansion), run concurrently with 71-04 in the same Wave 2, also COMPLETE 2026-10-07 —
+`Scala3TypeAlias.typeParams`/`Scala3TypeRef.aliasExpansion`/`aliasModule` added to `kettle-model` (additive,
+defaulted); `Scala3TreePickler.typeAlias()` writes a real `TYPEDEF LAMBDAtpt(TYPEPARAM..., body)` for a
+generic alias (reusing `defDef()`'s own `patchScopeCounter`/`TYPEREFdirect` address-patch machinery for the
+alias's own type parameter) and `typeRef()` gained a branch for a name-based alias reference (same-package
+via a `TERMREF` to the declaring `<Base>$package` module, cross-package via a bare `TERMREFpkg`);
+`JvmDescriptors`/`JvmErasure` (both deliberate-duplicate erasure tables) route an alias-named ref through its
+expansion first. `GenericTypeAliasShapeAcceptanceTest` (6/6 green): a Kettle-emitted generic alias, a
+same-package and a cross-package name-based reference to it, and a monomorphic alias-named reference all
+resolve from a real scalac `-Werror` consumer; the alias ref's own descriptor/method-descriptor erase to
+`AtomicReference`, never `AtomicRef`; a real tasty-query read-back confirms the alias name is still visible
+on the declared type, not silently expanded away. Full `:kettle-tasty-emitter:test`/`:kettle-model:test`/
+`:kettle-mapper:test` green, zero regression; every pre-existing golden-byte test
+(`Scala3TreePicklerTest`/`GenericTypeAliasGroundTruthTest`/`TypeAliasGroundTruthTest`/
+`TypeAliasShapeAcceptanceTest`) untouched and green — see `71-03-SUMMARY.md`. KMP-05 itself stays Pending in
+REQUIREMENTS.md until the closing plan (71-06) ticks it. **NEXT STEP:** Wave 2 (71-03, 71-04) is now fully
+complete; Wave 3 (71-05) is next.
 
 Known gaps carried forward from v2.0 (see `MILESTONES.md`'s own "Known Gaps" section for full detail):
 - `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` (Phases 65/66/67) — re-run
