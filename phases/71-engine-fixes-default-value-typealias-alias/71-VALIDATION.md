@@ -38,10 +38,17 @@ created: 2026-10-07
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 71-0x-* | TBD | 0/1 | KMP-04 | unit (extraction) + acceptance (real scalac compile + JVM execution) | `./gradlew :kettle-compiler-plugin:test --tests 'dev.kettle.plugin.<NewExpectActualDefaultTest>'` | ❌ W0 — new test class mirroring `DefaultArgumentGroundTruthTest.kt`/`DefaultArgumentAcceptanceTest.kt` | ⬜ pending |
-| 71-0x-* | TBD | 0/1 | KMP-05 | unit (metadata extraction/type-mapping) + acceptance (real scalac compile + JVM execution) | `./gradlew :kettle-metadata-frontend:test --tests 'dev.kettle.metadata.<NewAbbreviatedTypeTest>'` | ❌ W0 — new test class, home files `MetadataTypeMappingTest.kt`/`MetadataModuleExtractionTest.kt` | ⬜ pending |
-| 71-0x-* | TBD | final | KMP-04 + KMP-05 | regression | both modules' full `test` task + `*Scala3TreePickler*` golden-byte test, zero movement | derived | ⬜ pending |
-| 71-0x-* | closing | final | both | full gate | `./scripts/blanket-gate.sh` both legs; evidence doc written; requirement ticks | derived | ⬜ pending |
+| 71-01-01 | 01 | 1 | KMP-04 | unit (differential extraction, mpp vs plain) | `./gradlew :kettle-compiler-plugin:test --tests 'dev.kettle.plugin.ExpectActualDefaultExtractionTest'` | ❌ W0 — created by this task | ⬜ pending |
+| 71-01-02 | 01 | 1 | KMP-04 | acceptance (real scalac -Werror + JVM) | `./gradlew :kettle-compiler-plugin:test --tests 'dev.kettle.plugin.ExpectActualDefaultAcceptanceTest'` | ❌ W0 — created by this task | ⬜ pending |
+| 71-01-03 | 01 | 1 | KMP-04 | contingent fix + ordinary-default regression | `./gradlew :kettle-compiler-plugin:test --tests 'dev.kettle.plugin.ExpectActualDefault*' --tests 'dev.kettle.plugin.DefaultArgument*' --tests 'dev.kettle.plugin.ConstructorDefault*'` | derived | ⬜ pending |
+| 71-02-01 | 02 | 1 | KMP-05 | fixture hygiene (real multiplatform kotlinc metadata) | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.ActualTypeAliasFixtureHygieneTest'` | ❌ W0 — created by this task | ⬜ pending |
+| 71-02-02 | 02 | 1 | KMP-05 | ground truth (real scalac TASTY) | `./gradlew :kettle-tasty-emitter:test --tests 'dev.kettle.emitter.GenericTypeAliasGroundTruthTest'` | ❌ W0 — created by this task | ⬜ pending |
+| 71-03-01/02 | 03 | 2 | KMP-05 | shape acceptance (Kettle TASTY read by scalac) + golden bytes | `./gradlew :kettle-tasty-emitter:test --tests 'dev.kettle.emitter.GenericTypeAliasShapeAcceptanceTest' --tests 'dev.kettle.emitter.Scala3TreePicklerTest'` | ❌ W0 — Task 1 creates (RED) | ⬜ pending |
+| 71-04-01/02 | 04 | 2 | KMP-05 | unit (consumer-path extraction over fixture jar) | `./gradlew :kettle-metadata-frontend:test --tests 'dev.kettle.metadata.AbbreviatedTypeAliasTest'` | ❌ W0 — Task 1 creates (RED) | ⬜ pending |
+| 71-05-01 | 05 | 3 | KMP-05 | unit (mapper bridge) | `./gradlew :kettle-mapper:test --tests 'dev.kettle.mapper.PlatformTypeAliasMappingTest'` | ❌ W0 — created by this task | ⬜ pending |
+| 71-05-02 | 05 | 3 | KMP-05 | acceptance (derive -> scalac -Werror -> JVM -> TASTY read-back) | `./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.ActualTypeAliasConsumerProofTest'` | ❌ W0 — created by this task | ⬜ pending |
+| 71-06-01 | 06 | 4 | KMP-04 + KMP-05 | SC4 regression + full gate | SC4 suites + `./scripts/blanket-gate.sh` both legs | derived | ⬜ pending |
+| 71-06-02/03 | 06 | 4 | both | evidence + bookkeeping | `71-GATE-EVIDENCE.md`; hand-edited REQUIREMENTS/ROADMAP/STATE | derived | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
