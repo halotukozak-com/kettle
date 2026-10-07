@@ -25,6 +25,12 @@ val scalaOracle =
         isCanBeResolved = true
     }
 
+// The single pinned Kotlin version (gradle.properties), used to resolve a REAL kotlinc for the
+// multiplatform actual-typealias fixture below -- never floated independently of that knob.
+val kettlePinnedKotlinVersion: String =
+    (findProperty("kettleKotlinVersion") as String?)
+        ?: error("kettleKotlinVersion (gradle.properties) is not set")
+
 // Phase 19 / CSPIKE-01: the plain-kotlinc toy library the consumer-side spike points Kettle at. Its own
 // source set so that "this build has no dev.kettle dependency" is grep-assertable in one place, and so
 // it is compiled by the ordinary Kotlin Gradle Plugin — no Kettle compiler plugin is applied anywhere.
@@ -612,6 +618,80 @@ val varargFixtureElements =
     }
 artifacts.add(varargFixtureElements.name, varargFixtureJar)
 
+// A REAL kotlinc (kettlePinnedKotlinVersion), invoked in genuine multiplatform mode, compiling an
+// `expect class AtomicRef<T>` plus its JVM `actual typealias` -- not a plain-kotlinc stand-in.
+val kotlinPinnedCompiler =
+    configurations.create("kotlinPinnedCompiler") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+val kotlinPinnedStdlib =
+    configurations.create("kotlinPinnedStdlib") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+        isTransitive = false
+    }
+
+val actualTypeAliasFixtureCommonDir = file("src/actualTypeAliasFixture/common")
+val actualTypeAliasFixtureJvmDir = file("src/actualTypeAliasFixture/jvm")
+val actualTypeAliasFixtureClassesDir = layout.buildDirectory.dir("actual-typealias/classes")
+
+val actualTypeAliasFixtureClasses =
+    tasks.register<JavaExec>("actualTypeAliasFixtureClasses") {
+        group = "build"
+        description =
+            "Compiles the kettle.aliasfix.* sources with a REAL kotlinc in -Xmulti-platform mode " +
+                "(actual typealias AtomicRef<T> = AtomicReference<T>)."
+        val commonDir = actualTypeAliasFixtureCommonDir
+        val jvmDir = actualTypeAliasFixtureJvmDir
+        inputs.dir(commonDir).withPropertyName("actualTypeAliasFixtureCommonSources")
+        inputs.dir(jvmDir).withPropertyName("actualTypeAliasFixtureJvmSources")
+        inputs.files(kotlinPinnedCompiler).withPropertyName("kotlinPinnedCompiler")
+        inputs.files(kotlinPinnedStdlib).withPropertyName("kotlinPinnedStdlib")
+        val outDir = actualTypeAliasFixtureClassesDir
+        val pinnedStdlib = files(kotlinPinnedStdlib)
+        outputs.dir(outDir).withPropertyName("actualTypeAliasFixtureClasses")
+
+        classpath(kotlinPinnedCompiler)
+        mainClass.set("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")
+        timeout.set(Duration.ofSeconds(180))
+        doFirst {
+            val dir = outDir.get().asFile
+            dir.deleteRecursively()
+            dir.mkdirs()
+            // Explicit FILE paths, not directories: -Xcommon-sources matches a source file by its exact
+            // given path, and a directory argument re-expands to a canonicalized path that does not match.
+            val commonFiles = commonDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+            val jvmFiles = jvmDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+            setArgs(
+                listOf(
+                    "-d", dir.absolutePath,
+                    "-no-stdlib",
+                    "-classpath", pinnedStdlib.asPath,
+                    "-Xmulti-platform",
+                    "-Xexpect-actual-classes",
+                    "-Xcommon-sources=" + commonFiles.joinToString(",") { it.absolutePath },
+                ) + commonFiles.map { it.absolutePath } + jvmFiles.map { it.absolutePath },
+            )
+        }
+    }
+
+val actualTypeAliasFixtureJar =
+    tasks.register<Jar>("actualTypeAliasFixtureJar") {
+        group = "build"
+        description = "Packages the real multiplatform-compiled actual-typealias fixture (kettle.aliasfix.*)."
+        dependsOn(actualTypeAliasFixtureClasses)
+        archiveClassifier.set("actual-typealias-fixture")
+        from(actualTypeAliasFixtureClassesDir)
+    }
+
+val actualTypeAliasFixtureElements =
+    configurations.create("actualTypeAliasFixtureElements") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+artifacts.add(actualTypeAliasFixtureElements.name, actualTypeAliasFixtureJar)
+
 // Phase 32 / 32-01 (BYTEARRAY-01, ABSTRACT-01): a THIRTEENTH, PARALLEL plain-kotlinc fixture (package
 // kettle.requestbody, distinct from every prior fixture package) carrying BOTH of this phase's bugs'
 // real triggering shapes: an overloaded String/ByteArray/IntArray `create(...)` cluster mirroring
@@ -775,6 +855,11 @@ dependencies {
     "kotlin19Compiler"("org.jetbrains.kotlin:kotlin-compiler-embeddable:1.9.25")
     "kotlin19Stdlib"("org.jetbrains.kotlin:kotlin-stdlib:1.9.25")
 
+    // The pinned kotlinc ($kettlePinnedKotlinVersion) + matching stdlib, resolved from Maven Central,
+    // for the real multiplatform actual-typealias fixture above.
+    "kotlinPinnedCompiler"("org.jetbrains.kotlin:kotlin-compiler-embeddable:$kettlePinnedKotlinVersion")
+    "kotlinPinnedStdlib"("org.jetbrains.kotlin:kotlin-stdlib:$kettlePinnedKotlinVersion")
+
     // Phase 24 / 24-02: the REAL published Arrow jar, resolved (never built) for the headless Arrow gate.
     "arrowCoreProbe"("io.arrow-kt:arrow-core:2.2.3")
     // Phase 30 / 30-01: the REAL published OkHttp jar, resolved (never built) for CORRUPT-02's gate.
@@ -832,6 +917,7 @@ tasks.test {
     inputs.files(kotlinxDatetimeProbe).withPropertyName("kotlinxDatetimeProbeFiles")
     inputs.files(multifileFixtureJar).withPropertyName("multifileFixtureJar")
     inputs.files(a1FixtureJar).withPropertyName("a1FixtureJar")
+    inputs.files(actualTypeAliasFixtureJar).withPropertyName("actualTypeAliasFixtureJar")
     // Everything the argument provider below needs, captured at configuration time. A
     // CommandLineArgumentProvider is part of the task state the configuration cache serializes: reading a
     // script-level val from inside it drags the build-script object along, and dereferencing `rootProject`
@@ -865,6 +951,7 @@ tasks.test {
     val companionFixtureJarFile = companionFixtureJar.flatMap { it.archiveFile }
     val defaultBridgeFixtureJarFile = defaultBridgeFixtureJar.flatMap { it.archiveFile }
     val varargFixtureJarFile = varargFixtureJar.flatMap { it.archiveFile }
+    val actualTypeAliasFixtureJarFile = actualTypeAliasFixtureJar.flatMap { it.archiveFile }
     val evidenceRoot = rootProject.layout.projectDirectory
     val corruptEvidencePath =
         evidenceRoot.dir(".planning/phases/30-corrupted-classfile-root-cause-fix/evidence").asFile.absolutePath
@@ -939,6 +1026,8 @@ tasks.test {
                 "-Dkettle.varargFixture.jar=" +
                     varargFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.varargEvidence.dir=$varargEvidencePath",
+                "-Dkettle.actualTypeAliasFixture.jar=" +
+                    actualTypeAliasFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.queryFacadeEvidence.dir=$queryFacadeEvidencePath",
             )
         },
