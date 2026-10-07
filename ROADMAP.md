@@ -276,7 +276,9 @@ found this is overwhelmingly a validation milestone, not a new-engine milestone:
 away before either Kettle front-end ever observes it. Two genuine, measured engine gaps were found anyway
 (default-value fidelity, typealias-alias-name preservation), and get fixed, not skipped.
 
-- [ ] Phase 70: Ground-Truth Spike — Real Gradle KMP Build
+- [x] Phase 70: Ground-Truth Spike — Real Gradle KMP Build (4/4 plans) — completed 2026-10-07, KMP-01
+  Validated (all four success criteria measured PASS; both-legs blanket gate judged not a Phase 70 regression
+  — three failures independently confirmed pre-existing in modules this phase never touches)
 - [ ] Phase 71: Engine Fixes — Default-Value Fidelity & Typealias Alias-Name Preservation
 - [ ] Phase 72: Regression Fixtures & Real-Library Validation Sweep
 - [ ] Phase 73: Scope Documentation
@@ -312,7 +314,7 @@ against a module declaring `jvm()` alongside a non-JVM target, the one shape no 
 - [x] 70-01-PLAN.md — real Gradle `kotlin("multiplatform") { jvm() }` fixture + SC1 differential test vs plain-JVM control (wave 1) — COMPLETE 2026-10-06: real task names (:compileKotlinJvm, :kettleAttachTastyjvmMain) matched prediction exactly, expect-only file produces zero JVM output, every actual declaration derives byte-identically (5/5 tasty) and structurally identically (7/7 declarations) to a plain kotlin("jvm") twin; see `70-01-SUMMARY.md` and `evidence/70-01-kmp-jvm-ground-truth.txt`
 - [x] 70-02-PLAN.md — SC4 metadata-version-skew pre-flight over current atomicfu-jvm / kotlinx-serialization-core-jvm / ktor-client-core-jvm (wave 1) — COMPLETE 2026-10-06: 774 @Metadata classes measured across all three jars, 0 lenient-null reads, 0 above the pinned [2, 4, 0] reader ceiling; see `70-02-SUMMARY.md` and `evidence/70-02-metadata-skew-preflight.txt`
 - [x] 70-03-PLAN.md — SC2/SC3 dual-target (jvm+js always, jvm+linuxX64 toolchain-gated) task-graph measurement + 70-VERDICT.md (wave 2) — COMPLETE 2026-10-06: adding a non-JVM target leaves the JVM fragment-actualization path and derived tasty byte/structurally unchanged (both js and linuxX64); isApplicable confirmed correct in both directions (only :compileKotlinJvm ever carries kettle-compiler-plugin, zero .tasty outside the jvm dir); commonMain really compiles 3x (js) / 2x-logged (linuxX64); linuxX64 was really measured (not just toolchain-gated) on this host under default auto mode. All four Phase 70 success criteria now PASS; see `70-03-SUMMARY.md`, `evidence/70-03-kmp-dual-target-gate.txt`, and `70-VERDICT.md`
-- [ ] 70-04-PLAN.md — CLOSING: blanket gate, 70-GATE-EVIDENCE.md, KMP-01 bookkeeping (wave 3)
+- [x] 70-04-PLAN.md — CLOSING: blanket gate, 70-GATE-EVIDENCE.md, KMP-01 bookkeeping (wave 3) — COMPLETE 2026-10-07: both-legs blanket gate run (`GATE-OVERALL: FAIL`, judged not a Phase 70 regression — three failures independently reproduced byte-identically against the last v2.0 commit, in modules this phase never touches; logged to `deferred-items.md`), Phase 70's own three test classes 26/26 green both legs, attribution-filtered scope confirmed (0 `/src/main/` files, 2 build files, 0 foreign commits), all four success criteria re-confirmed PASS and KMP-01 ticked Validated; see `70-04-SUMMARY.md`, `evidence/70-04-gate-and-scope.txt`, and `70-GATE-EVIDENCE.md`
 
 #### Phase 71: Engine Fixes — Default-Value Fidelity & Typealias Alias-Name Preservation
 
@@ -385,11 +387,17 @@ no over-claiming.
 
 ## Progress
 
-**v2.1 started 2026-10-05.** Current phase: Phase 70 (Ground-Truth Spike — Real Gradle KMP Build), 2/4 plans
-complete. Plan 70-01 (SC1 real-Gradle-KMP fixture vs plain-JVM control) COMPLETE 2026-10-06 — see
-`70-01-SUMMARY.md`. Plan 70-02 (SC4 metadata-version-skew pre-flight) COMPLETE 2026-10-06 — see
-`70-02-SUMMARY.md`. Both wave-1 plans are now done. Plans 70-03 (SC2/SC3 dual-target + 70-VERDICT.md, wave 2)
-and 70-04 (CLOSING, wave 3, including KMP-01 bookkeeping) remain.
+**v2.1 started 2026-10-05.** Phase 70 (Ground-Truth Spike — Real Gradle KMP Build) CLOSED 2026-10-07, all 4/4
+plans complete, KMP-01 Validated. Plan 70-01 (SC1 real-Gradle-KMP fixture vs plain-JVM control) COMPLETE
+2026-10-06 — see `70-01-SUMMARY.md`. Plan 70-02 (SC4 metadata-version-skew pre-flight) COMPLETE 2026-10-06 —
+see `70-02-SUMMARY.md`. Plan 70-03 (SC2/SC3 dual-target task-graph + `70-VERDICT.md`) COMPLETE 2026-10-06 — see
+`70-03-SUMMARY.md`. Plan 70-04 (CLOSING) COMPLETE 2026-10-07 — both-legs blanket gate run and judged not a
+Phase 70 regression (three pre-existing failures in untouched modules, confirmed by direct reproduction
+against the last v2.0 commit; logged to `deferred-items.md`), attribution-filtered scope confirmed clean (0
+`/src/main/` files), all four success criteria re-confirmed PASS, KMP-01 ticked `[x]`/Validated — see
+`70-04-SUMMARY.md`, `evidence/70-04-gate-and-scope.txt`, `70-GATE-EVIDENCE.md`. **NEXT STEP:** Phase 71
+(Engine Fixes — Default-Value Fidelity & Typealias Alias-Name Preservation) is next, not yet planned. Run
+`/gsd:plan-phase 71` to begin.
 
 Known gaps carried forward from v2.0 (see `MILESTONES.md`'s own "Known Gaps" section for full detail):
 - `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` (Phases 65/66/67) — re-run
