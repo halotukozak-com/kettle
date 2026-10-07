@@ -4,8 +4,51 @@ milestone: v2.1
 milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 2026-10-05, requirements
   defined (KMP-01..09), ROADMAP created (Phases 70-73), Phase 70 CLOSED 2026-10-07 (KMP-01 Validated), Phase
   71 (Engine Fixes) planned 2026-10-07 (6 plans, 4 waves), Wave 1 (Plans 71-01, 71-02) COMPLETE 2026-10-07,
-  Plan 71-04 (Wave 2) COMPLETE 2026-10-07.
-status: "PHASE 71 IN PROGRESS 2026-10-07 -- Plan 71-04 (KMP-05 front-end: scoped `abbreviatedType`
+  Wave 2 (Plans 71-03, 71-04) COMPLETE 2026-10-07.
+status: "PHASE 71 IN PROGRESS 2026-10-07 -- Plan 71-03 (KMP-05 emitter: generic alias declaration +
+  alias-reference pickling, erasure through expansion), run concurrently with Plan 71-04 in the same Wave 2,
+  COMPLETE. `Scala3TypeAlias` gained `typeParams: List<String> = emptyList()` and `Scala3TypeRef` gained
+  `aliasExpansion: Scala3TypeRef? = null`/`aliasModule: String? = null`, all ADDITIVE/defaulted -- every
+  pre-existing construction site is unaffected. `Scala3TreePickler.typeAlias()` now writes a real `TYPEDEF
+  <name> LAMBDAtpt(TYPEPARAM..., body)` for a GENERIC alias (reusing `defDef()`'s own `patchScopeCounter`/
+  `selfAwareConstructorLevelTypeParam`/`selfAwareTypeRef` `TYPEREFdirect` address-patch machinery for the
+  alias's own type parameter, since a type-lambda-bound parameter has no nameable owner-qualified path,
+  exactly like a method's own); the monomorphic path is byte-for-byte unchanged (now wrapped in `plain(...)`
+  at the same call site). `typeRef()` gained a branch for a name-based alias reference
+  (`ref.aliasExpansion != null`): same-package resolves through a `TERMREF` to the declaring `<Base>$package`
+  module value (`GT-ALIAS-REF-PREFIX: package-module`), cross-package through a bare `TERMREFpkg`
+  (`GT-ALIAS-REF-PREFIX-CROSS-PACKAGE: package`) -- deliberately NOT a byte-for-byte match of
+  `GenericTypeAliasGroundTruthTest`'s own measured WRITER shapes (which use a `SELECTtpt` dotted chain and
+  IDENTtpt-wrapped args); the plan's own acceptance bar is a real scalac READER compile, not a WRITER match,
+  and `GenericTypeAliasShapeAcceptanceTest`'s real `-Werror` compiles confirm the simpler, already-proven
+  TYPEREF+TERMREFpkg/TERMREF encoding resolves correctly at all three GT-measured positions plus the
+  monomorphic alias-named case. `JvmDescriptors.descriptorOf`/`internalNameOf` (kettle-tasty-emitter) and
+  `JvmErasure.descriptorOf`/`internalNameOf` (kettle-mapper) -- the two documented deliberate-duplicate
+  erasure tables -- both route an alias-named ref through its expansion FIRST, before any other check;
+  grepped both `src/main` trees for any other function deriving a JVM name from
+  `Scala3TypeRef.packageName`/`simpleName` -- only these two needed the change (`SealedHierarchySynthesis.kt`'s
+  own local helper is an unrelated, untouched concern). `GenericTypeAliasShapeAcceptanceTest` (6 new tests,
+  all green): a Kettle-emitted generic alias, a same-package and a cross-package name-based reference to it,
+  and a monomorphic alias-named reference all resolve from a real scalac `-Werror` consumer; the alias ref's
+  own descriptor/method-descriptor erase to `Ljava/util/concurrent/atomic/AtomicReference;`, never
+  `Lkettle/emitted/AtomicRef;`; a real tasty-query (`TastyInspector`) read-back of the emitted `Use$package`
+  module confirms `newRef`'s own declared type still names `AtomicRef`, not silently expanded. Full
+  `:kettle-tasty-emitter:test`/`:kettle-model:test`/`:kettle-mapper:test` green, zero regression; every
+  pre-existing golden-byte test (`Scala3TreePicklerTest`/`GenericTypeAliasGroundTruthTest`/
+  `TypeAliasGroundTruthTest`/`TypeAliasShapeAcceptanceTest`) untouched and green. One process note (not a
+  Rule 1-4 fix): the model fields were committed before the RED test rather than after, so the RED state this
+  plan's own Task 1 captured was 6 tests FAILING AT RUNTIME against the still-unmodified pickler/erasure code
+  (not a `compileTestKotlin` compile failure as the plan's literal verify step expected) -- see
+  `71-03-SUMMARY.md`'s \"Deviations from Plan\" section for the exact stack traces. This plan ran concurrently
+  with 71-04 in the same Wave 2 (shared working directory/`.git` index, not separate worktrees) -- every
+  commit here used an explicit pathspec (`git commit -- <paths>`) after a `git diff --cached --stat`
+  confirmation immediately beforehand, and `git log --oneline` confirms clean interleaving with 71-04's own
+  commits, zero cross-contamination either way. KMP-05 itself stays Pending in REQUIREMENTS.md -- only the
+  closing plan (71-06) ticks it, per this project's own `kettle-gsd-plan-bookkeeping` skill. `ROADMAP.md`
+  (71-03-PLAN.md ticked `[x]`, Progress narrative updated) and this file were hand-edited -- zero `gsd-tools`
+  state/roadmap-mutating subcommand invoked, per this project's own standing discipline. NEXT STEP: Wave 2
+  (71-03, 71-04) is now fully complete; Wave 3 (71-05) is next.
+  Previously: PHASE 71 IN PROGRESS 2026-10-07 -- Plan 71-04 (KMP-05 front-end: scoped `abbreviatedType`
   preference in `kettle-metadata-frontend`), run concurrently with Plan 71-03 in the same Wave 2, COMPLETE.
   `kettle-model` gained three ADDITIVE fields -- `KTypeAbbreviation` (packageName/simpleName/typeArguments/
   facadeBaseName), `KTypeRef.abbreviation: KTypeAbbreviation? = null`, `KTypeAliasDecl.expandsToPlatformClass:
