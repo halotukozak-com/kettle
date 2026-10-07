@@ -102,3 +102,123 @@ KMP-06-DATETIME-UNSUPPORTED: 0
 `KotlinxDatetimeConsumerProofTest` re-run alongside the new class in the same invocation: all 7 methods
 PASSED (`failures="0" errors="0"`), confirming zero regression to the already-shipped multifile-facade/
 default-bridge proof this re-check's own new class sits beside.
+
+## coroutines — existing coverage
+
+Command: `find kettle-coroutines-runtime -iname "*Test*" -not -path "*/build/*"`
+```
+kettle-coroutines-runtime/src/test
+kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/CoroutineTypesTest.scala
+kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/FlowReifiedNegativeControlTest.scala
+kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/DispatchersTest.scala
+kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/SuspendFlowBridgeTest.scala
+```
+Per-file `grep -nE 'Dispatchers|newFixedThreadPoolContext|CancellationException|CompletionHandler|CloseableCoroutineDispatcher'`:
+- `CoroutineTypesTest.scala`: one hit, an anti-vacuity `.tasty` entry assertion (`Dispatchers.tasty` exists in
+  the derived jar) -- does not exercise any Dispatchers member by call.
+- `FlowReifiedNegativeControlTest.scala` / `SuspendFlowBridgeTest.scala`: zero hits.
+- `DispatchersTest.scala`: covers `actual object Dispatchers` and its `actual val`s (`Default`/`IO`/
+  `Unconfined`/`Main`, including the `Dispatchers.IO` extension val) plus its own derivation-skip guard.
+  Covers NEITHER typealias (`CloseableCoroutineDispatcher`/`CancellationException`) NOR
+  `newFixedThreadPoolContext`/`CompletionHandler` -- exactly as this plan's own `<action>` predicted. Only
+  these uncovered shapes go into the new `ExpectActualShapesTest`.
+
+KMP-06-COROUTINES-EXISTING-TESTS: 4
+
+## coroutines — derivation report
+
+Command: `./gradlew :kettle-coroutines-runtime:deriveCoroutinesJar --rerun-tasks --console=plain`
+```
+Kettle: derived .../kotlinx-coroutines-core-jvm-derived.jar — patched=66 created=0 backed=102 skipped=46
+```
+`common$package` skip-line count: **0** (72-02's dotted-source-file-facade fix holds on a fresh,
+`--rerun-tasks` re-derivation -- confirmed NOT regressed).
+
+### skipped (46 total, grouped by identical root cause)
+
+- `$default` bridge not found on host (34 occurrences: `BuildersKt.runBlocking/async/launch`, `Job.invokeOnCompletion`, `JobKt.Job0`, `SupervisorKt.SupervisorJob0`, `channels.ActorKt.actor`, `channels.BroadcastKt.broadcast`, `channels.ChannelsKt.*`, `channels.ProduceKt.produce`, `flow.FlowKt.flatMapMerge`, `future.FutureKt.future`, `internal.DispatchedContinuationKt.resumeCancellableWith$default`) -> expect/actual-specific: no (general default-argument-bridge limit, FIDELITY-01; none of these functions is `actual`-qualified)
+- name-mangled value-class method (4: `flow.FlowKt$package$.debounce-HG0u8IE`/`sample-HG0u8IE`/`timeout-HG0u8IE`, `selects.OnTimeoutKt.onTimeout-8Mi8wO0`) -> expect/actual-specific: no (general value-class (`Duration`) JVM name-mangling limit; none `actual`-qualified)
+- forwards to non-public static target (3: `flow.Lint$package$.catch`/`retry`/`retryWhen`) -> expect/actual-specific: no (general non-public-static-forwarder limit; none `actual`-qualified)
+- bare-Object-descriptor method genuinely absent (2: `CompletableDeferredKt.completeWith`, `internal.DispatchedContinuationKt.resumeCancellableWith`) -> expect/actual-specific: no (general generic-erasure/default-bridge limit)
+- suspend forwarder descriptor mismatch (1: `BuildersKt.apply`) -> expect/actual-specific: no (general suspend-forwarder-shape limit)
+- real operator method absent (1: `selects.SelectBuilder.invoke`) -> expect/actual-specific: no (general operator-method-absence limit)
+- `CompletableDeferred$package$.completeWith` expects a `Result<T>`-typed descriptor the host does not declare under that erasure (1) -> expect/actual-specific: no (same generic/value-class erasure family as the bare-Object-descriptor group)
+
+**46/46 skipped entries classified `expect/actual-specific: no`. Zero mention `CompletionHandler`,
+`CancellationException`, `CloseableCoroutineDispatcher`, `newFixedThreadPoolContext`, or `Dispatchers$.`.**
+
+One separate, pre-existing, non-blocking front-end diagnostic (NOT a runtime-backing skip -- the report's
+190 `MetadataDiagnostic` lines are a different, upstream category, mostly `DELEGATION`/`unresolved
+classifier` notes on unrelated internal types) does name `Dispatchers`: `MetadataDiagnostic(subject=IO,
+reason=extension property (has a receiver type) is not representable here, location=Dispatchers.kt)`.
+Classified expect/actual-specific: no -- `Dispatchers.IO` (the real `actual val` extension property this
+diagnostic is about) is independently proven callable and correct by the pre-existing, still-green
+`DispatchersTest`, so this diagnostic does not correspond to any actual defect in the derived jar's own
+output; it is an artifact of a separate, more conservative front-end representability check.
+
+## Masked-gap summary
+
+The one latent gap SC4 was designed to find -- the dotted `CompletionHandler.common.kt`/
+`internal.Synchronized.common.kt` source-file facades silently skipping (`common$package` /
+"internal name must be slash-separated") -- was present since v2.0's original coroutines derivation, hidden
+by `TastyAttributionPass`'s own graceful catch-and-skip (never a hard failure, so it never surfaced as a
+test failure either), and is fixed by 72-02's one-line `facadeBaseName` dot-to-underscore normalisation.
+This plan proves the fix on the real consumer, not just the derivation report: `ExpectActualShapesTest`'s
+own `CompletionHandler` test constructs a real Scala lambda typed `kotlinx.coroutines.CompletionHandler`
+(the public typealias this dotted file declares) and invokes it through the real derived jar on a real JVM.
+
+A second, smaller finding, named here for completeness though it is NOT itself expect/actual-shaped:
+`kotlinx-datetime-jvm`'s own public, non-defaulted `actual constructor(offset: UtcOffset)` on
+`FixedOffsetTimeZone` is unreachable from Scala and produces zero skip/mapperUnsupported log line at all --
+see the datetime section's own named finding above. No other expect/actual-specific gap was found in either
+library.
+
+## MULTIFILE-01/02 observation
+
+`newFixedThreadPoolContext` lives in the real multifile facade `ThreadPoolDispatcherKt`
+(`ThreadPoolDispatcherKt__ThreadPoolDispatcherKt` + `ThreadPoolDispatcherKt__MultithreadedDispatchers_commonKt`
+parts, matching 72-RESEARCH.md's own plan-time measurement); `ExpectActualShapesTest`'s own first test calls
+it and executes the result on a real JVM, which is a second independent real-library proof point for the
+multifile-facade merge mechanism (MULTIFILE-01/02), alongside `kotlinx-datetime-jvm`'s own
+`LocalDate`/`LocalDateTime`/`DayOfWeek`/`Month`/`LocalTime` proof from Phase 33.
+
+## Negative control
+
+`CloseableCoroutineDispatcher = ExecutorCoroutineDispatcher` expands to a Kotlin-AUTHORED class (not a JDK
+platform class) -- per `kettle-typealias-preservation-design`'s jar-locality rule
+(`ResolvedClassifier.JavaOrMetadataless` gating), this alias's expansion classifier is Kotlin-authored (it
+carries its own `@Metadata`), so it does NOT qualify for KMP-05's alias-name-preservation mechanism (that
+mechanism fires only for `JavaOrMetadataless` expansions). It is therefore expected, and confirmed by
+`ExpectActualShapesTest`'s own first test, to behave like any ordinary Kotlin-class alias: the derived
+facade exposes `ExecutorCoroutineDispatcher`'s own real shape directly, and the Scala-side type ascription
+`CloseableCoroutineDispatcher` (the alias name) resolves and executes correctly against it. A real-library
+negative control for KMP-05's own scope boundary, found for free.
+
+## coroutines — tests
+
+```
+./gradlew :kettle-coroutines-runtime:test --console=plain
+```
+-> BUILD SUCCESSFUL. All 5 classes green (`failures="0" errors="0"` each, from fresh JUnit XML):
+`CoroutineTypesTest` 5/5, `DispatchersTest` 4/4, `ExpectActualShapesTest` 4/4 (new), `FlowReifiedNegativeControlTest`
+1/1, `SuspendFlowBridgeTest` 1/1. The `:kettle-runtime:compileTestScala` pre-existing failure named in this
+plan's own `<important_context>` did not block this run -- `:kettle-coroutines-runtime:test` depends only on
+`kettle-runtime`'s MAIN output, confirmed by this green, unmodified invocation (no `-x` flag needed).
+
+## Gap found
+
+none
+
+## Machine-readable
+
+```
+KMP-06-DATETIME-E2E: 0|Europe/Warsaw|true|false|true
+KMP-06-DATETIME-INVENTORY: measured
+KMP-06-COROUTINES-EXISTING-TESTS: 4
+KMP-06-COROUTINES-NEW-TESTS-GREEN: 4/4
+KMP-06-COROUTINES-COMMON-PACKAGE-SKIPS: 0
+KMP-06-SC4-MASKED-GAPS-FOUND: 1 (dotted CompletionHandler.common.kt/internal.Synchronized.common.kt facade skip, fixed 72-02, proven on the real consumer here)
+KMP-06-SC4-MASKED-GAPS-OPEN: 0
+KMP-06-SC4-EXPECT-ACTUAL-SPECIFIC-DEFECTS-OPEN: 0
+KMP-06-SC4-MAIN-SRC-CHANGED: 0
+```
