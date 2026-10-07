@@ -3,8 +3,32 @@ gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 2026-10-05, requirements
   defined (KMP-01..09), ROADMAP created (Phases 70-73), Phase 70 CLOSED 2026-10-07 (KMP-01 Validated), Phase
-  71 (Engine Fixes) next, not yet planned.
-status: "PHASE 70 CLOSED 2026-10-07 -- Ground-Truth Spike: Real Gradle KMP Build, 4/4 plans complete (70-01
+  71 (Engine Fixes) planned 2026-10-07 (6 plans, 4 waves), Plan 71-01 (KMP-04) COMPLETE 2026-10-07.
+status: "PHASE 71 IN PROGRESS 2026-10-07 -- Plan 71-01 (KMP-04: differential expect/actual-vs-plain
+  hasDefault extraction regression across 9 shapes, plus a real kotlinc(-Xmulti-platform)->Kettle->scalac
+  -Werror->JVM round trip) COMPLETE. Both new test classes
+  (`ExpectActualDefaultExtractionTest`/`ExpectActualDefaultAcceptanceTest`, under
+  `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/`) ran fully GREEN against the completely
+  UNMODIFIED codebase on the first attempt -- directly confirming 71-RESEARCH.md's headline finding that
+  kotlinc's own `FunctionDefaultParametersActualizer` already backfills `IrValueParameter.defaultValue`
+  before Kettle's `IrGenerationExtension.generate()` hook runs, so `IrModuleExtractor.kt:622`'s
+  `hasDefault = this.defaultValue != null` already reads `true` for every shape measured (top-level fun,
+  class-member fun, primary ctor, multi-trailing defaults, a non-trailing default, a default referencing
+  another expect declaration, suspend, value-class host, secondary ctor). Task 3 (contingent production fix)
+  was correctly skipped -- Branch A, `KMP-04-PRODUCTION-FIX: none-needed` -- confirmed via
+  `git diff --stat HEAD -- kettle-compiler-plugin/src/main kettle-mapper/src/main kettle-tasty-emitter/src/main`
+  printing nothing. SC1's \"actual val\" text was scoped to `actual fun`/class-member fun/constructor only
+  (`KMP-04-SC1-SCOPE`), per 71-RESEARCH.md's own Open Question 1 -- no concrete `actual val` shape exists
+  (properties take no parameters). Re-ran the full `ExpectActualDefault*`+`DefaultArgument*`+
+  `ConstructorDefault*` set together (28 tests) -- zero regression. KMP-04 itself stays Pending in
+  REQUIREMENTS.md -- only the closing plan (71-06) ticks it, per this project's own
+  `kettle-gsd-plan-bookkeeping` skill/multi-plan discipline. Plan 71-02 (KMP-05 groundwork) ran concurrently
+  in the same Wave 1 with non-overlapping files; this plan never staged or touched
+  `kettle-testkit/build.gradle.kts`/`kettle-testkit/src/actualTypeAliasFixture/`, seen uncommitted throughout.
+  `ROADMAP.md` (71-01-PLAN.md ticked `[x]`, Progress narrative updated) and this file were hand-edited --
+  zero `gsd-tools` state/roadmap-mutating subcommand invoked, per this project's own standing discipline.
+  NEXT STEP: Plan 71-02 (KMP-05 groundwork, same Wave 1) and subsequent Wave 2-4 plans (71-03..71-06) remain.
+  Previously: PHASE 70 CLOSED 2026-10-07 -- Ground-Truth Spike: Real Gradle KMP Build, 4/4 plans complete (70-01
   SC1, 70-02 SC4, 70-03 SC2/SC3 + 70-VERDICT.md, 70-04 CLOSING), all four ROADMAP success criteria measured
   PASS, KMP-01 Validated via `70-GATE-EVIDENCE.md`. This closes the PHASE only, NOT the v2.1 milestone --
   Phases 71-73 remain, KMP-02..07 all stay Pending. Headline measured values: a real GradleRunner build of
