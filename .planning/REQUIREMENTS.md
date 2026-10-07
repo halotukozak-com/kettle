@@ -21,12 +21,20 @@ than a new engine.
 
 ### Core Derivation (validation, no production-code change predicted)
 
-- [ ] **KMP-01**: A real, unmodified `./gradlew` build of a real `kotlin("multiplatform") { jvm() }` module,
+- [x] **KMP-01**: A real, unmodified `./gradlew` build of a real `kotlin("multiplatform") { jvm() }` module,
   run through Kettle's real, unmodified `kettle-compiler-plugin`, confirms the direct-probe findings
   generalize: zero `expect` IR nodes reach `IrModuleExtractor`, every `actual` declaration is structurally
   ordinary. Also confirms `kettle-gradle-plugin`'s existing `isApplicable` JVM-only gate behaves correctly
   against a module declaring `jvm()` alongside a non-JVM target (e.g. `linuxX64()`) — the one shape no prior
-  probe exercised.
+  probe exercised. **Validated** via `70-GATE-EVIDENCE.md` (all four ROADMAP Phase 70 success criteria PASS,
+  both-legs blanket gate re-confirmed, three pre-existing unrelated gate failures excluded as judged
+  non-regressions): `KettleKmpGroundTruthTest` (single-target, 6/6), `KettleKmpGroundTruthDualTargetTest`
+  (dual-target js/linuxX64, 9/9, `linuxX64` really measured not merely toolchain-gated), and
+  `KmpLibraryMetadataSkewTest` (11/11) — all real-`GradleRunner`, unmodified-plugin, both Scala legs. Honest
+  limit carried from SC1: the "zero `expect` IR nodes reach `IrModuleExtractor`" clause is proven by the
+  strongest available real-Gradle-level inference chain (real `-Xfragment-*`/`-Xmulti-platform` args, byte/
+  structural TASTY identity vs. a plain-JVM control, zero Kettle diagnostics), not a direct IR-node-level
+  instrumentation count (out of scope for every plan in this phase).
 - [ ] **KMP-02**: `actual class`/`fun`/`val`/`object`/`interface`/`annotation class` derive correctly through
   `kettle-compiler-plugin`, one regression fixture per declaration kind.
 - [ ] **KMP-03**: `actual typealias` derives correctly through both `kettle-metadata-frontend` and
@@ -86,7 +94,7 @@ Explicitly excluded. Documented to prevent scope creep.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| KMP-01 | Phase 70 | Pending |
+| KMP-01 | Phase 70 | Validated |
 | KMP-02 | Phase 72 | Pending |
 | KMP-03 | Phase 72 | Pending |
 | KMP-04 | Phase 71 | Pending |
@@ -98,7 +106,13 @@ Explicitly excluded. Documented to prevent scope creep.
 - v1 requirements: 7 total
 - Mapped to phases: 7/7
 - Unmapped: 0 ✓
+- Validated: 1/7 (KMP-01)
+- Pending: 6/7 (KMP-02..07)
 
 ---
 *Requirements defined: 2026-10-05*
-*Last updated: 2026-10-05 after roadmap creation (v2.1, Phases 70-73)*
+*Last updated: 2026-10-07 — Phase 70 CLOSED, KMP-01 ticked `[x]`/Validated via `70-GATE-EVIDENCE.md` (plan
+70-04, CLOSING). All four Phase 70 ROADMAP success criteria measured PASS; both-legs blanket gate re-run
+(`GATE-OVERALL: FAIL`, judged not a Phase 70 regression — three failures independently confirmed pre-existing
+by direct reproduction against the last v2.0 commit, in modules this phase never touches; Phase 70's own three
+test classes 26/26 green both legs). KMP-02 through KMP-07 unchanged, still Pending.*

@@ -2,8 +2,49 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 2026-10-05, requirements
-  defined (KMP-01..09), roadmap creation next.
-status: "MILESTONE v2.0 SHIPPED 2026-10-01 -- 16 phases (56-69, with 62.1/62.2 inserted), 61 plans, 20/24
+  defined (KMP-01..09), ROADMAP created (Phases 70-73), Phase 70 CLOSED 2026-10-07 (KMP-01 Validated), Phase
+  71 (Engine Fixes) next, not yet planned.
+status: "PHASE 70 CLOSED 2026-10-07 -- Ground-Truth Spike: Real Gradle KMP Build, 4/4 plans complete (70-01
+  SC1, 70-02 SC4, 70-03 SC2/SC3 + 70-VERDICT.md, 70-04 CLOSING), all four ROADMAP success criteria measured
+  PASS, KMP-01 Validated via `70-GATE-EVIDENCE.md`. This closes the PHASE only, NOT the v2.1 milestone --
+  Phases 71-73 remain, KMP-02..07 all stay Pending. Headline measured values: a real GradleRunner build of
+  `kotlin(\"multiplatform\") { jvm() }` through the unmodified `kettle-compiler-plugin` derives every `actual`
+  declaration byte-identically (5/5 TASTY) and structurally identically (7/7 declarations) to a plain
+  `kotlin(\"jvm\")` control, with the `expect`-only file producing zero JVM output (SC1); adding a second,
+  non-JVM target (`js()` or `linuxX64()`) alongside `jvm()` leaves that same single-fragment actualization path
+  byte-unchanged, `commonMain` really compiles 3x (js) / 2x-logged (linuxX64), and `linuxX64` was REALLY
+  measured (not merely toolchain-gated-and-skipped) on every run, this closing plan's own gate included (SC2);
+  `kettle-gradle-plugin`'s `isApplicable` JVM-only gate attaches ONLY to `:compileKotlinJvm` in both directions,
+  checked against the real, REGISTERED task graph via `tasks --all`, not just executed tasks (SC3); 774
+  `@Metadata`-bearing classes across `atomicfu-jvm`/`kotlinx-serialization-core-jvm`/`ktor-client-core-jvm`
+  (current published versions) all yield non-null `readMetadataLenient` reads, 0 above the pinned `[2, 4, 0]`
+  reader ceiling (SC4). This closing plan's own both-legs blanket gate ran to `GATE-OVERALL: FAIL` (`latest`
+  leg FAIL, `lts` leg CANCELLED per the script's own early-cancel design) -- judged NOT a Phase 70 regression:
+  all three failing tests/tasks (`:kettle-runtime:compileTestScala`'s compile error;
+  `DataObjectFixtureTest`/`RequestBodyFixtureTest`'s two `kettle-testkit` failures) were independently
+  reproduced BYTE-IDENTICALLY against `7df34e90` (the last commit of v2.0, one commit before Phase 70 began,
+  using the gate's own cached `GRADLE_USER_HOME`), confirming all three predate this phase and live in modules
+  this phase's own commits never touch (`SCOPE-MAIN-SRC-FILES: 0`). Logged to this phase's new
+  `deferred-items.md`, not fixed -- out of this phase's own scope. Phase 70's own three test classes
+  (`KettleKmpGroundTruthTest` 6/6, `KettleKmpGroundTruthDualTargetTest` 9/9, `KmpLibraryMetadataSkewTest`
+  11/11) were unconditionally green, both Scala legs, in this same gate run -- 26/26, zero failures. Real HTTP
+  429 count both legs: 0 (two raw `grep` hits on the `latest` log were a temp-filename substring, inspected
+  directly, not a rate-limit). Attribution-filtered scope (BASE=d9ee8079, 15 phase commits): 21 files, 0
+  `/src/main/` files (every SC1-SC4 measurement ran against Kettle's real, UNMODIFIED production code, exactly
+  as KMP-01 itself requires), 2 build files (both already disclosed in 70-01/70-02), 5 test files, 0 foreign
+  commits. KMP-01's own four clauses were each walked individually against this measured evidence in
+  `70-GATE-EVIDENCE.md`'s own `## Bookkeeping call` section (real/unmodified build+plugin; the
+  zero-expect-IR-nodes claim proven via the strongest available real-Gradle inference chain, its own honest
+  limit disclosed, not hidden; every `actual` declaration structurally ordinary; `isApplicable` correct against
+  BOTH a `js()` and a `linuxX64()` non-JVM target) -- KMP-01-CALL: tick. `REQUIREMENTS.md` (KMP-01 ticked
+  `[x]`/Validated, Traceability row updated, Coverage block 0->1 Validated/7->6 Pending), `ROADMAP.md`
+  (top-level Phase 70 checklist tick, all four 70-0N-PLAN.md entries ticked, Progress narrative rewritten to
+  point at Phase 71), and this file (this very edit) were all hand-edited -- zero `gsd-tools`
+  state/roadmap/requirements-mutating subcommand invoked anywhere in this plan, matching every prior plan in
+  this phase. NEXT STEP: Phase 71 (Engine Fixes -- Default-Value Fidelity & Typealias Alias-Name Preservation)
+  is the genuinely next plannable phase, depending on Phase 70 (now closed); not yet planned. Run
+  `/gsd:plan-phase 71` to begin.
+  Previously: MILESTONE v2.0 SHIPPED 2026-10-01 -- 16 phases (56-69, with 62.1/62.2 inserted), 61 plans, 20/24
   requirements Validated. Milestone audit status gaps_found (FAIL-gate correctly triggered by 3
   environmentally-blocked coroutines-runtime gate ticks plus 1 pre-existing open BOUNDS-02 scope decision --
   neither a new engineering gap). Completed via the complete-milestone workflow's own documented 'Proceed
@@ -588,7 +629,27 @@ status: "MILESTONE v2.0 SHIPPED 2026-10-01 -- 16 phases (56-69, with 62.1/62.2 i
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
-stopped_at: Phase 70 plan 70-01 (SC1 real-Gradle KMP-vs-plain-JVM differential) COMPLETE 2026-10-06 -- see
+stopped_at: Phase 70 CLOSED 2026-10-07 (plan 70-04, CLOSING) -- all four ROADMAP success criteria measured
+  PASS, KMP-01 ticked `[x]`/Validated via `70-GATE-EVIDENCE.md`. Both-legs blanket gate ran to `GATE-OVERALL:
+  FAIL`, judged NOT a Phase 70 regression (three failures -- `:kettle-runtime:compileTestScala`'s compile
+  error, `DataObjectFixtureTest`/`RequestBodyFixtureTest`'s two `kettle-testkit` failures -- independently
+  reproduced byte-identically against `7df34e90`, the last v2.0 commit, one commit before Phase 70 began, in
+  modules this phase's own commits never touch; logged to the phase's new `deferred-items.md`, not fixed).
+  Phase 70's own three test classes 26/26 green both legs; attribution-filtered scope clean (0 `/src/main/`
+  files, 0 foreign commits, 0 premature REQUIREMENTS.md touches). See
+  `.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/70-04-SUMMARY.md`,
+  `evidence/70-04-gate-and-scope.txt`, and `70-GATE-EVIDENCE.md`. This closes the PHASE only, NOT the v2.1
+  milestone -- Phases 71-73 remain. NEXT STEP: Phase 71 (Engine Fixes -- Default-Value Fidelity & Typealias
+  Alias-Name Preservation) is next, not yet planned. Run `/gsd:plan-phase 71` to begin.
+  Previously: Phase 70 plan 70-03 (SC2/SC3 dual-target task-graph measurement + `70-VERDICT.md`, wave 2)
+  COMPLETE 2026-10-06 -- see `.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/70-03-SUMMARY.md`.
+  Adding a second, non-JVM target (js/linuxX64) alongside jvm() leaves the JVM fragment-actualization path and
+  derived tasty byte/structurally unchanged; isApplicable confirmed correct in both directions; commonMain
+  really compiles 3x (js) / 2x-logged (linuxX64); linuxX64 really measured (not just toolchain-gated).
+  70-VERDICT.md written, rendering all four Phase 70 success criteria PASS. REQUIREMENTS.md/ROADMAP.md's
+  top-level Phase 70 checklist deliberately NOT touched by this plan -- KMP-01 bookkeeping and the phase-level
+  close stayed 70-04's (CLOSING's) job.
+  Previously: Phase 70 plan 70-01 (SC1 real-Gradle KMP-vs-plain-JVM differential) COMPLETE 2026-10-06 -- see
   `.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/70-01-SUMMARY.md`. KettleKmpSampleProject
   (KMP fixture writer, all variants, + plain-JVM control) and KettleKmpGroundTruthTest (real GradleRunner
   build through the unmodified dev.kettle plugin) added to kettle-gradle-plugin; real task names measured
@@ -631,8 +692,49 @@ stopped_at: Phase 70 plan 70-01 (SC1 real-Gradle KMP-vs-plain-JVM differential) 
   COMPLETE, its own blanket gate still PENDING too (unchanged this session); COROUTINES-03 also stays
   Pending. Phase 68 (Structured Concurrency & Cancellation) is the genuinely next plannable phase, depending
   on Phase 67's own engineering, not its bookkeeping tick.
-last_updated: "2026-10-06T07:55:00.000Z"
-last_activity: 2026-10-06 — Executed plan 70-01 (Phase 70, Ground-Truth Spike, autonomous, 3 tasks):
+last_updated: "2026-10-07T16:55:00.000Z"
+last_activity: 2026-10-07 — Executed plan 70-04 (Phase 70, Ground-Truth Spike, CLOSING, autonomous, 3 tasks):
+  Task 1 ran the full both-legs blanket gate (`scripts/blanket-gate.sh`, default args) against
+  `HEAD=e34b2d9c`, after first discovering and cleaning up a stale, incomplete `.gate-worktrees/{lts,latest}`
+  pair left over from a prior session interrupted before any 70-04 commit existed (confirmed via `git log`/
+  `git status` before proceeding, per this project's own standing discipline). Gate result:
+  `GATE-OVERALL: FAIL` (`latest` FAIL, `lts` CANCELLED per the script's own early-cancel design) -- all three
+  failures (`:kettle-runtime:compileTestScala` compile error; `DataObjectFixtureTest`/`RequestBodyFixtureTest`
+  test failures in `kettle-testkit`) independently reproduced byte-identically against a disposable worktree
+  at `7df34e90` (the last v2.0 commit, one commit before Phase 70 began, using the gate's own cached
+  `GRADLE_USER_HOME`, zero re-download) -- confirmed PRE-EXISTING, not a Phase 70 regression; logged to a new
+  `deferred-items.md`, not fixed (both modules untouched by any Phase 70 commit). Phase 70's own three test
+  classes (`KettleKmpGroundTruthTest` 6/6, `KettleKmpGroundTruthDualTargetTest` 9/9, including
+  `DUAL-LINUXX64-MEASURED: yes` both legs, `KmpLibraryMetadataSkewTest` 11/11) all green, both legs, zero
+  failures. Real HTTP-429 count both legs: 0. Attribution-filtered scope (`BASE=d9ee8079`, 15 phase commits,
+  21 files): 0 `/src/main/` files, 2 build files, 5 test files, 0 foreign commits, 0 commits touching
+  `.planning/REQUIREMENTS.md` before this plan's own Task 3 -- the literal `important_context` grep for
+  `.planning/{REQUIREMENTS,ROADMAP,STATE}.md` returned 2 (ROADMAP.md/STATE.md, touched by 70-01/70-02/70-03's
+  own established per-plan hand-edit convention, confirmed to be routine plan-checkbox/Current-Position
+  entries, never the Phase-70-level checklist line or REQUIREMENTS.md) -- disclosed as a corrected
+  planning-time assumption, not forced, exactly like 70-01's own `SCOPE-BUILD-FILES` correction. Task 2 wrote
+  `70-GATE-EVIDENCE.md`: SC1-SC4 all re-confirmed PASS (unchanged by the gate), KMP-01 quoted verbatim and
+  walked clause by clause against this measured evidence, every blocking condition checked and argued
+  (including "a red gate," judged NOT to hold, argued not asserted), `KMP-01-CALL: tick`. Task 3 executed that
+  call by hand: `REQUIREMENTS.md` (KMP-01 ticked `[x]`/Validated, Traceability row, Coverage 0->1
+  Validated/7->6 Pending, KMP-02..07 untouched), `ROADMAP.md` (top-level Phase 70 checklist ticked, all four
+  `70-0N-PLAN.md` entries ticked, Progress narrative rewritten pointing to Phase 71, Phases 71-73 untouched),
+  and this file (frontmatter `status:`/`milestone_name:`/`stopped_at:`/`last_updated:`/`last_activity:` all
+  rewritten for Phase 70's close, prior history preserved below) -- zero `gsd-tools`
+  state/roadmap/requirements-mutating subcommand invoked anywhere in this plan. Commits: `7396275a` (Task 1),
+  `ae0358e3` (Task 2), plus this Task 3 bookkeeping commit. This closes the PHASE only, NOT the v2.1
+  milestone -- Phases 71-73 remain, not yet planned. NEXT STEP: `/gsd:plan-phase 71`.
+  Previously: 2026-10-06 — Executed plan 70-03 (Phase 70, Ground-Truth Spike, autonomous, 3 tasks):
+  `KettleKmpGroundTruthDualTargetTest` (real dual-target jvm+js/jvm+linuxX64 GradleRunner build through the
+  unmodified dev.kettle plugin) added to kettle-gradle-plugin, measuring the real task graph (only
+  `:compileKotlinJvm` ever carries kettle-compiler-plugin, zero .tasty outside the jvm dir), commonMain's real
+  compile count (3x js, 2x-logged linuxX64), and JVM-output invariance vs a single-target reference build.
+  `linuxX64` really measured (not just toolchain-gated) on this host under default auto mode, contradicting
+  this plan's own planning-time prediction. `70-VERDICT.md` written, rendering all four Phase 70 success
+  criteria PASS. REQUIREMENTS.md/ROADMAP.md's top-level Phase 70 bookkeeping deliberately NOT touched -- left
+  for 70-04 (CLOSING). Commits 079f59d7 (test), ffb50c42 (fix), 078d0eb4 (docs: evidence),
+  5fbe9533 (docs: verdict), e34b2d9c (docs: complete plan).
+  Previously: 2026-10-06 — Executed plan 70-01 (Phase 70, Ground-Truth Spike, autonomous, 3 tasks):
   KettleKmpSampleProject (KMP fixture writer: JVM-only/+js/+linuxX64 variants, plain-JVM control) and
   KettleKmpGroundTruthTest (real GradleRunner build of kotlin("multiplatform") { jvm() } through the
   unmodified dev.kettle plugin) added to kettle-gradle-plugin. Measured, not predicted: :compileKotlinJvm
