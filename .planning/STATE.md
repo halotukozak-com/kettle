@@ -5,9 +5,10 @@ milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 
   defined (KMP-01..09), ROADMAP created (Phases 70-73), Phase 70 CLOSED 2026-10-07 (KMP-01 Validated), Phase
   71 (Engine Fixes) CLOSED 2026-10-07 (6/6 plans complete, KMP-04/KMP-05 both Validated). Phase 72
   (Regression Fixtures & Real-Library Validation Sweep) IN PROGRESS 2026-10-08 -- plans 72-01 (SC1), 72-02
-  (dotted-facade gap fix), 72-03 (SC2, monomorphic actual typealias both front-ends) and 72-05 (SC4,
-  datetime/coroutines expect/actual re-check) complete; Wave 1 fully merged, Wave 2's 72-05 complete; 6
-  plans total across 3 waves, 72-04 (Wave 2, concurrent) and 72-06 (Wave 3, CLOSING) remain.
+  (dotted-facade gap fix), 72-03 (SC2, monomorphic actual typealias both front-ends), 72-04 (SC3, real
+  atomicfu/serialization-core/ktor-client-core sweep) and 72-05 (SC4, datetime/coroutines expect/actual
+  re-check) complete; Waves 1 and 2 both fully merged; 6 plans total across 3 waves, only 72-06 (Wave 3,
+  CLOSING) remains.
 status: "PHASE 71 CLOSED 2026-10-07 (plan 71-06, CLOSING) -- all four ROADMAP Phase 71 success criteria
   measured PASS; both bookkeeping calls executed: `KMP-04-CALL: tick` (the requirement's own premise,
   `IrModuleExtractor.kt:622` reading `false` for an expect-only default, measured FALSE -- kotlinc's own
@@ -4112,6 +4113,77 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 `toString`, `Sorter` cyclic-reference, `AppliedIntRepo` `NoSuchMethodError`) explicitly deferred past v1.5.
 
 ## Session Continuity
+
+Last session: 2026-10-08T00:26:00.000Z
+  Executed plan 72-04 (Phase 72, Regression Fixtures & Real-Library Validation Sweep, plan 4 of 6, Wave 2 —
+  run concurrently with 72-05 in the same shared working tree). Three atomic commits (`65a7d42c` test:
+  atomicfu, `bf7e9414` test: serialization-core, `58ff0c3a` test: ktor-client-core). Task 1 measured
+  `atomicfu-jvm:0.33.0`'s real jar shape first (`javap`/`unzip`), then drove it through the real
+  `DerivedJarAssembler` and a real Scala 3 `-Werror` consumer: `actual class` `AtomicInt`/`AtomicLong`/
+  `AtomicBoolean`/`AtomicRef`, `actual fun` `atomic(...)`, `actual var` `value`, the dotted
+  `AtomicFU.common.kt` facade's `atomicArrayOfNulls` (72-02's fix directly load-bearing), and two
+  monomorphic `actual typealias` (`locks.ReentrantLock`/`locks.SynchronizedObject`) all executed on a real
+  JVM (`KMP-06-ATOMICFU-E2E: 5|true|11|b|true|8|3|false`). A genuine measurement-driven test-code fix: the
+  plan's own naive "skipped/unsupported mentions X" check false-positived on atomicfu's `loop` overloads
+  (which legitimately mention `AtomicInt`/`AtomicLong`/etc. as PARAMETER types in an unrelated, pre-existing
+  `Nothing`-vs-`Void` return-type mismatch) -- rewrote the check to scope to each entry's own declaration
+  name, not the whole free-text message. Task 2 derived the real `kotlinx-serialization-core-jvm:1.11.0`
+  jar: both halves of the real two-part multifile `SerializersKt` facade (`serializer(Type)` jvm half +
+  `serializer(KClass)` common half, called via `serializer(kc)()` -- Kettle's own curried spelling for this
+  extension function) merged into ONE derived facade and both invoked in the same probe -- a second
+  real-library MULTIFILE-01/02 data point beyond `kotlinx-datetime` (`KMP-06-SERIALIZATION-E2E:
+  kotlin.String|kotlin.Int|kettle.Id|STRING|kotlin.collections.ArrayList`). A second genuine finding,
+  routed forward not fixed: `PrimitiveKind.STRING.toString()` through the derived facade does NOT delegate
+  to the real host's `SerialKind.toString()` override (returns the Scala-synthesized class name
+  `PrimitiveKind$STRING$` instead of `"STRING"`) -- confirmed general (zero multiplatform relationship),
+  worked around via an identity/equality check instead of `toString()`. `Platform_commonKt` (the dotted
+  `.common.kt` file 72-02's fix targets) correctly produced NO facade at all -- confirmed via `javap` that
+  every one of its members is Kotlin-`internal` (unmangled, `@PublishedApi`-style), not a regression. Task 3
+  derived the real `ktor-client-core-jvm:3.6.0` jar: `actual object`+`actual fun` (`ProxyBuilder.socks`),
+  two `actual typealias` (`ProxyConfig`/`SocketTimeoutException`), `actual class`+`actual constructor`
+  (`ConnectTimeoutException`) all executed on a real JVM without ever calling `HttpClient { }`
+  (`KMP-06-KTOR-E2E: SOCKS|true|t|c|true`). The plan's own `<interfaces>` block's assumed package paths for
+  the two dotted units were wrong (measured real paths: `io.ktor.client.io.PlatformStaticConfig_jvmKt`,
+  `io.ktor.client.statement.DispatcherSwitching_jvmKt`, not `io.ktor.client.engine` as assumed) -- corrected
+  via direct `unzip -l`/`javap`, not left unverified. The plan's fourth target, ktor's own `actual val`
+  extension property `ProxyConfig.type`, could NOT be exercised at all: Kettle's metadata front-end refuses
+  EVERY extension property with a receiver type outright (confirmed via a positive, hard-asserted
+  `frontEndDiagnostics` check, not merely absence from `skipped`/`mapperUnsupported` -- the refusal happens
+  before the mapper/emitter ever see it, so `ProxyConfigJvm$package`'s own derived member list is simply
+  `[resolveAddress, <init>, ProxyConfig]`). Classified NOT expect/actual-specific: the SAME derivation run
+  independently refuses ~15 entirely unrelated, non-`actual` extension properties with the byte-identical
+  reason text, and `KotlinxDatetimeConsumerProofTest`'s own KDoc already documents the identical refusal for
+  `isoDayNumber` -- per the plan's own genuine-gap protocol, no "closest equivalent call" exists (nothing
+  was ever emitted), so the probe's own joined E2E value shrank from the plan's originally-specified 6
+  fields to 5, fully documented in the test's own KDoc, the evidence file's own `## Gap found` section, and
+  this plan's SUMMARY. Zero expect/actual-specific defect across all three libraries (31 skipped + 135
+  mapperUnsupported entries total, every one classified a pre-existing general limit: `$default`-bridge-
+  absent, name-mangled value-class methods, forwarders to non-public statics, companion-object-descriptor
+  mismatches, primitive-vs-boxed-return erasure, reified-type-parameter/FUTURE-01, suspend-with-default/
+  SUSPEND-02, `@JvmInline`-with-default/FUTURE-05, sealed-hierarchy-unemittable-child/SEALED-01, class-level
+  type-parameter bound/BOUNDS-02 residual, default-argument overload collision/FIDELITY-01). Evidence
+  committed: `.planning/phases/72-regression-fixtures-real-library-sweep/evidence/
+  72-04-real-library-sweep.txt` (per-library jar-shape measurements, every skip/unsupported entry
+  classified, E2E markers, MULTIFILE-01/02 observation, the one Gap found, sweep-wide machine-readable
+  block: `KMP-06-SC3-LIBRARIES-PROVEN: 3/3`, `KMP-06-SC3-EXPECT-ACTUAL-SPECIFIC-DEFECTS: 0`,
+  `KMP-06-SC3-KNOWN-LIMIT-HITS: 1`, `KMP-06-HTTPCLIENT-CALLED: false`, `KMP-06-SC3-MAIN-SRC-CHANGED: 0`).
+  `REQUIREMENTS.md` deliberately NOT touched -- KMP-06 stays Pending, per this plan's own `<output>`
+  instruction (only the closing plan, 72-06, ticks it). This plan ran concurrently with 72-05 in the same
+  Wave 2 (shared working directory/`.git` index, not separate worktrees) -- every commit here used an
+  explicit pathspec (`git commit -- <paths>`) after a `git diff --cached --stat` confirmation immediately
+  beforehand; zero cross-contamination with 72-05's own concurrently-added files
+  (`KotlinxDatetimeExpectActualShapesTest.kt`, `ExpectActualShapesTest.kt`), confirmed via `git status
+  --short` before each add. `ROADMAP.md` (72-04-PLAN.md ticked `[x]`, own bullet detail added) and this file
+  hand-edited -- per this project's own standing `kettle-gsd-plan-bookkeeping` discipline, `gsd-tools
+  roadmap update-plan-progress`/`state advance-plan` NOT invoked for either file (the former was tried
+  read-only to confirm status; it made no edits). NEXT STEP: both Wave 2 plans (72-04, 72-05) are now
+  complete; 72-06 (Wave 3, CLOSING) is next.
+Stopped at: Plans 72-04 and 72-05 (Wave 2) both complete; plan 72-06 (Wave 3, CLOSING) remains. See
+  .planning/phases/72-regression-fixtures-real-library-sweep/72-04-SUMMARY.md,
+  .planning/phases/72-regression-fixtures-real-library-sweep/72-05-SUMMARY.md, and
+  .planning/phases/72-regression-fixtures-real-library-sweep/evidence/72-04-real-library-sweep.txt.
+Resume file: none -- run /gsd:execute-phase 72 (or /gsd:plan-phase 72 if 72-06 is not yet planned) to close
+  Phase 72.
 
 Last session: 2026-10-08T00:19:00.000Z
   Executed plan 72-05 (Phase 72, Regression Fixtures & Real-Library Validation Sweep, plan 5 of 6, Wave 2 —
