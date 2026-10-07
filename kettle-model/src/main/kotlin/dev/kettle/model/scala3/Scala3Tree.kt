@@ -36,6 +36,14 @@ data class Scala3TypeRef(
     val typeArguments: List<Scala3TypeRef> = emptyList(),
     val isTypeParamRef: Boolean = false,
     val owner: Scala3TypeRef? = null,
+    /** Non-null marks THIS ref as a use-site reference to a top-level type alias named
+     *  `packageName.simpleName` (with the alias's own [typeArguments]) rather than an ordinary type —
+     *  its JVM erasure is [aliasExpansion]'s, never a descriptor built from this ref's own name. */
+    val aliasExpansion: Scala3TypeRef? = null,
+    /** The `<Base>$package` module [aliasExpansion] resolves through for a SAME-package alias reference;
+     *  `null` for a cross-package reference (resolved package-rooted, with no module mention). Only ever
+     *  set alongside a non-null [aliasExpansion]. */
+    val aliasModule: String? = null,
 ) {
     init {
         require(simpleName.isNotBlank()) { "Scala3TypeRef needs a simple name" }
@@ -45,6 +53,12 @@ data class Scala3TypeRef(
         require(packageName.isEmpty() == (isTypeParamRef || owner != null)) {
             "a named top-level type needs a package, and a type-parameter ref or an owner-qualified type must " +
                 "have none; got packageName='$packageName', isTypeParamRef=$isTypeParamRef, owner=${owner?.dottedName}"
+        }
+        require(aliasExpansion == null || (!isTypeParamRef && owner == null)) {
+            "an alias reference cannot be a type-parameter ref or owner-qualified; got $simpleName"
+        }
+        require(aliasModule == null || aliasExpansion != null) {
+            "aliasModule requires a non-null aliasExpansion; got $simpleName"
         }
     }
 
@@ -647,9 +661,18 @@ data class Scala3ClassDef(
  * One type alias in an enum's companion, e.g. `type Value = Color` — needed so enum-case `val`s can be
  * typed against the enum root without repeating its full applied form.
  */
-data class Scala3TypeAlias(val name: String, val target: Scala3TypeRef) {
+data class Scala3TypeAlias(
+    val name: String,
+    val target: Scala3TypeRef,
+    /** The alias's own type-parameter names, e.g. `["T"]` for `type AtomicRef[T] = AtomicReference[T]`.
+     *  Empty for a monomorphic alias (`type Lock = ReentrantLock`), which keeps the original byte path. */
+    val typeParams: List<String> = emptyList(),
+) {
     init {
         require(name.isNotBlank()) { "Scala3TypeAlias needs a name" }
+        require(typeParams.toSet().size == typeParams.size) {
+            "$name has duplicate type parameter names: $typeParams"
+        }
     }
 }
 
