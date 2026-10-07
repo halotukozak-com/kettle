@@ -76,6 +76,9 @@ data class KTypeRef(
      * synthetic `Object`-erased bridge absorbs dispatch instead.
      */
     val overridesPrimitiveGenericSupertypeMember: Boolean = false,
+    /** The alias this use site was written as (e.g. `AtomicRef<T>`) -- the ref itself stays the expansion
+     * (e.g. `java.util.concurrent.atomic.AtomicReference<T>`). Null for every ordinary reference. */
+    val abbreviation: KTypeAbbreviation? = null,
 ) {
     init {
         require(simpleName.isNotBlank()) { "KTypeRef needs a simple name" }
@@ -97,6 +100,19 @@ data class KTypeRef(
             KTypeRef(packageName = "", simpleName = name, isTypeParameterRef = true)
     }
 }
+
+/**
+ * The alias name a [KTypeRef] use site was written as, carried ALONGSIDE the expanded reference rather than
+ * replacing it -- every pre-existing consumer (JVM descriptors, value-class detection, producer/consumer
+ * parity) keeps reading the expanded identity unchanged. [facadeBaseName] is the Scala 3 `$package` module
+ * ([KFileDecl.facadeBaseName]) the alias itself will be emitted under.
+ */
+data class KTypeAbbreviation(
+    val packageName: String,
+    val simpleName: String,
+    val typeArguments: List<KTypeRef> = emptyList(),
+    val facadeBaseName: String,
+)
 
 /** A declaration-site type parameter with its Kotlin variance and upper bounds. */
 data class KTypeParam(
@@ -471,6 +487,9 @@ data class KTypeAliasDecl(
     val target: KTypeRef,
     val typeParameterNames: List<String> = emptyList(),
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
+    /** True when [target] expands to a Java/metadataless platform class -- the jar-locality precondition
+     * for preserving this alias's name at its own use sites (see [KTypeAbbreviation]). */
+    val expandsToPlatformClass: Boolean = false,
 ) {
     init {
         require(name.isNotBlank()) { "KTypeAliasDecl needs a name" }
