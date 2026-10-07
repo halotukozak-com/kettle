@@ -342,7 +342,7 @@ generic platform class losing its own alias name — against the Phase 70-confir
 - [x] 71-01-PLAN.md — KMP-04: differential expect/actual-vs-plain hasDefault regression (9 shapes) + real scalac/JVM round trip; production fix only if a real gap is measured (Wave 1)
 - [x] 71-02-PLAN.md — KMP-05 groundwork: real multiplatform-compiled `actual typealias AtomicRef<T>` fixture jar + metadata hygiene; real-scalac ground truth for generic alias (LAMBDAtpt) and alias use-site references (Wave 1)
 - [ ] 71-03-PLAN.md — KMP-05 emitter: generic alias declaration + alias-reference pickling, erasure through expansion, zero golden-byte movement (Wave 2)
-- [ ] 71-04-PLAN.md — KMP-05 front-end: scoped `abbreviatedType` preference (platform-class expansion AND jar-local alias) in kettle-metadata-frontend (Wave 2)
+- [x] 71-04-PLAN.md — KMP-05 front-end: scoped `abbreviatedType` preference (platform-class expansion AND jar-local alias) in kettle-metadata-frontend (Wave 2)
 - [ ] 71-05-PLAN.md — KMP-05 mapper bridge + end-to-end consumer proof (DerivedJarAssembler -> scalac -Werror -> JVM -> TASTY read-back) (Wave 3)
 - [ ] 71-06-PLAN.md — CLOSING: SC4 measurement, both-legs blanket gate, 71-GATE-EVIDENCE.md, KMP-04/KMP-05 bookkeeping (Wave 4)
 
@@ -416,8 +416,22 @@ the same Wave 1, also COMPLETE 2026-10-07 — both new test classes
 and the real scalac `LAMBDAtpt`-bodied generic-alias-declaration shape plus its same-package
 (`GT-ALIAS-REF-PREFIX: package-module`) and cross-package (`GT-ALIAS-REF-PREFIX-CROSS-PACKAGE: package`)
 use-site reference shapes — see `71-02-SUMMARY.md`. Zero bytes changed under any `src/main`. KMP-05 itself
-stays Pending in REQUIREMENTS.md until the closing plan (71-06) ticks it. **NEXT STEP:** Wave 2 plans
-(71-03, 71-04) are next.
+stays Pending in REQUIREMENTS.md until the closing plan (71-06) ticks it. Plan 71-04 (KMP-05 front-end:
+scoped `abbreviatedType` preference in `kettle-metadata-frontend`), run concurrently with 71-03 in the same
+Wave 2, COMPLETE 2026-10-07 — `KTypeAbbreviation`/`KTypeRef.abbreviation`/`KTypeAliasDecl.expandsToPlatformClass`
+added to `kettle-model` (additive, IR path untouched); `MetadataTypeMapper` gained a scoped
+`localAliases`-gated `abbreviationOf` so a use site's `KTypeRef` stays fully expanded and additionally
+carries the alias name ONLY when the expansion is `ResolvedClassifier.JavaOrMetadataless` AND the alias is
+declared, public and emittable in the jar being extracted (`MetadataModuleExtractor`'s new `localAliasesOf`
+pre-pass); measured against the real 71-02 fixture jar (`AbbreviatedTypeAliasTest`, 8/8 green):
+`jvmRef`/`newRef`/`readRef`/`newLock` all carry their own alias's abbreviation while staying expanded to
+`AtomicReference`/`ReentrantLock`, and both negative controls (`Label` -> `kotlin.String`, the stdlib
+`ArrayList` alias declared outside this jar) stay `abbreviation == null`. `kettle-metadata-frontend:check`
+(118 tests), `kettle-model:test`, `kettle-compiler-plugin:test` (`TypeAlias*`/`IrModuleExtractorTest`/
+`DifferentialEquivalenceTest`) all green, zero regression, zero `KModuleNormalizer` edit needed. Zero bytes
+changed under `kettle-compiler-plugin/src/main`, `kettle-mapper/src/main`, or `kettle-tasty-emitter/src/main`
+— see `71-04-SUMMARY.md`. KMP-05 itself stays Pending in REQUIREMENTS.md until the closing plan (71-06) ticks
+it. **NEXT STEP:** 71-03 (same Wave 2, concurrent) and Wave 3 (71-05) remain.
 
 Known gaps carried forward from v2.0 (see `MILESTONES.md`'s own "Known Gaps" section for full detail):
 - `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` (Phases 65/66/67) — re-run
