@@ -54,3 +54,84 @@ DottedSourceFileFacadeAcceptanceTest > a dotted source file derives a legal faca
 2 tests completed, 2 failed
 ```
 
+## After (real coroutines jar, post-fix)
+
+Command:
+```
+./gradlew :kettle-coroutines-runtime:deriveCoroutinesJar --rerun-tasks --console=plain
+R=kettle-coroutines-runtime/build/kettle-derived/derivation-report.txt
+head -1 "$R"; grep -c 'common$package' "$R" || true
+unzip -l kettle-coroutines-runtime/build/kettle-derived/kotlinx-coroutines-core-jvm-derived.jar | grep -E 'CompletionHandler_common\$package\.tasty|Synchronized_common\$package\.tasty'
+```
+
+Output:
+```
+Kettle: derived /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-coroutines-runtime/build/kettle-derived/kotlinx-coroutines-core-jvm-derived.jar — patched=66 created=0 backed=102 skipped=46
+0
+      363  01-01-1970 01:00   kotlinx/coroutines/CompletionHandler_common$package.tasty
+      414  01-01-1970 01:00   kotlinx/coroutines/internal/Synchronized_common$package.tasty
+```
+
+`common$package` skip count: 0 (was 4). `backed` count: 102 (was 100, +2 for the two newly-backed dotted
+units). `skipped` total: 46 (was 50, -4 — exactly the 4 dotted-unit skip log lines; zero new skip lines
+appeared anywhere else in the report, confirmed by diffing the full report's non-dotted skip lines before
+and after).
+
+GREEN (unit + acceptance, zero test edits from the RED commit):
+```
+KotlinDeclsTest: 48 tests completed, 0 failed
+DottedSourceFileFacadeAcceptanceTest > a dotted source file derives a legal facade module(Path) PASSED
+DottedSourceFileFacadeAcceptanceTest > top-level members and the alias of a dotted file are usable from Scala(Path) PASSED
+println: DOTTED-PRODUCER-TASTY: [kettle/dottedfile/Handlers_common$package.tasty]
+println: DOTTED-PRODUCER-E2E: x2x2|hi
+```
+
+## Regression sweep
+
+```
+./gradlew :kettle-model:test :kettle-mapper:test :kettle-metadata-frontend:test --console=plain
+```
+-> BUILD SUCCESSFUL (green)
+
+```
+./gradlew :kettle-tasty-emitter:test --tests 'dev.kettle.emitter.TastyAttributionPassTest' --tests 'dev.kettle.emitter.TypeAlias*' --console=plain
+```
+-> BUILD SUCCESSFUL (green) — including the pre-existing
+`run skips a unit whose own file name carries a literal dot instead of aborting the whole batch` test,
+unchanged and still passing (the attribution pass's own defensive dotted-`.tasty` handling is a separate,
+still-valid property from this fix).
+
+```
+./gradlew :kettle-compiler-plugin:test --tests 'dev.kettle.plugin.TypeAlias*' --tests 'dev.kettle.plugin.TopLevelAndObjectAcceptanceTest' --tests 'dev.kettle.plugin.ArrowSourceFixtureTest' --tests 'dev.kettle.plugin.MultiFileSealedHierarchyAcceptanceTest' --console=plain
+```
+-> BUILD SUCCESSFUL (green)
+
+```
+./gradlew :kettle-testkit:test --tests 'dev.kettle.testkit.consumer.MultiFileClassGroundTruthTest' --tests 'dev.kettle.testkit.consumer.KotlinxDatetimeConsumerProofTest' --tests 'dev.kettle.testkit.consumer.ActualTypeAliasConsumerProofTest' --console=plain
+```
+-> BUILD SUCCESSFUL (green). Two isolated transient infra failures were hit first (one Gradle
+`NoSuchFileException` on `in-progress-results-generic.bin`, one `ClassNotFoundException:
+dev.kettle.testkit.TastyInspector`) while this wave's two sibling plans (72-01/72-03) were concurrently
+running their own Gradle builds against the same shared `build/` output directories — neither failure
+mentioned a dotted file, an alias, or `$package`; both vanished on an immediate re-run with no code change,
+confirming they were cross-agent build-directory contention, not a regression from this fix.
+
+```
+./gradlew :kettle-coroutines-runtime:test --console=plain
+```
+-> BUILD SUCCESSFUL (green) — `CoroutineTypesTest`, `DispatchersTest`, `FlowReifiedNegativeControlTest`,
+`SuspendFlowBridgeTest` all pass; none of them call `CompletionHandler`/`internal.Synchronized` directly, so
+this sweep shows the newly-backed units introduce no observable regression in this module's own test
+surface.
+
+
+## Machine-readable
+
+DOTTED-FACADE-GAP-ON-HEAD: present
+DOTTED-FACADE-SKIPS-BEFORE: 4
+DOTTED-FACADE-SKIPS-AFTER: 0
+COROUTINES-SKIPPED-TOTAL-BEFORE: 50
+COROUTINES-SKIPPED-TOTAL-AFTER: 46
+DOTTED-FACADE-NEW-SKIPS: 0
+DOTTED-FACADE-MAIN-SRC-FILES: 1
+DOTTED-FACADE-REGRESSION-SWEEP: green
