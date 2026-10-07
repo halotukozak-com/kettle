@@ -3,8 +3,43 @@ gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 2026-10-05, requirements
   defined (KMP-01..09), ROADMAP created (Phases 70-73), Phase 70 CLOSED 2026-10-07 (KMP-01 Validated), Phase
-  71 (Engine Fixes) planned 2026-10-07 (6 plans, 4 waves), Plan 71-01 (KMP-04) COMPLETE 2026-10-07.
-status: "PHASE 71 IN PROGRESS 2026-10-07 -- Plan 71-01 (KMP-04: differential expect/actual-vs-plain
+  71 (Engine Fixes) planned 2026-10-07 (6 plans, 4 waves), Wave 1 (Plans 71-01, 71-02) COMPLETE 2026-10-07.
+status: "PHASE 71 IN PROGRESS 2026-10-07 -- Plan 71-02 (KMP-05 groundwork: a real kotlinc
+  -Xmulti-platform/-Xcommon-sources/-Xexpect-actual-classes fixture jar compiling `expect class
+  AtomicRef<V>` + `actual typealias AtomicRef<V> = AtomicReference<V>`, plus real-scalac TASTY ground
+  truth for a generic top-level alias declaration and its use-site references) COMPLETE, run concurrently
+  with Plan 71-01 in the same Wave 1. Two new permanent test classes
+  (`ActualTypeAliasFixtureHygieneTest` under `kettle-testkit/src/test/kotlin/dev/kettle/testkit/`,
+  `GenericTypeAliasGroundTruthTest` under
+  `kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/`) both ran fully GREEN. Measured and recorded
+  (see `71-02-SUMMARY.md`): `FIX-COMMON-USE-SITE-ABBREVIATED: yes` / `FIX-JVM-USE-SITE-ABBREVIATED: yes`
+  (real kotlinc preserves the alias name via `KmType.abbreviatedType` at every use site, common and jvm
+  alike -- no blocking finding for 71-04 on this axis) / `FIX-ALIAS-FACADE: AtomicRef=AtomicsJvmKt
+  Lock=AtomicsJvmKt Label=AtomicsKt` / `FIX-STDLIB-ARRAYLIST: classifier=java/util/ArrayList
+  abbreviation=kotlin/collections/ArrayList`; `GT-GENERIC-ALIAS-DECL` (a `LAMBDAtpt`-bodied `TYPEDEF`) /
+  `GT-ALIAS-REF-PREFIX: package-module` (same-package name-based use site: `TERMREF <File>$package`) /
+  `GT-ALIAS-REF-PREFIX-CROSS-PACKAGE: package` (cross-package: a bare qualified `SELECTtpt` chain, no
+  module mention -- genuinely different shapes, not a naming variant of one). Two real-compile-blocking
+  issues were found and auto-fixed before the fixture would even compile: the `expect class`'s own type
+  parameter had to be named `V` (not the plan's literal `T`), matching `AtomicReference<V>`'s own declared
+  Java type-parameter name verbatim -- kotlinc's actual-typealias-to-Java-generic-class checker rejects a
+  differently-NAMED type parameter regardless of the `actual typealias` declaration's own name; and
+  `-Xexpect-actual-classes` plus exact source-FILE paths (not directories) for `-Xcommon-sources` were both
+  required for the JavaExec compile to genuinely split common/platform into two modules. Confirmed via
+  `git diff --stat HEAD -- kettle-tasty-emitter/src/main kettle-mapper/src/main
+  kettle-metadata-frontend/src/main kettle-model/src/main` printing nothing (measurement only). Re-ran
+  `*TypeAliasGroundTruth*`+`*Scala3TreePickler*` together -- zero regression. A genuine git-index race
+  between this plan and the concurrently-running 71-01 plan (same working directory, shared `.git` index,
+  not separate worktrees) briefly folded this plan's 4 files into 71-01's own commit; 71-01 independently
+  detected and corrected it by amending its own commit down to its own files, after which this plan's files
+  were committed cleanly under its own two commits with no further contamination -- no destructive git
+  command was run by either agent; see `71-02-SUMMARY.md`'s \"Issues Encountered\" section for the full
+  account. KMP-05 itself stays Pending in REQUIREMENTS.md -- only the closing plan (71-06) ticks it, per
+  this project's own `kettle-gsd-plan-bookkeeping` skill/multi-plan discipline. `ROADMAP.md` (71-02-PLAN.md
+  ticked `[x]`, Progress narrative updated) and this file were hand-edited -- zero `gsd-tools`
+  state/roadmap-mutating subcommand invoked, per this project's own standing discipline. NEXT STEP: Wave 1
+  (71-01, 71-02) is now fully complete; Wave 2 plans (71-03, 71-04) are next.
+  Previously: PHASE 71 IN PROGRESS 2026-10-07 -- Plan 71-01 (KMP-04: differential expect/actual-vs-plain
   hasDefault extraction regression across 9 shapes, plus a real kotlinc(-Xmulti-platform)->Kettle->scalac
   -Werror->JVM round trip) COMPLETE. Both new test classes
   (`ExpectActualDefaultExtractionTest`/`ExpectActualDefaultAcceptanceTest`, under

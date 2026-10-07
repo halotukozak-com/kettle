@@ -340,7 +340,7 @@ generic platform class losing its own alias name — against the Phase 70-confir
      fixtures.
 **Plans**: 6 plans
 - [x] 71-01-PLAN.md — KMP-04: differential expect/actual-vs-plain hasDefault regression (9 shapes) + real scalac/JVM round trip; production fix only if a real gap is measured (Wave 1)
-- [ ] 71-02-PLAN.md — KMP-05 groundwork: real multiplatform-compiled `actual typealias AtomicRef<T>` fixture jar + metadata hygiene; real-scalac ground truth for generic alias (LAMBDAtpt) and alias use-site references (Wave 1)
+- [x] 71-02-PLAN.md — KMP-05 groundwork: real multiplatform-compiled `actual typealias AtomicRef<T>` fixture jar + metadata hygiene; real-scalac ground truth for generic alias (LAMBDAtpt) and alias use-site references (Wave 1)
 - [ ] 71-03-PLAN.md — KMP-05 emitter: generic alias declaration + alias-reference pickling, erasure through expansion, zero golden-byte movement (Wave 2)
 - [ ] 71-04-PLAN.md — KMP-05 front-end: scoped `abbreviatedType` preference (platform-class expansion AND jar-local alias) in kettle-metadata-frontend (Wave 2)
 - [ ] 71-05-PLAN.md — KMP-05 mapper bridge + end-to-end consumer proof (DerivedJarAssembler -> scalac -Werror -> JVM -> TASTY read-back) (Wave 3)
@@ -407,8 +407,17 @@ Default-Value Fidelity & Typealias Alias-Name Preservation) planned (6 plans, 4 
 COMPLETE 2026-10-07 — both measurement tasks ran GREEN against the completely unmodified codebase on the
 first attempt, confirming 71-RESEARCH.md's headline finding (`KMP-04-PRODUCTION-FIX: none-needed`); zero
 bytes changed under any `src/main` — see `71-01-SUMMARY.md`. KMP-04 itself stays Pending in REQUIREMENTS.md
-until the closing plan (71-06) ticks it, per this phase's own bookkeeping discipline. **NEXT STEP:** Plan
-71-02 (KMP-05 groundwork), running concurrently in the same Wave 1, and subsequent Wave 2+ plans remain.
+until the closing plan (71-06) ticks it, per this phase's own bookkeeping discipline. Plan 71-02 (KMP-05
+groundwork: real multiplatform-compiled `actual typealias AtomicRef<V>` fixture jar + metadata hygiene,
+real-scalac ground truth for a generic alias declaration and its use-site references), run concurrently in
+the same Wave 1, also COMPLETE 2026-10-07 — both new test classes
+(`ActualTypeAliasFixtureHygieneTest`/`GenericTypeAliasGroundTruthTest`) ran green; measured
+`FIX-COMMON-USE-SITE-ABBREVIATED: yes`/`FIX-JVM-USE-SITE-ABBREVIATED: yes` (no blocking finding for 71-04)
+and the real scalac `LAMBDAtpt`-bodied generic-alias-declaration shape plus its same-package
+(`GT-ALIAS-REF-PREFIX: package-module`) and cross-package (`GT-ALIAS-REF-PREFIX-CROSS-PACKAGE: package`)
+use-site reference shapes — see `71-02-SUMMARY.md`. Zero bytes changed under any `src/main`. KMP-05 itself
+stays Pending in REQUIREMENTS.md until the closing plan (71-06) ticks it. **NEXT STEP:** Wave 2 plans
+(71-03, 71-04) are next.
 
 Known gaps carried forward from v2.0 (see `MILESTONES.md`'s own "Known Gaps" section for full detail):
 - `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` (Phases 65/66/67) — re-run
