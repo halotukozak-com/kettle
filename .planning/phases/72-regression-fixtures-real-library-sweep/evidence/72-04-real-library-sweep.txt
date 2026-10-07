@@ -1,0 +1,69 @@
+# 72-04 real-library sweep
+
+## atomicfu — jar shape
+
+jar: /Users/bartlomiejkozak/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/atomicfu-jvm/0.33.0/14e6733dc860a3fdc41ce7e358b21cc49dea23d7/atomicfu-jvm-0.33.0.jar
+
+`unzip -l <jar> | grep -c 'Kt__'` (multifile parts): 0
+
+`unzip -l <jar> | awk '{print $4}' | grep -E '_[a-z]+Kt\.class'` (dotted units): kotlinx/atomicfu/AtomicFU_commonKt.class
+
+`javap -cp <jar> kotlinx.atomicfu.AtomicFU`:
+```
+public final class kotlinx.atomicfu.AtomicFU {
+  public static final <T> kotlinx.atomicfu.AtomicRef<T> atomic(T, kotlinx.atomicfu.TraceBase);
+  public static kotlinx.atomicfu.AtomicRef atomic$default(java.lang.Object, kotlinx.atomicfu.TraceBase, int, java.lang.Object);
+  public static final <T> kotlinx.atomicfu.AtomicRef<T> atomic(T);
+  public static final kotlinx.atomicfu.AtomicInt atomic(int, kotlinx.atomicfu.TraceBase);
+  public static kotlinx.atomicfu.AtomicInt atomic$default(int, kotlinx.atomicfu.TraceBase, int, java.lang.Object);
+  public static final kotlinx.atomicfu.AtomicInt atomic(int);
+  public static final kotlinx.atomicfu.AtomicLong atomic(long, kotlinx.atomicfu.TraceBase);
+  public static kotlinx.atomicfu.AtomicLong atomic$default(long, kotlinx.atomicfu.TraceBase, int, java.lang.Object);
+  public static final kotlinx.atomicfu.AtomicLong atomic(long);
+  public static final kotlinx.atomicfu.AtomicBoolean atomic(boolean, kotlinx.atomicfu.TraceBase);
+  public static kotlinx.atomicfu.AtomicBoolean atomic$default(boolean, kotlinx.atomicfu.TraceBase, int, java.lang.Object);
+  public static final kotlinx.atomicfu.AtomicBoolean atomic(boolean);
+}
+```
+
+`javap -cp <jar> kotlinx.atomicfu.AtomicFU_commonKt`: holds `atomicArrayOfNulls`, `loop`, `update`, `getAndUpdate`, `updateAndGet` for each of `AtomicRef`/`AtomicBoolean`/`AtomicInt`/`AtomicLong` — confirmed, matches the plan's own `<interfaces>` measurement verbatim.
+
+`javap -cp <jar> kotlinx.atomicfu.AtomicInt`: `getValue/setValue/compareAndSet/getAndIncrement/incrementAndGet/...`, constructor `AtomicInt(int, TraceBase)` — confirmed (not `internal`-marked in `javap`'s own visibility column on this jar version, but unconstructible as intended since real callers go through `atomic(...)`; not exercised differently here, consistent with the plan's own action step).
+
+`javap -cp <jar> kotlinx.atomicfu.locks.SynchronizedKt`: empty class body (`public final class kotlinx.atomicfu.locks.SynchronizedKt { }`) — the `actual typealias ReentrantLock`/`SynchronizedObject` declarations live entirely in `@Metadata`, invisible to `javap`, exactly as researched.
+
+## atomicfu — derivation report
+
+Command: `./gradlew :kettle-testkit:test --tests "dev.kettle.testkit.consumer.AtomicfuRealLibraryConsumerProofTest" --console=plain`
+Result: tests="2" failures="0" errors="0"
+
+KMP-06-ATOMICFU-SKIPPED: 9
+KMP-06-ATOMICFU-UNSUPPORTED: 1
+
+Every `skipped`/`mapperUnsupported` entry, classified:
+
+1. `kettle: kotlinx/atomicfu/AtomicFU_common$package$.loop expected ...loop(Lkotlinx/atomicfu/AtomicRef;...)Lscala/runtime/Nothing$;, but that host declares ...Ljava/lang/Void;...` (x4, one per `loop` overload: `AtomicRef`/`AtomicBoolean`/`AtomicInt`/`AtomicLong`) -> expect/actual-specific: no (a general Kotlin `Nothing`-return-type representability gap: `loop` is declared to return `Nothing` on the Kotlin side but the real classfile's own return type is `java.lang.Void`, a mismatch Kettle's runtime-backing verification correctly refuses rather than emitting an unsafe forwarder; `loop` is a plain, non-`actual` top-level function in the dotted common facade, and an identical plain, non-dotted Kotlin file declaring a `Nothing`-returning function would hit the exact same mismatch — not exercised by this plan's own targeted probe, which calls `atomicArrayOfNulls` from the same dotted facade instead, and that target is NOT present in any skip/unsupported entry)
+2. `kettle: kotlinx/atomicfu/TraceFormat$package$.TraceFormat forwards to non-public static ...; skipped (no safe way to call a private static target)` -> expect/actual-specific: no (the documented, pre-existing "forwarders to non-public statics" general limit)
+3. `kettle: kotlinx/atomicfu/locks/ParkingSupport$.park-LRDsOJo -> a name-mangled value-class method ...; skipped` -> expect/actual-specific: no (the documented, pre-existing "name-mangled value-class methods" general limit)
+4. `kettle: kotlinx/atomicfu/locks/Synchronized$package$.reentrantLock forwards to non-public static ...; skipped` -> expect/actual-specific: no (same "forwarders to non-public statics" general limit as #2; `reentrantLock` is an ordinary helper function in the same file as the `ReentrantLock`/`SynchronizedObject` actual typealiases, not itself one of this plan's targets)
+5. `kettle: kotlinx/atomicfu/locks/Synchronized$package$.withLock forwards to non-public static ...; skipped` -> expect/actual-specific: no (same general limit as #2/#4)
+6. `kettle: kotlinx/atomicfu/locks/Synchronized$package$.synchronized forwards to non-public static ...; skipped` -> expect/actual-specific: no (same general limit as #2/#4)
+7. `mapperUnsupported: object kotlinx.atomicfu.None: a Kotlin object nested in a class body is not representable ... [at Trace.common.kt] [nested class; tracked as v1 representability limit]` -> expect/actual-specific: no (a pre-existing, already-tracked v1 representability limit — nested-object-in-class-body — unrelated to `expect`/`actual`; incidentally also lives in a dotted `.common.kt` file, but the SAME limit fires for a nested object in any plain, non-dotted Kotlin class body)
+
+`expect/actual-specific: yes` count: 0
+
+`frontEndDiagnostics` (2, not gating per this plan's own scope, recorded for completeness): one `META-INF/versions/9/module-info` "no @kotlin.Metadata" (expected, not a Kotlin class), one `kotlinx.atomicfu.locks.ExperimentalThreadBlockingApi` "out of scope: ANNOTATION_CLASS/ENUM_ENTRY" (the pre-existing, already-documented `IrModuleExtractor`/metadata-front-end annotation-class refusal, unrelated to `expect`/`actual`).
+
+None of the forbidden terms (`AtomicInt`, `AtomicLong`, `AtomicBoolean`, `AtomicRef`, `atomic`, `atomicArrayOfNulls`, `ReentrantLock`, `SynchronizedObject`) names the declaration actually being skipped/unsupported in any of the 10 entries above — confirmed by the test's own `declarationNameOf`-scoped assertion (extracts each entry's own declaration simple name, e.g. `loop`/`TraceFormat`/`park-LRDsOJo`/`reentrantLock`/`withLock`/`synchronized`/`None`, rather than matching anywhere in the free-text message, which would otherwise false-positive on `loop`'s own parameter-type mentions of `AtomicInt`/`AtomicLong`/`AtomicBoolean`/`AtomicRef`).
+
+Derived `.tasty` entries include `kotlinx/atomicfu/AtomicFU$package.tasty`, `kotlinx/atomicfu/AtomicFU_common$package.tasty` and `kotlinx/atomicfu/locks/Synchronized$package.tasty` — all three targeted facades present.
+
+## atomicfu — E2E
+
+KMP-06-ATOMICFU-E2E: 5|true|11|b|true|8|3|false
+
+Scala 3 `-Werror` consumer (`AtomicfuRealLibraryConsumerProofTest`) compiled and executed on a real JVM, exercising: `actual class` `AtomicInt`/`AtomicLong`/`AtomicBoolean`/`AtomicRef` (construction via `atomic(...)`, `actual fun`), `actual var` `value` (get/set), the dotted common facade's `atomicArrayOfNulls`, and the two monomorphic `actual typealias` declarations `locks.ReentrantLock`/`locks.SynchronizedObject` (type-ascription + `java.util.concurrent.locks.ReentrantLock.isLocked()`).
+
+## atomicfu — honest scope
+
+The roadmap's own motivating generic `actual typealias AtomicRef<T> = java.util.concurrent.atomic.AtomicReference<T>` shape does NOT exist in the real, currently-published `atomicfu-jvm:0.33.0` — `AtomicRef<T>` is today a genuine standalone class with its own fields and methods (confirmed above via `javap`), not an alias. This proof therefore exercises ordinary `actual class`/`actual companion`-free class, `actual fun`, `actual var`, two MONOMORPHIC `actual typealias` declarations (the ordinary, already-proven-since-v1.1 ACTUAL-TYPEALIAS case, ordinary not KMP-05's generic-platform-class-alias-preservation case), and the dotted-common-facade fix 72-02 landed — still a real, valuable, net-new data point (first real-library round-trip execution of these `actual` shapes together against a real, unmodified jar), just not KMP-05's own generic-alias mechanism.
