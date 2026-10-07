@@ -692,6 +692,63 @@ val actualTypeAliasFixtureElements =
     }
 artifacts.add(actualTypeAliasFixtureElements.name, actualTypeAliasFixtureJar)
 
+// A SECOND, PARALLEL real-multiplatform-kotlinc fixture (package kettle.monoalias, distinct from
+// kettle.aliasfix above) carrying a MONOMORPHIC actual typealias on each of two expansion kinds: a JDK
+// platform class (Lock = ReentrantLock) and a Kotlin-authored class in the same module (Clock = FixedClock).
+// Reuses the kotlinPinnedCompiler/kotlinPinnedStdlib configurations declared above.
+val actualMonoAliasFixtureCommonDir = file("src/actualMonoAliasFixture/common")
+val actualMonoAliasFixtureJvmDir = file("src/actualMonoAliasFixture/jvm")
+val actualMonoAliasFixtureClassesDir = layout.buildDirectory.dir("actual-mono-alias/classes")
+
+val actualMonoAliasFixtureClasses =
+    tasks.register<JavaExec>("actualMonoAliasFixtureClasses") {
+        group = "build"
+        description =
+            "Compiles the kettle.monoalias.* sources with a real kotlinc in -Xmulti-platform mode " +
+                "(monomorphic actual typealiases)."
+        val commonDir = actualMonoAliasFixtureCommonDir
+        val jvmDir = actualMonoAliasFixtureJvmDir
+        inputs.dir(commonDir).withPropertyName("actualMonoAliasFixtureCommonSources")
+        inputs.dir(jvmDir).withPropertyName("actualMonoAliasFixtureJvmSources")
+        inputs.files(kotlinPinnedCompiler).withPropertyName("kotlinPinnedCompiler")
+        inputs.files(kotlinPinnedStdlib).withPropertyName("kotlinPinnedStdlib")
+        val outDir = actualMonoAliasFixtureClassesDir
+        val pinnedStdlib = files(kotlinPinnedStdlib)
+        outputs.dir(outDir).withPropertyName("actualMonoAliasFixtureClasses")
+
+        classpath(kotlinPinnedCompiler)
+        mainClass.set("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")
+        timeout.set(Duration.ofSeconds(180))
+        doFirst {
+            val dir = outDir.get().asFile
+            dir.deleteRecursively()
+            dir.mkdirs()
+            // Explicit FILE paths, not directories: -Xcommon-sources matches a source file by its exact
+            // given path, and a directory argument re-expands to a canonicalized path that does not match.
+            val commonFiles = commonDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+            val jvmFiles = jvmDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+            setArgs(
+                listOf(
+                    "-d", dir.absolutePath,
+                    "-no-stdlib",
+                    "-classpath", pinnedStdlib.asPath,
+                    "-Xmulti-platform",
+                    "-Xexpect-actual-classes",
+                    "-Xcommon-sources=" + commonFiles.joinToString(",") { it.absolutePath },
+                ) + commonFiles.map { it.absolutePath } + jvmFiles.map { it.absolutePath },
+            )
+        }
+    }
+
+val actualMonoAliasFixtureJar =
+    tasks.register<Jar>("actualMonoAliasFixtureJar") {
+        group = "build"
+        description = "Packages the real multiplatform-compiled monomorphic actual-typealias fixture (kettle.monoalias.*)."
+        dependsOn(actualMonoAliasFixtureClasses)
+        archiveClassifier.set("actual-mono-alias-fixture")
+        from(actualMonoAliasFixtureClassesDir)
+    }
+
 // Phase 32 / 32-01 (BYTEARRAY-01, ABSTRACT-01): a THIRTEENTH, PARALLEL plain-kotlinc fixture (package
 // kettle.requestbody, distinct from every prior fixture package) carrying BOTH of this phase's bugs'
 // real triggering shapes: an overloaded String/ByteArray/IntArray `create(...)` cluster mirroring
@@ -795,6 +852,27 @@ val kotlinxDatetimeProbe =
         isCanBeConsumed = false
     }
 
+// Resolvable, non-consumable configurations exposing the REAL published
+// org.jetbrains.kotlinx:atomicfu-jvm:0.33.0, org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0
+// and io.ktor:ktor-client-core-jvm:3.6.0 jars plus kotlin-stdlib. Nothing in this project builds any of
+// these; pure Maven-Central resolves, mirroring kotlinxDatetimeProbe exactly. These are the exact pinned
+// versions each real library's own expect/actual surface was measured against -- do NOT float them.
+val atomicfuProbe =
+    configurations.create("atomicfuProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+val kotlinxSerializationCoreProbe =
+    configurations.create("kotlinxSerializationCoreProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+val ktorClientCoreProbe =
+    configurations.create("ktorClientCoreProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(libs.tasty.query)
@@ -872,6 +950,14 @@ dependencies {
     // MULTIFILE-02's gate.
     "kotlinxDatetimeProbe"("org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0")
     "kotlinxDatetimeProbe"(kotlin("stdlib"))
+    // The REAL published atomicfu/kotlinx-serialization-core/ktor-client-core jars, resolved (never
+    // built), for a real-library consumer-path sweep.
+    "atomicfuProbe"("org.jetbrains.kotlinx:atomicfu-jvm:0.33.0")
+    "atomicfuProbe"(kotlin("stdlib"))
+    "kotlinxSerializationCoreProbe"("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0")
+    "kotlinxSerializationCoreProbe"(kotlin("stdlib"))
+    "ktorClientCoreProbe"("io.ktor:ktor-client-core-jvm:3.6.0")
+    "ktorClientCoreProbe"(kotlin("stdlib"))
     // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO dev.kettle here.
     "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:2.2.3")
     "arrowGlueFixtureImplementation"(kotlin("stdlib"))
@@ -918,6 +1004,10 @@ tasks.test {
     inputs.files(multifileFixtureJar).withPropertyName("multifileFixtureJar")
     inputs.files(a1FixtureJar).withPropertyName("a1FixtureJar")
     inputs.files(actualTypeAliasFixtureJar).withPropertyName("actualTypeAliasFixtureJar")
+    inputs.files(actualMonoAliasFixtureJar).withPropertyName("actualMonoAliasFixtureJar")
+    inputs.files(atomicfuProbe).withPropertyName("atomicfuProbeFiles")
+    inputs.files(kotlinxSerializationCoreProbe).withPropertyName("kotlinxSerializationCoreProbeFiles")
+    inputs.files(ktorClientCoreProbe).withPropertyName("ktorClientCoreProbeFiles")
     // Everything the argument provider below needs, captured at configuration time. A
     // CommandLineArgumentProvider is part of the task state the configuration cache serializes: reading a
     // script-level val from inside it drags the build-script object along, and dereferencing `rootProject`
@@ -952,6 +1042,10 @@ tasks.test {
     val defaultBridgeFixtureJarFile = defaultBridgeFixtureJar.flatMap { it.archiveFile }
     val varargFixtureJarFile = varargFixtureJar.flatMap { it.archiveFile }
     val actualTypeAliasFixtureJarFile = actualTypeAliasFixtureJar.flatMap { it.archiveFile }
+    val actualMonoAliasFixtureJarFile = actualMonoAliasFixtureJar.flatMap { it.archiveFile }
+    val atomicfuProbeFiles = files(atomicfuProbe)
+    val kotlinxSerializationCoreProbeFiles = files(kotlinxSerializationCoreProbe)
+    val ktorClientCoreProbeFiles = files(ktorClientCoreProbe)
     val evidenceRoot = rootProject.layout.projectDirectory
     val corruptEvidencePath =
         evidenceRoot.dir(".planning/phases/30-corrupted-classfile-root-cause-fix/evidence").asFile.absolutePath
@@ -1029,6 +1123,11 @@ tasks.test {
                 "-Dkettle.actualTypeAliasFixture.jar=" +
                     actualTypeAliasFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.queryFacadeEvidence.dir=$queryFacadeEvidencePath",
+                "-Dkettle.actualMonoAliasFixture.jar=" +
+                    actualMonoAliasFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.atomicfuJvm.files=${atomicfuProbeFiles.asPath}",
+                "-Dkettle.kotlinxSerializationCoreJvm.files=${kotlinxSerializationCoreProbeFiles.asPath}",
+                "-Dkettle.ktorClientCoreJvm.files=${ktorClientCoreProbeFiles.asPath}",
             )
         },
     )
