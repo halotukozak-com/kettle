@@ -279,7 +279,8 @@ away before either Kettle front-end ever observes it. Two genuine, measured engi
 - [x] Phase 70: Ground-Truth Spike — Real Gradle KMP Build (4/4 plans) — completed 2026-10-07, KMP-01
   Validated (all four success criteria measured PASS; both-legs blanket gate judged not a Phase 70 regression
   — three failures independently confirmed pre-existing in modules this phase never touches)
-- [ ] Phase 71: Engine Fixes — Default-Value Fidelity & Typealias Alias-Name Preservation
+- [x] Phase 71: Engine Fixes — Default-Value Fidelity & Typealias Alias-Name Preservation — CLOSED
+  2026-10-07, all four SCs measured PASS, KMP-04/KMP-05 both ticked Validated
 - [ ] Phase 72: Regression Fixtures & Real-Library Validation Sweep
 - [ ] Phase 73: Scope Documentation
 
@@ -344,7 +345,7 @@ generic platform class losing its own alias name — against the Phase 70-confir
 - [x] 71-03-PLAN.md — KMP-05 emitter: generic alias declaration + alias-reference pickling, erasure through expansion, zero golden-byte movement (Wave 2)
 - [x] 71-04-PLAN.md — KMP-05 front-end: scoped `abbreviatedType` preference (platform-class expansion AND jar-local alias) in kettle-metadata-frontend (Wave 2)
 - [x] 71-05-PLAN.md — KMP-05 mapper bridge + end-to-end consumer proof (DerivedJarAssembler -> scalac -Werror -> JVM -> TASTY read-back) (Wave 3)
-- [ ] 71-06-PLAN.md — CLOSING: SC4 measurement, both-legs blanket gate, 71-GATE-EVIDENCE.md, KMP-04/KMP-05 bookkeeping (Wave 4)
+- [x] 71-06-PLAN.md — CLOSING: SC4 measurement, both-legs blanket gate, 71-GATE-EVIDENCE.md, KMP-04/KMP-05 bookkeeping (Wave 4) — COMPLETE 2026-10-07: SC4 measured directly (every pre-existing default-argument/typealias regression suite green, zero fixture-byte diff since the phase base commit); both-legs blanket gate run (`GATE-OVERALL: FAIL`, judged not a Phase 71 regression — the same three Phase-70-logged pre-existing failures plus one new external `scala3-sbt-bridge:3.9.0` resolution failure on the lts leg only, in modules this phase never touches; every one of this phase's own test classes confirmed green via the gate's own JUnit XML plus direct supplemental runs for the two modules the gate's no-`--continue` scheduler never reached); git-computed scope confirmed exactly the 9 expected `/src/main/` files, 0 foreign commits; all four Phase 71 success criteria PASS, KMP-04 and KMP-05 both ticked Validated (KMP-04's own premise measured false — kotlinc's IR actualizer already backfills the default, zero code change; KMP-05 proven end to end against a real multiplatform-compiled, alias-shape-synthetic fixture, both common-site and jvm-site use sites); see `71-06-SUMMARY.md`, `evidence/71-06-gate-and-scope.txt`, `71-GATE-EVIDENCE.md`, and `deferred-items.md`
 
 #### Phase 72: Regression Fixtures & Real-Library Validation Sweep
 
@@ -467,7 +468,25 @@ negative controls (`labelOf` -> `Label`, `names` -> stdlib `ArrayList`) do not. 
 pre-existing, out-of-scope failures this phase's own plan names (`DataObjectFixtureTest`,
 `RequestBodyFixtureTest`), neither mentioning an alias name or `$package` resolution — see
 `71-05-SUMMARY.md`. KMP-05 itself stays Pending in REQUIREMENTS.md until the closing plan (71-06) ticks it.
-**NEXT STEP:** Wave 3 (71-05) is now fully complete; Wave 4 (71-06, CLOSING) is next.
+Plan 71-06 (CLOSING), the sole Wave 4 plan, COMPLETE 2026-10-07 — SC4 measured directly (every pre-existing
+default-argument/typealias regression suite green, zero fixture-byte diff since the phase base commit
+`ae79b4c7`); both-legs blanket gate run (`GATE-OVERALL: FAIL`, judged not a Phase 71 regression — the same
+three Phase-70-logged pre-existing failures re-confirmed byte-identical on both legs, plus one new external
+`scala3-sbt-bridge:3.9.0` artifact-resolution failure on the `lts` leg only, in `kettle-gradle-plugin`, a
+module this phase never touches; every one of this phase's own test classes confirmed green — four via the
+gate's own JUnit XML, four more via direct supplemental `./gradlew` runs for `kettle-compiler-plugin`/
+`kettle-testkit`, the two modules the gate's own no-`--continue` scheduler never reached once the pre-existing
+`kettle-runtime` failure landed); git-computed scope confirmed exactly the 9 expected `/src/main/` files
+(zero outside the frozen boundary), 0 foreign commits, 0 premature `REQUIREMENTS.md` touches. All four
+ROADMAP Phase 71 success criteria rendered PASS in `71-GATE-EVIDENCE.md`; both bookkeeping calls executed —
+`KMP-04-CALL: tick` (the requirement's own premise, `IrModuleExtractor.kt:622` reading `false`, measured
+FALSE; the observable goal is met via kotlinc's own `FunctionDefaultParametersActualizer`, zero Kettle code
+change) and `KMP-05-CALL: tick` (proven end to end against a real multiplatform-compiled, alias-shape-
+synthetic fixture, both common-site and jvm-site use sites, real `-Werror` scalac compile, real JVM execution
+— `KMP-05-E2E: b|c|false|user-7|2`). New external/tooling findings logged to this phase's own
+`deferred-items.md` — see `71-06-SUMMARY.md`, `evidence/71-06-gate-and-scope.txt`, `71-GATE-EVIDENCE.md`.
+**PHASE 71 IS NOW CLOSED. NEXT STEP:** run `/gsd:plan-phase 72` to plan Phase 72 (Regression Fixtures &
+Real-Library Validation Sweep, KMP-02/KMP-03/KMP-06).
 
 Known gaps carried forward from v2.0 (see `MILESTONES.md`'s own "Known Gaps" section for full detail):
 - `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` (Phases 65/66/67) — re-run
