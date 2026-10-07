@@ -77,8 +77,13 @@ object JvmDescriptors {
      * — byte-identical to kotlinc's own real nested-class JVM naming (see the file KDoc).
      */
     fun internalNameOf(ref: Scala3TypeRef): String {
+        val aliasExpansion = ref.aliasExpansion
         val owner = ref.owner
         return when {
+            aliasExpansion != null -> {
+                internalNameOf(aliasExpansion)
+            }
+
             owner != null -> {
                 internalNameOf(owner) + "$" + ref.simpleName
             }
@@ -115,7 +120,14 @@ object JvmDescriptors {
                 "use the parameter's own scala.Array mapping (real host) or Scala3TypeRef.SCALA_IMMUTABLE_SEQ " +
                 "(facade forwarder) instead, got $ref"
         }
+        val aliasExpansion = ref.aliasExpansion
         return when {
+            // An alias-named ref (a use-site reference to a top-level type alias) erases through its
+            // expansion -- the alias's own name never reaches a JVM descriptor.
+            aliasExpansion != null -> {
+                descriptorOf(aliasExpansion, typeParamBounds)
+            }
+
             ref.isTypeParamRef -> {
                 typeParamBounds[ref.simpleName]?.let { descriptorOf(it, emptyMap()) } ?: OBJECT_DESCRIPTOR
             }

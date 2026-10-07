@@ -50,10 +50,15 @@ internal object JvmErasure {
     )
 
     /** The JVM internal name of [ref], recursing through the [Scala3TypeRef.owner] chain and `$`-joining. */
-    fun internalNameOf(ref: Scala3TypeRef): String = when (val owner = ref.owner) {
-        is Scala3TypeRef -> internalNameOf(owner) + "$" + ref.simpleName
-        else if ref.packageName.isEmpty() -> ref.simpleName
-        else -> ref.packageName.replace('.', '/') + "/" + ref.simpleName
+    fun internalNameOf(ref: Scala3TypeRef): String {
+        val aliasExpansion = ref.aliasExpansion
+        val owner = ref.owner
+        return when {
+            aliasExpansion != null -> internalNameOf(aliasExpansion)
+            owner != null -> internalNameOf(owner) + "$" + ref.simpleName
+            ref.packageName.isEmpty() -> ref.simpleName
+            else -> ref.packageName.replace('.', '/') + "/" + ref.simpleName
+        }
     }
 
     /**
@@ -66,7 +71,12 @@ internal object JvmErasure {
      */
     val descriptorOf =
         DeepRecursiveFunction<Pair<Scala3TypeRef, Map<String, Scala3TypeRef>>, String> { (ref, typeParamBounds) ->
+            val aliasExpansion = ref.aliasExpansion
             when {
+                aliasExpansion != null -> {
+                    callRecursive(aliasExpansion to typeParamBounds)
+                }
+
                 ref.isTypeParamRef -> {
                     typeParamBounds[ref.simpleName]?.let { callRecursive(it to emptyMap()) } ?: OBJECT_DESCRIPTOR
                 }
