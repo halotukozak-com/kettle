@@ -1,0 +1,56 @@
+## Before (HEAD 6fe086cc)
+
+Command:
+```
+./gradlew :kettle-coroutines-runtime:deriveCoroutinesJar --rerun-tasks --console=plain
+R=kettle-coroutines-runtime/build/kettle-derived/derivation-report.txt
+head -1 "$R"; grep -c 'common$package' "$R"; grep 'common$package' "$R"
+```
+
+Output:
+```
+Kettle: derived /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-coroutines-runtime/build/kettle-derived/kotlinx-coroutines-core-jvm-derived.jar — patched=66 created=0 backed=100 skipped=50
+4
+Kettle: skipped kettle: kotlinx.coroutines.CompletionHandler.common$package emission failed (IllegalArgumentException: internal name must be slash-separated, got 'kotlinx/coroutines/CompletionHandler.common$package'); unit skipped from the derived jar
+Kettle: skipped kettle: kotlinx.coroutines.internal.Synchronized.common$package emission failed (IllegalArgumentException: internal name must be slash-separated, got 'kotlinx/coroutines/internal/Synchronized.common$package'); unit skipped from the derived jar
+Kettle: skipped kettle: kotlinx/coroutines/CompletionHandler.common$package.tasty attribution failed (IllegalArgumentException: internal name must be slash-separated, got 'kotlinx/coroutines/CompletionHandler.common$package'); unit skipped from the derived jar
+Kettle: skipped kettle: kotlinx/coroutines/internal/Synchronized.common$package.tasty attribution failed (IllegalArgumentException: internal name must be slash-separated, got 'kotlinx/coroutines/internal/Synchronized.common$package'); unit skipped from the derived jar
+```
+
+DOTTED-FACADE-GAP-ON-HEAD: present (4 skip lines, 2 distinct units — `CompletionHandler.common$package` and
+`internal.Synchronized.common$package` — each logged twice: once at emission, once at attribution).
+Report-wide `skipped=50` total on HEAD (includes these 2 dotted units plus 48 unrelated pre-existing skips).
+
+## RED
+
+Unit test (`KotlinDeclsTest`), new test `facadeBaseName turns extra dots into underscores the way kotlinc
+names the facade class`:
+```
+KotlinDeclsTest > facadeBaseName turns extra dots into underscores the way kotlinc names the facade class() FAILED
+    org.opentest4j.AssertionFailedError at KotlinDeclsTest.kt:56
+48 tests completed, 1 failed
+```
+(The pre-existing `facadeBaseName capitalises the file name without extension` test passed, unmodified.)
+
+Acceptance test (`DottedSourceFileFacadeAcceptanceTest`), both new tests fail against unmodified production
+code — the dotted file name reaches the same illegal internal name as the HEAD measurement above, but on
+the producer path the exception is NOT caught/skipped the way the post-hoc jar-derivation path does; it
+propagates out of `Fir2IrPipeline.applyIrGenerationExtensions` and fails the whole Kotlin compilation:
+```
+DottedSourceFileFacadeAcceptanceTest > top-level members and the alias of a dotted file are usable from Scala(Path) FAILED
+    java.lang.IllegalStateException: the Kotlin fixture did not compile — fix the fixture, not the assertion:
+    e: org.jetbrains.kotlin.fir.pipeline.IrGenerationExtensionException: internal name must be slash-separated, got 'kettle/dottedfile/Handlers.common$package'
+        at org.jetbrains.kotlin.fir.pipeline.Fir2IrPipeline.applyIrGenerationExtensions(convertToIr.kt:583)
+        ...
+    Caused by: java.lang.IllegalArgumentException: internal name must be slash-separated, got 'kettle/dottedfile/Handlers.common$package'
+        at dev.kettle.emitter.classfile.KettleClassFileWriter.emptyClass(KettleClassFileWriter.kt:38)
+        at dev.kettle.emitter.Scala3TastyEmitter.writeTo(Scala3TastyEmitter.kt:77)
+        at dev.kettle.plugin.KettleTastyPipeline.run(KettleTastyPipeline.kt:55)
+        at dev.kettle.plugin.KettleIrGenerationExtension.generate(KettleIrGenerationExtension.kt:37)
+
+DottedSourceFileFacadeAcceptanceTest > a dotted source file derives a legal facade module(Path) FAILED
+    java.lang.IllegalStateException: the Kotlin fixture did not compile — fix the fixture, not the assertion:
+    ... same IllegalArgumentException as above ...
+2 tests completed, 2 failed
+```
+
