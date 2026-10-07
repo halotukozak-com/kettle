@@ -306,9 +306,12 @@ object Scala3TypeMapping {
             UnsupportedConstruct.NESTED_TYPE_REFERENCE
         }
 
-        // A type argument is itself a type reference and is subject to every rule above.
+        // A type argument is itself a type reference and is subject to every rule above. An abbreviation's
+        // own type arguments are checked too -- e.g. an alias to a generic value class -- so a problem there
+        // never crashes a construct-lookup caller that passes no fallbackConstruct.
         else -> {
             ref.typeArguments.firstNotNullOfOrNull { unrepresentableConstruct(it) }
+                ?: ref.abbreviation?.typeArguments.orEmpty().firstNotNullOfOrNull { unrepresentableConstruct(it) }
         }
     }
 
@@ -359,9 +362,12 @@ object Scala3TypeMapping {
             "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable"
         }
 
-        // A type argument is itself a type reference and is subject to every rule above.
+        // A type argument is itself a type reference and is subject to every rule above. Checked after
+        // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
+        // alias to a generic value class) are checked last.
         else -> {
             ref.typeArguments.firstNotNullOfOrNull { unrepresentableReason(it) }
+                ?: ref.abbreviation?.typeArguments.orEmpty().firstNotNullOfOrNull { unrepresentableReason(it) }
         }
     }
 
@@ -465,6 +471,20 @@ object Scala3TypeMapping {
     fun KTypeRef.toScala3(): Scala3TypeRef {
         val reason = unrepresentableReason(this)
         require(reason == null) { reason.orEmpty() }
+        // A use site written through a platform-class alias (abbreviation != null) maps to the ALIAS name,
+        // carrying the expansion (this ref, minus its own abbreviation) as aliasExpansion -- every erasure
+        // function routes through that expansion, never this alias-named ref's own name. Checked first so
+        // the existing body below runs completely unchanged when abbreviation is null.
+        val abbrev = abbreviation
+        if (abbrev != null) {
+            return Scala3TypeRef(
+                packageName = abbrev.packageName,
+                simpleName = abbrev.simpleName,
+                typeArguments = abbrev.typeArguments.map { it.toScala3() },
+                aliasExpansion = copy(abbreviation = null).toScala3(),
+                aliasModule = $$"$${abbrev.facadeBaseName}$package",
+            )
+        }
         val mappedArguments = typeArguments.map { it.toScala3() }
         // A nullable Kotlin primitive (Int?, Boolean?, ...) boxes to a real, distinct java.lang.* class --
         // checked BEFORE the ordinary BUILTINS lookup so the ordinary (non-nullable) path below is

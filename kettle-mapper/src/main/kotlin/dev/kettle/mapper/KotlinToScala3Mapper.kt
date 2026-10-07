@@ -221,11 +221,16 @@ class KotlinToScala3Mapper {
      *
      * Alias CYCLES need no path here: kotlinc's own frontend rejects them before IR
      * (`TypeAliasExtractionTest`).
+     *
+     * A GENERIC alias is refused unless [KTypeAliasDecl.expandsToPlatformClass] -- Kettle has measured the
+     * generic-alias TASTY shape (`LAMBDAtpt`) only for a target that expands to a Java/metadataless
+     * platform class (the jar-local alias-name-preservation case; see `KTypeAbbreviation`); an ordinary
+     * generic alias to a Kotlin-compiled target stays refused exactly as before.
      */
     private fun KTypeAliasDecl.map(pkg: String): Scala3TypeAlias? = nullable {
         context(location) {
             val fullName = "$pkg.$name"
-            if (typeParameterNames.isNotEmpty()) {
+            if (typeParameterNames.isNotEmpty() && !expandsToPlatformClass) {
                 refuseAndAbort(
                     UnsupportedConstruct.TYPE_ALIAS,
                     "type alias",
@@ -234,7 +239,7 @@ class KotlinToScala3Mapper {
                 )
             }
             target.refuseAndAbortIfUnrepresentable("type alias", fullName, UnsupportedConstruct.TYPE_ALIAS)
-            return Scala3TypeAlias(name = name, target = target.toScala3())
+            return Scala3TypeAlias(name = name, target = target.toScala3(), typeParams = typeParameterNames)
         }
     }
 
