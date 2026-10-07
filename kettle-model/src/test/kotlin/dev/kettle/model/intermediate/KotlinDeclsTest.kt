@@ -52,6 +52,21 @@ class KotlinDeclsTest {
     }
 
     @Test
+    fun `facadeBaseName turns extra dots into underscores the way kotlinc names the facade class`() {
+        assertEquals(
+            "CompletionHandler_common",
+            KFileDecl("kotlinx.coroutines", "CompletionHandler.common.kt").facadeBaseName,
+        )
+        assertEquals("AtomicFU_common", KFileDecl("kotlinx.atomicfu", "AtomicFU.common.kt").facadeBaseName)
+        assertEquals(
+            "PlatformStaticConfig_jvm",
+            KFileDecl("io.ktor.client.io", "src/jvm/PlatformStaticConfig.jvm.kt").facadeBaseName,
+        )
+        assertEquals("Tops_common", KFileDecl("com.x", "tops.common.kt").facadeBaseName)
+        assertEquals("Tops", KFileDecl("com.x", "Tops.kt").facadeBaseName)
+    }
+
+    @Test
     fun `hasTopLevelDeclarations is false when both lists are empty`() {
         val file = KFileDecl("com.x", "Tops.kt")
         assertFalse(file.hasTopLevelDeclarations)
