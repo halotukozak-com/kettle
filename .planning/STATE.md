@@ -4,9 +4,9 @@ milestone: v2.1
 milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 2026-10-05, requirements
   defined (KMP-01..09), ROADMAP created (Phases 70-73), Phase 70 CLOSED 2026-10-07 (KMP-01 Validated), Phase
   71 (Engine Fixes) CLOSED 2026-10-07 (6/6 plans complete, KMP-04/KMP-05 both Validated). Phase 72
-  (Regression Fixtures & Real-Library Validation Sweep) IN PROGRESS 2026-10-07 -- plans 72-01 (SC1) and
-  72-02 (dotted-facade gap fix) complete, 6 plans total across 3 waves, Wave 1 (72-01/72-02/72-03) running
-  concurrently.
+  (Regression Fixtures & Real-Library Validation Sweep) IN PROGRESS 2026-10-07 -- plans 72-01 (SC1), 72-02
+  (dotted-facade gap fix) and 72-03 (SC2, monomorphic actual typealias both front-ends) complete, Wave 1
+  fully merged; 6 plans total across 3 waves, 72-04/72-05 (Wave 2) and 72-06 (Wave 3, CLOSING) remain.
 status: "PHASE 71 CLOSED 2026-10-07 (plan 71-06, CLOSING) -- all four ROADMAP Phase 71 success criteria
   measured PASS; both bookkeeping calls executed: `KMP-04-CALL: tick` (the requirement's own premise,
   `IrModuleExtractor.kt:622` reading `false` for an expect-only default, measured FALSE -- kotlinc's own
@@ -4112,7 +4112,48 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 
 ## Session Continuity
 
-Last session: 2026-10-07T21:53:00.000Z
+Last session: 2026-10-07T21:53:44.000Z
+  Executed plan 72-03 (Phase 72, Regression Fixtures & Real-Library Validation Sweep, plan 3 of 6, Wave 1 —
+  run concurrently with 72-01/72-02 in the same shared working tree). Four atomic commits (`52562e5a` test:
+  compiler-plugin leg, `1aa0295c` build: kettle-testkit Gradle wiring, `c17b9001` refactor: a self-correction
+  dropping phase/requirement-ID citations this plan's own first drafts had added to new KDoc/build-script
+  comments -- caught against this plan's own explicit "no new citations" acceptance check before it could
+  compound, `16f2b992` test: consumer leg + evidence). SC2's monomorphic `actual typealias` fixture is
+  deliberately distinct from Phase 71's generic `AtomicRef<T>` fixture: `Lock = ReentrantLock` (a JDK
+  platform-class expansion, atomicfu's real shape) and `Clock = FixedClock` (a Kotlin-authored-class
+  expansion in the SAME module, kotlinx-coroutines' real `CloseableCoroutineDispatcher` shape), covering
+  both jar-locality-gate outcomes in one fixture. Compiler-plugin leg (`ActualTypeAliasAcceptanceTest`, 3/3
+  green): real-JVM execution (`KMP-03-PLUGIN-E2E: t=42|42|true|false`), confirms the actualised expect
+  classes produce no classfile of their own, and a tasty-set parity check against a plain, non-`actual`
+  typealias control (same source, `actual `/`expect` stripped) shows byte-for-byte identical sorted
+  `.tasty` lists on both sides -- direct proof the `actual`-qualified case reuses the ordinary typealias
+  mechanism verbatim, zero new code path. `kettle-testkit/build.gradle.kts` gained the
+  `actualMonoAliasFixtureClasses`/`actualMonoAliasFixtureJar` tasks (reusing the existing
+  `kotlinPinnedCompiler`/`kotlinPinnedStdlib` configurations verbatim) plus three new probe configurations
+  (`atomicfuProbe`/`kotlinxSerializationCoreProbe`/`ktorClientCoreProbe`, pinned exactly to
+  `atomicfu-jvm:0.33.0`/`kotlinx-serialization-core-jvm:1.11.0`/`ktor-client-core-jvm:3.6.0`) and four new
+  `tasks.test` system properties -- verified the fixture jar builds (`FixedClock.class` present, `Clock`/
+  `Lock.class` absent) and all three probes resolve the real pinned coordinates, plus confirmed the
+  pre-existing `ActualTypeAliasConsumerProofTest` (Phase 71's own generic-alias proof) stays green and
+  unaffected. Consumer leg (`MonomorphicActualTypeAliasConsumerProofTest`, 3/3 green), driven through the
+  REAL production `DerivedJarAssembler`: zero `skipped`/`mapperUnsupported` mention of the alias names or
+  alias-using members; a real Scala 3 `-Werror` consumer executes on a real JVM
+  (`KMP-03-CONSUMER-E2E: t=42|42|true|false`); a real tasty-query read-back confirms `newLock`'s declared
+  type still names the jar-local platform alias `Lock` (reusing the exact mechanism Phase 71 proved for its
+  own non-generic `Lock` use site), while `newClock`'s declared type is RECORDED (not asserted) as
+  `FixedClock` -- a Kotlin-authored-class expansion correctly falls outside the jar-locality gate's scope.
+  Two transient Gradle infra failures (`java.io.EOFException` on `:kettle-testkit:test`'s report-writing
+  step; a `:kettle-compiler-plugin:compileTestKotlin` compile error) hit mid-session, both caused by this
+  wave's concurrently-running sibling plans (72-01/72-02) writing to/reading from the same shared working
+  tree at the same time -- both vanished on an immediate `--rerun-tasks` re-run with zero code change
+  (fresh JUnit XML: `tests="3" failures="0" errors="0"` both times), consistent with the shared-build-
+  directory/git-index hazard 72-01/72-02 each independently found in their own sessions. `72-03-SUMMARY.md`
+  written; `ROADMAP.md` (72-03's own Plans-list line ticked `[x]` with outcome) and this file hand-edited
+  per this project's own `kettle-gsd-plan-bookkeeping` skill -- zero `gsd-tools` state/roadmap-mutating
+  subcommand invoked. `.planning/REQUIREMENTS.md` deliberately left UNCHANGED (`KMP-03` stays `[ ]`/Pending
+  -- only the closing plan, 72-06, ticks it). NEXT STEP: Wave 1 (72-01/72-02/72-03) is now fully merged;
+  72-04/72-05 (Wave 2) and 72-06 (Wave 3, CLOSING) remain.
+Previous session: 2026-10-07T21:53:00.000Z
   Executed plan 72-02 (Phase 72, Regression Fixtures & Real-Library Validation Sweep, plan 2 of 6, Wave 1 —
   run concurrently with 72-01/72-03 in the same shared working tree). Two atomic commits (`4e2e08f6` test:
   RED-first unit + producer-path acceptance tests plus Before/RED evidence; `8a24b43f` fix: the one-line
