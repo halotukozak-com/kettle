@@ -4,8 +4,9 @@ milestone: v2.1
 milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 2026-10-05, requirements
   defined (KMP-01..09), ROADMAP created (Phases 70-73), Phase 70 CLOSED 2026-10-07 (KMP-01 Validated), Phase
   71 (Engine Fixes) CLOSED 2026-10-07 (6/6 plans complete, KMP-04/KMP-05 both Validated). Phase 72
-  (Regression Fixtures & Real-Library Validation Sweep) IN PROGRESS 2026-10-07 -- plan 72-01 (SC1) complete,
-  6 plans total across 3 waves, Wave 1 (72-01/72-02/72-03) running concurrently.
+  (Regression Fixtures & Real-Library Validation Sweep) IN PROGRESS 2026-10-07 -- plans 72-01 (SC1) and
+  72-02 (dotted-facade gap fix) complete, 6 plans total across 3 waves, Wave 1 (72-01/72-02/72-03) running
+  concurrently.
 status: "PHASE 71 CLOSED 2026-10-07 (plan 71-06, CLOSING) -- all four ROADMAP Phase 71 success criteria
   measured PASS; both bookkeeping calls executed: `KMP-04-CALL: tick` (the requirement's own premise,
   `IrModuleExtractor.kt:622` reading `false` for an expect-only default, measured FALSE -- kotlinc's own
@@ -4111,7 +4112,43 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 
 ## Session Continuity
 
-Last session: 2026-10-07T23:46:00.000Z
+Last session: 2026-10-07T21:53:00.000Z
+  Executed plan 72-02 (Phase 72, Regression Fixtures & Real-Library Validation Sweep, plan 2 of 6, Wave 1 —
+  run concurrently with 72-01/72-03 in the same shared working tree). Two atomic commits (`4e2e08f6` test:
+  RED-first unit + producer-path acceptance tests plus Before/RED evidence; `8a24b43f` fix: the one-line
+  `facadeBaseName` dot-to-underscore sanitisation plus After/regression-sweep/machine-readable evidence).
+  Per the plan's own measure-first safeguard, Task 1 re-measured the gap on HEAD BEFORE any code edit: the
+  real `kotlinx-coroutines-core-jvm:1.8.0` derivation report showed 4 `common$package` skip lines
+  (`CompletionHandler.common$package`/`internal.Synchronized.common$package`, each logged twice) — gap
+  confirmed present, not already fixed. RED-first unit test (`KotlinDeclsTest`, 5 cases) and a new producer-
+  path acceptance test (`DottedSourceFileFacadeAcceptanceTest`, real kotlinc -> Kettle -> scalac -Werror ->
+  JVM round trip over a real on-disk `Handlers.common.kt`) both failed against unmodified production code —
+  the acceptance test's failure mode is a hard `IrGenerationExtensionException` compile failure (the
+  producer path does not catch-and-skip the way the post-hoc jar-derivation path does), carrying the exact
+  same `IllegalArgumentException: internal name must be slash-separated` as the real-jar measurement. GREEN:
+  `KFileDecl.facadeBaseName` gained `.replace('.', '_')` after the extension strip, zero test edits. Real-
+  jar re-derivation: `common$package` skips 0 (was 4), `backed` 102 (was 100, +2), `skipped` total 46 (was
+  50, -4, zero new skips elsewhere) — both `CompletionHandler_common$package.tasty` and
+  `Synchronized_common$package.tasty` now present. Full regression sweep green across kettle-model/mapper/
+  metadata-frontend, tasty-emitter's `TastyAttributionPassTest`/`TypeAlias*` (including the pre-existing
+  dotted-skip defensive test, confirmed unchanged and still passing), compiler-plugin's `TypeAlias*`/
+  `TopLevelAndObjectAcceptanceTest`/`ArrowSourceFixtureTest`/`MultiFileSealedHierarchyAcceptanceTest`,
+  testkit's three consumer-proof classes, and `kettle-coroutines-runtime:test`. Two transient Gradle infra
+  failures (`NoSuchFileException` on a JUnit binary-result file, then `ClassNotFoundException:
+  dev.kettle.testkit.TastyInspector`) hit mid-sweep, both caused by this wave's concurrently-running sibling
+  plans (72-01/72-03) writing to the same shared `build/` output directories at the same time — neither
+  mentioned a dotted file/alias/`$package`, both vanished on an immediate re-run with no code change, logged
+  not fixed (same shared-`build/`-directory hazard 72-01 independently found in its own session). One
+  unrelated file (`ActualTypeAliasAcceptanceTest.kt`) appeared modified mid-session from a concurrent
+  sibling plan's own in-progress work — explicitly excluded from both of this plan's commits via
+  `git diff --cached --stat` immediately before each commit. `72-02-SUMMARY.md` written; `ROADMAP.md`
+  (72-02's own Plans-list line ticked `[x]` with outcome) and this file hand-edited per this project's own
+  `kettle-gsd-plan-bookkeeping` skill — zero `gsd-tools` state/roadmap-mutating subcommand invoked.
+  `.planning/REQUIREMENTS.md` deliberately left UNCHANGED (`KMP-06` stays `[ ]`/Pending — its own acceptance
+  bar is the full real-library sweep, 72-04/72-05, not this one fix; only the closing plan, 72-06, ticks
+  it). NEXT STEP: 72-01/72-03 (also Wave 1) are running concurrently in this same session; 72-04/72-05
+  (Wave 2) and 72-06 (Wave 3, CLOSING) remain after this wave merges.
+Previous session: 2026-10-07T23:46:00.000Z
   Executed plan 72-01 (Phase 72, Regression Fixtures & Real-Library Validation Sweep, plan 1 of 6, Wave 1 —
   run concurrently with 72-02/72-03 in the same shared working tree). Two atomic commits (`d1d0c8cf`
   test: class/fun/val/object kinds + plain-JVM tasty parity; `c475f7ec` test: evidence capture).
