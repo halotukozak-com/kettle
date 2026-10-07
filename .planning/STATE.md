@@ -3,8 +3,52 @@ gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 2026-10-05, requirements
   defined (KMP-01..09), ROADMAP created (Phases 70-73), Phase 70 CLOSED 2026-10-07 (KMP-01 Validated), Phase
-  71 (Engine Fixes) planned 2026-10-07 (6 plans, 4 waves), Wave 1 (Plans 71-01, 71-02) COMPLETE 2026-10-07.
-status: "PHASE 71 IN PROGRESS 2026-10-07 -- Plan 71-02 (KMP-05 groundwork: a real kotlinc
+  71 (Engine Fixes) planned 2026-10-07 (6 plans, 4 waves), Wave 1 (Plans 71-01, 71-02) COMPLETE 2026-10-07,
+  Plan 71-04 (Wave 2) COMPLETE 2026-10-07.
+status: "PHASE 71 IN PROGRESS 2026-10-07 -- Plan 71-04 (KMP-05 front-end: scoped `abbreviatedType`
+  preference in `kettle-metadata-frontend`), run concurrently with Plan 71-03 in the same Wave 2, COMPLETE.
+  `kettle-model` gained three ADDITIVE fields -- `KTypeAbbreviation` (packageName/simpleName/typeArguments/
+  facadeBaseName), `KTypeRef.abbreviation: KTypeAbbreviation? = null`, `KTypeAliasDecl.expandsToPlatformClass:
+  Boolean = false` -- the IR extraction path (`kettle-compiler-plugin`) never sets either, so every existing
+  producer/consumer/JVM-descriptor/value-class/erasure consumer of `KTypeRef` is unaffected. `MetadataTypeMapper`
+  gained a `localAliases: Map<ClassName, String> = emptyMap()` constructor parameter (every pre-existing call
+  site compiles unchanged) plus `expandsToPlatformClass`/`abbreviationOf`: a use site's `KTypeRef` stays the
+  fully EXPANDED type and additionally carries `abbreviation` ONLY when BOTH hold -- the expansion resolves
+  `ResolvedClassifier.JavaOrMetadataless`, AND the alias is a public, emittable alias declared IN THE JAR
+  BEING EXTRACTED (never the transitive classpath) -- this is the RESEARCH-recommended jar-locality scoping
+  that stops kotlin-stdlib's own JVM `actual typealias`es (`ArrayList`/`HashMap`/`Exception`/`Comparator`/...)
+  from being rewritten to a name with no Scala/TASTY symbol anywhere. `MetadataModuleExtractor.extract` runs a
+  new `localAliasesOf` pre-pass BEFORE the main extraction pass, registering every public, emittable top-level
+  `typealias` the TARGET jar itself declares (ClassName -> facade base name) -- a throwaway `MetadataTypeMapper`
+  (fresh, unshared `MetadataDiagnostics`) supplies `expandsToPlatformClass` for the pre-pass with no diagnostic
+  leak; the `MultiFileClassPart` synthetic facade-name derivation was factored into one shared
+  `multiFileClassPartGroupKey` function, used by both the main pass and the pre-pass, per the plan's own
+  'do not duplicate' instruction. Measured against the real 71-02 fixture jar via the new
+  `AbbreviatedTypeAliasTest` (8/8 green, written RED-first against the genuinely unmodified codebase, then
+  GREEN with zero test-assertion changes): `jvmRef`/`newRef`/`readRef` (both jvm-file and common-file use
+  sites) carry `abbreviation = KTypeAbbreviation(\"kettle.aliasfix\", \"AtomicRef\", [T], \"AtomicsJvm\")`
+  while their `KTypeRef` itself stays `java.util.concurrent.atomic.AtomicReference<T>`; `newLock` carries the
+  `Lock` abbreviation over `java.util.concurrent.locks.ReentrantLock`; both negative controls stay
+  `abbreviation == null` -- `labelOf` (`Label` -> `kotlin.String`, an ordinary Kotlin-target alias) and
+  `names` (the stdlib `ArrayList` alias, declared OUTSIDE this jar). Re-ran `kettle-metadata-frontend:check`
+  (118 tests, 0 failures), `kettle-model:test`, and `kettle-compiler-plugin:test --tests 'TypeAlias*' --tests
+  'IrModuleExtractorTest' --tests 'DifferentialEquivalenceTest'` (the producer/consumer parity suite) -- all
+  green, zero regression, zero `KModuleNormalizer` edit needed (no pre-existing differential fixture exercises
+  a jar-local platform-class alias, so `abbreviation` never diverges between the IR oracle, which never sets
+  it, and the metadata path in any existing fixture). `git diff --stat -- kettle-compiler-plugin/src/main`
+  confirmed empty across the whole plan -- the producer path is genuinely untouched; likewise
+  `kettle-mapper/src/main` and `kettle-tasty-emitter/src/main` are byte-unchanged -- this plan's own scope
+  boundary (front-end only) holds exactly, per its own frontmatter `files_modified`. This plan ran
+  concurrently with 71-03 in the same Wave 2 (shared working directory/`.git` index, not separate worktrees,
+  per the plan's own `parallel_wave_note`) -- every commit here used an explicit pathspec
+  (`git commit -- <paths>`) after a `git diff --cached --stat` confirmation immediately beforehand, and
+  `git log --oneline` confirms clean interleaving with 71-03's own commits, zero cross-contamination either
+  way. KMP-05 itself stays Pending in REQUIREMENTS.md (re-confirmed, still Pending) -- only the closing plan
+  (71-06) ticks it, per this project's own `kettle-gsd-plan-bookkeeping` skill. `ROADMAP.md` (71-04-PLAN.md
+  ticked `[x]`, Progress narrative updated) and this file were hand-edited -- zero `gsd-tools`
+  state/roadmap-mutating subcommand invoked, per this project's own standing discipline. NEXT STEP: 71-03
+  (same Wave 2, concurrent) and Wave 3 (71-05) remain.
+  Previously: PHASE 71 IN PROGRESS 2026-10-07 -- Plan 71-02 (KMP-05 groundwork: a real kotlinc
   -Xmulti-platform/-Xcommon-sources/-Xexpect-actual-classes fixture jar compiling `expect class
   AtomicRef<V>` + `actual typealias AtomicRef<V> = AtomicReference<V>`, plus real-scalac TASTY ground
   truth for a generic top-level alias declaration and its use-site references) COMPLETE, run concurrently
