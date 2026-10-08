@@ -1,0 +1,9 @@
+package dev.kettle.plugin
+
+import dev.kettle.model.KettlePluginCoordinates
+import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
+
+// 2.2+: CompilerPluginRegistrar.pluginId is abstract and must be overridden.
+abstract class KettleCompilerPluginRegistrarBase : CompilerPluginRegistrar() {
+    override val pluginId: String get() = KettlePluginCoordinates.PLUGIN_ID
+}

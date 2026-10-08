@@ -1,9 +1,7 @@
 package dev.kettle.plugin
 
-import dev.kettle.model.KettlePluginCoordinates
 import dev.kettle.model.intermediate.KModule
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
-import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 
@@ -34,9 +32,7 @@ class KettlePluginRegistrar(
     private val onModuleExtracted: (KModule) -> Unit = {},
     private val configure: (CompilerConfiguration) -> Unit = {},
     private val onIrModule: (IrModuleFragment) -> Unit = {},
-) : CompilerPluginRegistrar() {
-    override val pluginId: String get() = KettlePluginCoordinates.PLUGIN_ID
-
+) : KettleCompilerPluginRegistrarBase() {
     override val supportsK2: Boolean get() = true
 
     override fun ExtensionStorage.registerExtensions(configuration: CompilerConfiguration) {

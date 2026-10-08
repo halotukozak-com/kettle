@@ -6,11 +6,8 @@ import dev.kettle.model.intermediate.KModule
 import dev.kettle.model.intermediate.UnsupportedConstruct
 import dev.kettle.model.intermediate.UnsupportedFeature
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
-import org.jetbrains.kotlin.cli.common.messages.MessageCollector
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.config.JVMConfigurationKeys
-import org.jetbrains.kotlin.config.MessageCollectorAccess
-import org.jetbrains.kotlin.config.messageCollector
 import java.nio.file.Path
 
 /**
@@ -71,8 +68,7 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
     internal fun resolveOutputDir(): Path? = configuration[KettleConfigurationKeys.OUTPUT_DIR]?.let(Path::of)
         ?: configuration[JVMConfigurationKeys.OUTPUT_DIRECTORY]?.toPath()
 
-    @OptIn(MessageCollectorAccess::class)
     private fun warn(message: String) {
-        configuration.messageCollector.report(CompilerMessageSeverity.WARNING, "Kettle: $message", null)
+        configuration.kettleMessageCollector.report(CompilerMessageSeverity.WARNING, "Kettle: $message", null)
     }
 }
