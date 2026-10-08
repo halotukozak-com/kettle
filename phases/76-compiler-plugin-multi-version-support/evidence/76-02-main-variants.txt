@@ -1,0 +1,64 @@
+## Task 1: seam refactor
+
+Version-neutrality grep (must be empty except one documented exception):
+
+```
+$ grep -nE "IrParameterKind|\.parameters\b|MESSAGE_COLLECTOR_KEY|JvmStandardClassIds|JVM_STATIC_ANNOTATION_FQ_NAME|UnsafeDuringIrConstructionAPI|MessageCollectorAccess|override val pluginId|ir\.util\.isNullable" -r kettle-compiler-plugin/src/main/kotlin
+kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleCommandLineProcessor.kt:17:    override val pluginId: String = KettlePluginCoordinates.PLUGIN_ID
+```
+
+That single match is `CommandLineProcessor.pluginId` (a DIFFERENT base interface from
+`CompilerPluginRegistrar.pluginId`, which is the one this plan's seam targets). `CommandLineProcessor` was
+never touched by 74-01's measured 1.9.25/2.0.21 patches -- its `pluginId` stayed a plain abstract override
+on both older lines, unlike `CompilerPluginRegistrar.pluginId` (which this plan moved into
+`RegistrarCompat.kt`/`KettleCompilerPluginRegistrarBase`). Confirmed out of scope, not touched.
+
+No other matches: `.parameters` does not occur bare anywhere in src/main/kotlin (every call site now goes
+through the `kettle*Parameters`/`kettleExtensionReceiver`/`kettleDispatchReceiver` seam in
+`ir/IrCompat.kt`); no literal `IrParameterKind`, `MESSAGE_COLLECTOR_KEY`, `JvmStandardClassIds`,
+`JVM_STATIC_ANNOTATION_FQ_NAME`, `UnsafeDuringIrConstructionAPI`, `MessageCollectorAccess`, or
+`ir.util.isNullable` import/usage remains in src/main/kotlin.
+
+Acceptance-criteria greps:
+```
+$ grep -c "IrParameterKind" kettle-compiler-plugin/src/compatKt24/kotlin/dev/kettle/plugin/ir/IrCompat.kt
+6
+$ grep -c "KettleCompilerPluginRegistrarBase()" kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettlePluginRegistrar.kt
+1
+$ grep -c "UnsafeDuringIrConstructionAPI" kettle-compiler-plugin/build.gradle.kts
+4
+```
+
+Compile verification:
+```
+$ ./gradlew :kettle-compiler-plugin:compileKotlin :kettle-compiler-plugin:compileTestKotlin
+...
+> Task :kettle-compiler-plugin:compileKotlin
+> Task :kettle-compiler-plugin:compileTestKotlin
+w: .../KettleCompilation.kt:96:36 'fun fromPath(path: File): SourceFile' is deprecated. (pre-existing, unrelated)
+BUILD SUCCESSFUL in 43s
+```
+
+Full default-leg suite:
+```
+$ ./gradlew :kettle-compiler-plugin:test
+...
+BUILD SUCCESSFUL in 11m 53s
+```
+
+Census (junit_census.py over kettle-compiler-plugin/build/test-results/test):
+```
+tests=601 failures=0 errors=0 skipped=0
+```
+
+This is an EXACT match to 76-01's own `KPLUG76-01-DEFAULT-TESTS: 601` baseline -- the seam refactor changed
+zero observable behaviour.
+
+## Machine-readable (Task 1)
+
+```
+KPLUG76-02-SEAM-GREP-CLEAN: true (one documented CommandLineProcessor.pluginId exception, out of scope)
+KPLUG76-02-DEFAULT-TESTS: 601
+KPLUG76-02-DEFAULT-FAILED: 0
+KPLUG76-02-DEFAULT-VS-76-01-BASELINE: 601 vs 601 (match)
+```
