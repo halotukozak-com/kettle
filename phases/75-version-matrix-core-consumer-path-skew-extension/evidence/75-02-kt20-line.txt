@@ -1,0 +1,106 @@
+## RED
+
+Command:
+  ./gradlew :kettle-testkit:test --tests "*SkewFixtureHygieneTest*" --tests "*VersionSkewConsumerProofTest*" --console=plain
+
+Failing tests (10/10), all citing the missing system property (instance construction, not a compile error):
+
+SkewFixtureHygieneTest > all three skew jars are genuinely unsigned and single-release() FAILED
+    java.lang.IllegalStateException: kettle.skewFixture.kt20.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test
+        at dev.kettle.testkit.SkewFixtureHygieneTest.<init>(SkewFixtureHygieneTest.kt:31)
+
+SkewFixtureHygieneTest > no class in any skew jar was produced by Kettle() FAILED
+    java.lang.IllegalStateException: kettle.skewFixture.kt20.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test
+        at dev.kettle.testkit.SkewFixtureHygieneTest.<init>(SkewFixtureHygieneTest.kt:31)
+
+SkewFixtureHygieneTest > the three builds carry pairwise-different @Metadata mv arrays() FAILED
+    java.lang.IllegalStateException: kettle.skewFixture.kt20.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test
+        at dev.kettle.testkit.SkewFixtureHygieneTest.<init>(SkewFixtureHygieneTest.kt:31)
+
+SkewFixtureHygieneTest > all three skew jars exist, carry kettle-skew-Pair2 and no dev-kettle entry() FAILED
+    java.lang.IllegalStateException: kettle.skewFixture.kt20.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test
+        at dev.kettle.testkit.SkewFixtureHygieneTest.<init>(SkewFixtureHygieneTest.kt:31)
+
+VersionSkewConsumerProofTest > the skew jar built by each kotlinc line is consumed correctly (or cleanly skipped-with-diagnostic)(String, Path) > kt24 FAILED
+    java.lang.IllegalStateException: kettle.skewFixture.kt20.jar is not set -- the test task must inject the fixture jar
+        at dev.kettle.testkit.consumer.VersionSkewConsumerProofTest.<init>(VersionSkewConsumerProofTest.kt:53)
+
+VersionSkewConsumerProofTest > the skew jar built by each kotlinc line is consumed correctly (or cleanly skipped-with-diagnostic)(String, Path) > kt20 FAILED
+    java.lang.IllegalStateException: kettle.skewFixture.kt20.jar is not set -- the test task must inject the fixture jar
+        at dev.kettle.testkit.consumer.VersionSkewConsumerProofTest.<init>(VersionSkewConsumerProofTest.kt:53)
+
+VersionSkewConsumerProofTest > the skew jar built by each kotlinc line is consumed correctly (or cleanly skipped-with-diagnostic)(String, Path) > kt19 FAILED
+    java.lang.IllegalStateException: kettle.skewFixture.kt20.jar is not set -- the test task must inject the fixture jar
+        at dev.kettle.testkit.consumer.VersionSkewConsumerProofTest.<init>(VersionSkewConsumerProofTest.kt:53)
+
+VersionSkewConsumerProofTest > -Ycheck-all passes on the real older-line kotlinc skew jars' generated TASTY(String, Path) > kt20 FAILED
+    java.lang.IllegalStateException: kettle.skewFixture.kt20.jar is not set -- the test task must inject the fixture jar
+        at dev.kettle.testkit.consumer.VersionSkewConsumerProofTest.<init>(VersionSkewConsumerProofTest.kt:53)
+
+VersionSkewConsumerProofTest > -Ycheck-all passes on the real older-line kotlinc skew jars' generated TASTY(String, Path) > kt19 FAILED
+    java.lang.IllegalStateException: kettle.skewFixture.kt20.jar is not set -- the test task must inject the fixture jar
+        at dev.kettle.testkit.consumer.VersionSkewConsumerProofTest.<init>(VersionSkewConsumerProofTest.kt:53)
+
+VersionSkewConsumerProofTest > the real older-line kotlinc routes were used -- the synthetic -Xmetadata-version fallback was not needed() FAILED
+    java.lang.IllegalStateException: kettle.skewFixture.kt20.jar is not set -- the test task must inject the fixture jar
+        at dev.kettle.testkit.consumer.VersionSkewConsumerProofTest.<init>(VersionSkewConsumerProofTest.kt:53)
+
+10 tests completed, 10 failed
+
+KT20-RED=confirmed
+
+## Measured mv
+
+Command: ./gradlew :kettle-testkit:skewFixtureKt20Jar :kettle-testkit:skewFixtureKt19Jar :kettle-testkit:skewFixtureJar --console=plain
+(BUILD SUCCESSFUL in 52s)
+
+Read via `unzip -p <jar> kettle/skew/Pair2.class > P.class && javap -v -p P.class | grep -A5 RuntimeVisibleAnnotations`:
+
+KT24-MV=[2, 4, 0]
+KT20-MV=[2, 0, 0]
+KT19-MV=[1, 9, 0]
+
+The research's stated prediction for kt20 ([2, 0, 0]) held exactly.
+KT20-MV-PREDICTION=held
+
+## Configuration cache check
+
+Command (run twice): ./gradlew :kettle-testkit:skewFixtureKt20Jar --console=plain
+
+RUN 1 tail:
+  Calculating task graph as no cached configuration is available for tasks: :kettle-testkit:skewFixtureKt20Jar
+  > Task :kettle-testkit:skewFixtureKt20Classes UP-TO-DATE
+  > Task :kettle-testkit:skewFixtureKt20Jar UP-TO-DATE
+  BUILD SUCCESSFUL in 12s
+  2 actionable tasks: 2 up-to-date
+  Configuration cache entry stored.
+
+RUN 2 tail:
+  Reusing configuration cache.
+  > Task :kettle-testkit:skewFixtureKt20Classes UP-TO-DATE
+  > Task :kettle-testkit:skewFixtureKt20Jar UP-TO-DATE
+  BUILD SUCCESSFUL in 1s
+  2 actionable tasks: 2 up-to-date
+  Configuration cache entry reused.
+
+No "Configuration cache problems" printed on either run.
+KT20-HELPER=shared
+
+## GREEN
+
+Command: ./gradlew :kettle-testkit:test --tests "*SkewFixtureHygieneTest*" --tests "*VersionSkewConsumerProofTest*" --console=plain
+BUILD SUCCESSFUL in 17s -- all 10 tests pass.
+
+[VersionSkewConsumerProofTest] kt20 OUTCOME (a) CONSUMED CORRECTLY on Scala 3.9.0: 2|2|7|A3|By
+
+KT20-GREEN=pass
+
+## Module regression check
+
+Command: ./gradlew :kettle-testkit:test --continue --console=plain
+BUILD FAILED in 3m 13s -- only the two known pre-existing failures:
+  DataObjectFixtureTest > a data object case of a sealed interface participates in an exhaustive match(Path) FAILED
+  RequestBodyFixtureTest > a Scala subclass implements only the genuinely abstract members(Path) FAILED
+No other failures. Zero new failures introduced by this plan.
+
+KT20-MODULE-NEW-FAILURES=0
