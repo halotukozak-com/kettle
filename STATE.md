@@ -4,7 +4,15 @@ milestone: v2.2
 milestone_name: Kotlin Version Matrix -- started 2026-10-08. User-confirmed scope: a real multi-Kotlin-version
   CI test matrix (1.9.x/2.0.x/2.4.x) crossed with the full existing Scala 3 matrix (LTS+latest), full
   representative test package per leg. Requirements definition next.
-status: "v2.2 Kotlin Version Matrix STARTED 2026-10-08 -- requirements definition next. Previously: \"MILESTONE v2.1 SHIPPED 2026-10-08 -- 4 phases (70-73), 17 plans, 7/7 requirements Validated.
+status: "PHASE 74 CLOSED 2026-10-08 (plan 74-05) -- verdict NO-GO, Phase 76 scope
+  kctfork-pinning+per-major-source-variants+k1-behavioural-handling (PHASE76-LINE-1.9=dropped,
+  PHASE76-LINE-2.0=dropped), KSPIKE-01..05 Validated (5/18 v2.2 requirements). Cross-phase findings routed
+  forward: Phase 75's own 6-leg CI matrix needs per-leg source variants or module exclusion for
+  kettle-util/kettle-model-test/kettle-testkit at 1.9.25/2.0.21 (both 2.1+-only Kotlin features); Phase 77
+  must route kettle-gradle-plugin's Gradle-9.6.1-vs-older-KGP-API-jar-metadata ceiling as a hard per-module
+  exclusion, not a fixable source issue. See `74-VERDICT.md`. NEXT STEP: /gsd:plan-phase 75 (Version Matrix
+  Core & Consumer-Path Skew Extension) -- Phase 76 remains conditional on this verdict's own named scope.
+  Previously: \"v2.2 Kotlin Version Matrix STARTED 2026-10-08 -- requirements definition next. Previously: \"MILESTONE v2.1 SHIPPED 2026-10-08 -- 4 phases (70-73), 17 plans, 7/7 requirements Validated.
   Milestone audit status passed on the first pass -- 7/7 requirements Validated across three independent
   sources, 4/4 phases independently goal-backward verified, zero critical gaps, zero orphaned requirements,
   zero broken cross-phase wiring. Hand-archived (no `gsd-tools milestone complete` subcommand invoked,
@@ -892,7 +900,7 @@ status: "v2.2 Kotlin Version Matrix STARTED 2026-10-08 -- requirements definitio
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction)."
+  this file's own \"## Current Position\" section below (not touched by that compaction).\""
 stopped_at: Phase 73 CLOSED 2026-10-08 (plan 73-01) -- v2.1 phase sequence complete; milestone audit next.
 last_updated: "2026-10-08T14:44:48.000Z"
 last_activity: 2026-10-08 — Executed plan 73-01 (Phase 73, Scope Documentation, CLOSING, docs-only, 3 tasks); KMP-07 Validated.
@@ -1057,16 +1065,49 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.2 Kotlin Version Matrix — started 2026-10-08.** Scope confirmed with the user via `/gsd:new-milestone`
-questioning: a real, multi-Kotlin-version CI test matrix replacing today's single-pinned-but-overridable
-`kettleKotlinVersion=2.4.0` property. Three real Kotlin lines in scope — `1.9.x`, `2.0.x`, `2.4.x` (the
-current pin) — crossed with the FULL existing Scala 3 matrix (LTS + latest) as a genuine Cartesian product
-(not Kotlin-only), each leg running the full representative test package (real `kotlinc` → Kettle
-derivation → real `scalac` → real JVM execution for a representative fixture subset). `PROJECT.md`'s
-Current Milestone section written. ROADMAP.md/REQUIREMENTS.md have since been written (Phases 74-77,
-KSPIKE-01..05 among the requirements); Phase 74 (Ground-Truth Spike — Kotlin Version Compatibility) is now
-executing. **NEXT STEP:** Phase 74 plan 74-05 (wave 4, `74-VERDICT.md` synthesis + bookkeeping close) is
-next; 74-01/74-02/74-03/74-04 (waves 1-3) are complete.
+**Phase 74 (Ground-Truth Spike — Kotlin Version Compatibility) CLOSED 2026-10-08.** All 5/5 plans complete
+(74-01..74-05), 5/5 requirements (KSPIKE-01..05) Validated. Plan 74-05 (CLOSING, docs-only) synthesized all
+four prior plans' measured findings into `74-VERDICT.md`:
+
+```
+KSPIKE-VERDICT: NO-GO
+PHASE76-SCOPE: kctfork-pinning+per-major-source-variants+k1-behavioural-handling
+PHASE76-LINE-1.9: dropped
+PHASE76-LINE-2.0: dropped
+```
+
+Rule-derived: both lines are `dropped` because `KSPIKE02-{1.9,2.0}-LINE-DIFFERENTIAL: FAIL` on both (74-03's
+own classpath/stdlib-metadata-ceiling finding — `KettleCompilation.run`'s `inheritClassPath=true` ties every
+forced-older-compiler leg to this repo's own `2.4.0`-compiled `kotlin-stdlib`, confirmed to recur at
+full-suite scale by 74-04: 99/100 and 98/99 classes). This is NOT a "Kettle can never support older Kotlin"
+verdict — 74-01's compat patches are small and real (2 files/16 lines for 2.0.21, 3 files/18 lines for
+1.9.25), 74-02's three module-graph breaks are each independently diagnosed, and 74-03's kctfork pairings are
+proven clean in isolation — but Phase 76 as ROADMAP currently scopes it (kctfork-pinning-only vs.
++per-major-source-variants) is measured-insufficient: a THIRD, unmeasured fix for the classpath/stdlib
+ceiling itself is also required before KPLUG-03's differential suite can pass on either older line. Two
+cross-phase findings routed forward: Phase 75's own 6-leg CI matrix needs per-leg source variants or module
+exclusion for `kettle-util`/`kettle-model`-test/`kettle-testkit` at `1.9.25`/`2.0.21` (both 2.1+-only Kotlin
+features, per 74-02); Phase 77 must route `kettle-gradle-plugin`'s Gradle-9.6.1-vs-older-KGP-API-jar-metadata
+mismatch as a hard per-module ceiling to document/exclude, not a fixable source issue. `REQUIREMENTS.md`
+(KSPIKE-01..05 ticked `[x]`/Validated, Traceability updated, Coverage now `Validated: 5/18`), `ROADMAP.md`
+(Phase 74 ticked `[x]` CLOSED with verdict, Phase 76's `**Scope (measured by Phase 74):**` line added, Phase
+75/77 each gain a `**Phase 74 finding:**` line), and this file were all hand-edited — zero `gsd-tools`
+state/roadmap/requirements-mutating subcommand invoked, per this project's own standing discipline (three
+prior plans in this same phase confirmed these subcommands destructively truncate this file). See
+`74-05-SUMMARY.md` and `74-VERDICT.md` for full detail. **NEXT STEP:** `/gsd:plan-phase 75` (Version Matrix
+Core & Consumer-Path Skew Extension) — Phase 76 stays conditional on this verdict's own named scope above,
+not yet planned.
+
+**Previously — v2.2 Kotlin Version Matrix — started 2026-10-08.** Scope confirmed with the user via
+`/gsd:new-milestone` questioning: a real, multi-Kotlin-version CI test matrix replacing today's
+single-pinned-but-overridable `kettleKotlinVersion=2.4.0` property. Three real Kotlin lines in scope —
+`1.9.x`, `2.0.x`, `2.4.x` (the current pin) — crossed with the FULL existing Scala 3 matrix (LTS + latest) as
+a genuine Cartesian product (not Kotlin-only), each leg running the full representative test package (real
+`kotlinc` → Kettle derivation → real `scalac` → real JVM execution for a representative fixture subset).
+`PROJECT.md`'s Current Milestone section written. ROADMAP.md/REQUIREMENTS.md have since been written (Phases
+74-77, KSPIKE-01..05 among the requirements); Phase 74 (Ground-Truth Spike — Kotlin Version Compatibility) is
+now executing. NEXT STEP (superseded by the paragraph above): Phase 74 plan 74-05 (wave 4, `74-VERDICT.md`
+synthesis + bookkeeping close) is next; 74-01/74-02/74-03/74-04 (waves 1-3) are complete.
 
 **Phase 74 plan 74-04 (K1/K2 IR-shape divergence census, KSPIKE-04) COMPLETE 2026-10-08** — see
 `.planning/phases/74-ground-truth-spike-kotlin-version-compatibility/74-04-SUMMARY.md` and

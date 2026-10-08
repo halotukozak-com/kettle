@@ -7,11 +7,11 @@
 
 ### Ground-Truth Spike (KSPIKE)
 
-- [ ] **KSPIKE-01**: Measure whether `kettle-compiler-plugin`'s `src/main` actually compiles against real Kotlin `1.9.25` and `2.0.21` compiler coordinates, given `IrModuleExtractor.kt`'s existing use of the unified `IrFunction.parameters`/`IrParameterKind` API (KT-68003, ~Kotlin 2.2.0+)
-- [ ] **KSPIKE-02**: Measure whether kctfork `0.4.1` (paired with `1.9.x`) and `0.6.0` (paired with `2.0.21`) actually drive `KettlePluginRegistrar` correctly for at least one differential test per line
-- [ ] **KSPIKE-03**: Measure whether the rest of the module graph (`kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-gradle-plugin`, etc.) compiles cleanly under Kotlin Gradle Plugin `1.9.25`/`2.0.21`
-- [ ] **KSPIKE-04**: Measure whether K1(1.9.x)/K2(2.0.x+) IR-shape divergence is observable in existing IR-shape-sensitive tests (e.g. `DataClassIrOriginTest`)
-- [ ] **KSPIKE-05**: Document a GO/NO-GO/ADJUST-SCOPE verdict covering KSPIKE-01..04, driving the scope of KPLUG below
+- [x] **KSPIKE-01**: Measure whether `kettle-compiler-plugin`'s `src/main` actually compiles against real Kotlin `1.9.25` and `2.0.21` compiler coordinates, given `IrModuleExtractor.kt`'s existing use of the unified `IrFunction.parameters`/`IrParameterKind` API (KT-68003, ~Kotlin 2.2.0+) — measured: FAILS on both (55/73 real `e:` errors), small javap-verified compat patches exist per line (2 files/16 lines for 2.0.21, 3 files/18 lines for 1.9.25) but `KSPIKE01-SINGLE-SOURCE-VIABLE: no` — a real per-Kotlin-major source split is needed, not a single shim. See `74-VERDICT.md` SC1.
+- [x] **KSPIKE-02**: Measure whether kctfork `0.4.1` (paired with `1.9.x`) and `0.6.0` (paired with `2.0.21`) actually drive `KettlePluginRegistrar` correctly for at least one differential test per line — measured: both pairings resolve exactly as documented and are free of kctfork-API-uncleanliness in isolation (cross-major control throws a clean `NoSuchMethodError`, confirming per-line pinning is load-bearing), but EVERY real differential test still FAILs end to end (`KSPIKE02-{1.9,2.0}-LINE-DIFFERENTIAL: FAIL`) due to a newly-surfaced classpath/stdlib-metadata-ceiling (`inheritClassPath=true` vs. the repo's own `2.4.0` stdlib), not a kctfork defect. See `74-VERDICT.md` SC2.
+- [x] **KSPIKE-03**: Measure whether the rest of the module graph (`kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-gradle-plugin`, etc.) compiles cleanly under Kotlin Gradle Plugin `1.9.25`/`2.0.21` — measured: NO, 3 independent real breaks found (`kettle-util`'s `context(...)` params, `kettle-model`/`kettle-testkit`'s multi-dollar interpolation, `kettle-gradle-plugin`'s Gradle-9.6.1-API-jar-metadata mismatch), cascading to 6 further NOT-REACHED modules; Gradle itself does NOT block KGP application at either version. See `74-VERDICT.md` SC3.
+- [x] **KSPIKE-04**: Measure whether K1(1.9.x)/K2(2.0.x+) IR-shape divergence is observable in existing IR-shape-sensitive tests (e.g. `DataClassIrOriginTest`) — measured: `KSPIKE04-K1-K2-DIVERGENCE: observed` (1.9.25's own stdlib-metadata ceiling is crossed by ordinary bare data-class synthesis alone, 2.0.21's is not), beneath a shared classpath-ceiling blocking 99/100 and 98/99 classes full-suite with zero genuine behavioural divergence otherwise. See `74-VERDICT.md` SC4.
+- [x] **KSPIKE-05**: Document a GO/NO-GO/ADJUST-SCOPE verdict covering KSPIKE-01..04, driving the scope of KPLUG below — delivered: `74-VERDICT.md`, rule-derived `KSPIKE-VERDICT: NO-GO` (both lines `dropped` because the kctfork differential FAILs on both), `PHASE76-SCOPE: kctfork-pinning+per-major-source-variants+k1-behavioural-handling`, PLUS a newly-required, unmeasured classpath/stdlib-ceiling fix Phase 76 must also solve before KPLUG-03 can pass.
 
 ### Version Matrix Core (KOTVER)
 
@@ -68,11 +68,11 @@ Explicitly excluded. Documented to prevent scope creep.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| KSPIKE-01 | Phase 74 | Pending |
-| KSPIKE-02 | Phase 74 | Pending |
-| KSPIKE-03 | Phase 74 | Pending |
-| KSPIKE-04 | Phase 74 | Pending |
-| KSPIKE-05 | Phase 74 | Pending |
+| KSPIKE-01 | Phase 74 | Validated |
+| KSPIKE-02 | Phase 74 | Validated |
+| KSPIKE-03 | Phase 74 | Validated |
+| KSPIKE-04 | Phase 74 | Validated |
+| KSPIKE-05 | Phase 74 | Validated |
 | KOTVER-01 | Phase 75 | Pending |
 | KOTVER-02 | Phase 75 | Pending |
 | KOTVER-03 | Phase 75 | Pending |
@@ -91,9 +91,13 @@ Explicitly excluded. Documented to prevent scope creep.
 - v1 requirements: 18 total (corrected from an initial miscount of 22 at requirements-definition time — recounted directly against the checklist above: KSPIKE-01..05 (5) + KOTVER-01..06 (6) + KPLUG-01..03 (3) + KSKEW-01 (1) + KGATE-01..02 (2) + KDOC-01 (1) = 18)
 - Mapped to phases: 18/18 ✓
 - Unmapped: 0 ✓
-- Validated: 0/18
-- Pending: 18/18 (roadmap just created, no phase executed yet)
+- Validated: 5/18 (KSPIKE-01..05)
+- Pending: 13/18 (KOTVER-01..06, KSKEW-01, KPLUG-01..03, KGATE-01..02, KDOC-01)
 
 ---
 *Requirements defined: 2026-10-08*
-*Last updated: 2026-10-08 — roadmap created (Phases 74-77), all 18 v1 requirements mapped, zero orphans. Coverage count corrected 22 → 18 (recount, not a scope change).*
+*Last updated: 2026-10-08 — Phase 74 (Ground-Truth Spike) CLOSED, KSPIKE-01..05 Validated via `74-VERDICT.md`
+  (rule-derived `KSPIKE-VERDICT: NO-GO`, `PHASE76-SCOPE: kctfork-pinning+per-major-source-variants+
+  k1-behavioural-handling`, plus a new, unmeasured classpath/stdlib-ceiling fix routed forward to Phase 76).
+  Previously: 2026-10-08 — roadmap created (Phases 74-77), all 18 v1 requirements mapped, zero orphans.
+  Coverage count corrected 22 → 18 (recount, not a scope change).*

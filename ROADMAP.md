@@ -307,7 +307,7 @@ Phase 76. The consumer-side path (`kettle-metadata-frontend`) is architecturally
 (confirmed via `checkFrontendPurity`'s own denylist forbidding `kotlin-compiler`/`kctfork` on its classpath)
 and proceeds in parallel, not gated on the spike.
 
-- [ ] Phase 74: Ground-Truth Spike — Kotlin Version Compatibility
+- [x] Phase 74: Ground-Truth Spike — Kotlin Version Compatibility — CLOSED 2026-10-08, verdict NO-GO (see `74-VERDICT.md`)
 - [ ] Phase 75: Version Matrix Core & Consumer-Path Skew Extension
 - [ ] Phase 76: Compiler-Plugin Multi-Version Support (scope gated on Phase 74's verdict)
 - [ ] Phase 77: CI/Gate Matrix Finalization & Compatibility Docs
@@ -339,11 +339,11 @@ this project's own established spike-first precedent (CSPIKE-01, TSPIKE-01/02, C
 **Plans**: 5 plans
 
 Plans:
-- [ ] 74-01-PLAN.md — API-isolated compile of kettle-compiler-plugin src/main against kotlin-compiler 1.9.25/2.0.21 + throwaway compat-patch delta and single-source probe (KSPIKE-01) [wave 1]
-- [ ] 74-02-PLAN.md — literal SC1 `-PkotlinVersion` commands + per-module lockstep compile census under KGP 1.9.25/2.0.21, Gradle-vs-KGP peeled in scratch (KSPIKE-03, KSPIKE-01) [wave 1]
+- [x] 74-01-PLAN.md — API-isolated compile of kettle-compiler-plugin src/main against kotlin-compiler 1.9.25/2.0.21 + throwaway compat-patch delta and single-source probe (KSPIKE-01) [wave 1]
+- [x] 74-02-PLAN.md — literal SC1 `-PkotlinVersion` commands + per-module lockstep compile census under KGP 1.9.25/2.0.21, Gradle-vs-KGP peeled in scratch (KSPIKE-03, KSPIKE-01) [wave 1]
 - [x] 74-03-PLAN.md — kctfork 0.4.1 (1.9.23 natural + 1.9.25 forced) and 0.6.0 (2.0.21) driving KettlePluginRegistrar through the differential test, vs 2.4.0 baseline and cross-major control (KSPIKE-02) — measured: both pairings resolve as documented and are UNCLEAN-API-FAILURE-free on their own lines (cross-major control throws a clean NoSuchMethodError, confirming per-line pinning is load-bearing), but a new classpath/metadata-version-ceiling finding (inheritClassPath=true vs. kotlin-stdlib's real 2.4.0 pin) means none of the forced-older legs reach Kettle's own plugin logic in this repo's current module-graph shape — see `74-03-SUMMARY.md` [wave 2]
 - [x] 74-04-PLAN.md — K1/K2 IR-shape divergence: IR-shape-sensitive tests + declaration-origin/KModule dump diff on 1.9.x/2.0.21/2.4.0, full-suite census (KSPIKE-04) — measured: at full-suite scale both forced-older lines are almost universally blocked by 74-03's own classpath/metadata-ceiling root cause (99/100 classes fail on 2.0.21, 98/99 on 1.9.x, zero genuine UNCLEAN-API-FAILURE or behavioural ASSERTION divergence among 1038 combined failures), but a genuine, narrower K1-vs-K2 divergence is measured beneath it: 1.9.25's own stdlib-metadata-read ceiling is crossed by ordinary bare-data-class synthesis alone (DataClassIrOriginTest 1/7 PASS) while 2.0.21's wider ceiling tolerates it (5/7 PASS) — `KSPIKE04-K1-K2-DIVERGENCE: observed` — see `74-04-SUMMARY.md` [wave 3]
-- [ ] 74-05-PLAN.md — 74-VERDICT.md with rule-derived GO/NO-GO/ADJUST-SCOPE + Phase 76 scope, bookkeeping close (KSPIKE-05) [wave 4]
+- [x] 74-05-PLAN.md — 74-VERDICT.md with rule-derived GO/NO-GO/ADJUST-SCOPE + Phase 76 scope, bookkeeping close (KSPIKE-05) — delivered: `KSPIKE-VERDICT: NO-GO` (both lines `dropped`, the kctfork differential FAILs on both per 74-03's own classpath ceiling), `PHASE76-SCOPE: kctfork-pinning+per-major-source-variants+k1-behavioural-handling` PLUS a new, unmeasured classpath/stdlib-ceiling fix Phase 76 must also solve — see `74-VERDICT.md` [wave 4]
 
 #### Phase 75: Version Matrix Core & Consumer-Path Skew Extension
 
@@ -351,6 +351,10 @@ Plans:
 version-skew mechanism (CVALID-02's `skewFixture`) to three real Kotlin lines — entirely independent of
 Phase 74's verdict, since this track touches neither `kctfork` nor `kettle-compiler-plugin`'s `src/main`.
 **Depends on**: Nothing (parallel to Phase 74, not gated on its verdict)
+**Phase 74 finding:** `kettle-util`'s `context(...)` params and `kettle-model`/`kettle-testkit`'s `$$`
+multi-dollar interpolation (both 2.1+-only) block most of the module graph at `1.9.25`/`2.0.21` under matching
+KGP — this track's 6-leg CI matrix needs per-leg source variants or module exclusion for
+`kettle-util`/`kettle-model`-test/`kettle-testkit` on those two lines (see `74-VERDICT.md`).
 **Requirements**: KOTVER-01, KOTVER-02, KOTVER-03, KOTVER-04, KOTVER-05, KOTVER-06, KSKEW-01
 **Success Criteria** (what must be TRUE):
   1. `gradle.properties` carries three named Kotlin-line properties (`1.9.25`/`2.0.21`/current verified
@@ -375,6 +379,12 @@ against all three target Kotlin lines — or an honestly disclosed partial subse
 (kctfork-pinning only vs. kctfork-pinning + per-Kotlin-major source variants) determined by Phase 74's
 measured verdict, not assumed in advance.
 **Depends on**: Phase 74 (verdict determines actual scope — conditional, not a fixed plan)
+**Scope (measured by Phase 74):** kctfork-pinning+per-major-source-variants+k1-behavioural-handling —
+lines 1.9=dropped, 2.0=dropped; kctfork 1.9=none (recommended pairing proven clean in isolation: 0.4.1),
+2.0=none (recommended pairing proven clean in isolation: 0.6.0) (see 74-VERDICT.md). `KSPIKE-VERDICT: NO-GO`
+— Phase 76 must ALSO solve a newly-surfaced, unmeasured classpath/stdlib-metadata-ceiling problem
+(`inheritClassPath=true` vs. this repo's own 2.4.0 stdlib) before KPLUG-03's differential suite can pass on
+either older line; kctfork-pinning + per-major source variants alone are measured-insufficient.
 **Requirements**: KPLUG-01, KPLUG-02, KPLUG-03
 **Success Criteria** (what must be TRUE):
   1. `gradle/libs.versions.toml`'s `kctfork` entry becomes matrix-indexed (per-Kotlin-line), matched exactly
@@ -397,6 +407,10 @@ Central 429 mitigation (not retrofitted after a first failure, per the already-d
 `RETROSPECTIVE.md` — 5 of 7 v2.0 closing-gate attempts hit it), confirm GitHub Actions concurrency headroom,
 and publish a user-facing compatibility table.
 **Depends on**: Phase 76 (depends on the settled leg count/shape from the compiler-plugin phase)
+**Phase 74 finding:** `kettle-gradle-plugin` cannot compile against Gradle 9.6.1 with KGP `1.9.25`/`2.0.21`
+regardless of Kettle's own source (Gradle's own API jar ships metadata newer than those KGP lines' bundled
+compiler can read) — this phase should route it as a hard per-module ceiling to document/exclude, not a
+fixable source issue (see `74-VERDICT.md`).
 **Requirements**: KGATE-01, KGATE-02, KDOC-01
 **Success Criteria** (what must be TRUE):
   1. The 6-leg CI matrix runs green (or honestly discloses a partial/adjusted leg count per Phase 74's
@@ -413,6 +427,7 @@ and publish a user-facing compatibility table.
 
 ## Progress
 
-**v2.2 started 2026-10-08.** Current phase: Phase 74 (Ground-Truth Spike — Kotlin Version Compatibility).
-Plans 74-01, 74-02, 74-03, 74-04 (4 of 5, waves 1-3) complete; 74-05 (wave 4, the `74-VERDICT.md` synthesis +
-bookkeeping close) is next.
+**v2.2 started 2026-10-08.** Phase 74 (Ground-Truth Spike — Kotlin Version Compatibility) CLOSED 2026-10-08,
+all 5/5 plans complete, 5/5 requirements (KSPIKE-01..05) Validated. Verdict: `KSPIKE-VERDICT: NO-GO` — see
+`74-VERDICT.md`. Current phase: Phase 75 (Version Matrix Core & Consumer-Path Skew Extension), not yet
+planned.
