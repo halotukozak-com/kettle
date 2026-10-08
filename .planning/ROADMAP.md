@@ -61,6 +61,7 @@ structured concurrency) explicitly deferred to v2.
 - ✅ **v2.1 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only)** — Phases 70-73 (SHIPPED 2026-10-08) —
   see [`.planning/milestones/v2.1-ROADMAP.md`](milestones/v2.1-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
+- 🚧 **v2.2 Kotlin Version Matrix** — Phases 74-77 (IN PROGRESS, started 2026-10-08)
 
 ## Phases
 
@@ -285,3 +286,125 @@ Full goals, requirements, success criteria and plan lists: [
 requirements Validated, zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring).
 
 </details>
+
+### 🚧 v2.2 Kotlin Version Matrix (In Progress)
+
+**Milestone Goal:** Replace the single pinned `kettleKotlinVersion=2.4.0` (overridable via `-PkotlinVersion`,
+but only ever exercised one value at a time in CI) with a genuine, multi-Kotlin-version CI test matrix —
+proving Kettle actually works across real Kotlin compiler releases, not just the one currently pinned.
+User-confirmed scope (2026-10-08): three real Kotlin lines — `1.9.x` (already used for v1.2's own
+version-skew validation at `1.9.25`), `2.0.x`, and `2.4.x` (the current pin) — crossed with the FULL existing
+Scala 3 matrix (LTS + latest), a genuine 3x2 Cartesian product, each leg running the full representative test
+package (real `kotlinc` → Kettle derivation → real `scalac` → real JVM execution for a representative fixture
+subset). Research (`.planning/research/SUMMARY.md`, confidence MEDIUM-HIGH) converged, across all four
+research passes, on one load-bearing open question driving this milestone's phase order: `kettle-compiler-
+plugin`'s `IrModuleExtractor.kt` already uses the unified `IrFunction.parameters`/`IrParameterKind` API
+(KT-68003, ~Kotlin 2.2.0+), which does not exist in either the `1.9.x` or `2.0.x` line — meaning the
+compiler-plugin path's own `src/main` may not even compile against two of the three target Kotlin lines, as
+currently written. A dedicated ground-truth spike comes first, matching this project's own repeated precedent
+(CSPIKE-01, TSPIKE-01/02, COROUTINES-01, Phase 70), and its GO/NO-GO/ADJUST-SCOPE verdict explicitly scopes
+Phase 76. The consumer-side path (`kettle-metadata-frontend`) is architecturally decoupled from this risk
+(confirmed via `checkFrontendPurity`'s own denylist forbidding `kotlin-compiler`/`kctfork` on its classpath)
+and proceeds in parallel, not gated on the spike.
+
+- [ ] Phase 74: Ground-Truth Spike — Kotlin Version Compatibility
+- [ ] Phase 75: Version Matrix Core & Consumer-Path Skew Extension
+- [ ] Phase 76: Compiler-Plugin Multi-Version Support (scope gated on Phase 74's verdict)
+- [ ] Phase 77: CI/Gate Matrix Finalization & Compatibility Docs
+
+#### Phase 74: Ground-Truth Spike — Kotlin Version Compatibility
+
+**Goal**: Measure, via real `./gradlew` compiles and kctfork-driven differential tests — not reasoned from
+docs — whether `kettle-compiler-plugin`'s `src/main` actually compiles and runs correctly against real Kotlin
+`1.9.25`/`2.0.21` compiler coordinates, whether kctfork `0.4.1`/`0.6.0` actually drive `KettlePluginRegistrar`
+correctly, and whether the rest of the module graph compiles cleanly under Kotlin Gradle Plugin
+`1.9.25`/`2.0.21` — producing a GO/NO-GO/ADJUST-SCOPE verdict that scopes Phase 76's actual work, mirroring
+this project's own established spike-first precedent (CSPIKE-01, TSPIKE-01/02, COROUTINES-01, Phase 70).
+**Depends on**: Nothing (first phase of the milestone)
+**Requirements**: KSPIKE-01, KSPIKE-02, KSPIKE-03, KSPIKE-04, KSPIKE-05
+**Success Criteria** (what must be TRUE):
+  1. A real `./gradlew :kettle-compiler-plugin:compileKotlin -PkotlinVersion=1.9.25` (and separately
+     `=2.0.21`) run result is recorded — compiles cleanly, or fails with a located, diagnosed compile error
+     citing the exact missing/changed API.
+  2. At least one differential acceptance test runs through kctfork `0.4.1` (paired with the `1.9.25` leg)
+     and kctfork `0.6.0` (paired with the `2.0.21` leg), with pass/fail recorded per line, including whether
+     forcing kctfork `0.4.1`'s bundled `kotlin-compiler-embeddable:1.9.23` up to the target `1.9.25`
+     (same-minor-line) works cleanly.
+  3. The full module graph's (`kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-gradle-plugin`,
+     etc.) compile status under Kotlin Gradle Plugin `1.9.25`/`2.0.21` is recorded per module.
+  4. Existing IR-shape-sensitive tests (e.g. `DataClassIrOriginTest`) are run for real against `1.9.x` and
+     compared against `2.0.x`/`2.4.x`, with any K1/K2 declaration-origin divergence documented.
+  5. A written GO/NO-GO/ADJUST-SCOPE verdict document exists, explicitly naming Phase 76's actual required
+     scope (kctfork-pinning only vs. kctfork-pinning + per-Kotlin-major source variants).
+**Plans**: TBD
+
+#### Phase 75: Version Matrix Core & Consumer-Path Skew Extension
+
+**Goal**: Build the Kotlin-version-matrix Gradle/CI mechanism and extend the consumer path's already-proven
+version-skew mechanism (CVALID-02's `skewFixture`) to three real Kotlin lines — entirely independent of
+Phase 74's verdict, since this track touches neither `kctfork` nor `kettle-compiler-plugin`'s `src/main`.
+**Depends on**: Nothing (parallel to Phase 74, not gated on its verdict)
+**Requirements**: KOTVER-01, KOTVER-02, KOTVER-03, KOTVER-04, KOTVER-05, KOTVER-06, KSKEW-01
+**Success Criteria** (what must be TRUE):
+  1. `gradle.properties` carries three named Kotlin-line properties (`1.9.25`/`2.0.21`/current verified
+     latest `2.4.x` patch), mirroring the existing `kettleScalaLtsVersion`/`kettleScalaLatestVersion`
+     precedent, while a single-version `-PkotlinVersion` override still works for everyday local builds.
+  2. CI's matrix-generation job computes the full 3 Kotlin x 2 Scala = 6-leg Cartesian product as an
+     `include` list with zero hardcoded version literals, and the extended anti-hardcode guard (VERSCFG-03)
+     validates every new Kotlin-version-list entry.
+  3. Each of the 6 legs runs CI's existing `build --continue` scope plus the 2 scala-cli showcase runs,
+     parameterized by both `-PkotlinVersion` and `-PscalaTestVersion` — explicitly NOT `blanket-gate.sh`,
+     which stays hand-run-only and single-Kotlin-version.
+  4. Each leg's test package includes a curated fixture per major construct category (data class, sealed
+     hierarchy, generics, suspend fn, value class, KMP `expect`/`actual`) as a legible, traceable subset.
+  5. `kettle-testkit`'s `skewFixture`/`skewFixtureKt19Jar` mechanism runs against all 3 real kotlinc versions
+     (not 2) via the existing out-of-process `JavaExec` invocation, zero kctfork dependency.
+**Plans**: TBD
+
+#### Phase 76: Compiler-Plugin Multi-Version Support (scope gated on Phase 74's verdict)
+
+**Goal**: Make the compiler-plugin (IR) path actually compile and pass its acceptance/differential suite
+against all three target Kotlin lines — or an honestly disclosed partial subset — with its real scope
+(kctfork-pinning only vs. kctfork-pinning + per-Kotlin-major source variants) determined by Phase 74's
+measured verdict, not assumed in advance.
+**Depends on**: Phase 74 (verdict determines actual scope — conditional, not a fixed plan)
+**Requirements**: KPLUG-01, KPLUG-02, KPLUG-03
+**Success Criteria** (what must be TRUE):
+  1. `gradle/libs.versions.toml`'s `kctfork` entry becomes matrix-indexed (per-Kotlin-line), matched exactly
+     to Phase 74's measured kctfork-to-Kotlin-line pairing — extending VERSCFG-02's "lockstep consumption
+     sites" rule to a kctfork axis.
+  2. IF Phase 74 found a real compile break: `kettle-compiler-plugin` gains per-Kotlin-major source variants
+     behind `IrModuleExtractor`'s existing internal seam, scoped to exactly what Phase 74 measured as broken,
+     with no speculative generalization beyond the measured gap. IF Phase 74 found no compile break: this
+     phase ships kctfork-pinning only, documented as the smaller, actually-needed scope. (Which branch
+     applies is unknown until Phase 74 closes — this success criterion is deliberately conditional.)
+  3. The compiler-plugin path's acceptance/differential test suite runs and passes against all three target
+     Kotlin lines, or an honestly disclosed partial subset with reasons recorded, per Phase 74's verdict.
+**Plans**: TBD (plan count depends on Phase 74's verdict — smaller if kctfork-pinning only, larger if
+per-Kotlin-major source variants are needed)
+
+#### Phase 77: CI/Gate Matrix Finalization & Compatibility Docs
+
+**Goal**: Finalize the full 6-leg (or disclosed-partial) CI matrix with a designed-in-from-the-start Maven
+Central 429 mitigation (not retrofitted after a first failure, per the already-documented 2-leg hazard in
+`RETROSPECTIVE.md` — 5 of 7 v2.0 closing-gate attempts hit it), confirm GitHub Actions concurrency headroom,
+and publish a user-facing compatibility table.
+**Depends on**: Phase 76 (depends on the settled leg count/shape from the compiler-plugin phase)
+**Requirements**: KGATE-01, KGATE-02, KDOC-01
+**Success Criteria** (what must be TRUE):
+  1. The 6-leg CI matrix runs green (or honestly discloses a partial/adjusted leg count per Phase 74's
+     verdict) with a documented mitigation for Maven Central 429s at 6-leg scale (pre-resolved/cached
+     coordinates and/or staggered leg starts).
+  2. GitHub Actions' concurrent-job quota for the account/org tier is confirmed sufficient for 6 simultaneous
+     jobs before the matrix is finalized, or the job count/concurrency is adjusted to fit, documented either
+     way.
+  3. A documented, user-facing compatibility table (`docs/version-configuration.md` or a new
+     `docs/COMPATIBILITY.md`) states exactly which Kotlin/Scala combinations are tested and what
+     "representative line" means (deliberately-pinned historical lines for `1.9.x`/`2.0.x`, not "currently
+     maintained" in JetBrains' own support sense).
+**Plans**: TBD
+
+## Progress
+
+**v2.2 started 2026-10-08.** Current phase: Phase 74 (Ground-Truth Spike — Kotlin Version Compatibility). Run
+`/gsd:plan-phase 74` to begin.
