@@ -4,7 +4,21 @@ milestone: v2.2
 milestone_name: Kotlin Version Matrix -- started 2026-10-08. User-confirmed scope: a real multi-Kotlin-version
   CI test matrix (1.9.x/2.0.x/2.4.x) crossed with the full existing Scala 3 matrix (LTS+latest), full
   representative test package per leg. Requirements definition next.
-status: "PHASE 75 PLAN 01 COMPLETE 2026-10-08 -- KOTVER-01/02 satisfied: gradle.properties gained the
+status: "ARCHITECTURE CORRECTION 2026-10-08 (user-identified mid-Phase-75) -- the v2.2 matrix tests which
+  kotlinc produced the Kotlin INPUT being derived (test fixtures, consumer-path skew jars), NOT which Kotlin
+  Gradle Plugin version builds Kettle's own tool. Kettle's own modules always build with Kettle's own
+  current/latest pinned Kotlin version; only skew-fixture production (KSKEW-01, unchanged) and
+  kctfork-driven compiler-plugin differential tests (Phase 76, unavoidable since the plugin's compiled
+  bytecode loads into that live compiler) actually vary per Kotlin line. Reverted plan 75-02's repo-wide
+  `$$` multi-dollar rewrite and plan 75-03's in-progress `context(...)` rewrite (both done under the
+  incorrect model) via `git revert` (commits c9b57fdc, dfb87791, 11283ca3, fdba2afa) -- all .kt/.py/.txt
+  files now byte-identical to pre-75-02 state (verified via `git diff`). REQUIREMENTS.md/ROADMAP.md rewritten
+  to reflect the corrected scope (commit ac4f3e28). Plan 75-01 stays valid (its gradle.properties keys drive
+  skew-fixture/kctfork selection, not a Kettle-module rebuild). Plans 75-04..75-09 (never executed) are
+  superseded and need replanning against the corrected scope. NEXT STEP: replan Phase 75 (likely via
+  `/gsd:plan-phase 75 --research` or similar) under the corrected, smaller scope -- no source rewrites
+  needed, just the matrix test-mechanism + skew extension.
+  Previously: \"PHASE 75 PLAN 01 COMPLETE 2026-10-08 -- KOTVER-01/02 satisfied: gradle.properties gained the
   three-key Kotlin matrix (kettleKotlinLine19Version=1.9.25, kettleKotlinLine20Version=2.0.21,
   kettleKotlinVersion bumped 2.4.0 to 2.4.20), kctfork bumped 0.13.0 to 0.14.0 in the SAME commit to stay in
   lockstep. Re-verified at execution time against live Maven Central metadata, not the research document's
