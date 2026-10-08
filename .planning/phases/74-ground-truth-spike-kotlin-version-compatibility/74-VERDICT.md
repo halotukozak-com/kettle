@@ -457,3 +457,17 @@ observed across all four plans' real `./gradlew`/kctfork invocations in this pha
   `ee1428bc` for 74-03, `6223387a` for 74-04, per each evidence file's own `BASE-COMMIT` line) on one capture
   host (Gradle 9.6.1, JDK 21, `macos`) -- it says nothing about any other Kotlin/Gradle/host-architecture
   combination.
+
+## Addendum (2026-10-08, after this document was written): SC3's relevance corrected, not its facts
+
+SC3's module-graph census (`kettle-util`/`kettle-model`/`kettle-testkit`/`kettle-gradle-plugin` failing to
+compile under KGP `1.9.25`/`2.0.21`) remains **measured fact** -- nothing here disputes it. What changed is
+whether it matters: a user-identified architecture correction (recorded in `.planning/ROADMAP.md`'s Phase 75
+and 77 sections, commit `ac4f3e28`) established that the Kotlin-version matrix tests which `kotlinc`
+produced the Kotlin **input** being derived, not which Kotlin Gradle Plugin version builds Kettle's own
+tool -- Kettle's own modules always build with Kettle's own current/latest pinned Kotlin version. SC3's
+finding is therefore **informational, not an action item** for any phase: those four modules never build
+under KGP `1.9.25`/`2.0.21` at all, so there is nothing there to fix, exclude, or route around. SC1/SC2/SC4's
+findings about `kettle-compiler-plugin` itself are UNAFFECTED by this correction -- that module's own compiled
+bytecode genuinely is loaded into a live, specific-version compiler process (via kctfork in tests, or a real
+consumer's own KGP in production), so its multi-version coupling remains real and Phase 76's scope stands.
