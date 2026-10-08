@@ -146,8 +146,8 @@ class ContextParameterAcceptanceTest {
         // synthetic `$package` module object's own TASTY unit, not `CtxKt.tasty` (kotlinc's REAL CLASS
         // FILE host, which greet/greetTwo/noOwnParams forward to at runtime, per RuntimeBackingSpec).
         assertTrue(
-            out.files.any { it == "kettle/sample/Ctx\$package.tasty" },
-            "expected a kettle/sample/Ctx\$package.tasty file facade; got: " + out.files,
+            out.files.any { it == $$"kettle/sample/Ctx$package.tasty" },
+            $$"expected a kettle/sample/Ctx$package.tasty file facade; got: " + out.files,
         )
     }
 

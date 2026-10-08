@@ -210,7 +210,7 @@ class EnumClassCaseAcceptanceTest {
         // bytecode. The absence of a Kettle-authored `.tasty` for it is the load-bearing assertion: Kettle
         // never picks entries[i] and writes it as a nested case-class type.
         assertFalse(
-            out.files.contains("kettle/sample/State\$WAITING.tasty"),
+            out.files.contains($$"kettle/sample/State$WAITING.tasty"),
             "files were: " + out.files,
         )
 

@@ -79,10 +79,10 @@ class TargetNameAcceptanceTest {
 
         val MERGE = Scala3SourceUnit(
             packageName = PKG,
-            rootName = "Merge\$package",
+            rootName = $$"Merge$package",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = "Merge\$package",
+                simpleName = $$"Merge$package",
                 isSynthetic = true,
                 methods = listOf(
                     Scala3DefDef(

@@ -30,9 +30,9 @@ internal object EnumSynthesis {
      */
     fun companionMembers(enumType: Scala3TypeRef): List<Scala3DefDef> = listOf(
         Scala3DefDef("values", Scala3TypeRef.array(enumType), hasParamClause = false),
-        Scala3DefDef("valueOf", enumType, params = listOf(Scala3Param("\$name", Scala3TypeRef.STRING))),
+        Scala3DefDef("valueOf", enumType, params = listOf(Scala3Param($$"$name", Scala3TypeRef.STRING))),
         Scala3DefDef("fromOrdinal", enumType, params = listOf(Scala3Param("ordinal", Scala3TypeRef.INT))),
-        Scala3DefDef("ordinal", Scala3TypeRef.INT, params = listOf(Scala3Param("x\$0", enumType))),
+        Scala3DefDef("ordinal", Scala3TypeRef.INT, params = listOf(Scala3Param($$"x$0", enumType))),
     )
 
     /** One [Scala3EnumCase] per entry, ordinals 0..n-1 in declaration order. */

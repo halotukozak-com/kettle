@@ -278,8 +278,8 @@ class RuntimeBackingPassTest {
 
     private val facadeSpec = RuntimeBackingSpec(
         kind = RuntimeBackingKind.MODULE_FACADE,
-        rootInternalName = "kettle/sample/Tops\$package",
-        moduleInternalName = "kettle/sample/Tops\$package\$",
+        rootInternalName = $$"kettle/sample/Tops$package",
+        moduleInternalName = $$"kettle/sample/Tops$package$",
         simpleName = "Tops",
         forwarders = listOf(
             RuntimeBackingSpec.Forwarder(
@@ -323,7 +323,7 @@ class RuntimeBackingPassTest {
         @TempDir tmp: Path,
     ) {
         Files.createDirectories(tmp.resolve("kettle/sample"))
-        val sidecarPath = tmp.resolve("kettle/sample/Tops\$package.kettle-backing")
+        val sidecarPath = tmp.resolve($$"kettle/sample/Tops$package.kettle-backing")
         Files.writeString(sidecarPath, RuntimeBackingSpec.render(facadeSpec))
         Files.write(tmp.resolve("kettle/sample/TopsKt.class"), stubTopsKtBytes())
 
@@ -333,7 +333,7 @@ class RuntimeBackingPassTest {
         assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
         assertFalse(Files.exists(sidecarPath))
 
-        val moduleFacts = ClassFileFacts.read(tmp.resolve("kettle/sample/Tops\$package\$.class"))
+        val moduleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Tops$package$.class"))
         assertTrue(moduleFacts.fields.any { it.name == "MODULE\$" }, "no MODULE\$ field: $moduleFacts")
         assertTrue(
             moduleFacts.hasMethod("greet", "(Ljava/lang/String;)Ljava/lang/String;"),
@@ -346,7 +346,7 @@ class RuntimeBackingPassTest {
         @TempDir tmp: Path,
     ) {
         Files.createDirectories(tmp.resolve("kettle/sample"))
-        val sidecarPath = tmp.resolve("kettle/sample/Tops\$package.kettle-backing")
+        val sidecarPath = tmp.resolve($$"kettle/sample/Tops$package.kettle-backing")
         Files.writeString(sidecarPath, RuntimeBackingSpec.render(facadeSpec))
         // deliberately do not write kettle/sample/TopsKt.class
 
@@ -362,14 +362,14 @@ class RuntimeBackingPassTest {
 
     private val nestedLeftSpec = RuntimeBackingSpec(
         kind = RuntimeBackingKind.CASE_CLASS,
-        rootInternalName = "kettle/sample/Either\$Left",
-        moduleInternalName = "kettle/sample/Either\$Left\$",
+        rootInternalName = $$"kettle/sample/Either$Left",
+        moduleInternalName = $$"kettle/sample/Either$Left$",
         simpleName = "Left",
         accessors = listOf(RuntimeBackingSpec.Accessor("value", "I")),
     )
     private val nestedRightSpec = nestedLeftSpec.copy(
-        rootInternalName = "kettle/sample/Either\$Right",
-        moduleInternalName = "kettle/sample/Either\$Right\$",
+        rootInternalName = $$"kettle/sample/Either$Right",
+        moduleInternalName = $$"kettle/sample/Either$Right$",
         simpleName = "Right",
     )
 
@@ -398,32 +398,32 @@ class RuntimeBackingPassTest {
     ) {
         Files.createDirectories(tmp.resolve("kettle/sample"))
         Files.writeString(
-            tmp.resolve("kettle/sample/Either\$Left.kettle-backing"),
+            tmp.resolve($$"kettle/sample/Either$Left.kettle-backing"),
             RuntimeBackingSpec.render(nestedLeftSpec),
         )
         Files.writeString(
-            tmp.resolve("kettle/sample/Either\$Right.kettle-backing"),
+            tmp.resolve($$"kettle/sample/Either$Right.kettle-backing"),
             RuntimeBackingSpec.render(nestedRightSpec),
         )
         Files.write(
-            tmp.resolve("kettle/sample/Either\$Left.class"),
-            stubNestedCaseBytes("kettle/sample/Either\$Left"),
+            tmp.resolve($$"kettle/sample/Either$Left.class"),
+            stubNestedCaseBytes($$"kettle/sample/Either$Left"),
         )
         Files.write(
-            tmp.resolve("kettle/sample/Either\$Right.class"),
-            stubNestedCaseBytes("kettle/sample/Either\$Right"),
+            tmp.resolve($$"kettle/sample/Either$Right.class"),
+            stubNestedCaseBytes($$"kettle/sample/Either$Right"),
         )
 
         val report = RuntimeBackingPass.run(tmp)
 
         assertEquals(4, report.backed.size, "report was: $report")
         assertTrue(report.skipped.isEmpty(), "unexpected skips: ${report.skipped}")
-        assertFalse(Files.exists(tmp.resolve("kettle/sample/Either\$Left.kettle-backing")))
-        assertFalse(Files.exists(tmp.resolve("kettle/sample/Either\$Right.kettle-backing")))
+        assertFalse(Files.exists(tmp.resolve($$"kettle/sample/Either$Left.kettle-backing")))
+        assertFalse(Files.exists(tmp.resolve($$"kettle/sample/Either$Right.kettle-backing")))
 
-        val leftModuleFacts = ClassFileFacts.read(tmp.resolve("kettle/sample/Either\$Left\$.class"))
-        assertTrue(leftModuleFacts.methods.isNotEmpty(), "Either\$Left\$ has no methods")
-        val rightModuleFacts = ClassFileFacts.read(tmp.resolve("kettle/sample/Either\$Right\$.class"))
-        assertTrue(rightModuleFacts.methods.isNotEmpty(), "Either\$Right\$ has no methods")
+        val leftModuleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Either$Left$.class"))
+        assertTrue(leftModuleFacts.methods.isNotEmpty(), $$"Either$Left$ has no methods")
+        val rightModuleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Either$Right$.class"))
+        assertTrue(rightModuleFacts.methods.isNotEmpty(), $$"Either$Right$ has no methods")
     }
 }

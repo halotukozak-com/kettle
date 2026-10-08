@@ -113,7 +113,7 @@ class ExtensionAcceptanceTest {
         val out = topLevelFixture(tmp)
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         assertTrue(
-            out.files.contains("kettle/sample/Ext\$package.tasty"),
+            out.files.contains($$"kettle/sample/Ext$package.tasty"),
             "files were: " + out.files,
         )
         assertTrue(out.files.contains("kettle/sample/Box.tasty"), "files were: " + out.files)
@@ -175,7 +175,7 @@ class ExtensionAcceptanceTest {
             }
             """.trimIndent()
         assertFalse(consumer.contains("ExtKt"), "the consumer must not name Kotlin's own JVM facade")
-        assertFalse(consumer.contains("Ext\$package"), "the consumer must not name Scala's package facade")
+        assertFalse(consumer.contains($$"Ext$package"), "the consumer must not name Scala's package facade")
     }
 
     @Test

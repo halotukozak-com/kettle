@@ -405,7 +405,7 @@ class CompanionFixtureTest {
             },
         )
 
-        val invokeSkips = d.skipped.filter { it.contains("Envelope\$Companion.invoke") }
+        val invokeSkips = d.skipped.filter { it.contains($$"Envelope$Companion.invoke") }
         assertTrue(
             invokeSkips.isEmpty(),
             "expected no Envelope\$Companion.invoke skip (the exact pre-fix skip shape); full skipped list: ${d.skipped}",

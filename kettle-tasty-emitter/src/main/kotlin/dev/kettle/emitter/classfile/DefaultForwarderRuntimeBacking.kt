@@ -66,15 +66,15 @@ internal object DefaultForwarderRuntimeBacking {
      */
     fun verify(forwarder: RuntimeBackingSpec.DefaultForwarder, hostClassBytes: ByteArray?): String? = reason {
         assume(hostClassBytes != null) {
-            "kettle: ${forwarder.name}\$default forwarder targets ${forwarder.hostInternalName}, " +
+            $$"kettle: $${forwarder.name}$default forwarder targets $${forwarder.hostInternalName}, " +
                 "which has no compiled class file; skipped"
         }
-        val key = "${forwarder.name}\$default${forwarder.defaultMethodDescriptor}"
+        val key = $$"$${forwarder.name}$default$${forwarder.defaultMethodDescriptor}"
         when (readStaticMembers(hostClassBytes)[key]) {
             null -> {
                 abort {
                     "kettle: expected ${forwarder.hostInternalName}.$key, but that host declares no such " +
-                        "member (the real \$default method genuinely does not exist -- most likely an " +
+                        $$"member (the real $default method genuinely does not exist -- most likely an " +
                         "abstract member); skipped"
                 }
             }
@@ -82,7 +82,7 @@ internal object DefaultForwarderRuntimeBacking {
             false -> {
                 abort {
                     "kettle: expected ${forwarder.hostInternalName}.$key to be static (kotlinc's own " +
-                        "\$default convention); skipped"
+                        $$"$default convention); skipped"
                 }
             }
 
@@ -190,7 +190,7 @@ internal object DefaultForwarderRuntimeBacking {
         visitMethodInsn(
             Opcodes.INVOKESTATIC,
             forwarder.hostInternalName,
-            "${forwarder.name}\$default",
+            $$"$${forwarder.name}$default",
             forwarder.defaultMethodDescriptor,
             hostIsInterface,
         )
@@ -227,7 +227,7 @@ internal object DefaultForwarderRuntimeBacking {
             val rootReason = verify(forwarder, rootClassBytes)
                 ?: return@mapNotNull forwarder to
                     (rootIsInterface && forwarder.hostInternalName == spec.rootInternalName)
-            val defaultImplsHost = "${spec.rootInternalName}\$DefaultImpls"
+            val defaultImplsHost = $$"$${spec.rootInternalName}$DefaultImpls"
             val fallback = forwarder.copy(hostInternalName = defaultImplsHost)
             val fallbackReason = verify(fallback, hostClassBytes(defaultImplsHost))
             if (fallbackReason == null) {

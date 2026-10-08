@@ -393,7 +393,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
             simpleName = "OtherChild",
             methods = listOf(
                 Scala3DefDef("apply", OTHER_CHILD, params = listOf(Scala3Param("y", INT))),
-                Scala3DefDef("unapply", OTHER_CHILD, params = listOf(Scala3Param("x\$1", OTHER_CHILD))),
+                Scala3DefDef("unapply", OTHER_CHILD, params = listOf(Scala3Param($$"x$1", OTHER_CHILD))),
             ),
         )
         val OTHER_CHILD_UNIT = Scala3SourceUnit(PKG, "OtherChild", OTHER_CHILD_CLASS, OTHER_CHILD_OBJECT)
@@ -412,7 +412,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
             simpleName = "LeafA",
             methods = listOf(
                 Scala3DefDef("apply", LEAF_A, params = listOf(Scala3Param("a", INT))),
-                Scala3DefDef("unapply", LEAF_A, params = listOf(Scala3Param("x\$1", LEAF_A))),
+                Scala3DefDef("unapply", LEAF_A, params = listOf(Scala3Param($$"x$1", LEAF_A))),
             ),
         )
         val LEAF_A_UNIT = Scala3SourceUnit(PKG, "LeafA", LEAF_A_CLASS, LEAF_A_OBJECT)
@@ -431,7 +431,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
             simpleName = "LeafB",
             methods = listOf(
                 Scala3DefDef("apply", LEAF_B, params = listOf(Scala3Param("b", INT))),
-                Scala3DefDef("unapply", LEAF_B, params = listOf(Scala3Param("x\$1", LEAF_B))),
+                Scala3DefDef("unapply", LEAF_B, params = listOf(Scala3Param($$"x$1", LEAF_B))),
             ),
         )
         val LEAF_B_UNIT = Scala3SourceUnit(PKG, "LeafB", LEAF_B_CLASS, LEAF_B_OBJECT)
@@ -498,7 +498,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
             simpleName = "XLeaf",
             methods = listOf(
                 Scala3DefDef("apply", X_LEAF, params = listOf(Scala3Param("x", INT))),
-                Scala3DefDef("unapply", X_LEAF, params = listOf(Scala3Param("x\$1", X_LEAF))),
+                Scala3DefDef("unapply", X_LEAF, params = listOf(Scala3Param($$"x$1", X_LEAF))),
             ),
         )
         val X_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, "XLeaf", X_LEAF_CLASS, X_LEAF_OBJECT)
@@ -517,7 +517,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
             simpleName = "YLeaf",
             methods = listOf(
                 Scala3DefDef("apply", Y_LEAF, params = listOf(Scala3Param("y", INT))),
-                Scala3DefDef("unapply", Y_LEAF, params = listOf(Scala3Param("x\$1", Y_LEAF))),
+                Scala3DefDef("unapply", Y_LEAF, params = listOf(Scala3Param($$"x$1", Y_LEAF))),
             ),
         )
         val Y_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, "YLeaf", Y_LEAF_CLASS, Y_LEAF_OBJECT)
@@ -536,7 +536,7 @@ class NestedSealedExhaustivenessAcceptanceTest {
             simpleName = "ZLeaf",
             methods = listOf(
                 Scala3DefDef("apply", Z_LEAF, params = listOf(Scala3Param("z", INT))),
-                Scala3DefDef("unapply", Z_LEAF, params = listOf(Scala3Param("x\$1", Z_LEAF))),
+                Scala3DefDef("unapply", Z_LEAF, params = listOf(Scala3Param($$"x$1", Z_LEAF))),
             ),
         )
         val Z_LEAF_UNIT = Scala3SourceUnit(DEEP_PKG, "ZLeaf", Z_LEAF_CLASS, Z_LEAF_OBJECT)

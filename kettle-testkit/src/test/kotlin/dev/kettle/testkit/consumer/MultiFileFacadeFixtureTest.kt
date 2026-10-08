@@ -355,7 +355,7 @@ class MultiFileFacadeFixtureTest {
         )
 
         val tastyEntries = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
-        val packageEntries = tastyEntries.filter { it.contains("\$package") }
+        val packageEntries = tastyEntries.filter { it.contains($$"$package") }
         val toplevelPresent = result.output.contains("Toplevel definition render")
 
         val content = buildString {
@@ -389,7 +389,7 @@ class MultiFileFacadeFixtureTest {
         MultiFileEvidence.record("33-02-rung3", content)
 
         assertTrue(!src.contains("Merged"), "the consumer must not name Kotlin's own multifile facade class")
-        assertTrue(!src.contains("\$package"), "the consumer must not name Scala's synthesized module")
+        assertTrue(!src.contains($$"$package"), "the consumer must not name Scala's synthesized module")
 
         assertTrue(
             result.success,

@@ -120,11 +120,11 @@ class RuntimeContractGroundTruthTest {
         @TempDir tmp: Path,
     ) {
         val out = kettleOutput(tmp)
-        val colorCompanion = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Color\$.class"))
+        val colorCompanion = ClassFileFacts.read(out.classesDir.resolve($$"kettle/sample/Color$.class"))
         assertTrue(colorCompanion.methods.isNotEmpty(), "expected Color\$ to carry real methods after 04-12")
         assertTrue(colorCompanion.fields.isNotEmpty(), "expected Color\$ to carry real fields after 04-12")
 
-        val pointCompanion = ClassFileFacts.read(out.classesDir.resolve("kettle/sample/Point\$.class"))
+        val pointCompanion = ClassFileFacts.read(out.classesDir.resolve($$"kettle/sample/Point$.class"))
         assertTrue(pointCompanion.methods.isNotEmpty(), "expected Point\$ to carry real methods after 04-11")
     }
 }

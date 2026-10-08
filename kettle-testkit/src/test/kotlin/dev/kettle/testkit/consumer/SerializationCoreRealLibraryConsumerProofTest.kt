@@ -89,7 +89,7 @@ class SerializationCoreRealLibraryConsumerProofTest {
         val d = derive(tmp)
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
-        val mergedFacadeKey = "kotlinx/serialization/SerializersKt\$package.tasty"
+        val mergedFacadeKey = $$"kotlinx/serialization/SerializersKt$package.tasty"
         println("KMP-06-SERIALIZATION-MULTIFILE-TASTY: $mergedFacadeKey")
         assertTrue(
             mergedFacadeKey in tastyKeys,
@@ -103,9 +103,9 @@ class SerializationCoreRealLibraryConsumerProofTest {
         // out-of-scope companion-object-descriptor mismatch) that a bare "mentions 'serializer'" check would
         // wrongly conflate with this plan's own `SerializersKt` multifile targets.
         val forbiddenDeclarations = listOf(
-            "kotlinx/serialization/SerializersKt\$package\$.serializer",
-            "kotlinx/serialization/descriptors/SerialDescriptors\$package\$.PrimitiveSerialDescriptor",
-            "kotlinx/serialization/builtins/BuiltinSerializers\$package\$.ListSerializer",
+            $$"kotlinx/serialization/SerializersKt$package$.serializer",
+            $$"kotlinx/serialization/descriptors/SerialDescriptors$package$.PrimitiveSerialDescriptor",
+            $$"kotlinx/serialization/builtins/BuiltinSerializers$package$.ListSerializer",
         )
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         println("KMP-06-SERIALIZATION-SKIPPED: ${d.skipped.size}")

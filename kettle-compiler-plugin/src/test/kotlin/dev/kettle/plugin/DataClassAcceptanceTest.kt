@@ -72,7 +72,7 @@ class DataClassAcceptanceTest {
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         assertTrue(out.files.contains("kettle/sample/Point.tasty"), "files were: " + out.files)
         assertTrue(out.files.contains("kettle/sample/Point.class"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/sample/Point\$.class"), "files were: " + out.files)
+        assertTrue(out.files.contains($$"kettle/sample/Point$.class"), "files were: " + out.files)
     }
 
     @Test

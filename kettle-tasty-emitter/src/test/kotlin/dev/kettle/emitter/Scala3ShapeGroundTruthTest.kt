@@ -159,7 +159,7 @@ class Scala3ShapeGroundTruthTest {
             template.child(TastyFormat.SELFDEF()),
             "SELFDEF links the module class to its module value; without it dotc fails at Erasure",
         )
-        assertTrue(Files.exists(c.outDir.resolve("kettle/ref/Solo\$.class")))
+        assertTrue(Files.exists(c.outDir.resolve($$"kettle/ref/Solo$.class")))
     }
 
     @Test
@@ -179,7 +179,7 @@ class Scala3ShapeGroundTruthTest {
             "companion layout drifted:\n" + AstDecoder.render(c.asts, c.names),
         )
         assertTrue(Files.exists(c.outDir.resolve("kettle/ref/Pair.class")))
-        assertTrue(Files.exists(c.outDir.resolve("kettle/ref/Pair\$.class")))
+        assertTrue(Files.exists(c.outDir.resolve($$"kettle/ref/Pair$.class")))
     }
 
     @Test
@@ -190,20 +190,20 @@ class Scala3ShapeGroundTruthTest {
         val c = compile(
             "Tops.scala",
             "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",
-            "kettle/ref/Tops\$package.tasty",
+            $$"kettle/ref/Tops$package.tasty",
         )
         assertFalse(
             c.root.children.any { it.tag == TastyFormat.DEFDEF() },
             "no top-level DEFDEF may sit directly under PACKAGE:\n" + AstDecoder.render(c.asts, c.names),
         )
         val moduleClass = c.root.child(TastyFormat.TYPEDEF())!!
-        assertEquals("Tops\$package\$", moduleClass.name)
+        assertEquals($$"Tops$package$", moduleClass.name)
         assertTrue(moduleClass.hasFlag(TastyFormat.OBJECT()) && moduleClass.hasFlag(TastyFormat.SYNTHETIC()))
         val members = moduleClass.child(TastyFormat.TEMPLATE())!!.children
         assertTrue(members.any { it.tag == TastyFormat.DEFDEF() && it.name == "topFun" })
         assertTrue(members.any { it.tag == TastyFormat.VALDEF() && it.name == "topVal" })
-        assertTrue(Files.exists(c.outDir.resolve("kettle/ref/Tops\$package.class")))
-        assertTrue(Files.exists(c.outDir.resolve("kettle/ref/Tops\$package\$.class")))
+        assertTrue(Files.exists(c.outDir.resolve($$"kettle/ref/Tops$package.class")))
+        assertTrue(Files.exists(c.outDir.resolve($$"kettle/ref/Tops$package$.class")))
     }
 
     @Test
@@ -216,20 +216,20 @@ class Scala3ShapeGroundTruthTest {
         val tops = compile(
             "Tops.scala",
             "package kettle.ref\n\ndef topFun(x: Int): Int = x\nval topVal: Int = 2\n",
-            "kettle/ref/Tops\$package.tasty",
+            $$"kettle/ref/Tops$package.tasty",
         )
 
         // The root class file — the one whose base name matches the .tasty — always carries the attribute.
         assertTrue(carriesTasty(solo.outDir.resolve("kettle/ref/Solo.class")))
         assertTrue(carriesTasty(pair.outDir.resolve("kettle/ref/Pair.class")))
-        assertTrue(carriesTasty(tops.outDir.resolve("kettle/ref/Tops\$package.class")))
+        assertTrue(carriesTasty(tops.outDir.resolve($$"kettle/ref/Tops$package.class")))
 
         // Record, do not assume, whether the module class file carries it too. Whatever this prints is
         // what Kettle's emitter must mirror; paste the three booleans into the plan summary.
         println(
-            "TASTY-attribute placement: Solo\$=" + carriesTasty(solo.outDir.resolve("kettle/ref/Solo\$.class")) +
-                " Pair\$=" + carriesTasty(pair.outDir.resolve("kettle/ref/Pair\$.class")) +
-                " Tops\$package\$=" + carriesTasty(tops.outDir.resolve("kettle/ref/Tops\$package\$.class")),
+            $$"TASTY-attribute placement: Solo$=" + carriesTasty(solo.outDir.resolve($$"kettle/ref/Solo$.class")) +
+                $$" Pair$=" + carriesTasty(pair.outDir.resolve($$"kettle/ref/Pair$.class")) +
+                $$" Tops$package$=" + carriesTasty(tops.outDir.resolve($$"kettle/ref/Tops$package$.class")),
         )
     }
 

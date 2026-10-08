@@ -269,7 +269,7 @@ class DataClassMappingTest {
         val pointRef = Scala3TypeRef(PKG, "Point")
         val fromProduct = objectDef.methods.single { it.name == "fromProduct" }
         assertEquals(pointRef, fromProduct.returnType)
-        assertEquals(listOf(Scala3Param("x\$0", Scala3TypeRef.PRODUCT)), fromProduct.params)
+        assertEquals(listOf(Scala3Param($$"x$0", Scala3TypeRef.PRODUCT)), fromProduct.params)
     }
 
     @Test
