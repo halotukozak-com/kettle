@@ -1,5 +1,35 @@
 # Milestones
 
+## v2.1 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only) (Shipped: 2026-10-08)
+
+**Phases completed:** 4 phases (70, 71, 72, 73), 17 plans
+**Timeline:** 2026-10-05 → 2026-10-08 (3 days)
+**Scale:** 108 files changed, +19,863/-786 lines over the milestone's git range; 86 commits.
+
+**Key accomplishments:**
+- Reversed the standing "JVM-only" Out-of-Scope decision for Kotlin Multiplatform constructs, scoped to the
+  JVM `actual` target only — a real, unmodified `./gradlew` build of a real `kotlin("multiplatform") {
+  jvm() }` module confirmed `expect`/`actual` resolves away completely before either Kettle front-end
+  observes it (KMP-01)
+- An `actual fun`'s expect-side-only default parameter value — the roadmap's own motivating bug — measured
+  FALSE against the real pinned compiler: kotlinc's own `FunctionDefaultParametersActualizer` already
+  backfills it before Kettle's IR hook runs, closed with regression tests and zero production code (KMP-04)
+- A real engine fix: an `actual typealias` to a generic platform class now preserves its own name in the
+  derived Scala facade, via new jar-local-scoped `KmType.abbreviatedType` handling in
+  `kettle-metadata-frontend` — required genuinely new pickler work (a generic alias declaration + name-based
+  alias-reference pickling) since Kettle had never emitted either shape before (KMP-05)
+- Regression fixtures for all six `actual` declaration kinds, plus a real-library sweep across five
+  published Kotlin Multiplatform libraries (`kotlinx-atomicfu`, `kotlinx-serialization-core`,
+  `ktor-client-core`, `kotlinx-datetime`, `kotlinx-coroutines-core`) found zero `expect`/`actual`-specific
+  defects — and found and fixed one real, previously masked general gap along the way: KMP common-source
+  files named `X.common.kt` produced an illegal JVM facade name, silently skipping whole units like
+  `kotlinx.coroutines.CompletionHandler` (KMP-02/03/06)
+- The `expect class` + companion-object collision risk (KT-59644) investigated and definitively cleared via
+  a dedicated real-measurement spike — scoped to the Native klib metadata frontend, fixed upstream in Kotlin
+  1.9.20, long before Kettle's pinned 2.4.0 — rather than left as a documented-but-unresolved risk (KMP-07)
+- Milestone audit PASSED cleanly on the first pass: 7/7 requirements Validated, zero critical gaps, zero
+  orphaned requirements, zero broken cross-phase wiring
+
 ## v2.0 Deferred-to-v2 Closure (Shipped: 2026-10-01)
 
 **Phases completed:** 16 phases (56, 57, 58, 59, 60, 61, 62, 62.1, 62.2, 63, 64, 65, 66, 67, 68, 69), 61 plans

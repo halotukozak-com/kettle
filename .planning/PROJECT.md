@@ -39,38 +39,15 @@ a new Scala-only module exposing real `Job`/`CoroutineScope`/`Deferred`/`Dispatc
 bridge for `launch`/`async`, real `Flow`/`FlowCollector` collection and construction, and real
 parent-cancels-child cancellation) — 20/24 requirements Validated, the remaining 4 blocked by an external
 Maven Central rate-limit condition (engineering complete) and one genuinely open, deliberately-deferred scope
-decision, not engine defects.
-
-## Current Milestone: v2.1 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only)
-
-**Goal:** Reverse the standing "JVM-only" Out-of-Scope decision for Kotlin Multiplatform constructs,
-scoped specifically to the JVM `actual` target: Kettle looks only at the already-resolved JVM output of a
-multiplatform Kotlin library (ignoring JS/Native entirely) and does not become multiplatform-aware beyond
-correctly handling that one jvm-target module/source-set (explicit user decision, 2026-10-05).
-
-**Research verdict (measured via real kotlinc compiles + IR dumps, not reasoned from docs — see
-`.planning/research/SUMMARY.md`):** overwhelmingly a validation milestone, not a new-engine milestone.
-`expect`/`actual` fully resolves away before either Kettle front-end observes it; a compiled `actual`
-declaration is structurally ordinary Kotlin/JVM IR/bytecode. Two genuine, measured gaps found: an `actual
-fun`'s non-repeated default parameter value isn't reflected in the derived Scala facade (`IrModuleExtractor
-.kt:622`), and `actual typealias` to a generic platform class doesn't yet preserve the alias's own name. A
-third flagged risk (`expect class` + companion object, KT-59644) was investigated and cleared — scoped to
-the Native klib frontend, fixed upstream in Kotlin 1.9.20, long before Kettle's pinned 2.4.0.
-
-**Measured outcome (Phases 70-72):** the research verdict held, with one correction. The `expect`-only
-default-value gap measured false: kotlinc's `FunctionDefaultParametersActualizer` already backfills the
-`actual` parameter's default before Kettle's IR hook runs, so KMP-04 closed with regression tests and no
-production change. The typealias gap was real and is fixed on the consumer path (KMP-05), proven against a
-real multiplatform compile of a synthetic alias, since the published `kotlinx-atomicfu-jvm:0.33.0` no longer
-has that alias shape. The real-library sweep (KMP-06) found and fixed one masked general gap (dotted
-`X.common.kt` source-file facades) and zero `expect`/`actual`-specific defects across `kotlinx-atomicfu-jvm`,
-`kotlinx-serialization-core-jvm`, `ktor-client-core-jvm`, `kotlinx-datetime-jvm` and
-`kotlinx-coroutines-core-jvm`.
-
-**Target features:** ground-truth spike against a real `./gradlew` KMP build (KMP-01); regression fixtures
-for every `actual` declaration kind (KMP-02/03); the two flagged engine gaps (KMP-04/05); a real-library
-validation sweep — `kotlinx-atomicfu`, `kotlinx-serialization-core`, `ktor-client-core` (KMP-06); scope
-documentation (KMP-07). Full detail: `.planning/REQUIREMENTS.md`.
+decision, not engine defects. **v2.1** reversed the standing "JVM-only" Out-of-Scope decision for Kotlin
+Multiplatform constructs, scoped to the JVM `actual` target only: real measured `kotlinc` compiles (not
+reasoned from docs) found `expect`/`actual` fully resolves away before either Kettle front-end observes it,
+so this was overwhelmingly a validation milestone — one flagged gap (an `actual fun`'s expect-only default
+value) measured FALSE (kotlinc's own `FunctionDefaultParametersActualizer` already backfills it), one was
+real and fixed (an `actual typealias` to a generic platform class now preserves its own name,
+`kettle-metadata-frontend`'s new `abbreviatedType` handling), and a real-library sweep across five published
+KMP libraries found and fixed one masked general gap (dotted `X.common.kt` source-file facade names) with
+zero `expect`/`actual`-specific defects.
 
 ## Core Value
 
@@ -110,7 +87,13 @@ Scala, and real parent-cancels-child cancellation with `CancellationException` c
 ordinary failure — all via the new `kettle-coroutines-runtime` module, composed from zero new bridge
 mechanism after Phase 66. 20/24 v2.0 requirements Validated on a real JVM, both Scala matrix legs; the
 remaining 4 (three coroutines-runtime gate ticks, one F-bounded method-level scope decision) are honestly
-Pending, not forced.
+Pending, not forced. **v2.1** extended the bar to Kotlin Multiplatform libraries' JVM `actual` target: a
+real multiplatform-compiled `actual typealias` to a generic platform class now resolves and executes on a
+real JVM with the alias's own name preserved (not the expanded platform class name), and three new,
+previously-unconsumed real published KMP libraries (`kotlinx-atomicfu`, `kotlinx-serialization-core`,
+`ktor-client-core`) plus a re-check of two already-consumed ones (`kotlinx-datetime`,
+`kotlinx-coroutines-core`) all derive and execute with zero `expect`/`actual`-specific defect — 7/7
+requirements Validated, zero forced ticks.
 
 <details>
 <summary>Previous milestone: v1.1 Extended Kotlin Fidelity (shipped 2026-09-04)</summary>
@@ -513,6 +496,71 @@ See `.planning/milestones/v2.0-ROADMAP.md`, `.planning/milestones/v2.0-REQUIREME
 
 </details>
 
+<details>
+<summary>Previous milestone: v2.1 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only) (shipped 2026-10-08)</summary>
+
+**Goal:** Reverse the standing "JVM-only" Out-of-Scope decision for Kotlin Multiplatform constructs, scoped
+specifically to the JVM `actual` target: Kettle looks only at the already-resolved JVM output of a
+multiplatform Kotlin library (ignoring JS/Native entirely) and does not become multiplatform-aware beyond
+correctly handling that one jvm-target module/source-set (explicit user decision, 2026-10-05).
+
+**Research verdict (measured via real kotlinc compiles + IR dumps, not reasoned from docs — see
+`.planning/research/SUMMARY.md`):** overwhelmingly a validation milestone, not a new-engine milestone.
+`expect`/`actual` fully resolves away before either Kettle front-end observes it; a compiled `actual`
+declaration is structurally ordinary Kotlin/JVM IR/bytecode.
+
+**Delivered:**
+- **Ground-truth spike** (KMP-01, Phase 70) — a real, unmodified `./gradlew` build of a real
+  `kotlin("multiplatform") { jvm() }` module (single-target and dual-target `jvm()`+`js()`/`linuxX64()`)
+  confirmed zero `expect` IR nodes ever reach `IrModuleExtractor`, every `actual` declaration is
+  structurally ordinary, `kettle-gradle-plugin`'s `isApplicable` gate correctly applies only to the `jvm()`
+  compilation, and a metadata-version-skew pre-flight across 774 real `@Metadata` classes found zero
+  tolerance violations.
+- **Default-value fidelity, measured not fixed** (KMP-04, Phase 71) — the roadmap's own premise (an `actual
+  fun`'s expect-side-only default parameter silently narrowing the derived facade) measured FALSE against
+  the real pinned compiler: kotlinc's own `FunctionDefaultParametersActualizer` already backfills the
+  default onto the `actual` parameter before Kettle's `IrGenerationExtension` hook ever runs. Closed with a
+  9-shape differential regression test and a real scalac/JVM round trip, zero production code change.
+- **Typealias alias-name preservation, a real fix** (KMP-05, Phase 71) — an `actual typealias` to a generic
+  platform class (e.g. `AtomicRef<T> = AtomicReference<T>`) now preserves the alias's own name in the
+  derived Scala facade instead of the expanded platform class name: new `KmType.abbreviatedType`-reading
+  logic in `kettle-metadata-frontend`, scoped to `ResolvedClassifier.JavaOrMetadataless` expansion targets
+  that are ALSO declared, public, and emittable in the jar being extracted (jar-local scoping) — the
+  critical safety property that keeps kotlin-stdlib's own JVM `actual typealias`es (`ArrayList`, `HashMap`,
+  `Exception`) safely expanding unrenamed. Required real new pickler work too: a generic `type` alias
+  declaration (`LAMBDAtpt`-shaped) and name-based alias-reference pickling, since Kettle had never emitted
+  either before. Proven end to end against a real multiplatform-compiled synthetic fixture (the real,
+  published `kotlinx-atomicfu-jvm:0.33.0` no longer has this exact alias shape) — real scalac `-Werror`
+  compile, real JVM execution, real tasty-query read-back confirming the alias name survived.
+- **Regression fixtures & real-library sweep** (KMP-02/03/06, Phase 72) — one real-scalac/real-JVM
+  regression fixture per `actual` declaration kind (class/fun/val/object/interface/annotation class); a
+  monomorphic `actual typealias` fixture on both the compiler-plugin and consumer front-ends, `.tasty`-set
+  byte-identical to a plain typealias control; three real, previously-unconsumed published KMP libraries
+  (`kotlinx-atomicfu-jvm:0.33.0`, `kotlinx-serialization-core-jvm:1.11.0`, `ktor-client-core-jvm:3.6.0`)
+  consumed end-to-end with zero `expect`/`actual`-specific defect; a re-check of two already-consumed
+  libraries (`kotlinx-datetime-jvm`, `kotlinx-coroutines-core-jvm`) found and fixed one real, previously
+  masked general gap along the way — `KFileDecl.facadeBaseName` produced an illegal JVM facade name for KMP
+  common-source files named `X.common.kt` (e.g. `kotlinx.coroutines.CompletionHandler`), silently skipping
+  the whole unit; fixed with a one-line dot-to-underscore normalization, re-derivation confirmed on the real
+  coroutines jar (4 skips → 0). One genuine, general (non-`expect`/`actual`-specific) Kettle limitation
+  found and routed forward, not fixed: `ktor-client-core`'s `ProxyConfig.type` extension property with a
+  receiver type cannot be derived in any form.
+- **Scope documentation** (KMP-07, Phase 73, docs-only) — `PROJECT.md`'s Out of Scope bullet rewritten to
+  the measured JVM-actual-only statement (see Out of Scope below); `docs/FEATURE_PARITY.md` gained a
+  test-cited Kotlin Multiplatform subsection; the `expect class` + companion-object collision risk
+  (KT-59644) documented as investigated and cleared — scoped to the Native klib metadata frontend, fixed
+  upstream in Kotlin 1.9.20, long before Kettle's pinned 2.4.0 (`.planning/research/COMPANION-SPIKE.md`'s
+  real, measured zero-semantic-difference `javap -v` diff). Zero code files touched.
+- **Milestone audit PASSED**: 7/7 requirements Validated, zero critical gaps, zero orphaned requirements,
+  zero broken cross-phase wiring (5/5 integration checks) — every production fix (KMP-05, the dotted-facade
+  fix) confirmed load-bearing and unregressed through to the milestone's own close, and Phase 73's
+  documentation confirmed to accurately cite Phases 70-72's real measured evidence, zero drift.
+
+See `.planning/milestones/v2.1-ROADMAP.md`, `.planning/milestones/v2.1-REQUIREMENTS.md`,
+`.planning/milestones/v2.1-MILESTONE-AUDIT.md`, and `.planning/MILESTONES.md` for the full archived record.
+
+</details>
+
 ## Requirements
 
 ### Validated
@@ -778,6 +826,28 @@ See `.planning/milestones/v2.0-ROADMAP.md`, `.planning/milestones/v2.0-REQUIREME
 - ✓ A real, honestly-labeled milestone-acceptance proof for coroutines support (a purpose-built fixture,
   composing `launch`+a Scala-constructed `Flow`+cancellation in one coherent scenario) — v2.0 (Phase 69,
   COROUTINES-06)
+- ✓ A real, unmodified `./gradlew` build of a real `kotlin("multiplatform") { jvm() }` module confirms
+  `expect`/`actual` resolves away before either Kettle front-end observes it, and `isApplicable` correctly
+  gates the `jvm()` compilation only — v2.1 (Phase 70, KMP-01)
+- ✓ `actual class`/`fun`/`val`/`object`/`interface`/`annotation class` each derive correctly through
+  `kettle-compiler-plugin`, one regression fixture per kind — v2.1 (Phase 72, KMP-02) — `annotation class`
+  proven as exact parity with a plain-JVM control (Kettle never derives `.tasty` for any annotation class)
+- ✓ `actual typealias` derives correctly through both `kettle-metadata-frontend` and `kettle-compiler-plugin`
+  (reuses the existing TYPEALIAS-01/02 mechanism verbatim) — v2.1 (Phase 72, KMP-03)
+- ✓ An `actual fun`'s expect-side-only default parameter value is correctly reflected in the derived facade
+  — v2.1 (Phase 71, KMP-04) — the requirement's own premise measured FALSE: kotlinc's own
+  `FunctionDefaultParametersActualizer` already backfills it, zero Kettle code change
+- ✓ An `actual typealias` to a generic platform class preserves the alias's own name in the derived Scala
+  facade, not the expanded platform class's name — v2.1 (Phase 71, KMP-05) — new, jar-local-scoped
+  `KmType.abbreviatedType` handling in `kettle-metadata-frontend`; proven against a synthetic fixture (the
+  real published `kotlinx-atomicfu-jvm:0.33.0` no longer has this exact alias shape)
+- ✓ Real published Kotlin Multiplatform libraries (`kotlinx-atomicfu`, `kotlinx-serialization-core`,
+  `ktor-client-core`, plus a re-check of `kotlinx-datetime-jvm`/`kotlinx-coroutines-core-jvm`) consumed
+  end-to-end with zero `expect`/`actual`-specific defect — v2.1 (Phase 72, KMP-06) — found and fixed one
+  masked general gap (dotted `X.common.kt` source-file facade names)
+- ✓ `PROJECT.md`'s Out of Scope KMP bullet replaced with the measured JVM-actual-only scope statement; the
+  `expect class` + companion-object collision risk (KT-59644) documented as investigated and cleared — v2.1
+  (Phase 73, KMP-07)
 
 ### Active
 
@@ -817,6 +887,20 @@ See `.planning/milestones/v2.0-ROADMAP.md`, `.planning/milestones/v2.0-REQUIREME
   checker) — mirrored by `kettle-runtime`'s own identical gap, so may be an intentional "bundled, not
   independently published" architecture rather than an oversight; not resolved either way, worth a deliberate
   decision before any external consumer needs the module standalone
+
+**Not yet scoped to any milestone** — v2 requirements tracked in `.planning/milestones/v2.1-REQUIREMENTS.md`
+(not carried into v2.1's own roadmap):
+- [ ] `KMP-08`: `.klib` ingestion (reading JS/Native/metadata klibs to synthesize a Scala contract from the
+  `expect` side directly) — a genuinely separate binary format/problem, architecturally a brand-new front-end
+- [ ] `KMP-09`: Android (`.aar`) target support — a distinct KMP target with its own packaging and API-level
+  desugaring wrinkles (e.g. real `java.time.Instant` desugaring below API 26), not named in v2.1's scope
+
+**Not yet scoped to any milestone** — pre-existing documentation staleness, outside v2.1 Phase 73's own
+narrow edit scope, explicitly flagged (not silently left) in `73-01-SUMMARY.md`:
+- [ ] `docs/FEATURE_PARITY.md`'s "Deferred (explicit, with reasons)" table still calls Kotlin
+  `suspend`/coroutines support "deferred" even though it shipped in v1.7/v2.0
+- [ ] `docs/FEATURE_PARITY.md` cites a test file (`A1ClassLevelFBoundShapeAcceptanceTest.kt`) that does not
+  exist in the repo, in an unrelated row outside the new Kotlin Multiplatform subsection
 
 ### Deferred beyond v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights; v2.0 resolved most of
 this section, see each item)
@@ -1070,6 +1154,25 @@ this section, see each item)
   `filter`/`map`/`transform` Flow operators), none blocking. Milestone completed with these known gaps
   recorded rather than forcing a tick or spinning up a gap-closure phase that couldn't actually fix an
   external rate limit or resolve someone else's open scope question.
+- **v2.1 shipped 2026-10-08** — 4 phases (70, 71, 72, 73), 17 plans; 86 commits, 108 files changed,
+  +19,863/-786 lines, timeline 2026-10-05 → 2026-10-08 (3 days) since v2.0. No new production module — the
+  milestone was overwhelmingly validation (measured, not assumed, via real `kotlinc` compiles) with two
+  genuine engine gaps, one of which measured false (KMP-04) and one real fix (KMP-05, `kettle-metadata-
+  frontend`'s new jar-local `abbreviatedType` handling) plus one general latent gap found and fixed along
+  the way (KMP-06's own dotted-source-file-facade fix in `kettle-model`). See `.planning/MILESTONES.md` for
+  the full shipped summary and `.planning/milestones/v2.1-ROADMAP.md`/`v2.1-REQUIREMENTS.md`/
+  `v2.1-MILESTONE-AUDIT.md` for the archived record.
+- **v2.1 milestone audit** (`.planning/milestones/v2.1-MILESTONE-AUDIT.md`): status `passed` — 7/7
+  requirements Validated across three independent sources, 4/4 phases independently goal-backward verified,
+  zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring (5/5 integration checks
+  explicitly re-verified: KMP-05's scoping rule confirmed unmodified and load-bearing through Phase 72's
+  real-library sweep; the dotted-facade fix confirmed as a REAL execution-time dependency of Phase 72's own
+  coroutines re-check, not a coincidental ordering; Phase 73's docs confirmed to accurately cite Phases
+  70-72's real measured evidence, zero drift). All tech debt either pre-existing (confirmed by direct
+  reproduction against pre-v2.1 commits: the `kettle-runtime`/`kettle-testkit` gate failures first logged at
+  v2.0's own close) or an honestly-disclosed measurement limit (KMP-05's generic-platform-alias scoping
+  rule never exercised against a real published library, since the motivating `kotlinx-atomicfu` example
+  changed shape upstream) — none a v2.1 regression, none blocking any of the 7 requirements.
 
 ## Constraints
 
@@ -1175,8 +1278,14 @@ this section, see each item)
 | `kettle-coroutines-runtime`'s own closing gates (65/66/67) used the STRICT "whole blanket gate must pass" verdict rule, while 62.1/62.2/63/68/69 used a NARROWER rule (SC-critical tests green both legs + every other gate failure classified environmental/foreign) | The stricter three phases were building genuinely new, first-of-their-kind bridge mechanisms (the module itself, the reverse CPS bridge, Flow support) where full-gate confidence mattered more; the narrower-rule phases were surgical, single-themed changes with zero or near-zero production surface, matching 62.1/62.2/63's own already-established precedent | ✓ Good, but asymmetric — 65/66/67 remain honestly gate-Pending at v2.0's own close (three genuinely unsatisfied requirements), while every narrow-rule phase closed clean; worth deciding, at the next opportunity to re-run the gate, whether 65/66/67's own stricter bar should be relaxed to the same narrow rule rather than waiting indefinitely on an external rate limit |
 | Phase 68's own CONTEXT.md-flagged risk (`SuspendChain`'s `Try`/`NonFatal` might swallow `CancellationException`) was investigated with a real, executed spike BEFORE any fix was planned, and found to be refuted, not confirmed | This milestone's own "measure before designing a fix" discipline applies equally to risks that turn out to be non-issues — building the fix first and discovering it was unnecessary would have been wasted, unreviewable work | ✓ Good — zero production code touched in Phase 68; the phase became test-authorship-only once research closed the question, and its own blanket gate passed clean on the first attempt, the only phase this milestone to do so |
 | v2.0's milestone completion proceeded despite `gaps_found` (4 unsatisfied requirements), rather than spinning up a dedicated gap-closure phase first | Per the workflow's own documented "Proceed anyway" option: three gaps are purely environmental (an external Maven Central rate limit no amount of new engineering can fix) and the fourth is a pre-existing, already-deferred user scope decision (`BOUNDS-02` method-level) — a gap-closure phase cannot manufacture a decision only the user can make, nor force an external rate limit to clear | — Pending (re-run the blanket gate for Phases 65/66/67 when convenient; the `BOUNDS-02` scope decision remains genuinely open for the next milestone or a future ad hoc session) |
+| KT-59644 (`expect class` + companion-object collision) investigated and resolved NOW via a dedicated real-measurement spike, rather than accepted as a documented-but-unresolved residual risk (user decision, 2026-10-05, "zbadać i rozstrzygnąć teraz") | A flagged risk left open costs ongoing uncertainty for every future phase that touches companion objects; a real fixture compile + `javap -v` diff settled it definitively in one spike | ✓ Good — cleared: scoped to the Native klib metadata frontend, fixed upstream in Kotlin 1.9.20, long before Kettle's pinned 2.4.0, zero semantic bytecode difference measured |
+| KMP-04 treated as "prove it already works, widen coverage, add a regression test" rather than "write a fix" once Phase 71's own research measured the roadmap's premise FALSE against the real pinned compiler (Phase 71) | Building a fix for a bug that doesn't reproduce would be wasted, unreviewable work — the same "measure before designing a fix" discipline this project applied to Phase 68's refuted `Try`/`NonFatal` risk (v2.0) | ✓ Good — zero production code change, `ExpectActualDefaultExtractionTest`/`ExpectActualDefaultAcceptanceTest` both green against the completely unmodified codebase on the first attempt |
+| KMP-05's `abbreviatedType`-preference scoping rule requires BOTH `ResolvedClassifier.JavaOrMetadataless` AND jar-local alias declaration, not `JavaOrMetadataless` alone (Phase 71 planning, confirmed necessary by the planner's own independent code read) | An unscoped `JavaOrMetadataless`-only rule would rename every ordinary consumed use of kotlin-stdlib's own JVM `actual typealias`es (`ArrayList`, `HashMap`, `Exception` → their Java equivalents) to a type with no Scala symbol, breaking every real library already consumed | ✓ Good — `AbbreviatedTypeAliasTest`'s own stdlib `ArrayList` negative control confirms it stays unrenamed; zero golden-byte movement on ordinary typealias fixtures |
+| KMP-05's fixture built as a hand-written, multiplatform-compiled SYNTHETIC alias (`AtomicRef<T> = AtomicReference<T>`), not the real published `kotlinx-atomicfu-jvm` (Phase 71 research) | The real, currently-published `atomicfu-jvm:0.33.0` no longer exhibits this alias shape — `AtomicRef` became a genuine standalone class upstream, confirmed by direct jar disassembly — so the roadmap's own motivating example could not be proven against a real library at all | ✓ Good — the fixture still proves the mechanism end-to-end via real `kotlinc`→Kettle→`scalac`→JVM, just not against a real library; KMP-06's own real-library sweep (Phase 72) separately confirmed no real KMP library in this project's toolchain exhibits the shape either |
+| Phase 72's dotted-source-file-facade fix (`KFileDecl.facadeBaseName`) accepted as an in-scope production change, despite Phase 71/72's own research predicting zero new engine mechanism was needed anywhere in this milestone | A real, measured latent gap (`kotlinx.coroutines.CompletionHandler` silently skipped from the derived jar) was found DURING the real-library sweep itself — KMP-06's own bar ("zero expect/actual-specific defect") could not honestly be claimed while a real masked gap sat unfixed, even though the gap itself is general, not expect/actual-specific | ✓ Good — one-line fix, re-derivation confirmed on the real coroutines jar (4 skips → 0), zero golden-byte movement on any other fixture |
 
 ---
-*Last updated: 2026-10-08 — v2.1 Phase 73 (Scope Documentation, KMP-07): Out of Scope KMP bullet rewritten to the
-measured JVM-actual-only scope (no `expect`/`actual`-aware code path; KT-59644 investigated and cleared);
-Current Milestone gains a measured-outcome paragraph correcting the KMP-04 premise.*
+*Last updated: 2026-10-08 after v2.1 milestone completion — full evolution review: 7/7 v2.1 requirements
+moved to Validated, KMP-08/KMP-09 and two pre-existing documentation-staleness items added to Active,
+5 new Key Decisions recorded, Context gains the v2.1 shipped/audit entries. Milestone archived to
+`.planning/milestones/v2.1-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md`.*
