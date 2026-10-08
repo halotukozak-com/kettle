@@ -1,450 +1,376 @@
-# Pitfalls Research — Kotlin Multiplatform `expect`/`actual` (JVM-`actual`-only) Support
+# Pitfalls Research
 
-**Domain:** Adding Kotlin Multiplatform `expect`/`actual` awareness to Kettle's existing two front-ends
-(IR-based compiler-plugin, ASM+`@Metadata` consumer-side) — JVM-`actual`-only scope.
-**Researched:** 2026-10-05
-**Confidence:** HIGH for findings grounded in Kettle's own source code (`IrModuleExtractor.kt`,
-`KettleGradlePlugin.kt`, `MetadataReader.kt`) and the documented Kotlin compiler pipeline
-(`IrGenerationExtension` vs. `ExpectDeclarationsRemoveLowering` ordering, the `actual`-cannot-repeat-
-defaults language rule); MEDIUM for claims resting on WebSearch-verified but not Context7/official-doc-
-confirmed specifics (exact lowering-pass name/timing across recent Kotlin versions, `KotlinCompilerPluginSupportPlugin`
-real-world precedent); LOW/flagged explicitly where no real KMP fixture has been measured yet — this entire
-milestone's central open question.
+**Domain:** Adding a real multi-Kotlin-version CI test matrix to an existing, mature IR-based Kotlin
+compiler plugin (Kettle's `kettle-compiler-plugin`), crossed with an existing Scala 3 LTS/latest matrix.
+**Researched:** 2026-10-08
+**Confidence:** HIGH on the single most important finding (verified against Kettle's own source and official
+Kotlin compiler-plugin documentation); MEDIUM on K1/K2-specific IR-shape divergence beyond what Kettle's own
+code already flags (no ground-truth spike has run yet — this is exactly what one should measure); HIGH on the
+CI-cost/Maven Central 429 risk (this project's own `RETROSPECTIVE.md` documents it as a real, repeated,
+measured condition, not a hypothetical).
 
 ## Critical Pitfalls
 
-### Pitfall 1: "It resolves away" is TRUE for the consumer path but FALSE for the compiler-plugin path — the single most important asymmetry in this milestone
+### Pitfall 1: The plugin's current source already depends on an IR API that didn't exist in two of the three target Kotlin lines
 
 **What goes wrong:**
-The milestone's framing risks a single blanket verdict ("expect/actual resolves away by JVM compile time,
-nothing to do") being applied uniformly to BOTH of Kettle's front-ends, when the real answer is split:
+`kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt` — the single file that
+walks Kotlin IR into Kettle's language-neutral model — makes pervasive use (13+ call sites) of
+`IrFunction.parameters: List<IrValueParameter>` and the `IrValueParameter.kind: IrParameterKind` enum
+(`Regular`/`ExtensionReceiver`/`DispatchReceiver`/`Context`). This "unified parameter list" API
+(tracked upstream as KT-68003, a deliberate replacement for the older `valueParameters` /
+`extensionReceiverParameter` / `dispatchReceiverParameter` / `contextReceiverParametersCount` accessors) was
+only introduced around Kotlin **2.2.0** (JetBrains' own 2.2.0 release notes list "Migrate analysis sources to
+new IR parameter API" as 2.2.0-era work), with the OLD API scheduled for removal "somewhere around Kotlin
+2.2.20 or 2.3" per the compiler's own migration guide. Kettle's current pin is `2.4.0` — well past that
+removal window — which is exactly why `IrModuleExtractor.kt` already reads as fully migrated to the new API
+(its own doc comment: *"Accessor names used by type navigation here, since the parameter API moved from
+`valueParameters`/`extensionReceiverParameter` to a single unified `parameters` list"*).
 
-- **Consumer-side path** (`kettle-metadata-frontend`, ASM + `kotlin-metadata-jvm` reading an
-  ALREADY-PUBLISHED `-jvm.jar`): the hypothesis is **genuinely TRUE**. Kotlin's `expect` declarations
-  produce **zero** JVM bytecode and **zero** `@Metadata` trace in a compiled target artifact — only `actual`
-  declarations are compiled, and they look like completely ordinary Kotlin JVM declarations to ASM/metadata
-  readers. There is real, already-measured corroborating evidence for this in Kettle's own history: both
-  `kotlinx-datetime-jvm` (v1.4 Phase 33, `MULTIFILE-01/02`) and `kotlinx-coroutines-core-jvm` (v2.0 Phase
-  65+, `COROUTINES-02`) are genuinely Kotlin Multiplatform libraries that make heavy internal use of
-  `expect`/`actual`, and BOTH were already consumed successfully through `kettle-consumer`'s existing
-  pipeline with **zero** `expect`/`actual`-specific defect ever reported — because the consumer path only
-  ever sees the already-resolved `actual` output, never the `expect` declarations themselves.
-
-- **Compiler-plugin path** (`kettle-compiler-plugin`, hooking `IrGenerationExtension` directly into
-  `kotlinc`'s own compilation of a multiplatform module's `jvmMain` compilation): the hypothesis is **FALSE**.
-  `IrGenerationExtension.generate()` runs on the `IrModuleFragment` produced by `psi2ir`/`fir2ir`, **before**
-  the backend lowering pipeline runs. The pass that actually strips `expect`-marked declarations
-  (`ExpectDeclarationsRemoveLowering` in `compiler/ir/backend.common`, which removes every IR declaration
-  with `isExpect == true`) is a **lowering pass**, not a frontend/IR-generation step — it runs strictly
-  AFTER `IrGenerationExtension`s have already executed. This means when Kettle's existing
-  `KettleIrGenerationExtension`/`IrModuleExtractor` is pointed at a real KMP module's `jvmMain` compilation
-  (which compiles `commonMain` + `jvmMain` together into one `IrModuleFragment` for that target), the
-  `IrModuleFragment` it walks **still contains the `expect` declarations side-by-side with their `actual`
-  counterparts** — nothing has removed them yet. `IrModuleExtractor.extract` (confirmed by reading
-  `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt`) currently walks
-  `module.files.map { extractFile(it) }` with **no `isExpect`/`isActual` filtering anywhere in the file** —
-  a `grep` across the whole module found zero matches for `isExpect`/`isActual`. Pointed at real KMP source
-  today, this front-end would indiscriminately extract `expect` declarations as if they were ordinary
-  Kotlin declarations — bodies missing/absent, no backing bytecode ever to be generated for them, a class
-  of input the mapper/emitter has never been exercised against.
+The practical consequence: **this file, as it exists today, will almost certainly fail to COMPILE** — not
+just behave differently at runtime — against `org.jetbrains.kotlin:kotlin-compiler:1.9.x` or `:2.0.x`,
+because neither release line has `IrFunction.parameters`/`IrParameterKind` at all. This is a harder, earlier
+failure than "IR shape changed silently" — it is a build break in `kettle-compiler-plugin`'s own `src/main`
+the moment `kettleKotlinVersion` is swept down to either older line, confirmed directly from source rather
+than inferred.
 
 **Why it happens:**
-Both front-ends share one mental model in the project's history ("if it reaches `kettle-mapper`, it's real,
-emittable Kotlin") because every prior front-end input (compiler-plugin on ordinary single-platform Kotlin,
-consumer-side on published jars) never had a declaration shape that exists ONLY at compile time with no
-runtime backing. `expect` declarations are exactly that shape, and only the compiler-plugin path can ever
-observe them — the consumer path's "jar already compiled" nature makes the question moot there, which is
-precisely why this asymmetry is easy to miss if research treats "expect/actual" as one monolithic topic
-rather than two front-end-specific questions.
+The project's "pin one Kotlin version, override occasionally" history (`gradle.properties`:
+*"These four consumption sites for `kettleKotlinVersion` are deliberately NOT independently overridable"*)
+meant every past engine change was written and compiled against whatever the single pinned version's API
+surface looked like at the time, with zero obligation to stay source-compatible with older compiler internals.
+Nobody who wrote `IrModuleExtractor.kt`'s current form needed it to also compile against 1.9.x or 2.0.x,
+because it never has.
 
 **How to avoid:**
-Treat this as two separate, independently falsifiable claims, not one:
-1. Consumer path: re-confirm (don't just assume) by pointing `kettle-metadata-frontend` at the real
-   `kotlinx-datetime-jvm`/`kotlinx-coroutines-core-jvm` jars already in the repo's test fixtures/examples and
-   grep the derived output for any sign of an `expect`-only artifact — there should be none, matching prior
-   validated history. This is a cheap confirmation, not a new spike.
-2. Compiler-plugin path: build a minimal, real multiplatform Gradle module (`commonMain` with an `expect
-   fun`/`expect class`, `jvmMain` with the `actual`), apply Kettle's EXISTING compiler plugin to its
-   `jvmMain` compilation unmodified, and dump what `IrModuleExtractor.extract` actually produces. Confirm
-   with a real IR dump (`-Xdump-fir`/`-Xphases-to-dump-after=... ` or simply logging
-   `moduleFragment.files.flatMap { it.declarations }.map { it.symbol to (it as? IrDeclarationWithVisibility)?.let{} }`
-   and checking each declaration's `isExpect`/`isActual` IR flags) whether `expect` declarations are
-   present. Given the lowering-pass-ordering analysis above, the expected (and falsifiable) measurement is:
-   **YES, they are present** — meaning explicit `isExpect` filtering is NOT optional, it is required
-   day-one engineering for the compiler-plugin path, not a "nothing to do" milestone.
+Do NOT assume the Cartesian product can be built by simply re-invoking the SAME compiled plugin artifact
+against three different `kotlinc` CLIs. `kettle-compiler-plugin`'s `src/main` is a compile-time dependent of
+`org.jetbrains.kotlin:kotlin-compiler:$kettleKotlinVersion` (per `docs/version-configuration.md`), so the
+matrix needs the plugin itself COMPILED three times, against three different compiler-internal API shapes —
+which means either (a) three Kotlin-major-specific source sets/implementations of the parameter-extraction
+logic behind one stable internal seam Kettle controls, selected per build, or (b) confirming (not assuming)
+whether the OLD now-deprecated accessors are still present as a compatibility shim far enough into the 2.2.x+
+line that a single source file written against the OLDEST common denominator could satisfy all three —
+unlikely given 2.4.0 is past the stated removal window, but must be verified against the real 2.4.0 compiler
+jar rather than assumed either way.
 
 **Warning signs:**
-Any roadmap draft phase that says "expect/actual: no-op, skip research" without naming WHICH front-end that
-claim applies to; any plan that doesn't mention `IrModuleExtractor.kt`'s current lack of `isExpect` handling
-by name; a "spike" that only tests the consumer path (cheap, already strongly evidenced) and calls the
-whole milestone's foundational question closed.
+`./gradlew :kettle-compiler-plugin:compileKotlin -PkotlinVersion=1.9.25` (or `2.0.x`) failing with
+`unresolved reference: parameters` / `unresolved reference: IrParameterKind` on `IrModuleExtractor.kt` — this
+is the single highest-value command to run first, before building any CI matrix mechanism at all.
 
 **Phase to address:**
-Ground-truth spike, FIRST phase of the roadmap — mirroring this project's own established precedent
-(`CSPIKE-01` for v1.2, `COROUTINES-01` for v2.0): measure the compiler-plugin path's real IR shape against a
-real minimal KMP fixture BEFORE writing any `isExpect`-filtering code. **Verdict on whether this needs its
-own dedicated phase: YES, explicitly** — the "it just resolves away" framing is TRUE for one front-end and
-UNVERIFIED/likely-FALSE for the other; shipping without measuring the compiler-plugin path specifically
-would repeat exactly the kind of un-measured assumption this project's own discipline exists to prevent.
+The ground-truth spike phase (first, before any matrix-building work) — this is precisely the kind of
+"measure before assuming" finding this project has repeatedly found only by compiling/running for real
+(v1.2 Phase 19 CSPIKE-01, v1.3 Phase 26 TSPIKE-01/02, v2.0 Phase 64 COROUTINES-01, v2.1 Phase 70). The spike
+should attempt a real `compileKotlin` of `kettle-compiler-plugin` against real `1.9.25` and a real current
+`2.0.x` patch, not reason from the changelog alone.
 
 ---
 
-### Pitfall 2: Default parameter values living on the `expect` side are invisible to the `actual` declaration's own IR — a silent fidelity regression, not a crash
+### Pitfall 2: K1-vs-K2 frontend divergence is architecturally narrowed but not zero — Kettle's own code already names the fragile seam
 
 **What goes wrong:**
-Kotlin's language rule for `expect`/`actual` is explicit: **an `actual` function/property is not allowed to
-repeat a default parameter value already declared on the `expect` side** — the default lives exclusively on
-the `expect` declaration, and callers in common code get it substituted at their own call sites during
-compilation. Kettle's compiler-plugin front-end currently determines a parameter's "has default" status with
-exactly one line, confirmed by reading the real source
-(`kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:622`):
-```kotlin
-hasDefault = this.defaultValue != null,
-```
-This reads `IrValueParameter.defaultValue` directly off whichever `IrFunction` Kettle is currently
-extracting. For an `actual fun` whose default value is declared on its `expect` counterpart, this will
-almost certainly evaluate to `false` on the `actual` side — meaning Kettle's existing default-argument-bridge
-machinery (`DEFARG-01..04`, `DEFAULTBRIDGE-01`, already shipped and real-library-proven against
-`kotlinx-datetime`'s `atStartOfDayIn`/`toInstant`) **simply never fires** for this function. The derived
-Scala facade will silently require every argument explicitly, even though real Kotlin callers of the
-`expect` declaration can omit it. No crash, no refusal-with-warning — just a quietly narrower Scala-callable
-surface than the real Kotlin API offers.
+Kotlin 2.0.0 was the K2 (FIR-based) frontend's first stable-by-default release; `1.9.x` defaults to the old
+K1 frontend (K2 reachable there only as an experimental opt-in on a subset of later 1.9 releases, never the
+default); `2.0.x` and `2.4.x` both default to K2. Kettle's `KettlePluginRegistrar` already declares
+`override val supportsK2: Boolean get() = true` and registers only `IrGenerationExtension` — deliberately
+NOT a FIR extension — which is the single biggest architectural mitigation available: Kettle's hook fires
+*after* `Fir2Ir`/`Psi2Ir` conversion, on the SAME `org.jetbrains.kotlin.ir.*` tree shape the (shared, frontend-
+agnostic) JVM IR backend consumes regardless of which frontend produced it. This is a real, structural reason
+the risk is narrower than "two totally different compilers emit totally different IR" — both frontends are
+designed to converge on one IR contract specifically so the backend and backend-level plugins don't have to
+care which frontend ran.
+
+That said, "narrower" is not "zero," and Kettle's own code already documents exactly where the seam is
+fragile: `IrModuleExtractor.kt`'s `SYNTHESIZED_MEMBER_ORIGIN = "GENERATED_DATA_CLASS_MEMBER"` constant is
+flagged in-source as needing to *"stay in sync with `dev.kettle.plugin.DataClassIrOriginTest
+.SYNTHESIZED_MEMBER_ORIGIN_NAME`"* and was *"verified against a real kotlinc"* — i.e., the exact string/shape
+Kotlin uses to mark a data class's compiler-synthesized `equals`/`hashCode`/`toString`/`copy`/`componentN` as
+distinct from user-authored members is exactly the kind of `IrDeclarationOrigin` value that has historically
+differed between K1's `Psi2Ir` and K2's `Fir2Ir` lowering paths (fake-override materialization, synthetic
+member origin tagging, and enum-entry/companion synthesis have all been real sources of K1/K2 IR divergence
+in other compiler-plugin ecosystems). This is a real, concrete, already-present fragility — not a speculative
+one — and it sits exactly on the 1.9.x(K1)/2.0.x+(K2) boundary this milestone's matrix crosses.
 
 **Why it happens:**
-Every prior default-argument fixture in Kettle's history (DEFARG-01/02/03, DEFAULTBRIDGE-01) was built
-against single-platform Kotlin where the function declaration IS the only declaration — "look at this
-function's own IR for its default" was always a correct, sufficient check. `expect`/`actual` breaks that
-invariant for the first time: the function Kettle extracts (the `actual`) and the function that carries the
-fidelity-relevant metadata (the `expect`) are two DIFFERENT IR declarations, correlated only by Kotlin's own
-expect/actual-matching mechanism, which Kettle's extractor has never needed to consult before.
+K2 rewrote name/type resolution and lowering orchestration from scratch (FIR), and while the IR *contract* is
+shared, the exact declaration-origin tagging, fake-override synthesis order, and some annotation/metadata
+representations were reimplemented independently rather than ported byte-for-byte — differences surface
+exactly where Kettle's extractor keys behavior off IR shape rather than off the Kotlin language spec (origin
+strings, synthetic-vs-real member discrimination, declaration ordering).
 
 **How to avoid:**
-Before writing any expect/actual-specific mapper code, write a tiny real fixture: `expect fun
-greet(name: String = "world"): String` in `commonMain`, `actual fun greet(name: String): String = "hello,
-$name"` in `jvmMain` (note: the `actual` is REQUIRED to omit the default by the language rule above — this
-isn't a contrived edge case, it's the ONLY legal way to write this). Run it through
-`IrModuleExtractor.extract` unmodified and confirm `hasDefault` comes back `false` for the `actual`
-parameter — this converts the theoretical risk above into a measured one. If confirmed, the IR-level fix
-needs to locate the `expect` declaration IR-linked to a given `actual` (the Kotlin IR exposes this via each
-`IrFunction`'s own metadata — the `actual`-to-`expect` correspondence is resolvable from the frontend's
-`expectForActual`/`findActualForExpect`-style mapping that FIR/IR already computes to perform expect/actual
-checking) and pull `defaultValue` presence from THAT declaration instead of (or in addition to) the `actual`
-one.
+The ground-truth spike must run Kettle's EXISTING IR-shape-sensitive tests (`DataClassIrOriginTest`,
+`SimpleEnumAcceptanceTest`, `MultiFileSealedHierarchyAcceptanceTest`, `FacadeJvmGroundTruthTest`,
+`PluginRegistrarTest`) against a real `1.9.x` compile (K1, the only line in-scope that defaults to it) and
+compare pass/fail and extracted-shape output against the same tests under `2.0.x`/`2.4.x` (K2). Do not reason
+from "the IR contract is shared" alone — that claim is true at the architecture level and false as a
+blanket guarantee at the declaration-origin-string level, which is exactly what Kettle's own code already
+flags as verified-but-fragile.
 
 **Warning signs:**
-A derived Scala facade for a real multiplatform library function that Kotlin callers invoke with omitted
-arguments, but which Scala callers cannot — a regression only visible by testing against a REAL
-multiplatform library's REAL usage pattern (a bare fixture with no caller won't surface this; the fixture
-needs an actual common-code call site omitting the argument to prove the two languages now disagree on
-callability).
+`DataClassIrOriginTest` (or any test asserting on `IrDeclarationOrigin`/synthetic-member discrimination)
+passing on 2.0.x/2.4.x but failing or behaving differently on a real 1.9.x K1 compile — this is the concrete,
+falsifiable signal the spike should look for first.
 
 **Phase to address:**
-Construct-specific phase for `expect`/`actual` default-value fidelity, AFTER the Pitfall 1 ground-truth
-spike confirms `expect` declarations are visible in the IR at all. Verification: the fixture above, re-run
-with the fix, round-tripped through a real Scala call site that omits the argument.
+Ground-truth spike phase (first) — same phase as Pitfall 1, same measured-not-assumed discipline, since both
+risks live in the exact same file and are cheapest to investigate together in one real three-way compile/run
+sweep.
 
 ---
 
-### Pitfall 3: Kotlin Multiplatform Gradle wiring — Kettle's existing `isApplicable` gate is a good start, but is unverified against the specific shapes this milestone introduces
+### Pitfall 3: Broader IR-node/accessor churn beyond the parameter API — `ClassId`, fake-override member location, and ordinary rename churn
 
 **What goes wrong:**
-Reading `kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleGradlePlugin.kt:38-39` confirms Kettle
-ALREADY does the right first-order thing:
-```kotlin
-override fun isApplicable(kotlinCompilation: KotlinCompilation<*>): Boolean =
-    kotlinCompilation.platformType == KotlinPlatformType.jvm
-```
-This correctly excludes `js`/`native`/`common`(-metadata) compilations — the Kotlin Gradle Plugin calls
-`isApplicable` once per `KotlinCompilation` it manages, and `platformType == jvm` is the right filter to
-avoid the EXACT real-world mistake JetBrains' own Compose Multiplatform compiler plugin shipped and later
-had to patch (commit: "Don't apply Compose compiler plugin to JS and Native compilations" —
-`compose-multiplatform@76cccb9`) — i.e., a real, popular multiplatform-aware compiler plugin got this wrong
-in production, not a hypothetical risk. So Kettle is already ahead of that specific mistake.
-
-What is **unverified**, because Kettle has never been pointed at a real multiplatform module before, are
-three more specific shapes this gate doesn't disambiguate:
-1. **Multiple distinct `jvm` targets in one module** (`jvm("desktop")` + `jvm("server")`, a real and
-   supported KMP pattern) — both compilations report `platformType == jvm`, both are `isApplicable == true`,
-   both independently invoke `applyToCompilation`'s existing per-compilation `destinationDir` wiring. This
-   is architecturally plausible to already work (each compilation has its own task-level destination dir),
-   but has never been exercised: two jvm targets compiling the SAME `commonMain` `expect` surface against
-   TWO DIFFERENT `actual` implementations need two independently-correct `.tasty` outputs, not a
-   cache-collision or an accidental single derivation reused for both.
-2. **`jvmTest`/other non-`main` jvm-platformType compilations** also pass the `platformType == jvm` filter —
-   today (single-platform Kotlin) this is presumably harmless/already handled, but in a KMP module the
-   `jvmTest` compilation ALSO compiles `commonTest` (which may itself contain more `expect`/`actual` pairs,
-   e.g. test-only platform fakes) through the same unfiltered `IrModuleExtractor` — worth an explicit check
-   that test compilations are excluded by SOME existing mechanism (likely yes, via `kotlinCompilation.name`
-   or `isTestCompilation`, but confirm against this project's real `applyToCompilation` logic, not assumed).
-3. **Interaction ordering with OTHER compiler plugins on the same compilation** (notably
-   kotlinx-serialization's FIR/IR plugin, see Pitfall 4) — multiple `IrGenerationExtension`s registered on
-   the same `jvmMain` compilation run in an order determined by classpath/registration order, not something
-   Kettle controls. A real multiplatform library using BOTH `kotlinx.serialization` and (hypothetically)
-   Kettle in the same build could see Kettle's extraction run before OR after serialization's own
-   companion-object/serializer synthesis, producing non-deterministic extraction results across Kotlin
-   compiler versions.
+The parameter-list API (Pitfall 1) is the largest single break, but Kettle's own `IrModuleExtractor.kt`
+comments document at least two OTHER accessor-shape changes it already had to account for even within the
+single-version-pinned history it has lived through so far: `IrClass.classIdOrFail` is used "instead of a
+manual parent-chain walk" (implying the walk-based approach was once necessary or considered), and
+`isFakeOverride`/`modality` are called out as "members directly on `IrSimpleFunction`/`IrProperty` ... not
+top-level extensions" (implying this, too, was something that needed confirming rather than assuming). Kotlin
+compiler-internal IR accessors churn independently of language-level stability — JetBrains' own compiler-
+plugin documentation states plainly: *"Currently, no stable API for compiler plugins is available. This
+means there is no guarantee that a compiler plugin built against one version of the compiler will work with
+another version,"* and recommends either building the plugin per-project or publishing separate builds "for
+all the compiler versions you need." This is an explicit, named policy, not an inferred risk — and it applies
+to the WHOLE IR surface Kettle reads (type navigation, visibility/modality, annotations, `ClassId`/`FqName`
+shape), not only the parameter list.
 
 **Why it happens:**
-`isApplicable`/`applyToCompilation` is a per-compilation API, correctly used for the single-target case this
-project has run since v1.0 — but "per-compilation" was never previously tested against a module where
-MULTIPLE compilations share overlapping `commonMain` source, which is multiplatform's whole point.
+The Kotlin compiler-plugin SPI is explicitly carved out of Kotlin's own backward-compatibility guarantee —
+it is internal-API surface the compiler team is free to refactor whenever internal needs change, with zero
+obligation to plugin authors. Three simultaneously-pinned versions multiplies the surface area where SOME
+accessor Kettle depends on moved, was renamed, or changed return shape between any pair of the three lines.
 
 **How to avoid:**
-Build a real (not synthetic single-file) multiplatform Gradle module fixture with: `commonMain` (one
-`expect`), TWO jvm targets (or one jvm target + a `jvmTest` compilation) each with their own `actual`, apply
-Kettle's existing Gradle plugin unmodified, and run a real `kotlinc` build — confirm two distinct, correct
-`.tasty` outputs land in two distinct destination directories, not one overwriting the other and not a
-Gradle task-graph cycle/missing-task-dependency surfacing only under this topology.
+Do not treat Pitfall 1's parameter-API fix as "the" compatibility fix. After resolving the parameter-list
+break, re-run the FULL `kettle-compiler-plugin` test suite (not just the IR-shape-sensitive subset named in
+Pitfall 2) against each of the three real compiler versions and treat any compile error or test behavior
+change as a new, independently-diagnosed finding — exactly the "measured, not assumed" discipline this
+project has applied to every other engine bug since v1.4. Budget real investigation time for more than one
+API-shape surprise; Pitfall 1 is the one already provable from a `grep`, not necessarily the only one.
 
 **Warning signs:**
-Any roadmap phase that treats "Gradle wiring" as already-closed because `platformType == jvm` exists; no
-real multi-target KMP Gradle fixture anywhere in the plan's test matrix.
+Any `unresolved reference` compile error in `kettle-compiler-plugin/src/main` against 1.9.x or 2.0.x beyond
+the already-known parameter-API one; any IR-shape assertion in existing tests that passes on 2.4.x but not on
+the other two lines.
 
 **Phase to address:**
-Fold into the same ground-truth spike as Pitfall 1 (same real fixture, same phase) — this is a wiring
-question answerable by the SAME minimal KMP module used to answer the IR-shape question, at near-zero
-additional cost.
+Ground-truth spike phase (first) — the spike's scope should be "compile AND run the full `kettle-compiler-
+plugin` test module against all three real Kotlin lines," not narrowly scoped to the parameter API alone.
 
 ---
 
-### Pitfall 4: `expect class` companion objects collide with Kettle's own companion-object synthesis mechanism
+### Pitfall 4: kctfork's own single-pinned-compiler-version ceiling blocks in-process multi-version testing
 
 **What goes wrong:**
-Kotlin Multiplatform requires that if an `expect class` declares a `companion object`, every `actual`
-implementation must ALSO declare a matching `companion object` — and this exact rule has already caused a
-real, filed JetBrains compiler bug for other compiler-plugin authors: `KT-59644` ("K2: the companion object
-in an `expect` class requires to be explicitly defined for `compileNativeMainKotlinMetadata`") shows this
-specific intersection (compiler plugins + expect-class companions) is genuinely fragile even in JetBrains'
-own K2 pipeline, not a theoretical concern. Kettle's own companion-handling machinery
-(`COMPANION-01`/`COMPANION-02`, shipped v1.5, giving `@JvmField`-hoisted companion constants and
-invoke-style/`create(...)` companion factories real classfile backing) was built entirely against
-single-platform Kotlin companions. If Kettle's compiler-plugin front-end walks an `expect class`'s
-companion (per Pitfall 1, it currently has no filter preventing this) and tries to apply COMPANION-01/02's
-backing logic to a companion that exists ONLY on the `expect` side (no compiled backing anywhere, by
-definition — see Pitfall 1), the result is undefined: either a crash trying to resolve backing that doesn't
-exist, or a derived facade pointing at a companion with no real JVM implementation to forward to.
+Kettle's own `docs/version-configuration.md` already documents a "Known ceiling": `dev.zacsweers.kctfork:core`
+(pinned `0.13.0`, used to drive `kotlinc` in-process for acceptance tests like `PluginRegistrarTest` and
+`DataClassIrOriginTest`) "can, per its own README, only support one `kotlin-compiler-embeddable` version at a
+time," and overriding far past the range it was built against "does not fail with a clean diagnostic;
+symptoms are classpath conflicts, `NoSuchMethodError`, or other internal-API-shape failures." If the new
+matrix tries to keep using kctfork's in-process compilation for 1.9.x/2.0.x legs the way it does for the
+current 2.4.0 pin, it risks exactly these unclean, hard-to-diagnose failures rather than an honest "this
+can't work" signal — doubly dangerous alongside Pitfall 1's own unclean compile failures, since the two could
+easily be conflated during debugging.
 
 **Why it happens:**
-COMPANION-01/02 was designed around "every companion object Kettle sees corresponds to a real, compiled
-companion class with real backing fields/methods" — true for every single-platform Kotlin companion, false
-for an `expect class`'s companion specifically.
+kctfork is a third dependency Kettle does not control, itself built against ONE specific Kotlin compiler-
+embeddable shape at a time — exactly the same "no cross-version guarantee" policy as Kettle's own plugin,
+one layer further down the dependency stack.
 
 **How to avoid:**
-Once Pitfall 1's `isExpect` filtering excludes `expect`-side declarations entirely from extraction, this
-mostly resolves itself (the `expect class`'s own companion is never reached). The residual risk is the
-`actual class`'s companion — confirm it round-trips through COMPANION-01/02 unmodified, using a real fixture
-with `expect class Foo { companion object { ... } }` / `actual class Foo { actual companion object { ... } }`.
+Treat the milestone's own stated test mechanism — real `kotlinc` → Kettle derivation → real `scalac` → real
+JVM execution — as the answer: drive each Kotlin leg via a real, out-of-process `kotlinc` CLI invocation (the
+same shape the matrix's Scala leg already uses for `scalac`), not via kctfork in-process compilation, for any
+test that needs to vary the Kotlin compiler version. Confirm during the spike phase whether kctfork-driven
+tests (`PluginRegistrarTest`, `DataClassIrOriginTest`, etc.) can be left pinned to a single reference Kotlin
+version (likely the current 2.4.x pin) while the NEW matrix-driven acceptance coverage uses real `kotlinc`
+subprocess invocation instead — avoiding a second, compounding kctfork-version-matrix problem nobody asked
+for.
 
 **Warning signs:**
-A companion-object test fixture for this milestone that uses only a BARE companion with no interaction with
-`expect`/`actual` class-level matching rules — misses the exact shape `KT-59644` shows is fragile.
+`NoSuchMethodError` or classpath-conflict exceptions (not clean compile errors) when attempting to point
+kctfork-driven tests at a non-2.4.x Kotlin version.
 
 **Phase to address:**
-Construct-specific phase for `expect class`/`actual class` support, AFTER the Pitfall 1 filtering lands —
-this pitfall is a consequence of Pitfall 1, not independent of it.
+Ground-truth spike phase (first) — resolve the test-mechanism question (in-process kctfork vs out-of-process
+real `kotlinc`) before the matrix-building phase commits to either, since it changes how every matrix leg's
+test infrastructure is wired.
 
 ---
 
-### Pitfall 5: Multiplatform-published metadata moves faster than Kettle's already-measured version-skew tolerance window
+### Pitfall 5: A naive 6-leg Cartesian product multiplies this project's own already-documented Maven Central 429 hazard
 
 **What goes wrong:**
-`kettle-metadata-frontend`'s `MetadataReader.readMetadataLenient` (confirmed real source,
-`kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataReader.kt:49-56`) already wraps
-`KotlinClassMetadata.readLenient` in a try/catch, and EXTRACT-04's version-skew tolerance was already
-measured against a real two-major-version gap (kotlinc 1.9.25 vs. 2.4.0, CVALID-02). This mechanism is
-real and already proven — the residual risk is narrower than "does version skew tolerance exist" (yes) and
-closer to "does it cover the SPECIFIC skew profile of multiplatform-published artifacts." Multiplatform
-library maintainers (kotlinx-datetime, kotlinx-serialization, Ktor) have historically adopted new Kotlin
-compiler versions and new metadata-format features (e.g., definitely-non-null types, context parameters,
-newer `KmType`/`KmFunction` flag bits) faster and more aggressively than the median single-platform JVM
-library, BECAUSE multiplatform support itself is where JetBrains ships and dogfoods new compiler features
-first. This is a real, named risk pattern (MEDIUM confidence — grounded in the general, well-established
-JetBrains practice of shipping multiplatform-relevant compiler changes ahead of JVM-only stabilization, not
-a specific documented incident), not a new mechanism gap — the existing `readLenient` path is the right
-tool, but its real floor/ceiling (which Kotlin metadata versions it tolerates in practice) has only been
-measured against ONE specific two-version gap, not against whatever the CURRENT kotlinx-datetime/
-kotlinx-serialization/Ktor releases actually ship with today.
+`.planning/RETROSPECTIVE.md` documents, across v2.0's coroutines milestone, that an intermittent external
+Maven Central 429 (rate-limit) condition hit `kettle-gradle-plugin:test`'s own nested `GradleRunner`
+subprocess builds on 5 of 7 closing-gate attempts (62.1, 62.2, 63, 65, 66, 67 — only Phase 68's gate passed
+clean on the first attempt), independently re-verified from real JUnit XML each time, not assumed. This
+condition is already proven real and recurring with only the EXISTING 2-leg (Scala LTS/latest) matrix. A new
+3×2 = 6-leg Cartesian product, each leg independently resolving its own `org.jetbrains.kotlin:kotlin-compiler`/
+`kotlin-gradle-plugin`/`kotlin-stdlib` coordinates (three DIFFERENT Kotlin versions, not the same one reused),
+multiplies the number of distinct Maven-coordinate-resolution events hitting Maven Central per full gate run,
+independent of and in addition to whatever the Scala dimension already contributes — a straightforward 3x
+increase in exactly the kind of nested-subprocess dependency resolution this project's own evidence says
+already triggers 429s intermittently at 2 legs.
 
 **Why it happens:**
-EXTRACT-04's version-skew measurement (v1.2, Phase 22) is now several Kotlin minor versions old; the
-specific artifacts it was measured against (Arrow) are not multiplatform libraries and don't necessarily
-track bleeding-edge Kotlin releases the way kotlinx-* libraries do.
+Kettle's acceptance tests at multiple layers (`kettle-gradle-plugin`'s `GradleRunner`-driven tests,
+`kettle-sbt-plugin`/`kettle-mill-plugin`'s forked-subprocess builds, kctfork's in-process compiler
+resolution) each independently resolve dependency coordinates rather than sharing one pre-warmed, pre-cached
+resolution across legs — multiplying external-network dependency per leg rather than per gate run.
 
 **How to avoid:**
-Re-run the EXACT SAME lenient-read probe EXTRACT-04 used, but against the CURRENT published
-`-jvm` jars of kotlinx-datetime, kotlinx-serialization-core, and ktor-client-core — confirm
-`readMetadataLenient` succeeds (not just `readLenient` not throwing, but the resulting `KotlinClassMetadata`
-actually reconstructing a usable `kettle-model` IR) against each, as a cheap pre-flight check before any
-`expect`/`actual`-specific engineering. This is NOT a new mechanism to build — it's a verification step using
-existing code.
+Design the matrix mechanism to AVOID redundant re-resolution per leg from the start, rather than discovering
+the 429 hazard the expensive way a sixth time: (1) pre-resolve and locally cache every Kotlin-version-specific
+coordinate (kotlin-compiler, kotlin-stdlib, kotlin-gradle-plugin, kotlin-reflect) for all three pinned patch
+versions ONCE, shared across both Scala legs that cross with each Kotlin version, instead of 6 independent
+cold resolutions; (2) extend the v1.6 Phase 44 worktree-parallel-leg pattern (which already isolates
+evidence-dir/derived-jar paths per leg) to 6 legs deliberately, checking whether 6 concurrent worktrees
+overwhelm shared Gradle dependency-cache locks in a way 2 never did; (3) consider staggering leg start times
+in CI (not all 6 bursting Maven Central simultaneously) as a cheap mitigation; (4) reuse this project's own
+established "narrow" closing-gate verdict rule (SC-critical tests green both legs, external-condition gate
+failures classified environmental) for the FIRST several matrix runs, rather than demanding a 6/6-green
+blanket gate immediately — consistent with how 4 of 7 v2.0 closing phases already handled the identical
+condition.
 
 **Warning signs:**
-Any claim that version-skew tolerance "already covers multiplatform" without a real, current-release
-re-measurement; a milestone that ships `expect`/`actual` support but never actually re-runs EXTRACT-04's own
-probe against a multiplatform-originated jar.
+HTTP 429 responses in Gradle/sbt/Mill build logs from `repo1.maven.org` or `repo.maven.apache.org`; CI legs
+failing in dependency-resolution phases (not compile/test phases) with transient network errors; the SAME
+condition recurring across unrelated phases, the signature this project's own RETROSPECTIVE already names.
 
 **Phase to address:**
-A cheap pre-flight check folded into the Pitfall 1 ground-truth spike or the real-library validation phase
-(Pitfall 6/item 4) — not a dedicated phase on its own, since the mechanism already exists and only needs
-re-pointing at current artifacts.
+The matrix-building phase itself (not the spike) — this is a CI-mechanism design concern, not a Kettle-engine
+correctness question, so it belongs in the phase that actually builds the Gradle/CI matrix wiring. The spike
+phase should still measure it (does a real 6-leg sweep on real CI hit 429s, how often) so the matrix-building
+phase designs against a MEASURED frequency rather than a guessed one.
 
 ---
 
-### Pitfall 6: `actual typealias` to a generic platform class is a real, legal, and NON-obvious shape the extractor has never seen
+### Pitfall 6: Picking "1.9.x"/"2.0.x" without the real current patch version, then anchoring CI to a version nobody will reproduce
 
 **What goes wrong:**
-A very common real-world KMP pattern (used by `kotlinx-atomicfu`, among others) is:
-```kotlin
-// commonMain
-expect class AtomicRef<T>(value: T) { fun get(): T; fun set(value: T) }
-// jvmMain
-actual typealias AtomicRef<T> = java.util.concurrent.atomic.AtomicReference<T>
-```
-Kotlin enforces that the typealias target's type-parameter count AND variance must exactly match the
-`expect class`'s declaration — this is checked and rejected by `kotlinc` itself before Kettle ever runs, so
-it is NOT a correctness risk Kettle needs to defend against directly. The real risk is narrower: typealiases
-never produce their own class declaration in IR or in compiled bytecode/`@Metadata` — so for the
-compiler-plugin path, Kettle's IR walk will never see an `AtomicRef` IR class at all for the `jvmMain`
-compilation; every reference to `AtomicRef<T>` in common code gets resolved directly to
-`java.util.concurrent.atomic.AtomicReference<T>` by the time IR exists. For the consumer path, this is
-automatically correct for the same underlying reason — the published `-jvm` jar contains only references to
-the real JDK class, with `kotlin-metadata-jvm`'s `KmType.abbreviatedType` carrying the ORIGINAL alias name as
-metadata (not a structural requirement to resolve). The actionable risk is specifically if a FUTURE phase
-tries to recover "this was originally called `AtomicRef`" for a nicer Scala-facing name — that information
-lives in `abbreviatedType`, not in the primary (expanded) type reference, and today's extractor has never
-had a reason to read `abbreviatedType` at all (confirmed: it is a `kotlin-metadata-jvm` API surface specific
-to typealias-expansion tracking, orthogonal to everything `kettle-metadata-frontend` currently reads).
+The milestone's own target features explicitly flag this as a real risk: "current, exact patch versions for
+the `1.9.x`/`2.0.x` lines (not guessed)." Picking an arbitrary or stale patch (e.g., an early `1.9.0` instead
+of the actual latest maintained `1.9.x` patch, or an old `2.0.0` instead of the latest `2.0.x` patch) means
+the matrix validates a version combination real consumers are unlikely to actually run, understating the
+project's own "proving Kettle actually works across real Kotlin compiler releases" goal. `1.9.25` is already
+named in this project's history (v1.2's own real two-kotlinc-major version-skew slice used exactly `1.9.25`
+vs `2.4.0` for the CONSUMER-SIDE path) — but that is a different artifact lineage check than what the current
+latest-patch `1.9.x` or `2.0.x` actually is as of this milestone's execution date, and must be re-verified,
+not inherited from an 18-month-old decision.
 
 **Why it happens:**
-Every typealias Kettle has handled to date (TYPEALIAS-01/02, v1.1) was a SOURCE-visible Kotlin `typealias`
-within a single compilation unit that Kettle's own front-end directly observed declaring the alias. An
-`actual typealias` resolving to a THIRD-PARTY JDK/platform class the user's common code never declares
-directly is a different shape — the alias information is metadata-only, recoverable only via
-`abbreviatedType`, not via any declaration Kettle's extractor walks today.
+"Pick a representative version" sounds like a planning-time decision that doesn't need runtime verification,
+but Kotlin patch releases land continuously and a stale guess silently drifts from what the milestone's own
+goal ("proving Kettle actually works across real Kotlin compiler releases") requires.
 
 **How to avoid:**
-Scope explicitly: if the milestone's goal is JUST "the `actual` output type-checks and executes correctly
-from Scala," this pitfall requires NO new engineering — the expanded type (`AtomicReference<T>`) is already
-what every existing code path sees and handles. Only flag this as in-scope if a FUTURE requirement wants
-Scala call sites to see the friendlier `AtomicRef` name — in which case, budget a dedicated
-`abbreviatedType`-reading spike, since this is genuinely new ground for `kettle-metadata-frontend`.
+Resolve the exact latest `1.9.x` and `2.0.x` patch versions from the official Kotlin releases page/Maven
+Central metadata at the time the matrix-building phase actually runs, not from training-data memory or this
+research document's own knowledge cutoff — this is explicitly a "verify, don't guess" item the user already
+flagged.
 
 **Warning signs:**
-A requirement that implicitly assumes Scala-visible names for `actual typealias`-backed types will be the
-ALIAS name rather than the expanded target name, without anyone having checked whether that's even what's
-wanted (vs. accepting the expanded name, which costs nothing).
+A hardcoded patch version in planning docs that doesn't match what `https://kotlinlang.org/docs/releases.html`
+or Maven Central's own version listing for `org.jetbrains.kotlin:kotlin-compiler` shows as current at
+execution time.
 
 **Phase to address:**
-Scope-decision point at roadmap-creation time, not an engineering phase by default — only promote to a real
-phase if the alias-name-preservation requirement is explicitly wanted.
+The matrix-building phase (resolve immediately before locking `gradle.properties`/version catalog values) —
+cheap to get right, expensive to silently get wrong (validates the wrong version forever until someone
+notices).
 
 ---
 
 ## Technical Debt Patterns
 
 | Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
-|----------|-------------------|----------------|-----------------|
-| Filter `isExpect` declarations with a blanket `.filterNot { it.isExpect }` at the top of `IrModuleExtractor.extract`, without threading expect↔actual correlation anywhere | Fast, unblocks "nothing crashes" milestone acceptance | Default-value fidelity (Pitfall 2), expect-side-only KDoc/annotations, and any other expect-only metadata are silently lost forever, not deferred | Acceptable ONLY as the FIRST landing (ship "it compiles and basic calls work"), never as the final state — must be explicitly tracked as a follow-up, not silently accepted |
-| Treat `actual typealias`-backed types as "no work needed" (Pitfall 6) without ever reading `abbreviatedType` | Zero new code, correct type-checking/execution | Scala consumers see JDK/platform class names instead of the Kotlin-idiomatic alias name everywhere an `actual typealias` is used | Acceptable permanently UNLESS a requirement explicitly asks for alias-name preservation |
-| Reuse COMPANION-01/02 unmodified against `actual class` companions without re-testing the `expect class` companion-matching interaction (Pitfall 4) | No new companion code | A real crash or malformed facade the first time a multiplatform library's `expect class` companion reaches the mapper | Never acceptable without at least the one fixture described in Pitfall 4 |
+|----------|--------------------|-----------------|------------------|
+| Skip the ground-truth spike, go straight to building the CI matrix mechanism | Faster-looking initial progress | Discovers Pitfall 1's compile break mid-matrix-build, after CI wiring is already shaped around an assumption that doesn't hold — costly rework | Never — this project's own 5-for-5 spike-first precedent (v1.2/v1.3/v2.0/v2.1) exists because this exact shortcut has cost real rework before |
+| Use the OLD deprecated parameter API (`valueParameters`) as a "lowest common denominator" across all three lines without checking whether 2.4.x still has it | Avoids writing version-specific source sets | If 2.4.x has already removed the old API (plausible — it's past the stated "2.2.20 or 2.3" removal window), this doesn't compile either; wastes a cycle re-discovering Pitfall 1 from the other direction | Only after confirming via real compile that the old API still resolves on 2.4.0 — must be measured, not assumed, same as everything else here |
+| Keep testing IR-shape-sensitive behavior (`DataClassIrOriginTest` etc.) only against the 2.4.x pin and extrapolate "it probably also holds for 1.9.x/2.0.x" | Saves real compile/test time across 3 lines | Exactly the kind of unverified negative claim this project's own research discipline forbids ("didn't find" ≠ "doesn't exist") — and Pitfall 2 names a concrete, plausible K1/K2 divergence this would silently miss | Never for the IR-path acceptance tests; acceptable only for the already-proven-safe consumer/metadata path (ASM + `kotlin-metadata-jvm`), which v1.2 already validated across a real 1.9.25/2.4.0 skew |
+| Run all 6 legs in CI with independent, cold dependency resolution each time | Simpler initial CI YAML/Gradle wiring | Reproduces and multiplies the documented Maven Central 429 hazard (Pitfall 5) | Only for a first exploratory manual run to MEASURE the 429 frequency — never as the shipped, repeatable CI mechanism |
 
 ## Integration Gotchas
 
 | Integration | Common Mistake | Correct Approach |
-|-------------|----------------|------------------|
-| Kotlin Gradle Plugin (`KotlinCompilerPluginSupportPlugin`) on a multiplatform module | Assuming `isApplicable` is only ever evaluated once per module (like a single-target build) — in reality it is evaluated once PER `KotlinCompilation`, and a KMP module has many (`jvmMain`, `jvmTest`, possibly multiple `jvm()` targets, plus `common`/`js`/`native` compilations that must be excluded) | Keep the existing `platformType == KotlinPlatformType.jvm` gate, but explicitly test it against a module with 2+ jvm-platformType compilations before assuming it's sufficient (Pitfall 3) |
-| Another `IrGenerationExtension`-based compiler plugin on the same compilation (e.g. kotlinx-serialization) | Assuming Kettle's extension always sees a "clean" module untouched by other plugins | Explicitly test a real fixture with BOTH plugins applied to the same `jvmMain` compilation; extension ordering is classpath-dependent, not controlled by either plugin |
-| `kotlin-metadata-jvm`'s `KmType.abbreviatedType` for `actual typealias` | Assuming the expanded type is "the same as" the alias for naming purposes | Read `abbreviatedType` explicitly if alias-name preservation is ever required (Pitfall 6); don't assume it falls out of existing `KmType` handling |
+|--------------|------------------|--------------------|
+| `org.jetbrains.kotlin:kotlin-compiler` (compile-time dependency of `kettle-compiler-plugin`) | Assuming one compiled plugin jar can be pointed at three different `kotlinc` CLI versions at test time | Recognize the plugin's `src/main` must itself be compiled separately per Kotlin major whose IR-accessor API shape differs (Pitfall 1) — this is a build-topology change, not just a test-matrix change |
+| `dev.zacsweers.kctfork:core` (in-process kotlinc driver for acceptance tests) | Pointing kctfork's existing in-process tests at a non-pinned Kotlin version and treating `NoSuchMethodError`/classpath conflicts as ordinary test flakiness | Treat kctfork as its own version-pinned dependency with its own single-version ceiling (already documented in-repo); use real out-of-process `kotlinc` invocation for any genuinely multi-version test instead (Pitfall 4) |
+| Maven Central (artifact resolution for `kotlin-compiler`/`kotlin-stdlib`/`kotlin-gradle-plugin` per Kotlin leg) | Treating each of the 6 legs' dependency resolution as independent and uncached | Pre-resolve/cache all three Kotlin lines' coordinates once, share across both Scala-leg crossings, stagger CI leg starts (Pitfall 5) |
+| `settings.gradle.kts`'s `pluginManagement` block (selects the Kotlin Gradle Plugin version applied to EVERY Kettle module, not just `kettle-compiler-plugin`) | Assuming only `kettle-compiler-plugin` is at risk when `kettleKotlinVersion` sweeps to 1.9.x/2.0.x | Confirm during the spike whether ordinary Kotlin application modules (`kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-gradle-plugin`, etc.) also need re-validation under each Kotlin Gradle Plugin version, even though they are far less likely to break than the IR-reading plugin itself |
+| VERSCFG-03 anti-hardcode guard (fails the build if a Kotlin/Scala test-matrix version literal appears outside `gradle.properties`) | Adding per-Kotlin-major source sets or build-file branches with the new literal versions hardcoded inline, silently tripping or silently bypassing the existing guard | Extend `gradle.properties`/the version catalog with the new Kotlin-line values the same disciplined way the existing Scala LTS/latest values are managed, and re-run the guard rather than special-casing around it |
+
+## Performance Traps
+
+| Trap | Symptoms | Prevention | When It Breaks |
+|------|-----------|------------|------------------|
+| Cold, uncached dependency resolution per CI leg | Maven Central 429s, flaky gate failures in dependency-resolution phases | Shared, pre-warmed local cache/mirror for all three Kotlin lines' coordinates, resolved once | Already breaking at 2 legs per this project's own v2.0 history; will worsen at 6 |
+| Full "representative test package" run per leg with no leg-level parallelism budget | Multi-hour full-gate wall-clock time, especially once Pitfall 1's fix means 3 separate plugin compiles are needed before any test even runs | Extend the v1.6 Phase 44 worktree-parallel-leg pattern from 2 to 6 legs deliberately, verifying shared Gradle dependency-cache locks and evidence-dir isolation hold at the larger fan-out | Likely at 6 concurrent legs sharing one Gradle dependency cache, unverified until measured |
+| Re-running kctfork in-process compilation for every leg (if Pitfall 4 is not addressed) | Unexplained `NoSuchMethodError`s that look like flakiness but are actually a version-ceiling violation | Switch IR-path, version-varying acceptance tests to real out-of-process `kotlinc` invocation | As soon as any leg's Kotlin version falls outside kctfork `0.13.0`'s own supported range |
 
 ## "Looks Done But Isn't" Checklist
 
-- [ ] **`isExpect` filtering:** Looks done once `expect` declarations stop crashing extraction — verify
-  default-argument fidelity (Pitfall 2) and companion-object handling (Pitfall 4) are ALSO correct for the
-  surviving `actual` declarations, not just "doesn't crash."
-- [ ] **Gradle wiring:** Looks done once a single jvm-target KMP module builds — verify a module with
-  MULTIPLE jvm-platformType compilations (two `jvm()` targets, or `jvmMain`+`jvmTest`) produces two
-  independently-correct outputs, not one silently overwriting the other (Pitfall 3).
-- [ ] **Metadata version-skew tolerance:** Looks done because `readLenient`/EXTRACT-04 already exists —
-  verify it's been RE-RUN against CURRENT kotlinx-datetime/kotlinx-serialization/Ktor-client jars, not just
-  the original Arrow-based measurement (Pitfall 5).
-- [ ] **Consumer-path "nothing to do" claim:** Looks done because no code changed — verify this was
-  CONFIRMED by actually re-deriving `kotlinx-datetime-jvm`/`kotlinx-coroutines-core-jvm` and grepping for
-  expect-shaped artifacts, not merely inferred from the language's own compilation semantics.
+- [ ] **"Multi-Kotlin-version CI matrix green"**: Often means only the consumer/metadata path (`kettle-metadata-frontend`, ASM + `kotlin-metadata-jvm`) was exercised across versions — that path was ALREADY proven safe across a real 1.9.25/2.4.0 skew in v1.2. Verify the compiler-plugin/IR path (`kettle-compiler-plugin`) is independently exercised at EACH Kotlin leg, not just assumed to inherit the consumer path's already-proven safety.
+- [ ] **"`kettle-compiler-plugin` compiles against all three Kotlin lines"**: Often means it compiles against the version it happens to currently be pinned to, with the other two merely planned. Verify via a real `compileKotlin` invocation per line (the exact command in Pitfall 1's warning signs), not a reading of the source for "looks portable."
+- [ ] **"K1/K2 frontend difference handled"**: Often means `supportsK2 = true` is declared (it already is) and nothing else — this flag affects whether the compiler allows the plugin to run under K2 at all, not whether the specific declaration-origin/synthetic-member assumptions Kettle's extractor makes actually hold identically under K1. Verify `DataClassIrOriginTest` and friends genuinely pass against a real 1.9.x (K1) compile, not just 2.0.x/2.4.x (K2).
+- [ ] **"CI matrix mechanism built"**: Often means the Gradle/CI wiring exists and ran green once. Verify it was run enough times (or deliberately stress-tested) to observe whether the Maven Central 429 condition recurs at the new 6-leg scale, given this project's own history of that condition being intermittent rather than consistently reproducible on a single run.
 
 ## Recovery Strategies
 
 | Pitfall | Recovery Cost | Recovery Steps |
-|---------|---------------|-----------------|
-| `isExpect` declarations silently extracted and mis-mapped (Pitfall 1) | LOW | Add the filter at `IrModuleExtractor.extract`'s entry point; no downstream module needs to change since nothing valid was ever being produced for these declarations |
-| Default values lost across expect/actual split (Pitfall 2) | MEDIUM | Requires locating the actual-to-expect IR correspondence and threading it into the existing `hasDefault`/default-value extraction call site — a scoped, single-file-ish change given DEFAULTBRIDGE-01's existing mechanism to extend |
-| Multiple jvm-target collision in derived output (Pitfall 3) | LOW-MEDIUM | Likely already correct given per-compilation destination-dir wiring; if not, the fix is scoped to `applyToCompilation`'s existing per-compilation logic, not a redesign |
-| Companion-object mismatch on `expect class` (Pitfall 4) | LOW | Resolves automatically once Pitfall 1's filter lands; only needs its own fix if the `actual class` companion ALSO breaks, which would be a COMPANION-01/02 regression, not new engineering |
+|---------|-----------------|-------------------|
+| Pitfall 1 (parameter-API compile break discovered mid-matrix-build) | MEDIUM | Isolate the IR-accessor logic behind a small internal seam (already partially true — `IrModuleExtractor` is already a dedicated class); implement per-Kotlin-major variants behind that seam rather than reworking the whole extractor; re-run the full `kettle-compiler-plugin` test suite per line afterward |
+| Pitfall 2 (K1/K2 declaration-origin divergence found) | LOW-MEDIUM | Same shape as every prior engine gap this project has fixed since v1.4: root-cause via real `kotlinc`/IR inspection (mirroring `DataClassIrOriginTest`'s own existing verification pattern), add a regression fixture, fix narrowly |
+| Pitfall 5 (Maven Central 429 hits the new 6-leg matrix) | LOW | Already has an established playbook from v2.0: classify as environmental/foreign, re-attempt once after a different leg's gate passes clean, use the project's own "narrow" SC-critical-tests-green verdict rule rather than demanding a 6/6-green blanket gate on the first several runs |
+| Pitfall 6 (wrong patch version locked in) | LOW | One-line `gradle.properties`/version-catalog edit plus a re-run of the affected leg — cheap IF caught before being treated as a long-standing baseline |
 
 ## Pitfall-to-Phase Mapping
 
 | Pitfall | Prevention Phase | Verification |
-|---------|------------------|--------------|
-| 1 — "resolves away" asymmetry, `isExpect` visible in compiler-plugin IR | Phase 0 (mandatory ground-truth spike, mirrors `CSPIKE-01`/`COROUTINES-01` precedent) | Real minimal KMP fixture, dump `IrModuleFragment` declarations with `isExpect`/`isActual` flags logged; confirm presence before vs. absence after `ExpectDeclarationsRemoveLowering`-equivalent point |
-| 2 — expect-side defaults invisible to actual's IR | Construct-specific phase, after Phase 0 | Fixture: `expect fun f(x: Int = 1)` / `actual fun f(x: Int)`, confirm `hasDefault` is `false` pre-fix, `true` post-fix, and a Scala call site omitting the argument actually compiles and runs |
-| 3 — multi-jvm-target Gradle wiring | Folded into Phase 0 (same fixture, zero extra setup cost) | Real module with 2 jvm-platformType compilations, confirm 2 distinct correct `.tasty` outputs |
-| 4 — expect-class companion collision | Construct-specific phase for `expect class`/`actual class`, after Phase 0's filter lands | Fixture: `expect class Foo { companion object { ... } }`, confirm `actual class`'s companion round-trips through COMPANION-01/02 unmodified |
-| 5 — multiplatform metadata version-skew | Cheap pre-flight check, folded into Phase 0 or the real-library validation phase | Re-run `readMetadataLenient` against current kotlinx-datetime/kotlinx-serialization/Ktor-client jars |
-| 6 — `actual typealias` to generic platform class | Scope-decision point at roadmap creation, promote to a phase only if alias-name preservation is required | If promoted: fixture using a real `actual typealias` (e.g. mirroring `kotlinx-atomicfu`'s `AtomicRef` pattern), confirm `abbreviatedType` read correctly |
-| Real-library validation (item 4 of the research question) | Milestone-acceptance phase, LAST | See "Real Multiplatform Libraries Worth Testing Against" below — each library exercises a different real shape, not toy fixtures |
-
-## Real Multiplatform Libraries Worth Testing Against
-
-Toy fixtures prove a mechanism works in isolation; they do NOT prove it survives contact with how real
-libraries actually use `expect`/`actual`. Specific, concrete recommendations, ranked by why each is worth
-testing early:
-
-1. **`kotlinx-coroutines-core` / `kotlinx-datetime`** (already real Kettle history, v2.0/v1.4) — ALREADY
-   proven safe on the consumer path with zero expect/actual-specific defect found; re-test on the
-   COMPILER-PLUGIN path specifically is low-value (these are published artifacts, not something a user
-   builds WITH Kettle in their own multiplatform build) but re-confirming the consumer-path "nothing
-   changed" claim against their CURRENT releases is a cheap, high-confidence sanity check (Pitfall 5).
-2. **`kotlinx-serialization-core`** — genuinely new risk surface: its own FIR/IR compiler plugin generates
-   companion objects and serializer classes, and multiplatform `expect`/`actual` serializer patterns
-   (`actual typealias BigDecimal = java.math.BigDecimal` with a custom serializer, or platform-specific
-   `KSerializer` implementations) directly exercise Pitfall 4's companion-matching risk AND Pitfall 3's
-   multi-plugin-ordering risk simultaneously — the single highest-value real-library test for THIS
-   milestone specifically, because it's the one most likely to be used in the SAME build as a future
-   Kettle-built multiplatform library (unlike kotlinx-datetime/coroutines, which are typically pure
-   dependencies, not co-compiled).
-3. **`kotlinx-atomicfu`** — the canonical real-world source of the `expect class` → `actual typealias` to a
-   GENERIC JDK class pattern named explicitly in the research question (Pitfall 6); worth a quick check even
-   if alias-name preservation is out of scope, just to confirm the expanded-type path works end-to-end
-   against this specific, real, well-known shape.
-4. **Ktor client (`ktor-client-core`)** — heavy, systematic use of `expect fun`/`expect class` for engine
-   configuration defaults (`actual fun HttpClientEngineConfig()`-style factory patterns per platform) — a
-   good test of whether the compiler-plugin path's `expect`/`actual` resolution holds up against a LARGE,
-   deeply-nested real API surface rather than a single flat function, and whether default-value fidelity
-   (Pitfall 2) matters in practice for a widely-used library's actual public API shape.
+|---------|-------------------|----------------|
+| 1. Parameter-API compile break across 1.9.x/2.0.x | Ground-truth spike phase (first) | Real `./gradlew :kettle-compiler-plugin:compileKotlin -PkotlinVersion=<1.9.x\|2.0.x>` attempted and its outcome (pass/fail, exact error) recorded before any matrix-mechanism code is written |
+| 2. K1/K2 IR-shape divergence (declaration origins, synthetic members) | Ground-truth spike phase (first) | `DataClassIrOriginTest`/`SimpleEnumAcceptanceTest`/`MultiFileSealedHierarchyAcceptanceTest`/`FacadeJvmGroundTruthTest` run for real against 1.9.x (K1) and compared against 2.0.x/2.4.x (K2) results |
+| 3. Broader IR-accessor churn beyond the parameter API | Ground-truth spike phase (first) | Full `kettle-compiler-plugin` test module run (not just the IR-shape subset) against all three real lines; every new compile/behavior difference logged as its own finding |
+| 4. kctfork single-version ceiling | Ground-truth spike phase (first) | Confirm whether kctfork-driven tests can stay pinned to one reference version while new matrix coverage uses real out-of-process `kotlinc`; document the decision before the matrix-building phase wires test infrastructure around it |
+| 5. Maven Central 429 at 6-leg scale | Matrix-building phase (second), measured by the spike | A real multi-leg trial run's dependency-resolution log inspected for 429s; shared/cached resolution and staggered leg starts designed in from the start, not retrofitted after the first CI failure |
+| 6. Wrong/stale exact patch version pinned | Matrix-building phase (second) | Exact `1.9.x`/`2.0.x` patch resolved from the official Kotlin releases page/Maven Central metadata immediately before locking `gradle.properties` values, not inherited from this research document or an old decision (e.g., v1.2's `1.9.25`) without re-checking |
 
 ## Sources
 
-- Kettle's own real source, read directly: `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt`
-  (confirmed `hasDefault = this.defaultValue != null` at line 622, confirmed zero `isExpect`/`isActual`
-  references anywhere in the module via `grep`)
-- `kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleGradlePlugin.kt` (confirmed
-  `isApplicable`'s existing `platformType == KotlinPlatformType.jvm` gate, lines 38-39)
-- `kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataReader.kt` (confirmed
-  `readMetadataLenient`'s existing try/catch-wrapped `KotlinClassMetadata.readLenient` call, lines 49-56)
-- `.planning/PROJECT.md` — real validated history citing `kotlinx-datetime-jvm` (v1.4 Phase 33) and
-  `kotlinx-coroutines-core`/`-jvm` (v2.0 Phases 64-69) as already-consumed real multiplatform artifacts;
-  the explicit prior "Out of Scope" framing ("Kotlin Multiplatform constructs (`expect`/`actual`) — project
-  is explicitly JVM-only") this milestone is now reconsidering
-- [Expected and actual declarations — kotlinlang.org](https://kotlinlang.org/docs/multiplatform/multiplatform-expect-actual.html) — HIGH confidence, official docs, confirms defaults must live on `expect` side only and companion-object matching requirements
-- [Custom compiler plugins — kotlinlang.org](https://kotlinlang.org/docs/custom-compiler-plugins.html) — HIGH confidence, official docs, confirms `IrGenerationExtension` runs before codegen, "add bodies to declarations already generated by the frontend"
-- [IrGenerationExtension.kt — JetBrains/kotlin on GitHub](https://github.com/JetBrains/kotlin/blob/master/compiler/ir/backend.common/src/org/jetbrains/kotlin/backend/common/extensions/IrGenerationExtension.kt) — HIGH confidence, primary source for the extension point's contract
-- [IR: move ExpectDeclarationRemover to ir.backend.common — JetBrains/kotlin@d85d7f4](https://github.com/JetBrains/kotlin/commit/d85d7f45fe362a989dc792b183f7e6b2d7cfba92) — MEDIUM-HIGH confidence, confirms `ExpectDeclarationsRemoveLowering` as a real, named lowering pass that removes `isExpect == true` declarations, corroborating the before/after-lowering timing argument in Pitfall 1
-- [Don't apply Compose compiler plugin to JS and Native compilations — compose-multiplatform@76cccb9](https://github.com/JetBrains/compose-multiplatform/commit/76cccb93b92f9e9ad311d2d5322091f333ec017c) — HIGH confidence, real precedent of a popular multiplatform compiler plugin shipping the exact Gradle-wiring mistake Pitfall 3 warns about
-- [KT-59644 — K2: the companion object in an `expect` class requires to be explicitly defined](https://youtrack.jetbrains.com/issue/KT-59644/K2-the-companion-object-in-an-expect-class-requires-to-be-explicitly-defined-for-compileNativeMainKotlinMetadata) — MEDIUM-HIGH confidence, official JetBrains issue tracker, corroborates Pitfall 4's companion-matching fragility claim
-- `KotlinCompilerPluginSupportPlugin` / `isApplicable` API reference — [kotlinlang.org/api](https://kotlinlang.org/api/kotlin-gradle-plugin/kotlin-gradle-plugin-api/org.jetbrains.kotlin.gradle.plugin/-kotlin-compiler-plugin-support-plugin/is-applicable.html) — MEDIUM confidence (API page content not directly fetched, inferred from WebSearch snippet), confirms "evaluated per-`KotlinCompilation`" contract underlying Pitfall 3
-- Mixing interfaces/typealias-to-generic-class discussion threads (Kotlin Slack/Discuss, kotlinlang.org
-  typealias docs) — LOW-MEDIUM confidence (community sources), used only to corroborate the well-documented
-  official rule that typealias type-parameter/variance must match exactly, not as a primary technical claim
+- Kettle's own source, read directly for this research (HIGH confidence, primary evidence):
+  `kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettlePluginRegistrar.kt`,
+  `KettleIrGenerationExtension.kt`, `ir/IrModuleExtractor.kt`; `docs/version-configuration.md`;
+  `gradle.properties`; `gradle/libs.versions.toml`; `.planning/RETROSPECTIVE.md`; `.planning/PROJECT.md`
+- JetBrains official Kotlin compiler-plugin stability statement (HIGH confidence, official source):
+  `docs/compiler-plugins/basics.md` in the `JetBrains/kotlin` repository — *"Currently, no stable API for
+  compiler plugins is available. This means there is no guarantee that a compiler plugin built against one
+  version of the compiler will work with another version."*
+- Kotlin's own "New IR parameter API + migration guide" (`docs/backend/IR_parameter_api_migration.md`,
+  `JetBrains/kotlin` repository, mirrored copies read via `pigweed.googlesource.com`) — MEDIUM-HIGH confidence,
+  official source via mirror: KT-68003's unified `IrFunction.parameters`/`IrParameterKind` API, old API
+  (`valueParameters`/`extensionReceiverParameter`/`dispatchReceiverParameter`) "deprecated and scheduled for
+  removal somewhere around Kotlin 2.2.20 or 2.3"
+- JetBrains Kotlin 2.2.0 release blog (`blog.jetbrains.com/kotlin/2025/06/kotlin-2-2-0-released` /
+  `kotlinlang.org/docs/whatsnew22.html`) — MEDIUM-HIGH confidence, official source: "Migrate analysis sources
+  to new IR parameter API" listed as 2.2.0-era work, corroborating the parameter API's introduction timing
+  postdating both the 2.0.x and (obviously) 1.9.x lines in this milestone's matrix
+- Kotlin 2.1 stabilization coverage (WebSearch-aggregated, MEDIUM confidence, multiple corroborating secondary
+  sources): K2 compiler stabilized for JVM/JS/Native and enabled by default starting with the 2.0.0/2.1 line;
+  both K1 and K2 target the same shared, frontend-agnostic IR-based JVM backend — the structural reason
+  Pitfall 2's risk is narrowed but not eliminated
+- This project's own `RETROSPECTIVE.md` (HIGH confidence, primary first-party evidence): the Maven Central
+  429 condition hitting 5 of 7 v2.0 closing-gate attempts via `kettle-gradle-plugin:test`'s nested
+  `GradleRunner` subprocess builds, and the established "narrow vs strict" closing-gate verdict-rule
+  precedent for handling it
+- This project's own `docs/version-configuration.md` (HIGH confidence, primary first-party evidence): the
+  kctfork single-pinned-compiler-embeddable-version ceiling, and the `kettleKotlinVersion` single-knob/
+  four-lockstep-consumption-sites design
 
 ---
-*Pitfalls research for: Kotlin Multiplatform `expect`/`actual` (JVM-`actual`-only) support in Kettle*
-*Researched: 2026-10-05*
+*Pitfalls research for: Kettle v2.2 Kotlin Version Matrix (IR-based Kotlin compiler plugin, multi-version CI)*
+*Researched: 2026-10-08*
