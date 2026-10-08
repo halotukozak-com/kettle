@@ -342,7 +342,7 @@ Plans:
 - [ ] 74-01-PLAN.md — API-isolated compile of kettle-compiler-plugin src/main against kotlin-compiler 1.9.25/2.0.21 + throwaway compat-patch delta and single-source probe (KSPIKE-01) [wave 1]
 - [ ] 74-02-PLAN.md — literal SC1 `-PkotlinVersion` commands + per-module lockstep compile census under KGP 1.9.25/2.0.21, Gradle-vs-KGP peeled in scratch (KSPIKE-03, KSPIKE-01) [wave 1]
 - [x] 74-03-PLAN.md — kctfork 0.4.1 (1.9.23 natural + 1.9.25 forced) and 0.6.0 (2.0.21) driving KettlePluginRegistrar through the differential test, vs 2.4.0 baseline and cross-major control (KSPIKE-02) — measured: both pairings resolve as documented and are UNCLEAN-API-FAILURE-free on their own lines (cross-major control throws a clean NoSuchMethodError, confirming per-line pinning is load-bearing), but a new classpath/metadata-version-ceiling finding (inheritClassPath=true vs. kotlin-stdlib's real 2.4.0 pin) means none of the forced-older legs reach Kettle's own plugin logic in this repo's current module-graph shape — see `74-03-SUMMARY.md` [wave 2]
-- [ ] 74-04-PLAN.md — K1/K2 IR-shape divergence: IR-shape-sensitive tests + declaration-origin/KModule dump diff on 1.9.x/2.0.21/2.4.0, full-suite census (KSPIKE-04) [wave 3]
+- [x] 74-04-PLAN.md — K1/K2 IR-shape divergence: IR-shape-sensitive tests + declaration-origin/KModule dump diff on 1.9.x/2.0.21/2.4.0, full-suite census (KSPIKE-04) — measured: at full-suite scale both forced-older lines are almost universally blocked by 74-03's own classpath/metadata-ceiling root cause (99/100 classes fail on 2.0.21, 98/99 on 1.9.x, zero genuine UNCLEAN-API-FAILURE or behavioural ASSERTION divergence among 1038 combined failures), but a genuine, narrower K1-vs-K2 divergence is measured beneath it: 1.9.25's own stdlib-metadata-read ceiling is crossed by ordinary bare-data-class synthesis alone (DataClassIrOriginTest 1/7 PASS) while 2.0.21's wider ceiling tolerates it (5/7 PASS) — `KSPIKE04-K1-K2-DIVERGENCE: observed` — see `74-04-SUMMARY.md` [wave 3]
 - [ ] 74-05-PLAN.md — 74-VERDICT.md with rule-derived GO/NO-GO/ADJUST-SCOPE + Phase 76 scope, bookkeeping close (KSPIKE-05) [wave 4]
 
 #### Phase 75: Version Matrix Core & Consumer-Path Skew Extension
@@ -413,5 +413,6 @@ and publish a user-facing compatibility table.
 
 ## Progress
 
-**v2.2 started 2026-10-08.** Current phase: Phase 74 (Ground-Truth Spike — Kotlin Version Compatibility). Run
-`/gsd:plan-phase 74` to begin.
+**v2.2 started 2026-10-08.** Current phase: Phase 74 (Ground-Truth Spike — Kotlin Version Compatibility).
+Plans 74-01, 74-02, 74-03, 74-04 (4 of 5, waves 1-3) complete; 74-05 (wave 4, the `74-VERDICT.md` synthesis +
+bookkeeping close) is next.

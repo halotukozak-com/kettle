@@ -1065,10 +1065,38 @@ current pin) — crossed with the FULL existing Scala 3 matrix (LTS + latest) as
 derivation → real `scalac` → real JVM execution for a representative fixture subset). `PROJECT.md`'s
 Current Milestone section written. ROADMAP.md/REQUIREMENTS.md have since been written (Phases 74-77,
 KSPIKE-01..05 among the requirements); Phase 74 (Ground-Truth Spike — Kotlin Version Compatibility) is now
-executing. **NEXT STEP:** Phase 74 plan 74-04 (K1/K2 IR-shape divergence census, wave 3) is next; 74-01/
-74-02/74-03 (wave 1/wave 2) are complete.
+executing. **NEXT STEP:** Phase 74 plan 74-05 (wave 4, `74-VERDICT.md` synthesis + bookkeeping close) is
+next; 74-01/74-02/74-03/74-04 (waves 1-3) are complete.
 
-**Phase 74 plan 74-03 (kctfork driving KettlePluginRegistrar, KSPIKE-02) COMPLETE 2026-10-08** — see
+**Phase 74 plan 74-04 (K1/K2 IR-shape divergence census, KSPIKE-04) COMPLETE 2026-10-08** — see
+`.planning/phases/74-ground-truth-spike-kotlin-version-compatibility/74-04-SUMMARY.md` and
+`evidence/74-04-ir-shape-divergence.txt`. Ran the five IR-shape-sensitive classes (`DataClassIrOriginTest`,
+`SimpleEnumAcceptanceTest`, `MultiFileSealedHierarchyAcceptanceTest`, `FacadeJvmGroundTruthTest`,
+`PluginRegistrarTest`) for real on 2.4.0 (all PASS), 2.0.21 (`DataClassIrOriginTest`/`PluginRegistrarTest` 5/7,
+the other three 0/N), and 1.9.25 forced (`DataClassIrOriginTest` only 1/7, `PluginRegistrarTest` 5/7, the
+other three 0/N) — read from real JUnit XML. A throwaway, version-neutral `KspikeIrShapeDumpTest` probe (no
+pre-unification parameter-list API) against one fixed multi-construct fixture produced a real 143-line
+declaration-origin dump on 2.4.0 (confirms `Point.equals` measures `GENERATED_DATA_CLASS_MEMBER`,
+`Named.toString` measures `DEFINED`), but was `BLOCKED` on both forced-older lines by the SAME
+classpath/metadata-ceiling root cause 74-03 first surfaced (the fixture's own enum/value-class/JvmStatic/
+`uppercase()` constructs read stdlib symbols whose real 2.4.0 metadata exceeds each forced-older compiler's
+own read ceiling). A genuine, narrower K1-vs-K2 divergence IS measured beneath that shared ceiling: 1.9.25's
+own metadata-read ceiling (`"expected version is 1.9.0"`) is narrower than 2.0.21's (`"2.0.0"`-`"2.1.0"`) and
+is crossed by ORDINARY bare-data-class synthesis alone (`DataClassIrOriginTest`'s Point/Named fixtures compile
+cleanly on 2.0.21 but fail to reach IR generation at all on 1.9.25) — confirmed by an ad hoc, uncommitted
+diagnostic isolating the bare fixture alone. `KSPIKE04-K1-K2-DIVERGENCE: observed`. The FULL
+`kettle-compiler-plugin` test suite was then run once per line as a census: 2.4.0 baseline is 104 classes/
+601 tests/0 failures (clean); 2.0.21 is 100 classes/550 tests/524 failures (99 of 100 classes fail, the one
+survivor being `KModuleNormalizerTest`, the only class that never calls `KettleCompilation.compile`); 1.9.x is
+99 classes/536 tests/514 failures (98 of 99 classes fail, identical pattern). Every one of the combined 1038
+failures across both legs was classified by regex-scanning real JUnit messages: 0 are a genuine
+`UNCLEAN-API-FAILURE`, 0 are a genuine behavioural `ASSERTION` divergence, 100% match the SAME
+classpath/metadata-ceiling root cause — confirming 74-03's own prediction that this ceiling recurs across a
+much larger fraction of the suite than its own 3-probe-class sample showed. One commit: `194569cc` (docs, both
+tasks). `REQUIREMENTS.md`/`ROADMAP.md` deliberately left untouched by this plan's own task content (plan
+74-05's bookkeeping job), aside from the plan-checklist tick this executor makes.
+
+**Previously — Phase 74 plan 74-03 (kctfork driving KettlePluginRegistrar, KSPIKE-02) COMPLETE 2026-10-08** — see
 `.planning/phases/74-ground-truth-spike-kotlin-version-compatibility/74-03-SUMMARY.md` and
 `evidence/74-03-kctfork-drive.txt`. Five-leg real in-process kctfork measurement (L0 baseline 2.4.0/0.13.0,
 L1 1.9.23/0.4.1, L2 1.9.25-forced/0.4.1, L3 2.0.21/0.6.0, CTL cross-major 1.9.25/0.13.0-not-forced), each
@@ -2604,6 +2632,7 @@ Progress: [██████████] 100% of v1.5 (39/39 known plans; v1.0
 | Phase 41 P04 | 25min | 3 tasks | 5 files |
 | Phase 41 P05 | see SUMMARY (spanned multiple session resumes) | 3 tasks | 9 files |
 | Phase 74 P03 | ~40min | 2 tasks | 3 files |
+| Phase 74 P04 | ~50min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -3361,6 +3390,53 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 `toString`, `Sorter` cyclic-reference, `AppliedIntRepo` `NoSuchMethodError`) explicitly deferred past v1.5.
 
 ## Session Continuity
+
+Last session: 2026-10-08T15:36:00.000Z
+  Executed plan 74-04 (Phase 74, Ground-Truth Spike — Kotlin Version Compatibility, plan 4 of 5, Wave 3,
+  KSPIKE-04). One commit (`194569cc` docs: measure K1/K2 IR-shape divergence and full-suite census per Kotlin
+  line). Both tasks run against a single reused detached scratch worktree (`${TMPDIR}/kettle-kspike-74-04`),
+  reset with `git checkout -- . && git clean -fdq -- kettle-compiler-plugin/src` between legs: 2.4.0
+  (baseline, no patch), 2.0.21 (74-01's compat patch, 4 deleted non-protected test files, reusing 74-03's own
+  L3 recipe), 1.9.x via L2 1.9.25-forced (74-01's 1.9.25 compat patch + 74-03's own `74-03-harness-0.4.1.patch`
+  + 5 deleted non-protected test files, per the plan's own `KSPIKE02-FORCE-1.9.23-TO-1.9.25-CLEAN: yes`
+  fallback rule). Task 1 ran the five IR-shape-sensitive classes plus a new throwaway
+  `KspikeIrShapeDumpTest` probe (version-neutral: `IrFile.declarations`/`IrClass.declarations`/`.kind`/
+  `.isData`/`IrDeclaration.origin`/`isFakeOverride` only, no pre-unification parameter-list API) against one
+  fixed multi-construct `Shapes.kt` fixture: real 143-line declaration-origin + normalized-`KModule` dump
+  captured on 2.4.0 (confirms `Point.equals` -> `GENERATED_DATA_CLASS_MEMBER`, `Named.toString` -> `DEFINED`),
+  `BLOCKED` on both forced-older lines (`onIrModule` never fired — the SAME classpath/metadata-ceiling root
+  cause 74-03 first surfaced, triggered here by the fixture's own enum/value-class/JvmStatic/`uppercase()`
+  constructs). Beneath that shared ceiling, a genuine K1-vs-K2 divergence WAS measured:
+  `DataClassIrOriginTest`'s bare Point/Named fixtures (no enum/value-class/JvmStatic/uppercase) reach IR
+  generation cleanly on 2.0.21 (5/7 PASS) but fail to on 1.9.25 (1/7 PASS), because 1.9.25's own
+  metadata-read ceiling (`"expected version is 1.9.0"`) is narrower than 2.0.21's (`"2.0.0"`-`"2.1.0"`) and is
+  crossed by ordinary data-class synthesis alone — confirmed via one ad hoc, uncommitted diagnostic (isolated
+  bare-`Point` compile on 1.9.25 alone), discarded after use, not part of the committed probe.
+  `KSPIKE04-K1-K2-DIVERGENCE: observed`. Task 2 ran the FULL `kettle-compiler-plugin` suite once per line
+  (background, polled to `BUILD SUCCESSFUL|BUILD FAILED`, legs sequential never concurrent): 2.4.0 is 104
+  classes/601 tests/0 failures (clean baseline); 2.0.21 is 100 classes/550 tests/524 failures (99 of 100
+  classes fail — the sole survivor `KModuleNormalizerTest`, the only class that never calls
+  `KettleCompilation.compile`); 1.9.x is 99 classes/536 tests/514 failures (98 of 99 classes fail, identical
+  pattern). Every one of the combined 1038 failures classified by regex-scanning real JUnit messages: 0 are a
+  genuine `UNCLEAN-API-FAILURE` (one textual `NoSuchMethodError` pattern hit was a test's own descriptive NAME,
+  not a thrown exception — checked and excluded), 0 are a genuine behavioural `ASSERTION` divergence, 100%
+  match the SAME classpath/metadata-ceiling root cause — confirming 74-03's own prediction that the ceiling
+  recurs across a much larger fraction of the suite than its own 3-probe-class sample showed. Evidence:
+  `.planning/phases/74-ground-truth-spike-kotlin-version-compatibility/evidence/74-04-ir-shape-divergence.txt`
+  (full `## IR-shape tests per leg`/`## Dump diffs`/`## Machine-readable`/`## Full-suite census`/
+  `## Interpretation`), plus `74-04-KspikeIrShapeDumpTest.kt.txt` (re-runnable probe source) and three per-leg
+  irdump files (`74-04-irdump-{2.4.0,2.0.21,1.9.x}.txt`). `git status --porcelain -- kettle-compiler-plugin/`
+  on the real checkout confirmed empty after every leg, after `git worktree remove --force`, and after the
+  commit. `REQUIREMENTS.md` deliberately NOT touched (plan 74-05's own bookkeeping job per this plan's own
+  "No verdict, no bookkeeping edits" scope note); `ROADMAP.md` (74-04-PLAN.md ticked `[x]`, own bullet detail
+  added, Progress narrative updated) and this file hand-edited directly — no `gsd-tools state`
+  mutating-subcommand invoked, per this project's own confirmed-hazard avoidance discipline (see 74-03's own
+  session entry below for the reproduction). NEXT STEP: plan 74-05 (wave 4, `74-VERDICT.md` synthesis +
+  bookkeeping close, CLOSING) is next.
+Stopped at: Plan 74-04 (Wave 3) complete; plan 74-05 (Wave 4, CLOSING) remains, the last plan in Phase 74.
+  See .planning/phases/74-ground-truth-spike-kotlin-version-compatibility/74-04-SUMMARY.md and
+  .planning/phases/74-ground-truth-spike-kotlin-version-compatibility/evidence/74-04-ir-shape-divergence.txt.
+Resume file: none -- run /gsd:execute-phase 74 to continue with plan 74-05.
 
 Last session: 2026-10-08T14:44:48.000Z
   Executed plan 74-03 (Phase 74, Ground-Truth Spike — Kotlin Version Compatibility, plan 3 of 5, Wave 2,
