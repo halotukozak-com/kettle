@@ -1,0 +1,148 @@
+# compiler=2.4.0 kctfork=0.13.0 frontend=K2
+
+## IR declarations
+kspike.Box.<clinit>|IrFunctionImpl|origin=CLASS_STATIC_INITIALIZER|fakeOverride=false|kind=-|data=-
+kspike.Box.<get-item>|IrFunctionImpl|origin=DEFAULT_PROPERTY_ACCESSOR|fakeOverride=false|kind=-|data=-
+kspike.Box.<init>|IrConstructorImpl|origin=DEFINED|fakeOverride=-|kind=-|data=-
+kspike.Box.Companion.<init>|IrConstructorImpl|origin=DEFINED|fakeOverride=-|kind=-|data=-
+kspike.Box.Companion.<init>|IrConstructorImpl|origin=SYNTHETIC_ACCESSOR|fakeOverride=-|kind=-|data=-
+kspike.Box.Companion.equals|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Box.Companion.hashCode|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Box.Companion.of|IrFunctionImpl|origin=DEFINED|fakeOverride=false|kind=-|data=-
+kspike.Box.Companion.toString|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Box.Companion|IrClassImpl|origin=DEFINED|fakeOverride=-|kind=OBJECT|data=false
+kspike.Box.Companion|IrFieldImpl|origin=FIELD_FOR_OBJECT_INSTANCE|fakeOverride=-|kind=-|data=-
+kspike.Box.equals|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Box.hashCode|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Box.item|IrFieldImpl|origin=PROPERTY_BACKING_FIELD|fakeOverride=-|kind=-|data=-
+kspike.Box.of|IrFunctionImpl|origin=JVM_STATIC_WRAPPER|fakeOverride=false|kind=-|data=-
+kspike.Box.toString|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Box|IrClassImpl|origin=DEFINED|fakeOverride=-|kind=CLASS|data=false
+kspike.Circle.<get-r>|IrFunctionImpl|origin=DEFAULT_PROPERTY_ACCESSOR|fakeOverride=false|kind=-|data=-
+kspike.Circle.<init>|IrConstructorImpl|origin=DEFINED|fakeOverride=-|kind=-|data=-
+kspike.Circle.component1|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Circle.copy$default|IrFunctionImpl|origin=FUNCTION_FOR_DEFAULT_PARAMETER|fakeOverride=false|kind=-|data=-
+kspike.Circle.copy|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Circle.equals|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Circle.hashCode|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Circle.r|IrFieldImpl|origin=PROPERTY_BACKING_FIELD|fakeOverride=-|kind=-|data=-
+kspike.Circle.toString|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Circle|IrClassImpl|origin=DEFINED|fakeOverride=-|kind=CLASS|data=true
+kspike.Color.$ENTRIES|IrFieldImpl|origin=FIELD_FOR_ENUM_ENTRIES|fakeOverride=-|kind=-|data=-
+kspike.Color.$VALUES|IrFieldImpl|origin=FIELD_FOR_ENUM_VALUES|fakeOverride=-|kind=-|data=-
+kspike.Color.$values|IrFunctionImpl|origin=SYNTHETIC_HELPER_FOR_ENUM_VALUES|fakeOverride=false|kind=-|data=-
+kspike.Color.<clinit>|IrFunctionImpl|origin=CLASS_STATIC_INITIALIZER|fakeOverride=false|kind=-|data=-
+kspike.Color.<get-entries>|IrFunctionImpl|origin=ENUM_CLASS_SPECIAL_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Color.<get-name>|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.<get-ordinal>|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.<get-rgb>|IrFunctionImpl|origin=DEFAULT_PROPERTY_ACCESSOR|fakeOverride=false|kind=-|data=-
+kspike.Color.<init>|IrConstructorImpl|origin=DEFINED|fakeOverride=-|kind=-|data=-
+kspike.Color.<init>|IrConstructorImpl|origin=SYNTHETIC_ACCESSOR|fakeOverride=-|kind=-|data=-
+kspike.Color.GREEN.<get-name>|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.GREEN.<get-ordinal>|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.GREEN.<get-rgb>|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.GREEN.<init>|IrConstructorImpl|origin=DEFINED|fakeOverride=-|kind=-|data=-
+kspike.Color.GREEN.clone|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.GREEN.compareTo|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.GREEN.describeConstable|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.GREEN.equals|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.GREEN.finalize|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.GREEN.getDeclaringClass|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.GREEN.hashCode|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.GREEN.label|IrFunctionImpl|origin=DEFINED|fakeOverride=false|kind=-|data=-
+kspike.Color.GREEN.toString|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.GREEN|IrClassImpl|origin=DEFINED|fakeOverride=-|kind=ENUM_ENTRY|data=false
+kspike.Color.GREEN|IrFieldImpl|origin=FIELD_FOR_ENUM_ENTRY|fakeOverride=-|kind=-|data=-
+kspike.Color.RED|IrFieldImpl|origin=FIELD_FOR_ENUM_ENTRY|fakeOverride=-|kind=-|data=-
+kspike.Color.clone|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.compareTo|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.describeConstable|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.equals|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.finalize|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.getDeclaringClass|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.hashCode|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.label|IrFunctionImpl|origin=DEFINED|fakeOverride=false|kind=-|data=-
+kspike.Color.rgb|IrFieldImpl|origin=PROPERTY_BACKING_FIELD|fakeOverride=-|kind=-|data=-
+kspike.Color.toString|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Color.valueOf|IrFunctionImpl|origin=ENUM_CLASS_SPECIAL_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Color.values|IrFunctionImpl|origin=ENUM_CLASS_SPECIAL_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Color|IrClassImpl|origin=DEFINED|fakeOverride=-|kind=ENUM_CLASS|data=false
+kspike.Empty.<clinit>|IrFunctionImpl|origin=CLASS_STATIC_INITIALIZER|fakeOverride=false|kind=-|data=-
+kspike.Empty.<init>|IrConstructorImpl|origin=DEFINED|fakeOverride=-|kind=-|data=-
+kspike.Empty.INSTANCE|IrFieldImpl|origin=FIELD_FOR_OBJECT_INSTANCE|fakeOverride=-|kind=-|data=-
+kspike.Empty.equals|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Empty.hashCode|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Empty.toString|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Empty|IrClassImpl|origin=DEFINED|fakeOverride=-|kind=OBJECT|data=false
+kspike.Greeter.DefaultImpls.greet|IrFunctionImpl|origin=DEFINED|fakeOverride=false|kind=-|data=-
+kspike.Greeter.DefaultImpls|IrClassImpl|origin=DEFAULT_IMPLS|fakeOverride=-|kind=CLASS|data=false
+kspike.Greeter.access$greet$jd|IrFunctionImpl|origin=SYNTHETIC_ACCESSOR|fakeOverride=false|kind=-|data=-
+kspike.Greeter.equals|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Greeter.greet|IrFunctionImpl|origin=DEFINED|fakeOverride=false|kind=-|data=-
+kspike.Greeter.hashCode|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Greeter.toString|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Greeter|IrClassImpl|origin=DEFINED|fakeOverride=-|kind=INTERFACE|data=false
+kspike.Meters.<get-v>|IrFunctionImpl|origin=DEFAULT_PROPERTY_ACCESSOR|fakeOverride=false|kind=-|data=-
+kspike.Meters.<init>|IrConstructorImpl|origin=SYNTHETIC_INLINE_CLASS_MEMBER|fakeOverride=-|kind=-|data=-
+kspike.Meters.box-impl|IrFunctionImpl|origin=SYNTHETIC_INLINE_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Meters.constructor-impl|IrFunctionImpl|origin=STATIC_INLINE_CLASS_CONSTRUCTOR|fakeOverride=false|kind=-|data=-
+kspike.Meters.equals-impl0|IrFunctionImpl|origin=INLINE_CLASS_GENERATED_IMPL_METHOD|fakeOverride=false|kind=-|data=-
+kspike.Meters.equals-impl|IrFunctionImpl|origin=INLINE_CLASS_GENERATED_IMPL_METHOD|fakeOverride=false|kind=-|data=-
+kspike.Meters.equals|IrFunctionImpl|origin=GENERATED_SINGLE_FIELD_VALUE_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Meters.hashCode-impl|IrFunctionImpl|origin=INLINE_CLASS_GENERATED_IMPL_METHOD|fakeOverride=false|kind=-|data=-
+kspike.Meters.hashCode|IrFunctionImpl|origin=GENERATED_SINGLE_FIELD_VALUE_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Meters.toString-impl|IrFunctionImpl|origin=INLINE_CLASS_GENERATED_IMPL_METHOD|fakeOverride=false|kind=-|data=-
+kspike.Meters.toString|IrFunctionImpl|origin=GENERATED_SINGLE_FIELD_VALUE_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Meters.unbox-impl|IrFunctionImpl|origin=SYNTHETIC_INLINE_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Meters.v|IrFieldImpl|origin=PROPERTY_BACKING_FIELD|fakeOverride=-|kind=-|data=-
+kspike.Meters|IrClassImpl|origin=DEFINED|fakeOverride=-|kind=CLASS|data=false
+kspike.Named.<get-name>|IrFunctionImpl|origin=DEFAULT_PROPERTY_ACCESSOR|fakeOverride=false|kind=-|data=-
+kspike.Named.<init>|IrConstructorImpl|origin=DEFINED|fakeOverride=-|kind=-|data=-
+kspike.Named.component1|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Named.copy$default|IrFunctionImpl|origin=FUNCTION_FOR_DEFAULT_PARAMETER|fakeOverride=false|kind=-|data=-
+kspike.Named.copy|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Named.equals|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Named.hashCode|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Named.name|IrFieldImpl|origin=PROPERTY_BACKING_FIELD|fakeOverride=-|kind=-|data=-
+kspike.Named.toString|IrFunctionImpl|origin=DEFINED|fakeOverride=false|kind=-|data=-
+kspike.Named|IrClassImpl|origin=DEFINED|fakeOverride=-|kind=CLASS|data=true
+kspike.Point.<get-x>|IrFunctionImpl|origin=DEFAULT_PROPERTY_ACCESSOR|fakeOverride=false|kind=-|data=-
+kspike.Point.<get-y>|IrFunctionImpl|origin=DEFAULT_PROPERTY_ACCESSOR|fakeOverride=false|kind=-|data=-
+kspike.Point.<init>|IrConstructorImpl|origin=DEFINED|fakeOverride=-|kind=-|data=-
+kspike.Point.component1|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Point.component2|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Point.copy$default|IrFunctionImpl|origin=FUNCTION_FOR_DEFAULT_PARAMETER|fakeOverride=false|kind=-|data=-
+kspike.Point.copy|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Point.equals|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Point.hashCode|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Point.toString|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|fakeOverride=false|kind=-|data=-
+kspike.Point.x|IrFieldImpl|origin=PROPERTY_BACKING_FIELD|fakeOverride=-|kind=-|data=-
+kspike.Point.y|IrFieldImpl|origin=PROPERTY_BACKING_FIELD|fakeOverride=-|kind=-|data=-
+kspike.Point|IrClassImpl|origin=DEFINED|fakeOverride=-|kind=CLASS|data=true
+kspike.Shape.equals|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Shape.hashCode|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.Shape.toString|IrFunctionWithLateBindingImpl|origin=FAKE_OVERRIDE|fakeOverride=true|kind=-|data=-
+kspike.ShapesKt.<clinit>|IrFunctionImpl|origin=CLASS_STATIC_INITIALIZER|fakeOverride=false|kind=-|data=-
+kspike.ShapesKt.<get-answer>|IrFunctionImpl|origin=DEFAULT_PROPERTY_ACCESSOR|fakeOverride=false|kind=-|data=-
+kspike.ShapesKt.answer|IrFieldImpl|origin=PROPERTY_BACKING_FIELD|fakeOverride=-|kind=-|data=-
+kspike.ShapesKt.shout|IrFunctionImpl|origin=DEFINED|fakeOverride=false|kind=-|data=-
+kspike.ShapesKt|IrClassImpl|origin=FILE_CLASS|fakeOverride=-|kind=CLASS|data=false
+kspike.Shape|IrClassImpl|origin=DEFINED|fakeOverride=-|kind=INTERFACE|data=false
+
+## declaration order
+kspike.Point: <init>, x, <get-x>, y, <get-y>, component1, component2, copy, copy$default, toString, hashCode, equals
+kspike.Named: <init>, name, <get-name>, toString, component1, copy, copy$default, hashCode, equals
+kspike.Color: <init>, rgb, <get-rgb>, label, values, valueOf, <get-entries>, compareTo, clone, equals, hashCode, toString, <get-name>, <get-ordinal>, getDeclaringClass, describeConstable, finalize, RED, GREEN, GREEN, $values, $VALUES, $ENTRIES, <clinit>, <init>
+kspike.Color.GREEN: <init>, label, <get-rgb>, compareTo, clone, equals, hashCode, toString, <get-name>, <get-ordinal>, getDeclaringClass, describeConstable, finalize
+kspike.Shape: equals, hashCode, toString
+kspike.Circle: <init>, r, <get-r>, component1, copy, copy$default, toString, hashCode, equals
+kspike.Empty: INSTANCE, <init>, equals, hashCode, toString, <clinit>
+kspike.Meters: v, <get-v>, toString-impl, toString, hashCode-impl, hashCode, equals-impl, equals, <init>, constructor-impl, box-impl, unbox-impl, equals-impl0
+kspike.Box: Companion, <init>, item, <get-item>, Companion, equals, hashCode, toString, <clinit>, of
+kspike.Box.Companion: <init>, of, equals, hashCode, toString, <init>
+kspike.Greeter: greet, equals, hashCode, toString, DefaultImpls, access$greet$jd
+kspike.Greeter.DefaultImpls: greet
+kspike.ShapesKt: shout, answer, <get-answer>, <clinit>
+
+## Extracted KModule (normalized)
+KModule(files=[KFileDecl(packageName=kspike, fileName=Shapes.kt, classes=[KClassDecl(packageName=kspike, simpleName=Box, kind=CLASS, typeParameters=[KTypeParam(name=T, variance=OUT, upperBounds=[kotlin.Any], isReified=false)], superClass=kotlin.Any, superInterfaces=[], functions=[], properties=[KPropertyDecl(name=item, type=T, isMutable=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, jvmOwnerInternalName=kspike/Box, jvmGetterName=null, jvmFieldName=null, jvmGetterIsStatic=false, isOverride=false, hasDispatchableTwin=true)], isData=false, primaryConstructorParams=[KValueParam(name=item, type=T, hasDefault=false, varargElementType=null)], enumEntries=[], isSealed=false, sealedSubclasses=[], nested=[KClassDecl(packageName=kspike, simpleName=Companion, kind=OBJECT, typeParameters=[], superClass=kotlin.Any, superInterfaces=[], functions=[KFunctionDecl(name=of, returnType=kspike.Box<T>, typeParameters=[KTypeParam(name=T, variance=INVARIANT, upperBounds=[kotlin.Any], isReified=false)], valueParameters=[KValueParam(name=t, type=T, hasDefault=false, varargElementType=null)], extensionReceiver=null, contextParameters=[], hasParameterClause=true, isAbstract=false, visibility=PUBLIC, skippedParameterKinds=[], location=Shapes.kt, jvmOwnerInternalName=kspike/Box$Companion, isOperator=false, isSuspend=false, jvmMethodName=null, hasDispatchableTwin=true)], properties=[], isData=false, primaryConstructorParams=[], enumEntries=[], isSealed=false, sealedSubclasses=[], nested=[], isCompanion=true, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, isValueClass=false, primaryConstructorVisibility=PRIVATE, isInner=false, isOuterGeneric=false, secondaryConstructors=[], permittedSubclasses=[])], isCompanion=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, isValueClass=false, primaryConstructorVisibility=PUBLIC, isInner=false, isOuterGeneric=false, secondaryConstructors=[], permittedSubclasses=[]), KClassDecl(packageName=kspike, simpleName=Circle, kind=CLASS, typeParameters=[], superClass=null, superInterfaces=[kspike.Shape], functions=[], properties=[KPropertyDecl(name=r, type=kotlin.Double, isMutable=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, jvmOwnerInternalName=kspike/Circle, jvmGetterName=null, jvmFieldName=null, jvmGetterIsStatic=false, isOverride=false, hasDispatchableTwin=true)], isData=true, primaryConstructorParams=[KValueParam(name=r, type=kotlin.Double, hasDefault=false, varargElementType=null)], enumEntries=[], isSealed=false, sealedSubclasses=[], nested=[], isCompanion=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, isValueClass=false, primaryConstructorVisibility=PUBLIC, isInner=false, isOuterGeneric=false, secondaryConstructors=[], permittedSubclasses=[]), KClassDecl(packageName=kspike, simpleName=Color, kind=ENUM_CLASS, typeParameters=[], superClass=kotlin.Enum<kspike.Color>, superInterfaces=[], functions=[KFunctionDecl(name=label, returnType=kotlin.String, typeParameters=[], valueParameters=[], extensionReceiver=null, contextParameters=[], hasParameterClause=true, isAbstract=false, visibility=PUBLIC, skippedParameterKinds=[], location=Shapes.kt, jvmOwnerInternalName=kspike/Color, isOperator=false, isSuspend=false, jvmMethodName=null, hasDispatchableTwin=true)], properties=[KPropertyDecl(name=rgb, type=kotlin.Int, isMutable=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, jvmOwnerInternalName=kspike/Color, jvmGetterName=null, jvmFieldName=null, jvmGetterIsStatic=false, isOverride=false, hasDispatchableTwin=true)], isData=false, primaryConstructorParams=[KValueParam(name=rgb, type=kotlin.Int, hasDefault=false, varargElementType=null)], enumEntries=[KEnumEntry(name=RED, hasBodyOverride=false), KEnumEntry(name=GREEN, hasBodyOverride=true)], isSealed=false, sealedSubclasses=[], nested=[], isCompanion=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, isValueClass=false, primaryConstructorVisibility=PRIVATE, isInner=false, isOuterGeneric=false, secondaryConstructors=[], permittedSubclasses=[]), KClassDecl(packageName=kspike, simpleName=Empty, kind=OBJECT, typeParameters=[], superClass=null, superInterfaces=[kspike.Shape], functions=[], properties=[], isData=false, primaryConstructorParams=[], enumEntries=[], isSealed=false, sealedSubclasses=[], nested=[], isCompanion=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, isValueClass=false, primaryConstructorVisibility=PRIVATE, isInner=false, isOuterGeneric=false, secondaryConstructors=[], permittedSubclasses=[]), KClassDecl(packageName=kspike, simpleName=Greeter, kind=INTERFACE, typeParameters=[], superClass=null, superInterfaces=[], functions=[KFunctionDecl(name=greet, returnType=kotlin.String, typeParameters=[], valueParameters=[], extensionReceiver=null, contextParameters=[], hasParameterClause=true, isAbstract=false, visibility=PUBLIC, skippedParameterKinds=[], location=Shapes.kt, jvmOwnerInternalName=kspike/Greeter, isOperator=false, isSuspend=false, jvmMethodName=null, hasDispatchableTwin=true)], properties=[], isData=false, primaryConstructorParams=[], enumEntries=[], isSealed=false, sealedSubclasses=[], nested=[], isCompanion=false, isAbstract=true, visibility=PUBLIC, location=Shapes.kt, isValueClass=false, primaryConstructorVisibility=PUBLIC, isInner=false, isOuterGeneric=false, secondaryConstructors=[], permittedSubclasses=[]), KClassDecl(packageName=kspike, simpleName=Meters, kind=CLASS, typeParameters=[], superClass=kotlin.Any, superInterfaces=[], functions=[KFunctionDecl(name=equals, returnType=kotlin.Boolean, typeParameters=[], valueParameters=[KValueParam(name=other, type=kotlin.Any, hasDefault=false, varargElementType=null)], extensionReceiver=null, contextParameters=[], hasParameterClause=true, isAbstract=false, visibility=PUBLIC, skippedParameterKinds=[], location=Shapes.kt, jvmOwnerInternalName=kspike/Meters, isOperator=true, isSuspend=false, jvmMethodName=null, hasDispatchableTwin=true), KFunctionDecl(name=hashCode, returnType=kotlin.Int, typeParameters=[], valueParameters=[], extensionReceiver=null, contextParameters=[], hasParameterClause=true, isAbstract=false, visibility=PUBLIC, skippedParameterKinds=[], location=Shapes.kt, jvmOwnerInternalName=kspike/Meters, isOperator=false, isSuspend=false, jvmMethodName=null, hasDispatchableTwin=true), KFunctionDecl(name=toString, returnType=kotlin.String, typeParameters=[], valueParameters=[], extensionReceiver=null, contextParameters=[], hasParameterClause=true, isAbstract=false, visibility=PUBLIC, skippedParameterKinds=[], location=Shapes.kt, jvmOwnerInternalName=kspike/Meters, isOperator=false, isSuspend=false, jvmMethodName=null, hasDispatchableTwin=true)], properties=[KPropertyDecl(name=v, type=kotlin.Double, isMutable=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, jvmOwnerInternalName=kspike/Meters, jvmGetterName=null, jvmFieldName=null, jvmGetterIsStatic=false, isOverride=false, hasDispatchableTwin=true)], isData=false, primaryConstructorParams=[KValueParam(name=v, type=kotlin.Double, hasDefault=false, varargElementType=null)], enumEntries=[], isSealed=false, sealedSubclasses=[], nested=[], isCompanion=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, isValueClass=true, primaryConstructorVisibility=PUBLIC, isInner=false, isOuterGeneric=false, secondaryConstructors=[], permittedSubclasses=[]), KClassDecl(packageName=kspike, simpleName=Named, kind=CLASS, typeParameters=[], superClass=kotlin.Any, superInterfaces=[], functions=[KFunctionDecl(name=toString, returnType=kotlin.String, typeParameters=[], valueParameters=[], extensionReceiver=null, contextParameters=[], hasParameterClause=true, isAbstract=false, visibility=PUBLIC, skippedParameterKinds=[], location=Shapes.kt, jvmOwnerInternalName=kspike/Named, isOperator=false, isSuspend=false, jvmMethodName=null, hasDispatchableTwin=true)], properties=[KPropertyDecl(name=name, type=kotlin.String, isMutable=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, jvmOwnerInternalName=kspike/Named, jvmGetterName=null, jvmFieldName=null, jvmGetterIsStatic=false, isOverride=false, hasDispatchableTwin=true)], isData=true, primaryConstructorParams=[KValueParam(name=name, type=kotlin.String, hasDefault=false, varargElementType=null)], enumEntries=[], isSealed=false, sealedSubclasses=[], nested=[], isCompanion=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, isValueClass=false, primaryConstructorVisibility=PUBLIC, isInner=false, isOuterGeneric=false, secondaryConstructors=[], permittedSubclasses=[]), KClassDecl(packageName=kspike, simpleName=Point, kind=CLASS, typeParameters=[], superClass=kotlin.Any, superInterfaces=[], functions=[], properties=[KPropertyDecl(name=x, type=kotlin.Int, isMutable=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, jvmOwnerInternalName=kspike/Point, jvmGetterName=null, jvmFieldName=null, jvmGetterIsStatic=false, isOverride=false, hasDispatchableTwin=true), KPropertyDecl(name=y, type=kotlin.Int, isMutable=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, jvmOwnerInternalName=kspike/Point, jvmGetterName=null, jvmFieldName=null, jvmGetterIsStatic=false, isOverride=false, hasDispatchableTwin=true)], isData=true, primaryConstructorParams=[KValueParam(name=x, type=kotlin.Int, hasDefault=false, varargElementType=null), KValueParam(name=y, type=kotlin.Int, hasDefault=false, varargElementType=null)], enumEntries=[], isSealed=false, sealedSubclasses=[], nested=[], isCompanion=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, isValueClass=false, primaryConstructorVisibility=PUBLIC, isInner=false, isOuterGeneric=false, secondaryConstructors=[], permittedSubclasses=[]), KClassDecl(packageName=kspike, simpleName=Shape, kind=INTERFACE, typeParameters=[], superClass=null, superInterfaces=[], functions=[], properties=[], isData=false, primaryConstructorParams=[], enumEntries=[], isSealed=true, sealedSubclasses=[KSealedSubclass(type=kspike.Circle, isObject=false, isTopLevel=true), KSealedSubclass(type=kspike.Empty, isObject=true, isTopLevel=true)], nested=[], isCompanion=false, isAbstract=true, visibility=PUBLIC, location=Shapes.kt, isValueClass=false, primaryConstructorVisibility=PUBLIC, isInner=false, isOuterGeneric=false, secondaryConstructors=[], permittedSubclasses=[])], topLevelFunctions=[KFunctionDecl(name=shout, returnType=kotlin.String, typeParameters=[], valueParameters=[], extensionReceiver=KValueParam(name=self, type=kotlin.String, hasDefault=false, varargElementType=null), contextParameters=[], hasParameterClause=true, isAbstract=false, visibility=PUBLIC, skippedParameterKinds=[], location=Shapes.kt, jvmOwnerInternalName=kspike/ShapesKt, isOperator=false, isSuspend=false, jvmMethodName=null, hasDispatchableTwin=true)], topLevelProperties=[KPropertyDecl(name=answer, type=kotlin.Int, isMutable=false, isAbstract=false, visibility=PUBLIC, location=Shapes.kt, jvmOwnerInternalName=kspike/ShapesKt, jvmGetterName=null, jvmFieldName=null, jvmGetterIsStatic=false, isOverride=false, hasDispatchableTwin=true)], jvmFacadeInternalName=kspike/ShapesKt, topLevelTypeAliases=[])])

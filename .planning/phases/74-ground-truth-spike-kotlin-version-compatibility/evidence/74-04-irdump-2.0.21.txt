@@ -1,0 +1,38 @@
+# compiler=2.0.21 kctfork=0.6.0 frontend=K2
+
+## IR declarations
+
+# BLOCKED: onIrModule never fired for the fixed Shapes.kt fixture -- the frontend reported a real
+# COMPILATION_ERROR (result.success=false) before IrGenerationExtension.generate() ever ran, so the
+# onIrModule callback never fired and build/kspike-irdump.txt could not contain real declaration data.
+# Root cause: the SAME classpath/metadata-ceiling finding 74-03 first surfaced (inheritClassPath=true
+# puts kotlin-stdlib-2.4.0.jar -- compiled by this repo's own KGP 2.4.0 pin -- in front of the
+# forced-down in-process 2.0.21 kotlinc, whose own metadata reader has a ceiling below 2.4.0), triggered
+# here specifically because this fixed fixture's own `enum class Color` (kotlin.enums.EnumEntries),
+# `@JvmInline value class Meters` (kotlin.jvm.JvmInline), `@JvmStatic` (kotlin.jvm.JvmStatic) and
+# `"...".uppercase()` (a newer stdlib extension signature) each force the frontend to actually READ a
+# stdlib class whose real metadata version (2.4.0) exceeds what a 2.0.21 kotlinc can parse. Full verbatim
+# e: block (module-incompatibility preamble trimmed to one representative line; the real transcript lists
+# one such line per jar on the inherited classpath -- kettle-compiler-plugin, kettle-model, kettle-mapper,
+# kettle-metadata-frontend, kettle-tasty-emitter, kettle-testkit, kettle-util, kettle-consumer,
+# kettle-runtime's derived stdlib jar, kotlin-metadata-jvm, kotlin-stdlib -- all compiled by this repo's
+# own 2.4.0 KGP pin):
+e: Incompatible classes were found in dependencies. Remove them from the classpath or use '-Xskip-metadata-version-check' to suppress errors
+e: .../kotlin-stdlib-2.4.0.jar!/META-INF/kotlin-stdlib.kotlin_module Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.4.0, expected version is 2.0.0.
+e: .../sources/Shapes.kt:4:1 Class 'kotlin.enums.EnumEntries' was compiled with an incompatible version of Kotlin. The actual metadata version is 2.4.0, but the compiler version 2.0.0 can read versions up to 2.1.0.
+e: .../sources/Shapes.kt:8:2 Class 'kotlin.jvm.JvmInline' was compiled with an incompatible version of Kotlin. The actual metadata version is 2.4.0, but the compiler version 2.0.0 can read versions up to 2.1.0.
+e: .../sources/Shapes.kt:9:53 Class 'kotlin.jvm.JvmStatic' was compiled with an incompatible version of Kotlin. The actual metadata version is 2.4.0, but the compiler version 2.0.0 can read versions up to 2.1.0.
+e: .../sources/Shapes.kt:11:30 Unresolved reference 'uppercase'.
+# IMPORTANT REFINEMENT vs 74-03's own broader claim ("EVERY compile attempt ... fails"): DataClassIrOriginTest's
+# OWN existing assertions (run on this SAME leg, same recipe, see 74-04-ir-shape-divergence.txt Task 1 table)
+# show the bare `data class Point(val x: Int, val y: Int)` and `data class Named` fixtures (no enum/value-class/
+# JvmStatic/uppercase) DO compile and DO reach IR generation successfully on 2.0.21 -- `synthesized equals,
+# hashCode and toString...` and `a user-authored toString override...` both PASSED. The ceiling is conditional
+# on which specific newer-stdlib symbol a fixture actually touches, not unconditional on every compile. This
+# probe's fixture happens to touch four such symbols at once (by design, to cover IR-shape breadth), so IT
+# is blocked even though a narrower fixture is not.
+
+## Extracted KModule (normalized)
+
+# BLOCKED: no extracted KModule (result.extractedModules was empty -- same root cause as above; the
+# frontend never reached IrModuleExtractor.extract because it never reached the IR-generation phase)
