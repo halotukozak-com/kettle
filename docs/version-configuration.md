@@ -13,7 +13,9 @@ satisfies both constraints at once.
 
 | Property                   | Default today | Drives                                                                                                                                                                                                          | Override flag           |
 |-----------------------------|----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------|
-| `kettleKotlinVersion`       | `2.4.0`        | The Kotlin Gradle Plugin applied to every module (via `pluginManagement` in `settings.gradle.kts`), `org.jetbrains.kotlin:kotlin-compiler` (the compiler-plugin SPI and the compiler kctfork drives in-process), `org.jetbrains.kotlin:kotlin-gradle-plugin-api`, and the `kettle.kotlinVersion` system property feeding `KettleSampleProject`'s GradleRunner fixture | `-PkotlinVersion=<X>`   |
+| `kettleKotlinVersion`       | `2.4.20`       | The Kotlin Gradle Plugin applied to every module (via `pluginManagement` in `settings.gradle.kts`), `org.jetbrains.kotlin:kotlin-compiler` (the compiler-plugin SPI and the compiler kctfork drives in-process), `org.jetbrains.kotlin:kotlin-gradle-plugin-api`, and the `kettle.kotlinVersion` system property feeding `KettleSampleProject`'s GradleRunner fixture | `-PkotlinVersion=<X>`   |
+| `kettleKotlinLine19Version` | `1.9.25`       | The oldest Kotlin test-matrix leg (final 1.9.x patch). Not itself overridable per-invocation -- select this leg with `-PkotlinVersion=1.9.25`; this key only feeds the CI matrix generator and `printResolvedVersions`' `kettleKotlinMatrix` line. | n/a (see `-PkotlinVersion`) |
+| `kettleKotlinLine20Version` | `2.0.21`       | The middle Kotlin test-matrix leg (final 2.0.x patch). Same role as `kettleKotlinLine19Version` above -- select this leg with `-PkotlinVersion=2.0.21`.                                                        | n/a (see `-PkotlinVersion`) |
 | `kettleScalaLatestVersion`  | `3.9.0`        | The default Scala 3 version the `scalaOracle` configuration resolves in `kettle-testkit`/`kettle-tasty-emitter`/`kettle-compiler-plugin`/`kettle-gradle-plugin`                                              | `-PscalaTestVersion=<X>` |
 | `kettleScalaLtsVersion`     | `3.3.8`        | The CI matrix's LTS-floor leg (generated from this value)                                                                                                                                                     | `-PscalaTestVersion=<X>` |
 
@@ -40,15 +42,20 @@ written, deliberate no-bump decision
 
 ## Checking what a build resolved
 
-`./gradlew -q printResolvedVersions` prints four `key=value` lines showing exactly what a given invocation
+`./gradlew -q printResolvedVersions` prints five `key=value` lines showing exactly what a given invocation
 resolved:
 
 ```
-kettleKotlinVersion=2.4.0
-kettleKotlinGradlePluginStdlib=2.4.0
+kettleKotlinVersion=2.4.20
+kettleKotlinGradlePluginStdlib=2.4.20
 kettleScalaTestVersion=3.9.0
-kettleScalaLtsVersion=3.3.8
+kettleScalaLtsVersion=3.9.0
+kettleKotlinMatrix=1.9.25,2.0.21,2.4.20
 ```
+
+`kettleKotlinMatrix` is the CONFIGURED three-line Kotlin test matrix (`kettleKotlinLine19Version`,
+`kettleKotlinLine20Version`, `kettleKotlinVersion`, in that order) -- it always reflects `gradle.properties`,
+never the `-PkotlinVersion` override for the leg this particular invocation is running.
 
 `kettleKotlinGradlePluginStdlib` is the only observable proof that `settings.gradle.kts`'s `pluginManagement`
 plugin-version override actually took effect: a Gradle plugin's own applied version is not visible in any
@@ -95,15 +102,22 @@ new LTS line forward.
 
 ## Bumping the Kotlin version
 
-1. Edit `kettleKotlinVersion` in `gradle.properties`.
-2. Run `./gradlew -q printResolvedVersions` and confirm both `kettleKotlinVersion` and
-   `kettleKotlinGradlePluginStdlib` report the new value.
-3. Run the full both-legs gate (`./gradlew build --continue -PscalaTestVersion=3.3.8` and
+1. Edit `kettleKotlinVersion` in `gradle.properties` (the current/latest matrix leg -- `kettleKotlinLine19Version`
+   and `kettleKotlinLine20Version` are the two older, fixed matrix legs and are not meant to move with a routine
+   bump).
+2. In the SAME commit, bump `kctfork` in `gradle/libs.versions.toml` to the release whose POM pins
+   `kotlin-compiler-embeddable` to exactly the new `kettleKotlinVersion` value (verify with a direct POM fetch,
+   e.g. `repo1.maven.org/maven2/dev/zacsweers/kctfork/core/<v>/core-<v>.pom` -- do not trust a changelog
+   summary). Bumping `kettleKotlinVersion` alone would leave the compiler-plugin SPI compiling against one
+   Kotlin compiler while kctfork drives a different one in-process at runtime on the default (no `-P`) build.
+3. Run `./gradlew -q printResolvedVersions` and confirm `kettleKotlinVersion`, `kettleKotlinGradlePluginStdlib`,
+   and `kettleKotlinMatrix` all report the new value in the right position.
+4. Run the full both-legs gate (`./gradlew build --continue -PscalaTestVersion=3.3.8` and
    `-PscalaTestVersion=3.9.0`).
 
-**Known ceiling:** kctfork (`dev.zacsweers.kctfork:core`, pinned `0.13.0`) can, per its own README, only support
+**Known ceiling:** kctfork (`dev.zacsweers.kctfork:core`, pinned `0.14.0`) can, per its own README, only support
 one `kotlin-compiler-embeddable` version at a time. The practically selectable Kotlin range is therefore bounded
-by whatever Kotlin version kctfork `0.13.0` itself was built against and supports — overriding far past that
+by whatever Kotlin version kctfork `0.14.0` itself was built against and supports — overriding far past that
 range does not fail with a clean diagnostic; symptoms are classpath conflicts, `NoSuchMethodError`, or other
 internal-API-shape failures in the kctfork-driven acceptance tests. A Kotlin version bump therefore usually needs
-a matching kctfork bump in `gradle/libs.versions.toml` alongside it.
+a matching kctfork bump in `gradle/libs.versions.toml` alongside it (step 2 above).
