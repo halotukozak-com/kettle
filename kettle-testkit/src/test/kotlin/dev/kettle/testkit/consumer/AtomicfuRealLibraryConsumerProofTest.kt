@@ -88,9 +88,9 @@ class AtomicfuRealLibraryConsumerProofTest {
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
         listOf(
-            "kotlinx/atomicfu/AtomicFU\$package.tasty",
-            "kotlinx/atomicfu/AtomicFU_common\$package.tasty",
-            "kotlinx/atomicfu/locks/Synchronized\$package.tasty",
+            $$"kotlinx/atomicfu/AtomicFU$package.tasty",
+            $$"kotlinx/atomicfu/AtomicFU_common$package.tasty",
+            $$"kotlinx/atomicfu/locks/Synchronized$package.tasty",
         ).forEach { key ->
             assertTrue(key in tastyKeys, "expected $key among the derived .tasty entries; actual: $tastyKeys")
         }
@@ -134,7 +134,7 @@ class AtomicfuRealLibraryConsumerProofTest {
         val d = derive(tmp)
 
         //language=Scala
-        val src = """
+        val src = $$"""
             package kettle.consumer.atomicfu
             object AtomicfuProbe:
               def run: String =
@@ -150,7 +150,7 @@ class AtomicfuRealLibraryConsumerProofTest {
                 val arr = kotlinx.atomicfu.atomicArrayOfNulls[String](3)
                 val lock: kotlinx.atomicfu.locks.ReentrantLock = new java.util.concurrent.locks.ReentrantLock()
                 val sync: kotlinx.atomicfu.locks.SynchronizedObject = new Object()
-                s"${'$'}before|${'$'}cas|${'$'}{i.value}|${'$'}{r.value}|${'$'}{b.value}|${'$'}{l.incrementAndGet()}|${'$'}{arr.size}|${'$'}{lock.isLocked}"
+                s"$before|$cas|${i.value}|${r.value}|${b.value}|${l.incrementAndGet()}|${arr.size}|${lock.isLocked}"
         """.trimIndent()
         val outDir = tmp.resolve("out")
         val result = ConsumerJarOracle.compileAgainst(

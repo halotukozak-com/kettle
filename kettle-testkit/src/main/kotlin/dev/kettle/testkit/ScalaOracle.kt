@@ -116,7 +116,7 @@ object ScalaOracle {
             .loadClass("dotty.tools.dotc.reporting.ConsoleReporter$")
             .getField("MODULE$")
             .get(null)
-        val defaultReaderMethod = consoleReporterModule.javaClass.getMethod("\$lessinit\$greater\$default\$1")
+        val defaultReaderMethod = consoleReporterModule.javaClass.getMethod($$"$lessinit$greater$default$1")
         val defaultReader = defaultReaderMethod.invoke(consoleReporterModule)
 
         val captured = ByteArrayOutputStream()

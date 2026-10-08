@@ -177,7 +177,7 @@ class SuspendMilestoneAcceptanceTest {
             tmp,
             "FastPath",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.acceptance
             import kettle.sample.warehouse.*
             import dev.kettle.runtime.fromSuspend
@@ -189,7 +189,7 @@ class SuspendMilestoneAcceptanceTest {
                 val ledger = new StockLedger(12)
                 val label = Future.fromSuspend(binLabel("WIDGET-7", 3))
                 val count = Future.fromSuspend(ledger.unitsOnHand("WIDGET-7"))
-                s"${'$'}{label.isCompleted}:${'$'}{Await.result(label, 10.seconds)}|${'$'}{count.isCompleted}:${'$'}{Await.result(count, 10.seconds) + 1}"
+                s"${label.isCompleted}:${Await.result(label, 10.seconds)}|${count.isCompleted}:${Await.result(count, 10.seconds) + 1}"
             """.trimIndent(),
         )
         assertEquals("true:WIDGET-7/bin-3|true:13", result)
@@ -201,7 +201,7 @@ class SuspendMilestoneAcceptanceTest {
             tmp,
             "SuspendResume",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.acceptance
             import kettle.sample.warehouse.*
             import dev.kettle.runtime.fromSuspend
@@ -215,7 +215,7 @@ class SuspendMilestoneAcceptanceTest {
                 val f = Future.fromSuspend(ledger.restock("WIDGET-7", 30, dock))
                 val completedOnReturn = f.isCompleted
                 dock.signalArrival()
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("false:WIDGET-7:42@kettle-dock-worker", result)
@@ -227,7 +227,7 @@ class SuspendMilestoneAcceptanceTest {
             tmp,
             "CrossThreadFailure",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.acceptance
             import kettle.sample.warehouse.*
             import dev.kettle.runtime.fromSuspend
@@ -245,7 +245,7 @@ class SuspendMilestoneAcceptanceTest {
                 val caller = Thread.currentThread().getName
                 val failed = f.value.exists(_.isFailure)
                 val crossThread = !e.getMessage.endsWith("@" + caller)
-                s"${'$'}completedOnReturn:${'$'}failed:${'$'}{e.getClass.getName}:${'$'}{e.getMessage}|cause=${'$'}{e.getCause}|crossThread=${'$'}crossThread"
+                s"$completedOnReturn:$failed:${e.getClass.getName}:${e.getMessage}|cause=${e.getCause}|crossThread=$crossThread"
             """.trimIndent(),
         )
         assertEquals("false:true:java.lang.IllegalStateException:shipment rejected for WIDGET-7@kettle-dock-worker|cause=null|crossThread=true", result)

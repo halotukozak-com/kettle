@@ -116,7 +116,7 @@ internal object CaseClassSynthesis {
         typeParams: List<Scala3TypeParam> = emptyList(),
     ): List<Scala3DefDef> = listOf(
         Scala3DefDef("apply", selfType, typeParams = typeParams, params = ctorParams),
-        Scala3DefDef("unapply", selfType, typeParams = typeParams, params = listOf(Scala3Param("x\$1", selfType))),
+        Scala3DefDef("unapply", selfType, typeParams = typeParams, params = listOf(Scala3Param($$"x$1", selfType))),
     )
 
     /**
@@ -135,6 +135,6 @@ internal object CaseClassSynthesis {
     fun mirrorTypeAlias(selfType: Scala3TypeRef): Scala3TypeAlias = Scala3TypeAlias("MirroredMonoType", selfType)
 
     fun mirrorMembers(selfType: Scala3TypeRef): List<Scala3DefDef> = listOf(
-        Scala3DefDef("fromProduct", selfType, params = listOf(Scala3Param("x\$0", Scala3TypeRef.PRODUCT))),
+        Scala3DefDef("fromProduct", selfType, params = listOf(Scala3Param($$"x$0", Scala3TypeRef.PRODUCT))),
     )
 }

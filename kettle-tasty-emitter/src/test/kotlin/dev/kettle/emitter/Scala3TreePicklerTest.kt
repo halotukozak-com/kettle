@@ -935,7 +935,7 @@ class Scala3TreePicklerTest {
     @Test
     fun `enum cases pickle three VALDEFs in ordinal order typed as the enum and flagged CASE STATIC ENUM`() {
         val (asts, names) = pickled(colorEnumObject())
-        val template = moduleClassTemplateOf(asts, names, "Color\$")
+        val template = moduleClassTemplateOf(asts, names, $$"Color$")
         val caseNames = listOf("RED", "GREEN", "BLUE")
         val valDefs = template.children.filter { it.tag == TastyFormat.VALDEF() && it.name in caseNames }
         assertEquals(caseNames, valDefs.map { it.name }) { AstDecoder.render(asts, names) }
@@ -961,7 +961,7 @@ class Scala3TreePicklerTest {
                 ),
             ),
         )
-        val template = moduleClassTemplateOf(asts, names, "Color\$")
+        val template = moduleClassTemplateOf(asts, names, $$"Color$")
         val alias = template.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "MirroredMonoType" }
         assertNull(alias.child(TastyFormat.TEMPLATE())) { AstDecoder.render(asts, names) }
         val typeRefNode = alias.children.first { it.tag == TastyFormat.TYPEREF() }
@@ -972,7 +972,7 @@ class Scala3TreePicklerTest {
     fun `an enum companion's values method pickles the applied-type result node`() {
         val values = Scala3DefDef("values", Scala3TypeRef.array(COLOR_REF), hasParamClause = false)
         val (asts, names) = pickled(colorEnumObject(methods = listOf(values)))
-        val template = moduleClassTemplateOf(asts, names, "Color\$")
+        val template = moduleClassTemplateOf(asts, names, $$"Color$")
         val valuesDefDef = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "values" }
         val resultType = valuesDefDef.children.first()
         assertEquals(EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG, resultType.tag) { AstDecoder.render(asts, names) }
@@ -981,12 +981,12 @@ class Scala3TreePicklerTest {
     @Test
     fun `an enum companion's Mirror Sum trait parent decodes as naming Sum under Mirror`() {
         val (asts, names) = pickled(colorEnumObject())
-        val template = moduleClassTemplateOf(asts, names, "Color\$")
+        val template = moduleClassTemplateOf(asts, names, $$"Color$")
         val sumParent = template.children.first { it.tag == TastyFormat.IDENTtpt() && it.name == "Sum" }
         val typeRefNode = sumParent.children.first { it.tag == TastyFormat.TYPEREF() }
         val thisNode = typeRefNode.children.first { it.tag == TastyFormat.THIS() }
         val mirrorRef = thisNode.children.first { it.tag == TastyFormat.TYPEREF() }
-        assertEquals("Mirror\$", mirrorRef.name) { AstDecoder.render(asts, names) }
+        assertEquals($$"Mirror$", mirrorRef.name) { AstDecoder.render(asts, names) }
     }
 
     @Test
@@ -1004,7 +1004,7 @@ class Scala3TreePicklerTest {
         val unit = Scala3SourceUnit(PKG, "TypeRefs", objectDef = obj)
         val (asts, names) = pickled(unit)
         val root = AstDecoder.decode(asts, names).single()
-        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "TypeRefs\$" }
+        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == $$"TypeRefs$" }
         val template = moduleClass.child(TastyFormat.TEMPLATE())!!
         val get = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "get" }
         return get.children.first()
@@ -1021,7 +1021,7 @@ class Scala3TreePicklerTest {
         assertEquals(TastyFormat.THIS(), thisNode.tag)
         val moduleRef = thisNode.children.first()
         assertEquals(TastyFormat.TYPEREF(), moduleRef.tag)
-        assertEquals("Mirror\$", moduleRef.name)
+        assertEquals($$"Mirror$", moduleRef.name)
         val pkgRef = moduleRef.children.first()
         assertEquals(TastyFormat.TERMREFpkg(), pkgRef.tag)
         assertEquals("scala.deriving", pkgRef.name)
@@ -1050,12 +1050,12 @@ class Scala3TreePicklerTest {
         val thisNode1 = resultType.children.first()
         assertEquals(TastyFormat.THIS(), thisNode1.tag)
         val midModuleRef = thisNode1.children.first()
-        assertEquals("Mid\$", midModuleRef.name)
+        assertEquals($$"Mid$", midModuleRef.name)
 
         val thisNode2 = midModuleRef.children.first()
         assertEquals(TastyFormat.THIS(), thisNode2.tag)
         val rootModuleRef = thisNode2.children.first()
-        assertEquals("Root\$", rootModuleRef.name)
+        assertEquals($$"Root$", rootModuleRef.name)
         assertEquals(TastyFormat.TERMREFpkg(), rootModuleRef.children.first().tag)
         assertEquals("a.b", rootModuleRef.children.first().name)
     }
@@ -1261,7 +1261,7 @@ class Scala3TreePicklerTest {
     fun `a nested case class pickles TYPEDEF VALDEF TYPEDEF into the companion's own module-class TEMPLATE`() {
         val (asts, names) = pickled(nestedEitherUnit())
         val root = AstDecoder.decode(asts, names).single()
-        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "Either\$" }
+        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == $$"Either$" }
         val template = moduleClass.child(TastyFormat.TEMPLATE())!!
         val order = template.children
             .filter { it.tag == TastyFormat.TYPEDEF() || it.tag == TastyFormat.VALDEF() }
@@ -1274,7 +1274,7 @@ class Scala3TreePicklerTest {
             ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS.subList(4, 7),
         )
         assertEquals(
-            listOf(TastyFormat.TYPEDEF() to "Left", TastyFormat.VALDEF() to "Left", TastyFormat.TYPEDEF() to "Left\$"),
+            listOf(TastyFormat.TYPEDEF() to "Left", TastyFormat.VALDEF() to "Left", TastyFormat.TYPEDEF() to $$"Left$"),
             order,
         ) { AstDecoder.render(asts, names) }
     }
@@ -1292,7 +1292,7 @@ class Scala3TreePicklerTest {
         assertEquals(TastyFormat.THIS(), thisNode.tag)
         val moduleRef = thisNode.children.first()
         assertEquals(TastyFormat.TYPEREF(), moduleRef.tag)
-        assertEquals("Either\$", moduleRef.name)
+        assertEquals($$"Either$", moduleRef.name)
         val pkgRef = moduleRef.children.first()
         assertEquals(TastyFormat.TERMREFpkg(), pkgRef.tag)
         assertEquals(PKG, pkgRef.name)
@@ -1304,7 +1304,7 @@ class Scala3TreePicklerTest {
         // arrow.core.Left -- this test proves the owner-chain qualification this needs.
         val (asts, names) = pickled(nestedEitherUnit())
         val root = AstDecoder.decode(asts, names).single()
-        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "Either\$" }
+        val moduleClass = root.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == $$"Either$" }
         val template = moduleClass.child(TastyFormat.TEMPLATE())!!
         val leftTypeDef = template.children.first { it.tag == TastyFormat.TYPEDEF() && it.name == "Left" }
         val leftTemplate = leftTypeDef.child(TastyFormat.TEMPLATE())!!
@@ -1322,7 +1322,7 @@ class Scala3TreePicklerTest {
         assertEquals(TastyFormat.THIS(), this2.tag)
         val eitherModuleRef = this2.children.first()
         assertEquals(TastyFormat.TYPEREF(), eitherModuleRef.tag)
-        assertEquals("Either\$", eitherModuleRef.name)
+        assertEquals($$"Either$", eitherModuleRef.name)
 
         val pkgRef = eitherModuleRef.children.first()
         assertEquals(TastyFormat.TERMREFpkg(), pkgRef.tag)
@@ -1489,10 +1489,10 @@ class Scala3TreePicklerTest {
         )
         private val TOPS = Scala3SourceUnit(
             packageName = PKG,
-            rootName = "Tops\$package",
+            rootName = $$"Tops$package",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = "Tops\$package",
+                simpleName = $$"Tops$package",
                 isSynthetic = true,
                 methods = listOf(
                     Scala3DefDef(

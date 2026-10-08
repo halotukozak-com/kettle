@@ -227,7 +227,7 @@ class NestedClassShapeAcceptanceTest {
             simpleName = "Inner",
             methods = listOf(
                 Scala3DefDef("apply", INNER_REF, params = listOf(Scala3Param("value", STRING))),
-                Scala3DefDef("unapply", INNER_REF, params = listOf(Scala3Param("x\$1", INNER_REF))),
+                Scala3DefDef("unapply", INNER_REF, params = listOf(Scala3Param($$"x$1", INNER_REF))),
             ),
         )
 
@@ -247,7 +247,7 @@ class NestedClassShapeAcceptanceTest {
             simpleName = "Other",
             methods = listOf(
                 Scala3DefDef("apply", OTHER_REF, params = listOf(Scala3Param("value", STRING))),
-                Scala3DefDef("unapply", OTHER_REF, params = listOf(Scala3Param("x\$1", OTHER_REF))),
+                Scala3DefDef("unapply", OTHER_REF, params = listOf(Scala3Param($$"x$1", OTHER_REF))),
             ),
         )
 

@@ -236,7 +236,7 @@ class CaseClassShapeAcceptanceTest {
                 // Scala 3's default case-class unapply is the identity function (T => T), relying
                 // on the irrefutable product-match protocol — NOT Option[Point]. See the KDoc above
                 // and the negative assertion in "the companion declares apply and unapply".
-                Scala3DefDef("unapply", POINT, params = listOf(Scala3Param("x\$1", POINT))),
+                Scala3DefDef("unapply", POINT, params = listOf(Scala3Param($$"x$1", POINT))),
             ),
         )
 

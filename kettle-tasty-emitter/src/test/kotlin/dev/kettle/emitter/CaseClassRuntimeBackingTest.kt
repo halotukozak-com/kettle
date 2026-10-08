@@ -176,7 +176,7 @@ class CaseClassRuntimeBackingTest {
         val facts = ClassFileFacts.read(bytes)
 
         assertEquals("kettle/sample/Point$", facts.internalName)
-        assertTrue(facts.interfaces.contains("scala/deriving/Mirror\$Product"))
+        assertTrue(facts.interfaces.contains($$"scala/deriving/Mirror$Product"))
         assertTrue(facts.interfaces.contains("java/io/Serializable"))
         assertTrue(facts.hasField("MODULE$", "Lkettle/sample/Point$;"))
         assertTrue(facts.hasMethod("apply", "(II)Lkettle/sample/Point;"))

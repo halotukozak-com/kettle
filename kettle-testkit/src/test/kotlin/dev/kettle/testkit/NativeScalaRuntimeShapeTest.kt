@@ -149,9 +149,9 @@ class NativeScalaRuntimeShapeTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileShapes(tmp)
-        val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Point\$")
+        val facts = ClassFileFacts.readAll(outDir).getValue($$"kettle/gt/Point$")
 
-        assertTrue(facts.hasField("MODULE$", "Lkettle/gt/Point\$;"), "fields were: " + facts.fields)
+        assertTrue(facts.hasField("MODULE$", $$"Lkettle/gt/Point$;"), "fields were: " + facts.fields)
         assertTrue(facts.hasMethod("apply", "(II)Lkettle/gt/Point;"), "methods were: " + facts.methodSignatures)
         assertTrue(
             facts.hasMethod("unapply", "(Lkettle/gt/Point;)Lkettle/gt/Point;"),
@@ -176,7 +176,7 @@ class NativeScalaRuntimeShapeTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileShapes(tmp)
-        val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Color\$")
+        val facts = ClassFileFacts.readAll(outDir).getValue($$"kettle/gt/Color$")
 
         listOf("Red", "Green", "Blue").forEach { case ->
             assertTrue(facts.hasField(case, "Lkettle/gt/Color;"), "fields were: " + facts.fields)

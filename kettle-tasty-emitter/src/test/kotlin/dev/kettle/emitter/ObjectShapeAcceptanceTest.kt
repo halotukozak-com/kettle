@@ -109,7 +109,7 @@ class ObjectShapeAcceptanceTest {
         assertTrue(ok.success, "scalac rejected the companion pair:\n" + ok.output)
         // One .tasty holds both halves (03-01 Shape 5) — assert the file layout, not just the compile.
         assertTrue(Files.exists(dep.resolve("kettle/emitted/Pair.tasty")))
-        assertFalse(Files.exists(dep.resolve("kettle/emitted/Pair\$.tasty")))
+        assertFalse(Files.exists(dep.resolve($$"kettle/emitted/Pair$.tasty")))
     }
 
     @Test
@@ -137,7 +137,7 @@ class ObjectShapeAcceptanceTest {
         assertTrue(ok.success, "scalac could not resolve top-level defs through the package:\n" + ok.output)
         // TYPE-04's actual ask: no wrapper class is exposed to the consumer.
         assertFalse(consumer.contains("Tops"), "the consumer must not name the facade module at all")
-        assertTrue(Files.exists(dep.resolve("kettle/emitted/Tops\$package.tasty")))
+        assertTrue(Files.exists(dep.resolve($$"kettle/emitted/Tops$package.tasty")))
     }
 
     private companion object {
@@ -169,10 +169,10 @@ class ObjectShapeAcceptanceTest {
 
         val TOPS = Scala3SourceUnit(
             packageName = PKG,
-            rootName = "Tops\$package",
+            rootName = $$"Tops$package",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = "Tops\$package",
+                simpleName = $$"Tops$package",
                 isSynthetic = true,
                 methods = listOf(
                     Scala3DefDef("topFun", INT, params = listOf(Scala3Param("x", INT))),

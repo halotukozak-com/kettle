@@ -135,7 +135,7 @@ class OperatorAliasRuntimeBackingTest {
     /** `kettle/sample/Point$Companion`: a public `<init>` and `invoke(int)` returning `i + 100` -- reached via
      *  a NAMED STATIC FIELD on an outer class (FIDELITY-09's own companion shape), never its own INSTANCE. */
     private fun stubCompanionBytes(): ByteArray {
-        val internalName = "kettle/sample/Point\$Companion"
+        val internalName = $$"kettle/sample/Point$Companion"
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
 
@@ -349,7 +349,7 @@ class OperatorAliasRuntimeBackingTest {
         val alias = RuntimeBackingSpec.OperatorAlias(
             name = "apply",
             descriptor = "(I)I",
-            hostInternalName = "kettle/sample/Point\$Companion",
+            hostInternalName = $$"kettle/sample/Point$Companion",
             realMethodName = "invoke",
             receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
             companionOuterInternalName = "kettle/sample/Point",
@@ -367,7 +367,7 @@ class OperatorAliasRuntimeBackingTest {
         }
 
         write(tmp, "kettle/sample/Point", pointOuterWithCompanionFieldBytes())
-        write(tmp, "kettle/sample/Point\$Companion", stubCompanionBytes())
+        write(tmp, $$"kettle/sample/Point$Companion", stubCompanionBytes())
         write(tmp, "kettle/sample/Point$", aliasHolderBytes)
         val loader = classpathLoader(tmp)
         val holderClass = loader.loadClass("kettle.sample.Point$")
@@ -380,7 +380,7 @@ class OperatorAliasRuntimeBackingTest {
     /** `kettle/sample/Point`: a public `<init>` and a static field `Companion` holding a real [stubCompanionBytes] instance. */
     private fun pointOuterWithCompanionFieldBytes(): ByteArray {
         val internalName = "kettle/sample/Point"
-        val companionInternalName = "kettle/sample/Point\$Companion"
+        val companionInternalName = $$"kettle/sample/Point$Companion"
         val companionDescriptor = "L$companionInternalName;"
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)

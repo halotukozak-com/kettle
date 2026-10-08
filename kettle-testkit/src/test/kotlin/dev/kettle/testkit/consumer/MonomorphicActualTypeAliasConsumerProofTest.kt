@@ -78,11 +78,11 @@ class MonomorphicActualTypeAliasConsumerProofTest {
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
         assertTrue(
-            "kettle/monoalias/Clock\$package.tasty" in tastyKeys,
+            $$"kettle/monoalias/Clock$package.tasty" in tastyKeys,
             "expected a Clock\$package.tasty entry; actual: $tastyKeys",
         )
         assertTrue(
-            "kettle/monoalias/ClockJvm\$package.tasty" in tastyKeys,
+            $$"kettle/monoalias/ClockJvm$package.tasty" in tastyKeys,
             "expected a ClockJvm\$package.tasty entry; actual: $tastyKeys",
         )
     }
@@ -140,8 +140,8 @@ class MonomorphicActualTypeAliasConsumerProofTest {
             return member.declaredType().toString()
         }
 
-        val newLockType = declaredTypeOf("kettle.monoalias.ClockJvm\$package", "newLock")
-        val newClockType = declaredTypeOf("kettle.monoalias.ClockJvm\$package", "newClock")
+        val newLockType = declaredTypeOf($$"kettle.monoalias.ClockJvm$package", "newLock")
+        val newClockType = declaredTypeOf($$"kettle.monoalias.ClockJvm$package", "newClock")
 
         println("KMP-03-CONSUMER-DECLARED: newLock=$newLockType newClock=$newClockType")
 

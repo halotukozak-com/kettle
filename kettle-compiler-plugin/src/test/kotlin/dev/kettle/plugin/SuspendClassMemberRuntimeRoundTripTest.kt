@@ -524,7 +524,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "CounterAnswer",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -536,7 +536,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
               def run: String =
                 val f = Future.fromSuspend(new Counter(40).answer())
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("true:42", result)
@@ -550,7 +550,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "CounterPlus",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -562,7 +562,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
               def run: String =
                 val f = Future.fromSuspend(new Counter(40).plus(2))
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("true:42", result)
@@ -576,7 +576,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "CounterLabel",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -588,7 +588,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
               def run: String =
                 val f = Future.fromSuspend(new Counter(40).label("n="))
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("true:n=40", result)
@@ -602,7 +602,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "CounterLater",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -616,7 +616,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 val f = Future.fromSuspend(new Counter(40).answerLater(gate))
                 val completedOnReturn = f.isCompleted
                 gate.open()
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("false:80", result)
@@ -630,7 +630,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "DaoCount",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -643,7 +643,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 val dao: UserDao = new InMemoryUserDao()
                 val f = Future.fromSuspend(dao.count())
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("true:3", result)
@@ -657,7 +657,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "DaoFind",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -669,7 +669,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
               def run: String =
                 val f = Future.fromSuspend((new InMemoryUserDao(): UserDao).findName(7))
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("true:user7", result)
@@ -683,7 +683,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "DaoDeleteAll",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -695,7 +695,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
               def run: String =
                 val f = Future.fromSuspend((new InMemoryUserDao(): UserDao).deleteAll())
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("true:()", result)
@@ -709,7 +709,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "StoreGet",
             //language=Scala 3
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -722,7 +722,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 val store: Store[String] = new StringStore()
                 val f = Future.fromSuspend(store.get(5))
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("true:item5", result)
@@ -736,7 +736,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "DaoSlow",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -751,7 +751,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 val f = Future.fromSuspend(dao.findName(7))
                 val completedOnReturn = f.isCompleted
                 gate.open()
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("false:slow7@kettle-resumer", result)
@@ -814,7 +814,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "GreetDirect",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -826,7 +826,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
               def run: String =
                 val f = Future.fromSuspend(new DefaultGreeting().greet("bob"))
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("true:hello, bob", result)
@@ -840,7 +840,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "GreetViaInterface",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -853,7 +853,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 val g: Greeting = new DefaultGreeting()
                 val f = Future.fromSuspend(g.greet("bob"))
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("true:hello, bob", result)
@@ -867,7 +867,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "GreetOverride",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -880,7 +880,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 val g: Greeting = new LoudGreeting()
                 val f = Future.fromSuspend(g.greet("bob"))
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("true:HELLO, BOB", result)
@@ -894,7 +894,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "GreetLater",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -909,7 +909,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 val f = Future.fromSuspend(g.greetLater(gate, "bob"))
                 val completedOnReturn = f.isCompleted
                 gate.open()
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("false:later, bob@kettle-resumer", result)
@@ -942,7 +942,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "RepoOverride",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -955,7 +955,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 val r: Repo = new CachedRepo()
                 val f = Future.fromSuspend(r.load("k"))
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("true:cached:k|base:k", result)
@@ -969,7 +969,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "RepoBase",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -982,7 +982,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 val r: Repo = new Repo()
                 val f = Future.fromSuspend(r.load("k"))
                 val completedOnReturn = f.isCompleted
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("true:base:k", result)
@@ -996,7 +996,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
             tmp,
             "RepoLater",
             //language=Scala
-            """
+            $$"""
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -1011,7 +1011,7 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 val f = Future.fromSuspend(r.loadLater(gate, "k"))
                 val completedOnReturn = f.isCompleted
                 gate.open()
-                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("false:cached-later:k@kettle-resumer", result)

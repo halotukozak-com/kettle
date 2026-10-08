@@ -276,6 +276,6 @@ class SimpleEnumAcceptanceTest {
         assertTrue(out.files.contains("kettle/mixed/Point.tasty"), "files were: " + out.files)
         assertTrue(out.files.contains("kettle/mixed/Shade.tasty"), "files were: " + out.files)
         assertTrue(out.files.contains("kettle/mixed/Registry.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains("kettle/mixed/Mixed\$package.tasty"), "files were: " + out.files)
+        assertTrue(out.files.contains($$"kettle/mixed/Mixed$package.tasty"), "files were: " + out.files)
     }
 }

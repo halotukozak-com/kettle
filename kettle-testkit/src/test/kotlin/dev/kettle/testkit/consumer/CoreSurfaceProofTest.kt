@@ -327,7 +327,7 @@ class CoreSurfaceProofTest {
             }
         """.trimIndent()
         assertTrue(!src.contains("Utils"), "the consumer must not name Kotlin's own multifile facade class")
-        assertTrue(!src.contains("\$package"), "the consumer must not name Scala's synthesized module")
+        assertTrue(!src.contains($$"$package"), "the consumer must not name Scala's synthesized module")
 
         val value = try {
             ConsumerJarOracle.assertRoundTrips(
@@ -401,12 +401,12 @@ class CoreSurfaceProofTest {
         // Utils.class itself is still never patched; only the one synthetic module class is).
         val backedNames = report.runtimeBacking.backed.map { it.fileName.toString() }
         assertTrue(
-            backedNames.contains("Utils\$package\$.class"),
+            backedNames.contains($$"Utils$package$.class"),
             "expected the single merged Utils\$package module class to be backed against the shared " +
                 "kettle/core/Utils host, runtimeBacking.backed was: $backedNames",
         )
         assertTrue(
-            backedNames.none { it == "UtilsA\$package\$.class" || it == "UtilsB\$package\$.class" },
+            backedNames.none { it == $$"UtilsA$package$.class" || it == $$"UtilsB$package$.class" },
             "expected NO per-part \$package module classes after MULTIFILE-01's merge, backed was: $backedNames",
         )
     }
