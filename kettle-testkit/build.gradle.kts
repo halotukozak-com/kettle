@@ -391,58 +391,57 @@ val zincBumpFixtureV2Elements =
     }
 artifacts.add(zincBumpFixtureV2Elements.name, zincBumpFixtureV2Jar)
 
+// A REAL kotlinc (kettlePinnedKotlinVersion), invoked in genuine multiplatform mode -- shared by the
+// pinned-line version-skew build below and the actual-typealias multiplatform fixtures further down.
+val kotlinPinnedCompiler =
+    configurations.create("kotlinPinnedCompiler") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+val kotlinPinnedStdlib =
+    configurations.create("kotlinPinnedStdlib") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+        isTransitive = false
+    }
+
 // The version-skew fixture: a small, PARALLEL plain-kotlinc library (package kettle.skew, distinct from
-// every prior fixture package). ONE source set, compiled to a jar multiple times:
-//  * skewFixtureJar     -- the ordinary pinned Kotlin Gradle Plugin build (kotlinc == kettleKotlinVersion),
-//                          mirrors every other fixture's Jar task.
-//  * skewFixtureKt20Jar -- the SAME sources compiled by a genuinely different REAL kotlinc (the
-//                          kettleKotlinLine20Version line), invoked as
-//                          `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` via a Gradle JavaExec (no KGP -- the
-//                          CLI entry point is stable across every Kotlin version).
-//  * skewFixtureKt19Jar -- the same, for the older kettleKotlinLine19Version line.
-// Every mv sits at or below the pinned reader ceiling, so readLenient reads all of them cleanly.
-val skewFixture: SourceSet = sourceSets.create("skewFixture")
+// every prior fixture package). ONE pair of source trees (JVM + common), compiled to a jar by every
+// Kotlin-matrix line's real kotlinc, out-of-process via JavaExec + K2JVMCompiler in -Xmulti-platform mode:
+//  * skewFixtureKt24Jar -- the pinned line (kettleKotlinVersion), using kotlinPinnedCompiler/Stdlib.
+//  * skewFixtureKt20Jar -- the kettleKotlinLine20Version line.
+//  * skewFixtureKt19Jar -- the kettleKotlinLine19Version line.
+// All three share the exact same sources and CLI shape; only the compiler/stdlib coordinates (and the
+// derived -language-version/-api-version for the two older lines) differ. Every mv sits at or below the
+// pinned reader ceiling, so readLenient reads all of them cleanly.
 
-val skewFixtureJar =
-    tasks.register<Jar>("skewFixtureJar") {
-        group = "build"
-        description =
-            "Packages the plain-kotlinc version-skew fixture (kettle.skew.*) built by the pinned kotlinc (kettleKotlinVersion)."
-        archiveClassifier.set("skew-fixture")
-        from(skewFixture.output)
-    }
-
-val skewFixtureElements =
-    configurations.create("skewFixtureElements") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
-artifacts.add(skewFixtureElements.name, skewFixtureJar)
-
-// Registers one real-kotlinc version-skew build: a Configuration pair resolving a REAL
-// kotlin-compiler-embeddable/kotlin-stdlib coordinate (never built), a JavaExec task invoking
-// K2JVMCompiler directly against the shared skewFixture sources, and the resulting Jar + outgoing
+// Registers one real-kotlinc version-skew build: a JavaExec task invoking K2JVMCompiler directly against
+// the shared common+platform skewFixture sources in multiplatform mode, and the resulting Jar + outgoing
 // configuration. `label` names the tasks/configurations (e.g. "Kt19" -> skewFixtureKt19Classes); only
 // locals captured here (never a script-level val or `project`) may be read from inside `doFirst`, or the
-// configuration cache fails to serialize the task.
+// configuration cache fails to serialize the task. `languageVersion` is null for the pinned line (compiler
+// default, exactly what the old KGP build used) and the derived major.minor for the two older lines.
 fun registerRealKotlincSkewBuild(
     label: String,
     compiler: Configuration,
     stdlib: Configuration,
     kotlinVersion: String,
+    languageVersion: String?,
 ): TaskProvider<Jar> {
     val outDir = layout.buildDirectory.dir("skew-${label.lowercase()}/classes")
-    val srcDir = file("src/skewFixture/kotlin")
+    val commonDir = file("src/skewFixture/common")
+    val platformDir = file("src/skewFixture/kotlin")
     val stdlibFiles = files(stdlib)
-    val languageVersion = kotlinVersion.split('.').take(2).joinToString(".")
 
     val classesTask =
         tasks.register<JavaExec>("skewFixture${label}Classes") {
             group = "build"
             description =
                 "Compiles the kettle.skew.* sources with a REAL kotlinc $kotlinVersion (org.jetbrains.kotlin.cli." +
-                    "jvm.K2JVMCompiler via JavaExec) -- one real-kotlinc line of the version-skew fixture."
-            inputs.dir(srcDir).withPropertyName("skewSources")
+                    "jvm.K2JVMCompiler via JavaExec, -Xmulti-platform) -- one real-kotlinc line of the " +
+                    "version-skew fixture."
+            inputs.dir(commonDir).withPropertyName("skewCommonSources")
+            inputs.dir(platformDir).withPropertyName("skewPlatformSources")
             inputs.files(compiler).withPropertyName("${label}Compiler")
             inputs.files(stdlib).withPropertyName("${label}Stdlib")
             outputs.dir(outDir).withPropertyName("skew${label}Classes")
@@ -455,16 +454,26 @@ fun registerRealKotlincSkewBuild(
                 val dir = outDir.get().asFile
                 dir.deleteRecursively()
                 dir.mkdirs()
+                // Explicit FILE paths, not directories: -Xcommon-sources matches a source file by its exact
+                // given path, and a directory argument re-expands to a canonicalized path that does not match.
+                val commonFiles = commonDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+                val platformFiles = platformDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+                val languageVersionArgs = if (languageVersion != null) {
+                    listOf("-language-version", languageVersion, "-api-version", languageVersion)
+                } else {
+                    emptyList()
+                }
                 setArgs(
                     listOf(
                         "-d", dir.absolutePath,
                         "-no-stdlib",
                         "-classpath", stdlibFiles.asPath,
                         "-jvm-target", "1.8",
-                        "-language-version", languageVersion,
-                        "-api-version", languageVersion,
-                        srcDir.absolutePath,
-                    ),
+                    ) + languageVersionArgs + listOf(
+                        "-Xmulti-platform",
+                        "-Xexpect-actual-classes",
+                        "-Xcommon-sources=" + commonFiles.joinToString(",") { it.absolutePath },
+                    ) + commonFiles.map { it.absolutePath } + platformFiles.map { it.absolutePath },
                 )
             }
         }
@@ -514,10 +523,21 @@ val kotlin20Stdlib =
         isTransitive = false
     }
 
+val skewFixtureKt24Jar =
+    registerRealKotlincSkewBuild(
+        "Kt24", kotlinPinnedCompiler, kotlinPinnedStdlib, kettlePinnedKotlinVersion,
+        languageVersion = null,
+    )
 val skewFixtureKt19Jar =
-    registerRealKotlincSkewBuild("Kt19", kotlin19Compiler, kotlin19Stdlib, kettleKotlinLine19Version)
+    registerRealKotlincSkewBuild(
+        "Kt19", kotlin19Compiler, kotlin19Stdlib, kettleKotlinLine19Version,
+        languageVersion = kettleKotlinLine19Version.split('.').take(2).joinToString("."),
+    )
 val skewFixtureKt20Jar =
-    registerRealKotlincSkewBuild("Kt20", kotlin20Compiler, kotlin20Stdlib, kettleKotlinLine20Version)
+    registerRealKotlincSkewBuild(
+        "Kt20", kotlin20Compiler, kotlin20Stdlib, kettleKotlinLine20Version,
+        languageVersion = kettleKotlinLine20Version.split('.').take(2).joinToString("."),
+    )
 
 // Phase 24 / 24-05 (CPARITY-06, the XS-S v1.1 fidelity-reach batch): a ninth, PARALLEL plain-kotlinc
 // library (package kettle.reach, distinct from every prior fixture package). Carries the XS-S v1.1
@@ -655,20 +675,8 @@ val varargFixtureElements =
     }
 artifacts.add(varargFixtureElements.name, varargFixtureJar)
 
-// A REAL kotlinc (kettlePinnedKotlinVersion), invoked in genuine multiplatform mode, compiling an
-// `expect class AtomicRef<T>` plus its JVM `actual typealias` -- not a plain-kotlinc stand-in.
-val kotlinPinnedCompiler =
-    configurations.create("kotlinPinnedCompiler") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-    }
-val kotlinPinnedStdlib =
-    configurations.create("kotlinPinnedStdlib") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-        isTransitive = false
-    }
-
+// kotlinPinnedCompiler/kotlinPinnedStdlib are declared above the skew section now (the pinned-line skew jar
+// also needs them, for its own real multiplatform kotlinc invocation).
 val actualTypeAliasFixtureCommonDir = file("src/actualTypeAliasFixture/common")
 val actualTypeAliasFixtureJvmDir = file("src/actualTypeAliasFixture/jvm")
 val actualTypeAliasFixtureClassesDir = layout.buildDirectory.dir("actual-typealias/classes")
@@ -953,7 +961,6 @@ dependencies {
     "signedFixtureImplementation"(kotlin("stdlib"))
     "mrjarFixtureImplementation"(kotlin("stdlib"))
     "nestedClassifierFixtureImplementation"(kotlin("stdlib"))
-    "skewFixtureImplementation"(kotlin("stdlib"))
     "reachFixtureImplementation"(kotlin("stdlib"))
     "corruptFixtureImplementation"(kotlin("stdlib"))
     "dataObjectFixtureImplementation"(kotlin("stdlib"))
@@ -1028,7 +1035,7 @@ tasks.test {
     inputs.files(nestedClassifierFixtureJar).withPropertyName("nestedClassifierFixtureJar")
     inputs.files(arrowCoreProbe).withPropertyName("arrowCoreProbeFiles")
     inputs.files(arrowGlueFixtureJar).withPropertyName("arrowGlueFixtureJar")
-    inputs.files(skewFixtureJar).withPropertyName("skewFixtureJar")
+    inputs.files(skewFixtureKt24Jar).withPropertyName("skewFixtureKt24Jar")
     inputs.files(skewFixtureKt20Jar).withPropertyName("skewFixtureKt20Jar")
     inputs.files(skewFixtureKt19Jar).withPropertyName("skewFixtureKt19Jar")
     inputs.files(reachFixtureJar).withPropertyName("reachFixtureJar")
@@ -1067,7 +1074,7 @@ tasks.test {
     val nestedClassifierFixtureJarFile = nestedClassifierFixtureJar.flatMap { it.archiveFile }
     val arrowCoreProbeFiles = files(arrowCoreProbe)
     val arrowGlueFixtureJarFile = arrowGlueFixtureJar.flatMap { it.archiveFile }
-    val skewFixtureJarFile = skewFixtureJar.flatMap { it.archiveFile }
+    val skewFixtureKt24JarFile = skewFixtureKt24Jar.flatMap { it.archiveFile }
     val skewFixtureKt20JarFile = skewFixtureKt20Jar.flatMap { it.archiveFile }
     val skewFixtureKt19JarFile = skewFixtureKt19Jar.flatMap { it.archiveFile }
     val reachFixtureJarFile = reachFixtureJar.flatMap { it.archiveFile }
@@ -1129,7 +1136,7 @@ tasks.test {
                 "-Dkettle.arrowGlueFixture.jar=" +
                     arrowGlueFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.skewFixture.kt24.jar=" +
-                    skewFixtureJarFile.get().asFile.absolutePath,
+                    skewFixtureKt24JarFile.get().asFile.absolutePath,
                 "-Dkettle.skewFixture.kt20.jar=" +
                     skewFixtureKt20JarFile.get().asFile.absolutePath,
                 "-Dkettle.skewFixture.kt19.jar=" +

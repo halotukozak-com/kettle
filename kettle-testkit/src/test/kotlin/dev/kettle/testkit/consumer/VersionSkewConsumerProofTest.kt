@@ -28,14 +28,20 @@ import java.util.zip.ZipFile
  *
  * Each jar is asserted to be EITHER
  *  (a) CONSUMED CORRECTLY — zero non-`<module>` front-end diagnostics, zero runtime-backing skips, and a
- *      real Scala 3 consumer of `Pair2`/`Season`/`Box`/`Node` compiles `-Werror` and EXECUTES a concrete
- *      value; OR
+ *      real Scala 3 consumer of `Pair2`/`Season`/`Box`/`Node` plus the value-class (`Meters`/`meters`/
+ *      `metersRaw`) and KMP expect/actual (`Tally`/`platformTag`) constructs compiles `-Werror` and EXECUTES
+ *      a concrete value; OR
  *  (b) CLEANLY SKIPPED-WITH-DIAGNOSTIC — a LOCATED diagnostic (every `KSourceLocation` names a real source
  *      file) plus a Java-interop fallback (the un-derived plain jar still carries the class), no crash, no
  *      silent gap.
  * Every mv sits at or below the reader ceiling so `readLenient` reads all three cleanly and outcome (a) is
  * expected; (b) is the acceptable fallback. A `-Ycheck:all` pass on both real-kotlinc-line consumer compiles
  * (measured clean on both legs) is asserted on at least one leg each.
+ *
+ * The suspend fn (`answerLater`) is proven at derivation level only (never present in this diagnostics/skip
+ * check's negative list would be a regression) because executing it from Scala needs kettle-runtime's
+ * bridge, which this consumer classpath does not carry; its "really compiled as suspend" shape is proven
+ * separately by `SkewFixtureHygieneTest`'s descriptor check.
  *
  * The synthetic `-Xmetadata-version` / ASM `mv`-patch technique (the permanent
  * `MetadataVersionGroundTruthTest` in `kettle-metadata-frontend`) stays the DOCUMENTED fallback and was NOT
@@ -75,12 +81,13 @@ class VersionSkewConsumerProofTest {
     /**
      * A real Scala 3 consumer exercising every construct in the skew fixture: the `Pair2` data class
      * (`apply`/`copy`/pattern-match), the `Season` enum (`valueOf`/`ordinal`), the `Box<out T>` generic
-     * class, and the `Node` nested sealed hierarchy (exhaustive `match`, no fallback branch — proves the
-     * hierarchy genuinely sealed). Expected: `2|2|7|A3|By`.
+     * class, the `Node` nested sealed hierarchy (exhaustive `match`, no fallback branch — proves the
+     * hierarchy genuinely sealed), the `Meters` value class (`meters`/`metersRaw` top-level funs), and the
+     * `Tally`/`platformTag` KMP expect/actual pair. Expected: `2|2|7|A3|By|6|5|jvm`.
      */
     private val skewConsumerSrc = """
         package kettle.consumer.skew
-        import kettle.skew.{Pair2, Season, Box, Node}
+        import kettle.skew.{Pair2, Season, Box, Node, Tally, meters, metersRaw, platformTag}
         object SkewConsumer {
           def describe(n: Node): String = n match {
             case Node.A(v) => "A" + v
@@ -91,12 +98,13 @@ class VersionSkewConsumerProofTest {
             val s: Season = Season.valueOf("SUMMER")
             val b = new Box[Int](7)
             p.a.toString + "|" + s.ordinal + "|" + b.value + "|" +
-              describe(Node.A(3)) + "|" + describe(Node.B("y"))
+              describe(Node.A(3)) + "|" + describe(Node.B("y")) + "|" +
+              metersRaw(meters(6)) + "|" + new Tally(4).next() + "|" + platformTag()
           }
         }
     """.trimIndent()
 
-    private val expectedRun = "2|2|7|A3|By"
+    private val expectedRun = "2|2|7|A3|By|6|5|jvm"
 
     @Suppress("UNCHECKED_CAST")
     private fun pair2MetadataVersion(jar: Path): List<Int> {
@@ -139,6 +147,22 @@ class VersionSkewConsumerProofTest {
         println("  module-level readLenient diagnostics: $moduleDiagnostics")
         println("  other front-end diagnostics: $otherDiagnostics")
         println("  runtime-backing skips: ${d.skipped}")
+        println("  mapper-unsupported: ${d.mapperUnsupported.map { it.render() }}")
+
+        // Holds on BOTH outcomes (a) and (b): the new constructs this plan adds must never be the reason a
+        // jar lands in outcome (b) -- any genuine per-line gap is a located, named finding, not a silent
+        // narrowing of this check.
+        val newConstructNames = listOf("answerLater", "Meters", "meters", "metersRaw", "Tally", "platformTag")
+        val skippedText = d.skipped
+        val otherDiagnosticsText = otherDiagnostics.map { it.toString() }
+        val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
+        val offending = (skippedText + otherDiagnosticsText + mapperUnsupportedText)
+            .filter { entry -> newConstructNames.any { entry.contains(it) } }
+        assertTrue(
+            offending.isEmpty(),
+            "$label on Scala ${ScalaOracle.scalaVersion}: new skew constructs must never be skipped, " +
+                "diagnosed or refused: $offending",
+        )
 
         if (otherDiagnostics.isEmpty() && d.skipped.isEmpty()) {
             // OUTCOME (a): consumed correctly -- compile -Werror (+ options) and EXECUTE a concrete value.

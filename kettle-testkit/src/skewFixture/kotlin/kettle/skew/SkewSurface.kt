@@ -1,17 +1,17 @@
 package kettle.skew
 
 /**
- * Version-skew fixture — a SMALL PLAIN Kotlin library. This one source set is compiled to a jar TWICE:
- *  * by the pinned Kotlin Gradle Plugin kotlinc 2.4.0 (`skewFixtureJar`, `@Metadata mv=[2,2,0]`), and
- *  * by a genuinely different REAL kotlinc — 1.9.25 — invoked as
- *    `java -cp kotlin-compiler-embeddable-1.9.25.jar org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` via a
- *    Gradle `JavaExec` (`skewFixtureKt19Jar`, `@Metadata mv=[1,9,0]`), with `-no-stdlib` and an explicit
- *    1.9.x stdlib on the classpath.
+ * Version-skew fixture — a SMALL PLAIN Kotlin library, compiled by every Kotlin-matrix line's real kotlinc
+ * (never the Kettle compiler plugin): the pinned line via the ordinary Kotlin Gradle Plugin build, and the
+ * older lines via a real `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` invoked out-of-process. Every line
+ * shares the same sources and the same `-Xmulti-platform` compile shape; only the compiler/stdlib
+ * coordinates differ per line.
  *
- * The construct surface is deliberately broad-but-tiny so that a metadata proto-shape delta between the two
- * kotlinc majors would actually surface: a data class, an enum, a generic class with declaration-site
- * variance, and a nested sealed hierarchy (the `Either.Left`/`Ior.Both` shape a `classifierRef` fix
- * unblocked). NO Kettle dependency of any kind — `SkewFixtureHygieneTest` asserts its absence.
+ * The construct surface covers one curated fixture per category: this file carries data class / enum /
+ * generics / sealed hierarchy (`Pair2` / `Season` / `Box` / `Node`); [SkewValue.kt] carries the
+ * `@JvmInline value class`; [SkewSuspend.kt] carries the top-level suspend fun; [SkewExpect.kt] (common) +
+ * [SkewActual.kt] (JVM) carry the KMP expect/actual pair. NO Kettle dependency of any kind —
+ * `SkewFixtureHygieneTest` asserts its absence.
  */
 data class Pair2(val a: Int, val b: String)
 

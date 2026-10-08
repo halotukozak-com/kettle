@@ -1747,7 +1747,15 @@ class KotlinToScala3Mapper {
                 // resolve() always looks for a FURTHER `<hostName>-<hash>` suffix beyond `hostName`, so that
                 // second candidate can never resolve (measured: 62.1-03's own real kotlin.time.Duration
                 // proof -- every arithmetic member's alias entry produced a spurious skip).
-                if (!isAbstract && !valueClassMemberBridge) {
+                // Same reasoning applies to `realHostNameMangled` (an ORDINARY function/member whose own
+                // PARAMETER directly erases to a value class's underlying, e.g. `render`/`twice`/`metersRaw`):
+                // its `jvmMethodName` is ALSO kotlinc's own mangle, not an author `@JvmName`, and
+                // `ModuleFacadeRuntimeBacking`'s `KOTLIN_VALUE_CLASS_MANGLED` resolution for THIS alias would
+                // scan for a further `<hostName>-<hash>` suffix beyond the already-mangled `hostName` --
+                // exactly the same never-resolves shape, measured via a real derive of `render`: it silently
+                // skips a redundant, nonexistent alias while the primary, plain-named `render` forwarder
+                // itself already resolves and executes correctly.
+                if (!isAbstract && !valueClassMemberBridge && !realHostNameMangled) {
                     jvmMethodName?.let { realJvmName ->
                         forwarders += primary.copy(name = realJvmName)
                     }
