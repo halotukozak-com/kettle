@@ -35,10 +35,26 @@ than a new engine.
   strongest available real-Gradle-level inference chain (real `-Xfragment-*`/`-Xmulti-platform` args, byte/
   structural TASTY identity vs. a plain-JVM control, zero Kettle diagnostics), not a direct IR-node-level
   instrumentation count (out of scope for every plan in this phase).
-- [ ] **KMP-02**: `actual class`/`fun`/`val`/`object`/`interface`/`annotation class` derive correctly through
-  `kettle-compiler-plugin`, one regression fixture per declaration kind.
-- [ ] **KMP-03**: `actual typealias` derives correctly through both `kettle-metadata-frontend` and
+- [x] **KMP-02**: `actual class`/`fun`/`val`/`object`/`interface`/`annotation class` derive correctly through
+  `kettle-compiler-plugin`, one regression fixture per declaration kind. **Validated** via
+  `72-GATE-EVIDENCE.md`: `ActualDeclarationKindAcceptanceTest` (7/7 green, one dedicated test per
+  kind plus a tasty-set parity falsifiability check) proves all six kinds derive correctly through a
+  real scalac `-Werror` compile and real JVM execution. Honest limit: `actual annotation class` is
+  proven as exact parity with a plain-JVM control (`MyAnno.class` present / `.tasty` absent in both),
+  not a `.tasty`-backed derivation — Kettle never derives a `.tasty` for any Kotlin annotation class
+  (`IrModuleExtractor.kt` maps `ClassKind.ANNOTATION_CLASS` to `null` unconditionally, for any Kotlin,
+  `actual`-qualified or not).
+- [x] **KMP-03**: `actual typealias` derives correctly through both `kettle-metadata-frontend` and
   `kettle-compiler-plugin` (reuses the existing TYPEALIAS-01/02 mechanism; regression fixture only).
+  **Validated** via `72-GATE-EVIDENCE.md`: `ActualTypeAliasAcceptanceTest` (compiler-plugin path) and
+  `MonomorphicActualTypeAliasConsumerProofTest` (consumer path, via the real `DerivedJarAssembler`)
+  both prove a monomorphic `actual typealias` (one JDK-platform-class expansion, one Kotlin-authored-
+  class expansion) derives and executes correctly on a real JVM, with the compiler-plugin fixture's
+  derived `.tasty` set byte-for-byte identical to a plain, non-`actual` typealias control — direct
+  proof of mechanism reuse. Honest limit: this fixture is deliberately distinct from KMP-05's own
+  generic-alias-name-preservation fixture (Phase 71); an ordinary (monomorphic) `actual typealias`
+  needs no resolution logic distinct from an ordinary `typealias`, per this file's own "Out of Scope"
+  table.
 
 ### Engine Fixes (real, measured gaps)
 
@@ -67,10 +83,22 @@ than a new engine.
 
 ### Real-Library Validation
 
-- [ ] **KMP-06**: Real published Kotlin Multiplatform libraries consumed end-to-end (consumer path) with zero
+- [x] **KMP-06**: Real published Kotlin Multiplatform libraries consumed end-to-end (consumer path) with zero
   expect/actual-specific defects: `kotlinx-atomicfu`, `kotlinx-serialization-core`, `ktor-client-core` (new),
   plus a sanity re-check of the already-consumed `kotlinx-datetime-jvm`/`kotlinx-coroutines-core-jvm` (v1.4/
-  v2.0 precedent) specifically for expect/actual shapes.
+  v2.0 precedent) specifically for expect/actual shapes. **Validated** via `72-GATE-EVIDENCE.md`:
+  `AtomicfuRealLibraryConsumerProofTest`/`SerializationCoreRealLibraryConsumerProofTest`/
+  `KtorClientCoreRealLibraryConsumerProofTest` (all green) consume all three real, unmodified jars
+  end-to-end on a real JVM with zero expect/actual-specific defect across 31 skipped + 135
+  mapperUnsupported entries; `KotlinxDatetimeExpectActualShapesTest`/`ExpectActualShapesTest`
+  (kettle-coroutines-runtime) re-check both already-consumed libraries, finding and closing one
+  masked gap (the dotted `X.common.kt` facade skip, fixed by this phase's own 72-02 and proven on the
+  real coroutines consumer). Honest limit: one general, non-expect/actual-specific Kettle
+  representability gap found and routed forward, not fixed (`ktor-client-core`'s `ProxyConfig.type`
+  extension property with a receiver type cannot be derived in any form — confirmed general via ~15
+  unrelated non-`actual` occurrences of the identical refusal in the same run); no real-library proof
+  exists of a generic platform-class alias preserving its own name (KMP-05's own real-library gap,
+  unchanged by this phase).
 
 ### Scope Documentation
 
@@ -109,30 +137,42 @@ Explicitly excluded. Documented to prevent scope creep.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | KMP-01 | Phase 70 | Validated |
-| KMP-02 | Phase 72 | Pending |
-| KMP-03 | Phase 72 | Pending |
+| KMP-02 | Phase 72 | Validated |
+| KMP-03 | Phase 72 | Validated |
 | KMP-04 | Phase 71 | Validated |
 | KMP-05 | Phase 71 | Validated |
-| KMP-06 | Phase 72 | Pending |
+| KMP-06 | Phase 72 | Validated |
 | KMP-07 | Phase 73 | Pending |
 
 **Coverage:**
 - v1 requirements: 7 total
 - Mapped to phases: 7/7
 - Unmapped: 0 ✓
-- Validated: 3/7 (KMP-01, KMP-04, KMP-05)
-- Pending: 4/7 (KMP-02, KMP-03, KMP-06, KMP-07)
+- Validated: 6/7 (KMP-01..KMP-06)
+- Pending: 1/7 (KMP-07)
 
 ---
 *Requirements defined: 2026-10-05*
-*Last updated: 2026-10-07 — Phase 71 CLOSED, KMP-04 and KMP-05 both ticked `[x]`/Validated via
-`71-GATE-EVIDENCE.md` (plan 71-06, CLOSING). All four Phase 71 ROADMAP success criteria measured PASS.
-KMP-04's own requirement text premise (`IrModuleExtractor.kt:622` reading `false`) measured FALSE — the
-observable goal (facade stays optional) is met via kotlinc's own `FunctionDefaultParametersActualizer`, zero
-Kettle code change. KMP-05 proven end to end against a real multiplatform-compiled (but alias-shape-synthetic)
-fixture, both common-site and jvm-site use sites, real `-Werror` scalac compile, real JVM execution
-(`KMP-05-E2E: b|c|false|user-7|2`). Both-legs blanket gate re-run (`GATE-OVERALL: FAIL`, judged not a Phase 71
-regression — the same three Phase-70-logged pre-existing failures plus one new external
-`scala3-sbt-bridge:3.9.0` resolution failure on the `lts` leg only, in modules this phase never touches; every
-Phase 71 test class green, confirmed via the gate's own JUnit XML plus direct supplemental runs for the two
-modules the gate's own scheduler never reached). KMP-02, KMP-03, KMP-06, KMP-07 unchanged, still Pending.*
+*Last updated: 2026-10-08 — Phase 72 CLOSED, KMP-02, KMP-03 and KMP-06 all ticked `[x]`/Validated via
+`72-GATE-EVIDENCE.md` (plan 72-06, CLOSING). All four Phase 72 ROADMAP success criteria measured PASS.
+KMP-02: all six `actual` declaration kinds (class/fun/val/object/interface/annotation class) derive
+correctly through `kettle-compiler-plugin`, proven via real scalac `-Werror` compile and real JVM
+execution, 7/7 tests green (`ActualDeclarationKindAcceptanceTest`); annotation classes proven by exact
+parity with a plain-JVM control, since Kettle never derives a `.tasty` for any Kotlin annotation
+class. KMP-03: a monomorphic `actual typealias` derives correctly through BOTH
+`kettle-metadata-frontend` and `kettle-compiler-plugin`, its derived `.tasty` set byte-for-byte
+identical to a plain typealias control — direct proof of TYPEALIAS-01/02 mechanism reuse, distinct
+from KMP-05's own generic-alias-name-preservation fixture. KMP-06: real, unmodified
+`kotlinx-atomicfu-jvm:0.33.0`/`kotlinx-serialization-core-jvm:1.11.0`/`ktor-client-core-jvm:3.6.0`
+consumed end-to-end on a real JVM with zero expect/actual-specific defect (one general, non-actual
+extension-property-with-receiver-type gap found and routed forward); `kotlinx-datetime-jvm`/
+`kotlinx-coroutines-core-jvm` re-checked, finding and closing one masked gap (this phase's own 72-02
+dotted-source-file-facade fix, proven on the real coroutines consumer). Both-legs blanket gate re-run
+(`GATE-OVERALL: FAIL`, judged not a Phase 72 regression — the same `kettle-runtime`/`kettle-testkit`
+pre-existing failures already logged by Phase 70/71 re-confirmed byte-identical; one previously-open
+`SbtPluginSubstitutionTest` item did NOT recur this run; every one of this phase's own 10 test classes
+confirmed green via the gate's own JUnit XML plus direct supplemental runs for the two modules the
+gate's own no-`--continue` scheduler never reached). Git-computed scope: 21 phase commits, exactly
+the 1 expected `/src/main/` file (72-02's `facadeBaseName` fix) with zero outside the frozen boundary,
+0 foreign commits, 0 premature `REQUIREMENTS.md` touches. THIS CLOSES THE PHASE, NOT THE MILESTONE —
+Phase 73 (Scope Documentation, KMP-07) remains, not yet planned. KMP-07 unchanged, still Pending.*

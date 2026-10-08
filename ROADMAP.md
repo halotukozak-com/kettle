@@ -281,7 +281,8 @@ away before either Kettle front-end ever observes it. Two genuine, measured engi
   — three failures independently confirmed pre-existing in modules this phase never touches)
 - [x] Phase 71: Engine Fixes — Default-Value Fidelity & Typealias Alias-Name Preservation — CLOSED
   2026-10-07, all four SCs measured PASS, KMP-04/KMP-05 both ticked Validated
-- [ ] Phase 72: Regression Fixtures & Real-Library Validation Sweep
+- [x] Phase 72: Regression Fixtures & Real-Library Validation Sweep — CLOSED 2026-10-08, all four
+  success criteria measured PASS, KMP-02/KMP-03/KMP-06 all ticked Validated
 - [ ] Phase 73: Scope Documentation
 
 #### Phase 70: Ground-Truth Spike — Real Gradle KMP Build
@@ -375,7 +376,7 @@ confounded with the already-known default-value/typealias defects)
 - [x] 72-03-PLAN.md — SC2: monomorphic `actual typealias` fixture on BOTH front-ends (compiler-plugin + DerivedJarAssembler consumer path), plus all kettle-testkit Gradle wiring incl. atomicfu/serialization-core/ktor probes (Wave 1) — COMPLETE 2026-10-07: dedicated monomorphic fixture (`Lock = ReentrantLock` JDK-platform-class expansion, `Clock = FixedClock` Kotlin-class expansion), distinct from Phase 71's generic `AtomicRef<T>` fixture; compiler-plugin leg's tasty-set parity check proves byte-for-byte identical `.tasty` output vs. a plain-typealias control; consumer leg derives the real multiplatform-compiled `actualMonoAliasFixture` jar through the real `DerivedJarAssembler`, real Scala 3 `-Werror` consumer executes on a real JVM (`KMP-03-PLUGIN-E2E`/`KMP-03-CONSUMER-E2E: t=42|42|true|false`), TASTY read-back confirms the jar-local platform alias keeps its name while the Kotlin-class alias correctly falls outside that scope; `atomicfuProbe`/`kotlinxSerializationCoreProbe`/`ktorClientCoreProbe` Gradle configurations wired and resolvable for 72-04/72-05; see `72-03-SUMMARY.md`, `evidence/72-03-actual-typealias-both-paths.txt`
 - [x] 72-04-PLAN.md — SC3: real atomicfu-jvm:0.33.0, kotlinx-serialization-core-jvm:1.11.0, ktor-client-core-jvm:3.6.0 consumed end to end on a real JVM; skips classified; MULTIFILE-01/02 measured (Wave 2) — COMPLETE 2026-10-08: all three real, unmodified jars derived through the real `DerivedJarAssembler`, real Scala 3 `-Werror` consumers executing on a real JVM (`KMP-06-ATOMICFU-E2E: 5|true|11|b|true|8|3|false`, `KMP-06-SERIALIZATION-E2E: kotlin.String|kotlin.Int|kettle.Id|STRING|kotlin.collections.ArrayList`, `KMP-06-KTOR-E2E: SOCKS|true|t|c|true`); zero expect/actual-specific defect across 31 skipped + 135 mapperUnsupported entries (all classified pre-existing general limits); kotlinx-serialization-core's real two-part multifile `SerializersKt` facade merged and both halves invoked — second real-library MULTIFILE-01/02 data point beyond `kotlinx-datetime`; one general (non-actual) gap found and routed forward: Kettle's front-end refuses every extension property with a receiver type, so ktor's own `ProxyConfig.type` (`actual val` extension property) cannot be derived in any form, confirmed non-actual-specific via ~15 unrelated non-actual occurrences in the same run; see `72-04-SUMMARY.md`, `evidence/72-04-real-library-sweep.txt`
 - [x] 72-05-PLAN.md — SC4: kotlinx-datetime-jvm / kotlinx-coroutines-core-jvm re-checked by `actual` shape; masked dotted-facade gap named and proven closed (Wave 2) — COMPLETE 2026-10-08: full real jvm-source actual-declaration inventory for datetime (154 lines, git clone of the real v0.8.0 tag); new `KotlinxDatetimeExpectActualShapesTest`/`ExpectActualShapesTest` (coroutines) name each already-working call by the specific `actual` kind it routes through, real derived jar, real `-Werror` scalac, real JVM; every skip/mapperUnsupported entry in both libraries' derivation reports (32 + 46) classified `expect/actual-specific: no`; coroutines re-derivation confirms 72-02's dotted-facade fix holds (`common$package` skip count 0) and is now proven on the real consumer (`CompletionHandler`), not just the report; one honest, named, non-blocking finding (a class's public, non-defaulted `actual constructor` can be silently unreachable under Kettle's pre-existing one-constructor-per-class design — general, not expect/actual-specific); see `72-05-SUMMARY.md`, `evidence/72-05-datetime-coroutines-recheck.txt`
-- [ ] 72-06-PLAN.md — CLOSING: both-legs blanket gate + supplemental runs, git-computed scope, 72-GATE-EVIDENCE.md, KMP-02/KMP-03/KMP-06 bookkeeping (Wave 3)
+- [x] 72-06-PLAN.md — CLOSING: both-legs blanket gate + supplemental runs, git-computed scope, 72-GATE-EVIDENCE.md, KMP-02/KMP-03/KMP-06 bookkeeping (Wave 3) — COMPLETE 2026-10-08: both-legs blanket gate run (`GATE-OVERALL: FAIL`, judged not a Phase 72 regression — the same `kettle-runtime`/`kettle-testkit` pre-existing failures already logged by Phase 70/71 re-confirmed byte-identical; one previously-open `SbtPluginSubstitutionTest` item did not recur; all 10 of this phase's own test classes confirmed green via the gate's own JUnit XML plus direct supplemental runs for the two modules the gate's no-`--continue` scheduler never reached); git-computed scope confirmed exactly the 1 expected `/src/main/` file, 1 build file, 0 foreign commits, 0 premature `REQUIREMENTS.md` touches; all four ROADMAP Phase 72 success criteria rendered PASS in `72-GATE-EVIDENCE.md` and all three bookkeeping calls executed (`KMP-02-CALL: tick`, `KMP-03-CALL: tick`, `KMP-06-CALL: tick`); see `72-06-SUMMARY.md`, `evidence/72-06-gate-and-scope.txt`, `72-GATE-EVIDENCE.md`, and `deferred-items.md`
 
 #### Phase 73: Scope Documentation
 
@@ -491,8 +492,38 @@ change) and `KMP-05-CALL: tick` (proven end to end against a real multiplatform-
 synthetic fixture, both common-site and jvm-site use sites, real `-Werror` scalac compile, real JVM execution
 — `KMP-05-E2E: b|c|false|user-7|2`). New external/tooling findings logged to this phase's own
 `deferred-items.md` — see `71-06-SUMMARY.md`, `evidence/71-06-gate-and-scope.txt`, `71-GATE-EVIDENCE.md`.
-**PHASE 71 IS NOW CLOSED. NEXT STEP:** run `/gsd:plan-phase 72` to plan Phase 72 (Regression Fixtures &
-Real-Library Validation Sweep, KMP-02/KMP-03/KMP-06).
+**PHASE 71 IS NOW CLOSED.** Phase 72 (Regression Fixtures & Real-Library Validation Sweep) planned (6
+plans, 3 waves) 2026-10-07. Plans 72-01 (SC1: one real-scalac + real-JVM regression test per `actual`
+kind) and 72-02 (measured latent gap: KMP `X.common.kt` dotted source-file names derive an illegal
+`X.common$package` facade; RED-first `facadeBaseName` dot-to-underscore fix), run concurrently in
+Wave 1 alongside 72-03 (SC2: monomorphic `actual typealias` fixture on both front-ends, plus all
+`kettle-testkit` Gradle wiring for the real-library probes), all COMPLETE 2026-10-07. Plans 72-04
+(SC3: real `atomicfu-jvm`/`kotlinx-serialization-core-jvm`/`ktor-client-core-jvm` consumed end to end)
+and 72-05 (SC4: `kotlinx-datetime-jvm`/`kotlinx-coroutines-core-jvm` re-checked by `actual` shape),
+run concurrently in Wave 2, both COMPLETE 2026-10-08 — zero expect/actual-specific defect found
+across all five real libraries; one masked gap (72-02's own dotted-facade fix) proven closed on the
+real coroutines consumer; one general, non-`actual`-specific representability gap found and routed
+forward (`ktor-client-core`'s `ProxyConfig.type` extension property with a receiver type). Plan 72-06
+(CLOSING), the sole Wave 3 plan, COMPLETE 2026-10-08 — both-legs blanket gate run (`GATE-OVERALL:
+FAIL`, judged not a Phase 72 regression — the same `kettle-runtime`/`kettle-testkit` pre-existing
+failures already logged by Phase 70/71's own `deferred-items.md` re-confirmed byte-identical on both
+legs; one previously-open `SbtPluginSubstitutionTest` item did not recur this run; all 10 of this
+phase's own test classes confirmed green, 7 via direct supplemental `./gradlew` runs for the two
+modules the gate's own no-`--continue` scheduler never reached, 3 via the gate's own JUnit XML);
+git-computed scope confirmed exactly the 1 expected `/src/main/` file (72-02's `facadeBaseName` fix),
+1 build file, 0 foreign commits, 0 premature `REQUIREMENTS.md` touches. All four ROADMAP Phase 72
+success criteria rendered PASS in `72-GATE-EVIDENCE.md`; all three bookkeeping calls executed —
+`KMP-02-CALL: tick` (all six `actual` declaration kinds proven, one regression fixture per kind),
+`KMP-03-CALL: tick` (a monomorphic `actual typealias` proven on both front-ends, `.tasty`-set parity
+vs. a plain typealias control proving mechanism reuse), and `KMP-06-CALL: tick` (three real,
+previously-unconsumed libraries proven end to end with zero expect/actual-specific defect, plus a
+re-check of two already-consumed libraries that found and closed one masked gap). New findings
+logged to this phase's own `deferred-items.md` — see `72-06-SUMMARY.md`,
+`evidence/72-06-gate-and-scope.txt`, `72-GATE-EVIDENCE.md`.
+**PHASE 72 IS NOW CLOSED. NEXT STEP:** run `/gsd:plan-phase 73` to plan Phase 73 (Scope Documentation,
+KMP-07) — this phase's own measured findings (the dotted-facade fix, the honest limits named in
+`72-GATE-EVIDENCE.md`'s "What this phase does NOT claim" section) are direct inputs to Phase 73's own
+accurate scope statement.
 
 Known gaps carried forward from v2.0 (see `MILESTONES.md`'s own "Known Gaps" section for full detail):
 - `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` (Phases 65/66/67) — re-run
