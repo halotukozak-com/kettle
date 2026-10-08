@@ -4,7 +4,22 @@ milestone: v2.2
 milestone_name: Kotlin Version Matrix -- started 2026-10-08. User-confirmed scope: a real multi-Kotlin-version
   CI test matrix (1.9.x/2.0.x/2.4.x) crossed with the full existing Scala 3 matrix (LTS+latest), full
   representative test package per leg. Requirements definition next.
-status: "PHASE 74 CLOSED 2026-10-08 (plan 74-05) -- verdict NO-GO, Phase 76 scope
+status: "PHASE 75 PLAN 01 COMPLETE 2026-10-08 -- KOTVER-01/02 satisfied: gradle.properties gained the
+  three-key Kotlin matrix (kettleKotlinLine19Version=1.9.25, kettleKotlinLine20Version=2.0.21,
+  kettleKotlinVersion bumped 2.4.0 to 2.4.20), kctfork bumped 0.13.0 to 0.14.0 in the SAME commit to stay in
+  lockstep. Re-verified at execution time against live Maven Central metadata, not the research document's
+  date: Kotlin 2.4.21 is now newest stable, but no kctfork release pins it exactly, so fell back to 2.4.20
+  (kctfork 0.14.0's own exact POM-verified match) per the plan's own fallback rule. Ran the real default-leg
+  (no -P) full build: 3 failing tasks found, 2 confirmed byte-identical known-pre-existing
+  (kettle-runtime compileTestScala, DataObjectFixtureTest/RequestBodyFixtureTest), 1 confirmed via a
+  pre-bump detached-worktree re-run as a genuine NEW bump-regression (kettle-compiler-plugin compileKotlin --
+  OPT_IN_USAGE_ERROR plus a K1-API-deprecated-to-error break in KettleTastyPipeline.kt/IrModuleExtractor.kt)
+  -- deliberately left UNFIXED per this plan's own explicit scope boundary against widening into
+  kettle-compiler-plugin src/main, documented as a blocker in 75-01-SUMMARY.md and this phase's own new
+  deferred-items.md. REQUIREMENTS.md deliberately NOT touched (75-09 is the closing plan and owns that tick,
+  per this project's own kettle-gsd-plan-bookkeeping convention). Plans 75-02..75-09 remain. NEXT STEP:
+  continue Phase 75 with plan 75-02.
+  Previously: PHASE 74 CLOSED 2026-10-08 (plan 74-05) -- verdict NO-GO, Phase 76 scope
   kctfork-pinning+per-major-source-variants+k1-behavioural-handling (PHASE76-LINE-1.9=dropped,
   PHASE76-LINE-2.0=dropped), KSPIKE-01..05 Validated (5/18 v2.2 requirements). Cross-phase findings routed
   forward: Phase 75's own 6-leg CI matrix needs per-leg source variants or module exclusion for
@@ -1065,7 +1080,38 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**Phase 74 (Ground-Truth Spike — Kotlin Version Compatibility) CLOSED 2026-10-08.** All 5/5 plans complete
+**Phase 75 (Version Matrix Core & Consumer-Path Skew Extension) plan 75-01 COMPLETE 2026-10-08.** Task 1
+(`81113e3e`) re-verified the Kotlin/kctfork pairing against live Maven Central metadata at execution time
+(not the 75-RESEARCH.md document's own date), added `kettleKotlinLine19Version=1.9.25` and
+`kettleKotlinLine20Version=2.0.21` to `gradle.properties` immediately above the existing `kettleKotlinVersion`
+(which stays the single current/latest-line knob every `-PkotlinVersion` call site already reads), bumped
+`kettleKotlinVersion` `2.4.0` → `2.4.20` and `kctfork` `0.13.0` → `0.14.0` (`gradle/libs.versions.toml`) in the
+SAME commit, and extended `printResolvedVersions` with a fifth `kettleKotlinMatrix=1.9.25,2.0.21,2.4.20` line.
+Kotlin `2.4.21` is now the newest stable 2.4.x patch (confirmed via a same-day `maven-metadata.xml` fetch),
+but no kctfork release (latest: `0.14.0`) pins `kotlin-compiler-embeddable` to `2.4.21` exactly — fell back to
+`2.4.20`, kctfork `0.14.0`'s own exact, POM-verified match, per this plan's own documented fallback rule.
+Task 2 (`fdc25e48`) ran the real default-leg (no `-P` flags) `./gradlew build --continue` and classified
+every failure: `:kettle-runtime:compileTestScala` and two `kettle-testkit` test methods
+(`DataObjectFixtureTest`/`RequestBodyFixtureTest`) are confirmed byte-identical to the known pre-existing set
+(Phase 70/71/72's own `deferred-items.md`); `:kettle-compiler-plugin:compileKotlin` is a genuinely NEW
+bump-regression — confirmed via a pre-bump (`37c175f8`) detached-worktree `--rerun-tasks` recompile (clean
+there, broken on this plan's own commit) — caused by Kotlin 2.4.20 now gating `KettleTastyPipeline.kt`'s
+direct `MESSAGE_COLLECTOR_KEY` access behind an opt-in requirement and flagging `IrModuleExtractor.kt`'s K1-era
+`IrProperty.hasAnnotation(...)` overload as a hard error. Per this plan's own explicit instruction ("if it
+needs a change to kettle-compiler-plugin/src/main ... STOP and report it as a blocker ... instead of widening
+scope"), this break was deliberately left UNFIXED — documented as a blocker in `75-01-SUMMARY.md` and this
+phase's own new `deferred-items.md` (which also logs an unrelated, pre-existing `kettleScalaLtsVersion`
+doc/config drift found in passing). `docs/version-configuration.md` updated for the three-key matrix and the
+kctfork-lockstep bump procedure. `REQUIREMENTS.md` deliberately NOT touched — 75-09 is this phase's own
+closing plan and owns the KOTVER-01/02 tick, per this project's own `kettle-gsd-plan-bookkeeping` convention.
+This file and `ROADMAP.md` hand-edited directly (no `gsd-tools state`-mutating subcommand invoked, per this
+project's own standing `kettle-gsd-tools-state-corruption-hazard` discipline). **Blocker carried forward:**
+any later Phase 75 plan, or Phase 76/KPLUG-01, that needs `kettle-compiler-plugin`'s kctfork-driven test suite
+green on the default leg must first resolve the `KettleTastyPipeline.kt`/`IrModuleExtractor.kt` API-migration
+break above. See `75-01-SUMMARY.md` and `evidence/75-01-kotlin-bump.txt` for full detail. **NEXT STEP:**
+plan 75-02 (plans 75-02..75-09 remain in this phase).
+
+**Previously — Phase 74 (Ground-Truth Spike — Kotlin Version Compatibility) CLOSED 2026-10-08.** All 5/5 plans complete
 (74-01..74-05), 5/5 requirements (KSPIKE-01..05) Validated. Plan 74-05 (CLOSING, docs-only) synthesized all
 four prior plans' measured findings into `74-VERDICT.md`:
 
@@ -3431,6 +3477,42 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 `toString`, `Sorter` cyclic-reference, `AppliedIntRepo` `NoSuchMethodError`) explicitly deferred past v1.5.
 
 ## Session Continuity
+
+Last session: 2026-10-08T19:16:22+02:00
+  Executed plan 75-01 (Phase 75, Version Matrix Core & Consumer-Path Skew Extension, plan 1 of 9, Wave 1,
+  KOTVER-01/02) top to bottom, 2 tasks. Task 1 (`81113e3e`) re-verified Kotlin/kctfork currency live against
+  Maven Central metadata (kotlin-gradle-plugin and dev.zacsweers.kctfork:core maven-metadata.xml, plus a
+  direct kctfork-0.14.0 POM fetch) rather than trusting 75-RESEARCH.md's own research-date snapshot: Kotlin
+  2.4.21 is now newest stable, but no kctfork release pins it exactly (0.14.0's own POM pins 2.4.20), so fell
+  back to 2.4.20 per the plan's own documented fallback rule. Added `kettleKotlinLine19Version=1.9.25` and
+  `kettleKotlinLine20Version=2.0.21` to `gradle.properties` immediately above `kettleKotlinVersion` (bumped
+  2.4.0 -> 2.4.20), bumped `kctfork` 0.13.0 -> 0.14.0 in `gradle/libs.versions.toml` in the SAME commit, and
+  extended `build.gradle.kts`'s `printResolvedVersions` with a fifth `kettleKotlinMatrix=<l19>,<l20>,<current>`
+  line (reading the CONFIGURED values, never the `-PkotlinVersion` override). Verified: default
+  `printResolvedVersions`, the `-PkotlinVersion=2.0.21` override, and `:kettle-compiler-plugin:dependencies`'s
+  resolved `kotlin-compiler`/`kotlin-compiler-embeddable` both landing on `2.4.20` -- all as expected; the
+  anti-hardcode guard grep stayed clean. Task 2 (`fdc25e48`) ran the real default-leg (no `-P`)
+  `./gradlew build --continue`: BUILD FAILED in 6m16s, 3 failing tasks. Classified each: 2 (`:kettle-runtime:
+  compileTestScala`, plus `DataObjectFixtureTest`/`RequestBodyFixtureTest` inside `:kettle-testkit:test`) are
+  byte-identical to the project's own known pre-existing set (Phase 70/71/72 `deferred-items.md`); the third
+  (`:kettle-compiler-plugin:compileKotlin`, two real errors -- an `OPT_IN_USAGE_ERROR` on direct
+  `MESSAGE_COLLECTOR_KEY` access in `KettleTastyPipeline.kt:74`, and a K1-API-deprecated-to-error break on
+  `IrProperty.hasAnnotation(...)` in `IrModuleExtractor.kt:538`) was confirmed as a genuine NEW
+  bump-regression via a pre-bump (`37c175f8`) detached-worktree `--rerun-tasks` recompile (clean there,
+  broken here) -- then deliberately left UNFIXED per this plan's own explicit instruction not to widen scope
+  into `kettle-compiler-plugin/src/main`, documented instead as a blocker in `75-01-SUMMARY.md` and a new
+  `deferred-items.md` (which also logs an unrelated, pre-existing `kettleScalaLtsVersion` doc/gradle.properties
+  drift found in passing: docs say `3.3.8`, actual value is `3.9.0`). Updated `docs/version-configuration.md`
+  (new matrix-key rows, five-line `printResolvedVersions` sample, kctfork-lockstep bump procedure).
+  `REQUIREMENTS.md` deliberately NOT touched -- 75-09 (this phase's own closing plan) owns the KOTVER-01/02
+  tick, per this project's own `kettle-gsd-plan-bookkeeping` convention. `ROADMAP.md` and this file (Current
+  Position, frontmatter `status`) hand-edited directly -- zero `gsd-tools state`-mutating subcommand invoked,
+  per this project's own standing `kettle-gsd-tools-state-corruption-hazard` discipline.
+Stopped at: Plan 75-01 (Wave 1) complete; plans 75-02..75-08 remain, then 75-09 (CLOSING). A confirmed,
+  unfixed `kettle-compiler-plugin/src/main` bump-regression blocks that module's kctfork-driven test suite on
+  the default leg -- see `75-01-SUMMARY.md`'s "Deferred Issues" section and
+  `.planning/phases/75-version-matrix-core-consumer-path-skew-extension/deferred-items.md`.
+Resume file: none -- run /gsd:execute-phase 75 to continue with plan 75-02.
 
 Last session: 2026-10-08T15:36:00.000Z
   Executed plan 74-04 (Phase 74, Ground-Truth Spike — Kotlin Version Compatibility, plan 4 of 5, Wave 3,
