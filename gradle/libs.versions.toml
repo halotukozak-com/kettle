@@ -39,7 +39,7 @@ tastyCore = "3.8.4"
 tastyQuery = "1.9.0"
 junit = "5.14.4"
 junitPlatform = "1.14.4"
-kctfork = "0.13.0"
+kctfork = "0.14.0"
 asm = "9.10.1"
 # Phase 19 / v1.2: the compiler-free Kotlin @Metadata reader for kettle-metadata-frontend. Pinned here
 # (unlike kettleKotlinVersion) because it is a real RUNTIME dependency of a Kettle module, not a

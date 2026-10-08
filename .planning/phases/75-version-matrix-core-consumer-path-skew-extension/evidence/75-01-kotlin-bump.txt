@@ -1,0 +1,42 @@
+Phase 75 Plan 01 Task 1 -- Kotlin/kctfork re-verification evidence
+Verified: 2026-10-08 (execution time, not research-document date; KOTVER-02 explicitly forbids trusting the
+research date -- this is a fresh fetch)
+
+== Source 1: Kotlin Gradle Plugin Maven metadata ==
+URL: https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/maven-metadata.xml
+<lastUpdated>20261008081250</lastUpdated> (fetched 2026-10-08, same day)
+Highest 2.4.x versions present, in descending order: 2.4.21, 2.4.21-RC, 2.4.20-RC3, 2.4.20-RC2, 2.4.20-RC,
+2.4.20-Beta2, 2.4.20-Beta1, 2.4.20, 2.4.10, 2.4.10-RC2, 2.4.10-RC, 2.4.0, ...
+Highest 2.4.x with NO -Beta/-RC/-dev suffix: 2.4.21 (newer than the research document's expected 2.4.20 --
+the research was correct that 2.4.20 was current as of its own 2026-10-08 research session, but a newer
+stable 2.4.x patch (2.4.21) has since appeared in the same-day metadata fetched for this execution).
+
+== Source 2: kctfork core Maven metadata ==
+URL: https://repo1.maven.org/maven2/dev/zacsweers/kctfork/core/maven-metadata.xml
+<latest>0.14.0</latest> <release>0.14.0</release>
+<lastUpdated>20260915221315</lastUpdated> (2026-09-15 -- predates the 2.4.21 Kotlin release, so no kctfork
+release has had the opportunity to pin 2.4.21 yet)
+No kctfork release newer than 0.14.0 exists.
+
+== POM check: does kctfork 0.14.0 pin 2.4.21 or 2.4.20? ==
+URL: https://repo1.maven.org/maven2/dev/zacsweers/kctfork/core/0.14.0/core-0.14.0.pom
+Verbatim dependency line:
+  <dependency>
+    <groupId>org.jetbrains.kotlin</groupId>
+    <artifactId>kotlin-compiler-embeddable</artifactId>
+    <version>2.4.20</version>
+    <scope>compile</scope>
+  </dependency>
+(kotlin-stdlib and kotlin-annotation-processing-embeddable both also pinned to 2.4.20 in the same POM.)
+
+kctfork 0.14.0 pins kotlin-compiler-embeddable 2.4.20, NOT 2.4.21. No kctfork release exists that pins 2.4.21
+exactly (0.14.0 is the latest kctfork release, published before 2.4.21 existed).
+
+== Decision: fallback per this plan's own explicit instruction ==
+"If no kctfork release pins the chosen Kotlin patch exactly, fall back to the highest 2.4.x patch that DOES
+have an exact kctfork match and record why."
+2.4.21 has no exact kctfork match -> fall back to 2.4.20, which kctfork 0.14.0 matches exactly byte-for-byte
+(verified above, not changelog-summarized).
+
+KBUMP-KOTLIN=2.4.20
+KBUMP-KCTFORK=0.14.0
