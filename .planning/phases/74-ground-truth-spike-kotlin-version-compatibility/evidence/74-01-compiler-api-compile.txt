@@ -180,6 +180,182 @@ The `pluginId` override error is identical on both failing legs (and absent from
 compiles clean), so it is a real compiler-API-shape difference between 2.4.0 and the two older lines, not an
 artifact of this measurement.
 
+## Compat patch 2.0.21
+
+Starting point: `git -C <wt> checkout -- .` (worktree reset to BASE before patching; verified clean with
+`git -C <wt> status --short`).
+
+Before writing any patch, the real cached jars were inspected with `javap` (not guessed) to confirm the
+pre-unification accessor shape still present on 1.9.25/2.0.21:
+`javap -cp <jar> org.jetbrains.kotlin.ir.declarations.IrFunction` for all three jars shows: 1.9.25 and 2.0.21
+both expose `getValueParameters()`/`setValueParameters()`, `getExtensionReceiverParameter()`/
+`setExtensionReceiverParameter()`, `getDispatchReceiverParameter()`/`setDispatchReceiverParameter()`, and
+`getContextReceiverParametersCount()`/`setContextReceiverParametersCount()` as ABSTRACT members, with no
+`getParameters()`/`IrParameterKind` at all; 2.4.0 shows the reverse exactly — only `getParameters()` (final)
+and a final `getDispatchReceiverParameter()` (now a convenience wrapper derived from `parameters`), with NO
+`getValueParameters()`, NO `getExtensionReceiverParameter()`, NO `getContextReceiverParametersCount()` at any
+visibility, deprecated or otherwise (confirmed by both the method-signature list and a direct string search
+of `IrFunction.class`'s own constant pool, which contains zero occurrences of `valueParameters` or
+`extensionReceiver`). The pre-unification shape is NOT an additive/deprecated bridge on 2.4.0 — it is
+genuinely absent.
+
+The real call-site rewrite applied to `kettle-compiler-plugin/src/main`, mapping each `IrParameterKind`-gated
+`.parameters` read to the equivalent pre-unification accessor:
+- primary-constructor Regular params (`IrModuleExtractor.kt`, `extractClass`'s `declaredCtorParams`):
+  `irClass.primaryConstructor?.parameters?.filter { it.kind == IrParameterKind.Regular }` -> `irClass.primaryConstructor?.valueParameters`
+- inner-class outer-instance DispatchReceiver (`outerParam`): `irClass.primaryConstructor?.parameters?.singleOrNull { it.kind == IrParameterKind.DispatchReceiver }` -> `irClass.primaryConstructor?.dispatchReceiverParameter`
+- secondary-constructor params: `ctor.parameters.filter { it.kind == IrParameterKind.Regular }` -> `ctor.valueParameters`
+- function regular/extension-receiver/context params (`extractFunction`): `function.parameters.filter { it.kind == IrParameterKind.Regular }` -> `function.valueParameters.drop(function.contextReceiverParametersCount)`; `function.parameters.singleOrNull { it.kind == IrParameterKind.ExtensionReceiver }` -> `function.extensionReceiverParameter`; `function.parameters.filter { it.kind == IrParameterKind.Context }` -> `function.valueParameters.take(function.contextReceiverParametersCount)`
+- `IrProperty.hasExtensionReceiver()`: `(getter ?: setter)?.parameters?.any { it.kind == IrParameterKind.ExtensionReceiver } == true` -> `(getter ?: setter)?.extensionReceiverParameter != null`
+- `IrProperty.hasContextParameters()`: `getter?.parameters.orEmpty().any { it.kind == IrParameterKind.Context }` -> `(getter?.contextReceiverParametersCount ?: 0) > 0`
+- value-class underlying field (`IrType.toKotlin()`'s `valueClassUnderlying`): `primaryConstructor?.parameters?.singleOrNull { it.kind == IrParameterKind.Regular }` -> `primaryConstructor?.valueParameters?.singleOrNull()`
+- the now-unused `import org.jetbrains.kotlin.ir.declarations.IrParameterKind` removed
+
+Two symbols outside the `parameters`/`IrParameterKind` family were also real breaks on 2.0.21 (confirmed by
+`javap`, not assumed) and had to be patched for this leg too:
+- `isNullable`: `javap -cp <2.0.21-jar> org.jetbrains.kotlin.ir.types.IrTypeUtilsKt` shows `isNullable(IrType)`
+  present at package `org.jetbrains.kotlin.ir.types`; `javap -cp <2.0.21-jar> org.jetbrains.kotlin.ir.util.IrTypeUtilsKt`
+  (a DIFFERENT class, same simple name, different package, both exist as separate facades) does NOT list
+  `isNullable` on 2.0.21, but DOES list it on the 2.4.0 jar — i.e. a same-named function was added to the
+  `ir.util` package only from some version after 2.0.21 onward, while the ORIGINAL `ir.types`-packaged
+  function exists unchanged on all three jars (1.9.25, 2.0.21, 2.4.0, confirmed by `javap` on each). Fix: changed
+  the import from `org.jetbrains.kotlin.ir.util.isNullable` to `org.jetbrains.kotlin.ir.types.isNullable` — the
+  call site itself (`isNullable()`) is unchanged.
+- `'pluginId' overrides nothing'`: `javap -cp <jar> org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar`
+  shows `getPluginId()` present as an abstract member ONLY on the 2.4.0 jar; absent on both 1.9.25 and 2.0.21
+  (those two expose only `registerExtensions` and `getSupportsK2` as abstract members). Fix: removed the
+  `override` modifier on `KettlePluginRegistrar.pluginId` (becomes a plain, non-overriding property — there is
+  nothing to override on this compiler line).
+
+Recompile after the rewrite (same command as the `api-2.0.21` run above, `--rerun --no-build-cache
+--no-configuration-cache`): BUILD SUCCESSFUL in 16s. 0 remaining `e:`/`w:` lines. Reached green in 1
+fix-recompile round.
+
+`git -C <wt> diff --stat -- kettle-compiler-plugin/src/main` (actual output): `2 files changed, 16
+insertions(+), 17 deletions(-)` (`KettlePluginRegistrar.kt` 1 line changed, `IrModuleExtractor.kt` the rest).
+Changed call sites: 10 (the 9 `.parameters`/`IrParameterKind` accessor sites enumerated above, plus the
+`pluginId` override-modifier removal; the `isNullable` fix is an import-only change with no call-site edit).
+Patch saved verbatim to `74-01-compat-2.0.21.patch` (`git -C <wt> diff -- kettle-compiler-plugin/src/main`,
+2 `diff --git` hunks, both under `kettle-compiler-plugin/src/main/`).
+
+## Compat patch 1.9.25
+
+Starting point: `git -C <wt> checkout -- .` (worktree reset to BASE again; the 2.0.21 edits were discarded
+before starting this leg, confirmed clean with `git -C <wt> status --short`).
+
+Round 1: re-applied the IDENTICAL rewrite used for 2.0.21 above (same accessor names — confirmed by `javap`
+that 1.9.25's `IrFunction`/`CompilerPluginRegistrar`/`ir.types.IrTypeUtilsKt` shapes are the same as 2.0.21's
+for every symbol touched so far) to both `IrModuleExtractor.kt` and `KettlePluginRegistrar.kt`. Recompiled
+against 1.9.25 (same command as `api-1.9.25`): BUILD FAILED, but now with only 18 `e:` lines remaining — the
+exact 18 `UnsafeDuringIrConstructionAPI`/`MESSAGE_COLLECTOR_KEY` lines already catalogued in the `## Run
+api-1.9.25` section above (the 55 lines shared with 2.0.21 all cleared, confirming the SAME rewrite also fixes
+1.9.25's shared half of the break).
+
+Round 2: two further breaks, each confirmed with the real jar before patching:
+- `UnsafeDuringIrConstructionAPI`: `unzip -l <1.9.25-jar> | grep UnsafeDuringIrConstructionAPI` finds NO
+  `org/jetbrains/kotlin/ir/symbols/UnsafeDuringIrConstructionAPI.class` entry at all in the 1.9.25 jar (the
+  class file is simply absent — not merely package-private or internal); the SAME search against the 2.0.21
+  jar finds `org/jetbrains/kotlin/ir/symbols/UnsafeDuringIrConstructionAPI.class` present. Fix: removed the
+  `import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI` line and all 8
+  `@OptIn(UnsafeDuringIrConstructionAPI::class)` annotation lines from `IrModuleExtractor.kt` (the APIs they
+  guarded compile and run without any opt-in on 1.9.25, since the gating annotation itself does not exist to
+  require one).
+- `MESSAGE_COLLECTOR_KEY`: `javap -cp <1.9.25-jar> org.jetbrains.kotlin.config.CommonConfigurationKeys` lists
+  NO `MESSAGE_COLLECTOR_KEY` member at all; `javap -cp <1.9.25-jar> org.jetbrains.kotlin.cli.common.CLIConfigurationKeys`
+  DOES list it (`CompilerConfigurationKey<MessageCollector> MESSAGE_COLLECTOR_KEY` and a second
+  `ORIGINAL_MESSAGE_COLLECTOR_KEY`, 1.9.25 only). `javap` on the 2.0.21 and 2.4.0 jars shows the key present on
+  `CommonConfigurationKeys` on BOTH (not just 2.4.0) — so the key moved from `CLIConfigurationKeys` to
+  `CommonConfigurationKeys` as of 2.0.21, one version earlier than where this plan's forced-compiler axis
+  first surfaced it as broken. Fix: changed `KettleTastyPipeline.kt`'s import from
+  `org.jetbrains.kotlin.config.CommonConfigurationKeys` to `org.jetbrains.kotlin.cli.common.CLIConfigurationKeys`
+  and the call site from `CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY` to
+  `CLIConfigurationKeys.MESSAGE_COLLECTOR_KEY`.
+
+Recompile after round 2 (same command as `api-1.9.25`): BUILD SUCCESSFUL in 5s. 0 remaining `e:`/`w:` lines.
+Reached green in 2 fix-recompile rounds (within the 5-round limit).
+
+`git -C <wt> diff --stat -- kettle-compiler-plugin/src/main` (actual output): `3 files changed, 18
+insertions(+), 28 deletions(-)`. Changed call sites: 12 (the same 9 `.parameters`/`IrParameterKind` sites +
+`pluginId` = 10 shared with the 2.0.21 patch, plus the `UnsafeDuringIrConstructionAPI` opt-in removal treated
+as one logical site across `IrModuleExtractor.kt`, plus the `MESSAGE_COLLECTOR_KEY` qualifier swap in
+`KettleTastyPipeline.kt` = 12). Patch saved verbatim to `74-01-compat-1.9.25.patch` (3 `diff --git` hunks, all
+three files under `kettle-compiler-plugin/src/main/`).
+
+## Single-source probe
+
+With the 1.9.25 patch still applied in the worktree (it reached green; used as the single candidate per the
+plan's own fallback order — the 2.0.21 patch was only a subset), compiled against the OTHER two lines from
+that SAME patched state, without any further edits:
+
+- Against `2.0.21` (forced, same command as `api-2.0.21`): BUILD SUCCESSFUL in 5s. 0 `e:` errors. 27 `w:`
+  warnings only, all either the `MESSAGE_COLLECTOR_KEY` deprecation (`'val MESSAGE_COLLECTOR_KEY:
+  CompilerConfigurationKey<MessageCollector>' is deprecated. Please use CommonConfigurationKeys.
+  MESSAGE_COLLECTOR_KEY instead.`) or a `needs opt-in` warning at each of the 8 former
+  `UnsafeDuringIrConstructionAPI`-guarded call sites (2.0.21 still requires the opt-in for those IR accessors,
+  but only as a WARNING without the `@OptIn`, not a hard error). The 1.9.25-shaped source compiles clean on
+  2.0.21: the pre-unification accessor shape (`valueParameters`, `extensionReceiverParameter`,
+  `dispatchReceiverParameter`, `contextReceiverParametersCount`) and the `CLIConfigurationKeys`-qualified key
+  are both still present and reachable on 2.0.21's compiler jar (confirmed by the `javap` runs above).
+- Against the unforced `2.4.0` baseline (`:kettle-compiler-plugin:compileKotlin --rerun`, no init script):
+  BUILD FAILED in 5s. 27 `e:` errors (real compile errors, not warnings — confirmed by both the `e:` prefix
+  and the non-zero exit code/BUILD FAILED outcome):
+  - `'pluginId' hides member of supertype 'CompilerPluginRegistrar' and needs an 'override' modifier.` — on
+    2.4.0 the non-`override` `pluginId` property the 1.9.25 patch introduced is itself now rejected, the
+    mirror image of the original break.
+  - `'val MESSAGE_COLLECTOR_KEY: CompilerConfigurationKey<MessageCollector>' is deprecated. Please use
+    CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY instead.` reported at `e:` (not `w:`) severity — on 2.4.0
+    this specific deprecation has escalated to `DeprecationLevel.ERROR` (a hard compile error under that
+    exact message text), not merely a warning as it is on 2.0.21.
+  - 24 more `e:` lines naming `valueParameters`/`extensionReceiverParameter`/`contextReceiverParametersCount`/
+    `toKotlin`/`type`/`name` as unresolved references, plus the matching cascading type-inference failures —
+    the exact mirror-image symptom of the ORIGINAL 2.0.21/1.9.25 break, now pointed at 2.4.0 because the
+    pre-unification accessors genuinely do not exist there at all (confirmed by the Compat-patch-2.0.21
+    section's `javap` finding above: no deprecated bridge, a true removal).
+
+`diff 74-01-compat-1.9.25.patch 74-01-compat-2.0.21.patch`: exit code 1 (files differ) — NOT identical. The
+1.9.25 patch is a strict superset: both touch `KettlePluginRegistrar.kt` and `IrModuleExtractor.kt`
+identically for the shared 10 call sites, but only the 1.9.25 patch additionally touches
+`KettleTastyPipeline.kt` and removes the `UnsafeDuringIrConstructionAPI` opt-ins from
+`IrModuleExtractor.kt`.
+
+## Interpretation
+
+Both 1.9.25 and 2.0.21 genuinely fail to compile `kettle-compiler-plugin/src/main`'s real, unmodified sources
+against the repo's KGP 2.4.0 pin. The PITFALLS.md Pitfall-1 prediction (`IrFunction.parameters`/
+`IrParameterKind`, KT-68003) is confirmed as the dominant, shared cause (28 of 55 2.0.21 errors are direct
+hits on `parameters`/`IrParameterKind`/`.kind`, the remainder cascading from the same broken expressions),
+alongside two more shared, previously-unpredicted breaks (`isNullable`'s import path, `'pluginId' overrides
+nothing'`), plus two 1.9.25-only breaks (`UnsafeDuringIrConstructionAPI` does not exist as a class at all
+before 2.0.21; `MESSAGE_COLLECTOR_KEY` lives on a different object, `CLIConfigurationKeys` vs.
+`CommonConfigurationKeys`, moving between 1.9.25 and 2.0.21). The source delta to fix EITHER line alone is
+small and real: 2 files / 16 lines (10 call sites) for 2.0.21, 3 files / 18 lines (12 call sites) for 1.9.25 —
+both reached green within 1-2 fix-recompile rounds, confirming this is a shape-compatible rewrite, not a
+missing-capability gap.
+
+A single patched source does NOT serve all three lines unmodified. The 1.9.25-patched source compiles clean
+on BOTH 1.9.25 and 2.0.21 (warnings only on 2.0.21: a deprecation plus 8 missing-opt-in notices, no errors),
+because the pre-unification accessor shape (`valueParameters`/`extensionReceiverParameter`/
+`dispatchReceiverParameter`/`contextReceiverParametersCount`) and the `CLIConfigurationKeys`-qualified
+`MESSAGE_COLLECTOR_KEY` are BOTH still present on 2.0.21's compiler jar even though 2.0.21 also already
+offers newer alternatives. But that same source FAILS on the unforced 2.4.0 baseline with 27 real `e:`
+errors: `valueParameters`/`extensionReceiverParameter`/`contextReceiverParametersCount` are measured by
+`javap` to be genuinely ABSENT from 2.4.0's `IrFunction` (not deprecated, not a bridge — removed outright),
+`pluginId` must carry `override` on 2.4.0 (the reverse of 1.9.25/2.0.21), and `CLIConfigurationKeys.
+MESSAGE_COLLECTOR_KEY` has escalated to an ERROR-level deprecation by 2.4.0. This means a real
+per-major-version source split is needed if Phase 76 targets both 1.9.25/2.0.21 AND the repo's own 2.4.0 pin
+from one source tree — concretely, at minimum: the `parameters`/`IrParameterKind` vs. pre-unification
+accessor choice, the `pluginId` override modifier, and the `MESSAGE_COLLECTOR_KEY` qualifier each need either
+a two-way `expect`/compatibility-shim split (pre-2.x-unification vs. 2.4.0-and-later) or reflection/version
+detection; none of the three is a one-line conditional fixable without touching the call site itself.
+
+A green compile here proves API-SHAPE compatibility only (the patched source resolves every symbol and
+constructs a well-typed call), not runtime correctness — whether the resulting IR extraction behaves
+identically at runtime across these compiler versions is plan 74-03/74-04's job, not this plan's. Likewise,
+this plan deliberately ran KGP 2.4.0 against a forced 1.9.25/2.0.21 compiler JAR, which is NOT the real
+deployment shape a Kotlin-1.9.x or -2.0.x PROJECT would actually use (that project would also run KGP 1.9.x/
+2.0.x, a different axis entirely) — plan 74-02 measures that lockstep KGP+compiler shape, and its result, not
+this one, determines whether Phase 76 needs a true multi-leg CI matrix or just a compiler-API source split.
+
 ## Machine-readable
 
 KSPIKE01-BASE-COMMIT: bc12f2691ac6a9cd60e2e6fb64d9e937709468b3
@@ -195,3 +371,16 @@ KSPIKE01-API-1.9.25-ERROR-COUNT: 73
 KSPIKE01-API-1.9.25-ERROR-SYMBOLS: IrParameterKind,parameters,kind,toKotlin,isNullable,type,name,pluginId-override,UnsafeDuringIrConstructionAPI,MESSAGE_COLLECTOR_KEY
 KSPIKE01-API-1.9.25-ERROR-FILES: IrModuleExtractor.kt,KettlePluginRegistrar.kt,KettleTastyPipeline.kt
 KSPIKE01-HTTP-429-OBSERVED: no
+KSPIKE01-COMPAT-2.0.21-NEEDED: yes
+KSPIKE01-COMPAT-2.0.21-REACHED-GREEN: yes
+KSPIKE01-COMPAT-2.0.21-DIFFSTAT: 2 files changed, 16 insertions(+), 17 deletions(-)
+KSPIKE01-COMPAT-2.0.21-CALL-SITES: 10
+KSPIKE01-COMPAT-1.9.25-NEEDED: yes
+KSPIKE01-COMPAT-1.9.25-REACHED-GREEN: yes
+KSPIKE01-COMPAT-1.9.25-DIFFSTAT: 3 files changed, 18 insertions(+), 28 deletions(-)
+KSPIKE01-COMPAT-1.9.25-CALL-SITES: 12
+KSPIKE01-COMPAT-PATCHES-IDENTICAL: no
+KSPIKE01-OLD-API-SOURCE-ON-2.0.21: SUCCESS
+KSPIKE01-OLD-API-SOURCE-ON-2.4.0: FAILED
+KSPIKE01-OLD-API-2.4.0-ERROR-SYMBOLS: pluginId-override,MESSAGE_COLLECTOR_KEY,valueParameters,extensionReceiverParameter,contextReceiverParametersCount,toKotlin,type,name
+KSPIKE01-SINGLE-SOURCE-VIABLE: no

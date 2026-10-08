@@ -1,0 +1,117 @@
+diff --git a/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettlePluginRegistrar.kt b/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettlePluginRegistrar.kt
+index fa0c104e..89cd7c46 100644
+--- a/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettlePluginRegistrar.kt
++++ b/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettlePluginRegistrar.kt
+@@ -35,7 +35,7 @@ class KettlePluginRegistrar(
+     private val configure: (CompilerConfiguration) -> Unit = {},
+     private val onIrModule: (IrModuleFragment) -> Unit = {},
+ ) : CompilerPluginRegistrar() {
+-    override val pluginId: String get() = KettlePluginCoordinates.PLUGIN_ID
++    val pluginId: String get() = KettlePluginCoordinates.PLUGIN_ID
+ 
+     override val supportsK2: Boolean get() = true
+ 
+diff --git a/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt b/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt
+index 2e6ac743..63b6be57 100644
+--- a/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt
++++ b/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt
+@@ -30,7 +30,6 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+ import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
+ import org.jetbrains.kotlin.ir.declarations.IrFile
+ import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+-import org.jetbrains.kotlin.ir.declarations.IrParameterKind
+ import org.jetbrains.kotlin.ir.declarations.IrProperty
+ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+ import org.jetbrains.kotlin.ir.declarations.IrTypeAlias
+@@ -44,9 +43,9 @@ import org.jetbrains.kotlin.ir.types.IrType
+ import org.jetbrains.kotlin.ir.types.classOrNull
+ import org.jetbrains.kotlin.ir.types.classifierOrNull
+ import org.jetbrains.kotlin.ir.types.typeOrNull
++import org.jetbrains.kotlin.ir.types.isNullable
+ import org.jetbrains.kotlin.ir.util.classIdOrFail
+ import org.jetbrains.kotlin.ir.util.hasAnnotation
+-import org.jetbrains.kotlin.ir.util.isNullable
+ import org.jetbrains.kotlin.ir.util.primaryConstructor
+ import org.jetbrains.kotlin.resolve.annotations.JVM_STATIC_ANNOTATION_FQ_NAME
+ import org.jetbrains.kotlin.types.Variance
+@@ -240,9 +239,8 @@ class IrModuleExtractor {
+         // parameters too, and a non-data class's parameters are otherwise unreachable.
+         val declaredCtorParams =
+             irClass.primaryConstructor
+-                ?.parameters
++                ?.valueParameters
+                 ?.asSequence()
+-                ?.filter { it.kind == IrParameterKind.Regular }
+                 ?.map { it.toKotlin() }
+                 ?.toList()
+                 .orEmpty()
+@@ -258,8 +256,7 @@ class IrModuleExtractor {
+         // synthesized from OUTER_BASE_NAME exactly as receiverName() does from RECEIVER_BASE_NAME.
+         val outerParam = if (irClass.isInner) {
+             irClass.primaryConstructor
+-                ?.parameters
+-                ?.singleOrNull { it.kind == IrParameterKind.DispatchReceiver }
++                ?.dispatchReceiverParameter
+                 ?.let { dispatch ->
+                     KValueParam(
+                         name = outerParamName(declaredCtorParams.map { it.name }),
+@@ -281,7 +278,7 @@ class IrModuleExtractor {
+             .filter { !it.isPrimary }
+             .map { ctor ->
+                 KSecondaryConstructor(
+-                    params = ctor.parameters.filter { it.kind == IrParameterKind.Regular }.map { it.toKotlin() },
++                    params = ctor.valueParameters.map { it.toKotlin() },
+                     location = ctor.locationIn(file),
+                 )
+             }
+@@ -391,14 +388,16 @@ class IrModuleExtractor {
+         // has no representation in KFunctionDecl, which is already correct for a member extension function
+         // declared inside a class body, since it carries BOTH a DispatchReceiver and an ExtensionReceiver
+         // (verified by ExtensionReceiverIrProbeTest).
+-        val regular = function.parameters.filter { it.kind == IrParameterKind.Regular }
+-        val receiver = function.parameters.singleOrNull { it.kind == IrParameterKind.ExtensionReceiver }
+         // Kotlin context parameters (`context(name: Type)`) are represented here, elevated from
+         // skippedParameterKinds exactly the way the ExtensionReceiver was elevated above. The raw IR name
+         // is used DIRECTLY -- ContextParameterIrProbeTest verified it is already a legal identifier (e.g.
+-        // "logger"), so no receiverName()-style synthesis is needed. `.filter` preserves IrFunction.
+-        // parameters order, which is Kotlin source declaration order.
+-        val contextParams = function.parameters.filter { it.kind == IrParameterKind.Context }
++        // "logger"), so no receiverName()-style synthesis is needed. Pre-parameters-unification shape:
++        // context parameters are the leading `contextReceiverParametersCount` entries of `valueParameters`,
++        // in Kotlin source declaration order.
++        val contextCount = function.contextReceiverParametersCount
++        val regular = function.valueParameters.drop(contextCount)
++        val receiver = function.extensionReceiverParameter
++        val contextParams = function.valueParameters.take(contextCount)
+         // No parameter kind is skipped any more. DispatchReceiver is deliberately ignored (see the KDoc
+         // above); the field is retained as the general escape hatch for a future unrepresentable kind.
+         val skipped = emptyList<String>()
+@@ -531,7 +530,7 @@ class IrModuleExtractor {
+ 
+     /** True for `val`/`var Receiver.name: T` — see [extractProperty]'s KDoc for why this must be skipped. */
+     private fun IrProperty.hasExtensionReceiver(): Boolean =
+-        (getter ?: setter)?.parameters?.any { it.kind == IrParameterKind.ExtensionReceiver } == true
++        (getter ?: setter)?.extensionReceiverParameter != null
+ 
+     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
+     private fun IrProperty.isJvmStatic(): Boolean =
+@@ -545,7 +544,7 @@ class IrModuleExtractor {
+      * property is skipped here, exactly as an extension property already is.
+      */
+     private fun IrProperty.hasContextParameters(): Boolean =
+-        getter?.parameters.orEmpty().any { it.kind == IrParameterKind.Context }
++        (getter?.contextReceiverParametersCount ?: 0) > 0
+ 
+     /**
+      * Excludes compiler-generated members this extractor does not model: fake overrides (a member
+@@ -652,8 +651,8 @@ class IrModuleExtractor {
+             // value class recurses once and is then rejected by the mapper's allowlist.
+             valueClassUnderlying = if (classSymbol.owner.isValue) {
+                 classSymbol.owner.primaryConstructor
+-                    ?.parameters
+-                    ?.singleOrNull { it.kind == IrParameterKind.Regular }
++                    ?.valueParameters
++                    ?.singleOrNull()
+                     ?.type
+                     ?.toKotlin()
+             } else {
