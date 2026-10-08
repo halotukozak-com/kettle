@@ -374,7 +374,7 @@ KGP — this track's 6-leg CI matrix needs per-leg source variants or module exc
 
 Plans:
 - [x] 75-01-PLAN.md — Kotlin-line keys in gradle.properties + bump to verified latest 2.4.x with kctfork in lockstep, default-leg regression check (KOTVER-01, KOTVER-02) — delivered: kettleKotlinLine19Version=1.9.25/kettleKotlinLine20Version=2.0.21 added, kettleKotlinVersion bumped 2.4.0 -> 2.4.20 (2.4.21 exists but has no exact kctfork match; fell back per plan's own rule), kctfork bumped 0.13.0 -> 0.14.0 in lockstep in the same commit; real default-leg build run and classified (2 known pre-existing, 1 new bump-regression in kettle-compiler-plugin/src/main left unfixed per this plan's own scope boundary, documented as a blocker) — see `75-01-SUMMARY.md` [wave 1]
-- [x] 75-02-PLAN.md — repo-wide `$$` multi-dollar literal rewrite to version-independent escapes, proven by byte-identical class files — delivered: a self-tested, idempotent, hand-rolled Kotlin lexer rewrote all 361 multi-dollar literals across the 63 kettle-* files the repo-wide grep found, zero remaining; proved byte-for-byte behaviour-preserving via a before/after detached-worktree compile + `diff -rq` across 764 `.class` files (zero differences); the 17 kettle-compiler-plugin test files couldn't be class-diffed due to that module's own pre-existing, unrelated 75-01-documented src/main compile break, proved instead via idempotent zero-literals-remaining + identical compile-failure reproduction on both legs — see `75-02-SUMMARY.md` [wave 2]
+- [ ] 75-02-PLAN.md — repo-wide `$$` multi-dollar literal rewrite to version-independent escapes, proven by byte-identical class files [wave 2]
 - [ ] 75-03-PLAN.md — `context(...)` rewrite in kettle-util (receiver-based, characterization-tested) and kettle-mapper (explicit location params) [wave 3]
 - [ ] 75-04-PLAN.md — `context(...)` rewrite in kettle-metadata-frontend (explicit location/scope params) [wave 4]
 - [ ] 75-05-PLAN.md — post-rewrite three-line module-graph compile census, close A/B gaps, bounded C mitigation, route the rest [wave 5]
@@ -453,13 +453,9 @@ investigated-and-disclosed one is, if no workaround is found.
 **v2.2 started 2026-10-08.** Phase 74 (Ground-Truth Spike — Kotlin Version Compatibility) CLOSED 2026-10-08,
 all 5/5 plans complete, 5/5 requirements (KSPIKE-01..05) Validated. Verdict: `KSPIKE-VERDICT: NO-GO` — see
 `74-VERDICT.md`. Current phase: Phase 75 (Version Matrix Core & Consumer-Path Skew Extension), planned (9
-plans) and now 2/9 complete. Plan 75-01 (wave 1, KOTVER-01/02) delivered the three-key Kotlin matrix and the
+plans) and now 1/9 complete. Plan 75-01 (wave 1, KOTVER-01/02) delivered the three-key Kotlin matrix and the
 lockstep Kotlin/kctfork bump (2.4.0 -> 2.4.20 / 0.13.0 -> 0.14.0), plus a real default-leg regression check
 that found and documented (not fixed, per the plan's own scope boundary) a new `kettle-compiler-plugin/src/main`
-compile break the bump introduces — see `75-01-SUMMARY.md` and this phase's own `deferred-items.md`. Plan
-75-02 (wave 2) closed the `$$` multi-dollar-literal blocker category: 361 literals rewritten across 63
-kettle-* files to version-independent escapes, proven byte-for-byte behaviour-preserving via a before/after
-detached-worktree compile + class-file diff (764 classes, zero differences) — see `75-02-SUMMARY.md`.
-`REQUIREMENTS.md` not yet ticked for KOTVER-01/02/05 — 75-09 (closing plan) owns that bookkeeping; KOTVER-05
-also still depends on the `context(...)` rewrite (plans 75-03/75-04), this phase's OTHER named blocker. Plans
-75-03..75-09 remain.
+compile break the bump introduces — see `75-01-SUMMARY.md` and this phase's own `deferred-items.md`.
+`REQUIREMENTS.md` not yet ticked for KOTVER-01/02 — 75-09 (closing plan) owns that bookkeeping. Plans
+75-02..75-09 remain.
