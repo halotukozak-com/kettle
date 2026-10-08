@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.MethodNode
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -18,7 +19,9 @@ import java.util.zip.ZipFile
  * jar -- built three times, by three genuinely different kotlinc builds (the pinned kotlinc, via the
  * ordinary Kotlin Gradle Plugin build, plus two real `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler`
  * `JavaExec` invocations for the older lines) -- and that all three builds carry pairwise-different
- * `@Metadata` format versions. Ships in CI as a regression guard.
+ * `@Metadata` format versions. Every jar also carries one curated fixture per construct category: data
+ * class, enum, generics, sealed hierarchy, suspend fn, value class, and KMP expect/actual. Ships in CI as a
+ * regression guard.
  */
 class SkewFixtureHygieneTest {
     private val kt24JarPath: Path = Path.of(
@@ -40,6 +43,17 @@ class SkewFixtureHygieneTest {
         "kt24" to kt24JarPath,
         "kt20" to kt20JarPath,
         "kt19" to kt19JarPath,
+    )
+
+    /** Category -> the class entries that prove it. Every category must be present in every jar. */
+    private val constructCategories: Map<String, List<String>> = linkedMapOf(
+        "data class" to listOf("kettle/skew/Pair2.class"),
+        "enum" to listOf("kettle/skew/Season.class"),
+        "generics" to listOf("kettle/skew/Box.class"),
+        "sealed hierarchy" to listOf("kettle/skew/Node.class", "kettle/skew/Node\$A.class", "kettle/skew/Node\$B.class"),
+        "suspend fn" to listOf("kettle/skew/SkewSuspendKt.class"),
+        "value class" to listOf("kettle/skew/Meters.class", "kettle/skew/SkewValueKt.class"),
+        "KMP expect/actual" to listOf("kettle/skew/Tally.class", "kettle/skew/SkewActualKt.class"),
     )
 
     private fun entryNames(jar: Path): List<String> = ZipFile(jar.toFile()).use { zip ->
@@ -77,14 +91,38 @@ class SkewFixtureHygieneTest {
             assertTrue(Files.exists(jar), "$label skew fixture jar does not exist: $jar")
             val names = entryNames(jar)
             assertTrue("kettle/skew/Pair2.class" in names, "$label jar is missing kettle/skew/Pair2.class: $names")
-            listOf(
-                "kettle/skew/Season.class",
-                "kettle/skew/Box.class",
-                "kettle/skew/Node.class",
-                "kettle/skew/Node\$A.class",
-                "kettle/skew/Node\$B.class",
-            ).forEach { assertTrue(it in names, "$label jar is missing $it: $names") }
             assertTrue(names.none { it.contains("dev/kettle") }, "$label jar has a dev/kettle entry: $names")
+        }
+    }
+
+    @Test
+    fun `every jar carries one curated fixture per construct category`() {
+        allJars.forEach { (label, jar) ->
+            val names = entryNames(jar)
+            constructCategories.forEach { (category, entries) ->
+                entries.forEach { entry ->
+                    assertTrue(
+                        entry in names,
+                        "$label jar is missing '$category' entry $entry: $names",
+                    )
+                }
+            }
+        }
+    }
+
+    /** ASM method descriptors survive `SKIP_CODE`, so this does not need a full class parse. */
+    @Test
+    fun `the suspend fn is compiled as a real suspend function by every kotlinc line`() {
+        allJars.forEach { (label, jar) ->
+            val node = ClassNode().also {
+                ClassReader(classBytes(jar, "kettle/skew/SkewSuspendKt.class")).accept(it, ClassReader.SKIP_CODE)
+            }
+            val method: MethodNode = node.methods.orEmpty().firstOrNull { it.name == "answerLater" }
+                ?: error("$label jar's SkewSuspendKt.class has no method 'answerLater': ${node.methods.orEmpty().map { it.name }}")
+            assertTrue(
+                method.desc.endsWith("Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+                "$label jar's answerLater descriptor must end with the Continuation-param suspend shape, got ${method.desc}",
+            )
         }
     }
 

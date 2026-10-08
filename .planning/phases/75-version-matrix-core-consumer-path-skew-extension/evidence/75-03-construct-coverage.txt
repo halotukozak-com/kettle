@@ -1,0 +1,124 @@
+## RED
+
+Command:
+  ./gradlew :kettle-testkit:test --tests "*SkewFixtureHygieneTest*" --tests "*VersionSkewConsumerProofTest*" --console=plain
+
+Hygiene failures (fixture sources for the three new categories do not exist yet):
+  SkewFixtureHygieneTest > every jar carries one curated fixture per construct category() FAILED
+    org.opentest4j.AssertionFailedError: kt24 jar is missing 'suspend fn' entry kettle/skew/SkewSuspendKt.class: [...] ==> expected: <true> but was: <false>
+  SkewFixtureHygieneTest > the suspend fn is compiled as a real suspend function by every kotlinc line() FAILED
+    java.lang.IllegalStateException: no entry 'kettle/skew/SkewSuspendKt.class' in .../kettle-testkit-0.1.0-SNAPSHOT-skew-fixture.jar
+
+Consumer failures (Scala compile cannot see the not-yet-added kettle.skew members):
+  -- [E008] Not Found Error: SkewConsumer.scala:2:46  value Tally is not a member of kettle.skew
+  -- [E008] Not Found Error: SkewConsumer.scala:2:53  value meters is not a member of kettle.skew
+  -- [E008] Not Found Error: SkewConsumer.scala:2:61  value metersRaw is not a member of kettle.skew
+  -- [E008] Not Found Error: SkewConsumer.scala:2:72  value platformTag is not a member of kettle.skew
+  -- [E006] Not Found Error: SkewConsumer.scala:14:6  Not found: metersRaw
+  -- [E006] Not Found Error: SkewConsumer.scala:14:16  Not found: meters
+  (6 errors found, reproduced identically on the parameterized kt24/kt20/kt19 legs and the -Ycheck:all legs)
+
+Total: 12 tests completed, 7 failed -- all on the "construct does not exist yet" axis, none on an
+unrelated/pre-existing axis.
+
+COVERAGE-RED=confirmed
+
+## GREEN
+
+Sources added: SkewValue.kt (`@JvmInline value class Meters` + `meters`/`metersRaw`), SkewSuspend.kt
+(top-level `suspend fun answerLater`), SkewExpect.kt (common: `expect class Tally` + `expect fun
+platformTag`), SkewActual.kt (JVM: `actual class Tally` + `actual fun platformTag`).
+
+`registerRealKotlincSkewBuild` extended to multiplatform mode (common+platform source dirs,
+`-Xmulti-platform -Xexpect-actual-classes -Xcommon-sources=...`, optional `-language-version`/
+`-api-version`). The pinned-line skew jar (`skewFixtureKt24Jar`) moved off the KGP `kotlin("jvm")`
+sourceSet onto the SAME helper, using the already-declared `kotlinPinnedCompiler`/`kotlinPinnedStdlib`
+configurations (moved above the skew section). All three lines (kt24/kt20/kt19) now share one real,
+out-of-process kotlinc route. System property name unchanged: `kettle.skewFixture.kt24.jar`.
+
+KMP-CLI-kt24=`-Xmulti-platform -Xexpect-actual-classes -Xcommon-sources` (compiler default language
+version, no explicit `-language-version`/`-api-version`)
+KMP-CLI-kt20=same shape, `-language-version 2.0 -api-version 2.0`
+KMP-CLI-kt19=same shape, `-language-version 1.9 -api-version 1.9`
+
+All three lines compiled on the FIRST real attempt -- no fallback to `-Xfragments`/dropped
+`-Xexpect-actual-classes` was needed on any line. Measured via
+`./gradlew :kettle-testkit:skewFixtureKt24Jar :kettle-testkit:skewFixtureKt20Jar
+:kettle-testkit:skewFixtureKt19Jar --console=plain`: BUILD SUCCESSFUL, all 3 jars produced, each carrying
+all 11 classes (Pair2, Season, Box, Node, Node$A, Node$B, Meters, SkewValueKt, SkewSuspendKt, Tally,
+SkewActualKt).
+
+Configuration cache: `skewFixtureKt24Jar` (and the Kt20/Kt19 siblings) run clean across two successive
+invocations -- second run prints "Reusing configuration cache.", no "Configuration cache problems" on
+either run.
+
+### A genuine, pre-existing Kettle bug surfaced by this plan's own stricter consumer assertion
+
+The first GREEN attempt failed on ALL THREE lines (kt24/kt20/kt19) identically:
+`kettle: kettle/skew/SkewValue$package$.metersRaw-ViiYUSw -> a name-mangled value-class method on
+kettle/skew/SkewValueKt: expected exactly one method matching 'metersRaw-ViiYUSw-*(I)I', found 0: [];
+skipped`.
+
+Root-cause traced to `kettle-mapper/KotlinToScala3Mapper.kt`: for ANY function whose own parameter
+directly erases to a `@JvmInline value class` underlying type (`realHostNameMangled`), the mapper ALREADY
+synthesizes a second, REDUNDANT forwarder whose name is `jvmMethodName` (kotlinc's own mangled ABI name,
+e.g. `metersRaw-ViiYUSw`) -- intended only for a genuine author `@JvmName` divergence. That redundant
+forwarder's OWN `KOTLIN_VALUE_CLASS_MANGLED` resolution then scans for a FURTHER mangle suffix beyond the
+already-mangled name (`metersRaw-ViiYUSw-*`), which never exists, so it always lands in `d.skipped` --
+harmlessly, since the PRIMARY, plain-named forwarder (`metersRaw`) resolves and works fine independently.
+
+This bug is NOT new or skew-specific -- it already affected the ALREADY-SHIPPED `kettle.reach` fixture's
+`render`/`twice` functions (confirmed via a scratch probe against the existing `reachFixture` jar: both
+produce the identical redundant-skip shape, e.g. `render-OxxyoxY -> ... matching 'render-OxxyoxY-*(J)...'`,
+found 0). It was invisible until now because `ValueClassConsumerProofTest`'s own skip/refusal filtering
+uses SUBSTRING matching against its construct markers (`"render"`, `"twice"`), so the redundant skip's
+message (which also contains the marker as a substring of the mangled name) was silently absorbed into the
+"cleanly skipped" branch instead of ever being flagged -- meaning `ValueClassConsumerProofTest`'s own
+`render`/`twice`/`mint` tests were NEVER actually executing those constructs through a real Scala consumer;
+they were silently falling back to the located-skip branch every run. This plan's own NEW, stricter
+assertion (checking for the construct's name anywhere in skipped/diagnostics/mapperUnsupported, on BOTH
+outcomes) is what finally surfaced it.
+
+Fixed with a one-line, surgical guard addition in `KotlinToScala3Mapper.kt`'s `@JvmName`-alias block: added
+`&& !realHostNameMangled` to the existing `if (!isAbstract && !valueClassMemberBridge)` condition, mirroring
+the EXACT same exclusion already applied to the sibling operator-alias block a few lines above it (which
+already excluded `valueClassMangledHost` for the identical reason). This is a Rule-1 bug fix (broken
+behavior: a redundant, never-resolving forwarder was synthesized for every value-class-parameter-erased
+function) blocking this task's own GREEN -- out-of-files-list but in-scope per the deviation rules, since it
+was the genuine root cause blocking Task 2's completion, not a pre-existing failure merely noticed in
+passing.
+
+Verified no regression: `:kettle-mapper:test` and `:kettle-tasty-emitter:test` both full GREEN on a clean
+`--rerun-tasks` run (BUILD SUCCESSFUL, exit 0). `ValueClassConsumerProofTest`'s `render`/`twice` tests now
+ACTUALLY execute via a real Scala consumer and assert their real values (`"user-42"`, `42`) instead of
+silently taking the located-skip fallback -- a correctness upgrade, not merely a non-regression.
+
+### Per-line x per-category outcome
+
+| category          | kt24 | kt20 | kt19 |
+|--------------------|------|------|------|
+| data class          | PASS | PASS | PASS |
+| enum                | PASS | PASS | PASS |
+| generics            | PASS | PASS | PASS |
+| sealed hierarchy    | PASS | PASS | PASS |
+| suspend fn          | PASS | PASS | PASS |
+| value class         | PASS | PASS | PASS |
+| KMP expect/actual   | PASS | PASS | PASS |
+
+OUTCOME kt24: CONSUMED CORRECTLY (mv=[2, 4, 0]) -- `2|2|7|A3|By|6|5|jvm`
+OUTCOME kt20: CONSUMED CORRECTLY (mv=[2, 0, 0]) -- `2|2|7|A3|By|6|5|jvm`
+OUTCOME kt19: CONSUMED CORRECTLY (mv=[1, 9, 0]) -- `2|2|7|A3|By|6|5|jvm`
+
+Whole-module check: `./gradlew :kettle-testkit:test --continue` -- 271 tests completed, 2 failed (both
+pre-existing: `DataObjectFixtureTest`, `RequestBodyFixtureTest`, documented in 75-01-SUMMARY.md), 1 skipped
+(pre-existing `ContextReuseCanaryTest` benchmark skip). Zero new failures.
+
+LTS leg: `./gradlew :kettle-testkit:test --tests "*Skew*" -PscalaTestVersion=3.9.0 --console=plain` --
+BUILD SUCCESSFUL, all skew tests PASSED (kettleScalaLtsVersion currently equals kettleScalaLatestVersion,
+both 3.9.0 -- a pre-existing, unrelated gradle.properties/docs drift noted in this phase's own
+deferred-items.md item 2, not something this plan's own scope touches).
+
+COVERAGE-GREEN=pass
+COVERAGE-FINDINGS=0
+COVERAGE-MODULE-NEW-FAILURES=0
+COVERAGE-LTS-LEG=pass
