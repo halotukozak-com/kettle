@@ -49,6 +49,22 @@ real and fixed (an `actual typealias` to a generic platform class now preserves 
 KMP libraries found and fixed one masked general gap (dotted `X.common.kt` source-file facade names) with
 zero `expect`/`actual`-specific defects.
 
+## Current Milestone: v2.2 Kotlin Version Matrix
+
+**Goal:** Replace the single pinned `kettleKotlinVersion=2.4.0` (overridable via `-PkotlinVersion`, but only
+ever exercised one value at a time in CI) with a genuine, multi-Kotlin-version CI test matrix — proving
+Kettle actually works across real Kotlin compiler releases, not just the one currently pinned. User-confirmed
+scope (2026-10-08): three real Kotlin lines — `1.9.x` (the oldest still realistically consumed, already used
+for v1.2's own version-skew validation at `1.9.25`), `2.0.x`, and `2.4.x` (the current pin) — crossed with the
+FULL existing Scala 3 matrix (LTS + latest), i.e. a genuine Cartesian product (not Kotlin-only, not
+Scala-only), each leg running the full representative test package (real `kotlinc` → Kettle derivation →
+real `scalac` → real JVM execution for a representative fixture subset, not merely a compile smoke test).
+
+**Target features:** a real multi-Kotlin-version CI matrix (distinct from today's single-pinned-but-
+overridable Gradle property, and distinct from the EXISTING Scala-3-only CI matrix); current, exact patch
+versions for the `1.9.x`/`2.0.x` lines (not guessed); a CI/Gradle mechanism to run the full Kotlin×Scala
+Cartesian product without an unbounded wall-clock blowup. Full detail: `.planning/REQUIREMENTS.md`.
+
 ## Core Value
 
 A Scala 3 project can add a Kotlin library as a dependency — whether built with Kettle (compiler-plugin path)
@@ -1285,7 +1301,6 @@ this section, see each item)
 | Phase 72's dotted-source-file-facade fix (`KFileDecl.facadeBaseName`) accepted as an in-scope production change, despite Phase 71/72's own research predicting zero new engine mechanism was needed anywhere in this milestone | A real, measured latent gap (`kotlinx.coroutines.CompletionHandler` silently skipped from the derived jar) was found DURING the real-library sweep itself — KMP-06's own bar ("zero expect/actual-specific defect") could not honestly be claimed while a real masked gap sat unfixed, even though the gap itself is general, not expect/actual-specific | ✓ Good — one-line fix, re-derivation confirmed on the real coroutines jar (4 skips → 0), zero golden-byte movement on any other fixture |
 
 ---
-*Last updated: 2026-10-08 after v2.1 milestone completion — full evolution review: 7/7 v2.1 requirements
-moved to Validated, KMP-08/KMP-09 and two pre-existing documentation-staleness items added to Active,
-5 new Key Decisions recorded, Context gains the v2.1 shipped/audit entries. Milestone archived to
-`.planning/milestones/v2.1-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md`.*
+*Last updated: 2026-10-08 — v2.2 Kotlin Version Matrix started: user-confirmed scope (1.9.x/2.0.x/2.4.x
+crossed with the full Scala LTS/latest matrix, full representative test package per leg), Current Milestone
+section added.*
