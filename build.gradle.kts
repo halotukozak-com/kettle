@@ -111,6 +111,20 @@ val kettleResolvedScalaLtsVersion: String =
     (findProperty("kettleScalaLtsVersion") as String?)
         ?: error("kettleScalaLtsVersion is not set in gradle.properties")
 
+val kettleKotlinLine19Version: String =
+    (findProperty("kettleKotlinLine19Version") as String?)
+        ?: error("kettleKotlinLine19Version is not set in gradle.properties")
+
+val kettleKotlinLine20Version: String =
+    (findProperty("kettleKotlinLine20Version") as String?)
+        ?: error("kettleKotlinLine20Version is not set in gradle.properties")
+
+// The CURRENT line as CONFIGURED in gradle.properties, not the -P override -- the matrix is the configured
+// list of three lines, not whichever single leg this particular invocation happens to be running.
+val kettleKotlinCurrentConfiguredVersion: String =
+    (findProperty("kettleKotlinVersion") as String?)
+        ?: error("kettleKotlinVersion is not set in gradle.properties")
+
 // Under this repo's default `org.gradle.parallel=true`, Gradle 9 refuses ANY resolution of a configuration
 // that is not owned by the currently-executing task's own project ("Resolution of the configuration ...
 // was attempted without an exclusive lock. This is unsafe and not allowed."), whether that resolution
@@ -177,11 +191,15 @@ tasks.register("printResolvedVersions") {
     val scalaTestVersion = kettleResolvedScalaTestVersion
     val scalaLtsVersion = kettleResolvedScalaLtsVersion
     val stdlibVersionFile = kettleModelStdlibVersionFile
+    val kotlinLine19 = kettleKotlinLine19Version
+    val kotlinLine20 = kettleKotlinLine20Version
+    val kotlinCurrentConfigured = kettleKotlinCurrentConfiguredVersion
     doLast {
         val stdlibVersion = stdlibVersionFile.get().asFile.readText().trim()
         println("kettleKotlinVersion=$kotlinVersion")
         println("kettleKotlinGradlePluginStdlib=$stdlibVersion")
         println("kettleScalaTestVersion=$scalaTestVersion")
         println("kettleScalaLtsVersion=$scalaLtsVersion")
+        println("kettleKotlinMatrix=$kotlinLine19,$kotlinLine20,$kotlinCurrentConfigured")
     }
 }
