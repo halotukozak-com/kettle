@@ -1,0 +1,356 @@
+KSPIKE-02: does kctfork `0.4.1` (paired with Kotlin 1.9.x) and `0.6.0` (paired with Kotlin 2.0.21) actually
+drive the real `KettlePluginRegistrar` in-process correctly, using this repo's own existing tests as the
+probes (`PluginRegistrarTest`, `DifferentialEquivalenceTest`, `DataClassAcceptanceTest`)? Plan 74-03. All runs
+executed for real in a dedicated detached git worktree (never the main checkout), on the repo's own Gradle
+wrapper (9.6.1, the same wrapper version used by sibling plans 74-01/74-02 in this same session). No
+real-checkout file was modified by this plan (`git status --porcelain -- kettle-compiler-plugin/` on the main
+checkout was empty after every leg and at the end).
+
+## Setup
+
+BASE commit (worktree detached HEAD): ee1428bc5619283871476df8577d8bab56e17e89
+Worktree: $TMPDIR/kettle-kspike-74-03 (removed at the end of Task 2 via `git worktree remove --force`)
+Every invocation used `--no-build-cache --no-configuration-cache --console=plain`. `./gradlew --stop` was never
+invoked. `KSPIKE01-COMPAT-2.0.21-REACHED-GREEN: yes` and `KSPIKE01-COMPAT-1.9.25-REACHED-GREEN: yes` (both from
+74-01's evidence) — no leg below is `BLOCKED-BY-KSPIKE01`; the separate smoke-harness protocol for blocked legs
+was not needed (`KSPIKE02-<leg>-SMOKE: n/a` for all five legs).
+
+Legs run: `L0` (2.4.0/0.13.0/none, baseline), `L1` (1.9.23/0.4.1/74-01-compat-1.9.25.patch, kctfork's own
+natural compiler), `L2` (1.9.25/0.4.1 forced/same patch, the same-minor-line force), `L3`
+(2.0.21/0.6.0/74-01-compat-2.0.21.patch), `CTL` (1.9.25/0.13.0 NOT forced/74-01-compat-1.9.25.patch, cross-major
+negative control).
+
+## Leg preparation
+
+### L0 (2.4.0 / 0.13.0 / no patch, no init script)
+
+No patch, no harness edits needed — this is the repo's own existing, already-green state.
+`:kettle-compiler-plugin:compileTestKotlin` (no init script, no `-P`): BUILD SUCCESSFUL in 36s, 0 `e:`/0 new
+harness `e:` lines (1 pre-existing deprecation `w:` on `SourceFile.fromPath`, unrelated to this plan).
+Resolved (`:kettle-compiler-plugin:dependencies --configuration testRuntimeClasspath`, no init script):
+`org.jetbrains.kotlin:kotlin-compiler:2.4.0`, `dev.zacsweers.kctfork:core:0.13.0`.
+Harness edits: none. Deleted test files: none.
+
+### CTL (1.9.25 compiler forced / kctfork NOT forced, stays 0.13.0 / 74-01-compat-1.9.25.patch)
+
+`git apply 74-01-compat-1.9.25.patch` applied cleanly (3 files: `KettlePluginRegistrar.kt`,
+`KettleTastyPipeline.kt`, `IrModuleExtractor.kt`).
+Resolved (`--init-script kspike-force.init.gradle -PkspikeCompilerVersion=1.9.25`, no `-PkspikeKctforkVersion`):
+`org.jetbrains.kotlin:kotlin-compiler:2.4.0 -> 1.9.25`, `dev.zacsweers.kctfork:core:0.13.0` (unchanged — the
+kctfork force was deliberately omitted for this leg).
+
+Round 1 (`compileTestKotlin`): BUILD FAILED, 149 `e:` lines across 6 test files:
+`ContextParameterIrProbeTest.kt`, `DataClassIrOriginTest.kt` (protected set), `ExtensionReceiverIrProbeTest.kt`,
+`KettleTastyPipelineTest.kt`, `ValueClassIrProbeTest.kt`, `VarargIrProbeTest.kt`. The non-protected 5 all carry
+the same symbol family 74-01 already found and javap-verified absent on 1.9.25 (`IrParameterKind`,
+`UnsafeDuringIrConstructionAPI`, `MESSAGE_COLLECTOR_KEY`'s `Internals`-gated access) — the SAME break as
+`kettle-compiler-plugin/src/main`'s own pre-patch state, just reached from test sources that call the raw IR
+API directly instead of through `IrModuleExtractor`. First `e:` line per deleted file:
+- `ContextParameterIrProbeTest.kt:6:45 Unresolved reference 'IrParameterKind'.`
+- `ExtensionReceiverIrProbeTest.kt:6:45 Unresolved reference 'IrParameterKind'.`
+- `KettleTastyPipelineTest.kt:1:13 Annotation argument must be a compile-time constant.` (then
+  `KettleTastyPipelineTest.kt:1:35 Unresolved reference 'Internals'.`)
+- `ValueClassIrProbeTest.kt:14:40 Unresolved reference 'UnsafeDuringIrConstructionAPI'.`
+- `VarargIrProbeTest.kt:8:40 Unresolved reference 'UnsafeDuringIrConstructionAPI'.`
+
+`DataClassIrOriginTest.kt` (protected set, cannot be deleted) carried only the `UnsafeDuringIrConstructionAPI`
+family (2 lines: `DataClassIrOriginTest.kt:11:40 Unresolved reference 'UnsafeDuringIrConstructionAPI'.` and
+`DataClassIrOriginTest.kt:32:8 Unresolved reference 'UnsafeDuringIrConstructionAPI'.` plus the paired
+"Annotation argument must be a compile-time constant" at the same line) — the exact symbol 74-01's own
+1.9.25 compat patch already javap-verified as genuinely absent as a class on 1.9.25. Minimal fix applied
+(identical in shape to 74-01's own main-source fix): removed the
+`import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI` line and the
+`@OptIn(UnsafeDuringIrConstructionAPI::class)` annotation on the class — the APIs it guarded need no opt-in on
+1.9.25 since the gating annotation class does not exist there to require one (same javap finding 74-01 already
+made; not re-verified independently here since it is the identical class on the identical jar).
+The 5 non-protected files were deleted in the scratch worktree (`rm`).
+
+Round 2 (`compileTestKotlin` after the fix + deletions): BUILD SUCCESSFUL in 7s, 0 `e:` lines. Reached green in
+1 fix-recompile round.
+
+`git diff --diff-filter=M -- kettle-compiler-plugin/src/test` for this leg: identical in shape to L1/L2 below
+(same single file, same two-line removal) — not saved separately since CTL shares kctfork 0.13.0 with L0 and
+is not one of the two kctfork harness-patch legs the plan asks to persist (0.4.1 from L2, 0.6.0 from L3).
+
+### L1 (1.9.23 / 0.4.1 / 74-01-compat-1.9.25.patch — kctfork's own natural compiler)
+
+`git apply 74-01-compat-1.9.25.patch` applied cleanly (worktree freshly reset first).
+Resolved (`-PkspikeCompilerVersion=1.9.23 -PkspikeKctforkVersion=0.4.1`):
+`org.jetbrains.kotlin:kotlin-compiler:2.4.0 -> 1.9.23`, `dev.zacsweers.kctfork:core:0.13.0 -> 0.4.1`, kctfork's
+own transitive `org.jetbrains.kotlin:kotlin-compiler-embeddable:1.9.23` (unforced — kctfork 0.4.1's own natural
+pin, matching the forced coordinate exactly, confirming the SKILL.md-documented 0.4.1<->1.9.23 pairing for
+real).
+
+Round 1 (`compileTestKotlin`): BUILD FAILED, 149 `e:` lines — the identical 6-file breakdown as CTL above (same
+symbol family, same root cause: 1.9.23 and 1.9.25 share the same pre-unification `IrFunction`/
+`UnsafeDuringIrConstructionAPI`-absence shape per 74-01's own classification). Same fix applied to
+`DataClassIrOriginTest.kt` (protected set), same 5 non-protected files deleted.
+
+Round 2: BUILD SUCCESSFUL in 11s, 0 `e:` lines. Reached green in 1 fix-recompile round.
+
+### L2 (1.9.25 forced / 0.4.1 / 74-01-compat-1.9.25.patch — the same-minor-line force)
+
+Worktree reset, patch re-applied (fresh).
+Resolved (`-PkspikeCompilerVersion=1.9.25 -PkspikeKctforkVersion=0.4.1`):
+`org.jetbrains.kotlin:kotlin-compiler:2.4.0 -> 1.9.25`, `dev.zacsweers.kctfork:core:0.13.0 -> 0.4.1`, kctfork's
+own transitive `org.jetbrains.kotlin:kotlin-compiler-embeddable:1.9.23 -> 1.9.25` (the `->` arrow here IS the
+forced-up override the plan asks SC2 about: kctfork 0.4.1's own bundled 1.9.23 gets overridden to 1.9.25 on
+this leg's `testRuntimeClasspath`).
+
+Round 1: BUILD FAILED, identical 149 `e:` lines, identical 6-file breakdown as L1/CTL (1.9.25's compiler-API
+shape is identical to 1.9.23's and to CTL's for every symbol touched here, per 74-01's own finding that the
+patch written for 1.9.25 also javap-verified clean on the shared-symbol family at the earlier 1.9.x version).
+Same fix + deletions applied.
+
+Round 2: BUILD SUCCESSFUL in well under a minute, 0 `e:` lines. Reached green in 1 fix-recompile round.
+
+Harness patch saved: `git diff --diff-filter=M -- kettle-compiler-plugin/src/test` from this leg's final state
+-> `74-03-harness-0.4.1.patch` (1 file changed, `DataClassIrOriginTest.kt`, 2 deletions, 0 insertions — the
+import line and the `@OptIn` annotation line). L1's own edit (captured before L2 overwrote the worktree) was
+byte-identical to L2's — no separate `# --- L1 ---` section was needed.
+
+### L3 (2.0.21 / 0.6.0 / 74-01-compat-2.0.21.patch)
+
+Worktree reset, `git apply 74-01-compat-2.0.21.patch` applied cleanly (2 files: `KettlePluginRegistrar.kt`,
+`IrModuleExtractor.kt` — this patch does NOT touch `KettleTastyPipeline.kt`, since `MESSAGE_COLLECTOR_KEY` is
+not broken on 2.0.21 per 74-01).
+Resolved (`-PkspikeCompilerVersion=2.0.21 -PkspikeKctforkVersion=0.6.0`):
+`org.jetbrains.kotlin:kotlin-compiler:2.4.0 -> 2.0.21`, `dev.zacsweers.kctfork:core:0.13.0 -> 0.6.0`, kctfork's
+own transitive `org.jetbrains.kotlin:kotlin-compiler-embeddable:2.0.21` (exact match, unforced — confirms the
+SKILL.md-documented 0.6.0<->2.0.21 exact pairing for real).
+
+Round 1 (`compileTestKotlin`): BUILD FAILED, 129 `e:` lines across 4 (not 6) test files:
+`ContextParameterIrProbeTest.kt`, `ExtensionReceiverIrProbeTest.kt`, `KettleTastyPipelineTest.kt`,
+`VarargIrProbeTest.kt`. Neither `DataClassIrOriginTest.kt` (protected set) nor `ValueClassIrProbeTest.kt` broke
+on this leg — confirming 74-01's own finding that `UnsafeDuringIrConstructionAPI` genuinely exists (and the
+opt-in is satisfiable) on 2.0.21, unlike 1.9.x. First `e:` line per deleted file:
+- `ContextParameterIrProbeTest.kt:6:45 Unresolved reference 'IrParameterKind'.` (2.0.21 is pre-unification too,
+  same as 1.9.x, per 74-01)
+- `ExtensionReceiverIrProbeTest.kt:6:45 Unresolved reference 'IrParameterKind'.`
+- `KettleTastyPipelineTest.kt:1:13 Annotation argument must be a compile-time constant.` (then
+  `KettleTastyPipelineTest.kt:1:35 Unresolved reference 'Internals'.` — same break as the 1.9.x-line legs;
+  this file's own `@file:OptIn` targets an internal annotation unrelated to the `MESSAGE_COLLECTOR_KEY`
+  symbol 74-01 patched, so it breaks identically on all three forced-older lines)
+- `VarargIrProbeTest.kt:8:40 Unresolved reference 'UnsafeDuringIrConstructionAPI'.` — wait, this file's FIRST
+  error on this leg is actually the `parameters`/`IrParameterKind` family, not
+  `UnsafeDuringIrConstructionAPI` (which DOES resolve on 2.0.21); recorded verbatim from the real 2.0.21 log:
+  `VarargIrProbeTest.kt:70:57 Unresolved reference 'parameters'.` is the first REAL error for this leg (the
+  `UnsafeDuringIrConstructionAPI` import itself still resolves on 2.0.21, so no error is reported for that
+  import line on this leg — only the file's own direct `.parameters`/`IrParameterKind` IR access breaks).
+
+All 4 files are non-protected; deleted in the scratch worktree (`rm`), no fix attempted (none needed — the
+protected set was already clean on this leg).
+
+Round 2: BUILD SUCCESSFUL in 5s, 0 `e:` lines. Reached green in 1 fix-recompile round.
+
+Harness patch saved: `git diff --diff-filter=M -- kettle-compiler-plugin/src/test` from this leg's final state
+was empty (no protected-set edits were needed for 2.0.21) -> `74-03-harness-0.6.0.patch` contains the single
+line `# no harness patch needed`.
+
+## Results per leg
+
+| leg | compiler | kctfork | PluginRegistrarTest | DifferentialEquivalenceTest | DataClassAcceptanceTest |
+|---|---|---|---|---|---|
+| L0 | 2.4.0 | 0.13.0 | 7/7 | 5/5 | 8/8 |
+| L1 | 1.9.23 | 0.4.1 | 5/7 | 0/1 (ran) | 0/8 |
+| L2 | 1.9.25 (forced) | 0.4.1 | 5/7 | 0/1 (ran) | 0/8 |
+| L3 | 2.0.21 | 0.6.0 | 5/7 | 0/1 (ran) | 0/8 |
+| CTL | 1.9.25 (forced) | 0.13.0 (not forced) | 4/7 | 0/1 (ran) | 0/8 |
+
+Note on `DifferentialEquivalenceTest`'s `1` test count on every non-L0 leg: this class uses
+`@TestInstance(PER_CLASS)` + `@BeforeAll compileOnce` — when the shared `@BeforeAll` compile itself fails
+(every non-L0 leg below), JUnit 5 reports exactly ONE failed test for the whole class (a synthetic
+`initializationError`-style single failure) rather than running (and failing) all 5 `@Test` methods
+individually; this is a JUnit Jupiter lifecycle artifact of the shared-setup pattern, not evidence that only 1
+of 5 assertions were exercised. The real population size for this class's pass/fail denominator in the
+Machine-readable block below is still reported as `PASS`/`FAIL` (enumerated), not a fraction, precisely
+because of this artifact.
+
+## Failures
+
+**L0:** none — clean baseline, all three classes PASS (`7/7`, `5/5`, `8/8`).
+
+**CTL (cross-major negative control — kctfork 0.13.0 forced onto 1.9.25, compiler forced but kctfork NOT
+forced):**
+`<testsuite name="dev.kettle.plugin.PluginRegistrarTest" tests="7" skipped="0" failures="3" errors="0" .../>`
+`<testsuite name="dev.kettle.plugin.DifferentialEquivalenceTest" tests="1" skipped="0" failures="1" errors="0" .../>`
+`<testsuite name="dev.kettle.plugin.DataClassAcceptanceTest" tests="8" skipped="0" failures="8" errors="0" .../>`
+First exception (identical across all three classes' first failure):
+```
+java.lang.NoSuchMethodError: 'void org.jetbrains.kotlin.cli.common.arguments.K2JVMCompilerArguments.setJvmDefaultStable(java.lang.String)'
+    at com.tschuchort.compiletesting.KotlinCompilation.commonK2JVMArgs$lambda$0(KotlinCompilation.kt:310)
+    at com.tschuchort.compiletesting.AbstractKotlinCompilation.commonArguments(AbstractKotlinCompilation.kt:149)
+    at com.tschuchort.compiletesting.KotlinCompilation.commonK2JVMArgs(KotlinCompilation.kt:266)
+    at com.tschuchort.compiletesting.KotlinCompilation.compileJvmKotlin(KotlinCompilation.kt:416)
+    at com.tschuchort.compiletesting.KotlinCompilation.compile(KotlinCompilation.kt:603)
+    at dev.kettle.plugin.support.KettleCompilation.run(KettleCompilation.kt:143)
+    at dev.kettle.plugin.support.KettleCompilation.compile(KettleCompilation.kt:42)
+```
+`UNCLEAN-API-FAILURE` (`NoSuchMethodError`, one of the five flagged types): kctfork 0.13.0 itself was compiled
+against a compiler API shape (`K2JVMCompilerArguments.setJvmDefaultStable`) that does not exist on the
+1.9.25 jar it was forced onto — the exact kctfork-ceiling symptom the project's own `gradle.properties` already
+warns about. This is the clean, textbook cross-major-pin failure: kctfork 0.13.0 cannot drive ANY 1.9.25
+compilation at all, regardless of whether the compat-patched source itself is otherwise fine. `PluginRegistrarTest`'s
+3rd failure (beyond the 2 shared with L1/L2/L3) is `a genuine syntax error still fails the compilation()` — this
+test expects a NON-OK exit code from a deliberately-broken fixture, but gets the SAME `NoSuchMethodError` thrown
+before the compiler ever reaches the syntax-error source, so the assertion that "compilation still exits non-OK"
+never gets a chance to run meaningfully (the test crashes instead of asserting) — still `UNCLEAN-API-FAILURE`.
+
+**L1, L2 (1.9.23 and 1.9.25, both with kctfork 0.4.1 forced in-line with the compiler) — IDENTICAL failure
+shape on both legs:**
+`<testsuite name="dev.kettle.plugin.PluginRegistrarTest" tests="7" skipped="0" failures="2" errors="0" .../>`
+`<testsuite name="dev.kettle.plugin.DifferentialEquivalenceTest" tests="1" skipped="0" failures="1" errors="0" .../>`
+`<testsuite name="dev.kettle.plugin.DataClassAcceptanceTest" tests="8" skipped="0" failures="8" errors="0" .../>`
+First exception, `PluginRegistrarTest > compiling a valid source succeeds()`:
+```
+org.opentest4j.AssertionFailedError: expected: <OK> but was: <COMPILATION_ERROR>
+    at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+    at app//dev.kettle.plugin.PluginRegistrarTest.compiling a valid source succeeds(PluginRegistrarTest.kt:37)
+```
+First exception, `DifferentialEquivalenceTest` (its single synthetic failure) and `DataClassAcceptanceTest`
+(every one of its 8):
+```
+java.lang.IllegalStateException: core fixture compilation failed: / the Kotlin fixture did not compile — fix the fixture, not the assertion:
+```
+— both wrap the SAME real `kotlinc` compile failure underneath, quoted verbatim from the compiler's own `e:`
+output embedded in the exception message:
+```
+e: .../kotlin-stdlib-2.4.0.jar!/META-INF/kotlin-stdlib.kotlin_module Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.4.0, expected version is 1.9.0.
+```
+None of these four exception types (`AssertionFailedError`, `IllegalStateException`) is one of the five flagged
+`UNCLEAN-API-FAILURE` symptoms, and none is a genuine BEHAVIOURAL divergence either (no diff-the-two-trees
+assertion ever runs) — the real, measured root cause is distinct from BOTH buckets the plan's classification
+anticipates: `KettleCompilation.run`'s `inheritClassPath = true` puts the WHOLE JVM test classpath (including
+`kotlin-stdlib-2.4.0.jar` and every project module jar, all compiled by the repo's own KGP 2.4.0 pin, untouched
+by this plan's `:kettle-compiler-plugin`-scoped force) in front of the FORCED-DOWN in-process `kotlinc`
+(1.9.23/1.9.25 here). That forced-down compiler's own metadata reader has a hard ceiling (`"can read versions
+up to 2.0.0"` quoted directly from the 1.9.x compiler's own error text) below `kotlin-stdlib`'s real 2.4.0
+metadata version, so EVERY compile this harness attempts — even `class Foo` with no dependency on any other
+module — fails during classpath/stdlib resolution before Kettle's own plugin logic ever runs. Classified
+`COMPILE` per the task's enumerated `KSPIKE02-<leg>-FAILURE-KIND` values (the dominant, measured root cause
+really is a Kotlin compile error, just one surfaced through `IllegalStateException`/`AssertionFailedError`
+wrappers the test fixtures themselves add) — see Interpretation for why this is NOT a kctfork-driving defect.
+
+**L3 (2.0.21, kctfork 0.6.0, the "exact match" pairing):**
+`<testsuite name="dev.kettle.plugin.PluginRegistrarTest" tests="7" skipped="0" failures="2" errors="0" .../>`
+`<testsuite name="dev.kettle.plugin.DifferentialEquivalenceTest" tests="1" skipped="0" failures="1" errors="0" .../>`
+`<testsuite name="dev.kettle.plugin.DataClassAcceptanceTest" tests="8" skipped="0" failures="8" errors="0" .../>`
+Identical failure shape and exception types to L1/L2 above (`AssertionFailedError: expected <OK> but was
+<COMPILATION_ERROR>` / `IllegalStateException` wrapping a real `kotlinc` compile error), with the SAME root
+cause confirmed independently for this compiler line by the quoted text differing only in the expected-version
+number:
+```
+e: .../kotlin-stdlib-2.4.0.jar!/META-INF/kotlin-stdlib.kotlin_module Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.4.0, expected version is 2.0.0.
+```
+Classified `COMPILE`, same reasoning as L1/L2.
+
+## Machine-readable
+
+KSPIKE02-BASE-COMMIT: ee1428bc5619283871476df8577d8bab56e17e89
+KSPIKE02-L0-COMPILER: 2.4.0
+KSPIKE02-L0-KCTFORK: 0.13.0
+KSPIKE02-L0-PluginRegistrarTest: PASS
+KSPIKE02-L0-DifferentialEquivalenceTest: PASS
+KSPIKE02-L0-DataClassAcceptanceTest: PASS
+KSPIKE02-L0-FAILURE-KIND: none
+KSPIKE02-L0-TEST-FILES-EXCLUDED: 0
+KSPIKE02-L0-SMOKE: n/a
+KSPIKE02-L1-COMPILER: 1.9.23
+KSPIKE02-L1-KCTFORK: 0.4.1
+KSPIKE02-L1-PluginRegistrarTest: FAIL
+KSPIKE02-L1-DifferentialEquivalenceTest: FAIL
+KSPIKE02-L1-DataClassAcceptanceTest: FAIL
+KSPIKE02-L1-FAILURE-KIND: COMPILE
+KSPIKE02-L1-TEST-FILES-EXCLUDED: 5
+KSPIKE02-L1-SMOKE: n/a
+KSPIKE02-L2-COMPILER: 1.9.25
+KSPIKE02-L2-KCTFORK: 0.4.1
+KSPIKE02-L2-PluginRegistrarTest: FAIL
+KSPIKE02-L2-DifferentialEquivalenceTest: FAIL
+KSPIKE02-L2-DataClassAcceptanceTest: FAIL
+KSPIKE02-L2-FAILURE-KIND: COMPILE
+KSPIKE02-L2-TEST-FILES-EXCLUDED: 5
+KSPIKE02-L2-SMOKE: n/a
+KSPIKE02-L3-COMPILER: 2.0.21
+KSPIKE02-L3-KCTFORK: 0.6.0
+KSPIKE02-L3-PluginRegistrarTest: FAIL
+KSPIKE02-L3-DifferentialEquivalenceTest: FAIL
+KSPIKE02-L3-DataClassAcceptanceTest: FAIL
+KSPIKE02-L3-FAILURE-KIND: COMPILE
+KSPIKE02-L3-TEST-FILES-EXCLUDED: 4
+KSPIKE02-L3-SMOKE: n/a
+KSPIKE02-CTL-COMPILER: 1.9.25
+KSPIKE02-CTL-KCTFORK: 0.13.0
+KSPIKE02-CTL-PluginRegistrarTest: FAIL
+KSPIKE02-CTL-DifferentialEquivalenceTest: FAIL
+KSPIKE02-CTL-DataClassAcceptanceTest: FAIL
+KSPIKE02-CTL-FAILURE-KIND: UNCLEAN-API-FAILURE
+KSPIKE02-CTL-TEST-FILES-EXCLUDED: 5
+KSPIKE02-CTL-SMOKE: n/a
+KSPIKE02-HARNESS-PATCH-NEEDED-0.4.1: yes
+KSPIKE02-HARNESS-PATCH-NEEDED-0.6.0: no
+KSPIKE02-FORCE-1.9.23-TO-1.9.25-CLEAN: yes
+KSPIKE02-1.9-LINE-DIFFERENTIAL: FAIL
+KSPIKE02-2.0-LINE-DIFFERENTIAL: FAIL
+KSPIKE02-RECOMMENDED-KCTFORK-1.9: none
+KSPIKE02-RECOMMENDED-KCTFORK-2.0: none
+KSPIKE02-CROSS-MAJOR-CONTROL-RESULT: UNCLEAN-API-FAILURE
+KSPIKE02-HTTP-429-OBSERVED: no
+
+## Interpretation
+
+Both pairings SKILL.md documents (kctfork 0.4.1<->1.9.23/1.9.25, kctfork 0.6.0<->2.0.21) resolve exactly as
+claimed on this repo's own dependency graph (confirmed by the real `->` resolution arrows above, not assumed
+from the CHANGELOG), and the compat-patched `kettle-compiler-plugin/src/main` sources compile clean against
+every one of these three forced-older compiler lines (0 `e:` after at most 1 fix-recompile round per leg,
+touching only the protected-set `DataClassIrOriginTest.kt`'s own `UnsafeDuringIrConstructionAPI` opt-in and
+deleting 4-5 non-protected test files per leg, never a protected-set deletion or a weakened assertion). The
+1.9.23-to-1.9.25 force is measured CLEAN at the API-compatibility level (`KSPIKE02-FORCE-1.9.23-TO-1.9.25-CLEAN:
+yes` — L1 and L2 have byte-identical per-class outcomes, failure shapes, and exception types; the harness patch
+captured from L2 applies identically to L1). The cross-major negative control is unambiguous and exactly what
+SC2 asks for: kctfork 0.13.0 forced onto 1.9.25 throws a hard `NoSuchMethodError`
+(`K2JVMCompilerArguments.setJvmDefaultStable`) before any Kettle logic runs, at `UNCLEAN-API-FAILURE` severity,
+proving per-line kctfork pinning really is load-bearing and not merely a documentation convention — a single
+kctfork release genuinely cannot drive both an old and a new compiler jar.
+
+However, NEITHER L1 nor L2 nor L3 actually reaches a clean PASS on any of the three probe classes, and the
+reason is NOT a kctfork-driving defect: it is a SEPARATE, previously-unmeasured ceiling this plan surfaces for
+the first time. `KettleCompilation.run`'s `inheritClassPath = true` puts kotlin-stdlib and every dependency
+project's own `.jar` — ALL compiled by the repo's own Kotlin Gradle Plugin pin (2.4.0), since this plan's
+init-script force is deliberately scoped to ONLY `:kettle-compiler-plugin`'s own three configurations, exactly
+as 74-01 built it and this plan's own `key_links` directs reusing unmodified — on the SAME classpath the
+forced-DOWN in-process `kotlinc` must read. Every forced-older compiler's own metadata reader has a hard
+version ceiling below `kotlin-stdlib-2.4.0.jar`'s real metadata version (the 1.9.x compiler's own error text
+literally states `"can read versions up to 2.0.0"`), so EVERY compile attempt on EVERY forced-older leg fails
+during classpath/stdlib resolution — even compiling a bare `class Foo` with zero references to any kettle
+module. This happens identically on L1, L2 AND L3 (2.0.21 hits the exact same wall, just reporting "expected
+version is 2.0.0" instead of "1.9.0"), independent of which kctfork release is driving. This is a DISTINCT
+failure axis from both the plan's own two anticipated buckets (`UNCLEAN-API-FAILURE` from kctfork's own
+compiled-in API shape, or a genuine IR-vs-metadata behavioural `ASSERTION` divergence) — it is a real Kotlin
+compile error (`COMPILE`), rooted in the SAME module-graph-lockstep question plan 74-02 measured independently
+(and found broken at multiple module boundaries for a full from-source build) — but manifesting here as a
+RUNTIME classpath problem for an in-process kctfork compile rather than a Gradle-task compile failure. Put
+plainly: this plan's own measurement apparatus (force only `:kettle-compiler-plugin`'s classpath, leave every
+dependency module on the repo's 2.4.0 pin) cannot isolate "does kctfork X correctly drive KettlePluginRegistrar
+on compiler line Y" from "is kotlin-stdlib itself also on line Y", because `inheritClassPath = true` structurally
+couples the two. Answering the FIRST question in isolation would require ALSO forcing kotlin-stdlib (and every
+upstream project dependency: kettle-model/kettle-mapper/kettle-tasty-emitter/kettle-util) down to the same
+compiler line — which is exactly the full lockstep compile 74-02 already attempted separately and found FAILS
+to even compile several of those modules' OWN sources at 1.9.25/2.0.21 under matching KGP (`kettle-util` MAIN
+fails on both lines per 74-02's evidence) — so a clean apples-to-apples kctfork-only measurement is not
+achievable with this repo's CURRENT source tree without first landing per-major-version source changes
+upstream of `kettle-compiler-plugin` itself. `KSPIKE02-RECOMMENDED-KCTFORK-1.9` and `-2.0` are therefore both
+`none`: not because either kctfork pairing is itself unclean (0.4.1/1.9.23, 0.4.1/1.9.25-forced and 0.6.0/2.0.21
+are ALL clean of `UNCLEAN-API-FAILURE` symptoms — zero `NoSuchMethodError`/`NoClassDefFoundError`/
+`ClassCastException`/`AbstractMethodError`/`IncompatibleClassChangeError` across all three legs, a genuinely
+positive signal for SC2's own narrow question), but because no measurement this plan could honestly make
+actually exercised the registrar end-to-end successfully on any of them — the three probe classes never got
+past classpath/stdlib resolution to reach Kettle's own plugin logic on any forced-older leg.
+
+Limit: this is three probe classes (20 tests on L0), not this module's full ~130-file test suite — plan 74-04
+runs that census, and is the one place this plan's own module-graph-coupling finding should be weighed against
+a broader sample before Phase 76 scopes a resolution (very likely: either a genuine per-major-version
+`kettle-model`/`kettle-util`/etc. source split so the WHOLE dependency graph can compile under one older Kotlin
+line at once — unifying with 74-02's own finding — or accepting that acceptance-test-level kctfork coverage
+for older Kotlin lines is only achievable via a fully separate, independently-versioned test module/fixture
+set that does not `inheritClassPath` from this repo's own 2.4.0-compiled artifacts at all).
