@@ -854,6 +854,144 @@
 
 ---
 
+## Milestone: v2.1 — Kotlin Multiplatform `expect`/`actual` (JVM-actual-only)
+
+**Shipped:** 2026-10-08
+**Phases:** 4 (70, 71, 72, 73) | **Plans:** 17 |
+**Timeline:** 2026-10-05 → 2026-10-08 (3 days)
+
+### What Was Built
+- Reversed the standing "JVM-only" Out-of-Scope decision for Kotlin Multiplatform constructs, scoped
+  specifically to the JVM `actual` target — Kettle reads only the already-resolved JVM output of a
+  multiplatform library, ignoring JS/Native/`.klib` entirely, and gained no new `expect`/`actual`-aware code
+  path anywhere.
+- A ground-truth spike (Phase 70) measured, via a real `./gradlew` build of a real `kotlin("multiplatform")
+  { jvm() }` module (not a direct-CLI probe), that `expect`/`actual` resolves away completely before either
+  Kettle front-end ever observes it — the single most load-bearing claim the whole milestone's scope rested
+  on.
+- Two flagged engine gaps resolved with opposite outcomes: KMP-04's premise (an `actual fun`'s expect-only
+  default narrowing the derived facade) measured FALSE — kotlinc's own `FunctionDefaultParametersActualizer`
+  already backfills it — while KMP-05 (an `actual typealias` to a generic platform class losing its own
+  name) was real and fixed, requiring genuinely new pickler work (a generic `type` alias declaration and
+  name-based alias-reference pickling) since Kettle had never emitted either shape before.
+- A real-library validation sweep (Phase 72) across five published KMP libraries found and fixed one real,
+  previously masked general gap (`KFileDecl.facadeBaseName` producing an illegal JVM name for KMP
+  common-source files like `CompletionHandler.common.kt`) with zero `expect`/`actual`-specific defects
+  found anywhere else.
+- A flagged risk (KT-59644, `expect class` + companion-object collision) was investigated via a dedicated
+  real-measurement spike rather than carried forward as an open risk, and cleared definitively.
+
+### What Worked
+- **"Measure the premise before building the fix" caught a false bug report at the research stage, not
+  after the fix was built** — KMP-04's own roadmap text was written assuming `IrModuleExtractor.kt:622`'s
+  `hasDefault` read `false` for an expect-only default; Phase 71's own research directly measured it against
+  the real pinned compiler and found the opposite, before any plan was written. The phase still shipped —
+  as a widened regression test proving the premise false, not a production fix for a bug that doesn't exist.
+- **A planner's own independent code read caught a planning-time gap research had missed, twice** — Phase
+  71's planner found that generic typealiases were never emitted at all (research only checked the
+  metadata-frontend rename, not whether the emitter could pickle a generic alias declaration); Phase 72's
+  planner found a real, currently-reproducible latent gap (the dotted-facade skip) via direct measurement
+  against the real coroutines derivation report, which research hadn't surfaced. Both findings were verified
+  against real source/real derivation output before being accepted, not taken on the planner's word.
+- **A second, narrower scoping condition (jar-local, not just `JavaOrMetadataless`) prevented a real
+  regression to already-consumed libraries** — the research-recommended scoping rule for KMP-05 would,
+  unscoped, have renamed every ordinary consumed use of kotlin-stdlib's own JVM `actual typealias`es
+  (`ArrayList`, `HashMap`, `Exception`) to a type with no Scala symbol; the planner caught this before any
+  code was written and added the jar-locality condition, verified by a dedicated negative-control test.
+- **Honest reframing of a requirement's own literal wording, argued in writing rather than silently
+  rounded up or down** — KMP-04's roadmap text said `IrModuleExtractor.kt:622` reads `false`; the measured
+  truth was the opposite. The closing plan ticked KMP-04 anyway, but only after writing out, in
+  `71-GATE-EVIDENCE.md`, exactly why the OBSERVABLE goal (the default stays optional in the derived facade)
+  was met despite the premise being wrong — a documented judgment call, not a silent discrepancy.
+- **A git-index race during concurrent-wave commits recurred across every multi-plan wave this milestone,
+  and was caught and self-corrected every single time** — Phase 71 Wave 1 (71-01 swept 71-02's staged files
+  via a pathspec-less commit, caught via `git show --stat`, fixed with `git reset --soft` + selective
+  `git restore --staged`), Phase 72 Wave 1 (71-02's successor pattern recurred identically), and a second,
+  distinct shared-`build/`-directory race (concurrent Gradle invocations writing to the same report paths)
+  surfaced alongside it — every instance caught before a bad commit became the tip, zero content lost.
+
+### What Was Inefficient
+- **The git-index race was rediscovered fresh in Phase 72 despite being fully diagnosed and documented in
+  Phase 71** — the orchestrator's own parallel-wave prompts for Phase 72 explicitly warned about it, and it
+  still recurred (a whole-file `git add ROADMAP.md` swept a concurrent sibling's own already-written line).
+  The warning reduced blast radius (every instance was caught immediately) but did not prevent the race
+  itself — a durable fix (worktree isolation per concurrent plan, or a lock file around the hand-edited
+  bookkeeping files specifically) was never built, only mitigated per-incident.
+- **The milestone's own closing-gate pattern (both-legs `blanket-gate.sh`) hit the SAME pre-existing,
+  out-of-scope `kettle-runtime`/`kettle-testkit` failures at every one of its four closing-plan runs (70-04,
+  71-06, 72-06), plus the gate's own lack of `--continue` meant each run needed supplemental direct
+  `./gradlew` invocations to actually confirm the phase's own new tests were green** — the triage discipline
+  (re-check, don't re-investigate, cite the prior deferred-items.md) worked correctly every time, but the
+  underlying tooling gap (no `--continue`, so one pre-existing failure blanks out unrelated modules' JUnit
+  XML) was never fixed, only worked around, across four consecutive closing plans now spanning two
+  milestones.
+- **The roadmap's own motivating example for KMP-05 (`kotlinx-atomicfu`'s `AtomicRef` typealias) turned out
+  to be stale** — the real, currently-published `atomicfu-jvm:0.33.0` no longer has that alias shape at all
+  (it's now a standalone class). This was caught by research before any plan was written, so no wasted
+  implementation effort resulted, but it meant the milestone's single most concrete example in its own
+  ROADMAP.md could not be proven against a real library, only a synthetic fixture — worth a lighter-weight
+  "is the motivating example still real?" check earlier in future milestones that cite a specific real
+  library's current API shape.
+
+### Patterns Established
+- **A spike-phase's own structural convention (per-plan `{phase}-VERDICT.md`, a closing-plan
+  `{phase}-GATE-EVIDENCE.md`, a `{REQ-ID}-CALL: tick|no-tick` bookkeeping line) scaled cleanly to a
+  4-plan/4-phase milestone with zero deviation** — reused verbatim from v1.7/v2.0's own precedent across all
+  four phases this milestone, including the two phases (71, 72) that found real, unplanned production fixes
+  mid-execution.
+- **A closing plan's own "re-check, don't re-investigate" discipline for recurring pre-existing gate
+  failures, citing a PRIOR phase's `deferred-items.md` by name rather than re-diagnosing from scratch** —
+  held across all four closing plans this milestone (70-04 originated it, 71-06/72-06 both cited it instead
+  of re-deriving), the first time this exact citation chain has been tested across more than two consecutive
+  phases.
+- **A planner explicitly flagging an honest departure from a requirement's own literal roadmap wording,
+  with the reasoning written into the plan itself before execution starts** — Phase 71's planner did this
+  for KMP-04 ("the two Phase 71 fixes" → "no expect/actual-aware code path", since one of the two never
+  needed a fix); Phase 73's planner did the identical thing for the same requirement's SC1 wording. The same
+  honest-reframing discipline applied twice to the same specific wording, by two different planner
+  invocations, without the orchestrator having to catch and correct either one.
+
+### Key Lessons
+1. A requirement's own roadmap wording can encode a premise that turns out to be false — the correct
+   response is a widened regression test proving the premise false, not a forced fix for a bug that
+   doesn't reproduce, and not a refusal to tick the requirement either (the observable goal can still be met
+   by a different, pre-existing mechanism). KMP-04 is the cleanest example yet of this pattern, which first
+   appeared in v2.0 (Phase 68's refuted `Try`/`NonFatal` risk).
+2. A planner's own independent code read, done AFTER research but BEFORE committing to a plan, is a real and
+   repeatable second line of defense against research gaps — twice this milestone (Phase 71's generic-alias
+   emitter gap, Phase 72's dotted-facade latent bug), a planner caught something research itself had missed,
+   each time verified against real source/real output before being accepted as true.
+3. A scoping rule recommended by research needs its own negative-control test proving it does NOT fire on
+   already-consumed real libraries, not just a positive-control test proving it fires on the motivating
+   case — KMP-05's jar-locality condition exists specifically because an unscoped version would have broken
+   every already-shipped consumption of kotlin-stdlib's own JVM `actual typealias`es.
+4. The parallel-wave git-index race (a pathspec-less commit sweeping a concurrent sibling's staged files)
+   is now confirmed to recur even when explicitly warned about in the SAME orchestrator prompt that spawns
+   the concurrent agents — a written warning reduces blast radius (every instance has been caught
+   immediately, zero content ever lost across two milestones) but does not prevent the race; a structural
+   fix (not just a warning) is worth building before a third milestone rediscovers it again.
+5. A milestone's own motivating example, cited in its ROADMAP.md before any research runs, is itself a
+   claim that needs verifying — not just the technical mechanism it illustrates. KMP-05's own `atomicfu`
+   example had quietly stopped being true upstream since the milestone was first scoped, caught only because
+   research re-checked it directly rather than assuming the ROADMAP's own text was still accurate.
+
+### Cost Observations
+- 86 commits, 108 files changed, +19,863/-786 lines over the milestone's git range (2026-10-05 →
+  2026-10-08, 3 days) — smallest commit/file count of any milestone since v1.3, consistent with this
+  milestone being overwhelmingly validation (one real production fix spanning 9 `src/main` files in Phase
+  71, one single-file fix in Phase 72) rather than new feature construction.
+- Zero new production modules added — the first milestone since v1.6 (pure docs/infra) to add none; Phase
+  70-72's own new test fixtures (a first-ever KMP Gradle module, several new real-jar consumer probes) were
+  all test-only additions.
+- Extensive background-agent parallelism (researcher, planner, plan-checker, per-wave executors, and
+  independent verifiers all run as async subagents, plus one dedicated integration-check fork for the
+  milestone audit) kept the orchestrator's own context budget low across all four phases, including
+  recovering cleanly from two separate interim/partial-status subagent notifications (a closing plan's own
+  background blanket-gate run reporting "not finished yet" mid-flight) without fabricating a result while
+  waiting.
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -869,6 +1007,7 @@
 | v1.6 | multiple | 7 (42-48) | First milestone with two INDEPENDENT, parallel tracks (Documentation, Test Suite Speed) planned/executed concurrently rather than sequenced; first milestone audit to return `tech_debt`-then-`passed` via user-directed gap closure rather than accepting the debt (two new dedicated gap-closure phases, 47/48, created mid-milestone from the audit itself, formalized via `/gsd:plan-milestone-gaps`); established attribution-filtered git guards (`--grep`-scoped commit-message filtering, not range-anchored) as the standing fix for concurrent-phase git-guard false-positives, discovered at the Phase 46→47 boundary and recurring once more at Phase 47→48 before generalizing; `gsd-tools` state-mutating subcommands avoided entirely by hand-editing throughout, including the milestone-close step itself |
 | v1.7 | one (dense, 2 days) | 7 (49-55) | First milestone to ship a new Scala-only (no Kotlin source) production module (`kettle-runtime`), purity-guarded by a dedicated `checkRuntimePurity` Gradle task; FIRST confirmed instance of a context-compaction summary hallucinating a specific commit hash, creating a false "already verified" belief for an entire phase (Phase 53) that went undetected through two subsequent phases until the audit workflow's own file-existence check caught it; three separate phases (52/53/54) each independently proved composition between a shared base mechanism and their own new consuming shape rather than assuming it; a user-initiated mid-milestone side-quest (rewriting `kettle-runtime`'s own test suite from Kotlin to Scala, plus an API refinement pass) resolved cleanly via real measurement without losing the main workflow's thread; fastest-shipping milestone since v1.0 (2 days, 125 commits) |
 | v2.0 | one (dense, 3 days) | 16 (56-69, with 62.1/62.2 inserted) | Largest single-milestone phase count since v1.0; two mid-milestone AskUserQuestion scope-widenings (62.1, 65) both resolved "fix now," both closed clean; a per-phase CHOICE between a "narrow" (SC-tests-green, environmental gate failures excused) and "strict" (whole-gate-must-pass) closing verdict rule, both explicitly justified rather than inherited, produced 4 clean ticks and 3 honest gate-Pending outcomes on the SAME external Maven Central 429 condition; `gsd-tools milestone complete` reconfirmed untrusted with its LARGEST observed single truncation yet (1,319 `STATE.md` lines), caught via the same standing `git diff` mitigation; a lost background-agent session recovered cleanly by re-using the gate's own durable kept-worktree evidence instead of re-running it; shipped with a `gaps_found` audit accepted via the workflow's own "Proceed anyway" path rather than forcing a gap-closure phase that couldn't fix an external rate limit or a pre-existing open scope question |
+| v2.1 | one (dense, 3 days) | 4 (70-73) | Smallest phase/commit/file count since v1.3; fully autonomous end-to-end (research → plan → execute → verify → audit → complete) run without a single user-facing pause across all four phases and the milestone close, per the project's own standing autonomy-scope preference; a planner's own independent code read caught two real planning-time gaps research had missed (Phase 71's generic-alias-emission gap, Phase 72's dotted-facade latent bug), both verified before being accepted; the parallel-wave git-index race (first diagnosed v1.6, recurring every milestone since) recurred again in BOTH multi-plan phases (71, 72) despite an explicit per-wave warning in the orchestrator's own spawn prompt, caught and self-corrected every time with zero content lost; `complete-milestone`'s own archival step done entirely by hand (no `gsd-tools milestone complete` invoked at all, continuing v1.4's own avoidance precedent rather than catching-and-reverting a corruption) |
 
 ### Cumulative Quality
 
@@ -883,6 +1022,7 @@
 | v1.6 | 270 classes / 1808 tests (whole-project both-legs blanket gate at Phase 48's own closing gate, `--configuration-cache --rerun-tasks`, 0 failures both legs) | Not a fidelity milestone — no rung-3 Kotlin-construct proof required; SPEED-04/05/06's own bar was real, measured infrastructure behavior (real JVM-architecture A/B timing, a real forced-execution zero-CC-problems run, a real both-legs gate PASS + genuine cache-reuse replay), never simulated or assumed | Engine `src/main` (`kettle-model`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-metadata-frontend`/`kettle-consumer`) FROZEN the entire milestone, zero exceptions — the strictest result since v1.2 Phase 22, expected by design since v1.6 is pure infra/docs; the only `src/main` touched anywhere was `kettle-gradle-plugin/build.gradle.kts` (Phase 48's `kettleConsumerTool` deletion) |
 | v1.7 | Milestone-end `scripts/blanket-gate.sh` on both Scala 3 legs (Phase 55's own closing gate) — every suspend-specific test green; one already-disclosed pre-existing `kettle-runtime` Unit-boxing finding (unrelated to this milestone's own pipeline) plus one independently-scrutinized, judged-non-blocking `kettle-gradle-plugin` network-outage-class finding on the LTS leg only | Rung-3 for all 8 requirements — real kotlinc → real Kettle plugin → real derived TASTY → real `-Werror` scalac consumer → real JVM execution, both Scala 3 matrix legs, for every suspend shape (top-level, extension, class/interface member, overloaded pair) plus the milestone's own dedicated end-to-end fixture | New production module `kettle-runtime` added (Phase 50) — Scala-only, zero `kotlinx-coroutines`, zero dependency on any other Kettle module, enforced by a dedicated `checkRuntimePurity` Gradle task; every other engine module's `src/main` touched only where each phase's own plan declared (base mapping Phase 51, verify-only runtime backing Phase 53, zero `src/main` change for Phases 52/54/55 beyond one additive `kettle-testkit` method) |
 | v2.0 | `kettle-coroutines-runtime` module's own test suite grew from 0 (Phase 65) to 9 classes / 37 tests (Phase 69's closing gate), 0 failures/0 skipped on both Scala legs every single phase; the full repo-wide blanket gate passed clean exactly ONCE (Phase 68, first attempt) — every other closing attempt (62.1/62.2/63/65/66/67/69) hit the identical Maven Central 429 condition on `kettle-gradle-plugin:test`'s own nested subprocess builds, independently re-verified from real JUnit XML each time | Rung-3 for 20/24 requirements — real kotlinc/javap-measured ABI → real Kettle derivation/bridge → real scalac → real JVM execution, both Scala 3 matrix legs, for every value-class/generics/coroutines shape; 4 honestly Pending (3 environmentally gate-blocked with SC-critical tests independently confirmed green, 1 a pre-existing open scope decision), never rounded up | New production module `kettle-coroutines-runtime` added (Phase 65) — Scala-only, built directly on `kettle-runtime`'s own suspend-fn foundation; `kettle-runtime`'s own `src/main` confirmed byte-unchanged across the ENTIRE coroutines sub-sequence (64-69), re-verified at every single closing gate, not just once |
+| v2.1 | Both-legs `blanket-gate.sh` run at every one of the four phases' own closing plans (70-04, 71-06, 72-06); each hit the SAME pre-existing, out-of-scope `kettle-runtime`/`kettle-testkit` failures first logged at v2.0's own close, re-confirmed byte-identical every time, plus supplemental direct `./gradlew` runs needed each time to confirm the phase's own new tests (the gate's own lack of `--continue` blanks out unrelated modules' JUnit XML once one pre-existing failure lands) | Rung-3 for 7/7 requirements — real `kotlinc` → real Kettle derivation (compiler-plugin AND consumer paths) → real `scalac -Werror` → real JVM execution for every `actual` declaration kind, the typealias alias-name fix, and all five real consumed KMP libraries; zero requirements rounded up, one (KMP-05) explicitly disclosed as proven only against a synthetic fixture (the real `atomicfu-jvm` no longer exhibits the shape) | Zero new production modules — the smallest engine-surface milestone since v1.6 (pure docs/infra); the one real production fix (KMP-05) touched `kettle-metadata-frontend`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-model` across 9 files in Phase 71, and Phase 72's own dotted-facade fix touched exactly 1 file (`kettle-model`'s `KotlinDecls.kt`) |
 
 ### Top Lessons (Verified Across Milestones)
 
@@ -944,3 +1084,18 @@
     inference — v2.0 had one near-miss where a subagent misattributed the user's own explicitly-requested,
     already-tested stylistic edit as IDE reformatting and attempted to revert it. Caught only because the
     orchestrator independently checked the actual file state rather than trusting the subagent's self-report.
+14. The parallel-wave git-index race (concurrent agents sharing one `.git` index; a pathspec-less `git
+    commit` sweeps up a sibling's own staged-but-uncommitted files) is now confirmed recurring across THREE
+    consecutive milestones (first diagnosed v1.6 Phase 46→47/47→48, recurred v2.1 Phases 71 AND 72) — and in
+    v2.1, it recurred even with an EXPLICIT warning about this exact hazard written into the same
+    orchestrator prompt that spawned the concurrent agents. The mitigation (explicit pathspecs, a
+    `git diff --cached --stat` check immediately before every commit) has caught and self-corrected every
+    single instance with zero content ever lost, but a warning in a prompt is not a structural fix — this
+    is worth solving with isolation (per-plan worktrees) or a lock rather than relying on the next executor
+    to remember and apply the mitigation correctly for a fourth time.
+15. A requirement's own roadmap wording can encode a premise that turns out to be false once genuinely
+    measured, and the correct response is neither a forced fix for a non-reproducing bug nor a refusal to
+    tick the requirement — it's a widened regression test proving the premise false, with the observable
+    goal still met by a different, pre-existing mechanism, argued honestly in the closing evidence rather
+    than silently glossed over. First seen in this exact shape in v2.0 (Phase 68's refuted risk), confirmed
+    again in v2.1 (KMP-04's `hasDefault` premise, measured false against the real pinned compiler).

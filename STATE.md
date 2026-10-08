@@ -1,18 +1,25 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.1
-milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 2026-10-05, requirements
-  defined (KMP-01..09), ROADMAP created (Phases 70-73), Phase 70 CLOSED 2026-10-07 (KMP-01 Validated), Phase
-  71 (Engine Fixes) CLOSED 2026-10-07 (6/6 plans complete, KMP-04/KMP-05 both Validated), Phase 72
-  (Regression Fixtures & Real-Library Validation Sweep) CLOSED 2026-10-08 (6/6 plans complete,
-  KMP-02/KMP-03/KMP-06 all Validated). Phase 73 (Scope Documentation) CLOSED 2026-10-08 (1/1 plan,
-  KMP-07 Validated). All four v2.1 phases closed, 7/7 requirements Validated; milestone audit/completion
-  pending.
-status: "PHASE 73 CLOSED 2026-10-08 (plan 73-01, CLOSING, docs-only) -- KMP-07 ticked Validated: PROJECT.md Out of Scope
+milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- SHIPPED 2026-10-08. Milestone audit:
+  passed -- 7/7 requirements Validated, zero critical gaps, zero orphaned requirements, zero broken
+  cross-phase wiring (5/5 integration checks). Archived to
+  `.planning/milestones/v2.1-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md` and
+  `.planning/milestones/v2.1-phases/`; local git tag `v2.1` created. PROJECT.md given a full evolution
+  review (7/7 requirements moved to Validated, 5 new Key Decisions recorded). Next milestone not yet
+  chosen -- run `/gsd:new-milestone`.
+status: "MILESTONE v2.1 SHIPPED 2026-10-08 -- 4 phases (70-73), 17 plans, 7/7 requirements Validated.
+  Milestone audit status passed on the first pass -- 7/7 requirements Validated across three independent
+  sources, 4/4 phases independently goal-backward verified, zero critical gaps, zero orphaned requirements,
+  zero broken cross-phase wiring. Hand-archived (no `gsd-tools milestone complete` subcommand invoked,
+  per this project's own standing avoidance discipline): `.planning/milestones/v2.1-ROADMAP.md`,
+  `v2.1-REQUIREMENTS.md`, `v2.1-MILESTONE-AUDIT.md`, `v2.1-phases/`. ROADMAP.md collapsed to a one-line
+  summary; REQUIREMENTS.md deleted (fresh for next milestone); PROJECT.md given a full evolution review.
+  Git tag `v2.1` created locally, not yet pushed. NEXT STEP: /gsd:new-milestone.
+  Previously: \"PHASE 73 CLOSED 2026-10-08 (plan 73-01, CLOSING, docs-only) -- KMP-07 ticked Validated: PROJECT.md Out of Scope
   KMP bullet rewritten to the measured JVM-actual-only scope, KT-59644 recorded as investigated and cleared,
   docs/FEATURE_PARITY.md gains a test-cited Kotlin Multiplatform subsection; zero code files touched
-  (SCOPE-CODE-FILES: 0). v2.1 PHASE SEQUENCE COMPLETE (70-73), 7/7 requirements Validated -- THIS IS NOT MILESTONE COMPLETION.
-  NEXT STEP: /gsd:audit-milestone then /gsd:complete-milestone. Previously: \"PHASE 72 CLOSED 2026-10-08 (plan 72-06, CLOSING) -- all four ROADMAP Phase 72 success criteria
+  (SCOPE-CODE-FILES: 0). v2.1 PHASE SEQUENCE COMPLETE (70-73), 7/7 requirements Validated.\" Previously: \"PHASE 72 CLOSED 2026-10-08 (plan 72-06, CLOSING) -- all four ROADMAP Phase 72 success criteria
   measured PASS; all three bookkeeping calls executed: `KMP-02-CALL: tick` (all six `actual` declaration
   kinds -- class/fun/val/object/interface/annotation class -- derive correctly through
   `kettle-compiler-plugin`, one regression fixture per kind, 7/7 tests green via
@@ -1054,12 +1061,25 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**Phase 73 (Scope Documentation) CLOSED 2026-10-08 (plan 73-01, CLOSING, docs-only).** KMP-07 ticked
-Validated: `PROJECT.md`'s Out of Scope KMP bullet rewritten to the measured JVM-actual-only scope, KT-59644
-recorded as investigated and cleared, `docs/FEATURE_PARITY.md` gains a test-cited Kotlin Multiplatform
-subsection; zero code files touched (`evidence/73-01-scope.txt`: `SCOPE-CODE-FILES: 0`). v2.1's phase
-sequence (70-73) is now complete, 7/7 requirements Validated — this is phase-sequence completion, NOT
-milestone completion. NEXT STEP: `/gsd:audit-milestone`, then `/gsd:complete-milestone`.
+**v2.1 Kotlin Multiplatform expect/actual (JVM-actual-only) is SHIPPED (2026-10-08).** 4 phases (70-73),
+17 plans, 7/7 requirements Validated. Milestone audit `passed` on the first pass — 7/7 requirements
+Validated across three independent sources (REQUIREMENTS.md traceability + each phase's own
+VERIFICATION.md + SUMMARY frontmatter), 4/4 phases independently goal-backward verified, zero critical
+gaps, zero orphaned requirements, zero broken cross-phase wiring (5/5 integration checks: KMP-05's scoping
+rule confirmed unmodified through Phase 72's sweep, the dotted-facade fix confirmed a real execution-time
+dependency of Phase 72's own re-check, Phase 73's docs confirmed accurate against Phases 70-72's real
+evidence). Hand-archived — `.planning/milestones/v2.1-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md` and
+`.planning/milestones/v2.1-phases/`; `.planning/ROADMAP.md` collapsed to a one-line summary;
+`.planning/REQUIREMENTS.md` deleted (fresh for next milestone); `.planning/PROJECT.md` given a full
+evolution review (7/7 requirements moved to Validated, `KMP-08`/`KMP-09` and two pre-existing documentation
+staleness items added to Active, 5 new Key Decisions recorded). Local git tag `v2.1` created, not pushed.
+**NEXT STEP:** `/gsd:new-milestone`.
+
+**Previously — Phase 73 (Scope Documentation) CLOSED 2026-10-08 (plan 73-01, CLOSING, docs-only).** KMP-07
+ticked Validated: `PROJECT.md`'s Out of Scope KMP bullet rewritten to the measured JVM-actual-only scope,
+KT-59644 recorded as investigated and cleared, `docs/FEATURE_PARITY.md` gains a test-cited Kotlin
+Multiplatform subsection; zero code files touched (`evidence/73-01-scope.txt`: `SCOPE-CODE-FILES: 0`).
+v2.1's phase sequence (70-73) completed, 7/7 requirements Validated.
 
 **v2.1 Kotlin Multiplatform expect/actual (JVM-actual-only) — started 2026-10-05.** ROADMAP created
 (Phases 70-73); Phase 70 (Ground-Truth Spike — Real Gradle KMP Build) planned as 4 plans across 3 waves
