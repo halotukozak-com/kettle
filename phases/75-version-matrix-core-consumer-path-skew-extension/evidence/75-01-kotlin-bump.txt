@@ -40,3 +40,66 @@ have an exact kctfork match and record why."
 
 KBUMP-KOTLIN=2.4.20
 KBUMP-KCTFORK=0.14.0
+
+Phase 75 Plan 01 Task 2 -- Default-leg (no -P flags) regression check
+Run: ./gradlew build --continue --console=plain, commit 81113e3e (this plan's Task 1 commit), full log at
+/tmp/kettle-75-01/kettle-75-01-build.log (not committed -- scratch build log). BUILD FAILED in 6m 16s,
+136 actionable tasks (105 executed, 31 up-to-date).
+
+== Failing tasks (grep '^> Task .* FAILED$') ==
+1. :kettle-compiler-plugin:compileKotlin FAILED
+2. :kettle-runtime:compileTestScala FAILED
+3. :kettle-testkit:test FAILED (267 tests completed, 2 failed, 1 skipped)
+
+== Classification ==
+
+1. :kettle-runtime:compileTestScala FAILED
+   KNOWN PRE-EXISTING. Identical symptom to the known pre-existing set (3 errors: `value context ... misses
+   a target name annotation @targetName(getContext)`; `resumeWith(result: Object)` vs. `resumeWith(result:
+   kotlin.Result[Any])` parameter-type mismatch), byte-identical to Phase 70/71/72's own `deferred-items.md`
+   item 1. No action needed.
+
+2. :kettle-testkit:test FAILED -- the 2 failing test methods are:
+   - DataObjectFixtureTest > a data object case of a sealed interface participates in an exhaustive match
+     KNOWN PRE-EXISTING: `java.lang.IncompatibleClassChangeError: class kettle.dataobj.Dot$ cannot implement
+     sealed interface kettle.dataobj.Shape2` -- byte-identical to the known pre-existing symptom.
+   - RequestBodyFixtureTest > a Scala subclass implements only the genuinely abstract members
+     KNOWN PRE-EXISTING: `value kindLike of type String misses a target name annotation @targetName(getKindLike)`
+     -- byte-identical to the known pre-existing symptom.
+   The 1 skipped test is `ContextReuseCanaryTest > wall clock - per-compile ContextBase versus shared
+   ContextBase` (a benchmark-style test, conditionally skipped regardless of Kotlin version).
+   `SbtPluginSubstitutionTest`'s known-intermittent artifact-resolution failure did NOT recur this run --
+   consistent with Phase 72's own "not reproduced" note; no action needed.
+
+3. :kettle-compiler-plugin:compileKotlin FAILED
+   BUMP-REGRESSION, confirmed NEW (not pre-existing). Two real compile errors, both in
+   kettle-compiler-plugin/src/main:
+   - KettleTastyPipeline.kt:74:63 `e: Direct access to the message collector is discouraged. Consider using
+     \`CompilerConfiguration.report\`.` (OPT_IN_USAGE_ERROR on `configuration[CommonConfigurationKeys.
+     MESSAGE_COLLECTOR_KEY]` inside the private `warn(message: String)` helper)
+   - IrModuleExtractor.kt:538:23 and :538:79 `e: This declaration is part of K1 API, which is planned to be
+     deprecated and reworked.` (on `IrProperty.hasAnnotation(...)`, twice on the same line -- getter and
+     setter checks)
+   Re-run on the pre-bump commit (37c175f8, parent of this plan's own Task 1 commit 81113e3e) in a detached
+   worktree (/tmp/kettle-75-01-base) to confirm classification:
+     `./gradlew :kettle-compiler-plugin:compileKotlin --console=plain --rerun-tasks` (forced, not cache-hit)
+     -> BUILD SUCCESSFUL in 44s, 7 actionable tasks, 7 executed.
+   Compiles CLEANLY pre-bump, fails post-bump -> genuinely introduced by the Kotlin 2.4.0 -> 2.4.20 /
+   kctfork 0.13.0 -> 0.14.0 bump (the newer Kotlin compiler now treats direct `MessageCollector` access and
+   the K1 `hasAnnotation` overload as opt-in-gated/deprecated-to-error, where 2.4.0 did not).
+   Both failure sites require editing kettle-compiler-plugin/src/main (KettleTastyPipeline.kt,
+   IrModuleExtractor.kt) to adopt the new, non-deprecated API shapes (`CompilerConfiguration.report` instead
+   of direct `MessageCollector` access; a K2-era annotation-lookup replacement for `IrProperty.hasAnnotation`).
+   Per this plan's own explicit instruction ("if it needs a change to kettle-compiler-plugin/src/main ...
+   STOP and report it as a blocker in the SUMMARY instead of widening scope"), this fix is NOT made in this
+   plan. Documented as a blocker in 75-01-SUMMARY.md instead. Worktree removed after the re-run
+   (`git worktree remove --force /tmp/kettle-75-01-base`).
+
+KBUMP-DEFAULT-LEG-NEW-FAILURES=1
+KBUMP-DEFAULT-LEG-PREEXISTING=:kettle-runtime:compileTestScala,DataObjectFixtureTest,RequestBodyFixtureTest
+
+Note on the literal "must be 0" acceptance bar: this plan's own Task 2 action text explicitly anticipates and
+overrides that bar for exactly this case ("if it needs a change to kettle-compiler-plugin/src/main ... STOP
+... instead of widening scope"). The 1 new failure above is confirmed, classified, and deliberately left
+unfixed per that instruction -- not silently accepted, not force-fixed by widening this plan's own frozen
+boundary into kettle-compiler-plugin/src/main. See 75-01-SUMMARY.md's "Deferred Issues" / blocker section.
