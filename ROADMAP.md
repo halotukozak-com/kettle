@@ -336,7 +336,14 @@ this project's own established spike-first precedent (CSPIKE-01, TSPIKE-01/02, C
      compared against `2.0.x`/`2.4.x`, with any K1/K2 declaration-origin divergence documented.
   5. A written GO/NO-GO/ADJUST-SCOPE verdict document exists, explicitly naming Phase 76's actual required
      scope (kctfork-pinning only vs. kctfork-pinning + per-Kotlin-major source variants).
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+- [ ] 74-01-PLAN.md — API-isolated compile of kettle-compiler-plugin src/main against kotlin-compiler 1.9.25/2.0.21 + throwaway compat-patch delta and single-source probe (KSPIKE-01) [wave 1]
+- [ ] 74-02-PLAN.md — literal SC1 `-PkotlinVersion` commands + per-module lockstep compile census under KGP 1.9.25/2.0.21, Gradle-vs-KGP peeled in scratch (KSPIKE-03, KSPIKE-01) [wave 1]
+- [ ] 74-03-PLAN.md — kctfork 0.4.1 (1.9.23 natural + 1.9.25 forced) and 0.6.0 (2.0.21) driving KettlePluginRegistrar through the differential test, vs 2.4.0 baseline and cross-major control (KSPIKE-02) [wave 2]
+- [ ] 74-04-PLAN.md — K1/K2 IR-shape divergence: IR-shape-sensitive tests + declaration-origin/KModule dump diff on 1.9.x/2.0.21/2.4.0, full-suite census (KSPIKE-04) [wave 3]
+- [ ] 74-05-PLAN.md — 74-VERDICT.md with rule-derived GO/NO-GO/ADJUST-SCOPE + Phase 76 scope, bookkeeping close (KSPIKE-05) [wave 4]
 
 #### Phase 75: Version Matrix Core & Consumer-Path Skew Extension
 
