@@ -48,7 +48,7 @@ class TypeAliasShapeAcceptanceTest {
         assertTrue(ok.success, "scalac could not resolve the emitted type alias:\n" + ok.output)
 
         val inspector = TastyInspector.open(listOf(dep) + ScalaOracle.classpathEntries)
-        val module = inspector.moduleClass($$"kettle.emitted.Aliases$package")
+        val module = inspector.moduleClass("kettle.emitted.Aliases\$package")
         assertTrue(
             inspector.declaredNames(module).contains("Name"),
             "module declarations were: " + inspector.declaredNames(module),
@@ -76,7 +76,7 @@ class TypeAliasShapeAcceptanceTest {
         assertTrue(ok.success, "scalac could not resolve the emitted function-type alias:\n" + ok.output)
 
         val inspector = TastyInspector.open(listOf(dep, kotlinStdlibJar) + ScalaOracle.classpathEntries)
-        val module = inspector.moduleClass($$"kettle.emitted.Aliases$package")
+        val module = inspector.moduleClass("kettle.emitted.Aliases\$package")
         val names = inspector.declaredNames(module)
         assertTrue(names.contains("Name") && names.contains("Handler"), "module declarations were: $names")
     }
@@ -121,10 +121,10 @@ class TypeAliasShapeAcceptanceTest {
 
         private fun aliasesPackage(aliases: List<Scala3TypeAlias>) = Scala3SourceUnit(
             packageName = PKG,
-            rootName = $$"Aliases$package",
+            rootName = "Aliases\$package",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = $$"Aliases$package",
+                simpleName = "Aliases\$package",
                 isSynthetic = true,
                 typeAliases = aliases,
             ),

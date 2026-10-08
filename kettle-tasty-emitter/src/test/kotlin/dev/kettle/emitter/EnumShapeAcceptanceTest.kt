@@ -227,9 +227,9 @@ class EnumShapeAcceptanceTest {
             traitParents = listOf(Scala3TypeRef.MIRROR_SUM),
             methods = listOf(
                 Scala3DefDef("values", Scala3TypeRef.array(COLOR), hasParamClause = false),
-                Scala3DefDef("valueOf", COLOR, params = listOf(Scala3Param($$"$name", Scala3TypeRef.STRING))),
+                Scala3DefDef("valueOf", COLOR, params = listOf(Scala3Param("\$name", Scala3TypeRef.STRING))),
                 Scala3DefDef("fromOrdinal", COLOR, params = listOf(Scala3Param("ordinal", Scala3TypeRef.INT))),
-                Scala3DefDef("ordinal", Scala3TypeRef.INT, params = listOf(Scala3Param($$"x$0", COLOR))),
+                Scala3DefDef("ordinal", Scala3TypeRef.INT, params = listOf(Scala3Param("x\$0", COLOR))),
             ),
             enumCases = listOf("RED", "GREEN", "BLUE").mapIndexed { i, n -> Scala3EnumCase(n, i, COLOR) },
             typeAliases = listOf(Scala3TypeAlias("MirroredMonoType", COLOR)),

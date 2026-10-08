@@ -265,7 +265,7 @@ internal object ModuleFacadeRuntimeBacking {
                                 pool += SuperCtorArgCandidate.InstanceGetter(name, returnDescriptor)
                             }
 
-                            name.startsWith($$"access$get") && isStatic && access and Opcodes.ACC_PUBLIC != 0 -> {
+                            name.startsWith("access\$get") && isStatic && access and Opcodes.ACC_PUBLIC != 0 -> {
                                 val params = Type.getMethodType(descriptor).argumentTypes
                                 val paramInternalName = params
                                     .singleOrNull()

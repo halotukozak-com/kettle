@@ -95,7 +95,7 @@ class PlatformTypeAliasMappingTest {
         )
         assertTrue(result.unsupported.isEmpty(), "unexpected: ${result.diagnostics}")
         val objectDef = result.units.single().unit.objectDef!!
-        assertEquals($$"Tops$package", objectDef.simpleName)
+        assertEquals("Tops\$package", objectDef.simpleName)
         val alias = objectDef.typeAliases.single()
         assertEquals("AtomicRef", alias.name)
         assertEquals(listOf("T"), alias.typeParams)

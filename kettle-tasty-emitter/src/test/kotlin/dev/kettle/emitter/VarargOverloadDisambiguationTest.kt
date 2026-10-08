@@ -248,12 +248,12 @@ class VarargOverloadDisambiguationTest {
     private fun facadeUnit(methods: List<Scala3DefDef>): Scala3SourceUnit {
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
-            simpleName = $$"Target$package",
+            simpleName = "Target\$package",
             isSynthetic = true,
             methods = methods,
             jvmFacadeInternalName = "kettle/sample/TargetKt",
         )
-        return Scala3SourceUnit(pkg, $$"Target$package", objectDef = objectDef)
+        return Scala3SourceUnit(pkg, "Target\$package", objectDef = objectDef)
     }
 
     /** Byte occurrences of [tag] in [bytes] -- a coarse structural signal, not a full TASTY decode; the

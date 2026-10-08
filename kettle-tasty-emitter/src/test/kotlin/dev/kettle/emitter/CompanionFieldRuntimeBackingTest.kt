@@ -168,7 +168,7 @@ class CompanionFieldRuntimeBackingTest {
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
             rootInternalName = signalInternalName,
-            moduleInternalName = $$"kettle/companion/Signal$Companion$",
+            moduleInternalName = "kettle/companion/Signal\$Companion\$",
             simpleName = "Signal",
             fieldForwarders = listOf(forwarder),
         )

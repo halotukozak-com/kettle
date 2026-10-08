@@ -128,7 +128,7 @@ class SuspendResultRuntimeRoundTripTest {
             tmp,
             "ResultOkSync",
             //language=Scala
-            $$"""
+            """
             package kettle.consumer.suspendresult
             import kettle.sample.resultOkSync
             import dev.kettle.runtime.fromSuspend
@@ -140,7 +140,7 @@ class SuspendResultRuntimeRoundTripTest {
               def run: String =
                 val f = Future.fromSuspend(resultOkSync(41))
                 val completedOnReturn = f.isCompleted
-                s"$completedOnReturn:${Await.result(f, Duration.Inf).toString}"
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, Duration.Inf).toString}"
             """.trimIndent(),
         )
         assertEquals("true:Success(42)", result)
@@ -154,7 +154,7 @@ class SuspendResultRuntimeRoundTripTest {
             tmp,
             "ResultFailSync",
             //language=Scala
-            $$"""
+            """
             package kettle.consumer.suspendresult
             import kettle.sample.resultFailSync
             import dev.kettle.runtime.fromSuspend
@@ -166,7 +166,7 @@ class SuspendResultRuntimeRoundTripTest {
               def run: String =
                 val f = Future.fromSuspend(resultFailSync(41))
                 val completedOnReturn = f.isCompleted
-                s"$completedOnReturn:${Await.result(f, Duration.Inf).toString}"
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, Duration.Inf).toString}"
             """.trimIndent(),
         )
         assertEquals("true:Failure(kettle.sample.BoomException: sync failure)", result)
@@ -180,7 +180,7 @@ class SuspendResultRuntimeRoundTripTest {
             tmp,
             "ResultCrashSync",
             //language=Scala
-            $$"""
+            """
             package kettle.consumer.suspendresult
             import kettle.sample.resultCrashSync
             import dev.kettle.runtime.fromSuspend
@@ -193,7 +193,7 @@ class SuspendResultRuntimeRoundTripTest {
                 val f = Future.fromSuspend(resultCrashSync())
                 val completedOnReturn = f.isCompleted
                 val e = Await.result(f.failed, Duration.Inf)
-                s"$completedOnReturn:${e.getClass.getName}:${e.getMessage}"
+                s"${'$'}completedOnReturn:${'$'}{e.getClass.getName}:${'$'}{e.getMessage}"
             """.trimIndent(),
         )
         assertEquals("true:kettle.sample.BoomException:sync crash", result)
@@ -207,7 +207,7 @@ class SuspendResultRuntimeRoundTripTest {
             tmp,
             "ResultOk",
             //language=Scala
-            $$"""
+            """
             package kettle.consumer.suspendresult
             import kettle.sample.{Gate, resultOk}
             import dev.kettle.runtime.fromSuspend
@@ -221,7 +221,7 @@ class SuspendResultRuntimeRoundTripTest {
                 val f = Future.fromSuspend(resultOk(41, gate))
                 val completedOnReturn = f.isCompleted
                 gate.open()
-                s"$completedOnReturn:${Await.result(f, 10.seconds).toString}"
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds).toString}"
             """.trimIndent(),
         )
         assertEquals("false:Success(42)", result)
@@ -235,7 +235,7 @@ class SuspendResultRuntimeRoundTripTest {
             tmp,
             "ResultFail",
             //language=Scala
-            $$"""
+            """
             package kettle.consumer.suspendresult
             import kettle.sample.{Gate, resultFail}
             import dev.kettle.runtime.fromSuspend
@@ -249,7 +249,7 @@ class SuspendResultRuntimeRoundTripTest {
                 val f = Future.fromSuspend(resultFail(gate))
                 val completedOnReturn = f.isCompleted
                 gate.open()
-                s"$completedOnReturn:${Await.result(f, 10.seconds).toString}"
+                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds).toString}"
             """.trimIndent(),
         )
         assertEquals("false:Failure(kettle.sample.BoomException: async failure)", result)
@@ -263,7 +263,7 @@ class SuspendResultRuntimeRoundTripTest {
             tmp,
             "ResultCrash",
             //language=Scala
-            $$"""
+            """
             package kettle.consumer.suspendresult
             import kettle.sample.{resultCrash, Gate}
             import dev.kettle.runtime.fromSuspend
@@ -278,7 +278,7 @@ class SuspendResultRuntimeRoundTripTest {
                 val completedOnReturn = f.isCompleted
                 gate.open()
                 val e = Await.result(f.failed, 10.seconds)
-                s"$completedOnReturn:${e.getClass.getName}:${e.getMessage}"
+                s"${'$'}completedOnReturn:${'$'}{e.getClass.getName}:${'$'}{e.getMessage}"
 
             """.trimIndent(),
         )

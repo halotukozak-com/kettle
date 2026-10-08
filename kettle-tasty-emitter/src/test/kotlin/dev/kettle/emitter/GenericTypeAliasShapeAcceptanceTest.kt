@@ -128,7 +128,7 @@ class GenericTypeAliasShapeAcceptanceTest {
     ) {
         val dep = EmittedDependency.write(listOf(ATOMICS_UNIT, USE_UNIT), tmp.resolve("dep"))
         val inspector = TastyInspector.open(listOf(dep, kotlinStdlibJar) + ScalaOracle.classpathEntries)
-        val module = inspector.moduleClass($$"kettle.emitted.Use$package")
+        val module = inspector.moduleClass("kettle.emitted.Use\$package")
         assertTrue(
             inspector.declaredNames(module).contains("newRef"),
             "module declarations were: " + inspector.declaredNames(module),
@@ -172,10 +172,10 @@ class GenericTypeAliasShapeAcceptanceTest {
 
         val ATOMICS_UNIT = Scala3SourceUnit(
             packageName = PKG,
-            rootName = $$"Atomics$package",
+            rootName = "Atomics\$package",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = $$"Atomics$package",
+                simpleName = "Atomics\$package",
                 isSynthetic = true,
                 typeAliases = listOf(ATOMIC_REF_ALIAS, LOCK_ALIAS),
             ),
@@ -187,7 +187,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             "AtomicRef",
             typeArguments = listOf(Scala3TypeRef.typeParam("T")),
             aliasExpansion = ATOMIC_REFERENCE_OF_T,
-            aliasModule = $$"Atomics$package",
+            aliasModule = "Atomics\$package",
         )
 
         /** A same-package, monomorphic, alias-named reference to `Lock`. */
@@ -195,7 +195,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             PKG,
             "Lock",
             aliasExpansion = REENTRANT_LOCK,
-            aliasModule = $$"Atomics$package",
+            aliasModule = "Atomics\$package",
         )
 
         /** A cross-package generic reference to `AtomicRef[T]` -- no `$package` module mention. */
@@ -221,10 +221,10 @@ class GenericTypeAliasShapeAcceptanceTest {
 
         val USE_UNIT = Scala3SourceUnit(
             packageName = PKG,
-            rootName = $$"Use$package",
+            rootName = "Use\$package",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = $$"Use$package",
+                simpleName = "Use\$package",
                 isSynthetic = true,
                 methods = listOf(NEW_REF_DEF, NEW_LOCK_DEF),
             ),
@@ -239,10 +239,10 @@ class GenericTypeAliasShapeAcceptanceTest {
 
         val OTHER_UNIT = Scala3SourceUnit(
             packageName = "$PKG.other",
-            rootName = $$"Other$package",
+            rootName = "Other\$package",
             objectDef = Scala3ObjectDef(
                 packageName = "$PKG.other",
-                simpleName = $$"Other$package",
+                simpleName = "Other\$package",
                 isSynthetic = true,
                 methods = listOf(OTHER_REF_DEF),
             ),

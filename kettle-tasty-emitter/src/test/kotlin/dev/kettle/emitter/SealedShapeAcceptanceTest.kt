@@ -327,7 +327,7 @@ class SealedShapeAcceptanceTest {
             simpleName = "Circle",
             methods = listOf(
                 Scala3DefDef("apply", CIRCLE, params = listOf(Scala3Param("radius", DOUBLE))),
-                Scala3DefDef("unapply", CIRCLE, params = listOf(Scala3Param($$"x$1", CIRCLE))),
+                Scala3DefDef("unapply", CIRCLE, params = listOf(Scala3Param("x\$1", CIRCLE))),
             ),
         )
         val CIRCLE_UNIT = Scala3SourceUnit(PKG, "Circle", CIRCLE_CLASS, CIRCLE_OBJECT)
@@ -346,7 +346,7 @@ class SealedShapeAcceptanceTest {
             simpleName = "Square",
             methods = listOf(
                 Scala3DefDef("apply", SQUARE, params = listOf(Scala3Param("side", DOUBLE))),
-                Scala3DefDef("unapply", SQUARE, params = listOf(Scala3Param($$"x$1", SQUARE))),
+                Scala3DefDef("unapply", SQUARE, params = listOf(Scala3Param("x\$1", SQUARE))),
             ),
         )
         val SQUARE_UNIT = Scala3SourceUnit(PKG, "Square", SQUARE_CLASS, SQUARE_OBJECT)
@@ -387,7 +387,7 @@ class SealedShapeAcceptanceTest {
             simpleName = "Loaded",
             methods = listOf(
                 Scala3DefDef("apply", LOADED, params = listOf(Scala3Param("value", INT))),
-                Scala3DefDef("unapply", LOADED, params = listOf(Scala3Param($$"x$1", LOADED))),
+                Scala3DefDef("unapply", LOADED, params = listOf(Scala3Param("x\$1", LOADED))),
             ),
         )
         val LOADED_UNIT = Scala3SourceUnit(PKG, "Loaded", LOADED_CLASS, LOADED_OBJECT)
@@ -439,7 +439,7 @@ class SealedShapeAcceptanceTest {
             simpleName = "Num",
             methods = listOf(
                 Scala3DefDef("apply", NUM, params = listOf(Scala3Param("value", INT))),
-                Scala3DefDef("unapply", NUM, params = listOf(Scala3Param($$"x$1", NUM))),
+                Scala3DefDef("unapply", NUM, params = listOf(Scala3Param("x\$1", NUM))),
             ),
         )
         val NUM_UNIT = Scala3SourceUnit(PKG, "Num", NUM_CLASS, NUM_OBJECT)
@@ -458,7 +458,7 @@ class SealedShapeAcceptanceTest {
             simpleName = "Neg",
             methods = listOf(
                 Scala3DefDef("apply", NEG, params = listOf(Scala3Param("value", INT))),
-                Scala3DefDef("unapply", NEG, params = listOf(Scala3Param($$"x$1", NEG))),
+                Scala3DefDef("unapply", NEG, params = listOf(Scala3Param("x\$1", NEG))),
             ),
         )
         val NEG_UNIT = Scala3SourceUnit(PKG, "Neg", NEG_CLASS, NEG_OBJECT)

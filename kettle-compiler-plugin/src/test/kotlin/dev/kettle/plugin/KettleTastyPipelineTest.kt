@@ -173,7 +173,7 @@ class KettleTastyPipelineTest {
         )
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Solo.tasty"), "files were: $files")
-        assertTrue(files.contains($$"a/b/Solo$.class"), "files were: $files")
+        assertTrue(files.contains("a/b/Solo\$.class"), "files were: $files")
     }
 
     @Test
@@ -196,8 +196,8 @@ class KettleTastyPipelineTest {
         )
         assertTrue(result.success, result.messages)
         assertTrue(files.contains("a/b/Pair.tasty"), "files were: $files")
-        assertFalse(files.any { it == $$"a/b/Pair$.tasty" }, "a companion must not get its own .tasty: $files")
-        assertTrue(files.contains($$"a/b/Pair$.class"), "files were: $files")
+        assertFalse(files.any { it == "a/b/Pair\$.tasty" }, "a companion must not get its own .tasty: $files")
+        assertTrue(files.contains("a/b/Pair\$.class"), "files were: $files")
     }
 
     @Test
@@ -216,15 +216,15 @@ class KettleTastyPipelineTest {
                 """.trimIndent(),
         )
         assertTrue(result.success, result.messages)
-        assertTrue(files.contains($$"a/b/Tops$package.tasty"), "files were: $files")
+        assertTrue(files.contains("a/b/Tops\$package.tasty"), "files were: $files")
         val classBytes = Files.readAllBytes(
-            resolveOutDir(tmp).resolve($$"a/b/Tops$package.class"),
+            resolveOutDir(tmp).resolve("a/b/Tops\$package.class"),
         )
         assertTrue(
             String(classBytes, Charsets.ISO_8859_1).contains("TASTY"),
             "the facade root class must be attributed",
         )
-        assertTrue(files.contains($$"a/b/Tops$package$.class"), "files were: $files")
+        assertTrue(files.contains("a/b/Tops\$package\$.class"), "files were: $files")
         assertTrue(files.contains("a/b/TopsKt.class"), "kotlinc's own facade must be left alone: $files")
     }
 

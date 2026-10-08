@@ -482,7 +482,7 @@ object Scala3TypeMapping {
                 simpleName = abbrev.simpleName,
                 typeArguments = abbrev.typeArguments.map { it.toScala3() },
                 aliasExpansion = copy(abbreviation = null).toScala3(),
-                aliasModule = $$"$${abbrev.facadeBaseName}$package",
+                aliasModule = "${abbrev.facadeBaseName}\$package",
             )
         }
         val mappedArguments = typeArguments.map { it.toScala3() }

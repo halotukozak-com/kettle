@@ -355,7 +355,7 @@ class KotlinToScala3MapperTest {
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
         val mapped = result.units.single()
         val unit = mapped.unit
-        assertEquals($$"Tops$package", unit.rootName)
+        assertEquals("Tops\$package", unit.rootName)
         assertNull(unit.classDef)
         assertTrue(unit.objectDef!!.isSynthetic)
         assertTrue(unit.objectDef!!.methods.any { it.name == "topFun" })
@@ -371,8 +371,8 @@ class KotlinToScala3MapperTest {
         )
         val result = mapModule(module)
         assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
-        val facadeUnits = result.units.filter { it.unit.rootName.endsWith($$"$package") }
-        val nonFacadeUnits = result.units.filter { !it.unit.rootName.endsWith($$"$package") }
+        val facadeUnits = result.units.filter { it.unit.rootName.endsWith("\$package") }
+        val nonFacadeUnits = result.units.filter { !it.unit.rootName.endsWith("\$package") }
         assertTrue(facadeUnits.isNotEmpty())
         facadeUnits.forEach { assertTrue(it.kettleMustCreateRootClassFile) }
         nonFacadeUnits.forEach { assertFalse(it.kettleMustCreateRootClassFile) }

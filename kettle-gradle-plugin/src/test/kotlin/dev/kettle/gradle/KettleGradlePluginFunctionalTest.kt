@@ -46,7 +46,7 @@ class KettleGradlePluginFunctionalTest {
         assertTrue("com/example/Circle.tasty" in produced, "produced: $produced")
         assertTrue("com/example/Solo.tasty" in produced, "produced: $produced")
         // Kettle authors the module class kotlinc never emits.
-        assertTrue($$"com/example/Solo$.class" in produced, "produced: $produced")
+        assertTrue("com/example/Solo\$.class" in produced, "produced: $produced")
     }
 
     @Test
@@ -137,7 +137,7 @@ class KettleGradlePluginFunctionalTest {
         }
         assertTrue("com/example/Widget.class" in entries, "jar entries: $entries")
         assertTrue("com/example/Widget.tasty" in entries, "jar entries: $entries")
-        assertTrue($$"com/example/Solo$.class" in entries, "jar entries: $entries")
+        assertTrue("com/example/Solo\$.class" in entries, "jar entries: $entries")
     }
 
     private fun runner(projectDir: Path): GradleRunner =

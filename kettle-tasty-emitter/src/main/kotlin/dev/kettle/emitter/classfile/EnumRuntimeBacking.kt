@@ -46,7 +46,7 @@ import org.objectweb.asm.Type
  *    already carries the exact `RED`/`GREEN`/`BLUE` spelling.
  */
 internal object EnumRuntimeBacking {
-    private const val MIRROR_SUM_INTERNAL_NAME = $$"scala/deriving/Mirror$Sum"
+    private const val MIRROR_SUM_INTERNAL_NAME = "scala/deriving/Mirror\$Sum"
     private const val SERIALIZABLE_INTERNAL_NAME = "java/io/Serializable"
     private const val PRODUCT_INTERNAL_NAME = "scala/Product"
     private const val SCALA_ENUM_INTERNAL_NAME = "scala/reflect/Enum"

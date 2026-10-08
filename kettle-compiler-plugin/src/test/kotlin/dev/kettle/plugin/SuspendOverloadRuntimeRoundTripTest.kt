@@ -539,7 +539,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             tmp,
             "Load",
             //language=Scala
-            $$"""
+            """
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -550,7 +550,7 @@ class SuspendOverloadRuntimeRoundTripTest {
               def run: String =
                 val plain = load(7)
                 val f = Future.fromSuspend(load(7, "x"))
-                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+                s"${'$'}plain|${'$'}{f.isCompleted}:${'$'}{Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("sync:7|true:async:7x", result)
@@ -564,7 +564,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             tmp,
             "Tally",
             //language=Scala
-            $$"""
+            """
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -576,7 +576,7 @@ class SuspendOverloadRuntimeRoundTripTest {
               def run: String =
                 val plain = tally(JList.of("a", "b", "c"))
                 val f = Future.fromSuspend(tally(JList.of(1, 2, 3)))
-                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+                s"${'$'}plain|${'$'}{f.isCompleted}:${'$'}{Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("3|true:6", result)
@@ -590,7 +590,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             tmp,
             "Fetch",
             //language=Scala
-            $$"""
+            """
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -604,7 +604,7 @@ class SuspendOverloadRuntimeRoundTripTest {
                 val f = Future.fromSuspend(fetch(5, gate))
                 val completedOnReturn = f.isCompleted
                 gate.open()
-                s"$plain|$completedOnReturn:${Await.result(f, 10.seconds)}"
+                s"${'$'}plain|${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("sync-fetch:5|false:async-fetch:5@kettle-resumer", result)
@@ -618,7 +618,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             tmp,
             "SvcGet",
             //language=Scala
-            $$"""
+            """
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -630,7 +630,7 @@ class SuspendOverloadRuntimeRoundTripTest {
                 val s = new Svc(40)
                 val plain = s.get()
                 val f = Future.fromSuspend(s.get(2))
-                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+                s"${'$'}plain|${'$'}{f.isCompleted}:${'$'}{Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("40|true:42", result)
@@ -644,7 +644,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             tmp,
             "SvcDescribe",
             //language=Scala
-            $$"""
+            """
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -659,7 +659,7 @@ class SuspendOverloadRuntimeRoundTripTest {
                 val f = Future.fromSuspend(s.describe(gate))
                 val completedOnReturn = f.isCompleted
                 gate.open()
-                s"$plain|$completedOnReturn:${Await.result(f, 10.seconds)}"
+                s"${'$'}plain|${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("plain:40|false:suspended:40@kettle-resumer", result)
@@ -673,7 +673,7 @@ class SuspendOverloadRuntimeRoundTripTest {
             tmp,
             "ApiPing",
             //language=Scala
-            $$"""
+            """
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -685,7 +685,7 @@ class SuspendOverloadRuntimeRoundTripTest {
                 val api: Api = new ApiImpl()
                 val plain = api.ping()
                 val f = Future.fromSuspend(api.ping(3))
-                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+                s"${'$'}plain|${'$'}{f.isCompleted}:${'$'}{Await.result(f, 10.seconds)}"
             """.trimIndent(),
         )
         assertEquals("pong|true:pong3", result)
@@ -699,7 +699,7 @@ class SuspendOverloadRuntimeRoundTripTest {
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
 
         //language=Scala
-        val loadSource = $$"""
+        val loadSource = """
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -710,7 +710,7 @@ class SuspendOverloadRuntimeRoundTripTest {
               def run: String =
                 val plain = load(7)
                 val f = Future.fromSuspend(load(7, "x"))
-                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+                s"${'$'}plain|${'$'}{f.isCompleted}:${'$'}{Await.result(f, 10.seconds)}"
         """.trimIndent()
         val loadCompiled = compileConsumer(tmp, "Load", loadSource, out.classesDir)
         assertTrue(loadCompiled.success, "Load consumer failed:\n" + loadCompiled.output)
@@ -726,7 +726,7 @@ class SuspendOverloadRuntimeRoundTripTest {
         )
 
         //language=Scala
-        val svcGetSource = $$"""
+        val svcGetSource = """
             package kettle.consumer.suspend
             import kettle.sample.*
             import dev.kettle.runtime.fromSuspend
@@ -738,7 +738,7 @@ class SuspendOverloadRuntimeRoundTripTest {
                 val s = new Svc(40)
                 val plain = s.get()
                 val f = Future.fromSuspend(s.get(2))
-                s"$plain|${f.isCompleted}:${Await.result(f, 10.seconds)}"
+                s"${'$'}plain|${'$'}{f.isCompleted}:${'$'}{Await.result(f, 10.seconds)}"
         """.trimIndent()
         val svcGetCompiled = compileConsumer(tmp, "SvcGet", svcGetSource, out.classesDir)
         assertTrue(svcGetCompiled.success, "SvcGet consumer failed:\n" + svcGetCompiled.output)
