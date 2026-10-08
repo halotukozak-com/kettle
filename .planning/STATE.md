@@ -4,7 +4,36 @@ milestone: v2.2
 milestone_name: Kotlin Version Matrix -- started 2026-10-08. User-confirmed scope: a real multi-Kotlin-version
   CI test matrix (1.9.x/2.0.x/2.4.x) crossed with the full existing Scala 3 matrix (LTS+latest), full
   representative test package per leg. Requirements definition next.
-status: "PHASE 75 PLAN 01 COMPLETE 2026-10-08 -- KOTVER-01/02 satisfied: gradle.properties gained the
+status: "PHASE 75 PLAN 02 COMPLETE 2026-10-08 -- the $$ (multi-dollar string literal) blocker
+  category is closed for every kettle-* module: a new, self-tested, idempotent, hand-rolled Kotlin
+  lexer (.planning/phases/75-version-matrix-core-consumer-path-skew-extension/tools/
+  rewrite_multidollar.py -- a real lexer tracking comments/char-literals/strings/nested ${...}
+  template expressions, deliberately NOT a regex sed) rewrote all 361 multi-dollar literals
+  ($$\"...\"/$$\"\"\"...\"\"\") across exactly the 63 kettle-* source files (10 src/main, 53
+  src/test) the repo-wide grep found, into version-independent \$ (ordinary strings) / ${'$'}
+  (raw strings) escapes valid on Kotlin 1.0+. Proved byte-for-byte behaviour-preserving via two
+  isolated detached worktrees (never comparing a checkout's own build/ against itself): a
+  pre-rewrite baseline compile and a post-rewrite compile each produced 764 .class files across
+  the 9 of 11 Kotlin-source kettle-* modules that compile on this commit, `diff -rq` reporting
+  ZERO differences across all 764. Both legs reproduced the IDENTICAL single pre-existing failure
+  (:kettle-compiler-plugin:compileKotlin FAILED -- the Phase 75-01-documented KettleTastyPipeline.
+  kt/IrModuleExtractor.kt BUMP-REGRESSION), confirming zero new failures introduced. The 17
+  rewritten kettle-compiler-plugin test files could not be included in the class-file diff for
+  that same pre-existing reason (compileTestKotlin cannot run if that module's own compileKotlin
+  fails, a Gradle same-project task-dependency consequence, not something this plan's test-only
+  edits caused or could fix) -- proved instead via idempotent zero-literals-remaining plus
+  identical (not worsened) compile-failure reproduction on both legs; documented honestly per this
+  project's own kettle-honest-requirement-reframing/kettle-gate-incomplete-verification skills
+  rather than forced to the plan's own assumed \">1000 classes\" by widening scope into that
+  module's out-of-scope src/main. Targeted smoke tests (:kettle-model:test, :kettle-mapper:test
+  full suites; :kettle-tasty-emitter:test filtered to RuntimeBackingSpecTest/
+  OperatorAliasRuntimeBackingTest and siblings) all passed, zero failures. REQUIREMENTS.md
+  deliberately NOT touched (75-09 is the closing plan and owns that tick, per this project's own
+  kettle-gsd-plan-bookkeeping convention) -- KOTVER-05 remains Pending overall, since this plan's
+  own objective names the context(...) rewrite (plans 75-03/75-04) as the OTHER measured
+  blocker, still outstanding. Plans 75-03..75-09 remain. NEXT STEP: continue Phase 75 with plan
+  75-03.
+  Previously: PHASE 75 PLAN 01 COMPLETE 2026-10-08 -- KOTVER-01/02 satisfied: gradle.properties gained the
   three-key Kotlin matrix (kettleKotlinLine19Version=1.9.25, kettleKotlinLine20Version=2.0.21,
   kettleKotlinVersion bumped 2.4.0 to 2.4.20), kctfork bumped 0.13.0 to 0.14.0 in the SAME commit to stay in
   lockstep. Re-verified at execution time against live Maven Central metadata, not the research document's
