@@ -1,0 +1,49 @@
+## Commands and raw output
+
+BASE=1a519c30
+
+$ git diff --name-only $BASE..HEAD
+.planning/FEATURE-PARITY.md
+.planning/PROJECT.md
+.planning/ROADMAP.md
+.planning/phases/73-scope-documentation/73-01-PLAN.md
+docs/FEATURE_PARITY.md
+
+$ git diff --name-only $BASE..HEAD | grep -v -E '^(\.planning/|docs/)' | wc -l
+0
+
+$ git diff --name-only $BASE..HEAD | grep -E '/src/(main|test)/|(^|/)build\.gradle\.kts$|^settings\.gradle\.kts$|^gradle\.properties$|^gradle/|^scripts/|\.(kt|kts|scala|java|sbt|sc)$' | wc -l
+0
+
+$ git log --format='%h %s' $BASE..HEAD
+d4ef01a7 docs(73-01): add expect/actual JVM-actual-only entry to FEATURE_PARITY.md
+c4e49147 docs(73-01): rewrite PROJECT.md KMP scope to measured JVM-actual-only statement
+a64105e2 docs(73): add plan list to ROADMAP Phase 73
+6c0a64a5 docs(73): create phase plan
+
+$ git log --format='%h %s' $BASE..HEAD | grep -v '(73' | wc -l
+0
+(All 4 commits match `(73` — two orchestrator planning commits creating/listing the plan, two this plan's
+own task commits. No foreign commit touched anything outside `.planning/` or `docs/`.)
+
+$ git log --format='%h' $BASE..HEAD -- .planning/REQUIREMENTS.md | wc -l
+0
+(REQUIREMENTS.md untouched before this evidence-capture step, confirming KMP-07 was not ticked prematurely
+by Tasks 1-2.)
+
+$ git grep -l -E 'isExpect|isActual' -- '*/src/main/*' | wc -l
+0
+(Confirms the "no `expect`/`actual`-aware code path" claim made in PROJECT.md and docs/FEATURE_PARITY.md:
+zero production files read `isExpect`/`isActual`.)
+
+## Machine-readable
+
+SCOPE-BASE: 1a519c30
+SCOPE-PHASE-COMMIT-COUNT: 4
+SCOPE-CHANGED-FILES: 5
+SCOPE-OUTSIDE-DOCS: 0
+SCOPE-CODE-FILES: 0
+SCOPE-FOREIGN-COMMITS: 0
+SCOPE-PREMATURE-REQUIREMENTS-TOUCHES: 0
+EXPECT-AWARE-MAIN-FILES: 0
+ARCHITECTURE-MD-EDITED: no
