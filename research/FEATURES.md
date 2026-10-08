@@ -1,192 +1,195 @@
 # Feature Research
 
-**Domain:** Kotlin Multiplatform `expect`/`actual` support, JVM-`actual`-only scope, for Kettle's
-Kotlin→Scala-3-TASTY generation pipeline (compiler-plugin path + consumer-side ASM/`@Metadata` path)
-**Researched:** 2026-10-05
-**Confidence:** MEDIUM-HIGH (official Kotlin docs content retrieved via WebFetch summarization rather than
-verbatim quoting in most cases — treat specific wording as MEDIUM, structural/architectural claims as HIGH
-since they are corroborated by Kettle's own already-shipped v1.4 `kotlinx-datetime-jvm` consumption and by a
-real upstream source file read verbatim)
-
-## Headline Verdict
-
-**This is overwhelmingly a scoping/documentation change, not a new-engineering milestone.** By the time a
-Kotlin Multiplatform library's JVM target is compiled and published, `expect`/`actual` has fully resolved
-away — the JVM jar Kettle's pipelines ever see contains **ordinary Kotlin/JVM bytecode + ordinary
-`@Metadata`**, ABI-indistinguishable from a plain non-multiplatform Kotlin/JVM library, for every shape
-except one (`actual typealias`, which uses the *exact* metadata construct — `KmTypeAlias` — Kettle already
-parses since v1.1's `typealias` support, TYPEALIAS-01/02). Kettle has, in fact, **already consumed real
-multiplatform JVM output** without the project realizing it was doing so: `kotlinx-datetime-jvm` (v1.4,
-`examples/consumer-showcase`) is a Kotlin Multiplatform library whose `Instant`/`LocalDateTime`/`DayOfWeek`
-types are real `expect`/`actual` declarations resolved to ordinary JVM classes before Kettle ever touches
-them. The one genuine wrinkle Kettle hit (`@JvmMultifileClass`/`@JvmName` facade merging, MULTIFILE-01/02)
-is a **direct, structural consequence** of how Kotlin's unified JVM+common compilation model lays out
-`expect`/`actual` top-level functions/properties across source-set boundaries — and it is **already fixed**.
-
-The honest remaining work is validation breadth (proving the existing machinery holds across more real
-multiplatform libraries/shapes it hasn't specifically been pointed at yet) plus precise scope-boundary
-language (where "JVM-actual-only" starts and stops), not new derivation logic.
+**Domain:** Multi-Kotlin-version CI test matrix for a Kotlin→Scala-3-TASTY compiler-plugin project (Kettle v2.2)
+**Researched:** 2026-10-08
+**Confidence:** MEDIUM-HIGH (grounded directly in Kettle's own repo architecture — `gradle.properties`,
+`.github/workflows/ci.yml`, `docs/version-configuration.md`, `kettle-testkit`'s existing CVALID-02 skew
+mechanism — cross-checked against real, citable ecosystem precedent: KSP's own README/versioning scheme,
+detekt's published compatibility policy, and kctfork's own README)
 
 ## Feature Landscape
 
-### Table Stakes (Must Work for ANY "Multiplatform Support" Claim)
+### Table Stakes (Users/Maintainers Expect These)
 
 | Feature | Why Expected | Complexity | Notes |
 |---------|--------------|------------|-------|
-| Consume a published multiplatform library's `-jvm` artifact (e.g. `kotlinx-datetime-jvm`, `kotlinx-coroutines-core-jvm`, `okio-jvm`) through the existing `kettle-metadata-frontend`/`kettle-consumer` ASM+`@Metadata` pipeline, unchanged | Minimum bar for "Kettle supports Kotlin Multiplatform JVM libraries" | LOW | **Already proven** — v1.4 consumed `kotlinx-datetime-jvm` end-to-end. The `-jvm` classifier/artifact-coordinate split is resolved by Gradle's own Module Metadata variant resolution *before* Kettle's artifact transform ever runs; it is invisible to Kettle by construction, not something Kettle must special-case. |
-| Derive `actual class Foo { actual fun bar() = ... }` where the JVM target's compiled shape is an ordinary class with ordinary methods | This is the base case of the whole feature request | LOW | Confirmed via real upstream source (`kotlinx-datetime` `core/jvm/src/Instant.kt`, v0.6.1): `public actual class Instant internal constructor(internal val value: jtInstant) : Comparable<Instant>` — an ordinary wrapper class, zero `expect`/`actual` trace in the compiled artifact. Same code path as any plain Kotlin class Kettle already derives (v1.0 TYPE-02 onward). |
-| Derive `actual fun`/`actual val` top-level and member declarations as ordinary functions/properties | Same reasoning as above, for the function/property shapes | LOW | By the time compiled, `actual fun foo()` is an ordinary JVM method; `expect fun foo()` in common generates **no bytecode of its own** (no body, so nothing to emit) — it exists only as a compile-time contract enforced by `kotlinc`, never reaching a published JVM classfile as a separate symbol. |
-| Derive `actual object Foo` as an ordinary Kotlin object/companion | Common shape for platform-specific singletons (factories, platform utility holders) | LOW | Ordinary `object` derivation Kettle already has (`object`/companion-surface support, v1.0 + v1.5 COMPANION-01/02). No `expect`/`actual`-specific wrinkle at the bytecode level. |
-| Derive `actual typealias Foo = some.jvm.Class` (the single most common real-world `expect`/`actual` shape, e.g. `actual typealias Month = java.time.Month`, `actual typealias PlatformDate = java.util.Date`) | Pervasive pattern wherever a JVM equivalent of the common-code concept already exists in the JDK or another JVM library | LOW | **Zero new mapper/extraction work.** A typealias — multiplatform or not — carries no classfile of its own; it is recorded as a `KmTypeAlias` entry in the declaring file-facade's `@Metadata`, the *exact* construct Kettle's `kettle-metadata-frontend` already parses for ordinary (non-multiplatform) `typealias` since v1.1 (TYPEALIAS-01/02). Every *use site* of the alias elsewhere in the jar already resolved to the real aliased type (`java.time.Month`, etc.) by the time `kotlinc` emitted bytecode — Kettle never even needs to resolve the alias itself in most cases, since consuming code references the real type directly. |
-| Tolerate `@JvmMultifileClass`/`@JvmName`-merged facades that mix commonMain-originated and jvmMain-originated top-level declarations under one class name | Kotlin's unified JVM+common compilation model splits a multiplatform module's top-level declarations across source-set-scoped files, then merges them into one facade per package/file-class for the JVM target — this is *how* `expect`/`actual` top-level functions coexist with ordinary common functions on one classpath | MEDIUM (already paid) | **Already fixed in v1.4** (MULTIFILE-01/02) — found via exactly this situation in real `kotlinx-datetime-jvm` (`LocalDateTime`/`DayOfWeek` had both a common-source declaration and a JVM-specific one merging into what would otherwise be two conflicting top-level facades). This fix is general (keys off `@JvmMultifileClass`/`@JvmName`, not off `expect`/`actual` markers), so it should hold for *any* other multiplatform library hitting the same facade-merge shape — but this is an assumption that deserves a second real-library data point before being called fully proven for the general case. |
-| Document/lift the "JVM-only" restriction precisely — state explicitly that Kettle reads the JVM target's own compiled artifact, never a `.klib`, never a non-JVM target's output | Scope correctness: avoids both under-claiming (saying multiplatform isn't supported when ordinary-shaped JVM actuals already work) and over-claiming (implying JS/Native/klib ingestion, which is architecturally a different, unbuilt capability) | LOW | Pure documentation/scoping task. See Anti-Features below for why klib ingestion is explicitly out of scope. |
+| 2D CI matrix generation (3 Kotlin lines × 2 Scala legs = 6 jobs), computed from `gradle.properties`, zero hardcoded version literals | Matches the project's own already-established, zero-hardcode Scala-matrix convention (VERSCFG-01/03: a dedicated `matrix:` job reads `gradle.properties` and emits JSON for `fromJson(...)` in the `build` job's `strategy.matrix`). A Kotlin matrix built any other way (e.g. hand-maintained YAML) would be inconsistent with the project's own stated rule ("gradle.properties is the single source of truth for every Kotlin/Scala version in this repo") | LOW-MEDIUM | Today `gradle.properties` carries one `kettleKotlinVersion` scalar. This needs to become a genuine list (e.g. `kettleKotlinVersions=1.9.25,2.0.21,2.4.0`) with the existing single `kettleKotlinVersion` kept as the default single-version override for everyday local builds. The matrix-generation job's shell script needs to emit the Cartesian product (`include:` list of `{kotlin, scala}` pairs), not just two independent lists — GitHub Actions does not cross two `matrix:` arrays automatically into all 6 pairs when generated dynamically via `include` unless built explicitly. |
+| Current, verified exact patch versions pinned for the `1.9.x` and `2.0.x` lines (not guessed), same anti-hardcode discipline as today | The project's own VERSCFG-03 CI step already fails the build if a Kotlin/Scala version literal leaks outside `gradle.properties` — extending the matrix without extending that guard to cover every new list entry would be a regression of an existing, explicit guarantee | LOW | `1.9.25` is already pinned and proven in-repo (`kettle-testkit`'s `skewFixtureKt19Jar`, CVALID-02, Phase 24). Kotlin 1.9.x and 2.0.x are both now end-of-life lines (confirmed via kotlinlang.org release history: `1.9.25` final 1.9.x patch, `2.0.21` final 2.0.x patch) — fine for this milestone's "representative line" framing, but worth flagging explicitly in docs as deliberately-pinned historical lines, not "currently maintained" in JetBrains' own support sense. |
+| Per-Kotlin-line **kctfork** version pinned alongside each Kotlin line (compiler-plugin path only) | `kettle-compiler-plugin`'s acceptance tests run `kctfork` (`dev.zacsweers.kctfork:core`) in-process. kctfork's own README is explicit and absolute: *"Because the internal APIs of the Kotlin compiler often change between versions, we can only support one `kotlin-compiler-embeddable` version at a time."* This is NOT a hypothetical risk — `docs/version-configuration.md` already documents this exact ceiling for the single-pin case today ("A Kotlin version bump therefore usually needs a matching kctfork bump in `gradle/libs.versions.toml` alongside it.") | HIGH | This is the single biggest new engineering surface in the whole milestone. A 3-line Kotlin matrix most likely needs 3 *different* kctfork coordinates (one matched to 1.9.x, one to 2.0.x, one to 2.4.x), not one kctfork version spanning the range — i.e. `gradle/libs.versions.toml`'s `kctfork` entry becomes matrix-indexed, extending VERSCFG-02's existing "four consumption sites must stay in lockstep" rule into a fifth, per-leg-selected one. Verify kctfork's actual published version history against each target Kotlin line before locking the roadmap (a STACK-research, not FEATURES-research, follow-up). |
+| Each leg runs the SAME scope CI already runs today per Scala leg (`./gradlew build --continue -PscalaTestVersion=X -PkotlinVersion=Y` + the two scala-cli showcase runs) — **not** the hand-run-only `blanket-gate.sh` | `blanket-gate.sh`'s own header is explicit: "HAND-RUN ONLY: this is not a Gradle task and is not wired into CI (both were considered and rejected — see 44-CONTEXT.md's own 'Orchestration/automation level' decision)." Re-opening that decision to force 6× the heavier `--rerun-tasks` ritual into CI would contradict an already-made, written project decision, not merely be "more thorough" | LOW | This is the cheapest, most mechanically-reusable part of the whole milestone: CI's `build` job today is already parameterized per Scala leg; adding `-PkotlinVersion=${{ matrix.kotlin-version }}` to the SAME existing step, now driven by a 2D matrix instead of a 1D one, is close to zero new task-graph work. |
+| Consumer-path version-skew mechanism (CVALID-02's `skewFixtureKt19Jar`: a REAL second `kotlin-compiler-embeddable` resolved as a Gradle configuration, invoked out-of-process via `JavaExec`, producing a `.class`+`@Metadata` jar) extended from 2 real kotlinc versions to 3 | Already shipped, proven mechanism (Phase 24, v1.2) for exactly this concern on the consumer-side (`kettle-metadata-frontend`/`kettle-consumer`) path — critically, this path is architecturally IMMUNE to kctfork's in-process ceiling, because it never loads the Kotlin compiler in-process at all; it only reads the `.class`+`@Metadata` output that a separately-invoked real `kotlinc` produced | LOW | The consumer path can cover the FULL 3-line matrix cheaply and safely even where the compiler-plugin path cannot — this is the part of the milestone most likely to come in exactly as scoped, since it is additive to code that already exists and already passed its own real-measurement bar. |
+| A documented, user-facing minimum/representative-supported-Kotlin-version table (e.g. in `docs/version-configuration.md`, which already exists and already half-covers this topic, or a new `docs/COMPATIBILITY.md`) | Real, citable precedent: detekt publishes a public [Compatibility Table](https://detekt.dev/docs/introduction/compatibility) pairing every detekt release with the exact Kotlin/Gradle/AGP/JDK versions it was built and tested against, explicitly telling users to "align your tool versions with the one listed." Kettle's own documentation culture (every milestone updates `docs/` as a deliverable — v1.6's DOCS-01..05, `docs/version-configuration.md` itself) makes this a natural, expected deliverable, not an add-on | LOW | Content is nearly free once the matrix is green — it is substantially a restatement of what CI already proves, in table form, in the file that already exists for this exact purpose. |
 
-### Differentiators (Prove Real Breadth, Not Required for a Minimal Claim)
+### Differentiators (Beyond What Comparable Projects Do)
 
 | Feature | Value Proposition | Complexity | Notes |
-|---------|-------------------|------------|-------|
-| Real validation against 2-3 more real multiplatform libraries beyond `kotlinx-datetime` (candidates: `kotlinx-coroutines-core-jvm`, `okio-jvm`, `kotlinx-serialization-core-jvm`) specifically targeting their `expect`/`actual`-heavy types | Closes the "only one real data point" gap and would surface any genuinely new shape before a user does | MEDIUM | `okio` and `kotlinx-coroutines` are both heavy `expect`/`actual` users (platform-specific I/O primitives, platform-specific dispatcher/thread primitives respectively) and both are plausible real dependencies of libraries Kettle's users already consume. Kettle has **already derived `kotlinx-coroutines`'s own concepts via a different route** (`kettle-coroutines-runtime`, v2.0) but that was built *against the JVM actuals as ordinary classes*, not with multiplatform-awareness as a goal — reinforcing that the existing pipeline already silently handles this shape. |
-| `actual` declarations that add extra members beyond what `expect` declared (Kotlin explicitly permits this) | Real libraries do this routinely (platform-specific convenience members) | LOW | No new work — Kettle just derives whatever members the actual class/object genuinely has, exactly as for any ordinary Kotlin class. The `expect` side's narrower surface is invisible to a JVM-only consumer. |
-| `expect`/`actual` combined with constructs already on Kettle's fidelity surface — value classes, suspend functions, default arguments, generics-with-variance, sealed hierarchies/enums | Real libraries combine these freely (e.g. an `actual value class` wrapping a platform primitive, an `actual suspend fun`) | LOW-MEDIUM | Each resolves to its *already-supported* ordinary shape before Kettle sees it: `actual value class` → ordinary `@JvmInline value class` (VALCLASS-01..08, v1.1/v2.0); `actual suspend fun` → ordinary CPS-transformed suspend method (`kettle-runtime`, v1.7); `actual fun` with default arguments → ordinary `$default`/`OverloadMarker` convention (DEFAULTBRIDGE-01, v1.5); `expect enum class`/`actual enum class` → ordinary enum (table-stakes `enum` support, v1.0). No net-new mapper logic predicted for any of these combinations — only test-fixture breadth. |
-| A written scope statement distinguishing "Kettle handles a multiplatform library's JVM target" from "Kettle understands `expect`/`actual` as a language construct" | Prevents a future contributor/user from assuming Kettle has (or needs) any `expect`/`actual`-aware code path at all | LOW | Accurate framing: Kettle's engine never needs to recognize `expect`/`actual` as such — it recognizes ordinary classes/functions/typealiases, full stop. This is itself the differentiator worth stating plainly in docs: "no new IR/metadata concept, because there isn't one left to see." |
+|---------|--------------------|------------|-------|
+| Asserting the DERIVED ARTIFACT's own Kotlin-stdlib-version independence (does a Kettle-derived TASTY/bridge reference any API surface that only exists in a specific Kotlin stdlib release, independent of which kotlinc built the input jar?) | No real-world compiler-plugin project reviewed (KSP, detekt, kctfork) publishes this as a claim — it would be a genuinely new, stronger guarantee than "Kettle's own build+test suite stays green across versions." Directly relevant because Kettle's derived artifacts are CONSUMED by a downstream Scala build that may pin its own, independent `kotlin-stdlib` version on the runtime classpath | HIGH | This is a materially different question from CVALID-02 (which proves "Kettle correctly reads input built by different kotlinc versions," an INPUT-side property) — it is an OUTPUT-side forward/backward-compat question with no existing mechanism to extend. Flag as explicitly OUT of this milestone's literal goal ("Kettle actually works across real Kotlin compiler releases") unless the user wants to broaden scope; a good "open question for the next milestone" candidate, not a v2.2 requirement. |
+| `kettle doctor` (already shipped, v2.0 DOCTOR-01) extended to flag "this project's Kotlin version is outside Kettle's tested matrix" at apply-time | Builds on existing, already-delivered tooling-ergonomics investment (Phase 57-58). No comparable project reviewed does *runtime* self-diagnosis of version support — KSP/detekt only publish a static table and let the build fail opaquely (per detekt's own admission: "backward compatibility when possible, although that's not always trivial") | MEDIUM | Depends on the compatibility table (table stakes item above) existing as structured data `kettle doctor` can read, not just prose — a genuine differentiator but not required to satisfy the milestone's literal target features. |
+| Including the KMP `expect`/`actual` JVM-target surface (v2.1's newest capability) as one of the "one fixture per major construct category" representative set | v2.1's own research found KMP expect/actual resolution mechanics are sensitive to exactly which kotlinc version is used (e.g., whether `FunctionDefaultParametersActualizer` backfills a given default value) — this is the single construct category in the whole fidelity surface MOST likely to regress silently across a Kotlin-version matrix, making it a disproportionately high-value inclusion relative to its complexity | LOW (fixtures already exist from v2.1; mostly reuse) | Not strictly "new," but worth calling out explicitly as a differentiator over a naive "data class + sealed + generics only" representative set — the milestone context's own suggested category list already includes it. |
 
-### Anti-Features (Commonly Assumed In-Scope for "Multiplatform Support", Actually Wrong Here)
+### Anti-Features (Explicitly Out of Scope)
 
-| Feature | Why Requested | Why Problematic | Alternative |
-|---------|---------------|------------------|-------------|
-| Reading `.klib` files directly (metadata klibs or native klibs) | "Multiplatform support" sounds like it should mean understanding the multiplatform *build artifacts*, including klibs | Architecturally a completely different input format (serialized Kotlin IR + linkdata, not `.class`+`@Metadata`) that only non-JVM targets (JS/Native/Wasm) and the common/metadata compilation produce — **JVM and Android targets never produce klibs, only ordinary `.jar`/`.aar`**. Building klib ingestion would be a from-scratch new front-end, wildly out of proportion to "JVM-actual-only" scope, and serves JS/Native consumption Kettle explicitly excludes. | Keep consuming the already-resolved JVM-target `.jar` exactly as today; let Gradle/sbt/Mill's own dependency resolution (via Gradle Module Metadata variant-awareness) pick the right `-jvm` artifact before Kettle ever sees it — already proven transparent in v1.4. |
-| Source-level/IDE-style `expect`/`actual` resolution (matching an `expect` declaration to its `actual` counterpart, validating signature compatibility, etc.) | Feels like "real" multiplatform support should involve understanding the *relationship* between expect and actual | Kettle never has access to `expect` declarations at all in this scope (they produce no JVM bytecode) — there is nothing to match against. This capability only matters to `kotlinc` itself and to IDE tooling (which already has it), not to a tool consuming an already-compiled JVM artifact. | None needed — a non-problem for this scope. |
-| Cross-platform fidelity (deriving a Scala facade that also "knows about" the JS/Native actual, or picking the "most portable" shape) | Sounds complete/principled | Directly contradicts the explicit JVM-actual-only milestone scope, and Kettle has no JS/Native/Wasm TASTY target anyway — Scala 3 doesn't target those platforms in a way that would make this meaningful | None needed — explicitly excluded by the milestone framing already. |
-| Treating `actual typealias` as requiring "resolve the alias" logic distinct from ordinary `typealias` handling | The word "actual" suggests special status | It is the *same* `KmTypeAlias` metadata shape `kettle-metadata-frontend` parses today; adding an `expect`/`actual`-aware branch would be duplicate, unnecessary code | Reuse TYPEALIAS-01/02's existing code path unmodified. |
-| Treating Android as part of "JVM-actual-only" scope without a separate decision | Android targets are JVM-bytecode-based too, so it can look like "just another JVM-adjacent target" | Android has its own packaging (`.aar`), its own metadata/desugaring wrinkles (e.g. the real `java.time.Instant` desugaring issue documented in `kotlinx-datetime` issue #64 for API <26), and was not named in this milestone's scope ("JVM target" vs "Android target" are two distinct KMP targets) | Explicitly out of scope unless a future milestone names it; flag this distinction in the scoping doc so nobody assumes Android is covered "for free." |
+| Feature | Why It Seems Appealing | Why Problematic | Alternative |
+|---------|--------------------------|------------------|-------------|
+| Testing every Kotlin minor/patch release (e.g. all of `2.4.0`, `2.4.1`, `2.4.2`, …) | Feels more "thorough" / exhaustive | No real precedent found anywhere in the ecosystem for this — KSP and detekt don't even attempt a MATRIX at all; they pin exactly ONE Kotlin version per their own release and publish a compat table. Kettle's user-confirmed 3-line scope already exceeds typical ecosystem ambition; going further multiplies CI cost with no corroborating industry practice to justify it | 3 representative lines only (`1.9.x`, `2.0.x`, `2.4.x`), as already user-confirmed |
+| Kotlin/JS or Kotlin/Native toolchain legs in the matrix | "Complete" Kotlin version coverage might seem to imply all targets | Kettle is JVM-only by repeatedly-reaffirmed, written project scope (reversed only once, deliberately and narrowly, for KMP's JVM `actual` target in v2.1 — never for non-JVM compilation targets themselves) | Stay JVM-only; the Kotlin version axis is orthogonal to target platform and should stay that way |
+| Crossing the Kotlin-version matrix with every build-tool delivery layer (Gradle/sbt/Mill/scala-cli-redirect) too | Would seem like "full" coverage of every dimension Kettle supports | Combinatorial explosion (3 Kotlin × 2 Scala × 4 delivery layers = 24 legs) for no clear NEW engine-correctness signal — the delivery-layer adapters (`kettle-sbt-plugin`, `kettle-mill-plugin`) don't touch Kotlin-version-sensitive code paths at all; they consume the same `kettle-consumer-support` headless contract regardless of which kotlinc built the input | Keep the Kotlin×Scala matrix inside the existing Gradle-only CI job (exactly where both existing matrices already live); leave build-tool-layer validation at its current, already-proven single-Kotlin-pin bar |
+| Running the full hand-run-only `blanket-gate.sh` (`--rerun-tasks`, 8 module commands + root `check`) across all 6 legs | Would feel like the "real," complete gate, not a lighter CI proxy | Contradicts `blanket-gate.sh`'s own documented design decision ("not wired into CI... both were considered and rejected") and multiplies an already-expensive manual ritual sixfold for marginal signal beyond what CI's lighter `build` task already provides | 6-leg matrix runs CI's existing `build` scope; `blanket-gate.sh` stays single-Kotlin-version, hand-run, milestone-end-only, unchanged |
+| Exhaustive pre-release/EAP/RC/beta Kotlin compiler testing | Might catch regressions before they ship | No stable-release precedent found for this in any project reviewed; EAP compilers also routinely break `@ExperimentalCompilerApi` SPIs kctfork depends on, which would make the compiler-plugin leg's own kctfork-pinning problem (see table stakes) strictly worse with no corresponding user benefit today | 3 stable, released lines only |
+| Re-validating the FULL `examples/consumer-showcase`/`arrow-showcase` real-library sweep (Arrow, http4k, kotlinx-datetime, OkHttp, 5 KMP libraries) on every one of the 6 legs | Would feel like the strongest possible proof per leg | Redundant — those real-library sweeps already validated the GENERAL mechanism once (v1.4/v1.5/v2.1); the version matrix's job is catching version-specific REGRESSIONS, which a smaller, curated per-construct-category fixture set (data class, sealed hierarchy, generics, suspend fn, value class, expect/actual) does just as well at a fraction of the wall-clock cost | A curated representative fixture subset, reusing `kettle-testkit`'s existing per-construct test fixtures and `examples/*-showcase` projects rather than re-deriving every real published library from scratch per leg |
 
 ## Feature Dependencies
 
 ```
-"actual typealias" JVM consumption
-    └──requires (already satisfied)──> kettle-metadata-frontend's existing KmTypeAlias / typealias
-                                        extraction (TYPEALIAS-01/02, v1.1) — zero new code
+2D CI matrix generation (table stakes)
+    └──requires──> gradle.properties carries a genuine LIST of Kotlin versions
+                       └──requires──> VERSCFG-03 anti-hardcode guard extended to validate every list entry
 
-"actual class"/"actual fun"/"actual val"/"actual object" JVM consumption
-    └──requires (already satisfied)──> ordinary class/function/property/object derivation
-                                        (v1.0 baseline fidelity surface) — zero new code
+Compiler-plugin path per-leg correctness
+    └──requires──> a matching kctfork version pinned PER Kotlin line
+                       └──requires──> gradle/libs.versions.toml's kctfork entry becomes matrix-indexed
+                                          (a NEW coupling -- did not exist when only one Kotlin version existed)
 
-"actual" declarations combined with value classes / suspend fns / default args / generics
-    └──requires (already satisfied)──> VALCLASS-01..08 (v1.1/v2.0), kettle-runtime suspend
-                                        bridge (v1.7), DEFAULTBRIDGE-01 (v1.5), generics-with-
-                                        variance (v1.0/v1.1) — zero new code, composition only
+Consumer-path per-leg correctness
+    └──reuses (unchanged in kind)──> CVALID-02's existing JavaExec-based out-of-process compilation mechanism
+                                          (already proven for 2 versions; this is a parameter-count change, not
+                                          a new mechanism)
 
-Multiplatform top-level-declaration facade merging (expect/actual split across source sets)
-    └──requires (already satisfied)──> @JvmMultifileClass/@JvmName merge fix
-                                        (MULTIFILE-01/02, v1.4) — already general, not
-                                        expect/actual-specific; needs ONE more real-library
-                                        data point to raise confidence from "proven once" to
-                                        "proven general"
+Curated representative fixture set (data class / sealed / generics / suspend fn / value class / expect-actual)
+    ──enhances──> base matrix plumbing (table stakes)
+                       (NOT a hard prerequisite -- the matrix could run with ZERO new fixtures, reusing CI's
+                       existing `build` task scope, which already exercises every construct via kettle-testkit's
+                       current suite; curated fixtures make "full representative" legible/traceable PER
+                       CONSTRUCT CATEGORY per leg, not a blocking dependency)
 
-Gradle/sbt/Mill picking the correct "-jvm" artifact variant
-    └──requires (already satisfied, outside Kettle)──> Gradle Module Metadata variant
-                                        resolution, happens BEFORE Kettle's artifact transform
-                                        ever runs — proven transparent in v1.4
+Documented min-version-policy / compatibility table
+    ──enhances──> the whole matrix (communicates it to users)
+                       (no code dependency -- can be written once the real legs are green)
 
-klib ingestion (JS/Native/metadata klibs)
-    └──conflicts with──> JVM-actual-only milestone scope — explicitly excluded, not a
-                          dependency of anything in this milestone
+`kettle doctor` runtime version-check (differentiator)
+    └──requires──> the compatibility table existing as structured data, not just prose
 ```
 
 ### Dependency Notes
 
-- **`actual typealias` requires the same `KmTypeAlias` machinery as ordinary `typealias`:** multiplatform-ness
-  adds no new metadata shape here. This is the single most load-bearing finding of this research — it means
-  the most common real-world `expect`/`actual` pattern (aliasing to a real JDK/JVM class) needs **zero**
-  Kettle engineering, only a test fixture and a documentation sentence.
-- **Every other `actual` shape requires only the pre-existing v1.0-v2.0 fidelity surface:** classes, functions,
-  properties, objects, enums, value classes, suspend functions, default arguments, generics — multiplatform
-  JVM compilation resolves `expect`/`actual` down to exactly these ordinary shapes before Kettle's front-ends
-  (either the compiler-plugin IR path or the consumer-side ASM/`@Metadata` path) ever observe the artifact.
-- **The multi-file-class merge fix (v1.4) is a load-bearing but already-closed dependency:** it is the one
-  place where multiplatform's *source-set-splitting* compilation model (not `expect`/`actual` per se, but the
-  common+platform source-set structure that makes `expect`/`actual` possible) left an observable trace in
-  compiled JVM output that the pre-v1.4 engine couldn't handle. It has one real proof point
-  (`kotlinx-datetime-jvm`); getting a second (`okio-jvm` or `kotlinx-coroutines-core-jvm`) would convert this
-  from "proven for one library" to "proven as a general mechanism."
-- **klib ingestion conflicts with, rather than supports, this milestone's goal:** building it would expand
-  scope into JS/Native consumption, which is explicitly excluded and architecturally unrelated to "read the
-  JVM target's compiled output."
+- **Compiler-plugin path requires a per-leg kctfork pin:** this is the dependency most likely to drive roadmap
+  phase ordering — it should be investigated and locked (a GO/NO-GO/ADJUST-SCOPE spike, in this project's own
+  established style, e.g. CSPIKE-01/TSPIKE-01/COROUTINES-01 precedent) BEFORE committing to "3 full Kotlin
+  lines × 2 Scala legs, both paths, no exceptions" as a hard milestone bar. If no single kctfork release
+  supports, say, both `1.9.25` and `2.0.21` cleanly, the compiler-plugin leg of the matrix may need to be
+  explicitly scoped down or handled differently from the consumer-path leg, which has no such constraint.
+- **Consumer-path reuses CVALID-02 unchanged in kind:** this is the lowest-risk, most "just extend it" part of
+  the milestone — treat it as the anchor/reference implementation for how the other two Kotlin lines get
+  wired in, since it is architecturally immune to the in-process-SPI ceiling that constrains the
+  compiler-plugin path.
+- **Curated fixtures enhance rather than block:** do not let fixture curation become a prerequisite that delays
+  shipping the matrix plumbing itself — the base CI mechanism (table stakes) and the representative-fixture
+  legibility work (nice-to-have framing) can and should be sequenced as separate, independently shippable
+  phases, matching this project's own consistent pattern of separating infrastructure phases from
+  construct-specific validation phases (e.g. v1.4 Phase 35's Scala-bump-as-its-own-phase precedent).
 
 ## MVP Definition
 
-### Launch With (v-this-milestone)
+### Launch With (v2.2 core scope)
 
-Minimum viable scope to honestly claim "Kettle supports Kotlin Multiplatform libraries' JVM `actual`
-declarations":
+- [ ] 2D CI matrix generation (3 Kotlin × 2 Scala = 6 legs), built by extending the existing VERSCFG-01/03
+      generation pattern to a Cartesian product — essential because it is the literal target feature named in
+      the milestone brief
+- [ ] Exact, verified current patch versions for the `1.9.x`/`2.0.x` lines pinned in `gradle.properties`,
+      covered by the existing anti-hardcode guard extended to every matrix entry — essential, the brief
+      explicitly calls out "not guessed"
+- [ ] Per-Kotlin-line kctfork version resolved for the compiler-plugin path's acceptance tests — essential;
+      without it the compiler-plugin leg of the matrix will fail with opaque classpath/`NoSuchMethodError`
+      symptoms exactly as `docs/version-configuration.md` already warns
+- [ ] Consumer-path version-skew mechanism (CVALID-02) extended from 2 to 3 real kotlinc versions — essential,
+      lowest-risk path to real coverage
+- [ ] Each leg runs CI's existing `build` task scope (not `blanket-gate.sh`) — essential to avoid an
+      unbounded wall-clock blowup, which the milestone brief itself names as a concern
+- [ ] A documented compatibility table (in `docs/version-configuration.md` or a new `docs/COMPATIBILITY.md`) —
+      essential as the user-facing half of the deliverable, not just an internal CI artifact
 
-- [ ] A documentation/scope statement (likely `docs/` + `PROJECT.md`) stating precisely what "JVM-actual-only
-      multiplatform support" means: Kettle reads the already-resolved JVM-target artifact, which contains
-      ordinary compiled Kotlin/JVM output with no `expect`/`actual` trace left in it — not a new capability,
-      a scope clarification of existing capability
-- [ ] A real regression-test fixture exercising each table-stakes shape (`actual class`, `actual fun`,
-      `actual val`, `actual object`, `actual typealias` to a real JDK type) to convert "should already work"
-      into "measured to work," matching this project's own "measured, not assumed" discipline
-- [ ] At minimum one additional real-library proof point beyond `kotlinx-datetime-jvm` (recommend
-      `okio-jvm` or `kotlinx-coroutines-core-jvm`, both real `expect`/`actual`-heavy published JVM artifacts)
-      consumed end-to-end via the existing pipeline, unmodified, to generalize the MULTIFILE-01/02 confidence
-      beyond "proven once"
+### Add After Validation (v2.2.x / near-term follow-up)
 
-### Add After Validation (v-this-milestone, if a gap is actually found)
+- [ ] `kettle doctor` extended to flag an out-of-matrix Kotlin version at apply-time — trigger: once the
+      compatibility table exists as structured data and real users report confusing failures outside the
+      tested matrix
+- [ ] Explicit per-construct-category fixture tagging/labeling in CI output (so a leg failure immediately
+      names which construct category regressed, not just "build failed") — trigger: if triaging 6-leg
+      failures from the generic `build` task's existing output proves slow in practice
 
-- [ ] Any located gap the above fixtures/libraries surface — treat exactly like v1.4/v1.5's engine-gap-closure
-      pattern: root-cause to file/line against the real triggering construct, then fix with a regression test,
-      not speculatively
+### Future Consideration (v2.3+)
 
-### Future Consideration (explicitly future milestones, not this one)
-
-- [ ] Android target (`.aar`) consumption — a distinct KMP target with its own packaging/desugaring wrinkles,
-      not named in this milestone's scope
-- [ ] JS/Native/Wasm target or klib-based consumption — architecturally unrelated (different input format
-      entirely), would be a new front-end, not an extension of this one
-- [ ] Source-level `expect`/`actual` relationship awareness (matching, validating) — only meaningful to
-      `kotlinc`/IDE tooling, which already has it; irrelevant to a compiled-JVM-artifact consumer
+- [ ] Derived-artifact Kotlin-stdlib-version independence assertion (output-side forward/backward
+      compatibility, independent of which kotlinc built the input) — defer: this is a genuinely new,
+      unscoped research question with no existing mechanism to extend, and is NOT what the milestone brief
+      asks for ("Kettle's own build+derivation step succeeds and its existing test suite stays green" is the
+      stated bar)
+- [ ] Kotlin pre-release/EAP tracking — defer until a concrete, named user need arises; no ecosystem precedent
+      (KSP, detekt, kctfork) justifies doing this routinely
 
 ## Feature Prioritization Matrix
 
 | Feature | User Value | Implementation Cost | Priority |
 |---------|------------|----------------------|----------|
-| Document precise JVM-actual-only scope | HIGH (prevents both under- and over-claiming) | LOW | P1 |
-| Regression fixtures for each `actual` shape (class/fun/val/object/typealias) | HIGH (converts assumption to proof) | LOW | P1 |
-| Second real-library proof point for multi-file-class merge generality | MEDIUM (closes the one real residual-risk item) | MEDIUM | P1 |
-| Broader real-library sweep (3+ libraries) | MEDIUM (extra confidence, diminishing returns after #2) | MEDIUM | P2 |
-| Android target support | LOW for this milestone (explicitly out of scope) | HIGH (new packaging/desugaring concerns) | P3 (future milestone) |
-| klib ingestion / JS/Native support | LOW for this milestone (explicitly out of scope) | VERY HIGH (new front-end entirely) | P3 (future milestone, if ever) |
+| 2D CI matrix generation | HIGH | MEDIUM | P1 |
+| Verified exact patch-version pins (1.9.x/2.0.x) | HIGH | LOW | P1 |
+| Per-Kotlin-line kctfork pinning | HIGH | HIGH | P1 |
+| Consumer-path skew mechanism extended to 3 versions | HIGH | LOW | P1 |
+| Each leg scoped to CI's existing `build` task (not blanket-gate.sh) | HIGH | LOW | P1 |
+| Documented compatibility table in `docs/` | MEDIUM | LOW | P1 |
+| Curated representative fixture set per construct category | MEDIUM | LOW-MEDIUM | P2 |
+| `kettle doctor` out-of-matrix version warning | MEDIUM | MEDIUM | P3 |
+| Derived-artifact stdlib-version-independence assertion | LOW (not asked for) | HIGH | P3 (future milestone) |
 
 **Priority key:**
-- P1: Must have for this milestone's honest completion
-- P2: Should have if time allows, strengthens the evidence base
-- P3: Explicitly future/out-of-scope, do not pull into this milestone
+- P1: Must have — directly named in the milestone brief's "Target features"
+- P2: Should have — makes the P1 deliverable legible and well-organized, low incremental cost
+- P3: Nice to have / explicitly deferred — genuinely new scope beyond this milestone's stated goal
 
-## Competitor/Reference Analysis
+## Comparable-Project Feature Analysis
 
-Not applicable in the usual "competing product" sense — the relevant comparison is against Kotlin's own
-compiler/tooling behavior and real published multiplatform libraries' actual compiled shape, which is the
-basis of every finding above (not a competitor's feature set).
+No direct "competitor" exists (Kettle's Kotlin→Scala-3-TASTY space is novel), so this compares against the
+closest real analogues: other Kotlin-compiler-ecosystem tools that face the exact same
+"Kotlin-compiler-internal-API-instability" constraint.
 
-| Reference | How It Resolves expect/actual at JVM-target build time | Wrinkle for a JVM-jar consumer | Kettle's plan |
-|-----------|----------------------------------------------------------|----------------------------------|----------------|
-| `kotlinx-datetime` | Unified JVM+common compilation → ordinary classes (`Instant` wraps `java.time.Instant`) + multi-file-class-merged top-level functions | `@JvmMultifileClass`/`@JvmName` facade merge | Already fixed (MULTIFILE-01/02, v1.4); already consumed real jvm artifact |
-| `okio` | `expect`/`actual` for platform I/O primitives (`actual typealias`-style and `actual class`-style mixed) | Not yet measured directly against Kettle | Recommended as the milestone's real-library proof point |
-| `kotlinx-coroutines` | Heavy `expect`/`actual` for dispatchers/platform primitives; JVM target already indirectly touched via `kettle-coroutines-runtime` (v2.0) but not via multiplatform-awareness | Not yet measured as a multiplatform artifact specifically | Candidate second proof point |
-| `kotlinx-serialization` | Lighter `expect`/`actual` usage (mostly platform I/O integration modules) | Low risk given lighter usage | Optional third proof point if time allows |
-| Ktor | `expect class Engine`-style platform-specific internals, typically not exposed as public API surface consumers derive against | Low practical relevance — consumers mostly hit ordinary interfaces, not the expect/actual internals | Not prioritized; mention in docs as "likely fine, unmeasured" |
+| Concern | KSP (Google) | detekt | Kettle's v2.2 approach |
+|---------|---------------|--------|--------------------------|
+| Multi-Kotlin-version CI test matrix | **None** — pins exactly one Kotlin version per release, versions its own artifact in lockstep (e.g. `2.1.0-1.0.29` embeds the exact Kotlin version in the coordinate itself) | **None** — pins exactly one Kotlin version per release; publishes a static [compatibility table](https://detekt.dev/docs/introduction/compatibility) instead of testing a range | Real 3-line matrix (`1.9.x`/`2.0.x`/`2.4.x`) × 2 Scala legs — more ambitious than either reviewed precedent |
+| Compatibility communication | Version string itself IS the compatibility declaration | Public compatibility table; explicit "align your tool versions with the one listed" guidance; admits backward-compat is "attempted... not always trivial" | Planned `docs/version-configuration.md`/`COMPATIBILITY.md` table — same spirit as detekt, but backed by a real tested matrix rather than a single-pin "best effort" |
+| In-process compiler-API coupling | Same root constraint ("internal APIs of the Kotlin compiler often change between versions") — this is WHY KSP doesn't attempt a matrix at all | N/A in the same acute form (detekt's own plugin architecture is less tightly IR-coupled) | Same kctfork ceiling, confirmed directly from kctfork's own README; Kettle's compiler-plugin path inherits exactly the constraint that makes KSP's own one-version-per-release model the ecosystem norm |
+
+**Implication:** Kettle's user-confirmed 3-line matrix is **more ambitious than standard ecosystem practice**,
+not a catch-up to some existing norm. This is not a reason to abandon it (Kettle's architecture is
+sufficiently different — it is not itself distributed as a build-time compiler plugin consumers install per
+Kotlin version the way KSP/detekt are, so the "pin one version forever" escape hatch those projects use isn't
+available in the same way) — but it does mean there is no off-the-shelf playbook to copy wholesale, and the
+kctfork-pinning risk (table stakes item above) deserves a real spike before the roadmap locks phase scope.
 
 ## Sources
 
-- [Expected and actual declarations — kotlinlang.org](https://kotlinlang.org/docs/multiplatform/multiplatform-expect-actual.html) — MEDIUM confidence (WebFetch summarization of official docs; shapes/compatibility-rules list cross-checked against training knowledge, consistent)
-- [kotlinx-datetime `core/jvm/src/Instant.kt` (v0.6.1), real upstream source](https://github.com/Kotlin/kotlinx-datetime/blob/v0.6.1/core/jvm/src/Instant.kt) — HIGH confidence (verbatim declaration quoted: `public actual class Instant internal constructor(internal val value: jtInstant) : Comparable<Instant>`)
-- [kotlinx-datetime-jvm — Maven Central](https://central.sonatype.com/artifact/org.jetbrains.kotlinx/kotlinx-datetime-jvm) — HIGH confidence (artifact-coordinate/classifier structure)
-- [A More Reliable Compilation Scheme for Kotlin Multiplatform Modules — JetBrains Blog, 2026-09](https://blog.jetbrains.com/kotlin/2026/09/a-more-reliable-compilation-scheme-for-kotlin-multiplatform-modules/) — MEDIUM confidence (confirms separate-compilation change is a common-code-resolution/build-time concern, not a JVM-artifact-format change; also confirms metadata klibs are the library-author-side publishing concern, invisible to a JVM-jar consumer)
-- Kotlin docs / community discussion on `actual typealias` and type-erasure semantics (Baeldung "Type Aliases in Kotlin", kotlinlang discuss thread "Expect-actual using typealias") — MEDIUM confidence (multiple independent sources agree: typealiases carry no runtime/bytecode representation of their own)
-- General KMP artifact-structure discussion ("A closer look at the Kotlin Multiplatform Artifacts", kotlinlang API guidelines "Building a Kotlin library for multiplatform") — MEDIUM confidence (confirms JVM/Android targets produce `.jar`/`.aar`, all other targets produce `.klib` — JVM is never klib-packaged)
-- Kettle's own project history (`.planning/PROJECT.md`, v1.4 "kotlinx-datetime JVM multi-file-class merge not handled" finding and fix) — HIGH confidence (first-party, already-validated-on-real-JVM evidence, the single strongest data point in this research)
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/.planning/PROJECT.md` (VERSCFG-01..04, CVALID-01/02 history;
+  Current Milestone v2.2 brief)
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/gradle.properties` (VERSCFG-01/02 comments)
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/.github/workflows/ci.yml` (existing Scala-matrix generation job,
+  anti-hardcode guard step, per-leg build/showcase steps)
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/docs/version-configuration.md` (explicit kctfork
+  one-version-at-a-time ceiling, already documented in-repo)
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/scripts/blanket-gate.sh` (HAND-RUN ONLY design decision)
+- `/Users/bartlomiejkozak/IdeaProjects/kettle/kettle-testkit/build.gradle.kts` (CVALID-02's real
+  `skewFixtureKt19Jar`/`JavaExec`-based out-of-process second-kotlinc mechanism, lines ~385-483)
+- [detekt Compatibility Table](https://detekt.dev/docs/introduction/compatibility) — MEDIUM confidence
+  (WebFetch-verified against live docs page), one-Kotlin-version-per-release policy, explicit
+  backward-compat-is-best-effort admission
+- [ZacSweers/kotlin-compile-testing (kctfork) README](https://github.com/ZacSweers/kotlin-compile-testing) —
+  HIGH confidence (WebFetch-verified direct quote): "Because the internal APIs of the Kotlin compiler often
+  change between versions, we can only support one `kotlin-compiler-embeddable` version at a time."
+- [Kotlin release history, kotlinlang.org](https://kotlinlang.org/docs/releases.html) — MEDIUM confidence
+  (WebSearch, cross-referenced): `1.9.25` final 1.9.x patch (2024-07-19), `2.0.21` final 2.0.x patch
+  (2024-10-10), both lines now EOL in JetBrains' own support sense
+- KSP (`google/ksp`) release-notes pattern (`<kotlin-version>-<ksp-version>` coordinate scheme) — MEDIUM
+  confidence (WebSearch, partially corroborated; exact version-to-version mapping not independently fetched)
 
 ---
-*Feature research for: Kotlin Multiplatform `expect`/`actual` (JVM-`actual`-only) support in Kettle*
-*Researched: 2026-10-05*
+*Feature research for: Kettle v2.2 Kotlin Version Matrix milestone*
+*Researched: 2026-10-08*
