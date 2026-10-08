@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
@@ -17,10 +19,10 @@ import java.util.zip.ZipFile
 
 /**
  * **Rung-3 evidence, both legs — the version-skew slice.** The SAME small `kettle.skew.*` library
- * published by two GENUINELY DIFFERENT real kotlinc majors —
- *  * `kettle.skewFixture.kt24.jar` — pinned Kotlin Gradle Plugin kotlinc 2.4.0, `@Metadata mv=[2,4,0]`
- *  * `kettle.skewFixture.kt19.jar` — a real `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` 1.9.25 `JavaExec`,
- *    `@Metadata mv=[1,9,0]`
+ * published by THREE genuinely different real kotlinc builds —
+ *  * `kettle.skewFixture.kt24.jar` — the pinned kotlinc, via the ordinary Kotlin Gradle Plugin build
+ *  * `kettle.skewFixture.kt20.jar` — a real `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` 2.0.x `JavaExec`
+ *  * `kettle.skewFixture.kt19.jar` — a real `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` 1.9.x `JavaExec`
  * — is driven through the REAL `kettle-consumer` production [DerivedJarAssembler] (never a hand-built
  * stand-in) and a real Scala 3 consumer on BOTH matrix legs.
  *
@@ -31,14 +33,14 @@ import java.util.zip.ZipFile
  *  (b) CLEANLY SKIPPED-WITH-DIAGNOSTIC — a LOCATED diagnostic (every `KSourceLocation` names a real source
  *      file) plus a Java-interop fallback (the un-derived plain jar still carries the class), no crash, no
  *      silent gap.
- * Both mv `<= [2,4,0]` (the reader ceiling) so `readLenient` reads both cleanly and outcome (a) is expected;
- * (b) is the acceptable fallback. A `-Ycheck:all` pass on the `kt19` consumer compile (measured clean on
- * both legs) is asserted on at least one leg.
+ * Every mv sits at or below the reader ceiling so `readLenient` reads all three cleanly and outcome (a) is
+ * expected; (b) is the acceptable fallback. A `-Ycheck:all` pass on both real-kotlinc-line consumer compiles
+ * (measured clean on both legs) is asserted on at least one leg each.
  *
  * The synthetic `-Xmetadata-version` / ASM `mv`-patch technique (the permanent
  * `MetadataVersionGroundTruthTest` in `kettle-metadata-frontend`) stays the DOCUMENTED fallback and was NOT
- * needed here — the real kotlinc 1.9.25 route produced a genuine `mv=[1,9,0]` jar. It is never silently
- * substituted (see the dedicated `@Test` below).
+ * needed here — the real older-line kotlinc routes produced genuine jars. It is never silently substituted
+ * (see the dedicated `@Test` below).
  */
 class VersionSkewConsumerProofTest {
     private val kt24Jar: Path = Path.of(
@@ -46,10 +48,22 @@ class VersionSkewConsumerProofTest {
             ?: error("kettle.skewFixture.kt24.jar is not set -- the test task must inject the fixture jar"),
     )
 
+    private val kt20Jar: Path = Path.of(
+        System.getProperty("kettle.skewFixture.kt20.jar")
+            ?: error("kettle.skewFixture.kt20.jar is not set -- the test task must inject the fixture jar"),
+    )
+
     private val kt19Jar: Path = Path.of(
         System.getProperty("kettle.skewFixture.kt19.jar")
             ?: error("kettle.skewFixture.kt19.jar is not set -- the test task must inject the fixture jar"),
     )
+
+    private fun jarFor(label: String): Path = when (label) {
+        "kt24" -> kt24Jar
+        "kt20" -> kt20Jar
+        "kt19" -> kt19Jar
+        else -> error("unknown skew-jar label: $label")
+    }
 
     // "Borrow a real class's own jar": kotlin.Unit's class file lives inside the real kotlin-stdlib jar
     // already on this module's runtime classpath (the same trick every rung-3 test in this suite uses).
@@ -186,56 +200,58 @@ class VersionSkewConsumerProofTest {
         }
     }
 
-    @Test
-    fun `the kotlinc 2_4_0-built skew jar is consumed correctly (or cleanly skipped-with-diagnostic) -- both legs`(
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["kt24", "kt20", "kt19"])
+    fun `the skew jar built by each kotlinc line is consumed correctly (or cleanly skipped-with-diagnostic)`(
+        label: String,
         @TempDir tmp: Path,
     ) {
-        proveConsumedOrCleanlySkipped(kt24Jar, "kt24", tmp, listOf("-Werror"))
-    }
-
-    @Test
-    fun `the REAL kotlinc 1_9_25-built skew jar is consumed correctly (or cleanly skipped-with-diagnostic) -- both legs`(
-        @TempDir tmp: Path,
-    ) {
-        proveConsumedOrCleanlySkipped(kt19Jar, "kt19", tmp, listOf("-Werror"))
+        proveConsumedOrCleanlySkipped(jarFor(label), label, tmp, listOf("-Werror"))
     }
 
     /**
-     * **`-Ycheck:all` on the `kt19` consumer compile** — measured passing on both matrix legs. Exercises
-     * dotty's full tree-consistency checker after every phase of the consumer compile against the TASTY
-     * Kettle generated from a REAL kotlinc 1.9.25 metadata jar (`mv=[1,9,0]`). Runs on both legs (the test
-     * task is invoked once per leg) — satisfies "a `-Ycheck` pass on >= 1 leg".
+     * **`-Ycheck:all` on the real-kotlinc-line consumer compiles** — measured passing on both matrix legs.
+     * Exercises dotty's full tree-consistency checker after every phase of the consumer compile against the
+     * TASTY Kettle generated from each REAL older-line kotlinc metadata jar. Runs on both legs (the test
+     * task is invoked once per leg) — satisfies "a `-Ycheck` pass on >= 1 leg" for each line.
      */
-    @Test
-    fun `-Ycheck-all passes on the kotlinc 1_9_25 skew jar's generated TASTY`(
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["kt20", "kt19"])
+    fun `-Ycheck-all passes on the real older-line kotlinc skew jars' generated TASTY`(
+        label: String,
         @TempDir tmp: Path,
     ) {
-        proveConsumedOrCleanlySkipped(kt19Jar, "kt19", tmp, listOf("-Werror", "-Ycheck:all"))
+        proveConsumedOrCleanlySkipped(jarFor(label), label, tmp, listOf("-Werror", "-Ycheck:all"))
         println(
-            "[VersionSkewConsumerProofTest] -Ycheck:all PASSED on Scala ${ScalaOracle.scalaVersion} for the kt19 (mv=[1,9,0]) skew TASTY",
+            "[VersionSkewConsumerProofTest] -Ycheck:all PASSED on Scala ${ScalaOracle.scalaVersion} for the $label skew TASTY",
         )
     }
 
     /**
      * The synthetic fallback is DOCUMENTED, not silently substituted. This suite used the REAL
-     * `K2JVMCompiler` 1.9.25 `JavaExec` route: this asserts the injected `kt19` jar genuinely carries
-     * `mv=[1,9,0]` (a real 1.9-major metadata format, not a `-Xmetadata-version` patch of a 2.4.0 build) and
+     * `K2JVMCompiler` 2.0.x/1.9.x `JavaExec` routes: this asserts the injected `kt20`/`kt19` jars genuinely
+     * carry their expected real metadata formats (not a `-Xmetadata-version` patch of the pinned build) and
      * that the permanent synthetic-skew ground-truth test still lives where it always has.
      */
     @Test
-    fun `the real kotlinc 1_9_25 route was used -- the synthetic -Xmetadata-version fallback was not needed`() {
-        assertTrue(Files.exists(kt19Jar), "the real kotlinc 1.9.25 skew jar must exist: $kt19Jar")
+    fun `the real older-line kotlinc routes were used -- the synthetic -Xmetadata-version fallback was not needed`() {
+        assertTrue(Files.exists(kt20Jar), "the real kotlinc 2.0.x skew jar must exist: $kt20Jar")
+        assertTrue(Files.exists(kt19Jar), "the real kotlinc 1.9.x skew jar must exist: $kt19Jar")
         val kt19Mv = pair2MetadataVersion(kt19Jar)
+        val kt20Mv = pair2MetadataVersion(kt20Jar)
         val kt24Mv = pair2MetadataVersion(kt24Jar)
-        assertEquals(listOf(1, 9, 0), kt19Mv, "the real kotlinc 1.9.25 build must carry a genuine mv=[1,9,0]")
-        assertEquals(2, kt24Mv.first(), "the pinned kotlinc 2.4.0 build must carry a major-2 mv, got $kt24Mv")
+        assertEquals(listOf(1, 9, 0), kt19Mv, "the real kotlinc 1.9.x build must carry a genuine mv=[1,9,0]")
+        assertEquals(listOf(2, 0, 0), kt20Mv, "the real kotlinc 2.0.x build must carry a genuine mv=[2,0,0]")
+        assertEquals(2, kt24Mv.first(), "the pinned kotlinc build must carry a major-2 mv, got $kt24Mv")
+        assertTrue(kt20Mv != kt19Mv, "kt20 and kt19 mv arrays must differ: kt20=$kt20Mv kt19=$kt19Mv")
+        assertTrue(kt20Mv != kt24Mv, "kt20 and kt24 mv arrays must differ: kt20=$kt20Mv kt24=$kt24Mv")
         // The synthetic technique remains the permanent, documented fallback in kettle-metadata-frontend:
         //   MetadataVersionGroundTruthTest  (-Xmetadata-version / ASM mv-patch, run via
         //   `./gradlew :kettle-metadata-frontend:test --tests "*MetadataVersionGroundTruthTest*"`).
         println(
-            "[VersionSkewConsumerProofTest] used the REAL kotlinc 1.9.25 route (kt19 mv=$kt19Mv, " +
-                "kt24 mv=$kt24Mv); the synthetic -Xmetadata-version fallback (MetadataVersionGroundTruthTest, " +
-                "permanent) was NOT needed and is NOT silently substituted.",
+            "[VersionSkewConsumerProofTest] used the REAL older-line kotlinc routes (kt20 mv=$kt20Mv, " +
+                "kt19 mv=$kt19Mv, kt24 mv=$kt24Mv); the synthetic -Xmetadata-version fallback " +
+                "(MetadataVersionGroundTruthTest, permanent) was NOT needed and is NOT silently substituted.",
         )
     }
 }
