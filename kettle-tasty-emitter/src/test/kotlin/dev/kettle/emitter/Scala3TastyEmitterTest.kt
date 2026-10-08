@@ -79,7 +79,7 @@ class Scala3TastyEmitterTest {
         val written = Scala3TastyEmitter().writeTo(SOLO, tmp, createRootClassFile = false)
 
         assertTrue(Files.exists(tmp.resolve("kettle/emitted/Solo.tasty")))
-        val moduleClassPath = tmp.resolve($$"kettle/emitted/Solo$.class")
+        val moduleClassPath = tmp.resolve("kettle/emitted/Solo\$.class")
         assertTrue(Files.exists(moduleClassPath))
         assertFalse(
             String(Files.readAllBytes(moduleClassPath), Charsets.ISO_8859_1).contains("TASTY"),
@@ -101,9 +101,9 @@ class Scala3TastyEmitterTest {
     ) {
         val written = Scala3TastyEmitter().writeTo(TOPS, tmp, createRootClassFile = true)
 
-        val tastyPath = tmp.resolve($$"kettle/emitted/Tops$package.tasty")
-        val classPath = tmp.resolve($$"kettle/emitted/Tops$package.class")
-        val moduleClassPath = tmp.resolve($$"kettle/emitted/Tops$package$.class")
+        val tastyPath = tmp.resolve("kettle/emitted/Tops\$package.tasty")
+        val classPath = tmp.resolve("kettle/emitted/Tops\$package.class")
+        val moduleClassPath = tmp.resolve("kettle/emitted/Tops\$package\$.class")
         assertTrue(Files.exists(tastyPath))
         assertTrue(Files.exists(classPath))
         assertTrue(Files.exists(moduleClassPath))
@@ -114,7 +114,7 @@ class Scala3TastyEmitterTest {
 
         // 08-05: the $package facade now also gets a MODULE_FACADE sidecar (of() no longer returns null
         // for it), which RuntimeBackingPass consumes post-compile to build a real MODULE$ + forwarders.
-        val sidecarPath = tmp.resolve($$"kettle/emitted/Tops$package.module_facade.kettle-backing")
+        val sidecarPath = tmp.resolve("kettle/emitted/Tops\$package.module_facade.kettle-backing")
         assertTrue(Files.exists(sidecarPath))
         assertEquals(listOf(tastyPath, classPath, moduleClassPath, sidecarPath), written)
     }
@@ -149,10 +149,10 @@ class Scala3TastyEmitterTest {
 
         val TOPS = Scala3SourceUnit(
             packageName = PKG,
-            rootName = $$"Tops$package",
+            rootName = "Tops\$package",
             objectDef = Scala3ObjectDef(
                 packageName = PKG,
-                simpleName = $$"Tops$package",
+                simpleName = "Tops\$package",
                 isSynthetic = true,
                 methods = listOf(Scala3DefDef("topFun", Scala3TypeRef("scala", "Int"))),
             ),

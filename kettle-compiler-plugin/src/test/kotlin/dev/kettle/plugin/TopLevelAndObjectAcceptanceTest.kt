@@ -66,8 +66,8 @@ class TopLevelAndObjectAcceptanceTest {
 
         // The facade module is named from the FILE name (KFileDecl.facadeBaseName), and kotlinc's own
         // TopsKt.class is left alone beside it.
-        assertTrue(out.files.contains($$"kettle/sample/Tops$package.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains($$"kettle/sample/Tops$package.class"), "files were: " + out.files)
+        assertTrue(out.files.contains("kettle/sample/Tops\$package.tasty"), "files were: " + out.files)
+        assertTrue(out.files.contains("kettle/sample/Tops\$package.class"), "files were: " + out.files)
         assertTrue(
             out.files.contains("kettle/sample/TopsKt.class"),
             "kotlinc's own facade must be untouched: " + out.files,
@@ -88,7 +88,7 @@ class TopLevelAndObjectAcceptanceTest {
         // The requirement is "without an exposed wrapper class" -- assert on the SOURCE itself, so the
         // test cannot pass by quietly naming a facade.
         assertFalse(consumer.contains("TopsKt"), "the consumer must not name Kotlin's JVM facade")
-        assertFalse(consumer.contains($$"Tops$package"), "the consumer must not name Scala's facade module")
+        assertFalse(consumer.contains("Tops\$package"), "the consumer must not name Scala's facade module")
 
         val ok = consumerResult(out, tmp, consumer)
         assertTrue(
@@ -159,7 +159,7 @@ class TopLevelAndObjectAcceptanceTest {
         )
         assertTrue(out.kettleWarnings.isEmpty(), "unexpected Kettle diagnostics: " + out.kettleWarnings)
         assertTrue(out.files.contains("kettle/sample/Solo.tasty"), "files were: " + out.files)
-        assertTrue(out.files.contains($$"kettle/sample/Solo$.class"), "files were: " + out.files)
+        assertTrue(out.files.contains("kettle/sample/Solo\$.class"), "files were: " + out.files)
 
         val ok = consumerResult(
             out,
@@ -202,10 +202,10 @@ class TopLevelAndObjectAcceptanceTest {
         )
         assertTrue(out.files.contains("kettle/sample/Config.tasty"), "files were: " + out.files)
         assertFalse(
-            out.files.contains($$"kettle/sample/Config$.tasty"),
+            out.files.contains("kettle/sample/Config\$.tasty"),
             "a companion shares its class's .tasty (03-01 Shape 5): " + out.files,
         )
-        assertTrue(out.files.contains($$"kettle/sample/Config$.class"), "files were: " + out.files)
+        assertTrue(out.files.contains("kettle/sample/Config\$.class"), "files were: " + out.files)
 
         // Both halves, in one consumer file — that is what "correct companion linkage" means.
         val ok = consumerResult(

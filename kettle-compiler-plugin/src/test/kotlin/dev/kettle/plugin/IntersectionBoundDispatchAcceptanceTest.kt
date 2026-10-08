@@ -121,12 +121,12 @@ class IntersectionBoundDispatchAcceptanceTest {
             out,
             "safe-run",
             "SafeRun.scala",
-            $$"""
+            """
             package kettle.consumer
             object SafeRun {
               def run: String = {
                 val p = kettle.sample.PickFactory.make()
-                s"${p.total()},${p.label()}"
+                s"${'$'}{p.total()},${'$'}{p.label()}"
               }
             }
             """.trimIndent(),
@@ -199,7 +199,7 @@ class IntersectionBoundDispatchAcceptanceTest {
         val mixedPickBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/MixedPick$.class"))
         assertTrue(
             methodDescriptors(mixedPickBytes, "pick").contains("(Lkettle/sample/Animal;)Ljava/lang/String;"),
-            $$"expected MixedPick$.pick's forwarder to erase T to Animal; got: $${
+            "expected MixedPick\$.pick's forwarder to erase T to Animal; got: ${
                 methodDescriptors(
                     mixedPickBytes,
                     "pick",
@@ -210,7 +210,7 @@ class IntersectionBoundDispatchAcceptanceTest {
         val describeBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/Describe$.class"))
         assertTrue(
             methodDescriptors(describeBytes, "describe").contains("(Lkettle/sample/Aged;)Ljava/lang/String;"),
-            $$"expected Describe$.describe's forwarder to erase T to Aged; got: $${
+            "expected Describe\$.describe's forwarder to erase T to Aged; got: ${
                 methodDescriptors(
                     describeBytes,
                     "describe",

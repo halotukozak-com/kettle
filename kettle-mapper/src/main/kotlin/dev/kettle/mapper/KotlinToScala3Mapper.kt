@@ -179,7 +179,7 @@ class KotlinToScala3Mapper {
                     .toList()
                 val typeAliases = topLevelTypeAliases.mapNotNull { it.map(packageName) }
                 if (methods.isNotEmpty() || values.isNotEmpty() || typeAliases.isNotEmpty()) {
-                    val facadeName = $$"$${facadeBaseName}$package"
+                    val facadeName = "${facadeBaseName}\$package"
                     val objectDef = Scala3ObjectDef(
                         packageName = packageName,
                         simpleName = facadeName,

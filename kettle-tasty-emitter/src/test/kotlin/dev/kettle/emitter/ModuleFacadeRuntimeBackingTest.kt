@@ -209,8 +209,8 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = $$"kettle/sample/Empty$package",
-            moduleInternalName = $$"kettle/sample/Empty$package$",
+            rootInternalName = "kettle/sample/Empty\$package",
+            moduleInternalName = "kettle/sample/Empty\$package\$",
             simpleName = "Empty",
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { null }
@@ -232,8 +232,8 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = $$"kettle/sample/Tops$package",
-            moduleInternalName = $$"kettle/sample/Tops$package$",
+            rootInternalName = "kettle/sample/Tops\$package",
+            moduleInternalName = "kettle/sample/Tops\$package\$",
             simpleName = "Tops",
             forwarders = listOf(
                 RuntimeBackingSpec.Forwarder(
@@ -310,8 +310,8 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = $$"kettle/sample/Math$package",
-            moduleInternalName = $$"kettle/sample/Math$package$",
+            rootInternalName = "kettle/sample/Math\$package",
+            moduleInternalName = "kettle/sample/Math\$package\$",
             simpleName = "Math",
             forwarders = listOf(
                 RuntimeBackingSpec.Forwarder(
@@ -353,8 +353,8 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = $$"kettle/sample/Tops$package",
-            moduleInternalName = $$"kettle/sample/Tops$package$",
+            rootInternalName = "kettle/sample/Tops\$package",
+            moduleInternalName = "kettle/sample/Tops\$package\$",
             simpleName = "Tops",
             forwarders = listOf(
                 RuntimeBackingSpec.Forwarder(
@@ -390,8 +390,8 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = $$"kettle/sample/Tops$package",
-            moduleInternalName = $$"kettle/sample/Tops$package$",
+            rootInternalName = "kettle/sample/Tops\$package",
+            moduleInternalName = "kettle/sample/Tops\$package\$",
             simpleName = "Tops",
             forwarders = listOf(
                 RuntimeBackingSpec.Forwarder(
@@ -430,7 +430,7 @@ class ModuleFacadeRuntimeBackingTest {
      */
     private fun stubPointOuterBytes(): ByteArray {
         val outerInternalName = "kettle/sample/Point"
-        val companionInternalName = $$"kettle/sample/Point$Companion"
+        val companionInternalName = "kettle/sample/Point\$Companion"
         val companionDescriptor = "L$companionInternalName;"
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         cw.visit(
@@ -473,7 +473,7 @@ class ModuleFacadeRuntimeBackingTest {
 
     /** `kettle/sample/Point$Companion`: a public `<init>` and `origin()` returning `"origin"` -- no `INSTANCE` field at all. */
     private fun stubPointCompanionBytes(): ByteArray {
-        val internalName = $$"kettle/sample/Point$Companion"
+        val internalName = "kettle/sample/Point\$Companion"
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         cw.visit(
             Opcodes.V1_8,
@@ -513,11 +513,11 @@ class ModuleFacadeRuntimeBackingTest {
         // fix, always emitted `GETSTATIC <host>.INSTANCE` regardless of `companionOuterInternalName`, and a
         // companion class never declares that field.
         val outerInternalName = "kettle/sample/Point"
-        val companionInternalName = $$"kettle/sample/Point$Companion"
+        val companionInternalName = "kettle/sample/Point\$Companion"
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
             rootInternalName = outerInternalName,
-            moduleInternalName = $$"kettle/sample/Point$",
+            moduleInternalName = "kettle/sample/Point\$",
             simpleName = "Point",
             forwarders = listOf(
                 RuntimeBackingSpec.Forwarder(
@@ -632,8 +632,8 @@ class ModuleFacadeRuntimeBackingTest {
 
     private fun mangledStretchSpec() = RuntimeBackingSpec(
         kind = RuntimeBackingKind.MODULE_FACADE,
-        rootInternalName = $$"kettle/sample/Meters$package",
-        moduleInternalName = $$"kettle/sample/Meters$package$",
+        rootInternalName = "kettle/sample/Meters\$package",
+        moduleInternalName = "kettle/sample/Meters\$package\$",
         simpleName = "Meters",
         forwarders = listOf(
             RuntimeBackingSpec.Forwarder(
@@ -775,8 +775,8 @@ class ModuleFacadeRuntimeBackingTest {
         // The EXACT path must be entirely unchanged: a plain `fun` forwarder still resolves by exact name.
         val exactSpec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = $$"kettle/sample/Tops$package",
-            moduleInternalName = $$"kettle/sample/Tops$package$",
+            rootInternalName = "kettle/sample/Tops\$package",
+            moduleInternalName = "kettle/sample/Tops\$package\$",
             simpleName = "Tops",
             forwarders = listOf(
                 RuntimeBackingSpec.Forwarder(
@@ -810,8 +810,8 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = $$"kettle/sample/Empty$package",
-            moduleInternalName = $$"kettle/sample/Empty$package$",
+            rootInternalName = "kettle/sample/Empty\$package",
+            moduleInternalName = "kettle/sample/Empty\$package\$",
             simpleName = "Empty",
         )
         // hostClassBytes returns null for EVERY host, including spec.rootInternalName itself -- exactly the
@@ -887,8 +887,8 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = $$"kettle/sample/Vararg$package",
-            moduleInternalName = $$"kettle/sample/Vararg$package$",
+            rootInternalName = "kettle/sample/Vararg\$package",
+            moduleInternalName = "kettle/sample/Vararg\$package\$",
             simpleName = "Vararg",
             forwarders = listOf(varargEchoForwarder(), countArrayForwarder()),
         )
@@ -936,8 +936,8 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = $$"kettle/sample/Vararg$package",
-            moduleInternalName = $$"kettle/sample/Vararg$package$",
+            rootInternalName = "kettle/sample/Vararg\$package",
+            moduleInternalName = "kettle/sample/Vararg\$package\$",
             simpleName = "Vararg",
             forwarders = listOf(varargEchoForwarder()),
         )
@@ -1019,8 +1019,8 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = $$"kettle/sample/Merge$package",
-            moduleInternalName = $$"kettle/sample/Merge$package$",
+            rootInternalName = "kettle/sample/Merge\$package",
+            moduleInternalName = "kettle/sample/Merge\$package\$",
             simpleName = "Merge",
             forwarders = listOf(mergeStringForwarder(), mergePairForwarder()),
         )
@@ -1727,8 +1727,8 @@ class ModuleFacadeRuntimeBackingTest {
         val fixtures = mapOf("kettle/sample/SoloParent" to soloParentBytes())
         val spec = RuntimeBackingSpec(
             kind = RuntimeBackingKind.MODULE_FACADE,
-            rootInternalName = $$"kettle/sample/NoSingleton$package",
-            moduleInternalName = $$"kettle/sample/NoSingleton$package$",
+            rootInternalName = "kettle/sample/NoSingleton\$package",
+            moduleInternalName = "kettle/sample/NoSingleton\$package\$",
             simpleName = "NoSingleton",
             parentInternalName = "kettle/sample/SoloParent",
         )

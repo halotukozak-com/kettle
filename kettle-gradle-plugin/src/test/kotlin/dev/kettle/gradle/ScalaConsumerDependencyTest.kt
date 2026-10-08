@@ -137,11 +137,11 @@ class ScalaConsumerDependencyTest {
         assertTrue("com/example/Point.class" in entries, "jar entries: $entries")
         assertTrue("com/example/Point.tasty" in entries, "jar entries: $entries")
         assertTrue(
-            $$"com/example/Point$.class" in entries,
+            "com/example/Point\$.class" in entries,
             "the Kettle-authored, runtime-backed module class is missing -- jar entries: $entries",
         )
         assertTrue(
-            $$"com/example/Library$package.tasty" in entries,
+            "com/example/Library\$package.tasty" in entries,
             "the top-level-declarations facade tasty is missing -- jar entries: $entries",
         )
         val sidecars = entries.filter { it.endsWith(".kettle-backing") }

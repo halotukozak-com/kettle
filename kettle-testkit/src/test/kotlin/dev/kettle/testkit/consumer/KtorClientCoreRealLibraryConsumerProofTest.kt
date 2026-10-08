@@ -129,7 +129,7 @@ class KtorClientCoreRealLibraryConsumerProofTest {
             "getType",
             "SocketTimeoutException",
             "ConnectTimeoutException",
-            $$"jvm$package",
+            "jvm\$package",
         )
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         println("KMP-06-KTOR-SKIPPED: ${d.skipped.size}")

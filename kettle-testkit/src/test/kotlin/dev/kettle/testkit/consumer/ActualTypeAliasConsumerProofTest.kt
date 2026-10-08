@@ -77,11 +77,11 @@ class ActualTypeAliasConsumerProofTest {
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
         assertTrue(
-            $$"kettle/aliasfix/Atomics$package.tasty" in tastyKeys,
+            "kettle/aliasfix/Atomics\$package.tasty" in tastyKeys,
             "expected an Atomics\$package.tasty entry; actual: $tastyKeys",
         )
         assertTrue(
-            $$"kettle/aliasfix/AtomicsJvm$package.tasty" in tastyKeys,
+            "kettle/aliasfix/AtomicsJvm\$package.tasty" in tastyKeys,
             "expected an AtomicsJvm\$package.tasty entry; actual: $tastyKeys",
         )
     }
@@ -138,11 +138,11 @@ class ActualTypeAliasConsumerProofTest {
             return member.declaredType().toString()
         }
 
-        val jvmRefType = declaredTypeOf($$"kettle.aliasfix.AtomicsJvm$package", "jvmRef")
-        val newLockType = declaredTypeOf($$"kettle.aliasfix.AtomicsJvm$package", "newLock")
-        val newRefType = declaredTypeOf($$"kettle.aliasfix.Atomics$package", "newRef")
-        val labelOfType = declaredTypeOf($$"kettle.aliasfix.Atomics$package", "labelOf")
-        val namesType = declaredTypeOf($$"kettle.aliasfix.Atomics$package", "names")
+        val jvmRefType = declaredTypeOf("kettle.aliasfix.AtomicsJvm\$package", "jvmRef")
+        val newLockType = declaredTypeOf("kettle.aliasfix.AtomicsJvm\$package", "newLock")
+        val newRefType = declaredTypeOf("kettle.aliasfix.Atomics\$package", "newRef")
+        val labelOfType = declaredTypeOf("kettle.aliasfix.Atomics\$package", "labelOf")
+        val namesType = declaredTypeOf("kettle.aliasfix.Atomics\$package", "names")
 
         println("KMP-05-ALIAS-NAME: jvmRef=$jvmRefType newRef=$newRefType newLock=$newLockType")
 

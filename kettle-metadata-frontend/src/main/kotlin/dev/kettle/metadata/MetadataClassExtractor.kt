@@ -243,7 +243,7 @@ class MetadataClassExtractor(
                     kmClass.kmEnumEntries.map { entry ->
                         KEnumEntry(
                             name = entry.name,
-                            hasBodyOverride = $$"$$classInternalName$$${entry.name}" in innerNames,
+                            hasBodyOverride = "${classInternalName}\$${entry.name}" in innerNames,
                         )
                     }
                 } else {
