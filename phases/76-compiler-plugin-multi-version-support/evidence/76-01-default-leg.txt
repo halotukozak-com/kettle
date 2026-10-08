@@ -1,0 +1,68 @@
+## RED (pre-fix compileKotlin)
+
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleTastyPipeline.kt:74:63 Direct access to the message collector is discouraged. Consider using `CompilerConfiguration.report`.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:538:23 This declaration is part of K1 API, which is planned to be deprecated and reworked.
+e: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:538:79 This declaration is part of K1 API, which is planned to be deprecated and reworked.
+
+> Task :kettle-compiler-plugin:compileKotlin FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':kettle-compiler-plugin:compileKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: OPT_IN_USAGE_ERROR
+       Kotlin compiler error
+         Direct access to the message collector is discouraged. Consider using `CompilerConfiguration.report`.
+         Location: /Users/bartlomiejkozak/IdeaProjects/kettle/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleTastyPipeline.kt line 74
+
+BUILD FAILED in 7s
+
+## GREEN
+
+> Task :kettle-compiler-plugin:compileKotlin
+
+BUILD SUCCESSFUL in 3s
+
+> Task :kettle-compiler-plugin:compileKotlin UP-TO-DATE
+> Task :kettle-compiler-plugin:compileTestKotlin
+
+w: file:///Users/bartlomiejkozak/IdeaProjects/kettle/kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KettleCompilation.kt:96:36 'fun fromPath(path: File): SourceFile' is deprecated. This will not work reliably with KSP, use `new` instead. (pre-existing, unrelated to this plan's scope)
+
+BUILD SUCCESSFUL in 9s
+
+Test files edited: kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KettleTastyPipelineTest.kt (added `MessageCollectorAccess::class` to the file-level `@file:OptIn` + the matching import; one same-family 2.4.20-bump break at line 93, no other test files required edits).
+
+## Default-leg suite census
+
+`./gradlew :kettle-compiler-plugin:test --continue` -> BUILD SUCCESSFUL in 11m 47s.
+
+Full-suite census (junit_census.py over kettle-compiler-plugin/build/test-results/test):
+tests=601 failures=0 errors=0 skipped=0
+
+This matches Phase 74's own 2.4.0 baseline (`KSPIKE04-FULLSUITE-2.4.0-TESTS: 601`) exactly: 601 tests, 0 failures, 0 errors, on Kotlin 2.4.20.
+
+Per-file results for the five files Phase 74 deleted only in its throwaway worktrees (confirmed present and passing here, not recreated):
+
+| Test class | tests | failures | errors |
+| --- | --- | --- | --- |
+| ContextParameterIrProbeTest | 6 | 0 | 0 |
+| ExtensionReceiverIrProbeTest | 7 | 0 | 0 |
+| KettleTastyPipelineTest | 11 | 0 | 0 |
+| VarargIrProbeTest | 6 | 0 | 0 |
+| ValueClassIrProbeTest | 14 | 0 | 0 |
+
+## Machine-readable
+
+```
+KPLUG76-01-COMPILE-KOTLIN: SUCCESS
+KPLUG76-01-COMPILE-TEST-KOTLIN: SUCCESS
+KPLUG76-01-DEFAULT-TESTS: 601
+KPLUG76-01-DEFAULT-FAILED: 0
+KPLUG76-01-DEFAULT-VS-PHASE74-2.4.0-BASELINE: 601 vs 601
+KPLUG76-01-FILE-ContextParameterIrProbeTest: PASS (6 tests)
+KPLUG76-01-FILE-ExtensionReceiverIrProbeTest: PASS (7 tests)
+KPLUG76-01-FILE-KettleTastyPipelineTest: PASS (11 tests)
+KPLUG76-01-FILE-VarargIrProbeTest: PASS (6 tests)
+KPLUG76-01-FILE-ValueClassIrProbeTest: PASS (14 tests)
+```
