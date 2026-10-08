@@ -57,8 +57,18 @@ fun`'s non-repeated default parameter value isn't reflected in the derived Scala
 third flagged risk (`expect class` + companion object, KT-59644) was investigated and cleared — scoped to
 the Native klib frontend, fixed upstream in Kotlin 1.9.20, long before Kettle's pinned 2.4.0.
 
+**Measured outcome (Phases 70-72):** the research verdict held, with one correction. The `expect`-only
+default-value gap measured false: kotlinc's `FunctionDefaultParametersActualizer` already backfills the
+`actual` parameter's default before Kettle's IR hook runs, so KMP-04 closed with regression tests and no
+production change. The typealias gap was real and is fixed on the consumer path (KMP-05), proven against a
+real multiplatform compile of a synthetic alias, since the published `kotlinx-atomicfu-jvm:0.33.0` no longer
+has that alias shape. The real-library sweep (KMP-06) found and fixed one masked general gap (dotted
+`X.common.kt` source-file facades) and zero `expect`/`actual`-specific defects across `kotlinx-atomicfu-jvm`,
+`kotlinx-serialization-core-jvm`, `ktor-client-core-jvm`, `kotlinx-datetime-jvm` and
+`kotlinx-coroutines-core-jvm`.
+
 **Target features:** ground-truth spike against a real `./gradlew` KMP build (KMP-01); regression fixtures
-for every `actual` declaration kind (KMP-02/03); the two real engine fixes (KMP-04/05); a real-library
+for every `actual` declaration kind (KMP-02/03); the two flagged engine gaps (KMP-04/05); a real-library
 validation sweep — `kotlinx-atomicfu`, `kotlinx-serialization-core`, `ktor-client-core` (KMP-06); scope
 documentation (KMP-07). Full detail: `.planning/REQUIREMENTS.md`.
 
@@ -852,10 +862,22 @@ this section, see each item)
   so it physically cannot inject the Kotlin dep's TASTY at that point. This is why v1.2 built a Gradle
   artifact-transform pre-step instead; the same physical constraint applies to any Scala 3 compiler
   regardless of build tool, so this path stays closed unless dotc itself gains a different extension point.
-- Kotlin Multiplatform constructs beyond the JVM `actual` target — `.klib` ingestion (JS/Native/metadata
-  klibs) and the Android (`.aar`) target stay out of scope; reading a Kotlin Multiplatform library's
-  resolved JVM `actual` output is IN scope as of v2.1 (reversed from the prior blanket "JVM-only" exclusion
-  — see `.planning/REQUIREMENTS.md` KMP-01..07 and the Current Milestone section above)
+- Kotlin Multiplatform beyond the JVM `actual` target. Since v2.1, Kettle reads only the already-resolved JVM
+  `actual` target of a multiplatform library (the `-jvm` jar, or the `jvm()` compilation of a Gradle
+  `kotlin("multiplatform")` build) and ignores JS, Native and `.klib` output entirely (`.klib` ingestion is
+  KMP-08); the Android `.aar` target is also out (KMP-09). Kettle has no `expect`/`actual`-aware code path:
+  an `expect` declaration never reaches a compiled JVM jar, and no `src/main` code reads `isExpect`/`isActual`.
+  The milestone's production changes are general fixes that multiplatform layouts surfaced, not
+  multiplatform-specific code: jar-local platform-class typealias name preservation on the consumer path
+  (Phase 71, KMP-05) and legal facade names for dotted source files such as `CompletionHandler.common.kt`
+  (Phase 72, plan 72-02). An `expect`-side-only default parameter value needed no change (KMP-04): kotlinc's
+  own `FunctionDefaultParametersActualizer` copies it onto the `actual` parameter before Kettle's IR hook
+  runs. The `expect class` + companion-object collision (KT-59644) was investigated and cleared, not carried
+  as an open risk: it is a Native klib metadata-compile frontend error, fixed upstream in Kotlin 1.9.20, long
+  before Kettle's pinned 2.4.0, and a real JVM-target compile of that exact shape produces companion bytecode
+  with zero semantic `javap -v` differences from an ordinary companion
+  (`.planning/research/COMPANION-SPIKE.md`). Evidence: `70-GATE-EVIDENCE.md`, `71-GATE-EVIDENCE.md`,
+  `72-GATE-EVIDENCE.md` under `.planning/phases/`.
 - Compiler contracts (`contracts { ... }`) — Deferred v2+, narrower than originally scoped (FUTURE-08)
 - `@DslMarker` scope isolation, callable/property references (`::foo`) — Deferred v2+ (FUTURE-09/10)
 - Reified generics (`inline fun <reified T>`) — re-typechecked at call sites, no direct TASTY analog; Deferred
@@ -1155,7 +1177,6 @@ this section, see each item)
 | v2.0's milestone completion proceeded despite `gaps_found` (4 unsatisfied requirements), rather than spinning up a dedicated gap-closure phase first | Per the workflow's own documented "Proceed anyway" option: three gaps are purely environmental (an external Maven Central rate limit no amount of new engineering can fix) and the fourth is a pre-existing, already-deferred user scope decision (`BOUNDS-02` method-level) — a gap-closure phase cannot manufacture a decision only the user can make, nor force an external rate limit to clear | — Pending (re-run the blanket gate for Phases 65/66/67 when convenient; the `BOUNDS-02` scope decision remains genuinely open for the next milestone or a future ad hoc session) |
 
 ---
-*Last updated: 2026-10-05 — v2.1 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only) started: research
-complete (STACK/FEATURES/ARCHITECTURE/PITFALLS/COMPANION-SPIKE/SUMMARY, all measured not reasoned),
-"JVM-only" Out of Scope line reversed to JVM-actual-only, `REQUIREMENTS.md` defined (KMP-01..09), roadmap
-creation next.*
+*Last updated: 2026-10-08 — v2.1 Phase 73 (Scope Documentation, KMP-07): Out of Scope KMP bullet rewritten to the
+measured JVM-actual-only scope (no `expect`/`actual`-aware code path; KT-59644 investigated and cleared);
+Current Milestone gains a measured-outcome paragraph correcting the KMP-04 premise.*
