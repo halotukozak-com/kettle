@@ -1,14 +1,10 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.1
-milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- SHIPPED 2026-10-08. Milestone audit:
-  passed -- 7/7 requirements Validated, zero critical gaps, zero orphaned requirements, zero broken
-  cross-phase wiring (5/5 integration checks). Archived to
-  `.planning/milestones/v2.1-{ROADMAP,REQUIREMENTS,MILESTONE-AUDIT}.md` and
-  `.planning/milestones/v2.1-phases/`; local git tag `v2.1` created. PROJECT.md given a full evolution
-  review (7/7 requirements moved to Validated, 5 new Key Decisions recorded). Next milestone not yet
-  chosen -- run `/gsd:new-milestone`.
-status: "MILESTONE v2.1 SHIPPED 2026-10-08 -- 4 phases (70-73), 17 plans, 7/7 requirements Validated.
+milestone: v2.2
+milestone_name: Kotlin Version Matrix -- started 2026-10-08. User-confirmed scope: a real multi-Kotlin-version
+  CI test matrix (1.9.x/2.0.x/2.4.x) crossed with the full existing Scala 3 matrix (LTS+latest), full
+  representative test package per leg. Requirements definition next.
+status: "v2.2 Kotlin Version Matrix STARTED 2026-10-08 -- requirements definition next. Previously: \"MILESTONE v2.1 SHIPPED 2026-10-08 -- 4 phases (70-73), 17 plans, 7/7 requirements Validated.
   Milestone audit status passed on the first pass -- 7/7 requirements Validated across three independent
   sources, 4/4 phases independently goal-backward verified, zero critical gaps, zero orphaned requirements,
   zero broken cross-phase wiring. Hand-archived (no `gsd-tools milestone complete` subcommand invoked,
@@ -1061,8 +1057,16 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-**v2.1 Kotlin Multiplatform expect/actual (JVM-actual-only) is SHIPPED (2026-10-08).** 4 phases (70-73),
-17 plans, 7/7 requirements Validated. Milestone audit `passed` on the first pass — 7/7 requirements
+**v2.2 Kotlin Version Matrix — started 2026-10-08.** Scope confirmed with the user via `/gsd:new-milestone`
+questioning: a real, multi-Kotlin-version CI test matrix replacing today's single-pinned-but-overridable
+`kettleKotlinVersion=2.4.0` property. Three real Kotlin lines in scope — `1.9.x`, `2.0.x`, `2.4.x` (the
+current pin) — crossed with the FULL existing Scala 3 matrix (LTS + latest) as a genuine Cartesian product
+(not Kotlin-only), each leg running the full representative test package (real `kotlinc` → Kettle
+derivation → real `scalac` → real JVM execution for a representative fixture subset). `PROJECT.md`'s
+Current Milestone section written. **NEXT STEP:** research decision, then `REQUIREMENTS.md` definition.
+
+**Previously — v2.1 Kotlin Multiplatform expect/actual (JVM-actual-only) SHIPPED (2026-10-08).** 4 phases
+(70-73), 17 plans, 7/7 requirements Validated. Milestone audit `passed` on the first pass — 7/7 requirements
 Validated across three independent sources (REQUIREMENTS.md traceability + each phase's own
 VERIFICATION.md + SUMMARY frontmatter), 4/4 phases independently goal-backward verified, zero critical
 gaps, zero orphaned requirements, zero broken cross-phase wiring (5/5 integration checks: KMP-05's scoping
@@ -1073,7 +1077,6 @@ evidence). Hand-archived — `.planning/milestones/v2.1-{ROADMAP,REQUIREMENTS,MI
 `.planning/REQUIREMENTS.md` deleted (fresh for next milestone); `.planning/PROJECT.md` given a full
 evolution review (7/7 requirements moved to Validated, `KMP-08`/`KMP-09` and two pre-existing documentation
 staleness items added to Active, 5 new Key Decisions recorded). Local git tag `v2.1` created, not pushed.
-**NEXT STEP:** `/gsd:new-milestone`.
 
 **Previously — Phase 73 (Scope Documentation) CLOSED 2026-10-08 (plan 73-01, CLOSING, docs-only).** KMP-07
 ticked Validated: `PROJECT.md`'s Out of Scope KMP bullet rewritten to the measured JVM-actual-only scope,
