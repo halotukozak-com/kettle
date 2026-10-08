@@ -430,8 +430,15 @@ wiring; see Phase 75 `deferred-items.md` (selector must not be `-PkotlinVersion`
      applies is unknown until Phase 74 closes — this success criterion is deliberately conditional.)
   3. The compiler-plugin path's acceptance/differential test suite runs and passes against all three target
      Kotlin lines, or an honestly disclosed partial subset with reasons recorded, per Phase 74's verdict.
-**Plans**: TBD (plan count depends on Phase 74's verdict — smaller if kctfork-pinning only, larger if
-per-Kotlin-major source variants are needed)
+**Plans**: 6 plans (sequential, waves 1-6)
+
+Plans:
+- [ ] 76-01-PLAN.md — Default-leg unblock: fix the two Kotlin 2.4.20-bump regressions in src/main (MessageCollectorAccess opt-in, JvmStandardClassIds ClassId hasAnnotation), full default suite green incl. the five Phase-74-excluded test files (KPLUG-02, KPLUG-03) [wave 1]
+- [ ] 76-02-PLAN.md — Compat seam behind IrModuleExtractor (compatKt24 / compatPre22 / compatKt19 / compatKt20), mainKt19/mainKt20 source sets compiling shared src/main against each line's kotlin-compiler (KPLUG-02) [wave 2]
+- [ ] 76-03-PLAN.md — Matrix-indexed kctfork (kctfork-core-kt19=0.4.1, -kt20=0.6.0), testKt19/testKt20 source sets + tasks (no -PkotlinVersion), exclusion-ledger mechanism, portable IR-touching tests, ceiling RED recorded (KPLUG-01, KPLUG-02) [wave 3]
+- [ ] 76-04-PLAN.md — Classpath/stdlib-ceiling fix (inheritClassPath=false + all five kctfork stdlib-family overrides from version-matched detached configs), PluginRegistrarTest RED->GREEN per line, full per-line census classified (KPLUG-03) [wave 4]
+- [ ] 76-05-PLAN.md — Rule-bound remediation inside the compat seam, completed per-line ledgers (disclosed partial subset), testKt19/testKt20 green on both Scala legs (KPLUG-02, KPLUG-03) [wave 5]
+- [ ] 76-06-PLAN.md — CLOSING: docs + stale-skill corrections, hand-offs (CI placement, production per-line artifact delivery), gate at HEAD, hand-edited REQUIREMENTS/ROADMAP/STATE bookkeeping (KPLUG-01..03, KOTVER-03/05) [wave 6]
 
 #### Phase 77: CI/Gate Matrix Finalization & Compatibility Docs
 
