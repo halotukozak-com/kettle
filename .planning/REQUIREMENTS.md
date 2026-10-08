@@ -1,7 +1,7 @@
 # Requirements: Kettle v2.2 — Kotlin Version Matrix
 
 **Defined:** 2026-10-08
-**Core Value:** Prove Kettle actually works across real Kotlin compiler releases (1.9.x / 2.0.x / 2.4.x), crossed with the full existing Scala 3 matrix (LTS + latest), via a genuine tested CI matrix — not a single pinned-but-overridable property.
+**Core Value:** Prove Kettle actually derives correct TASTY from Kotlin **input** compiled by real Kotlin compiler releases (1.9.x / 2.0.x / 2.4.x) — crossed with the full existing Scala 3 matrix (LTS + latest) on the TASTY-consuming side — via a genuine tested matrix, not a single pinned-but-overridable property. This is about which `kotlinc` produced the input being derived, NOT about which Kotlin Gradle Plugin version builds Kettle's own tool (Kettle's own modules always build with Kettle's own current/latest pinned Kotlin version — see the KOTVER section's 2026-10-08 architecture correction note).
 
 ## v1 Requirements
 
@@ -15,27 +15,29 @@
 
 ### Version Matrix Core (KOTVER)
 
-- [ ] **KOTVER-01**: `gradle.properties` carries a genuine list of representative Kotlin versions (`1.9.25`, `2.0.21`, current verified `2.4.x` patch), replacing the single-scalar-only `kettleKotlinVersion`, while keeping a single-version override for everyday local builds
-- [ ] **KOTVER-02**: `gradle.properties`'s Kotlin pin is bumped to the current verified latest stable patch (`2.4.20` or whatever is current at execution time — re-verify, don't trust this document)
-- [ ] **KOTVER-03**: CI's matrix-generation job computes the full Kotlin x Scala Cartesian product (3 Kotlin lines x 2 Scala legs = 6 jobs) as an `include` list, extending the existing VERSCFG-01/03 zero-hardcode pattern
+**Architecture correction (2026-10-08, user-identified):** the matrix is about which `kotlinc` version produced the Kotlin **input** being derived (test fixtures, consumer-path skew jars) — NOT about which Kotlin Gradle Plugin version builds Kettle's own modules. Kettle's own source (`kettle-util`, `kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`, `kettle-metadata-frontend`, `kettle-gradle-plugin`, `kettle-consumer*`, `kettle-runtime*`, `kettle-testkit`) is built ONCE, always with Kettle's own current/latest pinned Kotlin version — it never flips `-PkotlinVersion` to an older line. Only two things actually vary per Kotlin line: (1) the out-of-process `kotlinc` invocation that compiles consumer-path skew fixtures (KSKEW-01, already correctly scoped, zero change), and (2) the in-process compiler kctfork drives for `kettle-compiler-plugin`'s own differential tests (KPLUG, Phase 76 — the ONE place real coupling is unavoidable, because the plugin's compiled bytecode is loaded INTO that specific live compiler as an IR extension, exactly as it would be in a real consumer's build). The original KOTVER-03/05 wording ("CI's matrix-generation job... 6 jobs", "each leg runs CI's existing `build --continue` scope... parameterized by `-PkotlinVersion`") encoded the incorrect "rebuild everything 6 times" model and is corrected below. This also means Phase 74's KSPIKE-03 finding (kettle-util/kettle-model/kettle-testkit/kettle-gradle-plugin failing to compile under KGP 1.9.25/2.0.21) is **informational, not an action item** — those modules are never built under those lines, so there is nothing to fix there. The 75-02 (`$$` multi-dollar rewrite) and 75-03 (`context(...)` rewrite) work done under the old model has been reverted (commits `fdba2afa`/`11283ca3`/`dfb87791`/`c9b57fdc`) — Kettle's own source may freely use any syntax its current pinned Kotlin version supports.
+
+- [ ] **KOTVER-01**: `gradle.properties` carries a genuine list of representative Kotlin versions (`1.9.25`, `2.0.21`, current verified `2.4.x` patch) as NEW, additively-named keys, used only to drive (a) the consumer-path skew-fixture `kotlinc` invocations and (b) kctfork's per-line pin selection — `kettleKotlinVersion` itself stays exactly as today (the single version Kettle's own modules are always built with) and is NOT replaced or overridden by the matrix
+- [ ] **KOTVER-02**: `gradle.properties`'s Kotlin pin (`kettleKotlinVersion`, Kettle's own build-time version) is bumped to the current verified latest stable patch (re-verify at execution time, don't trust this document), with kctfork bumped to its matching release in the same commit, preserving the "two knobs move in lockstep" invariant on Kettle's own current/default build
+- [ ] **KOTVER-03**: A CI/test mechanism drives, per Kotlin line, (a) the consumer-path skew-fixture tests and (b) the compiler-plugin's kctfork-driven differential tests — crossed with the existing Scala LTS/latest dimension on the TASTY-consuming side only (Kettle's own module compilation happens once per Scala version, not once per Kotlin-line × Scala-line pair) — with zero hardcoded version literals, extending the existing VERSCFG-01/03 zero-hardcode pattern
 - [ ] **KOTVER-04**: The existing anti-hardcode guard (VERSCFG-03) is extended to validate every new Kotlin-version-list entry, not just the original scalar
-- [ ] **KOTVER-05**: Each of the 6 legs runs CI's existing `build --continue` scope (plus the 2 scala-cli showcase runs) parameterized by both `-PkotlinVersion` and `-PscalaTestVersion` — explicitly NOT `blanket-gate.sh`, which stays hand-run-only and single-Kotlin-version
-- [ ] **KOTVER-06**: Each leg's "full representative test package" includes a curated fixture per major construct category (data class, sealed hierarchy, generics, suspend fn, value class, KMP expect/actual) as a legible, traceable subset — not a full re-derivation of every real showcase library per leg
+- [ ] **KOTVER-05**: Each Kotlin line's input-side tests (consumer-path skew + compiler-plugin differential) run via the appropriate out-of-process/kctfork mechanism — explicitly NOT a `-PkotlinVersion`-parameterized full `./gradlew build` of the whole repo, and explicitly NOT `blanket-gate.sh`
+- [ ] **KOTVER-06**: Each Kotlin line's test coverage includes a curated fixture per major construct category (data class, sealed hierarchy, generics, suspend fn, value class, KMP expect/actual) as a legible, traceable subset — not a full re-derivation of every real showcase library per line
 
 ### Compiler-Plugin Multi-Version Support (KPLUG)
 
-- [ ] **KPLUG-01**: `gradle/libs.versions.toml`'s `kctfork` entry becomes matrix-indexed (per-Kotlin-line), matched per KSPIKE-02's findings — extending VERSCFG-02's "lockstep consumption sites" rule to a kctfork axis
-- [ ] **KPLUG-02**: If KSPIKE-01 finds a real compile break, `kettle-compiler-plugin` gains per-Kotlin-major source variants behind `IrModuleExtractor`'s existing internal seam, scoped to exactly what KSPIKE measured as broken — no speculative generalization beyond the measured gap
-- [ ] **KPLUG-03**: The compiler-plugin path's acceptance/differential test suite runs and passes against all three target Kotlin lines (or an honestly disclosed partial subset, per KSPIKE-05's verdict)
+- [ ] **KPLUG-01**: `gradle/libs.versions.toml`'s `kctfork` entry becomes matrix-indexed (per-Kotlin-line), matched per KSPIKE-02's findings — extending VERSCFG-02's "lockstep consumption sites" rule to a kctfork axis. Kettle's own build continues compiling `kettle-compiler-plugin` with its single current/latest Kotlin pin regardless — only the TEST-time in-process compiler kctfork drives varies.
+- [ ] **KPLUG-02**: `kettle-compiler-plugin`'s own IR-extraction logic (`IrModuleExtractor.kt` and any other code that calls compiler-internal IR APIs) is made tolerant of, or built in per-Kotlin-major variants for, the IR API shape of EACH target embedded compiler it may be loaded into at runtime (via kctfork in tests, or via a real consumer's own KGP/compiler version in production) — scoped exactly to the measured symbol families (KT-68003's `IrFunction.parameters`/`IrParameterKind`, `pluginId` override direction, `MESSAGE_COLLECTOR_KEY` qualifier), no speculative generalization. This is the one place real multi-version coupling is architecturally unavoidable: Kettle's compiled plugin bytecode gets loaded into whichever live compiler process it's registered against, exactly as any Kotlin compiler plugin is.
+- [ ] **KPLUG-03**: The compiler-plugin path's acceptance/differential test suite runs and passes against all three target Kotlin lines (or an honestly disclosed partial subset, per KSPIKE-05's verdict), including a fix for the classpath/stdlib-metadata-ceiling finding (kctfork's `inheritClassPath=true` vs. Kettle's own current-version stdlib)
 
 ### Consumer-Path Skew Extension (KSKEW)
 
-- [ ] **KSKEW-01**: `kettle-testkit`'s `skewFixture`/`skewFixtureKt19Jar` mechanism (CVALID-02) is extended from 2 to 3 real kotlinc versions, covering the full `1.9.x`/`2.0.x`/`2.4.x` matrix via the existing out-of-process `JavaExec` invocation — no kctfork dependency
+- [ ] **KSKEW-01**: `kettle-testkit`'s `skewFixture`/`skewFixtureKt19Jar` mechanism (CVALID-02) is extended from 2 to 3 real kotlinc versions, covering the full `1.9.x`/`2.0.x`/`2.4.x` matrix via the existing out-of-process `JavaExec` invocation — no kctfork dependency, no change to Kettle's own build
 
 ### CI/Gate Finalization + Rate-Limit Mitigation (KGATE)
 
-- [ ] **KGATE-01**: The 6-leg CI matrix runs green (or honestly discloses a partial/adjusted leg count per KSPIKE-05) with a documented mitigation for Maven Central 429s at 6-leg scale (pre-resolved/cached coordinates and/or staggered leg starts), addressing the hazard already recorded in `RETROSPECTIVE.md` at 2-leg scale
-- [ ] **KGATE-02**: GitHub Actions concurrent-job quota for the account/org tier is confirmed sufficient for 6 simultaneous jobs before the matrix is finalized (or the job count/concurrency is adjusted to fit)
+- [ ] **KGATE-01**: The Kotlin-line × Scala-line test matrix runs green (or honestly discloses a partial/adjusted scope per KSPIKE-05) with a documented mitigation for Maven Central 429s at the resulting scale (pre-resolved/cached coordinates and/or staggered starts), addressing the hazard already recorded in `RETROSPECTIVE.md` at 2-leg scale. Note the corrected model's real CI cost is LOWER than a naive 6-leg full-rebuild: Kettle's own module compilation happens once per Scala version (not ×3 for Kotlin lines), so only the input-production/differential-test steps multiply by 3.
+- [ ] **KGATE-02**: GitHub Actions concurrent-job quota for the account/org tier is confirmed sufficient for the finalized job count before the matrix is finalized (or the job count/concurrency is adjusted to fit)
 
 ### Documentation (KDOC)
 
@@ -96,7 +98,16 @@ Explicitly excluded. Documented to prevent scope creep.
 
 ---
 *Requirements defined: 2026-10-08*
-*Last updated: 2026-10-08 — Phase 74 (Ground-Truth Spike) CLOSED, KSPIKE-01..05 Validated via `74-VERDICT.md`
+*Last updated: 2026-10-08 — ARCHITECTURE CORRECTION (user-identified, mid-Phase-75): KOTVER-01..06/KPLUG-01..03/
+  KGATE-01..02 rewritten to fix a scope conflation — the matrix tests which `kotlinc` produced the Kotlin
+  *input* being derived, not which KGP version builds Kettle's own tool. Kettle's own modules always build
+  with Kettle's own current/latest Kotlin pin; only consumer-path skew-fixture production and the
+  compiler-plugin's own in-process-compiler coupling (kctfork) actually vary per Kotlin line. Phase 75's
+  75-02 (`$$` rewrite) and 75-03 (`context(...)` rewrite) work, done under the incorrect model, was reverted
+  (commits `fdba2afa`/`11283ca3`/`dfb87791`/`c9b57fdc`) — Kettle's own source may freely use its current
+  Kotlin version's full syntax. Phase 74's KSPIKE-03 module-graph-census finding stands as measured fact but
+  is no longer an action item for any phase.
+  Previously: 2026-10-08 — Phase 74 (Ground-Truth Spike) CLOSED, KSPIKE-01..05 Validated via `74-VERDICT.md`
   (rule-derived `KSPIKE-VERDICT: NO-GO`, `PHASE76-SCOPE: kctfork-pinning+per-major-source-variants+
   k1-behavioural-handling`, plus a new, unmeasured classpath/stdlib-ceiling fix routed forward to Phase 76).
   Previously: 2026-10-08 — roadmap created (Phases 74-77), all 18 v1 requirements mapped, zero orphans.
