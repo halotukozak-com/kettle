@@ -370,7 +370,18 @@ KGP — this track's 6-leg CI matrix needs per-leg source variants or module exc
      hierarchy, generics, suspend fn, value class, KMP `expect`/`actual`) as a legible, traceable subset.
   5. `kettle-testkit`'s `skewFixture`/`skewFixtureKt19Jar` mechanism runs against all 3 real kotlinc versions
      (not 2) via the existing out-of-process `JavaExec` invocation, zero kctfork dependency.
-**Plans**: TBD
+**Plans**: 9 plans
+
+Plans:
+- [ ] 75-01-PLAN.md — Kotlin-line keys in gradle.properties + bump to verified latest 2.4.x with kctfork in lockstep, default-leg regression check (KOTVER-01, KOTVER-02) [wave 1]
+- [ ] 75-02-PLAN.md — repo-wide `$$` multi-dollar literal rewrite to version-independent escapes, proven by byte-identical class files [wave 2]
+- [ ] 75-03-PLAN.md — `context(...)` rewrite in kettle-util (receiver-based, characterization-tested) and kettle-mapper (explicit location params) [wave 3]
+- [ ] 75-04-PLAN.md — `context(...)` rewrite in kettle-metadata-frontend (explicit location/scope params) [wave 4]
+- [ ] 75-05-PLAN.md — post-rewrite three-line module-graph compile census, close A/B gaps, bounded C mitigation, route the rest [wave 5]
+- [ ] 75-06-PLAN.md — skew fixture extended to three real kotlinc lines via JavaExec, leg-invariant, RED-first (KSKEW-01) [wave 6]
+- [ ] 75-07-PLAN.md — consumer-path suspend fixture + `kotlin-matrix`-tagged curated per-category package + docs (KOTVER-06) [wave 7]
+- [ ] 75-08-PLAN.md — CI include-matrix generator, extended anti-hardcode guard, every leg step with both -P flags (KOTVER-03, KOTVER-04, KOTVER-05) [wave 7]
+- [ ] 75-09-PLAN.md — run every generated leg locally with CI's commands, SC1-SC5 gate evidence, bookkeeping close [wave 8]
 
 #### Phase 76: Compiler-Plugin Multi-Version Support (scope gated on Phase 74's verdict)
 
