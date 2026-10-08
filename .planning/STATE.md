@@ -894,7 +894,7 @@ status: "v2.2 Kotlin Version Matrix STARTED 2026-10-08 -- requirements definitio
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction)."
 stopped_at: Phase 73 CLOSED 2026-10-08 (plan 73-01) -- v2.1 phase sequence complete; milestone audit next.
-last_updated: "2026-10-08T00:29:55.000Z"
+last_updated: "2026-10-08T14:44:48.000Z"
 last_activity: 2026-10-08 — Executed plan 73-01 (Phase 73, Scope Documentation, CLOSING, docs-only, 3 tasks); KMP-07 Validated.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
@@ -1063,7 +1063,31 @@ questioning: a real, multi-Kotlin-version CI test matrix replacing today's singl
 current pin) — crossed with the FULL existing Scala 3 matrix (LTS + latest) as a genuine Cartesian product
 (not Kotlin-only), each leg running the full representative test package (real `kotlinc` → Kettle
 derivation → real `scalac` → real JVM execution for a representative fixture subset). `PROJECT.md`'s
-Current Milestone section written. **NEXT STEP:** research decision, then `REQUIREMENTS.md` definition.
+Current Milestone section written. ROADMAP.md/REQUIREMENTS.md have since been written (Phases 74-77,
+KSPIKE-01..05 among the requirements); Phase 74 (Ground-Truth Spike — Kotlin Version Compatibility) is now
+executing. **NEXT STEP:** Phase 74 plan 74-04 (K1/K2 IR-shape divergence census, wave 3) is next; 74-01/
+74-02/74-03 (wave 1/wave 2) are complete.
+
+**Phase 74 plan 74-03 (kctfork driving KettlePluginRegistrar, KSPIKE-02) COMPLETE 2026-10-08** — see
+`.planning/phases/74-ground-truth-spike-kotlin-version-compatibility/74-03-SUMMARY.md` and
+`evidence/74-03-kctfork-drive.txt`. Five-leg real in-process kctfork measurement (L0 baseline 2.4.0/0.13.0,
+L1 1.9.23/0.4.1, L2 1.9.25-forced/0.4.1, L3 2.0.21/0.6.0, CTL cross-major 1.9.25/0.13.0-not-forced), each
+prepared in one reused detached scratch worktree. Confirmed both SKILL.md-documented kctfork pairings resolve
+exactly as claimed and are free of `UNCLEAN-API-FAILURE` on their own lines, and that the 1.9.23→1.9.25 force
+is API-compatibility-clean (`KSPIKE02-FORCE-1.9.23-TO-1.9.25-CLEAN: yes`). The cross-major control cleanly
+confirms per-line pinning is load-bearing: kctfork 0.13.0 forced onto 1.9.25 throws a hard `NoSuchMethodError`
+(`K2JVMCompilerArguments.setJvmDefaultStable`) before any Kettle logic runs. A new, previously-unmeasured
+finding: none of L1/L2/L3 actually reach a clean PASS on any of the three probe classes despite zero
+`UNCLEAN-API-FAILURE` symptoms — `KettleCompilation.run`'s `inheritClassPath = true` structurally couples
+every forced-older-compiler leg to `kotlin-stdlib`'s real 2.4.0 metadata version (this plan's init-script
+force is deliberately scoped to only `:kettle-compiler-plugin`'s own configs, per 74-01's own design), so
+every compile attempt — even a bare `class Foo` — fails during classpath/stdlib resolution before Kettle's
+plugin logic ever runs. Classified `KSPIKE02-<leg>-FAILURE-KIND: COMPILE` (a real Kotlin compile error,
+distinct from both `UNCLEAN-API-FAILURE` and a genuine behavioural `ASSERTION` divergence), explained
+explicitly in the evidence's own Interpretation section as a new third failure axis for Phase 76 to weigh
+against plan 74-04's broader census. One commit: `1156ccee` (docs, both tasks). `REQUIREMENTS.md`/
+`ROADMAP.md` deliberately left untouched by this plan's own task content (plan 74-05's bookkeeping job),
+aside from the plan-checklist tick this executor makes.
 
 **Previously — v2.1 Kotlin Multiplatform expect/actual (JVM-actual-only) SHIPPED (2026-10-08).** 4 phases
 (70-73), 17 plans, 7/7 requirements Validated. Milestone audit `passed` on the first pass — 7/7 requirements
@@ -2579,6 +2603,7 @@ Progress: [██████████] 100% of v1.5 (39/39 known plans; v1.0
 | Phase 41 P03 | 7min | 2 tasks | 2 files |
 | Phase 41 P04 | 25min | 3 tasks | 5 files |
 | Phase 41 P05 | see SUMMARY (spanned multiple session resumes) | 3 tasks | 9 files |
+| Phase 74 P03 | ~40min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -3336,6 +3361,50 @@ A1-family status remains deliberately unmeasured (not in v1.5 scope); A8/A9/A10 
 `toString`, `Sorter` cyclic-reference, `AppliedIntRepo` `NoSuchMethodError`) explicitly deferred past v1.5.
 
 ## Session Continuity
+
+Last session: 2026-10-08T14:44:48.000Z
+  Executed plan 74-03 (Phase 74, Ground-Truth Spike — Kotlin Version Compatibility, plan 3 of 5, Wave 2,
+  KSPIKE-02). One commit (`1156ccee` docs: measure kctfork 0.4.1/0.6.0 driving KettlePluginRegistrar). Both
+  tasks run against a single reused detached scratch worktree (`${TMPDIR}/kettle-kspike-74-03`), reset with
+  `git checkout -- . && git clean -fdq -- kettle-compiler-plugin/src` between each of 5 legs: L0 (2.4.0/
+  0.13.0 baseline, no patch — confirmed PASS 7/7+5/5+8/8 on the three probes), L1 (1.9.23/0.4.1, 74-01's own
+  1.9.25 compat patch + a real-measured 2-line protected-set `DataClassIrOriginTest.kt` fix + 5 deleted
+  non-protected test files), L2 (1.9.25-forced/0.4.1, byte-identical harness/outcomes to L1 — confirms
+  `KSPIKE02-FORCE-1.9.23-TO-1.9.25-CLEAN: yes`), L3 (2.0.21/0.6.0, 74-01's 2.0.21 compat patch, 4 deleted
+  non-protected files, zero protected-set edits needed), CTL (cross-major control: 1.9.25 forced, kctfork
+  NOT forced, stays 0.13.0). Real dependency-resolution proofs (`:kettle-compiler-plugin:dependencies
+  --configuration testRuntimeClasspath`) confirmed every SKILL.md-documented kctfork pairing resolves
+  exactly as claimed, including kctfork 0.4.1's own natural `kotlin-compiler-embeddable:1.9.23` and the
+  1.9.23→1.9.25 force-up arrow. CTL's real run threw a clean `NoSuchMethodError:
+  K2JVMCompilerArguments.setJvmDefaultStable` before any Kettle logic ran — `UNCLEAN-API-FAILURE`, proving
+  per-line kctfork pinning is load-bearing, not cosmetic. L1/L2/L3 all showed zero `UNCLEAN-API-FAILURE`
+  symptoms (no NoSuchMethodError/NoClassDefFoundError/ClassCastException/AbstractMethodError/
+  IncompatibleClassChangeError anywhere) but ALSO never reached a clean PASS — a new, previously-unmeasured
+  finding: `KettleCompilation.run`'s `inheritClassPath = true` puts `kotlin-stdlib-2.4.0.jar` (compiled by
+  the repo's own KGP 2.4.0 pin, untouched by this plan's `:kettle-compiler-plugin`-scoped init-script force)
+  on the SAME classpath the forced-DOWN in-process `kotlinc` must read, and every forced-older compiler's
+  metadata-reader ceiling sits below 2.4.0 (quoted verbatim: `"can read versions up to 2.0.0"`), so every
+  compile attempt — even `class Foo` — fails during classpath/stdlib resolution before Kettle's plugin logic
+  ever runs. Classified `KSPIKE02-<leg>-FAILURE-KIND: COMPILE` (a genuinely new third failure axis distinct
+  from both `UNCLEAN-API-FAILURE` and a real behavioural `ASSERTION` divergence), explained explicitly in
+  the evidence transcript's Interpretation section rather than forced into either of the plan's two
+  anticipated buckets. Evidence: `.planning/phases/74-ground-truth-spike-kotlin-version-compatibility/
+  evidence/74-03-kctfork-drive.txt` (full `## Leg preparation`/`## Results per leg`/`## Failures`/
+  `## Machine-readable`/`## Interpretation`), plus two throwaway harness patches (`74-03-harness-0.4.1.patch`:
+  1 file/2 deletions; `74-03-harness-0.6.0.patch`: `# no harness patch needed`). `git status --porcelain --
+  kettle-compiler-plugin/` on the real checkout confirmed empty after every leg and after the commit.
+  `REQUIREMENTS.md` deliberately NOT touched (plan 74-05's own bookkeeping job); `ROADMAP.md` (74-03-PLAN.md
+  ticked `[x]`, own bullet detail added) and this file hand-edited directly — `gsd-tools state
+  advance-plan`/`state update-progress`/`state record-session` were each tried and found to DESTRUCTIVELY
+  TRUNCATE this file (995 lines collapsed to 14 on the first attempt, confirmed via `git diff --stat` and
+  immediately reverted via `git checkout -- .planning/STATE.md` before any commit), so this project's own
+  documented hand-edit convention was followed instead; `state record-metric` appears safe (only appends a
+  Performance Metrics row) and was kept. NEXT STEP: plan 74-04 (K1/K2 IR-shape divergence, full-suite census,
+  wave 3) is next.
+Stopped at: Plan 74-03 (Wave 2) complete; plan 74-04 (Wave 3) remains, then 74-05 (Wave 4, CLOSING). See
+  .planning/phases/74-ground-truth-spike-kotlin-version-compatibility/74-03-SUMMARY.md and
+  .planning/phases/74-ground-truth-spike-kotlin-version-compatibility/evidence/74-03-kctfork-drive.txt.
+Resume file: none -- run /gsd:execute-phase 74 to continue with plan 74-04.
 
 Last session: 2026-10-08T00:26:00.000Z
   Executed plan 72-04 (Phase 72, Regression Fixtures & Real-Library Validation Sweep, plan 4 of 6, Wave 2 —
