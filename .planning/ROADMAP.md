@@ -397,7 +397,8 @@ no over-claiming.
   3. The project's own feature-parity/architecture documentation (`docs/FEATURE_PARITY.md` or
      `docs/ARCHITECTURE.md`, whichever already tracks per-construct support) gains an accurate entry for
      `expect`/`actual` reflecting this milestone's real, measured scope — not implied, not left absent.
-**Plans**: TBD
+**Plans**: 1 plan in 1 wave (docs-only; also the closing plan)
+- [ ] 73-01-PLAN.md — rewrite PROJECT.md's Out of Scope KMP bullet to the measured JVM-actual-only scope (+ measured-outcome paragraph, internal tracker row), add a test-cited Kotlin Multiplatform subsection to docs/FEATURE_PARITY.md with KT-59644 cleared and stale rows removed, git-computed docs-only boundary, tick KMP-07 (Wave 1, CLOSING)
 
 ## Progress
 
