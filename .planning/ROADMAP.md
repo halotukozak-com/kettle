@@ -385,6 +385,13 @@ lines 1.9=dropped, 2.0=dropped; kctfork 1.9=none (recommended pairing proven cle
 — Phase 76 must ALSO solve a newly-surfaced, unmeasured classpath/stdlib-metadata-ceiling problem
 (`inheritClassPath=true` vs. this repo's own 2.4.0 stdlib) before KPLUG-03's differential suite can pass on
 either older line; kctfork-pinning + per-major source variants alone are measured-insufficient.
+**User decision (2026-10-08, after the NO-GO verdict):** proceed with the full originally-confirmed scope —
+attempt the classpath/stdlib-ceiling fix (candidate directions per 74-VERDICT.md: explicit non-inherited
+classpath with a version-matched stdlib, or out-of-process `kotlinc` CLI invocation instead of in-process
+kctfork) rather than quietly dropping the `1.9.x`/`2.0.x` legs from the compiler-plugin's differential suite.
+If, after a real attempt, the ceiling genuinely cannot be solved, that is itself a finding to disclose
+honestly (per KPLUG-03's own "or an honestly disclosed partial subset" clause) — not a reason to skip the
+attempt.
 **Requirements**: KPLUG-01, KPLUG-02, KPLUG-03
 **Success Criteria** (what must be TRUE):
   1. `gradle/libs.versions.toml`'s `kctfork` entry becomes matrix-indexed (per-Kotlin-line), matched exactly
@@ -409,8 +416,13 @@ and publish a user-facing compatibility table.
 **Depends on**: Phase 76 (depends on the settled leg count/shape from the compiler-plugin phase)
 **Phase 74 finding:** `kettle-gradle-plugin` cannot compile against Gradle 9.6.1 with KGP `1.9.25`/`2.0.21`
 regardless of Kettle's own source (Gradle's own API jar ships metadata newer than those KGP lines' bundled
-compiler can read) — this phase should route it as a hard per-module ceiling to document/exclude, not a
-fixable source issue (see `74-VERDICT.md`).
+compiler can read) — this is a hard per-module ceiling, not a fixable source issue (see `74-VERDICT.md`).
+**User decision (2026-10-08, after Phase 74's NO-GO verdict):** continue the full user-confirmed Cartesian
+product scope — do NOT silently drop legs. This phase must first investigate a genuine workaround (e.g.
+per-leg Gradle-version pinning, so `kettle-gradle-plugin` builds under a Gradle version whose own API-jar
+metadata the older KGP lines can read) before falling back to a documented, disclosed exclusion of
+`kettle-gradle-plugin` from the `1.9.x`/`2.0.x` legs. A silent/undisclosed exclusion is not acceptable; an
+investigated-and-disclosed one is, if no workaround is found.
 **Requirements**: KGATE-01, KGATE-02, KDOC-01
 **Success Criteria** (what must be TRUE):
   1. The 6-leg CI matrix runs green (or honestly discloses a partial/adjusted leg count per Phase 74's
