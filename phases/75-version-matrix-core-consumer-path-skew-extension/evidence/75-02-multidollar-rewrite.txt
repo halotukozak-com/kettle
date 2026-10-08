@@ -131,3 +131,134 @@ multiple-occurrence cases):
 All four self-test files confirm: ordinary (single-quote) multi-dollar strings -> `\$`-escaped
 plain ordinary strings; raw (triple-quote) multi-dollar strings -> `${'$'}`-escaped plain raw
 strings; both idempotent (second pass reports literals=0 everywhere).
+
+
+Task 2: real repo-wide rewrite + byte-identical class-file proof
+==================================================================
+
+Target-list cross-check: `grep -rlE --include='*.kt' --include='*.kts' '\$\$+"' kettle-* | grep -v
+'/build/' | sort` produced EXACTLY the 63 files listed in this plan's own `files_modified` --
+zero difference, used verbatim.
+
+Rewrite run 1 (real files, in place), per-file literal counts (361 total):
+
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ContextParameterAcceptanceTest.kt literals=2
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DataClassAcceptanceTest.kt literals=1
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/EnumClassCaseAcceptanceTest.kt literals=1
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExtensionAcceptanceTest.kt literals=2
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/IntersectionBoundDispatchAcceptanceTest.kt literals=3
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KettleTastyPipelineTest.kt literals=6
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/RuntimeContractGroundTruthTest.kt literals=2
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SimpleEnumAcceptanceTest.kt literals=1
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/StdlibComparableAcceptanceTest.kt literals=1
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendClassMemberRuntimeRoundTripTest.kt literals=16
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendMilestoneAcceptanceTest.kt literals=3
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendOverloadRuntimeRoundTripTest.kt literals=8
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/SuspendResultRuntimeRoundTripTest.kt literals=6
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/TopLevelAndObjectAcceptanceTest.kt literals=6
+  kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleGradlePluginFunctionalTest.kt literals=2
+  kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ScalaConsumerDependencyTest.kt literals=2
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/CaseClassSynthesis.kt literals=2
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/EnumSynthesis.kt literals=2
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt literals=1
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt literals=1
+  kettle-mapper/src/test/kotlin/dev/kettle/mapper/DataClassMappingTest.kt literals=1
+  kettle-mapper/src/test/kotlin/dev/kettle/mapper/KotlinToScala3MapperTest.kt literals=3
+  kettle-mapper/src/test/kotlin/dev/kettle/mapper/PlatformTypeAliasMappingTest.kt literals=1
+  kettle-mapper/src/test/kotlin/dev/kettle/mapper/TypeAliasMappingTest.kt literals=1
+  kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataClassExtractor.kt literals=1
+  kettle-model/src/test/kotlin/dev/kettle/model/scala3/Scala3TreeTest.kt literals=8
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ClassFileEditor.kt literals=1
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/DefaultForwarderRuntimeBacking.kt literals=6
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/EnumRuntimeBacking.kt literals=1
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/ModuleFacadeRuntimeBacking.kt literals=1
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt literals=18
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassRuntimeBackingTest.kt literals=1
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CaseClassShapeAcceptanceTest.kt literals=1
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/CompanionFieldRuntimeBackingTest.kt literals=1
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/DefaultForwarderRuntimeBackingTest.kt literals=6
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/EnumShapeAcceptanceTest.kt literals=2
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasShapeAcceptanceTest.kt literals=9
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/KettleClassFileWriterTest.kt literals=6
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ModuleFacadeRuntimeBackingTest.kt literals=28
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedClassShapeAcceptanceTest.kt literals=2
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/NestedSealedExhaustivenessAcceptanceTest.kt literals=6
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/ObjectShapeAcceptanceTest.kt literals=4
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/OperatorAliasRuntimeBackingTest.kt literals=4
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingPassTest.kt literals=21
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/RuntimeBackingSpecTest.kt literals=56
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3ShapeGroundTruthTest.kt literals=14
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TastyEmitterTest.kt literals=7
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/Scala3TreePicklerTest.kt literals=16
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SealedShapeAcceptanceTest.kt literals=5
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/SuspendRuntimeBackingTest.kt literals=23
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TargetNameAcceptanceTest.kt literals=2
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/TypeAliasShapeAcceptanceTest.kt literals=4
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/VarargOverloadDisambiguationTest.kt literals=2
+  kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaOracle.kt literals=1
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/NativeScalaRuntimeShapeTest.kt literals=3
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ActualTypeAliasConsumerProofTest.kt literals=7
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/AtomicfuRealLibraryConsumerProofTest.kt literals=4
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CompanionFixtureTest.kt literals=1
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/CoreSurfaceProofTest.kt literals=4
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KtorClientCoreRealLibraryConsumerProofTest.kt literals=1
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MonomorphicActualTypeAliasConsumerProofTest.kt literals=4
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt literals=2
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SerializationCoreRealLibraryConsumerProofTest.kt literals=4
+
+Rewrite run 2 (same 63 files, idempotency check): every file reports `literals=0`. Repo-wide
+re-grep (`grep -rlE --include='*.kt' --include='*.kts' '\$\$+"' kettle-* | grep -v '/build/'`)
+returns NOTHING -- zero multi-dollar literals remain anywhere in kettle-* module sources.
+
+Compile verification: a FRESH detached worktree at the post-rewrite commit (so the comparison
+worktree never reused the main checkout's own build/ state), with the 63 rewritten files copied
+in, ran the IDENTICAL baseline compile command:
+
+  WT=$TMPDIR/kettle-75-02-after
+  git worktree add --detach "$WT" HEAD
+  (copy the 63 rewritten files in)
+  cd "$WT" && ./gradlew compileKotlin compileTestKotlin --continue --no-build-cache \
+    --no-configuration-cache --console=plain
+
+Result: IDENTICAL failure profile to the baseline -- exactly the same single pre-existing
+`:kettle-compiler-plugin:compileKotlin FAILED` (same two source locations, same error messages,
+confirmed byte-for-byte identical diagnostic text), zero new failures, zero newly-passing
+failures. Every other module's compileKotlin/compileTestKotlin succeeded identically to baseline.
+
+Class-file count after rewrite: 764 (identical to baseline's 764; same per-module breakdown).
+
+  find "$WT" -path './kettle-*/build/classes/kotlin/*' -name '*.class' > after-filelist.txt
+  rsync -a --files-from=after-filelist.txt "$WT/" $TMPDIR/kettle-75-02-classes/after/
+  diff -rq $TMPDIR/kettle-75-02-classes/before $TMPDIR/kettle-75-02-classes/after
+  -> ZERO output, exit 0 -- every one of the 764 class files is byte-for-byte identical.
+
+MULTIDOLLAR-CLASSFILE-DIFF=none
+MULTIDOLLAR-FILES-REWRITTEN=63
+MULTIDOLLAR-LITERALS-REWRITTEN=361
+
+Both worktrees removed after use (`git worktree list` confirms neither kettle-75-02-before nor
+kettle-75-02-after remains).
+
+Targeted smoke test (main checkout, real invocation, not a worktree):
+
+  ./gradlew :kettle-model:test :kettle-mapper:test :kettle-tasty-emitter:test \
+    --tests '*RuntimeBackingSpecTest*' --tests '*OperatorAliasRuntimeBackingTest*' \
+    --continue --console=plain
+
+Result: BUILD SUCCESSFUL. `:kettle-model:test` and `:kettle-mapper:test` both ran their FULL
+suites (reported UP-TO-DATE against a prior full run -- itself a direct, independent confirmation
+of this plan's own byte-identical claim: compileKotlin/compileTestKotlin genuinely re-executed
+against the rewritten source content, built output whose CONTENT hash Gradle's own up-to-date
+check found unchanged from before, so the downstream `test` task's inputs were unchanged and it
+correctly declared itself up to date rather than needing to re-run). `:kettle-tasty-emitter:test`
+actually executed (a fresh `--tests` filter combination never run before) and every filtered test
+in `RuntimeBackingSpecTest`/`DirectBoxBridgeRuntimeBackingSpecTest`/
+`OperatorAliasRuntimeBackingSpecTest`/`ValueClassRuntimeBackingSpecTest` PASSED (95 PASSED lines,
+zero FAILED, zero non-zero "failures" count in the log). No new failures anywhere.
+
+Scope check: `docs/FEATURE_PARITY.md` is a PRE-EXISTING uncommitted modification from before this
+plan started (present in `git status` at session start) -- not touched by this plan, not staged,
+not part of this plan's own commit. `examples/` untouched (not in the grep target list, not
+modified). `git status --short` after the rewrite shows exactly the 63 target files as ` M`, plus
+that one pre-existing, unrelated `docs/FEATURE_PARITY.md` modification -- 64 total, 63 of which
+are this plan's own.
