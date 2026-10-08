@@ -387,11 +387,14 @@ modules never build under those KGP lines, so there is nothing to fix here (see 
      subset.
   5. `kettle-testkit`'s `skewFixture`/`skewFixtureKt19Jar` mechanism runs against all 3 real kotlinc versions
      (not 2) via the existing out-of-process `JavaExec` invocation, zero kctfork dependency.
-**Plans**: 1 plan delivered (75-01, still valid under the corrected model), remainder to be replanned
+**Plans**: 4 plans (75-01 delivered; 75-02..75-04 replanned 2026-10-08 under the corrected input-side model, 3 sequential waves)
 
 Plans:
 - [x] 75-01-PLAN.md — Kotlin-line keys in gradle.properties + bump to verified latest 2.4.x with kctfork in lockstep, default-leg regression check (KOTVER-01, KOTVER-02) — delivered: kettleKotlinLine19Version=1.9.25/kettleKotlinLine20Version=2.0.21 added (still valid: these drive skewFixture/kctfork, not a Kettle-module rebuild), kettleKotlinVersion bumped 2.4.0 -> 2.4.20 (2.4.21 exists but has no exact kctfork match; fell back per plan's own rule), kctfork bumped 0.13.0 -> 0.14.0 in lockstep in the same commit; real default-leg build run and classified (2 known pre-existing, 1 new bump-regression in kettle-compiler-plugin/src/main left unfixed per this plan's own scope boundary — still relevant to Phase 76, unrelated to the matrix) — see `75-01-SUMMARY.md` [wave 1]
 - [ ] 75-02 through 75-09 (REVERTED/SUPERSEDED 2026-10-08) — executed/planned under the incorrect "rebuild Kettle under -PkotlinVersion" model; source changes reverted, remaining plans need replanning against the corrected scope above (test-mechanism-only, no Kettle-module rebuild)
+- [ ] 75-02-PLAN.md — third real kotlinc line (2.0.x) for the version-skew fixture via the existing JavaExec/K2JVMCompiler route, older-line coordinates read from gradle.properties (fixes the hardcoded 1.9.25), three-jar hygiene + consumer proofs, RED-first (KSKEW-01, KOTVER-04, KOTVER-05) [wave 1]
+- [ ] 75-03-PLAN.md — suspend fn, value class and KMP expect/actual added to the skew fixture; all three lines (pinned line included) compiled by one multiplatform JavaExec route; per-line x per-category proof (KOTVER-06, KSKEW-01) [wave 2]
+- [ ] 75-04-PLAN.md — CLOSING: anti-hardcode CI guard extended to the Kotlin matrix keys, docs/gradle.properties corrected to the input-side model + what-runs-where section, compiler-plugin per-line hand-off to Phase 76, gate evidence, REQUIREMENTS/ROADMAP/STATE bookkeeping (KOTVER-01..06, KSKEW-01) [wave 3]
 
 #### Phase 76: Compiler-Plugin Multi-Version Support (scope gated on Phase 74's verdict)
 
