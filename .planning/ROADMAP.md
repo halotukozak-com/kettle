@@ -283,7 +283,7 @@ away before either Kettle front-end ever observes it. Two genuine, measured engi
   2026-10-07, all four SCs measured PASS, KMP-04/KMP-05 both ticked Validated
 - [x] Phase 72: Regression Fixtures & Real-Library Validation Sweep — CLOSED 2026-10-08, all four
   success criteria measured PASS, KMP-02/KMP-03/KMP-06 all ticked Validated
-- [ ] Phase 73: Scope Documentation
+- [x] Phase 73: Scope Documentation — CLOSED 2026-10-08, KMP-07 Validated (docs-only, zero code files)
 
 #### Phase 70: Ground-Truth Spike — Real Gradle KMP Build
 
@@ -398,7 +398,7 @@ no over-claiming.
      `docs/ARCHITECTURE.md`, whichever already tracks per-construct support) gains an accurate entry for
      `expect`/`actual` reflecting this milestone's real, measured scope — not implied, not left absent.
 **Plans**: 1 plan in 1 wave (docs-only; also the closing plan)
-- [ ] 73-01-PLAN.md — rewrite PROJECT.md's Out of Scope KMP bullet to the measured JVM-actual-only scope (+ measured-outcome paragraph, internal tracker row), add a test-cited Kotlin Multiplatform subsection to docs/FEATURE_PARITY.md with KT-59644 cleared and stale rows removed, git-computed docs-only boundary, tick KMP-07 (Wave 1, CLOSING)
+- [x] 73-01-PLAN.md — rewrite PROJECT.md's Out of Scope KMP bullet to the measured JVM-actual-only scope (+ measured-outcome paragraph, internal tracker row), add a test-cited Kotlin Multiplatform subsection to docs/FEATURE_PARITY.md with KT-59644 cleared and stale rows removed, git-computed docs-only boundary, tick KMP-07 (Wave 1, CLOSING) — COMPLETE 2026-10-08: see 73-01-SUMMARY.md, evidence/73-01-scope.txt
 
 ## Progress
 
@@ -521,10 +521,9 @@ previously-unconsumed libraries proven end to end with zero expect/actual-specif
 re-check of two already-consumed libraries that found and closed one masked gap). New findings
 logged to this phase's own `deferred-items.md` — see `72-06-SUMMARY.md`,
 `evidence/72-06-gate-and-scope.txt`, `72-GATE-EVIDENCE.md`.
-**PHASE 72 IS NOW CLOSED. NEXT STEP:** run `/gsd:plan-phase 73` to plan Phase 73 (Scope Documentation,
-KMP-07) — this phase's own measured findings (the dotted-facade fix, the honest limits named in
-`72-GATE-EVIDENCE.md`'s "What this phase does NOT claim" section) are direct inputs to Phase 73's own
-accurate scope statement.
+**PHASE 73 IS NOW CLOSED — v2.1's phase sequence (70-73) is complete, 7/7 requirements Validated.** This is
+phase-complete, not milestone-complete: the milestone has not been audited or archived. NEXT STEP: run
+/gsd:audit-milestone, then /gsd:complete-milestone.
 
 Known gaps carried forward from v2.0 (see `MILESTONES.md`'s own "Known Gaps" section for full detail):
 - `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` (Phases 65/66/67) — re-run

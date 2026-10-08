@@ -102,11 +102,20 @@ than a new engine.
 
 ### Scope Documentation
 
-- [ ] **KMP-07**: `PROJECT.md`'s "Out of Scope: Kotlin Multiplatform constructs (`expect`/`actual`) — project
+- [x] **KMP-07**: `PROJECT.md`'s "Out of Scope: Kotlin Multiplatform constructs (`expect`/`actual`) — project
   is explicitly JVM-only" line is replaced with an accurate JVM-actual-only scope statement. The
   `expect class` + companion-object collision risk (KT-59644) is documented as investigated and cleared (not
   a residual risk) — see `COMPANION-SPIKE.md`: the issue is scoped to the Native klib metadata frontend, not
   JVM compilation, and was fixed upstream in Kotlin 1.9.20, long before Kettle's pinned 2.4.0.
+  **Validated** via this phase's own docs-only edits (plan 73-01): `PROJECT.md`'s Out of Scope bullet now
+  states the measured JVM-actual-only scope (JS/Native/`.klib` ignored, KMP-08/KMP-09 future; no
+  `expect`/`actual`-aware code path, zero `src/main` reads of `isExpect`/`isActual`); KT-59644 is recorded as
+  investigated and cleared in both `PROJECT.md` and `docs/FEATURE_PARITY.md`, citing `COMPANION-SPIKE.md`'s
+  zero-semantic-difference `javap -v` diff; `docs/FEATURE_PARITY.md` gains a test-cited Kotlin Multiplatform
+  subsection with its measured limits. Honest deviation: ROADMAP SC1's "beyond the two Phase 71 fixes" was
+  not used verbatim, because Phase 71 made one production change (KMP-05) and KMP-04 needed none; the
+  docs name the real changes (KMP-05, 72-02) as general fixes. Zero code files touched
+  (`evidence/73-01-scope.txt`: `SCOPE-CODE-FILES: 0`).
 
 ## v2 Requirements
 
@@ -142,37 +151,17 @@ Explicitly excluded. Documented to prevent scope creep.
 | KMP-04 | Phase 71 | Validated |
 | KMP-05 | Phase 71 | Validated |
 | KMP-06 | Phase 72 | Validated |
-| KMP-07 | Phase 73 | Pending |
+| KMP-07 | Phase 73 | Validated |
 
 **Coverage:**
 - v1 requirements: 7 total
 - Mapped to phases: 7/7
 - Unmapped: 0 ✓
-- Validated: 6/7 (KMP-01..KMP-06)
-- Pending: 1/7 (KMP-07)
+- Validated: 7/7 (KMP-01..KMP-07)
+- Pending: 0/7
 
 ---
 *Requirements defined: 2026-10-05*
-*Last updated: 2026-10-08 — Phase 72 CLOSED, KMP-02, KMP-03 and KMP-06 all ticked `[x]`/Validated via
-`72-GATE-EVIDENCE.md` (plan 72-06, CLOSING). All four Phase 72 ROADMAP success criteria measured PASS.
-KMP-02: all six `actual` declaration kinds (class/fun/val/object/interface/annotation class) derive
-correctly through `kettle-compiler-plugin`, proven via real scalac `-Werror` compile and real JVM
-execution, 7/7 tests green (`ActualDeclarationKindAcceptanceTest`); annotation classes proven by exact
-parity with a plain-JVM control, since Kettle never derives a `.tasty` for any Kotlin annotation
-class. KMP-03: a monomorphic `actual typealias` derives correctly through BOTH
-`kettle-metadata-frontend` and `kettle-compiler-plugin`, its derived `.tasty` set byte-for-byte
-identical to a plain typealias control — direct proof of TYPEALIAS-01/02 mechanism reuse, distinct
-from KMP-05's own generic-alias-name-preservation fixture. KMP-06: real, unmodified
-`kotlinx-atomicfu-jvm:0.33.0`/`kotlinx-serialization-core-jvm:1.11.0`/`ktor-client-core-jvm:3.6.0`
-consumed end-to-end on a real JVM with zero expect/actual-specific defect (one general, non-actual
-extension-property-with-receiver-type gap found and routed forward); `kotlinx-datetime-jvm`/
-`kotlinx-coroutines-core-jvm` re-checked, finding and closing one masked gap (this phase's own 72-02
-dotted-source-file-facade fix, proven on the real coroutines consumer). Both-legs blanket gate re-run
-(`GATE-OVERALL: FAIL`, judged not a Phase 72 regression — the same `kettle-runtime`/`kettle-testkit`
-pre-existing failures already logged by Phase 70/71 re-confirmed byte-identical; one previously-open
-`SbtPluginSubstitutionTest` item did NOT recur this run; every one of this phase's own 10 test classes
-confirmed green via the gate's own JUnit XML plus direct supplemental runs for the two modules the
-gate's own no-`--continue` scheduler never reached). Git-computed scope: 21 phase commits, exactly
-the 1 expected `/src/main/` file (72-02's `facadeBaseName` fix) with zero outside the frozen boundary,
-0 foreign commits, 0 premature `REQUIREMENTS.md` touches. THIS CLOSES THE PHASE, NOT THE MILESTONE —
-Phase 73 (Scope Documentation, KMP-07) remains, not yet planned. KMP-07 unchanged, still Pending.*
+*Last updated: 2026-10-08 — Phase 73 CLOSED (plan 73-01), KMP-07 ticked Validated; all 7 v2.1 requirements
+Validated. v2.1's phase sequence is complete; the milestone itself is not yet audited/completed
+(`/gsd:audit-milestone` / `/gsd:complete-milestone` pending).*
