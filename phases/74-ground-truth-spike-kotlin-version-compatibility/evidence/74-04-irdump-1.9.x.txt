@@ -1,0 +1,30 @@
+# compiler=1.9.25 kctfork=0.4.1 frontend=K1
+
+## IR declarations
+
+# BLOCKED: onIrModule never fired for the fixed Shapes.kt fixture -- same root cause as the 2.0.21 leg
+# (SAME classpath/metadata-ceiling 74-03 first surfaced), but measured here to be STRICTLY WORSE: 1.9.25's
+# own metadata reader ceiling is "expected version is 1.9.0" (vs 2.0.21's "2.0.0"/"2.1.0"), a wider gap
+# below kotlin-stdlib-2.4.0.jar's real metadata version. Verbatim e: block (module-incompatibility preamble
+# trimmed to one representative line, same jar list as the 2.0.21 leg):
+e: Incompatible classes were found in dependencies. Remove them from the classpath or use '-Xskip-metadata-version-check' to suppress errors
+e: .../kotlin-stdlib-2.4.0.jar!/META-INF/kotlin-stdlib.kotlin_module Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.4.0, expected version is 1.9.0.
+e: .../sources/Shapes.kt:8:2 Class 'kotlin.jvm.JvmInline' was compiled with an incompatible version of Kotlin. The actual metadata version is 2.4.0, but the compiler version 1.9.0 can read versions up to 2.0.0.
+e: .../sources/Shapes.kt:9:53 Class 'kotlin.jvm.JvmStatic' was compiled with an incompatible version of Kotlin. The actual metadata version is 2.4.0, but the compiler version 1.9.0 can read versions up to 2.0.0.
+e: .../sources/Shapes.kt:11:30 Unresolved reference: uppercase
+# GENUINE, MEASURED DIVERGENCE vs the 2.0.21 leg (not the same "conditional on symbol touched" story):
+# DataClassIrOriginTest's OWN existing assertions on THIS leg (same recipe, see
+# 74-04-ir-shape-divergence.txt Task 1 table) show even the BARE `data class Point(val x: Int, val y: Int)`
+# and `data class Named` fixtures -- which compiled and reached IR generation cleanly on 2.0.21 -- now FAIL
+# to reach IR generation at all on 1.9.25 (`onIrModule never fired for fixture Point.kt`/`Named.kt`). A
+# dedicated diagnostic re-run (ad hoc, not part of the committed probe) of the bare
+# `data class Point(val x: Int, val y: Int)` fixture alone, isolated from every other construct in Shapes.kt,
+# confirmed `result.success=false` with the identical "expected version is 1.9.0" module-incompatibility
+# block on 1.9.25 -- i.e. 1.9.25's narrower ceiling is crossed by ordinary data-class synthesis alone
+# (which reads `kotlin.Any`/basic stdlib surface transitively), not only by enum/value-class/JvmStatic/
+# uppercase. This is the genuine K1-vs-K2(2.0.21) divergence this plan's own machine-readable
+# KSPIKE04-K1-K2-DIVERGENCE key reports as `observed`.
+
+## Extracted KModule (normalized)
+
+# BLOCKED: no extracted KModule (result.extractedModules was empty -- same root cause as above)

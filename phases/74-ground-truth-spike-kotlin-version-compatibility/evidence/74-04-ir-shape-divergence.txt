@@ -1,0 +1,310 @@
+KSPIKE-04: is K1 (1.9.x) vs K2 (2.0.x+) IR-shape divergence observable in Kettle's existing IR-shape-sensitive
+tests, and at the declaration-origin level? Plan 74-04. All runs executed for real in a dedicated detached git
+worktree (never the main checkout), on the repo's own Gradle wrapper (9.6.1). No real-checkout file was
+modified by this plan (`git status --porcelain -- kettle-compiler-plugin/` on the main checkout was empty
+after every leg and at the end).
+
+## Setup
+
+BASE commit (worktree detached HEAD): 6223387a682a2a31300a807128d7c2805399520e
+Worktree: $TMPDIR/kettle-kspike-74-04 (removed at the end of Task 2 via `git worktree remove --force`)
+Every invocation used `--no-build-cache --no-configuration-cache --console=plain`. `./gradlew --stop` was never
+invoked.
+
+Legs run (reusing 74-03's own leg recipes exactly):
+- `2.4.0`: no patch, no init script, no deletions -- the repo's own existing, already-green state.
+- `2.0.21`: `74-01-compat-2.0.21.patch` applied to `src/main` (2 files); no harness patch needed (0.6.0's own
+  harness patch is the marker `# no harness patch needed`, confirmed unneeded again here); 4 non-protected
+  test files deleted (`ContextParameterIrProbeTest.kt`, `ExtensionReceiverIrProbeTest.kt`,
+  `KettleTastyPipelineTest.kt`, `VarargIrProbeTest.kt`); init script force
+  `-PkspikeCompilerVersion=2.0.21 -PkspikeKctforkVersion=0.6.0`.
+- `1.9.x`: per the plan's own interfaces note, `KSPIKE02-FORCE-1.9.23-TO-1.9.25-CLEAN: yes` (74-03's own
+  measured finding), so L2 (1.9.25 forced, kctfork 0.4.1) is used, recorded as `KSPIKE04-1.9-LEG: L2 1.9.25`.
+  `74-01-compat-1.9.25.patch` applied to `src/main` (3 files); `74-03-harness-0.4.1.patch` applied to
+  `DataClassIrOriginTest.kt` (removes the `UnsafeDuringIrConstructionAPI` opt-in, genuinely absent as a class
+  on 1.9.x); 5 non-protected test files deleted (the 4 above plus `ValueClassIrProbeTest.kt`); init script
+  force `-PkspikeCompilerVersion=1.9.25 -PkspikeKctforkVersion=0.4.1`.
+
+None of the five IR-shape-sensitive classes this plan measures (`DataClassIrOriginTest`,
+`SimpleEnumAcceptanceTest`, `MultiFileSealedHierarchyAcceptanceTest`, `FacadeJvmGroundTruthTest`,
+`PluginRegistrarTest`) appear in 74-03's own deleted-file ledger for either forced-older leg, so none are
+`EXCLUDED` here -- all five were run for real on all three legs.
+
+## IR-shape tests per leg
+
+| leg | DataClassIrOriginTest | SimpleEnumAcceptanceTest | MultiFileSealedHierarchyAcceptanceTest | FacadeJvmGroundTruthTest | PluginRegistrarTest | KspikeIrShapeDumpTest (probe) |
+|---|---|---|---|---|---|---|
+| 2.4.0 | 7/7 PASS | 9/9 PASS | 5/5 PASS | 5/5 PASS | 7/7 PASS | 1/1 PASS |
+| 2.0.21 | 5/7 FAIL | 0/9 FAIL | 0/5 FAIL | 0/5 FAIL | 5/7 FAIL | 0/1 FAIL |
+| 1.9.x | 1/7 FAIL | 0/9 FAIL | 0/5 FAIL | 0/5 FAIL | 5/7 FAIL | 0/1 FAIL |
+
+`<testsuite>` lines (real, from `build/test-results/test/TEST-*.xml`):
+```
+2.4.0   <testsuite name="dev.kettle.plugin.DataClassIrOriginTest" tests="7" skipped="0" failures="0" errors="0" .../>
+2.4.0   <testsuite name="dev.kettle.plugin.SimpleEnumAcceptanceTest" tests="9" skipped="0" failures="0" errors="0" .../>
+2.4.0   <testsuite name="dev.kettle.plugin.MultiFileSealedHierarchyAcceptanceTest" tests="5" skipped="0" failures="0" errors="0" .../>
+2.4.0   <testsuite name="dev.kettle.plugin.FacadeJvmGroundTruthTest" tests="5" skipped="0" failures="0" errors="0" .../>
+2.4.0   <testsuite name="dev.kettle.plugin.PluginRegistrarTest" tests="7" skipped="0" failures="0" errors="0" .../>
+2.4.0   <testsuite name="dev.kettle.plugin.KspikeIrShapeDumpTest" tests="1" skipped="0" failures="0" errors="0" .../>
+2.0.21  <testsuite name="dev.kettle.plugin.DataClassIrOriginTest" tests="7" skipped="0" failures="2" errors="0" .../>
+2.0.21  <testsuite name="dev.kettle.plugin.SimpleEnumAcceptanceTest" tests="9" skipped="0" failures="9" errors="0" .../>
+2.0.21  <testsuite name="dev.kettle.plugin.MultiFileSealedHierarchyAcceptanceTest" tests="5" skipped="0" failures="5" errors="0" .../>
+2.0.21  <testsuite name="dev.kettle.plugin.FacadeJvmGroundTruthTest" tests="5" skipped="0" failures="5" errors="0" .../>
+2.0.21  <testsuite name="dev.kettle.plugin.PluginRegistrarTest" tests="7" skipped="0" failures="2" errors="0" .../>
+2.0.21  <testsuite name="dev.kettle.plugin.KspikeIrShapeDumpTest" tests="1" skipped="0" failures="1" errors="0" .../>
+1.9.x   <testsuite name="dev.kettle.plugin.DataClassIrOriginTest" tests="7" skipped="0" failures="6" errors="0" .../>
+1.9.x   <testsuite name="dev.kettle.plugin.SimpleEnumAcceptanceTest" tests="9" skipped="0" failures="9" errors="0" .../>
+1.9.x   <testsuite name="dev.kettle.plugin.MultiFileSealedHierarchyAcceptanceTest" tests="5" skipped="0" failures="5" errors="0" .../>
+1.9.x   <testsuite name="dev.kettle.plugin.FacadeJvmGroundTruthTest" tests="5" skipped="0" failures="5" errors="0" .../>
+1.9.x   <testsuite name="dev.kettle.plugin.PluginRegistrarTest" tests="7" skipped="0" failures="2" errors="0" .../>
+1.9.x   <testsuite name="dev.kettle.plugin.KspikeIrShapeDumpTest" tests="1" skipped="0" failures="1" errors="0" .../>
+```
+
+First assertion message per failing class (verbatim, from the XML `failure` element's `message`):
+
+**2.0.21:**
+- `DataClassIrOriginTest` (2 of 7 fail -- only the two ENUM fixtures; the three Point/Named non-enum tests
+  pass cleanly): `enum entries with a per-entry anonymous body have a non-null correspondingClass()` ->
+  `java.lang.IllegalStateException: onIrModule never fired for fixture State.kt; the compilation must have
+  failed before IR generation:` ; `an enum class with constructor-arg entries is ENUM_CLASS with two ordered
+  IrEnumEntry declarations, no anonymous body()` -> the identical wrapper for `Color.kt`.
+- `SimpleEnumAcceptanceTest` (9/9 fail): `the TASTY is really read(Path)` -> `java.lang.IllegalStateException:
+  the Kotlin fixture did not compile — fix the fixture, not the assertion:` (every one of the 9 wraps the
+  same real `kotlinc` metadata-ceiling error underneath, e.g. `Class 'kotlin.enums.EnumEntries' was compiled
+  with an incompatible version of Kotlin. The actual metadata version is 2.4.0, but the compiler version
+  2.0.0 can read versions up to 2.1.0.`).
+- `MultiFileSealedHierarchyAcceptanceTest` (5/5 fail): `discovery does not depend on source file order(Path)`
+  -> `java.lang.IllegalStateException: the Kotlin fixture did not compile — fix the fixture, not the
+  assertion:`, underneath which every one of this leg's inherited dependency jars (compiled by the repo's own
+  2.4.0 KGP pin) reports `Module was compiled with an incompatible version of Kotlin. The binary version of
+  its metadata is 2.4.0, expected version is 2.0.0.`
+- `FacadeJvmGroundTruthTest` (5/5 fail): `a file JvmName annotation renames the facade class(Path)` ->
+  `org.opentest4j.AssertionFailedError: reference compile failed:` wrapping `Class 'kotlin.jvm.JvmName' was
+  compiled with an incompatible version of Kotlin. The actual metadata version is 2.4.0, but the compiler
+  version 2.0.0 can read versions up to 2.1.0.`
+- `PluginRegistrarTest` (2 of 7 fail; the other 5 -- `plugin id is the single shared constant`, the META-INF
+  service-file check, `a genuine syntax error still fails the compilation`, the command-line-processor option
+  check, and `registrar declares K2 support` -- pass cleanly): `compiling a valid source succeeds()` ->
+  `org.opentest4j.AssertionFailedError: expected: <OK> but was: <COMPILATION_ERROR>` ; `the
+  IrGenerationExtension is invoked exactly once per compilation()` -> wraps the same metadata-ceiling `e:`
+  block.
+- `KspikeIrShapeDumpTest` (the probe, 0/1): `org.opentest4j.AssertionFailedError: compile failed:` wrapping
+  (quoted in full, this is the fixture that actually reads the incompatible symbols):
+  ```
+  e: Incompatible classes were found in dependencies. Remove them from the classpath or use '-Xskip-metadata-version-check' to suppress errors
+  e: .../sources/Shapes.kt:4:1 Class 'kotlin.enums.EnumEntries' was compiled with an incompatible version of Kotlin. The actual metadata version is 2.4.0, but the compiler version 2.0.0 can read versions up to 2.1.0.
+  e: .../sources/Shapes.kt:8:2 Class 'kotlin.jvm.JvmInline' was compiled with an incompatible version of Kotlin. The actual metadata version is 2.4.0, but the compiler version 2.0.0 can read versions up to 2.1.0.
+  e: .../sources/Shapes.kt:9:53 Class 'kotlin.jvm.JvmStatic' was compiled with an incompatible version of Kotlin. The actual metadata version is 2.4.0, but the compiler version 2.0.0 can read versions up to 2.1.0.
+  e: .../sources/Shapes.kt:11:30 Unresolved reference 'uppercase'.
+  ```
+
+**1.9.x:** identical failure-wrapper shapes to 2.0.21 for `SimpleEnumAcceptanceTest` (9/9),
+`MultiFileSealedHierarchyAcceptanceTest` (5/5), `FacadeJvmGroundTruthTest` (5/5) and `PluginRegistrarTest`
+(same 2 of 7: `compiling a valid source succeeds()` and `the IrGenerationExtension is invoked exactly once per
+compilation()`), underneath the same metadata-ceiling family of `e:` lines but with `expected version is 1.9.0`
+/ `can read versions up to 2.0.0` (one notch stricter than 2.0.21's `2.0.0`/`2.1.0`). The GENUINE DIVERGENCE
+from 2.0.21 is `DataClassIrOriginTest`: only 1 of 7 passes here (`a data class with no fields at all is not
+representable...`, which asserts the compile FAILS regardless of cause), versus 5 of 7 on 2.0.21. The three
+bare Point/Named tests that passed cleanly on 2.0.21 now FAIL on 1.9.x:
+```
+java.lang.IllegalStateException: onIrModule never fired for fixture Point.kt; the compilation must have failed before IR generation:
+package kettle.sample
+data class Point(val x: Int, val y: Int)
+```
+(for both `synthesized equals, hashCode and toString...` and `a data class has isData true...`), and the
+analogous wrapper for `Named.kt` (`a user-authored toString override...`). An ad hoc, uncommitted diagnostic
+re-run of the bare `data class Point(val x: Int, val y: Int)` fixture in isolation on this leg (not part of
+the committed probe; done only to confirm root cause, discarded afterward) confirmed `result.success=false`
+with the identical `expected version is 1.9.0` module-incompatibility block -- i.e. 1.9.25's own ceiling is
+narrow enough that ordinary data-class synthesis alone (reading `kotlin.Any`/basic stdlib surface
+transitively) crosses it, whereas 2.0.21's wider ceiling (`2.0.0`-`2.1.0`) tolerates bare data classes and
+only breaks on the fixture's enum/value-class/JvmStatic/uppercase constructs specifically.
+
+## Dump diffs
+
+Both forced-older legs' probe dumps are `BLOCKED` (see `74-04-irdump-2.0.21.txt` / `74-04-irdump-1.9.x.txt`):
+`onIrModule` never fired because the SAME classpath/metadata-ceiling root cause 74-03 first surfaced
+(`inheritClassPath=true` puts kotlin-stdlib-2.4.0.jar -- compiled by this repo's own KGP 2.4.0 pin -- in front
+of the forced-down in-process kotlinc, whose own metadata reader has a ceiling below 2.4.0) triggers for this
+probe's own fixed, multi-construct `Shapes.kt` fixture on BOTH forced-older lines (it deliberately exercises
+`enum class`, `@JvmInline value class`, `@JvmStatic` and a newer stdlib extension function in one file, by
+design, to cover IR-shape breadth -- but that breadth is exactly what trips the ceiling on every forced-older
+leg). A literal `diff` between the 2.4.0 dump (143 real declaration lines) and either BLOCKED marker file would
+only show that one side has real content and the other has an error transcript -- not a genuine
+declaration-origin comparison -- so the diff-line-count keys below are recorded `BLOCKED`, not a misleading
+integer.
+
+Only the `2.4.0` dump contains real, comparable IR-shape data (used to confirm the probe itself reads origins
+correctly): `kspike.Point.equals|IrFunctionImpl|origin=GENERATED_DATA_CLASS_MEMBER|...` and
+`kspike.Named.toString|IrFunctionImpl|origin=DEFINED|...` (the latter is the USER-authored override, correctly
+distinguished from the synthesized members).
+
+For 2.0.21 and 1.9.x, the declaration-origin question this plan asks ("is `Point.equals`'s measured origin the
+same across lines?") is instead answered directly from `DataClassIrOriginTest`'s own existing, passing
+assertion on 2.0.21 (`assertEquals(SYNTHESIZED_MEMBER_ORIGIN_NAME, origin, ...)` against the literal constant
+`"GENERATED_DATA_CLASS_MEMBER"` -- this assertion PASSED, so the real measured origin string on 2.0.21 is
+confirmed identical to 2.4.0's) and similarly for the user-override origin (`"DEFINED"`). On 1.9.x, this
+specific question is genuinely unmeasurable -- the equivalent DataClassIrOriginTest assertions FAILED with
+`onIrModule never fired`, meaning the compile never reached IR generation at all for either fixture on this
+leg, so there is no origin value to report, `BLOCKED` is the honest answer.
+
+## Machine-readable
+
+KSPIKE04-BASE-COMMIT: 6223387a682a2a31300a807128d7c2805399520e
+KSPIKE04-1.9-LEG: L2 1.9.25
+KSPIKE04-2.4.0-DataClassIrOriginTest: PASS
+KSPIKE04-2.4.0-SimpleEnumAcceptanceTest: PASS
+KSPIKE04-2.4.0-MultiFileSealedHierarchyAcceptanceTest: PASS
+KSPIKE04-2.4.0-FacadeJvmGroundTruthTest: PASS
+KSPIKE04-2.4.0-PluginRegistrarTest: PASS
+KSPIKE04-2.0.21-DataClassIrOriginTest: FAIL
+KSPIKE04-2.0.21-SimpleEnumAcceptanceTest: FAIL
+KSPIKE04-2.0.21-MultiFileSealedHierarchyAcceptanceTest: FAIL
+KSPIKE04-2.0.21-FacadeJvmGroundTruthTest: FAIL
+KSPIKE04-2.0.21-PluginRegistrarTest: FAIL
+KSPIKE04-1.9.x-DataClassIrOriginTest: FAIL
+KSPIKE04-1.9.x-SimpleEnumAcceptanceTest: FAIL
+KSPIKE04-1.9.x-MultiFileSealedHierarchyAcceptanceTest: FAIL
+KSPIKE04-1.9.x-FacadeJvmGroundTruthTest: FAIL
+KSPIKE04-1.9.x-PluginRegistrarTest: FAIL
+KSPIKE04-2.4.0-DATA-CLASS-SYNTH-ORIGIN: GENERATED_DATA_CLASS_MEMBER
+KSPIKE04-2.4.0-USER-OVERRIDE-ORIGIN: DEFINED
+KSPIKE04-2.0.21-DATA-CLASS-SYNTH-ORIGIN: GENERATED_DATA_CLASS_MEMBER
+KSPIKE04-2.0.21-USER-OVERRIDE-ORIGIN: DEFINED
+KSPIKE04-1.9.x-DATA-CLASS-SYNTH-ORIGIN: BLOCKED
+KSPIKE04-1.9.x-USER-OVERRIDE-ORIGIN: BLOCKED
+KSPIKE04-IRDUMP-DIFF-LINES-1.9.x-VS-2.4.0: BLOCKED
+KSPIKE04-IRDUMP-DIFF-LINES-2.0.21-VS-2.4.0: BLOCKED
+KSPIKE04-IRDUMP-DIFF-LINES-1.9.x-VS-2.0.21: BLOCKED
+KSPIKE04-KMODULE-DIFF-LINES-1.9.x-VS-2.4.0: BLOCKED
+KSPIKE04-KMODULE-DIFF-LINES-2.0.21-VS-2.4.0: BLOCKED
+KSPIKE04-DECL-ORDER-DIFFERS-1.9.x-VS-2.4.0: BLOCKED
+
+## Full-suite census
+
+Same worktree, same per-leg recipe as above, probe file removed, run as
+`./gradlew :kettle-compiler-plugin:test --continue <leg flags>` (background, polled until `BUILD
+SUCCESSFUL|BUILD FAILED`; legs run one after another, never concurrently). Aggregated from every
+`build/test-results/test/TEST-*.xml` produced by that run.
+
+| leg | test classes | tests | failures | skipped | excluded files | duration |
+|---|---|---|---|---|---|---|
+| 2.4.0 | 104 | 601 | 0 | 0 | 0 | ~8 min, `BUILD SUCCESSFUL` |
+| 2.0.21 | 100 | 550 | 524 | 0 | 4 | 3m 32s, `BUILD FAILED` |
+| 1.9.x | 99 | 536 | 514 | 0 | 5 | 7m 38s, `BUILD FAILED` |
+
+**2.4.0 (baseline):** 0 failures across all 104 classes -- the repo's own existing, already-green state,
+confirming the full suite is clean before any forced-older-compiler measurement begins.
+
+**2.0.21:** 99 of 100 classes fail (524 of 550 tests); the ONLY fully-clean class is
+`dev.kettle.plugin.support.KModuleNormalizerTest` (3/3 PASS) -- the one test class in the entire suite that
+never calls `KettleCompilation.compile` at all (it only exercises `KModuleNormalizer` against hand-built
+`KModule` values). Every other class invokes the real in-process kotlinc at least once and hits the SAME
+classpath/metadata-ceiling root cause 74-03 first surfaced. Classified by scanning every `failure`/`error`
+message for the five `UNCLEAN-API-FAILURE` exception types
+(`NoSuchMethodError`/`NoClassDefFoundError`/`ClassCastException`/`AbstractMethodError`/
+`IncompatibleClassChangeError`) versus the classpath-ceiling family
+(`incompatible version of Kotlin`/`did not compile`/`COMPILATION_ERROR`/`onIrModule never fired`/`Incompatible
+classes were found`): of 524 failures, 524 match the ceiling family and 0 are a genuine `UNCLEAN-API-FAILURE`
+(the one textual hit for a `NoSuchMethodError`-shaped pattern was a test's own NAME --
+`InnerClassAcceptanceTest > omitting the outer instance is a compile-time error, not a runtime
+NoSuchMethodError` -- not a thrown exception of that type; its real failure is the same classpath-ceiling
+`IllegalStateException`). Zero failures are a genuine behavioural `ASSERTION` divergence (no diff-the-two-trees
+assertion or domain-logic comparison was ever reached) and zero are `ENV`-as-fixture-bug (every ceiling hit is
+the SAME structural root cause, not a one-off fixture/oracle problem) -- all 524 are classified `ENV`
+(classpath/resolution problem) under this plan's enumerated bucket, with the understanding that `ENV` here
+means the SAME structural ceiling, not 524 independent causes.
+Failing classes (full list, package prefix `dev.kettle.plugin.` dropped):
+`AbstractMemberDefaultArgumentAcceptanceTest, AbstractMemberDefaultGroundTruthTest,
+ActualDeclarationKindAcceptanceTest, ActualTypeAliasAcceptanceTest, AppliedParentAcceptanceTest,
+ArrowEitherAcceptanceTest, ArrowExtensionFunctionAcceptanceTest, ArrowIorAcceptanceTest,
+ArrowModuleCompileSmokeTest, ArrowOptionAcceptanceTest, ArrowSourceFixtureTest,
+CallableReferenceAcceptanceTest, CompanionFactoryAcceptanceTest, ConstructorDefaultAcceptanceTest,
+ConstructorDefaultGroundTruthTest, ContextParameterAcceptanceTest, CopyPartialApplicationAcceptanceTest,
+DataClassAcceptanceTest, DataClassIrOriginTest, DataClassRuntimeBackingTest, DataClassRuntimeRoundTripTest,
+DataClassUnapplyAcceptanceTest, DataEnumSealedDifferentialTest, DefaultArgumentAcceptanceTest,
+DefaultArgumentCollisionAcceptanceTest, DefaultArgumentGroundTruthTest, DelegatedPropertyAcceptanceTest,
+DifferentialEquivalenceTest, DottedSourceFileFacadeAcceptanceTest, EnumClassCaseAcceptanceTest,
+EnumRuntimeBackingTest, EnumRuntimeRoundTripTest, ExpectActualDefaultAcceptanceTest,
+ExpectActualDefaultExtractionTest, ExtensionAcceptanceTest, ExtensionAmbiguityAcceptanceTest,
+ExtensionRuntimeRoundTripTest, FBoundAcceptanceTest, FacadeJvmGroundTruthTest, FidelityReachDifferentialTest,
+FunInterfaceAcceptanceTest, FunctionLiteralWithReceiverAcceptanceTest, FunctionTypeAcceptanceTest,
+GenericConstructorInferenceAcceptanceTest, GenericOverrideBoxingAcceptanceTest,
+GenericOverrideBoxingGroundTruthTest, GenericSignatureAcceptanceTest, InheritanceAndVarianceAcceptanceTest,
+InnerClassAcceptanceTest, InnerClassDifferentialTest, InnerClassExtractionTest, InnerClassIrProbeTest,
+InterfaceDelegationAcceptanceTest, InterfaceDelegationProbeTest, InternalVisibilityAcceptanceTest,
+IntersectionBoundDispatchAcceptanceTest, IrModuleExtractorTest, JvmStaticObjectMemberAcceptanceTest,
+MethodBodyAcceptanceTest, MirrorAcceptanceTest, MultiFileSealedHierarchyAcceptanceTest,
+MutablePropertyAcceptanceTest, NamedArgumentAcceptanceTest, NestedClassifierDifferentialTest,
+NestedPlainClassPropertyAcceptanceTest, NestedSealedHierarchyAcceptanceTest, NestedSubtypeAcceptanceTest,
+NullableTypeAcceptanceTest, OperatorOverloadAcceptanceTest, OverrideBoxingIrExtractionTest,
+PluginRegistrarTest, PropertyAndAccessorRuntimeBackingAcceptanceTest, ReifiedTypeParameterAcceptanceTest,
+ResultValueClassRuntimeRoundTripTest, RuntimeContractGroundTruthTest, SealedHierarchyAcceptanceTest,
+SealedObjectIdentityAcceptanceTest, SealedObjectJvm17AcceptanceTest, SimpleEnumAcceptanceTest,
+StdlibComparableAcceptanceTest, SuspendAbiConstructionAcceptanceTest, SuspendAbiGroundTruthTest,
+SuspendClassMemberRuntimeRoundTripTest, SuspendDetectionDifferentialTest,
+SuspendExtensionRuntimeRoundTripTest, SuspendMilestoneAcceptanceTest, SuspendOverloadRuntimeRoundTripTest,
+SuspendResultRuntimeRoundTripTest, TopLevelAndObjectAcceptanceTest, TypeAliasAcceptanceTest,
+TypeAliasExtractionTest, UnsignedArithmeticAcceptanceTest, UnsignedPrimitiveAcceptanceTest,
+UnsupportedFeatureSkipAcceptanceTest, ValueClassAcceptanceTest, ValueClassIrProbeTest,
+ValueClassMemberBridgeAcceptanceTest, WhenOverSealedAcceptanceTest, support.ArrowEmittedClasspathSmokeTest`
+(99 classes). `NEW-VS-BASELINE` is this SAME list verbatim, since the 2.4.0 baseline had 0 failures across
+all 104 classes.
+
+**1.9.x:** 98 of 99 classes fail (514 of 536 tests) -- the identical pattern, same sole exception
+(`KModuleNormalizerTest` 3/3 PASS), same classification result (514/514 failures match the classpath-ceiling
+family, 0 match `UNCLEAN-API-FAILURE`, 0 are a genuine behavioural `ASSERTION`). The failing-class list is
+IDENTICAL to 2.0.21's 99-class list minus `ValueClassIrProbeTest` (deleted from this leg only, per the
+exclusion ledger -- it could not even reach `compileTestKotlin` on 1.9.x, unmeasured here). `NEW-VS-BASELINE`
+is this same 98-class list, since the 2.4.0 baseline had 0 failures.
+
+## Machine-readable (continued)
+
+KSPIKE04-FULLSUITE-2.4.0-TESTS: 601
+KSPIKE04-FULLSUITE-2.4.0-FAILED: 0
+KSPIKE04-FULLSUITE-2.4.0-SKIPPED: 0
+KSPIKE04-FULLSUITE-2.4.0-EXCLUDED-FILES: 0
+KSPIKE04-FULLSUITE-2.4.0-FAILING-CLASSES: none
+KSPIKE04-FULLSUITE-2.4.0-NEW-VS-BASELINE: none
+KSPIKE04-FULLSUITE-2.0.21-TESTS: 550
+KSPIKE04-FULLSUITE-2.0.21-FAILED: 524
+KSPIKE04-FULLSUITE-2.0.21-SKIPPED: 0
+KSPIKE04-FULLSUITE-2.0.21-EXCLUDED-FILES: 4
+KSPIKE04-FULLSUITE-2.0.21-FAILING-CLASSES: see "## Full-suite census" 99-class list above (ALL-EXCEPT-KModuleNormalizerTest)
+KSPIKE04-FULLSUITE-2.0.21-NEW-VS-BASELINE: same 99-class list (baseline had 0 failures)
+KSPIKE04-FULLSUITE-1.9.x-TESTS: 536
+KSPIKE04-FULLSUITE-1.9.x-FAILED: 514
+KSPIKE04-FULLSUITE-1.9.x-SKIPPED: 0
+KSPIKE04-FULLSUITE-1.9.x-EXCLUDED-FILES: 5
+KSPIKE04-FULLSUITE-1.9.x-FAILING-CLASSES: see "## Full-suite census" 98-class list above (ALL-EXCEPT-KModuleNormalizerTest)
+KSPIKE04-FULLSUITE-1.9.x-NEW-VS-BASELINE: same 98-class list (baseline had 0 failures)
+KSPIKE04-K1-K2-DIVERGENCE: observed
+KSPIKE04-DIVERGENCE-SUMMARY: DataClassIrOriginTest's bare Point/Named data-class fixtures (no enum/value-class/JvmStatic/uppercase) reach IR generation cleanly on 2.0.21 (5/7 PASS) but fail to reach IR generation at all on 1.9.25 (1/7 PASS) because 1.9.25's own stdlib-metadata-read ceiling ("expected version is 1.9.0") is narrower than 2.0.21's ("2.0.0"-"2.1.0") and is crossed by ordinary data-class synthesis alone, not only by enum/value-class/JvmStatic/uppercase constructs
+
+## Interpretation
+
+At full-suite scale, both forced-older lines are almost universally blocked by the SAME classpath/metadata-
+ceiling root cause 74-03 first surfaced on its own 3-probe-class sample: 99 of 100 classes fail on 2.0.21
+(524/550 tests) and 98 of 99 classes fail on 1.9.x (514/536 tests), with only `KModuleNormalizerTest` -- the
+one class that never calls `KettleCompilation.compile` -- passing cleanly on both, confirming this plan's own
+prediction that the ceiling recurs across a much larger fraction of the suite than 74-03's probe showed. Of
+the combined 1038 individual failures across both legs, 100% match the classpath-ceiling exception family and
+0% match any genuine `UNCLEAN-API-FAILURE` signature (no `NoSuchMethodError`/`NoClassDefFoundError`/
+`ClassCastException`/`AbstractMethodError`/`IncompatibleClassChangeError` was actually thrown anywhere) and 0%
+are a genuine behavioural `ASSERTION` divergence -- so this census found no NEW failure family beyond the
+parameter-API break (74-01) and the classpath-ceiling finding (74-03); everything else is that one structural
+axis. Between 2.0.21 and 2.4.0 (both K2 frontends) the divergence is entirely module-graph/classpath churn
+(`inheritClassPath=true` plus the repo's single 2.4.0 KGP pin, the same coupling 74-02 independently found
+breaks several upstream modules' own `src/main` compiles at 2.0.21), not a K2-frontend behavioural change.
+Between 1.9.x (K1) and 2.0.21 (K2), a genuine, narrower divergence IS observed beyond the shared ceiling:
+`DataClassIrOriginTest`'s five IR-shape outcomes are NOT identical across the two lines (5/7 on 2.0.21 vs 1/7
+on 1.9.x) because 1.9.25's own metadata-read ceiling is one notch narrower than 2.0.21's and is crossed by
+ordinary data-class synthesis alone -- so `KSPIKE04-K1-K2-DIVERGENCE: observed`, even though the probe's own
+multi-construct fixture was blocked on both forced-older lines and the declaration-origin-level answer for
+`Point.equals` on 2.0.21 had to come from `DataClassIrOriginTest`'s own existing assertion rather than the
+dump. Limits: the version-neutral dump used exactly one fixed, multi-construct fixture (by design, to cover
+IR-shape breadth in a single probe), but that same breadth is precisely what trips the ceiling on every
+forced-older leg, so it never captured real declaration data for 1.9.x or 2.0.21, only for 2.4.0; the 4-5
+excluded test files per forced-older leg (carried over unchanged from 74-03's own ledger) remain unmeasured on
+that leg; and K2 running on the 1.9.x compiler jar via `-language-version 2.0` was not measured (out of this
+plan's scope, per the interfaces note's own L2-vs-L1 leg choice).

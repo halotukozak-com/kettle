@@ -1,0 +1,117 @@
+package dev.kettle.plugin
+
+import dev.kettle.plugin.support.KettleCompilation
+import dev.kettle.plugin.support.KModuleNormalizer
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrProperty
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.io.File
+
+/**
+ * THROWAWAY measurement probe for Phase 74 plan 74-04 (KSPIKE-04) -- NOT a regression test, not kept after
+ * the spike. Dumps a version-neutral IR declaration-origin shape and a normalized extracted-[dev.kettle.model.intermediate.KModule]
+ * for one fixed fixture, using ONLY IR API present on all three measured lines (1.9.x, 2.0.21, 2.4.0) -- no
+ * any pre-unification parameter-list API that only exists on the newer lines.
+ */
+class KspikeIrShapeDumpTest {
+
+    @Test
+    fun `dumps IR declaration origins and extracted KModule for a fixed fixture`() {
+        var captured: IrModuleFragment? = null
+        val result = KettleCompilation.compile(
+            "Shapes.kt" to SRC,
+            onIrModule = { captured = it },
+        )
+
+        val buildDir = File("build")
+        buildDir.mkdirs()
+
+        val irModule = captured
+        if (irModule != null) {
+            File(buildDir, "kspike-irdump.txt").writeText(dumpIrShape(irModule))
+        } else {
+            File(buildDir, "kspike-irdump.txt").writeText(
+                "# BLOCKED: onIrModule never fired\n" + result.messages,
+            )
+        }
+
+        if (result.extractedModules.isNotEmpty()) {
+            File(buildDir, "kspike-kmodule.txt").writeText(dumpKModule(result.extractedModules))
+        } else {
+            File(buildDir, "kspike-kmodule.txt").writeText(
+                "# BLOCKED: no extracted KModule\n" + result.messages,
+            )
+        }
+
+        assertTrue(result.success, "compile failed:\n" + result.messages)
+    }
+
+    /** `<dotted path>|<IR node simpleName>|origin=<origin>|fakeOverride=<true/false/->|kind=<ClassKind or ->|data=<true/false/->`. */
+    private fun dumpIrShape(module: IrModuleFragment): String {
+        val allDecls = mutableListOf<String>()
+        val orderLines = mutableListOf<String>()
+
+        fun walk(prefix: String, decl: IrDeclaration) {
+            val name = (decl as? IrDeclarationWithName)?.name?.asString() ?: decl::class.simpleName.orEmpty()
+            val path = if (prefix.isEmpty()) name else "$prefix.$name"
+            val nodeType = decl::class.simpleName ?: "?"
+            val origin = decl.origin.toString()
+            val fakeOverride = when (decl) {
+                is IrSimpleFunction -> decl.isFakeOverride.toString()
+                is IrProperty -> decl.isFakeOverride.toString()
+                else -> "-"
+            }
+            val kind = if (decl is IrClass) decl.kind.toString() else "-"
+            val isDataStr = if (decl is IrClass) decl.isData.toString() else "-"
+            allDecls += "$path|$nodeType|origin=$origin|fakeOverride=$fakeOverride|kind=$kind|data=$isDataStr"
+            if (decl is IrClass) {
+                val memberNames = decl.declarations.joinToString(", ") { child ->
+                    (child as? IrDeclarationWithName)?.name?.asString() ?: child::class.simpleName.orEmpty()
+                }
+                orderLines += "$path: $memberNames"
+                for (child in decl.declarations) walk(path, child)
+            }
+        }
+
+        for (file in module.files) {
+            val pkg = file.packageFqName.asString()
+            for (decl in file.declarations) walk(pkg, decl)
+        }
+
+        return buildString {
+            allDecls.sorted().forEach { appendLine(it) }
+            appendLine()
+            appendLine("## declaration order")
+            orderLines.forEach { appendLine(it) }
+        }
+    }
+
+    private fun dumpKModule(modules: List<dev.kettle.model.intermediate.KModule>): String = if (modules.size == 1) {
+        KModuleNormalizer.normalize(modules.single()).toString()
+    } else {
+        modules.joinToString("\n---\n") { KModuleNormalizer.normalize(it).toString() }
+    }
+
+    companion object {
+        //language=kotlin
+        private val SRC = """
+            package kspike
+            data class Point(val x: Int, val y: Int)
+            data class Named(val name: String) { override fun toString(): String = "N(${'$'}name)" }
+            enum class Color(val rgb: Int) { RED(1), GREEN(2) { override fun label() = "g" }; open fun label() = name }
+            sealed interface Shape
+            data class Circle(val r: Double) : Shape
+            object Empty : Shape
+            @JvmInline value class Meters(val v: Double)
+            class Box<out T>(val item: T) { companion object { @JvmStatic fun <T> of(t: T): Box<T> = Box(t) } }
+            interface Greeter { fun greet(): String = "hi" }
+            fun String.shout(): String = uppercase()
+            val answer: Int = 42
+        """.trimIndent()
+    }
+}
