@@ -1,0 +1,197 @@
+KSPIKE-01 (API-isolated half): does kettle-compiler-plugin/src/main compile against the real
+org.jetbrains.kotlin:kotlin-compiler coordinates 1.9.25 and 2.0.21, with the Kotlin Gradle Plugin held at the
+repo's own 2.4.0 pin (kettleKotlinVersion in gradle.properties)? This isolates compiler-internal IR API
+compatibility from KGP/Gradle compatibility, which is plan 74-02's job.
+
+## Setup
+
+BASE commit: bc12f2691ac6a9cd60e2e6fb64d9e937709468b3
+Worktree: detached, created via `git worktree add --detach <wt> bc12f2691ac6a9cd60e2e6fb64d9e937709468b3`
+  (path redacted to <wt> below; real path was /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/kettle-kspike-74-01)
+`./gradlew --version` (run inside the worktree):
+  Gradle 9.6.1
+  Kotlin:        2.3.21 (Gradle's own embedded Kotlin, unrelated to the forced coordinate under test)
+  Launcher JVM:  21.0.10 (Homebrew 21.0.10)
+  Daemon JVM:    /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+  OS:            Mac OS X 27.2 x86_64
+Every measurement invocation used `--no-build-cache --no-configuration-cache --console=plain` (except the two
+`dependencies` classpath-proof runs below, which only needed `--no-configuration-cache`).
+`./gradlew --stop` was never invoked (plan 74-02's sibling daemon of the same Gradle version was never touched).
+
+## Classpath proof
+
+Command (1.9.25): `./gradlew --init-script <EV>/kspike-force.init.gradle -PkspikeCompilerVersion=1.9.25 :kettle-compiler-plugin:dependencies --configuration compileClasspath --no-configuration-cache --console=plain`
+Relevant resolved lines:
+```
++--- org.jetbrains.kotlin:kotlin-stdlib:2.4.0
+|    +--- org.jetbrains:annotations:13.0
+|    +--- org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0 -> 1.9.25 (c)
+|    +--- org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0 -> 1.9.25 (c)
+|    \--- org.jetbrains.kotlin:kotlin-stdlib-common:2.4.0 (c)
++--- org.jetbrains.kotlin:kotlin-compiler:2.4.0 -> 1.9.25
+|    +--- org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.25
+...
+```
+BUILD SUCCESSFUL in 28s. The requested coordinate `2.4.0` resolved to `1.9.25` (the `->` arrow), proving the
+init script's `eachDependency` force reached `:kettle-compiler-plugin:compileClasspath` while kotlin-stdlib
+stays pinned at the repo's own 2.4.0 (project dependencies on kettle-util/kettle-model/kettle-mapper/
+kettle-tasty-emitter are untouched, as designed — only `kotlin-compiler`/`kotlin-annotation-processing` and
+`dev.zacsweers.kctfork` groups are forced).
+
+Command (2.0.21): `./gradlew --init-script <EV>/kspike-force.init.gradle -PkspikeCompilerVersion=2.0.21 :kettle-compiler-plugin:dependencies --configuration compileClasspath --no-configuration-cache --console=plain`
+Relevant resolved lines:
+```
++--- org.jetbrains.kotlin:kotlin-stdlib:2.4.0
+|    +--- org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0 -> 2.0.21 (c)
+...
++--- org.jetbrains.kotlin:kotlin-compiler:2.4.0 -> 2.0.21
+|    +--- org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.0.21
+...
+```
+BUILD SUCCESSFUL in 4s. `2.4.0 -> 2.0.21` confirms the force reached the classpath for this leg too.
+
+No HTTP 429 observed on either classpath-proof run or any compile run below; no retry was needed.
+
+## Run baseline-2.4.0
+
+Command: `./gradlew :kettle-compiler-plugin:compileKotlin --rerun --no-build-cache --no-configuration-cache --console=plain` (no init script, no -P)
+Outcome: BUILD SUCCESSFUL in 1m 57s (7 actionable tasks: 7 executed)
+No `e: ` lines. `kettle-compiler-plugin/src/main`'s own unmodified sources compile cleanly against the repo's
+pinned `kotlin-compiler:2.4.0` / KGP 2.4.0 — this is the required green baseline every other result is measured
+against.
+
+## Run api-2.0.21
+
+Command: `./gradlew --init-script <EV>/kspike-force.init.gradle -PkspikeCompilerVersion=2.0.21 :kettle-compiler-plugin:compileKotlin --rerun --no-build-cache --no-configuration-cache --console=plain`
+Outcome: BUILD FAILED in 34s (`Execution failed for task ':kettle-compiler-plugin:compileKotlin' ... Compilation error`)
+Error count: 55 `e: ` lines (verbatim, `<wt>` = the worktree path):
+
+```
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettlePluginRegistrar.kt:38:5 'pluginId' overrides nothing.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:33:45 Unresolved reference 'IrParameterKind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:49:37 Unresolved reference 'isNullable'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:243:19 Unresolved reference 'parameters'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:245:31 Unresolved reference 'kind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:245:39 Unresolved reference 'IrParameterKind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:246:28 Unresolved reference 'toKotlin'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:261:19 Unresolved reference 'parameters'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:262:37 Unresolved reference 'kind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:262:45 Unresolved reference 'IrParameterKind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:263:19 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:263:19 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:263:19 Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:263:25 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:265:75 Unresolved reference 'name'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:266:41 Unresolved reference 'type'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:270:13 Null cannot be a value of a non-null type 'uninferred K (of fun <K> WHEN_CALL)'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:272:26 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:284:35 Unresolved reference 'parameters'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:284:58 Unresolved reference 'kind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:284:66 Unresolved reference 'IrParameterKind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:284:101 Unresolved reference 'toKotlin'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:360:40 Argument type mismatch: actual type is 'List<String>', but 'List<KValueParam>' was expected.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:394:32 Unresolved reference 'parameters'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:394:55 Unresolved reference 'kind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:394:63 Unresolved reference 'IrParameterKind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:395:33 Unresolved reference 'parameters'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:395:62 Unresolved reference 'kind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:395:70 Unresolved reference 'IrParameterKind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:401:38 Unresolved reference 'parameters'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:401:61 Unresolved reference 'kind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:401:69 Unresolved reference 'IrParameterKind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:414:16 Inapplicable candidate(s): constructor(name: String, returnType: KTypeRef, typeParameters: List<KTypeParam> = ..., valueParameters: List<KValueParam> = ..., extensionReceiver: KValueParam? = ..., contextParameters: List<KValueParam> = ..., hasParameterClause: Boolean = ..., isAbstract: Boolean = ..., visibility: KVisibility = ..., skippedParameterKinds: List<String> = ..., location: KSourceLocation = ..., jvmOwnerInternalName: String = ..., isOperator: Boolean = ..., isSuspend: Boolean = ..., jvmMethodName: String? = ..., hasDispatchableTwin: Boolean = ...): KFunctionDecl
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:418:48 Unresolved reference 'toKotlin'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:419:43 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:419:43 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:419:43 Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:419:47 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:423:39 Cannot infer type for value parameter 'p'. Specify it explicitly.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:423:46 Unresolved reference 'name'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:423:86 Cannot infer type for value parameter 'p'. Specify it explicitly.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:423:93 Unresolved reference 'name'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:425:31 Unresolved reference 'type'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:428:56 Unresolved reference 'toKotlin'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:534:29 Unresolved reference 'parameters'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:534:50 Unresolved reference 'kind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:534:58 Unresolved reference 'IrParameterKind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:548:17 Unresolved reference 'parameters'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:548:47 Unresolved reference 'kind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:548:55 Unresolved reference 'IrParameterKind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:644:26 Unresolved reference 'isNullable'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:655:23 Unresolved reference 'parameters'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:656:41 Unresolved reference 'kind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:656:49 Unresolved reference 'IrParameterKind'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:657:23 Unresolved reference 'type'.
+```
+
+## Run api-1.9.25
+
+Command: `./gradlew --init-script <EV>/kspike-force.init.gradle -PkspikeCompilerVersion=1.9.25 :kettle-compiler-plugin:compileKotlin --rerun --no-build-cache --no-configuration-cache --console=plain`
+Outcome: BUILD FAILED in 40s (`Execution failed for task ':kettle-compiler-plugin:compileKotlin' ... Compilation error`)
+Error count: 73 `e: ` lines — the same 55 as api-2.0.21 above, PLUS these 18 additional lines (verbatim, `<wt>` = the worktree path):
+
+```
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleTastyPipeline.kt:74:63 Unresolved reference 'MESSAGE_COLLECTOR_KEY'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:41:40 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:126:12 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:126:12 Annotation argument must be a compile-time constant.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:198:12 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:198:12 Annotation argument must be a compile-time constant.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:383:12 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:383:12 Annotation argument must be a compile-time constant.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:451:12 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:451:12 Annotation argument must be a compile-time constant.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:626:12 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:626:12 Annotation argument must be a compile-time constant.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:677:12 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:677:12 Annotation argument must be a compile-time constant.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:686:12 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:686:12 Annotation argument must be a compile-time constant.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:695:12 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: <wt>/kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:695:12 Annotation argument must be a compile-time constant.
+```
+
+## Error classification
+
+Every count below is "distinct error occurrences naming this symbol" (an unresolved-reference hit on the
+symbol itself; paired consequential errors at the same source position, e.g. "Annotation argument must be a
+compile-time constant" alongside an unresolved `@OptIn(X::class)`, are folded into the same row rather than
+double-counted as a new symbol). Rows marked "cascading" are type-inference failures the Kotlin compiler
+reports at call sites downstream of an already-broken `parameters`/`IrParameterKind` access on the SAME
+expression chain — they are not independent API breaks, but are listed because every `e:` line must be
+accounted for.
+
+| Symbol | 2.0.21 count | 1.9.25 count | files:lines |
+|---|---|---|---|
+| `IrParameterKind` (class, `org.jetbrains.kotlin.ir.declarations`) | 10 | 10 | IrModuleExtractor.kt:33,245,262,284,394,395,401,534,548,656 |
+| `.parameters` (unified `IrFunction`/`IrConstructor` parameter-list accessor) | 9 | 9 | IrModuleExtractor.kt:243,261,284,394,395,401,534,548,655 |
+| `.kind` (`IrValueParameter.kind`, cascades from `.parameters`) | 9 | 9 | IrModuleExtractor.kt:245,262,284,394,395,401,534,548,656 |
+| `toKotlin` (local extension fn call, unresolved because its receiver expression is already broken) | 4 | 4 | IrModuleExtractor.kt:246,284,418,428 |
+| `isNullable` (`IrType.isNullable()` extension) | 2 | 2 | IrModuleExtractor.kt:49,644 |
+| `type` (cascading — `IrValueParameter.type` read off an already-unresolved parameter reference) | 3 | 3 | IrModuleExtractor.kt:266,425,657 |
+| `name` (cascading — same shape as `type`) | 3 | 3 | IrModuleExtractor.kt:265,423(x2) |
+| cascading type-inference errors (`Cannot infer type for type/value parameter`, `Inapplicable candidate(s)`, `Null cannot be a value...`, `Argument type mismatch`, `Unresolved reference. None of the following candidates...`) downstream of the above | 14 | 14 | IrModuleExtractor.kt:263(x4),270,272,360,414,419(x4),423(x2) |
+| `pluginId` override shape (`'pluginId' overrides nothing`) | 1 | 1 | KettlePluginRegistrar.kt:38 |
+| `UnsafeDuringIrConstructionAPI` (annotation class, `org.jetbrains.kotlin.ir.symbols`) — does not exist in 1.9.25 at all, present from 2.0.21 onward | 0 | 9 | IrModuleExtractor.kt:41,126,198,383,451,626,677,686,695 |
+| `MESSAGE_COLLECTOR_KEY` — present in 2.0.21/2.4.0, removed/renamed in 1.9.25 | 0 | 1 | KettleTastyPipeline.kt:74 |
+| **Total `e:` lines** | **55** | **73** | |
+
+The `pluginId` override error is identical on both failing legs (and absent from the 2.4.0 baseline, where it
+compiles clean), so it is a real compiler-API-shape difference between 2.4.0 and the two older lines, not an
+artifact of this measurement.
+
+## Machine-readable
+
+KSPIKE01-BASE-COMMIT: bc12f2691ac6a9cd60e2e6fb64d9e937709468b3
+KSPIKE01-BASELINE-2.4.0-COMPILE: SUCCESS
+KSPIKE01-API-2.0.21-CLASSPATH-COMPILER: 2.0.21
+KSPIKE01-API-2.0.21-COMPILE: FAILED
+KSPIKE01-API-2.0.21-ERROR-COUNT: 55
+KSPIKE01-API-2.0.21-ERROR-SYMBOLS: IrParameterKind,parameters,kind,toKotlin,isNullable,type,name,pluginId-override
+KSPIKE01-API-2.0.21-ERROR-FILES: IrModuleExtractor.kt,KettlePluginRegistrar.kt
+KSPIKE01-API-1.9.25-CLASSPATH-COMPILER: 1.9.25
+KSPIKE01-API-1.9.25-COMPILE: FAILED
+KSPIKE01-API-1.9.25-ERROR-COUNT: 73
+KSPIKE01-API-1.9.25-ERROR-SYMBOLS: IrParameterKind,parameters,kind,toKotlin,isNullable,type,name,pluginId-override,UnsafeDuringIrConstructionAPI,MESSAGE_COLLECTOR_KEY
+KSPIKE01-API-1.9.25-ERROR-FILES: IrModuleExtractor.kt,KettlePluginRegistrar.kt,KettleTastyPipeline.kt
+KSPIKE01-HTTP-429-OBSERVED: no

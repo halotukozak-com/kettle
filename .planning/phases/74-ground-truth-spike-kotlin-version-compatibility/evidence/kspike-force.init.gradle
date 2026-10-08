@@ -1,0 +1,23 @@
+// Measurement-only: forces kettle-compiler-plugin's own classpaths onto a target compiler/kctfork pair while
+// the Kotlin Gradle Plugin and every other module stay on the repo's pins.
+def compilerVersion = gradle.startParameter.projectProperties['kspikeCompilerVersion']
+def kctforkVersion = gradle.startParameter.projectProperties['kspikeKctforkVersion']
+def targetConfigs = ['compileClasspath', 'testCompileClasspath', 'testRuntimeClasspath'] as Set
+allprojects { p ->
+    if (p.path != ':kettle-compiler-plugin') return
+    p.configurations.configureEach { c ->
+        if (!(c.name in targetConfigs)) return
+        c.resolutionStrategy.eachDependency { d ->
+            def r = d.requested
+            if (compilerVersion && r.group == 'org.jetbrains.kotlin' &&
+                (r.name.startsWith('kotlin-compiler') || r.name.startsWith('kotlin-annotation-processing'))) {
+                d.useVersion(compilerVersion)
+                d.because('kspike compiler force')
+            }
+            if (kctforkVersion && r.group == 'dev.zacsweers.kctfork') {
+                d.useVersion(kctforkVersion)
+                d.because('kspike kctfork force')
+            }
+        }
+    }
+}
