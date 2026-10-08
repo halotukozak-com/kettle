@@ -1,0 +1,388 @@
+KSPIKE-03 (plus KSPIKE-01's literal SC1 command) -- module-graph lockstep compile census
+Plan 74-02. All runs executed for real in a dedicated detached git worktree (never the main checkout),
+on the repo's own Gradle 9.6.1 wrapper. No real-checkout file was modified by this plan.
+
+## Setup
+
+BASE commit (worktree detached HEAD): bc12f2691ac6a9cd60e2e6fb64d9e937709468b3
+Worktree: $TMPDIR/kettle-kspike-74-02 (removed at the end of Task 2)
+
+./gradlew --version:
+------------------------------------------------------------
+Gradle 9.6.1
+------------------------------------------------------------
+Build time:    2026-06-26 14:25:50 UTC
+Revision:      309d128bd9fe8c0b71311878fc660b9cbaa07c51
+Kotlin:        2.3.21
+Groovy:        4.0.32
+Launcher JVM:  21.0.10 (Homebrew 21.0.10)
+Daemon JVM:    /usr/local/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home
+OS:            Mac OS X 27.2 x86_64
+
+Every measurement invocation used: --no-build-cache --no-configuration-cache --console=plain.
+No Maven Central HTTP 429 / resolution timeout was observed on any of the 5 runs
+(KSPIKE03-HTTP-429-OBSERVED: no).
+
+## Gradle 9.6.1 literal SC1 runs
+
+ROADMAP SC1's literal commands, run verbatim apart from the measurement flags:
+
+### `./gradlew :kettle-compiler-plugin:compileKotlin -PkotlinVersion=2.0.21`
+
+Outcome class: COMPILE-FAILED (not CONFIG-FAILED -- KGP 2.0.21 applied to Gradle 9.6.1 without
+incident; the build reached real compilation work and failed on a real Kotlin-source error in a
+dependency, :kettle-compiler-plugin:compileKotlin itself was never reached because this invocation
+has no --continue).
+
+Tasks that ran, in order: kettle-model/kettle-compiler-plugin/kettle-mapper/kettle-util/
+kettle-tasty-emitter's checkKotlinGradlePluginConfigurationErrors (SKIPPED), kettle-tasty-emitter/
+kettle-model processResources (NO-SOURCE), then:
+  > Task :kettle-util:compileKotlin
+  > Task :kettle-model:compileKotlin
+  > Task :kettle-util:compileKotlin FAILED
+:kettle-compiler-plugin:compileKotlin itself: NOT-REACHED (build aborted on kettle-util's failure
+before the requested task's own dependencies finished).
+
+First failure block (verbatim, `* What went wrong:` section):
+```
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':kettle-util:compileKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+```
+BUILD FAILED in 3m 55s
+
+First `e: ` line (verbatim):
+`e: file:///.../kettle-util/src/main/kotlin/dev/kettle/util/Nullable.kt:16:1 Syntax error: Expecting a top level declaration.`
+
+Root cause (Kotlin-source, not tooling): `kettle-util/src/main/kotlin/dev/kettle/util/Nullable.kt` and
+`Reason.kt` use the `context(...)` context-parameters syntax. That syntax parses and compiles cleanly
+under the 2.4.0 baseline but is a hard syntax error under KGP 2.0.21's frontend (which only understands
+the much older, differently-shaped `context(Receiver)` *context receivers* preview, itself gated behind
+an explicit `-Xcontext-receivers` flag this build never passes). Every subsequent "needs opt-in" /
+"Unresolved reference 'context'" / "No value passed for parameter" error in the same file is a parser
+recovery cascade from that first syntax error, not an independent defect.
+
+### `./gradlew :kettle-compiler-plugin:compileKotlin -PkotlinVersion=1.9.25`
+
+Outcome class: COMPILE-FAILED (same shape as 2.0.21 -- KGP 1.9.25 applied to Gradle 9.6.1 cleanly,
+reached real compilation, failed on the identical kettle-util source file).
+
+Tasks that ran:
+  > Task :kettle-util:compileKotlin
+  > Task :kettle-util:compileKotlin FAILED
+  > Task :kettle-model:compileKotlin
+:kettle-compiler-plugin:compileKotlin itself: NOT-REACHED.
+
+First failure block (verbatim):
+```
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':kettle-util:compileKotlin' (registered by plugin 'org.jetbrains.kotlin.jvm').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+```
+BUILD FAILED in 2m 5s
+
+First `e: ` line (verbatim):
+`e: file:///.../kettle-util/src/main/kotlin/dev/kettle/util/Nullable.kt:16:1 Expecting a top level declaration`
+
+Same root cause as the 2.0.21 run (same `context(...)` syntax, same file; the diagnostic wording differs
+slightly release-to-release -- "Syntax error: Expecting a top level declaration." vs "Expecting a top
+level declaration" -- but it is the same parse failure).
+
+## Gradle 9.6.1 full-graph runs
+
+Three runs, each `./gradlew compileKotlin compileTestKotlin printResolvedVersions --continue
+--no-build-cache --no-configuration-cache --console=plain`, differing only in `-PkotlinVersion`.
+`kettleKotlinGradlePluginStdlib=` confirms the KGP actually moved for all three legs.
+
+### g9-graph-2.4.0 (baseline, no -P)
+
+BUILD SUCCESSFUL in 4m 16s. `kettleKotlinGradlePluginStdlib=2.4.0`.
+
+Per-module table (MAIN = compileKotlin, TEST = compileTestKotlin):
+
+| Module                     | MAIN        | TEST        |
+|-----------------------------|-------------|-------------|
+| kettle-util                 | SUCCESS     | NO-SOURCE   |
+| kettle-model                 | SUCCESS     | SUCCESS     |
+| kettle-mapper                | SUCCESS     | SUCCESS     |
+| kettle-tasty-emitter         | SUCCESS     | SUCCESS     |
+| kettle-metadata-frontend     | SUCCESS     | SUCCESS     |
+| kettle-compiler-plugin       | SUCCESS     | SUCCESS     |
+| kettle-consumer              | SUCCESS     | SUCCESS     |
+| kettle-consumer-support      | SUCCESS     | SUCCESS     |
+| kettle-gradle-plugin         | SUCCESS     | SUCCESS     |
+| kettle-testkit               | SUCCESS     | SUCCESS     |
+| kettle-runtime               | NO-SOURCE   | SUCCESS     |
+| kettle-coroutines-runtime    | NO-SOURCE   | NO-SOURCE   |
+
+(NO-SOURCE counted as SUCCESS per the plan's own definition; noted separately here because it is
+informative: kettle-util/kettle-runtime/kettle-coroutines-runtime are genuinely Kotlin-source-light
+or Scala-only in those sourceSets.)
+
+### g9-graph-2.0.21 (`-PkotlinVersion=2.0.21`)
+
+BUILD FAILED in 1m 53s ("15 actionable tasks: 13 executed, 2 up-to-date").
+`kettleKotlinGradlePluginStdlib=2.0.21` (printResolvedVersions ran and printed this before any
+compileKotlin task started -- proof KGP 2.0.21 was genuinely applied, not silently ignored).
+
+Exactly 4 task failures, each its own independent root cause (not a single cascading defect):
+
+1. `:kettle-util:compileKotlin` FAILED -- same `context(...)` context-parameters syntax error as the
+   literal SC1 run above (`Nullable.kt`/`Reason.kt`).
+2. `:kettle-model:compileTestKotlin` FAILED -- `kettle-model/src/test/kotlin/dev/kettle/model/scala3/
+   Scala3TreeTest.kt` uses `$$"...$..."` *multi-dollar string interpolation* (e.g. line 32:
+   `assertEquals($$"kettle/emitted/Pair$.class", unit.moduleClassPath)`), a Kotlin 2.1+ feature that is
+   a syntax error under 2.0.21's frontend ("The feature \"multi dollar interpolation\" is experimental
+   and should be enabled explicitly").
+3. `:kettle-testkit:compileKotlin` FAILED -- the identical multi-dollar-interpolation feature, used in
+   `kettle-testkit/src/main/kotlin/dev/kettle/testkit/ScalaOracle.kt:119`
+   (`.getMethod($$"$lessinit$greater$default$1")`). Independent of (2): different module, same feature.
+4. `:kettle-gradle-plugin:compileKotlin` FAILED ("Internal compiler error. See log for more details") --
+   NOT a Kettle-source defect: Gradle 9.6.1's own `gradle-api-9.6.1.jar` (`~/.gradle/caches/9.6.1/
+   generated-gradle-jars/gradle-api-9.6.1.jar`) ships `.kotlin_module` metadata written by Kotlin
+   **2.2.0**. KGP 2.0.21's bundled compiler can only read metadata up to binary version 2.0.0, so every
+   one of that jar's `.kotlin_module` entries (`bean-serialization-services`, `configuration-cache-base`,
+   `configuration-cache`, `configuration-problems-base`, `core-kotlin-extensions`,
+   `core-serialization-codecs`, `declarative-dsl-core`, ...) is rejected with "Module was compiled with
+   an incompatible version of Kotlin. The binary version of its metadata is 2.2.0, expected version is
+   2.0.0." This is a genuine Gradle-9.6.1-vs-older-KGP tooling interaction specific to any module that
+   compiles against the Gradle API (only `kettle-gradle-plugin` does), not a config-level block on
+   applying KGP 2.0.21 itself.
+
+NOT-REACHED (never appeared in the task log; blocked by an upstream compileKotlin failure in the
+dependency graph, confirmed against each module's actual `project(":...")` declarations):
+`kettle-mapper`, `kettle-tasty-emitter`, `kettle-metadata-frontend` (all `implementation(project(
+":kettle-util"))`, blocked by finding 1), `kettle-compiler-plugin`, `kettle-consumer` (same), and
+`kettle-runtime`/`kettle-coroutines-runtime` (both consume `kettle-consumer`'s output via the
+`kettleConsumerTool` configuration for self-hosted code generation, so `kettle-consumer`'s own
+NOT-REACHED status cascades to them even though their own `compileKotlin` has no direct
+`implementation(project(":kettle-util"))`/`project(":kettle-model"))` edge).
+`:kettle-compiler-plugin:compileKotlin`'s own `e: ` lines: NOT-REACHED (never executed).
+
+Per-module table:
+
+| Module                     | MAIN         | TEST         |
+|-----------------------------|--------------|--------------|
+| kettle-util                 | FAILED       | NOT-REACHED  |
+| kettle-model                 | SUCCESS      | FAILED       |
+| kettle-mapper                | NOT-REACHED  | NOT-REACHED  |
+| kettle-tasty-emitter         | NOT-REACHED  | NOT-REACHED  |
+| kettle-metadata-frontend     | NOT-REACHED  | NOT-REACHED  |
+| kettle-compiler-plugin       | NOT-REACHED  | NOT-REACHED  |
+| kettle-consumer              | NOT-REACHED  | NOT-REACHED  |
+| kettle-consumer-support      | SUCCESS      | SUCCESS      |
+| kettle-gradle-plugin         | FAILED       | NOT-REACHED  |
+| kettle-testkit               | FAILED       | NOT-REACHED  |
+| kettle-runtime               | NOT-REACHED  | NOT-REACHED  |
+| kettle-coroutines-runtime    | NOT-REACHED  | NOT-REACHED  |
+
+### g9-graph-1.9.25 (`-PkotlinVersion=1.9.25`)
+
+BUILD FAILED in 1m 10s ("27 actionable tasks: 25 executed, 2 up-to-date").
+`kettleKotlinGradlePluginStdlib=1.9.25` (same proof as above).
+
+The SAME 4 tasks fail, for the same 3 root causes (the two multi-dollar-interpolation failures remain
+textually distinct findings per-module, consistent with the 2.0.21 run):
+
+1. `:kettle-util:compileKotlin` FAILED -- identical `context(...)` syntax error (diagnostic wording:
+   "Expecting a top level declaration" instead of "Syntax error: Expecting a top level declaration.").
+2. `:kettle-model:compileTestKotlin` FAILED -- same `Scala3TreeTest.kt` `$$"..."` syntax, now surfaced as
+   "Expecting an expression" / "Expecting ')'" / "Unexpected tokens" (1.9.25's parser does not recognise
+   `$$` as an interpolation-prefix token at all, unlike 2.0.21 which at least names the feature).
+3. `:kettle-testkit:compileKotlin` FAILED -- same `ScalaOracle.kt:119` `$$"..."` syntax, same parser
+   error shape as (2).
+4. `:kettle-gradle-plugin:compileKotlin` FAILED -- the identical Gradle-API-jar metadata-version
+   mismatch, this time "expected version is 1.9.0" (vs. 2.0.0 for the 2.0.21 leg), plus a compiler hint
+   not seen on the 2.0.21 leg: "Incompatible classes were found in dependencies. Remove them from the
+   classpath or use '-Xskip-metadata-version-check' to suppress errors." Confirms this is a genuine,
+   version-proportional Gradle9-vs-KGP classpath-metadata incompatibility, not a one-off.
+
+NOT-REACHED: identical set and identical cascade reasoning to the 2.0.21 run.
+`:kettle-compiler-plugin:compileKotlin`'s own `e: ` lines: NOT-REACHED.
+
+Per-module table:
+
+| Module                     | MAIN         | TEST         |
+|-----------------------------|--------------|--------------|
+| kettle-util                 | FAILED       | NOT-REACHED  |
+| kettle-model                 | SUCCESS      | FAILED       |
+| kettle-mapper                | NOT-REACHED  | NOT-REACHED  |
+| kettle-tasty-emitter         | NOT-REACHED  | NOT-REACHED  |
+| kettle-metadata-frontend     | NOT-REACHED  | NOT-REACHED  |
+| kettle-compiler-plugin       | NOT-REACHED  | NOT-REACHED  |
+| kettle-consumer              | NOT-REACHED  | NOT-REACHED  |
+| kettle-consumer-support      | SUCCESS      | SUCCESS      |
+| kettle-gradle-plugin         | FAILED       | NOT-REACHED  |
+| kettle-testkit               | FAILED       | NOT-REACHED  |
+| kettle-runtime               | NOT-REACHED  | NOT-REACHED  |
+| kettle-coroutines-runtime    | NOT-REACHED  | NOT-REACHED  |
+
+## Scratch Gradle runs
+
+Not performed. Both `KSPIKE03-G9-2.0.21-OUTCOME` and `KSPIKE03-G9-1.9.25-OUTCOME` are COMPILE-FAILED,
+not CONFIG-FAILED -- Gradle 9.6.1 applied KGP 1.9.25 and KGP 2.0.21 without any tooling-layer failure
+(both `printResolvedVersions` runs printed the overridden `kettleKotlinGradlePluginStdlib=` value, and
+real compilation work executed and genuinely failed on real Kotlin-source incompatibilities). Per the
+plan's own Task 2 instruction, scratch-worktree peeling on an older Gradle is skipped entirely in this
+case. `evidence/74-02-scratch-build-edits.patch` is written as a single comment line; it contains no
+`diff --git` lines.
+
+## Interpretation
+
+Both Kotlin versions fail for the SAME three independent reasons, at the SAME layer (real Kotlin
+source, not Gradle-vs-KGP tooling, with one partial exception):
+
+1. **`context(...)` context-parameters syntax** (`kettle-util`) -- a genuine Kettle-source
+   forward-compatibility gap. Kettle's own `kettle-util` module uses Kotlin's modern, 2.2+-stabilised
+   context-parameters syntax, which is simply unavailable (not merely experimental) in 2.0.21/1.9.25's
+   frontend. `kettle-util` is the root of the main-sourceSet dependency graph (zero project
+   dependencies of its own), so this single failure is what blocks `kettle-mapper`, `kettle-tasty-
+   emitter`, `kettle-metadata-frontend`, `kettle-compiler-plugin` and `kettle-consumer`'s own
+   `compileKotlin` from ever being reached on either leg -- ROADMAP SC1's literal command
+   (`:kettle-compiler-plugin:compileKotlin`) never even gets to compile the module it names.
+
+2. **`$$"..."` multi-dollar string interpolation** (`kettle-model` test sources, `kettle-testkit` main
+   sources) -- a second, independent Kettle-source forward-compatibility gap, unrelated to (1): neither
+   `kettle-model` nor `kettle-testkit` depend on `kettle-util`'s main sourceSet. Same Kotlin-version
+   ceiling (2.1+) as (1), different feature.
+
+3. **Gradle-9.6.1-API-jar-metadata-vs-older-KGP** (`kettle-gradle-plugin` only) -- the one finding that
+   IS a Gradle-vs-KGP tooling interaction rather than a Kettle-source defect, but it manifests as a
+   per-module COMPILE-FAILED (an "Internal compiler error" / incompatible-metadata-version diagnostic
+   during real compilation), not as a whole-build CONFIG-FAILED: `kettle-gradle-plugin` is the only
+   module that compiles against Gradle's own API, so it is the only module exposed to this interaction.
+   `KSPIKE03-GRADLE9-BLOCKS-KGP-2.0.21: no` and `KSPIKE03-GRADLE9-BLOCKS-KGP-1.9.25: no` because Gradle
+   9.6.1 does NOT block applying either KGP version at the configuration layer -- it blocks ONE
+   module's compilation once that module's classpath includes Gradle's own (newer-Kotlin-compiled)
+   API jar.
+
+Cross-phase consequence for Phase 75: `-PkotlinVersion` per-leg IS a working knob on this repo's own
+Gradle 9.6.1 wrapper -- KGP 1.9.25 and 2.0.21 both apply and both genuinely move `kettleKotlinGradlePlug
+inStdlib`. Phase 75 should expect the SAME four module-level failures (findings 1-3 above, where finding
+3 is one module) to recur in any Gradle-9.6.1-based CI leg running 1.9.25/2.0.21 against this exact
+commit, until Kettle's own source either (a) stops using `context(...)` and `$$"..."` on the
+older-Kotlin legs (e.g. via per-leg source variants or feature removal), or (b) the version matrix
+excludes `kettle-util`/`kettle-model`-test/`kettle-testkit`/`kettle-gradle-plugin` from those legs.
+Finding 3 additionally means `kettle-gradle-plugin` specifically cannot be built with KGP <2.1-ish
+against Gradle 9.6.1 regardless of Kettle's own source, independent of findings 1-2 -- Phase 77 (whatever
+owns version-matrix scoping) should route this as a hard per-module ceiling, not a fixable source issue.
+A scratch Gradle downgrade was NOT needed to reach this verdict; it would be a pure measurement device
+if it ever were needed, never a proposed fix.
+
+## Machine-readable
+
+KSPIKE03-BASE-COMMIT: bc12f2691ac6a9cd60e2e6fb64d9e937709468b3
+KSPIKE01-LITERAL-2.0.21-OUTCOME: COMPILE-FAILED
+KSPIKE01-LITERAL-2.0.21-FIRST-ERROR: e: file:///kettle-util/src/main/kotlin/dev/kettle/util/Nullable.kt:16:1 Syntax error: Expecting a top level declaration.
+KSPIKE01-LITERAL-1.9.25-OUTCOME: COMPILE-FAILED
+KSPIKE01-LITERAL-1.9.25-FIRST-ERROR: e: file:///kettle-util/src/main/kotlin/dev/kettle/util/Nullable.kt:16:1 Expecting a top level declaration
+KSPIKE03-G9-2.4.0-OUTCOME: SUCCESS
+KSPIKE03-G9-2.0.21-OUTCOME: COMPILE-FAILED
+KSPIKE03-G9-2.0.21-KGP-STDLIB: 2.0.21
+KSPIKE03-G9-1.9.25-OUTCOME: COMPILE-FAILED
+KSPIKE03-G9-1.9.25-KGP-STDLIB: 1.9.25
+KSPIKE03-G9-2.4.0-kettle-util-MAIN: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-util-TEST: NO-SOURCE
+KSPIKE03-G9-2.4.0-kettle-model-MAIN: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-model-TEST: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-mapper-MAIN: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-mapper-TEST: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-tasty-emitter-MAIN: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-tasty-emitter-TEST: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-metadata-frontend-MAIN: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-metadata-frontend-TEST: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-compiler-plugin-MAIN: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-compiler-plugin-TEST: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-consumer-MAIN: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-consumer-TEST: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-consumer-support-MAIN: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-consumer-support-TEST: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-gradle-plugin-MAIN: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-gradle-plugin-TEST: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-testkit-MAIN: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-testkit-TEST: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-runtime-MAIN: NO-SOURCE
+KSPIKE03-G9-2.4.0-kettle-runtime-TEST: SUCCESS
+KSPIKE03-G9-2.4.0-kettle-coroutines-runtime-MAIN: NO-SOURCE
+KSPIKE03-G9-2.4.0-kettle-coroutines-runtime-TEST: NO-SOURCE
+KSPIKE03-G9-2.0.21-kettle-util-MAIN: FAILED
+KSPIKE03-G9-2.0.21-kettle-util-TEST: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-model-MAIN: SUCCESS
+KSPIKE03-G9-2.0.21-kettle-model-TEST: FAILED
+KSPIKE03-G9-2.0.21-kettle-mapper-MAIN: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-mapper-TEST: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-tasty-emitter-MAIN: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-tasty-emitter-TEST: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-metadata-frontend-MAIN: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-metadata-frontend-TEST: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-compiler-plugin-MAIN: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-compiler-plugin-TEST: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-consumer-MAIN: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-consumer-TEST: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-consumer-support-MAIN: SUCCESS
+KSPIKE03-G9-2.0.21-kettle-consumer-support-TEST: SUCCESS
+KSPIKE03-G9-2.0.21-kettle-gradle-plugin-MAIN: FAILED
+KSPIKE03-G9-2.0.21-kettle-gradle-plugin-TEST: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-testkit-MAIN: FAILED
+KSPIKE03-G9-2.0.21-kettle-testkit-TEST: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-runtime-MAIN: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-runtime-TEST: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-coroutines-runtime-MAIN: NOT-REACHED
+KSPIKE03-G9-2.0.21-kettle-coroutines-runtime-TEST: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-util-MAIN: FAILED
+KSPIKE03-G9-1.9.25-kettle-util-TEST: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-model-MAIN: SUCCESS
+KSPIKE03-G9-1.9.25-kettle-model-TEST: FAILED
+KSPIKE03-G9-1.9.25-kettle-mapper-MAIN: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-mapper-TEST: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-tasty-emitter-MAIN: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-tasty-emitter-TEST: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-metadata-frontend-MAIN: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-metadata-frontend-TEST: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-compiler-plugin-MAIN: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-compiler-plugin-TEST: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-consumer-MAIN: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-consumer-TEST: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-consumer-support-MAIN: SUCCESS
+KSPIKE03-G9-1.9.25-kettle-consumer-support-TEST: SUCCESS
+KSPIKE03-G9-1.9.25-kettle-gradle-plugin-MAIN: FAILED
+KSPIKE03-G9-1.9.25-kettle-gradle-plugin-TEST: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-testkit-MAIN: FAILED
+KSPIKE03-G9-1.9.25-kettle-testkit-TEST: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-runtime-MAIN: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-runtime-TEST: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-coroutines-runtime-MAIN: NOT-REACHED
+KSPIKE03-G9-1.9.25-kettle-coroutines-runtime-TEST: NOT-REACHED
+KSPIKE03-SCRATCH-NEEDED: no
+KSPIKE03-SCRATCH-GRADLE-VERSION: n/a
+KSPIKE03-SCRATCH-EDIT-COUNT-2.0.21: n/a
+KSPIKE03-SCRATCH-EDIT-COUNT-1.9.25: n/a
+KSPIKE03-SCRATCH-2.0.21-OUTCOME: n/a
+KSPIKE03-SCRATCH-2.0.21-KGP-STDLIB: n/a
+KSPIKE03-SCRATCH-1.9.25-OUTCOME: n/a
+KSPIKE03-SCRATCH-1.9.25-KGP-STDLIB: n/a
+KSPIKE03-2.0.21-FAILED-MODULES: kettle-util, kettle-model (test only), kettle-testkit, kettle-gradle-plugin
+KSPIKE03-2.0.21-COMPILER-PLUGIN-ERROR-SYMBOLS: NOT-REACHED
+KSPIKE03-1.9.25-FAILED-MODULES: kettle-util, kettle-model (test only), kettle-testkit, kettle-gradle-plugin
+KSPIKE03-1.9.25-COMPILER-PLUGIN-ERROR-SYMBOLS: NOT-REACHED
+KSPIKE03-GRADLE9-BLOCKS-KGP-2.0.21: no
+KSPIKE03-GRADLE9-BLOCKS-KGP-1.9.25: no
+KSPIKE03-HTTP-429-OBSERVED: no
