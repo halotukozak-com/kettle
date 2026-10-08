@@ -13,9 +13,9 @@ satisfies both constraints at once.
 
 | Property                   | Default today | Drives                                                                                                                                                                                                          | Override flag           |
 |-----------------------------|----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------|
-| `kettleKotlinVersion`       | `2.4.20`       | The Kotlin Gradle Plugin applied to every module (via `pluginManagement` in `settings.gradle.kts`), `org.jetbrains.kotlin:kotlin-compiler` (the compiler-plugin SPI and the compiler kctfork drives in-process), `org.jetbrains.kotlin:kotlin-gradle-plugin-api`, and the `kettle.kotlinVersion` system property feeding `KettleSampleProject`'s GradleRunner fixture | `-PkotlinVersion=<X>`   |
-| `kettleKotlinLine19Version` | `1.9.25`       | The oldest Kotlin test-matrix leg (final 1.9.x patch). Not itself overridable per-invocation -- select this leg with `-PkotlinVersion=1.9.25`; this key only feeds the CI matrix generator and `printResolvedVersions`' `kettleKotlinMatrix` line. | n/a (see `-PkotlinVersion`) |
-| `kettleKotlinLine20Version` | `2.0.21`       | The middle Kotlin test-matrix leg (final 2.0.x patch). Same role as `kettleKotlinLine19Version` above -- select this leg with `-PkotlinVersion=2.0.21`.                                                        | n/a (see `-PkotlinVersion`) |
+| `kettleKotlinVersion`       | `2.4.20`       | The Kotlin Gradle Plugin applied to every module (via `pluginManagement` in `settings.gradle.kts`), `org.jetbrains.kotlin:kotlin-compiler` (the compiler-plugin SPI and the compiler kctfork drives in-process), `org.jetbrains.kotlin:kotlin-gradle-plugin-api`, and the `kettle.kotlinVersion` system property feeding `KettleSampleProject`'s GradleRunner fixture. It is also the current line of the Kotlin test matrix below. `-PkotlinVersion` changes Kettle's own build for this line only (for experiments); it does not change which Kotlin line the test matrix exercises. | `-PkotlinVersion=<X>`   |
+| `kettleKotlinLine19Version` | `1.9.25`       | The oldest Kotlin test-matrix leg (final 1.9.x patch). Drives only the real `kotlin-compiler-embeddable`/`kotlin-stdlib` coordinate that compiles `kettle-testkit`'s out-of-process version-skew fixture for this line; never used to build Kettle's own modules. | n/a (edit `gradle.properties`) |
+| `kettleKotlinLine20Version` | `2.0.21`       | The middle Kotlin test-matrix leg (final 2.0.x patch). Same role as `kettleKotlinLine19Version` above.                                                        | n/a (edit `gradle.properties`) |
 | `kettleScalaLatestVersion`  | `3.9.0`        | The default Scala 3 version the `scalaOracle` configuration resolves in `kettle-testkit`/`kettle-tasty-emitter`/`kettle-compiler-plugin`/`kettle-gradle-plugin`                                              | `-PscalaTestVersion=<X>` |
 | `kettleScalaLtsVersion`     | `3.3.8`        | The CI matrix's LTS-floor leg (generated from this value)                                                                                                                                                     | `-PscalaTestVersion=<X>` |
 
@@ -55,13 +55,33 @@ kettleKotlinMatrix=1.9.25,2.0.21,2.4.20
 
 `kettleKotlinMatrix` is the CONFIGURED three-line Kotlin test matrix (`kettleKotlinLine19Version`,
 `kettleKotlinLine20Version`, `kettleKotlinVersion`, in that order) -- it always reflects `gradle.properties`,
-never the `-PkotlinVersion` override for the leg this particular invocation is running.
+never a `-PkotlinVersion` override, because that flag only ever changes `kettleKotlinVersion`'s own
+single build-time pin, not which lines the test matrix itself runs.
 
 `kettleKotlinGradlePluginStdlib` is the only observable proof that `settings.gradle.kts`'s `pluginManagement`
 plugin-version override actually took effect: a Gradle plugin's own applied version is not visible in any
 dependency report, but the `kotlin-stdlib` version that plugin puts on `:kettle-model`'s `compileClasspath` is —
 so this line resolves that classpath (via a task owned by `:kettle-model` itself, to stay project-lock-safe under
 this repo's `org.gradle.parallel=true`) and reports what it actually found.
+
+## The Kotlin test matrix: what runs where
+
+1. Kettle's own modules are built once per CI job, always with `kettleKotlinVersion` — never with
+   `kettleKotlinLine19Version`/`kettleKotlinLine20Version`.
+2. `kettle-testkit` compiles one fixture source tree (`src/skewFixture/common` + `src/skewFixture/kotlin`)
+   with each line's real `kotlinc` out-of-process, via `JavaExec` + `K2JVMCompiler` (tasks
+   `skewFixtureKt19Jar`, `skewFixtureKt20Jar`, `skewFixtureKt24Jar`). `SkewFixtureHygieneTest` and
+   `VersionSkewConsumerProofTest` check each resulting jar and drive it through the real consumer path and a
+   real Scala 3 compile/run. The fixture covers seven construct categories: data class, enum, generics,
+   sealed hierarchy, suspend fn, value class, and KMP `expect`/`actual`.
+3. Every Scala-leg CI job runs `./gradlew build`, which includes `:kettle-testkit:test` — so every Kotlin
+   line is already crossed with every Scala leg, with no separate Kotlin axis in the CI job matrix.
+4. Not yet run per line: `kettle-compiler-plugin`'s `kctfork`-driven tests run only against
+   `kettleKotlinVersion`. `kctfork` puts exactly one Kotlin compiler on the test classpath per Gradle
+   invocation, so per-line coverage there needs one invocation per line with a test-only selector (see
+   `deferred-items.md` in Phase 75's own planning directory for the hand-off).
+5. Adding or bumping an older line is a one-line `gradle.properties` edit, nothing else — the CI guard
+   (VERSCFG-03) rejects a copy of the value appearing anywhere else in the repo.
 
 ## Why 3.LTS / 3.NEXT are not usable
 
@@ -114,6 +134,10 @@ new LTS line forward.
    and `kettleKotlinMatrix` all report the new value in the right position.
 4. Run the full both-legs gate (`./gradlew build --continue -PscalaTestVersion=3.3.8` and
    `-PscalaTestVersion=3.9.0`).
+
+To add or bump one of the two OLDER matrix lines instead (`kettleKotlinLine19Version`/
+`kettleKotlinLine20Version`), see point 5 of "The Kotlin test matrix: what runs where" above — it is a
+one-line `gradle.properties` edit, nothing else.
 
 **Known ceiling:** kctfork (`dev.zacsweers.kctfork:core`, pinned `0.14.0`) can, per its own README, only support
 one `kotlin-compiler-embeddable` version at a time. The practically selectable Kotlin range is therefore bounded

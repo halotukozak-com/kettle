@@ -66,14 +66,22 @@ jobs:
       # pinned independently of kettleKotlinVersion, happens to share its value today), and tastyQuery
       # (kettle-tasty-emitter's real StdlibSymbols production dependency, Phase 35-02, bumped 1.8.0 -> 1.9.0
       # so it can read TASTY stamped by whatever the newest matrix leg's oracle actually produces -- its own
-      # rationale comment happens to name the matrix leg's literal version).
+      # rationale comment happens to name the matrix leg's literal version). Phase 75 extended this guard to
+      # also cover the Kotlin test matrix's two older-line keys (kettleKotlinLine19Version/
+      # kettleKotlinLine20Version), so every Kotlin-matrix version this repo tests against is guarded, not
+      # just the current pin.
       - name: Assert no Kotlin or Scala 3 version literal is hardcoded outside gradle.properties
         run: |
           set -euo pipefail
           KOTLIN=$(grep -E '^kettleKotlinVersion=' gradle.properties | cut -d= -f2)
+          KOTLIN19=$(grep -E '^kettleKotlinLine19Version=' gradle.properties | cut -d= -f2)
+          KOTLIN20=$(grep -E '^kettleKotlinLine20Version=' gradle.properties | cut -d= -f2)
           LTS=$(grep -E '^kettleScalaLtsVersion=' gradle.properties | cut -d= -f2)
           LATEST=$(grep -E '^kettleScalaLatestVersion=' gradle.properties | cut -d= -f2)
-          OFFENDERS=$(grep -rnF -e "$KOTLIN" -e "$LTS" -e "$LATEST" \
+          for v in "$KOTLIN" "$KOTLIN19" "$KOTLIN20" "$LTS" "$LATEST"; do
+            [ -n "$v" ] || { echo "a version key is missing from gradle.properties" >&2; exit 1; }
+          done
+          OFFENDERS=$(grep -rnF -e "$KOTLIN" -e "$KOTLIN19" -e "$KOTLIN20" -e "$LTS" -e "$LATEST" \
             settings.gradle.kts build.gradle.kts gradle/libs.versions.toml \
             .github/workflows/ci.yml kettle-*/build.gradle.kts \
             | grep -v '^gradle/libs.versions.toml:.*\(tastyCore\|kotlinMetadataJvm\|tastyQuery\)' || true)
