@@ -1,0 +1,142 @@
+Phase 75 Plan 03 -- context(...) rewrite (kettle-util + kettle-mapper) -- evidence transcript
+================================================================================================
+
+TASK 1: kettle-util rewrite
+----------------------------
+
+Characterization baseline (BEFORE rewriting Nullable.kt/Reason.kt), run against the OLD
+context-parameter implementation:
+
+  $ ./gradlew :kettle-util:test --console=plain
+  BUILD SUCCESSFUL
+  NullableTest: 12 testcases, 0 failures
+  ReasonTest:   10 testcases, 0 failures
+  Total: 22/22 PASS
+
+Committed alone (before any Nullable.kt/Reason.kt edit):
+  d661bd3a test(75-03): characterize kettle-util nullable/reason behaviour
+
+Nullable.kt/Reason.kt rewritten to the Target API (receiver-based BreakContext/ReasonContext,
+contracts kept on the top-level inline nullable/breakable/reason/assume/abort functions, nn/
+getOrAbort moved onto their context classes as member extensions per the plan's own interfaces
+block).
+
+Re-run AFTER the rewrite, same test source, unmodified:
+
+  $ ./gradlew :kettle-util:test --console=plain
+  BUILD SUCCESSFUL
+  NullableTest: 12 testcases, 0 failures
+  ReasonTest:   10 testcases, 0 failures
+  Total: 22/22 PASS -- IDENTICAL to the baseline, zero test-assertion edits needed.
+
+  $ grep -nE '(^|[^/a-zA-Z.])context\(' kettle-util/src/main/kotlin/dev/kettle/util/*.kt
+  (empty)
+
+  $ grep -c 'BreakContext.() -> T' kettle-util/src/main/kotlin/dev/kettle/util/Nullable.kt
+  1
+  $ grep -c 'ReasonContext.() -> Unit' kettle-util/src/main/kotlin/dev/kettle/util/Reason.kt
+  1
+
+Downstream default-leg compile after the util rewrite (step 4):
+
+  $ ./gradlew :kettle-tasty-emitter:compileKotlin :kettle-metadata-frontend:compileKotlin \
+      :kettle-compiler-plugin:compileKotlin --continue --console=plain
+  (consumer/compiler-plugin both have a `implementation(project(":kettle-mapper"))` Gradle
+  dependency, so neither can independently compile until kettle-mapper itself is fixed in Task 2 --
+  this is a real Gradle module-dependency constraint, not something Task 1 alone can satisfy. Verified
+  clean compile of the two modules that do NOT depend on kettle-mapper:)
+
+  :kettle-tasty-emitter:compileKotlin       -- SUCCESS (after 2 import-only fixes, below)
+  :kettle-metadata-frontend:compileKotlin   -- SUCCESS (after 2 import-only fixes, below)
+
+  kettle-mapper:compileKotlin FAILED on its own, not-yet-rewritten context(...) declarations --
+  EXPECTED per this task's own action text ("kettle-mapper will still fail on its OWN
+  context(...) declarations (Task 2) -- that is expected here").
+
+  kettle-consumer:compileKotlin / kettle-compiler-plugin:compileKotlin could not be independently
+  verified at this point (both have `implementation(project(":kettle-mapper"))`); re-verified at
+  the end of Task 2 instead, once kettle-mapper itself compiles (see "Task 2" section below).
+
+Non-mapper files touched (Rule 3 -- blocking compile fix, caused directly by this task's own
+kettle-util rewrite: `nn`/`getOrAbort` moved from top-level functions to BreakContext/
+ReasonContext member extensions, so a top-level `import dev.kettle.util.nn` / `import
+dev.kettle.util.getOrAbort` no longer resolves -- the functions are still callable at every call
+site unchanged, member resolution needs no import):
+
+  - kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/AsmClassFacts.kt
+    removed the now-dead `import dev.kettle.util.nn` (member extension, no import needed)
+  - kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataReader.kt
+    removed the now-dead `import dev.kettle.util.nn`
+  - kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt
+    removed the now-dead `import dev.kettle.util.getOrAbort` / `import dev.kettle.util.nn`
+  - kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CompanionFieldRuntimeBacking.kt
+    removed the now-dead `import dev.kettle.util.nn`
+
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/CtorDefaultForwarderRuntimeBacking.kt,
+  DefaultForwarderRuntimeBacking.kt, SuspendRuntimeBacking.kt, kettle-consumer/.../SignedJarHygiene.kt,
+  kettle-metadata-frontend/.../ClasspathIndex.kt -- all only import `abort`/`assume`/`nullable`/
+  `reason` (still top-level extension functions, unaffected), needed NO edit; confirmed by
+  successful compile.
+
+  kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt -- NO edit
+  needed for the kettle-util rewrite itself (see this-rebind audit below); its own pre-existing,
+  Phase-75-01-documented BUMP-REGRESSION (K1 hasAnnotation API / MESSAGE_COLLECTOR_KEY, unrelated
+  to this plan) still blocks its compileKotlin independent of anything this plan touches -- left
+  untouched, per this plan's own explicit scope boundary and the kettle-compiler-plugin-kotlin-api-
+  migration skill (Phase 76's job).
+
+This-rebind hazard audit (action step 5):
+
+  $ grep -rnE '(nullable|breakable|reason) \{' --include='*.kt' kettle-*/src/main
+  32 call sites total.
+
+  Audited every call site for a bare `this`, `toString()`, `hashCode()`, `equals(` that would
+  previously have bound to the ENCLOSING extension receiver / dispatch receiver, and now binds to
+  the new BreakContext/ReasonContext instead (implicit MEMBER ACCESS like `name`/`parent` still
+  resolves correctly through the outer, shadowed receiver scope -- Kotlin searches outer implicit
+  receivers for an unresolved member; only a bare `this` used AS A VALUE, e.g. passed as an
+  argument, is actually broken):
+
+  - kettle-consumer/.../SignedJarHygiene.kt (1 site, isSignatureFile) -- no bare `this`-as-value.
+  - kettle-metadata-frontend/.../AsmClassFacts.kt (1 site, nestingOf) -- no bare `this`-as-value.
+  - kettle-metadata-frontend/.../MetadataReader.kt (2 sites) -- no bare `this`-as-value.
+  - kettle-metadata-frontend/.../ClasspathIndex.kt (1 site, resolveUncached) -- no bare `this`-as-value.
+  - kettle-tasty-emitter/.../CompanionFieldRuntimeBacking.kt (1 site, verify) -- no bare `this`-as-value.
+  - kettle-tasty-emitter/.../DefaultForwarderRuntimeBacking.kt (1 site, verify) -- no bare `this`-as-value.
+  - kettle-tasty-emitter/.../CtorDefaultForwarderRuntimeBacking.kt (1 site, verify) -- no bare `this`-as-value.
+  - kettle-tasty-emitter/.../SuspendRuntimeBacking.kt (1 site, verify) -- no bare `this`-as-value.
+  - kettle-tasty-emitter/.../RuntimeBackingSpec.kt (8 sites) -- every one closes over a named
+    lambda parameter (`def`/`value`/`objectDef`), never a bare `this`-as-value.
+  - kettle-compiler-plugin/.../IrModuleExtractor.kt (2 sites: extractClass is a plain member
+    function with no extension receiver, so `this` is unchanged; isSynthesizedDataClassMember is
+    an IrSimpleFunction extension but only ever does implicit member access -- `name`, `parent` --
+    never passes `this` itself as a value) -- no bare `this`-as-value.
+  - kettle-mapper/.../Scala3TypeMapping.kt and KotlinToScala3Mapper.kt (15 sites) -- SEVERAL real
+    hits (KotlinToScala3Mapper.kt passes `this` directly as a KClassDecl argument inside
+    mapTopLevelClass's own nullable{} block, e.g. `mapObjectDef(pkg, simpleName, this, ...)`,
+    `innerRefusalReason(this, bad)`, `this.mapEnumClass(pkg)`) -- fixed as part of Task 2's mapper
+    rewrite (that file's own context(...) provision blocks are rewritten in the SAME pass), see
+    "Task 2" section below for the qualified `this@...` fix list.
+
+  UTIL-THIS-REBIND-HITS=0 (outside kettle-mapper; kettle-mapper's own hits are fixed in Task 2,
+  the same commit that rewrites that file's context(...) declarations, see below)
+
+
+TASK 2: kettle-mapper rewrite
+------------------------------
+
+Baseline (step 1): BASE=d661bd3acd01d45d4071e0508d9cb2b2f52044b4 (committed HEAD at Task 2 start --
+the characterization-test commit only; confirmed via `git diff --stat HEAD -- kettle-util/src/main`
+showing the uncommitted util rewrite still sitting only in the working tree, not in this commit).
+Ran `:kettle-mapper:test :kettle-tasty-emitter:test :kettle-consumer:test --continue` in a fresh
+detached worktree at that commit (the OLD, unmodified context(...) implementation of both
+kettle-util and kettle-mapper):
+
+  BUILD SUCCESSFUL in 2m 58s
+
+  BASELINE-kettle-mapper=342/0/0
+  BASELINE-kettle-tasty-emitter=618/0/0
+  BASELINE-kettle-consumer=40/0/0
+
+  (tests/failures/errors, aggregated across every *.xml in build/test-results/test/)
+
