@@ -62,3 +62,102 @@ KPLUG76-02-DEFAULT-TESTS: 601
 KPLUG76-02-DEFAULT-FAILED: 0
 KPLUG76-02-DEFAULT-VS-76-01-BASELINE: 601 vs 601 (match)
 ```
+
+## Task 2 RED
+
+`compileMainKt19Kotlin` with ONLY the Gradle skeleton in place (no compatPre22/compatKt19/compatKt20
+files yet) -- proving the mainKt19 source set really compiles shared src/main without the kt24 seam:
+
+```
+$ ./gradlew :kettle-compiler-plugin:tasks --all | grep -E "compileMainKt(19|20)Kotlin"
+compileMainKt19Kotlin - Compiles the compilation 'mainKt19' in target ''.
+compileMainKt20Kotlin - Compiles the compilation 'mainKt20' in target ''.
+
+$ ./gradlew :kettle-compiler-plugin:compileMainKt19Kotlin
+e: .../KettlePluginRegistrar.kt:35:5 Unresolved reference 'KettleCompilerPluginRegistrarBase'.
+e: .../KettlePluginRegistrar.kt:38:18 Unresolved reference 'ExtensionStorage'.
+e: .../KettlePluginRegistrar.kt:40:31 No value passed for parameter 'extension'.
+e: .../KettlePluginRegistrar.kt:41:13 Argument type mismatch: actual type is 'KettleIrGenerationExtension', but 'Project' was expected.
+e: .../KettleTastyPipeline.kt:72:23 Unresolved reference 'kettleMessageCollector' on receiver of type 'CompilerConfiguration'.
+e: .../ir/IrModuleExtractor.kt:238:19 Unresolved reference 'kettleRegularParameters' on receiver of type 'IrConstructor'.
+e: .../ir/IrModuleExtractor.kt:240:28 Unresolved reference 'toKotlin'.
+e: .../ir/IrModuleExtractor.kt:255:19 Unresolved reference 'kettleDispatchReceiver' on receiver of type 'IrConstructor'.
+e: .../ir/IrModuleExtractor.kt:256:19 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: .../ir/IrModuleExtractor.kt:256:19 Cannot infer type for type parameter 'R'. Specify it explicitly.
+
+> Task :kettle-compiler-plugin:compileMainKt19Kotlin FAILED
+...
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Unresolved reference 'KettleCompilerPluginRegistrarBase'.
+       Location: .../KettlePluginRegistrar.kt line 35
+BUILD FAILED in 10s
+```
+
+Exactly the predicted shape: unresolved `KettleCompilerPluginRegistrarBase`/`kettle*`-family seam
+references in shared src/main, NOT any IrParameterKind/MESSAGE_COLLECTOR_KEY-style raw-API error (those
+were already removed from shared src/main by Task 1). The RED run never reaches `compatPre22`/`compatKt19`
+compat code because it does not exist yet at this point.
+
+## Task 2 GREEN
+
+After adding `compatPre22/{RegistrarCompat.kt,ir/IrCompat.kt}`, `compatKt20/MessageCollectorCompat.kt` and
+`compatKt19/MessageCollectorCompat.kt`:
+
+```
+$ ./gradlew :kettle-compiler-plugin:compileMainKt19Kotlin :kettle-compiler-plugin:compileMainKt20Kotlin
+> Task :kettle-compiler-plugin:compileMainKt19Kotlin
+> Task :kettle-compiler-plugin:compileMainKt20Kotlin
+BUILD SUCCESSFUL in 9s
+```
+
+No compile error named a symbol outside 74-01's measured families -- zero new measured symbols.
+
+Default-leg guard (compileKotlin stays untouched/green; two narrow targeted test classes green):
+
+```
+$ ./gradlew :kettle-compiler-plugin:compileMainKt19Kotlin :kettle-compiler-plugin:compileMainKt20Kotlin :kettle-compiler-plugin:compileKotlin
+BUILD SUCCESSFUL in 10s
+
+$ ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.PluginRegistrarTest" --tests "dev.kettle.plugin.KettleTastyPipelineTest"
+... (18 tests, all PASSED)
+BUILD SUCCESSFUL in 16s
+```
+
+Resolution proof -- each configuration resolves its OWN line's `kotlin-compiler` coordinate, never the
+other two:
+
+```
+$ ./gradlew :kettle-compiler-plugin:dependencies --configuration mainKt19CompileClasspath | grep "kotlin-compiler:"
++--- org.jetbrains.kotlin:kotlin-compiler:1.9.25
+
+$ ./gradlew :kettle-compiler-plugin:dependencies --configuration mainKt20CompileClasspath | grep "kotlin-compiler:"
++--- org.jetbrains.kotlin:kotlin-compiler:2.0.21
+
+$ ./gradlew :kettle-compiler-plugin:dependencies --configuration compileClasspath | grep "kotlin-compiler:"
++--- org.jetbrains.kotlin:kotlin-compiler:2.4.20
+```
+
+Anti-hardcode guard (the exact `OFFENDERS=` pipeline from `.github/workflows/ci.yml`'s own
+"Assert no Kotlin or Scala 3 version literal is hardcoded outside gradle.properties" step), run locally:
+
+```
+ANTI-HARDCODE GUARD: CLEAN
+```
+
+Configuration-cache check (per the kettle-gradle-configuration-cache-refactor skill): re-ran the three
+compile tasks after the build.gradle.kts edits; configuration cache was reused cleanly, zero
+"configuration cache" diagnostic lines, zero cache-problem warnings.
+
+## Machine-readable
+
+```
+KPLUG76-02-COMPILE-MAIN-KT19: SUCCESS
+KPLUG76-02-COMPILE-MAIN-KT20: SUCCESS
+KPLUG76-02-COMPILE-MAIN-DEFAULT: SUCCESS
+KPLUG76-02-KT19-COMPILER: org.jetbrains.kotlin:kotlin-compiler:1.9.25
+KPLUG76-02-KT20-COMPILER: org.jetbrains.kotlin:kotlin-compiler:2.0.21
+KPLUG76-02-DEFAULT-COMPILER: org.jetbrains.kotlin:kotlin-compiler:2.4.20
+KPLUG76-02-NEW-SYMBOLS-BEYOND-74-01: none
+KPLUG76-02-ANTI-HARDCODE-GUARD: clean
+KPLUG76-02-CONFIG-CACHE: clean (reused, zero cache-problem diagnostics)
+```
