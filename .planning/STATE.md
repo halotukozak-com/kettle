@@ -3,13 +3,52 @@ gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Kotlin Multiplatform expect/actual (JVM-actual-only) -- started 2026-10-05, requirements
   defined (KMP-01..09), ROADMAP created (Phases 70-73), Phase 70 CLOSED 2026-10-07 (KMP-01 Validated), Phase
-  71 (Engine Fixes) CLOSED 2026-10-07 (6/6 plans complete, KMP-04/KMP-05 both Validated). Phase 72
-  (Regression Fixtures & Real-Library Validation Sweep) IN PROGRESS 2026-10-08 -- plans 72-01 (SC1), 72-02
-  (dotted-facade gap fix), 72-03 (SC2, monomorphic actual typealias both front-ends), 72-04 (SC3, real
-  atomicfu/serialization-core/ktor-client-core sweep) and 72-05 (SC4, datetime/coroutines expect/actual
-  re-check) complete; Waves 1 and 2 both fully merged; 6 plans total across 3 waves, only 72-06 (Wave 3,
-  CLOSING) remains.
-status: "PHASE 71 CLOSED 2026-10-07 (plan 71-06, CLOSING) -- all four ROADMAP Phase 71 success criteria
+  71 (Engine Fixes) CLOSED 2026-10-07 (6/6 plans complete, KMP-04/KMP-05 both Validated), Phase 72
+  (Regression Fixtures & Real-Library Validation Sweep) CLOSED 2026-10-08 (6/6 plans complete,
+  KMP-02/KMP-03/KMP-06 all Validated). Only Phase 73 (Scope Documentation, KMP-07) remains, not yet
+  planned.
+status: "PHASE 72 CLOSED 2026-10-08 (plan 72-06, CLOSING) -- all four ROADMAP Phase 72 success criteria
+  measured PASS; all three bookkeeping calls executed: `KMP-02-CALL: tick` (all six `actual` declaration
+  kinds -- class/fun/val/object/interface/annotation class -- derive correctly through
+  `kettle-compiler-plugin`, one regression fixture per kind, 7/7 tests green via
+  `ActualDeclarationKindAcceptanceTest`; annotation classes proven by exact parity with a plain-JVM
+  control since Kettle never derives a `.tasty` for any Kotlin annotation class, actual-qualified or
+  not), `KMP-03-CALL: tick` (a monomorphic `actual typealias` derives correctly through BOTH
+  `kettle-metadata-frontend` and `kettle-compiler-plugin`, its derived `.tasty` set byte-for-byte
+  identical to a plain typealias control -- direct proof of TYPEALIAS-01/02 mechanism reuse, deliberately
+  distinct from KMP-05's own generic-alias-name-preservation fixture), and `KMP-06-CALL: tick` (real,
+  unmodified `kotlinx-atomicfu-jvm:0.33.0`/`kotlinx-serialization-core-jvm:1.11.0`/
+  `ktor-client-core-jvm:3.6.0` consumed end-to-end on a real JVM with zero expect/actual-specific
+  defect across 31 skipped + 135 mapperUnsupported entries -- one general, non-actual-specific gap
+  found and routed forward (`ktor-client-core`'s `ProxyConfig.type` extension-property-with-receiver-
+  type, confirmed general via ~15 unrelated non-actual occurrences of the identical refusal);
+  `kotlinx-datetime-jvm`/`kotlinx-coroutines-core-jvm` re-checked, finding and closing one masked gap --
+  this phase's own 72-02 dotted-source-file-facade fix, now proven on the real coroutines consumer, not
+  just the derivation report). Both-legs blanket gate run (`GATE-OVERALL: FAIL`, judged NOT a Phase 72
+  regression): the SAME `kettle-runtime`/`kettle-testkit` pre-existing failures Phase 70/71's own
+  `deferred-items.md` already log (`:kettle-runtime:compileTestScala`'s three-error compile failure,
+  `DataObjectFixtureTest`/`RequestBodyFixtureTest`'s two `kettle-testkit` failures) re-confirmed
+  byte-identical on both legs; one previously-open item (Phase 71's `SbtPluginSubstitutionTest`
+  `lts`-leg `scala3-sbt-bridge:3.9.0` resolution failure) did NOT recur this run (ran to completion,
+  PASSED, before the `lts` leg was cancelled per the gate's own fail-fast design once the `latest` leg
+  failed). Because the gate runs without `--continue`, the pre-existing `kettle-runtime` failure again
+  stopped Gradle's scheduler before it ever dispatched `:kettle-compiler-plugin:test`/
+  `:kettle-testkit:test` on EITHER leg; both modules were measured instead by direct supplemental
+  `./gradlew` runs on the same commit -- all 10 of this phase's own test classes confirmed green (7 via
+  the supplemental runs, 2 via the gate's own JUnit XML on both legs, 1 via the gate's own JUnit XML on
+  the `lts` leg alone), zero genuine regression (`GATE-GENUINE-REGRESSIONS: 0`). Git-computed scope: 21
+  phase commits, exactly the 1 expected `/src/main/` file (72-02's `facadeBaseName` dot-sanitisation fix,
+  this phase's own only production change) with zero outside the frozen boundary
+  (`SCOPE-MAIN-SRC-OUTSIDE-EXPECTED: 0`), 1 build file, 0 foreign commits, 0 premature
+  `REQUIREMENTS.md` touches, 0 `PROJECT.md` touches. `REQUIREMENTS.md` (KMP-02/KMP-03/KMP-06 all ticked
+  `[x]`/Validated, Traceability rows updated, Coverage block now `Validated: 6/7 (KMP-01..KMP-06)`/
+  `Pending: 1/7 (KMP-07)`), `ROADMAP.md` (Phase 72 checklist ticked `[x]` CLOSED, all six `72-0N-PLAN.md`
+  entries ticked, Progress narrative rewritten naming Phase 73 next), and this file were all hand-edited
+  -- zero `gsd-tools` state/roadmap/requirements-mutating subcommand invoked, per this project's own
+  standing discipline. THIS CLOSES THE PHASE, NOT THE MILESTONE -- Phase 73 (Scope Documentation, KMP-07)
+  remains, not yet planned. NEXT STEP: run `/gsd:plan-phase 73`. See `72-06-SUMMARY.md`,
+  `evidence/72-06-gate-and-scope.txt`, `72-GATE-EVIDENCE.md`, and `deferred-items.md` for full detail.
+  Previously: PHASE 71 CLOSED 2026-10-07 (plan 71-06, CLOSING) -- all four ROADMAP Phase 71 success criteria
   measured PASS; both bookkeeping calls executed: `KMP-04-CALL: tick` (the requirement's own premise,
   `IrModuleExtractor.kt:622` reading `false` for an expect-only default, measured FALSE -- kotlinc's own
   `FunctionDefaultParametersActualizer` already backfills `IrValueParameter.defaultValue` before Kettle's
