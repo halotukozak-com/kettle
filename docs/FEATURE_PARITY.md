@@ -148,6 +148,44 @@ capabilities that exist only on the consumer path.
 | Real published Arrow consumed with zero Kettle in Arrow's own build | Compiles under `-Werror`, executes, and passes `-Ycheck:all` on both Scala 3 matrix legs (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ArrowConsumerProofTest.kt`) |
 | Automatic substitution of derived jars at build time | A Gradle artifact transform swaps in the derived jar before `scalac` runs, cached by the build tool's own transform cache (`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformAcceptanceTest.kt`) |
 
+### Kotlin Multiplatform (`expect`/`actual`, JVM `actual` target only)
+
+Kettle reads the already-resolved JVM `actual` target of a multiplatform library (the `-jvm` jar, or the
+`jvm()` compilation of a Gradle `kotlin("multiplatform")` build) and nothing else. An `expect` declaration never
+reaches a compiled JVM jar, and Kettle has no `expect`/`actual`-aware code path of its own: a compiled `actual`
+declaration is ordinary Kotlin/JVM output and goes through the same mechanisms as the rows above. JS, Native and
+`.klib` output are ignored entirely.
+
+| Construct | Mechanism-or-Reason |
+|---|---|
+| `kotlin("multiplatform") { jvm() }` module through the compiler plugin, with or without a second non-JVM target | The plugin attaches to the `jvm()` compilation only (`:compileKotlinJvm`); a `js()` or `linuxX64()` target alongside it still compiles but carries no Kettle output, and the derived `.tasty` set is identical to a plain `kotlin("jvm")` twin (`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleKmpGroundTruthTest.kt`, `kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleKmpGroundTruthDualTargetTest.kt`) |
+| `actual class`/`fun`/`val`/`object`/`interface` | Derived exactly like the same declaration without `actual`, then compiled `-Werror` by a Scala 3 consumer and executed (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ActualDeclarationKindAcceptanceTest.kt`) |
+| `actual annotation class` | Same outcome as any Kotlin annotation class: no `.tasty` is derived for it, matching a plain-JVM control exactly (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ActualDeclarationKindAcceptanceTest.kt`) |
+| Monomorphic `actual typealias` | Reuses the ordinary `typealias` mechanism; the derived `.tasty` set is byte-for-byte identical to a plain-typealias control (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ActualTypeAliasAcceptanceTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/MonomorphicActualTypeAliasConsumerProofTest.kt`) |
+| `actual typealias` to a generic platform class (`AtomicRef<T> = java.util.concurrent.atomic.AtomicReference<T>`), consumer path | The derived facade names the alias, not its expansion, for any public alias declared in the jar being derived that expands to a Java class; aliases consumed from a dependency, such as the stdlib's `ArrayList`, keep expanding (`kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/AbbreviatedTypeAliasTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ActualTypeAliasConsumerProofTest.kt`) |
+| Default parameter value declared only on the `expect` side | Stays optional in the derived facade with no Kettle-specific handling, because kotlinc copies the default onto the `actual` parameter before Kettle's IR hook runs (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExpectActualDefaultExtractionTest.kt`, `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExpectActualDefaultAcceptanceTest.kt`) |
+| `expect class` with an `actual companion object` | The JVM-target companion classfile has zero semantic `javap -v` differences from an ordinary companion and extracts with zero diagnostics. The KT-59644 companion collision is a Native klib metadata-compile frontend error, fixed upstream in Kotlin 1.9.20 (Kettle pins 2.4.0), so it never reaches a JVM jar; investigated and cleared, not an open risk (`.planning/research/COMPANION-SPIKE.md`) |
+| Dotted common source-file names (`CompletionHandler.common.kt`) | The file facade gets a legal Scala name, so the file's top-level declarations derive instead of being skipped (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DottedSourceFileFacadeAcceptanceTest.kt`) |
+| Real published multiplatform `-jvm` jars | `kotlinx-atomicfu-jvm:0.33.0`, `kotlinx-serialization-core-jvm:1.11.0` and `ktor-client-core-jvm:3.6.0` are consumed end to end on a real JVM, and `kotlinx-datetime-jvm`/`kotlinx-coroutines-core-jvm` are re-checked by `actual` shape, with zero `expect`/`actual`-specific defect (`kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/AtomicfuRealLibraryConsumerProofTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/SerializationCoreRealLibraryConsumerProofTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KtorClientCoreRealLibraryConsumerProofTest.kt`, `kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/KotlinxDatetimeExpectActualShapesTest.kt`, `kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/ExpectActualShapesTest.scala`) |
+| Current published multiplatform `@Metadata` versions | Every `@Metadata`-bearing class in the three jars above reads leniently; the highest version seen (2.3.0) is below the pinned reader ceiling (2.4.0) (`kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/KmpLibraryMetadataSkewTest.kt`) |
+
+Limits measured along the way, none of them specific to `expect`/`actual`:
+
+- Generic platform-class alias preservation is consumer-path only (the compiler-plugin path still refuses a
+  non-platform generic alias), and it is proven against a real multiplatform compile of a synthetic alias, not
+  a published library: `kotlinx-atomicfu-jvm:0.33.0`'s `AtomicRef<T>` is now a standalone class.
+- Two derived file facades in the same package that both declare a top-level member of the same name collide in
+  Scala ("Toplevel definition X is defined in ... and also in ..."), because Scala merges top-level members
+  across files where Kotlin keeps each file's in its own `XxxKt` class. Multiplatform source layouts reach this
+  often (`kotlinx-datetime`'s `UtcOffset`, re-measured in v2.1; `ktor-client-core`'s `HttpClient`, observed on
+  3.1.3 and not re-measured since), but the cause is per-file facade derivation, not `expect`/`actual`. Still
+  open.
+- An extension property with a receiver type (for example `ktor-client-core`'s `ProxyConfig.type`) is refused
+  by the metadata front-end, `actual` or not.
+- Only a class's primary constructor is exposed, so a public secondary `actual constructor` behind an
+  `internal` primary one (`kotlinx-datetime`'s `FixedOffsetTimeZone`) is unreachable from Scala.
+- Every measurement is pinned to Kotlin 2.4.0, the Kotlin Gradle plugin 2.4.0 and Gradle 9.6.1.
+
 ### Engine fidelity and interop fixes
 
 Constructs and interop shapes reached by later fidelity work, each proven against a real, unmodified
@@ -190,7 +228,7 @@ cites where the reason is recorded.
 | Reified type parameters (`inline fun <reified T>`) | Reification happens entirely by inlining the function's source at every call site, a compiler-internal mechanism with no TASTY shape a Scala caller could ever trigger (`kettle-model/src/main/kotlin/dev/kettle/model/intermediate/UnsupportedFeature.kt` `REIFIED_TYPE_PARAMETER`; `kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ReifiedTypeParameterAcceptanceTest.kt`) |
 | Compiler contracts (`contract { ... }`) | A compiler-internal smart-cast hint with zero bytecode or TASTY representation of any kind (`.planning/FEATURE-PARITY.md` § Out of Scope) |
 | `@DslMarker` scope isolation | It restricts which implicit receiver is visible inside a nested lambda-with-receiver; Scala 3 has no implicit-receiver-scoped lambda body to restrict (`.planning/FEATURE-PARITY.md` § Out of Scope) |
-| Kotlin Multiplatform constructs (`expect`/`actual`) | The project is explicitly JVM-only (`.planning/FEATURE-PARITY.md` § Out of Scope; `.planning/PROJECT.md` § Out of Scope) |
+| `expect` declarations as a derivation input, and JS/Native-aware facades | Kettle reads only the compiled JVM `actual` target, which is supported (see the Kotlin Multiplatform table above); an `expect` declaration never reaches a compiled JVM jar, so there is nothing to derive from it or to check its `actual` against (`.planning/REQUIREMENTS.md` § Out of Scope) |
 | Full Java-interop annotation semantics (`@JvmStatic`, `@JvmName`, and friends) | These target `javac`-facing interop, not a Scala 3 caller (`.planning/FEATURE-PARITY.md` § Out of Scope) |
 | Higher-kinded-type emulation (`Kind<F, A>`) | A historical pre-0.11 Arrow pattern that current Arrow no longer uses (`kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt` `HIGHER_KINDED_TYPE`) |
 | Byte-for-bit Scala `lazy val` reconstruction | A plain forwarding getter is functionally correct for a caller, so the bit-level shape buys nothing (`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/DelegatedPropertyAcceptanceTest.kt`) |
@@ -227,7 +265,8 @@ cites where the reason is recorded.
 | A `doctor`/dry-run diagnostic subcommand across delivery layers | Not attempted; tracked as a v2 candidate (`.planning/PROJECT.md` § Deferred to v2) |
 | A true scala-cli-native wrapper | Would require the shadow-repository substitution mechanism that a real spike measured as a no-go, plus demonstrated demand (`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ShadowMavenRepoProbeTest.kt`) |
 | sbt 2.x support | Measured mutually incompatible with sbt 1.x plugin artifacts, which use a different cross-suffix (`kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtMajorVersionSplitProbeTest.kt`) |
-| `.klib` (Kotlin/Native and Multiplatform container format) as an input | A genuinely separate binary format and problem; a stretch goal rather than settled scope (`.planning/PROJECT.md` § Out of Scope) |
+| `.klib` (Kotlin/Native and Multiplatform container format) as an input | A separate binary format needing a new front-end; Kettle reads a multiplatform library's JVM `actual` jar instead (`.planning/REQUIREMENTS.md` § v2 Requirements, KMP-08) |
+| Kotlin Multiplatform Android (`.aar`) target | A distinct target with its own packaging and API-level desugaring concerns, not a JVM-target detail (`.planning/REQUIREMENTS.md` § v2 Requirements, KMP-09) |
 
 ### Audit notes
 
@@ -262,11 +301,10 @@ boundary, and are corrected here:
   it permanently out of scope with "no Scala 3 equivalent exists," the other calling it deferred to "its own
   future milestone") — stale since v1.7 (plain `suspend fun` ABI) and v2.0 (`kotlinx-coroutines-core`: `Job`,
   `CoroutineScope`, `Deferred`, `Dispatchers`, `launch`/`async`, `Flow`/`FlowCollector`). Both rows removed;
-  see the new row in "Engine fidelity and interop fixes" above. Kotlin Multiplatform `expect`/`actual` remains
-  its own, still-accurate, separately-tabled permanent boundary — unrelated to coroutines themselves, and the
-  reason a real Ktor jar (built on `expect`/`actual`, not merely on `suspend fun`) still fails to derive
-  cleanly from Scala (a top-level name collision between its `expect`/`actual` facades; see
-  `.planning/research/post-v2.0-candidates.md`).
+  see the new row in "Engine fidelity and interop fixes" above. The same bullet used to call Kotlin Multiplatform `expect`/`actual` a permanent boundary and to blame it for a
+  real Ktor jar failing from Scala. Both are stale since v2.1: the JVM `actual` target is supported (see the
+  Kotlin Multiplatform table above), and the Ktor failure was a cross-facade top-level name collision on
+  `HttpClient` (`.planning/research/post-v2.0-candidates.md`), a general limit listed under that table.
 
 Deliberately not given their own construct rows:
 
@@ -293,7 +331,6 @@ is a real, tracked limitation, not an oversight:
 |---|---|---|
 | Compiler contracts (`contract { ... }`) | Erased by kotlinc before Kettle's IR extraction ever sees it — no Kettle code path observes this construct at all, so there is nothing in source to cite | `.planning/FEATURE-PARITY.md` § Out of Scope |
 | `@DslMarker` scope isolation | Same as contracts: a source-only annotation with no IR/runtime trace Kettle's extractor ever observes | `.planning/FEATURE-PARITY.md` § Out of Scope |
-| Kotlin Multiplatform constructs (`expect`/`actual`) | The project's build is JVM-only by configuration; no multiplatform source was ever fed through the pipeline to produce a citable artifact | `.planning/FEATURE-PARITY.md` § Out of Scope; `.planning/PROJECT.md` § Out of Scope |
 | Full Java-interop annotation semantics (`@JvmStatic`, `@JvmName`, and friends) | A breadth statement about the boundary as a whole, not one located refusal — no single diagnostic or test covers "full" semantics | `.planning/FEATURE-PARITY.md` § Out of Scope |
 | Unnamed context receivers (`context(Foo)`) | The syntax was removed upstream by the pinned Kotlin release, so no Kettle code path ever encounters it to refuse | `.planning/FEATURE-PARITY.md` § Context Parameters & Mirror Support |
 | A consumer-side Scala 3 compiler plugin reading `@Metadata` directly | An architectural conclusion about `dotc`'s own plugin-phase ordering, reasoned about rather than exercised by a Kettle test | `.planning/PROJECT.md` § Out of Scope |
@@ -306,7 +343,7 @@ is a real, tracked limitation, not an oversight:
 | JSON body auto-derivation through `http4k-format-jackson`'s non-inline path | Same — a tracked open defect with no committed reproducing test | `.planning/PROJECT.md` § Active; `.planning/REQUIREMENTS.md` § v2 Requirements, JSONCOMPLETION-01 |
 | Metals/BSP-visible derived symbols for sbt and Mill | An identified risk awaiting its own future spike — nothing has been measured yet | `.planning/PROJECT.md` § Deferred to v2 |
 | A `doctor`/dry-run diagnostic subcommand across delivery layers | Not attempted at all — no code exists | `.planning/PROJECT.md` § Deferred to v2 |
-| `.klib` (Kotlin/Native and Multiplatform container format) as an input | An out-of-scope stretch goal — no code exists | `.planning/PROJECT.md` § Out of Scope |
+| `.klib` (Kotlin/Native and Multiplatform container format) as an input | A future front-end — no code exists | `.planning/REQUIREMENTS.md` § v2 Requirements, KMP-08 |
 
 ## Deferred (explicit, with reasons)
 
@@ -324,7 +361,7 @@ is a real, tracked limitation, not an oversight:
 | Nested-plain-class (non-`data`) `val` accessor-name gap | `Owner$Nested.name()` emitted vs kotlinc's real `getName()` — a frozen shared-mapper/emitter naming choice found at v1.2 Phase 24, confirmed orthogonal to metadata-version skew. Closing it is a future shared-mapper change, not scoped to any current milestone. |
 | Default argument values on abstract/interface members; arbitrary-subset default omission via true Scala default-getters | v1.1 Phase 14 shipped concrete-member defaults and a bounded omission set (trailing run + one non-trailing drop) only. Both remain deferred v2+. |
 | Unsigned-arithmetic semantics (overflow, unsigned comparison/division) | Only the raw round-trip value ships (v1.1 Phase 17) — a Scala consumer gets the raw bits kotlinc's own unsigned op produced, nothing more. Permanently out of scope as currently framed. |
-| Reified generics, coroutines/`suspend`, compiler contracts, `@DslMarker`, Kotlin Multiplatform `expect`/`actual` | No representable Scala 3 shape exists for any of these — reclassified out of scope (not merely deferred) once each was confirmed to have zero runtime/TASTY analog (FUTURE-01/03/08/09). |
+| Reified generics, coroutines/`suspend`, compiler contracts, `@DslMarker` | No representable Scala 3 shape exists for any of these — reclassified out of scope (not merely deferred) once each was confirmed to have zero runtime/TASTY analog (FUTURE-01/03/08/09). |
 | Scala 2 → TASTY generation | A third, still-unstarted generation path (`.class` + Scala 2 pickled metadata, no compiler plugin) — a sequencing choice (Kotlin paths ship first), not a rejection. |
 
 ## In progress / not started
