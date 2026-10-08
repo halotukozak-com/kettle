@@ -66,22 +66,34 @@ Explicitly excluded. Documented to prevent scope creep.
 
 ## Traceability
 
-Populated during roadmap creation.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| KSPIKE-01..05 | TBD | Pending |
-| KOTVER-01..06 | TBD | Pending |
-| KPLUG-01..03 | TBD | Pending |
-| KSKEW-01 | TBD | Pending |
-| KGATE-01..02 | TBD | Pending |
-| KDOC-01 | TBD | Pending |
+| KSPIKE-01 | Phase 74 | Pending |
+| KSPIKE-02 | Phase 74 | Pending |
+| KSPIKE-03 | Phase 74 | Pending |
+| KSPIKE-04 | Phase 74 | Pending |
+| KSPIKE-05 | Phase 74 | Pending |
+| KOTVER-01 | Phase 75 | Pending |
+| KOTVER-02 | Phase 75 | Pending |
+| KOTVER-03 | Phase 75 | Pending |
+| KOTVER-04 | Phase 75 | Pending |
+| KOTVER-05 | Phase 75 | Pending |
+| KOTVER-06 | Phase 75 | Pending |
+| KSKEW-01 | Phase 75 | Pending |
+| KPLUG-01 | Phase 76 | Pending |
+| KPLUG-02 | Phase 76 | Pending |
+| KPLUG-03 | Phase 76 | Pending |
+| KGATE-01 | Phase 77 | Pending |
+| KGATE-02 | Phase 77 | Pending |
+| KDOC-01 | Phase 77 | Pending |
 
 **Coverage:**
-- v1 requirements: 22 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 22 ⚠️ (resolved during roadmap creation)
+- v1 requirements: 18 total (corrected from an initial miscount of 22 at requirements-definition time — recounted directly against the checklist above: KSPIKE-01..05 (5) + KOTVER-01..06 (6) + KPLUG-01..03 (3) + KSKEW-01 (1) + KGATE-01..02 (2) + KDOC-01 (1) = 18)
+- Mapped to phases: 18/18 ✓
+- Unmapped: 0 ✓
+- Validated: 0/18
+- Pending: 18/18 (roadmap just created, no phase executed yet)
 
 ---
 *Requirements defined: 2026-10-08*
-*Last updated: 2026-10-08 after initial definition*
+*Last updated: 2026-10-08 — roadmap created (Phases 74-77), all 18 v1 requirements mapped, zero orphans. Coverage count corrected 22 → 18 (recount, not a scope change).*
