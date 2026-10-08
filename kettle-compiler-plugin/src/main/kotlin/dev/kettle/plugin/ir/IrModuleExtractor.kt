@@ -30,7 +30,6 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
-import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrTypeAlias
@@ -38,17 +37,13 @@ import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.symbols.IrClassSymbol
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
-import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.classIdOrFail
-import org.jetbrains.kotlin.ir.util.hasAnnotation
-import org.jetbrains.kotlin.ir.util.isNullable
 import org.jetbrains.kotlin.ir.util.primaryConstructor
-import org.jetbrains.kotlin.name.JvmStandardClassIds
 import org.jetbrains.kotlin.types.Variance
 
 /**
@@ -63,10 +58,12 @@ import org.jetbrains.kotlin.types.Variance
  * Nothing in the returned model references `org.jetbrains.kotlin.*` — that is the whole point of the
  * seam, and `:kettle-model:checkModelPurity` enforces it from the other side.
  *
- * Accessor names used by type navigation here, since the parameter API moved from `valueParameters`/
- * `extensionReceiverParameter` to a single unified `parameters` list:
+ * Parameter navigation (regular/context/extension-receiver/dispatch-receiver) goes through the
+ * `kettle*Parameters`/`kettleExtensionReceiver`/`kettleDispatchReceiver` seam in `ir/IrCompat.kt`, one
+ * file per supported Kotlin-major line, since the underlying compiler API shape differs per line.
+ * Accessor names used by type navigation here:
  *  - `IrType.classifierOrNull` / `IrType.classOrNull`
- *  - `IrType.isNullable()`
+ *  - `IrType.kettleIsNullable()` (also seam-routed)
  *  - `IrClass.classIdOrFail` (used instead of a manual parent-chain walk), whose `ClassId` gives package
  *    and (dot-joined, nesting-aware) simple name
  *  - `IrTypeArgument.typeOrNull`, `null` for a star projection (`*`), which has no [KTypeRef] shape and so
@@ -123,7 +120,6 @@ class IrModuleExtractor {
 
     fun extract(module: IrModuleFragment): KModule = KModule(files = module.files.map { extractFile(it) })
 
-    @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun extractFile(file: IrFile): KFileDecl {
         val pkg = file.packageFqName.asString()
         val classes = mutableListOf<KClassDecl>()
@@ -195,7 +191,6 @@ class IrModuleExtractor {
     private fun IrFile.jvmFacadeInternalName(): String =
         getFileClassInfo().facadeClassFqName.asString().replace('.', '/')
 
-    @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun extractClass(
         pkg: String,
         irClass: IrClass,
@@ -240,17 +235,16 @@ class IrModuleExtractor {
         // parameters too, and a non-data class's parameters are otherwise unreachable.
         val declaredCtorParams =
             irClass.primaryConstructor
-                ?.parameters
+                ?.kettleRegularParameters()
                 ?.asSequence()
-                ?.filter { it.kind == IrParameterKind.Regular }
                 ?.map { it.toKotlin() }
                 ?.toList()
                 .orEmpty()
 
-        // An `inner class`'s primary constructor additionally carries a leading IrParameterKind.
-        // DispatchReceiver parameter holding the OUTER INSTANCE, as the first JVM argument
-        // (`Outer$Inner.<init>(Lkettle/sample/Outer;I)V`). Without it the `Regular` filter above drops it
-        // silently, producing a wrong-arity constructor and a NoSuchMethodError at runtime. It is folded in
+        // An `inner class`'s primary constructor additionally carries a leading dispatch-receiver
+        // parameter holding the OUTER INSTANCE, as the first JVM argument
+        // (`Outer$Inner.<init>(Lkettle/sample/Outer;I)V`). Without it, the regular-parameters read above
+        // drops it silently, producing a wrong-arity constructor and a NoSuchMethodError at runtime. It is folded in
         // here as an ORDINARY LEADING VALUE PARAMETER -- the same move already made for an extension
         // receiver, so the mapper, pickler and every runtime-backing path need no change at all: they
         // already treat every entry in primaryConstructorParams uniformly. The IR name of this parameter
@@ -258,8 +252,7 @@ class IrModuleExtractor {
         // synthesized from OUTER_BASE_NAME exactly as receiverName() does from RECEIVER_BASE_NAME.
         val outerParam = if (irClass.isInner) {
             irClass.primaryConstructor
-                ?.parameters
-                ?.singleOrNull { it.kind == IrParameterKind.DispatchReceiver }
+                ?.kettleDispatchReceiver()
                 ?.let { dispatch ->
                     KValueParam(
                         name = outerParamName(declaredCtorParams.map { it.name }),
@@ -281,7 +274,7 @@ class IrModuleExtractor {
             .filter { !it.isPrimary }
             .map { ctor ->
                 KSecondaryConstructor(
-                    params = ctor.parameters.filter { it.kind == IrParameterKind.Regular }.map { it.toKotlin() },
+                    params = ctor.kettleRegularParameters().map { it.toKotlin() },
                     location = ctor.locationIn(file),
                 )
             }
@@ -380,25 +373,22 @@ class IrModuleExtractor {
         )
     }
 
-    @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun extractFunction(
         function: IrSimpleFunction,
         file: IrFile,
         ownerIsValueClass: Boolean = false,
     ): KFunctionDecl {
-        // The unified `parameters` list replaced `valueParameters`/`extensionReceiverParameter` — never
-        // touch those removed accessors. `DispatchReceiver` (the implicit `this`) is simply ignored; it
-        // has no representation in KFunctionDecl, which is already correct for a member extension function
-        // declared inside a class body, since it carries BOTH a DispatchReceiver and an ExtensionReceiver
-        // (verified by ExtensionReceiverIrProbeTest).
-        val regular = function.parameters.filter { it.kind == IrParameterKind.Regular }
-        val receiver = function.parameters.singleOrNull { it.kind == IrParameterKind.ExtensionReceiver }
+        // DispatchReceiver (the implicit `this`) is simply ignored; it has no representation in
+        // KFunctionDecl, which is already correct for a member extension function declared inside a class
+        // body, since it carries BOTH a DispatchReceiver and an ExtensionReceiver (verified by
+        // ExtensionReceiverIrProbeTest).
+        val regular = function.kettleRegularParameters()
+        val receiver = function.kettleExtensionReceiver()
         // Kotlin context parameters (`context(name: Type)`) are represented here, elevated from
         // skippedParameterKinds exactly the way the ExtensionReceiver was elevated above. The raw IR name
         // is used DIRECTLY -- ContextParameterIrProbeTest verified it is already a legal identifier (e.g.
-        // "logger"), so no receiverName()-style synthesis is needed. `.filter` preserves IrFunction.
-        // parameters order, which is Kotlin source declaration order.
-        val contextParams = function.parameters.filter { it.kind == IrParameterKind.Context }
+        // "logger"), so no receiverName()-style synthesis is needed.
+        val contextParams = function.kettleContextParameters()
         // No parameter kind is skipped any more. DispatchReceiver is deliberately ignored (see the KDoc
         // above); the field is retained as the general escape hatch for a future unrepresentable kind.
         val skipped = emptyList<String>()
@@ -448,7 +438,6 @@ class IrModuleExtractor {
      * kotlinc's own per-level override generation; a deeper (grandparent-interface) override chain is out
      * of scope, matching this fix's own measured shape.
      */
-    @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun IrSimpleFunction.overridesBareGenericSupertypeReturn(): Boolean = overriddenSymbols.any { symbol ->
         val overridden = symbol.owner
         val ownerClass = overridden.parent as? IrClass
@@ -531,12 +520,11 @@ class IrModuleExtractor {
 
     /** True for `val`/`var Receiver.name: T` — see [extractProperty]'s KDoc for why this must be skipped. */
     private fun IrProperty.hasExtensionReceiver(): Boolean =
-        (getter ?: setter)?.parameters?.any { it.kind == IrParameterKind.ExtensionReceiver } == true
+        (getter ?: setter)?.kettleExtensionReceiver() != null
 
     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
     private fun IrProperty.isJvmStatic(): Boolean =
-        hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic) ||
-            getter?.hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic) == true
+        kettleHasJvmStatic() || getter?.kettleHasJvmStatic() == true
 
     /**
      * A Kotlin PROPERTY may itself declare context parameters (`context(l: Logger) val summary: String`).
@@ -546,7 +534,7 @@ class IrModuleExtractor {
      * property is skipped here, exactly as an extension property already is.
      */
     private fun IrProperty.hasContextParameters(): Boolean =
-        getter?.parameters.orEmpty().any { it.kind == IrParameterKind.Context }
+        getter?.kettleContextParameters().orEmpty().isNotEmpty()
 
     /**
      * Excludes compiler-generated members this extractor does not model: fake overrides (a member
@@ -624,7 +612,6 @@ class IrModuleExtractor {
         varargElementType = this.varargElementType?.toKotlin(),
     )
 
-    @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun IrType.toKotlin(): KTypeRef {
         val classifier = classifierOrNull
         if (classifier is IrTypeParameterSymbol) {
@@ -642,7 +629,7 @@ class IrModuleExtractor {
             simpleName = classId.relativeClassName.asString(),
             typeArguments = typeArguments,
             isTypeParameterRef = false,
-            isNullable = isNullable(),
+            isNullable = kettleIsNullable(),
             isInterface = classSymbol.owner.kind == ClassKind.INTERFACE,
             isValueClass = classSymbol.owner.isValue,
             // A source `@JvmInline value class` (and `kotlin.UInt`/`ULong`/`UByte`/`UShort`, which expose
@@ -653,8 +640,8 @@ class IrModuleExtractor {
             // value class recurses once and is then rejected by the mapper's allowlist.
             valueClassUnderlying = if (classSymbol.owner.isValue) {
                 classSymbol.owner.primaryConstructor
-                    ?.parameters
-                    ?.singleOrNull { it.kind == IrParameterKind.Regular }
+                    ?.kettleRegularParameters()
+                    ?.singleOrNull()
                     ?.type
                     ?.toKotlin()
             } else {
@@ -675,7 +662,6 @@ class IrModuleExtractor {
      * `superTypes` is `[Comparable<...>]` (no `Any`) while a plain one's is `[Any]`; checking explicitly is
      * correct either way.
      */
-    @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun IrType.isKotlinAny(): Boolean = classOrNull?.owner?.classIdOrFail?.let {
         it.packageFqName.asString() == "kotlin" && it.relativeClassName.asString() == "Any"
     } == true
@@ -684,16 +670,13 @@ class IrModuleExtractor {
      * Named distinctly from Kotlin's own `IrUtilsKt.isInterface(IrClass)` extension so an accidental
      * import of that extension cannot silently shadow this one.
      */
-    @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun IrType.isInterfaceType(): Boolean = classOrNull?.owner?.kind == ClassKind.INTERFACE
 
     /**
-     * `IrBindableSymbol.getOwner()` is annotated `@UnsafeDuringIrConstructionAPI`, so this opt-in is
-     * required exactly as it already is for [isInterfaceType]. Safe here: `IrGenerationExtension.generate`
-     * runs after IR construction is complete, and every symbol in `sealedSubclasses` was bound during
-     * Fir2Ir.
+     * Safe here: `IrGenerationExtension.generate` runs after IR construction is complete, and every symbol
+     * in `sealedSubclasses` was bound during Fir2Ir. The opt-in this once needed per declaration now lives
+     * on the compilation itself (see build.gradle.kts).
      */
-    @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun IrClassSymbol.toKSealedSubclass(): KSealedSubclass {
         val subclass = owner
         val classId = subclass.classIdOrFail

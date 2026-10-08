@@ -12,6 +12,23 @@ kotlin {
         // implement them, so the opt-in is project-wide rather than repeated per file.
         freeCompilerArgs.add("-opt-in=org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
     }
+    sourceSets.named("main") {
+        kotlin.srcDir("src/compatKt24/kotlin")
+    }
+}
+
+// The current line's `IrBindableSymbol.getOwner()` opt-in moved off individual declarations (see
+// IrModuleExtractor.kt) to a per-compilation opt-in on the default main/test compilations -- the marker
+// is absent from the 1.9.25 line, so it cannot live in the shared src/main.
+kotlin.target.compilations.named("main") {
+    compileTaskProvider.configure {
+        compilerOptions.optIn.add("org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI")
+    }
+}
+kotlin.target.compilations.named("test") {
+    compileTaskProvider.configure {
+        compilerOptions.optIn.add("org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI")
+    }
 }
 
 // VERSCFG-02: the single Kotlin version knob (default kettleKotlinVersion in gradle.properties,
