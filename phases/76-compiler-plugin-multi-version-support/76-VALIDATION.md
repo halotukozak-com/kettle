@@ -38,11 +38,17 @@ created: 2026-10-09
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 76-01-xx | 01 | 0 | KPLUG-02 | compile-only | `./gradlew :kettle-compiler-plugin:compileKotlin` | ❌ W0 (currently RED — 2.4.20-bump regressions) | ⬜ pending |
-| 76-01-xx | 01 | 0 | KPLUG-02 | unit | restore 5 deleted test files, `./gradlew :kettle-compiler-plugin:test` default leg | ❌ W0 | ⬜ pending |
-| 76-0x-xx | TBD | 1+ | KPLUG-01 | integration | `./gradlew :kettle-compiler-plugin:dependencies --configuration testRuntimeClasspath` (per-line) | ❌ W0 — per-line config doesn't exist yet | ⬜ pending |
-| 76-0x-xx | TBD | 1+ | KPLUG-02 | compile-only | `:compileKotlinKt19` / `:compileKotlinKt20` (new) | ❌ W0 | ⬜ pending |
-| 76-0x-xx | TBD | 1+ | KPLUG-03 | integration | `:testKt19` / `:testKt20` (new) | ❌ W0 | ⬜ pending |
+| 76-01-T1 | 01 | 1 | KPLUG-02 | compile-only | `./gradlew :kettle-compiler-plugin:compileKotlin :kettle-compiler-plugin:compileTestKotlin` | ✅ (currently RED — 2.4.20-bump regressions) | ⬜ pending |
+| 76-01-T2 | 01 | 1 | KPLUG-03 | integration | `./gradlew :kettle-compiler-plugin:test` (default leg, incl. the 5 Phase-74-excluded files) | ✅ | ⬜ pending |
+| 76-02-T1 | 02 | 2 | KPLUG-02 | integration | `./gradlew :kettle-compiler-plugin:test` (seam refactor, unchanged count) | ✅ | ⬜ pending |
+| 76-02-T2 | 02 | 2 | KPLUG-02 | compile-only | `./gradlew :kettle-compiler-plugin:compileMainKt19Kotlin :kettle-compiler-plugin:compileMainKt20Kotlin` | ❌ created by task | ⬜ pending |
+| 76-03-T1 | 03 | 3 | KPLUG-01 | integration | `./gradlew :kettle-compiler-plugin:dependencies --configuration testKt19RuntimeClasspath` / `testKt20RuntimeClasspath` | ❌ created by task | ⬜ pending |
+| 76-03-T2 | 03 | 3 | KPLUG-02 | compile-only | `./gradlew :kettle-compiler-plugin:compileTestKt19Kotlin :kettle-compiler-plugin:compileTestKt20Kotlin` | ❌ created by 76-03-T1 | ⬜ pending |
+| 76-04-T1 | 04 | 4 | KPLUG-03 | integration | `./gradlew :kettle-compiler-plugin:testKt19 --tests "dev.kettle.plugin.PluginRegistrarTest"` (+ testKt20) | ❌ created by 76-03 | ⬜ pending |
+| 76-04-T2 | 04 | 4 | KPLUG-03 | integration | `./gradlew :kettle-compiler-plugin:testKt19 --continue` / `testKt20 --continue` (census) | ❌ created by 76-03 | ⬜ pending |
+| 76-05-T1 | 05 | 5 | KPLUG-02 | integration | `./gradlew :kettle-compiler-plugin:test` + per-class `testKtNN --tests` | ✅ | ⬜ pending |
+| 76-05-T2 | 05 | 5 | KPLUG-03 | integration | `./gradlew :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 -PscalaTestVersion=<LTS|LATEST>` | ✅ | ⬜ pending |
+| 76-06-T2 | 06 | 6 | KPLUG-01..03 | integration | `./gradlew :kettle-compiler-plugin:testAllKotlinLines -PscalaTestVersion=<LTS|LATEST>` + `./gradlew build --continue` | ❌ created by 76-05 | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
