@@ -33,3 +33,27 @@ that phase).
      the "Why 3.LTS/3.NEXT are not usable" section's narrative claim that the LTS-floor leg "deliberately
      stays at `3.3.8`", were left untouched -- out of this plan's own Kotlin-scoped boundary.
    - **Status:** Open, unassigned to any phase. Not a KOTVER-01/02 blocker.
+
+3. **Compiler-plugin per-Kotlin-line test wiring (hand-off to Phase 76 / KPLUG-01).**
+   - **What is NOT built in Phase 75 and why:** `kctfork` resolves exactly one
+     `kotlin-compiler-embeddable` coordinate onto `:kettle-compiler-plugin`'s `testRuntimeClasspath` per
+     Gradle invocation (a normal dependency resolution, not an out-of-process fork the way the
+     `JavaExec`-based skew mechanism is) -- Phase 74's own cross-major control measured this directly: a
+     mismatched kctfork/compiler pairing throws a hard `NoSuchMethodError` before any Kettle logic runs.
+     There is therefore no way to run all three Kotlin lines' compiler-plugin differential tests inside one
+     Gradle invocation the way the skew fixture's three jars coexist inside one `:kettle-testkit:test` run.
+     Separately, `:kettle-compiler-plugin:compileKotlin` is currently red on the default (`kettleKotlinVersion`)
+     leg -- see item 1 above -- so there is nothing to run per-line against yet even on the current pin.
+   - **Expected shape:** one Gradle invocation per Kotlin line, crossed with `-PscalaTestVersion` the same
+     way the existing Scala dimension already works, inside the EXISTING Scala-leg CI jobs (or a dedicated
+     step within them) -- NOT new full-build jobs, and NOT a new YAML matrix axis.
+   - **Explicit warning:** the per-line selector MUST be a NEW, test-only property (e.g.
+     `-PkctforkKotlinLine=<key>`) that swaps only `kctfork` plus the Kotlin compiler on
+     `:kettle-compiler-plugin`'s own test runtime classpath. It must NOT be `-PkotlinVersion` -- that flag
+     re-applies a different Kotlin Gradle Plugin to EVERY Kettle module (the superseded "rebuild everything
+     per line" model this milestone's own 2026-10-08 architecture correction already walked back once).
+   - **Also note:** `.claude/skills/kettle-kotlin-version-matrix-cartesian` and
+     `kettle-measurement-spike-scope-invisibility` still describe the superseded model and need correcting
+     or retiring -- not done here, left for whoever next touches those skills (likely Phase 76).
+   - **Status:** Open, routed to Phase 76 (KPLUG-01). See `ROADMAP.md`'s Phase 76 section for the
+     "Inherits from Phase 75" note.
