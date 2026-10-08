@@ -48,7 +48,7 @@ import org.jetbrains.kotlin.ir.util.classIdOrFail
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.util.isNullable
 import org.jetbrains.kotlin.ir.util.primaryConstructor
-import org.jetbrains.kotlin.resolve.annotations.JVM_STATIC_ANNOTATION_FQ_NAME
+import org.jetbrains.kotlin.name.JvmStandardClassIds
 import org.jetbrains.kotlin.types.Variance
 
 /**
@@ -535,7 +535,8 @@ class IrModuleExtractor {
 
     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
     private fun IrProperty.isJvmStatic(): Boolean =
-        hasAnnotation(JVM_STATIC_ANNOTATION_FQ_NAME) || getter?.hasAnnotation(JVM_STATIC_ANNOTATION_FQ_NAME) == true
+        hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic) ||
+            getter?.hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic) == true
 
     /**
      * A Kotlin PROPERTY may itself declare context parameters (`context(l: Logger) val summary: String`).

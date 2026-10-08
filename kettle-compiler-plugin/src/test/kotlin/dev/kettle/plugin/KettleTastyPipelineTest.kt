@@ -1,4 +1,4 @@
-@file:OptIn(CompilerConfiguration.Internals::class)
+@file:OptIn(CompilerConfiguration.Internals::class, MessageCollectorAccess::class)
 
 package dev.kettle.plugin
 
@@ -12,6 +12,7 @@ import org.jetbrains.kotlin.compiler.plugin.CliOptionProcessingException
 import org.jetbrains.kotlin.config.CommonConfigurationKeys
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.config.JVMConfigurationKeys
+import org.jetbrains.kotlin.config.MessageCollectorAccess
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
