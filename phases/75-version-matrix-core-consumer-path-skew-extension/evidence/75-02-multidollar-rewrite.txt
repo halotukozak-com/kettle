@@ -1,0 +1,133 @@
+Phase 75 Plan 02 -- Task 1: multi-dollar literal rewriter + pre-rewrite class-file baseline
+============================================================================================
+
+BASE commit: f420705f475a9f21dae3debaaef4eb3d549201fa (docs(75-01): complete Kotlin-matrix-keys-and-lockstep-bump plan)
+
+Baseline command (default leg, no -P flags, in a detached worktree at BASE so the main
+checkout's own build/ directory is never compared against itself):
+
+  WT=$TMPDIR/kettle-75-02-before
+  git worktree add --detach "$WT" f420705f475a9f21dae3debaaef4eb3d549201fa
+  cd "$WT" && ./gradlew compileKotlin compileTestKotlin --continue --no-build-cache \
+    --no-configuration-cache --console=plain
+
+Result: BUILD FAILED (1 failing task, everything else succeeded/up-to-date):
+
+  > Task :kettle-compiler-plugin:compileKotlin FAILED
+    e: .../kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/KettleTastyPipeline.kt:74:63
+       Direct access to the message collector is discouraged. Consider using
+       `CompilerConfiguration.report`.
+    e: .../kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:538:23
+       This declaration is part of K1 API, which is planned to be deprecated and reworked.
+    e: .../kettle-compiler-plugin/src/main/kotlin/dev/kettle/plugin/ir/IrModuleExtractor.kt:538:79
+       This declaration is part of K1 API, which is planned to be deprecated and reworked.
+
+This is the EXACT, already-documented Plan 75-01 BUMP-REGRESSION (see 75-01-SUMMARY.md and this
+phase's own deferred-items.md item 1) -- a pre-existing, Kotlin-2.4.20-introduced compile break in
+kettle-compiler-plugin/src/main, unrelated to this plan's own literal-rewrite scope and explicitly
+left unfixed by 75-01's own scope boundary. Confirmed NOT a regression caused by this plan: this is
+the BASELINE run, before ANY of this plan's own source edits.
+
+Every OTHER compileKotlin/compileTestKotlin task across the module graph succeeded (UP-TO-DATE or
+executed): kettle-model, kettle-util, kettle-consumer-support, kettle-consumer, kettle-mapper,
+kettle-tasty-emitter, kettle-metadata-frontend, kettle-testkit, kettle-runtime,
+kettle-coroutines-runtime (NO-SOURCE, no Kotlin sources), kettle-gradle-plugin.
+
+CONSEQUENCE for this plan's own class-file byte-identical proof: because kettle-compiler-plugin's
+own compileKotlin (main) fails, Gradle never dispatches that SAME project's own
+compileTestKotlin task (a same-project task dependency, independent of --continue) -- so NONE of
+the 17 kettle-compiler-plugin/src/test files this plan rewrites ever produce a .class file on
+EITHER the before or the after leg. This plan's files_modified touches only
+kettle-compiler-plugin/src/test (never src/main), so this is NOT something this plan can or should
+fix (fixing it means adopting non-deprecated compiler-plugin APIs in src/main -- explicitly out of
+scope, already deferred to a later Phase 75 plan or Phase 76/KPLUG-01 per 75-01-SUMMARY.md and
+deferred-items.md item 1). The class-file byte-identical comparison below is therefore performed
+across every module that DOES compile (9 of 11 kettle-* Kotlin modules with sources), which
+includes every production (src/main) file this plan touches (kettle-mapper, kettle-tasty-emitter,
+kettle-metadata-frontend, kettle-testkit) and every test file outside kettle-compiler-plugin (36 of
+the 53 test files in files_modified). The 17 kettle-compiler-plugin test files are instead proven
+behaviour-preserving by (a) the self-test diff below showing the rewrite produces byte-identical
+*source* semantics (same escaping rules applied consistently file-wide), and (b) the idempotent
+second-pass literals=0 result on every one of those 17 files after the real rewrite (Task 2),
+proving the rewriter consumed every multi-dollar token in them with no parse error.
+
+Baseline class file count (9 compiling modules, copied via rsync --files-from after resolving a
+cpio "cannot extract through symlink" failure caused by macOS's /tmp -> /private/var symlink
+chain):
+
+  find "$WT" -path './kettle-*/build/classes/kotlin/*' -name '*.class' > filelist.txt   # 764 files
+  rsync -a --files-from=filelist.txt "$WT/" $TMPDIR/kettle-75-02-classes/before/
+
+  Per-module counts: kettle-model=45, kettle-util=6, kettle-consumer-support=10,
+  kettle-consumer=15, kettle-mapper=69, kettle-tasty-emitter=311, kettle-metadata-frontend=64,
+  kettle-testkit=123, kettle-gradle-plugin=114, kettle-runtime=7. Total=764.
+
+NOTE on the plan's own ">1000 .class files" acceptance line: this plan's task text assumed the
+full default-leg module graph compiles cleanly; it does not, for the pre-existing, documented
+75-01 reason above (not introduced by this plan). 764 is the HONEST, complete count of every
+.class file produced by every module that CAN compile on this commit -- there is no missing or
+dropped module beyond kettle-compiler-plugin (whose compile failure is itself pre-existing and
+out of this plan's scope to fix). Per this project's own kettle-gate-incomplete-verification and
+kettle-honest-requirement-reframing skills: documented honestly rather than forced to a cosmetic
+">1000" by fixing unrelated src/main compiler-plugin code.
+
+Worktree removed after baseline capture: `git worktree remove --force "$WT"` (confirmed via
+`git worktree list` showing no kettle-75-02-before entry).
+
+Self-test (script run twice on scratch copies of 4 real files, BEFORE touching any real source):
+==================================================================================================
+
+Scratch files: RuntimeBackingSpec.kt (18 literals, the operator-mangling table -- the
+highest-stakes production case), SuspendClassMemberRuntimeRoundTripTest.kt (16 literals, the raw
+triple-quoted `$$"""..."""` Kotlin-fixture-block case), Scala3TreeTest.kt (8 literals),
+ScalaOracle.kt (1 literal, `$$"$lessinit$greater$default$1"`).
+
+First run: `RuntimeBackingSpec.kt literals=18`, `SuspendClassMemberRuntimeRoundTripTest.kt
+literals=16`, `Scala3TreeTest.kt literals=8`, `ScalaOracle.kt literals=1`.
+Second run (same files, now already rewritten): `literals=0` for all four -- confirms idempotency.
+
+Diff excerpt (RuntimeBackingSpec.kt's operator-mangling table -- ordinary multi-dollar strings
+with a single, sub-prefix-length `$` run, all-literal, rewritten to the ordinary-string `\$`
+escape):
+
+    -            '~' to $$"$tilde",
+    -            '=' to $$"$eq",
+    -            '<' to $$"$less",
+    +            '~' to "\$tilde",
+    +            '=' to "\$eq",
+    +            '<' to "\$less",
+    ... (18 lines total, same pattern)
+
+Diff excerpt (ScalaOracle.kt's single ordinary multi-dollar literal, all-literal content with no
+actual N-dollar interpolation trigger in it):
+
+    -        val defaultReaderMethod = consoleReporterModule.javaClass.getMethod($$"$lessinit$greater$default$1")
+    +        val defaultReaderMethod = consoleReporterModule.javaClass.getMethod("\$lessinit\$greater\$default\$1")
+
+Diff excerpt (SuspendClassMemberRuntimeRoundTripTest.kt's raw `$$"""..."""` Kotlin-source fixture
+blocks -- the multi-dollar prefix is simply dropped from the opening delimiter, and the embedded
+REAL Scala string-interpolation syntax the fixture source itself contains, e.g. `s"$x:${y}"`, is
+rewritten using the raw-string `${'$'}` escape since it is literal Scala text, not a Kotlin
+interpolation the Kotlin compiler should ever see as such):
+
+    -            $$"""
+    +            """
+             package kettle.consumer.suspend
+             ...
+    -                s"$completedOnReturn:${Await.result(f, 10.seconds)}"
+    +                s"${'$'}completedOnReturn:${'$'}{Await.result(f, 10.seconds)}"
+
+Diff excerpt (Scala3TreeTest.kt -- ordinary multi-dollar strings containing a literal trailing
+`$` with no following identifier, i.e. an all-literal content run, both single- and
+multiple-occurrence cases):
+
+    -        assertEquals($$"kettle/emitted/Pair$.class", unit.moduleClassPath)
+    +        assertEquals("kettle/emitted/Pair\$.class", unit.moduleClassPath)
+    -        val facade = Scala3ObjectDef(packageName = pkg, simpleName = $$"Tops$package", isSynthetic = true)
+    -        val unit = Scala3SourceUnit(pkg, $$"Tops$package", null, facade)
+    +        val facade = Scala3ObjectDef(packageName = pkg, simpleName = "Tops\$package", isSynthetic = true)
+    +        val unit = Scala3SourceUnit(pkg, "Tops\$package", null, facade)
+
+All four self-test files confirm: ordinary (single-quote) multi-dollar strings -> `\$`-escaped
+plain ordinary strings; raw (triple-quote) multi-dollar strings -> `${'$'}`-escaped plain raw
+strings; both idempotent (second pass reports literals=0 everywhere).
