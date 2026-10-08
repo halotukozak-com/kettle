@@ -4,7 +4,22 @@ milestone: v2.2
 milestone_name: Kotlin Version Matrix -- started 2026-10-08. User-confirmed scope: a real multi-Kotlin-version
   CI test matrix (1.9.x/2.0.x/2.4.x) crossed with the full existing Scala 3 matrix (LTS+latest), full
   representative test package per leg. Requirements definition next.
-status: "ARCHITECTURE CORRECTION 2026-10-08 (user-identified mid-Phase-75) -- the v2.2 matrix tests which
+status: "PHASE 75 CLOSED 2026-10-09 (plan 75-04) -- Version Matrix Core & Consumer-Path Skew Extension
+  complete, 4/4 plans. Three real kotlinc lines (1.9.25/2.0.21/2.4.20) now compile kettle-testkit's
+  consumer-path skew fixture out-of-process via one shared registerRealKotlincSkewBuild helper, covering all
+  seven KOTVER-06 construct categories (data class, enum, generics, sealed hierarchy, suspend fn, value
+  class, KMP expect/actual) proven per line with zero findings. The VERSCFG-03 anti-hardcode guard now
+  covers all five Kotlin/Scala version keys (proven clean, proven to fail on planted line-19/line-20
+  literals); every doc/comment describing the superseded -PkotlinVersion-per-line model was corrected; a
+  genuine pre-existing KotlinToScala3Mapper value-class-alias bug (found by 75-03's own stricter consumer
+  assertion) was fixed and verified with zero regressions. Phase gate PASS on both Scala legs (only the two
+  known pre-existing kettle-testkit failures, DataObjectFixtureTest/RequestBodyFixtureTest); zero Kettle
+  production module touched by 75-04's own commits; zero new CI matrix axis. KOTVER-01/02/04/06 and
+  KSKEW-01 ticked Validated; KOTVER-03/05 left honestly Partial -- the consumer-path-skew half (a) is
+  delivered, the compiler-plugin kctfork half (b) is explicitly carried to Phase 76 (see Phase 75's own
+  deferred-items.md item 3, including the warning that the per-line selector must be a NEW test-only
+  property, not -PkotlinVersion). NEXT STEP: /gsd:plan-phase 76 (Compiler-Plugin Multi-Version Support).
+  Previously: \"ARCHITECTURE CORRECTION 2026-10-08 (user-identified mid-Phase-75) -- the v2.2 matrix tests which
   kotlinc produced the Kotlin INPUT being derived (test fixtures, consumer-path skew jars), NOT which Kotlin
   Gradle Plugin version builds Kettle's own tool. Kettle's own modules always build with Kettle's own
   current/latest pinned Kotlin version; only skew-fixture production (KSKEW-01, unchanged) and
