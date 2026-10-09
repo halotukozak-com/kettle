@@ -118,3 +118,117 @@ KPLUG76-05-CEILING-REMAINING: 0
 KPLUG76-05-DEFAULT-TESTS: 601
 KPLUG76-05-COMPAT-SEAM-TOUCHED: no
 ```
+
+## Ledgers completed
+
+`kotlin-line-exclusions/kt19.txt` and `kt20.txt` each already carried the 2 76-03 `API-ABSENT` entries
+(`ContextParameterIrProbeTest`, `ExtensionReceiverIrProbeTest`), unchanged. Every LEDGER decision from
+the Fix-decisions table above was appended, grouped under a `# CONSTRUCT-ABSENT` and `# K1-BEHAVIOURAL`
+header:
+
+- kt19: +25 `CONSTRUCT-ABSENT` entries (5 whole-class Arrow + 2 `ArrowSourceFixtureTest#method` + 1
+  `support.ArrowEmittedClasspathSmokeTest` + 1 `ContextParameterAcceptanceTest` + 6
+  `IrModuleExtractorTest#method` + 4 `SuspendAbiConstructionAcceptanceTest#method` + 6
+  `SuspendExtensionRuntimeRoundTripTest#method`), +6 `K1-BEHAVIOURAL` entries (2
+  `AbstractMemberDefaultGroundTruthTest#method` + 1 `SuspendClassMemberRuntimeRoundTripTest#method` + 3
+  whole-class multiplatform-merge). Total non-comment entries: 33 (2 API-ABSENT + 25 + 6).
+- kt20: the identical 25 `CONSTRUCT-ABSENT` entries (the construct-absence is Kotlin-line-driven, not
+  Scala-leg-driven, so the same 25 apply) + 3 `K1-BEHAVIOURAL` entries (the 2
+  `AbstractMemberDefaultGroundTruthTest#method` + 1 `SuspendClassMemberRuntimeRoundTripTest#method`
+  ground-truth entries only -- the 3 whole-class multiplatform-merge entries do NOT apply on kt20, since
+  2.0.21 is K2-by-default and those 3 classes pass there). Total non-comment entries: 30 (2 + 25 + 3).
+
+Ledger-entry-count vs. underlying-failed-test-count cross-check: kt19's 25 `CONSTRUCT-ABSENT` ledger
+entries cover exactly 57 underlying test methods (5 whole Arrow classes = 7+6+6+5+6=30, + 2
+`ArrowSourceFixtureTest` methods + 1 `ArrowEmittedClasspathSmokeTest` + 8 `ContextParameterAcceptanceTest`
++ 6 `IrModuleExtractorTest` + 4 `SuspendAbiConstructionAcceptanceTest` + 6
+`SuspendExtensionRuntimeRoundTripTest` = 30+2+1+8+6+4+6 = 57); kt19's 6 `K1-BEHAVIOURAL` ledger entries
+cover exactly 17 underlying test methods (2+1+7+4+3=17). 57+17=74, which plus the 2 CEILING tests this
+plan FIXED equals 76-04's own measured 76 kt19 failures exactly. kt20: 25 `CONSTRUCT-ABSENT` entries cover
+the identical 57 (Arrow's dependency on `ExperimentalExtendedContracts` and the `context(...)` fixtures
+are identical on both older lines), 3 `K1-BEHAVIOURAL` entries cover 3 underlying test methods; 57+3=60,
+plus 2 CEILING FIXED = 62, matching 76-04's own measured 62 kt20 failures exactly.
+
+`ExtensionReceiverIrProbeTest`'s ledger "covering classes" were re-confirmed still passing 100% on both
+lines by this plan's own full-suite re-runs below (`ExtensionAcceptanceTest`/
+`ExtensionAmbiguityAcceptanceTest`/`ExtensionRuntimeRoundTripTest` all appear in both census runs with
+zero failures) -- no `ExtensionReceiverPortableTest` file was needed, since 76-03 already named real,
+passing covering classes rather than `NO-COVERING-TEST`.
+
+## `testAllKotlinLines` aggregate task
+
+Added to `build.gradle.kts`:
+```kotlin
+tasks.register("testAllKotlinLines") {
+    group = "verification"
+    description = "Runs the compiler-plugin suite on every Kotlin line in gradle.properties"
+    dependsOn("test", "testKt19", "testKt20")
+}
+```
+Not wired into `check` (confirmed: `grep -n "check" kettle-compiler-plugin/build.gradle.kts` shows only
+this task's own description comment mentioning "check", never a `tasks.check` or `tasks.named("check")`
+block). CI placement is Phase 77's own KGATE scope, per this plan's own instruction.
+
+## Per-line x per-Scala-leg results
+
+Both older lines re-run to completion with the ledger's runtime filter active, one Gradle invocation at a
+time (never parallel, to avoid a `build/` directory race -- confirmed clean after one accidental
+concurrent-invocation race during this plan's own execution produced a `NoSuchFileException` on
+`in-progress-results-generic.bin`; re-run sequentially afterward with zero further incident).
+
+| line | Scala leg | tests run | failed | skipped | ledger runtime-excluded (non-API-ABSENT) | ledger API-ABSENT |
+|------|-----------|-----------|--------|---------|-------------------------------------------|--------------------|
+| default (`test`) | 3.9.0 (kettleScalaLatestVersion, no -P) | 601 | 0 | 0 | 0 (no filter on this task) | 0 |
+| testKt19 | 3.9.0 (kettleScalaLtsVersion via `-PscalaTestVersion`) | 514 | 0 | 0 | 74 (57 CONSTRUCT-ABSENT + 17 K1-BEHAVIOURAL) | 2 |
+| testKt19 | 3.9.0 (kettleScalaLatestVersion via `-PscalaTestVersion`) | 514 | 0 | 0 | 74 | 2 |
+| testKt20 | 3.9.0 (kettleScalaLtsVersion via `-PscalaTestVersion`) | 528 | 0 | 0 | 60 (57 CONSTRUCT-ABSENT + 3 K1-BEHAVIOURAL) | 2 |
+| testKt20 | 3.9.0 (kettleScalaLatestVersion via `-PscalaTestVersion`) | 528 | 0 | 0 | 60 | 2 |
+
+`kettleScalaLtsVersion` and `kettleScalaLatestVersion` are BOTH `3.9.0` at this plan's execution time (the
+same coincidence 76-04 already noted) -- both invocations were still run as the plan's own action
+prescribed, rather than skipped, and both independently confirm 0 failures. `588 - 74 = 514` and
+`588 - 60 = 528` match the actually-measured `tests run` counts exactly, cross-checking the ledger's own
+excluded-count arithmetic against Gradle's real selection, not just the ledger file's own line count.
+
+`kctforkFixtureKt19`/`kctforkFixtureKt20`'s classpath-override mechanism (76-04) is Scala-leg-independent
+by construction (it only ever touches kctfork's own kotlinc-in-process stdlib resolution, never the
+`scalaOracle` configuration), so re-running both Scala legs is a genuine, not redundant, proof that the
+75/76 Kotlin-line matrix and the pre-existing Scala matrix compose cleanly.
+
+`scalaOracle` resolution confirmed to track the requested version, not silently fall back to the default:
+```
+$ ./gradlew :kettle-compiler-plugin:dependencies --configuration scalaOracle -PscalaTestVersion=3.9.0 | grep scala3-compiler_3
++--- org.scala-lang:scala3-compiler_3:3.9.0
+```
+
+## Ledger sample-verification (anti-rot guard)
+
+3 non-API-ABSENT entries per line were temporarily commented out of the ledger file, that exact
+class/method re-run via `--tests`, confirmed to fail with the ledger's own stated category/message, then
+the ledger file restored byte-for-byte (`diff` against a pre-edit backup confirmed empty after restore,
+for both files).
+
+| line | entry (method-level unless noted) | ledger category | re-run result | first failure message (truncated) |
+|------|-------------------------------------|------------------|----------------|--------------------------------------|
+| kt19 | ArrowEitherAcceptanceTest (whole class, 7 methods) | CONSTRUCT-ABSENT | FAILED (7/7) | `java.lang.IllegalStateException: the Kotlin fixture did not compile` / `Flag is not supported by this version of the compiler: -Xreturn-value-checker=check` |
+| kt19 | ContextParameterAcceptanceTest (whole class, 8 methods) | CONSTRUCT-ABSENT | FAILED (8/8) | `java.lang.IllegalStateException: the Kotlin fixture did not compile` (context(...) parse error) |
+| kt19 | AbstractMemberDefaultGroundTruthTest#jvmTarget = 21 -- the pinned compiler's default -jvm-default=all mode still hosts both bridges on the interface | K1-BEHAVIOURAL | FAILED (1/1; the OTHER method in the class, not disabled, still PASSED -- confirms method-level granularity) | `expected static 'bar$default(...)' on kettle/sample/Svc; measured statics: []` |
+| kt20 | ArrowIorAcceptanceTest (whole class, 6 methods) | CONSTRUCT-ABSENT | FAILED (6/6) | `java.lang.IllegalStateException: the Kotlin fixture did not compile` / `Flag is not supported by this version of the compiler: -Xreturn-value-checker=check` |
+| kt20 | SuspendAbiConstructionAcceptanceTest#suspend fun answer() Int returns 42 on a real JVM via FutureContinuation | CONSTRUCT-ABSENT | FAILED (1/1; the class's other 2 run methods still PASSED) | `java.lang.IllegalStateException: the Kotlin fixture did not compile` (context(...) parse error) |
+| kt20 | SuspendClassMemberRuntimeRoundTripTest#ground truth -- kotlinc's real member descriptors and the Scala call sites derived from Kettle's TASTY agree, all four member shapes | K1-BEHAVIOURAL | FAILED (1/1; the class's other 20 methods all still PASSED) | `Greeting.greet expected ACC_ABSTRACT NOT set (real JVM default method); measured: [ABSTRACT]` |
+
+All 6/6 samples failed with exactly their ledger's stated category's own characteristic message when
+disabled, and all non-sampled methods in the same classes kept passing (proving method-level, not
+accidental whole-class, exclusion). Both ledger files were restored and re-diffed against their pre-edit
+backups with zero remaining difference before the final green re-run below.
+
+```
+KPLUG76-05-KT19-LTS: PASS (514/514 run, 74 excluded)
+KPLUG76-05-KT19-LATEST: PASS (514/514 run, 74 excluded)
+KPLUG76-05-KT20-LTS: PASS (528/528 run, 60 excluded)
+KPLUG76-05-KT20-LATEST: PASS (528/528 run, 60 excluded)
+KPLUG76-05-KT19-LEDGER: API-ABSENT=2,CONSTRUCT-ABSENT=25,K1-BEHAVIOURAL=6,FIXTURE-CLASSPATH=0,OTHER=0
+KPLUG76-05-KT20-LEDGER: API-ABSENT=2,CONSTRUCT-ABSENT=25,K1-BEHAVIOURAL=3,FIXTURE-CLASSPATH=0,OTHER=0
+KPLUG76-05-FIXES-APPLIED: 1
+KPLUG76-05-LEDGER-SAMPLE-VERIFIED: 6/6
+```

@@ -399,3 +399,11 @@ tasks.register<Test>("testKt20") {
         },
     )
 }
+
+// 76-05: a convenience aggregate for running the compiler-plugin suite on every Kotlin line in
+// gradle.properties in one invocation. Not wired into `check` -- CI placement is Phase 77's own scope.
+tasks.register("testAllKotlinLines") {
+    group = "verification"
+    description = "Runs the compiler-plugin suite on every Kotlin line in gradle.properties"
+    dependsOn("test", "testKt19", "testKt20")
+}
