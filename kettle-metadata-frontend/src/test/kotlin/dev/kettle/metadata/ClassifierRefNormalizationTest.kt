@@ -112,4 +112,23 @@ class ClassifierRefNormalizationTest {
         assertEquals("kettle/nested/DoesNotExist", diagnostic.subject)
         assertEquals("unresolved classifier on the classpath", diagnostic.reason)
     }
+
+    @Test
+    fun `kotlin reflect KFunctionN classifiers never diagnose -- same no-backing-class treatment as kotlin FunctionN`() {
+        // kotlin.reflect.KFunction1 has no .class file on any real classpath either (kotlinc erases every
+        // arity to the arity-less kotlin.reflect.KFunction); index.resolve would legitimately fail for it,
+        // so classifierRef must recognize it by name alone, exactly like KOTLIN_FUNCTION_TYPE_CLASSIFIER
+        // already does for kotlin/Function0..22.
+        val index = ClasspathIndex.of(listOf(nestedClassifierFixtureJar))
+        val diagnostics = MetadataDiagnostics()
+        val types = MetadataTypeMapper(index, diagnostics)
+        val kFunction1Type = KmType().apply { classifier = KmClassifier.Class("kotlin/reflect/KFunction1") }
+
+        val ref = types.run { context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { kFunction1Type.toKotlin() } }
+
+        assertEquals("kotlin.reflect", ref.packageName)
+        assertEquals("KFunction1", ref.simpleName)
+        assertTrue(ref.isInterface, "kotlin.reflect.KFunctionN is an interface")
+        assertTrue(diagnostics.all.isEmpty(), "expected zero diagnostics, got: ${diagnostics.all}")
+    }
 }
