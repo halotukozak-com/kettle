@@ -20,6 +20,10 @@ that phase).
      multi-version seam) needs to adopt the non-deprecated API shapes in both files before any
      `kctfork`-driven test can run on the default (2.4.20) leg again.
    - Full detail: `evidence/75-01-kotlin-bump.txt`'s "Task 2" section.
+   - **Resolved (Phase 76):** `KettleTastyPipeline.kt`'s `warn()` moved to
+     `CompilerConfiguration.messageCollector` under `@OptIn(MessageCollectorAccess::class)`, and
+     `IrModuleExtractor.kt`'s `isJvmStatic()` moved to the `ClassId`-overload `hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic)` -- commit `4b2ce2c7` (76-01). Full default-leg suite reconfirmed
+     601/601, 0 failures.
 
 2. **`docs/version-configuration.md`'s `kettleScalaLtsVersion` property-table row still says `3.3.8`, but
    `gradle.properties`'s actual current value is `3.9.0`.**
@@ -57,3 +61,11 @@ that phase).
      or retiring -- not done here, left for whoever next touches those skills (likely Phase 76).
    - **Status:** Open, routed to Phase 76 (KPLUG-01). See `ROADMAP.md`'s Phase 76 section for the
      "Inherits from Phase 75" note.
+   - **Resolved (Phase 76):** matrix-indexed kctfork catalog aliases (`kctfork-core-kt19`/`kctfork-core-kt20`,
+     commit `8bdec76a`, 76-03) plus the `testKt19`/`testKt20`/`testAllKotlinLines` Gradle tasks (76-03/76-05)
+     deliver exactly the warned-against shape correctly: the per-line selector became distinct Gradle TASK
+     NAMES, not a `-P` flag of any kind (neither the forbidden `-PkotlinVersion` nor the originally-suggested
+     `-PkctforkKotlinLine`) -- an even stronger structural guarantee than the warning asked for, since a task
+     name can never be left unset by accident the way a `-P` flag can. `.claude/skills/kettle-kotlin-version-matrix-cartesian`
+     and `kettle-measurement-spike-scope-invisibility` were reviewed and corrected/confirmed model-neutral in
+     76-06.

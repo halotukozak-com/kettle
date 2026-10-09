@@ -76,12 +76,39 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
    sealed hierarchy, suspend fn, value class, and KMP `expect`/`actual`.
 3. Every Scala-leg CI job runs `./gradlew build`, which includes `:kettle-testkit:test` — so every Kotlin
    line is already crossed with every Scala leg, with no separate Kotlin axis in the CI job matrix.
-4. Not yet run per line: `kettle-compiler-plugin`'s `kctfork`-driven tests run only against
-   `kettleKotlinVersion`. `kctfork` puts exactly one Kotlin compiler on the test classpath per Gradle
-   invocation, so per-line coverage there needs one invocation per line with a test-only selector (see
-   `deferred-items.md` in Phase 75's own planning directory for the hand-off).
-5. Adding or bumping an older line is a one-line `gradle.properties` edit, nothing else — the CI guard
-   (VERSCFG-03) rejects a copy of the value appearing anywhere else in the repo.
+4. `kettle-compiler-plugin`'s own compiler-plugin (IR) path now runs per Kotlin line too, via distinct Gradle
+   TASK NAMES — never a `-P` flag:
+   - `:kettle-compiler-plugin:test` runs the shared `src/test/kotlin` suite against the current line
+     (`kettleKotlinVersion`) with kctfork `0.14.0`.
+   - `:kettle-compiler-plugin:testKt19`/`testKt20` run the IDENTICAL shared suite in-process against the
+     `kettleKotlinLine19Version`/`kettleKotlinLine20Version` compiler, through the frozen, matrix-indexed
+     kctfork pins `0.4.1`/`0.6.0` (catalog aliases `kctfork-core-kt19`/`kctfork-core-kt20` in
+     `gradle/libs.versions.toml`), with an explicit version-matched `kotlin-stdlib`/`kotlin-reflect`
+     classpath override (`inheritClassPath=false` plus all five kctfork stdlib-family properties) instead
+     of inheriting the host's own current-line stdlib.
+   - `:kettle-compiler-plugin:testAllKotlinLines` runs all three (`test` + `testKt19` + `testKt20`) in one
+     invocation; it is a convenience aggregate, not wired into `check`.
+   - Each of these tasks honours `-PscalaTestVersion` exactly like `test` does — the Kotlin-line and
+     Scala-leg dimensions compose independently.
+   - The plugin's own `src/main` code compiles once per line, as `compileKotlin`/`compileMainKt19Kotlin`/
+     `compileMainKt20Kotlin`, from the shared `src/main/kotlin` plus a one-file-per-symbol-family compat
+     seam: `src/compatKt24` (current line), or `src/compatPre22` + `src/compatKt19` (1.9.x), or
+     `src/compatPre22` + `src/compatKt20` (2.0.x).
+   - Tests that do not run on an older line are named, with a reason, in
+     `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt`/`kt20.txt`. As of Phase 76's own closing
+     evidence: `testKt19` runs 514/514 (2 whole files API-ABSENT, never compiled on this line; 74 further
+     tests runtime-excluded — 57 CONSTRUCT-ABSENT, 17 K1-BEHAVIOURAL); `testKt20` runs 528/528 (the same 2
+     API-ABSENT files; 60 further tests runtime-excluded — 57 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL). Zero
+     FIXTURE-CLASSPATH, zero CEILING, zero OTHER on either line.
+   - None of `test`/`testKt19`/`testKt20`/`testAllKotlinLines` are wired into `check` yet — CI placement
+     (including Maven Central 429 mitigation at the resulting scale) is Phase 77's own scope
+     (KGATE-01/02).
+5. Adding or bumping an older line used to be a one-line `gradle.properties` edit, nothing else — the CI
+   guard (VERSCFG-03) still rejects a copy of the value appearing anywhere else in the repo. For the
+   compiler-plugin path specifically, it is no longer ONLY that edit: also check whether the kctfork pairing
+   in `gradle/libs.versions.toml` (`kctfork-core-kt19`/`kctfork-core-kt20`) still matches the new version per
+   the `kettle-kctfork-version-pairing` skill, and re-run `testKt19`/`testKt20` to confirm the shared suite
+   still compiles and passes against the new coordinate.
 
 ## Why 3.LTS / 3.NEXT are not usable
 
@@ -137,7 +164,13 @@ new LTS line forward.
 
 To add or bump one of the two OLDER matrix lines instead (`kettleKotlinLine19Version`/
 `kettleKotlinLine20Version`), see point 5 of "The Kotlin test matrix: what runs where" above — it is a
-one-line `gradle.properties` edit, nothing else.
+one-line `gradle.properties` edit for the skew-fixture side, plus a kctfork-pairing check and a
+`testKt19`/`testKt20` re-run for the compiler-plugin side.
+
+- A `kettleKotlinVersion` (current-line) bump can only ever break `src/compatKt24`, the one-file-per-symbol
+  seam behind `kettle-compiler-plugin`'s shared `src/main/kotlin` — the older-line kctfork aliases
+  (`kctfork-core-kt19`/`kctfork-core-kt20`) and their `src/compatKt19`/`src/compatKt20`/`src/compatPre22`
+  files stay frozen and are unaffected by a current-line bump.
 
 **Known ceiling:** kctfork (`dev.zacsweers.kctfork:core`, pinned `0.14.0`) can, per its own README, only support
 one `kotlin-compiler-embeddable` version at a time. The practically selectable Kotlin range is therefore bounded
