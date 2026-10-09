@@ -21,10 +21,11 @@ data class KettleCompilationResult(val result: JvmCompilationResult, val extract
 }
 
 /**
- * Runs a real kotlinc in-process with Kettle's own registrar attached (kctfork 0.13.0).
+ * Runs a real kotlinc in-process with Kettle's own registrar attached (kctfork, pin varies per line —
+ * `0.14.0` for the default `test` task, `0.4.1`/`0.6.0` for `testKt19`/`testKt20`).
  *
- * kctfork 0.13.0 exposes the K2 names `compilerPluginRegistrars` / `commandLineProcessors`. The
- * `compilerPlugins` / `ComponentRegistrar` fields the public README shows are stale K1 API and do not
+ * kctfork exposes the K2 names `compilerPluginRegistrars` / `commandLineProcessors` on every pinned line.
+ * The `compilerPlugins` / `ComponentRegistrar` fields the public README shows are stale K1 API and do not
  * exist — verified by javap.
  *
  * [KettlePluginRegistrar] takes `onModuleExtracted` as a constructor parameter rather than being
@@ -101,6 +102,28 @@ object KettleCompilation {
         )
     }
 
+    /**
+     * `testKt19`/`testKt20` (build.gradle.kts) set these two system properties to a version-matched
+     * `kotlin-stdlib`/`kotlin-reflect` jar; the default `test` task sets neither. kctfork's own
+     * `HostEnvironment` scan otherwise always resolves this repo's current-pin stdlib off the host JVM's
+     * own classpath regardless of `inheritClassPath`, since that scan runs unconditionally before
+     * `inheritClassPath` is even checked — overriding all five stdlib-family properties (not just
+     * `inheritClassPath`) is required.
+     */
+    private fun KotlinCompilation.applyStdlibClasspathOverride() {
+        val stdlibJar = System.getProperty("kettle.kctfork.stdlibJar")
+        if (stdlibJar == null) {
+            inheritClassPath = true
+            return
+        }
+        inheritClassPath = false
+        kotlinStdLibJar = File(stdlibJar)
+        kotlinReflectJar = System.getProperty("kettle.kctfork.reflectJar")?.let(::File)
+        kotlinStdLibCommonJar = null
+        kotlinStdLibJdkJar = null
+        kotlinScriptRuntimeJar = null
+    }
+
     /** Matches a top-level `actual class`/`fun`/`object`/`interface`/`val`/`var`/`typealias` declaration. */
     private val ACTUAL_DECLARATION = Regex(
         """(?m)^\s*(public\s+|internal\s+|private\s+|protected\s+)?actual\s+""" +
@@ -130,7 +153,7 @@ object KettleCompilation {
                 ),
             )
             commandLineProcessors = listOf(KettleCommandLineProcessor())
-            inheritClassPath = true
+            applyStdlibClasspathOverride()
             messageOutputStream = ByteArrayOutputStream()
             workingDir?.let { this.workingDir = it }
             if (extraArgs.isNotEmpty()) kotlincArguments = kotlincArguments + extraArgs

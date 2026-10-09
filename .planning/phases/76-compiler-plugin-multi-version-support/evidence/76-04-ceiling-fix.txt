@@ -1,0 +1,123 @@
+# Phase 76 Plan 04: Explicit version-matched kctfork classpath -- ceiling fix evidence
+
+## kctfork override surface (javap)
+
+Verified all 7 override setters exist, on all three pinned kctfork `core` releases, before writing any
+code (jars resolved from `~/.gradle/caches/modules-2/files-2.1/dev.zacsweers.kctfork/core/{0.4.1,0.6.0,0.14.0}/`):
+
+```
+$ javap -cp core-0.4.1.jar com.tschuchort.compiletesting.KotlinCompilation com.tschuchort.compiletesting.AbstractKotlinCompilation | grep -E "setInheritClassPath|setKotlinStdLibJar|setKotlinStdLibCommonJar|setKotlinStdLibJdkJar|setKotlinReflectJar|setKotlinScriptRuntimeJar|setClasspaths"
+  public final void setKotlinStdLibJar(java.io.File);
+  public final void setKotlinStdLibJdkJar(java.io.File);
+  public final void setKotlinReflectJar(java.io.File);
+  public final void setKotlinScriptRuntimeJar(java.io.File);
+  public final void setClasspaths(java.util.List<? extends java.io.File>);
+  public final void setInheritClassPath(boolean);
+  public final void setKotlinStdLibCommonJar(java.io.File);
+
+$ javap -cp core-0.6.0.jar com.tschuchort.compiletesting.KotlinCompilation com.tschuchort.compiletesting.AbstractKotlinCompilation | grep -E "setInheritClassPath|setKotlinStdLibJar|setKotlinStdLibCommonJar|setKotlinStdLibJdkJar|setKotlinReflectJar|setKotlinScriptRuntimeJar|setClasspaths"
+  public final void setKotlinStdLibJar(java.io.File);
+  public final void setKotlinStdLibJdkJar(java.io.File);
+  public final void setKotlinReflectJar(java.io.File);
+  public final void setKotlinScriptRuntimeJar(java.io.File);
+  public final void setClasspaths(java.util.List<? extends java.io.File>);
+  public final void setInheritClassPath(boolean);
+  public final void setKotlinStdLibCommonJar(java.io.File);
+
+$ javap -cp core-0.14.0.jar com.tschuchort.compiletesting.KotlinCompilation com.tschuchort.compiletesting.AbstractKotlinCompilation | grep -E "setInheritClassPath|setKotlinStdLibJar|setKotlinStdLibCommonJar|setKotlinStdLibJdkJar|setKotlinReflectJar|setKotlinScriptRuntimeJar|setClasspaths"
+  public final void setKotlinStdLibJar(java.io.File);
+  public final void setKotlinStdLibJdkJar(java.io.File);
+  public final void setKotlinReflectJar(java.io.File);
+  public final void setKotlinScriptRuntimeJar(java.io.File);
+  public final void setClasspaths(java.util.List<? extends java.io.File>);
+  public final void setInheritClassPath(boolean);
+  public final void setKotlinStdLibCommonJar(java.io.File);
+```
+
+All 7 setters present identically on 0.4.1, 0.6.0 and 0.14.0 -- no line needs to skip any property.
+
+## RED
+
+Re-confirmed verbatim from 76-03-test-variants.txt's own "Ceiling RED" section (same commit family, not
+re-run from scratch since 76-03 already captured it on the immediately-preceding commit):
+
+```
+$ ./gradlew :kettle-compiler-plugin:testKt19 --tests "dev.kettle.plugin.PluginRegistrarTest" --continue
+...
+PluginRegistrarTest > compiling a valid source succeeds() FAILED
+    org.opentest4j.AssertionFailedError: expected: <OK> but was: <COMPILATION_ERROR>
+PluginRegistrarTest > the IrGenerationExtension is invoked exactly once per compilation() FAILED
+    ... e: .../kotlin-metadata-jvm-2.4.0.jar!/META-INF/...: Module was compiled with an incompatible
+        version of Kotlin. The binary version of its metadata is 2.4.0, expected version is 1.9.0.
+5 tests completed, 2 failed
+> Task :kettle-compiler-plugin:testKt19 FAILED
+
+$ ./gradlew :kettle-compiler-plugin:testKt20 --tests "dev.kettle.plugin.PluginRegistrarTest" --continue
+...
+PluginRegistrarTest > compiling a valid source succeeds() FAILED
+    org.opentest4j.AssertionFailedError: expected: <OK> but was: <COMPILATION_ERROR>
+PluginRegistrarTest > the IrGenerationExtension is invoked exactly once per compilation() FAILED
+    ... "binary version of its metadata is 2.4.0, expected version is 2.0.0."
+5 tests completed, 2 failed
+> Task :kettle-compiler-plugin:testKt20 FAILED
+```
+
+(Note: 76-03's own RED transcript quoted only 5 tests for testKt19/testKt20 as "5 tests completed, 2
+failed" — PluginRegistrarTest has 7 tests total; the 5 non-compile-driving SPI/configuration tests already
+passed in 76-03, which is why only the 2 real-compile tests are shown failing above.)
+
+## GREEN
+
+The fix (build.gradle.kts `kctforkFixtureKt19`/`kctforkFixtureKt20` detached configurations +
+KettleCompilation.kt's `applyStdlibClasspathOverride()`) turns BOTH previously-RED tests GREEN on both
+older lines, with zero change to any other test in the class:
+
+```
+$ ./gradlew :kettle-compiler-plugin:testKt19 --tests "dev.kettle.plugin.PluginRegistrarTest" --continue
+...
+PluginRegistrarTest > compiling a valid source succeeds() PASSED
+PluginRegistrarTest > plugin id is the single shared constant() PASSED
+PluginRegistrarTest > META-INF service files register the registrar and processor by fully-qualified name() PASSED
+PluginRegistrarTest > the IrGenerationExtension is invoked exactly once per compilation() PASSED
+PluginRegistrarTest > a genuine syntax error still fails the compilation() PASSED
+PluginRegistrarTest > command line processor takes exactly one option, outputDir() PASSED
+PluginRegistrarTest > registrar declares K2 support() PASSED
+BUILD SUCCESSFUL in 18s
+
+$ ./gradlew :kettle-compiler-plugin:testKt20 --tests "dev.kettle.plugin.PluginRegistrarTest" --continue
+...
+PluginRegistrarTest > compiling a valid source succeeds() PASSED
+PluginRegistrarTest > plugin id is the single shared constant() PASSED
+PluginRegistrarTest > META-INF service files register the registrar and processor by fully-qualified name() PASSED
+PluginRegistrarTest > the IrGenerationExtension is invoked exactly once per compilation() PASSED
+PluginRegistrarTest > a genuine syntax error still fails the compilation() PASSED
+PluginRegistrarTest > command line processor takes exactly one option, outputDir() PASSED
+PluginRegistrarTest > registrar declares K2 support() PASSED
+BUILD SUCCESSFUL in 15s
+
+$ ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.PluginRegistrarTest"
+... all 7 PASSED, BUILD SUCCESSFUL in 34s
+```
+
+Default-leg guard confirms the default `test` task's `KettleCompilation` behaviour (`inheritClassPath =
+true`, no overrides -- `System.getProperty("kettle.kctfork.stdlibJar")` returns null since only
+`testKt19`/`testKt20` set it) is byte-for-byte unchanged: all 7 tests still pass identically on the default
+leg, exactly as before this plan's edits.
+
+Per-line PluginRegistrarTest XML counts (`build/test-results/<leg>/TEST-dev.kettle.plugin.PluginRegistrarTest.xml`):
+
+```
+testKt19: tests="7" skipped="0" failures="0" errors="0"
+testKt20: tests="7" skipped="0" failures="0" errors="0"
+test:     tests="7" skipped="0" failures="0" errors="0"
+```
+
+No escalation was needed -- the fix worked on the first real attempt, exactly as the research's own
+source-grounded mechanism predicted. No NEW error class was ever observed; the only message family seen
+across both RED runs was the exact Phase-74 ceiling signature, and it is now fully absent from both GREEN
+runs.
+
+```
+KPLUG76-04-ESCALATED: no
+```
+

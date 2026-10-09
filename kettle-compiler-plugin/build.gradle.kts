@@ -70,6 +70,26 @@ val scalaOracle =
         isCanBeResolved = true
     }
 
+// KPLUG-03: version-matched kotlin-stdlib/kotlin-reflect for the OLDER-line kctfork fixture compiles
+// only (never the default `test` task). kctfork's own `HostEnvironment` scan otherwise always finds this
+// repo's own current-pin stdlib (kettleKotlinVersion) on the test JVM's own classpath regardless of which
+// `kotlin-compiler` coordinate is forced, because that scan is a host-classpath regex match independent of
+// `inheritClassPath` (see 76-RESEARCH.md's "Fixing the classpath/stdlib ceiling"). Mirrors
+// kettle-testkit's own `kotlin19Stdlib`/`kotlin20Stdlib` detached-configuration pattern exactly
+// (`isTransitive = false`: only the single jar itself, no transitive stdlib-common/annotations pull-in).
+val kctforkFixtureKt19 =
+    configurations.create("kctforkFixtureKt19") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+val kctforkFixtureKt20 =
+    configurations.create("kctforkFixtureKt20") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
 // KPLUG-02: two extra main source sets compiling the SAME shared src/main/kotlin (plus the per-line
 // compat seam) against the 1.9/2.0 kotlin-compiler jars, proving the seam -- not a second copy of the
 // extractor -- is what makes the plugin's bytecode tolerate all three live-compiler API shapes.
@@ -247,6 +267,11 @@ dependencies {
 
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
+
+    "kctforkFixtureKt19"("org.jetbrains.kotlin:kotlin-stdlib:$kettleKotlinLine19Version")
+    "kctforkFixtureKt19"("org.jetbrains.kotlin:kotlin-reflect:$kettleKotlinLine19Version")
+    "kctforkFixtureKt20"("org.jetbrains.kotlin:kotlin-stdlib:$kettleKotlinLine20Version")
+    "kctforkFixtureKt20"("org.jetbrains.kotlin:kotlin-reflect:$kettleKotlinLine20Version")
 }
 
 // Phase 20: the core fixture's ORIGINAL SOURCES, so the differential test's IR oracle
@@ -333,6 +358,21 @@ tasks.register<Test>("testKt19") {
     filter {
         runtimeExcludedKt19.forEach { excludeTestsMatching("dev.kettle.plugin." + it.replace('#', '.')) }
     }
+    // KPLUG-03: captured at configuration time (configuration-cache-safe, mirrors the scalaOracleFiles
+    // capture in configureKettlePluginTest()) -- selects the two jars by file-name prefix at execution
+    // time, since the resolved FileCollection's own iteration order is not contractually stable.
+    val kctforkFixtureKt19Files = files(kctforkFixtureKt19)
+    inputs.files(kctforkFixtureKt19).withPropertyName("kctforkFixtureKt19Classpath")
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            val stdlibJar = kctforkFixtureKt19Files.single { it.name.startsWith("kotlin-stdlib-") }
+            val reflectJar = kctforkFixtureKt19Files.single { it.name.startsWith("kotlin-reflect-") }
+            listOf(
+                "-Dkettle.kctfork.stdlibJar=${stdlibJar.absolutePath}",
+                "-Dkettle.kctfork.reflectJar=${reflectJar.absolutePath}",
+            )
+        },
+    )
 }
 
 // KPLUG-01/03: runs the shared src/test/kotlin suite against kettleKotlinLine20Version
@@ -345,4 +385,17 @@ tasks.register<Test>("testKt20") {
     filter {
         runtimeExcludedKt20.forEach { excludeTestsMatching("dev.kettle.plugin." + it.replace('#', '.')) }
     }
+    // KPLUG-03: same mechanism as testKt19 above, scoped to kettleKotlinLine20Version's own jars.
+    val kctforkFixtureKt20Files = files(kctforkFixtureKt20)
+    inputs.files(kctforkFixtureKt20).withPropertyName("kctforkFixtureKt20Classpath")
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            val stdlibJar = kctforkFixtureKt20Files.single { it.name.startsWith("kotlin-stdlib-") }
+            val reflectJar = kctforkFixtureKt20Files.single { it.name.startsWith("kotlin-reflect-") }
+            listOf(
+                "-Dkettle.kctfork.stdlibJar=${stdlibJar.absolutePath}",
+                "-Dkettle.kctfork.reflectJar=${reflectJar.absolutePath}",
+            )
+        },
+    )
 }
