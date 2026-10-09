@@ -6,7 +6,8 @@ milestone_name: Kotlin Reflect Support -- started 2026-10-09. Scope drawn direct
   arity-less KFunction type-mapping fix, permanent acceptance tests for KPropertyN/KClass/KCallable
   fallthrough and the rich kotlin-reflect surface, and two doc corrections. Requirements defined, roadmap
   next.
-status: "V2.3 MILESTONE STARTED 2026-10-09 -- Kotlin Reflect Support. Requirements defined (5 v1 REQ-IDs:
+status: "ROADMAP CREATED 2026-10-09 -- v2.3 Kotlin Reflect Support roadmap written: 2 phases (78-79). Phase 78 (KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation) carries KREFLECT-01/02/03 -- the one real `Scala3TypeMapping.kt` mapper fix (`^KFunction[0-9]+$` -> arity-less `kotlin.reflect.KFunction<R>`) plus two confirmation-only permanent acceptance tests (KPropertyN/KMutablePropertyN/KClass/KCallable fallthrough, and the full rich kotlin-reflect surface with/without kotlin-reflect.jar present). Phase 79 (Documentation Corrections) carries KREFLECT-04/05 -- docs/USAGE.md and docs/FEATURE_PARITY.md corrections, deliberately sequenced after Phase 78 so the docs cite the tested boundary rather than the research's own preliminary measurement. All 5/5 v1 requirements mapped, zero orphans -- REQUIREMENTS.md Traceability table and Coverage block updated to match. NEXT STEP: /gsd:plan-phase 78.
+  Previously: \"V2.3 MILESTONE STARTED 2026-10-09 -- Kotlin Reflect Support. Requirements defined (5 v1 REQ-IDs:
   KREFLECT-01..05) directly from the completed feasibility spike, skipping a fresh generic research pass
   since the feature was already deeply, specifically researched (both open loops independently closed with
   real measurements in a prior session). NEXT STEP: spawn gsd-roadmapper to create the phase structure.
@@ -996,10 +997,10 @@ status: "V2.3 MILESTONE STARTED 2026-10-09 -- Kotlin Reflect Support. Requiremen
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\""
-stopped_at: v2.3 Kotlin Reflect Support requirements defined (KREFLECT-01..05); roadmap next.
-last_updated: "2026-10-09T18:20:00.000Z"
-last_activity: 2026-10-09 — Ran /gsd:new-milestone (kotlin.reflect support): requirements drawn directly from the completed kotlin-reflect-feasibility.md spike, skipping a fresh generic research pass; spawning gsd-roadmapper next.
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\""
+stopped_at: v2.3 ROADMAP created -- 2 phases (78-79), 5/5 requirements mapped, zero orphans; ready for /gsd:plan-phase 78.
+last_updated: "2026-10-09T18:45:00.000Z"
+last_activity: 2026-10-09 — Ran gsd-roadmapper for v2.3 (kotlin.reflect support): derived 2 phases (78-79) from the 5 KREFLECT requirements per the completed feasibility spike; ROADMAP.md, REQUIREMENTS.md and STATE.md updated, zero orphaned requirements. NEXT STEP: /gsd:plan-phase 78.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not

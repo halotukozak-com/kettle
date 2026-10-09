@@ -64,6 +64,7 @@ structured concurrency) explicitly deferred to v2.
 - ✅ **v2.2 Kotlin Version Matrix** — Phases 74-77 (SHIPPED 2026-10-09) — see
   [`.planning/milestones/v2.2-ROADMAP.md`](milestones/v2.2-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
+- 🚧 **v2.3 Kotlin Reflect Support** — Phases 78-N (IN PROGRESS, started 2026-10-09)
 
 ## Phases
 
@@ -309,4 +310,79 @@ requirements Validated, zero critical gaps, zero orphaned requirements, zero bro
 
 </details>
 
+### 🚧 v2.3 Kotlin Reflect Support (In Progress)
 
+**Milestone Goal:** Make a Kettle-derived member whose own Kotlin-declared type is
+`KFunction[0-9]+`/`KProperty[0-2]`/`KMutableProperty[0-2]`/`KClass`/`KCallable` actually usable from Scala,
+closing the one real, bounded gap a dedicated feasibility spike
+(`.planning/research/kotlin-reflect-feasibility.md`, 2026-10-08, both originally-open loops independently
+closed with real measurements in a follow-up session) found. Reflecting on an *original, unmodified* Kotlin
+class from Scala via `kotlin-reflect` already works today with zero Kettle code changes (Kettle patches
+`.class` files in place, never touches `@kotlin.Metadata`) — confirmed end-to-end through Kettle's own real
+derivation harness against a genuinely Kettle-derived class, not just an unmodified one. The actual gap is
+narrower: `KFunctionN` types are Kotlin-compiler-only *fictitious* source-level markers (no physical `.class`
+file for any arity — real `kotlinc` erases every `KFunctionN` to the single, arity-less
+`kotlin.reflect.KFunction<R>`), the exact same bug shape already found and fixed once for `kotlin.FunctionN`.
+`KPropertyN`/`KMutablePropertyN`/`KClass`/`KCallable`, by contrast, are real, arity-preserving classes already
+shipped in `kotlin-stdlib.jar` and measured to already flow through Kettle's existing generic type-mapping
+fallthrough correctly — needing confirmation via a permanent test, not a mapper change. Two phases: Phase 78
+builds the one real mapper fix (KREFLECT-01) plus the two confirmation-only permanent acceptance tests
+(KREFLECT-02/03); Phase 79 corrects `docs/USAGE.md` and `docs/FEATURE_PARITY.md` (KREFLECT-04/05) against the
+real, now-tested boundary Phase 78 establishes, deliberately sequenced after the engineering/test work closes
+so the doc corrections cite confirmed behavior rather than the research's own preliminary measurement.
+
+- [ ] Phase 78: KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation
+- [ ] Phase 79: Documentation Corrections (sequenced after Phase 78 confirms the real boundary)
+
+#### Phase 78: KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation
+
+**Goal**: A Kettle-derived member whose Kotlin-declared type is `KFunctionN`/`KPropertyN`/`KMutablePropertyN`/
+`KClass`/`KCallable` resolves to a valid, representable TASTY type reference and is actually usable from
+Scala — the one real mapper fix (`KFunctionN` → arity-less `kotlin.reflect.KFunction<R>`) plus permanent
+acceptance tests proving the already-representable cases and the measured `kotlin-reflect.jar`
+presence/absence boundary, replacing the research's own deleted throwaway proofs with durable regression
+tests.
+**Depends on**: Nothing (first phase of the milestone)
+**Requirements**: KREFLECT-01, KREFLECT-02, KREFLECT-03
+**Success Criteria** (what must be TRUE):
+  1. A real Scala 3 consumer resolves and compiles against a Kettle-derived member typed `KFunction1<...>`/
+     `KFunction2<...>` on BOTH the compiler-plugin and consumer-metadata-frontend paths, via a new
+     `^KFunction[0-9]+$` → arity-less `kotlin.reflect.KFunction<R>` mapping rule in `Scala3TypeMapping.kt`
+     (one general regex, no per-arity table, mirroring `isKotlinFunctionType` almost verbatim).
+  2. A permanent acceptance test confirms `KProperty0`/`KProperty1`/`KProperty2`/`KMutableProperty0`/
+     `KMutableProperty1`/`KMutableProperty2`/`KClass`/`KCallable`-typed Kettle members derive cleanly through
+     both generation paths with zero `RuntimeBackingPass` misfire — fixing any real discrepancy the test
+     finds, not merely assuming the research's own prior measurement still holds.
+  3. A permanent acceptance test proves a real Scala 3 consumer calling the full rich `kotlin-reflect`
+     surface (`KClass.members`, `KCallable.parameters`/`.returnType`, `.call(...)`/`.callBy(...)`) against a
+     genuinely Kettle-derived (in-place-patched) class succeeds when `kotlin-reflect.jar` is present on the
+     runtime classpath, and throws `KotlinReflectionNotSupportedError` when it is absent.
+  4. Zero new `kettle-runtime` bridge code and zero Scala-3-side reflection facade added — the fix is
+     confined to `kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt` plus test fixtures,
+     matching the research's own bounded-scope finding.
+**Plans**: TBD
+
+#### Phase 79: Documentation Corrections
+
+**Goal**: Kettle's user-facing documentation accurately describes the real, measured `kotlin-reflect`
+boundary established by Phase 78 — what already works with zero extra dependency, what needs the consumer's
+own `kotlin-reflect.jar`, and a corrected `FEATURE_PARITY.md` framing in place of the prior blanket "separate
+and heavier mechanism" statement.
+**Depends on**: Phase 78 (the doc corrections cite the confirmed, tested boundary Phase 78 establishes, not
+the research's own preliminary measurement)
+**Requirements**: KREFLECT-04, KREFLECT-05
+**Success Criteria** (what must be TRUE):
+  1. `docs/USAGE.md` documents that a Scala consumer wanting the full/rich `kotlin-reflect` introspection
+     surface must add `org.jetbrains.kotlin:kotlin-reflect` as an ordinary dependency on their own classpath,
+     and states which operations already work without it (`simpleName`/`qualifiedName`/`.java`/`isInstance`/
+     property `.get()`/`.name`/a function reference's direct `.invoke(...)` call-through).
+  2. `docs/FEATURE_PARITY.md`'s "Reflective callable and property references" row is corrected to the
+     measured per-operation boundary instead of the prior blanket "separate and heavier mechanism" framing,
+     merged into the live file at execution time without discarding the project owner's pre-existing
+     uncommitted edit to that file.
+**Plans**: TBD
+
+## Progress
+
+**v2.3 started 2026-10-09.** Current phase: Phase 78 (KFunctionN Type-Mapping Fix & Reflect Fallthrough
+Confirmation). Run `/gsd:plan-phase 78` to begin.
