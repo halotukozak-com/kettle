@@ -1,0 +1,37 @@
+Phase 77 Plan 04 -- Task 1 decision outcome and its evidence
+=============================================================
+
+Task 1 (checkpoint:decision) presented three options for observing the new CI design (testKt19/testKt20
+wired into each Scala-leg job, per-ref concurrency group, strategy.job-index stagger) on real GitHub Actions
+infrastructure vs. closing on local evidence alone. The user explicitly selected:
+
+    option-a -- "Local evidence only, no push"
+
+No `git push`, no `gh pr create`, and no GitHub comment of any kind was run as part of this decision or its
+follow-up. Nothing outward-facing happened.
+
+Measurements taken for the decision, both re-confirmed at Task 2 execution time:
+
+    $ git fetch origin --quiet; git rev-list --count origin/master..master
+    376
+
+    $ grep '^PHASE77-LOCAL-GATE:' 77-GATE-EVIDENCE.md
+    PHASE77-LOCAL-GATE: PASS (disclosed pre-existing failures)
+
+Since the local gate line is PASS (not FAIL), option-a's own rule ("if FAIL, recommend option-a and close
+nothing") does not apply here -- this is simply the user's chosen default outcome on a PASSing local gate.
+
+REAL-CI-RUN: not observed (user chose local evidence only)
+
+Ahead-count at the time this choice was recorded and acted on: 376 commits (local `master` ahead of
+`origin/master`). This count is unchanged by Task 2 -- no push occurred, so it will still read 376
+immediately after this plan's commits land (each new local-only commit by this plan adds to that count,
+which is expected and is not itself a "push").
+
+Consequence for KGATE-01's closing language (Task 3): the requirement's delivered-clause records this
+outcome verbatim as "real GitHub Actions run not yet observed" -- not as a failure, but as an honestly
+disclosed scope boundary per the requirement's own "or honestly discloses a partial/adjusted scope" wording.
+The cache-cold Maven Central 429 behaviour on a real GitHub Actions runner therefore remains unobserved until
+the user next chooses to push; the designed-in mitigation (combined invocation, per-ref concurrency group,
+strategy.job-index stagger -- see 77-GATE-EVIDENCE.md SC1) stands as the documented, designed-in defense in
+the meantime, exactly as 77-01/77-03 built and locally validated it.

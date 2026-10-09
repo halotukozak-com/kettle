@@ -150,11 +150,30 @@ that CI infrastructure (cold per-job cache, GitHub's own egress IPs, concurrent 
 never see one -- the designed-in mitigation (SC1 above) exists precisely because this local absence cannot
 be extrapolated to CI's own network conditions.
 
+## Real GitHub Actions run
+
+Plan 77-04's Task 1 (checkpoint:decision) presented the user with three options: observe the new CI design
+on real GitHub Actions infrastructure via a draft-PR branch (option-b), push `master` directly (option-c), or
+close the phase on the local CI-equivalent evidence above with the real run explicitly disclosed as not yet
+observed (option-a). Measured inputs to that decision: `git rev-list --count origin/master..master` = 376
+(local `master` 376 commits ahead of `origin/master`), and `PHASE77-LOCAL-GATE: PASS (disclosed pre-existing
+failures)` from this file.
+
+**The user chose option-a: local evidence only, no push.** No `git push`, `gh pr create`, or GitHub comment
+of any kind ran. The real GitHub Actions infrastructure question -- whether a cache-cold runner hits a Maven
+Central 429 on the new ordinary-resolution coordinates (`kotlin-compiler-embeddable:1.9.25`/`2.0.21`, kctfork
+`0.4.1`/`0.6.0`) despite the designed-in mitigation (combined invocation, per-ref concurrency group,
+`strategy.job-index` stagger; see SC1 above) -- remains genuinely unobserved. This is disclosed, not hidden:
+see `evidence/77-04-real-ci-run.txt` for the full record (`REAL-CI-RUN: not observed (user chose local
+evidence only)`).
+
 ## Not claimed
 
 - **A run on real GitHub Actions infrastructure.** Everything above is a local reproduction of the exact
-  commands CI will run; whether CI itself (cold cache, GitHub's own network path, real concurrent-job
-  scheduling) produces the same green result is decided by plan 77-04, including whether to push at all.
+  commands CI will run; the user explicitly chose (Task 1, plan 77-04) to close the phase without observing
+  CI itself (cold cache, GitHub's own network path, real concurrent-job scheduling) run those same commands --
+  see "Real GitHub Actions run" above and `evidence/77-04-real-ci-run.txt`. This remains unobserved until the
+  user next chooses to push.
 - **A fix for `:kettle-gradle-plugin:test`'s nested-subprocess 429 exposure.** Named as a separate, still-
   open hazard in SC1 above; this phase's mitigation targets only the new ordinary-resolution path testKt19/
   testKt20 introduce.
@@ -168,3 +187,5 @@ be extrapolated to CI's own network conditions.
 ---
 
 PHASE77-LOCAL-GATE: PASS (disclosed pre-existing failures)
+
+PHASE77-GATE: PASS (disclosed: local CI-equivalent only, real Actions run not yet observed)
