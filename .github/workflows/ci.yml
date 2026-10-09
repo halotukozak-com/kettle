@@ -8,6 +8,11 @@ on:
 env:
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
 
+# One in-flight run per ref: overlapping runs never resolve the same dependencies at the same time.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # VERSCFG-03: the Scala 3 matrix is GENERATED from gradle.properties rather than duplicated as a YAML
   # literal, so there is nothing left to drift and no "keep in sync" guard step to go stale. gradle.properties
@@ -57,6 +62,10 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      # Offsets parallel Scala legs so cache-cold jobs don't hit Maven Central with identical requests at once; leg 0 never waits.
+      - name: Stagger Scala legs
+        run: sleep $(( ${{ strategy.job-index }} * 45 ))
 
       # VERSCFG-03: the inverse of the old "assert pinned versions" step. gradle.properties must be the ONLY
       # file carrying a Kotlin or Scala 3 test-matrix version number. Three documented exceptions in
@@ -114,8 +123,9 @@ jobs:
             -PkotlinVersion="$KOTLIN" \
             | grep -q "kotlin-compiler:$KOTLIN"
 
+      # testKt19/testKt20 run the compiler-plugin suite against the two older Kotlin lines; CI-only, kept out of check so local builds stay fast.
       - name: Build and test
-        run: ./gradlew build --continue -PscalaTestVersion=${{ matrix.scala3-version }}
+        run: ./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 --continue -PscalaTestVersion=${{ matrix.scala3-version }}
 
       - name: Set up scala-cli
         uses: VirtusLab/scala-cli-setup@main
