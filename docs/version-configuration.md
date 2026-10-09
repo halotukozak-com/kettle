@@ -17,7 +17,7 @@ satisfies both constraints at once.
 | `kettleKotlinLine19Version` | `1.9.25`       | The oldest Kotlin test-matrix leg (final 1.9.x patch). Drives only the real `kotlin-compiler-embeddable`/`kotlin-stdlib` coordinate that compiles `kettle-testkit`'s out-of-process version-skew fixture for this line; never used to build Kettle's own modules. | n/a (edit `gradle.properties`) |
 | `kettleKotlinLine20Version` | `2.0.21`       | The middle Kotlin test-matrix leg (final 2.0.x patch). Same role as `kettleKotlinLine19Version` above.                                                        | n/a (edit `gradle.properties`) |
 | `kettleScalaLatestVersion`  | `3.9.0`        | The default Scala 3 version the `scalaOracle` configuration resolves in `kettle-testkit`/`kettle-tasty-emitter`/`kettle-compiler-plugin`/`kettle-gradle-plugin`                                              | `-PscalaTestVersion=<X>` |
-| `kettleScalaLtsVersion`     | `3.3.8`        | The CI matrix's LTS-floor leg (generated from this value)                                                                                                                                                     | `-PscalaTestVersion=<X>` |
+| `kettleScalaLtsVersion`     | `3.9.0`        | The CI matrix's LTS-floor leg (generated from this value). When it equals `kettleScalaLatestVersion`, CI runs a single Scala leg. | `-PscalaTestVersion=<X>` |
 
 These four consumption sites for `kettleKotlinVersion` are deliberately NOT independently overridable: the Kotlin
 compiler-plugin and Gradle-plugin SPIs are `@ExperimentalCompilerApi` and are not source/binary stable across
@@ -95,20 +95,41 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
      seam: `src/compatKt24` (current line), or `src/compatPre22` + `src/compatKt19` (1.9.x), or
      `src/compatPre22` + `src/compatKt20` (2.0.x).
    - Tests that do not run on an older line are named, with a reason, in
-     `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt`/`kt20.txt`. As of Phase 76's own closing
-     evidence: `testKt19` runs 514/514 (2 whole files API-ABSENT, never compiled on this line; 74 further
-     tests runtime-excluded — 57 CONSTRUCT-ABSENT, 17 K1-BEHAVIOURAL); `testKt20` runs 528/528 (the same 2
-     API-ABSENT files; 60 further tests runtime-excluded — 57 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL). Zero
-     FIXTURE-CLASSPATH, zero CEILING, zero OTHER on either line.
-   - None of `test`/`testKt19`/`testKt20`/`testAllKotlinLines` are wired into `check` yet — CI placement
-     (including Maven Central 429 mitigation at the resulting scale) is Phase 77's own scope
-     (KGATE-01/02).
+     `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt`/`kt20.txt`. Current counts: `testKt19` runs
+     514/514 (2 whole files API-ABSENT, never compiled on this line; 74 further tests runtime-excluded — 57
+     CONSTRUCT-ABSENT, 17 K1-BEHAVIOURAL); `testKt20` runs 528/528 (the same 2 API-ABSENT files; 60 further
+     tests runtime-excluded — 57 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL). Zero FIXTURE-CLASSPATH, zero CEILING,
+     zero OTHER on either line.
+   - `testKt19`/`testKt20` are not part of `check`, so a local `./gradlew build` stays fast. CI runs them
+     explicitly in every Scala-leg job (see "CI layout and Maven Central rate limits" below); locally, use
+     `testAllKotlinLines`.
 5. Adding or bumping an older line used to be a one-line `gradle.properties` edit, nothing else — the CI
    guard (VERSCFG-03) still rejects a copy of the value appearing anywhere else in the repo. For the
    compiler-plugin path specifically, it is no longer ONLY that edit: also check whether the kctfork pairing
    in `gradle/libs.versions.toml` (`kctfork-core-kt19`/`kctfork-core-kt20`) still matches the new version per
    the `kettle-kctfork-version-pairing` skill, and re-run `testKt19`/`testKt20` to confirm the shared suite
    still compiles and passes against the new coordinate.
+
+## CI layout and Maven Central rate limits
+
+- The `matrix` job reads the two Scala keys from `gradle.properties` and emits one leg per distinct value.
+- Each `build` job runs the command from step 4 of "Bumping the Kotlin version" above — Kettle's own
+  modules build once per leg; only the Kotlin-line test tasks multiply.
+- Maven Central rate-limits heavy consumers with HTTP 429. Two different exposures exist here:
+  1. `kettle-gradle-plugin:test` runs nested Gradle TestKit/sbt/Mill/scala-cli builds as subprocesses; those
+     subprocesses resolve their own dependencies, ignoring the outer build's cache and `--offline`, so a 429
+     there is a known, separate, pre-existing flake — re-run later. This CI layout does not address it.
+  2. `testKt19`/`testKt20` resolve older `kotlin-compiler`, kctfork and stdlib artifacts through normal
+     Gradle configurations, which `gradle/actions/setup-gradle` caches. That cache is keyed per job, so on a
+     cache-cold run every leg would otherwise fetch the same artifacts at once. Mitigation: a
+     `Stagger Scala legs` step delays leg N by `N x 45s` (leg 0 never waits), a workflow `concurrency` group
+     keeps one run in flight per branch/PR (superseded PR runs are cancelled), and each leg resolves all of
+     its tasks in a single Gradle invocation.
+- GitHub Actions concurrency: at most one job per Scala leg runs at a time per run (two today), far under
+  the lowest plan's limit of 20 concurrent jobs.
+
+See [`COMPATIBILITY.md`](COMPATIBILITY.md) for the user-facing table of which Kotlin/Scala combinations this
+layout actually tests.
 
 ## Why 3.LTS / 3.NEXT are not usable
 
@@ -122,9 +143,11 @@ symbolic `2.nightly`/`3.nightly` version strings in its `using scala` directive,
 pre-resolution layer sitting on top of Coursier, not a Coursier- or Gradle-native capability, and it does not
 extend to `LTS`/`NEXT` at all. Scala 3.9.0 shipped on 2026-09-03 and is now the CURRENT Scala 3 LTS line,
 succeeding 3.3 — Kettle's own "latest" matrix leg (`kettleScalaLatestVersion`) is therefore itself an LTS
-release as of Phase 35, while the LTS-floor leg (`kettleScalaLtsVersion`) deliberately stays at `3.3.8`,
-because Scala 3.3 LTS remains maintained for one year past 3.9.0's release and is the version whose TASTY
-stamp (28.3-0) Kettle emits.
+release. The LTS-floor leg (`kettleScalaLtsVersion`) has since moved to that same release too, so both keys
+today name one version and CI runs a single Scala leg; the two keys stay separate on purpose, so the floor
+and the latest version can diverge again with a one-line edit to either one. (The TASTY stamp Kettle emits,
+28.3-0, is a separate decision tracked in `docs/tasty-version-target.md` — it does not move just because
+this floor value does.)
 
 Conclusion: tracking a release track forward (e.g. always building against "whatever the current LTS is") is a
 deliberate, one-line `gradle.properties` version bump in this project, not an automatic version-string
@@ -159,8 +182,8 @@ new LTS line forward.
    Kotlin compiler while kctfork drives a different one in-process at runtime on the default (no `-P`) build.
 3. Run `./gradlew -q printResolvedVersions` and confirm `kettleKotlinVersion`, `kettleKotlinGradlePluginStdlib`,
    and `kettleKotlinMatrix` all report the new value in the right position.
-4. Run the full both-legs gate (`./gradlew build --continue -PscalaTestVersion=3.3.8` and
-   `-PscalaTestVersion=3.9.0`).
+4. Run, once per distinct Scala 3 version in `gradle.properties`, the same command CI runs:
+   `./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 --continue -PscalaTestVersion=<version>`.
 
 To add or bump one of the two OLDER matrix lines instead (`kettleKotlinLine19Version`/
 `kettleKotlinLine20Version`), see point 5 of "The Kotlin test matrix: what runs where" above — it is a

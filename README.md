@@ -26,6 +26,8 @@ benefits both. Full explanation: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
   status.
 - [`docs/USAGE.md`](docs/USAGE.md) — how to actually adopt Kettle today, per build tool, with real
   copy-pasteable snippets.
+- [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) — which Kotlin and Scala 3 versions are tested, per
+  delivery path.
 - [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) — delivery-mechanism status: shipped, deferred, in
   progress, known gaps.
 - [`.planning/FEATURE-PARITY.md`](.planning/FEATURE-PARITY.md) — the finer-grained, continuously-updated
@@ -55,13 +57,13 @@ Full detail, including current frozen-boundary status per module: [`docs/MODULES
 |---------------------|-----------------|
 | Gradle              | 9.6.1 (wrapper) |
 | JDK (toolchain)     | 21              |
-| Kotlin              | 2.4.0           |
-| Scala 3 — LTS floor | 3.3.8           |
+| Kotlin              | 2.4.20 (build; tested Kotlin lines: see docs/COMPATIBILITY.md) |
+| Scala 3 — LTS floor | 3.9.0           |
 | Scala 3 — latest    | 3.9.0           |
 | tasty-query         | 1.9.0           |
 | tasty-core          | 3.8.4           |
 | JUnit Jupiter       | 5.14.4          |
-| kctfork             | 0.13.0          |
+| kctfork             | 0.14.0 (0.4.1 / 0.6.0 for the 1.9 / 2.0 test lines) |
 | sbt (kettle-sbt-plugin target) | 1.10.7 (sbt 1.x line; sbt 2.x out of scope, see `docs/FEATURE_PARITY.md`) |
 
 `tasty-core` is Kettle's own production compile dependency (see below) and deliberately stays at `3.8.4` even
@@ -74,6 +76,8 @@ release, and neither kctfork nor the Kotlin test framework are verified against 
 | Property (`gradle.properties`) | Drives                                                                                                                                                                                                      | Override                 |
 |--------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------|
 | `kettleKotlinVersion`          | The Kotlin Gradle Plugin applied to every module, `kotlin-compiler` (compiler-plugin SPI + the compiler kctfork drives), `kotlin-gradle-plugin-api`, and the `kettle.kotlinVersion` fixture system property | `-PkotlinVersion=<X>`    |
+| `kettleKotlinLine19Version`    | An older Kotlin line the test matrix compiles fixtures with and runs the compiler-plugin suite against; never used to build Kettle itself | n/a (edit gradle.properties) |
+| `kettleKotlinLine20Version`    | An older Kotlin line the test matrix compiles fixtures with and runs the compiler-plugin suite against; never used to build Kettle itself | n/a (edit gradle.properties) |
 | `kettleScalaLatestVersion`     | The default Scala 3 version the `scalaOracle` acceptance harness compiles and executes against                                                                                                              | `-PscalaTestVersion=<X>` |
 | `kettleScalaLtsVersion`        | The CI matrix's LTS-floor leg                                                                                                                                                                               | `-PscalaTestVersion=<X>` |
 
@@ -108,8 +112,8 @@ the real Kettle mechanism → real `scalac` → real JVM execution, never typech
 
 ```bash
 ./gradlew build                                   # default leg (kettleScalaLatestVersion)
-./gradlew build -PscalaTestVersion=3.3.8          # LTS floor leg, same as CI
-./gradlew build -PkotlinVersion=2.4.0             # override the Kotlin version for one invocation
+./gradlew build -PscalaTestVersion=3.9.0          # LTS floor leg, same as CI
+./gradlew build -PkotlinVersion=2.4.20            # override the Kotlin version for one invocation
 ./gradlew -q printResolvedVersions                # which Kotlin/Scala versions did this build resolve?
 ./gradlew :kettle-testkit:test                    # harness only
 ./gradlew :kettle-model:checkModelPurity          # INFRA-04 dependency guard
