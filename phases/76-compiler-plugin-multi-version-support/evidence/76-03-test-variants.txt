@@ -1,0 +1,130 @@
+## Task 1 wiring
+
+Task listing (all 4 expected per-line tasks exist):
+```
+$ ./gradlew :kettle-compiler-plugin:tasks --all | grep -E "^(testKt19|testKt20|compileTestKt19Kotlin|compileTestKt20Kotlin) "
+compileTestKt19Kotlin - Compiles the compilation 'testKt19' in target ''.
+compileTestKt20Kotlin - Compiles the compilation 'testKt20' in target ''.
+testKt19 - Runs the compiler-plugin test suite against kettleKotlinLine19Version (gradle.properties).
+testKt20 - Runs the compiler-plugin test suite against kettleKotlinLine20Version (gradle.properties).
+```
+
+Dependency resolution proof (per-line kctfork + kotlin-compiler-embeddable pairing, default leg unchanged):
+```
+$ ./gradlew :kettle-compiler-plugin:dependencies --configuration testKt19RuntimeClasspath | grep -E "kctfork:core|kotlin-compiler-embeddable|kotlin-compiler:"
++--- org.jetbrains.kotlin:kotlin-compiler:1.9.25
++--- dev.zacsweers.kctfork:core:0.4.1
+|    +--- org.jetbrains.kotlin:kotlin-compiler-embeddable:1.9.23 -> 1.9.25
+
+$ ./gradlew :kettle-compiler-plugin:dependencies --configuration testKt20RuntimeClasspath | grep -E "kctfork:core|kotlin-compiler-embeddable|kotlin-compiler:"
++--- org.jetbrains.kotlin:kotlin-compiler:2.0.21
++--- dev.zacsweers.kctfork:core:0.6.0
+|    +--- org.jetbrains.kotlin:kotlin-compiler-embeddable:2.0.21
+
+$ ./gradlew :kettle-compiler-plugin:dependencies --configuration testRuntimeClasspath | grep -E "kctfork:core|kotlin-compiler-embeddable|kotlin-compiler:"
++--- org.jetbrains.kotlin:kotlin-compiler:2.4.20
++--- dev.zacsweers.kctfork:core:0.14.0
+|    +--- org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.20
+```
+testKt19RuntimeClasspath's `kotlin-compiler-embeddable:1.9.23 -> 1.9.25` arrow is Gradle's own conflict-resolution
+notation (kctfork 0.4.1's own transitive default is 1.9.23; the `testKt19`-scoped `resolutionStrategy.eachDependency`
+force bumps it to `kettleKotlinLine19Version`=1.9.25) -- the force is working exactly as designed, not a stray
+leftover dependency.
+
+Acceptance-criteria greps:
+```
+$ grep -c "kctfork-core-kt19 = { module = \"dev.zacsweers.kctfork:core\", version = \"0.4.1\" }" gradle/libs.versions.toml
+1
+$ grep -c "kctfork-core-kt20 = { module = \"dev.zacsweers.kctfork:core\", version = \"0.6.0\" }" gradle/libs.versions.toml
+1
+$ grep -c '^kctfork = "0.14.0"' gradle/libs.versions.toml
+1
+$ grep -cE "1\.9\.25|2\.0\.21|2\.4\.20" kettle-compiler-plugin/build.gradle.kts
+0
+$ grep -c "fun Test.configureKettlePluginTest" kettle-compiler-plugin/build.gradle.kts
+1
+$ grep -c "associateWith" kettle-compiler-plugin/build.gradle.kts
+3
+```
+(3 = 1 explanatory comment line + 2 real `associateWith(...)` calls, testKt19->mainKt19 and testKt20->mainKt20.)
+
+`kotlinVersion` grep (confirms the testKt19/testKt20 wiring never references the default-leg `kotlinVersion` val --
+every per-line reference uses `kettleKotlinLine19Version`/`kettleKotlinLine20Version` instead):
+```
+$ grep -n "kotlinVersion" kettle-compiler-plugin/build.gradle.kts
+```
+Every match is either the `kotlinVersion`/`kettleKotlinLine19Version`/`kettleKotlinLine20Version` val
+declarations themselves, or the default `main`/`test`/`mainKt19CompileOnly`/`mainKt20CompileOnly`/
+`testImplementation("org.jetbrains.kotlin:kotlin-compiler:$kotlinVersion")` lines that already existed before
+this plan. No `testKt19*`/`testKt20*` line reads the bare `kotlinVersion` val.
+
+Ledger files: both `kotlin-line-exclusions/kt19.txt` and `kt20.txt` contain exactly 2 non-comment lines, each
+3 `|`-separated fields, category `API-ABSENT`:
+```
+$ grep -vE '^\s*#|^\s*$' kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt | wc -l
+2
+$ grep -vE '^\s*#|^\s*$' kettle-compiler-plugin/kotlin-line-exclusions/kt20.txt | wc -l
+2
+```
+Both ledgers' 2 entries are `ContextParameterIrProbeTest` and `ExtensionReceiverIrProbeTest`, category
+`API-ABSENT`. `ExtensionReceiverIrProbeTest`'s covering classes (per the plan's own
+`grep -lE "fun [A-Z][A-Za-z]*\.[a-z]|extensionReceiver|ExtensionReceiver" ... | grep -v IrProbeTest` search):
+`ExtensionAcceptanceTest`, `ExtensionAmbiguityAcceptanceTest`, `ExtensionRuntimeRoundTripTest` -- all three
+declare extension-function fixtures and assert on the extracted/emitted dot-call behaviour (confirmed by
+inspection, not just the grep hit).
+
+## Task 1 RED
+
+```
+$ ./gradlew :kettle-compiler-plugin:compileTestKt19Kotlin
+...
+e: .../DataClassIrOriginTest.kt:11:40 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: .../DataClassIrOriginTest.kt:32:8 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: .../KettleTastyPipelineTest.kt:1:13 Annotation argument must be a compile-time constant.
+e: .../KettleTastyPipelineTest.kt:1:35 Unresolved reference 'Internals'.
+e: .../KettleTastyPipelineTest.kt:1:53 Unresolved reference 'MessageCollectorAccess'.
+e: .../KettleTastyPipelineTest.kt:15:36 Unresolved reference 'MessageCollectorAccess'.
+e: .../KettleTastyPipelineTest.kt:94:51 Unresolved reference 'MESSAGE_COLLECTOR_KEY'.
+e: .../ValueClassIrProbeTest.kt:14:40 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: .../ValueClassIrProbeTest.kt:147:12 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: .../ValueClassIrProbeTest.kt:790:12 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: .../ValueClassIrProbeTest.kt:889:12 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: .../VarargIrProbeTest.kt:8:40 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: .../VarargIrProbeTest.kt:27:8 Unresolved reference 'UnsafeDuringIrConstructionAPI'.
+e: .../VarargIrProbeTest.kt:70:57 Unresolved reference 'parameters' on receiver of type 'IrSimpleFunction'.
+... (same .parameters/.varargElementType family repeated at lines 81/94/107/114)
+BUILD FAILED
+```
+Exactly the 4 portable files the objective named (`DataClassIrOriginTest`, `ValueClassIrProbeTest`,
+`VarargIrProbeTest`, `KettleTastyPipelineTest`), and NOT `ContextParameterIrProbeTest`/
+`ExtensionReceiverIrProbeTest` -- those two never reach the compiler at all because the ledger's
+`API-ABSENT` entries already exclude their `.kt` files from the `testKt19` source set. No new/unexpected
+symbol family found.
+
+```
+$ ./gradlew :kettle-compiler-plugin:compileTestKt20Kotlin
+...
+e: .../KettleTastyPipelineTest.kt:1:13 Annotation argument must be a compile-time constant.
+e: .../KettleTastyPipelineTest.kt:1:35 Unresolved reference 'Internals'.
+e: .../KettleTastyPipelineTest.kt:1:53 Unresolved reference 'MessageCollectorAccess'.
+e: .../KettleTastyPipelineTest.kt:15:36 Unresolved reference 'MessageCollectorAccess'.
+e: .../VarargIrProbeTest.kt:70:57 Unresolved reference 'parameters' on receiver of type 'IrSimpleFunction'.
+... (same .parameters/.varargElementType family repeated at lines 81/94/107/114)
+BUILD FAILED
+```
+`DataClassIrOriginTest`/`ValueClassIrProbeTest` do NOT fail on `testKt20` -- `UnsafeDuringIrConstructionAPI`
+exists on 2.0.21 (per 76-02's own measured correction) and `testKt20`'s compilation already carries the
+per-compilation opt-in, so those two files compile unmodified. Only `KettleTastyPipelineTest` (the
+`Internals`/`MessageCollectorAccess` family, absent on 2.0.21) and `VarargIrProbeTest` (the
+`.parameters`/`varargElementType` unified-param-API family, absent pre-2.2) fail -- exactly the subset the
+objective predicted for this line.
+
+Confirmed `CompilerConfiguration.Internals` presence per line directly from the real jars (not inferred from
+the error message alone):
+```
+$ for v in 1.9.25 2.0.21 2.4.20; do unzip -l kotlin-compiler-$v.jar | grep -i 'CompilerConfiguration\$Internals'; done
+(1.9.25: no match; 2.0.21: no match; 2.4.20: org/jetbrains/kotlin/config/CompilerConfiguration$Internals.class)
+```
+and from the 2.4.20 sources jar, the gated member is `CompilerConfiguration`'s own no-arg `constructor()`
+(`@Internals("Consider using CompilerConfiguration.create() ...") constructor()`), not `.put()` itself -- so
+every `CompilerConfiguration()` instantiation in the test file needs the opt-in on 2.4.20 specifically.
