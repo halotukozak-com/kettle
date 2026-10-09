@@ -104,19 +104,19 @@ Explicitly excluded. Documented to prevent scope creep.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| KREFLECT-01 | TBD | Pending |
-| KREFLECT-02 | TBD | Pending |
-| KREFLECT-03 | TBD | Pending |
-| KREFLECT-04 | TBD | Pending |
-| KREFLECT-05 | TBD | Pending |
+| KREFLECT-01 | Phase 78 | Pending |
+| KREFLECT-02 | Phase 78 | Pending |
+| KREFLECT-03 | Phase 78 | Pending |
+| KREFLECT-04 | Phase 79 | Pending |
+| KREFLECT-05 | Phase 79 | Pending |
 
 **Coverage:**
 - v1 requirements: 5 total
-- Mapped to phases: 0/5 (roadmap not yet created)
-- Unmapped: 5 ⚠️ (expected before roadmap creation)
+- Mapped to phases: 5/5
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-10-09*
-*Last updated: 2026-10-09 after initial definition, drawn directly from the completed
-`kotlin-reflect-feasibility.md` spike (both originally-open research loops already closed with real
-measurements) rather than a fresh generic research pass.*
+*Last updated: 2026-10-09 after roadmap creation — all 5 v1 requirements mapped to Phase 78 (KREFLECT-01/02/03,
+the mapper fix + two confirmation-only acceptance tests) and Phase 79 (KREFLECT-04/05, docs corrections
+sequenced after Phase 78 establishes the tested boundary). Zero orphaned requirements.*
