@@ -121,3 +121,163 @@ runs.
 KPLUG76-04-ESCALATED: no
 ```
 
+
+## Full per-line suite census (Task 2)
+
+Both full suites run foreground, sequentially (never parallel Gradle invocations sharing `build/`),
+`--continue`, via `./gradlew :kettle-compiler-plugin:testKt19 --continue 2>&1 | tee /private/tmp/76-04-kt19.log`
+and the `testKt20` equivalent. Totals via `python3 /private/tmp/junit_census.py <test-results-dir>`:
+
+```
+testKt19: tests=588 failures=76 errors=0 skipped=0
+testKt20: tests=588 failures=62 errors=0 skipped=0
+```
+
+Both totals are a dramatic improvement over 74-VERDICT.md's pre-fix measurement (99/100 and 98/99 CLASSES
+failing, nearly the entire suite) -- post-fix, only 76/588 and 62/588 individual TESTS fail, concentrated
+in 17 (kt19) / 14 (kt20) classes out of ~100 total test classes. The ceiling fix did exactly what it was
+supposed to: it stopped masking every other signal, and real Kettle-level signal is now readable.
+
+### Failing-class list verification (script-generated vs. classification table)
+
+Script-generated failing-class lists (every `TEST-*.xml` under each leg's `test-results` dir with
+`failures>0` or `errors>0`, name stripped of the `dev.kettle.plugin.` package prefix):
+
+```
+testKt19 (17 classes): AbstractMemberDefaultGroundTruthTest, ActualDeclarationKindAcceptanceTest,
+  ActualTypeAliasAcceptanceTest, ArrowEitherAcceptanceTest, ArrowExtensionFunctionAcceptanceTest,
+  ArrowIorAcceptanceTest, ArrowModuleCompileSmokeTest, ArrowOptionAcceptanceTest, ArrowSourceFixtureTest,
+  ContextParameterAcceptanceTest, ExpectActualDefaultAcceptanceTest, IrModuleExtractorTest,
+  JvmStaticObjectMemberAcceptanceTest, SuspendAbiConstructionAcceptanceTest,
+  SuspendClassMemberRuntimeRoundTripTest, SuspendExtensionRuntimeRoundTripTest,
+  support.ArrowEmittedClasspathSmokeTest
+
+testKt20 (14 classes): AbstractMemberDefaultGroundTruthTest, ArrowEitherAcceptanceTest,
+  ArrowExtensionFunctionAcceptanceTest, ArrowIorAcceptanceTest, ArrowModuleCompileSmokeTest,
+  ArrowOptionAcceptanceTest, ArrowSourceFixtureTest, ContextParameterAcceptanceTest, IrModuleExtractorTest,
+  JvmStaticObjectMemberAcceptanceTest, SuspendAbiConstructionAcceptanceTest,
+  SuspendClassMemberRuntimeRoundTripTest, SuspendExtensionRuntimeRoundTripTest,
+  support.ArrowEmittedClasspathSmokeTest
+```
+
+This list is EXACTLY the 17 / 14 classes in the classification table below -- every row below appears in
+exactly one of these two script-generated lists, and every entry in these two lists appears in exactly one
+table row. `testKt20`'s list is a strict 14-of-17 subset of `testKt19`'s: the 3 classes present only on
+kt19 (`ActualDeclarationKindAcceptanceTest`, `ActualTypeAliasAcceptanceTest`,
+`ExpectActualDefaultAcceptanceTest`) are the K1-BEHAVIOURAL expect/actual-multiplatform-merge rows below.
+
+### Classification table
+
+Root-caused by reading each failing class's first real JUnit failure/error message in full (not
+truncated), including the `e:` compiler-diagnostic lines where the failure is a compile error, not an
+assertion.
+
+| line | class | tests | failed | category | first message (<=160 chars) |
+|------|-------|-------|--------|----------|------------------------------|
+| kt19 | JvmStaticObjectMemberAcceptanceTest | 3 | 2 | CEILING | hand-rolled `KotlinCompilation()` with `inheritClassPath = true` hardcoded in the TEST file itself, bypassing `KettleCompilation.run`'s fix entirely -- hits the exact pre-fix "Inheriting classpaths" host-scan path |
+| kt20 | JvmStaticObjectMemberAcceptanceTest | 3 | 2 | CEILING | same bypass, same root cause, independent of Kotlin line |
+| kt19 | ArrowEitherAcceptanceTest | 7 | 7 | CONSTRUCT-ABSENT | `e: .../arrow/core/Either.kt:3:43 Unresolved reference: ExperimentalExtendedContracts` -- real vendored Arrow source uses a stdlib-contracts annotation absent from 1.9.25's own kotlin-stdlib |
+| kt19 | ArrowExtensionFunctionAcceptanceTest | 6 | 6 | CONSTRUCT-ABSENT | same `ExperimentalExtendedContracts` unresolved reference (shared vendored Either.kt dependency) |
+| kt19 | ArrowIorAcceptanceTest | 6 | 6 | CONSTRUCT-ABSENT | same `ExperimentalExtendedContracts` unresolved reference |
+| kt19 | ArrowModuleCompileSmokeTest | 5 | 5 | CONSTRUCT-ABSENT | same `ExperimentalExtendedContracts` unresolved reference |
+| kt19 | ArrowOptionAcceptanceTest | 6 | 6 | CONSTRUCT-ABSENT | same `ExperimentalExtendedContracts` unresolved reference |
+| kt19 | ArrowSourceFixtureTest | 3 | 2 | CONSTRUCT-ABSENT | same `ExperimentalExtendedContracts` unresolved reference |
+| kt19 | support.ArrowEmittedClasspathSmokeTest | 1 | 1 | CONSTRUCT-ABSENT | same `ExperimentalExtendedContracts` unresolved reference |
+| kt20 | ArrowEitherAcceptanceTest | 7 | 7 | CONSTRUCT-ABSENT | identical `ExperimentalExtendedContracts` unresolved reference on 2.0.21's own stdlib |
+| kt20 | ArrowExtensionFunctionAcceptanceTest | 6 | 6 | CONSTRUCT-ABSENT | identical |
+| kt20 | ArrowIorAcceptanceTest | 6 | 6 | CONSTRUCT-ABSENT | identical |
+| kt20 | ArrowModuleCompileSmokeTest | 5 | 5 | CONSTRUCT-ABSENT | identical |
+| kt20 | ArrowOptionAcceptanceTest | 6 | 6 | CONSTRUCT-ABSENT | identical |
+| kt20 | ArrowSourceFixtureTest | 3 | 2 | CONSTRUCT-ABSENT | identical |
+| kt20 | support.ArrowEmittedClasspathSmokeTest | 1 | 1 | CONSTRUCT-ABSENT | identical |
+| kt19 | ContextParameterAcceptanceTest | 8 | 8 | CONSTRUCT-ABSENT | `e: .../Ctx.kt:8:15 Expecting comma or ')'` -- real `context(...)` parameter syntax, stabilised 2.2+, is a hard parse error on 1.9.25 |
+| kt20 | ContextParameterAcceptanceTest | 8 | 8 | CONSTRUCT-ABSENT | same `context(...)` parse error on 2.0.21 |
+| kt19 | IrModuleExtractorTest | 49 | 6 | CONSTRUCT-ABSENT | the 6 failures are exactly the 6 `context(...)`-parameter test cases (`Context1..6.kt`); the other 43 tests in the class pass |
+| kt20 | IrModuleExtractorTest | 49 | 6 | CONSTRUCT-ABSENT | identical 6-of-49 `context(...)` subset |
+| kt19 | SuspendAbiConstructionAcceptanceTest | 6 | 4 | CONSTRUCT-ABSENT | `e: .../Suspend.kt:11:15 Expecting comma or ')'` -- fixture uses `context(logger: Logger)` on a suspend fun |
+| kt20 | SuspendAbiConstructionAcceptanceTest | 6 | 4 | CONSTRUCT-ABSENT | identical |
+| kt19 | SuspendExtensionRuntimeRoundTripTest | 7 | 6 | CONSTRUCT-ABSENT | `e: .../SuspendExtension.kt:19:15 Expecting comma or ')'` -- same `context(...)` construct |
+| kt20 | SuspendExtensionRuntimeRoundTripTest | 7 | 6 | CONSTRUCT-ABSENT | identical |
+| kt19 | AbstractMemberDefaultGroundTruthTest | 3 | 2 | K1-BEHAVIOURAL | this test's own KDoc: "MEASUREMENT test against the real pinned kotlinc 2.4.0"; expects a static `bar$default` bridge that neither older-line compiler release emits under `-jvm-default=all` at the same JVM targets -- expected `true` (bridge present), measured `false` (`measured statics: []`) |
+| kt20 | AbstractMemberDefaultGroundTruthTest | 3 | 2 | K1-BEHAVIOURAL | identical -- recurs on BOTH older lines equally, so this is a genuine cross-release `$default`-bridge-placement difference versus the current 2.4.20 pin, not a K1-vs-K2 split specifically (disclosed honestly, not force-fit) |
+| kt19 | SuspendClassMemberRuntimeRoundTripTest | 21 | 1 | K1-BEHAVIOURAL | expected `ACC_ABSTRACT` NOT set (real JVM default method) on `Greeting.greet`; measured `[ABSTRACT]` -- the one ground-truth test (of 21) pinned to the current compiler's own default-method emission |
+| kt20 | SuspendClassMemberRuntimeRoundTripTest | 21 | 1 | K1-BEHAVIOURAL | identical -- same cross-release divergence, not K1-vs-K2-exclusive |
+| kt19 | ActualDeclarationKindAcceptanceTest | 7 | 7 | K1-BEHAVIOURAL | `expected no runtime-backing skips; got: [... Api$package$.platformName forwards to ApiKt, which has no compiled class file; skipped, ...]` -- 1.9.25's K1 front-end merges the `-Xmulti-platform` common/platform `actual` pair differently, leaving the platform-only `ApiKt` facade uncompiled; ABSENT on kt20 (K2 by default), confirming this is a real K1-vs-K2 divergence |
+| kt19 | ExpectActualDefaultAcceptanceTest | 4 | 4 | K1-BEHAVIOURAL | same `ApiKt`-uncompiled multiplatform-merge divergence, over expect-only default-parameter forwarding; ABSENT on kt20 |
+| kt19 | ActualTypeAliasAcceptanceTest | 3 | 3 | K1-BEHAVIOURAL | same multiplatform-merge family -- actual-typealias tasty-set and consumer-compile assertions diverge under K1's own merge; ABSENT on kt20 |
+
+Category totals (`CEILING`+`CONSTRUCT-ABSENT`+`K1-BEHAVIOURAL`+`FIXTURE-CLASSPATH`+`UNCLEAN-API-FAILURE`+`OTHER`):
+
+```
+kt19: CEILING=2, CONSTRUCT-ABSENT=57, K1-BEHAVIOURAL=17, FIXTURE-CLASSPATH=0, UNCLEAN-API-FAILURE=0, OTHER=0  (sum=76, matches failures=76)
+kt20: CEILING=2, CONSTRUCT-ABSENT=57, K1-BEHAVIOURAL=3,  FIXTURE-CLASSPATH=0, UNCLEAN-API-FAILURE=0, OTHER=0  (sum=62, matches failures=62)
+```
+
+Zero `UNCLEAN-API-FAILURE` and zero `FIXTURE-CLASSPATH`/`OTHER` on either line -- every single remaining
+failure is either (a) one pre-existing test-infrastructure bypass of this plan's own fix (`CEILING`,
+out of this plan's own `<files>` scope -- `JvmStaticObjectMemberAcceptanceTest.kt` was never listed in
+Task 1's files and is correctly left for 76-05 to route through the shared helper), (b) a genuinely
+disclosed language/stdlib construct absent from that Kotlin line (`CONSTRUCT-ABSENT`), or (c) a genuine,
+narrower compiler-release/front-end behavioural divergence (`K1-BEHAVIOURAL`).
+
+### The five Phase-74-excluded files
+
+```
+testKt19/DataClassIrOriginTest:    tests=7  skipped=0 failures=0 errors=0
+testKt19/ValueClassIrProbeTest:    tests=14 skipped=0 failures=0 errors=0
+testKt19/VarargIrProbeTest:        tests=6  skipped=0 failures=0 errors=0
+testKt19/KettleTastyPipelineTest:  tests=11 skipped=0 failures=0 errors=0
+testKt20/DataClassIrOriginTest:    tests=7  skipped=0 failures=0 errors=0
+testKt20/ValueClassIrProbeTest:    tests=14 skipped=0 failures=0 errors=0
+testKt20/VarargIrProbeTest:        tests=6  skipped=0 failures=0 errors=0
+testKt20/KettleTastyPipelineTest:  tests=11 skipped=0 failures=0 errors=0
+```
+All 4 of the 5 originally Phase-74-excluded files (76-03 already made them portable) now pass 100% on both
+older lines with the ceiling fix in place -- 0 failures, 0 errors, on either leg. The 5th file,
+`ValueClassIrProbeTest.kt`, is covered above too (76-03 made it portable on BOTH lines, correcting
+74-VERDICT.md's "1.9.x leg only" exclusion scope, which this plan's census re-confirms stayed green).
+
+`ContextParameterIrProbeTest.kt`/`ExtensionReceiverIrProbeTest.kt` are confirmed API-ABSENT (never
+compiled, not merely skipped) on both lines: neither class's `TEST-*.xml` file exists under
+`build/test-results/testKt19/` or `build/test-results/testKt20/` at all (checked directly, not inferred).
+
+### ExtensionReceiverIrProbeTest's covering classes
+
+```
+testKt19/ExtensionAcceptanceTest:          tests=8 skipped=0 failures=0 errors=0
+testKt19/ExtensionAmbiguityAcceptanceTest:  tests=5 skipped=0 failures=0 errors=0
+testKt19/ExtensionRuntimeRoundTripTest:     tests=5 skipped=0 failures=0 errors=0
+testKt20/ExtensionAcceptanceTest:           tests=8 skipped=0 failures=0 errors=0
+testKt20/ExtensionAmbiguityAcceptanceTest:  tests=5 skipped=0 failures=0 errors=0
+testKt20/ExtensionRuntimeRoundTripTest:     tests=5 skipped=0 failures=0 errors=0
+```
+All three named covering classes (76-03's own ledger entry) pass 100% on both lines -- extension-receiver
+extraction itself is proven exercised and correct on every line, even though the IR-probe test that names
+the construct directly cannot compile there (API-ABSENT).
+
+### DataClassIrOriginTest: the 74-04 K1/K2 divergence follow-up
+
+74-04's own measured finding (`KSPIKE04-K1-K2-DIVERGENCE: observed`) was that 1.9.25's stdlib-metadata-read
+ceiling was narrower than 2.0.21's, crossed by ordinary bare `data class` synthesis alone (1/7 PASS on
+1.9.x vs 5/7 on 2.0.21, pre-fix). Post-fix, `DataClassIrOriginTest` is `tests=7 failures=0` on BOTH lines
+-- the narrower ceiling is gone, because the whole point of this plan's fix is that NEITHER line's compiler
+ever sees the repo's current-pin stdlib anymore; each sees only its own version-matched stdlib, at or below
+its own native read ceiling by construction. No remaining origin-assertion diff was observed on either
+line for this class.
+
+```
+KPLUG76-04-K1-K2-DIVERGENCE-AFTER-FIX: resolved
+```
+
+## Machine-readable
+
+```
+KPLUG76-04-CEILING-FIXED: yes
+KPLUG76-04-KT19-TESTS: 588
+KPLUG76-04-KT19-FAILED: 76
+KPLUG76-04-KT20-TESTS: 588
+KPLUG76-04-KT20-FAILED: 62
+KPLUG76-04-KT19-CATEGORIES: CEILING=2,CONSTRUCT-ABSENT=57,FIXTURE-CLASSPATH=0,K1-BEHAVIOURAL=17,UNCLEAN-API-FAILURE=0,OTHER=0
+KPLUG76-04-KT20-CATEGORIES: CEILING=2,CONSTRUCT-ABSENT=57,FIXTURE-CLASSPATH=0,K1-BEHAVIOURAL=3,UNCLEAN-API-FAILURE=0,OTHER=0
+KPLUG76-04-K1-K2-DIVERGENCE-AFTER-FIX: resolved
+```
