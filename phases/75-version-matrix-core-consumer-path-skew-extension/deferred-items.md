@@ -36,7 +36,8 @@ that phase).
      values to the current gradle.properties values" instruction. The property table's own `3.3.8` cell, and
      the "Why 3.LTS/3.NEXT are not usable" section's narrative claim that the LTS-floor leg "deliberately
      stays at `3.3.8`", were left untouched -- out of this plan's own Kotlin-scoped boundary.
-   - **Status:** Open, unassigned to any phase. Not a KOTVER-01/02 blocker.
+   - **Status:** Resolved.
+   - **Resolved (Phase 77):** plan 77-02 corrected the property-table cell and the "Why 3.LTS" narrative.
 
 3. **Compiler-plugin per-Kotlin-line test wiring (hand-off to Phase 76 / KPLUG-01).**
    - **What is NOT built in Phase 75 and why:** `kctfork` resolves exactly one
