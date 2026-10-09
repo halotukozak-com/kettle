@@ -1,0 +1,155 @@
+Phase 77 Plan 01, Task 1 -- CI wiring local validation evidence
+Generated: 2026-10-09
+
+## 1. gradle.properties Scala leg count (re-verified at execution time)
+
+$ grep -E '^kettleScala(Lts|Latest)Version=' gradle.properties
+kettleScalaLtsVersion=3.9.0
+kettleScalaLatestVersion=3.9.0
+
+LTS == latest, so ci.yml's `matrix` job collapses to exactly ONE Scala leg at this HEAD. The design below is
+generic over N (currently 1, max 2 if the two diverge again); nothing in the ci.yml change hardcodes "1" or
+"2".
+
+## 2. Final ci.yml diff
+
+$ git diff -- .github/workflows/ci.yml
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 1af2aaec..55afa64c 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -8,6 +8,11 @@ on:
+ env:
+   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
+
++# One in-flight run per ref: overlapping runs never resolve the same dependencies at the same time.
++concurrency:
++  group: ${{ github.workflow }}-${{ github.ref }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
++
+ jobs:
+   # VERSCFG-03: the Scala 3 matrix is GENERATED from gradle.properties rather than duplicated as a YAML
+   # literal, so there is nothing left to drift and no "keep in sync" guard step to go stale. gradle.properties
+@@ -58,6 +63,10 @@ jobs:
+       - name: Set up Gradle
+         uses: gradle/actions/setup-gradle@v4
+
++      # Offsets parallel Scala legs so cache-cold jobs don't hit Maven Central with identical requests at once; leg 0 never waits.
++      - name: Stagger Scala legs
++        run: sleep $(( ${{ strategy.job-index }} * 45 ))
++
+       # VERSCFG-03: the inverse of the old "assert pinned versions" step. gradle.properties must be the ONLY
+       # file carrying a Kotlin or Scala 3 test-matrix version number. Three documented exceptions in
+       # gradle/libs.versions.toml: tastyCore (Kettle's own production compile dependency, deliberately pinned
+@@ -114,8 +123,9 @@ jobs:
+             -PkotlinVersion="$KOTLIN" \
+             | grep -q "kotlin-compiler:$KOTLIN"
+
++      # testKt19/testKt20 run the compiler-plugin suite against the two older Kotlin lines; CI-only, kept out of check so local builds stay fast.
+       - name: Build and test
+-        run: ./gradlew build --continue -PscalaTestVersion=${{ matrix.scala3-version }}
++        run: ./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 --continue -PscalaTestVersion=${{ matrix.scala3-version }}
+
+       - name: Set up scala-cli
+         uses: VirtusLab/scala-cli-setup@main
+
+Only three changes: top-level `concurrency:` block, a new "Stagger Scala legs" step, and the "Build and test"
+step's run line gaining the two explicit task paths. No new YAML matrix axis, no new job, no Kotlin/Scala
+version literal, no literal leg-count number. `kettle-compiler-plugin/build.gradle.kts` untouched (checked
+separately in section 7). Pre-existing phase/requirement-ID comment count in ci.yml (`KGATE|Phase [0-9]|77-`)
+is 3 before and after this edit -- the two new comments add zero phase/requirement citations.
+
+## 3. actionlint
+
+actionlint was not pre-installed; installed via `brew install actionlint` (v1.7.12).
+
+$ actionlint .github/workflows/ci.yml
+(no output)
+$ echo $?
+0
+
+Zero findings anywhere in the file, including the three lines this task touched.
+
+## 4. Python structural check
+
+$ python3 - <<'EOF'
+import yaml
+y = yaml.safe_load(open('.github/workflows/ci.yml'))
+steps = y['jobs']['build']['steps']
+names = [s.get('name') for s in steps]
+run = next(s for s in steps if s.get('name') == 'Build and test')['run']
+assert ':kettle-compiler-plugin:testKt19' in run and ':kettle-compiler-plugin:testKt20' in run
+assert '--continue' in run and 'matrix.scala3-version' in run
+assert names.index('Set up Gradle') < names.index('Stagger Scala legs') < names.index('Assert the requested Scala 3 version is actually resolved')
+assert 'strategy.job-index' in next(s for s in steps if s.get('name') == 'Stagger Scala legs')['run']
+assert y['concurrency']['group'] and 'github.ref' in y['concurrency']['group']
+assert set(y['jobs']) == {'matrix', 'build'}
+assert list(y['jobs']['build']['strategy']['matrix']) == ['scala3-version']
+print('CI-YAML-STRUCTURE: OK')
+EOF
+CI-YAML-STRUCTURE: OK
+
+## 5. Anti-hardcode guard (run locally, verbatim body of the "Assert no Kotlin or Scala 3 version literal is
+## hardcoded outside gradle.properties" step)
+
+$ KOTLIN=$(grep -E '^kettleKotlinVersion=' gradle.properties | cut -d= -f2)
+  KOTLIN19=$(grep -E '^kettleKotlinLine19Version=' gradle.properties | cut -d= -f2)
+  KOTLIN20=$(grep -E '^kettleKotlinLine20Version=' gradle.properties | cut -d= -f2)
+  LTS=$(grep -E '^kettleScalaLtsVersion=' gradle.properties | cut -d= -f2)
+  LATEST=$(grep -E '^kettleScalaLatestVersion=' gradle.properties | cut -d= -f2)
+  OFFENDERS=$(grep -rnF -e "$KOTLIN" -e "$KOTLIN19" -e "$KOTLIN20" -e "$LTS" -e "$LATEST" \
+    settings.gradle.kts build.gradle.kts gradle/libs.versions.toml \
+    .github/workflows/ci.yml kettle-*/build.gradle.kts \
+    | grep -v '^gradle/libs.versions.toml:.*\(tastyCore\|kotlinMetadataJvm\|tastyQuery\)' || true)
+  [ -z "$OFFENDERS" ] && echo "GUARD: OK, no offenders"
+GUARD: OK, no offenders
+
+Exit 0, empty offender list against the edited ci.yml.
+
+## 6. Dry-run of the exact CI command line
+
+$ LATEST=$(grep -E '^kettleScalaLatestVersion=' gradle.properties | cut -d= -f2)
+  ./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 --continue --dry-run -PscalaTestVersion=$LATEST
+exit: 0
+
+$ grep -E '^:kettle-compiler-plugin:testKt(19|20) SKIPPED' <dryrun output>
+:kettle-compiler-plugin:testKt19 SKIPPED
+:kettle-compiler-plugin:testKt20 SKIPPED
+
+$ grep -cE '^:kettle-compiler-plugin:test SKIPPED' <dryrun output>
+1
+
+Both testKt19/testKt20 resolve as real tasks in the invoked graph (2 lines), and the plain `test` task appears
+exactly once (not duplicated), confirming the task-path addition composes correctly with `build`.
+
+## 7. check-graph exclusion + build.gradle.kts unchanged
+
+$ ./gradlew :kettle-compiler-plugin:check --dry-run | grep -c 'testKt'
+0
+
+$ git diff --quiet HEAD -- kettle-compiler-plugin/build.gradle.kts; echo $?
+0
+
+`testKt19`/`testKt20` do not appear anywhere in `:kettle-compiler-plugin:check`'s own dry-run task graph, and
+`kettle-compiler-plugin/build.gradle.kts` is byte-identical to its pre-task state. Local `./gradlew build`/
+`check` is unaffected by this change.
+
+## 429 mechanism note
+
+This task's stagger step (`sleep $(( strategy.job-index * 45 ))`) and the new top-level `concurrency:` group
+target ONLY the NEW risk this phase introduces: `testKt19`/`testKt20` resolve `kotlin-compiler:1.9.25`/
+`2.0.21`, `kctfork-core-kt19`/`kt20`, and version-matched stdlib/reflect through ORDINARY Gradle configurations
+in-process. `gradle/actions/setup-gradle@v4` caches these per job, but that cache key is scoped per job, so on
+a cache-cold run (first run after merge, or any non-default branch) every parallel Scala-leg job would
+independently, concurrently request the same new coordinates -- the stagger offsets leg start times (leg 0
+never waits, since `strategy.job-index` is 0 for the first leg) and the concurrency group ensures at most one
+run per ref is ever in flight, so overlapping runs of the SAME ref never duplicate the resolution burst.
+
+This is explicitly NOT a fix for the pre-existing, separate Maven Central 429 hazard documented in
+RETROSPECTIVE.md/STATE.md: `kettle-gradle-plugin:test` spawns nested Gradle TestKit/sbt/Mill/scala-cli
+subprocess builds that make their OWN live network calls, bypassing both the outer build's `--offline` flag
+and the outer Gradle User Home cache. That hazard is unrelated to testKt19/testKt20's ordinary in-process
+resolution and is not addressed by this change -- it remains a pre-existing, disclosed condition, consistent
+with this project's established "disclose, don't force" precedent for that specific mechanism.
+
+CI-WIRING-VERDICT: PASS
