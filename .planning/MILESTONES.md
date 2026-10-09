@@ -1,5 +1,42 @@
 # Milestones
 
+## v2.2 Kotlin Version Matrix (Shipped: 2026-10-09)
+
+**Phases completed:** 4 phases (74, 75, 76, 77), 19 plans
+**Timeline:** 2026-10-08 → 2026-10-09 (2 days)
+**Scale:** 124 files changed, +18,655/-399 lines over the milestone's git range; 80 commits.
+
+**Delivered:** Replaced the single pinned, overridable-but-only-ever-single-valued `kettleKotlinVersion` with
+a genuine, three-real-Kotlin-line test matrix (`1.9.25`/`2.0.21`/current `2.4.x`), crossed with the existing
+Scala 3 LTS/latest dimension — proving Kettle actually works across real Kotlin compiler releases, not just
+the one currently pinned.
+
+**Key accomplishments:**
+- A ground-truth spike (Phase 74) measured, via real `./gradlew` compiles and real kctfork-driven
+  differential tests, that `kettle-compiler-plugin`'s own in-process kctfork differential suite genuinely
+  fails on both older Kotlin lines — not a kctfork defect, but a classpath/stdlib-metadata-ceiling problem
+  (`inheritClassPath=true` leaking the repo's current-version stdlib onto a forced-down older compiler's
+  classpath). Verdict: honest NO-GO, precisely scoping Phase 76's real required work (KSPIKE-01..05)
+- A mid-milestone, user-identified architecture correction separated "which `kotlinc` compiled the input"
+  from "which Kotlin Gradle Plugin version builds Kettle's own tool" — Kettle's own modules always build with
+  Kettle's own current/latest pin; two plans executed under the wrong model were cleanly reverted and
+  replanned
+- The consumer-path's version-skew mechanism extended from 2 to 3 real kotlinc lines via a shared
+  out-of-process `JavaExec` helper, covering all seven major construct categories with zero findings, plus
+  one genuine pre-existing engine bug found and fixed along the way (`KotlinToScala3Mapper`'s redundant
+  value-class alias forwarder) (KOTVER-01..06, KSKEW-01)
+- The classpath/stdlib-metadata-ceiling problem genuinely resolved, not just disclosed as unsolvable, on the
+  first real attempt — reversing what had been the single biggest scope-reduction risk of the milestone; the
+  compiler-plugin's differential suite now passes a disclosed partial subset on both older lines (514/514,
+  528/528) (KPLUG-01..03)
+- CI finalized with `testKt19`/`testKt20` wired into the EXISTING per-Scala-leg job (no new YAML matrix
+  axis), a designed-in Maven Central 429 mitigation (combined invocation, concurrency group, per-leg
+  stagger), and a live-enforced, CI-drift-guarded `docs/COMPATIBILITY.md` that never calls `1.9.x`/`2.0.x`
+  "currently maintained" (KGATE-01/02, KDOC-01)
+- Milestone audit PASSED cleanly on the first pass: 18/18 requirements Validated, zero critical gaps, zero
+  orphaned requirements, zero broken cross-phase wiring — including an independently re-verified, genuinely
+  fresh (cache-cleared) re-run of Phase 77's heaviest check
+
 ## v2.1 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only) (Shipped: 2026-10-08)
 
 **Phases completed:** 4 phases (70, 71, 72, 73), 17 plans

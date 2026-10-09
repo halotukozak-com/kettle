@@ -1,10 +1,19 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.2
-milestone_name: Kotlin Version Matrix -- started 2026-10-08. User-confirmed scope: a real multi-Kotlin-version
-  CI test matrix (1.9.x/2.0.x/2.4.x) crossed with the full existing Scala 3 matrix (LTS+latest), full
-  representative test package per leg. Requirements definition next.
-status: "PHASE 77 CLOSED 2026-10-09 (plan 77-04) -- CI/Gate Matrix Finalization & Compatibility Docs
+milestone: none
+milestone_name: No active milestone -- v2.2 Kotlin Version Matrix SHIPPED 2026-10-09 and fully archived.
+  Next milestone not yet scoped; kotlin.reflect support is the strong candidate (feasibility research
+  already complete, see .planning/research/kotlin-reflect-feasibility.md). Run /gsd:new-milestone to start.
+status: "V2.2 MILESTONE SHIPPED 2026-10-09 -- Kotlin Version Matrix complete, all 4 phases (74-77) CLOSED,
+  18/18 requirements Validated, milestone audit passed (18/18 across three independent sources, 14/14
+  integration links wired, zero broken cross-phase wiring). Archived to .planning/milestones/v2.2-ROADMAP.md/
+  v2.2-REQUIREMENTS.md/v2.2-MILESTONE-AUDIT.md; ROADMAP.md collapsed to a one-line summary;
+  .planning/REQUIREMENTS.md deleted (fresh one created when the next milestone starts). PROJECT.md given a
+  full evolution review (18 new Validated requirements, Context/Key-Decisions entries, \"Current Milestone\"
+  replaced with \"Current State\"). RETROSPECTIVE.md given a full v2.2 milestone section plus Cross-Milestone
+  Trends table rows and two new Top Lessons. No milestone currently in progress. NEXT STEP: /gsd:new-milestone
+  (kotlin.reflect support is the standing candidate).
+  Previously: \"PHASE 77 CLOSED 2026-10-09 (plan 77-04) -- CI/Gate Matrix Finalization & Compatibility Docs
   complete, 4/4 plans. v2.2 PHASE SEQUENCE COMPLETE (74-77), 18/18 requirements Validated. CI wiring:
   testKt19/testKt20 wired into each Scala-leg job's single ./gradlew build invocation (not check), with a
   per-ref concurrency group + strategy.job-index stagger as the designed-in Maven Central 429 mitigation for
@@ -982,9 +991,9 @@ status: "PHASE 77 CLOSED 2026-10-09 (plan 77-04) -- CI/Gate Matrix Finalization 
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\""
-stopped_at: Phase 77 CLOSED 2026-10-09 (plan 77-04) -- v2.2 phase sequence complete (74-77); milestone audit next.
-last_updated: "2026-10-09T14:54:22.000Z"
-last_activity: 2026-10-09 — Executed plan 77-04 (Phase 77, CI/Gate Matrix Finalization & Compatibility Docs, CLOSING, checkpoint + 2 tasks); KGATE-01, KGATE-02, KDOC-01 Validated.
+stopped_at: v2.2 milestone SHIPPED 2026-10-09 and archived; no active milestone, /gsd:new-milestone next.
+last_updated: "2026-10-09T18:10:00.000Z"
+last_activity: 2026-10-09 — Ran /gsd:audit-milestone v2.2 (passed, 18/18) then /gsd:complete-milestone v2.2 (archived ROADMAP/REQUIREMENTS/audit to .planning/milestones/, PROJECT.md full evolution review, RETROSPECTIVE.md milestone section, STATE.md hand-updated, no gsd-tools state-mutating subcommand invoked).
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -1075,13 +1084,26 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-09-25, full v1.7 evolution review — 8 new Validated requirements,
-  v1.7 Context/Key-Decisions entries, current-milestone section removed pending next scoping)
+See: .planning/PROJECT.md (updated 2026-10-09, full v2.2 evolution review — 18 new Validated requirements,
+  v2.2 Context/Key-Decisions entries, "Current Milestone" section replaced with "Current State" pending
+  next scoping)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** No active milestone — v1.7 Suspend Function Support SHIPPED 2026-09-25 and fully
-  archived. Next milestone not yet scoped; run `/gsd:new-milestone` to start one.
+**Current focus:** No active milestone — v2.2 Kotlin Version Matrix SHIPPED 2026-10-09 and fully archived
+  (`.planning/milestones/v2.2-ROADMAP.md`/`v2.2-REQUIREMENTS.md`/`v2.2-MILESTONE-AUDIT.md`). The user has
+  indicated real `kotlin.reflect` support as the strong next-milestone candidate (feasibility research
+  already complete: `.planning/research/kotlin-reflect-feasibility.md`); run `/gsd:new-milestone` to scope it.
+
+**v2.2 (Kotlin Version Matrix) shipped 2026-10-09** — all 4 phases CLOSED (74-77), 19/19 plans, 18/18
+  requirements Validated. A real three-Kotlin-line test matrix (`1.9.25`/`2.0.21`/current `2.4.x`) after a
+  mid-milestone architecture correction separated "which `kotlinc` compiled the input" from "which KGP
+  version builds Kettle's own tool"; the compiler-plugin's own classpath/stdlib-metadata-ceiling problem
+  (Phase 74's NO-GO finding) was genuinely fixed on the first real attempt (Phase 76); CI finalized with a
+  designed-in Maven Central 429 mitigation and a live-enforced `docs/COMPATIBILITY.md` (Phase 77). Milestone
+  audit `passed` (18/18 Validated, zero broken cross-phase wiring). See `.planning/MILESTONES.md` and
+  `.planning/milestones/v2.2-ROADMAP.md`/`v2.2-REQUIREMENTS.md`/`v2.2-MILESTONE-AUDIT.md` for the full
+  archived record.
 
 **v1.7 (Suspend Function Support) shipped 2026-09-25** — all 7 phases CLOSED (49-55), 21/21 plans, 8/8
   requirements Validated. Delivered plain `suspend fun` ABI mapping ("Level 1") across every shape:

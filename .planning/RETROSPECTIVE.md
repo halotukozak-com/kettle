@@ -992,6 +992,121 @@
 
 ---
 
+## Milestone: v2.2 — Kotlin Version Matrix
+
+**Shipped:** 2026-10-09
+**Phases:** 4 (74, 75, 76, 77) | **Plans:** 19
+**Timeline:** 2026-10-08 → 2026-10-09 (2 days)
+
+### What Was Built
+- Replaced the single pinned, overridable-but-only-ever-single-valued `kettleKotlinVersion` with a genuine
+  three-real-Kotlin-line test matrix (`1.9.25`/`2.0.21`/current `2.4.x`), crossed with the existing Scala 3
+  LTS/latest dimension.
+- A ground-truth spike (Phase 74) measured, via real `./gradlew` compiles and real kctfork-driven
+  differential tests (not reasoned from docs), that `kettle-compiler-plugin`'s own in-process kctfork
+  differential suite genuinely fails end-to-end on both older Kotlin lines — not because of a kctfork defect,
+  but because kctfork's `inheritClassPath=true` leaks the repo's own current-version stdlib onto any
+  forced-down older in-process compiler's classpath (a classpath/stdlib-metadata-ceiling problem). Verdict:
+  honest NO-GO, precisely scoping Phase 76's real required work.
+- The consumer-path's version-skew mechanism (Phase 75) was extended from 2 to 3 real kotlinc lines via a
+  shared out-of-process `JavaExec` helper, growing the fixture to all seven major construct categories with
+  zero findings, and found+fixed one genuine pre-existing engine bug along the way (`KotlinToScala3Mapper`'s
+  redundant alias forwarder for value-class-erasing parameters).
+- The classpath/stdlib-metadata-ceiling problem (Phase 76) was genuinely resolved, not just honestly
+  disclosed as unsolvable: new detached, non-transitive Gradle configurations resolving version-matched
+  stdlib/reflect jars, taking the compiler-plugin's own differential suite from a hard NO-GO to a disclosed
+  partial-subset PASS on both older lines (514/514, 528/528) — on the first real attempt, zero escalation.
+- CI finalization (Phase 77) wired the new per-line test tasks into the EXISTING per-Scala-leg job (no new
+  YAML matrix axis), added a designed-in Maven Central 429 mitigation (combined invocation, concurrency
+  group, per-leg stagger), and published a live-enforced (CI-drift-guarded) `docs/COMPATIBILITY.md`.
+
+### What Worked
+- **A mid-milestone, user-identified architecture correction was caught and fixed cleanly rather than
+  compounded** — the ROADMAP's original wording conflated "which `kotlinc` compiled the Kotlin input being
+  derived" with "which Kotlin Gradle Plugin version builds Kettle's own tool," causing two plans (75-02,
+  75-03) to be executed under the wrong model (rewriting Kettle's own source to avoid syntax its current
+  pinned Kotlin version already supports) before the user caught it. Both were reverted cleanly and
+  replanned against the corrected scope with zero lingering confusion in any later phase.
+- **After a genuine NO-GO verdict, the user chose to attempt the harder full fix rather than accept a
+  softened disclosed-partial result — and the fix succeeded on the first real attempt.** This reversed what
+  was, at Phase 74's close, the single biggest scope-reduction risk of the entire milestone.
+- **"Measure, don't assume" caught a stale ROADMAP claim before it shaped planning** — Phase 77's own
+  research directly measured `kettleScalaLtsVersion == kettleScalaLatestVersion` at the current HEAD and
+  corrected the ROADMAP's "6-leg"/"6 simultaneous jobs" framing to the real shape (N Scala legs × 3
+  Kotlin-line TEST TASKS, never job-level) before any CI YAML was written.
+- **Two architecturally distinct Maven Central 429 hazards were correctly distinguished rather than
+  conflated** — the historically-documented `kettle-gradle-plugin:test` nested-subprocess hazard (bypasses
+  `--offline`/cache entirely) vs. the new `testKt19`/`testKt20` ordinary-Gradle-resolution path (benefits from
+  existing caching) — letting Phase 77 target a real, designed-in mitigation at the actually-new risk rather
+  than either ignoring it or over-engineering a fix for the wrong mechanism.
+- **The rate-limit-recovery pattern (check `git log`/`git status` before respawning, scope the fresh attempt
+  to only the remaining incomplete work) held cleanly across two separate mid-milestone rate-limit hits**
+  (Phase 76 plan 76-03, Phase 77 plan 77-03) — in one case zero prior work existed (full fresh restart), in
+  the other a prior task was already safely committed (respawn scoped to the remaining task only).
+
+### What Was Inefficient
+- **Two full plan executions (75-02's `$$` rewrite, 75-03's `context(...)` rewrite) were built, tested, and
+  committed under the wrong architectural model before the user caught the conflation** — the ROADMAP's own
+  wording had encoded the mistake from the start, and nothing in the research or planning stage flagged it
+  before real source was rewritten. Both reverts were clean, but the wasted work was real engineering time,
+  not just a documentation correction — worth a dedicated "is this testing the input or the build tool"
+  sanity check the next time a version-matrix-shaped milestone is scoped.
+- **Two separate background rate-limit failures this milestone (76-03, 77-03) interrupted execution
+  mid-plan** — both recovered cleanly via the established git-state-first pattern, but the repeated
+  occurrence (now a recurring hazard across multiple milestones) suggests the underlying resource pressure
+  from this project's heavy real-compiler/real-kctfork test workloads is a standing cost worth planning
+  around, not a one-off.
+
+### Patterns Established
+- **A classpath/stdlib-metadata ceiling, once correctly diagnosed as a leaked-dependency-version problem
+  rather than a tool defect, is fixable via explicit non-inherited, version-matched detached Gradle
+  configurations** — a new, reusable pattern (`applyStdlibClasspathOverride()`) for any future in-process
+  multi-version-compiler testing this project builds.
+- **An exclusion-ledger mechanism (3-field rows: symbol/class, category, reason) sample-verified by
+  temporarily disabling entries and confirming the stated failure reproduces** — extends this project's
+  existing "measured, not assumed" discipline to disclosed test-skip lists specifically, not just to
+  production code claims.
+- **A milestone-closing checkpoint that requires an outward-facing action (pushing to observe a real CI run)
+  is presented to the user as an explicit decision with real options, not defaulted silently** — even under
+  the project's own broad per-milestone autonomy directive, git push/publish stayed a checkpoint requiring
+  the user's explicit choice, consistent with this project's standing distinction between pacing autonomy
+  (phase/milestone sequencing) and outward-facing-action autonomy (which stays gated).
+
+### Key Lessons
+1. In any "support multiple versions of X" milestone, separate "which version produced the INPUT being
+   processed" from "which version BUILDS the tool itself" as the very first scoping question, before writing
+   a single line of ROADMAP success-criteria wording — this milestone's own conflation cost two full,
+   reverted plan executions before being caught, and is now a standing feedback memory for future
+   version-matrix work on this project.
+2. A NO-GO verdict from a measurement spike is a scoping input, not a final answer — when the user chooses to
+   attempt a full fix rather than accept a disclosed-partial result, budget for a real, dedicated attempt
+   (not a token gesture) before concluding it's genuinely unsolvable. This milestone's own ceiling fix
+   succeeded on the first real attempt, after being verdicted NO-GO one phase earlier.
+3. A ROADMAP's own "N-leg CI matrix" framing is itself a claim that needs re-measuring at execution time, not
+   assumed stable from when the roadmap was written — this milestone's Scala LTS/latest keys had already
+   converged to one value by the time Phase 77 executed, silently halving the real leg count from what the
+   roadmap's own success criteria assumed.
+4. When a measurement spike finds TWO or more distinct failure mechanisms sharing a symptom (here: two
+   architecturally different Maven Central 429 causes), name and distinguish them explicitly before
+   designing any mitigation — a single combined fix risks either under-protecting the genuinely new risk or
+   over-engineering a fix for a hazard that was already adequately handled.
+
+### Cost Observations
+- 80 commits, 124 files changed, +18,655/-399 lines over the milestone's git range (2026-10-08 →
+  2026-10-09, 2 days) since v2.1 — tied with v2.1 as among the fastest-shipping milestones, despite
+  containing the highest-risk unplanned-fix attempt (the classpath ceiling) of any milestone since v2.0's
+  own coroutines work.
+- Zero new production modules added — all new surface area was test infrastructure (Gradle source
+  sets/configurations/tasks, exclusion ledgers, CI YAML, docs) plus one one-line production bug fix
+  (`KotlinToScala3Mapper.kt`'s value-class alias-forwarder guard).
+- Extensive background-agent parallelism (researcher, planner, plan-checker, per-wave executors, independent
+  verifiers, and a dedicated integration-check fork for the milestone audit) kept the orchestrator's own
+  context budget low across all four phases, including recovering cleanly from two separate background
+  rate-limit interruptions and one interim/partial-status subagent notification without fabricating a result
+  while waiting.
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -1008,6 +1123,7 @@
 | v1.7 | one (dense, 2 days) | 7 (49-55) | First milestone to ship a new Scala-only (no Kotlin source) production module (`kettle-runtime`), purity-guarded by a dedicated `checkRuntimePurity` Gradle task; FIRST confirmed instance of a context-compaction summary hallucinating a specific commit hash, creating a false "already verified" belief for an entire phase (Phase 53) that went undetected through two subsequent phases until the audit workflow's own file-existence check caught it; three separate phases (52/53/54) each independently proved composition between a shared base mechanism and their own new consuming shape rather than assuming it; a user-initiated mid-milestone side-quest (rewriting `kettle-runtime`'s own test suite from Kotlin to Scala, plus an API refinement pass) resolved cleanly via real measurement without losing the main workflow's thread; fastest-shipping milestone since v1.0 (2 days, 125 commits) |
 | v2.0 | one (dense, 3 days) | 16 (56-69, with 62.1/62.2 inserted) | Largest single-milestone phase count since v1.0; two mid-milestone AskUserQuestion scope-widenings (62.1, 65) both resolved "fix now," both closed clean; a per-phase CHOICE between a "narrow" (SC-tests-green, environmental gate failures excused) and "strict" (whole-gate-must-pass) closing verdict rule, both explicitly justified rather than inherited, produced 4 clean ticks and 3 honest gate-Pending outcomes on the SAME external Maven Central 429 condition; `gsd-tools milestone complete` reconfirmed untrusted with its LARGEST observed single truncation yet (1,319 `STATE.md` lines), caught via the same standing `git diff` mitigation; a lost background-agent session recovered cleanly by re-using the gate's own durable kept-worktree evidence instead of re-running it; shipped with a `gaps_found` audit accepted via the workflow's own "Proceed anyway" path rather than forcing a gap-closure phase that couldn't fix an external rate limit or a pre-existing open scope question |
 | v2.1 | one (dense, 3 days) | 4 (70-73) | Smallest phase/commit/file count since v1.3; fully autonomous end-to-end (research → plan → execute → verify → audit → complete) run without a single user-facing pause across all four phases and the milestone close, per the project's own standing autonomy-scope preference; a planner's own independent code read caught two real planning-time gaps research had missed (Phase 71's generic-alias-emission gap, Phase 72's dotted-facade latent bug), both verified before being accepted; the parallel-wave git-index race (first diagnosed v1.6, recurring every milestone since) recurred again in BOTH multi-plan phases (71, 72) despite an explicit per-wave warning in the orchestrator's own spawn prompt, caught and self-corrected every time with zero content lost; `complete-milestone`'s own archival step done entirely by hand (no `gsd-tools milestone complete` invoked at all, continuing v1.4's own avoidance precedent rather than catching-and-reverting a corruption) |
+| v2.2 | one (dense, 2 days) | 4 (74-77) | First milestone to catch and fix a mid-execution ROADMAP-level architecture conflation ("which version compiled the input" vs. "which version builds the tool") via explicit user intervention, reverting two already-executed plans (75-02/75-03) cleanly; first milestone to attempt a full fix for a measurement spike's own NO-GO verdict (the classpath/stdlib-metadata ceiling) rather than accept a disclosed-partial result, succeeding on the first real attempt; two independent background rate-limit interruptions (76-03, 77-03) both recovered via the established "check git state before respawning, scope the fresh attempt to only the remaining work" pattern; fully autonomous end-to-end (research → plan → execute → verify → audit → complete) across all four phases, with the one genuinely outward-facing checkpoint (pushing to observe a real GitHub Actions run) explicitly surfaced to the user rather than defaulted, per this project's standing distinction between pacing autonomy and publish-action autonomy; `complete-milestone`'s own archival step done entirely by hand again, continuing v1.4/v2.1's avoidance precedent |
 
 ### Cumulative Quality
 
@@ -1023,6 +1139,7 @@
 | v1.7 | Milestone-end `scripts/blanket-gate.sh` on both Scala 3 legs (Phase 55's own closing gate) — every suspend-specific test green; one already-disclosed pre-existing `kettle-runtime` Unit-boxing finding (unrelated to this milestone's own pipeline) plus one independently-scrutinized, judged-non-blocking `kettle-gradle-plugin` network-outage-class finding on the LTS leg only | Rung-3 for all 8 requirements — real kotlinc → real Kettle plugin → real derived TASTY → real `-Werror` scalac consumer → real JVM execution, both Scala 3 matrix legs, for every suspend shape (top-level, extension, class/interface member, overloaded pair) plus the milestone's own dedicated end-to-end fixture | New production module `kettle-runtime` added (Phase 50) — Scala-only, zero `kotlinx-coroutines`, zero dependency on any other Kettle module, enforced by a dedicated `checkRuntimePurity` Gradle task; every other engine module's `src/main` touched only where each phase's own plan declared (base mapping Phase 51, verify-only runtime backing Phase 53, zero `src/main` change for Phases 52/54/55 beyond one additive `kettle-testkit` method) |
 | v2.0 | `kettle-coroutines-runtime` module's own test suite grew from 0 (Phase 65) to 9 classes / 37 tests (Phase 69's closing gate), 0 failures/0 skipped on both Scala legs every single phase; the full repo-wide blanket gate passed clean exactly ONCE (Phase 68, first attempt) — every other closing attempt (62.1/62.2/63/65/66/67/69) hit the identical Maven Central 429 condition on `kettle-gradle-plugin:test`'s own nested subprocess builds, independently re-verified from real JUnit XML each time | Rung-3 for 20/24 requirements — real kotlinc/javap-measured ABI → real Kettle derivation/bridge → real scalac → real JVM execution, both Scala 3 matrix legs, for every value-class/generics/coroutines shape; 4 honestly Pending (3 environmentally gate-blocked with SC-critical tests independently confirmed green, 1 a pre-existing open scope decision), never rounded up | New production module `kettle-coroutines-runtime` added (Phase 65) — Scala-only, built directly on `kettle-runtime`'s own suspend-fn foundation; `kettle-runtime`'s own `src/main` confirmed byte-unchanged across the ENTIRE coroutines sub-sequence (64-69), re-verified at every single closing gate, not just once |
 | v2.1 | Both-legs `blanket-gate.sh` run at every one of the four phases' own closing plans (70-04, 71-06, 72-06); each hit the SAME pre-existing, out-of-scope `kettle-runtime`/`kettle-testkit` failures first logged at v2.0's own close, re-confirmed byte-identical every time, plus supplemental direct `./gradlew` runs needed each time to confirm the phase's own new tests (the gate's own lack of `--continue` blanks out unrelated modules' JUnit XML once one pre-existing failure lands) | Rung-3 for 7/7 requirements — real `kotlinc` → real Kettle derivation (compiler-plugin AND consumer paths) → real `scalac -Werror` → real JVM execution for every `actual` declaration kind, the typealias alias-name fix, and all five real consumed KMP libraries; zero requirements rounded up, one (KMP-05) explicitly disclosed as proven only against a synthetic fixture (the real `atomicfu-jvm` no longer exhibits the shape) | Zero new production modules — the smallest engine-surface milestone since v1.6 (pure docs/infra); the one real production fix (KMP-05) touched `kettle-metadata-frontend`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-model` across 9 files in Phase 71, and Phase 72's own dotted-facade fix touched exactly 1 file (`kettle-model`'s `KotlinDecls.kt`) |
+| v2.2 | `./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 --continue` re-run fresh (cache cleared, not cached `UP-TO-DATE`) at both Phase 77's own closing gate and the independent milestone-phase verification, both times reproducing `test` 601/601, `testKt19` 514/514, `testKt20` 528/528 byte-identically, plus the SAME three known pre-existing failures (`kettle-runtime:compileTestScala`, `kettle-testkit:test`, `kettle-gradle-plugin:test`) first logged at v2.0's own close | Rung-3 for 18/18 requirements — real `kotlinc` 1.9.25/2.0.21/2.4.20 → real Kettle derivation (both the consumer-path skew fixture AND the compiler-plugin's own in-process kctfork differential suite) → real `scalac` → real JVM execution for all seven construct categories on all three Kotlin lines; zero requirements rounded up, KGATE-01 explicitly disclosed as proven only via local CI-equivalent evidence (real GitHub Actions run not yet observed, by the user's own choice) | Zero new production modules — all new surface area is test infrastructure (Gradle source sets/configurations/tasks, exclusion ledgers, CI YAML, docs) plus one one-line production fix (`KotlinToScala3Mapper.kt`'s value-class alias-forwarder guard, Phase 75) |
 
 ### Top Lessons (Verified Across Milestones)
 
@@ -1099,3 +1216,13 @@
     goal still met by a different, pre-existing mechanism, argued honestly in the closing evidence rather
     than silently glossed over. First seen in this exact shape in v2.0 (Phase 68's refuted risk), confirmed
     again in v2.1 (KMP-04's `hasDefault` premise, measured false against the real pinned compiler).
+16. In any "support multiple versions of X" milestone, separate "which version produced the INPUT being
+    processed" from "which version BUILDS the tool itself" as the first scoping question, before a single
+    line of ROADMAP success-criteria wording is written — v2.2's own conflation cost two full plan
+    executions (75-02, 75-03) before the user caught it mid-milestone, both cleanly reverted but real wasted
+    engineering time that a sharper initial scoping question would have avoided.
+17. A measurement spike's NO-GO verdict is a scoping input for the next phase, not an automatic license to
+    drop the affected scope — when the user chooses to attempt a full fix anyway, budget for a real, dedicated
+    attempt (not a token gesture) before concluding it's genuinely unsolvable. v2.2's own classpath/
+    stdlib-metadata-ceiling fix succeeded on the first real attempt, one phase after being verdicted NO-GO,
+    reversing what had been the single biggest scope-reduction risk of the milestone.

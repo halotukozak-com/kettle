@@ -47,23 +47,25 @@ value) measured FALSE (kotlinc's own `FunctionDefaultParametersActualizer` alrea
 real and fixed (an `actual typealias` to a generic platform class now preserves its own name,
 `kettle-metadata-frontend`'s new `abbreviatedType` handling), and a real-library sweep across five published
 KMP libraries found and fixed one masked general gap (dotted `X.common.kt` source-file facade names) with
-zero `expect`/`actual`-specific defects.
+zero `expect`/`actual`-specific defects. **v2.2** replaced the single pinned, overridable-but-only-ever-
+single-valued `kettleKotlinVersion` with a genuine, three-real-Kotlin-line test matrix (`1.9.25`/`2.0.21`/
+current `2.4.x`) crossed with the existing Scala 3 LTS/latest dimension — after a mid-milestone,
+user-identified architecture correction separated "which `kotlinc` compiled the Kotlin **input** being
+derived" (the real matrix question) from "which Kotlin Gradle Plugin version builds Kettle's own tool"
+(irrelevant — Kettle's own modules always build with Kettle's own current/latest pin). A ground-truth spike
+found the compiler-plugin path's own in-process kctfork differential suite genuinely NO-GO on both older
+lines (a classpath/stdlib-metadata-ceiling problem), and the user chose to attempt a full fix rather than
+quietly drop those legs — the fix succeeded on the first real attempt. The consumer-path's version-skew
+mechanism was extended to all three lines via real out-of-process `kotlinc` invocations across all seven
+major construct categories, and the finalized CI wiring ships with a designed-in Maven Central 429
+mitigation and a live-enforced (CI-drift-guarded) `docs/COMPATIBILITY.md`.
 
-## Current Milestone: v2.2 Kotlin Version Matrix
+## Current State
 
-**Goal:** Replace the single pinned `kettleKotlinVersion=2.4.0` (overridable via `-PkotlinVersion`, but only
-ever exercised one value at a time in CI) with a genuine, multi-Kotlin-version CI test matrix — proving
-Kettle actually works across real Kotlin compiler releases, not just the one currently pinned. User-confirmed
-scope (2026-10-08): three real Kotlin lines — `1.9.x` (the oldest still realistically consumed, already used
-for v1.2's own version-skew validation at `1.9.25`), `2.0.x`, and `2.4.x` (the current pin) — crossed with the
-FULL existing Scala 3 matrix (LTS + latest), i.e. a genuine Cartesian product (not Kotlin-only, not
-Scala-only), each leg running the full representative test package (real `kotlinc` → Kettle derivation →
-real `scalac` → real JVM execution for a representative fixture subset, not merely a compile smoke test).
-
-**Target features:** a real multi-Kotlin-version CI matrix (distinct from today's single-pinned-but-
-overridable Gradle property, and distinct from the EXISTING Scala-3-only CI matrix); current, exact patch
-versions for the `1.9.x`/`2.0.x` lines (not guessed); a CI/Gradle mechanism to run the full Kotlin×Scala
-Cartesian product without an unbounded wall-clock blowup. Full detail: `.planning/REQUIREMENTS.md`.
+**v2.2 shipped 2026-10-09.** No milestone currently in progress — see `.planning/MILESTONES.md` for the full
+shipped history and `/gsd:new-milestone` to scope the next one. The user has indicated real `kotlin.reflect`
+(`KFunctionN`/`KPropertyN`/`KClass`) support as the strong next-milestone candidate; feasibility research is
+already complete and committed (`.planning/research/kotlin-reflect-feasibility.md`).
 
 ## Core Value
 
@@ -864,6 +866,43 @@ See `.planning/milestones/v2.1-ROADMAP.md`, `.planning/milestones/v2.1-REQUIREME
 - ✓ `PROJECT.md`'s Out of Scope KMP bullet replaced with the measured JVM-actual-only scope statement; the
   `expect class` + companion-object collision risk (KT-59644) documented as investigated and cleared — v2.1
   (Phase 73, KMP-07)
+- ✓ A real, measured (not reasoned-from-docs) GO/NO-GO verdict on whether `kettle-compiler-plugin` compiles
+  and its kctfork differential suite passes against real Kotlin `1.9.25`/`2.0.21` compiler coordinates — v2.2
+  (Phase 74, KSPIKE-01..05 — verdict: NO-GO, scoping Phase 76's real required work precisely)
+- ✓ `gradle.properties` carries representative Kotlin-line keys (`kettleKotlinLine19Version`/
+  `kettleKotlinLine20Version`) driving only consumer-path skew-fixture production and kctfork pinning,
+  leaving `kettleKotlinVersion` (Kettle's own build-time pin) untouched — v2.2 (Phase 75, KOTVER-01)
+- ✓ `kettleKotlinVersion`/kctfork bumped to the current verified latest patch in lockstep — v2.2 (Phase 75,
+  KOTVER-02)
+- ✓ A CI/test mechanism drives, per Kotlin line, both the consumer-path skew-fixture tests and the
+  compiler-plugin's kctfork-driven differential tests, crossed with the existing Scala LTS/latest dimension,
+  zero hardcoded version literals — v2.2 (Phase 75/76, KOTVER-03)
+- ✓ The anti-hardcode CI guard extended to every new Kotlin-version-list entry — v2.2 (Phase 75, KOTVER-04)
+- ✓ Each Kotlin line's input-side tests run via the appropriate out-of-process/kctfork mechanism, never a
+  `-PkotlinVersion`-parameterized full rebuild and never `blanket-gate.sh` — v2.2 (Phase 75/76, KOTVER-05)
+- ✓ Each Kotlin line's test coverage includes a curated fixture per major construct category (data class,
+  sealed hierarchy, generics, suspend fn, value class, KMP expect/actual) — v2.2 (Phase 75, KOTVER-06)
+- ✓ `kettle-compiler-plugin`'s `gradle/libs.versions.toml` `kctfork` entry made matrix-indexed per Kotlin
+  line (`kctfork-core-kt19`/`-kt20`), Kettle's own build still compiling against its single current pin
+  — v2.2 (Phase 76, KPLUG-01)
+- ✓ `kettle-compiler-plugin`'s IR-extraction logic made tolerant of each target embedded compiler's IR API
+  shape via a one-file-per-symbol compat seam (`src/compatKt19`/`compatKt20`/`compatPre22`/`compatKt24`),
+  scoped exactly to the measured symbol families — v2.2 (Phase 76, KPLUG-02)
+- ✓ The compiler-plugin's acceptance/differential test suite runs and passes against all three target Kotlin
+  lines, including a real fix for the classpath/stdlib-metadata-ceiling finding — v2.2 (Phase 76, KPLUG-03)
+  — fixed on the first real attempt, zero escalation; disclosed-subset counts 601/601 (default),
+  514/514 (`testKt19`), 528/528 (`testKt20`)
+- ✓ `kettle-testkit`'s consumer-path skew-fixture mechanism extended from 2 to 3 real kotlinc versions via
+  the existing out-of-process `JavaExec` invocation, zero kctfork dependency — v2.2 (Phase 75, KSKEW-01)
+- ✓ The Kotlin-line × Scala-line test matrix runs with a documented Maven Central 429 mitigation (combined
+  invocation, per-ref concurrency group, per-leg stagger), wired into the existing per-Scala-leg CI job rather
+  than a new YAML matrix axis — v2.2 (Phase 77, KGATE-01) — real GitHub Actions run not yet observed (user
+  chose local CI-equivalent evidence only at the closing checkpoint)
+- ✓ GitHub Actions concurrent-job quota confirmed sufficient for the finalized job count (measured
+  `PEAK_PER_RUN=1`/`WORST_CASE_PER_RUN=2` against the 20-job Free-tier floor) — v2.2 (Phase 77, KGATE-02)
+- ✓ A documented, user-facing compatibility table (`docs/COMPATIBILITY.md`) states exactly which Kotlin/Scala
+  combinations are tested, with a "representative line" definition that never calls `1.9.x`/`2.0.x`
+  "currently maintained," enforced by a CI drift guard — v2.2 (Phase 77, KDOC-01)
 
 ### Active
 
@@ -917,6 +956,18 @@ narrow edit scope, explicitly flagged (not silently left) in `73-01-SUMMARY.md`:
   `suspend`/coroutines support "deferred" even though it shipped in v1.7/v2.0
 - [ ] `docs/FEATURE_PARITY.md` cites a test file (`A1ClassLevelFBoundShapeAcceptanceTest.kt`) that does not
   exist in the repo, in an unrelated row outside the new Kotlin Multiplatform subsection
+
+**Not yet scoped to any milestone** — surfaced/disclosed by v2.2's own phases, not fixed in-milestone:
+- [ ] Production per-Kotlin-line compiler-plugin artifact delivery — a real external consumer building
+  against Kotlin `1.9.x`/`2.0.x` does not yet get a matching published Kettle plugin jar; building/testing
+  `mainKt19`/`mainKt20` inside this repo's own suite is not the same thing. Open user decision (Phase 76
+  `deferred-items.md` item 2)
+- [ ] `kettle-gradle-plugin:test`'s nested-subprocess Maven Central 429 hazard (bypasses `--offline`/cache
+  entirely) — historically documented since v2.0, still unfixed; Phase 77's own mitigation targets only the
+  new `testKt19`/`testKt20` ordinary-resolution path, a different mechanism
+- [ ] A real GitHub Actions run of the finalized `testKt19`/`testKt20` CI wiring has not been observed — the
+  user chose to close v2.2 on local CI-equivalent evidence only (local `master` was 376+ commits ahead of
+  `origin/master`); push is user-controlled whenever observing the real run becomes worthwhile
 
 ### Deferred beyond v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights; v2.0 resolved most of
 this section, see each item)
@@ -1189,6 +1240,27 @@ this section, see each item)
   v2.0's own close) or an honestly-disclosed measurement limit (KMP-05's generic-platform-alias scoping
   rule never exercised against a real published library, since the motivating `kotlinx-atomicfu` example
   changed shape upstream) — none a v2.1 regression, none blocking any of the 7 requirements.
+- **v2.2 shipped 2026-10-09** — 4 phases (74-77), 19 plans; 80 commits, 124 files changed, +18,655/-399
+  lines, timeline 2026-10-08 → 2026-10-09 (2 days) since v2.1. No new production module — a real,
+  three-Kotlin-line (`1.9.25`/`2.0.21`/current `2.4.x`) test matrix: the consumer-path skew-fixture mechanism
+  extended via real out-of-process `kotlinc` invocations (Phase 75), and the compiler-plugin's own in-process
+  kctfork differential suite made to genuinely pass on all three lines after a real fix for the
+  classpath/stdlib-metadata-ceiling problem Phase 74's spike found NO-GO (Phase 76) — reversing what was the
+  single biggest scope-reduction risk of the milestone. One genuine pre-existing engine bug found and fixed
+  along the way (`KotlinToScala3Mapper`'s redundant value-class alias forwarder). See `.planning/MILESTONES.md`
+  for the full shipped summary and `.planning/milestones/v2.2-ROADMAP.md`/`v2.2-REQUIREMENTS.md`/
+  `v2.2-MILESTONE-AUDIT.md` for the archived record.
+- **v2.2 milestone audit** (`.planning/milestones/v2.2-MILESTONE-AUDIT.md`): status `passed` — 18/18
+  requirements Validated across three independent sources, 4/4 phases independently goal-backward verified
+  (including a genuinely fresh, cache-cleared re-run of Phase 77's heaviest check, not trusting the phase's
+  own cached evidence), zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring
+  (14/14 integration links wired — all three phase-to-phase hand-offs, including the corrected "task names,
+  not `-P` flags" per-line selector, independently re-traced to real receiving files/commits). All tech debt
+  either pre-existing (the three known `kettle-runtime`/`kettle-testkit`/`kettle-gradle-plugin` gate failures,
+  reconfirmed byte-identical at every gate) or an explicitly disclosed, user-sanctioned scope boundary
+  (production per-line artifact publishing; the pre-existing nested-subprocess 429 hazard; no real GitHub
+  Actions run observed, by the user's own choice) — none a v2.2 regression, none blocking any of the 18
+  requirements.
 
 ## Constraints
 
@@ -1299,8 +1371,19 @@ this section, see each item)
 | KMP-05's `abbreviatedType`-preference scoping rule requires BOTH `ResolvedClassifier.JavaOrMetadataless` AND jar-local alias declaration, not `JavaOrMetadataless` alone (Phase 71 planning, confirmed necessary by the planner's own independent code read) | An unscoped `JavaOrMetadataless`-only rule would rename every ordinary consumed use of kotlin-stdlib's own JVM `actual typealias`es (`ArrayList`, `HashMap`, `Exception` → their Java equivalents) to a type with no Scala symbol, breaking every real library already consumed | ✓ Good — `AbbreviatedTypeAliasTest`'s own stdlib `ArrayList` negative control confirms it stays unrenamed; zero golden-byte movement on ordinary typealias fixtures |
 | KMP-05's fixture built as a hand-written, multiplatform-compiled SYNTHETIC alias (`AtomicRef<T> = AtomicReference<T>`), not the real published `kotlinx-atomicfu-jvm` (Phase 71 research) | The real, currently-published `atomicfu-jvm:0.33.0` no longer exhibits this alias shape — `AtomicRef` became a genuine standalone class upstream, confirmed by direct jar disassembly — so the roadmap's own motivating example could not be proven against a real library at all | ✓ Good — the fixture still proves the mechanism end-to-end via real `kotlinc`→Kettle→`scalac`→JVM, just not against a real library; KMP-06's own real-library sweep (Phase 72) separately confirmed no real KMP library in this project's toolchain exhibits the shape either |
 | Phase 72's dotted-source-file-facade fix (`KFileDecl.facadeBaseName`) accepted as an in-scope production change, despite Phase 71/72's own research predicting zero new engine mechanism was needed anywhere in this milestone | A real, measured latent gap (`kotlinx.coroutines.CompletionHandler` silently skipped from the derived jar) was found DURING the real-library sweep itself — KMP-06's own bar ("zero expect/actual-specific defect") could not honestly be claimed while a real masked gap sat unfixed, even though the gap itself is general, not expect/actual-specific | ✓ Good — one-line fix, re-derivation confirmed on the real coroutines jar (4 skips → 0), zero golden-byte movement on any other fixture |
+| Mid-milestone architecture correction (2026-10-08, user-identified): separate "which `kotlinc` compiled the input" from "which KGP version builds Kettle's own tool," reverting two plans (75-02/75-03) executed under the wrong model | The original ROADMAP conflated these, causing two wasted plan executions before the user caught it — Kettle's own modules always build with Kettle's own current/latest Kotlin pin, full stop | ✓ Good — corrected scope shipped cleanly; this conflation pattern now tracked as a standing feedback memory for future version-matrix work |
+| After Phase 74's NO-GO verdict on the classpath/stdlib-metadata-ceiling problem, attempt a full fix (Phase 76) rather than quietly dropping the `1.9.x`/`2.0.x` legs from the compiler-plugin's differential suite (user decision, 2026-10-08) | The user explicitly chose the harder, full-scope path over a softened disclosed-partial result | ✓ Good — fixed on the first real attempt, zero escalation; reversed what was the single biggest scope-reduction risk of the whole milestone |
+| Distinct Gradle TASK NAMES (`testKt19`/`testKt20`), never a `-PkotlinVersion` flag, as the per-Kotlin-line selector (Phase 75's hand-off constraint to Phase 76) | A `-P` flag would re-introduce the exact "rebuild everything N times" model the architecture correction had just rejected | ✓ Good — honored exactly by Phase 76 and invoked by byte-for-byte-identical task names in Phase 77's `ci.yml`, confirmed by the milestone's own integration check |
+| The new per-line test tasks wired into the EXISTING per-Scala-leg CI job, not a new YAML matrix axis (Phase 77) | Kettle's own module compilation happens once per Scala version regardless of Kotlin-line count — a naive 6-job matrix would have been needlessly expensive for no additional signal | ✓ Good — zero new CI job added; `testKt19`/`testKt20` run inside the existing `./gradlew build` invocation per leg |
+| At Phase 77's closing checkpoint, close the milestone on local CI-equivalent evidence only rather than pushing 376+ unpushed commits to observe a real GitHub Actions run (user decision) | No outward-facing action (push/PR) was taken without the user explicitly choosing it — consistent with treating git push/publish as a checkpoint, not an autonomous step, even under a broader autonomy directive | ✓ Good — disclosed honestly in the gate verdict and REQUIREMENTS.md rather than hidden; push remains available whenever the user wants the real run |
 
 ---
-*Last updated: 2026-10-08 — v2.2 Kotlin Version Matrix started: user-confirmed scope (1.9.x/2.0.x/2.4.x
-crossed with the full Scala LTS/latest matrix, full representative test package per leg), Current Milestone
-section added.*
+*Last updated: 2026-10-09 — v2.2 Kotlin Version Matrix shipped: 18/18 requirements Validated, milestone audit
+`passed` (14/14 integration links wired, zero broken cross-phase wiring), archived to
+`.planning/milestones/v2.2-*`. "What This Is" extended with the v2.2 accomplishment sentence; "Current
+Milestone" section replaced with "Current State" (no milestone in progress); 18 new ✓ Validated requirement
+lines added; 3 new Active tech-debt items (production per-line artifact delivery, the pre-existing
+`kettle-gradle-plugin:test` 429 hazard, no real GitHub Actions run observed); 6 new Key Decisions rows added.
+Previously: 2026-10-08 — v2.2 Kotlin Version Matrix started: user-confirmed scope (1.9.x/2.0.x/2.4.x crossed
+with the full Scala LTS/latest matrix, full representative test package per leg), Current Milestone section
+added.*
