@@ -363,7 +363,7 @@ tests.
 **Plans**: 2 plans
 
 Plans:
-- [ ] 78-01-PLAN.md — KFunctionN -> arity-less KFunction<R> mapper fix (RED-first) + both-path acceptance tests for KFunctionN and the KProperty/KMutableProperty/KClass/KCallable fallthrough
+- [x] 78-01-PLAN.md — KFunctionN -> arity-less KFunction<R> mapper fix (RED-first) + both-path acceptance tests for KFunctionN and the KProperty/KMutableProperty/KClass/KCallable fallthrough — delivered: `Scala3TypeMapping.isKotlinReflectFunctionType()` collapses `kotlin.reflect.KFunctionN` to the arity-less `kotlin.reflect.KFunction<R>` (return-type argument only); a second, independent occurrence of the same no-`.class`-file bug shape found and fixed in `kettle-metadata-frontend`'s own classifier resolution (the metadata path was reporting a spurious unresolved-classifier diagnostic for `KFunctionN` before the mapper fix could run); new `KReflectTypeAcceptanceTest` (4 tests) proves both the KFunctionN fix and the already-working KProperty/KMutableProperty/KClass/KCallable fallthrough on both generation paths, green on default/testKt19/testKt20 — see `78-01-SUMMARY.md`
 - [ ] 78-02-PLAN.md — kotlinReflectProbe Gradle wiring + rich-surface present/absent kotlin-reflect.jar test + phase gate and closing bookkeeping
 
 #### Phase 79: Documentation Corrections
@@ -389,4 +389,9 @@ the research's own preliminary measurement)
 ## Progress
 
 **v2.3 started 2026-10-09.** Current phase: Phase 78 (KFunctionN Type-Mapping Fix & Reflect Fallthrough
-Confirmation). Run `/gsd:plan-phase 78` to begin.
+Confirmation), planned (2 plans) and now 1/2 complete. Plan 78-01 (wave 1, KREFLECT-01/02) delivered the
+`KFunctionN` -> arity-less `kotlin.reflect.KFunction<R>` mapper fix, a matching fix to a second, independent
+occurrence of the same bug shape in `kettle-metadata-frontend`'s classifier resolution, and the permanent
+both-path acceptance test proving both that fix and the already-working KProperty/KMutableProperty/
+KClass/KCallable fallthrough — green on default/testKt19/testKt20 — see `78-01-SUMMARY.md`. `REQUIREMENTS.md`
+not yet ticked for KREFLECT-01/02 — 78-02 (closing plan) owns that bookkeeping. Plan 78-02 remains.
