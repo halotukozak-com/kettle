@@ -4,6 +4,7 @@ import com.tschuchort.compiletesting.KotlinCompilation
 import com.tschuchort.compiletesting.SourceFile
 import dev.kettle.consumer.DerivedJarAssembler
 import dev.kettle.plugin.support.KettleEmittedClasspath
+import dev.kettle.plugin.support.applyStdlibClasspathOverride
 import dev.kettle.testkit.ScalaOracle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -77,7 +78,7 @@ class JvmStaticObjectMemberAcceptanceTest {
         val compilation = KotlinCompilation().apply {
             sources = listOf(SourceFile.kotlin("Registry.kt", FIXTURE.trimIndent()))
             compilerPluginRegistrars = emptyList()
-            inheritClassPath = true
+            applyStdlibClasspathOverride()
             messageOutputStream = ByteArrayOutputStream()
             workingDir = Files.createDirectories(tmp.resolve("kctfork")).toFile()
             jvmTarget = "21"
