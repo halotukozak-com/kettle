@@ -1,10 +1,16 @@
 ---
 gsd_state_version: 1.0
-milestone: none
-milestone_name: No active milestone -- v2.2 Kotlin Version Matrix SHIPPED 2026-10-09 and fully archived.
-  Next milestone not yet scoped; kotlin.reflect support is the strong candidate (feasibility research
-  already complete, see .planning/research/kotlin-reflect-feasibility.md). Run /gsd:new-milestone to start.
-status: "V2.2 MILESTONE SHIPPED 2026-10-09 -- Kotlin Version Matrix complete, all 4 phases (74-77) CLOSED,
+milestone: v2.3
+milestone_name: Kotlin Reflect Support -- started 2026-10-09. Scope drawn directly from the already-complete
+  kotlin-reflect-feasibility.md spike (both open loops closed with real measurements): a KFunctionN ->
+  arity-less KFunction type-mapping fix, permanent acceptance tests for KPropertyN/KClass/KCallable
+  fallthrough and the rich kotlin-reflect surface, and two doc corrections. Requirements defined, roadmap
+  next.
+status: "V2.3 MILESTONE STARTED 2026-10-09 -- Kotlin Reflect Support. Requirements defined (5 v1 REQ-IDs:
+  KREFLECT-01..05) directly from the completed feasibility spike, skipping a fresh generic research pass
+  since the feature was already deeply, specifically researched (both open loops independently closed with
+  real measurements in a prior session). NEXT STEP: spawn gsd-roadmapper to create the phase structure.
+  Previously: \"V2.2 MILESTONE SHIPPED 2026-10-09 -- Kotlin Version Matrix complete, all 4 phases (74-77) CLOSED,
   18/18 requirements Validated, milestone audit passed (18/18 across three independent sources, 14/14
   integration links wired, zero broken cross-phase wiring). Archived to .planning/milestones/v2.2-ROADMAP.md/
   v2.2-REQUIREMENTS.md/v2.2-MILESTONE-AUDIT.md; ROADMAP.md collapsed to a one-line summary;
@@ -991,9 +997,9 @@ status: "V2.2 MILESTONE SHIPPED 2026-10-09 -- Kotlin Version Matrix complete, al
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\""
-stopped_at: v2.2 milestone SHIPPED 2026-10-09 and archived; no active milestone, /gsd:new-milestone next.
-last_updated: "2026-10-09T18:10:00.000Z"
-last_activity: 2026-10-09 — Ran /gsd:audit-milestone v2.2 (passed, 18/18) then /gsd:complete-milestone v2.2 (archived ROADMAP/REQUIREMENTS/audit to .planning/milestones/, PROJECT.md full evolution review, RETROSPECTIVE.md milestone section, STATE.md hand-updated, no gsd-tools state-mutating subcommand invoked).
+stopped_at: v2.3 Kotlin Reflect Support requirements defined (KREFLECT-01..05); roadmap next.
+last_updated: "2026-10-09T18:20:00.000Z"
+last_activity: 2026-10-09 — Ran /gsd:new-milestone (kotlin.reflect support): requirements drawn directly from the completed kotlin-reflect-feasibility.md spike, skipping a fresh generic research pass; spawning gsd-roadmapper next.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -1084,16 +1090,15 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-10-09, full v2.2 evolution review — 18 new Validated requirements,
-  v2.2 Context/Key-Decisions entries, "Current Milestone" section replaced with "Current State" pending
-  next scoping)
+See: .planning/PROJECT.md (updated 2026-10-09, "Current Milestone: v2.3 Kotlin Reflect Support" section
+  added, scope drawn directly from the completed kotlin-reflect-feasibility.md spike)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** No active milestone — v2.2 Kotlin Version Matrix SHIPPED 2026-10-09 and fully archived
-  (`.planning/milestones/v2.2-ROADMAP.md`/`v2.2-REQUIREMENTS.md`/`v2.2-MILESTONE-AUDIT.md`). The user has
-  indicated real `kotlin.reflect` support as the strong next-milestone candidate (feasibility research
-  already complete: `.planning/research/kotlin-reflect-feasibility.md`); run `/gsd:new-milestone` to scope it.
+**Current focus:** v2.3 Kotlin Reflect Support — requirements defined (KREFLECT-01..05), roadmap next. Scope:
+  a `KFunctionN` → arity-less `KFunction` type-mapping fix, permanent acceptance tests for
+  `KPropertyN`/`KClass`/`KCallable` fallthrough and the rich `kotlin-reflect` surface boundary, and two doc
+  corrections (`USAGE.md`, `FEATURE_PARITY.md`) — per `.planning/research/kotlin-reflect-feasibility.md`.
 
 **v2.2 (Kotlin Version Matrix) shipped 2026-10-09** — all 4 phases CLOSED (74-77), 19/19 plans, 18/18
   requirements Validated. A real three-Kotlin-line test matrix (`1.9.25`/`2.0.21`/current `2.4.x`) after a

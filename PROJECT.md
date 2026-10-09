@@ -60,12 +60,34 @@ mechanism was extended to all three lines via real out-of-process `kotlinc` invo
 major construct categories, and the finalized CI wiring ships with a designed-in Maven Central 429
 mitigation and a live-enforced (CI-drift-guarded) `docs/COMPATIBILITY.md`.
 
-## Current State
+## Current Milestone: v2.3 Kotlin Reflect Support
 
-**v2.2 shipped 2026-10-09.** No milestone currently in progress — see `.planning/MILESTONES.md` for the full
-shipped history and `/gsd:new-milestone` to scope the next one. The user has indicated real `kotlin.reflect`
-(`KFunctionN`/`KPropertyN`/`KClass`) support as the strong next-milestone candidate; feasibility research is
-already complete and committed (`.planning/research/kotlin-reflect-feasibility.md`).
+**Goal:** Make a Kettle-derived member whose own Kotlin-declared type is `KFunction[0-9]+`/`KProperty[0-2]`/
+`KClass`/`KCallable` actually usable from Scala, closing the one real, bounded gap a dedicated feasibility
+spike (`.planning/research/kotlin-reflect-feasibility.md`, 2026-10-08, both open loops independently closed
+with real measurements) found. Reflecting on an *original, unmodified* Kotlin class from Scala via
+`kotlin-reflect` already works today with zero Kettle code changes (Kettle patches `.class` files in place,
+never touches `@kotlin.Metadata`) — confirmed end-to-end through Kettle's own real derivation harness against
+a genuinely Kettle-derived class, not just an unmodified one. The actual gap is narrower: `KFunctionN` types
+are Kotlin-compiler-only *fictitious* source-level markers (no physical `.class` file for any arity — real
+`kotlinc` erases every `KFunctionN` to the single, arity-less `kotlin.reflect.KFunction<R>`), the exact same
+bug shape already found and fixed once for `kotlin.FunctionN`. `KPropertyN`/`KMutablePropertyN`/`KClass`/
+`KCallable`, by contrast, are real, arity-preserving classes already shipped in `kotlin-stdlib.jar` and
+measured to already flow through Kettle's existing generic type-mapping fallthrough correctly — needing
+confirmation via a permanent test, not a mapper change.
+
+**Target features:** a `KFunctionN` → arity-less `kotlin.reflect.KFunction` type-mapping fix in
+`Scala3TypeMapping.kt` (mirroring the existing `isKotlinFunctionType` mechanism almost verbatim); permanent
+acceptance tests proving `KPropertyN`/`KMutablePropertyN`/`KClass`/`KCallable`-typed members derive cleanly
+and that a real Scala 3 consumer can call the full `kotlin-reflect` rich surface (`.members`, `.call(...)`)
+against a genuinely Kettle-derived class, both with and without `kotlin-reflect.jar` present (the measured
+JVM-level boundary); a `docs/USAGE.md` note on adding `kotlin-reflect` as an ordinary consumer dependency for
+the rich surface; a corrected `docs/FEATURE_PARITY.md` row reflecting the real per-operation boundary instead
+of a blanket "separate and heavier mechanism" framing. Explicitly NOT building: any Scala-3-side reflection
+bridge, any new `kettle-runtime` code (`KClass`/`KProperty`/`KFunction`/`KCallable` are ordinary JVM
+interfaces, not a Kotlin-compiler-internal ABI needing translation), or a derivation-time diagnostic for a
+missing consumer-side `kotlin-reflect.jar` (not observable at derivation time). Full detail:
+`.planning/REQUIREMENTS.md`.
 
 ## Core Value
 
@@ -1378,7 +1400,11 @@ this section, see each item)
 | At Phase 77's closing checkpoint, close the milestone on local CI-equivalent evidence only rather than pushing 376+ unpushed commits to observe a real GitHub Actions run (user decision) | No outward-facing action (push/PR) was taken without the user explicitly choosing it — consistent with treating git push/publish as a checkpoint, not an autonomous step, even under a broader autonomy directive | ✓ Good — disclosed honestly in the gate verdict and REQUIREMENTS.md rather than hidden; push remains available whenever the user wants the real run |
 
 ---
-*Last updated: 2026-10-09 — v2.2 Kotlin Version Matrix shipped: 18/18 requirements Validated, milestone audit
+*Last updated: 2026-10-09 — v2.3 Kotlin Reflect Support started: scope drawn directly from the completed
+`kotlin-reflect-feasibility.md` spike (both open loops already closed with real measurements) rather than a
+fresh questioning pass, since the feature was already deeply, specifically researched. "Current State"
+replaced with "Current Milestone: v2.3 Kotlin Reflect Support".
+Previously: 2026-10-09 — v2.2 Kotlin Version Matrix shipped: 18/18 requirements Validated, milestone audit
 `passed` (14/14 integration links wired, zero broken cross-phase wiring), archived to
 `.planning/milestones/v2.2-*`. "What This Is" extended with the v2.2 accomplishment sentence; "Current
 Milestone" section replaced with "Current State" (no milestone in progress); 18 new ✓ Validated requirement
