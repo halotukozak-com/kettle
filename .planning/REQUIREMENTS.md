@@ -36,12 +36,12 @@
 
 ### CI/Gate Finalization + Rate-Limit Mitigation (KGATE)
 
-- [ ] **KGATE-01**: The Kotlin-line × Scala-line test matrix runs green (or honestly discloses a partial/adjusted scope per KSPIKE-05) with a documented mitigation for Maven Central 429s at the resulting scale (pre-resolved/cached coordinates and/or staggered starts), addressing the hazard already recorded in `RETROSPECTIVE.md` at 2-leg scale. Note the corrected model's real CI cost is LOWER than a naive 6-leg full-rebuild: Kettle's own module compilation happens once per Scala version (not ×3 for Kotlin lines), so only the input-production/differential-test steps multiply by 3.
-- [ ] **KGATE-02**: GitHub Actions concurrent-job quota for the account/org tier is confirmed sufficient for the finalized job count before the matrix is finalized (or the job count/concurrency is adjusted to fit)
+- [x] **KGATE-01**: The Kotlin-line × Scala-line test matrix runs green (or honestly discloses a partial/adjusted scope per KSPIKE-05) with a documented mitigation for Maven Central 429s at the resulting scale (pre-resolved/cached coordinates and/or staggered starts), addressing the hazard already recorded in `RETROSPECTIVE.md` at 2-leg scale. Note the corrected model's real CI cost is LOWER than a naive 6-leg full-rebuild: Kettle's own module compilation happens once per Scala version (not ×3 for Kotlin lines), so only the input-production/differential-test steps multiply by 3. — delivered: Phase 77 Plans 77-01 (`ccc2009a`) / 77-03 (`cdda0c32`, `cf706a1a`): the real shape is **N Scala legs × 3 Kotlin-line test tasks** (measured N=1 at this HEAD, since `kettleScalaLtsVersion` == `kettleScalaLatestVersion`), wired into each leg's single `./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 --continue` invocation, NOT into `check`. Mitigation: combined invocation (one resolution pass), a top-level per-ref `concurrency` group, and a `strategy.job-index`-based per-leg stagger — all targeting only the NEW ordinary-resolution path (`kotlin-compiler-embeddable`/kctfork coordinates); the pre-existing `:kettle-gradle-plugin:test` nested-subprocess 429 exposure is explicitly documented as separate and unfixed by this phase (see `77-GATE-EVIDENCE.md` SC1). Real-CI outcome (Plan 77-04 Task 2, `8a453000`): the user chose local evidence only — **real GitHub Actions run not yet observed**, push is user-controlled. Disclosed: the workflow stays red on three known pre-existing failures (`kettle-runtime:compileTestScala`, `kettle-testkit:test`, `kettle-gradle-plugin:test`), zero of them traceable to this phase. Cite `77-GATE-EVIDENCE.md` SC1.
+- [x] **KGATE-02**: GitHub Actions concurrent-job quota for the account/org tier is confirmed sufficient for the finalized job count before the matrix is finalized (or the job count/concurrency is adjusted to fit) — delivered: Phase 77 Plan 77-01 (`32f18f83`) measured, by actually running the ci.yml matrix-generation script and walking the job DAG, `PEAK_PER_RUN=1` / `WORST_CASE_PER_RUN=2` concurrent jobs per run, against the documented 20-job Free-tier floor — `KGATE02-VERDICT: SUFFICIENT`. Cite `77-GATE-EVIDENCE.md` SC2.
 
 ### Documentation (KDOC)
 
-- [ ] **KDOC-01**: A documented, user-facing compatibility table (in `docs/version-configuration.md` or a new `docs/COMPATIBILITY.md`) states exactly which Kotlin/Scala combinations are tested and what "representative line" means (these are deliberately-pinned historical lines for 1.9.x/2.0.x, not "currently maintained" in JetBrains' own support sense)
+- [x] **KDOC-01**: A documented, user-facing compatibility table (in `docs/version-configuration.md` or a new `docs/COMPATIBILITY.md`) states exactly which Kotlin/Scala combinations are tested and what "representative line" means (these are deliberately-pinned historical lines for 1.9.x/2.0.x, not "currently maintained" in JetBrains' own support sense) — delivered: Phase 77 Plan 77-02 (`f3a2ece2`) published `docs/COMPATIBILITY.md` with one table per delivery path (consumer-side vs. author-side), a "representative line" definition naming 1.9.x/2.0.x as deliberately-pinned historical lines (never "currently maintained"), and Plan 77-03 (`cdda0c32`) added a CI drift guard proving the table can't silently drop a tested version or reintroduce the forbidden phrase (proven red on two planted failures, restored byte-identical). Cite `77-GATE-EVIDENCE.md` SC3.
 
 ## v2 Requirements
 
@@ -85,21 +85,32 @@ Explicitly excluded. Documented to prevent scope creep.
 | KPLUG-01 | Phase 76 | Validated |
 | KPLUG-02 | Phase 76 | Validated |
 | KPLUG-03 | Phase 76 | Validated |
-| KGATE-01 | Phase 77 | Pending |
-| KGATE-02 | Phase 77 | Pending |
-| KDOC-01 | Phase 77 | Pending |
+| KGATE-01 | Phase 77 | Validated |
+| KGATE-02 | Phase 77 | Validated |
+| KDOC-01 | Phase 77 | Validated |
 
 **Coverage:**
 - v1 requirements: 18 total (corrected from an initial miscount of 22 at requirements-definition time — recounted directly against the checklist above: KSPIKE-01..05 (5) + KOTVER-01..06 (6) + KPLUG-01..03 (3) + KSKEW-01 (1) + KGATE-01..02 (2) + KDOC-01 (1) = 18)
 - Mapped to phases: 18/18 ✓
 - Unmapped: 0 ✓
-- Validated: 15/18 (recounted directly against the checklist above — KSPIKE-01..05, KOTVER-01..06, KPLUG-01..03, KSKEW-01)
-- Partial: 0/18 (KOTVER-03/05's compiler-plugin half (b) delivered in Phase 76; both now fully Validated)
-- Pending: 3/18 (KGATE-01..02, KDOC-01 — Phase 77's own scope)
+- Validated: 18/18 (recounted directly against the checklist above — KSPIKE-01..05, KOTVER-01..06, KPLUG-01..03, KSKEW-01, KGATE-01..02, KDOC-01)
+- Partial: 0/18
+- Pending: 0/18
 
 ---
 *Requirements defined: 2026-10-08*
-*Last updated: 2026-10-09 — PHASE 76 CLOSED (plan 76-06): KPLUG-01..03 ticked Validated (matrix-indexed
+*Last updated: 2026-10-09 — PHASE 77 CLOSED (plan 77-04): KGATE-01/02 and KDOC-01 ticked Validated. KGATE-01:
+  the real matrix shape is N Scala legs × 3 Kotlin-line test tasks (N=1 measured today), wired into each
+  leg's combined `./gradlew build :...:testKt19 :...:testKt20 --continue` invocation with a designed-in 429
+  mitigation (combined invocation, per-ref concurrency group, `strategy.job-index` stagger) targeting the new
+  ordinary-resolution path only; the pre-existing `kettle-gradle-plugin:test` nested-subprocess 429 hazard is
+  disclosed, not fixed. KGATE-02: measured PEAK_PER_RUN=1/WORST_CASE_PER_RUN=2 against the 20-job Free-tier
+  floor, verdict SUFFICIENT. KDOC-01: `docs/COMPATIBILITY.md` published with a drift guard proven red on
+  planted failures. Real-CI disclosure: the user (Task 1, plan 77-04) chose local evidence only — real
+  GitHub Actions run not yet observed, push is user-controlled — gate verdict `PHASE77-GATE: PASS (disclosed:
+  local CI-equivalent only, real Actions run not yet observed)`. All four v2.2 phases (74-77) now closed.
+  Coverage: Validated 15→18/18, Partial 0/18, Pending 3→0/18. See `77-GATE-EVIDENCE.md`.
+  Previously: 2026-10-09 — PHASE 76 CLOSED (plan 76-06): KPLUG-01..03 ticked Validated (matrix-indexed
   kctfork catalog aliases; per-Kotlin-major compat seam behind `IrModuleExtractor`'s own seam, scoped to the
   measured symbol families; the classpath/stdlib-metadata ceiling fixed for real on the first attempt, zero
   escalation; `testKt19`/`testKt20`/`testAllKotlinLines` green on both Scala legs with a disclosed partial

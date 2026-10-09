@@ -310,7 +310,7 @@ and proceeds in parallel, not gated on the spike.
 - [x] Phase 74: Ground-Truth Spike — Kotlin Version Compatibility — CLOSED 2026-10-08, verdict NO-GO (see `74-VERDICT.md`)
 - [x] Phase 75: Version Matrix Core & Consumer-Path Skew Extension — CLOSED 2026-10-09
 - [x] Phase 76: Compiler-Plugin Multi-Version Support — CLOSED 2026-10-09
-- [ ] Phase 77: CI/Gate Matrix Finalization & Compatibility Docs
+- [x] Phase 77: CI/Gate Matrix Finalization & Compatibility Docs — CLOSED 2026-10-09
 
 #### Phase 74: Ground-Truth Spike — Kotlin Version Compatibility
 
@@ -469,13 +469,20 @@ that premise no longer applies.)
      `docs/COMPATIBILITY.md`) states exactly which Kotlin/Scala combinations are tested and what
      "representative line" means (deliberately-pinned historical lines for `1.9.x`/`2.0.x`, not "currently
      maintained" in JetBrains' own support sense).
-**Plans**: 4 plans (waves 1-3; 77-01/77-02 parallel)
+
+**Correction (77-RESEARCH.md):** at plan time `kettleScalaLtsVersion == kettleScalaLatestVersion` (both
+`3.9.0`), so the "6-leg"/"6 simultaneous jobs" wording above (SC1/SC2) was written assuming 2 Scala legs ×
+3 Kotlin lines as 6 parallel JOBS. The real shape measured during execution is **N Scala legs × 3 Kotlin-line
+TEST TASKS** (N=1 today, max 2 if the Scala keys diverge again) — the Kotlin dimension is task-level
+(`test`/`testKt19`/`testKt20` inside one `./gradlew build` invocation per leg), never job-level, so "6
+simultaneous jobs" never actually applies; see `77-GATE-EVIDENCE.md` SC1/SC2 for the measured numbers.
+**Plans**: 4 plans (77-01..77-04), complete
 
 Plans:
-- [ ] 77-01-PLAN.md — CI wiring: testKt19/testKt20 added to each Scala-leg job's single `./gradlew build` invocation (not `check`), `strategy.job-index` stagger + per-ref concurrency group as the designed-in 429 mitigation for the new ordinary-resolution path; KGATE-02 measured peak jobs/run vs the 20-job Free-tier floor (KGATE-01, KGATE-02) [wave 1]
-- [ ] 77-02-PLAN.md — `docs/COMPATIBILITY.md` table per delivery path + "representative line" definition; stale LTS/Kotlin/kctfork values corrected in `docs/version-configuration.md`/`README.md`; CI layout + both 429 mechanisms documented (KDOC-01, KGATE-01) [wave 1]
-- [ ] 77-03-PLAN.md — CI drift guard for the compatibility table (proven red on planted failures); exact CI command run locally per leg, failures/429s classified, `77-GATE-EVIDENCE.md` local half (KGATE-01, KDOC-01) [wave 2]
-- [ ] 77-04-PLAN.md — CLOSING: user checkpoint on pushing for a real GitHub Actions run, final `PHASE77-GATE` verdict, validation sign-off, hand-edited REQUIREMENTS/ROADMAP/STATE bookkeeping (KGATE-01, KGATE-02, KDOC-01) [wave 3, checkpoint]
+- [x] 77-01-PLAN.md — CI wiring: testKt19/testKt20 added to each Scala-leg job's single `./gradlew build` invocation (not `check`), `strategy.job-index` stagger + per-ref concurrency group as the designed-in 429 mitigation for the new ordinary-resolution path; KGATE-02 measured peak jobs/run vs the 20-job Free-tier floor (KGATE-01, KGATE-02) [wave 1] — delivered: `ccc2009a` (ci wiring) + `32f18f83` (KGATE-02 measurement, PEAK=1/WORST_CASE=2 vs 20-job floor, SUFFICIENT) — see `77-01-SUMMARY.md`
+- [x] 77-02-PLAN.md — `docs/COMPATIBILITY.md` table per delivery path + "representative line" definition; stale LTS/Kotlin/kctfork values corrected in `docs/version-configuration.md`/`README.md`; CI layout + both 429 mechanisms documented (KDOC-01, KGATE-01) [wave 1] — delivered: `f3a2ece2` (docs/COMPATIBILITY.md) + `a6ad2604` (version-configuration.md/README.md corrections, CI-layout/429 section) — see `77-02-SUMMARY.md`
+- [x] 77-03-PLAN.md — CI drift guard for the compatibility table (proven red on planted failures); exact CI command run locally per leg, failures/429s classified, `77-GATE-EVIDENCE.md` local half (KGATE-01, KDOC-01) [wave 2] — delivered: `cdda0c32` (drift guard) + `cf706a1a` (local gate evidence, `PHASE77-LOCAL-GATE: PASS`, zero untraced new failures) — see `77-03-SUMMARY.md`
+- [x] 77-04-PLAN.md — CLOSING: user checkpoint on pushing for a real GitHub Actions run, final `PHASE77-GATE` verdict, validation sign-off, hand-edited REQUIREMENTS/ROADMAP/STATE bookkeeping (KGATE-01, KGATE-02, KDOC-01) [wave 3, checkpoint] — delivered: user chose option-a (local evidence only, no push); `8a453000` final verdict `PHASE77-GATE: PASS (disclosed: local CI-equivalent only, real Actions run not yet observed)` + validation sign-off; this bookkeeping commit — see `77-04-SUMMARY.md`
 
 ## Progress
 
@@ -508,5 +515,20 @@ categories). Plan 76-05 closed the one remaining CEILING bypass and completed bo
 stale docs/skills, wrote the Phase 76 `deferred-items.md` hand-offs (CI placement to Phase 77/KGATE;
 production per-line artifact delivery, an open user decision; closed ledger review), re-ran the phase gate
 fresh at the closing HEAD (`PHASE76-GATE: PASS`, disclosed partial subset, zero untraced new failures in
-`./gradlew build --continue`), and ticked KPLUG-01..03 + KOTVER-03/05 (now fully) Validated. Current phase:
-Phase 77 (CI/Gate Matrix Finalization & Compatibility Docs), not yet planned.
+`./gradlew build --continue`), and ticked KPLUG-01..03 + KOTVER-03/05 (now fully) Validated. Phase 77 (CI/Gate
+Matrix Finalization & Compatibility Docs) CLOSED 2026-10-09, 4/4 plans complete. Plan 77-01 wired
+`testKt19`/`testKt20` into each Scala-leg job's existing `./gradlew build` invocation with a per-ref
+concurrency group and a `strategy.job-index` stagger as the designed-in Maven Central 429 mitigation for the
+new ordinary-resolution path, and closed KGATE-02 with a measured 1-job (worst-case 2) peak against the
+20-job Free-tier floor. Plan 77-02 published `docs/COMPATIBILITY.md` (one table per delivery path, a
+"representative line" definition that never calls 1.9.x/2.0.x "currently maintained") and corrected stale
+version/CI-placement claims in `docs/version-configuration.md`/`README.md`. Plan 77-03 added a CI drift guard
+proving the compatibility table can't silently drift (red on two planted failures, restored byte-identical),
+then ran the exact combined `build + testKt19 + testKt20` CI command locally for the one real Scala leg the
+matrix generates today, finding zero untraced new failures (`PHASE77-LOCAL-GATE: PASS`). Plan 77-04
+(closing) presented the user a checkpoint on whether to observe a real GitHub Actions run (requires pushing;
+local `master` was 376 commits ahead of `origin/master`); the user chose option-a (local evidence only, no
+push), so the real-CI question is disclosed, not hidden: "real GitHub Actions run not yet observed, push is
+user-controlled." Final gate verdict: `PHASE77-GATE: PASS (disclosed: local CI-equivalent only, real Actions
+run not yet observed)`. REQUIREMENTS/ROADMAP/STATE hand-edited; KGATE-01/02 + KDOC-01 ticked Validated.
+**All four v2.2 phases (74-77) closed; 18/18 requirements Validated. NEXT: `/gsd:audit-milestone` for v2.2.**
