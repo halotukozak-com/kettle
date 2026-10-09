@@ -1,0 +1,120 @@
+# Phase 76 Plan 05: In-scope fixes, completed ledgers, per-line x per-Scala-leg green evidence
+
+## Fix decisions
+
+One row per census-failing class (or method) from `evidence/76-04-ceiling-fix.txt`'s classification
+table. Decided BEFORE any code edit, against the plan's own remediation rules per census category.
+
+| line | class[#method] | census category | decision | rule applied |
+|------|------------------|------------------|----------|--------------|
+| kt19 | JvmStaticObjectMemberAcceptanceTest (2 methods: "the metadata path forwards...", "the derived module class's answer forwarder...") | CEILING | FIX(route the test's own hand-rolled `KotlinCompilation()` through the shared `applyStdlibClasspathOverride()` extension, promoted from a private member of `KettleCompilation` to a top-level `internal` extension function in the same file) | orchestrator-directed remediation of the one disclosed 76-04 out-of-scope bypass; the plan's own generic "CEILING should be 0, STOP and report" clause is superseded here by 76-04-SUMMARY.md's own explicit routing of this exact test to 76-05, and by this plan's own objective text naming the fix mechanism directly |
+| kt20 | JvmStaticObjectMemberAcceptanceTest (same 2 methods) | CEILING | FIX(same mechanism, same commit) | same |
+| kt19 | ArrowEitherAcceptanceTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT) | real vendored Arrow `Either.kt` uses `kotlin.contracts.ExperimentalExtendedContracts`, introduced in Kotlin 2.2; genuinely absent construct, not a classpath/Kettle-logic bug |
+| kt20 | ArrowEitherAcceptanceTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT) | identical |
+| kt19 | ArrowExtensionFunctionAcceptanceTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT) | shares the vendored `Either.kt` `ExperimentalExtendedContracts` dependency |
+| kt20 | ArrowExtensionFunctionAcceptanceTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT) | identical |
+| kt19 | ArrowIorAcceptanceTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT) | shares the vendored `Either.kt` `ExperimentalExtendedContracts` dependency |
+| kt20 | ArrowIorAcceptanceTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT) | identical |
+| kt19 | ArrowModuleCompileSmokeTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT) | shares the vendored `Either.kt` `ExperimentalExtendedContracts` dependency |
+| kt20 | ArrowModuleCompileSmokeTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT) | identical |
+| kt19 | ArrowOptionAcceptanceTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT) | shares the vendored `Either.kt` `ExperimentalExtendedContracts` dependency |
+| kt20 | ArrowOptionAcceptanceTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT) | identical |
+| kt19 | ArrowSourceFixtureTest#2 methods | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT), method-level (1 of 3 methods in the class is unaffected) | fixture uses `ExperimentalExtendedContracts`, introduced in Kotlin 2.2 |
+| kt20 | ArrowSourceFixtureTest#2 methods | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT), method-level | identical |
+| kt19 | support.ArrowEmittedClasspathSmokeTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT), whole class (1 test) | fixture uses `ExperimentalExtendedContracts`, introduced in Kotlin 2.2 |
+| kt20 | support.ArrowEmittedClasspathSmokeTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT), whole class | identical |
+| kt19 | ContextParameterAcceptanceTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT), whole class (8 tests) | real `context(...)` parameter syntax, stabilised 2.2+, a hard parser error pre-2.2 |
+| kt20 | ContextParameterAcceptanceTest | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT), whole class | identical |
+| kt19 | IrModuleExtractorTest#6 methods (of 49) | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT), method-level (43 of 49 methods unaffected) | the 6 failures are exactly the 6 `context(...)`-parameter test cases |
+| kt20 | IrModuleExtractorTest#6 methods (of 49) | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT), method-level | identical |
+| kt19 | SuspendAbiConstructionAcceptanceTest#4 methods (of 6) | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT), method-level (2 of 6 methods unaffected) | fixture uses `context(logger: Logger)` on a suspend fun |
+| kt20 | SuspendAbiConstructionAcceptanceTest#4 methods (of 6) | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT), method-level | identical |
+| kt19 | SuspendExtensionRuntimeRoundTripTest#6 methods (of 7) | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT), method-level (1 of 7 methods unaffected) | same `context(...)` construct |
+| kt20 | SuspendExtensionRuntimeRoundTripTest#6 methods (of 7) | CONSTRUCT-ABSENT | LEDGER(CONSTRUCT-ABSENT), method-level | identical |
+| kt19 | AbstractMemberDefaultGroundTruthTest#2 methods (of 3) | K1-BEHAVIOURAL | LEDGER(K1-BEHAVIOURAL), method-level | this test's own KDoc states it is a MEASUREMENT test against the real pinned kotlinc 2.4.0's own `$default`-bridge placement; expected to diverge on every other Kotlin line BY DESIGN, not a bug the compat seam can or should paper over -- "fix" would mean falsifying the measurement |
+| kt20 | AbstractMemberDefaultGroundTruthTest#2 methods (of 3) | K1-BEHAVIOURAL | LEDGER(K1-BEHAVIOURAL), method-level | identical |
+| kt19 | SuspendClassMemberRuntimeRoundTripTest#1 method (of 21) | K1-BEHAVIOURAL | LEDGER(K1-BEHAVIOURAL), method-level | same ground-truth-pinned-to-current-compiler family as above, for default-method emission |
+| kt20 | SuspendClassMemberRuntimeRoundTripTest#1 method (of 21) | K1-BEHAVIOURAL | LEDGER(K1-BEHAVIOURAL), method-level | identical |
+| kt19 | ActualDeclarationKindAcceptanceTest | K1-BEHAVIOURAL | LEDGER(K1-BEHAVIOURAL), whole class (7 tests) | 1.9.25's K1 front-end merges an `-Xmulti-platform` common/platform `actual` pair differently, leaving the platform-only facade class uncompiled; a genuine K1-vs-K2 front-end divergence (the compat seam's 6 functions govern IR parameter/receiver shape, not which front-end merges expect/actual pairs -- not expressible as a compat-seam fix, per the rule's own 40-line/compat-scope boundary) |
+| kt19 | ExpectActualDefaultAcceptanceTest | K1-BEHAVIOURAL | LEDGER(K1-BEHAVIOURAL), whole class (4 tests) | same K1-vs-K2 multiplatform merge divergence, over expect-only default-parameter forwarding |
+| kt19 | ActualTypeAliasAcceptanceTest | K1-BEHAVIOURAL | LEDGER(K1-BEHAVIOURAL), whole class (3 tests) | same K1-vs-K2 multiplatform merge divergence, over actual typealias |
+
+Row-count cross-check against 76-04's own classification table: 76-04 listed 17 kt19 classes / 14 kt20
+classes (31 class rows total). This table lists one row per (line, class) pair, split into per-method
+sub-rows only where 76-04's own table already reported a partial (not whole-class) failure count, which
+is the same 31 (line, class) pairs 76-04 reported -- 17 kt19 + 14 kt20 = 31. No class was added or
+dropped.
+
+No FIXTURE-CLASSPATH, UNCLEAN-API-FAILURE or OTHER rows exist, because 76-04's own census measured zero
+of each on both lines (`KPLUG76-04-KT19-CATEGORIES`/`KPLUG76-04-KT20-CATEGORIES`) -- so no
+`-Dkettle.kctfork.extraClasspath` mechanism and no new/extended compat-seam function were needed. The
+compat seam (`src/compatPre22/kotlin/dev/kettle/plugin/ir/IrCompat.kt`,
+`src/compatKt24/kotlin/dev/kettle/plugin/ir/IrCompat.kt`) and `IrModuleExtractor.kt` are therefore
+untouched by this plan -- every `internal fun` already existed, identically named, on both files before
+this plan started (see the diff check below), and no K1-BEHAVIOURAL/UNCLEAN-API-FAILURE row above called
+for extending them: every K1-BEHAVIOURAL divergence is either a by-design ground-truth measurement
+(falsifying it would be wrong, not a fix) or a front-end merge-strategy difference outside the seam's own
+IR-parameter/receiver-shape scope.
+
+## Task 1 verification
+
+```
+$ ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.JvmStaticObjectMemberAcceptanceTest"
+... 3 tests, 3 passed (unchanged -- this test already ran through KettleCompilation.compile on the default leg)
+
+$ ./gradlew :kettle-compiler-plugin:testKt19 --tests "dev.kettle.plugin.JvmStaticObjectMemberAcceptanceTest"
+... 3 tests, 3 passed (was 3 tests, 2 failed before this plan's fix -- CEILING cleared)
+
+$ ./gradlew :kettle-compiler-plugin:testKt20 --tests "dev.kettle.plugin.JvmStaticObjectMemberAcceptanceTest"
+... 3 tests, 3 passed (was 3 tests, 2 failed before this plan's fix -- CEILING cleared)
+```
+
+Default-leg regression guard, run clean (no other gradle invocation touching the same `build/` directory
+concurrently, per the project's own `gsd-parallel-wave-gradle-build-directory-race` skill):
+
+```
+$ ./gradlew :kettle-compiler-plugin:test :kettle-compiler-plugin:compileMainKt19Kotlin :kettle-compiler-plugin:compileMainKt20Kotlin
+BUILD SUCCESSFUL in 11m 31s
+```
+
+Default `test` leg census (`build/test-results/test/TEST-*.xml`): `tests=601 failures=0 errors=0` -- an
+EXACT match to 76-01's own `KPLUG76-01-DEFAULT-TESTS: 601` baseline. `compileMainKt19Kotlin`/
+`compileMainKt20Kotlin` both report `UP-TO-DATE` (no src/main or compat-seam edit was made by this plan,
+confirmed by this run, not assumed).
+
+Version-neutrality grep guard:
+
+```
+$ grep -rnE "IrParameterKind|MESSAGE_COLLECTOR_KEY|JvmStandardClassIds|JVM_STATIC_ANNOTATION_FQ_NAME|UnsafeDuringIrConstructionAPI" kettle-compiler-plugin/src/main/kotlin
+(no output -- grep exit 1)
+```
+
+Compat-seam symmetry guard:
+
+```
+$ diff <(grep -o "fun [A-Za-z.]*kettle[A-Za-z]*" kettle-compiler-plugin/src/compatPre22/kotlin/dev/kettle/plugin/ir/IrCompat.kt | sort) \
+       <(grep -o "fun [A-Za-z.]*kettle[A-Za-z]*" kettle-compiler-plugin/src/compatKt24/kotlin/dev/kettle/plugin/ir/IrCompat.kt | sort)
+(empty -- diff exit 0)
+```
+
+Anti-hardcode guard:
+
+```
+$ grep -cE "1\.9\.25|2\.0\.21|2\.4\.20" kettle-compiler-plugin/build.gradle.kts
+0
+```
+
+Module-isolation guard (no production module touched):
+
+```
+$ git diff ef264eae..HEAD -- kettle-mapper kettle-tasty-emitter kettle-model kettle-util
+(empty -- diff exit 0)
+```
+
+(`ef264eae` is 76-04's own final commit, per `git log --oneline -1 -- .planning/phases/76-compiler-plugin-multi-version-support/76-04-SUMMARY.md` at the time this plan started.)
+
+```
+KPLUG76-05-CEILING-REMAINING: 0
+KPLUG76-05-DEFAULT-TESTS: 601
+KPLUG76-05-COMPAT-SEAM-TOUCHED: no
+```
