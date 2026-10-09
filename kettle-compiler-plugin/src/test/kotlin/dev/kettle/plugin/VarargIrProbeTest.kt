@@ -1,11 +1,11 @@
 package dev.kettle.plugin
 
 import dev.kettle.model.intermediate.KTypeRef
+import dev.kettle.plugin.ir.kettleRegularParameters
 import dev.kettle.plugin.support.KettleCompilation
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
-import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.util.classIdOrFail
@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test
  * `KettleCompilation.compile`) to pin the model-level shape `KValueParam.varargElementType` must carry --
  * this fails to COMPILE until Task 2 adds that field (the RED signal for this task).
  */
-@OptIn(UnsafeDuringIrConstructionAPI::class)
 class VarargIrProbeTest {
     private fun captureIrModule(fileName: String, source: String): IrModuleFragment {
         var captured: IrModuleFragment? = null
@@ -67,7 +66,7 @@ class VarargIrProbeTest {
     @Test
     fun `a vararg parameter's varargElementType is the element type, not the array shape`() {
         val module = captureIrModule("Vararg.kt", VARARG_SOURCE)
-        val param = module.allFunctions().named("echo").parameters.single { it.name.asString() == "parts" }
+        val param = module.allFunctions().named("echo").kettleRegularParameters().single { it.name.asString() == "parts" }
         val elementType = param.varargElementType
         assertNotNull(elementType, "echo's vararg parameter must carry a non-null varargElementType")
         // MEASURED against the pinned kotlin-compiler:2.4.0.
@@ -78,7 +77,7 @@ class VarargIrProbeTest {
     @Test
     fun `a vararg of a parametrized type carries the raw element classifier -- generic arguments erased`() {
         val module = captureIrModule("Vararg.kt", VARARG_SOURCE)
-        val param = module.allFunctions().named("echoPairs").parameters.single { it.name.asString() == "pairs" }
+        val param = module.allFunctions().named("echoPairs").kettleRegularParameters().single { it.name.asString() == "pairs" }
         val elementType = param.varargElementType
         assertNotNull(elementType, "echoPairs's vararg parameter must carry a non-null varargElementType")
         // MEASURED: kotlin.Pair, not kotlin.Pair<String, Int> -- IrType itself still carries the generic
@@ -91,7 +90,7 @@ class VarargIrProbeTest {
     @Test
     fun `a vararg of a primitive element type is measured, not assumed`() {
         val module = captureIrModule("Vararg.kt", VARARG_SOURCE)
-        val param = module.allFunctions().named("echoInts").parameters.single { it.name.asString() == "ns" }
+        val param = module.allFunctions().named("echoInts").kettleRegularParameters().single { it.name.asString() == "ns" }
         val elementType = param.varargElementType
         assertNotNull(elementType, "echoInts's vararg parameter must carry a non-null varargElementType")
         // MEASURED: the element type IR reports is kotlin.Int -- the parameter's own `type` is the
@@ -104,14 +103,14 @@ class VarargIrProbeTest {
     @Test
     fun `an ordinary Array parameter at the same position carries no varargElementType -- negative control`() {
         val module = captureIrModule("Vararg.kt", VARARG_SOURCE)
-        val param = module.allFunctions().named("countArray").parameters.single { it.name.asString() == "parts" }
+        val param = module.allFunctions().named("countArray").kettleRegularParameters().single { it.name.asString() == "parts" }
         assertNull(param.varargElementType)
     }
 
     @Test
     fun `an ordinary non-array parameter carries no varargElementType -- negative control`() {
         val module = captureIrModule("Vararg.kt", VARARG_SOURCE)
-        val param = module.allFunctions().named("plain").parameters.single { it.name.asString() == "name" }
+        val param = module.allFunctions().named("plain").kettleRegularParameters().single { it.name.asString() == "name" }
         assertNull(param.varargElementType)
     }
 

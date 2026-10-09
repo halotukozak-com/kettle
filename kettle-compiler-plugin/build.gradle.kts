@@ -30,6 +30,12 @@ kotlin.target.compilations.named("main") {
 kotlin.target.compilations.named("test") {
     compileTaskProvider.configure {
         compilerOptions.optIn.add("org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI")
+        // KettleTastyPipelineTest.kt instantiates CompilerConfiguration() directly, whose no-arg
+        // constructor is gated by this marker on kettleKotlinVersion's current line only --
+        // CompilerConfiguration.Internals does not exist at all on kettleKotlinLine19Version/
+        // kettleKotlinLine20Version (confirmed via jar listing), so this opt-in must stay scoped to the
+        // default `test` compilation alone.
+        compilerOptions.optIn.add("org.jetbrains.kotlin.config.CompilerConfiguration.Internals")
     }
 }
 
