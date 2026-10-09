@@ -102,28 +102,6 @@ object KettleCompilation {
         )
     }
 
-    /**
-     * `testKt19`/`testKt20` (build.gradle.kts) set these two system properties to a version-matched
-     * `kotlin-stdlib`/`kotlin-reflect` jar; the default `test` task sets neither. kctfork's own
-     * `HostEnvironment` scan otherwise always resolves this repo's current-pin stdlib off the host JVM's
-     * own classpath regardless of `inheritClassPath`, since that scan runs unconditionally before
-     * `inheritClassPath` is even checked — overriding all five stdlib-family properties (not just
-     * `inheritClassPath`) is required.
-     */
-    private fun KotlinCompilation.applyStdlibClasspathOverride() {
-        val stdlibJar = System.getProperty("kettle.kctfork.stdlibJar")
-        if (stdlibJar == null) {
-            inheritClassPath = true
-            return
-        }
-        inheritClassPath = false
-        kotlinStdLibJar = File(stdlibJar)
-        kotlinReflectJar = System.getProperty("kettle.kctfork.reflectJar")?.let(::File)
-        kotlinStdLibCommonJar = null
-        kotlinStdLibJdkJar = null
-        kotlinScriptRuntimeJar = null
-    }
-
     /** Matches a top-level `actual class`/`fun`/`object`/`interface`/`val`/`var`/`typealias` declaration. */
     private val ACTUAL_DECLARATION = Regex(
         """(?m)^\s*(public\s+|internal\s+|private\s+|protected\s+)?actual\s+""" +
@@ -165,4 +143,30 @@ object KettleCompilation {
         }
         return KettleCompilationResult(compilation.compile(), extracted)
     }
+}
+
+/**
+ * `testKt19`/`testKt20` (build.gradle.kts) set these two system properties to a version-matched
+ * `kotlin-stdlib`/`kotlin-reflect` jar; the default `test` task sets neither. kctfork's own
+ * `HostEnvironment` scan otherwise always resolves this repo's current-pin stdlib off the host JVM's
+ * own classpath regardless of `inheritClassPath`, since that scan runs unconditionally before
+ * `inheritClassPath` is even checked -- overriding all five stdlib-family properties (not just
+ * `inheritClassPath`) is required.
+ *
+ * Top-level (not a member of [KettleCompilation]) so any hand-rolled `KotlinCompilation()` in this
+ * module's own test sources -- not just [KettleCompilation]'s own `run` -- can apply the identical
+ * override, rather than re-implementing it.
+ */
+internal fun KotlinCompilation.applyStdlibClasspathOverride() {
+    val stdlibJar = System.getProperty("kettle.kctfork.stdlibJar")
+    if (stdlibJar == null) {
+        inheritClassPath = true
+        return
+    }
+    inheritClassPath = false
+    kotlinStdLibJar = File(stdlibJar)
+    kotlinReflectJar = System.getProperty("kettle.kctfork.reflectJar")?.let(::File)
+    kotlinStdLibCommonJar = null
+    kotlinStdLibJdkJar = null
+    kotlinScriptRuntimeJar = null
 }
