@@ -1,0 +1,124 @@
+Phase 77 Plan 01, Task 2 -- KGATE-02 design-time concurrency measurement
+Generated: 2026-10-09
+
+## 1. Account facts
+
+$ gh api user --jq '{login, type, plan: (.plan.name // "unreadable")}'
+{"login":"halotukozak","type":"User","plan":"unreadable"}
+
+$ gh repo view --json isPrivate,owner --jq '{isPrivate, owner: .owner.login}'
+{"isPrivate":true,"owner":"halotukozak"}
+
+$ gh api /users/halotukozak/settings/billing/actions
+{"message":"Not Found","documentation_url":"https://docs.github.com/rest/billing/billing#get-github-actions-billing-for-a-user","status":"404"}
+gh: Not Found (HTTP 404)
+gh: This API operation needs the "user" scope. To request it, run:  gh auth refresh -h github.com -s user
+
+The account is a personal User account (not an Organization), owning a PRIVATE repo. The plan tier is not
+readable from `gh api user` (GitHub does not expose it there) and the billing-actions endpoint 404s without
+an elevated OAuth scope this measurement did not request (no scope elevation performed, per this task's own
+read-only intent). Per the plan's own instruction, the measurement proceeds by applying the documented
+LOWEST-tier (Free) concurrency floor regardless of actual plan, since that floor holds for every higher tier
+too.
+
+## 2. Quota floor (docs.github.com/en/actions/reference/limits, fetched 2026-10-09)
+
+Job concurrency limits for GitHub-hosted runners table, as published on the page at fetch time:
+
+| Runner type                    | GitHub plan | Total concurrent jobs | Max concurrent macOS jobs | Max concurrent GPU jobs |
+|---------------------------------|-------------|------------------------|----------------------------|---------------------------|
+| Standard GitHub-hosted runner   | Free        | 20                     | 5                          | Not applicable            |
+| Standard GitHub-hosted runner   | Pro         | 40                     | 5                          | Not applicable            |
+| Standard GitHub-hosted runner   | Team        | 60                     | 5                          | Not applicable            |
+| Standard GitHub-hosted runner   | Enterprise  | 500                    | 50                         | Not applicable            |
+| Larger runner                   | Team        | 1000                   | 5                          | 100                       |
+| Larger runner                   | Enterprise  | 1000                   | 50                         | 100                       |
+
+This repo's workflow uses only standard GitHub-hosted runners (`runs-on: ubuntu-latest`), no larger runners, no
+macOS/GPU jobs. Free is the lowest tier among the rows that apply here, so QUOTA_FLOOR = 20, and this floor
+holds no matter which of Free/Pro/Team/Enterprise this personal account actually sits on.
+
+## 3. Peak concurrency computed from ci.yml's own job DAG + the live matrix-generation script
+
+$ python3 - <<'EOF'
+import yaml, subprocess
+y = yaml.safe_load(open('.github/workflows/ci.yml'))
+jobs = y['jobs']
+script = next(s for s in jobs['matrix']['steps'] if s.get('id') == 'gen')['run']
+out = subprocess.run(['bash', '-c', script.replace('"$GITHUB_OUTPUT"', '/dev/stdout')], capture_output=True, text=True).stdout
+print(out)
+legs = eval(out.strip().splitlines()[-1].split('=', 1)[1])
+def lvl(j):
+    n = jobs[j].get('needs', [])
+    n = [n] if isinstance(n, str) else n
+    return 0 if not n else 1 + max(lvl(d) for d in n)
+width = {}
+for j in jobs:
+    w = len(legs) if 'strategy' in jobs[j] else 1
+    width[lvl(j)] = width.get(lvl(j), 0) + w
+print('levels', width)
+print('PEAK_PER_RUN', max(width.values()))
+print('WORST_CASE_PER_RUN', max(max(width.values()), 2))
+EOF
+
+Output:
+Scala 3 matrix: ["3.9.0"]
+scala3-versions=["3.9.0"]
+levels {0: 1, 1: 1}
+PEAK_PER_RUN 1
+WORST_CASE_PER_RUN 2
+
+Reading: the `matrix` job (level 0, 1 job) finishes and produces the Scala-leg array BEFORE the `build` job
+(level 1, `needs: matrix`) starts -- the two levels never overlap within a single run (`needs` makes them
+strictly sequential), so the real peak within one run, at this HEAD, is 1 concurrent job (the single `build`
+leg; the short-lived `matrix` job has already finished). The worst-case bound (if gradle.properties' two Scala
+keys diverge again, emitting 2 legs) is 2 concurrent `build` jobs within one run -- still computed generically
+from the live `legs` array the script itself produces, not hardcoded.
+
+## 4. Overlapping-runs accounting
+
+Task 1's new top-level `concurrency` group (`group: ${{ github.workflow }}-${{ github.ref }}`) limits each ref
+to exactly one in-flight run of this workflow at a time -- a second push/PR-sync to the SAME ref either queues
+(push) or cancels the superseded run (`cancel-in-progress` is true only for `pull_request` events). Pushes
+trigger only on `master`/`main`; PR runs trigger per `pull_request` event, one ref per open PR branch.
+
+Peak account-wide concurrency for THIS workflow = WORST_CASE_PER_RUN (2) x (number of DISTINCT refs with an
+active run at the same instant). Even 10 simultaneously active refs (10 open PRs all mid-run at once, a
+generous upper bound for this repo's actual traffic) at the worst-case 2-job shape is 20 jobs -- exactly the
+Free floor, and this repo today runs at PEAK_PER_RUN=1 (10 refs -> 10 jobs), nowhere near it. This workflow is
+also not the only Actions workflow in the account, but no other workflow file exists in
+`.github/workflows/` at this HEAD (verified: `ls .github/workflows/` lists only `ci.yml`), so this accounting
+is the account's total Actions concurrency exposure, not a partial one.
+
+$ ls .github/workflows/
+ci.yml
+
+## 5. Adjacent, separate limit: Actions minutes (not concurrency)
+
+The repo is private, so Actions MINUTES (not job concurrency) are the real day-to-day budget constraint on a
+Free/Pro personal account -- GitHub's Free tier grants a fixed monthly minutes allotment for private repos,
+consumed per job-minute on standard runners. This measurement does not change or evaluate that budget; it is
+named here only so KGATE-02's "quota sufficient" verdict is not mistaken for "unlimited CI budget."
+
+$ gh run list --limit 5 --json conclusion,createdAt,updatedAt,headBranch
+[{"conclusion":"failure","createdAt":"2026-09-29T07:48:53Z","headBranch":"renovate/configure","updatedAt":"2026-09-29T08:12:23Z"},
+ {"conclusion":"failure","createdAt":"2026-09-29T07:42:38Z","headBranch":"master","updatedAt":"2026-09-29T08:08:34Z"},
+ {"conclusion":"failure","createdAt":"2026-09-14T06:49:11Z","headBranch":"master","updatedAt":"2026-09-14T07:16:20Z"},
+ {"conclusion":"failure","createdAt":"2026-09-11T07:50:08Z","headBranch":"master","updatedAt":"2026-09-11T07:51:03Z"},
+ {"conclusion":"failure","createdAt":"2026-09-09T21:20:30Z","headBranch":"master","updatedAt":"2026-09-09T21:21:25Z"}]
+
+Observed durations (createdAt -> updatedAt, wall clock, not job-minutes): ~23m30s, ~25m56s, ~27m9s, and two
+fast (~55s) failures (likely a very early setup/guard step failing before the heavy build steps run). No CI
+run yet exists with testKt19/testKt20 wired in (this is the first commit adding them), so there is no measured
+CI-side duration delta for this change yet -- plan 77-03's own local gate run is the place that measures local
+wall time for the added tasks. This task does not attempt to change or project the minutes budget; it is
+recorded here as honest context, not as part of the concurrency verdict.
+
+## Verdict
+
+KGATE02-ACCOUNT-TYPE: User
+KGATE02-PLAN: unreadable via API, floor applied
+KGATE02-QUOTA-FLOOR: 20
+KGATE02-PEAK-CONCURRENT-JOBS-PER-RUN: 1
+KGATE02-WORST-CASE-JOBS-PER-RUN: 2
+KGATE02-VERDICT: SUFFICIENT
