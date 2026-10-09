@@ -100,6 +100,19 @@ jobs:
             exit 1
           fi
 
+      # Keeps the user-facing compatibility table in step with gradle.properties.
+      - name: Assert the compatibility table lists every tested version
+        run: |
+          set -euo pipefail
+          for k in kettleKotlinLine19Version kettleKotlinLine20Version kettleKotlinVersion kettleScalaLtsVersion kettleScalaLatestVersion; do
+            v=$(grep -E "^$k=" gradle.properties | cut -d= -f2)
+            grep -qF "$v" docs/COMPATIBILITY.md || { echo "docs/COMPATIBILITY.md does not mention $k=$v" >&2; exit 1; }
+          done
+          if grep -qi 'currently maintained' docs/COMPATIBILITY.md; then
+            echo "docs/COMPATIBILITY.md must not describe older Kotlin lines as 'currently maintained'" >&2
+            exit 1
+          fi
+
       - name: Assert the requested Scala 3 version is actually resolved
         run: |
           ./gradlew :kettle-testkit:dependencies --configuration scalaOracle \
