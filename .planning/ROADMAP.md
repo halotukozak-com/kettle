@@ -360,7 +360,11 @@ tests.
   4. Zero new `kettle-runtime` bridge code and zero Scala-3-side reflection facade added — the fix is
      confined to `kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt` plus test fixtures,
      matching the research's own bounded-scope finding.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 78-01-PLAN.md — KFunctionN -> arity-less KFunction<R> mapper fix (RED-first) + both-path acceptance tests for KFunctionN and the KProperty/KMutableProperty/KClass/KCallable fallthrough
+- [ ] 78-02-PLAN.md — kotlinReflectProbe Gradle wiring + rich-surface present/absent kotlin-reflect.jar test + phase gate and closing bookkeeping
 
 #### Phase 79: Documentation Corrections
 
