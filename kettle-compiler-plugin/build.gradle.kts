@@ -90,6 +90,15 @@ val kctforkFixtureKt20 =
         isTransitive = false
     }
 
+// The consumer-side kotlin-reflect.jar at this build's own Kotlin pin, for tests that run a Scala consumer
+// with and without it. kotlin-compiler drags in an unrelated, much older kotlin-reflect transitively.
+val kotlinReflectProbe =
+    configurations.create("kotlinReflectProbe") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+
 // KPLUG-02: two extra main source sets compiling the SAME shared src/main/kotlin (plus the per-line
 // compat seam) against the 1.9/2.0 kotlin-compiler jars, proving the seam -- not a second copy of the
 // extractor -- is what makes the plugin's bytecode tolerate all three live-compiler API shapes.
@@ -272,6 +281,8 @@ dependencies {
     "kctforkFixtureKt19"("org.jetbrains.kotlin:kotlin-reflect:$kettleKotlinLine19Version")
     "kctforkFixtureKt20"("org.jetbrains.kotlin:kotlin-stdlib:$kettleKotlinLine20Version")
     "kctforkFixtureKt20"("org.jetbrains.kotlin:kotlin-reflect:$kettleKotlinLine20Version")
+
+    "kotlinReflectProbe"("org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion")
 }
 
 // Phase 20: the core fixture's ORIGINAL SOURCES, so the differential test's IR oracle
@@ -311,6 +322,7 @@ fun Test.configureKettlePluginTest() {
     // only sees whatever its caller explicitly lists, so the derived-stdlib jar's path is exposed below too.
     val derivedStdlibJarFiles = derivedStdlibEntries
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
+    inputs.files(kotlinReflectProbe).withPropertyName("kotlinReflectProbeFile")
     inputs.dir(coreFixtureSrcDir).withPropertyName("coreFixtureSrcDir")
     inputs.dir(dataEnumSealedFixtureSrcDir).withPropertyName("dataEnumSealedFixtureSrcDir")
     inputs.dir(nestedClassifierFixtureSrcDir).withPropertyName("nestedClassifierFixtureSrcDir")
@@ -320,6 +332,7 @@ fun Test.configureKettlePluginTest() {
     // object along. The classpath stays a FileCollection so `.asPath` still resolves at execution time; the
     // four source directories are fixed paths, so they are flattened to Strings here.
     val scalaOracleFiles = files(scalaOracle)
+    val kotlinReflectProbeFiles = files(kotlinReflectProbe)
     val scalaOracleVersion = scalaTestVersion
     val coreFixtureSrcPath = coreFixtureSrcDir.asFile.absolutePath
     val dataEnumSealedFixtureSrcPath = dataEnumSealedFixtureSrcDir.asFile.absolutePath
@@ -335,6 +348,7 @@ fun Test.configureKettlePluginTest() {
                 "-Dkettle.nestedClassifierFixture.srcDir=$nestedClassifierFixtureSrcPath",
                 "-Dkettle.reachFixture.srcDir=$reachFixtureSrcPath",
                 "-Dkettle.runtime.derivedStdlibJar=${derivedStdlibJarFiles.asPath}",
+                "-Dkettle.kotlinReflect.jar=${kotlinReflectProbeFiles.asPath}",
             )
         },
     )
