@@ -469,7 +469,13 @@ that premise no longer applies.)
      `docs/COMPATIBILITY.md`) states exactly which Kotlin/Scala combinations are tested and what
      "representative line" means (deliberately-pinned historical lines for `1.9.x`/`2.0.x`, not "currently
      maintained" in JetBrains' own support sense).
-**Plans**: TBD
+**Plans**: 4 plans (waves 1-3; 77-01/77-02 parallel)
+
+Plans:
+- [ ] 77-01-PLAN.md — CI wiring: testKt19/testKt20 added to each Scala-leg job's single `./gradlew build` invocation (not `check`), `strategy.job-index` stagger + per-ref concurrency group as the designed-in 429 mitigation for the new ordinary-resolution path; KGATE-02 measured peak jobs/run vs the 20-job Free-tier floor (KGATE-01, KGATE-02) [wave 1]
+- [ ] 77-02-PLAN.md — `docs/COMPATIBILITY.md` table per delivery path + "representative line" definition; stale LTS/Kotlin/kctfork values corrected in `docs/version-configuration.md`/`README.md`; CI layout + both 429 mechanisms documented (KDOC-01, KGATE-01) [wave 1]
+- [ ] 77-03-PLAN.md — CI drift guard for the compatibility table (proven red on planted failures); exact CI command run locally per leg, failures/429s classified, `77-GATE-EVIDENCE.md` local half (KGATE-01, KDOC-01) [wave 2]
+- [ ] 77-04-PLAN.md — CLOSING: user checkpoint on pushing for a real GitHub Actions run, final `PHASE77-GATE` verdict, validation sign-off, hand-edited REQUIREMENTS/ROADMAP/STATE bookkeeping (KGATE-01, KGATE-02, KDOC-01) [wave 3, checkpoint]
 
 ## Progress
 
