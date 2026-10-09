@@ -309,7 +309,7 @@ and proceeds in parallel, not gated on the spike.
 
 - [x] Phase 74: Ground-Truth Spike — Kotlin Version Compatibility — CLOSED 2026-10-08, verdict NO-GO (see `74-VERDICT.md`)
 - [x] Phase 75: Version Matrix Core & Consumer-Path Skew Extension — CLOSED 2026-10-09
-- [ ] Phase 76: Compiler-Plugin Multi-Version Support (scope gated on Phase 74's verdict)
+- [x] Phase 76: Compiler-Plugin Multi-Version Support — CLOSED 2026-10-09
 - [ ] Phase 77: CI/Gate Matrix Finalization & Compatibility Docs
 
 #### Phase 74: Ground-Truth Spike — Kotlin Version Compatibility
@@ -430,15 +430,15 @@ wiring; see Phase 75 `deferred-items.md` (selector must not be `-PkotlinVersion`
      applies is unknown until Phase 74 closes — this success criterion is deliberately conditional.)
   3. The compiler-plugin path's acceptance/differential test suite runs and passes against all three target
      Kotlin lines, or an honestly disclosed partial subset with reasons recorded, per Phase 74's verdict.
-**Plans**: 6 plans (sequential, waves 1-6)
+**Plans**: 6 plans (76-01..76-06), complete
 
 Plans:
-- [ ] 76-01-PLAN.md — Default-leg unblock: fix the two Kotlin 2.4.20-bump regressions in src/main (MessageCollectorAccess opt-in, JvmStandardClassIds ClassId hasAnnotation), full default suite green incl. the five Phase-74-excluded test files (KPLUG-02, KPLUG-03) [wave 1]
-- [ ] 76-02-PLAN.md — Compat seam behind IrModuleExtractor (compatKt24 / compatPre22 / compatKt19 / compatKt20), mainKt19/mainKt20 source sets compiling shared src/main against each line's kotlin-compiler (KPLUG-02) [wave 2]
-- [ ] 76-03-PLAN.md — Matrix-indexed kctfork (kctfork-core-kt19=0.4.1, -kt20=0.6.0), testKt19/testKt20 source sets + tasks (no -PkotlinVersion), exclusion-ledger mechanism, portable IR-touching tests, ceiling RED recorded (KPLUG-01, KPLUG-02) [wave 3]
-- [ ] 76-04-PLAN.md — Classpath/stdlib-ceiling fix (inheritClassPath=false + all five kctfork stdlib-family overrides from version-matched detached configs), PluginRegistrarTest RED->GREEN per line, full per-line census classified (KPLUG-03) [wave 4]
-- [ ] 76-05-PLAN.md — Rule-bound remediation inside the compat seam, completed per-line ledgers (disclosed partial subset), testKt19/testKt20 green on both Scala legs (KPLUG-02, KPLUG-03) [wave 5]
-- [ ] 76-06-PLAN.md — CLOSING: docs + stale-skill corrections, hand-offs (CI placement, production per-line artifact delivery), gate at HEAD, hand-edited REQUIREMENTS/ROADMAP/STATE bookkeeping (KPLUG-01..03, KOTVER-03/05) [wave 6]
+- [x] 76-01-PLAN.md — Default-leg unblock: fix the two Kotlin 2.4.20-bump regressions in src/main (MessageCollectorAccess opt-in, JvmStandardClassIds ClassId hasAnnotation), full default suite green incl. the five Phase-74-excluded test files (KPLUG-02, KPLUG-03) [wave 1] — delivered: 601/601 tests, 0 failures, all five excluded files restored and passing (`4b2ce2c7`) — see `76-01-SUMMARY.md`
+- [x] 76-02-PLAN.md — Compat seam behind IrModuleExtractor (compatKt24 / compatPre22 / compatKt19 / compatKt20), mainKt19/mainKt20 source sets compiling shared src/main against each line's kotlin-compiler (KPLUG-02) [wave 2] — delivered: version-neutral `src/main/kotlin`, three main compile tasks green (`26c1d266`/`c98fcb01`) — see `76-02-SUMMARY.md`
+- [x] 76-03-PLAN.md — Matrix-indexed kctfork (kctfork-core-kt19=0.4.1, -kt20=0.6.0), testKt19/testKt20 source sets + tasks (no -PkotlinVersion), exclusion-ledger mechanism, portable IR-touching tests, ceiling RED recorded (KPLUG-01, KPLUG-02) [wave 3] — delivered: KPLUG-01's catalog aliases, 4 of 5 excluded files made portable, expected ceiling RED recorded for 76-04 (`8bdec76a`/`35bb90fe`) — see `76-03-SUMMARY.md`
+- [x] 76-04-PLAN.md — Classpath/stdlib-ceiling fix (inheritClassPath=false + all five kctfork stdlib-family overrides from version-matched detached configs), PluginRegistrarTest RED->GREEN per line, full per-line census classified (KPLUG-03) [wave 4] — delivered: ceiling crossed on the first real attempt, zero escalation, full per-line census classified 76/62 failures (`59dff527`/`ef264eae`) — see `76-04-SUMMARY.md`
+- [x] 76-05-PLAN.md — Rule-bound remediation inside the compat seam, completed per-line ledgers (disclosed partial subset), testKt19/testKt20 green on both Scala legs (KPLUG-02, KPLUG-03) [wave 5] — delivered: the one remaining CEILING bypass fixed, ledgers completed, testKt19/testKt20 514/514 and 528/528 green on both Scala legs (`8c377317`/`882b6010`) — see `76-05-SUMMARY.md`
+- [x] 76-06-PLAN.md — CLOSING: docs + stale-skill corrections, hand-offs (CI placement, production per-line artifact delivery), gate at HEAD, hand-edited REQUIREMENTS/ROADMAP/STATE bookkeeping (KPLUG-01..03, KOTVER-03/05) [wave 6] — delivered: docs/skills corrected, Phase 76 `deferred-items.md` hand-offs written, fresh gate PASS at closing HEAD (`76-GATE-EVIDENCE.md`), REQUIREMENTS/ROADMAP/STATE hand-edited — see `76-06-SUMMARY.md`
 
 #### Phase 77: CI/Gate Matrix Finalization & Compatibility Docs
 
@@ -487,5 +487,20 @@ guard to all five Kotlin-matrix version keys, corrected every doc/comment still 
 the phase gate (`PHASE75-GATE: PASS`, only the two known pre-existing `:kettle-testkit:test` failures on
 both Scala legs, zero Kettle production module touched by this plan's own commits, zero new CI matrix axis),
 and ticked KOTVER-01/02/04/06 + KSKEW-01 Validated — KOTVER-03/05 stay honestly Partial, their
-compiler-plugin kctfork half carried to Phase 76. Current phase: Phase 76 (Compiler-Plugin Multi-Version
-Support), not yet planned.
+compiler-plugin kctfork half carried to Phase 76. Phase 76 (Compiler-Plugin Multi-Version Support) CLOSED
+2026-10-09, 6/6 plans complete. Plan 76-01 fixed the two Kotlin 2.4.20-bump regressions in `src/main` and
+restored the full default-leg suite (601/601, incl. all five Phase-74-excluded test files). Plan 76-02 moved
+every version-specific compiler symbol behind a one-file-per-symbol-family compat seam and stood up
+`mainKt19`/`mainKt20` compiling the shared `src/main/kotlin` against real `1.9.25`/`2.0.21` compiler
+coordinates. Plan 76-03 matrix-indexed kctfork (KPLUG-01: `kctfork-core-kt19`/`-kt20`) and stood up
+`testKt19`/`testKt20` Gradle tasks (distinct TASK NAMES, never `-PkotlinVersion`) plus the exclusion-ledger
+mechanism, making 4 of the 5 Phase-74-excluded files portable and recording the expected classpath-ceiling
+RED. Plan 76-04 fixed that classpath/stdlib-metadata ceiling for real on the first attempt (zero escalation)
+and classified the full per-line census (76/62 failures, zero genuinely unfixable beyond the measured
+categories). Plan 76-05 closed the one remaining CEILING bypass and completed both ledgers, proving
+`testKt19`/`testKt20` green on both Scala legs (514/514, 528/528). Plan 76-06 (closing) corrected the
+stale docs/skills, wrote the Phase 76 `deferred-items.md` hand-offs (CI placement to Phase 77/KGATE;
+production per-line artifact delivery, an open user decision; closed ledger review), re-ran the phase gate
+fresh at the closing HEAD (`PHASE76-GATE: PASS`, disclosed partial subset, zero untraced new failures in
+`./gradlew build --continue`), and ticked KPLUG-01..03 + KOTVER-03/05 (now fully) Validated. Current phase:
+Phase 77 (CI/Gate Matrix Finalization & Compatibility Docs), not yet planned.

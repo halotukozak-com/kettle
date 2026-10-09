@@ -4,7 +4,28 @@ milestone: v2.2
 milestone_name: Kotlin Version Matrix -- started 2026-10-08. User-confirmed scope: a real multi-Kotlin-version
   CI test matrix (1.9.x/2.0.x/2.4.x) crossed with the full existing Scala 3 matrix (LTS+latest), full
   representative test package per leg. Requirements definition next.
-status: "PHASE 75 CLOSED 2026-10-09 (plan 75-04) -- Version Matrix Core & Consumer-Path Skew Extension
+status: "PHASE 76 CLOSED 2026-10-09 (plan 76-06) -- Compiler-Plugin Multi-Version Support complete, 6/6
+  plans. KPLUG-01 (matrix-indexed kctfork: frozen catalog aliases kctfork-core-kt19=0.4.1/kctfork-core-kt20=
+  0.6.0 alongside the unchanged current-line kctfork=0.14.0), KPLUG-02 (every version-specific compiler-IR
+  symbol family moved behind a one-file-per-symbol compat seam -- compatKt24/compatPre22/compatKt19/
+  compatKt20 -- with mainKt19/mainKt20 compiling the shared src/main/kotlin against real 1.9.25/2.0.21
+  compiler coordinates) and KPLUG-03 (the Phase 74 NO-GO classpath/stdlib-metadata ceiling fixed for real on
+  the first attempt, zero escalation, via explicit version-matched stdlib/reflect overrides) all ticked
+  Validated; KOTVER-03/05 upgraded from Partial to fully Validated now that half (b), the compiler-plugin
+  kctfork mechanism, has shipped. testKt19/testKt20/testAllKotlinLines are distinct Gradle TASK NAMES (never
+  -PkotlinVersion, never blanket-gate.sh), green on both Scala legs at the closing HEAD: default test
+  601/601, testKt19 514/514 (2 whole files API-ABSENT, 74 runtime-excluded -- 57 CONSTRUCT-ABSENT + 17
+  K1-BEHAVIOURAL), testKt20 528/528 (2 API-ABSENT, 60 runtime-excluded -- 57 CONSTRUCT-ABSENT + 3
+  K1-BEHAVIOURAL) -- zero FIXTURE-CLASSPATH/CEILING/OTHER on either line. Default-leg ./gradlew build
+  --continue re-run at the closing HEAD: 3 pre-existing/environmental failures (kettle-runtime
+  compileTestScala, kettle-testkit's 2 known classes, kettle-gradle-plugin's 3 live-resolution/KMP-toolchain
+  classes), all proven untraced to any Phase 76 commit via an empty 4dd106e5..HEAD diff on those three
+  modules (see 76-GATE-EVIDENCE.md). Two hand-offs recorded, not built: CI placement of the per-line tasks
+  (Phase 77/KGATE-01/02), and production per-line artifact delivery -- the published
+  dev.kettle:kettle-compiler-plugin artifact and KettleGradlePlugin.getPluginArtifact() still ship only the
+  current-line variant, an open user decision, not yet assigned to a phase. NEXT STEP:
+  /gsd:plan-phase 77 (CI/Gate Matrix Finalization & Compatibility Docs).
+  Previously: \"PHASE 75 CLOSED 2026-10-09 (plan 75-04) -- Version Matrix Core & Consumer-Path Skew Extension
   complete, 4/4 plans. Three real kotlinc lines (1.9.25/2.0.21/2.4.20) now compile kettle-testkit's
   consumer-path skew fixture out-of-process via one shared registerRealKotlincSkewBuild helper, covering all
   seven KOTVER-06 construct categories (data class, enum, generics, sealed hierarchy, suspend fn, value
@@ -944,7 +965,7 @@ status: "PHASE 75 CLOSED 2026-10-09 (plan 75-04) -- Version Matrix Core & Consum
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\""
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\""
 stopped_at: Phase 73 CLOSED 2026-10-08 (plan 73-01) -- v2.1 phase sequence complete; milestone audit next.
 last_updated: "2026-10-08T14:44:48.000Z"
 last_activity: 2026-10-08 — Executed plan 73-01 (Phase 73, Scope Documentation, CLOSING, docs-only, 3 tasks); KMP-07 Validated.
