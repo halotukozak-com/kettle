@@ -1,0 +1,6 @@
+# One entry per line: <TestClassSimpleName or TestClassSimpleName#method> | <CATEGORY> | <reason>
+# CATEGORY: API-ABSENT (excluded from the source set, Kotlin file never compiled on this line),
+# CONSTRUCT-ABSENT, K1-BEHAVIOURAL, FIXTURE-CLASSPATH, CEILING, OTHER (excluded via test filter).
+# Every entry must carry a reason -- no silent exclusions.
+ContextParameterIrProbeTest | API-ABSENT | probes the unified IrFunction.parameters/IrParameterKind shape and context-parameter syntax, neither of which exists on this Kotlin line
+ExtensionReceiverIrProbeTest | API-ABSENT | probes ExtensionReceiver ordering inside the unified IrFunction.parameters list, which does not exist on this Kotlin line; extension-receiver extraction itself is covered on this line by ExtensionAcceptanceTest, ExtensionAmbiguityAcceptanceTest, ExtensionRuntimeRoundTripTest
