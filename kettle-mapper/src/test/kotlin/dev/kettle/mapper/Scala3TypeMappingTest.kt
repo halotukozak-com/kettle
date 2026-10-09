@@ -270,6 +270,92 @@ class Scala3TypeMappingTest {
         assertEquals(Scala3TypeRef("kotlin", "FunctionLike"), wrongName.toScala3())
     }
 
+    // `kotlin.reflect.KFunctionN` has no `.class` file for any arity either: kotlinc erases every arity to
+    // the single `kotlin.reflect.KFunction<R>`, the same bug shape `isKotlinFunctionType` already fixed for
+    // `kotlin.FunctionN`.
+
+    @Test
+    fun `a kotlin reflect KFunctionN type collapses to the real arity-less KFunction`() {
+        val ref = KTypeRef(
+            "kotlin.reflect",
+            "KFunction1",
+            typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "Int")),
+        )
+        assertNull(Scala3TypeMapping.unrepresentableReason(ref))
+        val result = ref.toScala3()
+        assertEquals("kotlin.reflect", result.packageName)
+        assertEquals("KFunction", result.simpleName)
+        assertEquals(listOf(Scala3TypeRef("scala", "Int")), result.typeArguments)
+    }
+
+    @Test
+    fun `a zero-arg KFunction0 collapses keeping only its return-type argument`() {
+        val ref = KTypeRef("kotlin.reflect", "KFunction0", typeArguments = listOf(KTypeRef("kotlin", "String")))
+        val result = ref.toScala3()
+        assertEquals("KFunction", result.simpleName)
+        assertEquals(listOf(KTypeRef("kotlin", "String").toScala3()), result.typeArguments)
+    }
+
+    @Test
+    fun `a KFunction2 collapse keeps only the last (return-type) argument`() {
+        val ref = KTypeRef(
+            "kotlin.reflect",
+            "KFunction2",
+            typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "String"), KTypeRef("kotlin", "Boolean")),
+        )
+        val result = ref.toScala3()
+        assertEquals(listOf(KTypeRef("kotlin", "Boolean").toScala3()), result.typeArguments)
+    }
+
+    @Test
+    fun `a KFunctionN nested as a type argument collapses recursively`() {
+        val ref = KTypeRef(
+            "kotlin.collections",
+            "List",
+            typeArguments = listOf(
+                KTypeRef(
+                    "kotlin.reflect",
+                    "KFunction1",
+                    typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "Int")),
+                ),
+            ),
+        )
+        val result = ref.toScala3()
+        val inner = result.typeArguments.single()
+        assertEquals("KFunction", inner.simpleName)
+        assertEquals(listOf(Scala3TypeRef("scala", "Int")), inner.typeArguments)
+    }
+
+    @Test
+    fun `KFunctionN collapse negative controls -- KPropertyN, already-arity-less KFunction and a lookalike package stay unchanged`() {
+        val property = KTypeRef(
+            "kotlin.reflect",
+            "KProperty1",
+            typeArguments = listOf(KTypeRef("kettle.sample", "X"), KTypeRef("kotlin", "Int")),
+        )
+        val propertyResult = property.toScala3()
+        assertEquals("KProperty1", propertyResult.simpleName)
+        assertEquals(2, propertyResult.typeArguments.size)
+
+        val alreadyArityLess = KTypeRef(
+            "kotlin.reflect",
+            "KFunction",
+            typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "Int")),
+        )
+        val arityLessResult = alreadyArityLess.toScala3()
+        assertEquals("KFunction", arityLessResult.simpleName)
+        assertEquals(2, arityLessResult.typeArguments.size)
+
+        val otherPackage = KTypeRef(
+            "other.pkg",
+            "KFunction1",
+            typeArguments = listOf(KTypeRef("kotlin", "Int"), KTypeRef("kotlin", "Int")),
+        )
+        val otherPackageResult = otherPackage.toScala3()
+        assertEquals("other.pkg", otherPackageResult.packageName)
+        assertEquals("KFunction1", otherPackageResult.simpleName)
+    }
+
     // A table-stakes @JvmInline value class erases to its underlying primitive/String at a direct
     // non-nullable parameter/return position -- via tableStakesValueClassUnderlying, not toScala3, so the
     // unrepresentableReason refusal chain is unaffected and every non-table-stakes shape stays refused.
