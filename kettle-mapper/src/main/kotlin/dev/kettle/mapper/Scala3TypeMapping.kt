@@ -231,6 +231,16 @@ object Scala3TypeMapping {
     /** The real, `.class`-backed package [isKotlinFunctionType] renames a Kotlin function type reference into. */
     private const val KOTLIN_REAL_FUNCTION_PACKAGE: String = "kotlin.jvm.functions"
 
+    /** Matches `kotlin.reflect.KFunctionN`: `KFunction0`, `KFunction1`, ... `KFunction22`. */
+    private val KOTLIN_REFLECT_FUNCTION_TYPE_NAME: Regex = Regex("^KFunction[0-9]+$")
+
+    /**
+     * True for Kotlin's source-level `kotlin.reflect.KFunctionN`. Like `kotlin.FunctionN`, no `.class` exists
+     * for any arity: kotlinc erases every arity to the single `kotlin.reflect.KFunction<R>`.
+     */
+    private fun KTypeRef.isKotlinReflectFunctionType(): Boolean =
+        packageName == "kotlin.reflect" && KOTLIN_REFLECT_FUNCTION_TYPE_NAME.matches(simpleName)
+
     /**
      * Builds the owner-qualified [Scala3TypeRef] for a nested-class dotted simple name, e.g.
      * `("arrow.core", "Either.Left")` -> `Scala3TypeRef("", "Left", owner = Scala3TypeRef("arrow.core",
@@ -521,6 +531,13 @@ object Scala3TypeMapping {
                 packageName = KOTLIN_REAL_FUNCTION_PACKAGE,
                 simpleName = simpleName,
                 typeArguments = mappedArguments,
+            )
+
+            // KFunction<R> has exactly one type parameter, so only the return-type argument survives.
+            this.isKotlinReflectFunctionType() -> Scala3TypeRef(
+                packageName = "kotlin.reflect",
+                simpleName = "KFunction",
+                typeArguments = listOf(mappedArguments.last()),
             )
 
             primitiveArrayElement != null -> Scala3TypeRef.array(primitiveArrayElement)

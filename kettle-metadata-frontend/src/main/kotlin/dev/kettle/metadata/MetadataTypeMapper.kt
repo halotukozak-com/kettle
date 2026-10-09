@@ -105,8 +105,17 @@ private val KOTLIN_BUILTIN_CLASSIFIERS: Set<ClassName> = setOf(
  */
 private val KOTLIN_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/Function[0-9]+$")
 
+/**
+ * `kotlin/reflect/KFunction0` .. `kotlin/reflect/KFunction22` -- same no-`.class`-file shape as
+ * [KOTLIN_FUNCTION_TYPE_CLASSIFIER]: kotlinc erases every arity to the single `kotlin.reflect.KFunction<R>`,
+ * resolved later by the mapper, never by this front-end.
+ */
+private val KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/reflect/KFunction[0-9]+$")
+
 private fun ClassName.isKnownUnbackedBuiltin(): Boolean =
-    this in KOTLIN_BUILTIN_CLASSIFIERS || KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(this)
+    this in KOTLIN_BUILTIN_CLASSIFIERS ||
+        KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(this) ||
+        KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER.matches(this)
 
 /** Members of [KOTLIN_BUILTIN_CLASSIFIERS] that are interfaces; they never resolve, so their kind is known
  * by name. */
@@ -258,7 +267,9 @@ class MetadataTypeMapper(
             is ResolvedClassifier.KotlinAuthored -> resolved.isInterface
             is ResolvedClassifier.JavaOrMetadataless ->
                 resolved.isInterface && (resolved.classFile.node.access and Opcodes.ACC_ANNOTATION) == 0
-            null -> name in KOTLIN_BUILTIN_INTERFACES || KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name)
+            null -> name in KOTLIN_BUILTIN_INTERFACES ||
+                KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name) ||
+                KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER.matches(name)
         }
         return KTypeRef(
             packageName = packageName,
