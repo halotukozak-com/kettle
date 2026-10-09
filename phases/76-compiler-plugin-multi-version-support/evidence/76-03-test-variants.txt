@@ -128,3 +128,144 @@ $ for v in 1.9.25 2.0.21 2.4.20; do unzip -l kotlin-compiler-$v.jar | grep -i 'C
 and from the 2.4.20 sources jar, the gated member is `CompilerConfiguration`'s own no-arg `constructor()`
 (`@Internals("Consider using CompilerConfiguration.create() ...") constructor()`), not `.put()` itself -- so
 every `CompilerConfiguration()` instantiation in the test file needs the opt-in on 2.4.20 specifically.
+
+## Task 2 GREEN
+
+Edits applied to the four portable files (see `<interfaces>`/objective for the rationale per file):
+- `DataClassIrOriginTest.kt`, `ValueClassIrProbeTest.kt`, `VarargIrProbeTest.kt`: deleted every
+  `@OptIn(UnsafeDuringIrConstructionAPI::class)` (1 class-level + 3 method-level across the three files)
+  and the matching import -- the marker is absent on kettleKotlinLine19Version, and the default `test`/
+  `testKt20` compilations already carry the per-compilation opt-in from 76-02/Task 1.
+- `VarargIrProbeTest.kt`: all 5 `.parameters.single { it.name.asString() == "<x>" }` sites (echo/
+  echoPairs/echoInts/countArray/plain) rewritten to `.kettleRegularParameters().single { ... }`, plus the
+  `dev.kettle.plugin.ir.kettleRegularParameters` import -- every probed parameter is a regular value
+  parameter, semantically identical on the current line.
+- `KettleTastyPipelineTest.kt`: `configuration.put(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY,
+  collector)` -> `configuration.kettleMessageCollector = collector` (same package, no import needed --
+  the default `test` compilation already associates with `main` by the Kotlin JVM plugin's own default).
+  The `CommonConfigurationKeys` import removed (now unused). The `@file:OptIn(CompilerConfiguration.
+  Internals::class, MessageCollectorAccess::class)` line and the `MessageCollectorAccess` import deleted
+  entirely -- `CompilerConfiguration.Internals` does not exist at all on kettleKotlinLine19Version/
+  kettleKotlinLine20Version (confirmed via `unzip -l`/`javap` against the real jars: zero match on both
+  older lines, present only on the current line), so the file-level annotation itself would fail to
+  compile on those two lines.
+
+INTERNALS-OPTIN-BRANCH taken: **per-compilation**, not removed and not ledger. Compiling the file WITHOUT
+any opt-in on the default leg (`./gradlew :kettle-compiler-plugin:compileTestKotlin`) reproduced 5
+"needs opt-in" diagnostics, all pointing at the file's 4 direct `CompilerConfiguration()` instantiations
+(the no-arg constructor itself is `@Internals`-gated on the current line's compiler jar -- confirmed from
+the real sources jar, not `.put()` as originally suspected). So the opt-in IS still needed on the current
+line; it was moved from the file-level `@file:OptIn` to a per-compilation
+`compilerOptions.optIn.add("org.jetbrains.kotlin.config.CompilerConfiguration.Internals")` on the default
+`test` compilation ONLY in `build.gradle.kts` (mirrored next to the existing `UnsafeDuringIrConstructionAPI`
+per-compilation opt-in), leaving `testKt19`/`testKt20` untouched.
+
+```
+$ ./gradlew :kettle-compiler-plugin:compileTestKotlin :kettle-compiler-plugin:compileTestKt19Kotlin :kettle-compiler-plugin:compileTestKt20Kotlin
+...
+BUILD SUCCESSFUL in 1m 24s
+```
+All three compile tasks green, zero unresolved symbols, zero new ledger entries needed beyond the 2 seeded
+in Task 1.
+
+Anti-hardcode guard (the exact CI `OFFENDERS=` pipeline, run locally after Task 2's edits):
+```
+$ grep -rnF -e "2.4.20" -e "1.9.25" -e "2.0.21" -e "3.3.8" -e "3.9.0" settings.gradle.kts build.gradle.kts gradle/libs.versions.toml .github/workflows/ci.yml kettle-*/build.gradle.kts | grep -v '^gradle/libs.versions.toml:.*\(tastyCore\|kotlinMetadataJvm\|tastyQuery\)'
+kettle-coroutines-runtime/build.gradle.kts:228:    // fails with "package scala contains object and package with same name: caps" (measured on the 3.3.8
+```
+The single remaining match is pre-existing and unrelated to this plan (a different module's comment about
+a Scala matrix leg, untouched by this plan's commits). `kettle-compiler-plugin/build.gradle.kts` itself is
+clean.
+
+Default-leg regression guard -- the four portable classes, exact per-class counts matched against
+76-01's own measured baseline (`KPLUG76-01-FILE-*`):
+```
+$ ./gradlew :kettle-compiler-plugin:test --tests "dev.kettle.plugin.DataClassIrOriginTest" --tests "dev.kettle.plugin.ValueClassIrProbeTest" --tests "dev.kettle.plugin.VarargIrProbeTest" --tests "dev.kettle.plugin.KettleTastyPipelineTest"
+...
+BUILD SUCCESSFUL in 57s
+```
+| Test class | tests (this run) | tests (76-01 baseline) |
+| --- | --- | --- |
+| DataClassIrOriginTest | 7 | 7 (unchanged by 76-01 itself; no prior regression) |
+| ValueClassIrProbeTest | 14 | 14 |
+| VarargIrProbeTest | 6 | 6 |
+| KettleTastyPipelineTest | 11 | 11 |
+All four match exactly -- zero test added, zero removed, zero assertion touched (`git diff` over
+`kettle-compiler-plugin/src/test`/`build.gradle.kts` shows 0 `^-.*assert` and 0 `^+.*assert` lines).
+
+Assert-preservation proof:
+```
+$ git diff -- kettle-compiler-plugin/src/test kettle-compiler-plugin/build.gradle.kts | grep -cE "^-.*assert"
+0
+$ git diff -- kettle-compiler-plugin/src/test kettle-compiler-plugin/build.gradle.kts | grep -cE "^\+.*assert"
+0
+```
+
+## Ceiling RED (input to 76-04)
+
+```
+$ ./gradlew :kettle-compiler-plugin:testKt19 --tests "dev.kettle.plugin.PluginRegistrarTest" --continue
+...
+PluginRegistrarTest > compiling a valid source succeeds() FAILED
+    org.opentest4j.AssertionFailedError: expected: <OK> but was: <COMPILATION_ERROR>
+PluginRegistrarTest > the IrGenerationExtension is invoked exactly once per compilation() FAILED
+    ... e: .../kotlin-metadata-jvm-2.4.0.jar!/META-INF/...: Module was compiled with an incompatible
+        version of Kotlin. The binary version of its metadata is 2.4.0, expected version is 1.9.0.
+    ... (same family repeated for kotlin-stdlib-2.4.20.jar, kettle-compiler-plugin's own mainKt19/testKt19
+        .kotlin_module, and every kettle-*.jar project dependency: kettle-consumer/-mapper/
+        -metadata-frontend/-model/-tasty-emitter/-testkit/-util, plus kotlin-stdlib-derived.jar)
+5 tests completed, 2 failed
+> Task :kettle-compiler-plugin:testKt19 FAILED
+```
+This is EXACTLY Phase 74's measured stdlib-metadata-ceiling (74-VERDICT.md/74-03-kctfork-drive.txt's own
+"binary version of its metadata is X.Y.Z, expected version is A.B.C" signature) -- not a new/different
+failure. 5 of 7 `PluginRegistrarTest` tests pass (`plugin id is the single shared constant`, `META-INF
+service files register the registrar and processor by fully-qualified name`, `a genuine syntax error
+still fails the compilation`, `command line processor takes exactly one option, outputDir`, `registrar
+declares K2 support`) -- only the 2 tests that actually drive a real compilation through kctfork hit the
+ceiling, confirming the plugin's own SPI wiring/metadata (not its real-compile path) is unaffected.
+
+```
+$ ./gradlew :kettle-compiler-plugin:testKt20 --tests "dev.kettle.plugin.PluginRegistrarTest" --continue
+...
+PluginRegistrarTest > compiling a valid source succeeds() FAILED
+    org.opentest4j.AssertionFailedError: expected: <OK> but was: <COMPILATION_ERROR>
+PluginRegistrarTest > the IrGenerationExtension is invoked exactly once per compilation() FAILED
+    ... "binary version of its metadata is 2.4.0, expected version is 2.0.0."
+5 tests completed, 2 failed
+> Task :kettle-compiler-plugin:testKt20 FAILED
+```
+Same ceiling family, `expected version is 2.0.0` (vs `1.9.0` for testKt19) -- confirms the ceiling tracks
+each line's own forced `kotlin-compiler` version, not a fixed constant, exactly as 74-VERDICT.md/this
+plan's research predicted. Neither leg hit a different/unexpected failure (no `NoSuchMethodError`, no
+plugin-registration failure) -- the pairing mechanism itself is sound; only the classpath/stdlib-ceiling
+problem remains, which is 76-04's job to fix, not this plan's.
+
+## Machine-readable
+
+```
+KPLUG76-03-COMPILE-TEST-DEFAULT: SUCCESS
+KPLUG76-03-COMPILE-TEST-KT19: SUCCESS
+KPLUG76-03-COMPILE-TEST-KT20: SUCCESS
+KPLUG76-03-KT19-KCTFORK: 0.4.1
+KPLUG76-03-KT20-KCTFORK: 0.6.0
+KPLUG76-03-API-ABSENT-KT19: ContextParameterIrProbeTest,ExtensionReceiverIrProbeTest
+KPLUG76-03-API-ABSENT-KT20: ContextParameterIrProbeTest,ExtensionReceiverIrProbeTest
+KPLUG76-03-PluginRegistrarTest-KT19: FAIL-CEILING (binary version of its metadata is 2.4.0, expected version is 1.9.0)
+KPLUG76-03-PluginRegistrarTest-KT20: FAIL-CEILING (binary version of its metadata is 2.4.0, expected version is 2.0.0)
+KPLUG76-03-INTERNALS-OPTIN-BRANCH: per-compilation
+```
+
+## Full default-leg suite re-confirmation (not just the 4-class subset)
+
+```
+$ ./gradlew :kettle-compiler-plugin:test --rerun
+...
+BUILD SUCCESSFUL in 14m 33s
+```
+Census over kettle-compiler-plugin/build/test-results/test/TEST-*.xml:
+```
+tests=601 failures=0 errors=0 skipped=0
+```
+Exact match to 76-01's/76-02's own measured `KPLUG76-0{1,2}-DEFAULT-TESTS: 601` baseline -- Task 2's four
+file edits changed zero observable behaviour on the default leg.
