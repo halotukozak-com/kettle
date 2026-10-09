@@ -4,7 +4,23 @@ milestone: v2.2
 milestone_name: Kotlin Version Matrix -- started 2026-10-08. User-confirmed scope: a real multi-Kotlin-version
   CI test matrix (1.9.x/2.0.x/2.4.x) crossed with the full existing Scala 3 matrix (LTS+latest), full
   representative test package per leg. Requirements definition next.
-status: "PHASE 76 CLOSED 2026-10-09 (plan 76-06) -- Compiler-Plugin Multi-Version Support complete, 6/6
+status: "PHASE 77 CLOSED 2026-10-09 (plan 77-04) -- CI/Gate Matrix Finalization & Compatibility Docs
+  complete, 4/4 plans. v2.2 PHASE SEQUENCE COMPLETE (74-77), 18/18 requirements Validated. CI wiring:
+  testKt19/testKt20 wired into each Scala-leg job's single ./gradlew build invocation (not check), with a
+  per-ref concurrency group + strategy.job-index stagger as the designed-in Maven Central 429 mitigation for
+  the new ordinary-resolution path (kotlin-compiler-embeddable/kctfork coordinates); the pre-existing
+  kettle-gradle-plugin:test nested-subprocess 429 hazard is disclosed, not fixed. KGATE-02: measured
+  PEAK_PER_RUN=1/WORST_CASE_PER_RUN=2 concurrent jobs per run against the 20-job Free-tier floor, verdict
+  SUFFICIENT. docs/COMPATIBILITY.md published (one table per delivery path, a \"representative line\"
+  definition, never \"currently maintained\") plus a CI drift guard proven red on two planted failures.
+  Real-CI outcome: Task 1's checkpoint presented the user a choice to push for a real GitHub Actions run; the
+  user chose option-a (local evidence only, no push) -- the real run remains disclosed as not yet observed,
+  push is user-controlled. Final verdict: PHASE77-GATE: PASS (disclosed: local CI-equivalent only, real
+  Actions run not yet observed). Still-open hand-offs (not built by this phase): publishing per-Kotlin-line
+  compiler-plugin artifacts (Phase 76's own deferred-items.md item 2, open user decision, no phase assigned),
+  and the pre-existing kettle-gradle-plugin:test nested-subprocess 429 exposure (named, not fixed). NEXT
+  STEP: /gsd:audit-milestone (v2.2).
+  Previously: \"PHASE 76 CLOSED 2026-10-09 (plan 76-06) -- Compiler-Plugin Multi-Version Support complete, 6/6
   plans. KPLUG-01 (matrix-indexed kctfork: frozen catalog aliases kctfork-core-kt19=0.4.1/kctfork-core-kt20=
   0.6.0 alongside the unchanged current-line kctfork=0.14.0), KPLUG-02 (every version-specific compiler-IR
   symbol family moved behind a one-file-per-symbol compat seam -- compatKt24/compatPre22/compatKt19/
@@ -966,9 +982,9 @@ status: "PHASE 76 CLOSED 2026-10-09 (plan 76-06) -- Compiler-Plugin Multi-Versio
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\""
-stopped_at: Phase 73 CLOSED 2026-10-08 (plan 73-01) -- v2.1 phase sequence complete; milestone audit next.
-last_updated: "2026-10-08T14:44:48.000Z"
-last_activity: 2026-10-08 — Executed plan 73-01 (Phase 73, Scope Documentation, CLOSING, docs-only, 3 tasks); KMP-07 Validated.
+stopped_at: Phase 77 CLOSED 2026-10-09 (plan 77-04) -- v2.2 phase sequence complete (74-77); milestone audit next.
+last_updated: "2026-10-09T14:54:22.000Z"
+last_activity: 2026-10-09 — Executed plan 77-04 (Phase 77, CI/Gate Matrix Finalization & Compatibility Docs, CLOSING, checkpoint + 2 tasks); KGATE-01, KGATE-02, KDOC-01 Validated.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
