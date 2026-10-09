@@ -331,7 +331,7 @@ builds the one real mapper fix (KREFLECT-01) plus the two confirmation-only perm
 real, now-tested boundary Phase 78 establishes, deliberately sequenced after the engineering/test work closes
 so the doc corrections cite confirmed behavior rather than the research's own preliminary measurement.
 
-- [ ] Phase 78: KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation
+- [x] Phase 78: KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation (completed 2026-10-09)
 - [ ] Phase 79: Documentation Corrections (sequenced after Phase 78 confirms the real boundary)
 
 #### Phase 78: KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation
@@ -364,7 +364,7 @@ tests.
 
 Plans:
 - [x] 78-01-PLAN.md — KFunctionN -> arity-less KFunction<R> mapper fix (RED-first) + both-path acceptance tests for KFunctionN and the KProperty/KMutableProperty/KClass/KCallable fallthrough — delivered: `Scala3TypeMapping.isKotlinReflectFunctionType()` collapses `kotlin.reflect.KFunctionN` to the arity-less `kotlin.reflect.KFunction<R>` (return-type argument only); a second, independent occurrence of the same no-`.class`-file bug shape found and fixed in `kettle-metadata-frontend`'s own classifier resolution (the metadata path was reporting a spurious unresolved-classifier diagnostic for `KFunctionN` before the mapper fix could run); new `KReflectTypeAcceptanceTest` (4 tests) proves both the KFunctionN fix and the already-working KProperty/KMutableProperty/KClass/KCallable fallthrough on both generation paths, green on default/testKt19/testKt20 — see `78-01-SUMMARY.md`
-- [ ] 78-02-PLAN.md — kotlinReflectProbe Gradle wiring + rich-surface present/absent kotlin-reflect.jar test + phase gate and closing bookkeeping
+- [x] 78-02-PLAN.md — kotlinReflectProbe Gradle wiring + rich-surface present/absent kotlin-reflect.jar test + phase gate and closing bookkeeping — delivered: a `kotlinReflectProbe` detached configuration resolving kotlin-reflect at the project's own `kotlinVersion` pin, wired into `test`/`testKt19`/`testKt20` via `-Dkettle.kotlinReflect.jar`; new `KReflectRichSurfaceAcceptanceTest` proves `KClass.members`/`KCallable.parameters`/`.returnType`/`.call(...)`/`.callBy(...)` succeed against a genuinely Kettle-derived class when the jar is present and throw `KotlinReflectionNotSupportedError` when absent, green on default/testKt19/testKt20; phase gate run with the only failures (`DataObjectFixtureTest`/`RequestBodyFixtureTest`) proven pre-existing on the pre-phase commit — see `78-02-SUMMARY.md` and `78-GATE-EVIDENCE.md`
 
 #### Phase 79: Documentation Corrections
 
@@ -388,10 +388,14 @@ the research's own preliminary measurement)
 
 ## Progress
 
-**v2.3 started 2026-10-09.** Current phase: Phase 78 (KFunctionN Type-Mapping Fix & Reflect Fallthrough
-Confirmation), planned (2 plans) and now 1/2 complete. Plan 78-01 (wave 1, KREFLECT-01/02) delivered the
-`KFunctionN` -> arity-less `kotlin.reflect.KFunction<R>` mapper fix, a matching fix to a second, independent
-occurrence of the same bug shape in `kettle-metadata-frontend`'s classifier resolution, and the permanent
-both-path acceptance test proving both that fix and the already-working KProperty/KMutableProperty/
-KClass/KCallable fallthrough — green on default/testKt19/testKt20 — see `78-01-SUMMARY.md`. `REQUIREMENTS.md`
-not yet ticked for KREFLECT-01/02 — 78-02 (closing plan) owns that bookkeeping. Plan 78-02 remains.
+**v2.3 started 2026-10-09.** Phase 78 (KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation) is
+CLOSED 2026-10-09, 2/2 plans complete. Plan 78-01 (KREFLECT-01/02) delivered the `KFunctionN` ->
+arity-less `kotlin.reflect.KFunction<R>` mapper fix plus a matching fix to a second, independent occurrence
+of the same bug shape in `kettle-metadata-frontend`'s classifier resolution, and the permanent both-path
+acceptance test proving both that fix and the already-working KProperty/KMutableProperty/KClass/KCallable
+fallthrough. Plan 78-02 (KREFLECT-03, closing plan) delivered the `kotlinReflectProbe` Gradle wiring and the
+permanent rich-surface present/absent `kotlin-reflect.jar` acceptance test against a genuinely Kettle-derived
+class, ran the phase gate (only the two long-standing pre-existing `kettle-testkit` failures, proven
+pre-existing on the pre-phase commit), and closed REQUIREMENTS.md/ROADMAP.md/STATE.md bookkeeping —
+KREFLECT-01/02/03 all Complete. See `78-01-SUMMARY.md`, `78-02-SUMMARY.md`, `78-GATE-EVIDENCE.md`. Current
+phase: Phase 79 (Documentation Corrections). Next step: `/gsd:plan-phase 79`.

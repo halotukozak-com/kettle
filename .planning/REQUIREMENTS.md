@@ -40,7 +40,7 @@ Kotlin-declared reflective shape.
 
 ### Kotlin Reflect Support (KREFLECT)
 
-- [ ] **KREFLECT-01**: A Kettle-derived member whose Kotlin-declared type is `KFunction[0-9]+<...>` maps to a
+- [x] **KREFLECT-01**: A Kettle-derived member whose Kotlin-declared type is `KFunction[0-9]+<...>` maps to a
   valid, resolvable TASTY type reference — collapsing to the real, arity-less `kotlin.reflect.KFunction<R>`
   (keeping only the return-type argument, discarding the now-unrepresentable parameter-type arguments),
   mirroring the existing `isKotlinFunctionType` mechanism in
@@ -49,13 +49,13 @@ Kotlin-declared reflective shape.
   precedent. A real acceptance test proves a Scala 3 consumer can resolve and compile against a
   Kettle-derived `KFunction1`/`KFunction2`-typed member (both compiler-plugin and consumer-metadata-frontend
   paths, since `Scala3TypeMapping.kt` is shared between them).
-- [ ] **KREFLECT-02**: A permanent acceptance test proves `KProperty0`/`KProperty1`/`KProperty2`/
+- [x] **KREFLECT-02**: A permanent acceptance test proves `KProperty0`/`KProperty1`/`KProperty2`/
   `KMutableProperty0`/`KMutableProperty1`/`KMutableProperty2`/`KClass`/`KCallable`-typed Kettle members
   already flow through the existing generic type-mapping fallthrough correctly and derive cleanly through
   both generation paths — with zero `Scala3TypeMapping.kt`/`RuntimeBackingPass` code change needed, per the
   research's own direct `javap` + pipeline-run measurement. If the test finds a real discrepancy the
   research's measurement missed, fix it; the requirement is "proven, one way or the other," not "assumed."
-- [ ] **KREFLECT-03**: A permanent acceptance test proves a real Scala 3 consumer can call the full, rich
+- [x] **KREFLECT-03**: A permanent acceptance test proves a real Scala 3 consumer can call the full, rich
   `kotlin-reflect` introspection surface (`KClass.members`, `KCallable.parameters`/`.returnType`,
   `.call(...)`/`.callBy(...)`) against a genuinely Kettle-derived (in-place-patched) class when
   `kotlin-reflect.jar` is present on the consumer's own runtime classpath, AND that it throws the expected
@@ -104,9 +104,9 @@ Explicitly excluded. Documented to prevent scope creep.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| KREFLECT-01 | Phase 78 | Pending |
-| KREFLECT-02 | Phase 78 | Pending |
-| KREFLECT-03 | Phase 78 | Pending |
+| KREFLECT-01 | Phase 78 | Complete |
+| KREFLECT-02 | Phase 78 | Complete |
+| KREFLECT-03 | Phase 78 | Complete |
 | KREFLECT-04 | Phase 79 | Pending |
 | KREFLECT-05 | Phase 79 | Pending |
 
@@ -117,6 +117,7 @@ Explicitly excluded. Documented to prevent scope creep.
 
 ---
 *Requirements defined: 2026-10-09*
-*Last updated: 2026-10-09 after roadmap creation — all 5 v1 requirements mapped to Phase 78 (KREFLECT-01/02/03,
-the mapper fix + two confirmation-only acceptance tests) and Phase 79 (KREFLECT-04/05, docs corrections
-sequenced after Phase 78 establishes the tested boundary). Zero orphaned requirements.*
+*Last updated: 2026-10-09 after Phase 78 closed — KREFLECT-01/02/03 complete (the `KFunctionN` mapper fix,
+plus both-path acceptance tests proving the `KFunction`/`KProperty`/`KMutableProperty`/`KClass`/`KCallable`
+fallthrough and the measured `kotlin-reflect.jar` presence/absence boundary against a genuinely
+Kettle-derived class); KREFLECT-04/05 remain Pending, carried to Phase 79. Zero orphaned requirements.*
