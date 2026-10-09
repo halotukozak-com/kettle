@@ -8,7 +8,6 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithName
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
-import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -29,7 +28,6 @@ import org.junit.jupiter.api.Test
  * BEFORE `IrModuleExtractor.extract` ever runs, so the capture always succeeds even when the (unrelated,
  * not-yet-fixed) extraction step later blows up the compilation.
  */
-@OptIn(UnsafeDuringIrConstructionAPI::class)
 class DataClassIrOriginTest {
     private fun captureIrModule(fileName: String, source: String): IrModuleFragment {
         var captured: IrModuleFragment? = null

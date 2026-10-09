@@ -11,7 +11,6 @@ import dev.kettle.testkit.ScalaOracle
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
-import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
 import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -144,7 +143,6 @@ class ValueClassIrProbeTest {
                 }",
             )
 
-    @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun IrModuleFragment.findClass(simpleName: String): IrClass = files
         .asSequence()
         .flatMap { it.declarations.asSequence() }
@@ -787,7 +785,6 @@ class ValueClassIrProbeTest {
     // --- Wave-0 ground truth: member-dispatch signal + constructor-visibility signal, real-measured ---
 
     @Test
-    @OptIn(UnsafeDuringIrConstructionAPI::class)
     fun `IR overriddenSymbols distinguishes a dispatchable compareTo from a static-only plus on a value class`(
         @TempDir tmp: Path,
     ) {
@@ -886,7 +883,6 @@ class ValueClassIrProbeTest {
     }
 
     @Test
-    @OptIn(UnsafeDuringIrConstructionAPI::class)
     fun `constructor-visibility ground truth -- IR, kotlin-metadata, and real bytecode ACC flags across public, internal, and private primary constructors`(
         @TempDir tmp: Path,
     ) {
