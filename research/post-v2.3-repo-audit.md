@@ -56,7 +56,62 @@ probes resolve to the exact same coordinates as before the refactor.
   artifacts by name, throws `GradleException` citing a requirement ID. **Suggestion:** a shared
   `fun Project.registerPurityGate(taskName: String, forbidden: List<String>, reqId: String)`.
 
-### 1.3 `RuntimeBackingSpec.kt` (2308 lines) — one companion object builds specs for all 11 backing kinds
+### 1.3 `RuntimeBackingSpec.kt` (2308 lines) — one companion object builds specs for all 11 backing kinds — REFINED PLAN, NOT YET DONE (paused 2026-10-10 on context limits, repo clean at commit `5a0726d3`)
+
+**Correction to the original claim below:** this is NOT a clean per-backing-kind split like the "apply"
+side (`CaseClassRuntimeBacking.kt` etc.). Kotlin cannot split one `companion object` body across files
+anyway. Real structure of the file (confirmed by reading it in full):
+- Lines 1-523: the `RuntimeBackingSpec` data class itself + nested data classes (`CopyOverload`,
+  `CtorDefaultForwarder`, `Accessor`, `DefaultForwarder`, `OperatorAlias`, `DirectBoxBridge`,
+  `ValueClassMemberBridge`, `Forwarder`, `HostNameResolution`, `FieldForwarder`) — well-documented public
+  data model, leave untouched.
+- Lines 524-578ish: companion constants, including the PUBLIC `SIDECAR_EXTENSION` (externally referenced as
+  `RuntimeBackingSpec.SIDECAR_EXTENSION` from `Scala3TastyEmitter.kt`/`RuntimeBackingPass.kt`/tests — must
+  stay in the companion) and ~18 PRIVATE constants (`FORMAT_HEADER`, `KIND_*`, `HOST_*`, `FORWARDER_*`,
+  `RECEIVER_*`) used ONLY within the render/parse section below (confirmed: zero usages before line 579).
+- Lines 579-1787 (~1200 lines): `allFor(unit)` orchestrator + ~12 private builder helpers
+  (`facadeForwarders`, `buildDefaultForwarder`, `buildOperatorAlias`, `buildValueClassMemberBridge` x2,
+  `buildDirectBoxBridge`, `buildCtorDefaultForwarder`, `nestedSpecsFor`, etc.) — deeply cross-calling, NOT
+  cleanly separable per kind. Leave in the companion object.
+- Lines 1788-2308 (~520 lines): `forwarderLine` (private), `render(spec)` (PUBLIC), `parseForwarder`
+  (private), `parse(text)` (PUBLIC) — the sidecar text-format read/write layer. Self-contained: confirmed
+  zero calls into the builder functions above and vice versa.
+
+**Why `render`/`parse` can't just move out:** grepped every call site —
+`RuntimeBackingSpec.render(...)`/`RuntimeBackingSpec.parse(...)` are called qualified from production code
+(`Scala3TastyEmitter.kt:116`, `RuntimeBackingPass.kt:44`) and ~40 test call sites. Moving them to top-level
+functions in a new file would change every one of those call sites (unqualified `render(...)` vs.
+`RuntimeBackingSpec.render(...)`) — too wide-reaching for this cleanup. They MUST stay as companion members.
+
+**The actually-safe move:** extract only the PRIVATE, internally-only-used pieces — the ~18 private
+constants (`FORMAT_HEADER`/`KIND_*`/`HOST_*`/`FORWARDER_*`/`RECEIVER_*`) plus `forwarderLine` and
+`parseForwarder` (NOT `render`/`parse` themselves) — into a new file (e.g.
+`RuntimeBackingSidecarFormat.kt`, same package `dev.kettle.emitter.classfile`), as `internal` top-level
+declarations (widening from `private` to `internal` — safe within one module, no external API change).
+`render`/`parse` stay in the companion object, unqualified-calling the now-top-level `forwarderLine`/
+`parseForwarder`/constants exactly as Kotlin resolves same-package top-level functions. Net effect: ~500
+lines move out, `RuntimeBackingSpec.kt` drops from 2308 to ~1800 lines. Smaller win than the original audit
+estimate, but real and low-risk.
+
+**Verification plan for whoever does this** (per the project's `behavior-preserving-refactor-verification`
+skill):
+1. Make the extraction (move constants + the two private functions, change `private` → `internal`).
+2. Record test count for `:kettle-tasty-emitter:test` before touching anything (run it once on the clean
+   commit first if not already known).
+3. Compile and re-run `:kettle-tasty-emitter:test` — must have the IDENTICAL test count, all green (this
+   file's own round-trip tests — `RuntimeBackingSpecTest.kt`'s ~40 `render`/`parse` call sites — are the
+   most direct regression signal if anything about the serialization format shifted).
+4. Byte-diff verification: two isolated detached worktrees (not comparing against a cached `build/` — per
+   the skill, build-cache artifacts hide regressions), compile `kettle-tasty-emitter` in each, byte-diff the
+   compiled `.class` files for every type in this file (`RuntimeBackingSpec`, `RuntimeBackingSpec$Companion`,
+   nested data classes) between the pre-refactor and post-refactor worktrees — should NOT be byte-identical
+   this time (the new file adds a new top-level `RuntimeBackingSidecarFormatKt.class`, and the companion's
+   own compiled shape changes since two private methods moved out) — so for THIS refactor the right check is
+   "tests pass + round-trip semantics identical" rather than literal byte-identity, unlike a pure
+   same-file mechanical rewrite.
+5. Commit only after both pass.
+
+### 1.3-original (superseded by the refined plan above) — one companion object builds specs for all 11 backing kinds
 
 `kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt:524` — the
 `companion object` spans to the end of the file (~1780 lines), building `CaseClass`/`Enum`/`ModuleFacade`/
