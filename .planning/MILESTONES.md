@@ -1,5 +1,43 @@
 # Milestones
 
+## v2.3 Kotlin Reflect Support (Shipped: 2026-10-10)
+
+**Phases completed:** 2 phases (78, 79), 3 plans
+**Timeline:** 2026-10-09 → 2026-10-10 (<1 day)
+**Scale:** 22 files changed, +3,335/-24 lines over the milestone's git range; 18 commits.
+
+**Delivered:** Made a Kettle-derived member whose own Kotlin-declared type is
+`KFunction[0-9]+`/`KProperty[0-2]`/`KMutableProperty[0-2]`/`KClass`/`KCallable` actually usable from Scala —
+closing the one real, bounded gap a dedicated feasibility spike found, while proving (not assuming) that the
+already-working cases stayed working.
+
+**Key accomplishments:**
+- `KFunctionN` (`KFunction0`...`KFunction22`), a Kotlin-compiler-only fictitious source-level marker with no
+  physical `.class` file for any arity, now collapses to the real, arity-less `kotlin.reflect.KFunction<R>`
+  via one general regex rule in `Scala3TypeMapping.kt`, mirroring the existing `isKotlinFunctionType`
+  mechanism almost verbatim (KREFLECT-01)
+- An unplanned, mid-plan discovery: the exact same bug shape existed independently in
+  `kettle-metadata-frontend/MetadataTypeMapper.kt` on the consumer-metadata-frontend generation path, not
+  anticipated by the original research — found and fixed in-band, same conceptual fix applied at a second,
+  independent layer
+- A permanent acceptance test (`KReflectTypeAcceptanceTest`) confirms `KPropertyN`/`KMutablePropertyN`/
+  `KClass`/`KCallable`-typed members already flow through Kettle's existing generic type-mapping fallthrough
+  correctly on both generation paths, with zero mapper code change needed — replacing the original research's
+  own deleted throwaway proof with a durable regression test (KREFLECT-02)
+- A new `kotlinReflectProbe` Gradle detached configuration resolves a version-matched `kotlin-reflect.jar`,
+  wired into all three Kotlin-version test legs; a new permanent acceptance test
+  (`KReflectRichSurfaceAcceptanceTest`) proves the full rich `kotlin-reflect` introspection surface
+  (`members`/`parameters`/`call`/`callBy`) works against a genuinely Kettle-derived class when the jar is
+  present, and throws `KotlinReflectionNotSupportedError` when absent (KREFLECT-03)
+- `docs/USAGE.md` and `docs/FEATURE_PARITY.md` corrected to the measured per-operation boundary instead of a
+  blanket "separate and heavier mechanism" framing — via a surgical `git update-index --cacheinfo` commit
+  that preserved the project owner's unrelated, long-standing uncommitted edit to `FEATURE_PARITY.md`
+  byte-identical (KREFLECT-04/05)
+- Milestone audit PASSED cleanly on the first pass: 5/5 requirements satisfied, zero critical gaps, zero
+  orphaned requirements, zero broken cross-phase wiring — every claim independently re-verified against the
+  live codebase at phase-verification, cross-phase-integration, and milestone-audit layers, not just trusted
+  from agent self-reports
+
 ## v2.2 Kotlin Version Matrix (Shipped: 2026-10-09)
 
 **Phases completed:** 4 phases (74, 75, 76, 77), 19 plans

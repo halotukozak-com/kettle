@@ -64,7 +64,9 @@ structured concurrency) explicitly deferred to v2.
 - ✅ **v2.2 Kotlin Version Matrix** — Phases 74-77 (SHIPPED 2026-10-09) — see
   [`.planning/milestones/v2.2-ROADMAP.md`](milestones/v2.2-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
-- 🚧 **v2.3 Kotlin Reflect Support** — Phases 78-79 (phase sequence complete 2026-10-10, milestone audit pending; started 2026-10-09)
+- ✅ **v2.3 Kotlin Reflect Support** — Phases 78-79 (SHIPPED 2026-10-10) — see
+  [`.planning/milestones/v2.3-ROADMAP.md`](milestones/v2.3-ROADMAP.md) for full phase details, and
+  [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
 
 ## Phases
 
@@ -310,100 +312,19 @@ requirements Validated, zero critical gaps, zero orphaned requirements, zero bro
 
 </details>
 
-### 🚧 v2.3 Kotlin Reflect Support (In Progress)
+<details>
+<summary>✅ v2.3 Kotlin Reflect Support (Phases 78-79) — SHIPPED 2026-10-10</summary>
 
-**Milestone Goal:** Make a Kettle-derived member whose own Kotlin-declared type is
-`KFunction[0-9]+`/`KProperty[0-2]`/`KMutableProperty[0-2]`/`KClass`/`KCallable` actually usable from Scala,
-closing the one real, bounded gap a dedicated feasibility spike
-(`.planning/research/kotlin-reflect-feasibility.md`, 2026-10-08, both originally-open loops independently
-closed with real measurements in a follow-up session) found. Reflecting on an *original, unmodified* Kotlin
-class from Scala via `kotlin-reflect` already works today with zero Kettle code changes (Kettle patches
-`.class` files in place, never touches `@kotlin.Metadata`) — confirmed end-to-end through Kettle's own real
-derivation harness against a genuinely Kettle-derived class, not just an unmodified one. The actual gap is
-narrower: `KFunctionN` types are Kotlin-compiler-only *fictitious* source-level markers (no physical `.class`
-file for any arity — real `kotlinc` erases every `KFunctionN` to the single, arity-less
-`kotlin.reflect.KFunction<R>`), the exact same bug shape already found and fixed once for `kotlin.FunctionN`.
-`KPropertyN`/`KMutablePropertyN`/`KClass`/`KCallable`, by contrast, are real, arity-preserving classes already
-shipped in `kotlin-stdlib.jar` and measured to already flow through Kettle's existing generic type-mapping
-fallthrough correctly — needing confirmation via a permanent test, not a mapper change. Two phases: Phase 78
-builds the one real mapper fix (KREFLECT-01) plus the two confirmation-only permanent acceptance tests
-(KREFLECT-02/03); Phase 79 corrects `docs/USAGE.md` and `docs/FEATURE_PARITY.md` (KREFLECT-04/05) against the
-real, now-tested boundary Phase 78 establishes, deliberately sequenced after the engineering/test work closes
-so the doc corrections cite confirmed behavior rather than the research's own preliminary measurement.
+- [x] Phase 78: KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation (2/2 plans) — completed
+  2026-10-09, KREFLECT-01/02/03 Complete (mapper fix mirrored on a second, independently-discovered
+  generation-path layer; both-path and present/absent-jar boundary acceptance tests)
+- [x] Phase 79: Documentation Corrections (1/1 plan) — completed 2026-10-10, KREFLECT-04/05 Complete
+  (docs/USAGE.md kotlin-reflect section; docs/FEATURE_PARITY.md row corrected via surgical git-blob commit
+  preserving the project owner's unrelated uncommitted edit)
 
-- [x] Phase 78: KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation (completed 2026-10-09)
-- [x] Phase 79: Documentation Corrections (completed 2026-10-10)
+Full goals, requirements, success criteria and plan lists: [
+`.planning/milestones/v2.3-ROADMAP.md`](milestones/v2.3-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v2.3-MILESTONE-AUDIT.md`](milestones/v2.3-MILESTONE-AUDIT.md) (status: passed, 5/5
+requirements satisfied, zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring).
 
-#### Phase 78: KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation
-
-**Goal**: A Kettle-derived member whose Kotlin-declared type is `KFunctionN`/`KPropertyN`/`KMutablePropertyN`/
-`KClass`/`KCallable` resolves to a valid, representable TASTY type reference and is actually usable from
-Scala — the one real mapper fix (`KFunctionN` → arity-less `kotlin.reflect.KFunction<R>`) plus permanent
-acceptance tests proving the already-representable cases and the measured `kotlin-reflect.jar`
-presence/absence boundary, replacing the research's own deleted throwaway proofs with durable regression
-tests.
-**Depends on**: Nothing (first phase of the milestone)
-**Requirements**: KREFLECT-01, KREFLECT-02, KREFLECT-03
-**Success Criteria** (what must be TRUE):
-  1. A real Scala 3 consumer resolves and compiles against a Kettle-derived member typed `KFunction1<...>`/
-     `KFunction2<...>` on BOTH the compiler-plugin and consumer-metadata-frontend paths, via a new
-     `^KFunction[0-9]+$` → arity-less `kotlin.reflect.KFunction<R>` mapping rule in `Scala3TypeMapping.kt`
-     (one general regex, no per-arity table, mirroring `isKotlinFunctionType` almost verbatim).
-  2. A permanent acceptance test confirms `KProperty0`/`KProperty1`/`KProperty2`/`KMutableProperty0`/
-     `KMutableProperty1`/`KMutableProperty2`/`KClass`/`KCallable`-typed Kettle members derive cleanly through
-     both generation paths with zero `RuntimeBackingPass` misfire — fixing any real discrepancy the test
-     finds, not merely assuming the research's own prior measurement still holds.
-  3. A permanent acceptance test proves a real Scala 3 consumer calling the full rich `kotlin-reflect`
-     surface (`KClass.members`, `KCallable.parameters`/`.returnType`, `.call(...)`/`.callBy(...)`) against a
-     genuinely Kettle-derived (in-place-patched) class succeeds when `kotlin-reflect.jar` is present on the
-     runtime classpath, and throws `KotlinReflectionNotSupportedError` when it is absent.
-  4. Zero new `kettle-runtime` bridge code and zero Scala-3-side reflection facade added — the fix is
-     confined to `kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt` plus test fixtures,
-     matching the research's own bounded-scope finding.
-**Plans**: 2 plans
-
-Plans:
-- [x] 78-01-PLAN.md — KFunctionN -> arity-less KFunction<R> mapper fix (RED-first) + both-path acceptance tests for KFunctionN and the KProperty/KMutableProperty/KClass/KCallable fallthrough — delivered: `Scala3TypeMapping.isKotlinReflectFunctionType()` collapses `kotlin.reflect.KFunctionN` to the arity-less `kotlin.reflect.KFunction<R>` (return-type argument only); a second, independent occurrence of the same no-`.class`-file bug shape found and fixed in `kettle-metadata-frontend`'s own classifier resolution (the metadata path was reporting a spurious unresolved-classifier diagnostic for `KFunctionN` before the mapper fix could run); new `KReflectTypeAcceptanceTest` (4 tests) proves both the KFunctionN fix and the already-working KProperty/KMutableProperty/KClass/KCallable fallthrough on both generation paths, green on default/testKt19/testKt20 — see `78-01-SUMMARY.md`
-- [x] 78-02-PLAN.md — kotlinReflectProbe Gradle wiring + rich-surface present/absent kotlin-reflect.jar test + phase gate and closing bookkeeping — delivered: a `kotlinReflectProbe` detached configuration resolving kotlin-reflect at the project's own `kotlinVersion` pin, wired into `test`/`testKt19`/`testKt20` via `-Dkettle.kotlinReflect.jar`; new `KReflectRichSurfaceAcceptanceTest` proves `KClass.members`/`KCallable.parameters`/`.returnType`/`.call(...)`/`.callBy(...)` succeed against a genuinely Kettle-derived class when the jar is present and throw `KotlinReflectionNotSupportedError` when absent, green on default/testKt19/testKt20; phase gate run with the only failures (`DataObjectFixtureTest`/`RequestBodyFixtureTest`) proven pre-existing on the pre-phase commit — see `78-02-SUMMARY.md` and `78-GATE-EVIDENCE.md`
-
-#### Phase 79: Documentation Corrections
-
-**Goal**: Kettle's user-facing documentation accurately describes the real, measured `kotlin-reflect`
-boundary established by Phase 78 — what already works with zero extra dependency, what needs the consumer's
-own `kotlin-reflect.jar`, and a corrected `FEATURE_PARITY.md` framing in place of the prior blanket "separate
-and heavier mechanism" statement.
-**Depends on**: Phase 78 (the doc corrections cite the confirmed, tested boundary Phase 78 establishes, not
-the research's own preliminary measurement)
-**Requirements**: KREFLECT-04, KREFLECT-05
-**Success Criteria** (what must be TRUE):
-  1. `docs/USAGE.md` documents that a Scala consumer wanting the full/rich `kotlin-reflect` introspection
-     surface must add `org.jetbrains.kotlin:kotlin-reflect` as an ordinary dependency on their own classpath,
-     and states which operations already work without it (`simpleName`/`qualifiedName`/`.java`/`isInstance`/
-     property `.get()`/`.name`/a function reference's direct `.invoke(...)` call-through).
-  2. `docs/FEATURE_PARITY.md`'s "Reflective callable and property references" row is corrected to the
-     measured per-operation boundary instead of the prior blanket "separate and heavier mechanism" framing,
-     merged into the live file at execution time without discarding the project owner's pre-existing
-     uncommitted edit to that file.
-**Plans**: 1/1 plans complete
-
-Plans:
-- [x] 79-01-PLAN.md — docs/USAGE.md kotlin-reflect section (what works with only kotlin-stdlib, what needs `org.jetbrains.kotlin:kotlin-reflect`, the KFunctionN cast) + FEATURE_PARITY.md reflective-references row corrected via a one-row commit that leaves the owner's uncommitted edit intact + phase closing bookkeeping — delivered: new docs/USAGE.md "Kotlin reflection (kotlin-reflect) from Scala" section; FEATURE_PARITY.md reflective-references row corrected via a one-row commit that left the owner's uncommitted edit intact — see 79-01-SUMMARY.md
-
-## Progress
-
-**v2.3 started 2026-10-09.** Phase 78 (KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation) is
-CLOSED 2026-10-09, 2/2 plans complete. Plan 78-01 (KREFLECT-01/02) delivered the `KFunctionN` ->
-arity-less `kotlin.reflect.KFunction<R>` mapper fix plus a matching fix to a second, independent occurrence
-of the same bug shape in `kettle-metadata-frontend`'s classifier resolution, and the permanent both-path
-acceptance test proving both that fix and the already-working KProperty/KMutableProperty/KClass/KCallable
-fallthrough. Plan 78-02 (KREFLECT-03, closing plan) delivered the `kotlinReflectProbe` Gradle wiring and the
-permanent rich-surface present/absent `kotlin-reflect.jar` acceptance test against a genuinely Kettle-derived
-class, ran the phase gate (only the two long-standing pre-existing `kettle-testkit` failures, proven
-pre-existing on the pre-phase commit), and closed REQUIREMENTS.md/ROADMAP.md/STATE.md bookkeeping —
-KREFLECT-01/02/03 all Complete. See `78-01-SUMMARY.md`, `78-02-SUMMARY.md`, `78-GATE-EVIDENCE.md`. Phase 79
-(Documentation Corrections) is CLOSED 2026-10-10, 1/1 plan complete. Plan 79-01 (KREFLECT-04/05, closing plan)
-added a "Kotlin reflection (kotlin-reflect) from Scala" section to `docs/USAGE.md` and corrected
-`docs/FEATURE_PARITY.md`'s reflective-references row to the measured per-operation boundary, via a one-row
-commit built from a HEAD-based index blob so the project owner's unrelated uncommitted formatting edit to
-that file stayed uncommitted and byte-identical. v2.3's phase sequence is now complete, 5/5 requirements
-(KREFLECT-01..05) Complete. See `79-01-SUMMARY.md`. Next step: `/gsd:audit-milestone` (v2.3).
+</details>
