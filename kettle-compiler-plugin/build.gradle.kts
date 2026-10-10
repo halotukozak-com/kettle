@@ -75,28 +75,13 @@ val scalaOracle =
 // `inheritClassPath` -- resolving the matching stdlib/reflect jars explicitly and feeding them to the
 // fixture compile is the only way to force the OLDER line's own stdlib surface. Mirrors
 // kettle-testkit's own `kotlin19Stdlib`/`kotlin20Stdlib` detached-configuration pattern exactly
-// (`isTransitive = false`: only the single jar itself, no transitive stdlib-common/annotations pull-in).
-val kctforkFixtureKt19 =
-    configurations.create("kctforkFixtureKt19") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
-val kctforkFixtureKt20 =
-    configurations.create("kctforkFixtureKt20") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+// (non-transitive: only the single jar itself, no transitive stdlib-common/annotations pull-in).
+val kctforkFixtureKt19 = detachedJarProbe("kctforkFixtureKt19")
+val kctforkFixtureKt20 = detachedJarProbe("kctforkFixtureKt20")
 
 // The consumer-side kotlin-reflect.jar at this build's own Kotlin pin, for tests that run a Scala consumer
 // with and without it. kotlin-compiler drags in an unrelated, much older kotlin-reflect transitively.
-val kotlinReflectProbe =
-    configurations.create("kotlinReflectProbe") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val kotlinReflectProbe = detachedJarProbe("kotlinReflectProbe")
 
 // Two extra main source sets compiling the SAME shared src/main/kotlin (plus the per-line
 // compat seam) against the 1.9/2.0 kotlin-compiler jars, proving the seam -- not a second copy of the

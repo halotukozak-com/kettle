@@ -43,12 +43,7 @@ dependencies {
 // configuration), the SAME non-purity-scanned fixture-jar-as-FILE shape kettle-metadata-frontend
 // already uses. No cycle: kettle-testkit's own TEST code depends on kettle-consumer, exactly the
 // arrangement kettle-metadata-frontend and kettle-testkit already have.
-val dataEnumSealedFixture =
-    configurations.create("dataEnumSealedFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val dataEnumSealedFixture = detachedJarProbe("dataEnumSealedFixture")
 
 dependencies {
     add(
@@ -60,12 +55,7 @@ dependencies {
 // A SECOND resolvable/non-consumable/non-transitive configuration, mirroring dataEnumSealedFixture
 // above, pointing at kettle-testkit's extContextFixtureElements. Added ALONGSIDE the existing
 // dataEnumSealedFixture configuration, never replacing it.
-val extContextFixture =
-    configurations.create("extContextFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val extContextFixture = detachedJarProbe("extContextFixture")
 
 dependencies {
     add(
@@ -77,12 +67,7 @@ dependencies {
 // A THIRD resolvable/non-consumable/non-transitive configuration, mirroring the two above, pointing
 // at kettle-testkit's signedFixtureSignedElements (the real jarsigner-produced signed jar). Added
 // ALONGSIDE the existing configurations, never replacing them.
-val signedFixture =
-    configurations.create("signedFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val signedFixture = detachedJarProbe("signedFixture")
 
 dependencies {
     add(
@@ -94,12 +79,7 @@ dependencies {
 // A FOURTH resolvable/non-consumable/non-transitive configuration, mirroring the three above,
 // pointing at kettle-testkit's mrjarFixtureElements (the toy multi-release jar). Added ALONGSIDE the
 // existing configurations, never replacing them.
-val mrjarFixture =
-    configurations.create("mrjarFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val mrjarFixture = detachedJarProbe("mrjarFixture")
 
 dependencies {
     add(
@@ -157,41 +137,12 @@ val forbiddenConsumerArtifacts =
     )
 
 val checkConsumerPurity =
-    tasks.register("checkConsumerPurity") {
-        group = "verification"
-        description = "Fails if :kettle-consumer resolves any org.gradle-owned artifact."
-        // A single FileCollection, not a List<Configuration>: a captured Configuration list stores into the
-        // configuration cache without any reported problem and then fails to LOAD back out of it
-        // ("Could not load the value of field `a` of `java.util.Arrays$ArrayList`", measured). The scan
-        // below already flattened and de-duplicated the four classpaths, so the union is the same set.
-        val classpaths =
-            files(
-                configurations.getByName("compileClasspath"),
-                configurations.getByName("runtimeClasspath"),
-                configurations.getByName("testCompileClasspath"),
-                configurations.getByName("testRuntimeClasspath"),
-            )
-        inputs.files(classpaths).withPropertyName("consumerClasspaths")
-        // Captured at configuration time for the same reason `classpaths` is: a script-level val read from
-        // inside doLast drags the build-script object into the cached task state, which the configuration
-        // cache cannot serialize.
-        val forbidden = forbiddenConsumerArtifacts
-        doLast {
-            val offenders =
-                classpaths.files
-                    .asSequence()
-                    .map { it.name }
-                    .filter { fileName -> forbidden.any { fileName.contains(it) } }
-                    .distinct()
-                    .sorted()
-                    .toList()
-            if (offenders.isNotEmpty()) {
-                throw GradleException(
-                    "checkConsumerPurity violation: :kettle-consumer must have zero org.gradle dependencies, but resolved: $offenders",
-                )
-            }
-        }
-    }
+    registerPurityGate(
+        taskName = "checkConsumerPurity",
+        moduleName = ":kettle-consumer",
+        kind = "org.gradle",
+        forbidden = forbiddenConsumerArtifacts,
+    )
 
 tasks.named("check") {
     dependsOn(checkConsumerPurity)

@@ -50,43 +50,12 @@ val forbiddenFrontendArtifacts =
     )
 
 val checkFrontendPurity =
-    tasks.register("checkFrontendPurity") {
-        group = "verification"
-        description =
-            "Fails if :kettle-metadata-frontend resolves any Kotlin-compiler, dotc or Scala artifact."
-        // A single FileCollection, not a List<Configuration>: a captured Configuration list stores into the
-        // configuration cache without any reported problem and then fails to LOAD back out of it
-        // ("Could not load the value of field `a` of `java.util.Arrays$ArrayList`", measured). The scan
-        // below already flattened and de-duplicated the four classpaths, so the union is the same set.
-        val classpaths =
-            files(
-                configurations.getByName("compileClasspath"),
-                configurations.getByName("runtimeClasspath"),
-                configurations.getByName("testCompileClasspath"),
-                configurations.getByName("testRuntimeClasspath"),
-            )
-        inputs.files(classpaths).withPropertyName("frontendClasspaths")
-        // Captured at configuration time for the same reason `classpaths` is: a script-level val read from
-        // inside doLast drags the build-script object into the cached task state, which the configuration
-        // cache cannot serialize.
-        val forbidden = forbiddenFrontendArtifacts
-        doLast {
-            val offenders =
-                classpaths.files
-                    .asSequence()
-                    .map { it.name }
-                    .filter { fileName -> forbidden.any { fileName.contains(it) } }
-                    .distinct()
-                    .sorted()
-                    .toList()
-            if (offenders.isNotEmpty()) {
-                throw GradleException(
-                    "checkFrontendPurity violation: :kettle-metadata-frontend must have zero compiler/Scala " +
-                        "dependencies, but resolved: $offenders",
-                )
-            }
-        }
-    }
+    registerPurityGate(
+        taskName = "checkFrontendPurity",
+        moduleName = ":kettle-metadata-frontend",
+        kind = "compiler/Scala",
+        forbidden = forbiddenFrontendArtifacts,
+    )
 
 tasks.named("check") {
     dependsOn(checkFrontendPurity)
@@ -94,92 +63,42 @@ tasks.named("check") {
 
 // The toy fixture jar, consumed as a FILE (a test input), never as a classpath entry — so it is
 // outside checkFrontendPurity's four scanned classpaths by construction.
-val toyFixture =
-    configurations.create("toyFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val toyFixture = detachedJarProbe("toyFixture")
 
 // The older-metadata twin of toyFixture (kettle-testkit's toyFixtureOldElements), same
 // non-purity-scanned shape.
-val toyFixtureOld =
-    configurations.create("toyFixtureOld") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val toyFixtureOld = detachedJarProbe("toyFixtureOld")
 
 // The core-surface fixture jar (kettle-testkit's consumable core-fixture configuration), same
 // non-purity-scanned shape as toyFixture above.
-val coreFixture =
-    configurations.create("coreFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val coreFixture = detachedJarProbe("coreFixture")
 
 // The data/enum/sealed fixture jar (kettle-testkit's consumable dataEnumSealedFixtureElements
 // configuration), same non-purity-scanned shape as coreFixture above.
-val dataEnumSealedFixture =
-    configurations.create("dataEnumSealedFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val dataEnumSealedFixture = detachedJarProbe("dataEnumSealedFixture")
 
 // The nested-classifier fixture jar (kettle-testkit's consumable nestedClassifierFixtureElements
 // configuration), same non-purity-scanned shape as coreFixture above.
-val nestedClassifierFixture =
-    configurations.create("nestedClassifierFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val nestedClassifierFixture = detachedJarProbe("nestedClassifierFixture")
 
 // The fidelity-reach fixture jar (kettle-testkit's consumable reachFixtureElements configuration),
 // same non-purity-scanned shape as coreFixture above.
-val reachFixture =
-    configurations.create("reachFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val reachFixture = detachedJarProbe("reachFixture")
 
 // The `data object` fixture jar (kettle-testkit's consumable dataObjectFixtureElements
 // configuration), same non-purity-scanned shape as coreFixture above.
-val dataObjectFixture =
-    configurations.create("dataObjectFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val dataObjectFixture = detachedJarProbe("dataObjectFixture")
 
 // The companion-surface fixture jar (kettle-testkit's consumable companionFixtureElements
 // configuration), same non-purity-scanned shape as coreFixture above.
-val companionFixture =
-    configurations.create("companionFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val companionFixture = detachedJarProbe("companionFixture")
 
 // The real multiplatform-compiled actual-typealias fixture jar (kettle-testkit's consumable
 // actualTypeAliasFixtureElements configuration), same non-purity-scanned shape as coreFixture above.
-val actualTypeAliasFixture =
-    configurations.create("actualTypeAliasFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val actualTypeAliasFixture = detachedJarProbe("actualTypeAliasFixture")
 
 // Current published KMP-library -jvm jars, read as files to pre-flight metadata-version skew.
-val kmpVersionSkewProbe =
-    configurations.create("kmpVersionSkewProbe") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val kmpVersionSkewProbe = detachedJarProbe("kmpVersionSkewProbe")
 
 dependencies {
     add("toyFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "toyFixtureElements")))
