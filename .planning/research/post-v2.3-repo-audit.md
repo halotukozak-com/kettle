@@ -35,7 +35,13 @@ from code comments) reached `.kt` files but never reached `build.gradle.kts` or 
 phase/ID/doc citations with plain technical "why", applied to every `build.gradle.kts` plus the two
 `KettleClasspathOverride.scala` files.
 
-### 1.2 Duplicated Gradle boilerplate — two repeated patterns, 50+ occurrences
+### 1.2 Duplicated Gradle boilerplate — two repeated patterns, 50+ occurrences — DONE 2026-10-10 (commit `540f8645`)
+
+New `buildSrc` module with `detachedJarProbe(name)` and `registerPurityGate(taskName, moduleName, kind,
+forbidden)`. Migrated 25 exact-match probe configurations across 6 modules and 4 exact-match purity gates
+(`checkRuntimePurity` left untouched — its project-dependency check is a genuinely different shape, not the
+same pattern). Net -180 lines. Verified behavior-preserving: all 4 purity gates re-run and pass; sampled
+probes resolve to the exact same coordinates as before the refactor.
 
 - **"Detached configuration probe"** (resolvable, non-transitive jar pointer) repeated near-identically ~10
   times across 5 build files: `okhttpProbe`, `kotlinReflectProbe`, `kctforkFixtureKt19`/`kctforkFixtureKt20`
