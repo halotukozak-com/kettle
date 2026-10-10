@@ -1,12 +1,20 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.3
-milestone_name: Kotlin Reflect Support -- started 2026-10-09. Scope drawn directly from the already-complete
-  kotlin-reflect-feasibility.md spike (both open loops closed with real measurements): a KFunctionN ->
-  arity-less KFunction type-mapping fix, permanent acceptance tests for KPropertyN/KClass/KCallable
-  fallthrough and the rich kotlin-reflect surface, and two doc corrections. Requirements defined, roadmap
-  next.
-status: "PHASE 79 CLOSED 2026-10-10 (plan 79-01) -- Documentation Corrections complete, 1/1 plans. v2.3 PHASE SEQUENCE COMPLETE (78-79), 5/5 requirements (KREFLECT-01..05) Complete. docs/USAGE.md gained a \"Kotlin reflection (kotlin-reflect) from Scala\" section: simpleName/qualifiedName/.java/isInstance, property .get()/.name and a function reference's .invoke(...) work with only kotlin-stdlib; KClass.members/KCallable.parameters/.returnType/.call(...)/.callBy(...) need org.jetbrains.kotlin:kotlin-reflect on the consumer's own classpath and otherwise throw KotlinReflectionNotSupportedError; KFunctionN members surface as arity-less KFunction[R], invoked via a cast to FunctionN. docs/FEATURE_PARITY.md's reflective-references row corrected to the same per-operation boundary (no more 'separate and heavier mechanism'), committed as a one-row change via a HEAD-based index blob so the project owner's unrelated uncommitted formatting edit to that file stays uncommitted and byte-identical. Zero code changes in the phase (scope gate: git diff dd357877..HEAD outside docs/.planning is empty). NEXT STEP: /gsd:audit-milestone (v2.3).
+milestone: none
+milestone_name: No active milestone -- v2.3 Kotlin Reflect Support SHIPPED 2026-10-10 and fully archived.
+  Next milestone not yet scoped. Run /gsd:new-milestone to start.
+status: "V2.3 MILESTONE SHIPPED 2026-10-10 -- Kotlin Reflect Support complete, both phases (78-79) CLOSED,
+  5/5 requirements (KREFLECT-01..05) Complete, milestone audit passed (5/5 requirements satisfied across
+  three independent sources, 5/5 integration links wired, zero broken cross-phase wiring, zero orphaned
+  requirements). Archived to .planning/milestones/v2.3-ROADMAP.md/v2.3-REQUIREMENTS.md/
+  v2.3-MILESTONE-AUDIT.md; ROADMAP.md collapsed to a one-line summary; .planning/REQUIREMENTS.md deleted
+  (fresh one created when the next milestone starts); phase directories 78-79 moved to
+  .planning/milestones/v2.3-phases/. PROJECT.md given a full evolution review (5 new Validated requirements,
+  2 new Active tech-debt items -- KTOOL-03 still deferred, examples/feature-showcase/README.md's stale
+  wording -- 6 new Key-Decisions rows, \"Current Milestone\" replaced with \"Current State\"). RETROSPECTIVE.md
+  given a full v2.3 milestone section plus Cross-Milestone Trends table rows and two new Top Lessons. No
+  milestone currently in progress. NEXT STEP: /gsd:new-milestone.
+  Previously: \"PHASE 79 CLOSED 2026-10-10 (plan 79-01) -- Documentation Corrections complete, 1/1 plans. v2.3 PHASE SEQUENCE COMPLETE (78-79), 5/5 requirements (KREFLECT-01..05) Complete. docs/USAGE.md gained a \"Kotlin reflection (kotlin-reflect) from Scala\" section: simpleName/qualifiedName/.java/isInstance, property .get()/.name and a function reference's .invoke(...) work with only kotlin-stdlib; KClass.members/KCallable.parameters/.returnType/.call(...)/.callBy(...) need org.jetbrains.kotlin:kotlin-reflect on the consumer's own classpath and otherwise throw KotlinReflectionNotSupportedError; KFunctionN members surface as arity-less KFunction[R], invoked via a cast to FunctionN. docs/FEATURE_PARITY.md's reflective-references row corrected to the same per-operation boundary (no more 'separate and heavier mechanism'), committed as a one-row change via a HEAD-based index blob so the project owner's unrelated uncommitted formatting edit to that file stays uncommitted and byte-identical. Zero code changes in the phase (scope gate: git diff dd357877..HEAD outside docs/.planning is empty). NEXT STEP: /gsd:audit-milestone (v2.3).\"
   Previously: \"PHASE 78 CLOSED 2026-10-09 (plan 78-02) -- KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation complete, 2/2 plans. Delivered a `kotlinReflectProbe` Gradle detached configuration resolving `kotlin-reflect` at the project's own `kotlinVersion` pin (isolated from `kotlin-compiler`'s own older transitive `kotlin-reflect:1.6.10`), wired into `test`/`testKt19`/`testKt20` via `-Dkettle.kotlinReflect.jar`. New permanent `KReflectRichSurfaceAcceptanceTest` (2 tests, `kettle-compiler-plugin/src/test`) proves the measured `kotlin-reflect` boundary against a genuinely Kettle-derived (in-place-patched) `Box` class: with `kotlin-reflect.jar` present, `KClass.getMembers`/`KCallable.getParameters`/`.getReturnType`/`.call(...)`/`.callBy(...)` all succeed (observed: `doubled,equals,hashCode,toString,triple,value|1|kotlin.Int|15|15`); with the jar absent, the identical call throws `kotlin.jvm.KotlinReflectionNotSupportedError` in its cause chain, while the lightweight `KClass.getSimpleName`/`.isInstance` surface (`Box|true`) still works either way -- green on default/testKt19/testKt20, zero ledger exclusions needed. Phase gate run (`:kettle-mapper:test`/`:kettle-compiler-plugin:test`/`:kettle-testkit:test`/`:kettle-compiler-plugin:testKt19`/`:kettle-compiler-plugin:testKt20`): all green except the two long-standing pre-existing `kettle-testkit` failures (`DataObjectFixtureTest`/`RequestBodyFixtureTest`), independently reproduced on the pre-phase commit `ad62f53a` in a disposable `git worktree`, confirmed untraced to any Phase 78 commit (see `78-GATE-EVIDENCE.md`). `git diff --stat ad62f53a..HEAD` over `kettle-runtime`/`kettle-tasty-emitter`/`kettle-consumer`/`kettle-metadata-frontend` shows only the already-documented 78-01 `kettle-metadata-frontend` deviation -- zero new `kettle-runtime` bridge code, zero Scala-3-side reflection facade, confirming Phase 78's own success criterion 4. KREFLECT-01/02/03 all ticked Complete in REQUIREMENTS.md; ROADMAP.md shows Phase 78 closed, 2/2 plans. Deferred, carried forward (not built by this phase): the KFunctionN-parameter-type-unrepresentable edge case from 78-01 (a `KFunctionN` whose own parameter type is unrepresentable is still refused even though only the return type `R` survives the collapse) -- worth a documentation note in Phase 79 if it ever becomes user-visible. See `78-02-SUMMARY.md`, `78-GATE-EVIDENCE.md`. NEXT STEP: /gsd:plan-phase 79 (Documentation Corrections).\"
   Previously: \"PHASE 78 (KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation) plan 78-01 COMPLETE 2026-10-09. Collapsed `kotlin.reflect.KFunctionN` to the arity-less, real `kotlin.reflect.KFunction<R>` via one new `isKotlinReflectFunctionType()` when-branch in `Scala3TypeMapping.kt` (keeps only the return-type argument), mirroring the existing `kotlin.FunctionN` -> `kotlin.jvm.functions.FunctionN` fix almost verbatim. Mid-task discovery: a second, INDEPENDENT occurrence of the same no-`.class`-file bug shape existed in `kettle-metadata-frontend`'s own classifier resolution -- `MetadataTypeMapper.isKnownUnbackedBuiltin()` did not recognize `kotlin/reflect/KFunctionN`, so the metadata-path acceptance test still failed with a spurious \"unresolved classifier on the classpath\" diagnostic even after the mapper fix landed; fixed in the same GREEN commit (Rule 1 -- bug, directly blocking this plan's own required metadata-path test). New permanent `KReflectTypeAcceptanceTest` (4 tests, `kettle-compiler-plugin/src/test`) proves both the KFunctionN fix and the already-working `KPropertyN`/`KMutablePropertyN`/`KClass`/`KCallable` fallthrough, on BOTH the IR-plugin and consumer-metadata-frontend generation paths, zero Kettle warnings, zero runtime-backing skips, green on default/testKt19/testKt20 Kotlin legs (no kt19/kt20 ledger exclusions needed). Commits: `db161ec1` (acceptance-test file, from a prior interrupted session, independently re-verified intact), `29fb3a8e` (RED mapper unit tests), `7c781f94` (RED metadata-frontend unit test for the discovered deviation), `954b781e` (GREEN -- both production fixes). KREFLECT-01/02 functionally proven but deliberately left unticked in REQUIREMENTS.md -- 78-02 (closing plan) owns that bookkeeping, per this project's own `kettle-gsd-plan-bookkeeping` convention. ROADMAP.md and this file hand-edited directly (no `gsd-tools state`-mutating subcommand invoked, per this project's own standing `kettle-gsd-tools-state-corruption-hazard` discipline -- one `state advance-plan` call was attempted, errored cleanly on a parse mismatch with no write, confirmed via `git diff --stat` showing zero change to this file). See `78-01-SUMMARY.md`. NEXT STEP: continue Phase 78 with plan 78-02 (kotlinReflectProbe Gradle wiring + rich-surface present/absent kotlin-reflect.jar test + phase gate and closing bookkeeping).\"
   Previously: \"ROADMAP CREATED 2026-10-09 -- v2.3 Kotlin Reflect Support roadmap written: 2 phases (78-79). Phase 78 (KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation) carries KREFLECT-01/02/03 -- the one real `Scala3TypeMapping.kt` mapper fix (`^KFunction[0-9]+$` -> arity-less `kotlin.reflect.KFunction<R>`) plus two confirmation-only permanent acceptance tests (KPropertyN/KMutablePropertyN/KClass/KCallable fallthrough, and the full rich kotlin-reflect surface with/without kotlin-reflect.jar present). Phase 79 (Documentation Corrections) carries KREFLECT-04/05 -- docs/USAGE.md and docs/FEATURE_PARITY.md corrections, deliberately sequenced after Phase 78 so the docs cite the tested boundary rather than the research's own preliminary measurement. All 5/5 v1 requirements mapped, zero orphans -- REQUIREMENTS.md Traceability table and Coverage block updated to match. NEXT STEP: /gsd:plan-phase 78.
@@ -1001,9 +1009,9 @@ status: "PHASE 79 CLOSED 2026-10-10 (plan 79-01) -- Documentation Corrections co
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\""
-stopped_at: Phase 79 CLOSED (plan 79-01 complete) -- USAGE.md kotlin-reflect section + FEATURE_PARITY.md reflective-references row correction + closing bookkeeping; KREFLECT-04/05 Complete; v2.3 phase sequence complete; ready for /gsd:audit-milestone.
-last_updated: "2026-10-10T06:59:47.000Z"
-last_activity: 2026-10-10 — Executed plan 79-01: documented the measured kotlin-reflect boundary in docs/USAGE.md and corrected FEATURE_PARITY.md's reflective-references row (one-row commit, owner's uncommitted edit preserved); closed Phase 79.
+stopped_at: v2.3 Kotlin Reflect Support SHIPPED -- milestone audit passed (5/5 requirements, 5/5 integration, zero orphans), archived to .planning/milestones/v2.3-*, phase dirs 78-79 moved to .planning/milestones/v2.3-phases/, PROJECT.md/RETROSPECTIVE.md/MILESTONES.md updated, ROADMAP.md collapsed. No milestone in progress; ready for /gsd:new-milestone.
+last_updated: "2026-10-10T07:15:00.000Z"
+last_activity: 2026-10-10 — Completed milestone v2.3: audit passed, archived ROADMAP/REQUIREMENTS/MILESTONE-AUDIT to milestones/v2.3-*, moved phase 78-79 directories, full PROJECT.md evolution review, RETROSPECTIVE.md milestone section + trends + 2 new lessons, MILESTONES.md entry prepended.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -1094,15 +1102,23 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-10-09, "Current Milestone: v2.3 Kotlin Reflect Support" section
-  added, scope drawn directly from the completed kotlin-reflect-feasibility.md spike)
+See: .planning/PROJECT.md (updated 2026-10-10, full evolution review after v2.3 shipped — "Current
+  Milestone" replaced with "Current State", 5 new Validated requirements, 6 new Key Decisions rows)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v2.3 Kotlin Reflect Support — requirements defined (KREFLECT-01..05), roadmap next. Scope:
-  a `KFunctionN` → arity-less `KFunction` type-mapping fix, permanent acceptance tests for
-  `KPropertyN`/`KClass`/`KCallable` fallthrough and the rich `kotlin-reflect` surface boundary, and two doc
-  corrections (`USAGE.md`, `FEATURE_PARITY.md`) — per `.planning/research/kotlin-reflect-feasibility.md`.
+**Current focus:** No milestone in progress. Run `/gsd:new-milestone` to scope the next one.
+
+**v2.3 (Kotlin Reflect Support) shipped 2026-10-10** — both phases CLOSED (78-79), 3/3 plans, 5/5
+  requirements Complete. `KFunctionN` (a Kotlin-compiler-only fictitious type) now collapses to the real,
+  arity-less `kotlin.reflect.KFunction<R>` on both generation paths (Phase 78, with an unplanned but
+  necessary second fix found in `kettle-metadata-frontend`); permanent acceptance tests confirm the
+  already-working `KPropertyN`/`KMutablePropertyN`/`KClass`/`KCallable` fallthrough and the measured
+  `kotlin-reflect.jar` present/absent boundary; `docs/USAGE.md`/`docs/FEATURE_PARITY.md` corrected to the
+  real per-operation boundary (Phase 79), via a surgical git-blob technique preserving the project owner's
+  unrelated pending edit. Milestone audit `passed` (5/5 satisfied, zero broken cross-phase wiring, zero
+  orphans). See `.planning/MILESTONES.md` and `.planning/milestones/v2.3-ROADMAP.md`/`v2.3-REQUIREMENTS.md`/
+  `v2.3-MILESTONE-AUDIT.md` for the full archived record.
 
 **v2.2 (Kotlin Version Matrix) shipped 2026-10-09** — all 4 phases CLOSED (74-77), 19/19 plans, 18/18
   requirements Validated. A real three-Kotlin-line test matrix (`1.9.25`/`2.0.21`/current `2.4.x`) after a

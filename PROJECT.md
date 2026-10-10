@@ -58,36 +58,23 @@ lines (a classpath/stdlib-metadata-ceiling problem), and the user chose to attem
 quietly drop those legs — the fix succeeded on the first real attempt. The consumer-path's version-skew
 mechanism was extended to all three lines via real out-of-process `kotlinc` invocations across all seven
 major construct categories, and the finalized CI wiring ships with a designed-in Maven Central 429
-mitigation and a live-enforced (CI-drift-guarded) `docs/COMPATIBILITY.md`.
+mitigation and a live-enforced (CI-drift-guarded) `docs/COMPATIBILITY.md`. **v2.3** closed the one real, bounded
+`kotlin-reflect` gap a dedicated feasibility spike found: `KFunctionN` (a Kotlin-compiler-only fictitious
+source-level marker, no physical `.class` file for any arity) now collapses to the real, arity-less
+`kotlin.reflect.KFunction<R>` via one general regex rule mirroring the existing `isKotlinFunctionType`
+mechanism, fixed independently on both the compiler-plugin and consumer-metadata-frontend generation paths
+(the latter an unplanned, mid-phase discovery — the same bug shape existed a second time, unanticipated by
+the original research); permanent acceptance tests now confirm both the already-working
+`KPropertyN`/`KMutablePropertyN`/`KClass`/`KCallable` fallthrough and the measured `kotlin-reflect.jar`
+presence/absence boundary (rich introspection surface vs. `KotlinReflectionNotSupportedError`) as durable
+regression tests, replacing the research's own deleted throwaway proofs; and `docs/USAGE.md`/
+`docs/FEATURE_PARITY.md` now state the real per-operation boundary instead of a blanket "separate and
+heavier mechanism" framing.
 
-## Current Milestone: v2.3 Kotlin Reflect Support
+## Current State
 
-**Goal:** Make a Kettle-derived member whose own Kotlin-declared type is `KFunction[0-9]+`/`KProperty[0-2]`/
-`KClass`/`KCallable` actually usable from Scala, closing the one real, bounded gap a dedicated feasibility
-spike (`.planning/research/kotlin-reflect-feasibility.md`, 2026-10-08, both open loops independently closed
-with real measurements) found. Reflecting on an *original, unmodified* Kotlin class from Scala via
-`kotlin-reflect` already works today with zero Kettle code changes (Kettle patches `.class` files in place,
-never touches `@kotlin.Metadata`) — confirmed end-to-end through Kettle's own real derivation harness against
-a genuinely Kettle-derived class, not just an unmodified one. The actual gap is narrower: `KFunctionN` types
-are Kotlin-compiler-only *fictitious* source-level markers (no physical `.class` file for any arity — real
-`kotlinc` erases every `KFunctionN` to the single, arity-less `kotlin.reflect.KFunction<R>`), the exact same
-bug shape already found and fixed once for `kotlin.FunctionN`. `KPropertyN`/`KMutablePropertyN`/`KClass`/
-`KCallable`, by contrast, are real, arity-preserving classes already shipped in `kotlin-stdlib.jar` and
-measured to already flow through Kettle's existing generic type-mapping fallthrough correctly — needing
-confirmation via a permanent test, not a mapper change.
-
-**Target features:** a `KFunctionN` → arity-less `kotlin.reflect.KFunction` type-mapping fix in
-`Scala3TypeMapping.kt` (mirroring the existing `isKotlinFunctionType` mechanism almost verbatim); permanent
-acceptance tests proving `KPropertyN`/`KMutablePropertyN`/`KClass`/`KCallable`-typed members derive cleanly
-and that a real Scala 3 consumer can call the full `kotlin-reflect` rich surface (`.members`, `.call(...)`)
-against a genuinely Kettle-derived class, both with and without `kotlin-reflect.jar` present (the measured
-JVM-level boundary); a `docs/USAGE.md` note on adding `kotlin-reflect` as an ordinary consumer dependency for
-the rich surface; a corrected `docs/FEATURE_PARITY.md` row reflecting the real per-operation boundary instead
-of a blanket "separate and heavier mechanism" framing. Explicitly NOT building: any Scala-3-side reflection
-bridge, any new `kettle-runtime` code (`KClass`/`KProperty`/`KFunction`/`KCallable` are ordinary JVM
-interfaces, not a Kotlin-compiler-internal ABI needing translation), or a derivation-time diagnostic for a
-missing consumer-side `kotlin-reflect.jar` (not observable at derivation time). Full detail:
-`.planning/REQUIREMENTS.md`.
+**v2.3 shipped 2026-10-10.** No milestone currently in progress — see `.planning/MILESTONES.md` for the full
+shipped history and `/gsd:new-milestone` to scope the next one.
 
 ## Core Value
 
@@ -133,7 +120,12 @@ real JVM with the alias's own name preserved (not the expanded platform class na
 previously-unconsumed real published KMP libraries (`kotlinx-atomicfu`, `kotlinx-serialization-core`,
 `ktor-client-core`) plus a re-check of two already-consumed ones (`kotlinx-datetime`,
 `kotlinx-coroutines-core`) all derive and execute with zero `expect`/`actual`-specific defect — 7/7
-requirements Validated, zero forced ticks.
+requirements Validated, zero forced ticks. **v2.3** extended the bar to a Kettle-derived member's own
+reflective type shape: a `KFunctionN`-typed member now resolves and compiles on a real Scala 3 consumer (the
+fictitious per-arity type correctly collapsing to the real `kotlin.reflect.KFunction<R>`), and a genuinely
+Kettle-derived class now proven callable through the full rich `kotlin-reflect` introspection surface when
+the consumer adds `kotlin-reflect.jar` to their own classpath — 5/5 requirements Validated, zero forced
+ticks.
 
 <details>
 <summary>Previous milestone: v1.1 Extended Kotlin Fidelity (shipped 2026-09-04)</summary>
@@ -925,6 +917,28 @@ See `.planning/milestones/v2.1-ROADMAP.md`, `.planning/milestones/v2.1-REQUIREME
 - ✓ A documented, user-facing compatibility table (`docs/COMPATIBILITY.md`) states exactly which Kotlin/Scala
   combinations are tested, with a "representative line" definition that never calls `1.9.x`/`2.0.x`
   "currently maintained," enforced by a CI drift guard — v2.2 (Phase 77, KDOC-01)
+- ✓ A Kettle-derived member typed `KFunction[0-9]+<...>` maps to a valid, resolvable TASTY type reference —
+  collapsing to the real, arity-less `kotlin.reflect.KFunction<R>` via one general regex rule, mirroring the
+  existing `isKotlinFunctionType` mechanism almost verbatim, proven on both the compiler-plugin and
+  consumer-metadata-frontend paths — v2.3 (Phase 78, KREFLECT-01) — an unplanned but necessary second fix
+  was required and delivered in `kettle-metadata-frontend/MetadataTypeMapper.kt` (the same bug shape on an
+  independent generation path, not anticipated by the original research)
+- ✓ A permanent acceptance test proves `KProperty0/1/2`/`KMutableProperty0/1/2`/`KClass`/`KCallable`-typed
+  Kettle members already flow through the existing generic type-mapping fallthrough correctly on both
+  generation paths, zero mapper code change needed — v2.3 (Phase 78, KREFLECT-02)
+  — `KReflectTypeAcceptanceTest.kt`
+- ✓ A permanent acceptance test proves a real Scala 3 consumer can call the full, rich `kotlin-reflect`
+  introspection surface (`KClass.members`, `KCallable.parameters`/`.returnType`, `.call(...)`/`.callBy(...)`)
+  against a genuinely Kettle-derived class when `kotlin-reflect.jar` is present, and that it throws
+  `KotlinReflectionNotSupportedError` when absent — v2.3 (Phase 78, KREFLECT-03) —
+  `KReflectRichSurfaceAcceptanceTest.kt` + a new `kotlinReflectProbe` Gradle detached configuration
+- ✓ `docs/USAGE.md` documents the measured `kotlin-reflect` per-operation boundary and that a Scala consumer
+  wanting the rich introspection surface must add `org.jetbrains.kotlin:kotlin-reflect` as an ordinary
+  dependency — v2.3 (Phase 79, KREFLECT-04)
+- ✓ `docs/FEATURE_PARITY.md`'s "Reflective callable and property references" row corrected to the measured
+  per-operation boundary instead of a blanket "separate and heavier mechanism" framing, via a surgical
+  `git update-index --cacheinfo` commit that preserved the project owner's unrelated pending edit to that
+  file byte-identical — v2.3 (Phase 79, KREFLECT-05)
 
 ### Active
 
@@ -990,6 +1004,16 @@ narrow edit scope, explicitly flagged (not silently left) in `73-01-SUMMARY.md`:
 - [ ] A real GitHub Actions run of the finalized `testKt19`/`testKt20` CI wiring has not been observed — the
   user chose to close v2.2 on local CI-equivalent evidence only (local `master` was 376+ commits ahead of
   `origin/master`); push is user-controlled whenever observing the real run becomes worthwhile
+
+**Not yet scoped to any milestone** — surfaced/disclosed by v2.3's own phases, not fixed in-milestone:
+- [ ] `KTOOL-03`: a derivation-time or `kettle doctor` diagnostic hint when a derived class exposes a
+  `KCallable`-family-typed member and the consumer's final runtime classpath is plausibly missing
+  `kotlin-reflect` — research's own explicit recommendation was "a documentation note is sufficient"; stays
+  deferred, not dropped, in case real user confusion ever surfaces it as worth building
+- [ ] `examples/feature-showcase/README.md` line 43 still reads "separate, heavier mechanism" for the
+  `KFunction`/`KProperty` row — the exact stale framing Phase 79 corrected in `docs/USAGE.md`/
+  `FEATURE_PARITY.md`, but that file was outside KREFLECT-04/05's named scope; flagged by both
+  `79-01-SUMMARY.md` and the v2.3 milestone audit's integration check
 
 ### Deferred beyond v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights; v2.0 resolved most of
 this section, see each item)
@@ -1398,9 +1422,21 @@ this section, see each item)
 | Distinct Gradle TASK NAMES (`testKt19`/`testKt20`), never a `-PkotlinVersion` flag, as the per-Kotlin-line selector (Phase 75's hand-off constraint to Phase 76) | A `-P` flag would re-introduce the exact "rebuild everything N times" model the architecture correction had just rejected | ✓ Good — honored exactly by Phase 76 and invoked by byte-for-byte-identical task names in Phase 77's `ci.yml`, confirmed by the milestone's own integration check |
 | The new per-line test tasks wired into the EXISTING per-Scala-leg CI job, not a new YAML matrix axis (Phase 77) | Kettle's own module compilation happens once per Scala version regardless of Kotlin-line count — a naive 6-job matrix would have been needlessly expensive for no additional signal | ✓ Good — zero new CI job added; `testKt19`/`testKt20` run inside the existing `./gradlew build` invocation per leg |
 | At Phase 77's closing checkpoint, close the milestone on local CI-equivalent evidence only rather than pushing 376+ unpushed commits to observe a real GitHub Actions run (user decision) | No outward-facing action (push/PR) was taken without the user explicitly choosing it — consistent with treating git push/publish as a checkpoint, not an autonomous step, even under a broader autonomy directive | ✓ Good — disclosed honestly in the gate verdict and REQUIREMENTS.md rather than hidden; push remains available whenever the user wants the real run |
+| Skip the generic 4-parallel-researcher milestone-kickoff research pass for v2.3 | `kotlin-reflect-feasibility.md` was already HIGH-confidence, measurement-backed, both originally-open loops independently closed in a follow-up session before the milestone even started | ✓ Good — zero redundant research spent; Phase 78's own phase-level research still ran and found real, useful staleness the milestone-level spike had accumulated |
+| Run phase-level research for Phase 78 anyway, despite the existing milestone-level research | Phase-level research found and corrected real staleness (`kettleKotlinVersion` 2.4.0 → 2.4.20) and surfaced an architectural constraint (`kettle-consumer` cannot depend on `kettle-testkit`) that materially shaped where the consumer-path acceptance test had to live | ✓ Good — the staleness/constraint would have caused real rework if only the milestone-level spike had been trusted |
+| Fix the unplanned `kettle-metadata-frontend` classifier bug in-band during Phase 78 rather than deferring it to a new phase | Same conceptual bug as the planned `Scala3TypeMapping.kt` fix, found mid-plan while running the plan's own acceptance test — genuinely in scope per the project's "Rule 1: bug, in scope" convention, not scope creep | ✓ Good — fixed on the first attempt, both generation paths now consistent, caught by the plan's own test rather than shipping a silent gap |
+| Sequence Phase 79 (docs) strictly after Phase 78 (engineering), never in parallel | Doc corrections should cite the confirmed, tested boundary Phase 78 establishes, not the research's own preliminary measurement | ✓ Good — Phase 79's `gsd-verifier` independently confirmed the docs matched Phase 78's measured facts word-for-word, zero drift |
+| Use a surgical `git update-index --cacheinfo` technique for the `docs/FEATURE_PARITY.md` row fix instead of a plain file edit + `git add` | The project owner's pre-existing, unrelated, file-wide uncommitted edit to that same file would otherwise have been silently committed by a plain `git add` | ✓ Good — independently re-verified by the plan-checker, executor, phase-verifier, and milestone integration-checker; the owner's edit survived byte-identical at every checkpoint |
 
 ---
-*Last updated: 2026-10-09 — v2.3 Kotlin Reflect Support started: scope drawn directly from the completed
+*Last updated: 2026-10-10 — v2.3 Kotlin Reflect Support shipped: 5/5 requirements Validated, milestone audit
+`passed` (5/5 integration links wired, zero broken cross-phase wiring, zero orphaned requirements), archived
+to `.planning/milestones/v2.3-*`. "What This Is" and "Core Value" both extended with the v2.3 accomplishment
+sentence (Core Value got one too — unlike v2.2, this milestone added a genuine new interop capability, not
+just test-matrix infrastructure); "Current Milestone" section replaced with "Current State" (no milestone in
+progress); 5 new ✓ Validated requirement lines added; 2 new Active tech-debt items (KTOOL-03 still deferred,
+`examples/feature-showcase/README.md`'s stale wording); 6 new Key Decisions rows added.
+Previously: 2026-10-09 — v2.3 Kotlin Reflect Support started: scope drawn directly from the completed
 `kotlin-reflect-feasibility.md` spike (both open loops already closed with real measurements) rather than a
 fresh questioning pass, since the feature was already deeply, specifically researched. "Current State"
 replaced with "Current Milestone: v2.3 Kotlin Reflect Support".
