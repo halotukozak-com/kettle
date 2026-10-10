@@ -253,6 +253,72 @@ Then four edits:
 This is a one-time, mechanical conversion. Kettle will not ship a scala-cli plugin — `SCALACLI-02`, a
 scala-cli-native wrapper, is a v2 candidate gated on demonstrated demand, not in progress.
 
+## Kotlin reflection (`kotlin-reflect`) from Scala
+
+This applies to every delivery path above. Kettle patches the Kotlin library's `.class` files in place and
+never touches their `@kotlin.Metadata`, so Kotlin's own reflection API works from a Scala 3 consumer exactly
+as it does from a Java one. Kettle adds no reflection layer of its own.
+
+**Works with no extra dependency**, using only the `kotlin-stdlib` the Kotlin library already brings:
+
+- `KClass`: `simpleName`, `qualifiedName`, `.java`, `isInstance(...)`
+- property references (`KProperty0`, `KProperty1`, `KMutableProperty0`, ...): `.get(...)`, `.name`
+- function references: a direct `.invoke(...)` call-through
+
+**Needs `kotlin-reflect` on your runtime classpath:** the rich introspection surface, meaning `KClass.members`,
+`KCallable.parameters`, `KCallable.returnType`, `.call(...)`, `.callBy(...)` and anything else that enumerates
+a class's declarations. These calls compile without the jar, because the API types live in `kotlin-stdlib`,
+but throw `kotlin.jvm.KotlinReflectionNotSupportedError` at runtime when it is missing.
+
+To use the rich surface, add `org.jetbrains.kotlin:kotlin-reflect` to your Scala project as an ordinary
+runtime dependency, at the same version as the `kotlin-stdlib` already on your classpath. This is exactly
+what a Java project consuming a Kotlin library does. Declare it like any other dependency in the sections
+above (`implementation(...)` in Gradle, `libraryDependencies +=` in sbt, `mvnDeps` in Mill). The
+consumer-side plugins treat `kotlin-reflect` as a Kotlin runtime jar and pass it through unchanged
+(`kettle-consumer-support/src/main/kotlin/dev/kettle/consumer/support/KotlinJarClassifier.kt`).
+
+From Scala, Kotlin properties surface as Java-style getters: `simpleName` is `getSimpleName`, `members` is
+`getMembers`, `parameters` is `getParameters`, `returnType` is `getReturnType`, `name` is `getName`. The
+consumer below is run both with and without the jar against a Kettle-derived
+`class Box(val value: Int) { val doubled: Int get() = value * 2; fun triple(): Int = value * 3 }`
+(`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KReflectRichSurfaceAcceptanceTest.kt`):
+
+```scala
+import scala.jdk.CollectionConverters.*
+
+object RichConsumer:
+  private def boxClass: kotlin.reflect.KClass[Box] = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[Box])
+
+  def light: String =
+    val k = boxClass
+    k.getSimpleName + "|" + k.isInstance(new Box(2))
+
+  def rich: String =
+    val k = boxClass
+    val members = k.getMembers.asScala.toList
+    val names = members.map(_.getName).sorted.mkString(",")
+    val triple = members.find(_.getName == "triple").get
+    val box = new Box(5)
+    val called = triple.call(box)
+    val calledBy = triple.callBy(java.util.Map.of[kotlin.reflect.KParameter, AnyRef](triple.getParameters.get(0), box))
+    names + "|" + triple.getParameters.size + "|" + triple.getReturnType + "|" + called + "|" + calledBy
+```
+
+`light` returns `Box|true` with or without the jar. `rich` returns
+`doubled,equals,hashCode,toString,triple,value|1|kotlin.Int|15|15` with the jar, and throws
+`KotlinReflectionNotSupportedError` without it.
+
+**`KFunction1`, `KFunction2`, ...-typed members.** `KFunction0`, `KFunction1` and so on exist only inside the
+Kotlin compiler; there is no class file for any of them. A Kotlin member declared as, say,
+`KFunction1<Int, Int>` therefore appears to Scala as the arity-less `kotlin.reflect.KFunction[Int]`, keeping
+only the return type. To call it, cast to the matching function interface
+(`kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/KReflectTypeAcceptanceTest.kt`):
+
+```scala
+val f1: kotlin.reflect.KFunction[Int] = FunctionHandles.squareRef
+val r1 = f1.asInstanceOf[kotlin.jvm.functions.Function1[Int, Int]].invoke(7)
+```
+
 ## Worked example
 
 [`examples/consumer-showcase`](../examples/consumer-showcase/README.md) is a real, runnable end-to-end
