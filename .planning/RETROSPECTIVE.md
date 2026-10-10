@@ -1107,6 +1107,93 @@
 
 ---
 
+## Milestone: v2.3 — Kotlin Reflect Support
+
+**Shipped:** 2026-10-10
+**Phases:** 2 (78, 79) | **Plans:** 3
+**Timeline:** 2026-10-09 → 2026-10-10 (<1 day)
+
+### What Was Built
+- `KFunctionN` (`KFunction0`...`KFunction22`), a Kotlin-compiler-only fictitious source-level marker with no
+  physical `.class` file for any arity, now collapses to the real, arity-less `kotlin.reflect.KFunction<R>`
+  via one general regex rule in `Scala3TypeMapping.kt`, mirroring the existing `isKotlinFunctionType`
+  mechanism almost verbatim (Phase 78, KREFLECT-01).
+- An independently-discovered, same-shape bug on the consumer-metadata-frontend generation path
+  (`kettle-metadata-frontend/MetadataTypeMapper.kt`) — not anticipated by the original research — found and
+  fixed in-band during Phase 78.
+- Permanent acceptance tests confirming the already-working `KPropertyN`/`KMutablePropertyN`/`KClass`/
+  `KCallable` fallthrough (KREFLECT-02) and the measured `kotlin-reflect.jar` present/absent boundary
+  (KREFLECT-03), replacing the original research's own deleted throwaway proofs with durable regression
+  tests, plus a new `kotlinReflectProbe` Gradle configuration resolving a version-matched jar.
+- `docs/USAGE.md`/`docs/FEATURE_PARITY.md` corrected to the measured per-operation boundary (Phase 79,
+  KREFLECT-04/05), via a surgical `git update-index --cacheinfo` commit that preserved the project owner's
+  unrelated, long-standing uncommitted edit to `FEATURE_PARITY.md` byte-identical.
+
+### What Worked
+- **Skipping the generic milestone-kickoff research pass was the right call, and running phase-level
+  research anyway was ALSO the right call** — these look contradictory but aren't: the milestone-level
+  feasibility spike was already HIGH-confidence and measurement-backed, so a second generic 4-researcher
+  pass would have been pure waste; but phase-level research still found real, useful staleness
+  (`kettleKotlinVersion` 2.4.0 → 2.4.20) and a load-bearing architectural constraint
+  (`kettle-consumer` cannot depend on `kettle-testkit`) that the milestone spike hadn't captured. The lesson
+  is "skip redundant research," not "skip research" — a sharper distinction than earlier milestones drew.
+- **A real bug found mid-plan, matching the plan's own planned fix in shape, was fixed in-band without
+  hesitation** — Phase 78's executor found the `kettle-metadata-frontend` classifier bug while running its
+  OWN acceptance test (not a tangential discovery), correctly treated it as "Rule 1: bug, in scope" rather
+  than scope creep, and fixed it in the same plan rather than deferring to a new phase.
+- **The surgical git-index-blob technique for editing a file with a pending, unrelated owner edit worked
+  exactly as designed, independently re-verified at four separate checkpoints** (plan-checker before
+  execution, executor's own post-checks, phase-verifier, milestone integration-checker) — each one
+  independently re-measured the same six invariants (numstat unchanged, every other line byte-identical,
+  owner's hunks identical, row-whitespace-only diff, ` M` git-status preserved, row width preserved) against
+  the live repository rather than trusting the prior layer's report.
+- **Two separate background interruptions this milestone (a planner cut off by the machine sleeping
+  mid-response, an executor hitting a rate limit mid-task) both recovered cleanly via the established
+  "verify git/file state before resuming, never trust the interrupted agent's own last words blindly"
+  pattern** — in the planner's case, a garbage partial file was correctly thrown away and rewritten from
+  scratch rather than appended to; in the executor's case, one fully-committed task and one staged-but-
+  uncommitted task were both independently re-verified before the resume continued.
+
+### What Was Inefficient
+- **The gsd-planner agent was interrupted twice in a row for Phase 79's single, simple docs plan** — once by
+  a session restart/compaction boundary, once by the machine sleeping mid-response — before a plan file
+  existed on disk. Neither interruption lost real work (both were caught before any partial content was
+  trusted), but two full re-spawns for a 1-plan, 2-requirement documentation phase is disproportionate
+  overhead relative to the phase's own size.
+
+### Patterns Established
+- **"Skip redundant research" is now explicitly distinguished from "skip research"** — milestone-level
+  research can be confidently skipped when a prior spike is already deep and measurement-backed, while
+  phase-level research for the SAME milestone can still be worth running if it surfaces concrete file/line/
+  API detail (and real staleness) the milestone-level spike didn't have reason to capture.
+- **A `git update-index --cacheinfo`-built, HEAD-based index blob is this project's standing technique for
+  editing one row/section of a file that has an unrelated, pre-existing uncommitted edit** — reusable
+  whenever a future phase needs to touch a file under active, unstaged owner edits without disturbing them.
+
+### Key Lessons
+1. "Skip the generic research pass" and "skip research entirely" are different decisions — when an existing
+   research artifact is deep and measurement-backed, skip the REDUNDANT pass, but still let phase-level
+   research run if it might surface concrete, actionable detail (API shapes, line numbers, version drift)
+   the milestone-level spike had no reason to capture. This milestone's own phase-level research caught a
+   real version-staleness correction and a load-bearing architectural constraint the milestone spike missed.
+2. When an executor finds a real bug while running its OWN plan's acceptance test, and the bug matches the
+   plan's planned fix in shape (same root cause, different layer), fix it in-band immediately rather than
+   deferring to a new phase — treating it as "Rule 1: bug, in scope," not scope creep. Phase 78 confirmed
+   this produces a correctly-complete fix (both generation paths consistent) rather than a silently-partial
+   one that a future phase would have had to rediscover.
+
+### Cost Observations
+- 18 commits, 22 files changed, +3,335/-24 lines over the milestone's git range (2026-10-09 → 2026-10-10,
+  under 1 day) — the smallest-footprint milestone since v2.1, consistent with a narrowly-scoped, two-phase
+  milestone against an already-deep feasibility spike.
+- Zero new production modules added — all new surface area was two small mapper/metadata-frontend fixes,
+  new test infrastructure (3 acceptance test files, 1 Gradle configuration), and two documentation files.
+- Two background-agent interruptions (a planner, an executor) both recovered with zero content lost, via
+  the same git/file-state-first verification pattern applied consistently across six consecutive milestones
+  now (v1.4 through v2.3).
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -1124,6 +1211,7 @@
 | v2.0 | one (dense, 3 days) | 16 (56-69, with 62.1/62.2 inserted) | Largest single-milestone phase count since v1.0; two mid-milestone AskUserQuestion scope-widenings (62.1, 65) both resolved "fix now," both closed clean; a per-phase CHOICE between a "narrow" (SC-tests-green, environmental gate failures excused) and "strict" (whole-gate-must-pass) closing verdict rule, both explicitly justified rather than inherited, produced 4 clean ticks and 3 honest gate-Pending outcomes on the SAME external Maven Central 429 condition; `gsd-tools milestone complete` reconfirmed untrusted with its LARGEST observed single truncation yet (1,319 `STATE.md` lines), caught via the same standing `git diff` mitigation; a lost background-agent session recovered cleanly by re-using the gate's own durable kept-worktree evidence instead of re-running it; shipped with a `gaps_found` audit accepted via the workflow's own "Proceed anyway" path rather than forcing a gap-closure phase that couldn't fix an external rate limit or a pre-existing open scope question |
 | v2.1 | one (dense, 3 days) | 4 (70-73) | Smallest phase/commit/file count since v1.3; fully autonomous end-to-end (research → plan → execute → verify → audit → complete) run without a single user-facing pause across all four phases and the milestone close, per the project's own standing autonomy-scope preference; a planner's own independent code read caught two real planning-time gaps research had missed (Phase 71's generic-alias-emission gap, Phase 72's dotted-facade latent bug), both verified before being accepted; the parallel-wave git-index race (first diagnosed v1.6, recurring every milestone since) recurred again in BOTH multi-plan phases (71, 72) despite an explicit per-wave warning in the orchestrator's own spawn prompt, caught and self-corrected every time with zero content lost; `complete-milestone`'s own archival step done entirely by hand (no `gsd-tools milestone complete` invoked at all, continuing v1.4's own avoidance precedent rather than catching-and-reverting a corruption) |
 | v2.2 | one (dense, 2 days) | 4 (74-77) | First milestone to catch and fix a mid-execution ROADMAP-level architecture conflation ("which version compiled the input" vs. "which version builds the tool") via explicit user intervention, reverting two already-executed plans (75-02/75-03) cleanly; first milestone to attempt a full fix for a measurement spike's own NO-GO verdict (the classpath/stdlib-metadata ceiling) rather than accept a disclosed-partial result, succeeding on the first real attempt; two independent background rate-limit interruptions (76-03, 77-03) both recovered via the established "check git state before respawning, scope the fresh attempt to only the remaining work" pattern; fully autonomous end-to-end (research → plan → execute → verify → audit → complete) across all four phases, with the one genuinely outward-facing checkpoint (pushing to observe a real GitHub Actions run) explicitly surfaced to the user rather than defaulted, per this project's standing distinction between pacing autonomy and publish-action autonomy; `complete-milestone`'s own archival step done entirely by hand again, continuing v1.4/v2.1's avoidance precedent |
+| v2.3 | one (dense, <1 day) | 2 (78-79) | Smallest phase/commit/file count milestone since v2.1; first milestone to explicitly distinguish "skip the redundant milestone-level research pass" from "skip research entirely" — ran phase-level research despite an already-deep milestone spike, which paid off by catching real version staleness and a load-bearing architectural constraint the spike missed; a second, independent occurrence of the SAME bug shape found and fixed in-band mid-plan (the `kettle-metadata-frontend` classifier bug, Phase 78), treated as "Rule 1: bug, in scope" without hesitation; introduced the `git update-index --cacheinfo` HEAD-based-blob technique for surgically editing one row of a file under an unrelated owner's pending edit, independently re-verified at four separate layers (plan-checker, executor, phase-verifier, milestone integration-checker); two background-agent interruptions (a planner cut off by session restart, then by the machine sleeping mid-response) both recovered with zero content lost via the established git/file-state-first verification pattern; fully autonomous end-to-end (research → plan → execute → verify → audit → complete) across both phases; `complete-milestone`'s own archival step done entirely by hand again, continuing the now six-milestone-long avoidance precedent |
 
 ### Cumulative Quality
 
@@ -1140,6 +1228,7 @@
 | v2.0 | `kettle-coroutines-runtime` module's own test suite grew from 0 (Phase 65) to 9 classes / 37 tests (Phase 69's closing gate), 0 failures/0 skipped on both Scala legs every single phase; the full repo-wide blanket gate passed clean exactly ONCE (Phase 68, first attempt) — every other closing attempt (62.1/62.2/63/65/66/67/69) hit the identical Maven Central 429 condition on `kettle-gradle-plugin:test`'s own nested subprocess builds, independently re-verified from real JUnit XML each time | Rung-3 for 20/24 requirements — real kotlinc/javap-measured ABI → real Kettle derivation/bridge → real scalac → real JVM execution, both Scala 3 matrix legs, for every value-class/generics/coroutines shape; 4 honestly Pending (3 environmentally gate-blocked with SC-critical tests independently confirmed green, 1 a pre-existing open scope decision), never rounded up | New production module `kettle-coroutines-runtime` added (Phase 65) — Scala-only, built directly on `kettle-runtime`'s own suspend-fn foundation; `kettle-runtime`'s own `src/main` confirmed byte-unchanged across the ENTIRE coroutines sub-sequence (64-69), re-verified at every single closing gate, not just once |
 | v2.1 | Both-legs `blanket-gate.sh` run at every one of the four phases' own closing plans (70-04, 71-06, 72-06); each hit the SAME pre-existing, out-of-scope `kettle-runtime`/`kettle-testkit` failures first logged at v2.0's own close, re-confirmed byte-identical every time, plus supplemental direct `./gradlew` runs needed each time to confirm the phase's own new tests (the gate's own lack of `--continue` blanks out unrelated modules' JUnit XML once one pre-existing failure lands) | Rung-3 for 7/7 requirements — real `kotlinc` → real Kettle derivation (compiler-plugin AND consumer paths) → real `scalac -Werror` → real JVM execution for every `actual` declaration kind, the typealias alias-name fix, and all five real consumed KMP libraries; zero requirements rounded up, one (KMP-05) explicitly disclosed as proven only against a synthetic fixture (the real `atomicfu-jvm` no longer exhibits the shape) | Zero new production modules — the smallest engine-surface milestone since v1.6 (pure docs/infra); the one real production fix (KMP-05) touched `kettle-metadata-frontend`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-model` across 9 files in Phase 71, and Phase 72's own dotted-facade fix touched exactly 1 file (`kettle-model`'s `KotlinDecls.kt`) |
 | v2.2 | `./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 --continue` re-run fresh (cache cleared, not cached `UP-TO-DATE`) at both Phase 77's own closing gate and the independent milestone-phase verification, both times reproducing `test` 601/601, `testKt19` 514/514, `testKt20` 528/528 byte-identically, plus the SAME three known pre-existing failures (`kettle-runtime:compileTestScala`, `kettle-testkit:test`, `kettle-gradle-plugin:test`) first logged at v2.0's own close | Rung-3 for 18/18 requirements — real `kotlinc` 1.9.25/2.0.21/2.4.20 → real Kettle derivation (both the consumer-path skew fixture AND the compiler-plugin's own in-process kctfork differential suite) → real `scalac` → real JVM execution for all seven construct categories on all three Kotlin lines; zero requirements rounded up, KGATE-01 explicitly disclosed as proven only via local CI-equivalent evidence (real GitHub Actions run not yet observed, by the user's own choice) | Zero new production modules — all new surface area is test infrastructure (Gradle source sets/configurations/tasks, exclusion ledgers, CI YAML, docs) plus one one-line production fix (`KotlinToScala3Mapper.kt`'s value-class alias-forwarder guard, Phase 75) |
+| v2.3 | New permanent acceptance tests (`KReflectTypeAcceptanceTest`, `KReflectRichSurfaceAcceptanceTest`) re-run green on all three Kotlin legs (default/testKt19/testKt20) at both Phase 78's own closing gate and the independent phase/milestone-audit verification; the only failures anywhere in the full phase gate were the two long-standing pre-existing `kettle-testkit` classes (`DataObjectFixtureTest`/`RequestBodyFixtureTest`), independently reproduced on the pre-phase commit in a disposable worktree | Rung-3 for 5/5 requirements — real Kettle-derived `KFunctionN`-typed member resolving and compiling on a real Scala 3 consumer, both generation paths; a real, genuinely Kettle-derived class's full rich `kotlin-reflect` surface called with a version-matched jar present and the `KotlinReflectionNotSupportedError` boundary measured when absent; zero requirements rounded up | Zero new production modules — all new surface area is two small fixes (`Scala3TypeMapping.kt`, `MetadataTypeMapper.kt`), one new Gradle configuration (`kotlinReflectProbe`), three new acceptance test files, and two documentation files |
 
 ### Top Lessons (Verified Across Milestones)
 
@@ -1226,3 +1315,14 @@
     attempt (not a token gesture) before concluding it's genuinely unsolvable. v2.2's own classpath/
     stdlib-metadata-ceiling fix succeeded on the first real attempt, one phase after being verdicted NO-GO,
     reversing what had been the single biggest scope-reduction risk of the milestone.
+18. "Skip the generic research pass" and "skip research entirely" are different decisions — when an existing
+    research artifact is deep and measurement-backed, skip the REDUNDANT pass, but still let phase-level
+    research run if it might surface concrete, actionable detail (API shapes, line numbers, version drift)
+    the milestone-level spike had no reason to capture. v2.3's own phase-level research caught a real
+    version-staleness correction (`kettleKotlinVersion` 2.4.0 → 2.4.20) and a load-bearing architectural
+    constraint (`kettle-consumer` cannot depend on `kettle-testkit`) the milestone spike missed.
+19. When an executor finds a real bug while running its OWN plan's acceptance test, and the bug matches the
+    plan's planned fix in shape (same root cause, different layer), fix it in-band immediately rather than
+    deferring to a new phase — treating it as "Rule 1: bug, in scope," not scope creep. v2.3's Phase 78
+    confirmed this produces a correctly-complete fix (both generation paths consistent) rather than a
+    silently-partial one a future phase would have had to rediscover.
