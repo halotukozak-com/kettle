@@ -6,8 +6,8 @@ kotlin {
     jvmToolchain(21)
 }
 
-// Phase 25 / SHARE-01/02: the tool-agnostic support library shared by every consumer-side delivery
-// layer (Gradle today; sbt/Mill in v1.3 Phases 27/28). Pure java.util.zip + java.nio.file + java.security
+// The tool-agnostic support library shared by every consumer-side delivery
+// layer (Gradle, sbt, Mill). Pure java.util.zip + java.nio.file + java.security
 // code -- ZERO project-internal dependencies and, critically, ZERO build-tool API dependencies, so it
 // stays usable from a non-Gradle build. checkConsumerSupportPurity below is the tripwire.
 dependencies {
@@ -19,7 +19,7 @@ tasks.test {
     useJUnitPlatform()
 }
 
-// Phase 25 / SHARE-01: mirrors :kettle-consumer's checkConsumerPurity exactly -- the same
+// Mirrors :kettle-consumer's checkConsumerPurity exactly -- the same
 // four-classpath artifact-filename scan. This module MUST stay resolvable from sbt/Mill/scala-cli in
 // later phases, so it must never accidentally pick up a Gradle (or any build-tool) API jar.
 val forbiddenConsumerSupportArtifacts =
@@ -34,7 +34,7 @@ val forbiddenConsumerSupportArtifacts =
 val checkConsumerSupportPurity =
     tasks.register("checkConsumerSupportPurity") {
         group = "verification"
-        description = "Fails if :kettle-consumer-support resolves any build-tool (Gradle) API artifact (SHARE-01)."
+        description = "Fails if :kettle-consumer-support resolves any build-tool (Gradle) API artifact."
         // A single FileCollection, not a List<Configuration>: a captured Configuration list stores into the
         // configuration cache without any reported problem and then fails to LOAD back out of it
         // ("Could not load the value of field `a` of `java.util.Arrays$ArrayList`", measured). The scan
@@ -62,7 +62,7 @@ val checkConsumerSupportPurity =
                     .toList()
             if (offenders.isNotEmpty()) {
                 throw GradleException(
-                    "SHARE-01 violation: :kettle-consumer-support must have zero build-tool API dependencies, but resolved: $offenders",
+                    "checkConsumerSupportPurity violation: :kettle-consumer-support must have zero build-tool API dependencies, but resolved: $offenders",
                 )
             }
         }

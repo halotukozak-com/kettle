@@ -1,5 +1,5 @@
 plugins {
-    // Version comes from settings.gradle.kts's pluginManagement block (VERSCFG-02).
+    // Version comes from settings.gradle.kts's pluginManagement block.
     id("org.jetbrains.kotlin.jvm") apply false
 }
 
@@ -8,7 +8,7 @@ allprojects {
     version = "0.1.0-SNAPSHOT"
 }
 
-// TYPE-01: kettle-gradle-plugin's functional test (03-10) runs a REAL Gradle build in a temp directory.
+// kettle-gradle-plugin's functional test runs a REAL Gradle build in a temp directory.
 // That build resolves the Kettle compiler plugin exactly the way any consumer would — by Maven coordinate,
 // off a repository — because the Kotlin Gradle Plugin puts SubpluginArtifact coordinates on a
 // kotlinCompilerPluginClasspath configuration and resolves them (ARCHITECTURE.md Anti-Pattern 3 forbids the
@@ -31,12 +31,12 @@ val publishableModules =
         "kettle-mapper",
         "kettle-tasty-emitter",
         "kettle-compiler-plugin",
-        // 03-10: withPluginClasspath() injection makes KGP's own KotlinCompilerPluginSupportPlugin invisible to
+        // withPluginClasspath() injection makes KGP's own KotlinCompilerPluginSupportPlugin invisible to
         // the injected dev.kettle plugin classloader (NoClassDefFoundError, since kotlin-gradle-plugin-api is
         // compileOnly on kettle-gradle-plugin). The fully published route — resolving id("dev.kettle") by
         // Maven coordinate the same way a real consumer would — sidesteps that isolation entirely.
         "kettle-gradle-plugin",
-        // Phase 23 / DELIVER-01: kettle-consumer's transform-tool classpath is resolved by Maven coordinate
+        // kettle-consumer's transform-tool classpath is resolved by Maven coordinate
         // (a detachedConfiguration on "dev.kettle:kettle-consumer:$KETTLE_VERSION", mirroring
         // registerAttributionTask) — it must be published to kettleTestRepo like every other tool artifact.
         "kettle-consumer",
@@ -46,8 +46,8 @@ val publishableModules =
         // never itself published to kettleTestRepo, resolving kettle-consumer's POM would fail with an
         // unresolved dependency the first time the transform's detachedConfiguration is resolved.
         "kettle-metadata-frontend",
-        // Phase 25 / SHARE-01: kettle-consumer-support is a dependency of kettle-gradle-plugin (25-03), whose
-        // own published POM must then be able to resolve it; also published so Phase 27/28's sbt/Mill plugins
+        // kettle-consumer-support is a dependency of kettle-gradle-plugin, whose
+        // own published POM must then be able to resolve it; also published so the sbt/Mill plugins
         // can depend on it by Maven coordinate the same way kettle-consumer's tool classpath already does.
         "kettle-consumer-support",
         // examples/coroutines-showcase: every derived suspend-function signature's return type references
@@ -88,7 +88,7 @@ subprojects {
     }
 }
 
-// VERSCFG-03: a machine-readable echo of the versions this build ACTUALLY resolved, so CI (and a developer
+// A machine-readable echo of the versions this build ACTUALLY resolved, so CI (and a developer
 // running one command locally) can assert that -PkotlinVersion / -PscalaTestVersion genuinely reached every
 // consumption site instead of silently no-op'ing. gradle.properties is the single source of truth for all
 // three values; nothing else may hardcode them (enforced by ci.yml's "no hardcoded version literal" guard).
@@ -140,13 +140,13 @@ val resolveKettleModelKotlinStdlibVersion =
     project(":kettle-model").tasks.register("resolveKotlinStdlibVersionForVersionCfg") {
         group = "help"
         description =
-            "VERSCFG-03 helper: resolves the kotlin-stdlib version on :kettle-model's own compileClasspath " +
+            "Resolves the kotlin-stdlib version on :kettle-model's own compileClasspath " +
                 "(the observable proof that the applied Kotlin Gradle Plugin's version override took effect) " +
                 "and writes it to a file printResolvedVersions reads."
         // Wired at CONFIGURATION time into a Provider, so the action neither reaches for Task.project (which
         // Gradle reports as an execution-time configuration-cache failure) nor captures a live Configuration
-        // (which the configuration cache cannot serialize at all). Both forms were measured and rejected --
-        // see 45-03-cc-optin.txt. rootComponent is Gradle's own configuration-cache-compatible entry point
+        // (which the configuration cache cannot serialize at all). Both forms were measured and rejected.
+        // rootComponent is Gradle's own configuration-cache-compatible entry point
         // into a resolution result; resolution is still deferred to the Provider's first read below, so it
         // still happens inside this task, under :kettle-model's own project lock. The breadth-first walk
         // from the root component covers the same component set the previous `allComponents` read did.

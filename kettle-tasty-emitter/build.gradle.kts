@@ -8,9 +8,9 @@ kotlin {
     jvmToolchain(21)
 }
 
-// INFRA-01 / EMIT-03: which Scala 3 version the acceptance oracle runs with.
-// VERSCFG-01: the default and both matrix legs live in gradle.properties
-// (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides per invocation.
+// Which Scala 3 version the acceptance oracle runs with. The default and both matrix legs live in
+// gradle.properties (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides
+// per invocation.
 val scalaTestVersion: String =
     (findProperty("scalaTestVersion") as String?)
         ?: (findProperty("kettleScalaLatestVersion") as String?)
@@ -28,11 +28,11 @@ dependencies {
     implementation(project(":kettle-model"))
     implementation(project(":kettle-util"))
     implementation(libs.tasty.core) // org.scala-lang:tasty-core_3 -- see tastyCore in gradle/libs.versions.toml for the pinned version -- buffer/tag/hash primitives
-    implementation(libs.tasty.query) // ch.epfl.scala:tasty-query_3:1.8.0 — EMIT-02 stdlib symbol lookup
+    implementation(libs.tasty.query) // ch.epfl.scala:tasty-query_3:1.8.0 — stdlib symbol lookup
     implementation(libs.asm) // org.ow2.asm:asm:9.10.1 — ClassFileEditor only (see its file KDoc)
 
     testImplementation(project(":kettle-testkit"))
-    // 22-02 (CPARITY-04, OperatorAliasRuntimeBackingSpecTest): TEST SCOPE ONLY, so
+    // OperatorAliasRuntimeBackingSpecTest: TEST SCOPE ONLY, so
     // `RuntimeBackingSpec.allFor` can be driven from a REAL `MappedModule` (extracted +
     // mapped the SAME way `kettle-consumer`'s `DerivedJarAssembler` does) rather than a hand-built
     // `Scala3DefDef` -- mirrors kettle-consumer's own (production-scope) dependency on both, added
@@ -48,9 +48,9 @@ dependencies {
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 }
 
-// 22-02 (CPARITY-04): a resolvable/non-consumable/non-transitive configuration pointing at
+// A resolvable/non-consumable/non-transitive configuration pointing at
 // kettle-testkit's extContextFixtureElements -- the SAME fixture-jar-as-FILE pattern
-// kettle-consumer's own identically-named configuration already uses (build.gradle.kts, Phase 22).
+// kettle-consumer's own identically-named configuration already uses.
 val extContextFixture =
     configurations.create("extContextFixture") {
         isCanBeConsumed = false
