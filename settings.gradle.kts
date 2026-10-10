@@ -1,5 +1,5 @@
 pluginManagement {
-    // VERSCFG-02: a Gradle `plugins {}` block requires constant literal versions and cannot read
+    // A Gradle `plugins {}` block requires constant literal versions and cannot read
     // findProperty(), so the Kotlin Gradle Plugin's version is declared here instead -- Gradle's own
     // documented "manage plugin versions via properties" mechanism. The default lives in gradle.properties
     // rather than gradle/libs.versions.toml because version catalogs are explicitly unreachable from

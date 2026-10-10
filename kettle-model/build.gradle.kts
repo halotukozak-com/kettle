@@ -22,7 +22,7 @@ tasks.test {
     systemProperty("junit.jupiter.execution.parallel.config.strategy", "dynamic")
 }
 
-// INFRA-04: kettle-model is the language-neutral seam between "reading Kotlin" and "writing TASTY".
+// kettle-model is the language-neutral seam between "reading Kotlin" and "writing TASTY".
 // It must stay resolvable without any Kotlin-compiler or Scala artifact on any of its classpaths.
 val forbiddenModelArtifacts =
     listOf(
@@ -32,7 +32,7 @@ val forbiddenModelArtifacts =
         "scala-library",
         "scala-reflect",
         "tasty-",
-        // v1.2 tripwire: kettle-model must never learn to read @Metadata or bytecode itself — that is
+        // Tripwire: kettle-model must never learn to read @Metadata or bytecode itself — that is
         // kettle-metadata-frontend's job. A future accidental collapse of the seam fails loudly here.
         "kotlin-metadata",
         "asm",
@@ -42,7 +42,7 @@ val forbiddenModelArtifacts =
 val checkModelPurity =
     tasks.register("checkModelPurity") {
         group = "verification"
-        description = "Fails if :kettle-model resolves any Kotlin-compiler or Scala artifact (INFRA-04)."
+        description = "Fails if :kettle-model resolves any Kotlin-compiler or Scala artifact."
         // A single FileCollection, not a List<Configuration>: a captured Configuration list stores into the
         // configuration cache without any reported problem and then fails to LOAD back out of it
         // ("Could not load the value of field `a` of `java.util.Arrays$ArrayList`", measured). The scan
@@ -71,7 +71,7 @@ val checkModelPurity =
                     .toList()
             if (offenders.isNotEmpty()) {
                 throw GradleException(
-                    "INFRA-04 violation: :kettle-model must have zero compiler/Scala dependencies, but resolved: $offenders",
+                    "checkModelPurity violation: :kettle-model must have zero compiler/Scala dependencies, but resolved: $offenders",
                 )
             }
         }

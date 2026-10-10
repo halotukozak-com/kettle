@@ -10,7 +10,13 @@ itself; two housekeeping items (a stale worktree, a stale memory note) were reso
 
 ## 1. Cleanup / Refactor Candidates
 
-### 1.1 GSD phase/requirement-ID citations leaked into Gradle build files and KDoc (highest ROI, lowest risk)
+### 1.1 GSD phase/requirement-ID citations leaked into Gradle build files and KDoc (highest ROI, lowest risk) — DONE 2026-10-10
+
+Commits `53069f6f` (the 7 files originally found) + a follow-up sweep that caught 5 more files the original
+audit pass missed: root `build.gradle.kts`, `settings.gradle.kts`, `kettle-consumer-support/build.gradle.kts`,
+`kettle-tasty-emitter/build.gradle.kts`, `kettle-model/build.gradle.kts`. A full repo-wide grep confirms zero
+remaining citations across every `build.gradle.kts`/`settings.gradle.kts`/`KettleClasspathOverride.scala`;
+`./gradlew help` still configures cleanly.
 
 The project's own comment-slop cleanup (cut GSD phase numbers / requirement IDs / planning-doc references
 from code comments) reached `.kt` files but never reached `build.gradle.kts` or Scala KDoc:
