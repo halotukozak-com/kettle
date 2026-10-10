@@ -62,12 +62,12 @@ Kotlin-declared reflective shape.
   `KotlinReflectionNotSupportedError` when the jar is absent — reconfirming the measured JVM-level boundary
   (identity/name/get/invoke/simpleName/isInstance work with zero extra dependency; full declaration
   enumeration needs the real jar) as a durable regression test, not a one-off research spike.
-- [ ] **KREFLECT-04**: `docs/USAGE.md` documents that a Scala consumer wanting the full/rich `kotlin-reflect`
+- [x] **KREFLECT-04**: `docs/USAGE.md` documents that a Scala consumer wanting the full/rich `kotlin-reflect`
   introspection surface must add `org.jetbrains.kotlin:kotlin-reflect` as an ordinary dependency on their own
   classpath (exactly as a Java project consuming Kotlin would) — and states which operations already work
   without it (`simpleName`/`qualifiedName`/`.java`/`isInstance`/property `.get()`/`.name`/a function
   reference's direct `.invoke(...)` call-through).
-- [ ] **KREFLECT-05**: `docs/FEATURE_PARITY.md`'s "Reflective callable and property references" row is
+- [x] **KREFLECT-05**: `docs/FEATURE_PARITY.md`'s "Reflective callable and property references" row is
   corrected to reflect the measured per-*operation* boundary (identity/name/get/invoke/simpleName/isInstance
   work out of the box; `.members`/`.parameters`/`.call(...)`/full declaration enumeration need the
   consumer's own `kotlin-reflect.jar`) instead of a blanket "separate and heavier mechanism" framing that
@@ -107,8 +107,8 @@ Explicitly excluded. Documented to prevent scope creep.
 | KREFLECT-01 | Phase 78 | Complete |
 | KREFLECT-02 | Phase 78 | Complete |
 | KREFLECT-03 | Phase 78 | Complete |
-| KREFLECT-04 | Phase 79 | Pending |
-| KREFLECT-05 | Phase 79 | Pending |
+| KREFLECT-04 | Phase 79 | Complete |
+| KREFLECT-05 | Phase 79 | Complete |
 
 **Coverage:**
 - v1 requirements: 5 total
@@ -117,7 +117,7 @@ Explicitly excluded. Documented to prevent scope creep.
 
 ---
 *Requirements defined: 2026-10-09*
-*Last updated: 2026-10-09 after Phase 78 closed — KREFLECT-01/02/03 complete (the `KFunctionN` mapper fix,
-plus both-path acceptance tests proving the `KFunction`/`KProperty`/`KMutableProperty`/`KClass`/`KCallable`
-fallthrough and the measured `kotlin-reflect.jar` presence/absence boundary against a genuinely
-Kettle-derived class); KREFLECT-04/05 remain Pending, carried to Phase 79. Zero orphaned requirements.*
+*Last updated: 2026-10-10 after Phase 79 closed — KREFLECT-04/05 complete (docs/USAGE.md documents the
+measured kotlin-reflect boundary and the org.jetbrains.kotlin:kotlin-reflect dependency; docs/FEATURE_PARITY.md's
+reflective-references row corrected to the per-operation boundary). All 5 v2.3 requirements Complete. Zero
+orphaned requirements.*
