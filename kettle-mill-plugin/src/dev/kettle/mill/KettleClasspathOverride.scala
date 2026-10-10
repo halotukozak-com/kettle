@@ -6,7 +6,7 @@ import dev.kettle.consumer.support.{DerivedJarCache, KotlinJarClassifier}
 import scala.util.Using
 
 /**
- * MILL-01's actual production substitution mechanism: given a resolved classpath (a `Seq[PathRef]`,
+ * The actual production substitution mechanism: given a resolved classpath (a `Seq[PathRef]`,
  * Mill's own classpath-entry shape), replace every plain-Kotlin-metadata-carrying jar with its
  * Kettle-derived (TASTY-carrying) counterpart. Shared by BOTH the `compileClasspath` and
  * `runClasspath` overrides wired in [[KettleModule]].
@@ -20,25 +20,24 @@ import scala.util.Using
  *   3. DerivedJarCache lookup -> on miss, out-of-process ConsumerMain -> store
  *   4. copy into Task.dest and return PathRef(dest / name)
  *
- * STEP 0 IS LOAD-BEARING, NOT DEFENSIVE. Unlike sbt (where 27-02 found ONE shared upstream override
- * point, `managedClasspath`, that feeds compile+run+test), Mill's `compileClasspath` and
- * `runClasspath` are two separate overrides that may each see the same artifact. A Kettle-derived jar
- * still carries the original Kotlin `@Metadata` annotations, so `carriesKotlinMetadata` returns TRUE
- * for it -- and its content hash differs from the original's, so DerivedJarCache would report a MISS
- * and genuinely re-derive an already-derived jar. The `.tasty`-entry check is the content-based guard
- * that makes double-derivation impossible by construction.
+ * STEP 0 IS LOAD-BEARING, NOT DEFENSIVE. Unlike sbt (which has one shared upstream override point,
+ * `managedClasspath`, feeding compile+run+test), Mill's `compileClasspath` and `runClasspath` are two
+ * separate overrides that may each see the same artifact. A Kettle-derived jar still carries the
+ * original Kotlin `@Metadata` annotations, so `carriesKotlinMetadata` returns TRUE for it -- and its
+ * content hash differs from the original's, so DerivedJarCache would report a MISS and genuinely
+ * re-derive an already-derived jar. The `.tasty`-entry check is the content-based guard that makes
+ * double-derivation impossible by construction.
  *
- * PITFALLS #7: every substituted entry is a PathRef rooted in the CALLING Task's own `dest`. A PathRef
- * outside that boundary is silently dropped by Mill's own caching machinery.
+ * Every substituted entry is a PathRef rooted in the CALLING Task's own `dest`. A PathRef outside that
+ * boundary is silently dropped by Mill's own caching machinery.
  *
- * MILL-02 / 28-RESEARCH Pitfall 6 (per-artifact cache granularity): measured, not assumed -- 28-04's
- * MillPluginCacheNoOpTest confirms the monolithic per-classpath Task already satisfies the "second
- * consecutive build is a no-op" bar, and the measurement went FURTHER than merely confirming that bar:
- * Mill's OWN disk-based, project-scoped Task-level evaluator cache skips re-executing this entire
- * `substitute` call on an unchanged warm run (neither "Kettle: deriving" nor "Kettle: cache hit" is
- * logged at all -- the Task body never runs), one layer ABOVE DerivedJarCache (Phase 25), which only
- * ever gets consulted when Mill's own cache decides the surrounding Task must re-run in the first place.
- * The two layers are complementary, not redundant (28-CONTEXT.md): Mill's Task-level cache answers "does
+ * Per-artifact cache granularity was measured, not assumed: the monolithic per-classpath Task already
+ * satisfies the "second consecutive build is a no-op" bar, and the measurement went FURTHER than merely
+ * confirming that bar -- Mill's OWN disk-based, project-scoped Task-level evaluator cache skips
+ * re-executing this entire `substitute` call on an unchanged warm run (neither "Kettle: deriving" nor
+ * "Kettle: cache hit" is logged at all -- the Task body never runs), one layer ABOVE DerivedJarCache,
+ * which only ever gets consulted when Mill's own cache decides the surrounding Task must re-run in the
+ * first place. The two layers are complementary, not redundant: Mill's Task-level cache answers "does
  * this Task need to re-run at all" (whole-Task granularity, unaffected by this object's internal shape);
  * DerivedJarCache independently answers "has THIS jar already been derived, ever" with real per-artifact
  * granularity whenever the surrounding Task DOES re-run (e.g. a new sibling dependency added) --
@@ -46,8 +45,8 @@ import scala.util.Using
  * regardless of whether the Task is monolithic or per-jar-decomposed. A genuine `Task.traverse`-per-jar
  * decomposition was measured to add real API-surface cost (per-task `Task.dest` isolation, an extracted
  * `substituteOne`) without a corresponding OBSERVABLE caching benefit for either layer's bar -- so the
- * monolithic form here is RETAINED. Revisit if a future multi-dependency consumer (MILL-03's Arrow) is
- * measured to force whole-Task re-derivation-CHECKING (not re-derivation itself) often enough to matter.
+ * monolithic form here is RETAINED. Revisit if a future multi-dependency consumer is measured to force
+ * whole-Task re-derivation-CHECKING (not re-derivation itself) often enough to matter.
  */
 private[mill] object KettleClasspathOverride {
 
@@ -56,7 +55,8 @@ private[mill] object KettleClasspathOverride {
    * @param toolClasspath the isolated kettleToolClasspath -- ConsumerMain plus its own tool-side
    *                      classification/metadata-reading engine transitives, resolved separately and
    *                      NEVER added to the module's own compile- or run-classpath
-   * @param dest          the calling Task's own `Task.dest` (PITFALLS #7)
+   * @param dest          the calling Task's own `Task.dest` -- every returned PathRef must live under
+   *                      this boundary, or Mill's own caching machinery silently drops it
    * @param targetName    "compileClasspath" or "runClasspath" -- log/evidence discrimination only,
    *                      never a branching value
    */
@@ -110,7 +110,7 @@ private[mill] object KettleClasspathOverride {
             )(using ctx)
             cache.store(hash, kettleVersion, scalaVersion, os.read.bytes(out))
         }
-        // PITFALLS #7: the returned PathRef MUST live under this Task's own dest.
+        // The returned PathRef MUST live under this Task's own dest -- see the object scaladoc.
         val landed = dest / cached.getName
         os.copy.over(os.Path(cached), landed, createFolders = true)
         log.info(s"Kettle: derived [$targetName] ${p.last} -> ${landed.last}")

@@ -6,16 +6,16 @@ kotlin {
     jvmToolchain(21)
 }
 
-// Phase 19 / CSPIKE-01: SKELETON ONLY. This module carries no @Metadata -> KModule extraction logic yet
-// (EXTRACT-01/02/03, Phase 20). It exists now so the v1.2 module topology and its purity guard are
-// settled and enforced before any front-end code is written.
+// SKELETON ONLY at the time this module was created. This module carries no @Metadata -> KModule
+// extraction logic yet. It exists now so the module topology and its purity guard are settled and
+// enforced before any front-end code is written.
 dependencies {
     implementation(project(":kettle-model"))
     implementation(project(":kettle-util"))
     implementation(libs.kotlin.metadata.jvm)
     implementation(libs.asm)
-    // Phase 20 / EXTRACT-01..03: src/main needs ClassNode/AnnotationNode/InnerClassNode (the same recipe
-    // MetadataFixtures.kt already used in test scope) — promoted from testImplementation.
+    // src/main needs ClassNode/AnnotationNode/InnerClassNode (the same recipe MetadataFixtures.kt
+    // already used in test scope) — promoted from testImplementation.
     implementation(libs.asm.tree)
 
     testImplementation(libs.junit.jupiter)
@@ -33,7 +33,7 @@ tasks.test {
     systemProperty("junit.jupiter.execution.parallel.config.strategy", "dynamic")
 }
 
-// v1.2 cross-cutting rule: kettle-metadata-frontend reads compiled Kotlin STATICALLY. It must never
+// Cross-cutting rule: kettle-metadata-frontend reads compiled Kotlin STATICALLY. It must never
 // resolve a Kotlin compiler, dotc, or any Scala artifact on any of its four classpaths. It MUST keep
 // resolving kotlin-metadata-jvm, asm and kotlin-stdlib — those are its legitimate deps, so unlike
 // kettle-model's denylist this one deliberately does NOT contain "asm" or "kotlin-metadata".
@@ -53,7 +53,7 @@ val checkFrontendPurity =
     tasks.register("checkFrontendPurity") {
         group = "verification"
         description =
-            "Fails if :kettle-metadata-frontend resolves any Kotlin-compiler, dotc or Scala artifact (v1.2 cross-cutting rule)."
+            "Fails if :kettle-metadata-frontend resolves any Kotlin-compiler, dotc or Scala artifact."
         // A single FileCollection, not a List<Configuration>: a captured Configuration list stores into the
         // configuration cache without any reported problem and then fails to LOAD back out of it
         // ("Could not load the value of field `a` of `java.util.Arrays$ArrayList`", measured). The scan
@@ -92,7 +92,7 @@ tasks.named("check") {
     dependsOn(checkFrontendPurity)
 }
 
-// The Phase 19 toy fixture jar, consumed as a FILE (a test input), never as a classpath entry — so it is
+// The toy fixture jar, consumed as a FILE (a test input), never as a classpath entry — so it is
 // outside checkFrontendPurity's four scanned classpaths by construction.
 val toyFixture =
     configurations.create("toyFixture") {
@@ -101,8 +101,8 @@ val toyFixture =
         isTransitive = false
     }
 
-// Phase 19 / CSPIKE-01 (Blocker B): the older-metadata twin of toyFixture (kettle-testkit's
-// toyFixtureOldElements), same non-purity-scanned shape.
+// The older-metadata twin of toyFixture (kettle-testkit's toyFixtureOldElements), same
+// non-purity-scanned shape.
 val toyFixtureOld =
     configurations.create("toyFixtureOld") {
         isCanBeConsumed = false
@@ -110,8 +110,8 @@ val toyFixtureOld =
         isTransitive = false
     }
 
-// Phase 20 / EXTRACT-01..03 + CPARITY-01: the core-surface fixture jar (kettle-testkit's consumable
-// core-fixture configuration), same non-purity-scanned shape as toyFixture above.
+// The core-surface fixture jar (kettle-testkit's consumable core-fixture configuration), same
+// non-purity-scanned shape as toyFixture above.
 val coreFixture =
     configurations.create("coreFixture") {
         isCanBeConsumed = false
@@ -119,8 +119,8 @@ val coreFixture =
         isTransitive = false
     }
 
-// Phase 21 / CPARITY-02/03: the data/enum/sealed fixture jar (kettle-testkit's consumable
-// dataEnumSealedFixtureElements configuration), same non-purity-scanned shape as coreFixture above.
+// The data/enum/sealed fixture jar (kettle-testkit's consumable dataEnumSealedFixtureElements
+// configuration), same non-purity-scanned shape as coreFixture above.
 val dataEnumSealedFixture =
     configurations.create("dataEnumSealedFixture") {
         isCanBeConsumed = false
@@ -128,8 +128,8 @@ val dataEnumSealedFixture =
         isTransitive = false
     }
 
-// Phase 24 / 24-01: the nested-classifier fixture jar (kettle-testkit's consumable
-// nestedClassifierFixtureElements configuration), same non-purity-scanned shape as coreFixture above.
+// The nested-classifier fixture jar (kettle-testkit's consumable nestedClassifierFixtureElements
+// configuration), same non-purity-scanned shape as coreFixture above.
 val nestedClassifierFixture =
     configurations.create("nestedClassifierFixture") {
         isCanBeConsumed = false
@@ -137,8 +137,8 @@ val nestedClassifierFixture =
         isTransitive = false
     }
 
-// Phase 24 / 24-05 (CPARITY-06): the v1.1 fidelity-reach fixture jar (kettle-testkit's consumable
-// reachFixtureElements configuration), same non-purity-scanned shape as coreFixture above.
+// The fidelity-reach fixture jar (kettle-testkit's consumable reachFixtureElements configuration),
+// same non-purity-scanned shape as coreFixture above.
 val reachFixture =
     configurations.create("reachFixture") {
         isCanBeConsumed = false
@@ -146,8 +146,8 @@ val reachFixture =
         isTransitive = false
     }
 
-// Phase 31 / 31-01 (DATAOBJ-01): the `data object` fixture jar (kettle-testkit's consumable
-// dataObjectFixtureElements configuration), same non-purity-scanned shape as coreFixture above.
+// The `data object` fixture jar (kettle-testkit's consumable dataObjectFixtureElements
+// configuration), same non-purity-scanned shape as coreFixture above.
 val dataObjectFixture =
     configurations.create("dataObjectFixture") {
         isCanBeConsumed = false
@@ -155,8 +155,8 @@ val dataObjectFixture =
         isTransitive = false
     }
 
-// Phase 38 / COMPANION-01+02: the companion-surface fixture jar (kettle-testkit's consumable
-// companionFixtureElements configuration), same non-purity-scanned shape as coreFixture above.
+// The companion-surface fixture jar (kettle-testkit's consumable companionFixtureElements
+// configuration), same non-purity-scanned shape as coreFixture above.
 val companionFixture =
     configurations.create("companionFixture") {
         isCanBeConsumed = false
@@ -164,9 +164,8 @@ val companionFixture =
         isTransitive = false
     }
 
-// Phase 71 / KMP-05: the real multiplatform-compiled actual-typealias fixture jar (kettle-testkit's
-// consumable actualTypeAliasFixtureElements configuration), same non-purity-scanned shape as coreFixture
-// above.
+// The real multiplatform-compiled actual-typealias fixture jar (kettle-testkit's consumable
+// actualTypeAliasFixtureElements configuration), same non-purity-scanned shape as coreFixture above.
 val actualTypeAliasFixture =
     configurations.create("actualTypeAliasFixture") {
         isCanBeConsumed = false

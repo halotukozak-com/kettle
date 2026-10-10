@@ -5,7 +5,7 @@ plugins {
 kotlin {
     jvmToolchain(21)
     compilerOptions {
-        // ROBUST-01: PerUnitEmissionRobustnessTest drives kctfork's KotlinCompilation directly (bare
+        // PerUnitEmissionRobustnessTest drives kctfork's KotlinCompilation directly (bare
         // kotlinc, no Kettle plugin registrar); several of its properties (e.g. compilerPluginRegistrars)
         // are marked @ExperimentalCompilerApi by the Kotlin compiler itself, exactly the same opt-in
         // kettle-compiler-plugin/build.gradle.kts already carries for the same reason.
@@ -13,11 +13,11 @@ kotlin {
     }
 }
 
-// Phase 21 / DJAR-01: kettle-consumer is the real, production home for the derived-jar assembler --
-// promoting Phase 19/20's throwaway `kettle-testkit/src/test/.../DerivedJarAssembler.kt` verbatim.
-// It depends on kettle-metadata-frontend (Phase 20, unchanged) + kettle-mapper + kettle-tasty-emitter
-// (both unchanged, reused as pure library dependencies) -- never on kettle-testkit, which would invert the
-// dependency direction 21-04 needs (kettle-testkit's OWN tests depend on kettle-consumer, not vice versa).
+// kettle-consumer is the real, production home for the derived-jar assembler -- promoting the
+// original throwaway `kettle-testkit/src/test/.../DerivedJarAssembler.kt` verbatim. It depends on
+// kettle-metadata-frontend (unchanged) + kettle-mapper + kettle-tasty-emitter (both unchanged, reused
+// as pure library dependencies) -- never on kettle-testkit, which would invert the dependency direction
+// this module needs (kettle-testkit's OWN tests depend on kettle-consumer, not vice versa).
 dependencies {
     implementation(project(":kettle-util"))
     implementation(project(":kettle-metadata-frontend"))
@@ -26,7 +26,7 @@ dependencies {
 
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kctfork.core)
-    // ROBUST-01 (36-01 Task 2 re-scope): PerUnitEmissionRobustnessTest forges one compiled unit's
+    // PerUnitEmissionRobustnessTest forges one compiled unit's
     // @kotlin.Metadata annotation (via kotlin-metadata-jvm's KmClass read/mutate/write round trip, over an
     // ASM-read/rewritten AnnotationNode) to inject a synthetic, dangling type-parameter-id bound -- a
     // deliberately malformed but structurally valid TEST fixture, not a hook into any src/main file. Both
@@ -39,11 +39,10 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-// Phase 21 / CPARITY-02/03: the data/enum/sealed fixture jar (kettle-testkit's consumable
-// dataEnumSealedFixtureElements configuration), the SAME non-purity-scanned fixture-jar-as-FILE shape
-// kettle-metadata-frontend already uses. No cycle: kettle-testkit's own TEST code depends on
-// kettle-consumer only from 21-04 onward, exactly the arrangement kettle-metadata-frontend and
-// kettle-testkit already have since Phase 20.
+// The data/enum/sealed fixture jar (kettle-testkit's consumable dataEnumSealedFixtureElements
+// configuration), the SAME non-purity-scanned fixture-jar-as-FILE shape kettle-metadata-frontend
+// already uses. No cycle: kettle-testkit's own TEST code depends on kettle-consumer, exactly the
+// arrangement kettle-metadata-frontend and kettle-testkit already have.
 val dataEnumSealedFixture =
     configurations.create("dataEnumSealedFixture") {
         isCanBeConsumed = false
@@ -58,9 +57,9 @@ dependencies {
     )
 }
 
-// Phase 22 / CPARITY-04: a SECOND resolvable/non-consumable/non-transitive configuration, mirroring
-// dataEnumSealedFixture above, pointing at kettle-testkit's new extContextFixtureElements. Added
-// ALONGSIDE the existing dataEnumSealedFixture configuration, never replacing it.
+// A SECOND resolvable/non-consumable/non-transitive configuration, mirroring dataEnumSealedFixture
+// above, pointing at kettle-testkit's extContextFixtureElements. Added ALONGSIDE the existing
+// dataEnumSealedFixture configuration, never replacing it.
 val extContextFixture =
     configurations.create("extContextFixture") {
         isCanBeConsumed = false
@@ -75,9 +74,9 @@ dependencies {
     )
 }
 
-// Phase 22 / DJAR-04: a THIRD resolvable/non-consumable/non-transitive configuration, mirroring the two
-// above, pointing at kettle-testkit's new signedFixtureSignedElements (the real jarsigner-produced signed
-// jar). Added ALONGSIDE the existing configurations, never replacing them.
+// A THIRD resolvable/non-consumable/non-transitive configuration, mirroring the two above, pointing
+// at kettle-testkit's signedFixtureSignedElements (the real jarsigner-produced signed jar). Added
+// ALONGSIDE the existing configurations, never replacing them.
 val signedFixture =
     configurations.create("signedFixture") {
         isCanBeConsumed = false
@@ -92,9 +91,9 @@ dependencies {
     )
 }
 
-// Phase 22 / DJAR-04 (MRJAR half): a FOURTH resolvable/non-consumable/non-transitive configuration,
-// mirroring the three above, pointing at kettle-testkit's new mrjarFixtureElements (the toy multi-release
-// jar). Added ALONGSIDE the existing configurations, never replacing them.
+// A FOURTH resolvable/non-consumable/non-transitive configuration, mirroring the three above,
+// pointing at kettle-testkit's mrjarFixtureElements (the toy multi-release jar). Added ALONGSIDE the
+// existing configurations, never replacing them.
 val mrjarFixture =
     configurations.create("mrjarFixture") {
         isCanBeConsumed = false
@@ -136,13 +135,13 @@ tasks.test {
     )
 }
 
-// Phase 23 / DELIVER-03: kettle-consumer is the HEADLESS derived-jar pipeline. It must never gain an
-// org.gradle-owned dependency -- the moment it does, a pipeline bug and a delivery (Gradle plugin) bug
-// stop being separable failure domains. This mirrors :kettle-model's checkModelPurity and
+// kettle-consumer is the HEADLESS derived-jar pipeline. It must never gain an org.gradle-owned
+// dependency -- the moment it does, a pipeline bug and a delivery (Gradle plugin) bug stop being
+// separable failure domains. This mirrors :kettle-model's checkModelPurity and
 // :kettle-metadata-frontend's checkFrontendPurity: the same four-classpath artifact-filename scan, with a
 // denylist keyed on org.gradle's own artifact naming instead of the Kotlin-compiler / Scala one.
 //
-// The first three substrings are CONFIRMED (measured 2026-09-06) to match the real Gradle 9.6.1 API
+// The first three substrings are CONFIRMED (measured) to match the real Gradle 9.6.1 API
 // artifact filenames on :kettle-gradle-plugin's own resolved testCompileClasspath
 // (gradle-api-9.6.1.jar, gradle-test-kit-9.6.1.jar, gradle-installation-beacon-9.6.1.jar) -- so this is a
 // gate that genuinely can fire, not a guess that never matches anything. The last two are defensive
@@ -160,7 +159,7 @@ val forbiddenConsumerArtifacts =
 val checkConsumerPurity =
     tasks.register("checkConsumerPurity") {
         group = "verification"
-        description = "Fails if :kettle-consumer resolves any org.gradle-owned artifact (DELIVER-03)."
+        description = "Fails if :kettle-consumer resolves any org.gradle-owned artifact."
         // A single FileCollection, not a List<Configuration>: a captured Configuration list stores into the
         // configuration cache without any reported problem and then fails to LOAD back out of it
         // ("Could not load the value of field `a` of `java.util.Arrays$ArrayList`", measured). The scan
@@ -188,7 +187,7 @@ val checkConsumerPurity =
                     .toList()
             if (offenders.isNotEmpty()) {
                 throw GradleException(
-                    "DELIVER-03 violation: :kettle-consumer must have zero org.gradle dependencies, but resolved: $offenders",
+                    "checkConsumerPurity violation: :kettle-consumer must have zero org.gradle dependencies, but resolved: $offenders",
                 )
             }
         }

@@ -28,7 +28,7 @@ gradlePlugin {
     }
 }
 
-// VERSCFG-02: the single Kotlin version knob (default kettleKotlinVersion in gradle.properties,
+// The single Kotlin version knob (default kettleKotlinVersion in gradle.properties,
 // -PkotlinVersion=<X> to override). Deliberately a hand-built coordinate string rather than a version-catalog
 // alias: alias versions are baked in at TOML-parse time and cannot be overridden per invocation.
 val kotlinVersion: String =
@@ -45,7 +45,7 @@ val kettleVersionResource =
     tasks.register<WriteProperties>("kettleVersionResource") {
         destinationFile.set(kettleVersionResourceDir.map { it.file("dev/kettle/gradle/kettle-version.properties") })
         property("version", project.version.toString())
-        // 24-03: KettleConsumerGradlePlugin resolves `kotlin-stdlib:<this>` as an always-on classifier-
+        // KettleConsumerGradlePlugin resolves `kotlin-stdlib:<this>` as an always-on classifier-
         // resolution root for KettleDerivedJarTransform (real Arrow's derived package facades reference
         // kotlin.jvm.functions.FunctionN / kotlin.Unit, which @InputArtifactDependencies alone -- compile
         // scope only -- does not carry). Any recent stdlib serves; pinning to the build's own kotlin
@@ -61,11 +61,10 @@ tasks.named<ProcessResources>("processResources") {
     dependsOn(kettleVersionResource)
 }
 
-// INFRA-01 / the two-leg CI matrix: which Scala 3 version the acceptance oracle runs with (mirrored
-// verbatim from kettle-compiler-plugin/kettle-testkit so the matrix property behaves identically in
-// every module).
-// VERSCFG-01: the default and both matrix legs live in gradle.properties
-// (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides per invocation.
+// Which Scala 3 version the acceptance oracle runs with (mirrored verbatim from
+// kettle-compiler-plugin/kettle-testkit so the matrix property behaves identically in every module).
+// The default and both matrix legs live in gradle.properties (kettleScalaLatestVersion /
+// kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides per invocation.
 val scalaTestVersion: String =
     (findProperty("scalaTestVersion") as String?)
         ?: (findProperty("kettleScalaLatestVersion") as String?)
@@ -77,7 +76,7 @@ val scalaOracle =
         isCanBeResolved = true
     }
 
-// Phase 23 / Task 2: a resolvable, non-consumed, non-transitive configuration pointing at kettle-testkit's
+// A resolvable, non-consumed, non-transitive configuration pointing at kettle-testkit's
 // dataEnumSealedFixtureElements -- the SAME real, plain-kotlinc-built jar (package kettle.dataenum, class
 // `data class Money(val amount: Int, val currency: String)`) kettle-metadata-frontend/kettle-consumer
 // already consume as a FILE, mirrored here precisely so KettleConsumerSampleProject can copy it into a
@@ -89,7 +88,7 @@ val consumerFixture =
         isTransitive = false
     }
 
-// 24-03 / StdlibPassThroughTest: a dedicated resolvable, non-transitive configuration for the EXACT same
+// StdlibPassThroughTest: a dedicated resolvable, non-transitive configuration for the EXACT same
 // org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion coordinate the nested GradleRunner build resolves (via
 // KettleConsumerSampleProject's extraImplementationCoordinates) -- resolving the SAME coordinate here lets
 // the test compare SHA-256 against a jar guaranteed to be the identical artifact, rather than relying on
@@ -102,9 +101,9 @@ val kotlinStdlibProbe =
         isTransitive = false
     }
 
-// 24-03 / ArrowTransformAcceptanceTest: a resolvable, non-transitive configuration pointing at
+// ArrowTransformAcceptanceTest: a resolvable, non-transitive configuration pointing at
 // kettle-testkit's arrowGlueFixtureElements -- the plain-kotlinc glue library over real Arrow (package
-// com.example.arrowglue, added in 24-02) copied into the nested GradleRunner build's flatDir repo so the
+// com.example.arrowglue) copied into the nested GradleRunner build's flatDir repo so the
 // end-to-end Arrow consumer imports the SAME helper surface examples/arrow-showcase's Main.scala uses.
 val arrowGlueFixture =
     configurations.create("arrowGlueFixture") {
@@ -113,7 +112,7 @@ val arrowGlueFixture =
         isTransitive = false
     }
 
-// Phase 57 / 57-03 (DELIVER-02): two resolvable, non-transitive configurations pointing at
+// Two resolvable, non-transitive configurations pointing at
 // kettle-testkit's zincBumpFixtureV1Elements/zincBumpFixtureV2Elements -- the two plain-kotlinc jars
 // (package kettle.zincbump, differing in exactly one class) the Zinc recompile-set probe publishes as
 // com.example:kettle-zincbump-fixture:1.0 and :1.1.
@@ -133,11 +132,11 @@ val zincBumpFixtureV2 =
 dependencies {
     // compileOnly, NOT implementation: the Kotlin Gradle Plugin supplies these classes in any project that
     // applies it. Keeping them off this plugin's own runtime classpath is also what makes GradleRunner's
-    // withPluginClasspath() injection safe in 03-10 — a second copy of KotlinCompilerPluginSupportPlugin in
+    // withPluginClasspath() injection safe — a second copy of KotlinCompilerPluginSupportPlugin in
     // the injected classloader would make KGP's plugins.withType() lookup silently skip this plugin.
     compileOnly("org.jetbrains.kotlin:kotlin-gradle-plugin-api:$kotlinVersion")
     implementation(project(":kettle-model"))
-    // Phase 25 / SHARE-01: the shared, tool-agnostic Kotlin-jar classifier + on-disk derived-jar cache.
+    // The shared, tool-agnostic Kotlin-jar classifier + on-disk derived-jar cache.
     implementation(project(":kettle-consumer-support"))
     // Deliberately NO in-build project dependency on the kettle-compiler-plugin module — the compiler
     // plugin runs inside kotlinc's classloader and must be referenced by Maven coordinates only
@@ -163,7 +162,7 @@ dependencies {
     add("zincBumpFixtureV2", project(mapOf("path" to ":kettle-testkit", "configuration" to "zincBumpFixtureV2Elements")))
 }
 
-// 03-10's functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
+// The functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
 // they must already be in the build-local repo (configured in the root build file) when the test starts.
 //
 // kettle-gradle-plugin publishes itself too: withPluginClasspath() injection made KGP's own
@@ -181,15 +180,15 @@ val kettleTestRepoPublishTasks =
         ":kettle-tasty-emitter",
         ":kettle-compiler-plugin",
         ":kettle-gradle-plugin",
-        // Phase 23 / DELIVER-01: KettleDerivedJarTransform's tool classpath resolves
+        // KettleDerivedJarTransform's tool classpath resolves
         // "dev.kettle:kettle-consumer:$KETTLE_VERSION" by coordinate — it must be published here too.
         ":kettle-consumer",
-        // 24-03: kettle-consumer's own POM depends on kettle-metadata-frontend, which ConsumerMain
+        // kettle-consumer's own POM depends on kettle-metadata-frontend, which ConsumerMain
         // resolves transitively from this same test repo. It MUST be (re)published here so the nested
-        // build's out-of-process ConsumerMain sees the CURRENT front-end (e.g. 24-02's local/anonymous-
-        // class skip that real Arrow's arrow/core/SequenceKt$zip$1$1 needs), not a stale earlier jar.
+        // build's out-of-process ConsumerMain sees the CURRENT front-end (e.g. a local/anonymous-class
+        // skip that real Arrow's arrow/core/SequenceKt$zip$1$1 needs), not a stale earlier jar.
         ":kettle-metadata-frontend",
-        // Phase 25 / SHARE-01: kettle-gradle-plugin's published POM now references kettle-consumer-support;
+        // kettle-gradle-plugin's published POM references kettle-consumer-support;
         // the functional tests resolve dev.kettle artifacts by coordinate, so it must be in this repo too.
         ":kettle-consumer-support",
     ).map { "$it:publishAllPublicationsToKettleTestRepoRepository" }
@@ -211,7 +210,7 @@ tasks.test {
     systemProperty("kettle.kotlinVersion", kotlinVersion)
     // Kotlin/Native-target KMP probe: auto (run if the toolchain is already present) | true | false.
     systemProperty("kettle.kmpNativeProbe", (findProperty("kmpNativeProbe") as String?) ?: "auto")
-    // Phase 26 / TSPIKE-01/02: the REAL external build-tool launchers the spike probes shell out to.
+    // The REAL external build-tool launchers the spike probes shell out to.
     // Overridable with -PsbtLauncher / -PmillLauncher; the probe tests `assumeTrue` (skip) only when the
     // binary is genuinely absent -- a launcher that RUNS and fails is a loud failure, never a skip.
     systemProperty(
@@ -222,63 +221,61 @@ tasks.test {
         "kettle.millLauncher",
         (findProperty("millLauncher") as String?) ?: "/opt/homebrew/bin/mill",
     )
-    // Phase 26: every probe writes its captured tool output here so the verdict's claims are backed by
-    // committed evidence (FC-1.1 "both dumps committed under the phase dir").
+    // Every probe writes its captured tool output here so the verdict's claims are backed by
+    // committed evidence, not just an in-memory assertion.
     systemProperty(
         "kettle.spikeEvidence.dir",
         rootProject.layout.projectDirectory
             .dir(".planning/phases/26-foundation-spikes-sbt-mill-scope-lock/evidence")
             .asFile.absolutePath,
     )
-    // Phase 27 / SBT-01..04: the REAL kettle-sbt-plugin module directory (outside the Gradle build --
+    // The REAL kettle-sbt-plugin module directory (outside the Gradle build --
     // settings.gradle.kts deliberately does not include it). SbtPluginFixture runs a real `sbt publish`
     // against this path, not a @TempDir.
     systemProperty(
         "kettle.sbtPluginDir",
         rootProject.layout.projectDirectory.dir("kettle-sbt-plugin").asFile.absolutePath,
     )
-    // Phase 27's own evidence dir -- kept SEPARATE from kettle.spikeEvidence.dir so Phase 26's committed,
+    // This evidence dir is kept SEPARATE from kettle.spikeEvidence.dir so the spike probes' committed,
     // verdict-cited evidence files are never overwritten.
     systemProperty(
         "kettle.deliveryEvidence.dir",
         rootProject.layout.projectDirectory.dir(".planning/phases/27-sbt-delivery/evidence").asFile.absolutePath,
     )
     // Edits to the sbt module must invalidate this task -- otherwise a stale published plugin jar would
-    // silently pass every Phase 27 test.
+    // silently pass every test exercising the sbt delivery path.
     inputs.dir(rootProject.layout.projectDirectory.dir("kettle-sbt-plugin/src"))
         .withPropertyName("kettleSbtPluginSrc")
     inputs.file(rootProject.layout.projectDirectory.file("kettle-sbt-plugin/build.sbt"))
         .withPropertyName("kettleSbtPluginBuildSbt")
-    // Phase 28 / MILL-01..03: the REAL kettle-mill-plugin module directory (outside the Gradle build --
+    // The REAL kettle-mill-plugin module directory (outside the Gradle build --
     // settings.gradle.kts deliberately does not include it). MillPluginFixture runs a real Mill publish
     // against this path, not a @TempDir.
     systemProperty(
         "kettle.millPluginDir",
         rootProject.layout.projectDirectory.dir("kettle-mill-plugin").asFile.absolutePath,
     )
-    // Phase 28's own evidence dir -- kept SEPARATE from kettle.spikeEvidence.dir (Phase 26) and
-    // kettle.deliveryEvidence.dir (Phase 27) so their committed, verdict-cited evidence files are never
-    // overwritten.
+    // This evidence dir is kept SEPARATE from the spike-probe and sbt-delivery evidence dirs so their
+    // committed, verdict-cited evidence files are never overwritten.
     systemProperty(
         "kettle.millEvidence.dir",
         rootProject.layout.projectDirectory.dir(".planning/phases/28-mill-delivery/evidence").asFile.absolutePath,
     )
     // Edits to the Mill module must invalidate this task -- otherwise a stale published plugin jar would
-    // silently pass every Phase 28 test.
+    // silently pass every test exercising the Mill delivery path.
     inputs.dir(rootProject.layout.projectDirectory.dir("kettle-mill-plugin/src"))
         .withPropertyName("kettleMillPluginSrc")
     inputs.file(rootProject.layout.projectDirectory.file("kettle-mill-plugin/build.mill"))
         .withPropertyName("kettleMillPluginBuildMill")
-    // Phase 29 / SCALACLI-01: the REAL scala-cli launcher the export-redirect tests shell out to.
+    // The REAL scala-cli launcher the export-redirect tests shell out to.
     // Overridable with -PscalaCliLauncher; the tests `assumeTrue` (skip) ONLY when the binary is
     // genuinely absent -- a launcher that RUNS and fails is a loud failure, never a skip.
     systemProperty(
         "kettle.scalaCliLauncher",
         (findProperty("scalaCliLauncher") as String?) ?: "/opt/homebrew/bin/scala-cli",
     )
-    // Phase 29's own evidence dir -- kept SEPARATE from kettle.spikeEvidence.dir (26),
-    // kettle.deliveryEvidence.dir (27) and kettle.millEvidence.dir (28) so their committed,
-    // verdict-cited evidence files are never overwritten.
+    // This evidence dir is kept SEPARATE from the spike-probe, sbt-delivery and mill-delivery evidence
+    // dirs so their committed, verdict-cited evidence files are never overwritten.
     systemProperty(
         "kettle.scalaCliEvidence.dir",
         rootProject.layout.projectDirectory.dir(".planning/phases/29-scala-cli-honest-answer/evidence").asFile.absolutePath,

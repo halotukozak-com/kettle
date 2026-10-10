@@ -4,7 +4,7 @@ import sbt._
 import dev.kettle.consumer.support.{DerivedJarCache, KotlinJarClassifier}
 
 /**
- * SBT-01's actual production substitution mechanism: given a classpath (a `Seq[Attributed[File]]`,
+ * The actual production substitution mechanism: given a classpath (a `Seq[Attributed[File]]`,
  * sbt's own classpath-entry shape), replace every plain-Kotlin-metadata-carrying jar with its
  * Kettle-derived (TASTY-carrying) counterpart. Shared by BOTH the `Compile` and `Runtime` overrides
  * wired in [[KettlePlugin]] -- see that object's `scopedOverride`.
@@ -12,16 +12,17 @@ import dev.kettle.consumer.support.{DerivedJarCache, KotlinJarClassifier}
  * ORDER OF OPERATIONS mirrors `KettleDerivedJarTransform.transform()` (kettle-gradle-plugin, READ ONLY,
  * never copied): `isKotlinRuntimeJar` early return -> `carriesKotlinMetadata` early return -> derive via a
  * forked `ConsumerMain` with the FULL original classpath as `[classpathRoot...]` roots. Classification and
- * caching are DELEGATED to `kettle-consumer-support` (SHARE-01) -- never a second hand-rolled denylist or
- * cache; derivation runs via `sbt.Fork.java`, a genuine subprocess (26-02, measured), never the `run` task
- * (PITFALLS #9) or a hand-rolled subprocess wrapper.
+ * caching are DELEGATED to `kettle-consumer-support` -- never a second hand-rolled denylist or cache;
+ * derivation runs via `sbt.Fork.java`, a genuine subprocess, never sbt's in-process `run` task (which would
+ * share this build's own classloader and corrupt isolation) or a hand-rolled subprocess wrapper.
  */
 private[sbt] object KettleClasspathOverride {
 
   /**
    * @param entries the classpath entries to substitute over (e.g. `externalDependencyClasspath`'s value)
    * @param toolClasspath the isolated `kettleToolClasspath` -- ConsumerMain + its own tool transitives,
-   *                      resolved ONLY into the hidden `kettle-tool` Ivy config (SBT-03)
+   *                      resolved ONLY into the hidden `kettle-tool` Ivy config, kept separate from the
+   *                      project's own dependency graph
    * @param scopeName "Compile" or "Runtime" -- log/evidence discrimination only, never a branching value
    */
   def substitute(
@@ -41,7 +42,7 @@ private[sbt] object KettleClasspathOverride {
       if (!f.isFile || !f.getName.endsWith(".jar")) {
         entry
       } else if (KotlinJarClassifier.INSTANCE.isKotlinRuntimeJar(f)) {
-        // kotlin-stdlib and friends -- the 24-03 denylist, called (never re-implemented) via
+        // kotlin-stdlib and friends -- the shared denylist, called (never re-implemented) via
         // kettle-consumer-support. Pass through byte-unchanged.
         entry
       } else if (!KotlinJarClassifier.INSTANCE.carriesKotlinMetadata(f)) {
@@ -65,7 +66,9 @@ private[sbt] object KettleClasspathOverride {
             val args = Seq(
               "-cp",
               toolClasspath.map(_.getAbsolutePath).mkString(java.io.File.pathSeparator),
-              KettlePlugin.ConsumerMainClass, // a STRING -- never an imported type (27-RESEARCH Pitfall B)
+              KettlePlugin.ConsumerMainClass, // a STRING -- never an imported type, since importing the
+                                              // main class would pull the whole tool's dependency graph
+                                              // onto this plugin's own classpath
               f.getAbsolutePath,
               out.getAbsolutePath,
             ) ++ entries.map(_.data.getAbsolutePath) // the FULL ORIGINAL classpath as ConsumerMain's roots
@@ -74,7 +77,8 @@ private[sbt] object KettleClasspathOverride {
             cache.store(hash, kettleVersion, scalaVersion, java.nio.file.Files.readAllBytes(out.toPath))
         }
         // The substituted entry IS the DerivedJarCache file (content-addressed <sha256>-<kettleVersion>-
-        // <scalaVersion>.jar). Deliberately not a friendlier stable filename -- PITFALLS #5 Zinc staleness.
+        // <scalaVersion>.jar). Deliberately not a friendlier stable filename -- a stable name would let
+        // Zinc treat an updated derived jar as unchanged and skip recompilation against the new content.
         entry.map(_ => substituted)
       }
     }
