@@ -1,0 +1,208 @@
+# Post-v2.3 Repo Audit
+
+Full repo audit requested by the user after v2.3 shipped (2026-10-10), before scoping the next milestone.
+Three independent read-only passes: (1) duplication/cleanup/refactor candidates in `src/main` + Gradle build
+files, (2) bugs and non-working things, (3) next-parity feature ideas. No code changes made by the audit
+itself; two housekeeping items (a stale worktree, a stale memory note) were resolved separately — see
+"Housekeeping" at the bottom.
+
+---
+
+## 1. Cleanup / Refactor Candidates
+
+### 1.1 GSD phase/requirement-ID citations leaked into Gradle build files and KDoc (highest ROI, lowest risk)
+
+The project's own comment-slop cleanup (cut GSD phase numbers / requirement IDs / planning-doc references
+from code comments) reached `.kt` files but never reached `build.gradle.kts` or Scala KDoc:
+
+- `kettle-testkit/build.gradle.kts` — **67** occurrences ("Phase 19/20/21/22/24/30/31/32/33/34.1/38/39/40/57",
+  `22-RESEARCH.md`, `24-RESEARCH.md`, `30-RESEARCH.md`, etc.)
+- `kettle-gradle-plugin/build.gradle.kts` — 16 occurrences
+- `kettle-metadata-frontend/build.gradle.kts` — 12 occurrences
+- `kettle-consumer/build.gradle.kts` — 9 occurrences
+- `kettle-compiler-plugin/build.gradle.kts` — 8 occurrences (e.g. line 77: `"(see 76-RESEARCH.md's 'Fixing
+  the classpath/stdlib ceiling'). Mirrors kettle-testkit's own..."`)
+- `kettle-sbt-plugin`/`kettle-mill-plugin`'s `KettleClasspathOverride.scala` — full KDoc paragraphs citing
+  `SBT-01`, `27-02`, `MILL-01/02`, `28-RESEARCH`, `28-04`, `28-CONTEXT.md`
+
+**Suggestion:** one mechanical cleanup session, same approach as the earlier `.kt` pass — replace
+phase/ID/doc citations with plain technical "why", applied to every `build.gradle.kts` plus the two
+`KettleClasspathOverride.scala` files.
+
+### 1.2 Duplicated Gradle boilerplate — two repeated patterns, 50+ occurrences
+
+- **"Detached configuration probe"** (resolvable, non-transitive jar pointer) repeated near-identically ~10
+  times across 5 build files: `okhttpProbe`, `kotlinReflectProbe`, `kctforkFixtureKt19`/`kctforkFixtureKt20`
+  (`kettle-compiler-plugin/build.gradle.kts:81-99`), `kotlinxDatetimeProbe`, `atomicfuProbe`,
+  `kotlinxSerializationCoreProbe`, `ktorClientCoreProbe` (`kettle-testkit/build.gradle.kts:884-916`). Each
+  block is `{ isCanBeConsumed = false; isCanBeResolved = true; isTransitive = false }` plus a dependency
+  line. **Suggestion:** a shared `buildSrc` helper, e.g. `fun Project.detachedJarProbe(name: String,
+  coordinate: String, transitive: Boolean = false): Configuration`.
+- **"checkXPurity"** Gradle task repeated with identical structure in 5 modules: `kettle-model`,
+  `kettle-consumer`, `kettle-consumer-support`, `kettle-metadata-frontend`, `kettle-runtime`
+  (`kettle-model/build.gradle.kts:42-75` and siblings). Each scans 4 classpaths, filters "forbidden"
+  artifacts by name, throws `GradleException` citing a requirement ID. **Suggestion:** a shared
+  `fun Project.registerPurityGate(taskName: String, forbidden: List<String>, reqId: String)`.
+
+### 1.3 `RuntimeBackingSpec.kt` (2308 lines) — one companion object builds specs for all 11 backing kinds
+
+`kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/RuntimeBackingSpec.kt:524` — the
+`companion object` spans to the end of the file (~1780 lines), building `CaseClass`/`Enum`/`ModuleFacade`/
+`ValueClass`/... specs all in one place. Inconsistent with the "apply" side of the same module, which is
+already split per-kind (`CaseClassRuntimeBacking.kt`, `EnumRuntimeBacking.kt`, `ValueClassRuntimeBacking.kt`,
+etc.). **Suggestion:** split the companion object the same way (`RuntimeBackingSpec.CaseClass.kt`, `.Enum.kt`,
+...), mirroring the existing per-kind convention.
+
+### 1.4 Two other large production files, no split needed yet but worth watching
+
+`KotlinToScala3Mapper.kt` (1956 lines) and `Scala3TreePickler.kt` (1650 lines) are monoliths handling dozens
+of independent Kotlin constructs each. Not urgent — both are well-tested and working — but every new
+construct adds to the same file. Worth a thematic split (per construct category) at the next time either
+file needs a substantial change, rather than a dedicated session just for this.
+
+### 1.5 Inconsistent Gradle configuration naming
+
+`*Probe` vs `*Fixture` vs `*FixtureElements` vs `*Elements` coexist in `kettle-testkit/build.gradle.kts`
+(`toyFixtureElements`, `arrowCoreProbe`, `kotlinPinnedCompiler`, `kotlin19Compiler`) with no clear rule for
+which word applies when. **Suggestion:** standardize to two categories — `*Elements` (published by this
+module) and `*Probe` (resolved from outside) — but treat as low priority: renaming configurations risks
+breaking something that references them by name, so only worth doing alongside other build-file work, not
+as its own change.
+
+### 1.6 False alarm, resolved — do not re-flag
+
+`BackingResult` sealed-hierarchy duplication (previously tracked in project memory as duplicated across 5
+`kettle-tasty-emitter/*RuntimeBacking.kt` files) is **already fixed**. Verified: `BackingResult.kt` holds one
+shared `sealed interface BackingResult<out T> { Backed, Skipped }`, and every `*RuntimeBacking.kt` file
+correctly reuses it with zero local redefinition. Project memory updated 2026-10-10 to reflect this.
+
+### 1.7 Not yet re-verified — status unknown
+
+The `object : ClassVisitor` pattern (a small anonymous ASM `ClassVisitor` subclass repeated across ~9
+`*RuntimeBacking.kt` files, first flagged 2026-09-15) was **not** re-checked in this audit pass. May still be
+a live duplication candidate — worth a quick grep (`grep -rn "object : ClassVisitor" kettle-tasty-emitter/`)
+before acting on it.
+
+---
+
+## 2. Bugs and Non-Working Things
+
+### 2.A Real, diagnosed engine bugs (no dedicated phase yet)
+
+1. **`org.http4k.lens.Path$.of(...)` → `NoSuchMethodError`** at real JVM execution. Companion-factory
+   backing bug, same family as other Lens findings. Evidence: `examples/consumer-showcase/README.md:241`,
+   tracked as `PATHOF-01` in `.planning/PROJECT.md`'s Active section. No dedicated regression test exists yet.
+2. **`json(WsMessage$Companion)` — "any-candidate-forces-completion" crash.** Blocks the non-inline
+   `http4k-format-jackson` alternative; a second, independent manifestation of the `okio.ByteString`
+   mechanism. Tracked as `JSONCOMPLETION-01`. No dedicated regression test yet.
+3. **Arrow package-facade overload-matching limit.** A member whose signature accepts (or default-argument-
+   bridges to) a `kotlin.jvm.functions.FunctionN` parameter, reached through a Kotlin package facade, hits a
+   real runtime-backing overload-disambiguation limit. Reproduced identically on both the Gradle and sbt
+   delivery paths against the real Arrow jar (`Comparison$package$.sort`, `Either$package$.NicheAPI`/
+   `RedundantAPI`, the whole `Raise` DSL, `MemoizedDeepRecursiveFunction` — see
+   `27-GATE-EVIDENCE.md` §4). Not scoped to any milestone; doesn't block any shipped acceptance bar.
+4. **Self-referencing class-level F-bounds** (`class Sorter<T : Comparable<T>>`-shaped) still blocked —
+   same erasure residual as BOUNDS-01/02 (`examples/consumer-showcase/README.md:172,285`).
+
+### 2.B Clean results (worth noting as a baseline, not a finding)
+
+Zero `TODO`/`FIXME`/`XXX`/`HACK` found in any module's `src/main`. Zero `@Disabled`/`@Ignore` in tests. The
+test exclusion ledgers (`kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt`/`kt20.txt`) are clean —
+every entry has a category and reason, and none look like a hidden engine bug (all are real Kotlin-version
+API/behavior differences: K1-vs-K2 divergence, Kotlin-2.2+-only syntax, etc.).
+
+### 2.C Infrastructure / CI hazards
+
+1. `kettle-gradle-plugin:test`'s nested-subprocess Maven Central 429 hazard — bypasses `--offline`/cache
+   entirely, documented since v2.0, still unfixed (`docs/version-configuration.md:118-121`).
+2. `testKt19`/`testKt20`'s ordinary-resolution-path 429 risk — mitigated (stagger, concurrency group) but a
+   different mechanism from (1); don't conflate the two.
+3. A real GitHub Actions run of the finalized `testKt19`/`testKt20` CI wiring has not yet been observed (v2.2
+   closed on local CI-equivalent evidence only, by explicit user choice).
+4. `kettle-sbt-plugin`'s `build.sbt` `kettleVersion` must be hand-synced with the Gradle root version — no
+   single source of truth. Not a live bug today (both read `0.1.0-SNAPSHOT`), but a real risk at the first
+   actual version bump/release.
+5. `kettle-coroutines-runtime` is absent from `publishableModules` (mirrors `kettle-runtime`'s own identical
+   gap) — unclear if intentional ("bundled, not independently published") or an oversight.
+
+### 2.D Documentation drift
+
+1. **`examples/coroutines-showcase/README.md:9-11`** claims Ktor doesn't work because of KMP `expect`/
+   `actual` being "a separate, still-permanent out-of-scope boundary". This is **stale** —
+   `docs/FEATURE_PARITY.md`'s own "Audit notes" (~line 304-308) already states the JVM `actual` target has
+   been supported since v2.1, and the real Ktor blocker is a cross-facade top-level name collision on
+   `HttpClient` (see `post-v2.0-candidates.md` above). This README was never updated after that correction
+   landed. Quick fix, no code change needed.
+2. `docs/FEATURE_PARITY.md` still calls suspend/coroutines "deferred" despite shipping in v1.7/v2.0, and
+   cites a non-existent test file (`A1ClassLevelFBoundShapeAcceptanceTest.kt`) — both already tracked in
+   `.planning/PROJECT.md`'s Active section since v2.1, still unaddressed.
+3. `examples/feature-showcase/README.md` line 43 still reads "separate, heavier mechanism" for the
+   `KFunction`/`KProperty` row — already tracked since v2.3's own close (out of KREFLECT-04/05's named scope).
+
+---
+
+## 3. Next-Parity Feature Ideas
+
+### 3.1 Certain candidates (clearly-defined gap, ready to scope)
+
+1. **BOUNDS-02 method-level F-bounds.** kotlin-stdlib's own top-level generic extension functions
+   (`sorted()`, `maxOf()`, `minOf()`) are structurally unreachable from Scala due to an erasure divergence
+   (Kotlin erases a multi-interface bound to the first bound; Scala does it commutatively with a
+   lexicographic tie-break). Needs an explicit user scope decision first — fix the erasure divergence (a
+   larger, riskier pickler/forwarder change) vs. formally accept it as a permanent residual — not a spike.
+2. **The two http4k bugs (2.A.1/2.A.2) + the doc-sync items (2.D.1-3).** A low-risk milestone that just
+   closes already-diagnosed debt — good "pay down what we know about" option.
+3. **`kettle doctor`/`--dry-run` diagnostic + KTOOL-03.** Good timing: v2.3 just produced a concrete, fresh
+   example (missing `kotlin-reflect.jar`) to implement as the first real diagnostic, uniform across the
+   Gradle/sbt/Mill delivery layers.
+
+### 3.2 Speculative (needs a spike first, but real potential to surface new gaps)
+
+4. **A new real consumed library** — current real libraries are Arrow, http4k, OkHttp, kotlinx-datetime,
+   kotlinx-coroutines, kotlinx-atomicfu, kotlinx-serialization-**core**, ktor-client-**core**. Every new real
+   library has historically found new gaps (http4k/OkHttp → v1.4/v1.5 engine fixes). Candidates:
+   - `kotlinx-serialization`'s full runtime (not just `-core`) — annotation-driven synthetic member
+     generation (`@Serializable`, generated `serializer()` companions) is a plausible new gap category.
+   - Exposed (SQL DSL) or Koin (DI) — both lean heavily on `inline fun <reified T>` and `@DslMarker`
+     builder patterns, exactly the kind of thing currently permanently out of scope. A GO/NO-GO answer here
+     is cheap and informative even without further work.
+5. **Android `.aar` target (KMP-09)** — closer to the existing JVM path than `.klib` (same packaging family,
+   just desugaring differences below API 26). Worth doing before `.klib` (KMP-08), which is a genuinely
+   separate binary format and a much bigger lift.
+6. **Metals/BSP-visible derived symbols for sbt/Mill (METALS-01).** Real developer-experience gap (no
+   navigate-to-definition on synthetic members in the IDE) — needs a dedicated spike first (risk: classpath
+   overrides may not propagate to each tool's independently-computed BSP export path).
+7. **Revisit whether `@JvmStatic`/`@JvmName` companion-organization idioms are already handled** — marked
+   "permanently out of scope" as a Java-interop-only concern, but worth a quick check against the existing
+   companion-factory mechanism rather than assuming it's unrelated, since real libraries use `@JvmStatic` on
+   companions a lot.
+
+### 3.3 Deliberately not re-opened
+
+Scala 2 → TASTY (sequencing choice), scala-cli native wrapper (measured NO-GO, needs new feasibility
+evidence to revisit), sbt 2.x (measured binary incompatibility) — all still correctly out of scope, no new
+information found in this audit that changes those calls.
+
+---
+
+## Housekeeping (resolved during this audit, not left open)
+
+- **Stale git worktree removed.** `.claude/worktrees/agent-ad1b61cfc2f85af33/` was a real registered worktree
+  (`git worktree list`), its own branch (`worktree-agent-ad1b61cfc2f85af33`) stuck at commit `2fd81177`
+  (right after v2.0's close, 3 milestones stale), carrying uncommitted changes across 39 files in
+  `kettle-coroutines-runtime`/`kettle-runtime`/`kettle-mapper`/`kettle-metadata-frontend`/`kettle-model`/
+  `kettle-tasty-emitter`/`kettle-consumer`. Spot-checked a sample against current master: some files were
+  byte-identical to what later shipped independently (e.g. `InlineBodyTransplantRuntimeBacking.kt` — no loss
+  there), some differed (`conversions.scala`/`extractors.scala` in `kettle-runtime`), and one small file
+  (`kettle-coroutines-runtime/src/main/scala/dev/kettle/coroutines/suspend.scala`, 29 lines, a
+  `Flow.onEach`-wildcard-bridging helper) existed nowhere on master — most likely an exploratory draft for a
+  problem v2.0 Phase 67 later solved differently (that phase proved `onEach` callable). User confirmed
+  removal (`git worktree remove --force` + `git branch -D`) after reviewing this summary; not pursued further.
+- **Stale memory note corrected.** `feedback_kettle_code_duplication` memory previously tracked the
+  `BackingResult` duplication (see 1.6 above) as an open, unactioned finding — it's already fixed. Memory
+  file updated 2026-10-10 to mark it resolved and record the fresh candidates found in this audit (1.1-1.3).
+
+---
+
+*Audit performed: 2026-10-10, after v2.3 shipped, before the next milestone was scoped. Read-only except for
+the two housekeeping items above (explicitly confirmed by the user before acting).*
