@@ -64,7 +64,7 @@ structured concurrency) explicitly deferred to v2.
 - ✅ **v2.2 Kotlin Version Matrix** — Phases 74-77 (SHIPPED 2026-10-09) — see
   [`.planning/milestones/v2.2-ROADMAP.md`](milestones/v2.2-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
-- 🚧 **v2.3 Kotlin Reflect Support** — Phases 78-N (IN PROGRESS, started 2026-10-09)
+- 🚧 **v2.3 Kotlin Reflect Support** — Phases 78-79 (phase sequence complete 2026-10-10, milestone audit pending; started 2026-10-09)
 
 ## Phases
 
@@ -332,7 +332,7 @@ real, now-tested boundary Phase 78 establishes, deliberately sequenced after the
 so the doc corrections cite confirmed behavior rather than the research's own preliminary measurement.
 
 - [x] Phase 78: KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation (completed 2026-10-09)
-- [ ] Phase 79: Documentation Corrections (sequenced after Phase 78 confirms the real boundary)
+- [x] Phase 79: Documentation Corrections (completed 2026-10-10)
 
 #### Phase 78: KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation
 
@@ -384,10 +384,10 @@ the research's own preliminary measurement)
      measured per-operation boundary instead of the prior blanket "separate and heavier mechanism" framing,
      merged into the live file at execution time without discarding the project owner's pre-existing
      uncommitted edit to that file.
-**Plans**: 1 plan
+**Plans**: 1/1 plans complete
 
 Plans:
-- [ ] 79-01-PLAN.md — docs/USAGE.md kotlin-reflect section (what works with only kotlin-stdlib, what needs `org.jetbrains.kotlin:kotlin-reflect`, the KFunctionN cast) + FEATURE_PARITY.md reflective-references row corrected via a one-row commit that leaves the owner's uncommitted edit intact + phase closing bookkeeping
+- [x] 79-01-PLAN.md — docs/USAGE.md kotlin-reflect section (what works with only kotlin-stdlib, what needs `org.jetbrains.kotlin:kotlin-reflect`, the KFunctionN cast) + FEATURE_PARITY.md reflective-references row corrected via a one-row commit that leaves the owner's uncommitted edit intact + phase closing bookkeeping — delivered: new docs/USAGE.md "Kotlin reflection (kotlin-reflect) from Scala" section; FEATURE_PARITY.md reflective-references row corrected via a one-row commit that left the owner's uncommitted edit intact — see 79-01-SUMMARY.md
 
 ## Progress
 
@@ -400,5 +400,10 @@ fallthrough. Plan 78-02 (KREFLECT-03, closing plan) delivered the `kotlinReflect
 permanent rich-surface present/absent `kotlin-reflect.jar` acceptance test against a genuinely Kettle-derived
 class, ran the phase gate (only the two long-standing pre-existing `kettle-testkit` failures, proven
 pre-existing on the pre-phase commit), and closed REQUIREMENTS.md/ROADMAP.md/STATE.md bookkeeping —
-KREFLECT-01/02/03 all Complete. See `78-01-SUMMARY.md`, `78-02-SUMMARY.md`, `78-GATE-EVIDENCE.md`. Current
-phase: Phase 79 (Documentation Corrections). Next step: `/gsd:plan-phase 79`.
+KREFLECT-01/02/03 all Complete. See `78-01-SUMMARY.md`, `78-02-SUMMARY.md`, `78-GATE-EVIDENCE.md`. Phase 79
+(Documentation Corrections) is CLOSED 2026-10-10, 1/1 plan complete. Plan 79-01 (KREFLECT-04/05, closing plan)
+added a "Kotlin reflection (kotlin-reflect) from Scala" section to `docs/USAGE.md` and corrected
+`docs/FEATURE_PARITY.md`'s reflective-references row to the measured per-operation boundary, via a one-row
+commit built from a HEAD-based index blob so the project owner's unrelated uncommitted formatting edit to
+that file stayed uncommitted and byte-identical. v2.3's phase sequence is now complete, 5/5 requirements
+(KREFLECT-01..05) Complete. See `79-01-SUMMARY.md`. Next step: `/gsd:audit-milestone` (v2.3).
