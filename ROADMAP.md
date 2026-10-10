@@ -384,7 +384,10 @@ the research's own preliminary measurement)
      measured per-operation boundary instead of the prior blanket "separate and heavier mechanism" framing,
      merged into the live file at execution time without discarding the project owner's pre-existing
      uncommitted edit to that file.
-**Plans**: TBD
+**Plans**: 1 plan
+
+Plans:
+- [ ] 79-01-PLAN.md — docs/USAGE.md kotlin-reflect section (what works with only kotlin-stdlib, what needs `org.jetbrains.kotlin:kotlin-reflect`, the KFunctionN cast) + FEATURE_PARITY.md reflective-references row corrected via a one-row commit that leaves the owner's uncommitted edit intact + phase closing bookkeeping
 
 ## Progress
 
