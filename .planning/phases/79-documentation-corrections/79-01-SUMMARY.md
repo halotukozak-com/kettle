@@ -115,6 +115,8 @@ None - plan executed exactly as written. Both the pre-check for `docs/USAGE.md` 
 
 v2.3 Kotlin Reflect Support's phase sequence is now complete (Phases 78-79, 5/5 requirements KREFLECT-01..05 Complete). Next: `/gsd:audit-milestone` (v2.3), then `/gsd:complete-milestone v2.3` if the audit passes. No milestone completion or archiving was attempted by this plan.
 
-## Self-Check
+## Self-Check: PASSED
 
-See the "Self-Check" section appended below this line after verification.
+All created/modified files confirmed present on disk (`docs/USAGE.md`, `docs/FEATURE_PARITY.md`,
+`.planning/REQUIREMENTS.md`, `.planning/ROADMAP.md`, `.planning/STATE.md`, this SUMMARY). All three task
+commits confirmed in `git log` (`65be8f6c`, `ac536d5e`, `56fd3990`). Nothing missing.
