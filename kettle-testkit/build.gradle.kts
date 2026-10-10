@@ -9,9 +9,9 @@ kotlin {
     jvmToolchain(21)
 }
 
-// INFRA-01: which Scala 3 version the acceptance oracle runs with.
-// VERSCFG-01: the default and both matrix legs live in gradle.properties
-// (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides per invocation.
+// Which Scala 3 version the acceptance oracle runs with. The default and both matrix legs live in
+// gradle.properties (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides
+// per invocation.
 val scalaTestVersion: String =
     (findProperty("scalaTestVersion") as String?)
         ?: (findProperty("kettleScalaLatestVersion") as String?)
@@ -40,7 +40,7 @@ val kettleKotlinLine20Version: String =
     (findProperty("kettleKotlinLine20Version") as String?)
         ?: error("kettleKotlinLine20Version (gradle.properties) is not set")
 
-// Phase 19 / CSPIKE-01: the plain-kotlinc toy library the consumer-side spike points Kettle at. Its own
+// The plain-kotlinc toy library the consumer-side spike points Kettle at. Its own
 // source set so that "this build has no dev.kettle dependency" is grep-assertable in one place, and so
 // it is compiled by the ordinary Kotlin Gradle Plugin — no Kettle compiler plugin is applied anywhere.
 val toyFixture: SourceSet = sourceSets.create("toyFixture")
@@ -48,7 +48,7 @@ val toyFixture: SourceSet = sourceSets.create("toyFixture")
 val toyFixtureJar =
     tasks.register<Jar>("toyFixtureJar") {
         group = "build"
-        description = "Packages the plain-kotlinc toy library (kettle.sample.*) the Phase 19 spike consumes."
+        description = "Packages the plain-kotlinc toy library (kettle.sample.*) the consumer-side spike consumes."
         archiveClassifier.set("toy-fixture")
         from(toyFixture.output)
     }
@@ -60,10 +60,9 @@ val toyFixtureElements =
     }
 artifacts.add(toyFixtureElements.name, toyFixtureJar)
 
-// Phase 19 / CSPIKE-01 (Blocker B): the same toy sources stamped with an OLDER @Metadata version, so the
-// version-skew matrix has a real backward-compat point rather than only a synthetic patch. The Kotlin
-// COMPILER is unchanged (kettleKotlinVersion stays the single knob, VERSCFG-02) — only the metadata
-// version it stamps is lowered.
+// The same toy sources stamped with an OLDER @Metadata version, so the version-skew matrix has a real
+// backward-compat point rather than only a synthetic patch. The Kotlin COMPILER is unchanged
+// (kettleKotlinVersion stays the single knob) — only the metadata version it stamps is lowered.
 val toyFixtureOld: SourceSet =
     sourceSets.create("toyFixtureOld") {
         kotlin.setSrcDirs(listOf("src/toyFixture/kotlin"))
@@ -88,15 +87,15 @@ val toyFixtureOldElements =
     }
 artifacts.add(toyFixtureOldElements.name, toyFixtureOldJar)
 
-// Phase 20 / EXTRACT-01..03 + CPARITY-01: the CORE-SURFACE fixture. A second, PARALLEL plain-kotlinc
-// library (package kettle.core, deliberately distinct from Phase 19's kettle.sample so both jars can sit
-// on one classpath). Phase 19's toyFixture/toyFixtureOld are frozen evidence and are NOT edited.
+// The CORE-SURFACE fixture. A second, PARALLEL plain-kotlinc
+// library (package kettle.core, deliberately distinct from toyFixture's kettle.sample so both jars can sit
+// on one classpath). toyFixture/toyFixtureOld are frozen evidence and are NOT edited.
 val coreFixture: SourceSet = sourceSets.create("coreFixture")
 
 val coreFixtureJar =
     tasks.register<Jar>("coreFixtureJar") {
         group = "build"
-        description = "Packages the plain-kotlinc core-surface fixture (kettle.core.*) Phase 20 consumes."
+        description = "Packages the plain-kotlinc core-surface fixture (kettle.core.*)."
         archiveClassifier.set("core-fixture")
         from(coreFixture.output)
     }
@@ -108,9 +107,9 @@ val coreFixtureElements =
     }
 artifacts.add(coreFixtureElements.name, coreFixtureJar)
 
-// Phase 21 / CPARITY-02/03: the DATA/ENUM/SEALED fixture. A third, PARALLEL plain-kotlinc library
-// (package kettle.dataenum, deliberately distinct from Phase 19's kettle.sample and Phase 20's
-// kettle.core so all three fixture jars can coexist on one classpath). Phase 19/20's toyFixture/
+// The DATA/ENUM/SEALED fixture. A third, PARALLEL plain-kotlinc library
+// (package kettle.dataenum, deliberately distinct from toyFixture's kettle.sample and coreFixture's
+// kettle.core so all three fixture jars can coexist on one classpath). toyFixture/
 // toyFixtureOld/coreFixture are frozen evidence and are NOT edited.
 val dataEnumSealedFixture: SourceSet = sourceSets.create("dataEnumSealedFixture")
 
@@ -118,7 +117,7 @@ val dataEnumSealedFixtureJar =
     tasks.register<Jar>("dataEnumSealedFixtureJar") {
         group = "build"
         description =
-            "Packages the plain-kotlinc data/enum/sealed fixture (kettle.dataenum.*) Phase 21 consumes."
+            "Packages the plain-kotlinc data/enum/sealed fixture (kettle.dataenum.*)."
         archiveClassifier.set("data-enum-sealed-fixture")
         from(dataEnumSealedFixture.output)
     }
@@ -130,9 +129,9 @@ val dataEnumSealedFixtureElements =
     }
 artifacts.add(dataEnumSealedFixtureElements.name, dataEnumSealedFixtureJar)
 
-// Phase 22 / CPARITY-04: the EXTENSION-FUNCTION / CONTEXT-PARAMETER fixture. A fourth, PARALLEL
+// The EXTENSION-FUNCTION / CONTEXT-PARAMETER fixture. A fourth, PARALLEL
 // plain-kotlinc library (package kettle.extctx, deliberately distinct from every prior fixture's package
-// so all four fixture jars can coexist on one classpath). Phase 19/20/21's toyFixture/toyFixtureOld/
+// so all four fixture jars can coexist on one classpath). toyFixture/toyFixtureOld/
 // coreFixture/dataEnumSealedFixture are frozen evidence and are NOT edited.
 val extContextFixture: SourceSet = sourceSets.create("extContextFixture")
 
@@ -140,8 +139,7 @@ val extContextFixtureJar =
     tasks.register<Jar>("extContextFixtureJar") {
         group = "build"
         description =
-            "Packages the plain-kotlinc extension-function/context-parameter fixture (kettle.extctx.*) " +
-                "Phase 22 consumes."
+            "Packages the plain-kotlinc extension-function/context-parameter fixture (kettle.extctx.*)."
         archiveClassifier.set("ext-context-fixture")
         from(extContextFixture.output)
     }
@@ -153,13 +151,12 @@ val extContextFixtureElements =
     }
 artifacts.add(extContextFixtureElements.name, extContextFixtureJar)
 
-// Phase 22 / DJAR-04 (signed-jar half): a fifth, PARALLEL plain-kotlinc library (package kettle.signed,
+// A fifth, PARALLEL plain-kotlinc library (package kettle.signed,
 // distinct from every prior fixture package). Two artifacts are produced from it:
 //  * signedFixtureJar         -- the ordinary UNSIGNED base jar (mirrors every other fixture's Jar task).
 //  * signedFixtureSignedJar   -- a byte-authentic SIGNED copy, produced by the JDK's own keytool +
-//                               jarsigner (never a hand-constructed .SF/.RSA -- 22-RESEARCH.md "Don't
-//                               Hand-Roll"). This is the DJAR-04 fixture the assembler's new
-//                               signature-stripping / manifest-regeneration logic runs against.
+//                               jarsigner (never a hand-constructed .SF/.RSA). This is the fixture the
+//                               assembler's signature-stripping / manifest-regeneration logic runs against.
 val signedFixture: SourceSet = sourceSets.create("signedFixture")
 
 val signedFixtureJar =
@@ -186,7 +183,7 @@ val signedFixtureSignedJarFile = layout.buildDirectory.file("fixtures/signed-fix
 val generateSigningKeystore =
     tasks.register<Exec>("generateSigningKeystore") {
         group = "build"
-        description = "Generates a throwaway self-signed RSA keystore for the DJAR-04 signed-jar fixture."
+        description = "Generates a throwaway self-signed RSA keystore for the signed-jar fixture."
         val ks = signingKeystore.get().asFile
         outputs.file(ks)
         doFirst {
@@ -247,13 +244,13 @@ artifacts.add(signedFixtureSignedElements.name, signedFixtureSignedJarFile) {
     builtBy(signedFixtureSignedJar)
 }
 
-// Phase 22 / DJAR-04 (multi-release-jar half): a sixth, PARALLEL plain-kotlinc library (package
+// A sixth, PARALLEL plain-kotlinc library (package
 // kettle.mrjar, distinct from every prior fixture package). Two artifacts are produced from it:
 //  * mrjarFixtureJar               -- the ordinary single-release base jar (mirrors every other fixture).
 //  * mrjarFixtureMultiReleaseJar   -- the ACTUAL toy MRJAR (JEP 238): every base entry PLUS a
 //                                    byte-for-byte, API-identical copy of kettle/mrjar/Coupon.class under
 //                                    META-INF/versions/9/, and a manifest carrying `Multi-Release: true`.
-//                                    This is the DJAR-04 fixture the assembler's new
+//                                    This is the fixture the assembler's
 //                                    MultiReleaseJarSupport.patchVersionedCopies logic runs against.
 val mrjarFixture: SourceSet = sourceSets.create("mrjarFixture")
 
@@ -269,7 +266,7 @@ val mrjarFixtureMultiReleaseJar =
     tasks.register<Jar>("mrjarFixtureMultiReleaseJar") {
         group = "build"
         description =
-            "Builds the toy MULTI-RELEASE jar (DJAR-04): every mrjarFixtureJar entry plus a byte-for-byte " +
+            "Builds the toy MULTI-RELEASE jar: every mrjarFixtureJar entry plus a byte-for-byte " +
                 "API-identical copy of kettle/mrjar/Coupon.class under META-INF/versions/9/, Multi-Release: true."
         dependsOn(mrjarFixtureJar)
         archiveClassifier.set("mrjar-fixture-mr")
@@ -295,10 +292,10 @@ val mrjarFixtureElements =
     }
 artifacts.add(mrjarFixtureElements.name, mrjarFixtureMultiReleaseJar)
 
-// Phase 24 / 24-01: the NESTED-CLASSIFIER fixture (kettle.nested.*, distinct from every prior fixture
+// The NESTED-CLASSIFIER fixture (kettle.nested.*, distinct from every prior fixture
 // package). A nested sealed-subclass hierarchy (the Arrow Either/Ior shape), a nested class used as a
 // declared supertype, and a monomorphic typealias to a nested type -- the three shapes that route through
-// MetadataTypeMapper.classifierRef's dot-vs-`$` resolve call site (24-RESEARCH.md §5). Phase 19-23's fixture
+// MetadataTypeMapper.classifierRef's dot-vs-`$` resolve call site. Every prior fixture's
 // source sets are frozen evidence and are NOT edited.
 val nestedClassifierFixture: SourceSet = sourceSets.create("nestedClassifierFixture")
 
@@ -306,7 +303,7 @@ val nestedClassifierFixtureJar =
     tasks.register<Jar>("nestedClassifierFixtureJar") {
         group = "build"
         description =
-            "Packages the plain-kotlinc nested-classifier fixture (kettle.nested.*) Phase 24 consumes."
+            "Packages the plain-kotlinc nested-classifier fixture (kettle.nested.*)."
         archiveClassifier.set("nested-classifier-fixture")
         from(nestedClassifierFixture.output)
     }
@@ -318,30 +315,29 @@ val nestedClassifierFixtureElements =
     }
 artifacts.add(nestedClassifierFixtureElements.name, nestedClassifierFixtureJar)
 
-// Phase 24 / 24-02 (CVALID-01 headless Arrow gate): a resolvable, non-consumable configuration exposing
+// A resolvable, non-consumable configuration exposing
 // the REAL published io.arrow-kt:arrow-core:2.2.3 jar (Gradle variant-selects arrow-core-jvm) plus its
 // three sibling jars (arrow-atomic-jvm, arrow-annotations-jvm, arrow-exception-utils-jvm) and
-// kotlin-stdlib (matching kettleKotlinVersion) as a resolved file list to :kettle-testkit:test -- nothing in this phase builds
-// Arrow, this is a pure Maven-Central resolve (24-RESEARCH.md "Code Examples" > "Resolving the real Arrow
-// jar into a test").
+// kotlin-stdlib (matching kettleKotlinVersion) as a resolved file list to :kettle-testkit:test -- this
+// never builds Arrow, it is a pure Maven-Central resolve.
 val arrowCoreProbe =
     configurations.create("arrowCoreProbe") {
         isCanBeResolved = true
         isCanBeConsumed = false
     }
 
-// Phase 24 / 24-02: the arrowGlueFixture source set. A seventh, PARALLEL plain-kotlinc library (package
+// The arrowGlueFixture source set. A seventh, PARALLEL plain-kotlinc library (package
 // com.example.arrowglue, distinct from every prior fixture package) providing the Main.scala-mirroring
 // helper surface (parsePositive/lookupGreeting/noScores/oneScore/bothScores) over the REAL published Arrow
 // jar -- the "consumed as a dependency" glue library, itself run through the derived-jar pipeline in
-// ArrowConsumerProofTest. Phase 19-24-01's fixture source sets are frozen evidence and are NOT edited.
+// ArrowConsumerProofTest. Every prior fixture's source sets are frozen evidence and are NOT edited.
 val arrowGlueFixture: SourceSet = sourceSets.create("arrowGlueFixture")
 
 val arrowGlueFixtureJar =
     tasks.register<Jar>("arrowGlueFixtureJar") {
         group = "build"
         description =
-            "Packages the plain-kotlinc Arrow glue fixture (com.example.arrowglue.*) Phase 24 consumes."
+            "Packages the plain-kotlinc Arrow glue fixture (com.example.arrowglue.*)."
         archiveClassifier.set("arrow-glue-fixture")
         from(arrowGlueFixture.output)
     }
@@ -353,7 +349,7 @@ val arrowGlueFixtureElements =
     }
 artifacts.add(arrowGlueFixtureElements.name, arrowGlueFixtureJar)
 
-// Phase 57 / 57-03 (DELIVER-02): the ZINC-BUMP fixture. Two PARALLEL plain-kotlinc source sets, same
+// The ZINC-BUMP fixture. Two PARALLEL plain-kotlinc source sets, same
 // package (kettle.zincbump), built into two SEPARATE jars -- V1 and V2 differ in exactly one class
 // (Greeting), letting the Zinc recompile-set probe publish them as com.example:kettle-zincbump-fixture:1.0
 // and :1.1.
@@ -539,20 +535,20 @@ val skewFixtureKt20Jar =
         languageVersion = kettleKotlinLine20Version.split('.').take(2).joinToString("."),
     )
 
-// Phase 24 / 24-05 (CPARITY-06, the XS-S v1.1 fidelity-reach batch): a ninth, PARALLEL plain-kotlinc
-// library (package kettle.reach, distinct from every prior fixture package). Carries the XS-S v1.1
-// fidelity surface -- nullable types / nullable-primitive boxing, monomorphic typealias (incl.
+// A ninth, PARALLEL plain-kotlinc
+// library (package kettle.reach, distinct from every prior fixture package). Carries a fidelity
+// surface -- nullable types / nullable-primitive boxing, monomorphic typealias (incl.
 // alias-to-nested-type), interface delegation, class-member operators, delegated & mutable properties,
 // companion factory methods, and default arguments -- as one plain jar layered onto the consumer path by
 // FidelityReachProofTest (rung-3, both legs) + FidelityReachDifferentialTest (IR-oracle equivalence).
-// Phase 19-24-04's fixture source sets are frozen evidence and are NOT edited.
+// Every prior fixture's source sets are frozen evidence and are NOT edited.
 val reachFixture: SourceSet = sourceSets.create("reachFixture")
 
 val reachFixtureJar =
     tasks.register<Jar>("reachFixtureJar") {
         group = "build"
         description =
-            "Packages the plain-kotlinc v1.1 fidelity-reach fixture (kettle.reach.*) Phase 24-05 consumes."
+            "Packages the plain-kotlinc fidelity-reach fixture (kettle.reach.*)."
         archiveClassifier.set("reach-fixture")
         from(reachFixture.output)
     }
@@ -564,20 +560,20 @@ val reachFixtureElements =
     }
 artifacts.add(reachFixtureElements.name, reachFixtureJar)
 
-// Phase 30 / 30-01 (CORRUPT-01): an ELEVENTH, PARALLEL plain-kotlinc fixture (package kettle.corrupt,
+// An ELEVENTH, PARALLEL plain-kotlinc fixture (package kettle.corrupt,
 // distinct from every prior fixture package) carrying the MINIMAL synthetic reproduction of
-// 30-RESEARCH.md's root-caused shape: an abstract class with NO companion object and NO sibling
+// the root-caused shape: an abstract class with NO companion object and NO sibling
 // top-level declaration in the same file, so its pickled PACKAGE node ends on the class TYPEDEF's own
 // ABSTRACT modifier byte, which then becomes the literal last byte of the whole .tasty file (the exact
 // condition dotc's TreeUnpickler.readModifiers ABSTRACT-case one-byte lookahead reads past).
-// Phases 19-24's fixture source sets are frozen evidence and are NOT edited.
+// Every prior fixture's source sets are frozen evidence and are NOT edited.
 val corruptFixture: SourceSet = sourceSets.create("corruptFixture")
 
 val corruptFixtureJar =
     tasks.register<Jar>("corruptFixtureJar") {
         group = "build"
         description =
-            "Packages the plain-kotlinc ABSTRACT-tag-terminated fixture (kettle.corrupt.*) Phase 30 consumes."
+            "Packages the plain-kotlinc ABSTRACT-tag-terminated fixture (kettle.corrupt.*)."
         archiveClassifier.set("corrupt-fixture")
         from(corruptFixture.output)
     }
@@ -589,17 +585,17 @@ val corruptFixtureElements =
     }
 artifacts.add(corruptFixtureElements.name, corruptFixtureJar)
 
-// Phase 31 / 31-01 (DATAOBJ-01): a TWELFTH, PARALLEL plain-kotlinc fixture (package kettle.dataobj,
-// distinct from every prior fixture package) carrying the three real `data object` shapes 31-RESEARCH.md
+// A TWELFTH, PARALLEL plain-kotlinc fixture (package kettle.dataobj,
+// distinct from every prior fixture package) carrying the three real `data object` shapes that were
 // measured: a bare `data object`, a `sealed interface` with a TOP-LEVEL-SIBLING `data object` case, and a
 // `sealed class` with `data object` cases nested in the class body (http4k's own BodyMode shape).
-// Phases 19-24's and Phase 30's fixture source sets are frozen evidence and are NOT edited.
+// Every prior fixture's source sets are frozen evidence and are NOT edited.
 val dataObjectFixture: SourceSet = sourceSets.create("dataObjectFixture")
 
 val dataObjectFixtureJar =
     tasks.register<Jar>("dataObjectFixtureJar") {
         group = "build"
-        description = "Packages the plain-kotlinc `data object` fixture (kettle.dataobj.*) Phase 31 consumes."
+        description = "Packages the plain-kotlinc `data object` fixture (kettle.dataobj.*)."
         archiveClassifier.set("data-object-fixture")
         from(dataObjectFixture.output)
     }
@@ -611,7 +607,7 @@ val dataObjectFixtureElements =
     }
 artifacts.add(dataObjectFixtureElements.name, dataObjectFixtureJar)
 
-// Phase 38 / COMPANION-01+02: the companion-surface fixture (`kettle.companion.*`) — a @JvmField-hoisted
+// The companion-surface fixture (`kettle.companion.*`) — a @JvmField-hoisted
 // companion constant and an @JvmName("create")-renamed `operator fun invoke`, each with its own
 // non-diverging negative control. Same non-purity-scanned, plain-kotlinc shape as every fixture above.
 val companionFixture: SourceSet = sourceSets.create("companionFixture")
@@ -619,7 +615,7 @@ val companionFixture: SourceSet = sourceSets.create("companionFixture")
 val companionFixtureJar =
     tasks.register<Jar>("companionFixtureJar") {
         group = "build"
-        description = "Packages the plain-kotlinc companion-surface fixture (kettle.companion.*) Phase 38 consumes."
+        description = "Packages the plain-kotlinc companion-surface fixture (kettle.companion.*)."
         archiveClassifier.set("companion-fixture")
         from(companionFixture.output)
     }
@@ -631,7 +627,7 @@ val companionFixtureElements =
     }
 artifacts.add(companionFixtureElements.name, companionFixtureJar)
 
-// Phase 39 / DEFAULTBRIDGE-01: the default-parameter-bridge fixture (`kettle.defaultbridge.*`) -- a real,
+// The default-parameter-bridge fixture (`kettle.defaultbridge.*`) -- a real,
 // kotlinc-compiled extension function with a trailing default parameter typed as an
 // architecturally-unobtainable phantom marker (mirrors kotlinx-datetime's own `OverloadMarker` shape),
 // plus a non-diverging non-extension negative control. Same non-purity-scanned, plain-kotlinc shape as
@@ -642,7 +638,7 @@ val defaultBridgeFixtureJar =
     tasks.register<Jar>("defaultBridgeFixtureJar") {
         group = "build"
         description =
-            "Packages the plain-kotlinc default-parameter-bridge fixture (kettle.defaultbridge.*) Phase 39 consumes."
+            "Packages the plain-kotlinc default-parameter-bridge fixture (kettle.defaultbridge.*)."
         archiveClassifier.set("default-bridge-fixture")
         from(defaultBridgeFixture.output)
     }
@@ -654,7 +650,7 @@ val defaultBridgeFixtureElements =
     }
 artifacts.add(defaultBridgeFixtureElements.name, defaultBridgeFixtureJar)
 
-// Phase 40 / VARARG-01: the generic-array vararg fixture (`kettle.vararg.*`) -- a real, kotlinc-compiled
+// The generic-array vararg fixture (`kettle.vararg.*`) -- a real, kotlinc-compiled
 // top-level ACC_VARARGS function over a concrete element type, one over a parametrized element type, a
 // non-vararg Array<String> negative control, an array-free negative control, and a non-last vararg that
 // must stay refused. Same non-purity-scanned, plain-kotlinc shape as every fixture above.
@@ -663,7 +659,7 @@ val varargFixture: SourceSet = sourceSets.create("varargFixture")
 val varargFixtureJar =
     tasks.register<Jar>("varargFixtureJar") {
         group = "build"
-        description = "Packages the plain-kotlinc generic-array vararg fixture (kettle.vararg.*) Phase 40 consumes."
+        description = "Packages the plain-kotlinc generic-array vararg fixture (kettle.vararg.*)."
         archiveClassifier.set("vararg-fixture")
         from(varargFixture.output)
     }
@@ -794,19 +790,19 @@ val actualMonoAliasFixtureJar =
         from(actualMonoAliasFixtureClassesDir)
     }
 
-// Phase 32 / 32-01 (BYTEARRAY-01, ABSTRACT-01): a THIRTEENTH, PARALLEL plain-kotlinc fixture (package
-// kettle.requestbody, distinct from every prior fixture package) carrying BOTH of this phase's bugs'
-// real triggering shapes: an overloaded String/ByteArray/IntArray `create(...)` cluster mirroring
+// A THIRTEENTH, PARALLEL plain-kotlinc fixture (package
+// kettle.requestbody, distinct from every prior fixture package) carrying real triggering shapes: an
+// overloaded String/ByteArray/IntArray `create(...)` cluster mirroring
 // okhttp3.RequestBody.Companion's own 15-overload shape, a method-per-primitive-array-type cluster
-// (32-RESEARCH.md Pitfall 3 -- all EIGHT types, not just ByteArray), and an abstract/open/final/property
+// (all EIGHT types, not just ByteArray), and an abstract/open/final/property
 // cluster mirroring okhttp3.RequestBody's own measured javap shape.
-// Phases 19-24's, Phase 30's and Phase 31's fixture source sets are frozen evidence and are NOT edited.
+// Every prior fixture's source sets are frozen evidence and are NOT edited.
 val requestBodyFixture: SourceSet = sourceSets.create("requestBodyFixture")
 
 val requestBodyFixtureJar =
     tasks.register<Jar>("requestBodyFixtureJar") {
         group = "build"
-        description = "Packages the plain-kotlinc RequestBody-shaped fixture (kettle.requestbody.*) Phase 32 consumes."
+        description = "Packages the plain-kotlinc RequestBody-shaped fixture (kettle.requestbody.*)."
         archiveClassifier.set("request-body-fixture")
         from(requestBodyFixture.output)
     }
@@ -818,19 +814,19 @@ val requestBodyFixtureElements =
     }
 artifacts.add(requestBodyFixtureElements.name, requestBodyFixtureJar)
 
-// Phase 33 / 33-02 (MULTIFILE-01): a FOURTEENTH, PARALLEL plain-kotlinc fixture (package kettle.multifile,
-// distinct from every prior fixture package) carrying this phase's real triggering shape: a two-part
+// A FOURTEENTH, PARALLEL plain-kotlinc fixture (package kettle.multifile,
+// distinct from every prior fixture package) carrying a real triggering shape: a two-part
 // @JvmMultifileClass facade (@file:JvmName("Merged")) whose two parts declare the SAME top-level simple
-// name `render`. Phases 19-24's, 30's, 31's and 32's fixture source sets are frozen evidence and are NOT
+// name `render`. Every prior fixture's source sets are frozen evidence and are NOT
 // edited -- in particular coreFixture's UtilsA.kt/UtilsB.kt, whose member names are disjoint and therefore
-// do NOT reproduce the collision (33-RESEARCH.md Pitfall 2 / Open Question 3).
+// do NOT reproduce the collision.
 val multifileFixture: SourceSet = sourceSets.create("multifileFixture")
 
 val multifileFixtureJar =
     tasks.register<Jar>("multifileFixtureJar") {
         group = "build"
         description =
-            "Packages the plain-kotlinc colliding multifile-facade fixture (kettle.multifile.*) Phase 33 consumes."
+            "Packages the plain-kotlinc colliding multifile-facade fixture (kettle.multifile.*)."
         archiveClassifier.set("multifile-fixture")
         from(multifileFixture.output)
     }
@@ -842,9 +838,9 @@ val multifileFixtureElements =
     }
 artifacts.add(multifileFixtureElements.name, multifileFixtureJar)
 
-// Phase 34.1 / 34.1-01 (A1FIX-01): a FIFTEENTH, PARALLEL plain-kotlinc fixture (package kettle.a1,
+// A FIFTEENTH, PARALLEL plain-kotlinc fixture (package kettle.a1,
 // distinct from every prior fixture package) carrying BOTH triggering shapes of the "A1 tag-confusion
-// family" (scala.MatchError: 162, APPLIEDtpt confused with APPLIEDtype/161). Phases 19-33's own fixture
+// family" (scala.MatchError: 162, APPLIEDtpt confused with APPLIEDtype/161). Every prior fixture's own
 // source sets are frozen evidence and are NOT edited -- in particular multifileFixture's own MergeA.kt/
 // MergeB.kt pair stays byte-unchanged.
 val a1Fixture: SourceSet = sourceSets.create("a1Fixture")
@@ -852,7 +848,7 @@ val a1Fixture: SourceSet = sourceSets.create("a1Fixture")
 val a1FixtureJar =
     tasks.register<Jar>("a1FixtureJar") {
         group = "build"
-        description = "Packages the plain-kotlinc A1 tag-confusion fixture (kettle.a1.*) Phase 34.1 consumes."
+        description = "Packages the plain-kotlinc A1 tag-confusion fixture (kettle.a1.*)."
         archiveClassifier.set("a1-fixture")
         from(a1Fixture.output)
     }
@@ -864,33 +860,33 @@ val a1FixtureElements =
     }
 artifacts.add(a1FixtureElements.name, a1FixtureJar)
 
-// Phase 31 / 31-01 (DATAOBJ-02): a resolvable, non-consumable configuration exposing the REAL published
+// A resolvable, non-consumable configuration exposing the REAL published
 // org.http4k:http4k-core:6.58.0.0 plus kotlin-stdlib (http4k-core's ONLY compile-scope POM dependency;
-// dev.forkhandles:result4k/values4k are `provided`, NOT transitive -- 31-RESEARCH.md § Standard Stack).
+// dev.forkhandles:result4k/values4k are `provided`, NOT transitive).
 // Nothing in this project builds http4k; this is a pure Maven-Central resolve. 6.58.0.0 is the exact
-// version DATAOBJ-02 names; do NOT float it.
+// version the real bug reproduction needs; do NOT float it.
 val http4kProbe =
     configurations.create("http4kProbe") {
         isCanBeResolved = true
         isCanBeConsumed = false
     }
 
-// Phase 30 / 30-01 (CORRUPT-02): a resolvable, non-consumable configuration exposing the REAL published
+// A resolvable, non-consumable configuration exposing the REAL published
 // com.squareup.okhttp3:okhttp-jvm:5.5.0 jar plus its real transitive com.squareup.okio:okio-jvm and
 // kotlin-stdlib, as a resolved file list to :kettle-testkit:test -- nothing in this project builds
-// OkHttp, this is a pure Maven-Central resolve. Version 5.5.0 is the exact version 30-RESEARCH.md
-// reproduced the crash against; do NOT float it.
+// OkHttp, this is a pure Maven-Central resolve. Version 5.5.0 is the exact version the real crash was
+// reproduced against; do NOT float it.
 val okhttpProbe =
     configurations.create("okhttpProbe") {
         isCanBeResolved = true
         isCanBeConsumed = false
     }
 
-// Phase 33 / 33-01 (MULTIFILE-01/02): a resolvable, non-consumable configuration exposing the REAL
+// A resolvable, non-consumable configuration exposing the REAL
 // published org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0 plus kotlin-stdlib (MEASURED: its POM's
 // ONLY <dependency> is org.jetbrains.kotlin:kotlin-stdlib, compile scope -- no kotlinx-serialization).
 // Nothing in this project builds kotlinx-datetime; this is a pure Maven-Central resolve. 0.8.0 is the
-// exact version 33-RESEARCH.md reproduced the "Toplevel definition" collision against; do NOT float it.
+// exact version the "Toplevel definition" collision was reproduced against; do NOT float it.
 val kotlinxDatetimeProbe =
     configurations.create("kotlinxDatetimeProbe") {
         isCanBeResolved = true
@@ -925,27 +921,27 @@ dependencies {
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
-    // Phase 21 / DataEnumSealedFixtureHygieneTest: ClassNode-level InnerClasses/SourceFile reads
+    // DataEnumSealedFixtureHygieneTest: ClassNode-level InnerClasses/SourceFile reads
     // (same asm-tree recipe kettle-metadata-frontend/src/main already uses).
     testImplementation(libs.asm.tree)
-    // Phase 22 / ContextReceiverTypesMeasurementTest: reads the real compiled @Metadata off the
+    // ContextReceiverTypesMeasurementTest: reads the real compiled @Metadata off the
     // extContextFixture jar directly (kotlin-metadata-jvm, already the project's pinned reader elsewhere).
     testImplementation(libs.kotlin.metadata.jvm)
 
-    // Phase 19 / CSPIKE-01 (TEST SCOPE ONLY): the throwaway derived-jar assembler composes the shipped
+    // TEST SCOPE ONLY: the throwaway derived-jar assembler composes the shipped
     // mapper + emitter + TastyAttributionPass. kettle-testkit's MAIN source set deliberately still
     // depends on neither — ConsumerJarOracle stays decoupled from whatever produced the derived jar.
     testImplementation(project(":kettle-mapper"))
     testImplementation(project(":kettle-tasty-emitter"))
-    // Phase 30 / 30-01: dotty.tools.tasty.TastyReader/TastyFormat for DerivedTastyInspector's section
+    // dotty.tools.tasty.TastyReader/TastyFormat for DerivedTastyInspector's section
     // framing reads. kettle-tasty-emitter declares tasty-core `implementation`, so it is NOT visible
     // transitively -- declare it directly rather than weakening that module's own encapsulation.
     testImplementation(libs.tasty.core)
 
-    // Phase 20 rung-3 proof (plan 20-06): drives the REAL front-end from kettle-testkit/src/test.
+    // Drives the REAL front-end from kettle-testkit/src/test.
     testImplementation(project(":kettle-metadata-frontend"))
 
-    // Phase 21 rung-3 proof (plan 21-04): drives the REAL production derived-jar assembler (21-03),
+    // Drives the REAL production derived-jar assembler,
     // never a hand-built stand-in. No cycle: kettle-consumer/src/main never depends on kettle-testkit.
     testImplementation(project(":kettle-consumer"))
 
@@ -984,16 +980,16 @@ dependencies {
     "kotlinPinnedCompiler"("org.jetbrains.kotlin:kotlin-compiler-embeddable:$kettlePinnedKotlinVersion")
     "kotlinPinnedStdlib"("org.jetbrains.kotlin:kotlin-stdlib:$kettlePinnedKotlinVersion")
 
-    // Phase 24 / 24-02: the REAL published Arrow jar, resolved (never built) for the headless Arrow gate.
+    // The REAL published Arrow jar, resolved (never built) for the headless Arrow gate.
     "arrowCoreProbe"("io.arrow-kt:arrow-core:2.2.3")
-    // Phase 30 / 30-01: the REAL published OkHttp jar, resolved (never built) for CORRUPT-02's gate.
+    // The REAL published OkHttp jar, resolved (never built) for the corrupted-classfile gate.
     "okhttpProbe"("com.squareup.okhttp3:okhttp-jvm:5.5.0")
     "okhttpProbe"(kotlin("stdlib"))
-    // Phase 31 / 31-01: the REAL published http4k-core jar, resolved (never built) for DATAOBJ-02's gate.
+    // The REAL published http4k-core jar, resolved (never built) for the `data object` gate.
     "http4kProbe"("org.http4k:http4k-core:6.58.0.0")
     "http4kProbe"(kotlin("stdlib"))
-    // Phase 33 / 33-01: the REAL published kotlinx-datetime-jvm jar, resolved (never built), for
-    // MULTIFILE-02's gate.
+    // The REAL published kotlinx-datetime-jvm jar, resolved (never built), for
+    // the multi-file-class-facade gate.
     "kotlinxDatetimeProbe"("org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0")
     "kotlinxDatetimeProbe"(kotlin("stdlib"))
     // The REAL published atomicfu/kotlinx-serialization-core/ktor-client-core jars, resolved (never
@@ -1058,8 +1054,8 @@ tasks.test {
     // Everything the argument provider below needs, captured at configuration time. A
     // CommandLineArgumentProvider is part of the task state the configuration cache serializes: reading a
     // script-level val from inside it drags the build-script object along, and dereferencing `rootProject`
-    // from inside it captures the live Project. Both were measured on this exact lambda (45-03-cc-problems
-    // entries 8 and 9). Laziness is preserved where it mattered -- each fixture jar stays a
+    // from inside it captures the live Project. Both were measured directly on this exact lambda.
+    // Laziness is preserved where it mattered -- each fixture jar stays a
     // Provider<RegularFile> and each probe classpath stays a FileCollection, so nothing resolves here; only
     // the evidence directories, which are fixed paths, are flattened to Strings.
     val scalaOracleFiles = files(scalaOracle)

@@ -39,14 +39,14 @@ kotlin.target.compilations.named("test") {
     }
 }
 
-// VERSCFG-02: the single Kotlin version knob (default kettleKotlinVersion in gradle.properties,
+// The single Kotlin version knob (default kettleKotlinVersion in gradle.properties,
 // -PkotlinVersion=<X> to override). Deliberately a hand-built coordinate string rather than a version-catalog
 // alias: alias versions are baked in at TOML-parse time and cannot be overridden per invocation.
 val kotlinVersion: String = (findProperty("kotlinVersion") as String?)
     ?: (findProperty("kettleKotlinVersion") as String?)
     ?: error("Neither -PkotlinVersion nor kettleKotlinVersion (gradle.properties) is set")
 
-// KPLUG-02: the two older real-kotlinc lines (gradle.properties) this plugin's own bytecode must also
+// The two older real-kotlinc lines (gradle.properties) this plugin's own bytecode must also
 // run inside, since its compiled classes load into whichever live compiler invokes them. Read exactly
 // like kotlinVersion above, but never selected with -PkotlinVersion -- that flag only ever changes
 // kotlinVersion's own single build-time pin.
@@ -55,10 +55,8 @@ val kettleKotlinLine19Version: String = (findProperty("kettleKotlinLine19Version
 val kettleKotlinLine20Version: String = (findProperty("kettleKotlinLine20Version") as String?)
     ?: error("kettleKotlinLine20Version (gradle.properties) is not set")
 
-// INFRA-01 / EMIT-03: which Scala 3 version the acceptance oracle runs with. 03-07's acceptance tests in
-// this module need ScalaOracle; wired now (mirrored verbatim from kettle-tasty-emitter) to avoid a second
-// edit to this file in a later wave.
-// VERSCFG-01: the default and both matrix legs live in gradle.properties
+// Which Scala 3 version the acceptance oracle runs with (ScalaOracle, mirrored verbatim from
+// kettle-tasty-emitter). The default and both matrix legs live in gradle.properties
 // (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides per invocation.
 val scalaTestVersion: String = (findProperty("scalaTestVersion") as String?)
     ?: (findProperty("kettleScalaLatestVersion") as String?)
@@ -70,11 +68,12 @@ val scalaOracle =
         isCanBeResolved = true
     }
 
-// KPLUG-03: version-matched kotlin-stdlib/kotlin-reflect for the OLDER-line kctfork fixture compiles
+// Version-matched kotlin-stdlib/kotlin-reflect for the OLDER-line kctfork fixture compiles
 // only (never the default `test` task). kctfork's own `HostEnvironment` scan otherwise always finds this
 // repo's own current-pin stdlib (kettleKotlinVersion) on the test JVM's own classpath regardless of which
 // `kotlin-compiler` coordinate is forced, because that scan is a host-classpath regex match independent of
-// `inheritClassPath` (see 76-RESEARCH.md's "Fixing the classpath/stdlib ceiling"). Mirrors
+// `inheritClassPath` -- resolving the matching stdlib/reflect jars explicitly and feeding them to the
+// fixture compile is the only way to force the OLDER line's own stdlib surface. Mirrors
 // kettle-testkit's own `kotlin19Stdlib`/`kotlin20Stdlib` detached-configuration pattern exactly
 // (`isTransitive = false`: only the single jar itself, no transitive stdlib-common/annotations pull-in).
 val kctforkFixtureKt19 =
@@ -99,7 +98,7 @@ val kotlinReflectProbe =
         isTransitive = false
     }
 
-// KPLUG-02: two extra main source sets compiling the SAME shared src/main/kotlin (plus the per-line
+// Two extra main source sets compiling the SAME shared src/main/kotlin (plus the per-line
 // compat seam) against the 1.9/2.0 kotlin-compiler jars, proving the seam -- not a second copy of the
 // extractor -- is what makes the plugin's bytecode tolerate all three live-compiler API shapes.
 val mainKt19 = sourceSets.create("mainKt19")
@@ -123,8 +122,7 @@ kotlin.target.compilations.named("mainKt20") {
 }
 
 // Forces each line's own kotlin-compiler/kotlin-annotation-processing coordinate onto ONLY its own
-// source set's configurations (main AND test) -- scoped the same way Phase 74's own
-// kspike-force.init.gradle scoped its force, never touching the default
+// source set's configurations (main AND test), never touching the default
 // compileClasspath/testCompileClasspath/testRuntimeClasspath. kotlin-stdlib is deliberately NEVER forced
 // here: Kettle's own modules on the test runtime need their pinned stdlib.
 configurations.configureEach {
@@ -158,34 +156,33 @@ fun DependencyHandler.kettlePluginMainDeps(configurationName: String) {
     }
 }
 
-// KPLUG-01/03: every test dependency every test-shaped source set (default test, testKt19, testKt20)
+// Every test dependency every test-shaped source set (default test, testKt19, testKt20)
 // needs, EXCEPT the two version-bearing lines (the kotlin-compiler coordinate and the kctfork.core
 // alias), which each caller adds itself with its own line-matched coordinate.
 fun DependencyHandler.kettlePluginTestDeps(impl: String, runtimeOnly: String) {
     add(impl, libs.tasty.query) // TastyInspector's ClassSymbol return type is otherwise unresolvable
     add(impl, libs.asm) // RuntimeContract's missingFrom() reflection fallback needs Type.getMethodDescriptor
     add(impl, project(":kettle-testkit"))
-    // Phase 20: the differential test needs the real metadata front-end alongside the shipped IR-plugin
+    // The differential test needs the real metadata front-end alongside the shipped IR-plugin
     // oracle. This module has no purity guard of its own to violate.
     add(impl, project(":kettle-metadata-frontend"))
-    // 62-01: kettle-metadata-frontend's own kotlin-metadata-jvm dep is `implementation`-scoped and does not
+    // kettle-metadata-frontend's own kotlin-metadata-jvm dep is `implementation`-scoped and does not
     // leak transitively; a direct test dep is needed to read KmConstructor.visibility for the ground-truth
     // probe -- the same dep kettle-testkit already declares for the identical reason.
     add(impl, libs.kotlin.metadata.jvm)
-    // 51-04: SuspendAbiConstructionAcceptanceTest drives a derived suspend facade through kettle-runtime's own
+    // SuspendAbiConstructionAcceptanceTest drives a derived suspend facade through kettle-runtime's own
     // real FutureContinuation.callSuspend adapter -- the first kettle-compiler-plugin test needing
     // kettle-runtime on a CONSUMER's classpath (never on the derived facade's own compile classpath).
     add(impl, project(":kettle-runtime"))
-    // 62.1-03: derives a real kotlin-stdlib class slice through the production metadata-path assembler
+    // Derives a real kotlin-stdlib class slice through the production metadata-path assembler
     add(impl, project(":kettle-consumer"))
     add(impl, libs.junit.jupiter)
     add(runtimeOnly, libs.junit.platform.launcher)
 }
 
-// KPLUG-01/03: reads kotlin-line-exclusions/<line>.txt (configuration-cache-safe via
+// Reads kotlin-line-exclusions/<line>.txt (configuration-cache-safe via
 // providers.fileContents). API-ABSENT entries exclude the SOURCE file from that line's test source set;
-// every other category excludes the compiled test at runtime via the per-line Test task's filter --
-// added by a later plan (76-05), not populated here.
+// every other category excludes the compiled test at runtime via the per-line Test task's filter.
 data class LedgerEntry(val target: String, val category: String, val reason: String)
 
 val knownLedgerCategories =
@@ -219,7 +216,7 @@ val apiAbsentKt20 = ledgerKt20.filter { it.category == "API-ABSENT" }.map { it.t
 val runtimeExcludedKt19 = ledgerKt19.filter { it.category != "API-ABSENT" }.map { it.target }
 val runtimeExcludedKt20 = ledgerKt20.filter { it.category != "API-ABSENT" }.map { it.target }
 
-// KPLUG-01/03: per-line test source sets running the SHARED src/test/kotlin suite against the matching
+// Per-line test source sets running the SHARED src/test/kotlin suite against the matching
 // mainKtNN variant -- distinct TASK NAMES (testKt19/testKt20) are the only selector, never -PkotlinVersion.
 val testKt19 = sourceSets.create("testKt19")
 val testKt20 = sourceSets.create("testKt20")
@@ -253,7 +250,7 @@ kotlin.target.compilations.named("testKt20") {
 }
 
 dependencies {
-    compileOnly("org.jetbrains.kotlin:kotlin-compiler:$kotlinVersion") // SPI only — must NOT leak transitively (INFRA-04)
+    compileOnly("org.jetbrains.kotlin:kotlin-compiler:$kotlinVersion") // SPI only — must NOT leak transitively
     kettlePluginMainDeps("implementation")
 
     "mainKt19CompileOnly"("org.jetbrains.kotlin:kotlin-compiler:$kettleKotlinLine19Version")
@@ -285,26 +282,26 @@ dependencies {
     "kotlinReflectProbe"("org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion")
 }
 
-// Phase 20: the core fixture's ORIGINAL SOURCES, so the differential test's IR oracle
+// The core fixture's ORIGINAL SOURCES, so the differential test's IR oracle
 // (KettleCompilation.compileFiles(...)) can compile the exact same .kt files the fixture jar was built from.
 val coreFixtureSrcDir = rootProject.layout.projectDirectory.dir("kettle-testkit/src/coreFixture/kotlin")
 
-// Phase 21 / CPARITY-02/03: the data/enum/sealed fixture's ORIGINAL SOURCES, for 21-02's differential
+// The data/enum/sealed fixture's ORIGINAL SOURCES, for the differential
 // IR oracle over the same kettle.dataenum.* .kt files the fixture jar was built from.
 val dataEnumSealedFixtureSrcDir =
     rootProject.layout.projectDirectory.dir("kettle-testkit/src/dataEnumSealedFixture/kotlin")
 
-// Phase 24 / 24-01: the nested-classifier fixture's ORIGINAL SOURCES, for NestedClassifierDifferentialTest's
+// The nested-classifier fixture's ORIGINAL SOURCES, for NestedClassifierDifferentialTest's
 // IR oracle over the same kettle.nested.* .kt files the fixture jar was built from.
 val nestedClassifierFixtureSrcDir =
     rootProject.layout.projectDirectory.dir("kettle-testkit/src/nestedClassifierFixture/kotlin")
 
-// Phase 24 / 24-05: the v1.1 fidelity-reach fixture's ORIGINAL SOURCES, for FidelityReachDifferentialTest's
+// The fidelity-reach fixture's ORIGINAL SOURCES, for FidelityReachDifferentialTest's
 // IR oracle over the same kettle.reach.* .kt files the fixture jar was built from.
 val reachFixtureSrcDir =
     rootProject.layout.projectDirectory.dir("kettle-testkit/src/reachFixture/kotlin")
 
-// Shared by the default `test` task and the per-line `testKt19`/`testKt20` tasks (KPLUG-01/03): the
+// Shared by the default `test` task and the per-line `testKt19`/`testKt20` tasks: the
 // Scala oracle, fixture source dirs, and derived-stdlib classpath reordering are identical across all
 // three legs -- only testClassesDirs/classpath (set by each caller BEFORE invoking this function, since
 // it reorders `classpath`) and the test filter differ.
@@ -362,7 +359,7 @@ tasks.test {
     configureKettlePluginTest()
 }
 
-// KPLUG-01/03: runs the shared src/test/kotlin suite against kettleKotlinLine19Version
+// Runs the shared src/test/kotlin suite against kettleKotlinLine19Version
 // (gradle.properties). No -PkotlinVersion selector is involved -- the task NAME is the only selector.
 tasks.register<Test>("testKt19") {
     description = "Runs the compiler-plugin test suite against kettleKotlinLine19Version (gradle.properties)."
@@ -372,7 +369,7 @@ tasks.register<Test>("testKt19") {
     filter {
         runtimeExcludedKt19.forEach { excludeTestsMatching("dev.kettle.plugin." + it.replace('#', '.')) }
     }
-    // KPLUG-03: captured at configuration time (configuration-cache-safe, mirrors the scalaOracleFiles
+    // Captured at configuration time (configuration-cache-safe, mirrors the scalaOracleFiles
     // capture in configureKettlePluginTest()) -- selects the two jars by file-name prefix at execution
     // time, since the resolved FileCollection's own iteration order is not contractually stable.
     val kctforkFixtureKt19Files = files(kctforkFixtureKt19)
@@ -389,7 +386,7 @@ tasks.register<Test>("testKt19") {
     )
 }
 
-// KPLUG-01/03: runs the shared src/test/kotlin suite against kettleKotlinLine20Version
+// Runs the shared src/test/kotlin suite against kettleKotlinLine20Version
 // (gradle.properties). No -PkotlinVersion selector is involved -- the task NAME is the only selector.
 tasks.register<Test>("testKt20") {
     description = "Runs the compiler-plugin test suite against kettleKotlinLine20Version (gradle.properties)."
@@ -399,7 +396,7 @@ tasks.register<Test>("testKt20") {
     filter {
         runtimeExcludedKt20.forEach { excludeTestsMatching("dev.kettle.plugin." + it.replace('#', '.')) }
     }
-    // KPLUG-03: same mechanism as testKt19 above, scoped to kettleKotlinLine20Version's own jars.
+    // Same mechanism as testKt19 above, scoped to kettleKotlinLine20Version's own jars.
     val kctforkFixtureKt20Files = files(kctforkFixtureKt20)
     inputs.files(kctforkFixtureKt20).withPropertyName("kctforkFixtureKt20Classpath")
     jvmArgumentProviders.add(
@@ -414,8 +411,9 @@ tasks.register<Test>("testKt20") {
     )
 }
 
-// 76-05: a convenience aggregate for running the compiler-plugin suite on every Kotlin line in
-// gradle.properties in one invocation. Not wired into `check` -- CI placement is Phase 77's own scope.
+// A convenience aggregate for running the compiler-plugin suite on every Kotlin line in
+// gradle.properties in one invocation. Not wired into `check` -- deliberately left to be invoked
+// explicitly by CI or a developer, since running all three lines is slower than the default leg alone.
 tasks.register("testAllKotlinLines") {
     group = "verification"
     description = "Runs the compiler-plugin suite on every Kotlin line in gradle.properties"
