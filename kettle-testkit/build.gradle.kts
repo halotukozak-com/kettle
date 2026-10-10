@@ -394,12 +394,7 @@ val kotlinPinnedCompiler =
         isCanBeResolved = true
         isCanBeConsumed = false
     }
-val kotlinPinnedStdlib =
-    configurations.create("kotlinPinnedStdlib") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-        isTransitive = false
-    }
+val kotlinPinnedStdlib = detachedJarProbe("kotlinPinnedStdlib")
 
 // The version-skew fixture: a small, PARALLEL plain-kotlinc library (package kettle.skew, distinct from
 // every prior fixture package). ONE pair of source trees (JVM + common), compiled to a jar by every
@@ -501,23 +496,13 @@ val kotlin19Compiler =
         isCanBeResolved = true
         isCanBeConsumed = false
     }
-val kotlin19Stdlib =
-    configurations.create("kotlin19Stdlib") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-        isTransitive = false
-    }
+val kotlin19Stdlib = detachedJarProbe("kotlin19Stdlib")
 val kotlin20Compiler =
     configurations.create("kotlin20Compiler") {
         isCanBeResolved = true
         isCanBeConsumed = false
     }
-val kotlin20Stdlib =
-    configurations.create("kotlin20Stdlib") {
-        isCanBeResolved = true
-        isCanBeConsumed = false
-        isTransitive = false
-    }
+val kotlin20Stdlib = detachedJarProbe("kotlin20Stdlib")
 
 val skewFixtureKt24Jar =
     registerRealKotlincSkewBuild(

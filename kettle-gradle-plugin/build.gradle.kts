@@ -81,12 +81,7 @@ val scalaOracle =
 // `data class Money(val amount: Int, val currency: String)`) kettle-metadata-frontend/kettle-consumer
 // already consume as a FILE, mirrored here precisely so KettleConsumerSampleProject can copy it into a
 // nested GradleRunner build's own flatDir repository.
-val consumerFixture =
-    configurations.create("consumerFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val consumerFixture = detachedJarProbe("consumerFixture")
 
 // StdlibPassThroughTest: a dedicated resolvable, non-transitive configuration for the EXACT same
 // org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion coordinate the nested GradleRunner build resolves (via
@@ -94,40 +89,20 @@ val consumerFixture =
 // the test compare SHA-256 against a jar guaranteed to be the identical artifact, rather than relying on
 // whatever kotlin-stdlib happens to already be on this module's own ambient classloader (which may be a
 // different version pulled in by the Kotlin Gradle Plugin itself).
-val kotlinStdlibProbe =
-    configurations.create("kotlinStdlibProbe") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val kotlinStdlibProbe = detachedJarProbe("kotlinStdlibProbe")
 
 // ArrowTransformAcceptanceTest: a resolvable, non-transitive configuration pointing at
 // kettle-testkit's arrowGlueFixtureElements -- the plain-kotlinc glue library over real Arrow (package
 // com.example.arrowglue) copied into the nested GradleRunner build's flatDir repo so the
 // end-to-end Arrow consumer imports the SAME helper surface examples/arrow-showcase's Main.scala uses.
-val arrowGlueFixture =
-    configurations.create("arrowGlueFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val arrowGlueFixture = detachedJarProbe("arrowGlueFixture")
 
 // Two resolvable, non-transitive configurations pointing at
 // kettle-testkit's zincBumpFixtureV1Elements/zincBumpFixtureV2Elements -- the two plain-kotlinc jars
 // (package kettle.zincbump, differing in exactly one class) the Zinc recompile-set probe publishes as
 // com.example:kettle-zincbump-fixture:1.0 and :1.1.
-val zincBumpFixtureV1 =
-    configurations.create("zincBumpFixtureV1") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
-val zincBumpFixtureV2 =
-    configurations.create("zincBumpFixtureV2") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val zincBumpFixtureV1 = detachedJarProbe("zincBumpFixtureV1")
+val zincBumpFixtureV2 = detachedJarProbe("zincBumpFixtureV2")
 
 dependencies {
     // compileOnly, NOT implementation: the Kotlin Gradle Plugin supplies these classes in any project that

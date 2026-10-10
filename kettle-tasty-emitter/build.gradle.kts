@@ -51,12 +51,7 @@ dependencies {
 // A resolvable/non-consumable/non-transitive configuration pointing at
 // kettle-testkit's extContextFixtureElements -- the SAME fixture-jar-as-FILE pattern
 // kettle-consumer's own identically-named configuration already uses.
-val extContextFixture =
-    configurations.create("extContextFixture") {
-        isCanBeConsumed = false
-        isCanBeResolved = true
-        isTransitive = false
-    }
+val extContextFixture = detachedJarProbe("extContextFixture")
 
 dependencies {
     add(
