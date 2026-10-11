@@ -47,11 +47,11 @@ depends on who controls the Kotlin library's own build:
 
 ```mermaid
 flowchart TB
-    subgraph AS["Author-side path (kettle-compiler-plugin) — v1.0/v1.1"]
+    subgraph AS["Author-side path (kettle-compiler-plugin)"]
         A1["Kotlin source"] --> A2["kotlinc + Kettle compiler plugin\n(IrGenerationExtension, Fir2Ir output)"]
         A2 --> A3["IrModuleExtractor"]
     end
-    subgraph CS["Consumer-side path (kettle-metadata-frontend + kettle-consumer) — v1.2+"]
+    subgraph CS["Consumer-side path (kettle-metadata-frontend + kettle-consumer)"]
         C1["Already-published plain Kotlin jar\n(.class + @Metadata, no cooperation needed)"] --> C2["MetadataModuleExtractor\n(kotlin-metadata-jvm + ASM, no kotlinc)"]
     end
     A3 --> M["KModule\n(kettle-model IR)"]
@@ -69,7 +69,7 @@ place — differs. This is a deliberate, verified invariant: a differential-equi
 `KModule` structurally equal to what the IR front end produces for the same source, so every fidelity fix
 made once in `kettle-mapper`/`kettle-tasty-emitter` benefits both paths.
 
-### Path 1 — author-side (`kettle-compiler-plugin`, shipped v1.0/v1.1)
+### Path 1 — author-side (`kettle-compiler-plugin`)
 
 For a Kotlin library whose own build applies Kettle. `KettleIrGenerationExtension` hooks
 `IrGenerationExtension.generate`, which the Kotlin compiler calls once per module, **after Fir2Ir and before
@@ -89,7 +89,7 @@ Delivery has two halves, split across the bytecode boundary (`kettle-gradle-plug
    with the `TASTY`/`Scala` class-file attributes scalac's TASTY loader looks for. Without this step scalac
    3.3.8 silently ignores every `.tasty` file — no error, it is just never opened.
 
-### Path 2 — consumer-side (`kettle-metadata-frontend` + `kettle-consumer`, shipped v1.2)
+### Path 2 — consumer-side (`kettle-metadata-frontend` + `kettle-consumer`)
 
 For an already-published, plain Kotlin jar the consumer does not control and the author never ran Kettle
 against — real published `io.arrow-kt:arrow-core`, for instance. `MetadataModuleExtractor` reads the jar's
@@ -147,7 +147,7 @@ Two structural facts worth calling out because they explain a lot of the source 
   drives the caller's *typechecking*, but real execution dispatches to kotlinc's own already-correct
   compiled bytecode at runtime (`kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt`'s
   `Scala3DefDef` KDoc). There is no expression/statement IR-to-TASTY translator, and none is planned; this
-  is a deliberate scope decision from v1.0 (BODY-01), not a placeholder.
+  is a deliberate scope decision, not a placeholder.
 - **"Runtime backing" is a second, separate pass from TASTY emission.** TASTY only affects what `scalac`
   *sees at compile time*. A Scala 3 case-class `copy()`/`unapply`, a module's `MODULE$` field, an operator
   alias (`+` calling through to `plus`) — every one of these needs a real, callable JVM member that kotlinc
@@ -200,7 +200,7 @@ Before anything is derived, every jar on a substitution-eligible classpath is cl
    through unchanged.
 3. Anything else is sent to `ConsumerMain` for derivation, and the result substitutes the original entry.
 
-### Gradle (`kettle-gradle-plugin`, `dev.kettle.consumer` plugin — shipped v1.2)
+### Gradle (`kettle-gradle-plugin`, `dev.kettle.consumer` plugin)
 
 An **artifact transform** (`KettleDerivedJarTransform`, `@CacheableTransform`), registered against a
 dedicated `dev.kettle.derived` boolean attribute — deliberately not a same-value `jar`→`jar` `artifactType`
@@ -211,7 +211,7 @@ each `Configuration` has its own requested-attribute set; one does not propagate
 be wired explicitly. The transform shells out to `ConsumerMain` via Gradle's `ExecOperations` (`javaexec`),
 never in-process.
 
-### sbt (`kettle-sbt-plugin`, `KettlePlugin`/`KettleClasspathOverride` — shipped v1.3)
+### sbt (`kettle-sbt-plugin`, `KettlePlugin`/`KettleClasspathOverride`)
 
 An `AutoPlugin` (`trigger = allRequirements`, so one `addSbtPlugin(...)` line is the entire consumer-side
 setup). Isolation uses a **hidden Ivy configuration** — `config("kettle-tool").hide` — that nothing on
@@ -231,7 +231,7 @@ non-cyclic override point.
 
 sbt 1.x only — see "Scope locks" below.
 
-### Mill (`kettle-mill-plugin`, `KettleModule`/`KettleClasspathOverride` — shipped v1.3)
+### Mill (`kettle-mill-plugin`, `KettleModule`/`KettleClasspathOverride`)
 
 A `ScalaModule` mixin trait. `KettleModule` overrides both `compileClasspath` and `runClasspath` — Mill
 resolves those independently, the same both-scopes lesson the Gradle and sbt layers each learned. Each
@@ -253,8 +253,8 @@ per-export edits are in [`USAGE.md`](USAGE.md).
 
 ### Anti-patterns measured and avoided
 
-Two mistakes were made once (Gradle, v1.2) and are now avoided by construction in every later delivery
-layer:
+Two mistakes were made once, in the first (Gradle) delivery layer, and are now avoided by construction in
+every later delivery layer:
 
 1. **Wiring only one classpath scope.** A Kotlin dependency is typically needed on both `compileClasspath`/
    `Compile` (typechecking) and `runtimeClasspath`/`Runtime` (execution); each build tool tracks these as
