@@ -34,6 +34,7 @@ check "POST /events (valid)              -> 201"  # SC2: real Response.create(..
 check "vararg routes proof: 4"                    # SC3: real routes(h1,h2,h3,h4) T* dispatch (VARARG-01, Phase 40)
 check "clock path proof: 2024-01-01T00:00:00Z"    # SC4: real kotlinx-datetime Clock path (DEFAULTBRIDGE-01, Phase 39)
 check "lens proof: query"                         # SC5: real typed Lens API (QUERYFACADE-01, Phase 40.1)
+check "path lens proof: path/id"                  # real typed Path lens construction
 check "GET  /events/1                    -> 200"  # SC5: real Path lens extraction from a real routed request
 
 # ---- Phase 41 negative gate: none of these may appear in a green run --------------------------------
