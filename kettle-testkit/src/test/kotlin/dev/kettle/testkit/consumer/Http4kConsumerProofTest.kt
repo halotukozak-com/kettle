@@ -741,6 +741,134 @@ class Http4kConsumerProofTest {
     }
 
     /**
+     * Two observables on the real, unmodified `org.http4k:http4k-core:6.58.0.0`: the derived `Path$`'s real
+     * `super_class`, and real JVM execution of `Path.of(...)`. `sameSet` reads the inherited private
+     * `LensSet` field by reflection on both the derived module and the real `Path.INSTANCE`, comparing by
+     * reference -- proving the value is a genuine copy, never a fabricated or null placeholder.
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the derived http4k Path facade really extends BiDiPathLensSpec and Path of executes on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        val pathFacadeEntryName = "org/http4k/lens/Path\$.class"
+        val (facadeBytes, otherFacadeSuperNames) = ZipFile(d.jar.toFile()).use { zip ->
+            val pathEntry = zip.getEntry(pathFacadeEntryName)
+                ?: error(
+                    "no $pathFacadeEntryName found in ${d.jar}; org/http4k/lens/ entries present were: " +
+                        zip.entries().asSequence()
+                            .filter { it.name.startsWith("org/http4k/lens/") }
+                            .map { it.name }.toList(),
+                )
+            val bytes = zip.getInputStream(pathEntry).use { it.readBytes() }
+            val others = listOf("Header", "Cookie", "FormField", "Query").associateWith { name ->
+                val entry = zip.getEntry("org/http4k/lens/$name\$.class")
+                if (entry == null) {
+                    "<absent>"
+                } else {
+                    ClassFileFacts.read(zip.getInputStream(entry).use { it.readBytes() }).superName
+                }
+            }
+            bytes to others
+        }
+        val facts = ClassFileFacts.read(facadeBytes)
+        val pathMentioningSkips = d.skipped.filter { it.contains("Path") }
+
+        val src = $$"""
+            package kettle.consumer.http4k
+
+            object PathOfProbe {
+              def go(): String = {
+                val lens = org.http4k.lens.Path.of("id", "", java.util.Collections.emptyMap())
+                val setField = Class.forName("org.http4k.lens.BiDiPathLensSpec").getDeclaredField("set")
+                setField.setAccessible(true)
+                val realPath = Class.forName("org.http4k.lens.Path").getField("INSTANCE").get(null)
+                val sameSet = setField.get(org.http4k.lens.Path) eq setField.get(realPath)
+                s"${lens.meta.location}|${lens.meta.name}|sameSet=$sameSet"
+              }
+            }
+        """.trimIndent()
+        val outDir = tmp.resolve("out-pathof")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("PathOfProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + http4kSiblingJars,
+        )
+
+        val executionOutcome = if (result.success) {
+            runCatching {
+                ConsumerJarOracle.run(
+                    DerivedJarResult(d.jar, d.skipped, http4kSiblingJars),
+                    outDir,
+                    "kettle.consumer.http4k.PathOfProbe",
+                    "go",
+                )
+            }
+        } else {
+            null
+        }
+
+        // Diagnostic-only println, captured into the JUnit XML report -- never asserted on directly.
+        println(
+            buildString {
+                appendLine("PATHOF-MEASUREMENT")
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("Path\$ superName: ${facts.superName}")
+                appendLine("Path\$ declared methods:")
+                facts.methods.forEach { appendLine("  ${it.name}${it.descriptor}") }
+                appendLine("Open Question 3 side-measurement (diagnostic only, never asserted):")
+                otherFacadeSuperNames.forEach { (name, superName) -> appendLine("  $name=$superName") }
+                appendLine("d.skipped entries mentioning 'Path' (must be empty): $pathMentioningSkips")
+                appendLine("compile.success=${result.success} errorCount=${result.errorCount}")
+                appendLine(result.output)
+                appendLine(
+                    executionOutcome?.fold(
+                        { value -> "SUCCEEDED: $value" },
+                        { e ->
+                            "THREW ${e.cause?.javaClass?.name ?: e.javaClass.name}: " +
+                                "${e.cause?.message ?: e.message}\n" +
+                                (e.cause?.stackTraceToString() ?: e.stackTraceToString())
+                        },
+                    ) ?: "not attempted (compile failed)",
+                )
+            },
+        )
+
+        // ---- Hard assertions, in order. ----
+        assertEquals(
+            "org/http4k/lens/BiDiPathLensSpec",
+            facts.superName,
+            "expected the derived org/http4k/lens/Path\$.class to declare super_class " +
+                "org/http4k/lens/BiDiPathLensSpec; measured: ${facts.superName}",
+        )
+        assertTrue(
+            result.success,
+            "expected the PathOfProbe consumer to compile -Werror on Scala " +
+                "${ScalaOracle.scalaVersion}\n\n${result.output}",
+        )
+        val executedValue = executionOutcome?.getOrNull()
+        assertEquals(
+            "path|id|sameSet=true",
+            executedValue,
+            "expected real JVM execution of Path.of(\"id\", \"\", emptyMap()) to return the real location, " +
+                "name, and a reference-identical LensSet, genuinely copied from the real Path.INSTANCE, " +
+                "never fabricated; outcome: $executionOutcome",
+        )
+        val executionFailureMessage = executionOutcome?.exceptionOrNull()?.let { e -> e.cause?.message ?: e.message }
+        assertFalse(
+            executionFailureMessage?.contains("NoSuchMethodError") == true,
+            "the NoSuchMethodError this test disproves ('...Path\$.of(...)') must be ABSENT from execution; " +
+                "outcome: $executionOutcome",
+        )
+        assertTrue(
+            src.contains("org.http4k.lens.Path.of"),
+            "anti-vacuity: compiled probe source must textually reference org.http4k.lens.Path.of",
+        )
+    }
+
+    /**
      * Real-http4k rung-3 proof that field-backed `@JvmField`-hoisted companion constants resolve against
      * `org.http4k.core.Status`. An earlier fix proved the field-backed `GETSTATIC <outer>.<field>` accessor
      * mechanism against the synthetic `companionFixture`'s `Signal.READY`/`Signal.DONE`; this test proves
