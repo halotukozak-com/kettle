@@ -4,12 +4,30 @@ milestone: v2.4
 milestone_name: v2.4 Engine Bug Fixes -- started 2026-10-11. Defining requirements for 3 real,
   already-diagnosed engine bugs from .planning/research/post-v2.3-repo-audit.md §2.A (PATHOF-01,
   JSONCOMPLETION-01, Arrow package-facade overload-matching limit).
-status: "ROADMAP CREATED 2026-10-11 -- v2.4 Engine Bug Fixes roadmap written: 3 phases (80-82), one per
+status: "PHASE 80 (Lens Companion-Factory Construction Fix) plan 80-01 COMPLETE 2026-10-11 -- Wave-0 spike
+  work for PATHOF-01. Task 1 (`03d079df`) converted 80-RESEARCH.md's static prediction into a live
+  measurement: the derived org/http4k/lens/Path$.class's real super_class is still java/lang/Object
+  post-40.1, and a real Scala 3 consumer's Path.of(\"id\", \"\", emptyMap()) throws NoSuchMethodError at real
+  JVM execution, confirmed on both Scala matrix legs (3.9.0, 3.3.8) -- locked in as a permanent RED
+  acceptance test in Http4kConsumerProofTest.kt. Open Question 3 side-measurement: Header$/FormField$/Query$
+  already report superName org/http4k/lens/BiDiLensSpec (QUERYFACADE-01 already covers them); Cookie$ has no
+  module-facade entry in the derived jar at all. Task 2 (`c0280629` RED, `6a40e013` GREEN) proved, in
+  isolation at real-ASM + real-JVM level against a hand-built BiDiPathLensSpec-shaped fixture, that a new
+  ClassFileEditor.SuperCtorArg.HostPrivateField variant (a reflective private-field read emitted directly
+  inside a module's own <init>, before INVOKESPECIAL) verifies, loads, and copies the real field value by
+  reference identity -- zero VerifyError/IllegalAccessError/InaccessibleObjectException, so candidate (A)
+  from research is confirmed viable; candidate (B)'s cross-unit-write fallback is not needed. REQUIREMENTS.md's
+  PATHOF-01 deliberately left Pending -- 80-03 (closing plan) owns that tick, per this project's own
+  kettle-gsd-plan-bookkeeping convention. This file and ROADMAP.md hand-edited directly (no gsd-tools
+  state-mutating subcommand invoked, per this project's own standing kettle-gsd-tools-state-corruption-hazard
+  discipline). pre-phase base: fe73d781. See 80-01-SUMMARY.md. NEXT STEP: plan 80-02 (wire HostPrivateField
+  into ModuleFacadeRuntimeBacking.getterSourcedSuperInit as a fourth, last-resort candidate tier).
+  Previously: \"ROADMAP CREATED 2026-10-11 -- v2.4 Engine Bug Fixes roadmap written: 3 phases (80-82), one per
   independently-diagnosed engine bug (confirmed no shared root cause across the three). Phase 80 (Lens
   Companion-Factory Construction Fix) carries PATHOF-01. Phase 81 (JSON Any-Candidate-Completion Crash Fix)
   carries JSONCOMPLETION-01. Phase 82 (Arrow Package-Facade Overload-Matching Fix) carries ARROWFACADE-01.
   All 3/3 v1 requirements mapped, zero orphans -- REQUIREMENTS.md Traceability table and Coverage block
-  updated to match. NEXT STEP: /gsd:plan-phase 80.
+  updated to match. NEXT STEP: /gsd:plan-phase 80.\"
   Previously: \"V2.4 MILESTONE STARTED 2026-10-11 -- Engine Bug Fixes. Requirements being defined directly from
   post-v2.3-repo-audit.md §2.A, skipping a fresh research pass since all 3 bugs are already diagnosed with
   real, measured evidence (PATHOF-01/JSONCOMPLETION-01 tracked since v1.5/v1.6 in PROJECT.md's Active
