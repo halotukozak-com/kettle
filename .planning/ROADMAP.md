@@ -369,7 +369,7 @@ cause with Phase 81/82)
 
 Plans:
 - [x] 80-01-PLAN.md — Live Path$ re-measurement + RED real-http4k Path.of acceptance test; isolated ASM/JVM spike of the reflective private-field super-ctor argument (ClassFileEditor). COMPLETE 2026-10-11: confirmed live (`java/lang/Object` superName, `NoSuchMethodError`, both Scala legs) and proved `SuperCtorArg.HostPrivateField` works end-to-end at real-ASM/real-JVM level, zero blockers. See `80-01-SUMMARY.md`.
-- [ ] 80-02-PLAN.md — Private-field fallback tier in ModuleFacadeRuntimeBacking.getterSourcedSuperInit; Path.of GREEN on both Scala legs, Query/Arrow unregressed
+- [x] 80-02-PLAN.md — Private-field fallback tier in ModuleFacadeRuntimeBacking.getterSourcedSuperInit; Path.of GREEN on both Scala legs, Query/Arrow unregressed. COMPLETE 2026-10-11: wired `HostPrivateField` into `getterSourcedSuperInit` as a fourth, last-resort per-parameter tier; flipped the real-http4k Path.of acceptance test GREEN on both Scala legs (3.9.0, 3.3.8), zero regression of Query/Arrow. See `80-02-SUMMARY.md`.
 - [ ] 80-03-PLAN.md — consumer-showcase real Path lens + README revisit, full gate both legs, 80-GATE-EVIDENCE.md, closing bookkeeping
 
 #### Phase 81: JSON Any-Candidate-Completion Crash Fix
@@ -415,7 +415,10 @@ sbt-delivery validation against Arrow.
 
 ## Progress
 
-**v2.4 started 2026-10-11.** Current phase: Phase 80 (Lens Companion-Factory Construction Fix), 1/3 plans
+**v2.4 started 2026-10-11.** Current phase: Phase 80 (Lens Companion-Factory Construction Fix), 2/3 plans
 complete. Plan 80-01 (Wave-0 spike work) done: live-measured the `Path$` pre-fix baseline and proved the
-`HostPrivateField` fix mechanism in isolation, both on real-ASM/real-JVM. Next: plan 80-02 (wire the fix into
-`ModuleFacadeRuntimeBacking`).
+`HostPrivateField` fix mechanism in isolation, both on real-ASM/real-JVM. Plan 80-02 done: wired
+`HostPrivateField` into `ModuleFacadeRuntimeBacking.getterSourcedSuperInit` as a fourth, last-resort
+per-parameter tier; the real-http4k `Path.of(...)` acceptance test is now GREEN on both Scala matrix legs,
+with zero regression of the Query/Arrow paths. Next: plan 80-03 (closing — real Path lens in
+consumer-showcase, full gate both legs, 80-GATE-EVIDENCE.md, PATHOF-01 tick).
