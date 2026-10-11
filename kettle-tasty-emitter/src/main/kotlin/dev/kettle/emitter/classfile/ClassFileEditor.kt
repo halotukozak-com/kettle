@@ -244,6 +244,22 @@ object ClassFileEditor {
             val paramInternalName: String,
             override val descriptor: String,
         ) : SuperCtorArg
+
+        /** `LDC owner; LDC fieldName; Class.getDeclaredField; setAccessible(true); GETSTATIC host.INSTANCE;
+         *  Field.get; CHECKCAST` — a real private instance field declared on an ancestor that has no
+         *  accessible getter or bridge. */
+        data class HostPrivateField(
+            val hostInternalName: String,
+            val ownerInternalName: String,
+            val fieldName: String,
+            override val descriptor: String,
+        ) : SuperCtorArg {
+            init {
+                require(descriptor.startsWith("L") || descriptor.startsWith("[")) {
+                    "HostPrivateField reads through Field.get, which boxes primitives; got $descriptor"
+                }
+            }
+        }
     }
 
     /**
@@ -317,6 +333,19 @@ object ClassFileEditor {
                         Opcodes.INVOKESTATIC, arg.ownerInternalName, arg.accessorName,
                         "(L${arg.paramInternalName};)${arg.descriptor}", false,
                     )
+                }
+                is SuperCtorArg.HostPrivateField -> {
+                    init.visitLdcInsn(Type.getObjectType(arg.ownerInternalName))
+                    init.visitLdcInsn(arg.fieldName)
+                    init.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Class", "getDeclaredField",
+                        "(Ljava/lang/String;)Ljava/lang/reflect/Field;", false)
+                    init.visitInsn(Opcodes.DUP)
+                    init.visitInsn(Opcodes.ICONST_1)
+                    init.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/reflect/Field", "setAccessible", "(Z)V", false)
+                    init.visitFieldInsn(Opcodes.GETSTATIC, arg.hostInternalName, "INSTANCE", "L${arg.hostInternalName};")
+                    init.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/reflect/Field", "get",
+                        "(Ljava/lang/Object;)Ljava/lang/Object;", false)
+                    init.visitTypeInsn(Opcodes.CHECKCAST, Type.getType(arg.descriptor).internalName)
                 }
             }
         }
