@@ -7,10 +7,8 @@ is the dominant real-world case of a JVM-only (non-multiplatform) library built 
 `suspend fun`.
 
 Ktor was the first library tried for this showcase and does NOT work — not because of Kotlin Multiplatform
-`expect`/`actual` (the JVM `actual` target has been supported since v2.1), but because of a cross-facade
-top-level name collision on `HttpClient`. See
-[`../../.planning/research/post-v2.0-candidates.md`](../../.planning/research/post-v2.0-candidates.md) for
-the real measured failure.
+`expect`/`actual` (the JVM `actual` target is supported), but because of a real, measured cross-facade
+top-level name collision on `HttpClient`.
 
 ## What it shows
 
