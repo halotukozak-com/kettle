@@ -282,8 +282,10 @@ plainly below rather than force-passed. Every proof fragment named here is a lit
   execution** with its own separate, still-open bug (an `org.opentest4j.AssertionFailedError` on the value's
   own stale-default `Object.toString()` instead of the real Kotlin `data object` singleton's own `"Wildcard"`
   string) -- see the v1.4 section above for the full citation.
-- **`class Sorter<T : Comparable<T>>`-shaped self-referencing class-level f-bounds are still blocked** by a
-  real dotc `[E046]` Cyclic Error -- see the v1.4 section above for the full citation.
+- **`class Sorter<T : Comparable<T>>`-shaped self-referencing class-level f-bounds** -- RESOLVED v2.0 Phase
+  60 (`BOUNDS-02` class-level half, see `.planning/PROJECT.md` § Requirements/Validated) via a
+  `TYPEREFsymbol`+prefix writer in `Scala3TreePickler`; the dotc `[E046]` Cyclic Error described in the v1.4
+  section above no longer reproduces. This bullet was stale here until re-verified 2026-10-11.
 - **`RoutingHandler<R,F,Self>.invoke(Request): R`'s own class-level generic return type** trips a real,
   separate, still-open `IncompatibleClassChangeError` when a member is chained directly off its raw result
   (found by Phase 40 plan 40-11, `40-generic-array-vararg-support/deferred-items.md`). `EventApi`'s own call
