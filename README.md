@@ -28,11 +28,8 @@ benefits both. Full explanation: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
   copy-pasteable snippets.
 - [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) — which Kotlin and Scala 3 versions are tested, per
   delivery path.
-- [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) — delivery-mechanism status: shipped, deferred, in
-  progress, known gaps.
-- [`.planning/FEATURE-PARITY.md`](.planning/FEATURE-PARITY.md) — the finer-grained, continuously-updated
-  per-Kotlin-construct fidelity tracker (which Kotlin feature maps to which Scala 3 shape, and its exact
-  status).
+- [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) — what's shipped, what's deferred, what's in progress,
+  and known gaps, for every delivery mechanism and Kotlin language construct.
 
 ## Modules
 
@@ -67,7 +64,7 @@ Full detail, including current frozen-boundary status per module: [`docs/MODULES
 | sbt (kettle-sbt-plugin target) | 1.10.7 (sbt 1.x line; sbt 2.x out of scope, see `docs/FEATURE_PARITY.md`) |
 
 `tasty-core` is Kettle's own production compile dependency (see below) and deliberately stays at `3.8.4` even
-though `Scala 3 — latest` moved to `3.9.0` in Phase 35 — the two rows are independent pins, not a typo.
+though `Scala 3 — latest` moved to `3.9.0` — the two rows are independent pins, not a typo.
 
 Kotlin and Scala 3 versions live in `gradle.properties` as Gradle properties; everything else lives in
 `gradle/libs.versions.toml`. Version ranges are not permitted in either file: a range would let JUnit resolve to a 6.x
@@ -105,8 +102,8 @@ Kettle verifies emitted TASTY in three tiers, all implemented in `kettle-testkit
 selected by `-PscalaTestVersion`
 and is unaffected by `tasty-query`'s own transitive Scala 3 library.
 
-Every requirement across every milestone is held to the same "measured, not assumed" bar: real Kotlin/jar input →
-the real Kettle mechanism → real `scalac` → real JVM execution, never typecheck-only success.
+Every feature is held to the same bar: real Kotlin/jar input → the real Kettle mechanism → real `scalac` →
+real JVM execution, never typecheck-only success.
 
 ## Running the build
 
@@ -116,11 +113,11 @@ the real Kettle mechanism → real `scalac` → real JVM execution, never typech
 ./gradlew build -PkotlinVersion=2.4.20            # override the Kotlin version for one invocation
 ./gradlew -q printResolvedVersions                # which Kotlin/Scala versions did this build resolve?
 ./gradlew :kettle-testkit:test                    # harness only
-./gradlew :kettle-model:checkModelPurity          # INFRA-04 dependency guard
+./gradlew :kettle-model:checkModelPurity          # fails the build if kettle-model gains a compiler/Scala dependency
 ```
 
-Gradle 9.6.1's daemon needs a supported JDK to run on; on this machine
-`export JAVA_HOME=$(/usr/libexec/java_home -v 25)` (or `-v 21`) was needed before invoking the wrapper during Phase 1.
+Gradle 9.6.1's daemon needs a supported JDK to run on. If your `JAVA_HOME` points at an unsupported JDK, set
+it explicitly before invoking the wrapper, e.g. `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` on macOS.
 Compilation and tests themselves always run on the JDK 21 toolchain regardless of which JDK launches Gradle.
 
 `kettle-sbt-plugin` is intentionally **not** part of this Gradle build (it is not in `settings.gradle.kts`'s
@@ -162,10 +159,8 @@ declaration-site variance, named and default arguments, operator overloading, co
 delegated and mutable properties, `internal` visibility, context parameters, `fun interface`/SAM conversion,
 and function-typed parameters/returns.
 
-**What it cannot do yet:** [`.planning/FEATURE-PARITY.md`](.planning/FEATURE-PARITY.md) is the authoritative,
-continuously-updated per-construct tracker; [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) is the
-higher-level delivery-mechanism status (shipped, deferred, in progress, known gaps — including Mill and
-scala-cli, neither of which has automatic Kettle support yet).
+**What it cannot do yet:** see [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) for the full, current
+list of shipped, deferred, and in-progress features by delivery mechanism and by Kotlin construct.
 [`ARROW-COVERAGE-BASELINE.md`](kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md) is the
 measured, per-construct list specifically for real vendored Arrow (a ratcheted regression test, not just documentation).
 
@@ -178,20 +173,7 @@ cd examples/feature-showcase && ./run.sh     # or examples/arrow-showcase
 
 ## Status
 
-- **v1.0 "Kotlin-to-Scala 3 TASTY Bridge"** — shipped 2026-08-28 (Phases 1-10): the author-side path,
-  end-to-end, validated against real Arrow.
-- **v1.1 "Extended Kotlin Fidelity"** — shipped 2026-09-04 (Phases 11-18): deepened author-side fidelity
-  (default arguments, value classes, generic-constructor inference, `typealias`, interface delegation, inner
-  classes).
-- **v1.2 "Consumer-Side TASTY Generation"** — shipped 2026-09-06 (Phases 19-24): the consumer-side path,
-  a new metadata-based front end, and Gradle artifact-transform delivery — validated against real published
-  Arrow with zero Kettle in Arrow's own build.
-- **v1.3 "Build-Tool Delivery Beyond Gradle"** — in progress (Phases 25-29): extends consumer-side delivery
-  past Gradle. Shared classifier/cache module and sbt/Mill scope-lock spikes shipped (Phases 25-26); sbt
-  delivery measured fully passing (Phase 27, see [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) for a
-  live bookkeeping note); Mill delivery (Phase 28) and the scala-cli honest answer (Phase 29) not yet
-  started.
-
-See [`.planning/MILESTONES.md`](.planning/MILESTONES.md) for the full milestone history,
-[`.planning/ROADMAP.md`](.planning/ROADMAP.md) for the current phase-by-phase state, and
-[`.planning/RETROSPECTIVE.md`](.planning/RETROSPECTIVE.md) for what was learned shipping v1.0.
+Kettle is under active development. Both delivery paths (author-side compiler plugin, consumer-side for
+Gradle/sbt/Mill) are shipped and validated against real published libraries, including Arrow. For exactly
+what's supported today, what's deferred, and known gaps, see [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) —
+that file is the single source of truth and is kept current as the project evolves.
