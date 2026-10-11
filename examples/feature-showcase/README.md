@@ -3,10 +3,8 @@
 A real, independently-buildable example project (same shape as `../arrow-showcase`) that consumes a Kettle-built Kotlin
 library from Scala 3 -- not string-embedded test fixtures. Genuinely built and run end-to-end (real `kotlinc`, the real
 Kettle compiler plugin, a real `scalac`, real JVM execution) as part of maintaining it. Where `arrow-showcase` proves
-Kettle against a real third-party library (Arrow), this example is Kettle's own complete feature map: one Kotlin
-construct per row of
-[`.planning/FEATURE-PARITY.md`](../../.planning/FEATURE-PARITY.md), demonstrated (or, where genuinely unsupported,
-explicitly not) in one place.
+Kettle against a real third-party library (Arrow), this example is Kettle's own complete feature map: one row per
+Kotlin construct, demonstrated (or, where genuinely unsupported, explicitly not) in one place.
 
 ## Feature map
 
@@ -29,28 +27,29 @@ explicitly not) in one place.
 | 15 | Companion factory (`companion object { operator fun invoke }`)    | `Foo(args)` factory call                            | ✅ Complete                                                               | `Factory.kt` (`Coord`)                     |
 | 16 | `internal` visibility                                             | excluded from TASTY entirely                        | ✅ Complete                                                               | `Internal.kt` (`Widget`)                   |
 | 17 | Context parameters (`context(name: Type)`)                        | `using`-clause method                               | ✅ Complete                                                               | `ContextParams.kt`                         |
-| 18 | Function literals with receiver (`T.() -> R`)                     | ordinary lambda, receiver as leading param          | ✅ Complete (functional; no implicit-receiver DSL sugar, see #24)         | `Functional.kt` (`build`)                  |
-| 19 | Callable references as a function type (`::foo`)                  | ordinary `FunctionN`-typed value                    | ✅ Complete (function-type half; reflective half deferred, see #25)       | `Functional.kt` (`squareRef`)              |
+| 18 | Function literals with receiver (`T.() -> R`)                     | ordinary lambda, receiver as leading param          | ✅ Complete (functional; no implicit-receiver DSL sugar, see #26)         | `Functional.kt` (`build`)                  |
+| 19 | Callable references as a function type (`::foo`)                  | ordinary `FunctionN`-typed value                    | ✅ Complete (function-type half; reflective half, see #29)                | `Functional.kt` (`squareRef`)              |
 | 20 | `fun interface` (SAM conversion)                                  | one-abstract-method trait, auto lambda conversion   | ✅ Complete                                                               | `Functional.kt` (`IntTransformer`)         |
-| 21 | Inline functions with `reified` type parameters                   | (no direct TASTY analog)                            | 🔭 Deferred (v2+)                                                         | not shown                                  |
-| 22 | Coroutines / `suspend` functions                                  | no Scala 3 equivalent                               | ⛔ Out of scope                                                           | not shown                                  |
-| 23 | Scala 2 → TASTY generation                                        | separate generation path                            | 🔭 Deferred (v2+)                                                         | not shown (n/a to a Kotlin-source example) |
-| 24 | `@JvmInline value class`                                          | `AnyVal`/opaque type                                | 🔭 Deferred (v2+)                                                         | not shown                                  |
-| 25 | Unsigned primitives (`UInt`/`ULong`/...)                          | real unboxing (depends on #24)                      | 🔭 Deferred (v2+)                                                         | not shown                                  |
+| 21 | Inline functions with `reified` type parameters                   | (no direct TASTY analog)                            | ⛔ Out of scope — no representable Scala 3 shape                         | not shown                                  |
+| 22 | Coroutines / `suspend` functions                                  | real CPS-shaped bridge (`kettle-runtime`)           | ✅ Complete                                                               | not shown here — see `examples/coroutines-showcase/` |
+| 23 | Scala 2 → TASTY generation                                        | separate generation path                            | 🔭 Deferred — a sequencing choice (Kotlin paths ship first), not a rejection | not shown (n/a to a Kotlin-source example) |
+| 24 | `@JvmInline value class` (primitive or `String` underlying)       | erase-everywhere, value-class name never reaches TASTY | ✅ Complete                                                            | `ValueClasses.kt` (`Meters`, `Name`)        |
+| 25 | Unsigned primitives (`UInt`/`ULong`/`UByte`/`UShort`)             | ride the value-class erase mechanism (raw round-trip value only) | ✅ Complete (arithmetic/overflow/comparison semantics permanently out of scope, raw value only) | `ValueClasses.kt` (`addU`, `wideU`, `byteU`, `shortU`) |
 | 26 | Function-literal-with-receiver DSL ergonomics                     | implicit-receiver lambda body                       | 🔭 Deferred — Scala 3 has no direct syntax for this at all                | not shown                                  |
 | 27 | Compiler contracts (`contracts { ... }`)                          | no Scala 3 equivalent                               | ⛔ Out of scope                                                           | not shown                                  |
 | 28 | `@DslMarker` scope isolation                                      | no Scala 3 equivalent                               | ⛔ Out of scope                                                           | not shown                                  |
 | 29 | Reflective callable/property references (`KFunction`/`KProperty`) | `kotlin-reflect` runtime API                        | ✅ Complete (core surface works with no extra jar; richer `.call`/`.callBy`/`.parameters` needs the consumer's own `kotlin-reflect` jar) | not shown                                  |
-| 30 | Mutable class-body properties (`var` outside a constructor)       | genuinely writable, not just readable               | ✅ Complete — found AND fixed 2026-08-29, see FEATURE-PARITY.md row 26    | `Basics.kt` (`Counter`)                    |
-| 31 | Type-argument INFERENCE against a GENERIC class's constructor (`new Box(x)`, or bare `Box(x)`) | broader than construction sugar — inference itself is broken, `new` or not | 🔭 Deferred — found 2026-08-29 building THIS example, then root-caused (see below); works for a non-generic Kettle class either way, mis-infers the type argument for a generic one (`Required: Nothing & Box#T`) whether or not `new` is written | `new Box[Circle](...)` (explicit type argument) used instead, see below |
+| 30 | Mutable class-body properties (`var` outside a constructor)       | genuinely writable, not just readable               | ✅ Complete                                                               | `Basics.kt` (`Counter`)                    |
+| 31 | Type-argument INFERENCE against a GENERIC class's constructor (`new Box(x)`, or bare `Box(x)`) | broader than construction sugar — inference itself is broken, `new` or not | 🔭 Deferred — works for a non-generic Kettle class either way, mis-infers the type argument for a generic one (`Required: Nothing & Box#T`) whether or not `new` is written (see below) | `new Box[Circle](...)` (explicit type argument) used instead, see below |
 
-Rows 1-20 and 30 are exercised for real by `scala-consumer/Main.scala` (row 11 to the extent it's Partial). Row 29
-is complete but not demonstrated here, since its richer surface needs the consumer's own extra `kotlin-reflect`
-jar dependency, which this showcase doesn't add. The rest (21-28, 31) are genuine gaps, deliberately left
-undemonstrated rather than faked (row 31's own workaround, `new`, IS
+Rows 1-20, 24, 25, and 30 are exercised for real by `scala-consumer/Main.scala` (row 11 to the extent it's
+Partial). Row 22 is complete but not demonstrated in THIS example — see `examples/coroutines-showcase/`
+instead. Row 29 is complete but not demonstrated here either, since its richer surface needs the consumer's
+own extra `kotlin-reflect` jar dependency, which this showcase doesn't add. The rest (21, 23, 26, 27, 28, 31)
+are genuine gaps, deliberately left undemonstrated rather than faked (row 31's own workaround, `new`, IS
 used throughout `Main.scala`, since that's the correct fix, not a fake). This table is a snapshot --
-`.planning/FEATURE-PARITY.md` is the authoritative, continuously-updated source; re-check there before trusting a status
-here on an old checkout.
+[`docs/FEATURE_PARITY.md`](../../docs/FEATURE_PARITY.md) is the continuously-updated source; re-check there
+before trusting a status here on an old checkout.
 
 ### Run it
 
@@ -127,11 +126,11 @@ Done.
 
 ### What this found
 
-Building this example (2026-08-29) surfaced two real, previously-unknown gaps no existing acceptance test had
-caught, because each needs several unrelated constructs sharing ONE module facade at once — a shape no
-single-construct test happened to combine:
+Building this example surfaced two real gaps no existing acceptance test had caught, because each needs
+several unrelated constructs sharing ONE module facade at once — a shape no single-construct test happened
+to combine:
 
-- **Fixed the same day**: `RuntimeBackingSpec.facadeForwarders`'s ordinary passthrough-forwarder loop walked
+- **Fixed**: `RuntimeBackingSpec.facadeForwarders`'s ordinary passthrough-forwarder loop walked
   a default-forward/operator-alias `def`'s own SYNTHETIC entry too (e.g. a top-level defaulted function's
   reduced-arity overload, or a companion's `invoke`→`apply` alias), always failing its own verify() check
   with a confusing "expected `Foo.apply`, but that host declares under 'apply': []" runtime-backing skip —
@@ -142,7 +141,7 @@ single-construct test happened to combine:
   Gradle build now reports `skipped=0`, matching zero skips before this fix too, silently, once. See the
   RuntimeBackingSpec.kt/DefaultArgumentAcceptanceTest/CompanionFactoryAcceptanceTest changes committed
   alongside this example.
-- **Still open, and root-caused since** (`FEATURE-PARITY.md` row 27): what looked at first like pure "Creator
+- **Still open, and root-caused since**: what looked at first like pure "Creator
   Applications" ergonomics (bare `Foo(args)`, without `new`) turned out to be broader — type-argument
   INFERENCE against a Kettle-emitted GENERIC class's constructor is broken outright, `new` or not (`new
   Box(Circle(1.0))`, only the type argument omitted, fails identically to the bare form). Works fine for a
