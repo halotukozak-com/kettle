@@ -4,7 +4,29 @@ milestone: v2.4
 milestone_name: v2.4 Engine Bug Fixes -- started 2026-10-11. Defining requirements for 3 real,
   already-diagnosed engine bugs from .planning/research/post-v2.3-repo-audit.md §2.A (PATHOF-01,
   JSONCOMPLETION-01, Arrow package-facade overload-matching limit).
-status: "PHASE 80 (Lens Companion-Factory Construction Fix) plan 80-01 COMPLETE 2026-10-11 -- Wave-0 spike
+status: "PHASE 80 (Lens Companion-Factory Construction Fix) plan 80-02 COMPLETE 2026-10-11 -- wired
+  ClassFileEditor.SuperCtorArg.HostPrivateField (built in 80-01) into
+  ModuleFacadeRuntimeBacking.getterSourcedSuperInit as a fourth, last-resort per-parameter candidate tier: a
+  reference-typed parameter with zero accessible getter/access$ bridge candidates now falls back to a
+  single matching real private instance field on the host's own superclass chain, read reflectively --
+  ambiguous or primitive candidates still decline exactly as before. Task 1 (`4ff726b2` RED) pinned the
+  tier's contract (PRIVATEFIELD happy path with an assertSame identity check, PRECEDENCE
+  bridge-wins-over-reflection guard, two DECLINE guard pins for ambiguous private fields and primitive
+  parameters) against the existing SpecBase/SpecRoot/Q fixtures via a new withAccessor flag -- RED failed
+  exactly the one expected test. Task 2 (`0e96d46c` GREEN) implemented the per-parameter precedence
+  (accessible pool match wins outright; zero accessible + reference-typed falls back to private field;
+  anything else declines) and flipped 80-01's permanent RED real-http4k acceptance test
+  (Http4kConsumerProofTest) GREEN on both Scala matrix legs (3.9.0, 3.3.8) on the first attempt, zero
+  assertion edits: org/http4k/lens/Path$.class's real super_class is now org/http4k/lens/BiDiPathLensSpec,
+  and a real Scala 3 consumer's Path.of(\"id\", \"\", emptyMap()) executes on a real JVM returning
+  path|id|sameSet=true. Confirmed zero regression on both legs: the Query getter-sourced facade test
+  (QUERYFACADE-01) and the Arrow Option marker-ctor test both stayed green. REQUIREMENTS.md's PATHOF-01
+  deliberately left Pending -- 80-03 (closing plan) owns that tick, per this project's own
+  kettle-gsd-plan-bookkeeping convention. This file and ROADMAP.md hand-edited directly (no gsd-tools
+  state-mutating subcommand invoked, per this project's own standing kettle-gsd-tools-state-corruption-hazard
+  discipline). See 80-02-SUMMARY.md. NEXT STEP: plan 80-03 (closing -- re-run full gate, tick PATHOF-01,
+  close Phase 80).
+  Previously: \"PHASE 80 (Lens Companion-Factory Construction Fix) plan 80-01 COMPLETE 2026-10-11 -- Wave-0 spike
   work for PATHOF-01. Task 1 (`03d079df`) converted 80-RESEARCH.md's static prediction into a live
   measurement: the derived org/http4k/lens/Path$.class's real super_class is still java/lang/Object
   post-40.1, and a real Scala 3 consumer's Path.of(\"id\", \"\", emptyMap()) throws NoSuchMethodError at real
@@ -21,7 +43,7 @@ status: "PHASE 80 (Lens Companion-Factory Construction Fix) plan 80-01 COMPLETE 
   kettle-gsd-plan-bookkeeping convention. This file and ROADMAP.md hand-edited directly (no gsd-tools
   state-mutating subcommand invoked, per this project's own standing kettle-gsd-tools-state-corruption-hazard
   discipline). pre-phase base: fe73d781. See 80-01-SUMMARY.md. NEXT STEP: plan 80-02 (wire HostPrivateField
-  into ModuleFacadeRuntimeBacking.getterSourcedSuperInit as a fourth, last-resort candidate tier).
+  into ModuleFacadeRuntimeBacking.getterSourcedSuperInit as a fourth, last-resort candidate tier).\"
   Previously: \"ROADMAP CREATED 2026-10-11 -- v2.4 Engine Bug Fixes roadmap written: 3 phases (80-82), one per
   independently-diagnosed engine bug (confirmed no shared root cause across the three). Phase 80 (Lens
   Companion-Factory Construction Fix) carries PATHOF-01. Phase 81 (JSON Any-Candidate-Completion Crash Fix)
