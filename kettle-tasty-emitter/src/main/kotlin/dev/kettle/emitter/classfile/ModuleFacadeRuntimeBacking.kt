@@ -166,10 +166,11 @@ internal object ModuleFacadeRuntimeBacking {
     }
 
     /** One real member [getterSourcedSuperInit]'s chain walk found that could supply a super-constructor
-     *  argument: either a real, accessible zero-arg instance getter, or a real `access$get<X>$p` static
-     *  bridge (with its declaring class and its single parameter's class, for [ClassFileEditor
-     *  .SuperCtorArg.HostStaticAccessor]'s own owner/param fields). Keyed for matching by [returnDescriptor]
-     *  — the JVM type the member actually produces. */
+     *  argument: a real, accessible zero-arg instance getter; a real `access$get<X>$p` static bridge (with
+     *  its declaring class and its single parameter's class, for [ClassFileEditor
+     *  .SuperCtorArg.HostStaticAccessor]'s own owner/param fields); or, as a last resort, a real private
+     *  instance field with no getter or bridge of its own, read reflectively. Keyed for matching by
+     *  [returnDescriptor] — the JVM type the member actually produces. */
     private sealed interface SuperCtorArgCandidate {
         val returnDescriptor: String
 
@@ -179,6 +180,15 @@ internal object ModuleFacadeRuntimeBacking {
             val ownerInternalName: String,
             val name: String,
             val paramInternalName: String,
+            override val returnDescriptor: String,
+        ) : SuperCtorArgCandidate
+
+        /** A real private instance field declared on [ownerInternalName], with no accessible getter or
+         *  `access$get` bridge of its own — the fourth, last-resort tier. Never placed in the main `pool`;
+         *  only consulted per-parameter when the accessible pool has zero matches. */
+        data class PrivateField(
+            val ownerInternalName: String,
+            val name: String,
             override val returnDescriptor: String,
         ) : SuperCtorArgCandidate
     }
@@ -191,10 +201,13 @@ internal object ModuleFacadeRuntimeBacking {
      * `<init>`. Resolves [parentInternalName]'s ONE accessible arguments-taking constructor IF AND ONLY IF
      * every one of its parameters can be sourced, unambiguously, from a real, accessible member reachable on
      * [rootInternalName]'s own superclass chain (the real Kotlin singleton this facade fronts) — never a
-     * fabricated value. Declines (returns null, degrading the caller to plain `java.lang.Object`) the moment
-     * any single check fails: an abstract parent, zero or more than one candidate constructor, a host with
-     * no real class file or no `INSTANCE` singleton field, or any single parameter with zero or more than
-     * one matching candidate. A decline is always a safe, silent degradation — this project never emits a
+     * fabricated value. A reference-typed parameter with zero accessible getter or `access$get` bridge
+     * candidates falls back to a single matching real private instance field on the chain, read reflectively
+     * from the real singleton — still never fabricated; ambiguous or primitive still declines. Declines
+     * (returns null, degrading the caller to plain `java.lang.Object`) the moment any single check fails: an
+     * abstract parent, zero or more than one candidate constructor, a host with no real class file or no
+     * `INSTANCE` singleton field, or any single parameter with zero or more than one matching candidate. A
+     * decline is always a safe, silent degradation — this project never emits a
      * `super()` call it cannot prove links to a real, correctly-typed value.
      */
     private fun getterSourcedSuperInit(
@@ -244,6 +257,7 @@ internal object ModuleFacadeRuntimeBacking {
         }
 
         val pool = mutableListOf<SuperCtorArgCandidate>()
+        val privateFields = mutableListOf<SuperCtorArgCandidate.PrivateField>()
         for (className in chainInternalNames) {
             val bytes = if (className == rootInternalName) rootBytes else hostClassBytes(className) ?: continue
             ClassReader(bytes).accept(
@@ -284,6 +298,22 @@ internal object ModuleFacadeRuntimeBacking {
                         }
                         return null
                     }
+
+                    override fun visitField(
+                        access: Int,
+                        name: String,
+                        descriptor: String,
+                        signature: String?,
+                        value: Any?,
+                    ): FieldVisitor? {
+                        val isStatic = access and Opcodes.ACC_STATIC != 0
+                        val isPrivate = access and Opcodes.ACC_PRIVATE != 0
+                        val isSynthetic = access and Opcodes.ACC_SYNTHETIC != 0
+                        if (!isStatic && isPrivate && !isSynthetic) {
+                            privateFields += SuperCtorArgCandidate.PrivateField(className, name, descriptor)
+                        }
+                        return null
+                    }
                 },
                 ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
             )
@@ -291,7 +321,14 @@ internal object ModuleFacadeRuntimeBacking {
 
         val args = mutableListOf<ClassFileEditor.SuperCtorArg>()
         for (paramDescriptor in Type.getMethodType(ctorDescriptor).argumentTypes.map { it.descriptor }) {
-            args += when (val match = pool.singleOrNull { it.returnDescriptor == paramDescriptor } ?: return null) {
+            val accessible = pool.filter { it.returnDescriptor == paramDescriptor }
+            val match = when {
+                accessible.size == 1 -> accessible.single()
+                accessible.isEmpty() && (paramDescriptor.startsWith("L") || paramDescriptor.startsWith("[")) ->
+                    privateFields.singleOrNull { it.returnDescriptor == paramDescriptor } ?: return null
+                else -> return null
+            }
+            args += when (match) {
                 is SuperCtorArgCandidate.InstanceGetter -> {
                     ClassFileEditor.SuperCtorArg.HostGetter(rootInternalName, match.name, paramDescriptor)
                 }
@@ -302,6 +339,15 @@ internal object ModuleFacadeRuntimeBacking {
                         match.ownerInternalName,
                         match.name,
                         match.paramInternalName,
+                        paramDescriptor,
+                    )
+                }
+
+                is SuperCtorArgCandidate.PrivateField -> {
+                    ClassFileEditor.SuperCtorArg.HostPrivateField(
+                        rootInternalName,
+                        match.ownerInternalName,
+                        match.name,
                         paramDescriptor,
                     )
                 }
