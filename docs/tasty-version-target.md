@@ -19,9 +19,8 @@ its own. Emitting the floor therefore maximises the range of downstream `scalac`
 output.
 
 Measured, not assumed: a 28.3-0 file produced by Kettle compiles clean under `-Werror` with both scalac 3.3.8 and scalac 3.9.0.
-`TastyHeaderVersionTest` and `MinimalClassRoundTripTest` keep both legs honest on every CI run. (Measured against
-the real 3.9.0 oracle in `.planning/phases/35-scala-3-9-lts-matrix-bump/evidence/35-02-emitter-sweep-scala-3.9.0.txt`
-— both named tests pass on the current upper leg, not merely inherited from the prior leg's own measurement.)
+`TastyHeaderVersionTest` and `MinimalClassRoundTripTest` keep both legs honest on every CI run, measured
+directly against each real oracle — not inherited from one leg's measurement onto the other.
 
 ## The trap this avoids
 

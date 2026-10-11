@@ -30,15 +30,14 @@ compiler at runtime.
 `org.scala-lang:tasty-core_3` that `kettle-tasty-emitter`'s buffer/tag/hash pickler primitives are written
 against. It is pinned independently in the version catalog, not in `gradle.properties`, so a test-matrix change
 can never silently change what Kettle itself compiles against. It used to equal `kettleScalaLatestVersion` at
-`3.8.4` — until Phase 35 moved `kettleScalaLatestVersion` to `3.9.0` while deliberately leaving `tastyCore`
-pinned at `3.8.4`, exactly the divergence this independent pin was designed to permit. `tastyCore` was not
-bumped even though `org.scala-lang:tasty-core_3:3.9.0` genuinely exists on Maven Central, because Kettle emits
-TASTY 28.3-0 and consumes only tag/buffer/hash primitives whose values and meanings TASTY's own compatibility
-contract holds stable across minor versions — nothing Kettle writes needs a tag introduced after 28.3. The two
-values sharing a value was never a construction, only a historical accident that has now ended: this is a
-written, deliberate no-bump decision
-(`.planning/phases/35-scala-3-9-lts-matrix-bump/evidence/35-01-tasty-core-decision.txt`), re-derivable any time
-`kettleScalaLatestVersion` moves again.
+`3.8.4` — until `kettleScalaLatestVersion` moved to `3.9.0` while `tastyCore` deliberately stayed pinned at
+`3.8.4`, exactly the divergence this independent pin was designed to permit. `tastyCore` was not bumped even
+though `org.scala-lang:tasty-core_3:3.9.0` genuinely exists on Maven Central, because Kettle emits TASTY
+28.3-0 and consumes only tag/buffer/hash primitives whose values and meanings TASTY's own compatibility
+contract holds stable across minor versions — nothing Kettle writes needs a tag introduced after 28.3. The
+two values sharing a value was never a construction, only a historical accident that has now ended: this is a
+deliberate, re-derivable no-bump decision, not an oversight, and it holds any time `kettleScalaLatestVersion`
+moves again.
 
 ## Checking what a build resolved
 
@@ -103,12 +102,12 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
    - `testKt19`/`testKt20` are not part of `check`, so a local `./gradlew build` stays fast. CI runs them
      explicitly in every Scala-leg job (see "CI layout and Maven Central rate limits" below); locally, use
      `testAllKotlinLines`.
-5. Adding or bumping an older line used to be a one-line `gradle.properties` edit, nothing else — the CI
-   guard (VERSCFG-03) still rejects a copy of the value appearing anywhere else in the repo. For the
-   compiler-plugin path specifically, it is no longer ONLY that edit: also check whether the kctfork pairing
-   in `gradle/libs.versions.toml` (`kctfork-core-kt19`/`kctfork-core-kt20`) still matches the new version per
-   the `kettle-kctfork-version-pairing` skill, and re-run `testKt19`/`testKt20` to confirm the shared suite
-   still compiles and passes against the new coordinate.
+5. Adding or bumping an older line used to be a one-line `gradle.properties` edit, nothing else — a CI
+   guard still rejects a copy of the value appearing anywhere else in the repo. For the compiler-plugin path
+   specifically, it is no longer ONLY that edit: also check whether the kctfork pairing in
+   `gradle/libs.versions.toml` (`kctfork-core-kt19`/`kctfork-core-kt20`) still matches the new version — each
+   older Kotlin line needs its own kctfork release that actually supports it — and re-run
+   `testKt19`/`testKt20` to confirm the shared suite still compiles and passes against the new coordinate.
 
 ## CI layout and Maven Central rate limits
 
@@ -152,18 +151,18 @@ this floor value does.)
 Conclusion: tracking a release track forward (e.g. always building against "whatever the current LTS is") is a
 deliberate, one-line `gradle.properties` version bump in this project, not an automatic version-string
 substitution — there is no dependency coordinate to write that would resolve itself as the LTS line advances.
-Phase 35's own `kettleScalaLatestVersion` bump is a real example of exactly that one-line move, tracking the
-new LTS line forward.
+Bumping `kettleScalaLatestVersion` to track a new Scala 3 LTS line forward is a real example of exactly that
+one-line move.
 
 ## Bumping the Scala 3 LTS floor
 
 1. Edit `kettleScalaLtsVersion` in `gradle.properties` to the new floor version.
 2. Nothing else needs editing: CI's Scala matrix is generated from this value, and this project's anti-hardcode
-   guard (VERSCFG-03) fails the build if a Kotlin/Scala test-matrix version literal appears anywhere outside
+   guard fails the build if a Kotlin/Scala test-matrix version literal appears anywhere outside
    `gradle.properties`.
 3. Run `./gradlew build --continue -PscalaTestVersion=<new floor>` to confirm the whole build is green against
    the new floor.
-4. **EXT-02 consequence:** any floor `>= 3.4.0` automatically un-skips
+4. **Consequence worth knowing:** any floor `>= 3.4.0` automatically un-skips
    `ExtensionAmbiguityAcceptanceTest`'s three SIP-54 multi-source-extension assertions. The skip is computed at
    runtime from the version `ScalaOracle` actually resolved, via `dev.kettle.testkit.ScalaVersions.atLeast`, not
    from a hardcoded `3.3.8` condition — so this needs zero test-code changes.
