@@ -1,0 +1,154 @@
+package dev.kettle.emitter.classfile
+
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
+import dev.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolution
+
+/**
+ * Low-level `.kettle-backing` sidecar text-format constants and the [Forwarder]-line read/write helpers
+ * used only by [RuntimeBackingSpec.render]/[RuntimeBackingSpec.parse] (which stay in that class's own
+ * companion object -- their public, qualified call sites, `RuntimeBackingSpec.render(...)`/
+ * `RuntimeBackingSpec.parse(...)`, are relied on throughout production code and tests, so moving them
+ * would ripple through every caller). Everything in this file is `internal`: used only from
+ * `RuntimeBackingSpec.kt`'s `render`/`parse`, never outside this module.
+ */
+internal const val FORMAT_HEADER: String = "kettle-backing 1"
+
+internal const val KIND_CASE = "case"
+internal const val KIND_ENUM = "enum"
+internal const val KIND_PLAIN = "plain"
+internal const val KIND_FACADE = "facade"
+internal const val KIND_DEFAULT_FORWARD = "default_forward"
+internal const val KIND_OPERATOR_ALIAS = "operator_alias"
+internal const val KIND_CTOR_DEFAULT_FORWARD = "ctor_default_forward"
+internal const val KIND_SUSPEND_FORWARD = "suspend_forward"
+internal const val KIND_VALUE_CLASS = "value_class"
+internal const val KIND_DIRECT_BOX_BRIDGE = "direct_box_bridge"
+internal const val KIND_VALUE_CLASS_MEMBER_BRIDGE = "value_class_member_bridge"
+
+internal const val HOST_STATIC = "static"
+internal const val HOST_INSTANCE = "instance"
+
+/** The optional trailing `forwarder` sidecar token — see [Forwarder.hostNameResolution]. */
+internal const val FORWARDER_MANGLED = "mangled"
+
+/** The optional `forwarder` sidecar token introducing the `hostDescriptor`/`varargElementInternalName`
+ *  pair — see [Forwarder.hostDescriptor]. */
+internal const val FORWARDER_VARARG = "vararg"
+
+/** The optional, always-LAST `forwarder`/`suspendforwarder` sidecar token introducing the
+ *  `directBridgeReturn`/`directBridgeParamIndices` pair — see [Forwarder.directBridgeReturn]. Only
+ *  ever emitted for a `RuntimeBackingSpec.suspendForwarders` entry in practice (an ordinary
+ *  forwarder never sets either field), but shared by [forwarderLine]/[parseForwarder] the same way
+ *  every other optional suffix is. */
+internal const val FORWARDER_DIRECT_BRIDGE = "directbridge"
+
+internal const val RECEIVER_NONE = "none"
+internal const val RECEIVER_ALOAD_THIS = "this"
+internal const val RECEIVER_GETSTATIC_INSTANCE = "instance"
+internal const val RECEIVER_GETSTATIC_COMPANION_FIELD = "companion"
+internal const val RECEIVER_LOAD_LEADING_PARAM = "leading_param"
+
+internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
+    val (name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, hostNameResolution) = forwarder
+    val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
+        " companion $companionOuterInternalName $companionFieldName"
+    } else {
+        ""
+    }
+    // An optional " vararg <hostDescriptor> <elementInternalName>" token (after any companion
+    // suffix, before mangled) carries the real host's array-shaped descriptor when it diverges
+    // from this facade's own Seq-shaped one -- see Forwarder.hostDescriptor.
+    val varargSuffix = if (forwarder.varargElementInternalName != null) {
+        " $FORWARDER_VARARG ${forwarder.hostDescriptor} ${forwarder.varargElementInternalName}"
+    } else {
+        ""
+    }
+    // An optional trailing " mangled" token (always LAST) marks a forwarder whose real host
+    // method name must be resolved by a value-class name-mangle .class scan. Absent => EXACT, so
+    // every existing sidecar parses unchanged.
+    val mangledSuffix = if (hostNameResolution == HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED) {
+        " $FORWARDER_MANGLED"
+    } else {
+        ""
+    }
+    // An optional, always-LAST " directbridge <hostDescriptor> <0|1> <paramIndices>" token -- a
+    // suspend forwarder's own directBridgeReturn/directBridgeParamIndices PLUS its own real
+    // (possibly Object-substituted) hostDescriptor, absent for every ordinary forwarder (neither
+    // field ever set there) so every existing sidecar parses unchanged. The vararg suffix above
+    // already carries its own hostDescriptor for a vararg divergence; this one is needed for a
+    // directBridge-only divergence (no vararg at all), and also covers the return-only case (where
+    // hostDescriptor happens to equal descriptor already -- rendered anyway, so parsing never has to
+    // guess). paramIndices is comma-joined (ascending) with `-` as the empty-set sentinel, the same
+    // convention `directboxbridge`'s own paramBridgedIndices already uses below.
+    val directBridgeSuffix = if (forwarder.directBridgeReturn || forwarder.directBridgeParamIndices.isNotEmpty()) {
+        val paramIndicesText = if (forwarder.directBridgeParamIndices.isEmpty()) {
+            "-"
+        } else {
+            forwarder.directBridgeParamIndices.sorted().joinToString(",")
+        }
+        " $FORWARDER_DIRECT_BRIDGE ${forwarder.hostDescriptor} ${if (forwarder.directBridgeReturn) 1 else 0} $paramIndicesText"
+    } else {
+        ""
+    }
+    return "$directive $name $hostName $descriptor $hostInternalName " +
+        (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + mangledSuffix +
+        directBridgeSuffix
+}
+
+/** Parses one [Forwarder] line's body (everything after its directive token, e.g. `"forwarder "` /
+ *  `"suspendforwarder "`) -- shared by [Forwarder]/`suspendForwarders`'s directives, whose bodies are
+ *  byte-identical; [originalLine] is only for error messages. */
+internal fun parseForwarder(originalLine: String, body: String): Forwarder {
+    val rawParts = body.split(" ")
+    // Strip an optional trailing " directbridge <hostDescriptor> <0|1> <paramIndices>" 4-tuple
+    // FIRST (the outermost/rightmost suffix render emits), then an optional trailing " mangled"
+    // token, then an optional trailing " vararg <hostDescriptor> <element>" triple, so an existing
+    // 5-or-8-part line still parses identically.
+    val hasDirectBridge = rawParts.size >= 4 && rawParts[rawParts.size - 4] == FORWARDER_DIRECT_BRIDGE
+    val directBridgeHostDescriptor = if (hasDirectBridge) rawParts[rawParts.size - 3] else null
+    val directBridgeReturn = hasDirectBridge && rawParts[rawParts.size - 2] == "1"
+    val directBridgeParamIndices = if (hasDirectBridge) {
+        rawParts[rawParts.size - 1].let { text ->
+            if (text == "-") emptySet() else text.split(",").map { it.toInt() }.toSet()
+        }
+    } else {
+        emptySet()
+    }
+    val afterResultBridge = if (hasDirectBridge) rawParts.dropLast(4) else rawParts
+    val mangled = afterResultBridge.lastOrNull() == FORWARDER_MANGLED
+    val afterMangled = if (mangled) afterResultBridge.dropLast(1) else afterResultBridge
+    val hasVararg = afterMangled.size >= 3 &&
+        afterMangled[afterMangled.size - 3] == FORWARDER_VARARG
+    val parts = if (hasVararg) afterMangled.dropLast(3) else afterMangled
+    val varargHostDescriptor = if (hasVararg) afterMangled[afterMangled.size - 2] else null
+    val varargElement = if (hasVararg) afterMangled[afterMangled.size - 1] else null
+    require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$originalLine'" }
+    val hostIsStatic = when (parts[4]) {
+        HOST_STATIC -> true
+        HOST_INSTANCE -> false
+        else -> throw IllegalArgumentException("malformed forwarder line '$originalLine'")
+    }
+    // An optional "companion <outer> <field>" suffix -- a companion's
+    // singleton is reached via a named static field on its OUTER class, never via an
+    // INSTANCE field on the companion class itself.
+    val (companionOuter, companionField) = if (parts.size == 8) {
+        require(parts[5] == "companion") { "malformed forwarder line '$originalLine'" }
+        parts[6] to parts[7]
+    } else {
+        null to null
+    }
+    return Forwarder(
+        parts[0],
+        parts[2],
+        parts[3],
+        hostIsStatic,
+        hostName = parts[1],
+        companionOuterInternalName = companionOuter,
+        companionFieldName = companionField,
+        hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+        hostDescriptor = directBridgeHostDescriptor ?: varargHostDescriptor ?: parts[2],
+        varargElementInternalName = varargElement,
+        directBridgeReturn = directBridgeReturn,
+        directBridgeParamIndices = directBridgeParamIndices,
+    )
+}
