@@ -7,6 +7,7 @@ import dev.kettle.testkit.ClassFileFacts
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -395,6 +396,224 @@ class ClassFileEditorTest {
             "kettle/fixture/MarkerHost\$",
         )
         assertNotNull(loaded.getField("MODULE\$").get(null))
+    }
+
+    /** `kettle/fixture/PrivBase` -- mirrors `BiDiPathLensSpec`'s real shape: a package-visible `tag` field
+     *  plus a PRIVATE `sink` field with NO getter and NO `access$` bridge -- the exact zero-accessible-
+     *  candidate shape [ClassFileEditor.SuperCtorArg.HostPrivateField] exists to read around. */
+    private fun privBaseFixtureBytes(): ByteArray {
+        val writer = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/fixture/PrivBase", null, "java/lang/Object", null)
+        writer.visitField(Opcodes.ACC_FINAL, "tag", "Ljava/lang/String;", null, null)
+        writer.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "sink", "Ljava/util/List;", null, null)
+
+        val init = writer.visitMethod(
+            Opcodes.ACC_PUBLIC,
+            "<init>",
+            "(Ljava/lang/String;Ljava/util/List;)V",
+            null,
+            null,
+        )
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitVarInsn(Opcodes.ALOAD, 1)
+        init.visitFieldInsn(Opcodes.PUTFIELD, "kettle/fixture/PrivBase", "tag", "Ljava/lang/String;")
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitVarInsn(Opcodes.ALOAD, 2)
+        init.visitFieldInsn(Opcodes.PUTFIELD, "kettle/fixture/PrivBase", "sink", "Ljava/util/List;")
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+
+        val describe = writer.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "describe",
+            "()Ljava/lang/String;",
+            null,
+            null,
+        )
+        describe.visitCode()
+        describe.visitTypeInsn(Opcodes.NEW, "java/lang/StringBuilder")
+        describe.visitInsn(Opcodes.DUP)
+        describe.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/StringBuilder", "<init>", "()V", false)
+        describe.visitVarInsn(Opcodes.ALOAD, 0)
+        describe.visitFieldInsn(Opcodes.GETFIELD, "kettle/fixture/PrivBase", "tag", "Ljava/lang/String;")
+        describe.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "append",
+            "(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            false,
+        )
+        describe.visitLdcInsn("/")
+        describe.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "append",
+            "(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+            false,
+        )
+        describe.visitVarInsn(Opcodes.ALOAD, 0)
+        describe.visitFieldInsn(Opcodes.GETFIELD, "kettle/fixture/PrivBase", "sink", "Ljava/util/List;")
+        describe.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "append",
+            "(Ljava/lang/Object;)Ljava/lang/StringBuilder;",
+            false,
+        )
+        describe.visitMethodInsn(
+            Opcodes.INVOKEVIRTUAL,
+            "java/lang/StringBuilder",
+            "toString",
+            "()Ljava/lang/String;",
+            false,
+        )
+        describe.visitInsn(Opcodes.ARETURN)
+        describe.visitMaxs(0, 0)
+        describe.visitEnd()
+
+        writer.visitEnd()
+        return writer.toByteArray()
+    }
+
+    /** `kettle/fixture/PrivHost` -- the real singleton fronting [privBaseFixtureBytes]'s parent, mirroring
+     *  `Path.INSTANCE`: a private no-arg `<init>` that calls the real 2-arg `super(...)` with a real tag
+     *  and a real, non-empty `List`, a `<clinit>` assigning `INSTANCE`, and a real, accessible `getTag()`
+     *  reading the inherited `tag` field. `sink` is reachable ONLY via reflection, exactly like
+     *  `BiDiPathLensSpec`'s own `set` field. */
+    private fun privHostFixtureBytes(): ByteArray {
+        val writer = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        writer.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/fixture/PrivHost",
+            null,
+            "kettle/fixture/PrivBase",
+            null,
+        )
+        writer.visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/fixture/PrivHost;",
+            null,
+            null,
+        )
+
+        val init = writer.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "()V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitLdcInsn("real-tag")
+        init.visitLdcInsn("real-sink")
+        init.visitMethodInsn(
+            Opcodes.INVOKESTATIC,
+            "java/util/Collections",
+            "singletonList",
+            "(Ljava/lang/Object;)Ljava/util/List;",
+            false,
+        )
+        init.visitMethodInsn(
+            Opcodes.INVOKESPECIAL,
+            "kettle/fixture/PrivBase",
+            "<init>",
+            "(Ljava/lang/String;Ljava/util/List;)V",
+            false,
+        )
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+
+        val getTag = writer.visitMethod(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "getTag",
+            "()Ljava/lang/String;",
+            null,
+            null,
+        )
+        getTag.visitCode()
+        getTag.visitVarInsn(Opcodes.ALOAD, 0)
+        getTag.visitFieldInsn(Opcodes.GETFIELD, "kettle/fixture/PrivBase", "tag", "Ljava/lang/String;")
+        getTag.visitInsn(Opcodes.ARETURN)
+        getTag.visitMaxs(0, 0)
+        getTag.visitEnd()
+
+        val clinit = writer.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)
+        clinit.visitCode()
+        clinit.visitTypeInsn(Opcodes.NEW, "kettle/fixture/PrivHost")
+        clinit.visitInsn(Opcodes.DUP)
+        clinit.visitMethodInsn(Opcodes.INVOKESPECIAL, "kettle/fixture/PrivHost", "<init>", "()V", false)
+        clinit.visitFieldInsn(Opcodes.PUTSTATIC, "kettle/fixture/PrivHost", "INSTANCE", "Lkettle/fixture/PrivHost;")
+        clinit.visitInsn(Opcodes.RETURN)
+        clinit.visitMaxs(0, 0)
+        clinit.visitEnd()
+
+        writer.visitEnd()
+        return writer.toByteArray()
+    }
+
+    @Test
+    fun `a module class can source a super-constructor argument from a real private field with no getter`(
+        @TempDir tmp: Path,
+    ) {
+        val bytes = ClassFileEditor.moduleClass(
+            "kettle/fixture/PrivHost\$",
+            interfaces = emptyList(),
+            superInternalName = "kettle/fixture/PrivBase",
+            superInitDescriptor = "(Ljava/lang/String;Ljava/util/List;)V",
+            superInitArgs = listOf(
+                ClassFileEditor.SuperCtorArg.HostGetter("kettle/fixture/PrivHost", "getTag", "Ljava/lang/String;"),
+                ClassFileEditor.SuperCtorArg.HostPrivateField(
+                    hostInternalName = "kettle/fixture/PrivHost",
+                    ownerInternalName = "kettle/fixture/PrivBase",
+                    fieldName = "sink",
+                    descriptor = "Ljava/util/List;",
+                ),
+            ),
+        ) {}
+
+        assertEquals("kettle/fixture/PrivBase", ClassFileFacts.read(bytes).superName)
+
+        val loaded = loadAll(
+            tmp,
+            mapOf(
+                "kettle/fixture/PrivBase" to privBaseFixtureBytes(),
+                "kettle/fixture/PrivHost" to privHostFixtureBytes(),
+                "kettle/fixture/PrivHost\$" to bytes,
+            ),
+            "kettle/fixture/PrivHost\$",
+        )
+        val module = loaded.getField("MODULE\$").get(null)
+        assertNotNull(module)
+
+        val hostClass = Class.forName("kettle.fixture.PrivHost", true, loaded.classLoader)
+        val hostInstance = hostClass.getField("INSTANCE").get(null)
+
+        val describeOnHost = hostClass.getMethod("describe").invoke(hostInstance)
+        val describeOnModule = loaded.getMethod("describe").invoke(module)
+        assertEquals("real-tag/[real-sink]", describeOnHost)
+        assertEquals(
+            describeOnHost,
+            describeOnModule,
+            "the facade's inherited state must be a real copy of the host's, not a fabricated value",
+        )
+
+        val sinkField = Class.forName("kettle.fixture.PrivBase", true, loaded.classLoader)
+            .getDeclaredField("sink")
+            .apply { isAccessible = true }
+        assertSame(
+            sinkField.get(hostInstance),
+            sinkField.get(module),
+            "the module's own sink field value must be reference-identical to the host's, never a copy",
+        )
+    }
+
+    @Test
+    fun `a HostPrivateField with a primitive descriptor is refused`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ClassFileEditor.SuperCtorArg.HostPrivateField("kettle/fixture/PrivHost", "kettle/fixture/PrivBase", "n", "I")
+        }
     }
 
     @Test
