@@ -56,7 +56,13 @@ probes resolve to the exact same coordinates as before the refactor.
   artifacts by name, throws `GradleException` citing a requirement ID. **Suggestion:** a shared
   `fun Project.registerPurityGate(taskName: String, forbidden: List<String>, reqId: String)`.
 
-### 1.3 `RuntimeBackingSpec.kt` (2308 lines) — one companion object builds specs for all 11 backing kinds — REFINED PLAN, NOT YET DONE (paused 2026-10-10 on context limits, repo clean at commit `5a0726d3`)
+### 1.3 `RuntimeBackingSpec.kt` (2308 lines) — one companion object builds specs for all 11 backing kinds — DONE 2026-10-11 (commit `b41af41f`)
+
+Executed exactly the refined plan below. New file `RuntimeBackingSidecarFormat.kt` (154 lines) holds the
+sidecar-format constants + `forwarderLine`/`parseForwarder` as `internal` top-level declarations.
+`RuntimeBackingSpec.kt` dropped 2308 → 2169 lines; `render`/`parse`/`allFor`/builders stay in the companion
+object exactly as planned (API-preserving). Verified: `:kettle-tasty-emitter:test` identical before/after
+(618 tests, 0 failures/errors).
 
 **Correction to the original claim below:** this is NOT a clean per-backing-kind split like the "apply"
 side (`CaseClassRuntimeBacking.kt` etc.). Kotlin cannot split one `companion object` body across files
