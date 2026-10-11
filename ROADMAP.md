@@ -365,7 +365,12 @@ cause with Phase 81/82)
      revisited: if this fix closes the construction half of that gap, the showcase/README reflect it; if a
      separate permanent boundary remains (e.g. the reified-generics limit also named in Phase 41), that is
      stated plainly, not silently dropped.
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 80-01-PLAN.md — Live Path$ re-measurement + RED real-http4k Path.of acceptance test; isolated ASM/JVM spike of the reflective private-field super-ctor argument (ClassFileEditor)
+- [ ] 80-02-PLAN.md — Private-field fallback tier in ModuleFacadeRuntimeBacking.getterSourcedSuperInit; Path.of GREEN on both Scala legs, Query/Arrow unregressed
+- [ ] 80-03-PLAN.md — consumer-showcase real Path lens + README revisit, full gate both legs, 80-GATE-EVIDENCE.md, closing bookkeeping
 
 #### Phase 81: JSON Any-Candidate-Completion Crash Fix
 
