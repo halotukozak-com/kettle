@@ -150,7 +150,7 @@ currently in progress.
 **Distribution note:** `kettle-sbt-plugin` is not yet published to Maven Central or any public sbt plugin
 registry — today it exists only in the project's own local test repository. This is a packaging/distribution
 gap, not a functional one; the plugin itself is proven working end-to-end against real published Arrow (see
-`FEATURE_PARITY.md`, SBT-04).
+`FEATURE_PARITY.md`).
 
 ## Mill, consumer-side
 
@@ -187,7 +187,7 @@ is a `.dest`-rooted `PathRef`, so Mill's own task cache makes a second consecuti
 
 **Distribution note:** like `kettle-sbt-plugin`, `kettle-mill-plugin` is not yet published to Maven Central
 or any public registry — today it exists only in the project's own local test repository. A
-packaging/distribution gap, not a functional one (see `FEATURE_PARITY.md`, MILL-01..03).
+packaging/distribution gap, not a functional one (see `FEATURE_PARITY.md`).
 
 ## scala-cli — no automatic integration, ever
 
@@ -250,8 +250,8 @@ Then four edits:
 4. give the module an explicit `def mainClass = Some("...")` — scala-cli's `@main` top-level function has no
    Mill entry-point wiring.
 
-This is a one-time, mechanical conversion. Kettle will not ship a scala-cli plugin — `SCALACLI-02`, a
-scala-cli-native wrapper, is a v2 candidate gated on demonstrated demand, not in progress.
+This is a one-time, mechanical conversion. Kettle will not ship a scala-cli plugin — a scala-cli-native
+wrapper would need demonstrated demand to justify building, and nothing is in progress today.
 
 ## Kotlin reflection (`kotlin-reflect`) from Scala
 
