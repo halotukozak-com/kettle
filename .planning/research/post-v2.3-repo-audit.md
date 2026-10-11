@@ -149,12 +149,24 @@ as its own change.
 shared `sealed interface BackingResult<out T> { Backed, Skipped }`, and every `*RuntimeBacking.kt` file
 correctly reuses it with zero local redefinition. Project memory updated 2026-10-10 to reflect this.
 
-### 1.7 Not yet re-verified — status unknown
+### 1.7 Re-verified 2026-10-11 — false alarm, same as 1.6: deliberate, not an oversight
 
-The `object : ClassVisitor` pattern (a small anonymous ASM `ClassVisitor` subclass repeated across ~9
-`*RuntimeBacking.kt` files, first flagged 2026-09-15) was **not** re-checked in this audit pass. May still be
-a live duplication candidate — worth a quick grep (`grep -rn "object : ClassVisitor" kettle-tasty-emitter/`)
-before acting on it.
+`grep -rn "object : ClassVisitor" kettle-tasty-emitter/src/main/kotlin/` finds 25 occurrences across 15
+`*RuntimeBacking.kt`/`ClassFileEditor.kt`/`ClassMemberTable.kt` files. Inspected each: most have genuinely
+different `visitMethod`/`visitField` bodies (real per-site logic, e.g. `ModuleFacadeRuntimeBacking`'s
+constructor-chain walk) — not duplication. Four are byte-identical: a private `readStaticMembers`/
+`readMembers(classBytes): Map<String, Boolean>` helper (name+descriptor -> `ACC_STATIC`), copy-pasted
+verbatim across `DefaultForwarderRuntimeBacking.kt`, `DirectBoxBridgeRuntimeBacking.kt`,
+`OperatorAliasRuntimeBacking.kt`, `SuspendRuntimeBacking.kt`. This looks like exactly the kind of thing worth
+extracting — except each of the four carries its own KDoc explicitly calling it a "deliberate, documented
+duplicate ... not a visibility widening," citing the same precedent as `CaseClassRuntimeBacking`/
+`EnumRuntimeBacking`'s shared-named `pushInt` helper, whose own KDoc states "keeping these ... runtime
+backing files independently readable per-requirement was judged worth the duplication." `ClassMemberTable.kt`
+(added later, offers the same `methods: Map<String, Boolean>` shape via `.read(bytes).methods`) even has a
+KDoc note pointing at these four copies and explicitly leaving them unmigrated. Conclusion: this is a
+standing, intentional project convention (each `*RuntimeBacking.kt` file stays self-contained and
+independently reviewable, at the cost of small private-helper duplication) documented in at least three
+places in the code itself — not a cleanup candidate. Do not re-flag; do not extract.
 
 ---
 
