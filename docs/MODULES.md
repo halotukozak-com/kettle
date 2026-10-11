@@ -5,11 +5,12 @@ this document is generated against that, not the other way around. See [`ARCHITE
 for how these modules compose into the three generation paths and four delivery layers, and
 [`USAGE.md`](USAGE.md) for how a consumer actually applies them.
 
-**Current modules (12):** `kettle-util`, `kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`,
+**Current modules (14):** `kettle-util`, `kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`,
 `kettle-metadata-frontend`, `kettle-compiler-plugin`, `kettle-consumer`, `kettle-consumer-support`,
-`kettle-gradle-plugin`, `kettle-testkit`, `kettle-sbt-plugin`, `kettle-mill-plugin`.
+`kettle-gradle-plugin`, `kettle-testkit`, `kettle-runtime`, `kettle-coroutines-runtime`,
+`kettle-sbt-plugin`, `kettle-mill-plugin`.
 
-**Gradle-built:** the first ten are declared in `settings.gradle.kts`'s `include(...)` and build via
+**Gradle-built:** the first twelve are declared in `settings.gradle.kts`'s `include(...)` and build via
 `./gradlew`. **`kettle-sbt-plugin` and `kettle-mill-plugin` are deliberately excluded from that list** —
 each is built and published only with its own build tool's native launcher (see their sections below for
 why).
@@ -39,7 +40,7 @@ build-tool-plugin edge).
 
 **Dependency rule:** zero compiler/Scala dependencies, enforced by `./gradlew :kettle-model:checkModelPurity`
 — a task that scans `compileClasspath`/`runtimeClasspath`/`testCompileClasspath`/`testRuntimeClasspath` for
-any artifact matching a denylist (`kotlin-compiler`, `scala3-`, `scala-library`, `tasty-`, and — as of v1.2 —
+any artifact matching a denylist (`kotlin-compiler`, `scala3-`, `scala-library`, `tasty-`, plus
 `kotlin-metadata`/`asm`/`kctfork`, a tripwire against `kettle-model` ever learning to read `@Metadata` or
 bytecode itself, which is `kettle-metadata-frontend`'s job alone). This is the seam between "reading Kotlin"
 and "writing TASTY" — both front ends, and the pickler, depend on it; it depends on nothing project-internal.
@@ -177,6 +178,29 @@ compiler round trip), plus fixture helpers (`ScalaFixtures`, `ConsumerFixtures`,
 
 **Dependency rule:** used (test-scope) by every other module; itself has no production consumers. Not
 published, not shipped.
+
+## `kettle-runtime`
+
+**Responsibility:** the Scala-side bridge a Scala caller needs to actually invoke a Kettle-derived Kotlin
+`suspend fun`. A derived suspend member compiles to the real post-CPS-lowering JVM shape (`Continuation[T]`
+as a trailing parameter, `T | CoroutineSuspended` as the return), which a plain Scala call site cannot
+satisfy directly. `suspend[T, R]` builds the `kotlin.jvm.functions.Function2` a real Kotlin suspend-lambda
+parameter expects (e.g. `FlowKt.onEach`'s `action`), and `FutureContinuation` completes a
+`scala.concurrent.Future` from a suspend call's `Continuation`, either synchronously or via a later
+`resumeWith`. Production Scala sources; Kotlin is applied only to compile the module's own tests.
+
+**Dependency rule:** no project-internal dependencies — a small, standalone Scala library. Depended on by
+`kettle-coroutines-runtime` and by any consumer that calls a derived `suspend fun` directly.
+
+## `kettle-coroutines-runtime`
+
+**Responsibility:** full `kotlinx-coroutines-core` primitive support for a Scala caller — real `Job`,
+`CoroutineScope`, `Deferred`, `Dispatchers`, a reverse-CPS bridge for `launch`/`async`, and real
+`Flow`/`FlowCollector` construction and collection, including parent-cancels-child cancellation semantics.
+Built on `kettle-runtime`'s `suspend`/`FutureContinuation` primitives. Production Scala sources; Kotlin is
+applied only to compile the module's own tests.
+
+**Dependency rule:** depends on `kettle-runtime`. No other project-internal dependencies.
 
 ## `kettle-sbt-plugin`
 
