@@ -40,12 +40,14 @@ explicitly not) in one place.
 | 26 | Function-literal-with-receiver DSL ergonomics                     | implicit-receiver lambda body                       | 🔭 Deferred — Scala 3 has no direct syntax for this at all                | not shown                                  |
 | 27 | Compiler contracts (`contracts { ... }`)                          | no Scala 3 equivalent                               | ⛔ Out of scope                                                           | not shown                                  |
 | 28 | `@DslMarker` scope isolation                                      | no Scala 3 equivalent                               | ⛔ Out of scope                                                           | not shown                                  |
-| 29 | Reflective callable/property references (`KFunction`/`KProperty`) | `kotlin-reflect` runtime API                        | 🔭 Deferred — separate, heavier mechanism                                 | not shown                                  |
+| 29 | Reflective callable/property references (`KFunction`/`KProperty`) | `kotlin-reflect` runtime API                        | ✅ Complete (core surface works with no extra jar; richer `.call`/`.callBy`/`.parameters` needs the consumer's own `kotlin-reflect` jar) | not shown                                  |
 | 30 | Mutable class-body properties (`var` outside a constructor)       | genuinely writable, not just readable               | ✅ Complete — found AND fixed 2026-08-29, see FEATURE-PARITY.md row 26    | `Basics.kt` (`Counter`)                    |
 | 31 | Type-argument INFERENCE against a GENERIC class's constructor (`new Box(x)`, or bare `Box(x)`) | broader than construction sugar — inference itself is broken, `new` or not | 🔭 Deferred — found 2026-08-29 building THIS example, then root-caused (see below); works for a non-generic Kettle class either way, mis-infers the type argument for a generic one (`Required: Nothing & Box#T`) whether or not `new` is written | `new Box[Circle](...)` (explicit type argument) used instead, see below |
 
-Rows 1-20 and 30 are exercised for real by `scala-consumer/Main.scala` (row 11 to the extent it's Partial). The rest
-(21-29, 31) are genuine gaps, deliberately left undemonstrated rather than faked (row 31's own workaround, `new`, IS
+Rows 1-20 and 30 are exercised for real by `scala-consumer/Main.scala` (row 11 to the extent it's Partial). Row 29
+is complete but not demonstrated here, since its richer surface needs the consumer's own extra `kotlin-reflect`
+jar dependency, which this showcase doesn't add. The rest (21-28, 31) are genuine gaps, deliberately left
+undemonstrated rather than faked (row 31's own workaround, `new`, IS
 used throughout `Main.scala`, since that's the correct fix, not a fake). This table is a snapshot --
 `.planning/FEATURE-PARITY.md` is the authoritative, continuously-updated source; re-check there before trusting a status
 here on an old checkout.

@@ -6,10 +6,11 @@ already-published Kotlin library straight from Maven Central — `kotlinx-corout
 is the dominant real-world case of a JVM-only (non-multiplatform) library built almost entirely on
 `suspend fun`.
 
-Ktor was the first library tried for this showcase and does NOT work — it is built on Kotlin Multiplatform
-`expect`/`actual`, a separate, still-permanent out-of-scope boundary unrelated to `suspend fun` support
-itself. See [`../../.planning/research/post-v2.0-candidates.md`](../../.planning/research/post-v2.0-candidates.md)
-for the real measured failure.
+Ktor was the first library tried for this showcase and does NOT work — not because of Kotlin Multiplatform
+`expect`/`actual` (the JVM `actual` target has been supported since v2.1), but because of a cross-facade
+top-level name collision on `HttpClient`. See
+[`../../.planning/research/post-v2.0-candidates.md`](../../.planning/research/post-v2.0-candidates.md) for
+the real measured failure.
 
 ## What it shows
 
