@@ -31,7 +31,7 @@ used for real, what's still residual, and why -- it's arguably the more valuable
 | Library | Coordinate | Used for |
 |---|---|---|
 | [Arrow](https://arrow-kt.io/) | `io.arrow-kt:arrow-core-jvm:2.2.3` | `Either` (create-request validation, two independent failure modes), `Option` (a standalone lookup demo), and `Ior` (a value that can carry a warning ALONGSIDE a result, not just instead of one). The same real, published coordinate `SBT-04`/`MILL-03`/`CVALID-01` already measure inside this repo's own test suite. |
-| [http4k-core](https://http4k.org/) | `org.http4k:http4k-core:6.58.0.0` | The REST server, via `org.http4k.server.SunHttp` + the real `org.http4k.routing` `bind`/`routes` DSL (A1FIX-02, Phase 34.1), dispatching through a real `routes(vararg RoutingHttpHandler)` `T*` call (VARARG-01, Phase 40); real `Status.OK`/`.CREATED`/`.BAD_REQUEST`/`.NOT_FOUND` named constants and a real `Response.create(...)` factory (COMPANION-01/02, Phase 38); a real, constructed, EXTRACTING `Query` typed `Lens` (QUERYFACADE-01, Phase 40.1) -- the `Path` lens is still blocked by a NEW, still-open companion-backing gap on `Path$.of(...)`, and `Body.auto()` stays a permanent Kotlin reified-generics boundary; see "What this found". Also a `BodyMode.Memory`/`.Stream` `data object` demo. |
+| [http4k-core](https://http4k.org/) | `org.http4k:http4k-core:6.58.0.0` | The REST server, via `org.http4k.server.SunHttp` + the real `org.http4k.routing` `bind`/`routes` DSL (A1FIX-02, Phase 34.1), dispatching through a real `routes(vararg RoutingHttpHandler)` `T*` call (VARARG-01, Phase 40); real `Status.OK`/`.CREATED`/`.BAD_REQUEST`/`.NOT_FOUND` named constants and a real `Response.create(...)` factory (COMPANION-01/02, Phase 38); a real, constructed, EXTRACTING `Query` typed `Lens` (QUERYFACADE-01, Phase 40.1) and a real, constructed `Path` lens extracting the `/events/{id}` segment (PATHOF-01, Phase 80), while `Body.auto()` stays a permanent Kotlin reified-generics boundary; see "What this found". Also a `BodyMode.Memory`/`.Stream` `data object` demo. |
 | [kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime) | `org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0` | `Event.startsAt`/`endsAt`'s domain date/time type, exercising both the multi-file-class common and JVM parts of `LocalDateTime`/`DayOfWeek` merging into one usable Scala type, plus a real `atStartOfDayIn` DEFAULTBRIDGE-01 demonstration (Phase 39) -- see "What this found" for why the literal ROADMAP `Clock.System.now().toLocalDateTime(zone)` shape itself stays substituted. |
 | [OkHttp](https://square.github.io/okhttp/) | `com.squareup.okhttp3:okhttp-jvm:5.5.0` | Real `RequestBody` construction only -- `java.net.http.HttpClient` stays the actual request-issuing transport; see "What this found" for why. |
 | `java.net.http.HttpClient` (JDK) | -- | The REST client's actual transport, paired with real OkHttp `RequestBody` construction for every request body it sends. |
@@ -161,8 +161,9 @@ v1.5-era detail lives in
   in the v1.5 section below or the residual section further down:**
   - http4k's own typed **Lens** API (`Query.string().required(...)`, `Path.of(...)`, `Body.auto()`) stayed
     blocked by a SEPARATE, unrelated `org.http4k.lens.*` emission bug (`owner = null` threading). v1.5's
-    QUERYFACADE-01 (Phase 40.1) fixed the construction/injection/introspection half -- see the v1.5 section
-    below for the real, now-measured, split outcome across `Query`/`Path`/`Body.auto()`.
+    QUERYFACADE-01 (Phase 40.1) fixed the construction/injection/introspection half, and v2.4's PATHOF-01
+    (Phase 80) fixed the `Path` lens's own construction too -- see the v1.5 section below for the real,
+    now-measured outcome across `Query`/`Path`/`Body.auto()`.
   - http4k's own catch-all wildcard-matching route type (`org.http4k.core.Wildcard`) compiles but still
     fails at real JVM EXECUTION with a separate, still-open bug: `34.1-RESEARCH.md` originally predicted an
     `IncompatibleClassChangeError` here; real measurement instead shows an `org.opentest4j.AssertionFailedError`
@@ -223,8 +224,9 @@ plainly below rather than force-passed. Every proof fragment named here is a lit
   through the already-proven `atStartOfDayIn` reduced-arity `$default`-bridged call, with NO
   `OverloadMarker` argument construction. Fragment: `clock path proof: 2024-01-01T00:00:00Z`. See
   `41-SPIKE.md` arm A for the full verbatim measurement.
-- **SC5 -- the typed `Lens` API — QUERYFACADE-01, Phase 40.1 + LENS-01/FBOUND-01, Phase 37. Measured
-  PARTIAL, split three ways.** In v1.3/v1.4 the `org.http4k.lens` package could not be touched at all: the
+- **SC5 -- the typed `Lens` API — QUERYFACADE-01, Phase 40.1 + LENS-01/FBOUND-01, Phase 37 + PATHOF-01,
+  Phase 80. Query and Path are both real now; `Body.auto()` remains the one permanent boundary.** In
+  v1.3/v1.4 the `org.http4k.lens` package could not be touched at all: the
   derived `Query$` module facade carried `java.lang.Object` as its `super_class`, so `Query.string()` threw
   `VerifyError` on a real JVM, and `EventApi` routed around it entirely with `Request.query(String)`/
   `routing`'s own lens-free `path(String)` extension.
@@ -236,16 +238,18 @@ plainly below rather than force-passed. Every proof fragment named here is a lit
     extracting `Query` `Lens`; the `?status=` filter reads through it. Fragment: `lens proof: query`
     (`statusLens.meta.location`, the idiomatic property spelling -- `lens.getMeta().getLocation()` does NOT
     resolve, per `Http4kConsumerProofTest.kt:585-626`).
-  - **Path lens -- still blocked, a NEW engine gap.** `41-SPIKE.md` arm C also measured
-    `org.http4k.lens.Path.of("id", "", ...)`'s own CONSTRUCTION -- not just extraction -- throwing
-    `java.lang.NoSuchMethodError: 'org.http4k.lens.BiDiPathLens org.http4k.lens.Path$.of(...)'` at real JVM
-    execution. This is a NEW finding (the same companion-backing symptom family as COMPANION-01/02, but on
-    `Path$`'s own `of` factory, never before measured at execution time -- `37-04`/`40.1-GATE-EVIDENCE.md`'s
-    prior "already independently reachable" claim was COMPILE-only, never executed). `EventApi` deliberately
-    does NOT construct a `Path` lens as an object-level `val` (that would crash its own class initializer on
-    first use); the route extraction for `id` stays on `req.path("id")`, unchanged, and this finding is
-    reported, not fixed, inside this phase's frozen boundary. Proven still real and working via the plain
-    round trip: `GET  /events/1                    -> 200`.
+  - **Path lens -- fixed in v2.4 Phase 80 (PATHOF-01).** `41-SPIKE.md` arm C had measured
+    `org.http4k.lens.Path.of("id", "", ...)`'s own CONSTRUCTION throwing `java.lang.NoSuchMethodError:
+    'org.http4k.lens.BiDiPathLens org.http4k.lens.Path$.of(...)'` at real JVM execution. The measured root
+    cause: the derived `Path$` facade fell back to plain `java.lang.Object` because `BiDiPathLensSpec`'s
+    only constructor needs a `LensSet` argument that real http4k exposes through no getter or `access$`
+    bridge at all -- the same module-facade supertype mechanism QUERYFACADE-01 already fixed for `Query$`,
+    just a new case within it. The fix: the derived facade now really extends `BiDiPathLensSpec`, sourcing
+    that one constructor argument from the real singleton's own private field, read reflectively, never
+    fabricated. `EventApi.idLens` is now a real, constructed, object-level `val`, and the `/events/{id}`
+    route extracts the segment through it. Fragment: `path lens proof: path/id`. Regression test:
+    `Http4kConsumerProofTest`'s `` `the derived http4k Path facade really extends BiDiPathLensSpec and Path
+    of executes on a real JVM` `` test.
   - **`Body.auto()` -- permanently out of scope, a Kotlin language boundary, not a Kettle gap.**
     `41-SPIKE.md` arm B measured `Body.auto()`: it does not exist as a callable member on the derived
     facade at all. It is declared `inline fun <reified T>` on `org.http4k.format.Jackson`, in the separate
@@ -301,11 +305,11 @@ plainly below rather than force-passed. Every proof fragment named here is a lit
   internal, name-mangled sentinel value no external caller can construct at full arity -- `describeClockPath()`
   above calls it at REDUCED arity specifically to avoid needing one. Full technical detail:
   `post-v1.4-candidates.md` § Thread 6.
-- SC4's own literal ROADMAP shape (`Clock.System.now().toLocalDateTime(zone)`) and SC5's own `Path` lens
-  and `Body.auto()` sub-claims -- all three described in full in the v1.5 section above, repeated here only
-  as pointers so this section is a complete residual inventory: SC4's substitution is `nowKx()`/
-  `describeClockPath()`; SC5's are `Path.of(...)`'s construction-time `NoSuchMethodError` and `Body.auto()`'s
-  permanent reified-generics exclusion.
+- SC4's own literal ROADMAP shape (`Clock.System.now().toLocalDateTime(zone)`) and SC5's own `Body.auto()`
+  sub-claim -- both described in full in the v1.5 section above, repeated here only as pointers so this
+  section is a complete residual inventory: SC4's substitution is `nowKx()`/`describeClockPath()`;
+  `Body.auto()`'s permanent reified-generics exclusion is unchanged by Phase 80 -- the `Path` lens was the
+  only still-open item in SC5, and it is now fixed (see the v1.5 section above).
 
 None of this is hidden: `build.sbt` and `Main.scala` both comment, at the exact place each residual
 constraint would otherwise bite, exactly which finding it is and why the real, working alternative is used
