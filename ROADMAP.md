@@ -368,7 +368,7 @@ cause with Phase 81/82)
 **Plans**: 3 plans
 
 Plans:
-- [ ] 80-01-PLAN.md — Live Path$ re-measurement + RED real-http4k Path.of acceptance test; isolated ASM/JVM spike of the reflective private-field super-ctor argument (ClassFileEditor)
+- [x] 80-01-PLAN.md — Live Path$ re-measurement + RED real-http4k Path.of acceptance test; isolated ASM/JVM spike of the reflective private-field super-ctor argument (ClassFileEditor). COMPLETE 2026-10-11: confirmed live (`java/lang/Object` superName, `NoSuchMethodError`, both Scala legs) and proved `SuperCtorArg.HostPrivateField` works end-to-end at real-ASM/real-JVM level, zero blockers. See `80-01-SUMMARY.md`.
 - [ ] 80-02-PLAN.md — Private-field fallback tier in ModuleFacadeRuntimeBacking.getterSourcedSuperInit; Path.of GREEN on both Scala legs, Query/Arrow unregressed
 - [ ] 80-03-PLAN.md — consumer-showcase real Path lens + README revisit, full gate both legs, 80-GATE-EVIDENCE.md, closing bookkeeping
 
@@ -415,5 +415,7 @@ sbt-delivery validation against Arrow.
 
 ## Progress
 
-**v2.4 started 2026-10-11.** Current phase: Phase 80 (Lens Companion-Factory Construction Fix). Run
-`/gsd:plan-phase 80` to begin.
+**v2.4 started 2026-10-11.** Current phase: Phase 80 (Lens Companion-Factory Construction Fix), 1/3 plans
+complete. Plan 80-01 (Wave-0 spike work) done: live-measured the `Path$` pre-fix baseline and proved the
+`HostPrivateField` fix mechanism in isolation, both on real-ASM/real-JVM. Next: plan 80-02 (wire the fix into
+`ModuleFacadeRuntimeBacking`).
