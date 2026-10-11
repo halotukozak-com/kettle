@@ -341,7 +341,7 @@ shared root cause (a companion-factory construction bug, a distinct any-candidat
 and an Arrow package-facade overload-matching limit), so each gets its own single-themed phase rather than
 being combined into one.
 
-- [ ] Phase 80: Lens Companion-Factory Construction Fix
+- [x] Phase 80: Lens Companion-Factory Construction Fix
 - [ ] Phase 81: JSON Any-Candidate-Completion Crash Fix
 - [ ] Phase 82: Arrow Package-Facade Overload-Matching Fix
 
@@ -365,12 +365,12 @@ cause with Phase 81/82)
      revisited: if this fix closes the construction half of that gap, the showcase/README reflect it; if a
      separate permanent boundary remains (e.g. the reified-generics limit also named in Phase 41), that is
      stated plainly, not silently dropped.
-**Plans**: 3 plans
+**Plans**: 3/3 plans complete
 
 Plans:
 - [x] 80-01-PLAN.md — Live Path$ re-measurement + RED real-http4k Path.of acceptance test; isolated ASM/JVM spike of the reflective private-field super-ctor argument (ClassFileEditor). COMPLETE 2026-10-11: confirmed live (`java/lang/Object` superName, `NoSuchMethodError`, both Scala legs) and proved `SuperCtorArg.HostPrivateField` works end-to-end at real-ASM/real-JVM level, zero blockers. See `80-01-SUMMARY.md`.
 - [x] 80-02-PLAN.md — Private-field fallback tier in ModuleFacadeRuntimeBacking.getterSourcedSuperInit; Path.of GREEN on both Scala legs, Query/Arrow unregressed. COMPLETE 2026-10-11: wired `HostPrivateField` into `getterSourcedSuperInit` as a fourth, last-resort per-parameter tier; flipped the real-http4k Path.of acceptance test GREEN on both Scala legs (3.9.0, 3.3.8), zero regression of Query/Arrow. See `80-02-SUMMARY.md`.
-- [ ] 80-03-PLAN.md — consumer-showcase real Path lens + README revisit, full gate both legs, 80-GATE-EVIDENCE.md, closing bookkeeping
+- [x] 80-03-PLAN.md — consumer-showcase real Path lens + README revisit, full gate both legs, 80-GATE-EVIDENCE.md, closing bookkeeping. COMPLETE 2026-10-11: `EventApi.idLens` now a real, constructed, extracting `Path` lens; `verify.sh` green on both legs; full gate (`kettle-tasty-emitter`/`kettle-consumer`/`kettle-compiler-plugin`/`kettle-testkit`, both legs) shows only the long-standing pre-existing `DataObjectFixtureTest`/`RequestBodyFixtureTest` failures, zero Phase 80 regressions. See `80-GATE-EVIDENCE.md` (`PHASE80-GATE: PASS`).
 
 #### Phase 81: JSON Any-Candidate-Completion Crash Fix
 
@@ -415,10 +415,11 @@ sbt-delivery validation against Arrow.
 
 ## Progress
 
-**v2.4 started 2026-10-11.** Current phase: Phase 80 (Lens Companion-Factory Construction Fix), 2/3 plans
-complete. Plan 80-01 (Wave-0 spike work) done: live-measured the `Path$` pre-fix baseline and proved the
-`HostPrivateField` fix mechanism in isolation, both on real-ASM/real-JVM. Plan 80-02 done: wired
-`HostPrivateField` into `ModuleFacadeRuntimeBacking.getterSourcedSuperInit` as a fourth, last-resort
-per-parameter tier; the real-http4k `Path.of(...)` acceptance test is now GREEN on both Scala matrix legs,
-with zero regression of the Query/Arrow paths. Next: plan 80-03 (closing — real Path lens in
-consumer-showcase, full gate both legs, 80-GATE-EVIDENCE.md, PATHOF-01 tick).
+**v2.4 started 2026-10-11.** Phase 80 (Lens Companion-Factory Construction Fix) CLOSED 2026-10-11, 3/3
+plans complete, PATHOF-01 Complete. `org.http4k.lens.Path.of(...)`'s companion-factory construction now
+resolves against its real derived classfile backing — the same module-facade supertype mechanism
+QUERYFACADE-01 already fixed for `Query$`, a new case (`BiDiPathLensSpec`'s `LensSet` parameter sourced from
+a real private field read reflectively, never fabricated). Measured GREEN on both Scala matrix legs
+(3.9.0, 3.3.8); `examples/consumer-showcase` now exercises a real, extracting `Path` lens end-to-end; full
+phase gate shows zero regressions (only the long-standing pre-existing `kettle-testkit` failures). Current
+phase: Phase 81 (JSON Any-Candidate-Completion Crash Fix).

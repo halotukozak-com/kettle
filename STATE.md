@@ -4,7 +4,34 @@ milestone: v2.4
 milestone_name: v2.4 Engine Bug Fixes -- started 2026-10-11. Defining requirements for 3 real,
   already-diagnosed engine bugs from .planning/research/post-v2.3-repo-audit.md §2.A (PATHOF-01,
   JSONCOMPLETION-01, Arrow package-facade overload-matching limit).
-status: "PHASE 80 (Lens Companion-Factory Construction Fix) plan 80-02 COMPLETE 2026-10-11 -- wired
+status: "PHASE 80 CLOSED 2026-10-11 (plan 80-03) -- Lens Companion-Factory Construction Fix, PATHOF-01
+  Complete, 3/3 plans. org.http4k.lens.Path.of(...)'s companion-factory construction now resolves against
+  its real derived classfile backing instead of throwing NoSuchMethodError: the same module-facade
+  supertype mechanism QUERYFACADE-01 (Phase 40.1) already fixed for Query$/Header$/FormField$, confirmed by
+  live measurement to be a new case within it -- BiDiPathLensSpec's LensSet constructor parameter has zero
+  accessible getter/access$ bridge candidates. The fix (80-01/80-02): a fourth, last-resort
+  SuperCtorArg/SuperCtorArgCandidate tier, HostPrivateField, reads the real singleton's own private field
+  reflectively inside the derived module's own <init>, used only when a reference-typed parameter has zero
+  accessible candidates (ambiguous/primitive cases still decline). Task 1 of 80-03 (`8e1ed109`) revisited
+  examples/consumer-showcase: EventApi now constructs a real, object-level idLens =
+  org.http4k.lens.Path.of(\"id\", \"\", emptyMap()) and the /events/{id} route extracts through
+  idLens.extract(req); README no longer says the Path lens is blocked, states the fix, and states
+  Body.auto() plainly as the one remaining permanent reified-generics boundary. Measured GREEN on both
+  Scala matrix legs (3.3.8, 3.9.0) via verify.sh -- path lens proof: path/id, GET /events/1 -> 200, zero
+  NoSuchMethodError. Side-finding during that measurement: a stale ~/.kettle/consumer-cache derived-jar
+  entry (keyed by contentHash+kettleVersion+scalaVersion, where kettleVersion is always the constant
+  0.1.0-SNAPSHOT) served a pre-fix derived jar until manually cleared -- a pre-existing sbt-plugin cache-
+  invalidation gap, not part of PATHOF-01's scope, not fixed here, worth a follow-up ticket. Task 2 ran the
+  full phase gate (kettle-tasty-emitter/kettle-consumer/kettle-compiler-plugin/kettle-testkit, both Scala
+  legs): 272 tests, 2 failures on both legs, both the exact long-standing pre-existing kettle-testkit
+  failures (DataObjectFixtureTest/RequestBodyFixtureTest, independently reproduced and reconfirmed unrelated
+  across many prior phases including Phase 78) -- zero regressions traced to any Phase 80 commit. Wrote
+  80-GATE-EVIDENCE.md (PHASE80-GATE: PASS, disclosed limitations noted). docs/FEATURE_PARITY.md's two stale
+  Path-lens rows corrected to reflect the fix. This file, ROADMAP.md, and REQUIREMENTS.md hand-edited
+  directly (no gsd-tools state-mutating subcommand invoked, per this project's own standing
+  kettle-gsd-tools-state-corruption-hazard discipline). See 80-03-SUMMARY.md, 80-GATE-EVIDENCE.md.
+  NEXT STEP: /gsd:plan-phase 81 (JSON Any-Candidate-Completion Crash Fix).
+  Previously: \"PHASE 80 (Lens Companion-Factory Construction Fix) plan 80-02 COMPLETE 2026-10-11 -- wired
   ClassFileEditor.SuperCtorArg.HostPrivateField (built in 80-01) into
   ModuleFacadeRuntimeBacking.getterSourcedSuperInit as a fourth, last-resort per-parameter candidate tier: a
   reference-typed parameter with zero accessible getter/access$ bridge candidates now falls back to a

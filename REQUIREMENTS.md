@@ -20,10 +20,9 @@ evidence from the phase/session that originally found it.
 
 ### Lens companion-factory construction (PATHOF)
 
-- [ ] **PATHOF-01**: `org.http4k.lens.Path.of(...)`'s companion-factory construction no longer throws
-  `NoSuchMethodError` at real JVM execution. Same companion-backing-family defect as other Lens findings
-  (`QUERYFACADE-01`, Phase 40.1) — likely the same root cause, needs confirming during implementation, not
-  assuming.
+- [x] **PATHOF-01**: `org.http4k.lens.Path.of(...)`'s companion-factory construction no longer throws
+  `NoSuchMethodError` at real JVM execution. Confirmed: same module-facade supertype mechanism as
+  `QUERYFACADE-01`, new case (no getter/bridge for `BiDiPathLensSpec`'s `LensSet`), fixed in Phase 80.
 
 ### Any-candidate-forces-completion crash (JSONCOMPLETION)
 
@@ -56,7 +55,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |--------------|-------|--------|
-| PATHOF-01 | Phase 80 | Pending |
+| PATHOF-01 | Phase 80 | Complete |
 | JSONCOMPLETION-01 | Phase 81 | Pending |
 | ARROWFACADE-01 | Phase 82 | Pending |
 
@@ -67,6 +66,6 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-10-11*
-*Last updated: 2026-10-11 after roadmap creation — all 3 v1 requirements mapped to their own single-themed
-phase (Phase 80 PATHOF-01, Phase 81 JSONCOMPLETION-01, Phase 82 ARROWFACADE-01), reflecting the three bugs'
-confirmed independence (no shared root cause). Zero orphaned requirements.*
+*Last updated: 2026-10-11 after Phase 80 closed — PATHOF-01 Complete. Remaining: JSONCOMPLETION-01
+(Phase 81), ARROWFACADE-01 (Phase 82), each independent (no shared root cause). Zero orphaned
+requirements.*
