@@ -56,15 +56,17 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |--------------|-------|--------|
-| PATHOF-01 | TBD | Pending |
-| JSONCOMPLETION-01 | TBD | Pending |
-| ARROWFACADE-01 | TBD | Pending |
+| PATHOF-01 | Phase 80 | Pending |
+| JSONCOMPLETION-01 | Phase 81 | Pending |
+| ARROWFACADE-01 | Phase 82 | Pending |
 
 **Coverage:**
 - v1 requirements: 3 total
-- Mapped to phases: 0
-- Unmapped: 3 ⚠️ (roadmap not yet created)
+- Mapped to phases: 3/3
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-10-11*
-*Last updated: 2026-10-11 after initial definition*
+*Last updated: 2026-10-11 after roadmap creation — all 3 v1 requirements mapped to their own single-themed
+phase (Phase 80 PATHOF-01, Phase 81 JSONCOMPLETION-01, Phase 82 ARROWFACADE-01), reflecting the three bugs'
+confirmed independence (no shared root cause). Zero orphaned requirements.*

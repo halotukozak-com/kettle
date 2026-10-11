@@ -67,6 +67,7 @@ structured concurrency) explicitly deferred to v2.
 - ✅ **v2.3 Kotlin Reflect Support** — Phases 78-79 (SHIPPED 2026-10-10) — see
   [`.planning/milestones/v2.3-ROADMAP.md`](milestones/v2.3-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
+- 🚧 **v2.4 Engine Bug Fixes** — Phases 80-82 (IN PROGRESS, started 2026-10-11)
 
 ## Phases
 
@@ -328,3 +329,86 @@ Full goals, requirements, success criteria and plan lists: [
 requirements satisfied, zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring).
 
 </details>
+
+### 🚧 v2.4 Engine Bug Fixes (In Progress)
+
+**Milestone Goal:** Close 3 real, already-diagnosed engine bugs surfaced by
+`.planning/research/post-v2.3-repo-audit.md` §2.A, none scoped to any prior phase. Each bug was found and
+diagnosed in a prior milestone (`PATHOF-01`/`JSONCOMPLETION-01` from v1.4/v1.5's http4k work, `ARROWFACADE-01`
+from v1.3's Arrow/sbt-delivery work) but never given an owning phase. A fresh research pass was skipped — each
+bug already has real, measured evidence from the session that originally found it. The three bugs have no
+shared root cause (a companion-factory construction bug, a distinct any-candidate-forces-completion crash,
+and an Arrow package-facade overload-matching limit), so each gets its own single-themed phase rather than
+being combined into one.
+
+- [ ] Phase 80: Lens Companion-Factory Construction Fix
+- [ ] Phase 81: JSON Any-Candidate-Completion Crash Fix
+- [ ] Phase 82: Arrow Package-Facade Overload-Matching Fix
+
+#### Phase 80: Lens Companion-Factory Construction Fix
+
+**Goal**: `org.http4k.lens.Path.of(...)`'s companion-factory construction resolves against its real derived
+classfile backing instead of throwing `NoSuchMethodError`, closing the one still-open Lens-API construction
+gap v1.5 Phase 41 found and left honestly Pending.
+**Depends on**: Nothing (first phase of the milestone; independently diagnosed, confirmed no shared root
+cause with Phase 81/82)
+**Requirements**: PATHOF-01
+**Success Criteria** (what must be TRUE):
+  1. A real Scala 3 consumer constructs `org.http4k.lens.Path.of(...)` (the real http4k call shape) against
+     the real derived http4k jar and it succeeds at real JVM execution — no `NoSuchMethodError`.
+  2. The root cause is confirmed by real measurement rather than assumed — specifically whether this is
+     genuinely the same companion-backing-family defect as `QUERYFACADE-01` (Phase 40.1) or a distinct cause
+     — and the finding is documented either way, not silently assumed.
+  3. A permanent regression test reproduces the original `NoSuchMethodError` (RED before the fix) and proves
+     it fixed (GREEN after), on both Scala 3 matrix legs.
+  4. `examples/consumer-showcase`'s own disclosed PARTIAL for the Lens API (v1.5 Phase 41's `EXAMPLE-02`) is
+     revisited: if this fix closes the construction half of that gap, the showcase/README reflect it; if a
+     separate permanent boundary remains (e.g. the reified-generics limit also named in Phase 41), that is
+     stated plainly, not silently dropped.
+**Plans**: TBD
+
+#### Phase 81: JSON Any-Candidate-Completion Crash Fix
+
+**Goal**: `json(WsMessage$Companion)` resolves without the "any-candidate-forces-completion" crash,
+unblocking the non-inline `http4k-format-jackson` alternative to the already-working inline path.
+**Depends on**: Nothing (independent of Phase 80/82)
+**Requirements**: JSONCOMPLETION-01
+**Success Criteria** (what must be TRUE):
+  1. A real Scala 3 consumer calls `json(WsMessage$Companion)` (the real http4k-format-jackson call shape)
+     against the real derived jar and it succeeds at real JVM execution, with no any-candidate-forces-
+     completion crash.
+  2. The non-inline `http4k-format-jackson` alternative is usable end-to-end from Scala, not just the
+     already-working inline path.
+  3. A permanent regression test reproduces the original crash (RED before the fix) and proves it fixed
+     (GREEN after), on both Scala 3 matrix legs.
+  4. The relationship to the already-documented `okio.ByteString`/`kotlin.ByteArray`-overload-poisoning
+     mechanism (v1.4 Phase 32, `BYTEARRAY-01/02`) is confirmed or refuted by real measurement, and the
+     finding is recorded — shared root cause fixed once, or a genuinely distinct mechanism fixed separately.
+**Plans**: TBD
+
+#### Phase 82: Arrow Package-Facade Overload-Matching Fix
+
+**Goal**: A Kotlin package-facade member whose signature accepts (or default-argument-bridges to) a
+`kotlin.jvm.functions.FunctionN` parameter resolves its real runtime-backing overload correctly, instead of
+hitting the current overload-disambiguation limit — closing the one still-open gap found during v1.3's real
+sbt-delivery validation against Arrow.
+**Depends on**: Nothing (independent of Phase 80/81)
+**Requirements**: ARROWFACADE-01
+**Success Criteria** (what must be TRUE):
+  1. Real published Arrow's `Comparison$package$.sort`, `Either$package$.NicheAPI`/`RedundantAPI`, the
+     `Raise` DSL, and `MemoizedDeepRecursiveFunction` are all callable end-to-end from a real Scala 3
+     consumer against the real derived Arrow jar, at real JVM execution.
+  2. The fix is reproduced as fixed identically on BOTH the Gradle and sbt delivery paths — mirroring exactly
+     how the bug was originally reproduced identically on both
+     (`.planning/milestones/v1.3-phases/27-sbt-delivery/27-GATE-EVIDENCE.md` §4).
+  3. A permanent regression test fixture captures the original overload-disambiguation failure (RED before
+     the fix) and confirms the fix (GREEN after), on both Scala 3 matrix legs.
+  4. The fix generalizes to the real overload-disambiguation mechanism itself (not a one-off special-case
+     for Arrow's specific method names) — any other Kotlin package-facade member with a `FunctionN`-shaped
+     (or default-argument-bridged-to-`FunctionN`) parameter resolves correctly too.
+**Plans**: TBD
+
+## Progress
+
+**v2.4 started 2026-10-11.** Current phase: Phase 80 (Lens Companion-Factory Construction Fix). Run
+`/gsd:plan-phase 80` to begin.
