@@ -71,10 +71,22 @@ regression tests, replacing the research's own deleted throwaway proofs; and `do
 `docs/FEATURE_PARITY.md` now state the real per-operation boundary instead of a blanket "separate and
 heavier mechanism" framing.
 
-## Current State
+## Current Milestone: v2.4 Engine Bug Fixes
 
-**v2.3 shipped 2026-10-10.** No milestone currently in progress — see `.planning/MILESTONES.md` for the full
-shipped history and `/gsd:new-milestone` to scope the next one.
+**Goal:** Close 3 real, already-diagnosed engine bugs surfaced by `.planning/research/post-v2.3-repo-audit.md`
+§2.A, none scoped to any prior phase.
+
+**Target features:**
+- PATHOF-01: `org.http4k.lens.Path$.of(...)`'s companion-factory construction no longer throws
+  `NoSuchMethodError` at real JVM execution.
+- JSONCOMPLETION-01: `json(WsMessage$Companion)`'s any-candidate-forces-completion crash no longer blocks the
+  non-inline `http4k-format-jackson` alternative.
+- A member reached through a Kotlin package facade whose signature accepts (or default-argument-bridges to)
+  a `kotlin.jvm.functions.FunctionN` parameter resolves its runtime-backing overload correctly, instead of
+  hitting the current overload-disambiguation limit (Arrow `Comparison$package$.sort`,
+  `Either$package$.NicheAPI`/`RedundantAPI`, the `Raise` DSL, `MemoizedDeepRecursiveFunction`).
+
+(Previously: v2.3 shipped 2026-10-10. See `.planning/MILESTONES.md` for the full shipped history.)
 
 ## Core Value
 
