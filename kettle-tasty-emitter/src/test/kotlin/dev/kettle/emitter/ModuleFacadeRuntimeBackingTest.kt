@@ -9,6 +9,7 @@ import dev.kettle.testkit.RefKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -1180,8 +1181,10 @@ class ModuleFacadeRuntimeBackingTest {
      *  back only by a public static `access$getFn$p` bridge (Kotlin's own private-field cross-file accessor
      *  shape) and by `describe()`. [extraCtor] optionally adds a marker or plain `()V` overload alongside
      *  the real one, for the precedence pins -- neither overload's own body is ever executed by these
-     *  tests, only its declared shape is read back. */
-    private fun specBaseBytes(extraCtor: ExtraCtor = ExtraCtor.NONE): ByteArray {
+     *  tests, only its declared shape is read back. [withAccessor] controls whether the `access$getFn$p`
+     *  bridge is emitted at all -- false is the private-field tier's own happy path, where `fn` has no
+     *  getter and no bridge anywhere on the chain. */
+    private fun specBaseBytes(extraCtor: ExtraCtor = ExtraCtor.NONE, withAccessor: Boolean = true): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
         cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/SpecBase", null, "kettle/sample/SpecRoot", null)
         cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "fn", "Lkettle/sample/Fn;", null, null)
@@ -1234,19 +1237,21 @@ class ModuleFacadeRuntimeBackingTest {
             plainInit.visitEnd()
         }
 
-        val accessor = cw.visitMethod(
-            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-            "access\$getFn\$p",
-            "(Lkettle/sample/SpecBase;)Lkettle/sample/Fn;",
-            null,
-            null,
-        )
-        accessor.visitCode()
-        accessor.visitVarInsn(Opcodes.ALOAD, 0)
-        accessor.visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/SpecBase", "fn", "Lkettle/sample/Fn;")
-        accessor.visitInsn(Opcodes.ARETURN)
-        accessor.visitMaxs(0, 0)
-        accessor.visitEnd()
+        if (withAccessor) {
+            val accessor = cw.visitMethod(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+                "access\$getFn\$p",
+                "(Lkettle/sample/SpecBase;)Lkettle/sample/Fn;",
+                null,
+                null,
+            )
+            accessor.visitCode()
+            accessor.visitVarInsn(Opcodes.ALOAD, 0)
+            accessor.visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/SpecBase", "fn", "Lkettle/sample/Fn;")
+            accessor.visitInsn(Opcodes.ARETURN)
+            accessor.visitMaxs(0, 0)
+            accessor.visitEnd()
+        }
 
         val describe = cw.visitMethod(
             Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
@@ -1363,12 +1368,14 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     /** Every real class the getter-sourced tier's happy path needs, keyed by internal name -- once resolved,
-     *  the emitted facade's own `superName` becomes `kettle/sample/SpecBase`. */
-    private fun specFixtureBytes(): Map<String, ByteArray> = mapOf(
+     *  the emitted facade's own `superName` becomes `kettle/sample/SpecBase`. [withAccessor] forwards to
+     *  [specBaseBytes] -- false removes the `access$getFn$p` bridge, exercising the private-field tier
+     *  instead of the static-accessor tier. */
+    private fun specFixtureBytes(withAccessor: Boolean = true): Map<String, ByteArray> = mapOf(
         "kettle/sample/Meta" to specMetaBytes(),
         "kettle/sample/Fn" to specFnBytes(),
         "kettle/sample/SpecRoot" to specRootBytes(),
-        "kettle/sample/SpecBase" to specBaseBytes(),
+        "kettle/sample/SpecBase" to specBaseBytes(withAccessor = withAccessor),
         "kettle/sample/Q" to specQBytes(),
     )
 
@@ -1415,6 +1422,38 @@ class ModuleFacadeRuntimeBackingTest {
             0,
         )
         return owner to descriptor
+    }
+
+    /** Every `owner.name` this class's own `<init>` invokes, in call order -- used by the PRECEDENCE pin to
+     *  prove a real `access$get` bridge call is present and no `java/lang/reflect/Field` method is. */
+    private fun initMethodInsnsOf(classBytes: ByteArray): List<String> {
+        val insns = mutableListOf<String>()
+        ClassReader(classBytes).accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    desc: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? {
+                    if (name != "<init>") return null
+                    return object : MethodVisitor(Opcodes.ASM9) {
+                        override fun visitMethodInsn(
+                            opcode: Int,
+                            insnOwner: String,
+                            insnName: String,
+                            insnDescriptor: String,
+                            isInterface: Boolean,
+                        ) {
+                            insns += "$insnOwner.$insnName"
+                        }
+                    }
+                }
+            },
+            0,
+        )
+        return insns
     }
 
     @Test
@@ -1823,6 +1862,194 @@ class ModuleFacadeRuntimeBackingTest {
 
         write(tmp, spec.moduleInternalName, result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.MultiCtorHost\$")
+        assertNotNull(moduleClass.getField("MODULE\$").get(null))
+    }
+
+    // -- resolveSuperInit's fourth, last-resort tier: a parent ctor parameter with zero accessible getter
+    // or `access$get` bridge candidates falls back to a real private instance field on the host's own
+    // superclass chain, read reflectively from the real singleton. Precedence (bridge beats private field)
+    // and two decline paths (ambiguous private fields, primitive parameter) are pinned alongside it.
+
+    @Test
+    fun `PRIVATEFIELD -- a parent ctor parameter with no getter or bridge resolves via the real private field and copies real inherited state`(
+        @TempDir tmp: Path,
+    ) {
+        val fixtures = specFixtureBytes(withAccessor = false)
+        val spec = specQSpec()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+
+        assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
+
+        fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Q\$")
+        val module = moduleClass.getField("MODULE\$").get(null)
+
+        val hostClass = loader.loadClass("kettle.sample.Q")
+        val hostInstance = hostClass.getField("INSTANCE").get(null)
+        val describeOnHost = hostClass.getMethod("describe").invoke(hostInstance)
+        val describeOnModule = moduleClass.getMethod("describe").invoke(module)
+        assertEquals(
+            describeOnHost,
+            describeOnModule,
+            "the facade's inherited state must be a real copy of the real singleton's, not a fabricated value",
+        )
+
+        val specBaseClass = loader.loadClass("kettle.sample.SpecBase")
+        val fnField = specBaseClass.getDeclaredField("fn").apply { isAccessible = true }
+        assertSame(
+            fnField.get(hostInstance),
+            fnField.get(module),
+            "the private-field tier must copy the real singleton's own field value by reference, never fabricate one",
+        )
+    }
+
+    @Test
+    fun `PRECEDENCE -- a real access$get bridge still wins over a reflective private-field read`() {
+        val fixtures = specFixtureBytes(withAccessor = true)
+        val result = ModuleFacadeRuntimeBacking.apply(specQSpec()) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+
+        val insns = initMethodInsnsOf(result.value.moduleBytes)
+        assertTrue(
+            "kettle/sample/SpecBase.access\$getFn\$p" in insns,
+            "expected the access\$getFn\$p bridge call, got $insns",
+        )
+        assertTrue(
+            insns.none { it.startsWith("java/lang/reflect/Field.") },
+            "the bridge must win over a reflective private-field read, got $insns",
+        )
+    }
+
+    /** `kettle/sample/TwinParent` -- ONE ctor `(Ljava/util/List;)V`, TWO private fields of the same
+     *  `Ljava/util/List;` type, no getters/bridges -- makes the private-field tier's own candidate
+     *  ambiguous, so the emitted facade's own `superName` must fall back to `java/lang/Object`. */
+    private fun twinParentBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/TwinParent", null, "java/lang/Object", null)
+        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "a", "Ljava/util/List;", null, null)
+        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "b", "Ljava/util/List;", null, null)
+        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/util/List;)V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `kettle/sample/TwinHost` -- INSTANCE-bearing singleton, no getters at all. */
+    private fun twinHostBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/TwinHost",
+            null,
+            "kettle/sample/TwinParent",
+            null,
+        )
+        cw.visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/TwinHost;",
+            null,
+            null,
+        )
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    @Test
+    fun `DECLINE -- two private fields matching one parameter type fall back to java lang Object`(
+        @TempDir tmp: Path,
+    ) {
+        val fixtures = mapOf(
+            "kettle/sample/TwinParent" to twinParentBytes(),
+            "kettle/sample/TwinHost" to twinHostBytes(),
+        )
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = "kettle/sample/TwinHost",
+            moduleInternalName = "kettle/sample/TwinHost\$",
+            simpleName = "TwinHost",
+            parentInternalName = "kettle/sample/TwinParent",
+        )
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.TwinHost\$")
+        assertNotNull(moduleClass.getField("MODULE\$").get(null))
+    }
+
+    /** `kettle/sample/PrimParent` -- ONE ctor `(I)V`, one private `int` field, no getter/bridge -- the
+     *  private-field tier must never take a primitive parameter, so the emitted facade's own `superName`
+     *  must fall back to `java/lang/Object`. */
+    private fun primParentBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "kettle/sample/PrimParent", null, "java/lang/Object", null)
+        cw.visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "n", "I", null, null)
+        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    /** `kettle/sample/PrimHost` -- INSTANCE-bearing singleton, no getters at all. */
+    private fun primHostBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL,
+            "kettle/sample/PrimHost",
+            null,
+            "kettle/sample/PrimParent",
+            null,
+        )
+        cw.visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "INSTANCE",
+            "Lkettle/sample/PrimHost;",
+            null,
+            null,
+        )
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
+    @Test
+    fun `DECLINE -- a primitive parameter with no getter or bridge never takes the private-field path`(
+        @TempDir tmp: Path,
+    ) {
+        val fixtures = mapOf(
+            "kettle/sample/PrimParent" to primParentBytes(),
+            "kettle/sample/PrimHost" to primHostBytes(),
+        )
+        val spec = RuntimeBackingSpec(
+            kind = RuntimeBackingKind.MODULE_FACADE,
+            rootInternalName = "kettle/sample/PrimHost",
+            moduleInternalName = "kettle/sample/PrimHost\$",
+            simpleName = "PrimHost",
+            parentInternalName = "kettle/sample/PrimParent",
+        )
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals("java/lang/Object", ClassFileFacts.read(result.value.moduleBytes).superName)
+
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.PrimHost\$")
         assertNotNull(moduleClass.getField("MODULE\$").get(null))
     }
 }
