@@ -1,9 +1,18 @@
 ---
 gsd_state_version: 1.0
-milestone: none
-milestone_name: No active milestone -- v2.3 Kotlin Reflect Support SHIPPED 2026-10-10 and fully archived.
-  Next milestone not yet scoped. Run /gsd:new-milestone to start.
-status: "V2.3 MILESTONE SHIPPED 2026-10-10 -- Kotlin Reflect Support complete, both phases (78-79) CLOSED,
+milestone: v2.4
+milestone_name: v2.4 Engine Bug Fixes -- started 2026-10-11. Defining requirements for 3 real,
+  already-diagnosed engine bugs from .planning/research/post-v2.3-repo-audit.md §2.A (PATHOF-01,
+  JSONCOMPLETION-01, Arrow package-facade overload-matching limit).
+status: "V2.4 MILESTONE STARTED 2026-10-11 -- Engine Bug Fixes. Requirements being defined directly from
+  post-v2.3-repo-audit.md §2.A, skipping a fresh research pass since all 3 bugs are already diagnosed with
+  real, measured evidence (PATHOF-01/JSONCOMPLETION-01 tracked since v1.5/v1.6 in PROJECT.md's Active
+  section; the Arrow overload-matching limit measured in 27-GATE-EVIDENCE.md §4). A 4th candidate from the
+  same audit section (self-referencing class-level F-bounds) was re-verified during scoping and found to be
+  a FALSE POSITIVE -- already fixed in v2.0 Phase 60 (BOUNDS-02), the audit's own citation was stale
+  examples/consumer-showcase/README.md text, now corrected (commit 5457720b). NEXT STEP: spawn gsd-roadmapper
+  to create the phase structure once requirements are confirmed.
+  Previously: \"V2.3 MILESTONE SHIPPED 2026-10-10 -- Kotlin Reflect Support complete, both phases (78-79) CLOSED,
   5/5 requirements (KREFLECT-01..05) Complete, milestone audit passed (5/5 requirements satisfied across
   three independent sources, 5/5 integration links wired, zero broken cross-phase wiring, zero orphaned
   requirements). Archived to .planning/milestones/v2.3-ROADMAP.md/v2.3-REQUIREMENTS.md/
