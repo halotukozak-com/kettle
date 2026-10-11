@@ -4,7 +4,13 @@ milestone: v2.4
 milestone_name: v2.4 Engine Bug Fixes -- started 2026-10-11. Defining requirements for 3 real,
   already-diagnosed engine bugs from .planning/research/post-v2.3-repo-audit.md §2.A (PATHOF-01,
   JSONCOMPLETION-01, Arrow package-facade overload-matching limit).
-status: "V2.4 MILESTONE STARTED 2026-10-11 -- Engine Bug Fixes. Requirements being defined directly from
+status: "ROADMAP CREATED 2026-10-11 -- v2.4 Engine Bug Fixes roadmap written: 3 phases (80-82), one per
+  independently-diagnosed engine bug (confirmed no shared root cause across the three). Phase 80 (Lens
+  Companion-Factory Construction Fix) carries PATHOF-01. Phase 81 (JSON Any-Candidate-Completion Crash Fix)
+  carries JSONCOMPLETION-01. Phase 82 (Arrow Package-Facade Overload-Matching Fix) carries ARROWFACADE-01.
+  All 3/3 v1 requirements mapped, zero orphans -- REQUIREMENTS.md Traceability table and Coverage block
+  updated to match. NEXT STEP: /gsd:plan-phase 80.
+  Previously: \"V2.4 MILESTONE STARTED 2026-10-11 -- Engine Bug Fixes. Requirements being defined directly from
   post-v2.3-repo-audit.md §2.A, skipping a fresh research pass since all 3 bugs are already diagnosed with
   real, measured evidence (PATHOF-01/JSONCOMPLETION-01 tracked since v1.5/v1.6 in PROJECT.md's Active
   section; the Arrow overload-matching limit measured in 27-GATE-EVIDENCE.md §4). A 4th candidate from the
@@ -1018,9 +1024,9 @@ status: "V2.4 MILESTONE STARTED 2026-10-11 -- Engine Bug Fixes. Requirements bei
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\""
-stopped_at: v2.3 Kotlin Reflect Support SHIPPED -- milestone audit passed (5/5 requirements, 5/5 integration, zero orphans), archived to .planning/milestones/v2.3-*, phase dirs 78-79 moved to .planning/milestones/v2.3-phases/, PROJECT.md/RETROSPECTIVE.md/MILESTONES.md updated, ROADMAP.md collapsed. No milestone in progress; ready for /gsd:new-milestone.
-last_updated: "2026-10-10T07:15:00.000Z"
-last_activity: 2026-10-10 — Completed milestone v2.3: audit passed, archived ROADMAP/REQUIREMENTS/MILESTONE-AUDIT to milestones/v2.3-*, moved phase 78-79 directories, full PROJECT.md evolution review, RETROSPECTIVE.md milestone section + trends + 2 new lessons, MILESTONES.md entry prepended.
+stopped_at: v2.4 ROADMAP created -- 3 phases (80-82), 3/3 requirements mapped, zero orphans; ready for /gsd:plan-phase 80.
+last_updated: "2026-10-11T00:00:00.000Z"
+last_activity: 2026-10-11 — Ran gsd-roadmapper for v2.4 (Engine Bug Fixes): derived 3 independent, single-themed phases (80 PATHOF-01, 81 JSONCOMPLETION-01, 82 ARROWFACADE-01) directly from the 3 v1 requirements, confirmed no shared root cause so no phases combined. ROADMAP.md, REQUIREMENTS.md, and STATE.md updated, zero orphaned requirements. NEXT STEP: /gsd:plan-phase 80.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
