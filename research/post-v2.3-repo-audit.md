@@ -212,17 +212,20 @@ API/behavior differences: K1-vs-K2 divergence, Kotlin-2.2+-only syntax, etc.).
 
 ### 2.D Documentation drift
 
-1. **`examples/coroutines-showcase/README.md:9-11`** claims Ktor doesn't work because of KMP `expect`/
-   `actual` being "a separate, still-permanent out-of-scope boundary". This is **stale** —
-   `docs/FEATURE_PARITY.md`'s own "Audit notes" (~line 304-308) already states the JVM `actual` target has
-   been supported since v2.1, and the real Ktor blocker is a cross-facade top-level name collision on
-   `HttpClient` (see `post-v2.0-candidates.md` above). This README was never updated after that correction
-   landed. Quick fix, no code change needed.
-2. `docs/FEATURE_PARITY.md` still calls suspend/coroutines "deferred" despite shipping in v1.7/v2.0, and
-   cites a non-existent test file (`A1ClassLevelFBoundShapeAcceptanceTest.kt`) — both already tracked in
-   `.planning/PROJECT.md`'s Active section since v2.1, still unaddressed.
-3. `examples/feature-showcase/README.md` line 43 still reads "separate, heavier mechanism" for the
-   `KFunction`/`KProperty` row — already tracked since v2.3's own close (out of KREFLECT-04/05's named scope).
+1. **DONE 2026-10-11 (commit `0e717339`).** `examples/coroutines-showcase/README.md:9-11` claimed Ktor
+   doesn't work because of KMP `expect`/`actual` being "a separate, still-permanent out-of-scope boundary".
+   Fixed to state the real, current cause: the JVM `actual` target has been supported since v2.1, and the
+   real Ktor blocker is a cross-facade top-level name collision on `HttpClient`.
+2. **Not touched — out of scope for this cleanup pass.** `docs/FEATURE_PARITY.md` still calls
+   suspend/coroutines "deferred" despite shipping in v1.7/v2.0, and cites a non-existent test file
+   (`A1ClassLevelFBoundShapeAcceptanceTest.kt`) — already tracked in `.planning/PROJECT.md`'s Active section
+   since v2.1, still unaddressed. `docs/FEATURE_PARITY.md` carries a long-standing, unrelated uncommitted
+   edit by the project owner throughout this whole audit pass; it must not be touched by an agent.
+3. **DONE 2026-10-11 (commit `0e717339`).** `examples/feature-showcase/README.md` line 43 read "separate,
+   heavier mechanism" for the `KFunction`/`KProperty` row. Fixed to ✅ Complete, matching
+   `docs/FEATURE_PARITY.md`'s own current wording: the core surface (names, `.java`, `isInstance`, property
+   `.get()`/`.name`, function-reference `.invoke(...)`) works with no extra jar; only the richer
+   `.call`/`.callBy`/`.parameters` surface needs the consumer's own `kotlin-reflect` jar.
 
 ---
 
