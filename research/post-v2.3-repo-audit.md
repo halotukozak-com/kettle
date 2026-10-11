@@ -186,8 +186,13 @@ places in the code itself — not a cleanup candidate. Do not re-flag; do not ex
    delivery paths against the real Arrow jar (`Comparison$package$.sort`, `Either$package$.NicheAPI`/
    `RedundantAPI`, the whole `Raise` DSL, `MemoizedDeepRecursiveFunction` — see
    `27-GATE-EVIDENCE.md` §4). Not scoped to any milestone; doesn't block any shipped acceptance bar.
-4. **Self-referencing class-level F-bounds** (`class Sorter<T : Comparable<T>>`-shaped) still blocked —
-   same erasure residual as BOUNDS-01/02 (`examples/consumer-showcase/README.md:172,285`).
+4. **FALSE POSITIVE, re-verified 2026-10-11 — do not re-flag.** Self-referencing class-level F-bounds
+   (`class Sorter<T : Comparable<T>>`-shaped) are NOT still blocked, despite
+   `examples/consumer-showcase/README.md:285` (now fixed, commit `5457720b`) claiming otherwise. This was
+   fixed in v2.0 Phase 60 (`BOUNDS-02` class-level half, via a `TYPEREFsymbol`+prefix writer in
+   `Scala3TreePickler`), already recorded as Validated in `.planning/PROJECT.md`. Confirmed by running
+   `ClassLevelFBoundShapeAcceptanceTest` fresh: 5/5 green. The citation this audit originally relied on was
+   itself stale documentation (the same doc-drift pattern as §2.D), not a live engine defect.
 
 ### 2.B Clean results (worth noting as a baseline, not a finding)
 
