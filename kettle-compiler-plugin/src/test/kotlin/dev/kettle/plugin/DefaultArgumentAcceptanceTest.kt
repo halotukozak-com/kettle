@@ -59,9 +59,29 @@ class DefaultArgumentAcceptanceTest {
 
             fun tag(prefix: String, sep: String = "-", suffix: String): String = prefix + sep + suffix
             """
+
+        // A SEPARATE fixture on purpose: run()'s no-skips assertion is checked against the whole fixture
+        // source, so mixing these into FIXTURE_SOURCE would turn every existing test RED too. Mixed JVM
+        // types on the kept/dropped parameters are deliberate -- a same-typed permutation is invisible at
+        // the descriptor level.
+        //language=kotlin
+        const val MIXED_FIXTURE_SOURCE = """
+            package kettle.sample
+
+            fun labelled(label: String = "L", f: (Int) -> Int): String = label + ":" + f(2)
+
+            fun scaled(f: (Int) -> Int = { it * 10 }, x: Int): Int = f(x)
+
+            fun describe(count: Int, sep: String = "/", render: (Int) -> String): String = render(count) + sep + count
+
+            class Tagger(val base: String) {
+                fun tagWith(prefix: String = "p", n: Int): String = prefix + base + n
+            }
+            """
     }
 
-    private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "Defaults.kt" to FIXTURE_SOURCE.trimIndent())
+    private fun fixture(tmp: Path, source: String = FIXTURE_SOURCE) =
+        KettleEmittedClasspath.from(tmp, "Defaults.kt" to source.trimIndent())
 
     private fun compileConsumer(
         tmp: Path,
@@ -82,8 +102,9 @@ class DefaultArgumentAcceptanceTest {
         tmp: Path,
         name: String,
         @Language("Scala") source: String,
+        fixtureSource: String = FIXTURE_SOURCE,
     ): Any? {
-        val out = fixture(tmp)
+        val out = fixture(tmp, fixtureSource)
         assertTrue(out.kettleWarnings.isEmpty(), "expected no Kettle warnings; got: ${out.kettleWarnings}")
         // facadeForwarders' `methodForwarders` loop used to walk every objectDef.methods entry, including a
         // default-forward overload's own SYNTHETIC reduced-arity def (e.g. greet(String), alongside the real
@@ -355,5 +376,116 @@ class DefaultArgumentAcceptanceTest {
             """.trimIndent(),
         )
         assertEquals("a+z", result, "expected tag(\"a\", \"+\", \"z\") = \"a+z\"; got: $result")
+    }
+
+    @Test
+    fun `a leading defaulted parameter before a function-typed parameter can be omitted`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "LabelledOmitted",
+            //language=Scala
+            """
+            package kettle.consumer.defaults
+
+            object LabelledOmitted:
+              def run: String = kettle.sample.labelled((x: Int) => x + 1)
+            """.trimIndent(),
+            MIXED_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "L:3",
+            result,
+            "expected labelled(f) = real default \"L\" + \":\" + f(2) = \"L:3\"; got: $result",
+        )
+    }
+
+    @Test
+    fun `a leading defaulted function-typed parameter can be omitted`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "ScaledOmitted",
+            //language=Scala
+            """
+            package kettle.consumer.defaults
+
+            object ScaledOmitted:
+              def run: Int = kettle.sample.scaled(4)
+            """.trimIndent(),
+            MIXED_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            40,
+            result,
+            "expected scaled(x) = real default f = { it * 10 } applied to 4 = 40; got: $result",
+        )
+    }
+
+    @Test
+    fun `a middle defaulted parameter between differently-typed parameters can be omitted`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "DescribeOmitted",
+            //language=Scala
+            """
+            package kettle.consumer.defaults
+
+            object DescribeOmitted:
+              def run: String = kettle.sample.describe(5, (n: Int) => "n" + n)
+            """.trimIndent(),
+            MIXED_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "n5/5",
+            result,
+            "expected describe(count, render) = render(5) + real default \"/\" + 5 = \"n5/5\"; got: $result",
+        )
+    }
+
+    @Test
+    fun `an instance method's leading defaulted parameter of a different type than the kept one can be omitted`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "TagWithOmitted",
+            //language=Scala
+            """
+            package kettle.consumer.defaults
+
+            object TagWithOmitted:
+              def run: String = new kettle.sample.Tagger("b").tagWith(7)
+            """.trimIndent(),
+            MIXED_FIXTURE_SOURCE,
+        )
+        assertEquals(
+            "pb7",
+            result,
+            "expected tagWith(n) = real default prefix \"p\" + base \"b\" + 7 = \"pb7\"; got: $result",
+        )
+    }
+
+    @Test
+    fun `the full-arity call on the mixed-type fixture still works`(
+        @TempDir tmp: Path,
+    ) {
+        val result = run(
+            tmp,
+            "LabelledFullArity",
+            //language=Scala
+            """
+            package kettle.consumer.defaults
+
+            object LabelledFullArity:
+              def run: String = kettle.sample.labelled("X", (x: Int) => x * 3)
+            """.trimIndent(),
+            MIXED_FIXTURE_SOURCE,
+        )
+        assertEquals("X:6", result, "expected labelled(\"X\", x => x*3) = \"X\" + \":\" + (2*3) = \"X:6\"; got: $result")
     }
 }
