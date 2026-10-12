@@ -20,6 +20,8 @@ benefits both. Full explanation: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 **Start here:**
 
+- [`docs/SUPPORT.md`](docs/SUPPORT.md) — what's supported, at a glance: a quick table, code snippets, no
+  evidence citations. Read this first.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the whole system works, both delivery paths, caching,
   classpath substitution per build tool.
 - [`docs/MODULES.md`](docs/MODULES.md) — every module, its responsibility, dependency rules, frozen-boundary
