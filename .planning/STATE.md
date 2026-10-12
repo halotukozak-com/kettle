@@ -4,7 +4,7 @@ milestone: v2.4
 milestone_name: v2.4 Engine Bug Fixes -- started 2026-10-11. Defining requirements for 3 real,
   already-diagnosed engine bugs from .planning/research/post-v2.3-repo-audit.md §2.A (PATHOF-01,
   JSONCOMPLETION-01, Arrow package-facade overload-matching limit).
-status: "PHASE 81 (JSON Any-Candidate-Completion Crash Fix) Wave 1 IN PROGRESS 2026-10-12 -- plan 81-02
+status: "PHASE 81 (JSON Any-Candidate-Completion Crash Fix) Wave 1 COMPLETE 2026-10-12 -- plan 81-02
   COMPLETE: proved, at real-dotc level on both Scala matrix legs, that a Kotlin companion referenced by its
   own Companion name is correctly represented by a member-less nested class named Companion plus a val of
   that type inside the owner's Scala companion object -- zero change to Scala3TypeMapping/Scala3TreePickler
@@ -16,10 +16,16 @@ status: "PHASE 81 (JSON Any-Candidate-Completion Crash Fix) Wave 1 IN PROGRESS 2
   fieldOwnerInternalName = companionOuterInternalName ?: host already computes the right owner for this
   shape -- no runtime-backing code change needed either. New permanent CompanionHandleShapeAcceptanceTest
   (`db454035`), 4 tests, zero production code touched. SPIKE VERDICT: candidate A confirmed. Plan 81-01
-  (Wave 1, parallel) also in progress: Task 1 (http4kFormatJacksonProbe Gradle config +
-  JsonCompletionConsumerProofTest.kt RED acceptance tests) done; Task 2 (synthetic Witness fixture +
-  CompanionFixtureTest addition) not yet started. JSONCOMPLETION-01 deliberately left Pending -- only the
-  closing plan (81-04) ticks it. This file and ROADMAP.md hand-edited directly (no gsd-tools
+  (Wave 1, parallel) also COMPLETE: http4kFormatJacksonProbe Gradle config + JsonCompletionConsumerProofTest
+  (GREEN control + 3 RED real-http4k tests, `b97df0ab`) + synthetic Witness/WitnessUser fixture +
+  CompanionFixtureTest RED test (`16e22034`), both Scala legs, zero production code touched. Found and fixed
+  two real test-infra bugs along the way: a shared class-level @TempDir-backed lazy derivation did not
+  survive past the first test method (fixed by deriving fresh per test method, matching
+  Http4kConsumerProofTest's own pattern); the plan's own control-probe design (Jackson.parse(...)) was itself
+  any-candidate-forces-completion-sensitive (fixed by rebuilding the control around Json-interface-free real
+  http4k types). Wave 1 fully done, zero regressions. JSONCOMPLETION-01 deliberately left Pending -- only
+  the closing plan (81-04) ticks it. NEXT STEP: plan 81-03 (the mapper fix itself, gated on 81-02's SPIKE
+  VERDICT). This file and ROADMAP.md hand-edited directly (no gsd-tools
   state-mutating subcommand invoked, per this project's own standing kettle-gsd-tools-state-corruption-hazard
   discipline). See 81-02-SUMMARY.md. NEXT STEP: finish plan 81-01 Task 2, then plan 81-03 (the mapper fix
   itself, gated on this plan's SPIKE VERDICT), then plan 81-04 (closing).
