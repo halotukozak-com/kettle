@@ -1445,9 +1445,12 @@ data class RuntimeBackingSpec(
         }
 
         /**
-         * Builds one [DefaultForwarder] for [def] (a trailing-default-suffix overload -- `def.defaultForward`
-         * must be non-null; returns null otherwise, or when a type is not descriptor-representable) that
-         * lands on [host], its own `<name>$default` real host. [receiverSource] decides how the SEPARATE
+         * Builds one [DefaultForwarder] for [def] (a default-argument overload (a trailing run, or one
+         * non-trailing drop) -- `def.defaultForward` must be non-null; returns null otherwise, or when a
+         * type is not descriptor-representable) that lands on [host], its own `<name>$default` real host.
+         * The `$default` descriptor lists every original parameter in declaration order, interleaving
+         * dropped ones at their [Scala3DefaultForward.mask] positions -- the same walk
+         * [DefaultForwarderRuntimeBacking.emitBody] uses. [receiverSource] decides how the SEPARATE
          * `$default` receiver argument (if the original function is an instance member) is obtained; when
          * it needs one, [host] IS that receiver's static JVM type. Mirrors [facadeForwarders]'s own
          * never-throw contract: a computation failure drops just this one forwarder.
@@ -1482,10 +1485,20 @@ data class RuntimeBackingSpec(
                         "L$host;"
                     }
                 }
-                val fullParamDescriptors = (
-                    def.params.map { it.type } +
-                        forward.droppedParams.map { it.type }
-                ).joinToString("") { JvmDescriptors.descriptorOf(it) }
+                val totalCount = def.params.size + forward.droppedParams.size
+                require(Integer.bitCount(forward.mask) == forward.droppedParams.size && forward.mask ushr totalCount == 0) {
+                    "${def.name}: mask ${forward.mask} does not describe ${forward.droppedParams.size} dropped of $totalCount params"
+                }
+                var suppliedIdx = 0
+                var droppedIdx = 0
+                val fullParamDescriptors = (0 until totalCount).joinToString("") { i ->
+                    val type = if (forward.mask and (1 shl i) != 0) {
+                        forward.droppedParams[droppedIdx++].type
+                    } else {
+                        def.params[suppliedIdx++].type
+                    }
+                    JvmDescriptors.descriptorOf(type)
+                }
                 val defaultMethodDescriptor = "($receiverDescriptor$fullParamDescriptors" +
                     "ILjava/lang/Object;)" +
                     JvmDescriptors.descriptorOf(def.returnType)
