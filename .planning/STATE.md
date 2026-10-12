@@ -4,7 +4,48 @@ milestone: v2.4
 milestone_name: v2.4 Engine Bug Fixes -- started 2026-10-11. Defining requirements for 3 real,
   already-diagnosed engine bugs from .planning/research/post-v2.3-repo-audit.md §2.A (PATHOF-01,
   JSONCOMPLETION-01, Arrow package-facade overload-matching limit).
-status: "PHASE 81 (JSON Any-Candidate-Completion Crash Fix) Wave 1 COMPLETE 2026-10-12 -- plan 81-02
+status: "PHASE 81 CLOSED 2026-10-12 (plan 81-04) -- JSON Any-Candidate-Completion Crash Fix, JSONCOMPLETION-01
+  Complete, 4/4 plans. Root cause measured, not assumed: dotc's any-candidate-forces-completion mechanism --
+  completing any sibling member of an overloaded group (here, any member of the Json/AutoMarshallingJson
+  interface at all) forces completing every sibling's own signature, including json(WsMessage.Companion)/
+  json(Body.Companion, ...) -- is the SAME amplifier BYTEARRAY-01/02 (v1.4 Phase 32) already fixed for
+  okhttp3.RequestBody.create(...), but the broken reference underneath was DIFFERENT: a correctly-shaped,
+  owner-qualified Owner.Companion type/value reference that the Kettle-derived owner (WsMessage/Body) simply
+  never declared, not an unmapped kotlin.ByteArray builtin. Fix: KotlinToScala3Mapper.withCompanionHandle
+  (`9d019eec`) synthesizes, on every top-level class/interface/data-class companion, a member-less nested
+  class named after the companion plus a field-backed val of that type, letting Owner.Companion resolve in
+  both type and value position and erase to the real Owner$Companion class. Two previously-unknown runtime-
+  backing gaps found and fixed while flipping the real-JVM acceptance tests GREEN (81-03): CaseClassRuntimeBacking's
+  module class never read fieldForwarders (`dedb6b23`/`89afc16a`), and ModuleFacadeRuntimeBacking's super-init
+  candidate scan could be shadowed by either kotlinc's own default-arg-dispatch sibling ctor or Kettle's own
+  CtorDefaultForwarderRuntimeBacking-patched reduced-arity ctor on the same real parent class
+  (`7d6d92c3`/`5ea3983f`) -- both silently dropped Jackson's whole inherited AutoMarshallingJson surface to
+  java.lang.Object, a real NoSuchMethodError at the consumer's runtime, invisible to any skip-list
+  diagnostic. SC1-SC3 confirmed PASS on both Scala matrix legs (ws={\"a\":1}, body={\"a\":1}, zero assertion-
+  string edits from 81-01's RED tests). SC4 split verdict recorded: SHARED amplifier, DIFFERENT broken
+  reference (see above); research's candidate B (redirect .Companion to the owner's module type) rejected by
+  real measurement (erases to the module class, not the companion class); the research's own
+  \"incompletely-derived websocket surface\" hypothesis is disproved -- Body.Companion (http4k-core) and the
+  synthetic Witness.Companion (no http4k at all) failed identically to WsMessage.Companion. 81-04 (closing
+  plan) attempted (twice, clearing ~/.kettle/consumer-cache both times) to adopt http4k-format-jackson in
+  examples/consumer-showcase; measured a DIFFERENT, newly-exposed engine gap instead of the Companion crash
+  -- adding it transitively resolves http4k-realtime-core, and deriving both jars together trips a Scala
+  toplevel-definition collision (Kettle emits one package object per derived jar; http4k-core and
+  http4k-realtime-core both contribute members to the same Scala package org.http4k.routing/
+  org.http4k.server) -- reverted per the plan's own fallback path, stated plainly in Main.scala/README.md
+  rather than papered over; the engine fix itself remains proven directly against the real jars by
+  JsonCompletionConsumerProofTest. docs/FEATURE_PARITY.md corrected (Known-gaps bullet removed,
+  companion-by-name supported-construct row added) via the surgical git-edit procedure, preserving the
+  project owner's own unrelated pending @JvmStatic/Kind<F,A> edit uncommitted and byte-identical. Full phase
+  gate (kettle-mapper/kettle-tasty-emitter/kettle-consumer/kettle-compiler-plugin/kettle-testkit, both Scala
+  legs): 1911 tests (3.9.0) / 909 tests (3.3.8), only the 2 long-standing pre-existing kettle-testkit
+  failures (DataObjectFixtureTest/RequestBodyFixtureTest) on both legs, zero regressions traced to any Phase
+  81 commit. JSONCOMPLETION-01 ticked Complete in REQUIREMENTS.md; ROADMAP.md shows Phase 81 closed, 4/4
+  plans. This file, ROADMAP.md, and REQUIREMENTS.md hand-edited directly (no gsd-tools state-mutating
+  subcommand invoked, per this project's own standing kettle-gsd-tools-state-corruption-hazard discipline).
+  See 81-04-SUMMARY.md, 81-GATE-EVIDENCE.md (PHASE81-GATE: PASS). NEXT STEP: /gsd:plan-phase 82 (Arrow
+  Package-Facade Overload-Matching Fix).
+  Previously: \"PHASE 81 (JSON Any-Candidate-Completion Crash Fix) Wave 1 COMPLETE 2026-10-12 -- plan 81-02
   COMPLETE: proved, at real-dotc level on both Scala matrix legs, that a Kotlin companion referenced by its
   own Companion name is correctly represented by a member-less nested class named Companion plus a val of
   that type inside the owner's Scala companion object -- zero change to Scala3TypeMapping/Scala3TreePickler
@@ -1115,7 +1156,7 @@ status: "PHASE 81 (JSON Any-Candidate-Completion Crash Fix) Wave 1 COMPLETE 2026
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\""
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\""
 stopped_at: v2.4 ROADMAP created -- 3 phases (80-82), 3/3 requirements mapped, zero orphans; ready for /gsd:plan-phase 80.
 last_updated: "2026-10-11T00:00:00.000Z"
 last_activity: 2026-10-11 — Ran gsd-roadmapper for v2.4 (Engine Bug Fixes): derived 3 independent, single-themed phases (80 PATHOF-01, 81 JSONCOMPLETION-01, 82 ARROWFACADE-01) directly from the 3 v1 requirements, confirmed no shared root cause so no phases combined. ROADMAP.md, REQUIREMENTS.md, and STATE.md updated, zero orphaned requirements. NEXT STEP: /gsd:plan-phase 80.
