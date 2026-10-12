@@ -4,7 +4,26 @@ milestone: v2.4
 milestone_name: v2.4 Engine Bug Fixes -- started 2026-10-11. Defining requirements for 3 real,
   already-diagnosed engine bugs from .planning/research/post-v2.3-repo-audit.md §2.A (PATHOF-01,
   JSONCOMPLETION-01, Arrow package-facade overload-matching limit).
-status: "PHASE 80 CLOSED 2026-10-11 (plan 80-03) -- Lens Companion-Factory Construction Fix, PATHOF-01
+status: "PHASE 81 (JSON Any-Candidate-Completion Crash Fix) Wave 1 IN PROGRESS 2026-10-12 -- plan 81-02
+  COMPLETE: proved, at real-dotc level on both Scala matrix legs, that a Kotlin companion referenced by its
+  own Companion name is correctly represented by a member-less nested class named Companion plus a val of
+  that type inside the owner's Scala companion object -- zero change to Scala3TypeMapping/Scala3TreePickler
+  needed, since the existing owner-qualified TYPEREF chain (the same one Either.Left already uses) already
+  erases to the real kotlinc Witness$Companion shape. Also measured, not assumed, that research's
+  alternative candidate (redirect .Companion to the owner's own module type) would trade the compile crash
+  for a NoSuchMethodError: a module-typed parameter erases to the module class (W$), never the companion
+  class. Open Question 3 resolved by reading RuntimeBackingSpec.kt: FieldForwarder's existing
+  fieldOwnerInternalName = companionOuterInternalName ?: host already computes the right owner for this
+  shape -- no runtime-backing code change needed either. New permanent CompanionHandleShapeAcceptanceTest
+  (`db454035`), 4 tests, zero production code touched. SPIKE VERDICT: candidate A confirmed. Plan 81-01
+  (Wave 1, parallel) also in progress: Task 1 (http4kFormatJacksonProbe Gradle config +
+  JsonCompletionConsumerProofTest.kt RED acceptance tests) done; Task 2 (synthetic Witness fixture +
+  CompanionFixtureTest addition) not yet started. JSONCOMPLETION-01 deliberately left Pending -- only the
+  closing plan (81-04) ticks it. This file and ROADMAP.md hand-edited directly (no gsd-tools
+  state-mutating subcommand invoked, per this project's own standing kettle-gsd-tools-state-corruption-hazard
+  discipline). See 81-02-SUMMARY.md. NEXT STEP: finish plan 81-01 Task 2, then plan 81-03 (the mapper fix
+  itself, gated on this plan's SPIKE VERDICT), then plan 81-04 (closing).
+  Previously: \"PHASE 80 CLOSED 2026-10-11 (plan 80-03) -- Lens Companion-Factory Construction Fix, PATHOF-01
   Complete, 3/3 plans. org.http4k.lens.Path.of(...)'s companion-factory construction now resolves against
   its real derived classfile backing instead of throwing NoSuchMethodError: the same module-facade
   supertype mechanism QUERYFACADE-01 (Phase 40.1) already fixed for Query$/Header$/FormField$, confirmed by
