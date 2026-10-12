@@ -333,6 +333,26 @@ class KotlinToScala3Mapper {
         )
     }
 
+    /** Declares the Kotlin companion's own class as a member-less nested type plus a field-backed `val` of it,
+     *  so `Owner.Companion` resolves in type AND value position; erases to the real `Owner$Companion`. */
+    private fun Scala3ObjectDef.withCompanionHandle(pkg: String, ownerSimpleName: String, companion: KClassDecl): Scala3ObjectDef {
+        val name = companion.simpleName.substringAfterLast('.')
+        val owner = Scala3TypeRef(pkg, ownerSimpleName)
+        val handle = Scala3TypeRef("", name, owner = owner)
+        if (nestedClasses.any { it.simpleName == name } || values.any { it.name == name }) return this
+        val ownerPath = if (pkg.isEmpty()) ownerSimpleName else "${pkg.replace('.', '/')}/$ownerSimpleName"
+        return copy(
+            nestedClasses = nestedClasses + Scala3ClassDef(pkg, name, classParent = Scala3TypeRef.OBJECT, owner = owner),
+            values = values + Scala3ValDef(
+                name,
+                handle,
+                jvmOwnerInternalName = "$ownerPath\$$name",
+                jvmGetterName = null,
+                jvmFieldName = name,
+            ),
+        )
+    }
+
     private fun KClassDecl.mapTopLevelClass(pkg: String): List<MappedUnit> = nullable {
         when (kind) {
             KDeclKind.OBJECT -> {
@@ -474,6 +494,9 @@ class KotlinToScala3Mapper {
                             nestedClasses = nestedClasses,
                             nestedObjects = nestedObjects + nestedSealedChildMapped,
                         )
+                }
+                if (companion != null) {
+                    objectDef = objectDef?.withCompanionHandle(pkg, simpleName, companion)
                 }
                 val unit = Scala3SourceUnit(
                     packageName = pkg,
