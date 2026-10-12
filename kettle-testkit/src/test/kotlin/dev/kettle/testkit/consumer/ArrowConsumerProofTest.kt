@@ -192,6 +192,83 @@ class ArrowConsumerProofTest {
     }
 
     /**
+     * ARROWFACADE-01 RED proof 1/2: `arrow.core.MemoizedDeepRecursiveFunction`'s reduced-arity (cache
+     * omitted) synthesized sibling is the one real member in the whole derivation matching ARROWFACADE-01's
+     * literal scope (a package-facade member whose signature default-argument-bridges to a
+     * `kotlin.jvm.functions.FunctionN` parameter). RED today: `buildDefaultForwarder` computes the
+     * `$default` descriptor with the kept (`Function3`) and dropped (`MemoizationCache`) params in the
+     * wrong order, so no real host method matches and this skip fires.
+     */
+    @Test
+    fun `the real MemoizedDeepRecursiveFunction default-argument overload is runtime-backed, not skipped`(
+        @TempDir tmp: Path,
+    ) {
+        val d = DerivedJarAssembler.assemble(
+            plainJar = arrowCoreJvmJar,
+            classpath = arrowSiblingJars,
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
+        val memoSkips = d.skipped.filter { it.contains("MemoizedDeepRecursiveFunction\$default") }
+        println(
+            "[ArrowConsumerProofTest] MemoizedDeepRecursiveFunction skips on Scala " +
+                "${ScalaOracle.scalaVersion}: $memoSkips",
+        )
+        assertTrue(
+            memoSkips.isEmpty(),
+            "expected MemoizedDeepRecursiveFunction's reduced-arity default overload to be " +
+                "runtime-backed; skipped: $memoSkips",
+        )
+    }
+
+    /**
+     * ARROWFACADE-01 RED proof 2/2: a real Scala 3 consumer calls the real Arrow jar's
+     * `MemoizedDeepRecursiveFunction[Int, Int](block)` -- the `cache` parameter omitted, routing through
+     * Kettle's broken synthesized reduced-arity sibling -- and the result executes on a real JVM. RED
+     * today: the sibling is unbacked, so invoking it fails at real JVM execution (not at an unrelated
+     * typing step).
+     */
+    @Test
+    fun `MemoizedDeepRecursiveFunction called without its defaulted cache executes on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derived(tmp)
+        val src = """
+            package kettle.consumer.arrow
+            import arrow.core.MemoizedDeepRecursiveFunction
+
+            object MemoConsumer {
+              def run(): String = {
+                val doubled = MemoizedDeepRecursiveFunction[Int, Int]((scope, n, cont) => (n * 2).asInstanceOf[Object])
+                kotlin.DeepRecursiveKt.invoke(doubled, 21).toString
+              }
+            }
+        """.trimIndent()
+        val value = try {
+            ConsumerJarOracle.assertRoundTripsAgainst(
+                mapOf("MemoConsumer.scala" to src),
+                tmp.resolve("out-memo"),
+                derived,
+                "kettle.consumer.arrow.MemoConsumer",
+                "run",
+                "42",
+            )
+        } catch (e: IllegalStateException) {
+            throw AssertionError(
+                "ArrowConsumerProofTest MemoizedDeepRecursiveFunction FAILED on Scala " +
+                    "${ScalaOracle.scalaVersion}: ${e.message}",
+                e,
+            )
+        }
+        assertEquals(
+            "42",
+            value,
+            "expected MemoizedDeepRecursiveFunction block to double 21 to 42 on Scala " +
+                "${ScalaOracle.scalaVersion}",
+        )
+    }
+
+    /**
      * `Either<String, Int>` via the derived glue's `parsePositive` -- both branches, exhaustive match, no
      * catch-all. The consumer program calls NO `EitherKt.flatMap`/`getOrElse`/`recover`-family member.
      */
