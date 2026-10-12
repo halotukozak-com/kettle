@@ -188,6 +188,20 @@ class Scala3TypeMappingTest {
         assertEquals(Scala3TypeRef("", "B", owner = Scala3TypeRef("com.example", "A")), result.owner)
     }
 
+    // GREEN-first pin: a Kotlin companion type reference already erases correctly through the same
+    // owner-qualified chain `Either.Left` uses -- this is the reference side Plan 02's spike confirmed
+    // needs zero change; only the declaration side (the companion handle itself) is new.
+    @Test
+    fun `a Kotlin companion type reference stays owner-qualified and erases to the real companion class`() {
+        val ref = KTypeRef("org.http4k.websocket", "WsMessage.Companion")
+        val result = ref.toScala3()
+        assertEquals(
+            Scala3TypeRef("", "Companion", owner = Scala3TypeRef("org.http4k.websocket", "WsMessage")),
+            result,
+        )
+        assertEquals("org/http4k/websocket/WsMessage\$Companion", JvmErasure.internalNameOf(result))
+    }
+
     @Test
     fun `a nested-class reference with a non-identifier segment stays unrepresentable`() {
         val ref = KTypeRef("com.example", "Outer.9Inner")
