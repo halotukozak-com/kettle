@@ -867,6 +867,15 @@ val okhttpProbe =
         isCanBeConsumed = false
     }
 
+// The REAL published org.http4k:http4k-format-jackson:6.58.0.0 and its compile-scope closure
+// (http4k-format-core, http4k-realtime-core, http4k-core, jackson-module-kotlin, jackson-databind).
+// Pure Maven-Central resolve; do NOT float the version.
+val http4kFormatJacksonProbe =
+    configurations.create("http4kFormatJacksonProbe") {
+        isCanBeResolved = true
+        isCanBeConsumed = false
+    }
+
 // A resolvable, non-consumable configuration exposing the REAL
 // published org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0 plus kotlin-stdlib (MEASURED: its POM's
 // ONLY <dependency> is org.jetbrains.kotlin:kotlin-stdlib, compile scope -- no kotlinx-serialization).
@@ -973,6 +982,8 @@ dependencies {
     // The REAL published http4k-core jar, resolved (never built) for the `data object` gate.
     "http4kProbe"("org.http4k:http4k-core:6.58.0.0")
     "http4kProbe"(kotlin("stdlib"))
+    "http4kFormatJacksonProbe"("org.http4k:http4k-format-jackson:6.58.0.0")
+    "http4kFormatJacksonProbe"(kotlin("stdlib"))
     // The REAL published kotlinx-datetime-jvm jar, resolved (never built), for
     // the multi-file-class-facade gate.
     "kotlinxDatetimeProbe"("org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0")
@@ -1027,6 +1038,7 @@ tasks.test {
     inputs.files(defaultBridgeFixtureJar).withPropertyName("defaultBridgeFixtureJar")
     inputs.files(varargFixtureJar).withPropertyName("varargFixtureJar")
     inputs.files(http4kProbe).withPropertyName("http4kProbeFiles")
+    inputs.files(http4kFormatJacksonProbe).withPropertyName("http4kFormatJacksonProbeFiles")
     inputs.files(requestBodyFixtureJar).withPropertyName("requestBodyFixtureJar")
     inputs.files(kotlinxDatetimeProbe).withPropertyName("kotlinxDatetimeProbeFiles")
     inputs.files(multifileFixtureJar).withPropertyName("multifileFixtureJar")
@@ -1063,6 +1075,7 @@ tasks.test {
     val okhttpProbeFiles = files(okhttpProbe)
     val dataObjectFixtureJarFile = dataObjectFixtureJar.flatMap { it.archiveFile }
     val http4kProbeFiles = files(http4kProbe)
+    val http4kFormatJacksonProbeFiles = files(http4kFormatJacksonProbe)
     val requestBodyFixtureJarFile = requestBodyFixtureJar.flatMap { it.archiveFile }
     val kotlinxDatetimeProbeFiles = files(kotlinxDatetimeProbe)
     val multifileFixtureJarFile = multifileFixtureJar.flatMap { it.archiveFile }
@@ -1131,6 +1144,7 @@ tasks.test {
                 "-Dkettle.dataObjectFixture.jar=" +
                     dataObjectFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.http4kJvm.files=${http4kProbeFiles.asPath}",
+                "-Dkettle.http4kFormatJackson.files=${http4kFormatJacksonProbeFiles.asPath}",
                 "-Dkettle.dataObjectEvidence.dir=$dataObjectEvidencePath",
                 "-Dkettle.requestBodyFixture.jar=" +
                     requestBodyFixtureJarFile.get().asFile.absolutePath,
