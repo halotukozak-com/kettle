@@ -239,13 +239,20 @@ plainly below rather than force-passed. Every proof fragment named here is a lit
     `reified` type parameter BEFORE any other mapping step, so `auto` never becomes a callable Scala member
     -- a compile-time exclusion, the same permanent Kotlin inline/reified language boundary as `suspend fun`
     is for a non-coroutine caller, not a Kettle engine gap. The documented non-inline alternative,
-    `Jackson.json(Body$Companion, ...)`, is ALSO blocked, but for a second, independent, already-tracked
-    reason: it is one of four same-named `json` overloads, and referencing any of them forces dotc to
-    complete every sibling's own signature -- including `json(WsMessage$Companion)`, whose own type sits
-    inside `http4k-realtime-core`'s incompletely-derived websocket surface (the same any-candidate-forces-
-    completion mechanism this project's `build.sbt` already documents for `okio.ByteString`/
-    `okhttp3.RequestBody.create(...)`). `http4k-format-jackson` is deliberately NOT a dependency of this
-    project; `handleCreate` keeps using `Json.field(...)` regex extraction.
+    `Jackson.json(Body.Companion, ...)`, now WORKS: the crash was a missing declaration of the Kotlin
+    companion's own class on the Kettle-derived owner (`WsMessage`/`Body`), amplified by dotc completing
+    every same-named `json` overload once any one of them is referenced -- the SHARED amplifier with the
+    `okio.ByteString` case documented in `build.sbt` is real, but the broken reference underneath it was
+    different (a correctly-shaped owner-qualified `Owner.Companion` reference the derived owner never
+    declared, not an unmapped `kotlin.ByteArray` builtin). Regression tests:
+    `JsonCompletionConsumerProofTest` (3 real-http4k-format-jackson tests) and `CompanionFixtureTest`'s
+    Witness test. This showcase still does not adopt `http4k-format-jackson` as a dependency, though: doing
+    so transitively resolves `http4k-realtime-core`, and deriving both jars together trips a DIFFERENT,
+    newly-measured engine gap -- scalac refuses with "Toplevel definition bind is defined in ...
+    Bind$package.class and also in ... Poly$package.class" because Kettle emits one package object per
+    derived jar, and two separately-derived jars both contributing members to the same Scala package
+    (`org.http4k.routing`, `org.http4k.server`) collide. `handleCreate` keeps using `Json.field(...)` regex
+    extraction.
 
 ### Still residual (not fixed, navigated around, or permanently out of scope)
 

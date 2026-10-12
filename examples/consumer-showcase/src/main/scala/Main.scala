@@ -277,15 +277,14 @@ object EventApi:
   // `KFunctionDecl.map`, `FUTURE-01`, `docs/FEATURE_PARITY.md`) excludes any function carrying a `reified`
   // type parameter BEFORE any other mapping step -- stronger than predicted (compile-time exclusion, not a
   // runtime `Intrinsics.needClassReification()` throw), but the same permanent Kotlin inline/reified
-  // language boundary either way, not a Kettle engine gap. The documented non-inline alternative,
-  // `Jackson.json(Body$Companion, ...)`, is ALSO blocked, for a second, independent, already-tracked
-  // reason: it is one of four same-named `json` overloads, and referencing any of them forces dotc to
-  // complete every sibling's own signature -- including `json(WsMessage$Companion)`, whose own type sits
-  // inside `http4k-realtime-core`'s incompletely-derived websocket surface (the same any-candidate-forces-
-  // completion mechanism `build.sbt`'s own `okio.ByteString` comment already documents for
-  // `okhttp3.RequestBody.create(...)`). Measured end to end by 41-SPIKE.md arm B; `http4k-format-jackson`
-  // is deliberately NOT a dependency of this project. `handleCreate` keeps using `Json.field(...)` regex
-  // extraction for request bodies.
+  // language boundary either way, not a Kettle engine gap. The `json(...)` overload-group any-candidate-
+  // completion crash itself is fixed and proven end to end against the real jars by
+  // `JsonCompletionConsumerProofTest`. This showcase still does not adopt `http4k-format-jackson`: adding it
+  // transitively resolves `http4k-realtime-core`, and deriving both jars together trips a DIFFERENT, newly-
+  // measured engine gap -- scalac refuses with "Toplevel definition bind is defined in ... Bind$package.class
+  // and also in ... Poly$package.class" because Kettle emits one package object per derived jar, and two
+  // separately-derived jars both contributing members to the same Scala package (`org.http4k.routing`,
+  // `org.http4k.server`) collide. `handleCreate` keeps using `Json.field(...)` regex extraction.
 
   private def render(e: Event): String =
     Json.event(e, EventStatusLogic.statusOf(e, DateTimeSection.nowKx()))
