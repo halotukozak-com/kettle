@@ -410,6 +410,23 @@ internal object CaseClassRuntimeBacking {
                     }
                 }
             }
+
+            // One new method per getter-less, field-backed companion val (the companion type-handle val
+            // among them) -- identical shape to ModuleFacadeRuntimeBacking's own use of
+            // CompanionFieldRuntimeBacking, just landing on THIS (case-class companion) module class.
+            for (forwarder in spec.fieldForwarders) {
+                val reason = CompanionFieldRuntimeBacking.verify(
+                    forwarder,
+                    hostClassBytes(forwarder.fieldOwnerInternalName),
+                )
+                if (reason != null) {
+                    skippedForwarders += reason
+                } else {
+                    method(forwarder.name, forwarder.descriptor) {
+                        CompanionFieldRuntimeBacking.emitBody(this, forwarder)
+                    }
+                }
+            }
         }
     }
 
