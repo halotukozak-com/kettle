@@ -26,9 +26,10 @@ evidence from the phase/session that originally found it.
 
 ### Any-candidate-forces-completion crash (JSONCOMPLETION)
 
-- [ ] **JSONCOMPLETION-01**: `json(WsMessage$Companion)` no longer crashes with an any-candidate-forces-
-  completion failure. Blocks the non-inline `http4k-format-jackson` alternative; a second, independent
-  manifestation of the `okio.ByteString` mechanism already documented for `okhttp3.RequestBody.create(...)`.
+- [x] **JSONCOMPLETION-01**: `json(WsMessage$Companion)` no longer crashes with an any-candidate-forces-
+  completion failure. Confirmed: the same any-candidate-forces-completion amplifier as the
+  `okio.ByteString`/`kotlin.ByteArray` case, but a different broken reference — the Kettle-derived owner
+  never declared the Kotlin companion's own class/field; fixed in Phase 81.
 
 ### Arrow package-facade overload-matching (ARROWFACADE)
 
@@ -56,7 +57,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |--------------|-------|--------|
 | PATHOF-01 | Phase 80 | Complete |
-| JSONCOMPLETION-01 | Phase 81 | Pending |
+| JSONCOMPLETION-01 | Phase 81 | Complete |
 | ARROWFACADE-01 | Phase 82 | Pending |
 
 **Coverage:**
@@ -66,6 +67,5 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-10-11*
-*Last updated: 2026-10-11 after Phase 80 closed — PATHOF-01 Complete. Remaining: JSONCOMPLETION-01
-(Phase 81), ARROWFACADE-01 (Phase 82), each independent (no shared root cause). Zero orphaned
-requirements.*
+*Last updated: 2026-10-12 after Phase 81 closed — JSONCOMPLETION-01 Complete. Remaining: ARROWFACADE-01
+(Phase 82), independent (no shared root cause). Zero orphaned requirements.*

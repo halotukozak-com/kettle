@@ -342,7 +342,7 @@ and an Arrow package-facade overload-matching limit), so each gets its own singl
 being combined into one.
 
 - [x] Phase 80: Lens Companion-Factory Construction Fix
-- [ ] Phase 81: JSON Any-Candidate-Completion Crash Fix
+- [x] Phase 81: JSON Any-Candidate-Completion Crash Fix
 - [ ] Phase 82: Arrow Package-Facade Overload-Matching Fix
 
 #### Phase 80: Lens Companion-Factory Construction Fix
@@ -389,13 +389,13 @@ unblocking the non-inline `http4k-format-jackson` alternative to the already-wor
   4. The relationship to the already-documented `okio.ByteString`/`kotlin.ByteArray`-overload-poisoning
      mechanism (v1.4 Phase 32, `BYTEARRAY-01/02`) is confirmed or refuted by real measurement, and the
      finding is recorded — shared root cause fixed once, or a genuinely distinct mechanism fixed separately.
-**Plans**: 4 plans
+**Plans**: 4/4 plans complete
 
 Plans:
 - [x] 81-01-PLAN.md — http4k-format-jackson probe configuration; GREEN json-free control + RED real-http4k `Jackson.json(WsMessage.Companion)`/`json(Body.Companion, ...)`/bare `.Companion` value tests; RED synthetic two-unit `Witness.Companion` fixture test (wave 1). COMPLETE 2026-10-12: GREEN control + 3 RED real-http4k tests + 1 RED synthetic Witness test, both legs, zero regression. See `81-01-SUMMARY.md`.
 - [x] 81-02-PLAN.md — Hand-built two-unit TASTY spike: companion type handle (nested class + field-backed val) proven against real dotc incl. erased descriptors; research's module-type redirect measured and rejected (wave 1). COMPLETE 2026-10-12: SPIKE VERDICT: candidate A confirmed, 4/4 tests GREEN both legs, zero production code touched. See `81-02-SUMMARY.md`.
-- [ ] 81-03-PLAN.md — Mapper fix: declare the Kotlin companion's own class + `Companion` field on the derived Scala companion; flip all RED tests GREEN on both Scala legs; nearest regressions (wave 2)
-- [ ] 81-04-PLAN.md — consumer-showcase + FEATURE_PARITY revisit, full gate both legs, 81-GATE-EVIDENCE.md (SC4 split verdict), closing bookkeeping (wave 3)
+- [x] 81-03-PLAN.md — Mapper fix: declare the Kotlin companion's own class + `Companion` field on the derived Scala companion; flip all RED tests GREEN on both Scala legs; nearest regressions (wave 2). COMPLETE 2026-10-12: `withCompanionHandle` synthesizes a member-less nested class + field-backed val for every top-level class/interface/data-class companion; all 4 real-http4k/synthetic RED tests GREEN both legs; two previously-unknown runtime-backing gaps found and fixed along the way (case-class field-forwarder wiring, two sibling-ctor shapes shadowing module-facade super-init). See `81-03-SUMMARY.md`.
+- [x] 81-04-PLAN.md — consumer-showcase + FEATURE_PARITY revisit, full gate both legs, 81-GATE-EVIDENCE.md (SC4 split verdict), closing bookkeeping (wave 3). COMPLETE 2026-10-12: showcase adoption of `http4k-format-jackson` measured and reverted (a different, newly-exposed package-object-per-jar collision with `http4k-realtime-core`, disclosed plainly in Main.scala/README.md, not papered over); the engine fix itself proven directly by `JsonCompletionConsumerProofTest`; FEATURE_PARITY.md corrected via the surgical git-edit procedure; full gate (both legs) shows only the long-standing pre-existing `kettle-testkit` failures, zero Phase 81 regressions. See `81-04-SUMMARY.md`, `81-GATE-EVIDENCE.md` (`PHASE81-GATE: PASS`).
 
 #### Phase 82: Arrow Package-Facade Overload-Matching Fix
 
@@ -427,8 +427,16 @@ resolves against its real derived classfile backing — the same module-facade s
 QUERYFACADE-01 already fixed for `Query$`, a new case (`BiDiPathLensSpec`'s `LensSet` parameter sourced from
 a real private field read reflectively, never fabricated). Measured GREEN on both Scala matrix legs
 (3.9.0, 3.3.8); `examples/consumer-showcase` now exercises a real, extracting `Path` lens end-to-end; full
-phase gate shows zero regressions (only the long-standing pre-existing `kettle-testkit` failures). Current
-phase: Phase 81 (JSON Any-Candidate-Completion Crash Fix), Wave 1 COMPLETE — plan 81-02 (companion
-type-handle shape proven against real dotc, candidate A confirmed) and plan 81-01 (RED real-http4k +
-synthetic acceptance tests, Gradle probe) both done, zero production code touched by either. Next:
-plan 81-03 (the mapper fix itself).
+phase gate shows zero regressions (only the long-standing pre-existing `kettle-testkit` failures). Phase 81
+(JSON Any-Candidate-Completion Crash Fix) CLOSED 2026-10-12, 4/4 plans complete, JSONCOMPLETION-01 Complete.
+`KotlinToScala3Mapper.withCompanionHandle` now declares a member-less nested class plus a field-backed `val`
+for every top-level class/interface/data-class companion, letting `Owner.Companion` resolve in both type and
+value position and erase to the real `Owner$Companion` class — fixing `Jackson.json(WsMessage.Companion)`/
+`json(Body.Companion, ...)` end to end on both Scala matrix legs. SC4 measured a split verdict: the
+any-candidate-forces-completion amplifier is SHARED with `BYTEARRAY-01/02`, but the broken reference
+underneath was DIFFERENT (a correctly-shaped owner-qualified reference the derived owner never declared, not
+an unmapped builtin). `examples/consumer-showcase` does not adopt `http4k-format-jackson` — a different,
+newly-exposed package-object-per-jar collision with the transitively-resolved `http4k-realtime-core`, stated
+plainly rather than papered over; the engine fix itself is proven directly against the real jars. Full phase
+gate (both legs) shows zero Phase 81 regressions. See `81-GATE-EVIDENCE.md` (`PHASE81-GATE: PASS`). Current
+phase: Phase 82 (Arrow Package-Facade Overload-Matching Fix). Next: `/gsd:plan-phase 82`.
