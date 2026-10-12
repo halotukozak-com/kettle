@@ -417,7 +417,13 @@ sbt-delivery validation against Arrow.
   4. The fix generalizes to the real overload-disambiguation mechanism itself (not a one-off special-case
      for Arrow's specific method names) — any other Kotlin package-facade member with a `FunctionN`-shaped
      (or default-argument-bridged-to-`FunctionN`) parameter resolves correctly too.
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 82-01-PLAN.md — RED tests for the confirmed root cause (non-trailing default-drop `$default` descriptor built out of declaration order): mixed-type RuntimeBackingSpecTest unit cases + a synthetic non-Arrow DefaultArgumentAcceptanceTest fixture (SC3 regression, SC4 generality probe), both legs.
+- [ ] 82-02-PLAN.md — Fresh real-Arrow baseline skip list (both legs, classified by cause) + RED ArrowConsumerProofTest tests for `MemoizedDeepRecursiveFunction` backing and real-JVM execution.
+- [ ] 82-03-PLAN.md — GREEN: mask-driven original-order descriptor in `RuntimeBackingSpec.buildDefaultForwarder`; all RED tests GREEN both legs; skip-list diff (exactly one line removed); sbt/Gradle/Mill Arrow delivery-path reruns (SC2).
+- [ ] 82-04-PLAN.md — Closing: FEATURE_PARITY/SUPPORT/test-KDoc replace the Arrow umbrella gap with three measured, separately-caused gaps; full gate both legs; 82-GATE-EVIDENCE.md; SC1 rewording; ARROWFACADE-01 tick; STATE.
 
 ## Progress
 
