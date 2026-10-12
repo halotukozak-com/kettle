@@ -264,16 +264,29 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
 
 ## Known gaps and limitations found along the way
 
-- **Arrow package-facade overload-matching limitation.** A member whose signature takes (or
-  default-argument-bridges to) a `kotlin.jvm.functions.FunctionN` parameter, when reached through a Kotlin
-  package-object facade, hits a genuine runtime-backing overload-disambiguation limit in the shared
-  translation core (`Comparison.kt`'s `sort` family, `Option.catch`/`toOption`, the entire Raise-DSL surface,
-  `MemoizedDeepRecursiveFunction`). Reproduced identically on both the Gradle and sbt delivery paths against
-  the same real Arrow jar (`arrow/core/Comparison$package$.sort`, `arrow/core/Either$package$.NicheAPI`/
-  `RedundantAPI`, `MemoizedDeepRecursiveFunction$default` all recorded as `Kettle: skipped` lines). This is a
-  genuine, located limitation of the shared translation core, not a delivery-layer bug — it does not touch
-  any construct either delivery path's own acceptance bar requires (`Either`/`Option`/`Ior`/extension-
-  function/variance usage all derive and execute correctly). A known, reproducible defect, not yet fixed.
+- **Bounded vararg element type erased to `Object` (Arrow's `Comparison.kt` `sort` family).** Kettle
+  computes the facade forwarder's host descriptor as `ComparisonKt.sort(Comparable, [Object])List`, but the
+  real vararg overload is `sort(Comparable, [Comparable])List`: a bounded type parameter used as a vararg
+  element is erased to `Object` instead of its bound. The runtime-backing check finds no such member and
+  skips the forwarder (a located `Kettle: skipped` line, never a wrong call). Measured against
+  `arrow-core-jvm:2.2.3`; not yet fixed.
+- **`kotlin.Result` in a direct return or receiver position (parts of Arrow's `Raise` DSL).** Members such
+  as `RaiseKt.result`, `RaiseKt.toResult`, `RaiseContextualKt.result`, ... are expected with `Lkotlin/Result;`,
+  while kotlinc erases the inline-class `Result` to `Ljava/lang/Object;` there; the forwarder is skipped.
+  Same family as the `kotlin.Result` value-class row under Deferred; not yet fixed.
+- **`Nothing` erased to `scala.runtime.Nothing$` instead of `java.lang.Void` (parts of Arrow's `Raise`
+  DSL).** Members such as `RaiseKt.getValue`, `RaiseContextualKt.raise`, ... are expected with
+  `Lscala/runtime/Nothing$;`, but kotlinc's real erasure is `Ljava/lang/Void;`; the forwarder is skipped. Not
+  yet fixed.
+- **sbt/Mill delivery-path validation blocked by a pre-existing `kotlin-stdlib` jar-identity probe
+  mismatch, unrelated to any Arrow gap above.** `SbtPluginArrowValidationTest` and
+  `MillPluginArrowValidationTest` both fail on an assertion comparing a Gradle-resolved
+  `kotlin-stdlib-2.4.0.jar` probe (sha256 `2226de46...`) against a live `repo1.maven.org` fetch of the
+  identical coordinate inside the sbt/Mill subprocess (sha256 `ccb14ff8...`) — two different byte-level
+  artifacts under what should be one immutable Maven Central release. Confirmed pre-existing (reproduces
+  identically on the pre-Phase-82 base commit in a disposable worktree); the real sbt/Mill
+  `export`/`compile`/`run` steps (the actual delivery mechanism) succeed before either test hits this
+  unrelated assertion. Not yet fixed.
 - **A stale sbt-plugin derived-jar cache can mask an already-landed engine fix.** `kettle-sbt-plugin`'s
   on-disk derived-jar cache (`~/.kettle/consumer-cache` by default) is keyed by
   `contentHash(inputJar)+kettleVersion+scalaVersion`, and `kettleVersion` is always the constant string

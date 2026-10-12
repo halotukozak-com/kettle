@@ -215,9 +215,9 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 
 ## Known rough edges
 
-- **Arrow package-facade overload limit.** A member reached through a Kotlin package-object facade
-  (`Comparison.sort`, the `Raise` DSL, `MemoizedDeepRecursiveFunction`) can hit an overload-disambiguation
-  limit. `Either`/`Option`/`Ior` and everyday usage are unaffected.
+- **Some Arrow members are skipped at runtime backing.** `Comparison.sort`'s vararg overload and
+  `Raise`-DSL members that return `kotlin.Result` or `Nothing` are skipped with a located `Kettle: skipped`
+  line. `MemoizedDeepRecursiveFunction`, `Either`/`Option`/`Ior` and everyday usage work.
 - **`http4k-format-jackson`'s non-inline JSON path.** Crashes today; the inline path works fine.
 - **A stale local derived-jar cache can hide an already-landed fix.** Clear `~/.kettle/consumer-cache` if a
   fix doesn't seem to show up.
