@@ -195,6 +195,27 @@ internal object ModuleFacadeRuntimeBacking {
 
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
 
+    private const val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
+
+    /**
+     * True for kotlinc's own "has default-valued parameters" ctor-dispatch shape: the real DECLARED
+     * parameter list plus a trailing `(..., int, DefaultConstructorMarker)` pair, generated ALONGSIDE a
+     * shorter sibling ctor whenever at least one parameter has a Kotlin default value. Never callable
+     * usefully from outside Kotlin -- a real caller needs to compute the bitmask of omitted positions
+     * first, which this facade's `super()` call has no way to do -- so it must never be treated as a
+     * normal candidate the shorter, real sibling ctor should lose to on ambiguity. The simpler no-arg-only
+     * `(DefaultConstructorMarker)V` shape is a DIFFERENT, already-handled case (see
+     * [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC]'s own KDoc) -- this checks the general ARGS-taking
+     * shape that check cannot match.
+     */
+    private fun isKotlinDefaultDispatchCtor(descriptor: String): Boolean {
+        val params = Type.getMethodType(descriptor).argumentTypes
+        if (params.size < 2) return false
+        val marker = params.last()
+        val mask = params[params.size - 2]
+        return marker.descriptor == DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR && mask.descriptor == "I"
+    }
+
     /**
      * The third, getter-sourced `resolveSuperInit` tier: reached only when [parentInternalName]'s real
      * `.class` has neither a [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC] nor a plain `()V` accessible
@@ -230,7 +251,10 @@ internal object ModuleFacadeRuntimeBacking {
                     exceptions: Array<out String>?,
                 ): MethodVisitor? {
                     val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
-                    if (name == "<init>" && isAccessible && Type.getMethodType(descriptor).argumentTypes.isNotEmpty()) {
+                    if (name == "<init>" && isAccessible &&
+                        Type.getMethodType(descriptor).argumentTypes.isNotEmpty() &&
+                        !isKotlinDefaultDispatchCtor(descriptor)
+                    ) {
                         candidateCtorDescriptors += descriptor
                     }
                     return null

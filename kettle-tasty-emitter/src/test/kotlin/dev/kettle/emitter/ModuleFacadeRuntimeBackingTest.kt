@@ -1076,7 +1076,7 @@ class ModuleFacadeRuntimeBackingTest {
     // real, accessible getter (or `access$get` bridge) reachable on the real host's own superclass chain --
     // never fabricated. Marker/plain precedence and five distinct decline paths are pinned alongside it.
 
-    private enum class ExtraCtor { NONE, MARKER, PLAIN }
+    private enum class ExtraCtor { NONE, MARKER, PLAIN, KOTLIN_DEFAULT_DISPATCH }
 
     /** `kettle/sample/Meta` -- trivial public class, public no-arg ctor. */
     private fun specMetaBytes(): ByteArray {
@@ -1236,6 +1236,32 @@ class ModuleFacadeRuntimeBackingTest {
             plainInit.visitMaxs(0, 0)
             plainInit.visitEnd()
         }
+        if (extraCtor == ExtraCtor.KOTLIN_DEFAULT_DISPATCH) {
+            // kotlinc's own "has default-valued parameters" sibling ctor: the real declared params plus a
+            // trailing (int, DefaultConstructorMarker) pair -- never callable usefully from outside Kotlin,
+            // since a real caller would need to compute the bitmask of omitted positions first.
+            val dispatchInit = cw.visitMethod(
+                Opcodes.ACC_PUBLIC,
+                "<init>",
+                "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;ILkotlin/jvm/internal/DefaultConstructorMarker;)V",
+                null,
+                null,
+            )
+            dispatchInit.visitCode()
+            dispatchInit.visitVarInsn(Opcodes.ALOAD, 0)
+            dispatchInit.visitInsn(Opcodes.ACONST_NULL)
+            dispatchInit.visitInsn(Opcodes.ACONST_NULL)
+            dispatchInit.visitMethodInsn(
+                Opcodes.INVOKESPECIAL,
+                "kettle/sample/SpecRoot",
+                "<init>",
+                "(Ljava/lang/String;Lkettle/sample/Meta;)V",
+                false,
+            )
+            dispatchInit.visitInsn(Opcodes.RETURN)
+            dispatchInit.visitMaxs(0, 0)
+            dispatchInit.visitEnd()
+        }
 
         if (withAccessor) {
             val accessor = cw.visitMethod(
@@ -1371,11 +1397,14 @@ class ModuleFacadeRuntimeBackingTest {
      *  the emitted facade's own `superName` becomes `kettle/sample/SpecBase`. [withAccessor] forwards to
      *  [specBaseBytes] -- false removes the `access$getFn$p` bridge, exercising the private-field tier
      *  instead of the static-accessor tier. */
-    private fun specFixtureBytes(withAccessor: Boolean = true): Map<String, ByteArray> = mapOf(
+    private fun specFixtureBytes(
+        withAccessor: Boolean = true,
+        extraCtor: ExtraCtor = ExtraCtor.NONE,
+    ): Map<String, ByteArray> = mapOf(
         "kettle/sample/Meta" to specMetaBytes(),
         "kettle/sample/Fn" to specFnBytes(),
         "kettle/sample/SpecRoot" to specRootBytes(),
-        "kettle/sample/SpecBase" to specBaseBytes(withAccessor = withAccessor),
+        "kettle/sample/SpecBase" to specBaseBytes(extraCtor = extraCtor, withAccessor = withAccessor),
         "kettle/sample/Q" to specQBytes(),
     )
 
@@ -1481,6 +1510,42 @@ class ModuleFacadeRuntimeBackingTest {
         assertEquals(
             describeOnHost,
             describeOnModule,
+            "the facade's inherited state must be a real copy of the real singleton's, not a fabricated value",
+        )
+    }
+
+    @Test
+    fun `GETTERSOURCED -- a Kotlin default-arg dispatch sibling ctor never shadows the real getter-satisfiable one`(
+        @TempDir tmp: Path,
+    ) {
+        // Real, measured gap (found via org.http4k.format.ConfigurableJackson, 6.58.0.0): a parent whose
+        // primary ctor has Kotlin default-valued parameters ALSO declares a public sibling ctor shaped
+        // `(<real params>, int, DefaultConstructorMarker)V` for Kotlin-side default-arg dispatch. Before
+        // this fix, that sibling made candidateCtorDescriptors.size == 2, so the whole tier declined to
+        // java.lang.Object -- silently dropping every inherited member (e.g. Json.parse), a real
+        // NoSuchMethodError at the consumer's runtime.
+        val fixtures = specFixtureBytes(extraCtor = ExtraCtor.KOTLIN_DEFAULT_DISPATCH)
+        val spec = specQSpec()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+
+        assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
+        val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
+        assertEquals("kettle/sample/SpecBase", owner)
+        assertEquals("(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V", descriptor)
+
+        fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Q\$")
+        val module = moduleClass.getField("MODULE\$").get(null)
+
+        val hostClass = loader.loadClass("kettle.sample.Q")
+        val hostInstance = hostClass.getField("INSTANCE").get(null)
+        assertEquals(
+            hostClass.getMethod("describe").invoke(hostInstance),
+            moduleClass.getMethod("describe").invoke(module),
             "the facade's inherited state must be a real copy of the real singleton's, not a fabricated value",
         )
     }
