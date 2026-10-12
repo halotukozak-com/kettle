@@ -389,7 +389,13 @@ unblocking the non-inline `http4k-format-jackson` alternative to the already-wor
   4. The relationship to the already-documented `okio.ByteString`/`kotlin.ByteArray`-overload-poisoning
      mechanism (v1.4 Phase 32, `BYTEARRAY-01/02`) is confirmed or refuted by real measurement, and the
      finding is recorded — shared root cause fixed once, or a genuinely distinct mechanism fixed separately.
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] 81-01-PLAN.md — http4k-format-jackson probe configuration; GREEN json-free control + RED real-http4k `Jackson.json(WsMessage.Companion)`/`json(Body.Companion, ...)`/bare `.Companion` value tests; RED synthetic two-unit `Witness.Companion` fixture test (wave 1)
+- [ ] 81-02-PLAN.md — Hand-built two-unit TASTY spike: companion type handle (nested class + field-backed val) proven against real dotc incl. erased descriptors; research's module-type redirect measured and rejected (wave 1)
+- [ ] 81-03-PLAN.md — Mapper fix: declare the Kotlin companion's own class + `Companion` field on the derived Scala companion; flip all RED tests GREEN on both Scala legs; nearest regressions (wave 2)
+- [ ] 81-04-PLAN.md — consumer-showcase + FEATURE_PARITY revisit, full gate both legs, 81-GATE-EVIDENCE.md (SC4 split verdict), closing bookkeeping (wave 3)
 
 #### Phase 82: Arrow Package-Facade Overload-Matching Fix
 
