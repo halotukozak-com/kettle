@@ -216,6 +216,17 @@ internal object ModuleFacadeRuntimeBacking {
         return marker.descriptor == DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR && mask.descriptor == "I"
     }
 
+    /** This descriptor's own param list with a trailing `(int, DefaultConstructorMarker)` pair appended --
+     *  the exact shape [isKotlinDefaultDispatchCtor] recognizes as a REAL ctor's dispatch sibling. Used to
+     *  identify, among several non-dispatch `<init>` candidates, which ONE is the genuine full-arity
+     *  kotlinc ctor (its own dispatch sibling really exists) versus a Kettle-synthesized reduced-arity
+     *  overload (which never has one). */
+    private fun String.withTrailingMarkerAndMask(): String {
+        val methodType = Type.getMethodType(this)
+        val params = methodType.argumentTypes.map { it.descriptor } + listOf("I", DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)
+        return "(${params.joinToString("")})${methodType.returnType.descriptor}"
+    }
+
     /**
      * The third, getter-sourced `resolveSuperInit` tier: reached only when [parentInternalName]'s real
      * `.class` has neither a [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC] nor a plain `()V` accessible
@@ -241,6 +252,7 @@ internal object ModuleFacadeRuntimeBacking {
         if (parentReader.access and Opcodes.ACC_ABSTRACT != 0) return null
 
         val candidateCtorDescriptors = mutableListOf<String>()
+        val dispatchCtorDescriptors = mutableListOf<String>()
         ClassReader(parentBytes).accept(
             object : ClassVisitor(Opcodes.ASM9) {
                 override fun visitMethod(
@@ -251,18 +263,40 @@ internal object ModuleFacadeRuntimeBacking {
                     exceptions: Array<out String>?,
                 ): MethodVisitor? {
                     val isAccessible = access and (Opcodes.ACC_PUBLIC or Opcodes.ACC_PROTECTED) != 0
-                    if (name == "<init>" && isAccessible &&
-                        Type.getMethodType(descriptor).argumentTypes.isNotEmpty() &&
-                        !isKotlinDefaultDispatchCtor(descriptor)
-                    ) {
-                        candidateCtorDescriptors += descriptor
+                    if (name == "<init>" && isAccessible && Type.getMethodType(descriptor).argumentTypes.isNotEmpty()) {
+                        if (isKotlinDefaultDispatchCtor(descriptor)) {
+                            dispatchCtorDescriptors += descriptor
+                        } else {
+                            candidateCtorDescriptors += descriptor
+                        }
                     }
                     return null
                 }
             },
             ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
         )
-        val ctorDescriptor = candidateCtorDescriptors.singleOrNull() ?: return null
+        // More than one non-dispatch candidate usually means genuine ambiguity -- EXCEPT when the parent's
+        // primary ctor has a Kotlin default-valued parameter: kotlinc's own dispatch-marker sibling then
+        // coexists with a REDUCED-ARITY `<init>` Kettle itself may have patched directly onto this very
+        // class ([CtorDefaultForwarderRuntimeBacking], real measured gap via
+        // `org.http4k.format.ConfigurableJackson`: its Kettle-synthesized 1-arg convenience ctor made this
+        // tier see two "real" candidates and decline to `java.lang.Object`, silently dropping every
+        // inherited member). The REAL, full-arity ctor is identifiable without guessing: it is the one
+        // non-dispatch candidate whose own parameter list, with a trailing `(int,
+        // DefaultConstructorMarker)` appended, exactly matches a genuinely-declared dispatch sibling --
+        // every OTHER non-dispatch candidate is, by construction, missing that sibling and is treated as
+        // Kettle's own reduced-arity overload rather than a second ambiguous real ctor.
+        val ctorDescriptor = when {
+            candidateCtorDescriptors.size == 1 -> candidateCtorDescriptors.single()
+            candidateCtorDescriptors.size > 1 && dispatchCtorDescriptors.isNotEmpty() -> {
+                val fullArityMatches = candidateCtorDescriptors.filter { candidate ->
+                    dispatchCtorDescriptors.any { it == candidate.withTrailingMarkerAndMask() }
+                }
+                fullArityMatches.singleOrNull() ?: return null
+            }
+
+            else -> return null
+        }
 
         val rootBytes = hostClassBytes(rootInternalName) ?: return null
         if (!declaresInstanceField(rootBytes, rootInternalName)) return null
