@@ -32,6 +32,8 @@ class RuntimeBackingSpecTest {
     private val pkg = "kettle.sample"
     private val point = Scala3TypeRef(pkg, "Point")
     private val color = Scala3TypeRef(pkg, "Color")
+    private val function1 = Scala3TypeRef("kotlin.jvm.functions", "Function1")
+    private val function3 = Scala3TypeRef("kotlin.jvm.functions", "Function3")
 
     private val caseClassDef = Scala3ClassDef(
         packageName = pkg,
@@ -947,6 +949,134 @@ class RuntimeBackingSpecTest {
         assertEquals(1, RuntimeBackingSpec.allFor(unit).size)
         val spec = RuntimeBackingSpec.allFor(unit).single()
         assertEquals(RuntimeBackingKind.DEFAULT_FORWARD, spec.kind)
+    }
+
+    private fun facadeDefaultForwarderFor(primary: Scala3DefDef, overload: Scala3DefDef): RuntimeBackingSpec.DefaultForwarder {
+        val objectDef = Scala3ObjectDef(
+            packageName = pkg,
+            simpleName = $$"Mixed$package",
+            isSynthetic = true,
+            methods = listOf(primary, overload),
+            jvmFacadeInternalName = "kettle/sample/MixedKt",
+        )
+        val unit = Scala3SourceUnit(pkg, $$"Mixed$package", objectDef = objectDef)
+        return requireNotNull(RuntimeBackingSpec.of(unit)).defaultForwarders.single()
+    }
+
+    @Test
+    fun `a non-trailing drop of a leading parameter keeps the real declaration order when the kept parameter is a FunctionN`() {
+        // Same-typed permutations are invisible in a descriptor -- this fixture mixes types on purpose.
+        val cache = Scala3TypeRef(pkg, "Cache")
+        val primary = Scala3DefDef(
+            name = "memo",
+            returnType = Scala3TypeRef.STRING,
+            params = listOf(Scala3Param("cache", cache), Scala3Param("block", function3)),
+            jvmOwnerInternalName = "kettle/sample/MixedKt",
+            jvmOwnerIsStatic = true,
+        )
+        val overload = primary.copy(
+            params = listOf(Scala3Param("block", function3)),
+            defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("cache", cache)), mask = 1),
+        )
+        val forwarder = facadeDefaultForwarderFor(primary, overload)
+        assertEquals("(Lkotlin/jvm/functions/Function3;)Ljava/lang/String;", forwarder.descriptor)
+        assertEquals(
+            "(Lkettle/sample/Cache;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Ljava/lang/String;",
+            forwarder.defaultMethodDescriptor,
+        )
+        assertEquals(listOf("Lkettle/sample/Cache;"), forwarder.droppedParamDescriptors)
+        assertEquals(1, forwarder.mask)
+    }
+
+    @Test
+    fun `a non-trailing drop of a leading FunctionN parameter keeps the real declaration order`() {
+        val primary = Scala3DefDef(
+            name = "scaled",
+            returnType = Scala3TypeRef.INT,
+            params = listOf(Scala3Param("f", function1), Scala3Param("x", Scala3TypeRef.INT)),
+            jvmOwnerInternalName = "kettle/sample/MixedKt",
+            jvmOwnerIsStatic = true,
+        )
+        val overload = primary.copy(
+            params = listOf(Scala3Param("x", Scala3TypeRef.INT)),
+            defaultForward = Scala3DefaultForward(droppedParams = listOf(Scala3Param("f", function1)), mask = 1),
+        )
+        val forwarder = facadeDefaultForwarderFor(primary, overload)
+        assertEquals(
+            "(Lkotlin/jvm/functions/Function1;IILjava/lang/Object;)I",
+            forwarder.defaultMethodDescriptor,
+        )
+        assertEquals(listOf("Lkotlin/jvm/functions/Function1;"), forwarder.droppedParamDescriptors)
+        assertEquals(1, forwarder.mask)
+    }
+
+    @Test
+    fun `a middle drop on a class member keeps the real declaration order after the receiver`() {
+        val primary = Scala3DefDef(
+            name = "describe",
+            returnType = Scala3TypeRef.STRING,
+            params = listOf(
+                Scala3Param("count", Scala3TypeRef.INT),
+                Scala3Param("sep", Scala3TypeRef.STRING),
+                Scala3Param("render", function1),
+            ),
+            jvmOwnerInternalName = "kettle/sample/Box",
+            jvmOwnerIsStatic = false,
+        )
+        val overload = primary.copy(
+            params = listOf(Scala3Param("count", Scala3TypeRef.INT), Scala3Param("render", function1)),
+            defaultForward = Scala3DefaultForward(
+                droppedParams = listOf(Scala3Param("sep", Scala3TypeRef.STRING)),
+                mask = 2,
+            ),
+        )
+        val classDef = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = "Box",
+            classParent = Scala3TypeRef.OBJECT,
+            methods = listOf(primary, overload),
+        )
+        val unit = Scala3SourceUnit(pkg, "Box", classDef)
+
+        val defaultSpec = RuntimeBackingSpec.allFor(unit).single { it.kind == RuntimeBackingKind.DEFAULT_FORWARD }
+        val forwarder = defaultSpec.defaultForwarders.single()
+        assertEquals(
+            "(Lkettle/sample/Box;ILjava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;",
+            forwarder.defaultMethodDescriptor,
+        )
+        assertEquals(DefaultReceiverSource.ALOAD_THIS, forwarder.receiverSource)
+        assertEquals(2, forwarder.mask)
+    }
+
+    @Test
+    fun `a trailing mixed-type drop keeps its descriptor unchanged`() {
+        val primary = Scala3DefDef(
+            name = "pad",
+            returnType = Scala3TypeRef.STRING,
+            params = listOf(
+                Scala3Param("s", Scala3TypeRef.STRING),
+                Scala3Param("width", Scala3TypeRef.INT),
+                Scala3Param("label", Scala3TypeRef.STRING),
+            ),
+            jvmOwnerInternalName = "kettle/sample/MixedKt",
+            jvmOwnerIsStatic = true,
+        )
+        val overload = primary.copy(
+            params = listOf(Scala3Param("s", Scala3TypeRef.STRING)),
+            defaultForward = Scala3DefaultForward(
+                droppedParams = listOf(
+                    Scala3Param("width", Scala3TypeRef.INT),
+                    Scala3Param("label", Scala3TypeRef.STRING),
+                ),
+                mask = 6,
+            ),
+        )
+        val forwarder = facadeDefaultForwarderFor(primary, overload)
+        assertEquals(
+            "(Ljava/lang/String;ILjava/lang/String;ILjava/lang/Object;)Ljava/lang/String;",
+            forwarder.defaultMethodDescriptor,
+        )
+        assertEquals(6, forwarder.mask)
     }
 
     @Test
