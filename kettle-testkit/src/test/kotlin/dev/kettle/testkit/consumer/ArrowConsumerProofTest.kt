@@ -19,10 +19,9 @@ import java.nio.file.Path
  * exhaustively enumerating (an ever-growing allowlist would be brittle busywork, not a meaningful guard):
  * `@JvmInline value class`/annotation-class declarations (`NonEmptyList`, `NonEmptySet`,
  * `DelicateRaiseApi`, ...) are out of scope for the value-class boundary; Raise-DSL interface-delegation
- * forwarders are a known future item; and there's a genuine overload-disambiguation limitation in the
- * emitter/mapper for members taking a Kotlin function-typed parameter (`Comparison.kt`'s `sort` family,
- * `Option.catch`/`toOption`, the entire Raise-DSL surface) plus a few Arrow-internal metadata-tooling
- * stress-test marker properties (`NicheAPI`, `RedundantAPI`, ...).
+ * forwarders are a known future item; and a few runtime-backing skips with distinct causes (a bounded
+ * vararg element erased to `Object` in `Comparison.kt`'s `sort`, `kotlin.Result` and `Nothing` erasure
+ * mismatches in parts of the `Raise` DSL).
  *
  * What matters, and what this file's own `derived()` helper and its dedicated front-end health test both
  * assert precisely (not by exhaustively allowlisting the rest): zero diagnostics touch
@@ -148,8 +147,8 @@ class ArrowConsumerProofTest {
      *
      * See this file's own top-level KDoc: deriving the whole real `arrow-core-jvm` jar is not literally
      * diagnostic/skip-free -- a large, heterogeneous mix of value-class/annotation-class refusals,
-     * Raise-DSL delegation forwarders, and a genuine emitter/mapper overload-disambiguation limitation for
-     * Kotlin function-typed-parameter members. What this test asserts precisely: zero diagnostics touch
+     * Raise-DSL delegation forwarders, and the distinct runtime-backing skips named in this file's
+     * top-level KDoc. What this test asserts precisely: zero diagnostics touch
      * `Either.kt`/`Option.kt`/`Ior.kt`, and zero runtime-backing skips touch the specific declarations
      * these tests exercise.
      */
