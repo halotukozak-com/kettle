@@ -84,6 +84,37 @@ class CaseClassRuntimeBackingTest {
         return cw.toByteArray()
     }
 
+    /** [stubPointBytes] plus a `public static final Point$Companion Companion` field -- the real shape a
+     *  Kotlin data class with a companion object compiles, used to prove the companion field-backed handle
+     *  forwarder's host-shape check against a genuinely matching static field. */
+    private fun stubPointWithCompanionFieldBytes(): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        cw.visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+            "kettle/sample/Point",
+            null,
+            "java/lang/Object",
+            null,
+        )
+        cw.visitField(
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+            "Companion",
+            "Lkettle/sample/Point\$Companion;",
+            null,
+            null,
+        )
+        val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+        init.visitCode()
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(0, 0)
+        init.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
     /** A second fixture with a reference-typed accessor, to cover the CHECKCAST bullet. */
     private val namedSpec = RuntimeBackingSpec(
         kind = RuntimeBackingKind.CASE_CLASS,
@@ -184,6 +215,30 @@ class CaseClassRuntimeBackingTest {
         assertTrue(facts.hasMethod("toString", "()Ljava/lang/String;"))
         assertTrue(facts.hasMethod("fromProduct", "(Lscala/Product;)Lkettle/sample/Point;"))
         assertTrue(facts.hasMethod("fromProduct", "(Lscala/Product;)Ljava/lang/Object;"))
+    }
+
+    @Test
+    fun `moduleClass emits a companion field-backed handle forwarder with no skips`() {
+        val fieldForwarder = RuntimeBackingSpec.FieldForwarder(
+            name = "Companion",
+            descriptor = "()Lkettle/sample/Point\$Companion;",
+            fieldOwnerInternalName = "kettle/sample/Point",
+            fieldName = "Companion",
+        )
+        val spec = pointSpec.copy(fieldForwarders = listOf(fieldForwarder))
+        val skipped = mutableListOf<String>()
+        val bytes = CaseClassRuntimeBacking.moduleClass(
+            spec,
+            pointCtorDescriptor,
+            hostClassBytes = { host -> if (host == "kettle/sample/Point") stubPointWithCompanionFieldBytes() else null },
+            skippedForwarders = skipped,
+        )
+        assertTrue(skipped.isEmpty(), "unexpected skips: $skipped")
+        val facts = ClassFileFacts.read(bytes)
+        assertTrue(
+            facts.hasMethod("Companion", "()Lkettle/sample/Point\$Companion;"),
+            "module class did not declare a Companion()Lkettle/sample/Point\$Companion; forwarder",
+        )
     }
 
     @Test
