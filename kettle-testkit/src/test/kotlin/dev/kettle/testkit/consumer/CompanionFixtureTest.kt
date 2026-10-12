@@ -338,6 +338,107 @@ class CompanionFixtureTest {
     }
 
     @Test
+    fun `the companionFixture jar carries the Witness companion field and the overloaded take pair`() {
+        val witness = classNode("kettle/companion/Witness.class")
+        val witnessUser = classNode("kettle/companion/WitnessUser.class")
+
+        val witnessFields = witness.fields.map { "${it.name} : ${it.desc} (access=0x%04x)".format(it.access) }
+        val takeMethods = witnessUser.methods.filter { it.name == "take" }.map { "${it.name}${it.desc}" }
+
+        val companionField = witness.fields.singleOrNull { it.name == "Companion" }
+            ?: throw AssertionError("kettle/companion/Witness.class must declare field Companion; fields=$witnessFields")
+        assertTrue(
+            companionField.desc == "Lkettle/companion/Witness\$Companion;",
+            "expected Companion : Lkettle/companion/Witness\$Companion; but got ${companionField.desc}",
+        )
+        assertTrue(
+            (companionField.access and Opcodes.ACC_STATIC) != 0,
+            "expected Companion to be ACC_STATIC (access=0x%04x)".format(companionField.access),
+        )
+
+        assertTrue(
+            takeMethods.contains("take(Lkettle/companion/Witness\$Companion;)Ljava/lang/String;"),
+            "expected WitnessUser.take(Witness.Companion) overload; methods=$takeMethods",
+        )
+        assertTrue(
+            takeMethods.contains("take(Ljava/lang/String;)Ljava/lang/String;"),
+            "expected WitnessUser.take(String) overload; methods=$takeMethods",
+        )
+    }
+
+    /**
+     * A synthetic reproduction of the same Companion-reference failure http4k's own json(WsMessage.Companion)
+     * hits, independent of http4k: passing a Kotlin companion by its own Companion name to an overloaded
+     * consumer method.
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `a Scala 3 consumer passes a Kotlin companion by its Companion name and executes on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        val src = """
+            package kettle.consumer.companion
+
+            object WitnessProbe {
+              def go(): String = {
+                val u = new kettle.companion.WitnessUser()
+                u.take(kettle.companion.Witness.Companion) + "|" + u.take("s") + "|" + kettle.companion.Witness.tag()
+              }
+            }
+        """.trimIndent()
+        val outDir = tmp.resolve("out-witness")
+        val result = ConsumerJarOracle.compileAgainst(mapOf("WitnessProbe.scala" to src), outDir, listOf(d.jar))
+
+        val outcome = if (result.success) {
+            runCatching {
+                ConsumerJarOracle.run(
+                    DerivedJarResult(d.jar, d.skipped),
+                    outDir,
+                    "kettle.consumer.companion.WitnessProbe",
+                    "go",
+                )
+            }
+        } else {
+            null
+        }
+
+        CompanionEvidence.record(
+            "witness-companion-handle",
+            buildString {
+                appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine("skipped Witness-relevant: ${d.skipped.filter { it.contains("Witness") }}")
+                appendLine("compiled source:")
+                appendLine(src)
+                appendLine()
+                appendLine("compile result.success = ${result.success}")
+                appendLine("compile result.errorCount = ${result.errorCount}")
+                appendLine("FULL COMPILER OUTPUT:")
+                appendLine(result.output)
+                appendLine()
+                appendLine("execution outcome:")
+                if (outcome == null) {
+                    appendLine("  (not executed -- compile failed)")
+                } else {
+                    outcome.fold(
+                        onSuccess = { value -> appendLine("  SUCCEEDED: $value") },
+                        onFailure = { e -> appendLine("  THREW ${e::class.qualifiedName}: ${e.message}") },
+                    )
+                }
+            },
+        )
+
+        assertTrue(result.success, "expected the Witness.Companion consumer to compile -Werror\n\n${result.output}")
+        assertEquals(
+            "took:true|took-string:s|witness-tag",
+            outcome?.getOrNull(),
+            "WitnessProbe outcome: $outcome",
+        )
+        assertTrue(src.contains("Witness.Companion"), "anti-vacuity: must reference Witness.Companion")
+    }
+
+    @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `invoke-sugar and the real JvmName factory both compile and execute on a real JVM`(
         @TempDir tmp: Path,
