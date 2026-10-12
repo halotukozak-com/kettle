@@ -1194,6 +1194,94 @@
 
 ---
 
+## Milestone: v2.4 — Engine Bug Fixes
+
+**Shipped:** 2026-10-13
+**Phases:** 3 (80, 81, 82) | **Plans:** 11
+**Timeline:** 2026-10-11 → 2026-10-13 (2 days)
+
+### What Was Built
+- `org.http4k.lens.Path.of(...)`'s companion-factory construction no longer throws `NoSuchMethodError` — a
+  fourth, last-resort super-ctor-arg candidate tier (a reflective private-field read) wired into
+  `ModuleFacadeRuntimeBacking.getterSourcedSuperInit` (Phase 80, PATHOF-01).
+- `json(WsMessage.Companion)` no longer crashes with an any-candidate-forces-completion failure —
+  `KotlinToScala3Mapper.withCompanionHandle` gives every top-level companion a real, erasable type handle
+  (Phase 81, JSONCOMPLETION-01). Two further runtime-backing bugs found and fixed along the way:
+  `CaseClassRuntimeBacking`'s missing `fieldForwarders` wiring, and TWO separate ctor-sibling shapes
+  shadowing module-facade super-init (Kotlin's own default-dispatch ctor, and Kettle's own reduced-arity
+  forwarder).
+- Arrow's `MemoizedDeepRecursiveFunction` package-facade overload-matching limit fixed —
+  `RuntimeBackingSpec.Companion.buildDefaultForwarder` now interleaves a non-trailing dropped default
+  parameter at its true original position (Phase 82, ARROWFACADE-01). The phase correctly narrowed the
+  ROADMAP's original four-symptom grouping to the one that actually matched, carving out three distinct,
+  measured gaps as new `docs/FEATURE_PARITY.md` entries rather than folding them in.
+
+### What Worked
+- **Scope-narrowing via fresh measurement, not ROADMAP-text inertia.** Phase 82's own research measured
+  that only one of the ROADMAP's four originally-grouped symptoms actually matched ARROWFACADE-01's literal
+  wording — the other three were distinct, unrelated root causes, and a fourth citation (`NicheAPI`/
+  `RedundantAPI`) didn't even exist in the pinned jar. Correcting the ROADMAP text and carving the three
+  real gaps out as separately-tracked items, rather than silently stretching the fix to cover all four,
+  kept the phase single-themed and shippable in one closing plan.
+- **Independent verification kept catching real discrepancies without blocking a PASS verdict.** Phase 81's
+  verifier caught a SUMMARY prose/XML test-count mismatch (said 8, was 7); Phase 82's verifier caught
+  `deferred-items.md` under-naming a finding as sbt-only when it affected both sbt and Mill. Neither was
+  treated as a blocker, both were recorded as disclosed discrepancies — the "verify, don't trust self-report"
+  discipline held at every phase without becoming pedantic about cosmetic drift.
+- **The milestone-level integration check ran all three phases' own acceptance suites together for the
+  first time**, in one Gradle invocation on both Scala legs, and confirmed zero interaction regression —
+  meaningful because Phase 80 and Phase 81 both touch the SAME shared function
+  (`getterSourcedSuperInit`), and no phase's own isolated gate could have caught a cross-phase collision
+  there by itself.
+
+### What Was Inefficient
+- **The same doc-reconciliation defect recurred identically at two consecutive phase closes.** A surgical
+  git-index-blob commit (used to edit a doc page that also carries the project owner's own unrelated,
+  uncommitted edit) leaves the WORKING TREE without the just-committed change, because the commit was built
+  from a git blob that bypassed the working tree entirely. This was discovered and fixed after Phase 81's
+  close, then rediscovered and fixed again, independently, after Phase 82's close — documenting the pattern
+  once wasn't enough to make the next phase check for it proactively; it had to recur before being
+  formalized as a standing project skill rule.
+- **A session-limit interruption mid-Phase-81-execution cost a full recovery cycle.** The 81-03 executor was
+  cut off by a rate limit mid-task; recovery required inspecting git state before redispatching, per the
+  project's own `subagent-session-limit-recovery` skill — handled correctly, but added real wall-clock
+  latency to what would otherwise have been a single uninterrupted plan execution.
+
+### Patterns Established
+- **"Grep every docs page for a fixed symptom, not only the page a subagent edited."** Phase 82's closing
+  pass caught a stale `docs/SUPPORT.md` claim ("Crashes today") for the exact http4k-format-jackson JSON
+  crash Phase 81 had already fixed — because 81-04's own doc edit only touched `FEATURE_PARITY.md`,
+  `SUPPORT.md` was never updated. Now a standing rule in the project's `kettle-gsd-phase-workflow` skill.
+- **A milestone that closes multiple independently-diagnosed bugs touching the same shared file/function
+  needs a combined real-JVM acceptance run across all of them at the milestone-audit layer**, not just each
+  phase's own isolated gate — this is the only check with the power to catch a silent cross-phase
+  interaction regression.
+
+### Key Lessons
+1. When a ROADMAP phase's own success-criteria wording groups several symptoms under one requirement,
+   re-measure each one against the literal requirement text before planning — don't assume the grouping is
+   correct just because it was written that way. Phase 82 found 3 of 4 cited symptoms didn't actually belong,
+   and catching this at the research stage (not mid-execution) kept the fix scoped correctly from the start.
+2. A doc-reconciliation technique that works once isn't guaranteed to be applied automatically next time —
+   if a failure mode is subtle enough to require active checking (not just "the tool will handle it"), write
+   the check into a skill immediately after the FIRST occurrence, not after it recurs a second time.
+3. When multiple phases in one milestone touch the same shared function via sequential, non-overlapping
+   logic (not merged/entangled changes), a direct source read confirming that sequencing — rather than just
+   trusting that "tests still pass" — is cheap insurance against a harder-to-diagnose future regression.
+
+### Cost Observations
+- 57 commits, 71 files changed, +10,192/-749 lines over 2026-10-11 → 2026-10-13 (2 days) — three
+  independently-diagnosed, single-themed bug-fix phases landed back-to-back with no idle time between them,
+  consistent with the project's standing "don't pause at phase or milestone boundaries" autonomy preference.
+- Zero new production modules added — all fix surface lived inside the already-existing
+  `kettle-tasty-emitter`/`kettle-mapper` runtime-backing classes; new surface area was almost entirely new
+  regression/acceptance test fixtures and documentation corrections.
+- One background-agent interruption (an executor hitting a session rate limit mid-task during Phase 81)
+  recovered with zero content lost, via the same git/file-state-first verification pattern applied
+  consistently since v1.4 — now holding across seven consecutive milestones.
+
+---
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -1212,6 +1300,7 @@
 | v2.1 | one (dense, 3 days) | 4 (70-73) | Smallest phase/commit/file count since v1.3; fully autonomous end-to-end (research → plan → execute → verify → audit → complete) run without a single user-facing pause across all four phases and the milestone close, per the project's own standing autonomy-scope preference; a planner's own independent code read caught two real planning-time gaps research had missed (Phase 71's generic-alias-emission gap, Phase 72's dotted-facade latent bug), both verified before being accepted; the parallel-wave git-index race (first diagnosed v1.6, recurring every milestone since) recurred again in BOTH multi-plan phases (71, 72) despite an explicit per-wave warning in the orchestrator's own spawn prompt, caught and self-corrected every time with zero content lost; `complete-milestone`'s own archival step done entirely by hand (no `gsd-tools milestone complete` invoked at all, continuing v1.4's own avoidance precedent rather than catching-and-reverting a corruption) |
 | v2.2 | one (dense, 2 days) | 4 (74-77) | First milestone to catch and fix a mid-execution ROADMAP-level architecture conflation ("which version compiled the input" vs. "which version builds the tool") via explicit user intervention, reverting two already-executed plans (75-02/75-03) cleanly; first milestone to attempt a full fix for a measurement spike's own NO-GO verdict (the classpath/stdlib-metadata ceiling) rather than accept a disclosed-partial result, succeeding on the first real attempt; two independent background rate-limit interruptions (76-03, 77-03) both recovered via the established "check git state before respawning, scope the fresh attempt to only the remaining work" pattern; fully autonomous end-to-end (research → plan → execute → verify → audit → complete) across all four phases, with the one genuinely outward-facing checkpoint (pushing to observe a real GitHub Actions run) explicitly surfaced to the user rather than defaulted, per this project's standing distinction between pacing autonomy and publish-action autonomy; `complete-milestone`'s own archival step done entirely by hand again, continuing v1.4/v2.1's avoidance precedent |
 | v2.3 | one (dense, <1 day) | 2 (78-79) | Smallest phase/commit/file count milestone since v2.1; first milestone to explicitly distinguish "skip the redundant milestone-level research pass" from "skip research entirely" — ran phase-level research despite an already-deep milestone spike, which paid off by catching real version staleness and a load-bearing architectural constraint the spike missed; a second, independent occurrence of the SAME bug shape found and fixed in-band mid-plan (the `kettle-metadata-frontend` classifier bug, Phase 78), treated as "Rule 1: bug, in scope" without hesitation; introduced the `git update-index --cacheinfo` HEAD-based-blob technique for surgically editing one row of a file under an unrelated owner's pending edit, independently re-verified at four separate layers (plan-checker, executor, phase-verifier, milestone integration-checker); two background-agent interruptions (a planner cut off by session restart, then by the machine sleeping mid-response) both recovered with zero content lost via the established git/file-state-first verification pattern; fully autonomous end-to-end (research → plan → execute → verify → audit → complete) across both phases; `complete-milestone`'s own archival step done entirely by hand again, continuing the now six-milestone-long avoidance precedent |
+| v2.4 | one (dense, 2 days) | 3 (80-82) | First milestone to close three independently-diagnosed, zero-shared-root-cause bugs as three separate single-themed phases rather than one combined fix phase; the surgical git-index-blob doc-edit technique's own failure mode (working tree missing a just-committed change when the file carries an unrelated pending edit) recurred identically at TWO consecutive phase closes (81, then 82) before being formalized as a standing skill rule — documenting it once after the first occurrence wasn't enough; Phase 82 is the first to explicitly re-measure and correct a ROADMAP success-criterion's own symptom grouping (4 cited symptoms → 1 confirmed match) during its own research pass rather than during execution; first milestone audit to run a COMBINED real-JVM acceptance suite across all of a milestone's phases in one invocation specifically to catch cross-phase interaction regressions where multiple phases touch the same shared function; one background-agent session-limit interruption (81-03's executor) recovered via the established pattern; fully autonomous end-to-end (research → plan → execute → verify → audit → complete) across all three phases; `complete-milestone`'s own archival step done entirely by hand again, continuing the now seven-milestone-long avoidance precedent |
 
 ### Cumulative Quality
 
@@ -1229,6 +1318,7 @@
 | v2.1 | Both-legs `blanket-gate.sh` run at every one of the four phases' own closing plans (70-04, 71-06, 72-06); each hit the SAME pre-existing, out-of-scope `kettle-runtime`/`kettle-testkit` failures first logged at v2.0's own close, re-confirmed byte-identical every time, plus supplemental direct `./gradlew` runs needed each time to confirm the phase's own new tests (the gate's own lack of `--continue` blanks out unrelated modules' JUnit XML once one pre-existing failure lands) | Rung-3 for 7/7 requirements — real `kotlinc` → real Kettle derivation (compiler-plugin AND consumer paths) → real `scalac -Werror` → real JVM execution for every `actual` declaration kind, the typealias alias-name fix, and all five real consumed KMP libraries; zero requirements rounded up, one (KMP-05) explicitly disclosed as proven only against a synthetic fixture (the real `atomicfu-jvm` no longer exhibits the shape) | Zero new production modules — the smallest engine-surface milestone since v1.6 (pure docs/infra); the one real production fix (KMP-05) touched `kettle-metadata-frontend`/`kettle-mapper`/`kettle-tasty-emitter`/`kettle-model` across 9 files in Phase 71, and Phase 72's own dotted-facade fix touched exactly 1 file (`kettle-model`'s `KotlinDecls.kt`) |
 | v2.2 | `./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 --continue` re-run fresh (cache cleared, not cached `UP-TO-DATE`) at both Phase 77's own closing gate and the independent milestone-phase verification, both times reproducing `test` 601/601, `testKt19` 514/514, `testKt20` 528/528 byte-identically, plus the SAME three known pre-existing failures (`kettle-runtime:compileTestScala`, `kettle-testkit:test`, `kettle-gradle-plugin:test`) first logged at v2.0's own close | Rung-3 for 18/18 requirements — real `kotlinc` 1.9.25/2.0.21/2.4.20 → real Kettle derivation (both the consumer-path skew fixture AND the compiler-plugin's own in-process kctfork differential suite) → real `scalac` → real JVM execution for all seven construct categories on all three Kotlin lines; zero requirements rounded up, KGATE-01 explicitly disclosed as proven only via local CI-equivalent evidence (real GitHub Actions run not yet observed, by the user's own choice) | Zero new production modules — all new surface area is test infrastructure (Gradle source sets/configurations/tasks, exclusion ledgers, CI YAML, docs) plus one one-line production fix (`KotlinToScala3Mapper.kt`'s value-class alias-forwarder guard, Phase 75) |
 | v2.3 | New permanent acceptance tests (`KReflectTypeAcceptanceTest`, `KReflectRichSurfaceAcceptanceTest`) re-run green on all three Kotlin legs (default/testKt19/testKt20) at both Phase 78's own closing gate and the independent phase/milestone-audit verification; the only failures anywhere in the full phase gate were the two long-standing pre-existing `kettle-testkit` classes (`DataObjectFixtureTest`/`RequestBodyFixtureTest`), independently reproduced on the pre-phase commit in a disposable worktree | Rung-3 for 5/5 requirements — real Kettle-derived `KFunctionN`-typed member resolving and compiling on a real Scala 3 consumer, both generation paths; a real, genuinely Kettle-derived class's full rich `kotlin-reflect` surface called with a version-matched jar present and the `KotlinReflectionNotSupportedError` boundary measured when absent; zero requirements rounded up | Zero new production modules — all new surface area is two small fixes (`Scala3TypeMapping.kt`, `MetadataTypeMapper.kt`), one new Gradle configuration (`kotlinReflectProbe`), three new acceptance test files, and two documentation files |
+| v2.4 | A combined real-JVM acceptance run (`Http4kConsumerProofTest`+`ArrowConsumerProofTest`+`JsonCompletionConsumerProofTest`+`CompanionFixtureTest`, 34+ tests) run together for the first time at the milestone-audit layer, both Scala legs, zero failures; each phase's own closing gate (both legs) showed only the two long-standing pre-existing `kettle-testkit` failures (`DataObjectFixtureTest`/`RequestBodyFixtureTest`), independently reconfirmed unrelated at every phase since v1.4/v1.5/v1.7/v2.1 | Rung-3 for 3/3 requirements — real derived `Path`/`Companion`/`MemoizedDeepRecursiveFunction` call shapes against real unmodified http4k/Arrow jars, real `scalac` compile, real JVM execution, both Scala 3 matrix legs; zero requirements rounded up, one SC (82's SC2) explicitly disclosed as accepted on Gradle-direct-plus-sbt/Mill-compile+run evidence rather than a full skip-line count on all three delivery paths, due to an unrelated pre-existing probe-mismatch blocker | Zero new production modules — all fix surface lived inside the existing `kettle-tasty-emitter`/`kettle-mapper` runtime-backing classes (`ModuleFacadeRuntimeBacking.kt`, `RuntimeBackingSpec.kt`, `CaseClassRuntimeBacking.kt`, `KotlinToScala3Mapper.kt`), confirmed via direct source read to touch disjoint or sequential, non-overlapping logic even where two phases shared the same function |
 
 ### Top Lessons (Verified Across Milestones)
 
