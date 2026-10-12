@@ -67,7 +67,9 @@ structured concurrency) explicitly deferred to v2.
 - ✅ **v2.3 Kotlin Reflect Support** — Phases 78-79 (SHIPPED 2026-10-10) — see
   [`.planning/milestones/v2.3-ROADMAP.md`](milestones/v2.3-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
-- 🚧 **v2.4 Engine Bug Fixes** — Phases 80-82 (IN PROGRESS, started 2026-10-11)
+- ✅ **v2.4 Engine Bug Fixes** — Phases 80-82 (SHIPPED 2026-10-13) — see
+  [`.planning/milestones/v2.4-ROADMAP.md`](milestones/v2.4-ROADMAP.md) for full phase details, and
+  [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
 
 ## Phases
 
@@ -330,147 +332,18 @@ requirements satisfied, zero critical gaps, zero orphaned requirements, zero bro
 
 </details>
 
-### 🚧 v2.4 Engine Bug Fixes (In Progress)
+<details>
+<summary>✅ v2.4 Engine Bug Fixes (Phases 80-82) — SHIPPED 2026-10-13</summary>
 
-**Milestone Goal:** Close 3 real, already-diagnosed engine bugs surfaced by
-`.planning/research/post-v2.3-repo-audit.md` §2.A, none scoped to any prior phase. Each bug was found and
-diagnosed in a prior milestone (`PATHOF-01`/`JSONCOMPLETION-01` from v1.4/v1.5's http4k work, `ARROWFACADE-01`
-from v1.3's Arrow/sbt-delivery work) but never given an owning phase. A fresh research pass was skipped — each
-bug already has real, measured evidence from the session that originally found it. The three bugs have no
-shared root cause (a companion-factory construction bug, a distinct any-candidate-forces-completion crash,
-and an Arrow package-facade overload-matching limit), so each gets its own single-themed phase rather than
-being combined into one.
+- [x] Phase 80: Lens Companion-Factory Construction Fix (3/3 plans) — completed 2026-10-11, PATHOF-01 Complete
+- [x] Phase 81: JSON Any-Candidate-Completion Crash Fix (4/4 plans) — completed 2026-10-12, JSONCOMPLETION-01 Complete
+- [x] Phase 82: Arrow Package-Facade Overload-Matching Fix (4/4 plans) — completed 2026-10-13, ARROWFACADE-01 Complete (SC1 original four-symptom wording corrected to the one confirmed match; the other three recorded as distinct, measured `docs/FEATURE_PARITY.md` gaps)
 
-- [x] Phase 80: Lens Companion-Factory Construction Fix
-- [x] Phase 81: JSON Any-Candidate-Completion Crash Fix
-- [x] Phase 82: Arrow Package-Facade Overload-Matching Fix
+Full goals, requirements, success criteria and plan lists: [
+`.planning/milestones/v2.4-ROADMAP.md`](milestones/v2.4-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v2.4-MILESTONE-AUDIT.md`](milestones/v2.4-MILESTONE-AUDIT.md) (status: tech_debt, 3/3
+requirements satisfied, zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring — a
+combined real-JVM acceptance run across all three phases' own suites confirmed no cross-phase interaction
+regression).
 
-#### Phase 80: Lens Companion-Factory Construction Fix
-
-**Goal**: `org.http4k.lens.Path.of(...)`'s companion-factory construction resolves against its real derived
-classfile backing instead of throwing `NoSuchMethodError`, closing the one still-open Lens-API construction
-gap v1.5 Phase 41 found and left honestly Pending.
-**Depends on**: Nothing (first phase of the milestone; independently diagnosed, confirmed no shared root
-cause with Phase 81/82)
-**Requirements**: PATHOF-01
-**Success Criteria** (what must be TRUE):
-  1. A real Scala 3 consumer constructs `org.http4k.lens.Path.of(...)` (the real http4k call shape) against
-     the real derived http4k jar and it succeeds at real JVM execution — no `NoSuchMethodError`.
-  2. The root cause is confirmed by real measurement rather than assumed — specifically whether this is
-     genuinely the same companion-backing-family defect as `QUERYFACADE-01` (Phase 40.1) or a distinct cause
-     — and the finding is documented either way, not silently assumed.
-  3. A permanent regression test reproduces the original `NoSuchMethodError` (RED before the fix) and proves
-     it fixed (GREEN after), on both Scala 3 matrix legs.
-  4. `examples/consumer-showcase`'s own disclosed PARTIAL for the Lens API (v1.5 Phase 41's `EXAMPLE-02`) is
-     revisited: if this fix closes the construction half of that gap, the showcase/README reflect it; if a
-     separate permanent boundary remains (e.g. the reified-generics limit also named in Phase 41), that is
-     stated plainly, not silently dropped.
-**Plans**: 3/3 plans complete
-
-Plans:
-- [x] 80-01-PLAN.md — Live Path$ re-measurement + RED real-http4k Path.of acceptance test; isolated ASM/JVM spike of the reflective private-field super-ctor argument (ClassFileEditor). COMPLETE 2026-10-11: confirmed live (`java/lang/Object` superName, `NoSuchMethodError`, both Scala legs) and proved `SuperCtorArg.HostPrivateField` works end-to-end at real-ASM/real-JVM level, zero blockers. See `80-01-SUMMARY.md`.
-- [x] 80-02-PLAN.md — Private-field fallback tier in ModuleFacadeRuntimeBacking.getterSourcedSuperInit; Path.of GREEN on both Scala legs, Query/Arrow unregressed. COMPLETE 2026-10-11: wired `HostPrivateField` into `getterSourcedSuperInit` as a fourth, last-resort per-parameter tier; flipped the real-http4k Path.of acceptance test GREEN on both Scala legs (3.9.0, 3.3.8), zero regression of Query/Arrow. See `80-02-SUMMARY.md`.
-- [x] 80-03-PLAN.md — consumer-showcase real Path lens + README revisit, full gate both legs, 80-GATE-EVIDENCE.md, closing bookkeeping. COMPLETE 2026-10-11: `EventApi.idLens` now a real, constructed, extracting `Path` lens; `verify.sh` green on both legs; full gate (`kettle-tasty-emitter`/`kettle-consumer`/`kettle-compiler-plugin`/`kettle-testkit`, both legs) shows only the long-standing pre-existing `DataObjectFixtureTest`/`RequestBodyFixtureTest` failures, zero Phase 80 regressions. See `80-GATE-EVIDENCE.md` (`PHASE80-GATE: PASS`).
-
-#### Phase 81: JSON Any-Candidate-Completion Crash Fix
-
-**Goal**: `json(WsMessage$Companion)` resolves without the "any-candidate-forces-completion" crash,
-unblocking the non-inline `http4k-format-jackson` alternative to the already-working inline path.
-**Depends on**: Nothing (independent of Phase 80/82)
-**Requirements**: JSONCOMPLETION-01
-**Success Criteria** (what must be TRUE):
-  1. A real Scala 3 consumer calls `json(WsMessage$Companion)` (the real http4k-format-jackson call shape)
-     against the real derived jar and it succeeds at real JVM execution, with no any-candidate-forces-
-     completion crash.
-  2. The non-inline `http4k-format-jackson` alternative is usable end-to-end from Scala, not just the
-     already-working inline path.
-  3. A permanent regression test reproduces the original crash (RED before the fix) and proves it fixed
-     (GREEN after), on both Scala 3 matrix legs.
-  4. The relationship to the already-documented `okio.ByteString`/`kotlin.ByteArray`-overload-poisoning
-     mechanism (v1.4 Phase 32, `BYTEARRAY-01/02`) is confirmed or refuted by real measurement, and the
-     finding is recorded — shared root cause fixed once, or a genuinely distinct mechanism fixed separately.
-**Plans**: 4/4 plans complete
-
-Plans:
-- [x] 81-01-PLAN.md — http4k-format-jackson probe configuration; GREEN json-free control + RED real-http4k `Jackson.json(WsMessage.Companion)`/`json(Body.Companion, ...)`/bare `.Companion` value tests; RED synthetic two-unit `Witness.Companion` fixture test (wave 1). COMPLETE 2026-10-12: GREEN control + 3 RED real-http4k tests + 1 RED synthetic Witness test, both legs, zero regression. See `81-01-SUMMARY.md`.
-- [x] 81-02-PLAN.md — Hand-built two-unit TASTY spike: companion type handle (nested class + field-backed val) proven against real dotc incl. erased descriptors; research's module-type redirect measured and rejected (wave 1). COMPLETE 2026-10-12: SPIKE VERDICT: candidate A confirmed, 4/4 tests GREEN both legs, zero production code touched. See `81-02-SUMMARY.md`.
-- [x] 81-03-PLAN.md — Mapper fix: declare the Kotlin companion's own class + `Companion` field on the derived Scala companion; flip all RED tests GREEN on both Scala legs; nearest regressions (wave 2). COMPLETE 2026-10-12: `withCompanionHandle` synthesizes a member-less nested class + field-backed val for every top-level class/interface/data-class companion; all 4 real-http4k/synthetic RED tests GREEN both legs; two previously-unknown runtime-backing gaps found and fixed along the way (case-class field-forwarder wiring, two sibling-ctor shapes shadowing module-facade super-init). See `81-03-SUMMARY.md`.
-- [x] 81-04-PLAN.md — consumer-showcase + FEATURE_PARITY revisit, full gate both legs, 81-GATE-EVIDENCE.md (SC4 split verdict), closing bookkeeping (wave 3). COMPLETE 2026-10-12: showcase adoption of `http4k-format-jackson` measured and reverted (a different, newly-exposed package-object-per-jar collision with `http4k-realtime-core`, disclosed plainly in Main.scala/README.md, not papered over); the engine fix itself proven directly by `JsonCompletionConsumerProofTest`; FEATURE_PARITY.md corrected via the surgical git-edit procedure; full gate (both legs) shows only the long-standing pre-existing `kettle-testkit` failures, zero Phase 81 regressions. See `81-04-SUMMARY.md`, `81-GATE-EVIDENCE.md` (`PHASE81-GATE: PASS`).
-
-#### Phase 82: Arrow Package-Facade Overload-Matching Fix
-
-**Goal**: A Kotlin package-facade member whose signature accepts (or default-argument-bridges to) a
-`kotlin.jvm.functions.FunctionN` parameter resolves its real runtime-backing overload correctly, instead of
-hitting the current overload-disambiguation limit — closing the one still-open gap found during v1.3's real
-sbt-delivery validation against Arrow.
-**Depends on**: Nothing (independent of Phase 80/81)
-**Requirements**: ARROWFACADE-01
-**Success Criteria** (what must be TRUE):
-  1. Real published Arrow's `MemoizedDeepRecursiveFunction` (a package-facade member whose defaulted,
-     non-trailing `cache` parameter precedes a `kotlin.jvm.functions.Function3` parameter) is callable
-     through its reduced-arity default-argument overload end-to-end from a real Scala 3 consumer against
-     the real derived Arrow jar, at real JVM execution. The other Arrow skips the original wording grouped
-     here (`Comparison$package$.sort`'s vararg bound erasure, `kotlin.Result` and `kotlin.Nothing` erasure
-     in the `Raise` DSL) are measured-distinct causes recorded in docs/FEATURE_PARITY.md's Known gaps, and
-     `Either$package$.NicheAPI`/`RedundantAPI` are not members of the pinned jar at all — none are part of
-     this phase.
-  2. The fix is reproduced as fixed identically on BOTH the Gradle and sbt delivery paths — mirroring exactly
-     how the bug was originally reproduced identically on both
-     (`.planning/milestones/v1.3-phases/27-sbt-delivery/27-GATE-EVIDENCE.md` §4).
-  3. A permanent regression test fixture captures the original overload-disambiguation failure (RED before
-     the fix) and confirms the fix (GREEN after), on both Scala 3 matrix legs.
-  4. The fix generalizes to the real overload-disambiguation mechanism itself (not a one-off special-case
-     for Arrow's specific method names) — any other Kotlin package-facade member with a `FunctionN`-shaped
-     (or default-argument-bridged-to-`FunctionN`) parameter resolves correctly too.
-**Plans**: 4/4 plans complete
-
-Plans:
-- [x] 82-01-PLAN.md — RED tests for the confirmed root cause (non-trailing default-drop `$default` descriptor built out of declaration order): mixed-type RuntimeBackingSpecTest unit cases + a synthetic non-Arrow DefaultArgumentAcceptanceTest fixture (SC3 regression, SC4 generality probe), both legs. COMPLETE 2026-10-12: 3 unit RED + 1 GREEN guard, 5 end-to-end RED cases, zero production code touched. See `82-01-SUMMARY.md`.
-- [x] 82-02-PLAN.md — Fresh real-Arrow baseline skip list (both legs, classified by cause) + RED ArrowConsumerProofTest tests for `MemoizedDeepRecursiveFunction` backing and real-JVM execution. COMPLETE 2026-10-12: fresh 12-entry classified baseline, 2 RED real-Arrow tests, measured working Scala 3 consumer call shape. See `82-02-SUMMARY.md`.
-- [x] 82-03-PLAN.md — GREEN: mask-driven original-order descriptor in `RuntimeBackingSpec.buildDefaultForwarder`; all RED tests GREEN both legs; skip-list diff (exactly one line removed); sbt/Gradle/Mill Arrow delivery-path reruns (SC2). COMPLETE 2026-10-12: all 10 RED assertions flip GREEN both legs with zero assertion edits; skip-list 12 -> 11; Gradle delivery path confirmed (skipped=11); sbt/Mill blocked by a confirmed pre-existing, unrelated kotlin-stdlib probe mismatch. See `82-03-SUMMARY.md`.
-- [x] 82-04-PLAN.md — Closing: FEATURE_PARITY/SUPPORT/test-KDoc replace the Arrow umbrella gap with three measured, separately-caused gaps; full gate both legs; 82-GATE-EVIDENCE.md; SC1 rewording; ARROWFACADE-01 tick; STATE. COMPLETE 2026-10-13: docs corrected via the surgical git-edit procedure (owner's pending edits preserved byte-identical); full gate (both legs) shows only the long-standing pre-existing `kettle-testkit` failures, zero Phase 82 regressions. See `82-04-SUMMARY.md`, `82-GATE-EVIDENCE.md` (`PHASE82-GATE: PASS`).
-
-## Progress
-
-**v2.4 started 2026-10-11.** Phase 80 (Lens Companion-Factory Construction Fix) CLOSED 2026-10-11, 3/3
-plans complete, PATHOF-01 Complete. `org.http4k.lens.Path.of(...)`'s companion-factory construction now
-resolves against its real derived classfile backing — the same module-facade supertype mechanism
-QUERYFACADE-01 already fixed for `Query$`, a new case (`BiDiPathLensSpec`'s `LensSet` parameter sourced from
-a real private field read reflectively, never fabricated). Measured GREEN on both Scala matrix legs
-(3.9.0, 3.3.8); `examples/consumer-showcase` now exercises a real, extracting `Path` lens end-to-end; full
-phase gate shows zero regressions (only the long-standing pre-existing `kettle-testkit` failures). Phase 81
-(JSON Any-Candidate-Completion Crash Fix) CLOSED 2026-10-12, 4/4 plans complete, JSONCOMPLETION-01 Complete.
-`KotlinToScala3Mapper.withCompanionHandle` now declares a member-less nested class plus a field-backed `val`
-for every top-level class/interface/data-class companion, letting `Owner.Companion` resolve in both type and
-value position and erase to the real `Owner$Companion` class — fixing `Jackson.json(WsMessage.Companion)`/
-`json(Body.Companion, ...)` end to end on both Scala matrix legs. SC4 measured a split verdict: the
-any-candidate-forces-completion amplifier is SHARED with `BYTEARRAY-01/02`, but the broken reference
-underneath was DIFFERENT (a correctly-shaped owner-qualified reference the derived owner never declared, not
-an unmapped builtin). `examples/consumer-showcase` does not adopt `http4k-format-jackson` — a different,
-newly-exposed package-object-per-jar collision with the transitively-resolved `http4k-realtime-core`, stated
-plainly rather than papered over; the engine fix itself is proven directly against the real jars. Full phase
-gate (both legs) shows zero Phase 81 regressions. See `81-GATE-EVIDENCE.md` (`PHASE81-GATE: PASS`). Phase 82
-(Arrow Package-Facade Overload-Matching Fix) CLOSED 2026-10-13, 4/4 plans complete, ARROWFACADE-01 Complete.
-Root cause measured, not assumed: `RuntimeBackingSpec.Companion.buildDefaultForwarder` appended non-trailing
-dropped parameters to the end of the computed `<name>$default` descriptor instead of interleaving them at
-their real original positions, so the real kotlinc-compiled `$default` method was never found for Arrow's
-`MemoizedDeepRecursiveFunction`. Fixed by walking `forward.mask` bit-by-bit over every original parameter
-position, the same walk `DefaultForwarderRuntimeBacking.emitBody` already used for the bytecode body, now
-shared by both halves of the forwarder (`d3f13c1d`). SC1's original four-symptom wording is corrected:
-only `MemoizedDeepRecursiveFunction$default` matched ARROWFACADE-01's literal `FunctionN`-parameter scope;
-the other three (`Comparison.sort` vararg bound erasure, `kotlin.Result` and `Nothing` erasure in the
-`Raise` DSL, and the stale `NicheAPI`/`RedundantAPI` citation — not real jar members at all) are recorded as
-distinct, measured entries in `docs/FEATURE_PARITY.md`'s Known gaps, not folded into this phase. SC2 (both
-delivery paths): Gradle directly confirmed (skipped=11, zero `MemoizedDeepRecursiveFunction` matches); sbt
-and Mill both blocked by a confirmed pre-existing, out-of-scope `kotlin-stdlib-2.4.0.jar` probe-vs-live-fetch
-sha256 mismatch (reproduced identically on the pre-phase base commit), with their own real compile+run steps
-succeeding first — accepted as sufficient delivery-path evidence, disclosed in `docs/FEATURE_PARITY.md`
-rather than hidden. `docs/FEATURE_PARITY.md`/`docs/SUPPORT.md` corrected via the surgical git-edit procedure,
-preserving the project owner's own unrelated pending `@JvmStatic`/`Kind<F,A>` edit uncommitted and
-byte-identical. Full phase gate (`kettle-mapper`/`kettle-tasty-emitter`/`kettle-consumer`/
-`kettle-compiler-plugin`/`kettle-testkit`, both Scala legs): 1922 tests (3.9.0) / 1527 tests (3.3.8), only the
-2 long-standing pre-existing `kettle-testkit` failures (`DataObjectFixtureTest`/`RequestBodyFixtureTest`) on
-both legs, zero regressions traced to any Phase 82 commit. ARROWFACADE-01 ticked Complete in
-REQUIREMENTS.md — all 3 v2.4 requirements (`PATHOF-01`, `JSONCOMPLETION-01`, `ARROWFACADE-01`) now Complete,
-closing v2.4. See `82-04-SUMMARY.md`, `82-GATE-EVIDENCE.md` (`PHASE82-GATE: PASS`). Next:
-`/gsd:audit-milestone`, then `/gsd:complete-milestone`.
+</details>
