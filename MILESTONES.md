@@ -1,5 +1,39 @@
 # Milestones
 
+## v2.4 Engine Bug Fixes (Shipped: 2026-10-13)
+
+**Phases completed:** 3 phases (80, 81, 82), 11 plans
+**Timeline:** 2026-10-11 → 2026-10-13 (2 days)
+**Scale:** 71 files changed, +10,192/-749 lines over the milestone's git range; 57 commits.
+
+**Delivered:** Closed 3 real, already-diagnosed engine bugs in the shared runtime-backing mechanism, none
+sharing a root cause, each surfaced by real-library validation in a prior milestone but never given an
+owning phase: `org.http4k.lens.Path.of(...)`'s companion-factory construction, `json(WsMessage.Companion)`'s
+any-candidate-forces-completion crash, and Arrow's `MemoizedDeepRecursiveFunction` package-facade
+overload-matching limit.
+
+**Key accomplishments:**
+- `org.http4k.lens.Path.of(...)` no longer throws `NoSuchMethodError` at real JVM execution — a fourth,
+  last-resort super-ctor-arg candidate tier (`ClassFileEditor.SuperCtorArg.HostPrivateField`, a reflective
+  private-field read) wired into `ModuleFacadeRuntimeBacking.getterSourcedSuperInit`; `examples/
+  consumer-showcase` now exercises a real, constructed, extracting `Path` lens end-to-end (PATHOF-01, Phase 80)
+- `json(WsMessage.Companion)` no longer crashes with an any-candidate-forces-completion failure —
+  `KotlinToScala3Mapper.withCompanionHandle` declares a member-less nested class plus a field-backed `val`
+  for every top-level class/interface/data-class companion, so `Owner.Companion` resolves in both type and
+  value position and erases to the real `Owner$Companion` (JSONCOMPLETION-01, Phase 81). Two further
+  runtime-backing bugs found and fixed along the way: `CaseClassRuntimeBacking`'s missing `fieldForwarders`
+  wiring, and two separate ctor-sibling shapes shadowing module-facade super-init
+- A Kotlin package-facade member whose signature default-argument-bridges to a `kotlin.jvm.functions.FunctionN`
+  parameter now resolves its real runtime-backing overload — `RuntimeBackingSpec.Companion.buildDefaultForwarder`
+  interleaves a non-trailing dropped default parameter at its true original position instead of appending it
+  last, fixing Arrow's `MemoizedDeepRecursiveFunction` (ARROWFACADE-01, Phase 82). The phase's own scoping
+  correctly narrowed the ROADMAP's original four-symptom grouping down to the one that actually matched the
+  literal requirement, recording the other three as distinct, measured `docs/FEATURE_PARITY.md` gaps
+- A combined real-JVM acceptance run spanning all three fix areas (34+ tests, both Scala matrix legs), run
+  together for the first time, confirmed zero interaction regression between fixes sharing the same files
+- Milestone audit: `tech_debt` (no critical blockers) — every accumulated deferred item disclosed and
+  measured, feeding directly into the next milestone's confirmed candidate scope rather than silently dropped
+
 ## v2.3 Kotlin Reflect Support (Shipped: 2026-10-10)
 
 **Phases completed:** 2 phases (78, 79), 3 plans

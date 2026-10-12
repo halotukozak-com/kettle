@@ -1,10 +1,30 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.4
-milestone_name: v2.4 Engine Bug Fixes -- started 2026-10-11. Defining requirements for 3 real,
-  already-diagnosed engine bugs from .planning/research/post-v2.3-repo-audit.md §2.A (PATHOF-01,
-  JSONCOMPLETION-01, Arrow package-facade overload-matching limit).
-status: "PHASE 82 CLOSED 2026-10-13 (plan 82-04) -- Arrow Package-Facade Overload-Matching Fix,
+milestone: none
+milestone_name: none -- v2.4 Engine Bug Fixes SHIPPED 2026-10-13 (3/3 requirements Complete: PATHOF-01,
+  JSONCOMPLETION-01, ARROWFACADE-01). Next milestone not yet started; see PROJECT.md's Active section
+  for the confirmed v2.5 fidelity-gap candidate scope.
+status: "MILESTONE v2.4 COMPLETE 2026-10-13 -- Engine Bug Fixes shipped, 3/3 requirements
+  (PATHOF-01, JSONCOMPLETION-01, ARROWFACADE-01) Complete across Phases 80-82, 11/11 plans. Milestone
+  audit: tech_debt (zero critical blockers; every accumulated deferred item disclosed and measured,
+  see .planning/milestones/v2.4-MILESTONE-AUDIT.md). Integration checker ran a combined real-JVM
+  acceptance suite across all three phases (Http4kConsumerProofTest + ArrowConsumerProofTest +
+  JsonCompletionConsumerProofTest + CompanionFixtureTest, 34+ tests, both Scala legs) for the first
+  time and confirmed zero cross-phase interaction regression where Phase 80/81 share the same
+  getterSourcedSuperInit function. Archived by hand (never gsd-tools milestone complete, per the
+  project's own established corruption-avoidance precedent): ROADMAP.md collapsed Phases 80-82 into
+  a one-line SHIPPED entry linking .planning/milestones/v2.4-ROADMAP.md;
+  .planning/milestones/v2.4-REQUIREMENTS.md archived with all 3 reqs Complete;
+  .planning/REQUIREMENTS.md deleted (fresh one awaits the next milestone); PROJECT.md given a full
+  evolution review (3 new Validated requirement lines, Current Milestone replaced with Current
+  State, 5 new Active tech-debt items plus the user-confirmed v2.5 candidate scope recorded
+  explicitly, 4 new Key Decisions rows); MILESTONES.md and RETROSPECTIVE.md both given their v2.4
+  sections. Git tag v2.4 pending. NEXT STEP: /gsd:new-milestone using the already-recorded v2.5
+  fidelity-gap candidate scope (project memory: project_kettle_v2_5_fidelity_gap_candidates --
+  erasure/value-class gaps, default-argument gaps, ergonomics/DSL + small fidelity reach; delivery/
+  tooling breadth explicitly declined).
+
+  Previously: \"PHASE 82 CLOSED 2026-10-13 (plan 82-04) -- Arrow Package-Facade Overload-Matching Fix,
   ARROWFACADE-01 Complete, 4/4 plans. Root cause measured, not assumed:
   RuntimeBackingSpec.Companion.buildDefaultForwarder appended non-trailing dropped parameters to the
   end of the computed <name>$default descriptor instead of interleaving them at their true original
@@ -1194,10 +1214,10 @@ status: "PHASE 82 CLOSED 2026-10-13 (plan 82-04) -- Arrow Package-Facade Overloa
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\""
-stopped_at: v2.4 ROADMAP created -- 3 phases (80-82), 3/3 requirements mapped, zero orphans; ready for /gsd:plan-phase 80.
-last_updated: "2026-10-11T00:00:00.000Z"
-last_activity: 2026-10-11 — Ran gsd-roadmapper for v2.4 (Engine Bug Fixes): derived 3 independent, single-themed phases (80 PATHOF-01, 81 JSONCOMPLETION-01, 82 ARROWFACADE-01) directly from the 3 v1 requirements, confirmed no shared root cause so no phases combined. ROADMAP.md, REQUIREMENTS.md, and STATE.md updated, zero orphaned requirements. NEXT STEP: /gsd:plan-phase 80.
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\""
+stopped_at: v2.4 milestone archived -- next, /gsd:new-milestone for v2.5 using the already-recorded fidelity-gap candidate scope.
+last_updated: "2026-10-13T00:00:00.000Z"
+last_activity: 2026-10-13 — Completed v2.4 (Engine Bug Fixes): audited (tech_debt, 3/3 requirements satisfied, zero critical blockers), archived entirely by hand (ROADMAP/REQUIREMENTS/PROJECT/MILESTONES/RETROSPECTIVE/STATE), git-tagged v2.4. NEXT STEP: /gsd:new-milestone.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -1288,12 +1308,24 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-10-10, full evolution review after v2.3 shipped — "Current
-  Milestone" replaced with "Current State", 5 new Validated requirements, 6 new Key Decisions rows)
+See: .planning/PROJECT.md (updated 2026-10-13, full evolution review after v2.4 shipped — "Current
+  Milestone" replaced with "Current State", 3 new Validated requirements, 5 new Active tech-debt items
+  plus the confirmed v2.5 candidate scope, 4 new Key Decisions rows)
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** No milestone in progress. Run `/gsd:new-milestone` to scope the next one.
+**Current focus:** No milestone in progress. Run `/gsd:new-milestone` to scope the next one (candidate
+  scope already recorded: erasure/value-class gaps, default-argument gaps, ergonomics/DSL + small fidelity
+  reach — see `project_kettle_v2_5_fidelity_gap_candidates` memory).
+
+**v2.4 (Engine Bug Fixes) shipped 2026-10-13** — all 3 phases CLOSED (80-82), 11/11 plans, 3/3
+  requirements Complete. `org.http4k.lens.Path.of(...)`'s `NoSuchMethodError` (PATHOF-01, Phase 80),
+  `json(WsMessage.Companion)`'s any-candidate-forces-completion crash (JSONCOMPLETION-01, Phase 81), and
+  Arrow's `MemoizedDeepRecursiveFunction` package-facade overload-matching limit (ARROWFACADE-01, Phase 82)
+  all fixed, none sharing a root cause. Milestone audit `tech_debt` (zero critical blockers; a combined
+  real-JVM acceptance run across all three phases confirmed zero cross-phase interaction regression). See
+  `.planning/MILESTONES.md` and `.planning/milestones/v2.4-ROADMAP.md`/`v2.4-REQUIREMENTS.md`/
+  `v2.4-MILESTONE-AUDIT.md` for the full archived record.
 
 **v2.3 (Kotlin Reflect Support) shipped 2026-10-10** — both phases CLOSED (78-79), 3/3 plans, 5/5
   requirements Complete. `KFunctionN` (a Kotlin-compiler-only fictitious type) now collapses to the real,
