@@ -1076,7 +1076,7 @@ class ModuleFacadeRuntimeBackingTest {
     // real, accessible getter (or `access$get` bridge) reachable on the real host's own superclass chain --
     // never fabricated. Marker/plain precedence and five distinct decline paths are pinned alongside it.
 
-    private enum class ExtraCtor { NONE, MARKER, PLAIN, KOTLIN_DEFAULT_DISPATCH }
+    private enum class ExtraCtor { NONE, MARKER, PLAIN, KOTLIN_DEFAULT_DISPATCH, KOTLIN_DEFAULT_DISPATCH_PLUS_KETTLE_REDUCED_ARITY }
 
     /** `kettle/sample/Meta` -- trivial public class, public no-arg ctor. */
     private fun specMetaBytes(): ByteArray {
@@ -1236,7 +1236,9 @@ class ModuleFacadeRuntimeBackingTest {
             plainInit.visitMaxs(0, 0)
             plainInit.visitEnd()
         }
-        if (extraCtor == ExtraCtor.KOTLIN_DEFAULT_DISPATCH) {
+        if (extraCtor == ExtraCtor.KOTLIN_DEFAULT_DISPATCH ||
+            extraCtor == ExtraCtor.KOTLIN_DEFAULT_DISPATCH_PLUS_KETTLE_REDUCED_ARITY
+        ) {
             // kotlinc's own "has default-valued parameters" sibling ctor: the real declared params plus a
             // trailing (int, DefaultConstructorMarker) pair -- never callable usefully from outside Kotlin,
             // since a real caller would need to compute the bitmask of omitted positions first.
@@ -1261,6 +1263,37 @@ class ModuleFacadeRuntimeBackingTest {
             dispatchInit.visitInsn(Opcodes.RETURN)
             dispatchInit.visitMaxs(0, 0)
             dispatchInit.visitEnd()
+        }
+        if (extraCtor == ExtraCtor.KOTLIN_DEFAULT_DISPATCH_PLUS_KETTLE_REDUCED_ARITY) {
+            // Real, measured gap (via org.http4k.format.ConfigurableJackson, 6.58.0.0):
+            // CtorDefaultForwarderRuntimeBacking patches a parent class DIRECTLY with a reduced-arity
+            // `<init>` for each omittable defaulted primary-ctor parameter -- a second, genuinely
+            // accessible, non-dispatch `<init>` now coexists on the SAME class as the real full-arity one.
+            // This must never be mistaken for a second ambiguous real ctor.
+            val reducedInit = cw.visitMethod(
+                Opcodes.ACC_PUBLIC,
+                "<init>",
+                "(Ljava/lang/String;Lkettle/sample/Meta;)V",
+                null,
+                null,
+            )
+            reducedInit.visitCode()
+            reducedInit.visitVarInsn(Opcodes.ALOAD, 0)
+            reducedInit.visitVarInsn(Opcodes.ALOAD, 1)
+            reducedInit.visitVarInsn(Opcodes.ALOAD, 2)
+            reducedInit.visitInsn(Opcodes.ACONST_NULL)
+            reducedInit.visitInsn(Opcodes.ICONST_1)
+            reducedInit.visitInsn(Opcodes.ACONST_NULL)
+            reducedInit.visitMethodInsn(
+                Opcodes.INVOKESPECIAL,
+                "kettle/sample/SpecBase",
+                "<init>",
+                "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;ILkotlin/jvm/internal/DefaultConstructorMarker;)V",
+                false,
+            )
+            reducedInit.visitInsn(Opcodes.RETURN)
+            reducedInit.visitMaxs(0, 0)
+            reducedInit.visitEnd()
         }
 
         if (withAccessor) {
@@ -1525,6 +1558,43 @@ class ModuleFacadeRuntimeBackingTest {
         // java.lang.Object -- silently dropping every inherited member (e.g. Json.parse), a real
         // NoSuchMethodError at the consumer's runtime.
         val fixtures = specFixtureBytes(extraCtor = ExtraCtor.KOTLIN_DEFAULT_DISPATCH)
+        val spec = specQSpec()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertTrue(result.value.skippedMembers.isEmpty(), "unexpected skips: ${result.value.skippedMembers}")
+
+        assertEquals("kettle/sample/SpecBase", ClassFileFacts.read(result.value.moduleBytes).superName)
+        val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
+        assertEquals("kettle/sample/SpecBase", owner)
+        assertEquals("(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V", descriptor)
+
+        fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
+        write(tmp, spec.moduleInternalName, result.value.moduleBytes)
+        val loader = classpathLoader(tmp)
+        val moduleClass = loader.loadClass("kettle.sample.Q\$")
+        val module = moduleClass.getField("MODULE\$").get(null)
+
+        val hostClass = loader.loadClass("kettle.sample.Q")
+        val hostInstance = hostClass.getField("INSTANCE").get(null)
+        assertEquals(
+            hostClass.getMethod("describe").invoke(hostInstance),
+            moduleClass.getMethod("describe").invoke(module),
+            "the facade's inherited state must be a real copy of the real singleton's, not a fabricated value",
+        )
+    }
+
+    @Test
+    fun `GETTERSOURCED -- a Kettle-patched reduced-arity ctor sibling never shadows the real full-arity one`(
+        @TempDir tmp: Path,
+    ) {
+        // Real, measured gap (found via org.http4k.format.ConfigurableJackson, 6.58.0.0): when the parent's
+        // primary ctor has a Kotlin default-valued parameter, Kettle's OWN CtorDefaultForwarderRuntimeBacking
+        // patches that same real class with an extra, genuinely accessible, REDUCED-ARITY `<init>` (one per
+        // omittable defaulted parameter). Before this fix, that made candidateCtorDescriptors.size == 2 (the
+        // real full-arity ctor AND Kettle's own reduced-arity one), so this tier declined to java.lang.Object
+        // -- silently dropping every inherited member (e.g. the real Jackson.parse/json surface), a real
+        // NoSuchMethodError at the consumer's runtime.
+        val fixtures = specFixtureBytes(extraCtor = ExtraCtor.KOTLIN_DEFAULT_DISPATCH_PLUS_KETTLE_REDUCED_ARITY)
         val spec = specQSpec()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it] }
         check(result is BackingResult.Backed) { "expected Backed, got $result" }
