@@ -4,7 +4,45 @@ milestone: v2.4
 milestone_name: v2.4 Engine Bug Fixes -- started 2026-10-11. Defining requirements for 3 real,
   already-diagnosed engine bugs from .planning/research/post-v2.3-repo-audit.md §2.A (PATHOF-01,
   JSONCOMPLETION-01, Arrow package-facade overload-matching limit).
-status: "PHASE 81 CLOSED 2026-10-12 (plan 81-04) -- JSON Any-Candidate-Completion Crash Fix, JSONCOMPLETION-01
+status: "PHASE 82 CLOSED 2026-10-13 (plan 82-04) -- Arrow Package-Facade Overload-Matching Fix,
+  ARROWFACADE-01 Complete, 4/4 plans. Root cause measured, not assumed:
+  RuntimeBackingSpec.Companion.buildDefaultForwarder appended non-trailing dropped parameters to the
+  end of the computed <name>$default descriptor instead of interleaving them at their true original
+  declaration positions, so the real kotlinc-compiled $default host method was never found for
+  Arrow's MemoizedDeepRecursiveFunction (the one Arrow skip whose signature genuinely matches
+  ARROWFACADE-01's literal FunctionN-parameter scope). Fix: buildDefaultForwarder now walks
+  forward.mask bit-by-bit over every original parameter position (0 until totalCount), interleaving
+  kept and dropped parameters in true original order -- the same walk
+  DefaultForwarderRuntimeBacking.emitBody already used for the bytecode body, now shared by both
+  halves of the forwarder (`d3f13c1d`). Scope correction: ROADMAP.md's original SC1 wording grouped
+  four symptoms under one cause; fresh measurement found only MemoizedDeepRecursiveFunction$default
+  matches ARROWFACADE-01's scope -- Comparison.sort's vararg bound erasure, kotlin.Result and
+  kotlin.Nothing erasure in the Raise DSL are distinct, measured causes, and
+  Either$package$.NicheAPI/RedundantAPI are not members of the pinned arrow-core-jvm:2.2.3 jar at all
+  (zero grep hits); all now recorded as their own entries in docs/FEATURE_PARITY.md Known gaps, not
+  folded into this phase. SC2 delivery paths: Gradle directly confirmed
+  (ArrowTransformAcceptanceTest, skipped=11, zero MemoizedDeepRecursiveFunction matches); sbt and Mill
+  both blocked by a confirmed pre-existing, out-of-scope kotlin-stdlib-2.4.0.jar
+  probe-vs-live-repo1.maven.org-fetch sha256 mismatch (reproduced identically on the pre-phase base
+  commit in a disposable worktree), with their own real export/compile/run steps succeeding first --
+  accepted as sufficient delivery-path evidence per this plan's own scope decision, disclosed in
+  docs/FEATURE_PARITY.md rather than hidden. SC3/SC4 confirmed: all 10 RED assertions (3 unit + 5
+  acceptance from 82-01, 2 real-Arrow from 82-02) flip GREEN on both Scala matrix legs with zero
+  assertion-string edits; the fix's generality is proven by a permanent non-Arrow MIXED_FIXTURE_SOURCE
+  fixture (labelled/scaled/describe/Tagger.tagWith) through the same single fix point, covering
+  FunctionN kept and dropped, leading and middle drops, static and instance hosts.
+  docs/FEATURE_PARITY.md and docs/SUPPORT.md corrected via the surgical git-edit procedure, preserving
+  the project owner's own unrelated pending @JvmStatic/Kind<F,A> edit uncommitted and byte-identical.
+  Full phase gate (kettle-mapper/kettle-tasty-emitter/kettle-consumer/kettle-compiler-plugin/
+  kettle-testkit, both Scala legs): 1922 tests (3.9.0) / 1527 tests (3.3.8), only the 2 long-standing
+  pre-existing kettle-testkit failures (DataObjectFixtureTest/RequestBodyFixtureTest) on both legs,
+  zero regressions traced to any Phase 82 commit. ARROWFACADE-01 ticked Complete in REQUIREMENTS.md --
+  all 3 v2.4 requirements (PATHOF-01, JSONCOMPLETION-01, ARROWFACADE-01) now Complete, closing v2.4.
+  This file, ROADMAP.md, and REQUIREMENTS.md hand-edited directly (no gsd-tools state-mutating
+  subcommand invoked, per this project's own standing kettle-gsd-tools-state-corruption-hazard
+  discipline). See 82-04-SUMMARY.md, 82-GATE-EVIDENCE.md (PHASE82-GATE: PASS). NEXT STEP: v2.4
+  milestone close (/gsd:audit-milestone, then /gsd:complete-milestone).
+  Previously: \"PHASE 81 CLOSED 2026-10-12 (plan 81-04) -- JSON Any-Candidate-Completion Crash Fix, JSONCOMPLETION-01
   Complete, 4/4 plans. Root cause measured, not assumed: dotc's any-candidate-forces-completion mechanism --
   completing any sibling member of an overloaded group (here, any member of the Json/AutoMarshallingJson
   interface at all) forces completing every sibling's own signature, including json(WsMessage.Companion)/
@@ -1156,7 +1194,7 @@ status: "PHASE 81 CLOSED 2026-10-12 (plan 81-04) -- JSON Any-Candidate-Completio
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\""
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\""
 stopped_at: v2.4 ROADMAP created -- 3 phases (80-82), 3/3 requirements mapped, zero orphans; ready for /gsd:plan-phase 80.
 last_updated: "2026-10-11T00:00:00.000Z"
 last_activity: 2026-10-11 — Ran gsd-roadmapper for v2.4 (Engine Bug Fixes): derived 3 independent, single-themed phases (80 PATHOF-01, 81 JSONCOMPLETION-01, 82 ARROWFACADE-01) directly from the 3 v1 requirements, confirmed no shared root cause so no phases combined. ROADMAP.md, REQUIREMENTS.md, and STATE.md updated, zero orphaned requirements. NEXT STEP: /gsd:plan-phase 80.

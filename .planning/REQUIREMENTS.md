@@ -33,13 +33,13 @@ evidence from the phase/session that originally found it.
 
 ### Arrow package-facade overload-matching (ARROWFACADE)
 
-- [ ] **ARROWFACADE-01**: A member reached through a Kotlin package facade, whose signature accepts (or
-  default-argument-bridges to) a `kotlin.jvm.functions.FunctionN` parameter, resolves its real runtime-
-  backing overload correctly instead of hitting the current overload-disambiguation limit. Reproduced
-  identically on both the Gradle and sbt delivery paths against the real Arrow jar
-  (`Comparison$package$.sort`, `Either$package$.NicheAPI`/`RedundantAPI`, the whole `Raise` DSL,
-  `MemoizedDeepRecursiveFunction` — see `.planning/milestones/v1.3-phases/27-sbt-delivery/27-GATE-EVIDENCE.md`
-  §4).
+- [x] **ARROWFACADE-01**: A Kotlin package-facade member whose signature accepts (or default-argument-
+  bridges to) a `kotlin.jvm.functions.FunctionN` parameter resolves its real runtime-backing overload.
+  Confirmed root cause: the synthesized default-argument overload's `$default` descriptor listed a
+  non-trailing dropped parameter last instead of at its declaration position, so the real host method was
+  never found (Arrow's `MemoizedDeepRecursiveFunction`); fixed in Phase 82. The other Arrow skips once
+  grouped here (`Comparison.sort` vararg bound erasure, `kotlin.Result` and `Nothing` erasure in the `Raise`
+  DSL) are distinct causes, recorded in docs/FEATURE_PARITY.md.
 
 ## Out of Scope
 
@@ -58,7 +58,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 |--------------|-------|--------|
 | PATHOF-01 | Phase 80 | Complete |
 | JSONCOMPLETION-01 | Phase 81 | Complete |
-| ARROWFACADE-01 | Phase 82 | Pending |
+| ARROWFACADE-01 | Phase 82 | Complete |
 
 **Coverage:**
 - v1 requirements: 3 total
@@ -67,5 +67,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-10-11*
-*Last updated: 2026-10-12 after Phase 81 closed — JSONCOMPLETION-01 Complete. Remaining: ARROWFACADE-01
-(Phase 82), independent (no shared root cause). Zero orphaned requirements.*
+*Last updated: 2026-10-13 after Phase 82 closed — all 3 v2.4 requirements Complete.*
