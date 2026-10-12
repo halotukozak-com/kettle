@@ -210,8 +210,8 @@ data class Scala3DefaultForward(
     val droppedParams: List<Scala3Param>,
     /**
      * Bitmask over ALL of the original function's value parameters (0-indexed, receiver/context NOT
-     * counted): bit `i` set means value-parameter `i` is dropped by this overload. Always the sum of
-     * `1 shl i` for the trailing `droppedParams.size` indices.
+     * counted): bit `i` set means value-parameter `i` is dropped by this overload. One bit per dropped
+     * parameter: a trailing run, or a single non-trailing index.
      */
     val mask: Int,
 )
