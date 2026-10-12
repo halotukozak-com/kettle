@@ -392,7 +392,7 @@ unblocking the non-inline `http4k-format-jackson` alternative to the already-wor
 **Plans**: 4 plans
 
 Plans:
-- [ ] 81-01-PLAN.md — http4k-format-jackson probe configuration; GREEN json-free control + RED real-http4k `Jackson.json(WsMessage.Companion)`/`json(Body.Companion, ...)`/bare `.Companion` value tests; RED synthetic two-unit `Witness.Companion` fixture test (wave 1)
+- [x] 81-01-PLAN.md — http4k-format-jackson probe configuration; GREEN json-free control + RED real-http4k `Jackson.json(WsMessage.Companion)`/`json(Body.Companion, ...)`/bare `.Companion` value tests; RED synthetic two-unit `Witness.Companion` fixture test (wave 1). COMPLETE 2026-10-12: GREEN control + 3 RED real-http4k tests + 1 RED synthetic Witness test, both legs, zero regression. See `81-01-SUMMARY.md`.
 - [x] 81-02-PLAN.md — Hand-built two-unit TASTY spike: companion type handle (nested class + field-backed val) proven against real dotc incl. erased descriptors; research's module-type redirect measured and rejected (wave 1). COMPLETE 2026-10-12: SPIKE VERDICT: candidate A confirmed, 4/4 tests GREEN both legs, zero production code touched. See `81-02-SUMMARY.md`.
 - [ ] 81-03-PLAN.md — Mapper fix: declare the Kotlin companion's own class + `Companion` field on the derived Scala companion; flip all RED tests GREEN on both Scala legs; nearest regressions (wave 2)
 - [ ] 81-04-PLAN.md — consumer-showcase + FEATURE_PARITY revisit, full gate both legs, 81-GATE-EVIDENCE.md (SC4 split verdict), closing bookkeeping (wave 3)
@@ -428,6 +428,7 @@ QUERYFACADE-01 already fixed for `Query$`, a new case (`BiDiPathLensSpec`'s `Len
 a real private field read reflectively, never fabricated). Measured GREEN on both Scala matrix legs
 (3.9.0, 3.3.8); `examples/consumer-showcase` now exercises a real, extracting `Path` lens end-to-end; full
 phase gate shows zero regressions (only the long-standing pre-existing `kettle-testkit` failures). Current
-phase: Phase 81 (JSON Any-Candidate-Completion Crash Fix), Wave 1 in progress — plan 81-02 complete
-(companion type-handle shape proven against real dotc, candidate A confirmed, zero production code
-touched); plan 81-01 (RED acceptance tests + Gradle probe) in progress alongside it.
+phase: Phase 81 (JSON Any-Candidate-Completion Crash Fix), Wave 1 COMPLETE — plan 81-02 (companion
+type-handle shape proven against real dotc, candidate A confirmed) and plan 81-01 (RED real-http4k +
+synthetic acceptance tests, Gradle probe) both done, zero production code touched by either. Next:
+plan 81-03 (the mapper fix itself).
