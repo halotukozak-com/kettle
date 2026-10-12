@@ -3,6 +3,8 @@
 Kotlin → Scala 3, two ways in: a compiler plugin for your own Kotlin sources, or point it at any
 already-published Kotlin jar. Either way, Scala sees real TASTY — not a Java-interop shim.
 
+**Legend:** ✅ supported · ⚠️ partial · 🔭 deferred, could change · ❌ permanent boundary
+
 ## Add it
 
 ```kotlin
@@ -35,33 +37,115 @@ val area = shape match
   case Circle(r) => math.Pi * r * r
 ```
 
-## At a glance
+## Core language
 
-| Area | Support | Example |
+| Construct | | Notes |
 |---|---|---|
-| Classes, interfaces, generics (`in`/`out`) | ✅ | `class Box<out T>(val value: T)` → Scala `+T` |
-| `data class` | ✅ | → Scala case class: `copy`/`equals`/`unapply` all real |
-| `enum class` | ✅ | → Scala 3 `enum`: `values`/`valueOf`/exhaustive `match` |
-| `sealed class`/`sealed interface` | ✅ | → `sealed trait` + case hierarchy, compiler-checked exhaustiveness |
-| `object` / companion `object` | ✅ | Real `MODULE$`-backed singleton, callable from Scala |
-| Extension functions | ✅ | `fun String.shout()` → `"hi".shout` |
-| Context parameters | ✅ | `context(db: Db)` → Scala `using` clause |
-| `scala.deriving.Mirror` | ✅ | Works out of the box — no `derives` clause needed |
-| Default & named parameters | ✅ | Trailing-run defaults + named args, both ways |
-| `@JvmInline value class` / unsigned ints | ✅ | Primitive/`String` underlying type, erased and forwarded |
-| `typealias` | ✅ | Real Scala 3 `type` alias |
-| `inner class` (single level) | ✅ | Outer instance folded into the constructor |
-| `suspend fun` / kotlinx-coroutines | ✅ | `Job`/`Flow`/`Deferred` run for real, bridged via `kettle-runtime` |
-| Kotlin Multiplatform (JVM `actual`) | ✅ | Reads the compiled `-jvm` jar like any other Kotlin jar |
-| Real third-party libraries | ✅ | Arrow, http4k, kotlinx-datetime, OkHttp, ktor-client-core — unmodified, from Maven Central |
-| `kotlin-reflect` (`KClass`/`KFunction`) | ⚠️ partial | Basics work with no extra jar; `.call(...)`/`.members` need the consumer's own `kotlin-reflect` |
-| Reified generics (`inline fun <reified T>`) | ❌ permanent | Compiler-internal inlining — no bytecode shape to target |
-| Compiler contracts / `@DslMarker` | ❌ permanent | Source-only hints with zero runtime trace |
-| Scala 2 → TASTY | ❌ not started | Kotlin paths ship first |
+| `class`/`interface` + inheritance | ✅ | real inheritance edges |
+| Generics, `in`/`out` variance | ✅ | → Scala `-`/`+` |
+| Top-level functions/properties | ✅ | no synthetic wrapper class |
+| `object` / companion `object` | ✅ | real `MODULE$` singleton |
+| `data class` | ✅ | → case class: `copy`/`equals`/`unapply` |
+| `enum class` | ✅ | → Scala 3 `enum` |
+| `sealed class`/`sealed interface` | ✅ | → `sealed trait`, compiler-checked exhaustiveness |
+| Extension functions | ✅ | dot-syntax |
+| `when` over a sealed hierarchy | ✅ | → real `match` |
+| Method bodies | ✅ | dispatches to kotlinc's own bytecode |
 
-Full list with every construct, mechanism, and its proof: [`FEATURE_PARITY.md`](FEATURE_PARITY.md).
+## Fidelity extras
+
+| Construct | | Notes |
+|---|---|---|
+| Default & named parameters | ✅ | both directions |
+| Operator overloading | ✅ | `+`, `-`, `*`, `apply`, `update`, ... |
+| Nullable types (`T?`) | ✅ | plain `T`, or boxed `java.lang` wrapper for a primitive |
+| Delegated properties | ✅ | |
+| Mutable `var` properties | ✅ | real write-side backing |
+| Companion factory (`operator fun invoke`) | ✅ | → Scala `apply` |
+| `internal` visibility | ✅ | filtered out of the emitted TASTY entirely |
+| `@JvmInline value class` | ✅ | primitive or `String` underlying type |
+| Unsigned primitives (`UInt`, ...) | ✅ | raw round-trip value |
+| Function literal with receiver | ✅ | functional use; DSL *feel* doesn't carry over |
+| Callable/property references as values | ✅ | → `FunctionN` lambda |
+| Functional interfaces (SAM) | ✅ | Scala 3's own SAM conversion |
+| `typealias` | ✅ | real Scala 3 `type` alias |
+| Interface delegation (`by`) | ✅ | |
+| Multiple upper bounds — emission | ✅ | runtime round trip for all-interface case still open, see below |
+| Generic-constructor type inference | ✅ | |
+| `inner class` (single level) | ✅ | |
+| F-bounds, class level (`Sorter<T : Comparable<T>>`) | ✅ | method-level case still open, see below |
+
+## Context parameters & Mirror
+
+| Construct | | Notes |
+|---|---|---|
+| `context(name: Type)` | ✅ | → Scala `using` clause |
+| Context parameter + extension receiver together | ✅ | |
+| `data class` `Mirror.Product` | ✅ | zero extra code — Scala 3's own typer does it |
+| Sealed-hierarchy `Mirror.Sum` | ✅ | flat and nested hierarchies |
+| `enum class` Mirror scaffolding | ⚠️ | `values`/`valueOf`/`fromOrdinal` ship; full `Mirror.Sum` not claimed |
+
+## Consumer-only path (no compiler plugin, any published jar)
+
+| Capability | | Notes |
+|---|---|---|
+| Derivation from a plain published jar | ✅ | zero kotlinc dependency |
+| Metadata version-skew tolerance | ✅ | spans two kotlinc majors (1.9.25, 2.4.0) |
+| Automatic jar substitution at build time | ✅ | Gradle artifact transform / sbt classpath override |
+
+## Kotlin Multiplatform — JVM `actual` target only
+
+Kettle reads the compiled `-jvm` jar. `expect`, JS and Native output never reach it — there's nothing there
+to derive from.
+
+| Construct | | Notes |
+|---|---|---|
+| `kotlin("multiplatform") { jvm() }` | ✅ | a second `js()`/`linuxX64()` target alongside is ignored |
+| `actual class`/`fun`/`val`/`object`/`interface` | ✅ | derived exactly like the non-`actual` case |
+| `actual annotation class` | ✅ | no `.tasty`, matching a plain-JVM control |
+| Monomorphic `actual typealias` | ✅ | |
+| `actual typealias` to a generic platform class | ✅ | consumer path only |
+| Default parameter value on the `expect` side only | ✅ | kotlinc copies it before Kettle ever runs |
+| `expect class` + `actual companion object` | ✅ | |
+| Dotted common source-file names (`X.common.kt`) | ✅ | |
+| Real published multiplatform jars | ✅ | `kotlinx-atomicfu`, `kotlinx-serialization-core`, `ktor-client-core` |
+| Two files/facades declaring the same top-level name | 🔭 | collide in Scala (`kotlinx-datetime`'s `UtcOffset`, `ktor-client-core`'s `HttpClient`) |
+| Extension property with a receiver type | ❌ | refused by the metadata front-end |
+| Secondary `actual constructor` behind an `internal` primary | ❌ | only the primary constructor is exposed |
+
+## Real-world engine fixes
+
+Things that used to crash against real third-party jars — fixed, proven against the unmodified library.
+
+| Fix | | Notes |
+|---|---|---|
+| Corrupted derived classfile | ✅ | root-caused and fixed |
+| `data object` | ✅ | derived as its own construct |
+| `ByteArray` poisoning a whole overload cluster | ✅ | |
+| Wrongly-abstract `open` methods with real bodies | ✅ | |
+| JVM multi-file classes (`@JvmMultifileClass`) | ✅ | merged facade carries every part |
+| Applied-type pickling, ctor/method positions | ✅ | |
+| One bad unit no longer kills the whole derived jar | ✅ | isolated as a located skip |
+| Typed `Lens` APIs with a generic owner | ✅ | e.g. http4k's `Query`/`Path` |
+| Module-facade ctor with no accessible super-ctor getter | ✅ | reflective private-field read |
+| Method type-param bound referencing an enclosing type param | ✅ | |
+| Bounded method type params in facade forwarders | ✅ | |
+| `@JvmField`-hoisted companion constants/factories | ✅ | |
+| Generic-array `vararg` | ✅ | real `T*` syntax |
+| `object X : SomeGenericSuperclass(...)` | ✅ | |
 
 ## Real libraries, running for real
+
+| Library | Coordinate | Proven via |
+|---|---|---|
+| [Arrow](https://arrow-kt.io/) | `io.arrow-kt:arrow-core-jvm` | `Either`/`Option`/`Ior`, extensions, generics with variance |
+| [http4k](https://http4k.org/) | `org.http4k:http4k-core` | routing DSL, `Status`/`Response` factories, typed `Lens` |
+| [kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime) | `org.jetbrains.kotlinx:kotlinx-datetime-jvm` | multi-file-class merging, default-parameter bridge |
+| [OkHttp](https://square.github.io/okhttp/) | `com.squareup.okhttp3:okhttp-jvm` | `RequestBody` construction |
+| [kotlinx-coroutines](https://github.com/Kotlin/kotlinx.coroutines) | `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` | `Job`/`Flow`/`Deferred`, bridged via `kettle-runtime` |
+| kotlinx-atomicfu | `org.jetbrains.kotlinx:atomicfu-jvm` | KMP `actual` typealias to a generic platform class |
+| kotlinx-serialization-core | `org.jetbrains.kotlinx:kotlinx-serialization-core-jvm` | real multiplatform `-jvm` jar, end to end |
+| ktor-client-core | `io.ktor:ktor-client-core-jvm` | real multiplatform `-jvm` jar, end to end |
 
 ```scala
 import arrow.core.*
@@ -85,8 +169,58 @@ import dev.kettle.runtime.suspend
 val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 ```
 
-Every one of these is a real, unmodified jar from Maven Central — nothing patched, nothing vendored
-unless an example says so.
+## Not supported — permanent boundary
+
+| Construct | Why |
+|---|---|
+| Reified generics (`inline fun <reified T>`) | inlining-only, no bytecode shape to target |
+| Compiler contracts (`contract { ... }`) | source-only hint, zero runtime trace |
+| `@DslMarker` scope isolation | no implicit-receiver-scoped lambda in Scala |
+| `expect` declarations, JS/Native-aware facades | only the compiled JVM `actual` is ever read |
+| Full Java-interop annotations (`@JvmStatic`, ...) | `javac`-facing, not a Scala caller |
+| Higher-kinded-type emulation (`Kind<F, A>`) | pre-0.11 Arrow pattern, unused by current Arrow |
+| Byte-for-bit `lazy val` reconstruction | a forwarding getter is functionally equivalent |
+| Unnamed context receivers | removed upstream, replaced by named context parameters |
+| Unsigned-arithmetic semantics (overflow/compare/div) | raw round-trip value only |
+| A consumer-side `dotc` plugin reading `@Metadata` | architecturally impossible — classpath is already fixed |
+| scala-cli-native in-process integration | no extension point; use `scala-cli export` instead |
+| Scala 2 → TASTY generation | not started — Kotlin paths ship first |
+
+## Not supported yet — could change
+
+| Construct | Why not (yet) |
+|---|---|
+| F-bounds: all-interface round trip, method level | real JVM erasure divergence between Kotlin and Scala |
+| Value class in a generic/nullable/`Any` position | only the top-level primitive/`String` case ships |
+| Value class over a non-primitive underlying type | same |
+| Nested / interface-implementing value class | same |
+| `kotlin.Result` | value-class deep-cut case |
+| Value class in a member/property/ctor-param position | only top-level functions ship |
+| Default args on abstract/interface members | only concrete-member defaults ship |
+| Arbitrary-subset default-argument omission | only trailing-run + one non-trailing drop ship |
+| `PermittedSubclasses` attribute | captured but not consumed |
+| Nested plain-class `val` accessor naming | emits a frozen but non-matching accessor name |
+| Inner class of a generic outer, consumer path | falls back to Java interop |
+| `class X : Interface<Concrete>` as a mixin parent | latent pickler gap |
+| Function-literal-with-receiver DSL *ergonomics* | functional use ships; no matching Scala syntax |
+| `kotlin-reflect` rich surface (`.call`, `.members`) | ⚠️ needs the consumer's own `kotlin-reflect` jar |
+| The `Raise` DSL surface | underlying context-parameter mechanism ships; DSL usage doesn't |
+| Metals/BSP-visible symbols (sbt/Mill) | unverified risk, needs its own spike |
+| `doctor`/dry-run diagnostic subcommand | not attempted |
+| A true scala-cli-native wrapper | the shadow-repo approach measured as a no-go |
+| sbt 2.x | incompatible plugin cross-suffix |
+| `kettle-sbt-plugin` on Maven Central | published to a local test repo only today |
+| `.klib` as an input | needs a new front-end |
+| KMP Android (`.aar`) target | different packaging/desugaring model |
+
+## Known rough edges
+
+- **Arrow package-facade overload limit.** A member reached through a Kotlin package-object facade
+  (`Comparison.sort`, the `Raise` DSL, `MemoizedDeepRecursiveFunction`) can hit an overload-disambiguation
+  limit. `Either`/`Option`/`Ior` and everyday usage are unaffected.
+- **`http4k-format-jackson`'s non-inline JSON path.** Crashes today; the inline path works fine.
+- **A stale local derived-jar cache can hide an already-landed fix.** Clear `~/.kettle/consumer-cache` if a
+  fix doesn't seem to show up.
 
 ## See it running
 
@@ -107,4 +241,5 @@ unless an example says so.
 | scala-cli | ✅ via `scala-cli export --sbt\|--mill` + the matching plugin |
 
 See [`USAGE.md`](USAGE.md) for setup per tool, [`ARCHITECTURE.md`](ARCHITECTURE.md) for how derivation
-works under the hood, and [`FEATURE_PARITY.md`](FEATURE_PARITY.md) for the full, evidence-backed list.
+works under the hood, and [`FEATURE_PARITY.md`](FEATURE_PARITY.md) for the same list with a test-file
+citation behind every row.
