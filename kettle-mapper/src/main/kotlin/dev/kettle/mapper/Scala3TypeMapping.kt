@@ -382,21 +382,6 @@ object Scala3TypeMapping {
     }
 
     /**
-     * The four Kotlin stdlib unsigned primitives are themselves `@JvmInline value class`es that ALSO
-     * implement `Comparable<T>` (`kotlin.UInt : Comparable<UInt>` etc.). The `iface-impl guard` below
-     * would otherwise refuse them. They are explicitly sanctioned: erasing `UInt`/`ULong`/`UByte`/`UShort`
-     * to their signed underlying at a direct position is the intended behavior. Their `Comparable`
-     * supertype is measured-irrelevant to the erase+mangle mechanism (`addU-feOb9K0(II)I` etc. mangle +
-     * erase exactly like a plain value class).
-     */
-    private val SANCTIONED_UNSIGNED_PRIMITIVES: Set<String> = setOf(
-        "kotlin.UInt",
-        "kotlin.ULong",
-        "kotlin.UByte",
-        "kotlin.UShort",
-    )
-
-    /**
      * The mapped root [Scala3TypeRef] when [ref] is a table-stakes `@JvmInline value class` usable at a
      * DIRECT parameter/return position, else null — in which case the caller falls through to the ordinary
      * [unrepresentableReason] path (representable via class derivation, or still refused).
@@ -410,9 +395,9 @@ object Scala3TypeMapping {
      * MEASURED (real kotlinc, single-level interface-implementing): a hand-built
      * `value class Ordinal(val v: Int) : Comparable<Ordinal>` used at a direct position (`fun
      * bump(o: Ordinal): Int`) STILL compiles to a mangled host taking the raw `Int` -- interface
-     * implementation does not change the direct-position erasure rule for a SINGLE-level value class. Only
-     * a NESTED chain with an interface-implementing level stays refused here, matching
-     * [nestedValueClassChainHasInterfaceLevel]'s own unchanged boundary.
+     * implementation does not change the direct-position erasure rule for a SINGLE-level value class.
+     * Interface implementation at any level does not change the erasure: kotlinc erases a nested chain to
+     * its root type either way.
      *
      * MEASURED: a NULLABLE value class whose root underlying is a JVM REFERENCE type erases exactly like
      * the non-nullable case (a reference already carries null natively, so kotlinc never boxes it). Only a
@@ -442,20 +427,9 @@ object Scala3TypeMapping {
         // underlying representable on its own terms, so this guard is now load-bearing, not incidental.
         assume(ref.typeArguments.isEmpty())
 
-        // Walk the nested value-class chain (ref -> its underlying -> ITS underlying -> ...) down to the
-        // last value class in the chain -- its own underlying is the root. Only a NESTED chain (length > 1)
-        // with an interface-implementing level anywhere in it stays refused -- kotlinc boxes an intermediate
-        // level whenever it is used AS the interface, which erase-everywhere cannot represent. A SINGLE
-        // level (chain length 1) erases regardless of interface implementation -- see this function's own
-        // KDoc for the measured `Ordinal` proof. The four stdlib unsigned primitives are exempt from the
-        // nested check too -- see SANCTIONED_UNSIGNED_PRIMITIVES.
+        // kotlinc flattens every level of a nested chain to the root's JVM type, interfaces or not.
         val chain = generateSequence(ref) { it.valueClassUnderlying?.takeIf { u -> u.isValueClass } }.toList()
-        if (chain.size > 1) {
-            chain.forEach { level ->
-                assume(!level.valueClassHasExtraSupertype || level.dottedName in SANCTIONED_UNSIGNED_PRIMITIVES)
-                assume(level.typeArguments.isEmpty())
-            }
-        }
+        if (chain.size > 1) chain.forEach { level -> assume(level.typeArguments.isEmpty()) }
         val underlying = chain.last().valueClassUnderlying.nn()
         assume(!underlying.isValueClass)
         assume(unrepresentableReason(underlying) == null)

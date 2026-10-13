@@ -717,7 +717,14 @@ class KotlinToScala3Mapper {
     ): Scala3ObjectDef? = nullable {
         context(decl.location) {
             val selfType = Scala3TypeRef(pkg, decl.simpleName)
-            val underlying = classDef.ctorParams.singleOrNull()
+            // kotlinc's box-impl takes the nested chain's root type, not the declared value-class param type.
+            val underlying = classDef.ctorParams.singleOrNull()?.let { param ->
+                decl.primaryConstructorParams.singleOrNull()?.type
+                    ?.takeIf { it.isValueClass }
+                    ?.let(Scala3TypeMapping::tableStakesValueClassUnderlying)
+                    ?.let { root -> param.copy(type = root) }
+                    ?: param
+            }
             val synthesized = if (underlying == null) {
                 emptyList()
             } else if (decl.primaryConstructorVisibility == KVisibility.PUBLIC) {
