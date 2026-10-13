@@ -898,9 +898,10 @@ data class RuntimeBackingSpec(
             // .VALUE_CLASS's own KDoc for the sidecar-ordering reasoning this depends on.
             val valueClassConstructionSpec = classDef
                 ?.takeIf { it.isValueClass }
-                ?.let { cd -> objectDef?.methods?.singleOrNull { it.isValueClassConstructor }?.let { cd to it } }
-                ?.let { (cd, _) ->
-                    val underlying = cd.ctorParams.single()
+                ?.let { objectDef?.methods?.singleOrNull { it.isValueClassConstructor } }
+                ?.let { constructionMethod ->
+                    // The synthesized apply's own param already carries the root type box-impl takes.
+                    val underlying = constructionMethod.params.single()
                     RuntimeBackingSpec(
                         kind = RuntimeBackingKind.VALUE_CLASS,
                         rootInternalName = rootInternalName,
