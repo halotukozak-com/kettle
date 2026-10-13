@@ -177,8 +177,7 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 | Compiler contracts (`contract { ... }`) | source-only hint, zero runtime trace |
 | `@DslMarker` scope isolation | no implicit-receiver-scoped lambda in Scala |
 | `expect` declarations, JS/Native-aware facades | only the compiled JVM `actual` is ever read |
-| Full Java-interop annotations (`@JvmStatic`, ...) | `javac`-facing, not a Scala caller |
-| Higher-kinded-type emulation (`Kind<F, A>`) | pre-0.11 Arrow pattern, unused by current Arrow |
+| `@JvmStatic`/`@JvmName`-aware javac interop semantics | the real-bytecode *effect* (renamed JVM name, static dispatch) already derives via ordinary mechanisms; only the javac-facing *reason* for the annotation (JavaBean naming, Java overload rules) is out of scope |
 | Byte-for-bit `lazy val` reconstruction | a forwarding getter is functionally equivalent |
 | Unnamed context receivers | removed upstream, replaced by named context parameters |
 | Unsigned-arithmetic semantics (overflow/compare/div) | raw round-trip value only |
@@ -218,7 +217,8 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 - **Some Arrow members are skipped at runtime backing.** `Comparison.sort`'s vararg overload and
   `Raise`-DSL members that return `kotlin.Result` or `Nothing` are skipped with a located `Kettle: skipped`
   line. `MemoizedDeepRecursiveFunction`, `Either`/`Option`/`Ior` and everyday usage work.
-- **`http4k-format-jackson`'s non-inline JSON path.** Crashes today; the inline path works fine.
+- **`http4k-format-jackson`'s non-inline JSON path.** Fixed — a Kotlin companion referenced by its own name
+  (`Body.Companion`, `WsMessage.Companion`) now resolves in both type and value position.
 - **A stale local derived-jar cache can hide an already-landed fix.** Clear `~/.kettle/consumer-cache` if a
   fix doesn't seem to show up.
 
