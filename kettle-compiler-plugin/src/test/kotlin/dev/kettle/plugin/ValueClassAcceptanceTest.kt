@@ -144,6 +144,32 @@ class ValueClassAcceptanceTest {
             fun sanityIface(x: Int): Int = x
             """
 
+        //language=kotlin
+        const val NESTED_VC_BOXED_FIXTURE = """
+            package kettle.sample
+
+            @JvmInline value class Inner(val v: Int)
+            @JvmInline value class Outer(val i: Inner)
+
+            fun outerOrNull(x: Int): Outer? = Outer(Inner(x))
+            fun describe(o: Outer?): String = o.toString()
+            fun countOuters(xs: List<Outer>): Int = xs.size
+            """
+
+        //language=kotlin
+        const val NESTED_VC_IFACE_BOXED_FIXTURE = """
+            package kettle.sample
+
+            @JvmInline value class Inner(val v: Int) : Comparable<Inner> {
+                override fun compareTo(other: Inner): Int = v - other.v
+            }
+            @JvmInline value class Outer(val i: Inner)
+
+            fun outerOrNull(x: Int): Outer? = Outer(Inner(x))
+            fun describe(o: Outer?): String = o.toString()
+            fun countOuters(xs: List<Outer>): Int = xs.size
+            """
+
         // --- Real-JVM acceptance fixtures: nullable/Any position, interface dispatch, construction ---
 
         //language=kotlin
@@ -699,6 +725,58 @@ class ValueClassAcceptanceTest {
             "run",
         )
         assertEquals("Outer(i=Inner(v=5))|5|5", result)
+    }
+
+    /** Derives [fixture] and asserts a nested-chain round-trip through a nullable return, nullable
+     *  parameter, and a `List` element all compile and execute to the fixed expected string on a real
+     *  JVM, with zero Kettle warnings and zero runtime-backing skips. */
+    private fun assertNestedBoxedRoundTrip(tmp: Path, fixture: String, consumerPackage: String) {
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to fixture.trimIndent())
+        assertTrue(out.kettleWarnings.isEmpty(), "Inner/Outer must derive with zero diagnostics; got:\n${out.kettleWarnings}")
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "the boxed-position forwarder must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package $consumerPackage
+                    import kettle.sample.{Outer, countOuters, describe, outerOrNull}
+
+                    object Consumer:
+                      def run: String =
+                        describe(outerOrNull(5)) + "|" + describe(Outer(6)) + "|" + countOuters(java.util.Arrays.asList(Outer(1), Outer(2)))
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "boxed-position nested round-trip must compile under -Werror:\n" + compiled.output)
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "$consumerPackage.Consumer",
+            "run",
+        )
+        assertEquals("Outer(i=Inner(v=5))|Outer(i=Inner(v=6))|2", result)
+    }
+
+    @Test
+    fun `a plain nested value class round-trips through nullable and generic positions on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        assertNestedBoxedRoundTrip(tmp, NESTED_VC_BOXED_FIXTURE, "kettle.consumer.vcnestedboxed")
+    }
+
+    @Test
+    fun `a nested value class with an interface-implementing level round-trips through nullable and generic positions on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        assertNestedBoxedRoundTrip(tmp, NESTED_VC_IFACE_BOXED_FIXTURE, "kettle.consumer.vcnestedifaceboxed")
     }
 
     // kotlin.Result no longer stays refused -- it derives as a real class and its own direct-position

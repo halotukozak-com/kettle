@@ -482,7 +482,7 @@ class Scala3TypeMappingTest {
     }
 
     @Test
-    fun `a single-level interface-implementing value class is representable, unlike a nested one`() {
+    fun `a single-level or nested interface-implementing value class is representable`() {
         val ordinal = KTypeRef(
             "kettle.sample",
             "Ordinal",
@@ -497,11 +497,8 @@ class Scala3TypeMappingTest {
             isValueClass = true,
             valueClassUnderlying = ordinal,
         )
-        assertFalse(Scala3TypeMapping.unrepresentableReason(nestedOverOrdinal) == null)
-        assertEquals(
-            dev.kettle.model.intermediate.UnsupportedConstruct.VALUE_CLASS,
-            Scala3TypeMapping.unrepresentableConstruct(nestedOverOrdinal),
-        )
+        assertNull(Scala3TypeMapping.unrepresentableReason(nestedOverOrdinal))
+        assertNull(Scala3TypeMapping.unrepresentableConstruct(nestedOverOrdinal))
     }
 
     @Test
