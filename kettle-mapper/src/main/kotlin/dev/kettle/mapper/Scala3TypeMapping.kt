@@ -267,34 +267,14 @@ object Scala3TypeMapping {
     }
 
     /**
-     * True when [ref]'s own underlying is ITSELF a value class (a genuinely nested chain, not merely the
-     * table-stakes single level [tableStakesValueClassUnderlying] already erases) AND some level of that
-     * chain -- [ref] itself or any intermediate -- implements an interface. Mirrors
-     * [tableStakesValueClassUnderlying]'s own per-level [KTypeRef.valueClassHasExtraSupertype] check so a
-     * shape that mechanism refuses at a direct position stays refused everywhere else too.
-     */
-    private fun nestedValueClassChainHasInterfaceLevel(ref: KTypeRef): Boolean =
-        ref.valueClassUnderlying?.isValueClass == true &&
-            generateSequence(ref) { it.valueClassUnderlying?.takeIf { u -> u.isValueClass } }
-                .any { it.valueClassHasExtraSupertype }
-
-    /**
      * The [UnsupportedConstruct] category [ref] (or one of its type arguments) would be refused under, or
      * null when it is representable. Pairs with [unrepresentableReason]: callers refuse a reference
      * through `unrepresentableReason(ref)?.let { refuse(unrepresentableConstruct(ref)!!, ..., it) }`.
      */
     fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? = when {
-        // A @JvmInline value class now derives as a real Scala3ClassDef (KotlinToScala3Mapper.mapClassDef)
-        // and every reference to it -- generic argument, nullable, Any, interface-implementing -- falls
-        // through to ordinary mapping. Only two residuals stay refused here: the class itself declaring
-        // its own type parameter(s) (no derivable box/unbox ABI yet), or a NESTED value-class chain with
-        // an interface-implementing level (the one shape the direct-position erase mechanism already
-        // refuses; this keeps that boundary unchanged rather than silently letting it through).
-        // kotlin.Result is exempted by name -- it declares its own type parameter too, but its class-level
-        // derivation is separately sanctioned (KotlinToScala3Mapper.mapClassDef), so a reference to it is
-        // representable now.
-        ref.isValueClass && ref.dottedName != "kotlin.Result" &&
-            (ref.typeArguments.isNotEmpty() || nestedValueClassChainHasInterfaceLevel(ref)) -> {
+        // A value class derives as a real class, so every reference to it is representable except one declaring its own
+        // type parameter(s) (no derivable box/unbox ABI). kotlin.Result is exempt: its class-level derivation is sanctioned.
+        ref.isValueClass && ref.dottedName != "kotlin.Result" && ref.typeArguments.isNotEmpty() -> {
             UnsupportedConstruct.VALUE_CLASS
         }
 
@@ -340,18 +320,10 @@ object Scala3TypeMapping {
      * [ownerQualified]. Only a dot chain with a non-identifier segment stays refused.
      */
     fun unrepresentableReason(ref: KTypeRef): String? = when {
-        // See unrepresentableConstruct's own KDoc: a value class now derives as a real Scala3ClassDef and
-        // most references are representable. Only a generic value class or a nested chain with an
-        // interface-implementing level stays refused here. kotlin.Result is exempted by name -- see
-        // unrepresentableConstruct.
+        // Only a value class declaring its own type parameter(s) stays refused; kotlin.Result is exempt.
         ref.isValueClass && ref.dottedName != "kotlin.Result" && ref.typeArguments.isNotEmpty() -> {
             "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
                 "box/unbox ABI is not yet representable"
-        }
-
-        ref.isValueClass && nestedValueClassChainHasInterfaceLevel(ref) -> {
-            "${ref.dottedName} is a @JvmInline value class nested inside another, with an interface-" +
-                "implementing level in that chain; not yet representable"
         }
 
         // Higher-kinded: an APPLIED TYPE-PARAMETER reference such as `F<A>`. Scala3TreePickler's
