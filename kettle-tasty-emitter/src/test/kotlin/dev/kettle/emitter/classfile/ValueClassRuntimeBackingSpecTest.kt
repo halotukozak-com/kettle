@@ -131,6 +131,35 @@ class ValueClassRuntimeBackingSpecTest {
         )
     }
 
+    private fun mapNestedOuter(): Scala3SourceUnit {
+        val inner = KTypeRef(PKG, "Inner", isValueClass = true, valueClassUnderlying = KTypeRef("kotlin", "Int"))
+        val outer = KClassDecl(
+            packageName = PKG,
+            simpleName = "Outer",
+            kind = KDeclKind.CLASS,
+            isValueClass = true,
+            primaryConstructorParams = listOf(KValueParam("i", inner)),
+        )
+        return KModule(listOf(KFileDecl(PKG, "Outer.kt", classes = listOf(outer)))).map().units.single().unit
+    }
+
+    @Test
+    fun `a nested value class's VALUE_CLASS spec and patched apply use the chain's flattened root type`() {
+        val spec = RuntimeBackingSpec.allFor(mapNestedOuter()).single { it.kind == RuntimeBackingKind.VALUE_CLASS }
+        assertEquals(listOf(RuntimeBackingSpec.Accessor("i", "I")), spec.accessors)
+        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName, emptyList()) {}
+        val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
+        check(result is BackingResult.Backed) { "expected Backed, got $result" }
+        assertEquals(
+            listOf(
+                "VAR_${Opcodes.ILOAD} 1",
+                "INVOKESTATIC kettle/sample/Outer.box-impl(I)Lkettle/sample/Outer;",
+                "INSN_${Opcodes.ARETURN}",
+            ),
+            instructionsOf(result.value.moduleBytes, "apply", "(I)Lkettle/sample/Outer;"),
+        )
+    }
+
     @Test
     fun `ValueClassRuntimeBacking is skipped, never crashes, when the spec carries the wrong accessor count`() {
         val unit = mapMeters()

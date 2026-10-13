@@ -470,50 +470,43 @@ class ValueClassAcceptanceTest {
         assertEquals(6, threeLevel)
     }
 
-    // ------------------------------------------------------------------------------------------------------
-    // The still-refused deep-cut sub-cases, each proven with a REAL fixture reaching a REAL function --
-    // located FUTURE-05 diagnostic AND genuine absence from emitted TASTY.
-    // ------------------------------------------------------------------------------------------------------
-
-    private fun assertRefusedAndAbsentFromTasty(
-        tmp: Path,
-        fixture: String,
-        refusedFn: String,
-        consumerPackage: String,
-        extraWarningNeedle: String? = null,
+    @Test
+    fun `a plain nested value-class chain constructs from Scala via its companion apply on a real JVM`(
+        @TempDir tmp: Path,
     ) {
-        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to fixture.trimIndent())
-        val warningsText = out.kettleWarnings.joinToString("\n")
+        // Construction was never covered by the direct-position erase tests above; kotlinc flattens every
+        // level's box-impl to Int.
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NESTED_VC_FIXTURE.trimIndent())
+        assertTrue(out.kettleWarnings.isEmpty(), "Inner/Outer/Outer2 must derive with zero diagnostics; got:\n${out.kettleWarnings}")
         assertTrue(
-            out.kettleWarnings.any { it.contains("$refusedFn:") && it.contains("FUTURE-05") },
-            "expected a located FUTURE-05 diagnostic naming $refusedFn; got:\n$warningsText",
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "construction must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
         )
-        if (extraWarningNeedle != null) {
-            assertTrue(
-                out.kettleWarnings.any { it.contains("$refusedFn:") && it.contains(extraWarningNeedle) },
-                "expected $refusedFn's diagnostic to contain '$extraWarningNeedle'; got:\n$warningsText",
-            )
-        }
 
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
         val compiled = ScalaOracle.compile(
             mapOf(
                 "Consumer.scala" to
                     """
-                    package $consumerPackage
-                    import kettle.sample.$refusedFn
+                    package kettle.consumer.vcnestedconstruct
+                    import kettle.sample.{Inner, Outer, Outer2}
 
                     object Consumer:
-                      def probe = $refusedFn
+                      def run: String = Inner(3).toString + "|" + Outer(5).toString + "|" + Outer2(7).toString
                     """.trimIndent(),
             ),
             consumerOut,
             extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
         )
-        assertFalse(
-            compiled.success,
-            "$refusedFn must be genuinely unresolvable from Scala -- it never reached TASTY:\n" + compiled.output,
+        assertTrue(compiled.success, "nested construction must compile under -Werror:\n" + compiled.output)
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vcnestedconstruct.Consumer",
+            "run",
         )
+        assertEquals("Inner(v=3)|Outer(i=Inner(v=5))|Outer2(o=Outer(i=Inner(v=7)))", result)
     }
 
     @Test
@@ -671,17 +664,41 @@ class ValueClassAcceptanceTest {
     }
 
     @Test
-    fun `a nested value class with an interface-implementing intermediate level stays refused`(
+    fun `a nested value class with an interface-implementing intermediate level constructs, dispatches and erases on a real JVM`(
         @TempDir tmp: Path,
     ) {
-        // `Outer(val i: Inner)` where `Inner : Comparable<Inner>` -- the intermediate level's own iface-impl
-        // guard must still fire even though it is reached through an OUTER value class, not directly.
-        assertRefusedAndAbsentFromTasty(
-            tmp,
-            NESTED_VC_IFACE_INTERMEDIATE_FIXTURE,
-            "wrapIface",
-            "kettle.consumer.vc62nestediface",
+        // Outer(val i: Inner) where Inner : Comparable<Inner>; kotlinc flattens Outer's box-impl to the root Int.
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NESTED_VC_IFACE_INTERMEDIATE_FIXTURE.trimIndent())
+        assertTrue(out.kettleWarnings.isEmpty(), "Inner/Outer must derive with zero diagnostics; got:\n${out.kettleWarnings}")
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "construction must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
         )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vcnestediface
+                    import kettle.sample.{Inner, Outer, wrapIface}
+
+                    object Consumer:
+                      def run: String = Outer(5).toString + "|" + Inner(9).compareTo(Inner(4)) + "|" + wrapIface(5)
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "nested+interface construction/dispatch/erasure must compile under -Werror:\n" + compiled.output)
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vcnestediface.Consumer",
+            "run",
+        )
+        assertEquals("Outer(i=Inner(v=5))|5|5", result)
     }
 
     // kotlin.Result no longer stays refused -- it derives as a real class and its own direct-position

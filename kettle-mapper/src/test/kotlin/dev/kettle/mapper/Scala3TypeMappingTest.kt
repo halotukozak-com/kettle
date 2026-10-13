@@ -443,7 +443,7 @@ class Scala3TypeMappingTest {
     }
 
     @Test
-    fun `a nested value class with an interface-implementing intermediate level does not erase`() {
+    fun `a nested value class with an interface-implementing intermediate level erases to the root Int`() {
         val comparableInner = KTypeRef(
             "kettle.sample",
             "Inner",
@@ -457,7 +457,10 @@ class Scala3TypeMappingTest {
             isValueClass = true,
             valueClassUnderlying = comparableInner,
         )
-        assertNull(Scala3TypeMapping.tableStakesValueClassUnderlying(nested))
+        assertEquals(
+            KTypeRef("kotlin", "Int").toScala3(),
+            Scala3TypeMapping.tableStakesValueClassUnderlying(nested),
+        )
     }
 
     @Test
