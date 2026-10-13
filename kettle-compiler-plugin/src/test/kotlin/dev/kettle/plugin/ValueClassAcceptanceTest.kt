@@ -194,6 +194,16 @@ class ValueClassAcceptanceTest {
             @JvmInline value class Meters(val v: Double)
             @JvmInline value class Name(val s: String)
             """
+
+        //language=kotlin
+        const val ANY_POSITION_FIXTURE = """
+            package kettle.sample
+
+            @JvmInline value class Meters(val v: Double)
+
+            fun asAny(m: Meters): Any = m
+            fun fromAny(a: Any): Double = (a as Meters).v
+            """
     }
 
     @Test
@@ -736,6 +746,51 @@ class ValueClassAcceptanceTest {
             "run",
         )
         assertEquals(3.0, result, "reading anyBox back must yield the real Meters instance, not a raw Double")
+    }
+
+    @Test
+    fun `a value class passes through an Any-typed direct function parameter and return on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to ANY_POSITION_FIXTURE.trimIndent())
+        assertTrue(out.kettleWarnings.isEmpty(), "asAny/fromAny must derive with zero diagnostics; got:\n${out.kettleWarnings}")
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "the Any-return forwarder must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vcanyposition
+                    import kettle.sample.{Meters, asAny, fromAny}
+
+                    object Consumer:
+                      def runReturn: Double = asAny(9.0).asInstanceOf[Meters].v
+                      def runParam: Double = fromAny(asAny(9.0)) + fromAny(Meters(1.5))
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "asAny/fromAny must compile under -Werror:\n" + compiled.output)
+
+        val returnResult = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vcanyposition.Consumer",
+            "runReturn",
+        )
+        assertEquals(9.0, returnResult, "asAny's returned Any must unbox to the real Meters instance")
+
+        val paramResult = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vcanyposition.Consumer",
+            "runParam",
+        )
+        assertEquals(10.5, paramResult, "fromAny must read the erased value class back out of an Any parameter")
     }
 
     /**

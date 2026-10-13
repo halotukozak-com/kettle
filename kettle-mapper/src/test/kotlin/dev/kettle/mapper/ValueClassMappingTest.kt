@@ -243,6 +243,29 @@ class ValueClassMappingTest {
         )
     }
 
+    @Test
+    fun `a value-class param with a kotlin Any return maps -- the param erases, the return stays Any`() {
+        val anyRef = KTypeRef("kotlin", "Any")
+        val result = mapTopLevel(KFunctionDecl("asAny", anyRef, valueParameters = listOf(KValueParam("m", metersRef))))
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val method = result.units.single().unit.objectDef!!.methods.single { it.name == "asAny" }
+        assertEquals(listOf(KTypeRef("kotlin", "Double").toScala3()), method.params.map { it.type })
+        assertEquals(anyRef.toScala3(), method.returnType)
+        assertTrue(method.valueClassMangledHost, "asAny must flag valueClassMangledHost")
+    }
+
+    @Test
+    fun `a value-class param with a bare type-parameter return stays refused`() {
+        val tRef = KTypeRef(packageName = "", simpleName = "T", isTypeParameterRef = true)
+        val result = mapTopLevel(
+            KFunctionDecl("asT", tRef, typeParameters = listOf(KTypeParam("T")), valueParameters = listOf(KValueParam("m", metersRef))),
+        )
+        assertTrue(
+            result.diagnostics.any { it.contains("asT") && it.contains("FUTURE-05") },
+            "asT must stay refused: ${result.diagnostics}",
+        )
+    }
+
     // Class-level derivation: a KClassDecl with isValueClass=true now derives as a real Scala3ClassDef
     // instead of hitting the blanket class-level refuse.
 
