@@ -5,7 +5,25 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "ROADMAP CORRECTED 2026-10-13 -- v2.5 Fidelity Gap Closure full rescoping, before any phase
+status: "PLAN 83-01 COMPLETE 2026-10-13 -- Value-Class Position Reach, plan 1 of 3. VALCLASS-09 CLOSED
+  (both SC1 and SC2 landed in this one plan). SC1: narrowed KotlinToScala3Mapper.kt's function-level
+  value-class guard (lines 1574-1590) to refuse only a bare type-parameter return, not a kotlin.Any
+  return -- a `fun asAny(m: Meters): Any = m` now derives and round-trips correctly on a real JVM (9.0
+  direct, 10.5 via an Any parameter), on both Scala legs, with zero test-assertion edits after the fix
+  (RED `43fd1619`, fix `c63b1e1f`). SC2 needed zero engine change: Scala-side nullable value-class
+  construction already worked via the companion apply (shipped since v2.0 Phase 62) -- added a new
+  GREEN-first regression test proving boxNullable(Meters(7.0)) round-trips to \"Meters(v=7.0)|null\" on
+  a real JVM (`4173a9fa`), and corrected every stale \"not yet constructible\"/\"Any-position stays
+  refused\" claim in ValueClassAcceptanceTest's own KDoc, docs/FEATURE_PARITY.md, and docs/SUPPORT.md.
+  The type-parameter-return residual stays refused, now documented as depending on the call site's own
+  type argument rather than an unconditional block. VALCLASS-09 ticked Complete in REQUIREMENTS.md
+  (`237d9b8d`) -- this is its only and closing plan. VALCLASS-11 stays Pending for plans 83-02/83-03
+  (nested-chain root-type construction, a structurally different site). This file and ROADMAP.md
+  hand-edited directly (no gsd-tools state-mutating subcommand invoked, per this project's own standing
+  kettle-gsd-tools-state-corruption-hazard discipline). See 83-01-SUMMARY.md. NEXT STEP: plan 83-02 (SC3
+  nested-chain root-type construction fix, 3 sites, VALCLASS-11).
+
+  Previously: \"ROADMAP CORRECTED 2026-10-13 -- v2.5 Fidelity Gap Closure full rescoping, before any phase
   started. Direct verification against the real codebase (production source, KDoc, passing tests, not
   just docs/FEATURE_PARITY.md's own wording) found the original 16-requirement/12-phase roadmap was
   built on a substantially stale premise: 6 requirements (VALCLASS-10/DEFARG-05/EXTRACT-08/FIDELITY-17/
@@ -22,7 +40,7 @@ status: "ROADMAP CORRECTED 2026-10-13 -- v2.5 Fidelity Gap Closure full rescopin
   DEFARG-06; 88 Raise DSL & kotlin.Result Direct-Position Reach: RAISE-01+VALCLASS-12), zero orphans.
   STATE.md/ROADMAP.md/REQUIREMENTS.md/PROJECT.md/docs/FEATURE_PARITY.md all hand-edited directly, never
   via any gsd-tools state-mutating subcommand, per this project's own standing corruption-avoidance
-  discipline. NEXT STEP: /gsd:plan-phase 83 (or /gsd:discuss-phase 83 first).
+  discipline. NEXT STEP: /gsd:plan-phase 83 (or /gsd:discuss-phase 83 first).\"
 
   Previously: \"ROADMAP CREATED 2026-10-13 -- v2.5 Fidelity Gap Closure. .planning/ROADMAP.md appended
   with 12 phases (83-94) mapping all 16 v1 requirements, zero orphans (superseded by the full rescoping
@@ -1248,9 +1266,9 @@ status: "ROADMAP CORRECTED 2026-10-13 -- v2.5 Fidelity Gap Closure full rescopin
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\""
-stopped_at: v2.5 fully rescoped -- ROADMAP.md rebuilt to 6 phases (83-88), 8/8 requirements mapped, zero orphans. Ready for /gsd:plan-phase 83.
-last_updated: "2026-10-13T00:00:00.000Z"  # roadmap-correction pass, same calendar day
-last_activity: 2026-10-13 — v2.5 fully rescoped after direct code verification found the original 16-requirement/12-phase roadmap was built on a stale premise (6 duplicate requirements, 3 needing narrowing, BOUNDS-02 upstream-blocked, 1 not an engine gap). docs/FEATURE_PARITY.md corrected. ROADMAP.md rebuilt: 6 phases (83-88) mapping 8 real requirements, zero orphans. REQUIREMENTS.md Traceability filled in. NEXT STEP: /gsd:plan-phase 83.
+stopped_at: Completed 83-01-PLAN.md -- VALCLASS-09 Complete (SC1 Any-return guard narrowing + SC2 Scala-side nullable construction proof). NEXT STEP: plan 83-02.
+last_updated: "2026-10-13T00:00:00.000Z"  # plan 83-01 completion, same calendar day
+last_activity: 2026-10-13 — Plan 83-01 (Value-Class Position Reach, plan 1 of 3) COMPLETE. SC1: narrowed KotlinToScala3Mapper.kt's function-level value-class guard to refuse only a bare type-parameter return, not kotlin.Any -- asAny now derives and round-trips on a real JVM, both Scala legs, zero test edits after the fix. SC2: zero engine change needed -- added a GREEN-first regression test proving Scala-side nullable value-class construction via the companion apply round-trips on a real JVM, and corrected stale "not yet constructible"/"Any-position stays refused" claims in test KDoc, FEATURE_PARITY.md, SUPPORT.md. VALCLASS-09 ticked Complete (this plan's own closing requirement). NEXT STEP: /gsd:execute-phase 83 plan 83-02 (SC3 nested-chain root-type construction fix, VALCLASS-11).
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -1337,10 +1355,14 @@ progress:
   # v2.5 FULLY RESCOPED 2026-10-13, same day, before any phase started -- the 12-phase/16-requirement
   # roadmap above was built on a stale premise (see STATE.md's own status field for the full account)
   # and was replaced with a 6-phase/8-requirement roadmap (83-88). total_phases corrected 12 -> 6.
+  # Phase 83 (Value-Class Position Reach) planned 2026-10-13 -- 3 real PLAN.md files on disk
+  # (83-01..83-03). total_plans 0 -> 3. completed_plans 0 -> 1 after plan 83-01's own SUMMARY.md
+  # lands on disk (VALCLASS-09 Complete; SC1/SC2 both closed in this one plan). total_phases/
+  # completed_phases unchanged -- Phase 83 is not yet closed, 83-02/83-03 remain.
   total_phases: 6
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 3
+  completed_plans: 1
   percent: 0
 ---
 
@@ -1354,9 +1376,9 @@ See: .planning/PROJECT.md (updated 2026-10-13, full evolution review after v2.4 
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v2.5 Fidelity Gap Closure — fully rescoped 2026-10-13 after direct code verification
-  found most of the original 16-requirement scope stale. 8 real requirements, ROADMAP.md rebuilt to 6
-  phases (83-88). Next: `/gsd:plan-phase 83`.
+**Current focus:** v2.5 Fidelity Gap Closure — Phase 83 (Value-Class Position Reach) in progress, plan
+  83-01 of 3 COMPLETE (VALCLASS-09 Complete: `Any`-typed direct position + Scala-side nullable
+  construction). Next: plan 83-02 (SC3 nested-chain root-type construction, VALCLASS-11).
 
 **v2.4 (Engine Bug Fixes) shipped 2026-10-13** — all 3 phases CLOSED (80-82), 11/11 plans, 3/3
   requirements Complete. `org.http4k.lens.Path.of(...)`'s `NoSuchMethodError` (PATHOF-01, Phase 80),

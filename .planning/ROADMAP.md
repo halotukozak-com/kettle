@@ -432,7 +432,7 @@ with a located diagnostic.
 **Plans**: 3 plans
 
 Plans:
-- [ ] 83-01-PLAN.md — SC1 `Any`-return guard narrowing (RED→GREEN) + SC2 nullable-construction regression test and stale-claim corrections (VALCLASS-09)
+- [x] 83-01-PLAN.md — SC1 `Any`-return guard narrowing (RED→GREEN) + SC2 nullable-construction regression test and stale-claim corrections (VALCLASS-09)
 - [ ] 83-02-PLAN.md — SC3 nested-chain root-type construction fix, 3 sites (RED→GREEN), incl. the un-scoped plain-nested construction case (VALCLASS-11)
 - [ ] 83-03-PLAN.md — boxed-position nested+interface narrowing (measured, with fallback), docs + disclosure, full two-leg phase gate (VALCLASS-11)
 
