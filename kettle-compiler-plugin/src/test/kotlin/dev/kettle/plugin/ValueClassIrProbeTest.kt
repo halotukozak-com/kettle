@@ -706,16 +706,10 @@ class ValueClassIrProbeTest {
     }
 
     @Test
-    fun `SINCE 17-02 a direct-position primitive-underlying value-class fun ships, its Any-position sibling stays refused`(
+    fun `a direct-position primitive-underlying value-class fun ships, and so does its Any-return sibling`(
         @TempDir tmp: Path,
     ) {
-        // 17-01 pinned stretch/raw/addU as refused and predicted this would INVERT once 17-02 (stretch/raw)
-        // and the same generic mechanism (addU: kotlin.UInt rides it unchanged, verdict `valclass-02 route:
-        // rides-01`) landed. It has: stretch/raw/addU now erase to their underlying and ship.
-        //
-        // Meters itself now derives as a real class, so boxNullable/inList (nullable/generic position)
-        // are ALSO now representable -- only asAny (an Any-RETURN-position value class, a DIFFERENT,
-        // unrelated guard) stays refused; see this file's own asAny-specific test below.
+        // Every direct, nullable, generic and Any-return value-class position in this fixture derives.
         val out = KettleEmittedClasspath.from(
             tmp,
             "VC.kt" to PRIMITIVE_VC_FIXTURE.trimIndent(),
@@ -723,16 +717,12 @@ class ValueClassIrProbeTest {
             "Sanity.kt" to "package kettle.sample\n\nfun sanity(x: Int): Int = x\n",
         )
         val warningsText = out.kettleWarnings.joinToString("\n")
-        for (shipped in listOf("stretch", "raw", "addU", "wideU", "byteU", "shortU", "boxNullable", "inList")) {
+        for (shipped in listOf("stretch", "raw", "addU", "wideU", "byteU", "shortU", "boxNullable", "inList", "asAny")) {
             assertFalse(
                 out.kettleWarnings.any { it.contains(".$shipped:") },
                 "$shipped must NOT be refused; got:\n$warningsText",
             )
         }
-        assertTrue(
-            out.kettleWarnings.any { it.contains(".asAny:") && it.contains("FUTURE-05") },
-            "asAny (Any-return-position value class) must stay refused with a located FUTURE-05 diagnostic; got:\n$warningsText",
-        )
 
         // A -Werror Scala consumer now RESOLVES stretch (writing the erased Double type).
         val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
@@ -758,13 +748,12 @@ class ValueClassIrProbeTest {
     }
 
     @Test
-    fun `a non-primitive-underlying value class is now representable -- an Any-position value class stays refused`(
+    fun `a non-primitive-underlying value class is representable, and an Any-return value-class fun is too`(
         @TempDir tmp: Path,
     ) {
         // MEASURED (real kotlinc): a List-underlying value class's direct-position use erases to the raw
         // List, exactly like a String-underlying one -- see Scala3TypeMapping.tableStakesValueClassUnderlying's
-        // own KDoc. `first` is no longer refused. `asAny` (an Any-RETURN-position value class, a DIFFERENT,
-        // unrelated guard) is unaffected and stays refused.
+        // own KDoc. `first` is no longer refused.
         val out = KettleEmittedClasspath.from(
             tmp,
             "Names.kt" to NONPRIM_VC_FIXTURE.trimIndent(),
@@ -776,9 +765,9 @@ class ValueClassIrProbeTest {
             out.kettleWarnings.any { it.contains(".first:") },
             "first (Names, non-primitive List<String> underlying) must NOT be refused; got:\n$warningsText",
         )
-        assertTrue(
-            out.kettleWarnings.any { it.contains("asAny") && it.contains("FUTURE-05") },
-            "expected a located FUTURE-05 diagnostic naming asAny (Any-position value class); got:\n$warningsText",
+        assertFalse(
+            out.kettleWarnings.any { it.contains(".asAny:") },
+            "asAny (Any-return value-class fun) must NOT be refused; got:\n$warningsText",
         )
     }
 
