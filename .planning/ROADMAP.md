@@ -70,6 +70,9 @@ structured concurrency) explicitly deferred to v2.
 - ✅ **v2.4 Engine Bug Fixes** — Phases 80-82 (SHIPPED 2026-10-13) — see
   [`.planning/milestones/v2.4-ROADMAP.md`](milestones/v2.4-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
+- 🚧 **v2.5 Fidelity Gap Closure** — Phases 83-88 (roadmap created 2026-10-13; not yet
+  started) — see the "v2.5 Fidelity Gap Closure" section at the end of this file's `## Phases`
+  section for full phase details (not yet archived to its own `milestones/v2.5-ROADMAP.md`)
 
 ## Phases
 
@@ -345,5 +348,187 @@ Full goals, requirements, success criteria and plan lists: [
 requirements satisfied, zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring — a
 combined real-JVM acceptance run across all three phases' own suites confirmed no cross-phase interaction
 regression).
+
+</details>
+
+<details open>
+<summary>🚧 v2.5 Fidelity Gap Closure (Phases 83-88) — ROADMAP CREATED 2026-10-13, NOT YET STARTED</summary>
+
+**Goal:** Close deferred fidelity gaps recorded in `docs/FEATURE_PARITY.md`'s "Deferred (candidates for
+future work)" table, across erasure/value-class gaps, default-argument gaps, and Arrow's `Raise` DSL. Full
+scope: `.planning/REQUIREMENTS.md` (8 v1 requirements). Phase numbering continues from v2.4's Phase 82.
+
+**Scope correction (2026-10-13, before any phase started):** This milestone originally scoped 16
+requirements across 12 phases, drawn from the `project_kettle_v2_5_fidelity_gap_candidates` project memory.
+Direct verification against the real codebase (production source, KDoc, and passing tests — not just
+`docs/FEATURE_PARITY.md`'s own wording) found that memory, and the Deferred table it was built from, were
+substantially stale: 6 of the 16 requirements were duplicates of work already shipped in v2.0 (Phases
+58-62.2), 3 more needed narrowing to a real residual, 1 (`BOUNDS-02`) turned out blocked on an unreleased
+upstream `scalac` fix rather than being a Kettle defect at all, and 1 (`FIDELITY-16`) turned out not to be
+an engine gap at all (a documented Scala 3 language-syntax absence). `docs/FEATURE_PARITY.md` and
+`REQUIREMENTS.md` were both corrected in the same pass — see `REQUIREMENTS.md`'s own Scope Note for the
+full item-by-item accounting. This milestone now has 8 requirements across 6 phases (83-88), not 16/12.
+
+**Grouping rationale** (confirmed against the real codebase, not assumed from requirement wording alone):
+`VALCLASS-09` and `VALCLASS-11` share the exact same refusal mechanism (`Scala3TypeMapping.kt`'s
+`unrepresentableConstruct`/`nestedValueClassChainHasInterfaceLevel`) and the same class-level own-type-
+parameter guard in `KotlinToScala3Mapper.mapClassDef` — grouped as one phase (83). `VALCLASS-13` touches a
+structurally different position (class-member/property/ctor-param, not a direct function parameter/return)
+and is explicitly unmeasured rather than confirmed broken — kept its own phase (84) so its research can pin
+the real residual without widening Phase 83's scope. `VARARG-02` and `ERASURE-02` were both found during
+v2.4 Phase 82's Arrow sweep but read as different root causes (`VarargOverloadDisambiguation.kt`'s
+bound-threading vs. `JvmDescriptors.kt`'s `REFERENCE_ALIASES` table) — kept as separate phases (85, 86).
+`DEFARG-06` extends the existing default-argument-forwarding mechanism Phase 82 just touched — its own
+phase (87). `RAISE-01` and `VALCLASS-12` are paired (88): both block the same real-world Arrow `Raise`-DSL
+call sites, and `VALCLASS-12`'s own re-diagnosis may turn out to share `RAISE-01`'s `CONTEXT_RECEIVER_OR_
+RAISE` root cause rather than being a second, independent fix — the phase's own research will confirm or
+split this.
+
+### Summary
+
+- [ ] **Phase 83: Value-Class Position Reach** - a value class in an `Any`-typed direct position, a fully
+  constructible nullable value-class position, and a nested chain with an interface-implementing
+  intermediate level are all consumable instead of refused
+- [ ] **Phase 84: Value-Class Member/Property/Ctor-Param Reach** - a value class used as a class-member,
+  property, or constructor-parameter type is measured end-to-end and made consumable if genuinely refused
+- [ ] **Phase 85: Bounded Vararg Element Erasure** - a bounded type parameter used as a vararg element
+  erases to its real bound instead of `Object`, unblocking Arrow's `Comparison.sort` family
+- [ ] **Phase 86: Nothing-to-Void Erasure** - `Nothing` erases to `java.lang.Void` wherever Kettle derives
+  a `Nothing`-typed parameter or return, unblocking parts of Arrow's `Raise` DSL
+- [ ] **Phase 87: Default-Argument Arbitrary-Subset Omission** - an arbitrary, non-trailing, multi-
+  parameter subset of defaults is omittable from a real Scala 3 caller
+- [ ] **Phase 88: Raise DSL & kotlin.Result Direct-Position Reach** - Arrow's `Raise` DSL is usable
+  end-to-end against real published Arrow, and its `kotlin.Result`-direct-position call sites are
+  re-diagnosed off the derivation skip list
+
+### Phase Details
+
+### Phase 83: Value-Class Position Reach
+
+**Goal**: A `@JvmInline value class` reference in an `Any`-typed direct function position, a fully
+constructible (not just resolvable) nullable value-class position, and a nested value-class chain with an
+interface-implementing intermediate level are all consumable from a real Scala 3 caller instead of refused
+with a located diagnostic.
+**Depends on**: Nothing (first phase of the milestone)
+**Requirements**: VALCLASS-09, VALCLASS-11
+**Success Criteria** (what must be TRUE):
+  1. A real Scala 3 consumer passes and receives a value class through an `Any`-typed direct function
+     parameter/return, executing correctly on a real JVM.
+  2. A real Scala 3 consumer CONSTRUCTS (not just resolves the type of) a nullable value-class position,
+     executing correctly on a real JVM.
+  3. A nested value-class chain with an interface-implementing intermediate level constructs and dispatches
+     correctly from Scala on a real JVM.
+  4. The `VALUE_CLASS` refusal in `Scala3TypeMapping.kt`'s `unrepresentableConstruct` is narrowed to no
+     longer cover these three shapes, each backed by its own regression fixture; zero regression to the
+     already-shipped generic/non-primitive-underlying/standalone-nested/standalone-interface/`kotlin.Result`
+     shapes (v2.0 Phase 62/62.2).
+**Plans**: TBD
+
+### Phase 84: Value-Class Member/Property/Ctor-Param Reach
+
+**Goal**: A value class used as the type of a class member function parameter, a property, or a
+constructor parameter is measured end-to-end against a real Scala 3 caller, and made consumable if the
+measurement confirms a genuine refusal (today unmeasured, not confirmed broken).
+**Depends on**: Nothing (independent of Phase 83; a structurally different position)
+**Requirements**: VALCLASS-13
+**Success Criteria** (what must be TRUE):
+  1. A real Scala 3 consumer reads a property and calls a constructor typed with a value class, and
+     separately calls a non-suspend class-member function taking a value-class parameter, each measured
+     against a real JVM execution (not just that kotlinc compiles the host).
+  2. Each measured shape that fails is backed by a located diagnostic and a regression fixture; each shape
+     that the measurement finds already working is confirmed with its own regression test and removed from
+     `docs/FEATURE_PARITY.md`'s Deferred table rather than left stale.
+  3. `docs/FEATURE_PARITY.md` is updated with the measured, not assumed, boundary.
+**Plans**: TBD
+
+### Phase 85: Bounded Vararg Element Erasure
+
+**Goal**: A bounded type parameter used as a `vararg` element type (e.g. Arrow's `Comparison.kt` `sort`
+family) erases to its real bound instead of `Object`, so the derived facade forwarder resolves instead of
+being skipped.
+**Depends on**: Nothing (independent of Phases 83-84)
+**Requirements**: VARARG-02
+**Success Criteria** (what must be TRUE):
+  1. A real Scala 3 consumer calls a Kotlin function with a bounded-type-parameter vararg element (Arrow's
+     `Comparison.sort` family, or an equivalent fixture) using real `T*` call syntax, and it executes
+     correctly on a real JVM.
+  2. The forwarder's computed host descriptor matches kotlinc's real compiled descriptor
+     (`[Ljava/lang/Comparable;`, not `[Ljava/lang/Object;`), confirmed via `javap` against real bytecode.
+  3. Arrow's `Comparison.sort` family specifically is re-measured against real published Arrow and no
+     longer appears in the derivation skip list.
+  4. Zero regression to the already-shipped generic-array vararg mechanism (Phase 40) for unbounded element
+     types.
+**Plans**: TBD
+
+### Phase 86: Nothing-to-Void Erasure
+
+**Goal**: `Nothing` erases to `java.lang.Void` wherever Kettle derives a `Nothing`-typed parameter or
+return, matching kotlinc's own real erasure, instead of `scala.runtime.Nothing$`.
+**Depends on**: Nothing (independent of Phases 83-85; a single-row erasure-table fix, a different root
+cause than Phase 85's vararg-bound erasure despite both surfacing in the same Arrow `Raise` DSL sweep)
+**Requirements**: ERASURE-02
+**Success Criteria** (what must be TRUE):
+  1. A real Scala 3 consumer calls a Kotlin package-facade member whose signature includes a
+     `Nothing`-typed parameter or return (Arrow's `Raise` DSL — `RaiseKt.getValue`/`RaiseContextualKt.raise`,
+     or an equivalent fixture), and it executes correctly on a real JVM instead of the forwarder being
+     skipped.
+  2. Both erasure tables (`kettle-mapper/JvmErasure.kt` and `kettle-tasty-emitter/JvmDescriptors.kt`) are
+     updated in sync, confirmed by a test that pins the two tables' agreement.
+  3. Arrow's `Raise` DSL call sites affected by this specific gap are re-measured against real published
+     Arrow and no longer appear in the derivation skip list.
+**Plans**: TBD
+
+### Phase 87: Default-Argument Arbitrary-Subset Omission
+
+**Goal**: An arbitrary, non-trailing, multi-parameter subset of a method or constructor's default-valued
+parameters can be omitted via Scala named-argument syntax from a real Scala 3 caller — extending the
+default-argument-forwarding mechanism Phase 82 just fixed a bug in.
+**Depends on**: Nothing (independent of Phases 83-86)
+**Requirements**: DEFARG-06
+**Success Criteria** (what must be TRUE):
+  1. A real Scala 3 consumer omits an arbitrary, non-trailing, multi-parameter subset (not just the
+     existing trailing-run / single-non-trailing-drop cases) via Scala named-argument syntax, and the call
+     executes correctly on a real JVM through a real forwarder (`RuntimeBackingSpec`/
+     `DefaultForwarderRuntimeBacking`).
+  2. Zero regression to the already-shipped trailing-run, single-non-trailing-drop, and `copy()`
+     partial-application default-argument mechanisms.
+  3. Arrow's `MemoizedDeepRecursiveFunction` fix from v2.4 Phase 82 stays green under the same mechanism
+     after this phase's changes.
+**Plans**: TBD
+
+### Phase 88: Raise DSL & kotlin.Result Direct-Position Reach
+
+**Goal**: Arrow's `Raise` DSL (`raise`, `ensure`, `recover`, context-parameter-based error handling) is
+usable end-to-end from a real Scala 3 caller against real published Arrow, and its `kotlin.Result`-direct-
+position call sites (already representable at the mapper level since v2.0 Phase 62.2) are re-diagnosed off
+the derivation skip list.
+**Depends on**: Nothing (independent of every other v2.5 phase; touches `KotlinToScala3Mapper.kt`'s
+`CONTEXT_RECEIVER_OR_RAISE`/`isOutOfScope` parameter-kind gate — research confirms or splits whether
+`VALCLASS-12`'s skip shares this same root cause)
+**Requirements**: RAISE-01, VALCLASS-12
+**Success Criteria** (what must be TRUE):
+  1. A real Scala 3 consumer writes a `Raise`-DSL-based function (using `raise`/`ensure`) against real
+     published Arrow and it executes correctly on a real JVM, producing the expected short-circuit/error
+     value.
+  2. A real Scala 3 consumer calls `recover` to handle a raised error and observes the correct recovered
+     value on a real JVM.
+  3. The `CONTEXT_RECEIVER_OR_RAISE` refusal in `KotlinToScala3Mapper.kt` no longer fires for the
+     `Raise`-shaped parameter kind(s) this phase targets, confirmed by a regression fixture plus the
+     real-Arrow re-measurement.
+  4. Arrow's `Raise`-DSL `kotlin.Result`-direct-position call sites (`RaiseKt.result`/`toResult`)
+     specifically are re-measured against real published Arrow and confirmed no longer in the derivation
+     skip list, with the root cause recorded (same mechanism as SC3, or a distinct one).
+**Plans**: TBD
+
+### Progress
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 83. Value-Class Position Reach | 0/TBD | Not started | - |
+| 84. Value-Class Member/Property/Ctor-Param Reach | 0/TBD | Not started | - |
+| 85. Bounded Vararg Element Erasure | 0/TBD | Not started | - |
+| 86. Nothing-to-Void Erasure | 0/TBD | Not started | - |
+| 87. Default-Argument Arbitrary-Subset Omission | 0/TBD | Not started | - |
+| 88. Raise DSL & kotlin.Result Direct-Position Reach | 0/TBD | Not started | - |
 
 </details>

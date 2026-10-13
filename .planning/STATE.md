@@ -1,11 +1,35 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.5
-milestone_name: v2.5 Fidelity Gap Closure -- started 2026-10-13. Defining requirements for 16 deferred
-  fidelity gaps across 3 user-confirmed clusters (erasure/value-class, default-argument, ergonomics/DSL)
-  from docs/FEATURE_PARITY.md's Deferred table, plus BOUNDS-02's method-level half (resolved open scope
-  decision: fix the erasure divergence).
-status: "MILESTONE v2.5 STARTED 2026-10-13 -- Fidelity Gap Closure. REQUIREMENTS.md defined: 16 v1
+milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real requirements across 6 phases
+  (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
+  original 16/12 after direct code verification found most of the memory-derived scope was stale
+  duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
+status: "ROADMAP CORRECTED 2026-10-13 -- v2.5 Fidelity Gap Closure full rescoping, before any phase
+  started. Direct verification against the real codebase (production source, KDoc, passing tests, not
+  just docs/FEATURE_PARITY.md's own wording) found the original 16-requirement/12-phase roadmap was
+  built on a substantially stale premise: 6 requirements (VALCLASS-10/DEFARG-05/EXTRACT-08/FIDELITY-17/
+  INNER-03/FIDELITY-18 equivalents) were duplicates of work already Validated in v2.0 Phases 58-62.2
+  (INNER-03's duplicate status confirmed via a real passing test named \\\"...-- SHIPPED\\\"), 3 needed
+  narrowing to a real residual (VALCLASS-09/11/12), BOUNDS-02 was separately found blocked on an
+  unreleased upstream scalac fix (scala/scala3#27176/#27178, milestoned 3.10.1 -- pulled out, stays
+  Pending/Active in PROJECT.md), and 1 (FIDELITY-16, function-literal-with-receiver ergonomics) turned
+  out not to be an engine gap at all. docs/FEATURE_PARITY.md corrected in the same pass -- its Deferred
+  table had rows directly contradicting PROJECT.md's own Validated section. REQUIREMENTS.md and
+  ROADMAP.md both rewritten: 8 requirements, 6 phases (83 Value-Class Position Reach: VALCLASS-09/11;
+  84 Value-Class Member/Property/Ctor-Param Reach: VALCLASS-13; 85 Bounded Vararg Element Erasure:
+  VARARG-02; 86 Nothing-to-Void Erasure: ERASURE-02; 87 Default-Argument Arbitrary-Subset Omission:
+  DEFARG-06; 88 Raise DSL & kotlin.Result Direct-Position Reach: RAISE-01+VALCLASS-12), zero orphans.
+  STATE.md/ROADMAP.md/REQUIREMENTS.md/PROJECT.md/docs/FEATURE_PARITY.md all hand-edited directly, never
+  via any gsd-tools state-mutating subcommand, per this project's own standing corruption-avoidance
+  discipline. NEXT STEP: /gsd:plan-phase 83 (or /gsd:discuss-phase 83 first).
+
+  Previously: \"ROADMAP CREATED 2026-10-13 -- v2.5 Fidelity Gap Closure. .planning/ROADMAP.md appended
+  with 12 phases (83-94) mapping all 16 v1 requirements, zero orphans (superseded by the full rescoping
+  above -- this roadmap was built on the stale 16-requirement premise and was replaced before any phase
+  started). NEXT STEP: /gsd:plan-phase 83 (or /gsd:discuss-phase 83 first).
+
+  Previously: \"MILESTONE v2.5 STARTED 2026-10-13 -- Fidelity Gap Closure. REQUIREMENTS.md defined: 16 v1
   requirements across 3 clusters (BOUNDS-02, VALCLASS-09..13, VARARG-02, ERASURE-02, DEFARG-05/06,
   RAISE-01, FIDELITY-16/17/18, EXTRACT-08, INNER-03), continuing REQ-ID numbering from prior milestones.
   Scope drawn from the user-confirmed project_kettle_v2_5_fidelity_gap_candidates memory plus one
@@ -1223,10 +1247,10 @@ status: "MILESTONE v2.5 STARTED 2026-10-13 -- Fidelity Gap Closure. REQUIREMENTS
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\""
-stopped_at: v2.5 REQUIREMENTS.md defined (16 v1 requirements, 0/16 mapped) -- ready for gsd-roadmapper.
-last_updated: "2026-10-13T00:00:00.000Z"
-last_activity: 2026-10-13 — Started v2.5 (Fidelity Gap Closure): defined 16 v1 requirements across 3 clusters (erasure/value-class, default-argument, ergonomics/DSL) plus BOUNDS-02's resolved method-level half, from the user-confirmed project_kettle_v2_5_fidelity_gap_candidates memory. PROJECT.md/STATE.md updated. NEXT STEP: spawn gsd-roadmapper.
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\""
+stopped_at: v2.5 fully rescoped -- ROADMAP.md rebuilt to 6 phases (83-88), 8/8 requirements mapped, zero orphans. Ready for /gsd:plan-phase 83.
+last_updated: "2026-10-13T00:00:00.000Z"  # roadmap-correction pass, same calendar day
+last_activity: 2026-10-13 — v2.5 fully rescoped after direct code verification found the original 16-requirement/12-phase roadmap was built on a stale premise (6 duplicate requirements, 3 needing narrowing, BOUNDS-02 upstream-blocked, 1 not an engine gap). docs/FEATURE_PARITY.md corrected. ROADMAP.md rebuilt: 6 phases (83-88) mapping 8 real requirements, zero orphans. REQUIREMENTS.md Traceability filled in. NEXT STEP: /gsd:plan-phase 83.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -1306,11 +1330,18 @@ progress:
   # 61 after THIS plan's own 69-02-SUMMARY.md lands on disk (written immediately after this Task 3 commit,
   # per this plan's own <output> instruction). percent recomputed from completed_phases/total_phases
   # (13/16 = 81.25%, truncated to 81, matching this file's own established truncation convention).
-  total_phases: 16
-  completed_phases: 13
-  total_plans: 61
-  completed_plans: 61
-  percent: 81
+  # v2.5 ROADMAP CREATED 2026-10-13 -- 12 phases (83-94), 0 plans authored yet (plan-phase not yet
+  # run for any v2.5 phase). total_phases/completed_phases/total_plans/completed_plans/percent reset
+  # to the new milestone's own scope (this field tracks the CURRENT milestone, not a lifetime total --
+  # matching this project's own established per-milestone convention).
+  # v2.5 FULLY RESCOPED 2026-10-13, same day, before any phase started -- the 12-phase/16-requirement
+  # roadmap above was built on a stale premise (see STATE.md's own status field for the full account)
+  # and was replaced with a 6-phase/8-requirement roadmap (83-88). total_phases corrected 12 -> 6.
+  total_phases: 6
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -1323,8 +1354,9 @@ See: .planning/PROJECT.md (updated 2026-10-13, full evolution review after v2.4 
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v2.5 Fidelity Gap Closure — REQUIREMENTS.md defined (16 requirements), roadmap not yet
-  created. Next: spawn `gsd-roadmapper`.
+**Current focus:** v2.5 Fidelity Gap Closure — fully rescoped 2026-10-13 after direct code verification
+  found most of the original 16-requirement scope stale. 8 real requirements, ROADMAP.md rebuilt to 6
+  phases (83-88). Next: `/gsd:plan-phase 83`.
 
 **v2.4 (Engine Bug Fixes) shipped 2026-10-13** — all 3 phases CLOSED (80-82), 11/11 plans, 3/3
   requirements Complete. `org.http4k.lens.Path.of(...)`'s `NoSuchMethodError` (PATHOF-01, Phase 80),
