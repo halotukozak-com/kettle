@@ -1,13 +1,55 @@
 # Requirements: Kettle v2.5 — Fidelity Gap Closure
 
-**Defined:** 2026-10-13
+**Defined:** 2026-10-13 (corrected same day after direct code verification — see Scope Note)
 **Core Value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` resolves and
 typechecks it directly from Kettle-generated TASTY, with no Java-interop fallback needed. This milestone
 closes deferred fidelity gaps recorded in `docs/FEATURE_PARITY.md`'s "Deferred (candidates for future
 work)" table, across three clusters the user confirmed during v2.4's own Phase 81 (via `AskUserQuestion`):
-erasure/value-class gaps, default-argument gaps, and ergonomics/DSL + small fidelity reach.
+erasure/value-class gaps, default-argument gaps, and ergonomics/DSL reach.
 
-## Scope Note
+## Scope Note — corrected 2026-10-13
+
+The milestone originally scoped 16 requirements from the `project_kettle_v2_5_fidelity_gap_candidates`
+project memory. Before any phase started, direct verification against the real codebase (production
+source, KDoc, and passing tests — not just `docs/FEATURE_PARITY.md`'s own wording) found that memory, and
+`docs/FEATURE_PARITY.md`'s "Deferred" table it was built from, were substantially STALE: several items it
+listed as still-deferred had already shipped in v2.0 (Phases 58-62.2), contradicted by `PROJECT.md`'s own
+"Validated" section and, for one item (`INNER-03`), by a real passing test whose own name ends in
+"-- SHIPPED". `docs/FEATURE_PARITY.md` has been corrected in the same pass as this file.
+
+**Pulled out entirely** (confirmed already shipped, duplicates of already-Validated v2.0 requirements):
+- `BOUNDS-02` method-level F-bounds — NOT a Kettle defect at all; real blocker is an unreleased upstream
+  `scalac` fix (scala/scala3#27176/#27178, milestoned 3.10.1). Stays Pending/Active in `PROJECT.md`.
+- `VALCLASS-10`-equivalent (non-primitive underlying type) — fully shipped, v2.0 Phase 62 (`VALCLASS-03`).
+- `DEFARG-05`-equivalent (abstract/interface-member defaults) — fully shipped, v2.0 Phase 58 (`DEFARG-04`).
+- `EXTRACT-08`-equivalent (`PermittedSubclasses` consumption) — fully shipped, v2.0 Phase 58 (`EXTRACT-07`).
+- `FIDELITY-17`-equivalent (nested plain-class accessor naming) — fully shipped, v2.0 Phase 58
+  (`FIDELITY-15`).
+- `INNER-03`-equivalent (inner class of generic outer, consumer path) — fully shipped, v2.0 Phase 61
+  (`INNER-02`), confirmed via a real passing test (`InnerClassConsumerProofTest.kt`).
+- `FIDELITY-18`-equivalent (`class X : Interface<Concrete>` as mixin parent) — fully shipped, v2.0 Phase 61
+  (`VALCLASS-06`).
+
+**Narrowed to the real residual** (the broader requirement text was partly already shipped):
+- Value class generic/nullable/`Any` position → only the `Any`-typed direct position, and full
+  *construction* (not just resolution) of a nullable value-class position, remain refused/incomplete.
+  Generic position, non-primitive underlying, standalone nested, standalone interface-implementing, and
+  `kotlin.Result` all already ship (v2.0 Phase 62/62.2).
+- Nested + interface-implementing value class → only the COMBINATION (a nested chain with an
+  interface-implementing intermediate level) remains refused. Each shape standalone already ships.
+- `kotlin.Result` direct position → the mapper-level representability gap is already closed (v2.0 Phase
+  62.2's dedicated box/unbox bridge). What remains open is why Arrow's real `Raise`-DSL `kotlin.Result`
+  call sites are still in the derivation skip list — a re-diagnosis, not a representability fix.
+
+**Not re-scoped, confirmed genuinely still open** (no conflicting Validated entry found): `VARARG-02`,
+`ERASURE-02`, `DEFARG-06`, `RAISE-01`, `VALCLASS-13`.
+
+**Dropped as not an engine gap**: function-literal-with-receiver DSL ergonomics (`FIDELITY-16`) —
+`docs/FEATURE_PARITY.md` itself already correctly frames this as an absence of matching Scala 3 syntax,
+not a Kettle refusal. Nothing for an engine phase to fix; left out of this milestone's requirement list
+entirely (see Out of Scope).
+
+This milestone now has **8 requirements across ~6 phases**, not 16/12.
 
 A fourth cluster from the same `FEATURE_PARITY.md` review — delivery/tooling breadth (Metals/BSP, a
 `doctor`/dry-run subcommand, a scala-cli-native wrapper, sbt 2.x, Maven Central publication, `.klib` input,
@@ -16,29 +58,24 @@ package-facade overload-matching limit (`ARROWFACADE-01`) and full `kotlin-refle
 separately tracked (the former already closed in v2.4 Phase 82; the latter its own future milestone per
 project memory) and are not re-scoped here.
 
-`BOUNDS-02`'s method-level half (open since v2.0 Phase 60 as an explicit scope decision: fix the erasure
-divergence vs. accept it permanently) is resolved for this milestone: the user chose to attempt the fix.
-
 ## v1 Requirements
 
 ### Erasure & value-class gaps
 
-- [ ] **BOUNDS-02**: Method-level F-bounded type parameters (`fun <T : Comparable<T>> f()`, most visibly
-  kotlin-stdlib's own `sorted()`/`maxOf()`/`minOf()`) work correctly end-to-end from a real Scala 3
-  consumer, closing the same `erasedGlb`/`JvmErasure`-erasing-to-`Object` residual BOUNDS-01 (Phase 59)
-  already fixed for class-level bounds. Class-level half already closed (v2.0 Phase 60); this closes the
-  method-level half, the user's explicit choice over accepting it as a permanent boundary.
-- [ ] **VALCLASS-09**: A `@JvmInline value class` in a generic, nullable, or `Any` position is consumable
-  from a real Scala 3 caller instead of being refused with a located diagnostic.
-- [ ] **VALCLASS-10**: A `@JvmInline value class` over a non-primitive, non-`String` underlying type is
-  consumable from a real Scala 3 caller.
-- [ ] **VALCLASS-11**: A nested value class, and an interface-implementing value class, are both consumable
-  from a real Scala 3 caller.
-- [ ] **VALCLASS-12**: `kotlin.Result` (the value-class deep-cut case) is consumable from a real Scala 3
-  caller in a direct return or receiver position — closing the same erasure gap found independently in
-  Arrow's `Raise` DSL during v2.4 Phase 82.
+- [ ] **VALCLASS-09**: A `@JvmInline value class` in an `Any`-typed direct function position is consumable
+  from a real Scala 3 caller instead of refused, and a nullable value-class position is fully
+  *constructible* (not just resolvable) from a real Scala 3 caller.
+- [ ] **VALCLASS-11**: A NESTED value-class chain with an interface-implementing intermediate level is
+  consumable from a real Scala 3 caller instead of refused (the one combination shape the direct-position
+  erase mechanism still refuses; each shape standalone already ships).
+- [ ] **VALCLASS-12**: Arrow's `Raise`-DSL `kotlin.Result`-direct-position call sites (`RaiseKt.result`/
+  `toResult`) are re-diagnosed against the real Arrow jar and removed from the derivation skip list — the
+  mapper-level representability gap is already closed (v2.0 Phase 62.2), so this is root-cause
+  re-diagnosis, not a representability fix.
 - [ ] **VALCLASS-13**: A value class in a class-member, property, or constructor-parameter position is
-  consumable from a real Scala 3 caller (today only top-level functions ship).
+  measured end-to-end from a real Scala 3 caller and made consumable if genuinely refused (today
+  unmeasured, not confirmed broken — needs its own phase-level research to pin the real residual, which
+  may turn out narrower than `docs/FEATURE_PARITY.md`'s current wording).
 - [ ] **VARARG-02**: A bounded type parameter used as a `vararg` element type (e.g. Arrow's
   `Comparison.kt` `sort` family) erases to its real bound instead of `Object`, so the derived facade
   forwarder resolves instead of being skipped.
@@ -48,8 +85,6 @@ divergence vs. accept it permanently) is resolved for this milestone: the user c
 
 ### Default-argument gaps
 
-- [ ] **DEFARG-05**: A default argument value declared on an abstract or interface member is usable from a
-  real Scala 3 caller (today only concrete-member defaults ship).
 - [ ] **DEFARG-06**: An arbitrary subset of a method or constructor's parameters can be omitted via
   default values from a real Scala 3 caller (today only the trailing run plus a single non-trailing drop
   are supported).
@@ -59,19 +94,6 @@ divergence vs. accept it permanently) is resolved for this milestone: the user c
 - [ ] **RAISE-01**: Arrow's `Raise` DSL (`raise`, `ensure`, `recover`, context-parameter-based error
   handling) is usable end-to-end from a real Scala 3 caller against real published Arrow — closing the gap
   where the underlying context-parameter mechanism ships but `Raise`'s own DSL usage of it does not.
-- [ ] **FIDELITY-16**: A function literal with a receiver (`T.() -> R`) used in its idiomatic DSL style
-  (not just as a plain functional value) is callable from Scala 3 with reasonable ergonomics.
-- [ ] **EXTRACT-08**: The `PermittedSubclasses` classfile attribute, already captured during extraction
-  (`EXTRACT-02`, v1.2), is consumed by a mapping step wherever it changes derived output, closing the
-  honest partial left open since v1.2.
-- [ ] **FIDELITY-17**: A nested plain (non-`data`) class's property accessor is emitted under kotlinc's
-  real JVM name (e.g. `getName()`) instead of Kettle's current frozen `Owner$Nested.name()` choice.
-- [ ] **INNER-03**: An inner class of a generic outer class is consumable on the consumer-metadata-frontend
-  path with the same fidelity as the compiler-plugin path already has, instead of falling back to Java
-  interop.
-- [ ] **FIDELITY-18**: `class X : Interface<Concrete>` (a class whose supertype list has an applied generic
-  interface as a mixin parent) is consumable from a real Scala 3 caller instead of being refused by the
-  mapper.
 
 ## Out of Scope
 
@@ -86,6 +108,14 @@ divergence vs. accept it permanently) is resolved for this milestone: the user c
 | Kotlin Multiplatform Android (`.aar`) target | Delivery/tooling breadth — explicitly declined; a distinct packaging/desugaring model |
 | Arrow package-facade overload-matching limit (`ARROWFACADE-01`) | Already closed, v2.4 Phase 82 — not re-scoped here |
 | Full `kotlin-reflect` support (`KFunctionN`/`KPropertyN`/`KClass` reflection beyond what v2.3 already shipped) | Separately tracked as its own future milestone per project memory |
+| `BOUNDS-02` (method-level F-bounds) | NOT a Kettle defect — real blocker is an unreleased upstream `scalac` fix (scala/scala3#27176/#27178, milestoned 3.10.1); stays Pending/Active in `PROJECT.md` until that ships |
+| Value class in generic position, over a non-primitive underlying type, standalone nested, standalone interface-implementing, `kotlin.Result` representability | Already shipped, v2.0 Phase 62/62.2 (`VALCLASS-03`/`04`/`05`) — confirmed via `Scala3TypeMapping.kt`'s own KDoc and `ValueClassAcceptanceTest.kt`'s own KDoc |
+| Default argument values on abstract/interface members | Already shipped, v2.0 Phase 58 (`DEFARG-04`) |
+| `PermittedSubclasses` attribute consumption | Already shipped, v2.0 Phase 58 (`EXTRACT-07`) |
+| Nested plain-class `val` accessor naming | Already shipped, v2.0 Phase 58 (`FIDELITY-15`) |
+| Inner class of a generic outer, consumer path | Already shipped, v2.0 Phase 61 (`INNER-02`) — confirmed via a real passing test |
+| `class X : Interface<Concrete>` as an applied mixin parent | Already shipped, v2.0 Phase 61 (`VALCLASS-06`) |
+| Function-literal-with-receiver DSL ergonomics | Not an engine gap — Scala 3 has no literal syntax equivalent to Kotlin's implicit-receiver lambda body; `docs/FEATURE_PARITY.md` already correctly documents this as a language-level absence, not a Kettle refusal |
 
 ## Traceability
 
@@ -93,28 +123,23 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |--------------|-------|--------|
-| BOUNDS-02 | TBD | Pending |
-| VALCLASS-09 | TBD | Pending |
-| VALCLASS-10 | TBD | Pending |
-| VALCLASS-11 | TBD | Pending |
-| VALCLASS-12 | TBD | Pending |
-| VALCLASS-13 | TBD | Pending |
-| VARARG-02 | TBD | Pending |
-| ERASURE-02 | TBD | Pending |
-| DEFARG-05 | TBD | Pending |
-| DEFARG-06 | TBD | Pending |
-| RAISE-01 | TBD | Pending |
-| FIDELITY-16 | TBD | Pending |
-| EXTRACT-08 | TBD | Pending |
-| FIDELITY-17 | TBD | Pending |
-| INNER-03 | TBD | Pending |
-| FIDELITY-18 | TBD | Pending |
+| VALCLASS-09 | Phase 83 | Pending |
+| VALCLASS-11 | Phase 83 | Pending |
+| VALCLASS-13 | Phase 84 | Pending |
+| VARARG-02 | Phase 85 | Pending |
+| ERASURE-02 | Phase 86 | Pending |
+| DEFARG-06 | Phase 87 | Pending |
+| RAISE-01 | Phase 88 | Pending |
+| VALCLASS-12 | Phase 88 | Pending |
 
 **Coverage:**
-- v1 requirements: 16 total
-- Mapped to phases: 0/16 (roadmap not yet created)
-- Unmapped: 16 ⚠️ (expected — filled by `/gsd:new-milestone`'s roadmap step)
+- v1 requirements: 8 total
+- Mapped to phases: 8/8
+- Unmapped: 0 ✅ (ROADMAP.md created 2026-10-13 — Phases 83-88, 6 phases)
 
 ---
 *Requirements defined: 2026-10-13*
-*Last updated: 2026-10-13 after initial definition.*
+*Last updated: 2026-10-13 — ROADMAP.md created after full rescoping: direct code verification found most of
+the original 16 requirements were stale duplicates of already-shipped v2.0 work (see Scope Note).
+`docs/FEATURE_PARITY.md` corrected in the same pass. 8 real requirements mapped to 6 phases (83-88). Status
+intentionally left Pending for every requirement -- nothing built yet.*
