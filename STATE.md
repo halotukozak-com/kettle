@@ -1,10 +1,19 @@
 ---
 gsd_state_version: 1.0
-milestone: none
-milestone_name: none -- v2.4 Engine Bug Fixes SHIPPED 2026-10-13 (3/3 requirements Complete: PATHOF-01,
-  JSONCOMPLETION-01, ARROWFACADE-01). Next milestone not yet started; see PROJECT.md's Active section
-  for the confirmed v2.5 fidelity-gap candidate scope.
-status: "MILESTONE v2.4 COMPLETE 2026-10-13 -- Engine Bug Fixes shipped, 3/3 requirements
+milestone: v2.5
+milestone_name: v2.5 Fidelity Gap Closure -- started 2026-10-13. Defining requirements for 16 deferred
+  fidelity gaps across 3 user-confirmed clusters (erasure/value-class, default-argument, ergonomics/DSL)
+  from docs/FEATURE_PARITY.md's Deferred table, plus BOUNDS-02's method-level half (resolved open scope
+  decision: fix the erasure divergence).
+status: "MILESTONE v2.5 STARTED 2026-10-13 -- Fidelity Gap Closure. REQUIREMENTS.md defined: 16 v1
+  requirements across 3 clusters (BOUNDS-02, VALCLASS-09..13, VARARG-02, ERASURE-02, DEFARG-05/06,
+  RAISE-01, FIDELITY-16/17/18, EXTRACT-08, INNER-03), continuing REQ-ID numbering from prior milestones.
+  Scope drawn from the user-confirmed project_kettle_v2_5_fidelity_gap_candidates memory plus one
+  resolved open decision (BOUNDS-02 method-level: user chose to fix the erasure divergence rather than
+  accept it permanently). Delivery/tooling breadth cluster explicitly declined, out of scope. Roadmap
+  not yet created. NEXT STEP: spawn gsd-roadmapper.
+
+  Previously: \"MILESTONE v2.4 COMPLETE 2026-10-13 -- Engine Bug Fixes shipped, 3/3 requirements
   (PATHOF-01, JSONCOMPLETION-01, ARROWFACADE-01) Complete across Phases 80-82, 11/11 plans. Milestone
   audit: tech_debt (zero critical blockers; every accumulated deferred item disclosed and measured,
   see .planning/milestones/v2.4-MILESTONE-AUDIT.md). Integration checker ran a combined real-JVM
@@ -1214,10 +1223,10 @@ status: "MILESTONE v2.4 COMPLETE 2026-10-13 -- Engine Bug Fixes shipped, 3/3 req
   close was lost by an intervening compaction commit (`5c2b258e`, \"docs(state): record phase 58 context
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
-  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\""
-stopped_at: v2.4 milestone archived -- next, /gsd:new-milestone for v2.5 using the already-recorded fidelity-gap candidate scope.
+  this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\""
+stopped_at: v2.5 REQUIREMENTS.md defined (16 v1 requirements, 0/16 mapped) -- ready for gsd-roadmapper.
 last_updated: "2026-10-13T00:00:00.000Z"
-last_activity: 2026-10-13 — Completed v2.4 (Engine Bug Fixes): audited (tech_debt, 3/3 requirements satisfied, zero critical blockers), archived entirely by hand (ROADMAP/REQUIREMENTS/PROJECT/MILESTONES/RETROSPECTIVE/STATE), git-tagged v2.4. NEXT STEP: /gsd:new-milestone.
+last_activity: 2026-10-13 — Started v2.5 (Fidelity Gap Closure): defined 16 v1 requirements across 3 clusters (erasure/value-class, default-argument, ergonomics/DSL) plus BOUNDS-02's resolved method-level half, from the user-confirmed project_kettle_v2_5_fidelity_gap_candidates memory. PROJECT.md/STATE.md updated. NEXT STEP: spawn gsd-roadmapper.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
@@ -1314,9 +1323,8 @@ See: .planning/PROJECT.md (updated 2026-10-13, full evolution review after v2.4 
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** No milestone in progress. Run `/gsd:new-milestone` to scope the next one (candidate
-  scope already recorded: erasure/value-class gaps, default-argument gaps, ergonomics/DSL + small fidelity
-  reach — see `project_kettle_v2_5_fidelity_gap_candidates` memory).
+**Current focus:** v2.5 Fidelity Gap Closure — REQUIREMENTS.md defined (16 requirements), roadmap not yet
+  created. Next: spawn `gsd-roadmapper`.
 
 **v2.4 (Engine Bug Fixes) shipped 2026-10-13** — all 3 phases CLOSED (80-82), 11/11 plans, 3/3
   requirements Complete. `org.http4k.lens.Path.of(...)`'s `NoSuchMethodError` (PATHOF-01, Phase 80),

@@ -76,10 +76,25 @@ Arrow's `MemoizedDeepRecursiveFunction` package-facade overload-matching limit �
 root-caused and fixed with zero shared cause between them, closing out tech debt first surfaced by v1.4/
 v1.5's http4k work and v1.3's Arrow/sbt-delivery validation.
 
-## Current State
+## Current Milestone: v2.5 Fidelity Gap Closure
 
-No milestone in progress. (Previously: v2.4 Engine Bug Fixes shipped 2026-10-13. See `.planning/MILESTONES.md`
-for the full shipped history.)
+**Goal:** Close deferred fidelity gaps recorded in `docs/FEATURE_PARITY.md`'s "Deferred (candidates for
+future work)" table, across three user-confirmed clusters: erasure/value-class gaps, default-argument
+gaps, and ergonomics/DSL + small fidelity reach.
+
+**Target features:**
+- `BOUNDS-02`'s method-level F-bounded type parameters (user chose to fix the erasure divergence rather
+  than accept it permanently)
+- Value class in a generic/nullable/`Any` position, over a non-primitive underlying type, nested/
+  interface-implementing, `kotlin.Result`, and in a member/property/ctor-param position
+- Bounded vararg element erasure (Arrow's `Comparison.sort` family) and `Nothing`→`Void` erasure (Arrow's
+  `Raise` DSL) — both found during v2.4 Phase 82
+- Default argument values on abstract/interface members; arbitrary-subset default-argument omission
+- The `Raise` DSL surface; function-literal-with-receiver DSL ergonomics; `PermittedSubclasses`
+  consumption; nested plain-class accessor naming; inner class of a generic outer on the consumer path;
+  `class X : Interface<Concrete>` as an applied mixin parent
+
+(Previously: v2.4 shipped 2026-10-13. See `.planning/MILESTONES.md` for the full shipped history.)
 
 ## Core Value
 
@@ -994,10 +1009,8 @@ See `.planning/milestones/v2.1-ROADMAP.md`, `.planning/milestones/v2.1-REQUIREME
 
 **Not yet scoped to any milestone** — surfaced by v2.0's own milestone audit
 (`.planning/milestones/v2.0-MILESTONE-AUDIT.md`):
-- [ ] `BOUNDS-02` method-level F-bounds (kotlin-stdlib's own top-level `fun <T : Comparable<T>> Iterable<T>
-  .sorted(): List<T>`/`maxOf`/`minOf`) — the same erasure residual as BOUNDS-01, confirmed table-stakes;
-  stays structurally unreachable from Scala. Needs an explicit user scope decision (fix the erasure
-  divergence vs. accept the residual permanently) — open since Phase 59, not yet made
+- [x] `BOUNDS-02` method-level F-bounds — scope decision MADE 2026-10-13: user chose to fix the erasure
+  divergence rather than accept it permanently. Now active scope, see "Current Milestone: v2.5" above
 - [ ] `COROUTINES-02`/`COROUTINES-03`/`COROUTINES-04` (Phases 65/66/67) — engineering complete, every
   SC-critical test green both Scala legs; blocked purely by an intermittent external Maven Central HTTP 429
   rate-limit condition on the full `blanket-gate.sh` regression script (`kettle-gradle-plugin:test`'s own
@@ -1044,14 +1057,13 @@ narrow edit scope, explicitly flagged (not silently left) in `73-01-SUMMARY.md`:
   `FEATURE_PARITY.md`, but that file was outside KREFLECT-04/05's named scope; flagged by both
   `79-01-SUMMARY.md` and the v2.3 milestone audit's integration check
 
+**Resolved in v2.5 scoping (now active milestone scope, not Active tech debt)**: the three Arrow
+sub-gaps below, plus the full erasure/value-class, default-argument, and ergonomics/DSL clusters, are now
+v2.5's own Target features (see "Current Milestone: v2.5" above) — `VARARG-02` (bounded vararg element
+erasure), `ERASURE-02` (`Nothing`→`Void`), `VALCLASS-12` (`kotlin.Result`, folds in the Phase 82
+`kotlin.Result` finding too).
+
 **Not yet scoped to any milestone** — surfaced/disclosed by v2.4's own phases, not fixed in-milestone:
-- [ ] Bounded vararg element type erased to `Object` instead of its bound (Arrow's `Comparison.kt` `sort`
-  family) — found while deriving Phase 82's real-Arrow skip list; distinct cause from ARROWFACADE-01,
-  deliberately not folded in (Phase 82 scope decision). Recorded in `docs/FEATURE_PARITY.md`'s Known gaps
-- [ ] `kotlin.Result` in a direct return/receiver position, in parts of Arrow's `Raise` DSL — same Phase 82
-  finding, a box-bridge gap distinct from ARROWFACADE-01
-- [ ] `Nothing` erased to `scala.runtime.Nothing$` instead of `java.lang.Void`, in parts of Arrow's `Raise`
-  DSL — same Phase 82 finding, an erasure-mismatch gap distinct from ARROWFACADE-01
 - [ ] sbt/Mill Arrow delivery-path validation (`SbtPluginArrowValidationTest`/`MillPluginArrowValidationTest`)
   blocked by a confirmed pre-existing, unrelated `kotlin-stdlib-2.4.0.jar` byte-identity mismatch between a
   Gradle-resolved probe and a live `repo1.maven.org` fetch inside the sbt/Mill subprocess — reproduces
@@ -1062,16 +1074,6 @@ narrow edit scope, explicitly flagged (not silently left) in `73-01-SUMMARY.md`:
   Arrow's `MemoizedDeepRecursiveFunction`) — flagged by the v2.4 milestone audit's integration check;
   non-trivial to add today without routing around the `http4k-format-jackson`/`http4k-realtime-core`
   package-merge collision above
-
-**Next milestone's confirmed candidate scope** (user-selected via `AskUserQuestion` during v2.4, from the
-"Deferred (candidates for future work)" cluster in `docs/FEATURE_PARITY.md` — see
-`project_kettle_v2_5_fidelity_gap_candidates` memory for the full itemized list): erasure/value-class gaps
-(the three Arrow entries above fold into this cluster), default-argument gaps (abstract/interface-member
-defaults, arbitrary-subset omission), and ergonomics/DSL + small fidelity reach (the `Raise` DSL surface,
-function-literal-with-receiver ergonomics, `PermittedSubclasses` consumption, nested-class accessor naming,
-inner-class-of-generic-outer on the consumer path, applied-mixin-parent pickler gap). Explicitly declined:
-delivery/tooling breadth (Metals/BSP, `doctor` subcommand, scala-cli-native wrapper, sbt 2.x, Maven Central
-publication, `.klib` input, KMP Android target) — not part of this candidate set.
 
 ### Deferred beyond v2 (from v1.1/v1.2/v1.3, explicit user decisions — not oversights; v2.0 resolved most of
 this section, see each item)
@@ -1490,7 +1492,12 @@ this section, see each item)
 | v2.4's milestone archival performed entirely via hand-edit (ROADMAP/REQUIREMENTS/PROJECT/STATE), never `gsd-tools milestone complete`, reconfirming the v1.5-established precedent at every phase AND the milestone close itself | The same corruption risk documented at v1.5's close (naive regex-based regeneration truncating `STATE.md`/malforming `ROADMAP.md`) applies equally to the milestone-level archival subcommand — never exercised differently just because the operation is bigger | ✓ Good — `git diff --stat` confirmed only intended files changed at every checkpoint, zero corrupted content committed |
 
 ---
-*Last updated: 2026-10-13 — v2.4 Engine Bug Fixes shipped: 3/3 requirements satisfied, milestone audit
+*Last updated: 2026-10-13 — v2.5 Fidelity Gap Closure started: scope drawn directly from the user-confirmed
+`project_kettle_v2_5_fidelity_gap_candidates` memory (set during v2.4) plus one resolved open decision
+(`BOUNDS-02`'s method-level half — user chose to fix the erasure divergence). "Current State" replaced with
+"Current Milestone: v2.5 Fidelity Gap Closure"; the `BOUNDS-02` Active bullet and the 3 Arrow-sub-gap
+Active bullets both marked resolved-into-scope rather than left duplicated across both sections.
+Previously: 2026-10-13 — v2.4 Engine Bug Fixes shipped: 3/3 requirements satisfied, milestone audit
 `tech_debt` (zero critical blockers; accumulated deferred items disclosed and already feeding the next
 milestone's scope — see Active), archived to `.planning/milestones/v2.4-*`. "What This Is" and "Core Value"
 both extended with the v2.4 accomplishment sentence; "Current Milestone" section replaced with "Current
