@@ -22,14 +22,14 @@ import java.nio.file.Paths
  * **Since narrowing the class-level refuse, representable too**: a value class at a GENERIC position
  * (`List<Meters>`), a NULLABLE position (`Meters?`, constructible from Scala via the companion `apply` and
  * round-tripped on a real JVM), an `Any`-typed direct parameter/return position, a NON-PRIMITIVE underlying
- * (`value class Names(val all: List<String>)`, itself now table-stakes erasable), a NESTED value class with
- * no interface anywhere in its chain, and an INTERFACE-implementing value class (single level -- still
- * erases at a direct position; boxed positions/dispatch bridging are this class-derivation capability's own
- * scope). **Still refused**: a generic value class declaring its own type parameter (other than
- * `kotlin.Result`, which derives and round-trips through its own dedicated direct-position box/unbox bridge
- * -- `ResultValueClassRuntimeRoundTripTest`), a bare type-parameter RETURN position on a function with an
- * erased value-class parameter, and a NESTED chain with an interface-implementing level. `kotlin.UInt`/
- * `ULong`/`UByte`/`UShort` ride the same erasure mechanism.
+ * (`value class Names(val all: List<String>)`, itself now table-stakes erasable), a NESTED value-class
+ * chain (with or without an interface-implementing level; constructible from Scala at every depth), and an
+ * INTERFACE-implementing value class (single level -- still erases at a direct position; boxed
+ * positions/dispatch bridging are this class-derivation capability's own scope). **Still refused**: a
+ * generic value class declaring its own type parameter (other than `kotlin.Result`, which derives and
+ * round-trips through its own dedicated direct-position box/unbox bridge --
+ * `ResultValueClassRuntimeRoundTripTest`), and a bare type-parameter RETURN position on a function with an
+ * erased value-class parameter. `kotlin.UInt`/`ULong`/`UByte`/`UShort` ride the same erasure mechanism.
  *
  * **History** (why this test used to assert refusal): a value-class-typed function was mapped as if the
  * value class were an ordinary reference type — TYPECHECKED fine from a real Scala 3 consumer, then
