@@ -62,7 +62,7 @@ project memory) and are not re-scoped here.
 
 ### Erasure & value-class gaps
 
-- [ ] **VALCLASS-09**: A `@JvmInline value class` in an `Any`-typed direct function position is consumable
+- [x] **VALCLASS-09**: A `@JvmInline value class` in an `Any`-typed direct function position is consumable
   from a real Scala 3 caller instead of refused, and a nullable value-class position is fully
   *constructible* (not just resolvable) from a real Scala 3 caller.
 - [ ] **VALCLASS-11**: A NESTED value-class chain with an interface-implementing intermediate level is
@@ -123,7 +123,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |--------------|-------|--------|
-| VALCLASS-09 | Phase 83 | Pending |
+| VALCLASS-09 | Phase 83 | Complete |
 | VALCLASS-11 | Phase 83 | Pending |
 | VALCLASS-13 | Phase 84 | Pending |
 | VARARG-02 | Phase 85 | Pending |
