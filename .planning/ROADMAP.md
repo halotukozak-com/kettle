@@ -418,11 +418,23 @@ with a located diagnostic.
      executing correctly on a real JVM.
   3. A nested value-class chain with an interface-implementing intermediate level constructs and dispatches
      correctly from Scala on a real JVM.
-  4. The `VALUE_CLASS` refusal in `Scala3TypeMapping.kt`'s `unrepresentableConstruct` is narrowed to no
-     longer cover these three shapes, each backed by its own regression fixture; zero regression to the
+  4. The `VALUE_CLASS` refusals covering these shapes are narrowed at their real, measured sites, each
+     backed by its own regression fixture: SC1 at the function-level `kotlin.Any`/type-parameter-return
+     guard in `KotlinToScala3Mapper.kt` (only the `kotlin.Any` half; a bare type-parameter return stays
+     refused as a named residual); SC2 needs no engine change (it already worked — stale docs/KDoc
+     corrected); SC3 at `Scala3TypeMapping.kt`'s `tableStakesValueClassUnderlying` plus the construction
+     root-type sites (`KotlinToScala3Mapper.mapValueClassCompanion`, `RuntimeBackingSpec.valueClassConstructionSpec`),
+     and — if a real-JVM measurement confirms the boxed positions work — `unrepresentableConstruct`/
+     `unrepresentableReason`'s `nestedValueClassChainHasInterfaceLevel`. Zero regression to the
      already-shipped generic/non-primitive-underlying/standalone-nested/standalone-interface/`kotlin.Result`
-     shapes (v2.0 Phase 62/62.2).
-**Plans**: TBD
+     shapes (v2.0 Phase 62/62.2). *(Corrected 2026-10-13 from 83-RESEARCH.md: the original wording placed
+     every refusal in `unrepresentableConstruct`; the SC1 refusal actually lives in `KotlinToScala3Mapper.kt`.)*
+**Plans**: 3 plans
+
+Plans:
+- [ ] 83-01-PLAN.md — SC1 `Any`-return guard narrowing (RED→GREEN) + SC2 nullable-construction regression test and stale-claim corrections (VALCLASS-09)
+- [ ] 83-02-PLAN.md — SC3 nested-chain root-type construction fix, 3 sites (RED→GREEN), incl. the un-scoped plain-nested construction case (VALCLASS-11)
+- [ ] 83-03-PLAN.md — boxed-position nested+interface narrowing (measured, with fallback), docs + disclosure, full two-leg phase gate (VALCLASS-11)
 
 ### Phase 84: Value-Class Member/Property/Ctor-Param Reach
 
@@ -524,7 +536,7 @@ the derivation skip list.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 83. Value-Class Position Reach | 0/TBD | Not started | - |
+| 83. Value-Class Position Reach | 0/3 | Planned | - |
 | 84. Value-Class Member/Property/Ctor-Param Reach | 0/TBD | Not started | - |
 | 85. Bounded Vararg Element Erasure | 0/TBD | Not started | - |
 | 86. Nothing-to-Void Erasure | 0/TBD | Not started | - |

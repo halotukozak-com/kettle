@@ -2,7 +2,7 @@
 phase: 83
 slug: value-class-position-reach
 status: draft
-nyquist_compliant: false
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-10-13
 ---
@@ -38,13 +38,13 @@ created: 2026-10-13
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|--------------------|-------------|--------|
-| 83-01-xx | 01 | 1 | VALCLASS-09 (SC1: Any-return) | acceptance | `./gradlew :kettle-compiler-plugin:test --tests "*ValueClassAcceptanceTest*Any*" --rerun` | ❌ Wave 0 — new test |
-| 83-01-xx | 01 | 1 | VALCLASS-09 (SC1) | unit | `./gradlew :kettle-mapper:test --tests "*ValueClassMappingTest*" --rerun` | ❌ Wave 0 — confirm during planning whether an Any-position assertion exists at this layer |
-| 83-01-xx | 01 | 1 | VALCLASS-09 (SC1) | regression (flip) | `./gradlew :kettle-compiler-plugin:test --tests "*ValueClassIrProbeTest*" --rerun` | ✅ exists, needs editing (2 stale "stays refused" assertions) |
-| 83-01-xx | 01 | 1 | VALCLASS-09 (SC2: nullable construction) | acceptance | `./gradlew :kettle-compiler-plugin:test --tests "*ValueClassAcceptanceTest*nullable*" --rerun` | ❌ Wave 0 — new test (regression + stale-doc correction only, no engine fix) |
-| 83-02-xx | 02 | 2 | VALCLASS-11 (SC3: nested+interface) | acceptance (flip) | `./gradlew :kettle-compiler-plugin:test --tests "*ValueClassAcceptanceTest*nested*" --rerun` | ✅ exists, needs flipping to a positive round-trip assertion |
-| 83-02-xx | 02 | 2 | VALCLASS-11 (SC3) | unit (flip) | `./gradlew :kettle-mapper:test --tests "*ValueClassMappingTest*" --rerun` | ✅ exists (~line 200), needs flipping |
-| 83-02-xx | 02 | 2 | VALCLASS-11 (side-effect: plain nested construction, un-scoped but shared fix) | acceptance + unit | same commands as above, new case using unmodified fixture | ❌ Wave 0 — new test, document the un-scoped fix in `docs/FEATURE_PARITY.md` |
+| 83-01-T1 | 01 | 1 | VALCLASS-09 (SC1) | RED: acceptance (new `ANY_POSITION_FIXTURE`), mapper-unit (`asAny` maps, `asT` control), IrProbe flips x2 | `./gradlew :kettle-mapper:test --tests "*ValueClassMappingTest*" --rerun`; `./gradlew :kettle-compiler-plugin:test --tests "*ValueClassAcceptanceTest*" --tests "*ValueClassIrProbeTest*" --rerun` (both legs) | ❌ created by this task | ⬜ |
+| 83-01-T2 | 01 | 1 | VALCLASS-09 (SC1) | GREEN: guard narrowed in `KotlinToScala3Mapper.kt` | `./gradlew :kettle-mapper:test --rerun`; compiler-plugin `*ValueClass*` + `*ResultValueClassRuntimeRoundTripTest*` both legs | ✅ after T1 | ⬜ |
+| 83-01-T3 | 01 | 1 | VALCLASS-09 (SC2) | GREEN-first regression (no engine change) + stale doc/KDoc correction | `./gradlew :kettle-compiler-plugin:test --tests "*ValueClassAcceptanceTest*" --rerun` (both legs) | ❌ created by this task | ⬜ |
+| 83-02-T1 | 02 | 2 | VALCLASS-11 (SC3 + plain-nested side effect) | RED: acceptance flip + new plain-nested construction; mapper-unit flip + nested apply root type; Scala3TypeMappingTest flip (research-missed); emitter-unit nested spec | `./gradlew :kettle-mapper:test --tests "*ValueClassMappingTest*" --tests "*Scala3TypeMappingTest*" --rerun`; `./gradlew :kettle-tasty-emitter:test --tests "*ValueClassRuntimeBackingSpecTest*" --rerun`; compiler-plugin `*ValueClassAcceptanceTest*` both legs | ❌/✅ mixed (new + flips) | ⬜ |
+| 83-02-T2 | 02 | 2 | VALCLASS-11 (SC3) | GREEN: 3-site root-type patch | `./gradlew :kettle-mapper:test :kettle-tasty-emitter:test --rerun`; compiler-plugin `*ValueClass*` + `*ResultValueClassRuntimeRoundTripTest*` + `*UnsignedPrimitiveAcceptanceTest*` both legs | ✅ after T1 | ⬜ |
+| 83-03-T1 | 03 | 3 | VALCLASS-11 (SC4 boxed positions) | RED + plain-nested control, then narrow `unrepresentableConstruct`/`unrepresentableReason` (measured, with fallback) | `./gradlew :kettle-mapper:test --rerun`; compiler-plugin `*ValueClassAcceptanceTest*` both legs | ❌ created by this task | ⬜ |
+| 83-03-T2 | 03 | 3 | VALCLASS-11 (docs + phase gate) | full build both legs + doc greps | `./gradlew build --continue` then `-PscalaTestVersion=3.3.8` | ✅ | ⬜ |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky — filled in by the planner/executor as tasks land.*
 
@@ -56,6 +56,22 @@ created: 2026-10-13
 - [ ] New acceptance + unit test(s) for SC3's plain-nested-construction side effect (not named in VALCLASS-11 but proven broken/fixed by the same patch).
 - [ ] Flip (not delete) the three existing stale "stays refused" assertions: `ValueClassIrProbeTest.kt` ×2 (SC1), `ValueClassAcceptanceTest.kt` ×1 + `ValueClassMappingTest.kt` ×1 (SC3).
 - No new test framework/config needed — the existing `KettleEmittedClasspath`/`ScalaOracle` harness already covers every shape this phase needs.
+
+---
+
+## Scope Decision (planner, 2026-10-13)
+
+In scope, beyond the literal requirement wording, because it shares the exact same fix:
+- **Plain nested value-class construction from Scala** (no interface anywhere) — research reproduced the identical `NoSuchMethodError` the SC3 fix repairs. Tested in 83-02, disclosed in `docs/FEATURE_PARITY.md` "Known gaps ... found along the way" by 83-03.
+- **Boxed-position nested+interface refusal** (`unrepresentableConstruct`/`unrepresentableReason` via `nestedValueClassChainHasInterfaceLevel`) — ROADMAP SC4 names this site and the helper only exists to mirror the direct-position guard 83-02 removes. NOT measured by research, so 83-03 Task 1 measures first and has an explicit fallback (keep the refusal, record a named residual, tick VALCLASS-11 PARTIAL).
+
+Explicitly OUT of scope (every plan carries a scope guard):
+- The `returnType.isTypeParameterRef` half of the SC1 guard (bare type-parameter return) — unmeasured, stays refused, documented as a named residual.
+- `ValueClassRuntimeBacking.apply` verifying `box-impl` against real host bytes (research Open Question 2) — candidate follow-up tech debt.
+- Nested value-class PROPERTY access from Scala (`Outer(5).i` → kotlinc `getI-K09Ub3g()I`) and nested value-class MEMBER-bridge descriptors — unmeasured; property/member position belongs to Phase 84 (VALCLASS-13).
+- Own-type-parameter generic value classes — permanently out of this phase.
+
+Research-missed stale assertions found during planning (both flipped, not deleted): `Scala3TypeMappingTest` `a nested value class with an interface-implementing intermediate level does not erase` (83-02) and `a single-level interface-implementing value class is representable, unlike a nested one` (83-03).
 
 ---
 
