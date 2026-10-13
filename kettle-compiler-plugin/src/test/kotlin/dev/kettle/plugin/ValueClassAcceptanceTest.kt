@@ -20,16 +20,16 @@ import java.nio.file.Paths
  * kotlinc's real `-<hash>` name-mangled host method by scanning the compiled host `.class`.
  *
  * **Since narrowing the class-level refuse, representable too**: a value class at a GENERIC position
- * (`List<Meters>`), a NULLABLE position (`Meters?`, resolvable though not yet constructible -- construction
- * is a later capability's own scope), a NON-PRIMITIVE underlying (`value class Names(val all: List<String>)`,
- * itself now table-stakes erasable), a NESTED value class with no interface anywhere in its chain, and an
- * INTERFACE-implementing value class (single level -- still erases at a direct position; boxed
- * positions/dispatch bridging are this class-derivation capability's own scope). **Still refused**: a
- * generic value class declaring its own type parameter (other than `kotlin.Result`, which derives and
- * round-trips through its own dedicated direct-position box/unbox bridge --
- * `ResultValueClassRuntimeRoundTripTest`), an `Any`/type-parameter RETURN position (a separate, unrelated
- * guard -- `ValueClassIrProbeTest`'s own `asAny`), and a NESTED chain with an interface-implementing level.
- * `kotlin.UInt`/`ULong`/`UByte`/`UShort` ride the same erasure mechanism.
+ * (`List<Meters>`), a NULLABLE position (`Meters?`, constructible from Scala via the companion `apply` and
+ * round-tripped on a real JVM), an `Any`-typed direct parameter/return position, a NON-PRIMITIVE underlying
+ * (`value class Names(val all: List<String>)`, itself now table-stakes erasable), a NESTED value class with
+ * no interface anywhere in its chain, and an INTERFACE-implementing value class (single level -- still
+ * erases at a direct position; boxed positions/dispatch bridging are this class-derivation capability's own
+ * scope). **Still refused**: a generic value class declaring its own type parameter (other than
+ * `kotlin.Result`, which derives and round-trips through its own dedicated direct-position box/unbox bridge
+ * -- `ResultValueClassRuntimeRoundTripTest`), a bare type-parameter RETURN position on a function with an
+ * erased value-class parameter, and a NESTED chain with an interface-implementing level. `kotlin.UInt`/
+ * `ULong`/`UByte`/`UShort` ride the same erasure mechanism.
  *
  * **History** (why this test used to assert refusal): a value-class-typed function was mapped as if the
  * value class were an ordinary reference type — TYPECHECKED fine from a real Scala 3 consumer, then
@@ -517,14 +517,11 @@ class ValueClassAcceptanceTest {
     }
 
     @Test
-    fun `a nullable value class is now representable -- typechecks from Scala, invocation is a later plan's scope`(
+    fun `a nullable value class is representable -- boxNullable(null) typechecks from Scala`(
         @TempDir tmp: Path,
     ) {
-        // `Meters?` is now representable (boxed via Meters's own derived class, nullability discarded for
-        // reference types) -- it is no longer refused and TYPECHECKS from Scala under -Werror. A REAL
-        // runtime-backing forwarder for this boxed/mangled position (measured: NoSuchMethodError today) is
-        // NOT built here -- construction/box-aware forwarding is a later capability's own scope. This
-        // proves representability, not yet full runtime invocation.
+        // Typecheck-only control for a null literal; the construct-and-invoke proof is the Scala-constructed
+        // nullable round-trip test below.
         val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NULLABLE_VC_FIXTURE.trimIndent())
         val warningsText = out.kettleWarnings.joinToString("\n")
         assertFalse(
@@ -549,6 +546,47 @@ class ValueClassAcceptanceTest {
             options = listOf("-Werror"),
         )
         assertTrue(compiled.success, "boxNullable must resolve from Scala:\n" + compiled.output)
+    }
+
+    @Test
+    fun `a Scala-constructed value class round-trips through a nullable parameter and return on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val out = KettleEmittedClasspath.from(tmp, "VC.kt" to NULLABLE_VC_FIXTURE.trimIndent())
+        assertTrue(out.kettleWarnings.isEmpty(), "boxNullable must derive with zero diagnostics; got:\n${out.kettleWarnings}")
+        assertTrue(
+            out.attribution.runtimeBacking.skipped.isEmpty(),
+            "the nullable forwarder must resolve, not skip; got:\n${out.attribution.runtimeBacking.skipped}",
+        )
+
+        val consumerOut = Files.createDirectories(tmp.resolve("consumer"))
+        val compiled = ScalaOracle.compile(
+            mapOf(
+                "Consumer.scala" to
+                    """
+                    package kettle.consumer.vcnullableconstruct
+                    import kettle.sample.{Meters, boxNullable}
+
+                    object Consumer:
+                      def run: String = boxNullable(Meters(7.0)).toString + "|" + boxNullable(null)
+                    """.trimIndent(),
+            ),
+            consumerOut,
+            extraClasspath = listOf(out.classesDir, kotlinStdlibJar),
+            options = listOf("-Werror"),
+        )
+        assertTrue(compiled.success, "boxNullable(Meters(7.0)) must compile under -Werror:\n" + compiled.output)
+
+        val result = ScalaOracle.invokeObjectMethod(
+            listOf(consumerOut, out.classesDir, kotlinStdlibJar),
+            "kettle.consumer.vcnullableconstruct.Consumer",
+            "run",
+        )
+        assertEquals(
+            "Meters(v=7.0)|null",
+            result,
+            "a Scala-constructed Meters must round-trip through Meters? and null must come back as null",
+        )
     }
 
     @Test
