@@ -63,7 +63,7 @@ val area = shape match
 | Mutable `var` properties | ✅ | real write-side backing |
 | Companion factory (`operator fun invoke`) | ✅ | → Scala `apply` |
 | `internal` visibility | ✅ | filtered out of the emitted TASTY entirely |
-| `@JvmInline value class` | ✅ | primitive or `String` underlying type |
+| `@JvmInline value class` | ✅ | direct, generic, nullable and `Any` positions; any representable underlying type; Scala-side construction via the companion `apply` |
 | Unsigned primitives (`UInt`, ...) | ✅ | raw round-trip value |
 | Function literal with receiver | ✅ | functional use; DSL *feel* doesn't carry over |
 | Callable/property references as values | ✅ | → `FunctionN` lambda |
@@ -190,10 +190,8 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 | Construct | Why not (yet) |
 |---|---|
 | F-bounds: all-interface round trip, method level | real JVM erasure divergence between Kotlin and Scala |
-| Value class in a generic/nullable/`Any` position | only the top-level primitive/`String` case ships |
-| Value class over a non-primitive underlying type | same |
-| Nested / interface-implementing value class | same |
-| `kotlin.Result` | value-class deep-cut case |
+| Value class returned through a bare type parameter (`fun <T> f(m: Meters): T`) | refused; boxing depends on the call site — unmeasured |
+| Nested value-class chain with an interface-implementing level | refused at a direct position |
 | Value class in a member/property/ctor-param position | only top-level functions ship |
 | Default args on abstract/interface members | only concrete-member defaults ship |
 | Arbitrary-subset default-argument omission | only trailing-run + one non-trailing drop ship |
