@@ -1571,21 +1571,15 @@ class KotlinToScala3Mapper {
                     )
                 }
 
-                // An `Any`/type-parameter RETURN position stays refused even when a parameter erased.
-                // Measured (`BOX_VS_ERASE_MATRIX`): `fun asAny(m: Meters): Any` compiles to
-                // `asAny-WBzxQrk(D)Ljava/lang/Object;` -- the parameter erases to `D`, but the returned value class
-                // is BOXED (`box-impl`) up to `Object`. Erase-everywhere cannot represent that box (the consumer
-                // would receive a phantom `kettle.sample.Meters` instance typed `Any`), so the whole function is
-                // refused with a located diagnostic rather than shipped with a value-class-name leak at runtime.
-                if (valueClassMangledHost &&
-                    (returnType.dottedName == "kotlin.Any" || returnType.isTypeParameterRef)
-                ) {
+                // A kotlin.Any return needs nothing special: the real host boxes the value itself and returns
+                // an Object. A bare type-parameter return stays refused -- its boxing depends on the call site.
+                if (valueClassMangledHost && returnType.isTypeParameterRef) {
                     refuseAndAbort(
                         UnsupportedConstruct.VALUE_CLASS,
                         "function",
                         fullName,
-                        "takes or returns a @JvmInline value class AND returns kotlin.Any / a type parameter; the " +
-                            "returned value class is boxed to a name it cannot be given in TASTY",
+                        "takes or returns a @JvmInline value class AND returns a type parameter; whether the " +
+                            "returned value class is boxed depends on the call site's type argument",
                     )
                 }
 
