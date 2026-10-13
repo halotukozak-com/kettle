@@ -197,7 +197,7 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `a nested value class with an interface-implementing intermediate level stays refused`() {
+    fun `a nested value class with an interface-implementing intermediate level erases to the root Int at a direct position`() {
         val comparableInnerRef = innerRef.copy(valueClassHasExtraSupertype = true)
         val outerOverComparableInner = KTypeRef(
             PKG,
@@ -212,17 +212,34 @@ class ValueClassMappingTest {
                 valueParameters = listOf(KValueParam("x", outerOverComparableInner)),
             ),
         )
-        assertTrue(
-            result.diagnostics.any { it.contains("wrapIface") && it.contains("FUTURE-05") },
-            "wrapIface must be refused (interface-implementing intermediate level): ${result.diagnostics}",
-        )
-        assertTrue(
-            result.units
-                .single()
-                .unit.objectDef!!
-                .methods
-                .none { it.name == "wrapIface" },
-        )
+        assertTrue(result.diagnostics.isEmpty(), "unexpected diagnostics: ${result.diagnostics}")
+        val method = result.units
+            .single()
+            .unit.objectDef!!
+            .methods
+            .single { it.name == "wrapIface" }
+        val intRef = KTypeRef("kotlin", "Int").toScala3()
+        assertEquals(listOf(intRef), method.params.map { it.type })
+        assertEquals(intRef, method.returnType)
+        assertTrue(method.valueClassMangledHost, "wrapIface must flag valueClassMangledHost")
+    }
+
+    @Test
+    fun `a nested value class's companion apply takes the chain's flattened root type`() {
+        val intRef = KTypeRef("kotlin", "Int").toScala3()
+        for (inner in listOf(innerRef, innerRef.copy(valueClassHasExtraSupertype = true))) {
+            val outer = KClassDecl(
+                packageName = PKG,
+                simpleName = "Outer",
+                kind = KDeclKind.CLASS,
+                isValueClass = true,
+                primaryConstructorParams = listOf(KValueParam("i", inner)),
+            )
+            val result = mapModuleWithClass(outer)
+            assertTrue(result.diagnostics.isEmpty(), "Outer must derive with zero diagnostics: ${result.diagnostics}")
+            val applyMember = result.units.single().unit.objectDef!!.methods.single { it.name == "apply" }
+            assertEquals(listOf(intRef), applyMember.params.map { it.type }, "apply must take the flattened root Int, not Inner")
+        }
     }
 
     @Test
