@@ -476,7 +476,11 @@ being skipped.
      longer appears in the derivation skip list.
   4. Zero regression to the already-shipped generic-array vararg mechanism (Phase 40) for unbounded element
      types.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 85-01-PLAN.md — forward typeParamBounds into the Array-element recursion in JvmDescriptors.kt + mirrored JvmErasure.kt; RED-first unit cases; bounded-vararg varargFixture functions proven from a real Scala T* call on a real JVM (VARARG-02)
+- [ ] 85-02-PLAN.md — re-measure real arrow-core-jvm Comparison.sort skip + real consumer call, docs correction, single-leg closing gate, VARARG-02 tick (VARARG-02)
 
 ### Phase 86: Nothing-to-Void Erasure
 
