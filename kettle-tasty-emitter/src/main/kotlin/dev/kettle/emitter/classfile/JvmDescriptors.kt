@@ -21,6 +21,11 @@ import dev.kettle.model.scala3.Scala3TypeRef
  * A type-parameter ref erases to the caller-supplied bound's raw erasure when the caller supplies a
  * `typeParamBounds` map naming it, else to `Ljava/lang/Object;` (the default for every caller that does
  * not pass a map). See [descriptorOf]'s own KDoc for the exact rule.
+ *
+ * [descriptorOf] and [methodDescriptor] also take a `kotlincHost` flag: the default (`false`) computes
+ * scalac's own erasure, which is what a Scala call site links against and what a Kettle-emitted facade
+ * method must declare; `kotlincHost = true` computes the real kotlinc-compiled host method's own erasure,
+ * which differs from scalac's only for `scala.Nothing` (`java.lang.Void`, see [KOTLINC_HOST_ALIASES]).
  */
 object JvmDescriptors {
     private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
@@ -45,6 +50,12 @@ object JvmDescriptors {
         "java.lang.Object" to OBJECT_DESCRIPTOR,
         "scala.Nothing" to "Lscala/runtime/Nothing$;",
         "scala.Null" to "Lscala/runtime/Null$;",
+    )
+
+    /** kotlinc's own erasure where it differs from scalac's: a real compiled host method declares
+     *  `java.lang.Void` for a `Nothing`-typed parameter or return, never `scala.runtime.Nothing$`. */
+    private val KOTLINC_HOST_ALIASES: Map<String, String> = mapOf(
+        "scala.Nothing" to "Ljava/lang/Void;",
     )
 
     private val UNBOX_METHODS: Map<String, String> = mapOf(
@@ -115,8 +126,18 @@ object JvmDescriptors {
      * [OBJECT_DESCRIPTOR]) -- do NOT pass [typeParamBounds] through that inner recursive call. An `Array`'s
      * own element type erases with the SAME [typeParamBounds] map the caller supplied, so a bounded vararg
      * element (`vararg T` where `T : Comparable<T>`) erases to its bound too, exactly as kotlinc does.
+     *
+     * [kotlincHost]: `false` (the default) computes scalac's own erasure; `true` computes the real
+     * kotlinc-compiled host method's erasure instead, which differs from scalac's only for `scala.Nothing`
+     * (see [KOTLINC_HOST_ALIASES]). The flag is forwarded through every recursive call -- the alias
+     * expansion, the type-param bound lookup, the Array element, and the raw applied-head fallback -- so a
+     * `Nothing` reached through any of those still erases to `java.lang.Void` in host mode.
      */
-    fun descriptorOf(ref: Scala3TypeRef, typeParamBounds: Map<String, Scala3TypeRef> = emptyMap()): String {
+    fun descriptorOf(
+        ref: Scala3TypeRef,
+        typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
+        kotlincHost: Boolean = false,
+    ): String {
         require(!(ref.packageName == "scala" && ref.simpleName == "<repeated>")) {
             "JvmDescriptors.descriptorOf: scala.<repeated> is a signature-only type and has no JVM descriptor; " +
                 "use the parameter's own scala.Array mapping (real host) or Scala3TypeRef.SCALA_IMMUTABLE_SEQ " +
@@ -127,11 +148,11 @@ object JvmDescriptors {
             // An alias-named ref (a use-site reference to a top-level type alias) erases through its
             // expansion -- the alias's own name never reaches a JVM descriptor.
             aliasExpansion != null -> {
-                descriptorOf(aliasExpansion, typeParamBounds)
+                descriptorOf(aliasExpansion, typeParamBounds, kotlincHost)
             }
 
             ref.isTypeParamRef -> {
-                typeParamBounds[ref.simpleName]?.let { descriptorOf(it, emptyMap()) } ?: OBJECT_DESCRIPTOR
+                typeParamBounds[ref.simpleName]?.let { descriptorOf(it, emptyMap(), kotlincHost) } ?: OBJECT_DESCRIPTOR
             }
 
             // A nested ref reaches a real descriptor position -- runtime backing for a Kotlin nested case
@@ -141,24 +162,25 @@ object JvmDescriptors {
             }
 
             else -> {
-                PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName] ?: if (ref.isApplied) {
-                    if (ref.simpleName == "Array") {
-                        require(ref.typeArguments.size == 1) {
-                            "JvmDescriptors.descriptorOf: scala.Array must carry exactly one type argument, got " +
-                                "${ref.typeArguments.size} for ${ref.dottedName}"
+                (if (kotlincHost) KOTLINC_HOST_ALIASES[ref.dottedName] else null)
+                    ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName] ?: if (ref.isApplied) {
+                        if (ref.simpleName == "Array") {
+                            require(ref.typeArguments.size == 1) {
+                                "JvmDescriptors.descriptorOf: scala.Array must carry exactly one type argument, got " +
+                                    "${ref.typeArguments.size} for ${ref.dottedName}"
+                            }
+                            "[" + descriptorOf(ref.typeArguments[0], typeParamBounds, kotlincHost)
+                        } else {
+                            // An ordinary applied type (Box<String>, Either<A, B>) erases by dropping its type
+                            // arguments entirely -- unlike Array, whose element type is part of its own
+                            // descriptor -- so the erased descriptor is just the raw (unapplied) head's.
+                            descriptorOf(ref.copy(typeArguments = emptyList()), kotlincHost = kotlincHost)
                         }
-                        "[" + descriptorOf(ref.typeArguments[0], typeParamBounds)
                     } else {
-                        // An ordinary applied type (Box<String>, Either<A, B>) erases by dropping its type
-                        // arguments entirely -- unlike Array, whose element type is part of its own
-                        // descriptor -- so the erased descriptor is just the raw (unapplied) head's.
-                        descriptorOf(ref.copy(typeArguments = emptyList()))
+                        val internalPackage =
+                            if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
+                        "L$internalPackage${ref.simpleName};"
                     }
-                } else {
-                    val internalPackage =
-                        if (ref.packageName.isEmpty()) "" else ref.packageName.replace('.', '/') + "/"
-                    "L$internalPackage${ref.simpleName};"
-                }
             }
         }
     }
@@ -166,14 +188,15 @@ object JvmDescriptors {
     /**
      * Composes a JVM method descriptor from ordered [params] and [returnType]. [typeParamBounds]
      * is forwarded to every [descriptorOf] call, params and return type alike, defaulted to empty
-     * for every existing caller.
+     * for every existing caller. [kotlincHost] is forwarded the same way -- see [descriptorOf]'s own KDoc.
      */
     fun methodDescriptor(
         params: List<Scala3TypeRef>,
         returnType: Scala3TypeRef,
         typeParamBounds: Map<String, Scala3TypeRef> = emptyMap(),
-    ): String = params.joinToString("", "(", ")") { descriptorOf(it, typeParamBounds) } +
-        descriptorOf(returnType, typeParamBounds)
+        kotlincHost: Boolean = false,
+    ): String = params.joinToString("", "(", ")") { descriptorOf(it, typeParamBounds, kotlincHost) } +
+        descriptorOf(returnType, typeParamBounds, kotlincHost)
 
     /** True when [descriptor] is one of the nine one-letter primitive descriptors. */
     fun isPrimitive(descriptor: String): Boolean = descriptor.length == 1 && descriptor in PRIMITIVE_LETTERS
