@@ -2,7 +2,7 @@
 
 **Gate command:** `./gradlew build --continue` (single Scala leg — `kettleScalaLatestVersion`/
 `kettleScalaLtsVersion` both `3.9.0` since commit `8c34f2c8`, 2026-10-02; there is no second leg to run, and
-no `-PscalaTestVersion` override was passed anywhere in this gate). Started 2026-10-16 18:26, log at
+no version-override property was passed anywhere in this gate). Started 2026-10-16 18:26, log at
 `/private/tmp/claude-501/phase85-gate.log`.
 
 **Result:** `BUILD FAILED in 1h 1m 15s` with 5 distinct failure clusters, none touching the files this phase
