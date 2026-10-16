@@ -65,7 +65,7 @@ project memory) and are not re-scoped here.
 - [x] **VALCLASS-09**: A `@JvmInline value class` in an `Any`-typed direct function position is consumable
   from a real Scala 3 caller instead of refused, and a nullable value-class position is fully
   *constructible* (not just resolvable) from a real Scala 3 caller.
-- [ ] **VALCLASS-11**: A NESTED value-class chain with an interface-implementing intermediate level is
+- [x] **VALCLASS-11**: A NESTED value-class chain with an interface-implementing intermediate level is
   consumable from a real Scala 3 caller instead of refused (the one combination shape the direct-position
   erase mechanism still refuses; each shape standalone already ships).
 - [ ] **VALCLASS-12**: Arrow's `Raise`-DSL `kotlin.Result`-direct-position call sites (`RaiseKt.result`/
@@ -124,7 +124,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | Requirement | Phase | Status |
 |--------------|-------|--------|
 | VALCLASS-09 | Phase 83 | Complete |
-| VALCLASS-11 | Phase 83 | Pending |
+| VALCLASS-11 | Phase 83 | Complete |
 | VALCLASS-13 | Phase 84 | Pending |
 | VARARG-02 | Phase 85 | Pending |
 | ERASURE-02 | Phase 86 | Pending |
@@ -136,6 +136,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 - v1 requirements: 8 total
 - Mapped to phases: 8/8
 - Unmapped: 0 ✅ (ROADMAP.md created 2026-10-13 — Phases 83-88, 6 phases)
+- Complete: 2/8 (VALCLASS-09, VALCLASS-11 — Phase 83 closed)
 
 ---
 *Requirements defined: 2026-10-13*

@@ -386,7 +386,7 @@ split this.
 
 ### Summary
 
-- [ ] **Phase 83: Value-Class Position Reach** - a value class in an `Any`-typed direct position, a fully
+- [x] **Phase 83: Value-Class Position Reach** - a value class in an `Any`-typed direct position, a fully
   constructible nullable value-class position, and a nested chain with an interface-implementing
   intermediate level are all consumable instead of refused
 - [ ] **Phase 84: Value-Class Member/Property/Ctor-Param Reach** - a value class used as a class-member,
@@ -434,7 +434,7 @@ with a located diagnostic.
 Plans:
 - [x] 83-01-PLAN.md — SC1 `Any`-return guard narrowing (RED→GREEN) + SC2 nullable-construction regression test and stale-claim corrections (VALCLASS-09)
 - [x] 83-02-PLAN.md — SC3 nested-chain root-type construction fix, 3 sites (RED→GREEN), incl. the un-scoped plain-nested construction case (VALCLASS-11)
-- [ ] 83-03-PLAN.md — boxed-position nested+interface narrowing (measured, with fallback), docs + disclosure, full two-leg phase gate (VALCLASS-11)
+- [x] 83-03-PLAN.md — boxed-position nested+interface narrowing (measured, with fallback), docs + disclosure, full two-leg phase gate (VALCLASS-11)
 
 ### Phase 84: Value-Class Member/Property/Ctor-Param Reach
 
@@ -536,7 +536,7 @@ the derivation skip list.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 83. Value-Class Position Reach | 0/3 | Planned | - |
+| 83. Value-Class Position Reach | 3/3 | Complete | 2026-10-15 |
 | 84. Value-Class Member/Property/Ctor-Param Reach | 0/TBD | Not started | - |
 | 85. Bounded Vararg Element Erasure | 0/TBD | Not started | - |
 | 86. Nothing-to-Void Erasure | 0/TBD | Not started | - |
