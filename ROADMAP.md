@@ -486,7 +486,7 @@ Plans:
 
 **Goal**: `Nothing` erases to `java.lang.Void` wherever Kettle derives a `Nothing`-typed parameter or
 return, matching kotlinc's own real erasure, instead of `scala.runtime.Nothing$`.
-**Depends on**: Nothing (independent of Phases 83-85; a single-row erasure-table fix, a different root
+**Depends on**: Nothing (independent of Phases 83-85; a host-descriptor erasure fix, a different root
 cause than Phase 85's vararg-bound erasure despite both surfacing in the same Arrow `Raise` DSL sweep)
 **Requirements**: ERASURE-02
 **Success Criteria** (what must be TRUE):
@@ -494,11 +494,22 @@ cause than Phase 85's vararg-bound erasure despite both surfacing in the same Ar
      `Nothing`-typed parameter or return (Arrow's `Raise` DSL — `RaiseKt.getValue`/`RaiseContextualKt.raise`,
      or an equivalent fixture), and it executes correctly on a real JVM instead of the forwarder being
      skipped.
-  2. Both erasure tables (`kettle-mapper/JvmErasure.kt` and `kettle-tasty-emitter/JvmDescriptors.kt`) are
-     updated in sync, confirmed by a test that pins the two tables' agreement.
+  2. The forwarder's HOST descriptor erases `Nothing` to kotlinc's real `Ljava/lang/Void;` while the
+     Scala-facing FACADE descriptor keeps scalac's own `Lscala/runtime/Nothing$;` (bridged in the forwarder
+     body), and the two scalac-side erasure tables (`kettle-mapper/JvmErasure.kt` and
+     `kettle-tasty-emitter/JvmDescriptors.kt`) are confirmed in agreement by a test that pins them.
+     *Premise correction (planner measurement, 2026-10-16):* the original wording ("both tables updated in
+     sync" to `Void`) was measured insufficient. Flipping both `REFERENCE_ALIASES["scala.Nothing"]` rows
+     removes the skip, but scalac 3.9.0 still links the Scala call site against `scala.runtime.Nothing$`
+     (javap on `scala-library-3.9.0` `Predef.???`: `()Lscala/runtime/Nothing$;`), so the real call throws
+     `NoSuchMethodError`. Both tables are correct for the scalac side; only the host descriptor was wrong.
   3. Arrow's `Raise` DSL call sites affected by this specific gap are re-measured against real published
      Arrow and no longer appear in the derivation skip list.
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 86-01-PLAN.md — kotlinc host-erasure mode (`Nothing` -> `Void`) in JvmDescriptors, host/facade split in descriptorsOf, CHECKCAST bridge in module-facade forwarders, scalac-side table-agreement test; RED-first unit cases; real kotlinc fixture proven from a real Scala call + reflective param-position call on a real JVM (ERASURE-02)
+- [ ] 86-02-PLAN.md — re-measure real arrow-core-jvm getValue/raise skips (and guard the 8 unrelated Raise-DSL skips), glue Raise helper + real Scala `raise` call, docs correction with measured residuals, single-leg closing gate, ERASURE-02 tick (ERASURE-02)
 
 ### Phase 87: Default-Argument Arbitrary-Subset Omission
 
@@ -549,7 +560,7 @@ the derivation skip list.
 | 83. Value-Class Position Reach | 3/3 | Complete | 2026-10-16 |
 | 84. Value-Class Member/Property/Ctor-Param Reach | 4/4 | Complete | 2026-10-16 |
 | 85. Bounded Vararg Element Erasure | 2/2 | Complete | 2026-10-16 |
-| 86. Nothing-to-Void Erasure | 0/TBD | Not started | - |
+| 86. Nothing-to-Void Erasure | 0/2 | Not started | - |
 | 87. Default-Argument Arbitrary-Subset Omission | 0/TBD | Not started | - |
 | 88. Raise DSL & kotlin.Result Direct-Position Reach | 0/TBD | Not started | - |
 
