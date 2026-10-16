@@ -5,7 +5,22 @@ milestone_name: v2.5 Fidelity Gap Closure -- rescoped 2026-10-13. 8 real require
   (83-88): erasure/value-class residuals, one default-argument gap, Arrow's Raise DSL. Down from an
   original 16/12 after direct code verification found most of the memory-derived scope was stale
   duplicates of already-shipped v2.0 work -- see REQUIREMENTS.md's Scope Note.
-status: "PHASE 84 COMPLETE 2026-10-16 -- Value-Class Member/Property/Ctor-Param Reach, all 4 plans
+status: "PHASE 85 PLAN 01 COMPLETE 2026-10-16 -- Bounded Vararg Element Erasure, plan 1 of 2. Fixed the
+  one-line root cause: JvmDescriptors.descriptorOf's scala.Array[T] branch now forwards typeParamBounds
+  into the element-type recursion (mirrored into JvmErasure.kt's hand-synced duplicate), so a bounded
+  vararg element (T : Comparable<T>) erases to its bound instead of Object. RED-first unit cases added to
+  JvmDescriptorsTest/JvmErasureTest/VarargOverloadDisambiguationTest; three new varargFixture functions
+  (sortedOf/maxOfAll/totalLength) proven end to end via a real -Werror Scala 3 T* call on a real JVM, with
+  the derived forwarders' host descriptors matching real javap-measured kotlinc output. Phase 37/40
+  regression suites (FBoundedMethodTypeParamNarrowingTest, VarargMappingTest,
+  RepeatedParamShapeAcceptanceTest, VarargOverloadDisambiguation*Test) stay green unmodified. VARARG-02
+  stays Pending -- plan 85-02 owns the real Arrow Comparison.sort re-measurement and docs correction.
+  Bookkeeping hand-edited directly (ROADMAP.md Phase 85 plan 1 ticked + progress row, this file; per this
+  project's own standing kettle-gsd-tools-state-corruption-hazard discipline, REQUIREMENTS.md
+  deliberately untouched). NEXT STEP: Phase 85 Plan 02 (re-measure real arrow-core-jvm's Comparison.sort
+  skip plus a real consumer call, docs correction, single-leg closing gate, VARARG-02 tick).
+
+  Previously: \"PHASE 84 COMPLETE 2026-10-16 -- Value-Class Member/Property/Ctor-Param Reach, all 4 plans
   (84-01/84-02/84-03/84-04) closed. VALCLASS-13 ticked Complete. Plans 84-01/84-02/84-03 erased a value
   class at class-property/primary-ctor-param/enum-ctor-param TASTY positions (`KPropertyDecl.map`,
   `mapClassDef`/`mapEnumClass`), patched a plain-named forwarder onto an ordinary class's own root for a
@@ -31,7 +46,7 @@ status: "PHASE 84 COMPLETE 2026-10-16 -- Value-Class Member/Property/Ctor-Param 
   `:kettle-tasty-emitter:test` (the three modules this phase's production code touches) was BUILD
   SUCCESSFUL. Bookkeeping hand-edited directly (REQUIREMENTS.md VALCLASS-13 Complete, ROADMAP.md Phase 84
   + all 4 plans ticked, this file). NEXT STEP: Phase 85 (Bounded Vararg Element Erasure, VARARG-02) --
-  research not yet run.
+  research not yet run.\"
 
   Previously: \"PHASE 83 COMPLETE 2026-10-16 -- Value-Class Position Reach, all 3 plans (83-01/83-02/83-03) closed.
   VALCLASS-09 and VALCLASS-11 both ticked Complete. Plan 83-03 measured the boxed-position nested+interface
