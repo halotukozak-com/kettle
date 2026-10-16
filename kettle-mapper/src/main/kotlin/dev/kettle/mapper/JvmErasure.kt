@@ -67,7 +67,9 @@ internal object JvmErasure {
      * A BOUNDED type parameter erases to the raw erasure of the bound the caller supplies: the mapper's
      * `upperBound`, which puts a class bound first and otherwise keeps declaration order, matching kotlinc
      * (mirrors `JvmDescriptors.descriptorOf` exactly, including its non-recursion rule: the bound is
-     * resolved with an EMPTY map, so [typeParamBounds] is never forwarded through the recursive call).
+     * resolved with an EMPTY map, so [typeParamBounds] is never forwarded through that recursive call; an
+     * `Array`'s own element type DOES get the caller's [typeParamBounds] forwarded, so a bounded vararg
+     * element erases to its bound too).
      */
     val descriptorOf =
         DeepRecursiveFunction<Pair<Scala3TypeRef, Map<String, Scala3TypeRef>>, String> { (ref, typeParamBounds) ->
@@ -92,7 +94,7 @@ internal object JvmErasure {
                                 "JvmErasure.descriptorOf: scala.Array must carry exactly one type argument, got " +
                                     "${ref.typeArguments.size} for ${ref.dottedName}"
                             }
-                            "[" + callRecursive(ref.typeArguments[0] to emptyMap())
+                            "[" + callRecursive(ref.typeArguments[0] to typeParamBounds)
                         } else {
                             callRecursive(ref.copy(typeArguments = emptyList()) to emptyMap())
                         }

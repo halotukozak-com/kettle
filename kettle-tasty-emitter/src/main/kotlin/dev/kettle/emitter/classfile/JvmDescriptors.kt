@@ -112,7 +112,9 @@ object JvmDescriptors {
      * An UNBOUNDED parameter, or any caller that does not supply [typeParamBounds], keeps the default
      * Object erasure. The bound is looked up ONCE and resolved with an EMPTY map, which makes
      * unbounded-bound recursion structurally impossible (a bare-type-param bound falls straight through to
-     * [OBJECT_DESCRIPTOR]) -- do NOT pass [typeParamBounds] through that inner recursive call.
+     * [OBJECT_DESCRIPTOR]) -- do NOT pass [typeParamBounds] through that inner recursive call. An `Array`'s
+     * own element type erases with the SAME [typeParamBounds] map the caller supplied, so a bounded vararg
+     * element (`vararg T` where `T : Comparable<T>`) erases to its bound too, exactly as kotlinc does.
      */
     fun descriptorOf(ref: Scala3TypeRef, typeParamBounds: Map<String, Scala3TypeRef> = emptyMap()): String {
         require(!(ref.packageName == "scala" && ref.simpleName == "<repeated>")) {
@@ -145,7 +147,7 @@ object JvmDescriptors {
                             "JvmDescriptors.descriptorOf: scala.Array must carry exactly one type argument, got " +
                                 "${ref.typeArguments.size} for ${ref.dottedName}"
                         }
-                        "[" + descriptorOf(ref.typeArguments[0])
+                        "[" + descriptorOf(ref.typeArguments[0], typeParamBounds)
                     } else {
                         // An ordinary applied type (Box<String>, Either<A, B>) erases by dropping its type
                         // arguments entirely -- unlike Array, whose element type is part of its own
